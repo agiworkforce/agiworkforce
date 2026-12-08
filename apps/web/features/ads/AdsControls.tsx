@@ -9,6 +9,7 @@ import {
   type AdTopic,
 } from '@agiworkforce/cloud-contracts';
 import { Button, translateUi, useConfirmAction } from '@agiworkforce/ui';
+import { ProductNoticeHost } from '@shared/components/ProductNoticeHost';
 
 import { deleteAdsData, updateAdControls } from './ads-client';
 
@@ -102,179 +103,184 @@ export function AdsControls({ initial, adsOn }: AdsControlsProps) {
     });
 
   return (
-    <main
-      id="main-content"
-      aria-labelledby={headingId}
-      className="min-h-[100dvh] bg-background px-gutter-compact pb-8 pt-6 text-foreground sm:px-gutter-regular"
-    >
-      <div className="mx-auto flex w-full max-w-[672px] flex-col gap-8">
-        <header className="flex flex-col gap-1">
-          <h1 id={headingId} className="text-2xl font-semibold">
-            {translateUi('ads', 'controls.title', 'Ads controls')}
-          </h1>
-          <p className={MUTED_CLASS}>
-            {translateUi(
-              'ads',
-              'controls.intro',
-              'Ads are separate from your answers and never change them.',
-            )}
-          </p>
-        </header>
-
-        <p role="status" className={`${MUTED_CLASS} min-h-5`}>
-          {notice}
-        </p>
-
-        <section aria-labelledby={`${headingId}-history`} className={SECTION_CLASS}>
-          <h2 id={`${headingId}-history`} className={HEADING_CLASS}>
-            {translateUi('ads', 'controls.history.title', 'Ads shown in the last 30 days')}
-          </h2>
-          {data.history.length === 0 ? (
+    // The page has no shell, so without its own notice host the status notice falls back to a
+    // fixed band over the content. Hosting it here reserves the band above the heading instead.
+    <div className="relative bg-background pt-[var(--agi-product-notice-inset,0px)]">
+      <ProductNoticeHost />
+      <main
+        id="main-content"
+        aria-labelledby={headingId}
+        className="min-h-[100dvh] bg-background px-gutter-compact pb-8 pt-6 text-foreground sm:px-gutter-regular"
+      >
+        <div className="mx-auto flex w-full max-w-[672px] flex-col gap-8">
+          <header className="flex flex-col gap-1">
+            <h1 id={headingId} className="text-2xl font-semibold">
+              {translateUi('ads', 'controls.title', 'Ads controls')}
+            </h1>
             <p className={MUTED_CLASS}>
-              {translateUi('ads', 'controls.history.empty', 'No ads shown in the last 30 days.')}
-            </p>
-          ) : (
-            <ul>
-              {data.history.map((item) => (
-                <li key={item.decisionId} className={ROW_CLASS}>
-                  <div className="flex min-w-0 flex-col">
-                    <span className="truncate text-sm font-medium">
-                      {item.ad.advertiser} · {item.ad.title}
-                    </span>
-                    <span className={`${MUTED_CLASS} truncate`}>
-                      {translateUi('ads', 'why.matched', 'Matched topic: {{topic}}', {
-                        topic: topicLabel(item.why.topic),
-                      })}
-                      {' · '}
-                      <time dateTime={item.shownAt} suppressHydrationWarning>
-                        {formatShown(item.shownAt)}
-                      </time>
-                    </span>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-
-        {adsOn ? (
-          <>
-            <section aria-labelledby={`${headingId}-hidden`} className={SECTION_CLASS}>
-              <h2 id={`${headingId}-hidden`} className={HEADING_CLASS}>
-                {translateUi('ads', 'controls.hiddenAds.title', 'Hidden ads')}
-              </h2>
-              {data.hiddenAds.length === 0 ? (
-                <p className={MUTED_CLASS}>
-                  {translateUi('ads', 'controls.hiddenAds.empty', "You haven't hidden any ads.")}
-                </p>
-              ) : (
-                <ul>
-                  {data.hiddenAds.map((ad) => (
-                    <li key={ad.id} className={ROW_CLASS}>
-                      <span className="min-w-0 truncate text-sm">
-                        {ad.advertiser} · {ad.title}
-                      </span>
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        disabled={busy}
-                        className={ACTION_CLASS}
-                        aria-label={translateUi(
-                          'ads',
-                          'controls.hiddenAds.unhideLabel',
-                          'Unhide {{title}}',
-                          { title: ad.title },
-                        )}
-                        onClick={() => void apply({ action: 'unhide_ad', adId: ad.id })}
-                      >
-                        {translateUi('ads', 'controls.hiddenAds.unhide', 'Unhide')}
-                      </Button>
-                    </li>
-                  ))}
-                </ul>
+              {translateUi(
+                'ads',
+                'controls.intro',
+                'Ads are separate from your answers and never change them.',
               )}
-            </section>
+            </p>
+          </header>
 
-            <section aria-labelledby={`${headingId}-topics`} className={SECTION_CLASS}>
-              <div className="flex flex-col gap-1">
-                <h2 id={`${headingId}-topics`} className={HEADING_CLASS}>
-                  {translateUi('ads', 'controls.topics.title', 'Topics')}
-                </h2>
-                <p className={MUTED_CLASS}>
-                  {translateUi(
-                    'ads',
-                    'controls.topics.description',
-                    "Hide the topics you don't want ads about.",
-                  )}
-                </p>
-              </div>
+          <p role="status" className={`${MUTED_CLASS} min-h-5`}>
+            {notice}
+          </p>
+
+          <section aria-labelledby={`${headingId}-history`} className={SECTION_CLASS}>
+            <h2 id={`${headingId}-history`} className={HEADING_CLASS}>
+              {translateUi('ads', 'controls.history.title', 'Ads shown in the last 30 days')}
+            </h2>
+            {data.history.length === 0 ? (
+              <p className={MUTED_CLASS}>
+                {translateUi('ads', 'controls.history.empty', 'No ads shown in the last 30 days.')}
+              </p>
+            ) : (
               <ul>
-                {AD_TOPICS.map((topic) => {
-                  const hidden = data.hiddenTopics.includes(topic);
-                  const label = topicLabel(topic);
-                  return (
-                    <li key={topic} className={ROW_CLASS}>
-                      <span className="text-sm">
-                        {label}
-                        {hidden ? (
-                          <span className={`${MUTED_CLASS} ms-2`}>
-                            {translateUi('ads', 'controls.topics.hiddenState', 'Hidden')}
-                          </span>
-                        ) : null}
+                {data.history.map((item) => (
+                  <li key={item.decisionId} className={ROW_CLASS}>
+                    <div className="flex min-w-0 flex-col">
+                      <span className="truncate text-sm font-medium">
+                        {item.ad.advertiser} · {item.ad.title}
                       </span>
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        disabled={busy}
-                        className={ACTION_CLASS}
-                        aria-label={
-                          hidden
-                            ? translateUi(
-                                'ads',
-                                'controls.topics.showLabel',
-                                'Show ads about {{topic}}',
-                                { topic: label },
-                              )
-                            : translateUi(
-                                'ads',
-                                'controls.topics.hideLabel',
-                                'Hide ads about {{topic}}',
-                                { topic: label },
-                              )
-                        }
-                        onClick={() =>
-                          void apply({ action: hidden ? 'show_topic' : 'hide_topic', topic })
-                        }
-                      >
-                        {hidden
-                          ? translateUi('ads', 'controls.topics.show', 'Show')
-                          : translateUi('ads', 'controls.topics.hide', 'Hide')}
-                      </Button>
-                    </li>
-                  );
-                })}
+                      <span className={`${MUTED_CLASS} truncate`}>
+                        {translateUi('ads', 'why.matched', 'Matched topic: {{topic}}', {
+                          topic: topicLabel(item.why.topic),
+                        })}
+                        {' · '}
+                        <time dateTime={item.shownAt} suppressHydrationWarning>
+                          {formatShown(item.shownAt)}
+                        </time>
+                      </span>
+                    </div>
+                  </li>
+                ))}
               </ul>
-            </section>
-          </>
-        ) : null}
+            )}
+          </section>
 
-        <section className={SECTION_CLASS}>
-          <div>
-            <Button
-              type="button"
-              variant="destructive"
-              disabled={busy}
-              className="pointer-coarse:min-h-11"
-              onClick={requestDelete}
-            >
-              {translateUi('ads', 'controls.delete.action', 'Delete ads data')}
-            </Button>
-          </div>
-        </section>
-      </div>
-      {dialog}
-    </main>
+          {adsOn ? (
+            <>
+              <section aria-labelledby={`${headingId}-hidden`} className={SECTION_CLASS}>
+                <h2 id={`${headingId}-hidden`} className={HEADING_CLASS}>
+                  {translateUi('ads', 'controls.hiddenAds.title', 'Hidden ads')}
+                </h2>
+                {data.hiddenAds.length === 0 ? (
+                  <p className={MUTED_CLASS}>
+                    {translateUi('ads', 'controls.hiddenAds.empty', "You haven't hidden any ads.")}
+                  </p>
+                ) : (
+                  <ul>
+                    {data.hiddenAds.map((ad) => (
+                      <li key={ad.id} className={ROW_CLASS}>
+                        <span className="min-w-0 truncate text-sm">
+                          {ad.advertiser} · {ad.title}
+                        </span>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          disabled={busy}
+                          className={ACTION_CLASS}
+                          aria-label={translateUi(
+                            'ads',
+                            'controls.hiddenAds.unhideLabel',
+                            'Unhide {{title}}',
+                            { title: ad.title },
+                          )}
+                          onClick={() => void apply({ action: 'unhide_ad', adId: ad.id })}
+                        >
+                          {translateUi('ads', 'controls.hiddenAds.unhide', 'Unhide')}
+                        </Button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </section>
+
+              <section aria-labelledby={`${headingId}-topics`} className={SECTION_CLASS}>
+                <div className="flex flex-col gap-1">
+                  <h2 id={`${headingId}-topics`} className={HEADING_CLASS}>
+                    {translateUi('ads', 'controls.topics.title', 'Topics')}
+                  </h2>
+                  <p className={MUTED_CLASS}>
+                    {translateUi(
+                      'ads',
+                      'controls.topics.description',
+                      "Hide the topics you don't want ads about.",
+                    )}
+                  </p>
+                </div>
+                <ul>
+                  {AD_TOPICS.map((topic) => {
+                    const hidden = data.hiddenTopics.includes(topic);
+                    const label = topicLabel(topic);
+                    return (
+                      <li key={topic} className={ROW_CLASS}>
+                        <span className="text-sm">
+                          {label}
+                          {hidden ? (
+                            <span className={`${MUTED_CLASS} ms-2`}>
+                              {translateUi('ads', 'controls.topics.hiddenState', 'Hidden')}
+                            </span>
+                          ) : null}
+                        </span>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          disabled={busy}
+                          className={ACTION_CLASS}
+                          aria-label={
+                            hidden
+                              ? translateUi(
+                                  'ads',
+                                  'controls.topics.showLabel',
+                                  'Show ads about {{topic}}',
+                                  { topic: label },
+                                )
+                              : translateUi(
+                                  'ads',
+                                  'controls.topics.hideLabel',
+                                  'Hide ads about {{topic}}',
+                                  { topic: label },
+                                )
+                          }
+                          onClick={() =>
+                            void apply({ action: hidden ? 'show_topic' : 'hide_topic', topic })
+                          }
+                        >
+                          {hidden
+                            ? translateUi('ads', 'controls.topics.show', 'Show')
+                            : translateUi('ads', 'controls.topics.hide', 'Hide')}
+                        </Button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </section>
+            </>
+          ) : null}
+
+          <section className={SECTION_CLASS}>
+            <div>
+              <Button
+                type="button"
+                variant="destructive"
+                disabled={busy}
+                className="pointer-coarse:min-h-11"
+                onClick={requestDelete}
+              >
+                {translateUi('ads', 'controls.delete.action', 'Delete ads data')}
+              </Button>
+            </div>
+          </section>
+        </div>
+        {dialog}
+      </main>
+    </div>
   );
 }

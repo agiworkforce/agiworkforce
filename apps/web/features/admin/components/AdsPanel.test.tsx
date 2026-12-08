@@ -139,6 +139,7 @@ function overview(over: Record<string, unknown> = {}) {
       SWITCH('ads.provider.house'),
     ],
     holdout: { registered: true, runningNow: true },
+    overrideServed: { accounts: 0, workspaces: 0 },
     masterKey: 'ads.serving',
     killSwitchLastChange: null,
     killSwitchPhrase: PHRASE,
@@ -277,6 +278,40 @@ describe('AdsPanel: when ads are off', () => {
 
     expect(await screen.findByText('Ads are off. Nothing is served.')).toBeVisible();
     expect(screen.getByText(new RegExp(`${name}.* not`))).toBeVisible();
+  });
+
+  it('says ads are off except for the override accounts that standing overrides serve', async () => {
+    state.overview = overview({ overrideServed: { accounts: 2, workspaces: 0 } });
+
+    render(<AdsPanel />);
+
+    expect(
+      await screen.findByText('Ads are off for everyone except 2 override accounts.'),
+    ).toBeVisible();
+    expect(screen.queryByText('Ads are off. Nothing is served.')).toBeNull();
+  });
+
+  it('counts one override account and a workspace in the singular, and names no one', async () => {
+    state.overview = overview({ overrideServed: { accounts: 1, workspaces: 1 } });
+
+    render(<AdsPanel />);
+
+    expect(
+      await screen.findByText(
+        'Ads are off for everyone except 1 override account and 1 override workspace.',
+      ),
+    ).toBeVisible();
+  });
+
+  it('keeps saying nothing is served when overrides exist but the holdout is not running', async () => {
+    state.overview = overview({
+      overrideServed: { accounts: 3, workspaces: 0 },
+      holdout: { registered: true, runningNow: false },
+    });
+
+    render(<AdsPanel />);
+
+    expect(await screen.findByText('Ads are off. Nothing is served.')).toBeVisible();
   });
 
   it('says ads can be served only when every switch admits someone and the holdout runs', async () => {

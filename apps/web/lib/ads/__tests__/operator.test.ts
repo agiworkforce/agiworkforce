@@ -89,7 +89,7 @@ describe('readAdsSwitchState', () => {
       archivedAt: '2026-12-01T00:00:00.000Z',
     });
 
-    const report = await readAdsSwitchState(fakeDb([]));
+    const report = await readAdsSwitchState(fakeDb([[/from public\.feature_flags/, []]]));
 
     expect(report.switches.find((entry) => entry.key === ADS_FLAG_KEYS.serving)).toEqual({
       key: ADS_FLAG_KEYS.serving,
@@ -103,6 +103,143 @@ describe('readAdsSwitchState', () => {
     expect(report.switches.find((entry) => entry.key === ADS_FLAG_KEYS.surface)?.present).toBe(
       false,
     );
+  });
+});
+
+describe('readAdsSwitchState: standing overrides', () => {
+  const NOW = Date.parse('2026-12-08T12:00:00Z');
+  const FUTURE = '2026-12-31T00:00:00.000Z';
+  const PAST = '2026-12-01T00:00:00.000Z';
+
+  const openRow = (
+    flag: string,
+    userId: string | null,
+    variant: string | null = 'on',
+    expiresAt: string | null = null,
+    organizationId: string | null = null,
+  ) => ({
+    flag_name: flag,
+    user_id: userId,
+    organization_id: organizationId,
+    variant,
+    enabled: variant !== 'off',
+    expires_at: expiresAt,
+  });
+
+  function define(...keys: string[]) {
+    for (const key of keys) {
+      store.definitions.set(key, { ...adsFlagDefinition(key as never), archivedAt: null });
+    }
+  }
+  const ALL = Object.values(ADS_FLAG_KEYS);
+  const rowsFor = (rows: ReturnType<typeof openRow>[]) =>
+    fakeDb([
+      [
+        /from public\.feature_flags/,
+        (_sql: string, params: unknown[]) => rows.filter((row) => row.flag_name === params[0]),
+      ],
+    ]);
+
+  it('counts the accounts every closed switch is open for, and only counts them', async () => {
+    define(...ALL);
+    const rows = ALL.map((key) => openRow(key, 'user_a')).concat(
+      ALL.map((key) => openRow(key, 'user_b')),
+      [openRow(ADS_FLAG_KEYS.serving, 'user_c')],
+    );
+
+    const report = await readAdsSwitchState(rowsFor(rows), NOW);
+
+    expect(report.overrideServed).toEqual({ accounts: 2, workspaces: 0 });
+    expect(JSON.stringify(report)).not.toContain('user_a');
+  });
+
+  it('counts a workspace override on its own', async () => {
+    define(...ALL);
+    const rows = ALL.map((key) => openRow(key, null, 'on', null, 'org_1'));
+
+    const report = await readAdsSwitchState(rowsFor(rows), NOW);
+
+    expect(report.overrideServed).toEqual({ accounts: 0, workspaces: 1 });
+  });
+
+  it('ignores an expired override and one that serves off', async () => {
+    define(...ALL);
+    const rows = [
+      ...ALL.map((key) => openRow(key, 'user_expired', 'on', PAST)),
+      ...ALL.map((key) => openRow(key, 'user_off', 'off')),
+      ...ALL.map((key) => openRow(key, 'user_live', 'on', FUTURE)),
+    ];
+
+    const report = await readAdsSwitchState(rowsFor(rows), NOW);
+
+    expect(report.overrideServed).toEqual({ accounts: 1, workspaces: 0 });
+  });
+
+  it('counts nobody while any switch is killed or past its expiry', async () => {
+    define(...ALL);
+    const rows = ALL.map((key) => openRow(key, 'user_a'));
+    store.definitions.set(ADS_FLAG_KEYS.region, {
+      ...adsFlagDefinition(ADS_FLAG_KEYS.region),
+      killSwitch: true,
+      archivedAt: null,
+    });
+    expect((await readAdsSwitchState(rowsFor(rows), NOW)).overrideServed.accounts).toBe(0);
+
+    store.definitions.set(ADS_FLAG_KEYS.region, {
+      ...adsFlagDefinition(ADS_FLAG_KEYS.region),
+      expiresAt: PAST,
+      archivedAt: null,
+    });
+    expect((await readAdsSwitchState(rowsFor(rows), NOW)).overrideServed.accounts).toBe(0);
+  });
+
+  it('counts nobody while the kill switch is engaged, or when one closed switch has no override', async () => {
+    define(...ALL);
+    store.definitions.set(ADS_FLAG_KEYS.serving, {
+      ...adsFlagDefinition(ADS_FLAG_KEYS.serving),
+      killSwitch: true,
+      archivedAt: null,
+    });
+    const rows = ALL.map((key) => openRow(key, 'user_a'));
+    expect((await readAdsSwitchState(rowsFor(rows), NOW)).overrideServed).toEqual({
+      accounts: 0,
+      workspaces: 0,
+    });
+
+    store.definitions.set(ADS_FLAG_KEYS.serving, {
+      ...adsFlagDefinition(ADS_FLAG_KEYS.serving),
+      archivedAt: null,
+    });
+    const missingOne = rows.filter((row) => row.flag_name !== ADS_FLAG_KEYS.region);
+    expect((await readAdsSwitchState(rowsFor(missingOne), NOW)).overrideServed).toEqual({
+      accounts: 0,
+      workspaces: 0,
+    });
+  });
+
+  it('does not need an override on a switch that already lets people in by its own rule', async () => {
+    define(...ALL);
+    store.definitions.set(ADS_FLAG_KEYS.region, {
+      ...adsFlagDefinition(ADS_FLAG_KEYS.region),
+      defaultVariant: 'on',
+      archivedAt: null,
+    });
+    const rows = ALL.filter((key) => key !== ADS_FLAG_KEYS.region).map((key) =>
+      openRow(key, 'user_a'),
+    );
+
+    const report = await readAdsSwitchState(rowsFor(rows), NOW);
+
+    expect(report.overrideServed).toEqual({ accounts: 1, workspaces: 0 });
+  });
+
+  it('counts nobody on an untouched deployment and reads no overrides for an absent switch', async () => {
+    const db = fakeDb([]);
+
+    const report = await readAdsSwitchState(db, NOW);
+
+    expect(report.overrideServed).toEqual({ accounts: 0, workspaces: 0 });
+    expect(db.calls).toEqual([]);
   });
 });
 
@@ -377,7 +514,7 @@ describe('the targeting a switch shows', () => {
       ],
     });
 
-    const report = await readAdsSwitchState(fakeDb([]));
+    const report = await readAdsSwitchState(fakeDb([[/from public\.feature_flags/, []]]));
     const master = report.switches.find((entry) => entry.key === ADS_FLAG_KEYS.serving);
 
     expect(master?.updatedAt).toBe('2026-12-08T09:00:00.000Z');

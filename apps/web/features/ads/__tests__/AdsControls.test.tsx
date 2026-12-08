@@ -1,6 +1,8 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { ProductNoticeStack } from '@shared/components/ProductNotice';
+
 import { AdsControls } from '../AdsControls';
 import { AD, CONTROLS, installRoutes, json } from './AdsTestKit';
 
@@ -21,7 +23,41 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.restoreAllMocks();
   vi.unstubAllGlobals();
+});
+
+describe('AdsControls under the status notice', () => {
+  it('hosts the notice itself and reserves its band above the heading instead of sitting under it', () => {
+    installRoutes();
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        observe() {}
+        disconnect() {}
+      },
+    );
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (
+      this: HTMLElement,
+    ) {
+      return { bottom: this.hasAttribute('data-product-notice-stack') ? 104 : 0 } as DOMRect;
+    });
+    const { container } = render(
+      <>
+        <AdsControls initial={initial} adsOn />
+        <ProductNoticeStack>
+          <p>Some requests may fail right now.</p>
+        </ProductNoticeStack>
+      </>,
+    );
+
+    const host = container.querySelector('[data-product-notice-host]');
+    const shell = host?.parentElement as HTMLElement;
+    expect(shell.contains(screen.getByRole('main'))).toBe(true);
+    expect(shell.contains(screen.getByText('Some requests may fail right now.'))).toBe(true);
+    expect(shell.style.getPropertyValue('--agi-product-notice-inset')).toBe('104px');
+    expect(shell.className).toContain('pt-[var(--agi-product-notice-inset,0px)]');
+  });
 });
 
 describe('AdsControls with ads on', () => {

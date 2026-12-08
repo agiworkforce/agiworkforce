@@ -1,6 +1,7 @@
 import type {
   AdArmCohort,
   AdMetricsReport,
+  AdsAudienceCount,
   AdsSwitchState,
   HouseCreative,
 } from '@/lib/ads/operator';
@@ -17,6 +18,7 @@ export const FLAG_EDITOR_ANCHOR_ID = 'feature-flags-title';
 export interface AdsOverview {
   switches: AdsSwitchState[];
   holdout: { registered: boolean; runningNow: boolean };
+  overrideServed: AdsAudienceCount;
   masterKey: string;
   killSwitchLastChange: LastAuditedChange | null;
   killSwitchPhrase: string;
@@ -37,6 +39,8 @@ export function readOverview(body: unknown): AdsOverview | null {
     !Array.isArray(candidate.caps) ||
     !Array.isArray(candidate.allowlist?.surfaces) ||
     typeof candidate.holdout?.registered !== 'boolean' ||
+    typeof candidate.overrideServed?.accounts !== 'number' ||
+    typeof candidate.overrideServed.workspaces !== 'number' ||
     typeof candidate.masterKey !== 'string' ||
     typeof candidate.killSwitchPhrase !== 'string' ||
     typeof candidate.range?.from !== 'string'
@@ -98,6 +102,19 @@ function switchCanAdmit(entry: AdsSwitchState): boolean {
   );
 }
 
+function plural(count: number, one: string, many: string): string {
+  return `${count} ${count === 1 ? one : many}`;
+}
+
+/** The standing overrides that serve ads while the defaults and rules do not, in words. */
+function overrideAudience({ accounts, workspaces }: AdsAudienceCount): string | null {
+  const parts = [
+    accounts > 0 ? plural(accounts, 'override account', 'override accounts') : null,
+    workspaces > 0 ? plural(workspaces, 'override workspace', 'override workspaces') : null,
+  ].filter((part) => part !== null);
+  return parts.length > 0 ? parts.join(' and ') : null;
+}
+
 /** One sentence on whether ads can be served at all, from what the switches say. */
 export function adsStatus(overview: AdsOverview): AdsStatus {
   const master = overview.switches.find((entry) => entry.key === overview.masterKey);
@@ -119,6 +136,15 @@ export function adsStatus(overview: AdsOverview): AdsStatus {
   const closed = overview.switches
     .filter((entry) => !switchCanAdmit(entry))
     .map((entry) => SWITCH_LABEL[entry.key] ?? entry.key);
+  const overridden = overrideAudience(overview.overrideServed);
+  if (overridden !== null && overview.holdout.registered && overview.holdout.runningNow) {
+    return {
+      tone: 'limited',
+      headline: `Ads are off for everyone except ${overridden}.`,
+      detail:
+        'Standing per-account and per-workspace overrides open the switches for them. Each one also needs a place in the holdout and an approved house ad inside its dates. Overrides are listed in the flag editor.',
+    };
+  }
   if (closed.length > 0) {
     return {
       tone: 'off',

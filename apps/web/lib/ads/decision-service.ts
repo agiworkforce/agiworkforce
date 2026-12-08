@@ -413,7 +413,13 @@ export async function decideAd(
         if (!(AD_ELIGIBLE_TASK_TYPES as readonly string[]).includes(turn.taskType)) {
           return none('no_intent');
         }
-        if (topicsCuedIn(combined, candidateTopics).length === 0) return none('no_intent');
+        if (topicsCuedIn(combined, candidateTopics).length === 0) {
+          // A cue only for a topic the person hid is their choice, not an answer with no intent.
+          const hiddenOffered = offered.filter((topic) => preferences.hiddenTopics.includes(topic));
+          return none(
+            topicsCuedIn(combined, hiddenOffered).length > 0 ? 'topic_hidden' : 'no_intent',
+          );
+        }
 
         if (signal.aborted) throw new DeadlineError();
 

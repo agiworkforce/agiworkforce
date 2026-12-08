@@ -492,6 +492,30 @@ describe('decideAd: the model call is last', () => {
     expect(decided(table)).toMatchObject({ reason: 'topic_hidden' });
   });
 
+  it('records a hidden topic as the reason when the answer cues only the topic the person hid', async () => {
+    const { deps, classifier, table } = build({
+      preferences: [{ hidden_ad_ids: [], hidden_topics: ['travel'] }],
+    });
+
+    expect(await decideAd(deps, INPUT)).toEqual({ outcome: 'none' });
+    expect(classifier).not.toHaveBeenCalled();
+    expect(decided(table)).toMatchObject({ reason: 'topic_hidden' });
+  });
+
+  it('still records no intent when a hidden topic is not what the answer is about', async () => {
+    const { deps, classifier, table } = build({
+      preferences: [{ hidden_ad_ids: [], hidden_topics: ['software'] }],
+      texts: [
+        { id: ANSWER_ID, text: 'Photosynthesis turns light into sugar.' },
+        { id: QUESTION_ID, text: 'How does a leaf work?' },
+      ],
+    });
+
+    expect(await decideAd(deps, INPUT)).toEqual({ outcome: 'none' });
+    expect(classifier).not.toHaveBeenCalled();
+    expect(decided(table)).toMatchObject({ reason: 'no_intent' });
+  });
+
   it('records no creative when the catalogue offers nothing', async () => {
     const { deps, classifier, table } = build({ topics: vi.fn(async () => []) });
 
