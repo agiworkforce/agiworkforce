@@ -35,6 +35,8 @@ import {
   getBillingPlanProductLimits,
   getPlanMaxConcurrentTurns,
   getPlanMaxConnectorTools,
+  billingPlanCapabilityPartOfLine,
+  lowestSelfServePlanWith,
   getPlanMaxSandboxes,
   getPlanMaxScheduledTasks,
   getPlanMaxAttachmentsPerMessage,
@@ -281,6 +283,21 @@ describe('billing catalog', () => {
       expect(billingPlanCapabilityUpgradeMessage('remote_control')).toBe(
         'Your plan does not include Remote Control. Upgrade to Basic, Premium, Max, Ultra, Team, or Enterprise to use it.',
       );
+    });
+
+    it('names where a capability starts in one line, from the catalog', () => {
+      expect(lowestSelfServePlanWith('image_generation')).toBe('basic');
+      expect(billingPlanCapabilityPartOfLine('image_generation')).toBe(
+        'Image generation is part of Basic and higher plans.',
+      );
+      expect(billingPlanCapabilityPartOfLine('deep_research')).toBe(
+        'Deep Research is part of Basic and higher plans.',
+      );
+      expect(lowestSelfServePlanWith('video_generation')).toBe('max_15x');
+      expect(billingPlanCapabilityPartOfLine('video_generation')).toBe(
+        'Video generation is part of Ultra and Enterprise.',
+      );
+      expect(lowestSelfServePlanWith('team_admin')).toBeNull();
     });
 
     it('fails closed for removed or unknown tier names', () => {

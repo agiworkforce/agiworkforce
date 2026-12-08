@@ -427,6 +427,36 @@ export const BILLING_PLAN_CAPABILITY_LABELS: Readonly<Record<BillingPlanCapabili
     enterprise_controls: 'SSO, SCIM and admin controls',
   });
 
+/** The cheapest self-serve plan that includes a capability, or null when none does. */
+export function lowestSelfServePlanWith(
+  capability: BillingPlanCapability,
+): SelfServeIndividualPlanTier | null {
+  return (
+    SELF_SERVE_INDIVIDUAL_UPGRADE_LADDER.find((tier) =>
+      canUseBillingPlanCapability(tier, capability),
+    ) ?? null
+  );
+}
+
+/**
+ * One line naming where a capability starts, such as "Image generation is part
+ * of Basic and higher plans." Said in the chat and on the Upgrade dialog when a
+ * plan leaves the capability out.
+ */
+export function billingPlanCapabilityPartOfLine(capability: BillingPlanCapability): string {
+  const label = BILLING_PLAN_CAPABILITY_LABELS[capability];
+  const lowest = lowestSelfServePlanWith(capability);
+  if (lowest === null) return `${label} is not available on your plan.`;
+  const ladder = SELF_SERVE_INDIVIDUAL_UPGRADE_LADDER.slice(
+    SELF_SERVE_INDIVIDUAL_UPGRADE_LADDER.indexOf(lowest),
+  );
+  const everyHigherPlan = ladder.every((tier) => canUseBillingPlanCapability(tier, capability));
+  const lowestLabel = BILLING_PLAN_PRICING[lowest].label;
+  return everyHigherPlan && ladder.length > 1
+    ? `${label} is part of ${lowestLabel} and higher plans.`
+    : `${label} is part of ${billingPlanCapabilityPlanLabels(capability)}.`;
+}
+
 export function billingPlanCapabilityUpgradeMessage(capability: BillingPlanCapability): string {
   const labels = billingPlanCapabilityWireTiers(capability).map(
     (plan) => getBillingPlanPricing(plan).label,

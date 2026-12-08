@@ -304,6 +304,7 @@ export {
   EMBEDDED_PAGE_PARAM_VALUE,
   PRODUCT_ROUTE_PREFIXES,
   SESSION_AUTH_ROUTE_PREFIXES,
+  UPGRADE_ROUTE,
   hasEmbeddedPageMarker,
   isAuthPath,
   isEmbeddableAccountPagePath,
