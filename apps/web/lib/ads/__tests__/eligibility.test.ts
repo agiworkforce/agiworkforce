@@ -4,6 +4,7 @@ vi.mock('server-only', () => ({}));
 
 import {
   AD_BLOCKING_FACTS,
+  AD_BLOCKING_WHEN_TRUE_FACTS,
   adTurnFactsEligible,
   evaluateAdEligibility,
   readAdTurnTexts,
@@ -43,6 +44,19 @@ describe('adTurnFactsEligible', () => {
 
   it.each(AD_BLOCKING_FACTS)('refuses a turn where %s was never recorded', (fact) => {
     expect(adTurnFactsEligible(allowedFacts({ [fact]: null }) as AdTurnFactsRow)).toBe(false);
+  });
+
+  it.each([null, false])(
+    'passes a turn whose sensitive context was recorded %s, which every other fact already covers',
+    (value) => {
+      expect(
+        adTurnFactsEligible(allowedFacts({ sensitive_context: value }) as AdTurnFactsRow),
+      ).toBe(true);
+    },
+  );
+
+  it.each(AD_BLOCKING_WHEN_TRUE_FACTS)('refuses a turn where %s is true', (fact) => {
+    expect(adTurnFactsEligible(allowedFacts({ [fact]: true }) as AdTurnFactsRow)).toBe(false);
   });
 
   it('does not treat the provider limits as eligibility', () => {

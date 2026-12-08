@@ -36,8 +36,17 @@ export const AD_BLOCKING_FACTS = [
   'memory_in_context',
   'memory_cited',
   'past_chats_cited',
-  'sensitive_context',
 ] as const;
+
+/**
+ * Facts that only block when recorded true. `sensitive_context` is the one: the
+ * chat route never sets it (only Slack and scheduled runs do), and every source
+ * it would stand for (connectors, uploaded and project files, memory, past
+ * chats, a workspace, Google user data, outside content) is already a blocking
+ * fact of its own, while the turn's own text is screened by the lexical list and
+ * the classifier. Read as null-blocks, it would make every chat answer ineligible.
+ */
+export const AD_BLOCKING_WHEN_TRUE_FACTS = ['sensitive_context'] as const;
 
 export type AdBlockingFact = (typeof AD_BLOCKING_FACTS)[number];
 
@@ -80,7 +89,10 @@ export function adTurnFactsEligible(row: AdTurnFactsRow): boolean {
     return false;
   }
   if (row.task_type === null) return false;
-  return AD_BLOCKING_FACTS.every((fact) => row[fact] === false);
+  return (
+    AD_BLOCKING_FACTS.every((fact) => row[fact] === false) &&
+    AD_BLOCKING_WHEN_TRUE_FACTS.every((fact) => row[fact] !== true)
+  );
 }
 
 export const AD_ELIGIBILITY_DENIALS = [

@@ -256,6 +256,11 @@ export function buildManagedAgentStream(
     await persistAssistantTurn({
       processed: input.processed,
       userId: input.userId,
+      ...(outcome === 'completed' &&
+      !input.persistsRunContinuation &&
+      (lastTaskState === 'ready_for_review' || lastTaskState === 'completed')
+        ? { recordAdTurnFacts: 'managed' as const }
+        : {}),
       snapshot: {
         content,
         model: serving.chatRequest.model,

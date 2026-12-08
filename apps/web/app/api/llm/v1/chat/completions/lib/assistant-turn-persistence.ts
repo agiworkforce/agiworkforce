@@ -377,9 +377,12 @@ export function canPersistAssistantTurn(processed: AssistantTurnOrigin): boolean
 /**
  * Which chat-route answer path saved the turn. `stream`: the snapshot holds
  * every source the wire carried, so no source means none was cited. `json`: it
- * holds none of them, so whether sources were cited is unknown.
+ * holds none of them, so whether sources were cited is unknown. `managed`: the
+ * tool loop's turn, settled with nothing pending; the loop marks
+ * `toolExecutionObserved` on this same request before any call runs and on any
+ * provider-run tool it sees, so its absence shows that no tool ran.
  */
-export type AdTurnFactsPath = 'stream' | 'json';
+export type AdTurnFactsPath = 'stream' | 'json' | 'managed';
 
 const TOOL_CALL_FINISH_REASONS: ReadonlySet<string> = new Set(['tool_calls', 'tool_use']);
 
@@ -437,8 +440,12 @@ function adTurnFacts(
     cloudHost: processed.cloudHost !== undefined,
     researchMode: processed.researchMode,
     cloudRun: snapshot.runReference !== undefined,
-    toolUsed: toolEvidence ? true : toolsOffered === false ? false : undefined,
-    sourcesCited: sourceEvidence ? true : path === 'stream' ? false : undefined,
+    toolUsed: toolEvidence
+      ? true
+      : path === 'managed' || toolsOffered === false
+        ? false
+        : undefined,
+    sourcesCited: sourceEvidence ? true : path === 'json' ? undefined : false,
     googleUserData: processed.googleUserData,
     untrustedContext: processed.untrustedContextPresent === true,
     attachmentsPresent:
@@ -480,7 +487,7 @@ export async function persistAssistantTurn(params: {
   processed: AssistantTurnOrigin;
   userId: string;
   snapshot: AssistantTurnSnapshot;
-  /** Passed only by the chat route's two answer paths; see `AdTurnFactsPath`. */
+  /** Passed only by the chat route's answer paths; see `AdTurnFactsPath`. */
   recordAdTurnFacts?: AdTurnFactsPath;
 }): Promise<void> {
   const { processed, userId, snapshot } = params;

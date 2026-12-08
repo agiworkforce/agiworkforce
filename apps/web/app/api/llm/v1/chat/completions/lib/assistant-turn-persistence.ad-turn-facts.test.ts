@@ -23,6 +23,7 @@ vi.mock('@/lib/server/neon-db', () => {
       mocks.calls.push({ sql, params });
       if (/ad_turn_facts/.test(sql) && mocks.failFactsInsert) throw new Error('insert refused');
       if (/select active_leaf_message_id/.test(sql)) return [{ active_leaf_message_id: null }];
+      if (/insert into public\.ad_turn_facts/.test(sql)) return [{ message_id: params[0] }];
       return [];
     }),
     execute: vi.fn(async (sql: string, params: unknown[] = []) => {
@@ -124,7 +125,7 @@ const SNAPSHOT: AssistantTurnSnapshot = {
 };
 
 function factsCalls() {
-  return mocks.calls.filter((call) => /ad_turn_facts/.test(call.sql));
+  return mocks.calls.filter((call) => /insert into public\.ad_turn_facts/.test(call.sql));
 }
 
 function factsRows(): Array<Record<string, unknown>> {
@@ -187,6 +188,7 @@ const PLAIN_FACTS = {
   sensitive_context: null,
   zero_data_retention_only: false,
   no_training_only: false,
+  created_at: null,
 };
 
 beforeEach(() => {
@@ -221,6 +223,16 @@ describe('ads turn facts with the switch on', () => {
 
     expect(factsRows()).toEqual([PLAIN_FACTS]);
     expect(factsCalls()[0]?.sql).toContain('on conflict (message_id) do nothing');
+  });
+
+  it('records a settled tool-loop turn: no tool marked means none ran, a marked one means one did', async () => {
+    const offered = { llmRequest: { ...processed().llmRequest, tools: [{}] } };
+    await save(processed(offered), 'managed');
+    expect(factsRows()).toEqual([PLAIN_FACTS]);
+
+    mocks.calls.length = 0;
+    await save(processed({ ...offered, toolExecutionObserved: true }), 'managed');
+    expect(factsRows()).toEqual([{ ...PLAIN_FACTS, tool_used: true }]);
   });
 
   it('records a turn whose wire carried a search as having used a tool and cited sources', async () => {
@@ -304,7 +316,9 @@ describe('ads turn facts with the switch on', () => {
     const rows = factsRows();
     expect(rows).toEqual([{ ...PLAIN_FACTS, workspace_turn: true }]);
     expect(factsCalls()[0]?.params).not.toContain(WORKSPACE_ID);
-    const factsIndex = mocks.calls.findIndex((call) => /ad_turn_facts/.test(call.sql));
+    const factsIndex = mocks.calls.findIndex((call) =>
+      /insert into public\.ad_turn_facts/.test(call.sql),
+    );
     expect(mocks.calls[factsIndex - 1]?.sql).toMatch(/request\.jwt\.claim\.sub/);
     expect(mocks.calls[factsIndex - 1]?.params).toEqual([USER_ID, WORKSPACE_ID]);
   });
@@ -459,7 +473,7 @@ describe('ads turn facts never touch the turn', () => {
   });
 });
 
-describe('only the two chat-route answer paths ask for a facts row', () => {
+describe('only the chat answer paths ask for a facts row', () => {
   it('no other caller of persistAssistantTurn passes recordAdTurnFacts', () => {
     const webRoot = process.cwd();
     const sources = (dir: string): string[] =>
@@ -479,8 +493,8 @@ describe('only the two chat-route answer paths ask for a facts row', () => {
       .map((file) => relative(webRoot, file))
       .sort();
 
-    // The four that must not: managed agent stream, failed turns, cloud agent
-    // workflows and free-quota offerings.
+    // Those that must not: failed turns, cloud agent workflows and free-quota
+    // offerings.
     expect(callers).toEqual(
       [
         'app/api/llm/v1/chat/completions/lib/assistant-turn-persistence.ts',
@@ -492,7 +506,9 @@ describe('only the two chat-route answer paths ask for a facts row', () => {
         'lib/workflows/steps/settle-workflow-invocation.ts',
       ].sort(),
     );
+    // The managed stream asks only for a settled turn that is not a resumed leg.
     expect(asking).toEqual([
+      'app/api/llm/v1/chat/completions/lib/managed-agent-stream.ts',
       'app/api/llm/v1/chat/completions/lib/response-builder.ts',
       'app/api/llm/v1/chat/completions/lib/stream-transform.ts',
     ]);
