@@ -7,12 +7,14 @@
  */
 
 /**
- * How long the browser waits for a decision, in milliseconds. The server's own
- * deadline (`config.ts`) stays below it, so the server answers first. The
- * browser reads this constant and no environment key, so it is the one value
- * of the caps that a deployment cannot change.
+ * How long the browser waits for a decision, in milliseconds. It is fixed in
+ * code: the server's own deadline (`config.ts`) is bounded below it, so the
+ * server always answers first.
  */
-export const AD_CLIENT_BUDGET_DEFAULT_MS = 4_500;
+export const AD_CLIENT_BUDGET_MS = 4_500;
+
+/** The most a server deadline may be set to, so it stays under the browser's wait. */
+export const AD_SERVER_DEADLINE_CEILING_MS = AD_CLIENT_BUDGET_MS - 500;
 
 /** User-level ad data is deleted this many days after it was written. */
 export const ADS_RETENTION_DAYS = 30;

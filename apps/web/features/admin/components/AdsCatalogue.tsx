@@ -18,7 +18,9 @@ import {
   ADS_CREATIVES_ENDPOINT,
   STATUS_LABEL,
   fromLocalInput,
+  changeStatusLabel,
   readCreatives,
+  reviewerLabel,
   toLocalInput,
   type CatalogueCreative,
 } from './ads-panel-model';
@@ -117,14 +119,14 @@ const windowLine = (creative: CatalogueCreative): string =>
     ? `${creative.startsAt ? formatDateTime(creative.startsAt) : 'any time'} to ${creative.endsAt ? formatDateTime(creative.endsAt) : 'no end'}`
     : 'No dates set';
 
-const reviewLine = (creative: CatalogueCreative): string =>
+const reviewLine = (creative: CatalogueCreative, viewer: string | null): string =>
   creative.reviewedAt
-    ? `Reviewed by ${creative.reviewedBy ?? 'unknown'} on ${formatDateTime(creative.reviewedAt)}`
+    ? `Reviewed by ${creative.reviewedBy ? reviewerLabel(creative.reviewedBy, viewer) : 'unknown'} on ${formatDateTime(creative.reviewedAt)}`
     : 'Not reviewed';
 
 const changeLine = (creative: CatalogueCreative): string | null =>
   creative.lastChange
-    ? `Last change: ${creative.lastChange.status ?? 'changed'} by ${creative.lastChange.actorLabel ?? 'an unknown operator'} on ${formatDateTime(creative.lastChange.at)}`
+    ? `Last change: ${changeStatusLabel(creative.lastChange.status)} by ${creative.lastChange.actorLabel ?? 'an unknown operator'} on ${formatDateTime(creative.lastChange.at)}`
     : null;
 
 type Action = 'review' | 'approve' | 'pause';
@@ -137,6 +139,7 @@ type Action = 'review' | 'approve' | 'pause';
  */
 export default function AdsCatalogue() {
   const [creatives, setCreatives] = useState<CatalogueCreative[] | null>(null);
+  const [viewer, setViewer] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -152,7 +155,8 @@ export default function AdsCatalogue() {
         setError('Could not load the house ads.');
         return;
       }
-      setCreatives(read);
+      setCreatives(read.creatives);
+      setViewer(read.viewer);
       setError(null);
     } catch (e) {
       setError(toUserMessage(e, 'Could not load the house ads.'));
@@ -205,7 +209,7 @@ export default function AdsCatalogue() {
         pause: {
           title: `Pause "${creative.title}"?`,
           description:
-            'No new decision uses this ad, and a card already showing can stay until the page changes. Its review no longer stands, so resuming it takes a fresh review and approval.',
+            'No new decision uses this ad, and a card already showing stays until the next message or a page reload. Its review no longer stands, so resuming it takes a fresh review and approval.',
           label: 'Pause',
           done: 'The ad is paused.',
         },
@@ -477,7 +481,7 @@ export default function AdsCatalogue() {
                   {creative.href}
                 </p>
                 <p className="text-sm text-muted-foreground">{windowLine(creative)}</p>
-                <p className="text-sm text-muted-foreground">{reviewLine(creative)}</p>
+                <p className="text-sm text-muted-foreground">{reviewLine(creative, viewer)}</p>
                 {changeLine(creative) ? (
                   <p className="text-sm text-muted-foreground">{changeLine(creative)}</p>
                 ) : null}

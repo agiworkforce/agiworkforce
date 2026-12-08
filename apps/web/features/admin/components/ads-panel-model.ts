@@ -46,10 +46,36 @@ export function readOverview(body: unknown): AdsOverview | null {
   return candidate as AdsOverview;
 }
 
-export function readCreatives(body: unknown): CatalogueCreative[] | null {
+export interface CatalogueRead {
+  creatives: CatalogueCreative[];
+  /** The signed-in admin's own account id, so "you" can be told from someone else. */
+  viewer: string | null;
+}
+
+export function readCreatives(body: unknown): CatalogueRead | null {
   if (typeof body !== 'object' || body === null) return null;
-  const { creatives } = body as { creatives?: unknown };
-  return Array.isArray(creatives) ? (creatives as CatalogueCreative[]) : null;
+  const { creatives, viewer } = body as { creatives?: unknown; viewer?: unknown };
+  if (!Array.isArray(creatives)) return null;
+  return {
+    creatives: creatives as CatalogueCreative[],
+    viewer: typeof viewer === 'string' ? viewer : null,
+  };
+}
+
+const SHORT_ID_CHARS = 12;
+
+/** A reviewer for a person to read: "you", or the start of the account id. */
+export function reviewerLabel(reviewedBy: string, viewer: string | null): string {
+  if (viewer !== null && reviewedBy === viewer) return 'you';
+  return reviewedBy.length > SHORT_ID_CHARS
+    ? `${reviewedBy.slice(0, SHORT_ID_CHARS)}…`
+    : reviewedBy;
+}
+
+/** What the last-change line calls a change's status. */
+export function changeStatusLabel(status: string | null): string {
+  if (status === 'not_applied') return 'attempted, not applied';
+  return status ?? 'changed';
 }
 
 export const SWITCH_LABEL: Readonly<Record<string, string>> = {
@@ -142,7 +168,6 @@ export const CAP_LABEL: Readonly<Record<AdsConfigEntry['key'], { label: string; 
   minAnswersBetweenAds: { label: 'Answers between two ads', unit: '' },
   decisionFreshnessMs: { label: 'How long an answer can still get an ad', unit: 'ms' },
   decisionDeadlineMs: { label: 'Server deadline for one decision', unit: 'ms' },
-  clientBudgetMs: { label: 'How long the browser waits', unit: 'ms' },
   classifierInputChars: { label: 'Characters the classifier reads', unit: '' },
 };
 
@@ -152,8 +177,6 @@ export function capSource(entry: AdsConfigEntry): string {
       return `Deployment setting ${entry.envKey}`;
     case 'environment_rejected':
       return `${entry.envKey} is set but out of bounds, so the default applies`;
-    case 'build':
-      return 'Built into the browser build; no setting changes it';
     default:
       return 'Built-in default';
   }

@@ -17,7 +17,7 @@ import {
   resetAdsState,
   seedChat,
   setAdsFlag,
-} from './ads-test-kit';
+} from './AdsTestKit';
 
 vi.mock('@/lib/client/csrf', () => ({
   addCsrfHeaders: async (headers: HeadersInit = {}) => ({ ...headers, 'x-csrf-token': 'test' }),

@@ -92,13 +92,6 @@ const CAPS = [
     source: 'default',
   },
   {
-    key: 'clientBudgetMs',
-    envKey: 'ADS_CLIENT_BUDGET_MS',
-    value: 4500,
-    default: 4500,
-    source: 'build',
-  },
-  {
     key: 'classifierInputChars',
     envKey: 'ADS_CLASSIFIER_INPUT_CHARS',
     value: 3000,
@@ -196,7 +189,7 @@ const CREATIVE = {
 };
 const REVIEWED = {
   ...CREATIVE,
-  reviewedBy: 'Platform admin',
+  reviewedBy: 'user_admin_1',
   reviewedAt: '2026-12-08T10:00:00.000Z',
 };
 
@@ -223,7 +216,7 @@ function lastConfirm(): ConfirmRequest {
 beforeEach(() => {
   vi.clearAllMocks();
   state.overview = overview();
-  state.creatives = { creatives: [CREATIVE] };
+  state.creatives = { creatives: [CREATIVE], viewer: 'user_admin_1' };
   state.failPost = null;
   http.requestJson.mockImplementation(async (url: string, init?: { method?: string }) => {
     if (init?.method === 'POST') {
@@ -413,7 +406,7 @@ describe('AdsPanel: kill switch', () => {
     await waitFor(() => expect(sent()).toHaveLength(1));
     expect(lastConfirm()).toMatchObject({ destructive: true, confirmLabel: 'Stop ads' });
     expect(lastConfirm().description).toContain('within about half a minute');
-    expect(lastConfirm().description).toContain('already showing can stay until the page changes');
+    expect(lastConfirm().description).toContain('stays until the next message or a page reload');
     expect(lastConfirm().description).toContain('who already have ads data keep access to it');
     expect(sent()[0]).toEqual({
       url: '/api/admin/ads',
@@ -485,7 +478,6 @@ describe('AdsPanel: caps and deadlines', () => {
     expect(
       within(section).getByText(/ADS_MIN_ANSWERS_BETWEEN is set but out of bounds/),
     ).toBeVisible();
-    expect(within(section).getByText(/Built into the browser build/)).toBeVisible();
     expect(within(section).getByText('3,000 ms')).toBeVisible();
     expect(
       within(section).getByText(
@@ -562,6 +554,7 @@ describe('AdsPanel: daily totals', () => {
 describe('AdsPanel: house ads', () => {
   it('lists each ad with its status, language, topics, dates, reviewer and review time', async () => {
     state.creatives = {
+      viewer: 'user_admin_1',
       creatives: [
         {
           ...REVIEWED,
@@ -582,11 +575,35 @@ describe('AdsPanel: house ads', () => {
     const reviewed = await screen.findByRole('group', { name: 'Reviewed draft' });
     expect(reviewed).toHaveTextContent('Draft');
     expect(reviewed).toHaveTextContent('en · travel · Learn more to /pricing');
-    expect(reviewed).toHaveTextContent('Reviewed by Platform admin on');
+    expect(reviewed).toHaveTextContent('Reviewed by you on');
     expect(reviewed).toHaveTextContent('Last change: reviewed by ops@example.com');
     expect(reviewed).toHaveTextContent('to no end');
     expect(screen.getByRole('group', { name: 'Fresh draft' })).toHaveTextContent('Not reviewed');
     expect(screen.getByRole('group', { name: 'Fresh draft' })).toHaveTextContent('No dates set');
+  });
+
+  it('names another admin by the start of their account id, never an email or a name', async () => {
+    state.creatives = {
+      viewer: 'user_admin_1',
+      creatives: [
+        {
+          ...REVIEWED,
+          reviewedBy: 'user_2abcdefghijklmnop',
+          lastChange: {
+            actorLabel: 'other@example.com',
+            at: '2026-12-08T10:00:00.000Z',
+            status: 'not_applied',
+          },
+        },
+      ],
+    };
+
+    await renderPanel();
+
+    const row = await screen.findByRole('group', { name: 'Plan your next trip' });
+    expect(row).toHaveTextContent('Reviewed by user_2abcdef… on');
+    expect(row).not.toHaveTextContent('Reviewed by you');
+    expect(row).toHaveTextContent('Last change: attempted, not applied by other@example.com');
   });
 
   it('offers the step each ad is at, and no more', async () => {

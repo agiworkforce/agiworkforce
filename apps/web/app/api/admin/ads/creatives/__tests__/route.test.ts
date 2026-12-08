@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { NextRequest, NextResponse } from 'next/server';
 type OperatorModule = typeof import('@/lib/ads/operator');
+type ChangeArg = import('@/lib/ads/operator').CreativeChange;
 type LoggerModule = typeof import('@/lib/logger');
 type CsrfModule = typeof import('@/lib/csrf');
 type RateLimitModule = typeof import('@/lib/rate-limit');
@@ -59,11 +60,23 @@ vi.mock('@/lib/ads/operator', async (importOriginal) => ({
   ...(await importOriginal<OperatorModule>()),
   listHouseCreatives: (...args: unknown[]) => mocks.listHouseCreatives(...args),
   getHouseCreative: (...args: unknown[]) => mocks.getHouseCreative(...args),
-  createHouseCreative: (...args: unknown[]) => mocks.createHouseCreative(...args),
-  updateHouseCreative: (...args: unknown[]) => mocks.updateHouseCreative(...args),
-  reviewHouseCreative: (...args: unknown[]) => mocks.reviewHouseCreative(...args),
-  approveHouseCreative: (...args: unknown[]) => mocks.approveHouseCreative(...args),
-  pauseHouseCreative: (...args: unknown[]) => mocks.pauseHouseCreative(...args),
+  applyCreativeChange: async (db: unknown, change: ChangeArg, actorId: string) => {
+    switch (change.action) {
+      case 'create':
+        return {
+          ok: true,
+          creative: await mocks.createHouseCreative(db, change.creative, change.id),
+        };
+      case 'update':
+        return mocks.updateHouseCreative(db, change.id, change.creative);
+      case 'review':
+        return mocks.reviewHouseCreative(db, change.id, actorId);
+      case 'approve':
+        return mocks.approveHouseCreative(db, change.id);
+      case 'pause':
+        return mocks.pauseHouseCreative(db, change.id);
+    }
+  },
 }));
 
 import { createError } from '@/lib/errors';
@@ -87,7 +100,7 @@ const DRAFT = {
   endsAt: null,
   createdAt: '2026-12-08T00:00:00.000Z',
 };
-const REVIEWED = { ...DRAFT, reviewedBy: 'Platform admin', reviewedAt: '2026-12-08T10:00:00.000Z' };
+const REVIEWED = { ...DRAFT, reviewedBy: 'operator_1', reviewedAt: '2026-12-08T10:00:00.000Z' };
 const APPROVED = { ...REVIEWED, status: 'approved' };
 const PAUSED = { ...DRAFT, status: 'paused' };
 
@@ -197,6 +210,7 @@ describe('listing the catalogue', () => {
     const body = await response.json();
 
     expect(response.status).toBe(200);
+    expect(body.viewer).toBe('operator_1');
     expect(body.creatives).toEqual([
       expect.objectContaining({
         id: ID,
@@ -225,7 +239,9 @@ describe('creating and editing', () => {
 
     expect(response.status).toBe(201);
     expect((await response.json()).creative.status).toBe('draft');
-    expect(mocks.createHouseCreative).toHaveBeenCalledWith(expect.anything(), INPUT);
+    const [, , createdId] = mocks.createHouseCreative.mock.calls[0] ?? [];
+    expect(mocks.createHouseCreative).toHaveBeenCalledWith(expect.anything(), INPUT, createdId);
+    expect(createdId).toMatch(/^[0-9a-f-]{36}$/);
     const [event, options] = mocks.logSecurityEvent.mock.calls[0] ?? [];
     expect(event).toMatchObject({
       userId: 'operator_1',
@@ -238,10 +254,13 @@ describe('creating and editing', () => {
     expect(auditDetails()).toMatchObject({
       action: 'ad_catalogue_change',
       resource_type: 'ad_house_creative',
-      resource_id: ID,
+      resource_id: createdId,
       status: 'created',
       changesBefore: [],
     });
+    expect(mocks.logSecurityEvent.mock.invocationCallOrder[0]).toBeLessThan(
+      mocks.createHouseCreative.mock.invocationCallOrder[0] ?? 0,
+    );
     expect(auditDetails()['changesAfter']).toEqual(
       expect.arrayContaining(['status: draft', 'title: Plan your next trip']),
     );
@@ -272,7 +291,7 @@ describe('creating and editing', () => {
       expect.arrayContaining([
         'status: approved',
         'title: Plan your next trip',
-        'reviewedBy: Platform admin',
+        'reviewedBy: operator_1',
       ]),
     );
     expect(auditDetails()['changesAfter']).toEqual(
@@ -296,14 +315,16 @@ describe('creating and editing', () => {
 });
 
 describe('review, approval and pausing', () => {
-  it('records the role as the reviewer and the account only in the audit', async () => {
+  it("records the reviewing admin's account id, in the catalogue and in the audit", async () => {
     const response = await POST(post({ action: 'review', id: ID }));
 
     expect(response.status).toBe(200);
-    expect(mocks.reviewHouseCreative).toHaveBeenCalledWith(expect.anything(), ID, 'Platform admin');
+    expect(mocks.reviewHouseCreative).toHaveBeenCalledWith(expect.anything(), ID, 'operator_1');
     expect(mocks.logSecurityEvent.mock.calls[0]?.[0]).toMatchObject({ userId: 'operator_1' });
     expect(auditDetails()).toMatchObject({ status: 'reviewed' });
-    expect(JSON.stringify(auditDetails())).not.toContain('operator_1');
+    expect(auditDetails()['changesAfter']).toEqual(
+      expect.arrayContaining(['reviewedBy: operator_1']),
+    );
   });
 
   it('approves a reviewed ad and audits the status moving from draft to approved', async () => {
@@ -320,28 +341,41 @@ describe('review, approval and pausing', () => {
     });
   });
 
-  it('refuses to approve an ad nobody reviewed, says so, and writes no audit', async () => {
+  it('refuses to approve an ad nobody reviewed, says so, and records that it was not applied', async () => {
     mocks.approveHouseCreative.mockResolvedValue({ ok: false, reason: 'not_reviewed' });
 
     const response = await POST(post({ action: 'approve', id: ID }));
 
     expect(response.status).toBe(409);
     expect(JSON.stringify(await response.json())).toContain('Review');
-    expect(mocks.logSecurityEvent).not.toHaveBeenCalled();
+    expect(mocks.logSecurityEvent).toHaveBeenCalledTimes(2);
+    const [followUp] = mocks.logSecurityEvent.mock.calls[1] ?? [];
+    expect((followUp as { details: unknown }).details).toMatchObject({
+      resource_id: ID,
+      status: 'not_applied',
+      changedKeys: [],
+    });
   });
 
   it.each([
     ['approve', 'approveHouseCreative'],
     ['review', 'reviewHouseCreative'],
     ['pause', 'pauseHouseCreative'],
-  ] as const)('refuses to %s an ad in the wrong state and writes no audit', async (action, fn) => {
-    mocks[fn].mockResolvedValue({ ok: false, reason: 'wrong_status' });
+  ] as const)(
+    'refuses to %s an ad in the wrong state and says it was not applied',
+    async (action, fn) => {
+      mocks[fn].mockResolvedValue({ ok: false, reason: 'wrong_status' });
 
-    const response = await POST(post({ action, id: ID }));
+      const response = await POST(post({ action, id: ID }));
 
-    expect(response.status).toBe(409);
-    expect(mocks.logSecurityEvent).not.toHaveBeenCalled();
-  });
+      expect(response.status).toBe(409);
+      expect(mocks.logSecurityEvent).toHaveBeenCalledTimes(2);
+      expect(
+        (mocks.logSecurityEvent.mock.calls[1]?.[0] as { details: { status: string } }).details
+          .status,
+      ).toBe('not_applied');
+    },
+  );
 
   it('pauses an approved ad and audits that its review no longer stands', async () => {
     mocks.getHouseCreative.mockResolvedValue(APPROVED);
@@ -366,18 +400,72 @@ describe('review, approval and pausing', () => {
 
     mocks.reviewHouseCreative.mockResolvedValue({
       ok: true,
-      creative: { ...PAUSED, reviewedBy: 'Platform admin', reviewedAt: '2026-12-08T11:00:00.000Z' },
+      creative: { ...PAUSED, reviewedBy: 'operator_1', reviewedAt: '2026-12-08T11:00:00.000Z' },
     });
     expect((await POST(post({ action: 'review', id: ID }))).status).toBe(200);
 
     mocks.getHouseCreative.mockResolvedValue({
       ...PAUSED,
-      reviewedBy: 'Platform admin',
+      reviewedBy: 'operator_1',
       reviewedAt: '2026-12-08T11:00:00.000Z',
     });
     mocks.approveHouseCreative.mockResolvedValue({ ok: true, creative: APPROVED });
     expect((await POST(post({ action: 'approve', id: ID }))).status).toBe(200);
+    expect(mocks.logSecurityEvent).toHaveBeenCalledTimes(4);
+  });
+});
+
+describe('a change is never applied without its audit record', () => {
+  const ACTIONS = [
+    ['create', { action: 'create', creative: INPUT }],
+    ['update', { action: 'update', id: ID, creative: INPUT }],
+    ['review', { action: 'review', id: ID }],
+    ['approve', { action: 'approve', id: ID }],
+    ['pause', { action: 'pause', id: ID }],
+  ] as const;
+
+  it.each(ACTIONS)(
+    'leaves the catalogue unchanged when the audit write for %s fails',
+    async (_name, body) => {
+      mocks.logSecurityEvent.mockRejectedValueOnce(new Error('audit table unavailable'));
+
+      const response = await POST(post(body));
+
+      expect(response.status).toBeGreaterThanOrEqual(500);
+      expect(mocks.createHouseCreative).not.toHaveBeenCalled();
+      expect(mocks.updateHouseCreative).not.toHaveBeenCalled();
+      expect(mocks.reviewHouseCreative).not.toHaveBeenCalled();
+      expect(mocks.approveHouseCreative).not.toHaveBeenCalled();
+      expect(mocks.pauseHouseCreative).not.toHaveBeenCalled();
+      expect(mocks.logSecurityEvent).toHaveBeenCalledTimes(1);
+      expect(mocks.logSecurityEvent.mock.calls[0]?.[1]).toEqual({ required: true });
+    },
+  );
+
+  it('writes the record before the change, and records a change that then failed as not applied', async () => {
+    mocks.approveHouseCreative.mockRejectedValue(new Error('connection lost'));
+
+    const response = await POST(post({ action: 'approve', id: ID }));
+
+    expect(response.status).toBeGreaterThanOrEqual(500);
     expect(mocks.logSecurityEvent).toHaveBeenCalledTimes(2);
+    expect(mocks.logSecurityEvent.mock.invocationCallOrder[0]).toBeLessThan(
+      mocks.approveHouseCreative.mock.invocationCallOrder[0] ?? 0,
+    );
+    expect(
+      (mocks.logSecurityEvent.mock.calls[1]?.[0] as { details: { status: string } }).details.status,
+    ).toBe('not_applied');
+  });
+
+  it('still reports the failure when the not-applied record cannot be written either', async () => {
+    mocks.approveHouseCreative.mockRejectedValue(new Error('connection lost'));
+    mocks.logSecurityEvent
+      .mockResolvedValueOnce(undefined)
+      .mockRejectedValueOnce(new Error('down'));
+
+    const response = await POST(post({ action: 'approve', id: ID }));
+
+    expect(response.status).toBeGreaterThanOrEqual(500);
   });
 });
 

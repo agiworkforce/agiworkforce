@@ -76,7 +76,7 @@ export default function AdsPanel() {
       confirm({
         title: engage ? 'Stop ads for everyone?' : 'Release the ads kill switch?',
         description: engage
-          ? 'Ads stop for everyone within about half a minute, the time the flag cache holds a definition. A card already showing can stay until the page changes. People who already have ads data keep access to it. Ads stay stopped until you release the switch.'
+          ? 'Ads stop for everyone within about half a minute, the time the flag cache holds a definition. A card already showing stays until the next message or a page reload, and a hide or report on it is no longer recorded. People who already have ads data keep access to it. Ads stay stopped until you release the switch.'
           : 'Ads can be served again, within about half a minute, to the accounts the switches and the holdout admit. Nothing changes for an account they do not admit.',
         confirmLabel: engage ? 'Stop ads' : 'Release',
         destructive: engage,

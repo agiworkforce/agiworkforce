@@ -18,7 +18,11 @@ vi.mock('@/lib/server/cron-auth', () => ({ verifyCronRequest: mockVerifyCronRequ
 vi.mock('@/lib/server/neon-db', () => ({
   getNeonDb: () => ({ query: (...args: unknown[]) => mockQuery(...args) }),
 }));
-vi.mock('@/lib/ads/retention', () => ({ runAdsRetention: mockRunAdsRetention }));
+type RetentionModule = typeof import('@/lib/ads/retention');
+vi.mock('@/lib/ads/retention', async (importOriginal) => ({
+  ...(await importOriginal<RetentionModule>()),
+  runAdsRetention: mockRunAdsRetention,
+}));
 vi.mock('@/lib/server/temporary-files', async (importOriginal) => ({
   ...(await importOriginal<ImportedModule0>()),
   purgeTemporaryChatFiles: mockPurgeFiles,

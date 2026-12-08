@@ -1,11 +1,17 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('server-only', () => ({}));
-vi.mock('@/lib/logger', () => ({
+type LoggerModule = typeof import('@/lib/logger');
+vi.mock('@/lib/logger', async (importOriginal) => ({
+  ...(await importOriginal<LoggerModule>()),
   logger: { info: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn() },
 }));
 vi.mock('next/server', () => ({ after: vi.fn() }));
-vi.mock('@/lib/server/neon-db', () => ({ getNeonDb: vi.fn() }));
+type NeonDbModule = typeof import('@/lib/server/neon-db');
+vi.mock('@/lib/server/neon-db', async (importOriginal) => ({
+  ...(await importOriginal<NeonDbModule>()),
+  getNeonDb: vi.fn(),
+}));
 
 import type { FlagSubject } from '@/lib/feature-flags/evaluate-flags';
 

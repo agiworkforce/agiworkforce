@@ -27,11 +27,13 @@ import {
   setAdsFlag,
   CONVERSATION_ID,
   USER_MESSAGE_ID,
-} from './ads-test-kit';
+} from './AdsTestKit';
 
 const push = vi.hoisted(() => vi.fn());
 
-vi.mock('@/lib/client/csrf', () => ({
+type CsrfModule = typeof import('@/lib/client/csrf');
+vi.mock('@/lib/client/csrf', async (importOriginal) => ({
+  ...(await importOriginal<CsrfModule>()),
   addCsrfHeaders: async (headers: HeadersInit = {}) => ({ ...headers, 'x-csrf-token': 'test' }),
 }));
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push }) }));

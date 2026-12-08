@@ -1757,14 +1757,6 @@ const CONFIG_KEY_DESCRIPTORS: readonly ConfigKeyDescriptor[] = [
     validate: isPositiveNumber,
     description: 'the server budget for one ad decision, the topic check included',
   }),
-  published('ADS_CLIENT_BUDGET_MS', {
-    type: 'integer',
-    owner: 'apps/web/lib/ads',
-    defaultValue: '4500',
-    requiredIn: [],
-    validate: isPositiveNumber,
-    description: 'how long the browser waits for an ad decision before it shows none',
-  }),
   published('ADS_CLASSIFIER_INPUT_CHARS', {
     type: 'integer',
     owner: 'apps/web/lib/ads',

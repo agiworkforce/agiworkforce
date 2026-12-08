@@ -16,7 +16,9 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock('server-only', () => ({}));
-vi.mock('@/lib/logger', () => ({
+type LoggerModule = typeof import('@/lib/logger');
+vi.mock('@/lib/logger', async (importOriginal) => ({
+  ...(await importOriginal<LoggerModule>()),
   logger: { info: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn() },
 }));
 
@@ -43,25 +45,39 @@ vi.mock('workflow', () => ({
   RetryableError: class RetryableError extends Error {},
   getWritable: vi.fn(),
 }));
-vi.mock('@/lib/server/neon-db', () => ({ getNeonDb: () => db }));
-vi.mock('@/lib/feature-flags/flag-store', () => ({
+type NeonDbModule = typeof import('@/lib/server/neon-db');
+vi.mock('@/lib/server/neon-db', async (importOriginal) => ({
+  ...(await importOriginal<NeonDbModule>()),
+  getNeonDb: () => db,
+}));
+type FlagStoreModule = typeof import('@/lib/feature-flags/flag-store');
+vi.mock('@/lib/feature-flags/flag-store', async (importOriginal) => ({
+  ...(await importOriginal<FlagStoreModule>()),
   getActiveFlagDefinitions: mocks.definitions,
   getSubjectOverrides: vi.fn(async () => []),
 }));
+type ServerModule = typeof import('next/server');
 vi.mock('next/server', async (importOriginal) => ({
   ...(await importOriginal<NextServerModule>()),
   after: vi.fn((task: () => unknown) => {
     mocks.afterTasks.push(task);
   }),
 }));
-vi.mock('@/app/api/chat/conversations/[id]/messages/lib/index-artifacts', () => ({
-  scheduleArtifactIndexing: vi.fn(),
-}));
+vi.mock(
+  '@/app/api/chat/conversations/[id]/messages/lib/index-artifacts',
+  async (importOriginal) => ({
+    ...(await importOriginal<ServerModule>()),
+    scheduleArtifactIndexing: vi.fn(),
+  }),
+);
 vi.mock('@/lib/services/research-report-settlement', () => ({
   readRunResearchReport: vi.fn(async () => null),
   recordResearchRunSettledCost: vi.fn(async () => true),
 }));
-vi.mock('@/lib/services/cloud-agent-execution-service', () => ({
+type CloudAgentExecutionServiceModule =
+  typeof import('@/lib/services/cloud-agent-execution-service');
+vi.mock('@/lib/services/cloud-agent-execution-service', async (importOriginal) => ({
+  ...(await importOriginal<CloudAgentExecutionServiceModule>()),
   getCloudAgentExecutionUsage: vi.fn(async () => ({
     providerCalls: 1,
     inputTokens: 100,
@@ -73,7 +89,10 @@ vi.mock('@/lib/services/cloud-agent-execution-service', () => ({
   })),
   summarizeCloudAgentRunOutcome: mocks.summarize,
 }));
-vi.mock('@/lib/services/managed-usage-accounting-service', () => ({
+type ManagedUsageAccountingServiceModule =
+  typeof import('@/lib/services/managed-usage-accounting-service');
+vi.mock('@/lib/services/managed-usage-accounting-service', async (importOriginal) => ({
+  ...(await importOriginal<ManagedUsageAccountingServiceModule>()),
   finalizeObservedManagedUsage: vi.fn(async () => ({
     requestStatus: 'completed',
     operationResult: 'finalized',
@@ -82,13 +101,17 @@ vi.mock('@/lib/services/managed-usage-accounting-service', () => ({
   })),
   observedTurnCost: vi.fn(() => ({ tokenMicrousd: 0, toolMicrousd: 0 })),
 }));
-vi.mock('@/lib/services/free-trial-service', () => ({
+type FreeTrialServiceModule = typeof import('@/lib/services/free-trial-service');
+vi.mock('@/lib/services/free-trial-service', async (importOriginal) => ({
+  ...(await importOriginal<FreeTrialServiceModule>()),
   settleFreeTrialRequest: vi.fn(),
 }));
 vi.mock('@/lib/services/managed-auto-memory-service', () => ({
   recordManagedAutoMemoryTurn: vi.fn(async () => undefined),
 }));
-vi.mock('@/lib/services/cloud-agent-run-service', () => ({
+type CloudAgentRunServiceModule = typeof import('@/lib/services/cloud-agent-run-service');
+vi.mock('@/lib/services/cloud-agent-run-service', async (importOriginal) => ({
+  ...(await importOriginal<CloudAgentRunServiceModule>()),
   completeCloudAgentApprovalCheckpoint: vi.fn(async () => undefined),
   readCloudAgentRunAssistantText: vi.fn(async () => ({
     text: 'Paris is the capital.',

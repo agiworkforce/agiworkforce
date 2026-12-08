@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 import { ADS_CLASSIFIER_HARD_INPUT_CHARS } from './classifier';
-import { AD_CLIENT_BUDGET_DEFAULT_MS } from './constants';
+import { AD_SERVER_DEADLINE_CEILING_MS } from './constants';
 
 /**
  * The frequency caps, the deadlines and the classifier input size, as one
@@ -23,8 +23,6 @@ export const ADS_CONFIG_DEFAULTS = {
   decisionFreshnessMs: 120_000,
   /** The server's own budget for one decision, classifier call included. */
   decisionDeadlineMs: 3_000,
-  /** The client's budget: above the server's, so the server answers first. */
-  clientBudgetMs: AD_CLIENT_BUDGET_DEFAULT_MS,
   /**
    * Characters of the last user message, and of the answer, the classifier reads.
    * Its default and its upper bound stay under the classifier's own hard ceiling.
@@ -57,14 +55,8 @@ export const AdsConfigSchema = z
       .number()
       .int()
       .min(250)
-      .max(30_000)
+      .max(AD_SERVER_DEADLINE_CEILING_MS)
       .default(ADS_CONFIG_DEFAULTS.decisionDeadlineMs),
-    clientBudgetMs: z.coerce
-      .number()
-      .int()
-      .min(500)
-      .max(60_000)
-      .default(ADS_CONFIG_DEFAULTS.clientBudgetMs),
     classifierInputChars: z.coerce
       .number()
       .int()
@@ -85,7 +77,6 @@ export const ADS_CONFIG_ENV_KEYS = {
   minAnswersBetweenAds: 'ADS_MIN_ANSWERS_BETWEEN',
   decisionFreshnessMs: 'ADS_DECISION_FRESHNESS_MS',
   decisionDeadlineMs: 'ADS_DECISION_DEADLINE_MS',
-  clientBudgetMs: 'ADS_CLIENT_BUDGET_MS',
   classifierInputChars: 'ADS_CLASSIFIER_INPUT_CHARS',
 } as const satisfies Readonly<Record<keyof AdsConfig, string>>;
 
@@ -97,7 +88,6 @@ function adsConfigFromProcessEnv(): AdsConfigSource {
     minAnswersBetweenAds: process.env['ADS_MIN_ANSWERS_BETWEEN'],
     decisionFreshnessMs: process.env['ADS_DECISION_FRESHNESS_MS'],
     decisionDeadlineMs: process.env['ADS_DECISION_DEADLINE_MS'],
-    clientBudgetMs: process.env['ADS_CLIENT_BUDGET_MS'],
     classifierInputChars: process.env['ADS_CLASSIFIER_INPUT_CHARS'],
   };
 }
@@ -118,7 +108,7 @@ export function readAdsConfig(source: AdsConfigSource = adsConfigFromProcessEnv(
   return retried.success ? retried.data : AdsConfigSchema.parse({});
 }
 
-export type AdsConfigValueSource = 'default' | 'environment' | 'environment_rejected' | 'build';
+export type AdsConfigValueSource = 'default' | 'environment' | 'environment_rejected';
 
 export interface AdsConfigEntry {
   key: keyof AdsConfig;
@@ -127,7 +117,7 @@ export interface AdsConfigEntry {
   default: number;
   /**
    * `environment_rejected`: the key is set but its value failed the bounds, so the default
-   * stands. `build`: the browser reads the built-in default and no environment key.
+   * stands.
    */
   source: AdsConfigValueSource;
 }
@@ -146,9 +136,6 @@ export function describeAdsConfig(
       envKey: ADS_CONFIG_ENV_KEYS[key],
       default: ADS_CONFIG_DEFAULTS[key] as number,
     };
-    if (key === 'clientBudgetMs') {
-      return { ...entry, value: ADS_CONFIG_DEFAULTS.clientBudgetMs, source: 'build' as const };
-    }
     return {
       ...entry,
       value: effective[key],

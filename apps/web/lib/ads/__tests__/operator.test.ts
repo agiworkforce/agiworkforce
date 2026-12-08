@@ -4,7 +4,9 @@ vi.mock('server-only', () => ({}));
 
 const store = vi.hoisted(() => ({ definitions: new Map<string, Record<string, unknown>>() }));
 const ensured = vi.hoisted(() => ({ ensure: vi.fn() }));
-vi.mock('@/lib/feature-flags/flag-store', () => ({
+type FlagStoreModule = typeof import('@/lib/feature-flags/flag-store');
+vi.mock('@/lib/feature-flags/flag-store', async (importOriginal) => ({
+  ...(await importOriginal<FlagStoreModule>()),
   getFlagDefinition: vi.fn(async (key: string) => store.definitions.get(key) ?? null),
   ensureFlagDefinition: (...args: unknown[]) => ensured.ensure(...args),
 }));
@@ -13,8 +15,11 @@ import { adsFlagDefinition, ADS_FLAG_KEYS } from '../flags';
 import {
   HouseCreativeInputSchema,
   approveHouseCreative,
+  applyCreativeChange,
   createHouseCreative,
   describeCreativeChange,
+  predictCreativeChange,
+  readAdsKillSwitch,
   getHouseCreative,
   listHouseCreatives,
   pauseHouseCreative,
@@ -124,7 +129,8 @@ describe('the house catalogue, as an operator uses it', () => {
     const created = await createHouseCreative(db, INPUT);
 
     expect(created.status).toBe('draft');
-    expect(db.calls[0]?.sql).toContain("values ('draft'");
+    expect(db.calls[0]?.sql).toMatch(/'draft', \$1, \$2::text\[\]/);
+    expect(db.calls[0]?.params?.at(-1)).toBeNull();
     expect(db.calls[0]?.sql.split('returning')[0]).not.toMatch(/reviewed_/);
   });
 
@@ -563,5 +569,126 @@ describe('describeCreativeChange', () => {
     expect(created.after).toEqual(
       expect.arrayContaining(['topics: travel,home', 'imagePath: none']),
     );
+  });
+});
+
+describe('creating under an id chosen first', () => {
+  it('stores the creative under the id its audit record already names', async () => {
+    const db = fakeDb([[/insert into public\.ad_house_creatives/, [{ ...ROW, id: CREATIVE_ID }]]]);
+
+    const created = await createHouseCreative(db, INPUT, CREATIVE_ID);
+
+    expect(created.id).toBe(CREATIVE_ID);
+    expect(db.calls[0]?.sql).toContain('coalesce($10::uuid, gen_random_uuid())');
+    expect(db.calls[0]?.params?.at(-1)).toBe(CREATIVE_ID);
+  });
+});
+
+describe('predictCreativeChange', () => {
+  const NOW = '2026-12-08T12:00:00.000Z';
+  const approved: HouseCreative = {
+    id: CREATIVE_ID,
+    status: 'approved',
+    locale: 'en',
+    topics: ['travel'],
+    title: 'Old',
+    body: 'A body.',
+    ctaLabel: 'Go',
+    href: '/pricing',
+    imagePath: null,
+    reviewedBy: 'user_admin_1',
+    reviewedAt: '2026-12-08T10:00:00.000Z',
+    startsAt: null,
+    endsAt: null,
+    createdAt: '2026-12-08T00:00:00.000Z',
+  };
+
+  it("reads a review as the acting admin's own account id and the moment of the request", () => {
+    const draft = { ...approved, status: 'draft' as const, reviewedBy: null, reviewedAt: null };
+
+    expect(
+      predictCreativeChange(draft, { action: 'review', id: CREATIVE_ID }, 'user_admin_2', NOW),
+    ).toMatchObject({
+      status: 'draft',
+      reviewedBy: 'user_admin_2',
+      reviewedAt: NOW,
+    });
+  });
+
+  it('reads an edit as a draft with no review, a pause as paused with no review, an approval as approved', () => {
+    expect(
+      predictCreativeChange(
+        approved,
+        { action: 'update', id: CREATIVE_ID, creative: { ...INPUT, title: 'New' } },
+        'u',
+        NOW,
+      ),
+    ).toMatchObject({ status: 'draft', title: 'New', reviewedBy: null, reviewedAt: null });
+    expect(
+      predictCreativeChange(approved, { action: 'pause', id: CREATIVE_ID }, 'u', NOW),
+    ).toMatchObject({
+      status: 'paused',
+      reviewedBy: null,
+    });
+    expect(
+      predictCreativeChange(approved, { action: 'approve', id: CREATIVE_ID }, 'u', NOW),
+    ).toMatchObject({
+      status: 'approved',
+      reviewedBy: 'user_admin_1',
+    });
+  });
+
+  it('reads a creation as a draft carrying the input, under the chosen id', () => {
+    expect(
+      predictCreativeChange(null, { action: 'create', id: CREATIVE_ID, creative: INPUT }, 'u', NOW),
+    ).toMatchObject({
+      id: CREATIVE_ID,
+      status: 'draft',
+      title: INPUT.title,
+      topics: INPUT.topics,
+      reviewedBy: null,
+    });
+  });
+});
+
+describe('applyCreativeChange', () => {
+  it('sends each step to its own statement, with the acting admin as the reviewer', async () => {
+    const review = fakeDb([
+      [
+        /set reviewed_by/,
+        [{ ...ROW, reviewed_by: 'user_admin_1', reviewed_at: '2026-12-08T10:00:00.000Z' }],
+      ],
+    ]);
+
+    expect(
+      await applyCreativeChange(review, { action: 'review', id: CREATIVE_ID }, 'user_admin_1'),
+    ).toMatchObject({
+      ok: true,
+      creative: { reviewedBy: 'user_admin_1' },
+    });
+    expect(review.calls[0]?.params).toEqual([CREATIVE_ID, 'user_admin_1']);
+
+    const pause = fakeDb([[/set status = 'paused'/, [{ ...ROW, status: 'paused' }]]]);
+    expect(
+      await applyCreativeChange(pause, { action: 'pause', id: CREATIVE_ID }, 'u'),
+    ).toMatchObject({ ok: true });
+  });
+});
+
+describe('readAdsKillSwitch', () => {
+  it('reads an absent or archived switch as released, and an engaged one as engaged', async () => {
+    expect(await readAdsKillSwitch()).toBe(false);
+    store.definitions.set(ADS_FLAG_KEYS.serving, {
+      ...adsFlagDefinition(ADS_FLAG_KEYS.serving),
+      killSwitch: true,
+      archivedAt: '2026-12-01T00:00:00.000Z',
+    });
+    expect(await readAdsKillSwitch()).toBe(false);
+    store.definitions.set(ADS_FLAG_KEYS.serving, {
+      ...adsFlagDefinition(ADS_FLAG_KEYS.serving),
+      killSwitch: true,
+      archivedAt: null,
+    });
+    expect(await readAdsKillSwitch()).toBe(true);
   });
 });

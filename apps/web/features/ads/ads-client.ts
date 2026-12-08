@@ -14,11 +14,10 @@ import {
   type AdEventRequest,
 } from '@agiworkforce/cloud-contracts';
 
-import { AD_CLIENT_BUDGET_DEFAULT_MS } from '@/lib/ads/constants';
+import { AD_CLIENT_BUDGET_MS } from '@/lib/ads/constants';
 import { addCsrfHeaders } from '@/lib/client/csrf';
 
-/** How long the client waits for a decision, kept above the server's own deadline. */
-export const AD_CLIENT_BUDGET_MS = AD_CLIENT_BUDGET_DEFAULT_MS;
+export { AD_CLIENT_BUDGET_MS };
 
 async function postJson(
   path: string,

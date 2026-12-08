@@ -9,9 +9,12 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock('server-only', () => ({}));
-vi.mock('@/lib/logger', () => ({
+type LoggerModule = typeof import('@/lib/logger');
+vi.mock('@/lib/logger', async (importOriginal) => ({
+  ...(await importOriginal<LoggerModule>()),
   logger: { warn: vi.fn(), error: vi.fn(), info: vi.fn(), debug: vi.fn() },
 }));
+type AssistantTurnPersistenceModule = typeof import('./assistant-turn-persistence');
 vi.mock('./assistant-turn-persistence', async (importOriginal) => ({
   ...(await importOriginal<PersistenceModule>()),
   canPersistAssistantTurn: () => true,
@@ -32,7 +35,8 @@ vi.mock('@/lib/services/managed-usage-request-service', async (importOriginal) =
   usageCreditsEnabled: vi.fn(async () => false),
   markManagedUsageClientDelivered: vi.fn(async () => undefined),
 }));
-vi.mock('@/lib/services/cloud-agent-run-service', () => ({
+vi.mock('@/lib/services/cloud-agent-run-service', async (importOriginal) => ({
+  ...(await importOriginal<AssistantTurnPersistenceModule>()),
   APPROVAL_CHECKPOINT_TTL_HOURS: 24,
   appendCloudAgentEvents: vi.fn(
     async (_db: unknown, input: { envelopes: readonly { event: { state?: string } }[] }) => ({

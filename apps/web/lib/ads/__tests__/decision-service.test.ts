@@ -2,11 +2,17 @@ import type { AdClassifierOutput, AdUnit } from '@agiworkforce/cloud-contracts';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('server-only', () => ({}));
-vi.mock('@/lib/logger', () => ({
+type LoggerModule = typeof import('@/lib/logger');
+vi.mock('@/lib/logger', async (importOriginal) => ({
+  ...(await importOriginal<LoggerModule>()),
   logger: { info: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn() },
 }));
 
-vi.mock('../classifier', () => ({ ADS_CLASSIFIER_HARD_INPUT_CHARS: 8_000 }));
+type ClassifierModule = typeof import('../classifier');
+vi.mock('../classifier', async (importOriginal) => ({
+  ...(await importOriginal<ClassifierModule>()),
+  ADS_CLASSIFIER_HARD_INPUT_CHARS: 8_000,
+}));
 
 import { ADS_CONFIG_DEFAULTS, type AdsConfig } from '../config';
 import { decideAd, type AdDecisionDeps, type AdDecisionInput } from '../decision-service';

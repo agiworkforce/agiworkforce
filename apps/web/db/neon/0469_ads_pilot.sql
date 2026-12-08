@@ -358,9 +358,9 @@ create trigger set_ad_house_creatives_updated_at
   for each row execute function public.set_row_updated_at();
 
 comment on table public.ad_house_creatives is
-  'The house-ad catalogue. No user data. Only the founder or a platform admin edits it, by a reviewed run on the owner connection, never in a request. A user-scoped connection can read approved, reviewed rows and cannot write. status is the per-ad kill switch.';
+  'The house-ad catalogue. No customer data. Only a platform admin changes it, from the admin console on the owner connection, or the founder by a reviewed run; a person''s own request never does. A user-scoped connection can read approved, reviewed rows and cannot write. status is the per-ad kill switch.';
 comment on column public.ad_house_creatives.reviewed_by is
-  'Free text naming who reviewed the ad, not an account: it must not tie the catalogue to a person''s data.';
+  'The account id of the platform admin who reviewed the ad, as plain text with no foreign key, so removing that account never removes or blocks a catalogue row. It names an operator, never a customer.';
 comment on column public.ad_house_creatives.href is
   'A path on this origin, as the contract''s same-origin rule.';
 
