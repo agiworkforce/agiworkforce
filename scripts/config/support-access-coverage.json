@@ -1,5 +1,13 @@
 {
   "routes": {
+    "apps/web/app/api/admin/ads/creatives/route.ts": {
+      "serves": "platform_only",
+      "reason": "The platform's own house ad catalogue: creative text the operator wrote, its review state and its audited changes. No workspace or person content is read."
+    },
+    "apps/web/app/api/admin/ads/route.ts": {
+      "serves": "platform_only",
+      "reason": "The ads switches and kill switch with their audited history, the effective caps, and per-arm daily totals. Totals only; no conversation, message or per-person row is read."
+    },
     "apps/web/app/api/admin/audit-coverage/route.ts": {
       "serves": "platform_only",
       "reason": "Which event types the audit registry covers. No tenant row is read."

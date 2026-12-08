@@ -160,6 +160,10 @@ export const RAW_SUBSCRIPTION_READERS = Object.freeze([
     why: 'operator analytics aggregate every row',
   },
   {
+    path: 'apps/web/lib/ads/cohorts.ts',
+    why: 'the ads holdout roll-up counts which cohort members hold a paid row of their own, the same aggregate as operator conversion; a seat is not an upgrade the ad could have caused',
+  },
+  {
     path: 'apps/web/scripts/dev-accounts/provision.ts',
     why: 'the local test-account seeder creates, resets and allocates the subscription row it seeds',
   },

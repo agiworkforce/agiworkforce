@@ -215,7 +215,7 @@ merges.
 - **Client.** `apps/web/features/ads/ads-store.ts` is a zustand store with no `persist`, keyed by
   message ID. A reload forgets it. Nothing goes to web storage or cookies, so the cookies page's
   storage table (`apps/web/app/cookies/device-storage-table.test.ts`) is unchanged.
-- **Tests.** `apps/web/features/ads/__tests__/ads-no-leak.test.tsx` checks three things:
+- **Tests.** `apps/web/features/ads/__tests__/AdsNoLeak.test.tsx` checks three things:
   - after showing, hiding, reporting and clicking, the message, the chat store and the next
     request carry no trace of the ad;
   - nothing is written to web storage or cookies;
