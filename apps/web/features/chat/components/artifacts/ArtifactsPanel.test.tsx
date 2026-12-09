@@ -131,7 +131,7 @@ describe('ArtifactsPanel · live artifact streaming', () => {
     useArtifactsStore.getState().setCloudSyncStatus('error', 'network unavailable');
     render(<ArtifactsPanel />);
 
-    expect(screen.getByText('Couldn’t save · retrying')).toHaveAttribute(
+    expect(screen.getByText('Couldn’t save, retrying')).toHaveAttribute(
       'title',
       'network unavailable',
     );

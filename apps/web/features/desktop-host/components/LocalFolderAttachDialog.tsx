@@ -332,7 +332,7 @@ export function LocalFolderAttachDialog({ open, onClose, onAttach }: LocalFolder
       role="dialog"
       aria-modal="true"
       aria-label={TITLE}
-      className="fixed inset-0 z-[var(--z-modal)] flex items-center justify-center bg-black/40 p-4"
+      className="fixed inset-0 z-[var(--z-modal)] flex items-center justify-center bg-[var(--scrim)] p-4"
       onClick={onClose}
     >
       <div

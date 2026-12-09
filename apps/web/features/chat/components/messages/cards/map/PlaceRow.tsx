@@ -163,7 +163,7 @@ export function PlaceRow({ place, index, scope, assistantText }: PlaceRowProps) 
           </div>
           {note ? (
             <div className="rounded-lg bg-[var(--chat-surface-hover)] p-2">
-              <p className="text-xs font-semibold uppercase tracking-wide text-[color:var(--chat-text-secondary)]">
+              <p className="text-xs font-semibold text-[color:var(--chat-text-secondary)]">
                 {ASSISTANT_NOTE_HEADING}
               </p>
               <p className="mt-1 text-sm text-[color:var(--chat-text-primary)]">{note}</p>

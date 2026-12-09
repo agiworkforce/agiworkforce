@@ -378,8 +378,6 @@ export function PrivacySection() {
                   fontSize: 14,
                   fontWeight: 700,
                   color: 'var(--text-3)',
-                  textTransform: 'uppercase',
-                  letterSpacing: '0.06em',
                 }}
               >
                 {hasHostedCloud ? 'Hosted cloud' : 'Upgrade'}

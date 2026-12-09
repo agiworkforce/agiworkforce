@@ -53,8 +53,8 @@ import {
   MessageSquare,
   Palette,
   PenTool,
+  Play,
   Redo2,
-  Sparkles,
   TextCursorInput,
   Undo2,
 } from 'lucide-react';
@@ -1321,7 +1321,7 @@ export function ArtifactPreview({
         const copied = await writeToClipboard(result.shareUrl);
         if (!publicationView.active || !publishFeedbackView.active) return;
         if (copied) {
-          toast.success('Published · link copied to clipboard');
+          toast.success('Published. Link copied to clipboard');
         } else {
           toast.success('Published. Copy the link from the bar below.');
         }
@@ -2213,12 +2213,7 @@ export function ArtifactPreview({
     );
 
   const renderImagePreview = (containerClassName: string) => (
-    <div
-      className={cn(
-        'flex items-center justify-center overflow-auto bg-[radial-gradient(circle_at_center,hsl(var(--muted))_0,transparent_70%)] p-4',
-        containerClassName,
-      )}
-    >
+    <div className={cn('flex items-center justify-center overflow-auto p-4', containerClassName)}>
       {imageSrc && !imageError ? (
         <img
           key={`${imageSrc}-${refreshKey}`}
@@ -2745,7 +2740,7 @@ export function ArtifactPreview({
         {
           id: 'start-work',
           label: 'Start Work',
-          icon: Sparkles,
+          icon: Play,
           group: 'Keep',
           ariaLabel: WORK_ENTRY_POINT_LABELS.artifact,
           testId: 'artifact-start-work',

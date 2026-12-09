@@ -187,7 +187,7 @@ export function StyleSelector() {
         ref={triggerRef}
         onClick={() => setOpen(!open)}
         className={cn(
-          'flex h-8 items-center gap-1.5 rounded-full px-2.5 text-xs font-medium transition-all sm:text-sm',
+          'flex h-8 items-center gap-1.5 rounded-full px-2.5 text-xs font-medium transition-colors sm:text-sm',
           isActive
             ? 'bg-[var(--chat-accent-primary)]/10 text-[var(--chat-accent-primary-text)] ring-1 ring-[var(--chat-accent-primary)]/30'
             : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground',

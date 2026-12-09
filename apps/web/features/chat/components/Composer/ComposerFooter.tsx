@@ -169,8 +169,7 @@ const PICKER_ROW_CLASS =
 const PICKER_ROW_NAME_CLASS = 'block truncate text-sm leading-5';
 const PICKER_ROW_GUIDANCE_CLASS = 'block truncate text-xs leading-4 text-muted-foreground';
 const PICKER_ROW_WRAPPED_GUIDANCE_CLASS = 'block text-xs leading-4 text-muted-foreground';
-const PICKER_BADGE_CLASS =
-  'shrink-0 rounded-full px-1.5 py-px text-xs font-semibold uppercase tracking-wide';
+const PICKER_BADGE_CLASS = 'shrink-0 rounded-full px-1.5 py-px text-xs font-semibold';
 const PICKER_ICON_SIZE = 16;
 const NEW_MODEL_LABEL = 'New';
 const PLAN_LOADING_LABEL = "Loading your plan's models…";
@@ -197,8 +196,7 @@ const CAPABILITY_GLYPHS: Readonly<
 const LOCAL_SECTION_LABEL = 'On this device';
 const LOCAL_BADGE_LABEL = 'Local';
 const LOCAL_BADGE_TONE_CLASS = 'bg-[var(--chat-info)]/15 text-[var(--chat-info-text)]';
-const LOCAL_GROUP_LABEL_CLASS =
-  'px-3 pb-0.5 pt-1.5 text-xs font-medium uppercase tracking-wide text-muted-foreground';
+const LOCAL_GROUP_LABEL_CLASS = 'px-3 pb-0.5 pt-1.5 text-xs font-medium text-muted-foreground';
 const FREE_QUOTA_BADGE_LABEL = 'Free';
 const LOCAL_GRANT_LABEL = 'Use models on this device';
 const LOCAL_GRANT_GUIDANCE = 'Asks once, then lists what Ollama and LM Studio have loaded';

@@ -1,7 +1,7 @@
 'use client';
 
 import { memo } from 'react';
-import { MessageSquareText, Plug, Sparkles } from '@agiworkforce/icons';
+import { BookOpen, MessageSquareText, Plug } from '@agiworkforce/icons';
 import type { MessageMetadata } from '@shared/stores/web-chat-store';
 import { mcpServerLabel } from '@agiworkforce/cloud-contracts';
 
@@ -27,7 +27,7 @@ function MessageContextChipsComponent({ mcpContext, skillName }: MessageContextC
     >
       {skillName && (
         <li className={CHIP_CLASS} title={`Skill: ${skillName}`}>
-          <Sparkles className={CHIP_ICON_CLASS} aria-hidden="true" />
+          <BookOpen className={CHIP_ICON_CLASS} aria-hidden="true" />
           <span className="truncate">/{skillName}</span>
         </li>
       )}

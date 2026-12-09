@@ -1,5 +1,6 @@
 'use client';
 
+import { ArrowLeft } from 'lucide-react';
 import { useManagedChatList } from '../hooks/useManagedChatList';
 import { SettingsSectionLink } from '../components/SettingsSectionLink';
 
@@ -43,7 +44,8 @@ export function DeletedChatsSection() {
             minHeight: 24,
           }}
         >
-          ← Privacy
+          <ArrowLeft size={14} aria-hidden="true" style={{ marginInlineEnd: 6 }} />
+          Privacy
         </SettingsSectionLink>
         <h1
           style={{

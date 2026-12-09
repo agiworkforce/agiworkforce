@@ -145,12 +145,6 @@
 
   /* Custom colors - Charcoal */
 
-  /* Custom colors - Teal */
-  --color-teal-400: #2d9ba8;
-  --color-teal-500: #21808d;
-  --color-teal-600: #196068;
-  --color-teal-700: #124043;
-
   /* Surface colors */
 
   /* Semantic colors - shadcn base */
@@ -290,15 +284,6 @@
   }
 }
 
-@keyframes marquee {
-  0% {
-    transform: translateX(0);
-  }
-  100% {
-    transform: translateX(-50%);
-  }
-}
-
 @keyframes accordion-down {
   from {
     height: 0;
@@ -387,38 +372,6 @@
   }
 }
 
-@keyframes pulse-thinking {
-  0%,
-  100% {
-    opacity: 1;
-    transform: scale(1);
-  }
-  50% {
-    opacity: 0.8;
-    transform: scale(1.02);
-  }
-}
-
-@keyframes pulse-soft {
-  0%,
-  100% {
-    opacity: 1;
-  }
-  50% {
-    opacity: 0.7;
-  }
-}
-
-@keyframes cursor-blink {
-  0%,
-  100% {
-    opacity: 1;
-  }
-  50% {
-    opacity: 0;
-  }
-}
-
 @keyframes fade-in-up {
   from {
     opacity: 0;
@@ -438,25 +391,7 @@
   }
 }
 
-@keyframes opsz-morph {
-  from {
-    font-variation-settings: 'opsz' var(--opsz-from, 36);
-  }
-  to {
-    font-variation-settings: 'opsz' var(--opsz-to, 56);
-  }
-}
-
-@keyframes slide-in-right {
-  from {
-    opacity: 0;
-    transform: translateX(20px);
-  }
-  to {
-    opacity: 1;
-    transform: translateX(0);
-  }
-} /* Base layer styles */
+/* Base layer styles */
 @layer base {
   :root {
     color-scheme: light;
@@ -1445,7 +1380,7 @@ html[data-contrast='more'] *:focus-visible {
 
   --agi-font: var(--font-geist-sans), 'Helvetica Neue', system-ui, sans-serif;
   --agi-font-mono: var(--font-jetbrains), var(--font-geist-mono), ui-monospace, monospace;
-  --agi-font-display: var(--font-newsreader), 'Iowan Old Style', Georgia, serif;
+  --agi-font-display: var(--agi-font);
   --agi-terminal: #050505;
   --agi-terminal-ink: #dddfe3;
   --agi-terminal-dim: #a3a3a3;

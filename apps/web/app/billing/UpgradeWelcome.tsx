@@ -198,17 +198,13 @@ function StatusMark({ activated }: { activated: boolean }) {
   return (
     <div
       aria-hidden="true"
-      className="relative flex h-16 w-16 items-center justify-center rounded-full"
-      style={{
-        background:
-          'linear-gradient(135deg, var(--chat-accent-primary) 0%, var(--chat-accent-secondary) 100%)',
-      }}
+      className="relative flex h-16 w-16 items-center justify-center rounded-full bg-muted text-foreground"
     >
       {activated ? (
         <svg viewBox="0 0 24 24" className="h-7 w-7" fill="none" aria-hidden="true">
           <path
             d="M5 12.5l4.5 4.5L19 7.5"
-            stroke="white"
+            stroke="currentColor"
             strokeWidth="2.25"
             strokeLinecap="round"
             strokeLinejoin="round"

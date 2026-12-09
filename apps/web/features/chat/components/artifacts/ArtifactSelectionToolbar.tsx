@@ -11,7 +11,7 @@ import {
   type FormEvent,
   type RefObject,
 } from 'react';
-import { Check, ChevronDown, MessageSquarePlus, Sparkles, Wand2, X } from 'lucide-react';
+import { Check, ChevronDown, MessageSquarePlus, Pencil, X } from 'lucide-react';
 import { useMenuKeyboard } from '@agiworkforce/ui';
 import { cn } from '@shared/lib/utils';
 import { normalizeEditInstruction } from '@agiworkforce/unified-chat/artifact-edit-request';
@@ -97,7 +97,7 @@ function ImproveMenu({
         className="inline-flex min-h-11 items-center gap-1 rounded-lg px-2.5 text-sm text-foreground transition-colors hover:bg-[var(--chat-surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:min-h-8"
         data-testid="selection-improve"
       >
-        <Wand2 className="h-3.5 w-3.5" aria-hidden="true" />
+        <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
         {IMPROVE_SELECTION_LABEL}
         <ChevronDown className="h-3 w-3 text-muted-foreground" aria-hidden="true" />
       </button>
@@ -313,7 +313,7 @@ export function ArtifactSelectionToolbar({
             className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2.5 text-sm text-foreground transition-colors hover:bg-[var(--chat-surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:min-h-8"
             data-testid="selection-edit-with-ai"
           >
-            <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+            <MessageSquarePlus className="h-3.5 w-3.5" aria-hidden="true" />
             {EDIT_SELECTION_LABEL}
           </button>
           <ImproveMenu

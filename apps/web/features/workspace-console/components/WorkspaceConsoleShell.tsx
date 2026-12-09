@@ -121,13 +121,7 @@ export function WorkspaceConsoleShell({
       <div className="mx-auto flex w-full max-w-content flex-col gap-4 px-gutter-compact py-4 md:flex-row md:gap-10 md:px-gutter-regular md:py-10">
         <aside className="w-full shrink-0 md:w-60">
           <div className="mb-0 md:mb-6">
-            <p
-              className="hidden text-caption font-medium uppercase tracking-[0.14em] md:block"
-              style={{ color: 'var(--text-3)' }}
-            >
-              Administration
-            </p>
-            <h2 className="mt-1 hidden text-h4 md:block" style={{ color: 'var(--text-1)' }}>
+            <h2 className="hidden text-h4 md:block" style={{ color: 'var(--text-1)' }}>
               Workspace
             </h2>
           </div>

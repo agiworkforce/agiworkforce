@@ -85,9 +85,7 @@ export function CalculationCard({ content }: CalculationCardProps) {
     <Card className="calculation-card overflow-hidden border-[var(--chat-border)]">
       <CardHeader className="border-b border-[var(--chat-border-subtle)] bg-[var(--chat-surface-hover)] pb-4">
         <div className="flex items-center gap-2.5">
-          <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[var(--chat-surface-elevated)]">
-            <Calculator className="h-5 w-5 text-blue-700 dark:text-blue-400" aria-hidden="true" />
-          </div>
+          <Calculator className="h-5 w-5 shrink-0 text-muted-foreground" aria-hidden="true" />
           <div>
             <h3 className="text-h3">{calc.title}</h3>
             {calc.description && (
@@ -155,9 +153,7 @@ export function CalculationCard({ content }: CalculationCardProps) {
         {calc.result && (
           <div className="flex items-center justify-between gap-3 rounded-lg border border-[var(--chat-border-strong)] bg-[var(--chat-surface-hover)] p-4">
             <div>
-              <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
-                {calc.resultLabel}
-              </p>
+              <p className="text-xs font-medium text-muted-foreground">{calc.resultLabel}</p>
               <div className="mt-1 text-2xl font-bold tracking-tight">
                 {calc.resultIsLatex ? (
                   <FormulaDisplay expression={calc.result} isLatex displayMode={false} />

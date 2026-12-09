@@ -12,6 +12,7 @@ import {
   Diamond,
   Image as ImageIcon,
   LayoutTemplate,
+  MessageSquare,
   MessageSquarePlus,
   Minus,
   MoveRight,
@@ -22,7 +23,6 @@ import {
   RectangleHorizontal,
   Circle,
   Square,
-  Sparkles,
   Table,
   Trash2,
   Waypoints,
@@ -509,7 +509,7 @@ export function PresentationWorkspace({
                     aria-pressed={asking}
                     data-testid="deck-ask-slide"
                   >
-                    <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                    <MessageSquare className="h-3.5 w-3.5" aria-hidden="true" />
                     <span className="ms-1 text-xs">Ask about slide</span>
                   </Button>
                 ) : null}

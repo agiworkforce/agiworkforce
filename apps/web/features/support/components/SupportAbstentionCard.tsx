@@ -1,5 +1,6 @@
 'use client';
 
+import { TriangleAlert } from 'lucide-react';
 import type { SupportAbstentionView } from '@agiworkforce/cloud-contracts/support';
 import { ABSTENTION_HEADING } from '../lib/normalize-answer';
 import { renderSupportText } from '../lib/RenderText';
@@ -24,7 +25,7 @@ export function SupportAbstentionCard({
       data-support-abstention-reason={abstention.reason}
     >
       <p className={styles['abstentionHeading']}>
-        <span aria-hidden="true">⚠</span>
+        <TriangleAlert size={14} aria-hidden="true" />
         <span className={styles['abstentionHeadingText']}>
           {ABSTENTION_HEADING[abstention.reason]}
         </span>

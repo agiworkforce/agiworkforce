@@ -32,7 +32,6 @@ import { useConnectorCapabilities } from '../hooks/use-connector-capabilities';
 interface ConnectorInfo {
   id: string;
   name: string;
-  iconEmoji?: string;
   iconText: string;
   iconBg: string;
 }
@@ -145,7 +144,7 @@ function ToolRow({ connectorId, toolName, critical, category }: ToolRowProps) {
               disabled={refused}
               title={refused ? CRITICAL_ALLOW_REASON : label}
               className={cn(
-                'flex h-7 min-w-7 items-center justify-center gap-1 rounded-md border px-2 text-xs font-medium transition-all duration-quick disabled:cursor-not-allowed disabled:opacity-50',
+                'flex h-7 min-w-7 items-center justify-center gap-1 rounded-md border px-2 text-xs font-medium transition-colors duration-quick disabled:cursor-not-allowed disabled:opacity-50',
                 shown === level ? activeClass : INACTIVE_CLASS,
               )}
             >
@@ -206,7 +205,7 @@ function CategoryRow({
             aria-label={`${label} all ${category.label.toLowerCase()}`}
             title={`${label} all ${category.label.toLowerCase()}`}
             className={cn(
-              'flex h-7 min-w-7 items-center justify-center gap-1 rounded-md border px-2 text-xs font-medium transition-all duration-quick',
+              'flex h-7 min-w-7 items-center justify-center gap-1 rounded-md border px-2 text-xs font-medium transition-colors duration-quick',
               shared === level ? activeClass : INACTIVE_CLASS,
             )}
           >

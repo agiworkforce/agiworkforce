@@ -30,7 +30,7 @@ const ITEM_CLASS =
   'flex w-full items-center gap-2 rounded-lg px-3 py-2 text-start text-sm text-[var(--chat-text-primary)] transition-colors hover:bg-[var(--chat-surface-hover)] focus:bg-[var(--chat-surface-hover)] focus:outline-none';
 
 const PANEL_CLASS =
-  'w-[290px] rounded-2xl border-[var(--chat-border-strong)] bg-[var(--chat-surface-overlay)] p-2 shadow-[var(--chat-shadow-lg)] backdrop-blur-none';
+  'w-[290px] rounded-2xl border-[var(--chat-border-strong)] bg-[var(--chat-surface-overlay)] p-2 shadow-[var(--chat-shadow-lg)]';
 
 export interface VoiceChatDockProps {
   open: boolean;

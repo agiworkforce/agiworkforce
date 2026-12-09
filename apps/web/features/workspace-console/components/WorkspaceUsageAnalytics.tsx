@@ -39,10 +39,7 @@ function utcDayLabel(day: string): string {
 function Stat({ label, value, note }: { label: string; value: string; note?: string }) {
   return (
     <div className="flex flex-col gap-1 px-5 py-4">
-      <span
-        className="text-caption font-medium uppercase tracking-[0.1em]"
-        style={{ color: 'var(--text-3)' }}
-      >
+      <span className="text-caption font-medium" style={{ color: 'var(--text-3)' }}>
         {label}
       </span>
       <span className="text-xl font-semibold tabular-nums" style={{ color: 'var(--text-1)' }}>

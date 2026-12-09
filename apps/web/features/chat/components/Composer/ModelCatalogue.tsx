@@ -49,15 +49,15 @@ const TYPICAL_MESSAGE_NOTE = `A typical message is about ${TYPICAL_MESSAGE_TOKEN
 const RAIL_CLASS =
   'flex w-full shrink-0 flex-row gap-0.5 overflow-x-auto border-b border-[var(--chat-border)] p-1 sm:w-40 sm:flex-col sm:overflow-x-visible sm:overflow-y-auto sm:border-b-0 sm:border-e';
 const RAIL_ROW_CLASS =
-  'flex h-9 shrink-0 items-center gap-2 whitespace-nowrap rounded-md px-2 text-start text-sm transition-colors focus-visible:outline-none sm:w-full sm:whitespace-normal';
+  'flex h-9 shrink-0 items-center gap-2 whitespace-nowrap rounded-md px-2 text-start text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--chat-focus-ring)] sm:w-full sm:whitespace-normal';
 const ROW_CLASS =
-  'flex h-12 w-full shrink-0 items-center gap-2.5 rounded-md px-2 text-start transition-colors focus-visible:outline-none';
+  'flex h-12 w-full shrink-0 items-center gap-2.5 rounded-md px-2 text-start transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--chat-focus-ring)]';
 const ROW_NAME_CLASS = 'block truncate text-sm leading-5';
 const ROW_GUIDANCE_CLASS = 'block truncate text-xs leading-4 text-muted-foreground';
 const TAG_CLASS = 'shrink-0 rounded-full px-1.5 py-px text-xs font-medium';
 const CHIP_ROW_CLASS = 'flex flex-wrap gap-1 border-b border-[var(--chat-border)] px-2 py-1.5';
 const CHIP_CLASS =
-  'rounded-full border px-2 py-0.5 text-xs transition-colors focus-visible:outline-none';
+  'rounded-full border px-2 py-0.5 text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--chat-focus-ring)]';
 const CARD_LABEL_CLASS = 'text-xs text-muted-foreground';
 const CARD_VALUE_CLASS = 'text-sm text-foreground';
 
@@ -269,7 +269,7 @@ function ModelCard({
       <button
         type="button"
         onClick={onBack}
-        className="mb-3 flex h-7 w-fit items-center gap-1.5 rounded-md px-1.5 text-xs text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground focus-visible:outline-none focus-visible:bg-muted/60"
+        className="mb-3 flex h-7 w-fit items-center gap-1.5 rounded-md px-1.5 text-xs text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--chat-focus-ring)] focus-visible:bg-muted/60"
       >
         <ChevronLeft className="h-4 w-4" aria-hidden="true" />
         {MODEL_CARD_BACK_LABEL}
@@ -607,7 +607,7 @@ export function ModelCatalogue({
               ? `Remove ${entry.displayName} from favourites`
               : `Add ${entry.displayName} to favourites`
           }
-          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground focus-visible:outline-none focus-visible:bg-muted/60"
+          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--chat-focus-ring)] focus-visible:bg-muted/60"
         >
           <Star
             className={['h-4 w-4', isFavourite ? 'text-primary' : ''].join(' ')}
@@ -618,7 +618,7 @@ export function ModelCatalogue({
           type="button"
           onClick={() => setCardModelId(entry.id)}
           aria-label={`About ${entry.displayName}`}
-          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground focus-visible:outline-none focus-visible:bg-muted/60"
+          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--chat-focus-ring)] focus-visible:bg-muted/60"
         >
           <CircleHelp className="h-4 w-4" aria-hidden="true" />
         </button>
@@ -643,7 +643,7 @@ export function ModelCatalogue({
           type="button"
           onClick={onBack}
           aria-label={CATALOGUE_BACK_LABEL}
-          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground focus-visible:outline-none focus-visible:bg-muted/60"
+          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--chat-focus-ring)] focus-visible:bg-muted/60"
         >
           <ChevronLeft className="h-4 w-4" aria-hidden="true" />
         </button>

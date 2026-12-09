@@ -1,7 +1,7 @@
 'use client';
 
 import { useId, useMemo, useState } from 'react';
-import { Search, Sparkles } from '@agiworkforce/icons';
+import { Search } from '@agiworkforce/icons';
 import {
   Dialog,
   DialogContent,
@@ -139,7 +139,6 @@ export function ModelCatalogueBrowser({
       </header>
 
       <section className="mt-4 flex items-start gap-3 rounded-xl border border-[var(--chat-border)] bg-[var(--chat-surface-elevated)] p-4">
-        <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
         <div className="min-w-0 flex-1">
           <h2 className="text-h5 text-foreground">{autoProfile.label}</h2>
           <p className="mt-1 text-sm text-muted-foreground">{autoProfile.description}</p>

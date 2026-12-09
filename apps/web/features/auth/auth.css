@@ -11,9 +11,6 @@
 
 [data-auth-column] .auth-field {
   border-bottom-color: var(--auth-field-line);
-  transition:
-    border-color var(--duration-quick) var(--curve-standard),
-    box-shadow var(--duration-quick) var(--curve-standard);
 }
 
 [data-auth-column] .auth-field:focus-visible {

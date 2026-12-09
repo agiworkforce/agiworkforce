@@ -180,11 +180,7 @@ export function GeneralSection() {
             ) : (
               <div
                 aria-hidden="true"
-                className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full text-xl font-semibold uppercase tracking-wide text-white"
-                style={{
-                  background:
-                    'linear-gradient(135deg, var(--chat-accent-primary) 0%, var(--chat-accent-secondary) 100%)',
-                }}
+                className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-muted text-xl font-semibold text-foreground"
               >
                 {avatarInitials}
               </div>

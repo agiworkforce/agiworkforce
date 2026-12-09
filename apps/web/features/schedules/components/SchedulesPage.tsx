@@ -968,10 +968,8 @@ export function SchedulesPage({
             </div>
           ) : (
             <div className="max-w-3xl space-y-1">
-              <h1 className="text-balance text-[28px] font-medium max-md:leading-[1.2]">
-                Scheduled
-              </h1>
-              <p className="text-pretty text-sm leading-relaxed text-muted-foreground sm:text-base">
+              <h1 className="text-[28px] font-medium max-md:leading-[1.2]">Scheduled</h1>
+              <p className="text-sm leading-relaxed text-muted-foreground sm:text-base">
                 Run a task once at a future time or on a recurring schedule.
               </p>
             </div>

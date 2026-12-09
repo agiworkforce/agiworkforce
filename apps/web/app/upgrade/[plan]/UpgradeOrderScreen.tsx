@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
+import { ArrowLeft } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
 import { queryKeys } from '@shared/stores/query-client';
 import { useBillingStore } from '@shared/stores/web-auth-store';
@@ -52,9 +53,10 @@ export function UpgradeOrderScreen({ plan }: { plan: SelfServeIndividualPlanTier
       <div>
         <Link
           href="/upgrade"
-          className="text-sm text-muted-foreground transition-colors hover:text-foreground pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:items-center"
+          className="text-sm text-muted-foreground transition-colors hover:text-foreground pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:items-center inline-flex items-center gap-1.5"
         >
-          ← Upgrade
+          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+          Upgrade
         </Link>
         <h1 className="mt-4 text-display">{display.pricing.label}</h1>
         {selectedUsage && capacities.length === 0 ? (

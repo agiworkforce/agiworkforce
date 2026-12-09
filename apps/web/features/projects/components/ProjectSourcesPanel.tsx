@@ -59,13 +59,13 @@ export function ProjectSourcesPanel({
   return (
     <>
       <div
-        className="fixed inset-0 z-[var(--z-panel-backdrop)] bg-black/50 backdrop-blur-sm sm:hidden"
+        className="fixed inset-0 z-[var(--z-panel-backdrop)] bg-[var(--scrim)] sm:hidden"
         onClick={onClose}
         aria-hidden="true"
       />
       <div
         className={cn(
-          'flex flex-col border-s border-border/30 bg-card/95 backdrop-blur-xl',
+          'flex flex-col border-s border-border/30 bg-card',
           'fixed inset-y-0 end-0 z-[var(--z-panel)] w-full',
           'sm:relative sm:inset-auto sm:z-auto sm:w-[360px] sm:min-w-[280px] sm:shrink',
           'animate-in slide-in-from-right duration-moved',
@@ -115,7 +115,7 @@ export function ProjectSourcesToggleButton({
         'relative flex h-9 w-9 items-center justify-center rounded-lg transition-colors',
         open
           ? 'bg-primary/15 text-primary'
-          : 'bg-card/60 text-muted-foreground shadow-e1 backdrop-blur-sm hover:bg-muted/60 hover:text-foreground',
+          : 'bg-card text-muted-foreground shadow-e1 hover:bg-muted/60 hover:text-foreground',
       )}
       aria-label={open ? 'Close project sources' : 'Open project sources'}
       aria-pressed={open}

@@ -663,6 +663,7 @@ export function ResearchReportView({
           <div
             className={cn(
               'flex items-end gap-2 rounded-lg border border-border/30 bg-muted/20 p-2',
+              'focus-within:ring-2 focus-within:ring-[var(--chat-focus-ring)]',
               readingColumn,
             )}
           >

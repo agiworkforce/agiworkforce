@@ -223,17 +223,10 @@ function GeneratingCard({
         capHeight && 'max-h-[420px]',
         'bg-muted',
       )}
-      style={{
-        backgroundImage:
-          'radial-gradient(circle, color-mix(in srgb, var(--color-muted-foreground) 14%, transparent) 1px, transparent 1px)',
-        backgroundSize: '20px 20px',
-      }}
       role="status"
       aria-label="Generating image"
       aria-live="polite"
     >
-      <div className="absolute inset-0 animate-pulse motion-reduce:animate-none bg-gradient-to-br from-foreground/[0.02] via-transparent to-foreground/[0.04]" />
-
       <div className="relative z-[var(--z-control)] flex flex-col items-center gap-2.5">
         <Spinner aria-hidden="true" className="h-10 w-10 text-muted-foreground" />
         <span className="text-sm font-medium text-foreground">Generating image</span>
@@ -303,13 +296,13 @@ export function ShareModal({ imageUrl, prompt, onClose, mediaKind = 'image' }: S
   return (
     <div
       ref={panelRef}
-      className="fixed inset-0 z-[var(--z-modal)] flex items-center justify-center bg-black/60 backdrop-blur-sm"
+      className="fixed inset-0 z-[var(--z-modal)] flex items-center justify-center bg-[var(--scrim)]"
       onClick={(e) => e.target === e.currentTarget && onClose()}
       role="dialog"
       aria-modal="true"
       aria-label={`Share ${mediaKind}`}
     >
-      <div className="relative w-full max-w-sm rounded-2xl border border-border/40 bg-card/95 p-6 shadow-e4 backdrop-blur-xl">
+      <div className="relative w-full max-w-sm rounded-2xl border border-border/40 bg-card p-6 shadow-e4">
         <div className="mb-4 flex items-start justify-between gap-2">
           <h2 className="text-h5 text-foreground">{title}</h2>
           <button
@@ -620,7 +613,7 @@ function EditPanel({
   return (
     <>
       <div
-        className="fixed inset-0 z-[var(--z-overlay)] bg-black/50 backdrop-blur-sm"
+        className="fixed inset-0 z-[var(--z-overlay)] bg-[var(--scrim)]"
         onClick={onClose}
         aria-hidden="true"
       />
@@ -632,7 +625,7 @@ function EditPanel({
         aria-label="Revise this image"
         className={cn(
           'flex flex-col border-s border-border/30',
-          'bg-card/95 backdrop-blur-xl',
+          'bg-card',
           'fixed inset-y-0 end-0 z-[var(--z-overlay-panel)] w-full sm:max-w-[480px]',
           'animate-in slide-in-from-right duration-moved',
         )}
@@ -674,7 +667,7 @@ function EditPanel({
                   ref={aspectMenuRef}
                   role="menu"
                   aria-label="Aspect ratio"
-                  className="absolute end-0 top-full z-[var(--z-dropdown)] mt-1 w-44 rounded-xl border border-border/60 bg-popover/95 p-1 shadow-e4 backdrop-blur-xl"
+                  className="absolute end-0 top-full z-[var(--z-dropdown)] mt-1 w-44 rounded-xl border border-border/60 bg-popover p-1 shadow-e4"
                 >
                   {aspectOptions.map((opt) => (
                     <button
@@ -873,7 +866,7 @@ function EditPanel({
             </p>
           ) : null}
 
-          <div className="flex items-center gap-2 rounded-xl border border-border/40 bg-[var(--chat-bg-elevated)] px-3 py-2">
+          <div className="flex items-center gap-2 rounded-xl border border-border/40 bg-[var(--chat-bg-elevated)] px-3 py-2 focus-within:ring-2 focus-within:ring-[var(--chat-focus-ring)]">
             <input
               ref={editInputRef}
               type="text"
@@ -1077,7 +1070,7 @@ function ResultCard({
                 <button
                   type="button"
                   onClick={onEdit}
-                  className="pointer-events-auto flex items-center gap-1.5 rounded-full bg-black/60 px-3 py-1.5 text-xs font-medium text-white backdrop-blur-sm transition-colors hover:bg-black/75"
+                  className="pointer-events-auto flex items-center gap-1.5 rounded-full bg-[var(--scrim)] px-3 py-1.5 text-xs font-medium text-[color:var(--scrim-on-fill)] transition-opacity hover:opacity-85"
                   title="Revise this image"
                 >
                   <Pencil className="h-3 w-3" />
@@ -1088,7 +1081,7 @@ function ResultCard({
               <button
                 type="button"
                 onClick={onShare}
-                className="pointer-events-auto ms-auto flex h-8 w-8 items-center justify-center rounded-full bg-black/60 text-white backdrop-blur-sm transition-colors hover:bg-black/75"
+                className="pointer-events-auto ms-auto flex h-8 w-8 items-center justify-center rounded-full bg-[var(--scrim)] text-[color:var(--scrim-on-fill)] transition-opacity hover:opacity-85"
                 aria-label="Share image"
               >
                 <Share2 className="h-4 w-4" />
@@ -1133,7 +1126,7 @@ function ResultCard({
               ref={morePanelRef}
               role="menu"
               aria-label="More actions"
-              className="absolute bottom-full start-0 z-[var(--z-dropdown)] mb-1 w-40 rounded-xl border border-border/60 bg-popover/95 p-1 shadow-e4 backdrop-blur-xl"
+              className="absolute bottom-full start-0 z-[var(--z-dropdown)] mb-1 w-40 rounded-xl border border-border/60 bg-popover p-1 shadow-e4"
             >
               {modelLabel && (
                 <p

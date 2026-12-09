@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo, useState, type FormEvent } from 'react';
-import { CheckCircle2, Lightbulb, RotateCcw, Sparkles, XCircle } from 'lucide-react';
+import { CheckCircle2, Lightbulb, RotateCcw, XCircle } from 'lucide-react';
 import { Button } from '@agiworkforce/ui';
 import { cn } from '@shared/lib/utils';
 import {
@@ -101,7 +101,7 @@ export function QuizView({ quiz, onAsk }: { quiz: Quiz; onAsk?: (prompt: string)
               onClick={() => onAsk(buildQuizFollowUp(quiz, answers))}
               data-testid="quiz-follow-up"
             >
-              <Sparkles className="me-1 h-3.5 w-3.5" aria-hidden="true" />
+              <Lightbulb className="me-1 h-3.5 w-3.5" aria-hidden="true" />
               {missed.length > 0 ? 'Explain what I missed' : 'What should I study next?'}
             </Button>
           ) : null}

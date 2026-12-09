@@ -4,7 +4,7 @@ import { managedCloudProjectKnowledgeReindexPath } from '@agiworkforce/cloud-con
 import { useConfirmAction } from '@agiworkforce/ui';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Trash2 } from 'lucide-react';
+import { FileIcon, FileImage, FileJson, FileText, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import {
   ALLOWED_ATTACHMENT_ACCEPT,
@@ -37,12 +37,13 @@ type UploadState =
   | { status: 'uploading'; fileName: string; progress: number }
   | { status: 'error'; message: string };
 
-function fileIcon(mimeType: string): string {
-  if (mimeType.startsWith('image/')) return '🖼';
-  if (mimeType === 'application/pdf') return '📄';
-  if (mimeType.startsWith('text/')) return '📝';
-  if (mimeType === 'application/json') return '{ }';
-  return '📁';
+function FileKindIcon({ mimeType }: { mimeType: string }) {
+  if (mimeType.startsWith('image/')) return <FileImage size={16} aria-hidden />;
+  if (mimeType === 'application/json') return <FileJson size={16} aria-hidden />;
+  if (mimeType === 'application/pdf' || mimeType.startsWith('text/')) {
+    return <FileText size={16} aria-hidden />;
+  }
+  return <FileIcon size={16} aria-hidden />;
 }
 
 function formatBytes(bytes: number): string {
@@ -453,8 +454,8 @@ export function KnowledgeFilesPanel({ projectId }: Props) {
                 if (e.key === 'Enter' || e.key === ' ') setPreviewFile(file);
               }}
             >
-              <span style={{ fontSize: 16, flexShrink: 0 }} aria-hidden>
-                {fileIcon(file.mimeType)}
+              <span style={{ display: 'inline-flex', flexShrink: 0 }} aria-hidden>
+                <FileKindIcon mimeType={file.mimeType} />
               </span>
               <span
                 style={{

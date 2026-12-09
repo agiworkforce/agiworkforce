@@ -264,10 +264,9 @@ export function FilePreviewModal({ file, onClose, page }: Props) {
       <DialogContent
         data-design="agi"
         data-testid="file-preview-modal"
-        className="agi-modal-scope flex flex-col gap-0 overflow-hidden p-0 shadow-none backdrop-blur-none"
+        className="agi-modal-scope flex flex-col gap-0 overflow-hidden p-0 shadow-none"
         disableAnimation
         hideCloseButton
-        overlayProps={{ className: 'backdrop-blur-none' }}
         style={{
           width: 'calc(100% - 2 * var(--space-4))',
           maxWidth: 800,

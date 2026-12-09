@@ -261,7 +261,7 @@ export function ContinueSharedSession() {
           ? 'This shared conversation has no messages to continue from.'
           : error;
     return (
-      <div className="flex min-h-[60vh] flex-col items-center justify-center gap-3 px-6 text-center">
+      <div className="flex min-h-[60dvh] flex-col items-center justify-center gap-3 px-6 text-center">
         <p className="text-lg font-medium">{notice}</p>
         <Link href="/chat" className={LINK_CLASS}>
           Start a new chat
@@ -274,7 +274,7 @@ export function ContinueSharedSession() {
     return (
       <div
         role="alert"
-        className="flex min-h-[60vh] flex-col items-center justify-center gap-3 px-6 text-center"
+        className="flex min-h-[60dvh] flex-col items-center justify-center gap-3 px-6 text-center"
       >
         <p className="text-lg font-medium">{error}</p>
         <Button
@@ -299,7 +299,7 @@ export function ContinueSharedSession() {
     return (
       <section
         aria-labelledby="continue-shared-title"
-        className="mx-auto flex min-h-[60vh] max-w-md flex-col items-center justify-center gap-3 px-6 text-center"
+        className="mx-auto flex min-h-[60dvh] max-w-md flex-col items-center justify-center gap-3 px-6 text-center"
       >
         <h1 id="continue-shared-title" className="text-lg font-medium break-words">
           {preview.title}
@@ -322,7 +322,7 @@ export function ContinueSharedSession() {
     <div
       role="status"
       aria-busy="true"
-      className="flex min-h-[60vh] items-center justify-center gap-3 px-6 text-center text-muted-foreground"
+      className="flex min-h-[60dvh] items-center justify-center gap-3 px-6 text-center text-muted-foreground"
     >
       <Spinner size="sm" role="presentation" aria-hidden="true" />
       <span>

@@ -605,7 +605,7 @@ describe('Dialog Component', () => {
         </Dialog>,
       );
 
-      const overlay = document.querySelector('.fixed.inset-0.backdrop-blur-sm');
+      const overlay = document.querySelector('.fixed.inset-0[class*="var(--scrim)"]');
       expect(overlay).toHaveClass('data-[state=open]:animate-in');
       expect(overlay).toHaveClass('data-[state=closed]:animate-out');
     });

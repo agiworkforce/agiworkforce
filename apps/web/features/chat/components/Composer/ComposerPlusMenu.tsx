@@ -36,7 +36,6 @@ import {
   Paperclip,
   Search,
   ShieldCheck,
-  Sparkles,
   Telescope,
   Terminal,
   TriangleAlert,
@@ -1480,7 +1479,7 @@ function ChatMenu(props: MenuProps) {
         aria-expanded={skillsOpen}
         className={cn(ROW_CLASS, ROW_HOVER_CLASS, props.selectedSkillName && 'text-primary')}
       >
-        <Sparkles
+        <BookOpen
           className={cn(
             GLYPH_CLASS,
             props.selectedSkillName ? 'text-primary' : 'text-muted-foreground',
@@ -1511,7 +1510,7 @@ function ChatMenu(props: MenuProps) {
                   props.selectedSkillName === skill.name && 'text-primary',
                 )}
               >
-                <Sparkles className={cn(GLYPH_CLASS, 'text-muted-foreground')} />
+                <BookOpen className={cn(GLYPH_CLASS, 'text-muted-foreground')} />
                 <span className="flex-1 truncate">{skill.name}</span>
               </button>
             ))
@@ -1638,7 +1637,7 @@ function ChatMenu(props: MenuProps) {
                                 props.selectedSkillName === name && 'text-primary',
                               )}
                             >
-                              <Sparkles className={cn(GLYPH_CLASS, 'text-muted-foreground')} />
+                              <BookOpen className={cn(GLYPH_CLASS, 'text-muted-foreground')} />
                               <span className="flex-1 truncate">{name}</span>
                             </button>
                           ))
@@ -1920,7 +1919,7 @@ function WorkPalette(props: MenuProps) {
           {skillHits.map((skill) => (
             <PaletteCatalogRow
               key={skill.name}
-              icon={Sparkles}
+              icon={BookOpen}
               label={skill.name}
               description={skill.description}
               onSelect={() => {
@@ -1975,7 +1974,7 @@ function WorkPalette(props: MenuProps) {
       the part that scrolls away: the palette is routinely taller than the
       space above the composer. */}
       <div className={SEARCH_DOCK_CLASS}>
-        <div className="flex items-center gap-3 rounded-lg px-3 py-2">
+        <div className="flex items-center gap-3 rounded-lg px-3 py-2 focus-within:ring-2 focus-within:ring-[var(--chat-focus-ring)]">
           <Search className={cn(GLYPH_CLASS, 'text-muted-foreground')} aria-hidden="true" />
           <input
             type="text"

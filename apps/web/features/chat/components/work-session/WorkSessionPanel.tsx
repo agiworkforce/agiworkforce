@@ -2,6 +2,7 @@
 
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  BookOpen,
   Brain,
   CheckCircle2,
   ChevronRight,
@@ -15,7 +16,6 @@ import {
   Info,
   Monitor,
   PanelRight,
-  Sparkles,
   SquareTerminal,
   X,
   type LucideIcon,
@@ -749,7 +749,7 @@ function ContextMark({ item }: { item: TaskDockContextItem }) {
   if (item.kind === 'connector') {
     return <span className="text-caption font-semibold text-muted-foreground">{item.mark}</span>;
   }
-  if (item.kind === 'skill') return <Sparkles className={className} aria-hidden="true" />;
+  if (item.kind === 'skill') return <BookOpen className={className} aria-hidden="true" />;
   if (item.kind === 'attachment' || (item.kind === 'path' && isFilePath(item.label))) {
     return <FileText className={className} aria-hidden="true" />;
   }
@@ -790,7 +790,7 @@ export function WorkSessionToggleButton({
         'relative flex h-9 w-9 items-center justify-center rounded-lg transition-colors motion-reduce:transition-none',
         open
           ? 'bg-primary/15 text-primary'
-          : 'bg-card/60 text-muted-foreground shadow-e1 backdrop-blur-sm hover:bg-muted/60 hover:text-foreground',
+          : 'bg-card text-muted-foreground shadow-e1 hover:bg-muted/60 hover:text-foreground',
       )}
       aria-label={`${open ? CLOSE_ACTION_VERB : OPEN_ACTION_VERB} ${panelLabel}`}
       title={panelLabel}
@@ -1097,7 +1097,7 @@ export function WorkSessionPanel({
     <>
       {detached ? null : (
         <div
-          className="fixed inset-0 z-[var(--z-panel-backdrop)] bg-black/50 backdrop-blur-sm md:hidden"
+          className="fixed inset-0 z-[var(--z-panel-backdrop)] bg-[var(--scrim)] md:hidden"
           onClick={onClose}
           aria-hidden="true"
         />
@@ -1111,7 +1111,7 @@ export function WorkSessionPanel({
           detached
             ? 'flex min-h-0 flex-1 flex-col bg-card outline-none'
             : cn(
-                'fixed inset-x-0 bottom-0 z-[var(--z-panel)] flex max-h-[85vh] w-full flex-col rounded-t-2xl border-t border-border/30 bg-card/95 outline-none backdrop-blur-xl',
+                'fixed inset-x-0 bottom-0 z-[var(--z-panel)] flex max-h-[85vh] w-full flex-col rounded-t-2xl border-t border-border/30 bg-card outline-none',
                 'animate-in slide-in-from-bottom duration-moved motion-reduce:animate-none',
                 'md:relative md:inset-auto md:z-auto md:max-h-none md:w-[380px] md:min-w-[280px] md:shrink md:rounded-none md:border-s md:border-t-0',
                 'md:animate-in md:slide-in-from-right',

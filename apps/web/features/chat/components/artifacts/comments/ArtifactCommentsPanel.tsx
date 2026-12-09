@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { isImeComposingKey } from '@agiworkforce/ui/ime-composition';
-import { Check, MessageSquare, RotateCcw, Send, Sparkles, Trash2, X } from 'lucide-react';
+import { Check, MessageSquare, RotateCcw, Send, Trash2, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { MAX_ARTIFACT_COMMENT_CHARS } from '@agiworkforce/cloud-contracts';
 import { Spinner, useConfirmAction } from '@agiworkforce/ui';
@@ -207,7 +207,7 @@ function ThreadCard({
             onClick={onAskAi}
             className="inline-flex min-h-11 items-center gap-1 rounded-md px-2 text-xs text-foreground hover:bg-[var(--chat-surface-hover)] sm:min-h-7"
           >
-            <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+            <Send className="h-3.5 w-3.5" aria-hidden="true" />
             Ask AI to apply
           </button>
         ) : null}
@@ -349,7 +349,7 @@ export function ArtifactCommentsPanel({
             className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border border-[var(--chat-border-strong)] px-3 text-sm text-foreground hover:bg-[var(--chat-surface-hover)] sm:min-h-9"
             data-testid="artifact-comments-send-all"
           >
-            <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+            <Send className="h-3.5 w-3.5" aria-hidden="true" />
             Ask AI to apply all {open.length} open comments
           </button>
         ) : null}

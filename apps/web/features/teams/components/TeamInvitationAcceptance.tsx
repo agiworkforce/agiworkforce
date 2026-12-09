@@ -8,7 +8,7 @@ import { CheckCircle2, MailCheck, ShieldCheck, XCircle } from 'lucide-react';
 import { z } from 'zod';
 import { Header } from '@shared/components/layout/Header';
 import { MarketingFooter } from '@/features/marketing/components/MarketingFooter';
-import { Button, ButtonRow, Eyebrow, Stack } from '@/features/marketing/components/system';
+import { Button, ButtonRow, Stack } from '@/features/marketing/components/system';
 import { getAuthToken } from '@shared/lib/get-auth-token';
 import { getCsrfToken } from '@/lib/client/csrf';
 import { toUserMessage } from '@/lib/user-error-message';
@@ -160,7 +160,6 @@ export function TeamInvitationAcceptance() {
               >
                 <MailCheck size={24} />
               </div>
-              <Eyebrow>AGI team invitation</Eyebrow>
               <h1 className="agi-ds-h1" id="team-invitation-title">
                 Join the workspace.
               </h1>

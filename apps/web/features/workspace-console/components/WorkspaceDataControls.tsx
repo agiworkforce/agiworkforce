@@ -46,15 +46,15 @@ function when(iso: string): string {
  * was under hold.
  */
 function OutcomeChip({ sweep }: { sweep: RetentionSweepRecord }) {
-  const label = sweep.dryRun ? `${sweep.outcome} (dry run)` : sweep.outcome.replace(/_/g, ' ');
+  const outcomeText = sweep.outcome.replace(/_/g, ' ');
+  const sentenceOutcome = `${outcomeText.charAt(0).toUpperCase()}${outcomeText.slice(1)}`;
+  const label = sweep.dryRun ? `${sentenceOutcome} (dry run)` : sentenceOutcome;
   const alarming = sweep.outcome === 'aborted' || sweep.outcome === 'failed';
 
   return (
     <span
       style={{
         fontSize: 12,
-        letterSpacing: '0.08em',
-        textTransform: 'uppercase',
         whiteSpace: 'nowrap',
         color: alarming ? 'var(--settings-destructive-text)' : 'var(--text-2)',
         border: `1px solid ${alarming ? 'currentColor' : 'var(--settings-border)'}`,
@@ -362,10 +362,7 @@ export function WorkspaceDataControls() {
           className="flex flex-col gap-3 border-t px-5 py-4"
           style={{ borderColor: 'var(--settings-border)' }}
         >
-          <p
-            className="text-xs font-medium uppercase tracking-[0.08em]"
-            style={{ color: 'var(--text-3)' }}
-          >
+          <p className="text-xs font-medium" style={{ color: 'var(--text-3)' }}>
             Place a hold
           </p>
           <div className="flex flex-wrap gap-2">
