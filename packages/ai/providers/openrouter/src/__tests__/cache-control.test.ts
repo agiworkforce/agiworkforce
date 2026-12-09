@@ -108,7 +108,8 @@ describe('applyOpenRouterAnthropicCacheControl', () => {
     const implicitOnly = listCanonicalModels().filter(
       (model) => model.openRouterSlug && model.providerCompatibility?.explicitPromptCache === false,
     );
-    expect(implicitOnly.length).toBeGreaterThan(0);
+    // The live catalog may hold no such row; the rule itself is held on fixture
+    // routes in cache-control.fixture-routes.test.ts.
     for (const model of implicitOnly) {
       const params = buildParams(model.openRouterSlug as string);
       const before = JSON.stringify(params.messages);
