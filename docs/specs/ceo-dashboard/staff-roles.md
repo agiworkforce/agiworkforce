@@ -254,8 +254,11 @@ upgrade-waitlist tile counted no person for an entry joined without an account; 
 ticket said it was emailed when email was off (the reply now reports whether it left); the account
 card showed the raw plan id; the flag list called the routing control's own per-model route flags
 misconfigured; and suspend, ban and restore needed no step-up (they now need `admin.account_status`,
-bound to the action and the account). The same pass switched a model off and on and saw a turn
-pinned to it refused, then served, and the model leave and return to the picker. What it left
+bound to the action and the account). A rebuilt console showed all five fixed: suspend asked
+"Confirm it is you", cancelling it changed nothing, and the code suspended the account with the
+proof, the use and the reason in the security audit log; restore within the five-minute window
+took a fresh grant bound to restore without asking again. The same pass switched a model off and
+on and saw a turn pinned to it refused, then served, and the model leave and return to the picker. What it left
 open is in `audit/registers/known-flaws.md` (STAFF-CONSOLE-NOTICE-COVERS-01, STAFF-CONSOLE-RAW-IDS-01,
 STAFF-CONSOLE-MONEY-MISMATCH-01).
 
