@@ -85,6 +85,7 @@ export {
   OBSERVED_HEALTH_ENV,
   SHADOW_ENV,
 } from './auto';
+export { describeUnavailableAutoRoute } from './unavailable-route-message';
 export { routingStageEnabled } from './routing-stages';
 export {
   buildRoutingDecisionTrace,
