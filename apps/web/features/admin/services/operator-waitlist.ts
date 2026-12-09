@@ -289,7 +289,9 @@ export async function readUpgradeWaitlistDemand(): Promise<UpgradeWaitlistDemand
       [UPGRADE_WAITLIST_DAILY_WINDOW_DAYS],
     ),
     db.query<{ people: number | string }>(
-      `select count(distinct user_id)::int as people from public.waitlist`,
+      // An entry joined from the pricing page without an account has no user_id; it is
+      // still a person, known by its email.
+      `select count(distinct coalesce(user_id, lower(email)))::int as people from public.waitlist`,
     ),
   ]);
   const counted = toCounts(byPlan);
