@@ -30,7 +30,12 @@ import {
 import { sendWithStepUp } from './staff-admin-request';
 import { adminWrite } from '../services/founder-console-client';
 import { performAdminAccountAction } from '../services/admin-security-client';
-import { formatCreditAmount, formatDateTime, NOT_RECORDED } from '../lib/operator-format';
+import {
+  formatCreditAmount,
+  formatDateTime,
+  formatPlanLabel,
+  NOT_RECORDED,
+} from '../lib/operator-format';
 import { grantMicrousdForCredits } from '../lib/operator-actions';
 import { ACTION_CLASS, DESTRUCTIVE_CLASS } from '../lib/operator-styles';
 import { toUserMessage } from '@/lib/user-error-message';
@@ -344,6 +349,7 @@ export default function AccountLookupPanel() {
             action,
             account.id,
             statusReason.trim(),
+            withStepUp,
           );
           setStatusReason('');
           // The server's line names the account by id; a finished change is reported by the
@@ -465,7 +471,7 @@ export default function AccountLookupPanel() {
               <div>
                 <dt className="text-sm text-muted-foreground">Plan</dt>
                 <dd>
-                  {account.planTier ?? 'free'}
+                  {formatPlanLabel(account.planTier ?? 'free')}
                   {account.subscriptionStatus ? ` · ${account.subscriptionStatus}` : ''}
                 </dd>
               </div>

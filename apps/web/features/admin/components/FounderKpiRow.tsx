@@ -1,13 +1,13 @@
 'use client';
 
 import type { ReactNode } from 'react';
-import { getBillingPlanPricing, isBillingPlanTier } from '@agiworkforce/types';
 
 import type { FounderKpis, Kpi } from '../services/founder-kpis';
 import {
   formatCount,
   formatCreditAmount,
   formatDateTime,
+  formatPlanLabel,
   formatRate,
 } from '../lib/operator-format';
 
@@ -15,10 +15,6 @@ export const NOTHING_TO_MEASURE = 'Nothing to measure';
 export const KPI_UNAVAILABLE = 'Could not be read';
 
 const USD = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
-
-function planLabel(plan: string): string {
-  return isBillingPlanTier(plan) ? getBillingPlanPricing(plan).label : plan;
-}
 
 function KpiCard<T>({
   label,
@@ -75,8 +71,9 @@ export default function FounderKpiRow({ kpis }: { kpis: FounderKpis }) {
           kpi={kpis.paying}
           main={(v) => formatCount(v.total)}
           sub={(v) =>
-            v.byPlan.map((row) => `${planLabel(row.plan)} ${formatCount(row.count)}`).join(' · ') ||
-            'none'
+            v.byPlan
+              .map((row) => `${formatPlanLabel(row.plan)} ${formatCount(row.count)}`)
+              .join(' · ') || 'none'
           }
         />
         <KpiCard
