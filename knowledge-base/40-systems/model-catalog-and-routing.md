@@ -237,7 +237,7 @@ The same picker rules (Auto row, recommended models, favourites, plan lock label
 
 **Policy cannot be read.** Admission refuses with `policy_unreadable`, `no_training_route` or `no_route`. A workspace policy read that fails deliberately fails open for ungoverned scopes. [code] (admission.ts:70-110; auto.ts:312-320 comments) Whether failing open on a read error matches the trust rules was not checked. [unknown]
 
-**Retired models.** A model past its deprecation date is refused as an explicit choice; retired IDs keep a record so old history still shows a name. [code] (auto.ts:1710-1721; model-catalog.ts:1469-1500)
+**Retired models.** A model past its deprecation date is refused as an explicit choice; retired IDs keep a record so old history still shows a name. [code] (auto.ts:1710-1721; model-catalog.ts:1469-1500) A model whose provider has published a shutdown within two calendar months leaves the catalog at once (D-2026-12-09-01, docs/decisions/2026-12-09-two-month-shutdown-window.md); a weekly job lists any reachable row dated inside that window. [decision] [code] (packages/ai/model-registry/scripts/shutdown-window.mjs; .github/workflows/model-probe.yml)
 
 **Verification status.** Everything above is implementation status read from code, plus counts made by reading the JSON catalog files on 2026-11-24. No test, app run or production check was made for this page. Recorded runs in the project: none cited here. [unknown]
 
