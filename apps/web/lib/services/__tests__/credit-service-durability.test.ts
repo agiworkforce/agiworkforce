@@ -43,9 +43,15 @@ const balance: CreditBalance = {
 };
 
 describe('creditBalanceHasAvailableMicrousd', () => {
-  it('uses one balance snapshot for both period and daily limits', () => {
-    expect(creditBalanceHasAvailableMicrousd(balance, 400)).toBe(true);
-    expect(creditBalanceHasAvailableMicrousd(balance, 401)).toBe(false);
+  it('answers from the period balance alone, whatever the retired daily figures say', () => {
+    // No plan defines a daily allowance and nothing counts into one any more,
+    // so a hold is admitted when the period can cover it and refused when it
+    // cannot, with the old daily columns ignored.
+    expect(creditBalanceHasAvailableMicrousd(balance, 800)).toBe(true);
+    expect(creditBalanceHasAvailableMicrousd(balance, 801)).toBe(false);
+    expect(
+      creditBalanceHasAvailableMicrousd({ ...balance, daily_remaining_microusd: 0 }, 800),
+    ).toBe(true);
     expect(
       creditBalanceHasAvailableMicrousd({ ...balance, daily_remaining_microusd: undefined }, 800),
     ).toBe(true);

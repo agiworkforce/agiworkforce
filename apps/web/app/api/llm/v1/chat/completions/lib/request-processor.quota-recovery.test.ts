@@ -16,6 +16,11 @@ const mocks = vi.hoisted(() => ({
   customInstructions: vi.fn(),
   scopedQuery: vi.fn(),
   reserveManagedUsage: vi.fn(),
+  upgradesOpen: vi.fn(),
+}));
+
+vi.mock('@/lib/feature-flags/billing-upgrade-gate', () => ({
+  readBillingUpgradesOpen: mocks.upgradesOpen,
 }));
 
 vi.mock('@/lib/server/rls-db', () => ({
@@ -115,6 +120,7 @@ async function refusalBody(
 
 beforeEach(() => {
   vi.restoreAllMocks();
+  mocks.upgradesOpen.mockResolvedValue(false);
   mocks.enforceSafety.mockReset();
   mocks.hydrate.mockReset();
   mocks.loadPolicy.mockReset();
@@ -163,14 +169,23 @@ describe('quota refusals carry a recovery destination', () => {
     expect(error['recovery']).toEqual({ action: 'top_up', href: '/settings/billing' });
   });
 
-  it('offers an upgrade instead of a top-up when the account cannot buy credits', async () => {
-    vi.spyOn(CreditService, 'checkAvailableMicrousd').mockResolvedValue(false);
+  it('offers an upgrade instead of a top-up when the account cannot buy credits and upgrades are open', async () => {
+    mocks.upgradesOpen.mockResolvedValue(true);
     vi.spyOn(CreditService, 'checkAvailableMicrousd').mockResolvedValue(false);
 
     const { status, error } = await refusalBody('quota-recovery-2', appleProSubscription);
 
     expect(status).toBe(402);
     expect(error['recovery']).toEqual({ action: 'upgrade', href: '/pricing' });
+  });
+
+  it('points at usage, not an upgrade nobody can buy, while upgrades are closed', async () => {
+    vi.spyOn(CreditService, 'checkAvailableMicrousd').mockResolvedValue(false);
+
+    const { status, error } = await refusalBody('quota-recovery-2b', appleProSubscription);
+
+    expect(status).toBe(402);
+    expect(error['recovery']).toMatchObject({ action: 'view_usage' });
   });
 
   it('points a free plan blocked by the model gate at an upgrade', async () => {
