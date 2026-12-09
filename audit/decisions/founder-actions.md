@@ -1774,7 +1774,9 @@ The credential is an Apple Developer key held in the company's Apple and Expo ac
 bundle `com.agiworkforce.app` (Credentials, iOS, Push Notifications key; `eas credentials -p ios`
 can create one with the Apple Developer account). While there, confirm the Android app has FCM V1
 credentials. On 2026-12-08 Expo refused a push to a valid iOS token with `InvalidCredentials`
-("Could not find APNs credentials for com.agiworkforce.app").
+("Could not find APNs credentials for com.agiworkforce.app"). The existing key
+`AL99QP67T6` is the Sign in with Apple key Clerk uses; on 2026-12-09 Apple refused it for push
+(`InvalidProviderToken`), so a new key is needed, and `AL99QP67T6` must stay as it is.
 **Where** expo.dev or `eas credentials`, signed in to the company accounts.
 **Needed input** Access to the Apple Developer team and the Expo organization.
 **How to verify completion** Announce a release from the staff console with an opted-in iPhone
