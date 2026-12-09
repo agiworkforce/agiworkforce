@@ -5,6 +5,8 @@ import { isBrowserUserActive, subscribeBrowserActivity } from '@agiworkforce/cli
 import { toUserMessage } from '@/lib/user-error-message';
 import type { ManagedUsageBucketReading, ManagedUsageSummaryResponse } from '@agiworkforce/types';
 import {
+  formatUsageResetIn,
+  managedUsageBucketLabel,
   normalizeUsagePercentage,
   parseManagedUsageSummaryResponse,
   usageWindowsOfSummary,
@@ -204,4 +206,35 @@ export function readManagedUsageBuckets(
       resetAt: usage.usage_reset_at ?? null,
     },
   ];
+}
+
+export interface WorstUsageWindow {
+  bucket: ManagedUsageBucketReading['bucket'];
+  percentUsed: number;
+  resetAt: ManagedUsageBucketReading['resetAt'];
+}
+
+/** The plan window closest to its limit, so a single figure can say which window it is. */
+export function getWorstUsageWindow(
+  usage: ManagedUsageSummaryResponse | null,
+): WorstUsageWindow | null {
+  let worst: WorstUsageWindow | null = null;
+  for (const reading of readManagedUsageBuckets(usage)) {
+    const percentUsed = 100 - reading.percentRemaining;
+    if (worst === null || percentUsed > worst.percentUsed) {
+      worst = { bucket: reading.bucket, percentUsed, resetAt: reading.resetAt };
+    }
+  }
+  return worst;
+}
+
+/** The window's name and, when the API gives one, how long until it resets. */
+export function describeUsageWindow(
+  window: WorstUsageWindow,
+  now: number = Date.now(),
+): { windowLabel: string; resetLabel: string | null } {
+  return {
+    windowLabel: managedUsageBucketLabel(window.bucket),
+    resetLabel: formatUsageResetIn(window.resetAt, now),
+  };
 }

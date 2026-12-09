@@ -567,11 +567,32 @@ describe('UsageSection contract-priced plans', () => {
       '/workspace/usage',
     );
     expect(screen.queryByText('100% left')).toBeNull();
-    expect(screen.queryAllByTestId('progress')).toHaveLength(0);
+    expect(screen.getByText(managedUsageBucketLabel('weekly'))).toBeTruthy();
+    expect(screen.getByText(managedUsageBucketLabel('period'))).toBeTruthy();
+    expect(screen.queryAllByTestId('progress').length).toBeGreaterThan(0);
     expect(screen.queryByText('Credit balances')).toBeNull();
     expect(requested).toEqual(['/api/usage']);
     fireEvent.click(screen.getByRole('link', { name: 'View workspace usage' }));
     expect(onExit).toHaveBeenCalledOnce();
+  });
+
+  it('names each window with its percent and reset, and leaves out a weekly window with no ceiling', async () => {
+    stubUsageApi({
+      summary: () =>
+        answer({
+          ...proSummary(),
+          plan_tier: 'enterprise',
+          credits: undefined,
+          weekly_usage_percentage: 0,
+          weekly_reset_at: null,
+        }),
+    });
+    renderSection(vi.fn());
+
+    expect(await screen.findByText(managedUsageBucketLabel('session'))).toBeTruthy();
+    expect(screen.getByText('60% used')).toBeTruthy();
+    expect(screen.getByText(managedUsageBucketLabel('period'))).toBeTruthy();
+    expect(screen.queryByText(managedUsageBucketLabel('weekly'))).toBeNull();
   });
 });
 

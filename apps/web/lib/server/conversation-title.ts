@@ -8,7 +8,15 @@ import { getCurrentUserRlsDb } from '@/lib/server/rls-db';
 
 const ConversationIdSchema = z.string().uuid();
 
-export async function readOwnConversationTitle(conversationId: string): Promise<string | null> {
+/**
+ * The title of a conversation the caller owns, `{ title: null }` for one that
+ * has no title yet, and null when nothing could be read: not theirs, not found,
+ * or the lookup failed. The two nulls must not look alike, because only the
+ * first is a chat that is genuinely new.
+ */
+export async function readOwnConversation(
+  conversationId: string,
+): Promise<{ title: string | null } | null> {
   if (!ConversationIdSchema.safeParse(conversationId).success) return null;
   const scoped = await getCurrentUserRlsDb().catch(() => null);
   if (!scoped) return null;
@@ -22,7 +30,7 @@ export async function readOwnConversationTitle(conversationId: string): Promise<
         limit 1`,
       [conversationId, scoped.userId],
     );
-    return conversation?.title ?? null;
+    return conversation ? { title: conversation.title } : null;
   } catch (error) {
     logger.warn({ error, conversationId }, 'Could not read the conversation title for its tab');
     return null;
@@ -33,9 +41,12 @@ export async function conversationMetadata(
   params: Promise<{ sessionId: string }>,
 ): Promise<Metadata> {
   const { sessionId } = await params;
+  const conversation = await readOwnConversation(sessionId);
   return {
     title: {
-      absolute: conversationDocumentTitle(await readOwnConversationTitle(sessionId), true),
+      absolute: conversation
+        ? conversationDocumentTitle(conversation.title, true)
+        : conversationDocumentTitle(null, false),
     },
   };
 }

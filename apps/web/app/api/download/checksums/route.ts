@@ -9,6 +9,11 @@ import {
   resolveDesktopCloudReleaseRepository,
   type StableDesktopRelease,
 } from '@/lib/releases/github-desktop-releases';
+import {
+  NO_RELEASE_BODY,
+  RELEASE_PROBE_HEADER,
+  isReleaseProbe,
+} from '@/lib/releases/release-probe';
 import { isTrustedReleaseAssetUrl } from '@/lib/releases/trusted-release-asset-url';
 
 export const CHECKSUM_ASSET_NAME = 'SHA256SUMS';
@@ -65,6 +70,11 @@ async function handleChecksums(request: NextRequest) {
   const body = release ? await readChecksumAsset(release) : null;
   const checksums = body === null ? [] : parseChecksumFile(body);
   if (!release || checksums.length === 0) {
+    if (isReleaseProbe(request)) {
+      return NextResponse.json(NO_RELEASE_BODY, {
+        headers: { 'Cache-Control': 'no-store', Vary: RELEASE_PROBE_HEADER },
+      });
+    }
     return NextResponse.json(
       { error: { code: 'NOT_FOUND', message: 'No published installer checksum is available' } },
       { status: 404 },

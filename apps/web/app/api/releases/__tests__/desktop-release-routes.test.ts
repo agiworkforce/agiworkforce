@@ -803,6 +803,18 @@ describe('desktop release routes', () => {
     expect(await response.json()).toMatchObject({ error: { code: 'NOT_FOUND' } });
   });
 
+  it('answers a page probe with 200 and an explicit no-release state instead of a 404', async () => {
+    fetchMock.mockImplementation(async () => Response.json([]));
+    const response = await getLatestCloudRelease(
+      new Request('https://agi.example/api/releases/desktop-cloud/latest', {
+        headers: { 'x-release-probe': '1' },
+      }) as never,
+    );
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ released: false });
+    expect(response.headers.get('cache-control')).toBe('no-store');
+  });
+
   it('keeps rate limiting before strict release lookup', async () => {
     withRateLimitMock.mockResolvedValue(new Response(null, { status: 429 }));
     const response = await getLatestCloudRelease(

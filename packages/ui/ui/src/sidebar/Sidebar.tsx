@@ -71,6 +71,10 @@ export interface SidebarProps extends SessionItemHandlers {
 
   mode?: SidebarMode;
   budgetPercent?: number;
+  /** Names the plan window the percentage belongs to, such as "Current session". */
+  budgetWindowLabel?: string | undefined;
+  /** When that window resets, already worded, such as "Resets in 3 hr 5 min". */
+  budgetResetLabel?: string | null | undefined;
   showUsageWidget?: boolean;
 
   onNewChat: () => void;
@@ -174,6 +178,8 @@ export function Sidebar(props: SidebarProps) {
     width = SIDEBAR_EXPANDED_WIDTH,
     isSimpleMode = false,
     budgetPercent = 0,
+    budgetWindowLabel,
+    budgetResetLabel,
     showUsageWidget = false,
     onNewChat,
     onOpenCode,
@@ -215,9 +221,14 @@ export function Sidebar(props: SidebarProps) {
   } = props;
 
   const { t } = useUiTranslation('chat');
-  const usageLabel = t('sidebar.budgetUsed', '{{percent}}% of your usage limit used', {
-    percent: Math.round(budgetPercent),
-  });
+  const usagePercent = Math.round(budgetPercent);
+  const usageLabel = budgetWindowLabel
+    ? t('sidebar.budgetWindowUsed', '{{window}}: {{percent}}% used', {
+        window: budgetWindowLabel,
+        percent: usagePercent,
+      })
+    : t('sidebar.budgetUsed', '{{percent}}% of your usage limit used', { percent: usagePercent });
+  const usageTooltip = budgetResetLabel ? `${usageLabel}. ${budgetResetLabel}` : usageLabel;
   const { t: tCommon } = useUiTranslation('common');
   const codeLabel = t('sidebar.codeAction', 'Code');
 
@@ -1227,8 +1238,8 @@ export function Sidebar(props: SidebarProps) {
             <button
               type="button"
               onClick={onOpenUsage}
-              title={usageLabel}
-              aria-label={usageLabel}
+              title={usageTooltip}
+              aria-label={usageTooltip}
               className={cn(
                 'group flex min-h-6 w-full flex-col gap-1 rounded-md px-1 py-1 text-start transition-colors hover:bg-accent pointer-coarse:min-h-11',
                 FOCUS_RING,
