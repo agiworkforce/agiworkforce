@@ -7,8 +7,10 @@ vi.mock('@/lib/client/csrf', () => ({ getCsrfToken: mocks.getCsrfToken }));
 
 const mockFetch = vi.fn();
 const withStepUp = vi.fn(
-  async (send: (headers: Record<string, string>) => Promise<Response>, _resourceId?: string) =>
-    send({ 'x-step-up-token': 'proof' }),
+  async (
+    send: (headers: Record<string, string>) => Promise<Response>,
+    _resourceId?: string | null,
+  ) => send({ 'x-step-up-token': 'proof' }),
 );
 
 describe('admin security client', () => {
