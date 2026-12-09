@@ -194,11 +194,11 @@ export function ToolTimeline({
                   return (
                     <div
                       key={group.parallelGroup}
-                      className="border-s-2 border-info-fill/30 ps-2 py-0.5 space-y-1.5"
+                      className="border-s border-border ps-2 py-0.5 space-y-1.5"
                     >
                       <div className="flex items-center gap-1 mb-0.5">
                         <GitBranch className="w-2.5 h-2.5 text-info-text shrink-0" />
-                        <span className="text-caption text-info-text font-mono">parallel</span>
+                        <span className="text-caption text-info-text">parallel</span>
                       </div>
                       {group.entries.map((entry) => (
                         <ToolCallCard

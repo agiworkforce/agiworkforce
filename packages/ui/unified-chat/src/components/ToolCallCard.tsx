@@ -156,7 +156,7 @@ function FileDiffBlock({ filePath, lines, additions, deletions }: FileDiff) {
               'flex',
               line.type === 'add' && 'bg-success-fill/10 text-success-text',
               line.type === 'remove' && 'bg-danger-fill/10 text-danger-text',
-              line.type === 'meta' && 'text-blue-600 dark:text-blue-400',
+              line.type === 'meta' && 'text-info-text',
               line.type === 'context' && 'text-muted-foreground',
             )}
           >
@@ -473,9 +473,7 @@ const ToolCallCardComponent = ({
         {showParameters && (hasArgs || commandText) && (
           <div>
             {isPlain && codeBlock ? null : (
-              <p className="text-caption uppercase tracking-wider text-muted-foreground mb-1 ms-0.5">
-                Request
-              </p>
+              <p className="text-caption text-muted-foreground mb-1 ms-0.5">Request</p>
             )}
             {codeBlock ? (
               <HighlightedCodeBlock language={codeBlock.language} code={codeBlock.code} />
@@ -495,9 +493,7 @@ const ToolCallCardComponent = ({
 
         {result && (
           <div>
-            <p className="text-caption uppercase tracking-wider text-muted-foreground mb-1 ms-0.5">
-              Response
-            </p>
+            <p className="text-caption text-muted-foreground mb-1 ms-0.5">Response</p>
             {resultDiff ? (
               <FileDiffBlock {...resultDiff} />
             ) : (
@@ -510,9 +506,7 @@ const ToolCallCardComponent = ({
 
         {displayError && (
           <div>
-            <p className="text-caption uppercase tracking-wider text-muted-foreground mb-1 ms-0.5">
-              Error
-            </p>
+            <p className="text-caption text-muted-foreground mb-1 ms-0.5">Error</p>
             <pre className="overflow-auto max-h-48 rounded-compact bg-muted/50 p-2.5 text-xs font-mono leading-relaxed text-danger-text scrollbar-thin">
               {displayError}
             </pre>
@@ -520,7 +514,7 @@ const ToolCallCardComponent = ({
         )}
 
         {showParameters && !hasArgs && !commandText && !result && !error && !errorDetail && (
-          <p className="text-xs text-muted-foreground italic px-1">No parameters</p>
+          <p className="text-xs text-muted-foreground px-1">No parameters</p>
         )}
       </div>
     ) : undefined;

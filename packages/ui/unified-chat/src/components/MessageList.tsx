@@ -224,16 +224,12 @@ export function MessageList({
                 )}
                 className="
                   inline-flex items-center gap-2
-                  rounded-full border px-3 py-1.5
+                  rounded-full border border-[var(--chat-border-strong)] px-3 py-1.5
+                  bg-[var(--chat-surface-elevated)] text-[var(--chat-text-primary)]
                   text-xs font-medium
-                  transition hover:scale-[1.02] active:scale-[0.98]
+                  transition-colors hover:bg-[var(--chat-surface-hover)]
                   focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2
                 "
-                style={{
-                  background: 'var(--chat-surface-elevated)',
-                  color: 'var(--chat-text-primary)',
-                  borderColor: 'var(--chat-border-strong)',
-                }}
               >
                 <svg
                   xmlns="http://www.w3.org/2000/svg"
@@ -322,18 +318,13 @@ export function MessageList({
           className="
             absolute bottom-4 left-1/2 z-[var(--z-control)] -translate-x-1/2
             inline-flex items-center gap-2
-            rounded-full border px-3 py-1.5
+            rounded-full border border-[var(--chat-border-strong)] px-3 py-1.5
+            bg-[var(--chat-surface-elevated)] text-[var(--chat-text-primary)]
             text-xs font-medium
-            shadow-lg transition
-            hover:scale-[1.02] active:scale-[0.98]
+            shadow-e2 transition-colors
+            hover:bg-[var(--chat-surface-hover)]
             focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2
           "
-          style={{
-            background: 'var(--chat-surface-elevated)',
-            color: 'var(--chat-text-primary)',
-            borderColor: 'var(--chat-border-strong)',
-            boxShadow: '0 4px 16px rgba(0,0,0,0.12)',
-          }}
         >
           {unreadCount > 0 ? (
             <span

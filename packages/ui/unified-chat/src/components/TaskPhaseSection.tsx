@@ -23,17 +23,6 @@ function formatDuration(ms: number): string {
   return `${(ms / 1000).toFixed(1)}s`;
 }
 
-function borderAccent(status: TaskPhase['status']): string {
-  switch (status) {
-    case 'running':
-      return 'border-s-2 border-teal-500';
-    case 'completed':
-      return 'border-s-2 border-success-fill';
-    case 'failed':
-      return 'border-s-2 border-danger-fill';
-  }
-}
-
 function statusIconColor(status: TaskPhase['status']): string {
   switch (status) {
     case 'running':
@@ -97,7 +86,7 @@ export function TaskPhaseSection({ phase, defaultExpanded }: TaskPhaseSectionPro
   const toolCount = phase.tools.length;
 
   return (
-    <div className={cn('rounded-lg overflow-hidden bg-muted/10', borderAccent(phase.status))}>
+    <div className="rounded-lg overflow-hidden bg-muted/10">
       <button
         type="button"
         onClick={() => setIsExpanded((prev) => !prev)}

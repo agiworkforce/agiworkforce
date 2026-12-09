@@ -54,10 +54,10 @@ export function SendPreview({
   );
 
   const accentClass = presentation.staysLocal
-    ? 'border-emerald-500/30 bg-emerald-500/5'
+    ? 'border-success-fill/30 bg-success-fill/5'
     : presentation.providerMode === 'DirectByok'
-      ? 'border-amber-500/30 bg-amber-500/5'
-      : 'border-sky-500/30 bg-sky-500/5';
+      ? 'border-warning-fill/30 bg-warning-fill/5'
+      : 'border-info-fill/30 bg-info-fill/5';
 
   if (variant === 'compact') {
     return (
@@ -96,7 +96,7 @@ export function SendPreview({
             data-testid="send-preview-details"
             className={cn(
               'absolute bottom-full left-1/2 z-[var(--z-dropdown)] mb-2 w-72 max-w-[calc(100vw-2rem)] -translate-x-1/2',
-              'rounded-md border p-3 text-start shadow-e4 backdrop-blur-xl',
+              'rounded-md border p-3 text-start shadow-e4',
               'bg-[var(--chat-surface-overlay)]',
               accentClass,
             )}
@@ -106,7 +106,7 @@ export function SendPreview({
               <span className="min-w-0 flex-1 truncate text-xs font-medium text-[var(--chat-text-primary)]">
                 {presentation.destinationLabel}
               </span>
-              <span className="inline-flex items-center gap-1 text-caption font-medium uppercase tracking-wide text-[var(--chat-text-secondary)]">
+              <span className="inline-flex items-center gap-1 text-caption font-medium text-[var(--chat-text-secondary)]">
                 <Lock className="h-3 w-3" aria-hidden />
                 {presentation.privacyShortLabel}
               </span>
@@ -158,7 +158,7 @@ export function SendPreview({
         <span className="min-w-0 flex-1 truncate font-medium text-[var(--chat-text-primary)]">
           {presentation.destinationLabel}
         </span>
-        <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-[var(--chat-border)] bg-[var(--chat-surface-overlay)] px-2 py-0.5 text-caption font-medium uppercase tracking-wide text-[var(--chat-text-secondary)]">
+        <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-[var(--chat-border)] bg-[var(--chat-surface-overlay)] px-2 py-0.5 text-caption font-medium text-[var(--chat-text-secondary)]">
           <Lock className="h-3 w-3" aria-hidden />
           {presentation.privacyShortLabel}
         </span>
@@ -173,7 +173,7 @@ export function SendPreview({
         onClick={() => setExpanded((prev) => !prev)}
         aria-expanded={expanded}
         aria-controls={detailsId}
-        className="inline-flex items-center gap-1 self-start text-caption font-medium uppercase tracking-wide text-[var(--chat-text-muted)] hover:text-[var(--chat-text-secondary)]"
+        className="inline-flex items-center gap-1 self-start text-caption font-medium text-[var(--chat-text-muted)] hover:text-[var(--chat-text-secondary)]"
       >
         {expanded ? (
           <>

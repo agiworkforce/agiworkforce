@@ -112,7 +112,7 @@ export const SlashCommandList: React.FC<SlashCommandListProps> = ({
         }
         return (
           <div role="group" aria-label={segment.label} key={`${segment.label}-${segmentIndex}`}>
-            <div className="px-4 pb-1 pt-3 text-caption font-semibold uppercase tracking-wide text-muted-foreground">
+            <div className="px-4 pb-1 pt-3 text-caption font-semibold text-muted-foreground">
               {segment.label}
             </div>
             {rows}

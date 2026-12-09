@@ -125,6 +125,7 @@ exports[`shared-primitive DOM snapshots > locks the ProjectHeader rendered struc
       style="color: rgb(16, 185, 129); background-color: color-mix(in srgb, rgb(16, 185, 129) 10%, transparent); border-color: color-mix(in srgb, rgb(16, 185, 129) 30%, transparent);"
     >
       <svg
+        aria-hidden="true"
         class="h-6 w-6"
         fill="none"
         focusable="false"
@@ -155,7 +156,7 @@ exports[`shared-primitive DOM snapshots > locks the ProjectHeader rendered struc
           Snapshot Project
         </h2>
         <span
-          class="inline-flex items-center rounded-full border px-1.5 py-0.5 text-caption uppercase tracking-wide border-border bg-muted text-info-text"
+          class="inline-flex items-center rounded-full border px-1.5 py-0.5 text-caption border-border bg-muted text-info-text"
           data-testid="project-header-imported-from"
         >
           Created here
@@ -275,17 +276,17 @@ exports[`shared-primitive DOM snapshots > locks the ProjectHeader rendered struc
     data-testid="project-header-surface-chips"
   >
     <span
-      class="inline-flex items-center rounded-md border px-1.5 py-0.5 text-caption uppercase tracking-wide border-[var(--chat-border)] bg-[var(--chat-surface-overlay)] text-[var(--chat-text-secondary)]"
+      class="inline-flex items-center rounded-md border px-1.5 py-0.5 text-caption border-[var(--chat-border)] bg-[var(--chat-surface-overlay)] text-[var(--chat-text-secondary)]"
     >
       Web
     </span>
     <span
-      class="inline-flex items-center rounded-md border px-1.5 py-0.5 text-caption uppercase tracking-wide border-[var(--chat-border)] bg-[var(--chat-surface-overlay)] text-[var(--chat-text-secondary)]"
+      class="inline-flex items-center rounded-md border px-1.5 py-0.5 text-caption border-[var(--chat-border)] bg-[var(--chat-surface-overlay)] text-[var(--chat-text-secondary)]"
     >
       Desktop
     </span>
     <span
-      class="inline-flex items-center rounded-md border px-1.5 py-0.5 text-caption uppercase tracking-wide border-[var(--chat-border)] bg-[var(--chat-surface-overlay)] text-[var(--chat-text-secondary)]"
+      class="inline-flex items-center rounded-md border px-1.5 py-0.5 text-caption border-[var(--chat-border)] bg-[var(--chat-surface-overlay)] text-[var(--chat-text-secondary)]"
     >
       Mobile
     </span>
@@ -295,7 +296,7 @@ exports[`shared-primitive DOM snapshots > locks the ProjectHeader rendered struc
 
 exports[`shared-primitive DOM snapshots > locks the SendPreview rendered structure for a BYOK turn 1`] = `
 <div
-  class="flex flex-col gap-0.5 rounded-md border px-3 py-1 text-xs border-amber-500/30 bg-amber-500/5"
+  class="flex flex-col gap-0.5 rounded-md border px-3 py-1 text-xs border-warning-fill/30 bg-warning-fill/5"
   data-provider-mode="DirectByok"
   data-stays-local="false"
   data-testid="send-preview"
@@ -332,7 +333,7 @@ exports[`shared-primitive DOM snapshots > locks the SendPreview rendered structu
       Sent to api.anthropic.com
     </span>
     <span
-      class="inline-flex shrink-0 items-center gap-1 rounded-full border border-[var(--chat-border)] bg-[var(--chat-surface-overlay)] px-2 py-0.5 text-caption font-medium uppercase tracking-wide text-[var(--chat-text-secondary)]"
+      class="inline-flex shrink-0 items-center gap-1 rounded-full border border-[var(--chat-border)] bg-[var(--chat-surface-overlay)] px-2 py-0.5 text-caption font-medium text-[var(--chat-text-secondary)]"
     >
       <svg
         aria-hidden="true"
@@ -370,7 +371,7 @@ exports[`shared-primitive DOM snapshots > locks the SendPreview rendered structu
   <button
     aria-controls="send-preview-details"
     aria-expanded="false"
-    class="inline-flex items-center gap-1 self-start text-caption font-medium uppercase tracking-wide text-[var(--chat-text-muted)] hover:text-[var(--chat-text-secondary)]"
+    class="inline-flex items-center gap-1 self-start text-caption font-medium text-[var(--chat-text-muted)] hover:text-[var(--chat-text-secondary)]"
     type="button"
   >
     <svg
@@ -397,7 +398,7 @@ exports[`shared-primitive DOM snapshots > locks the SendPreview rendered structu
 
 exports[`shared-primitive DOM snapshots > locks the SendPreview rendered structure for a Local turn 1`] = `
 <div
-  class="flex flex-col gap-0.5 rounded-md border px-3 py-1 text-xs border-emerald-500/30 bg-emerald-500/5"
+  class="flex flex-col gap-0.5 rounded-md border px-3 py-1 text-xs border-success-fill/30 bg-success-fill/5"
   data-provider-mode="Local"
   data-stays-local="true"
   data-testid="send-preview"
@@ -437,7 +438,7 @@ exports[`shared-primitive DOM snapshots > locks the SendPreview rendered structu
       Stays on this device
     </span>
     <span
-      class="inline-flex shrink-0 items-center gap-1 rounded-full border border-[var(--chat-border)] bg-[var(--chat-surface-overlay)] px-2 py-0.5 text-caption font-medium uppercase tracking-wide text-[var(--chat-text-secondary)]"
+      class="inline-flex shrink-0 items-center gap-1 rounded-full border border-[var(--chat-border)] bg-[var(--chat-surface-overlay)] px-2 py-0.5 text-caption font-medium text-[var(--chat-text-secondary)]"
     >
       <svg
         aria-hidden="true"
@@ -475,7 +476,7 @@ exports[`shared-primitive DOM snapshots > locks the SendPreview rendered structu
   <button
     aria-controls="send-preview-details"
     aria-expanded="false"
-    class="inline-flex items-center gap-1 self-start text-caption font-medium uppercase tracking-wide text-[var(--chat-text-muted)] hover:text-[var(--chat-text-secondary)]"
+    class="inline-flex items-center gap-1 self-start text-caption font-medium text-[var(--chat-text-muted)] hover:text-[var(--chat-text-secondary)]"
     type="button"
   >
     <svg

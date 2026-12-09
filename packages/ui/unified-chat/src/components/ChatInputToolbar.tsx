@@ -69,7 +69,7 @@ export function PlanModeToggle({ active, onToggle, className }: PlanModeTogglePr
       variant={planMode ? 'default' : 'ghost'}
       size="sm"
       onClick={onToggle ?? toggleStoredPlanMode}
-      className={cn(planMode && 'bg-indigo-600 hover:bg-indigo-700 text-white', className)}
+      className={className}
       aria-label={planMode ? 'Disable plan mode' : 'Enable plan mode'}
       aria-pressed={planMode}
       title={
@@ -78,7 +78,7 @@ export function PlanModeToggle({ active, onToggle, className }: PlanModeTogglePr
           : 'Enable plan mode: agent proposes a plan and waits for approval before executing'
       }
     >
-      <BookOpen className="h-3.5 w-3.5" />
+      <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
       {planMode && <span className="text-xs font-medium">Plan</span>}
     </ToolbarButton>
   );
@@ -99,7 +99,7 @@ export function ChatInputToolbar({
   return (
     <div
       className={cn(
-        'flex items-center justify-between gap-3 px-4 py-2 border-t border-border/50 bg-background/80 backdrop-blur-xs',
+        'flex items-center justify-between gap-3 px-4 py-2 border-t border-border/50 bg-background',
         className,
       )}
     >
@@ -121,7 +121,6 @@ export function ChatInputToolbar({
             variant={thinkingEnabled ? 'default' : 'ghost'}
             size="sm"
             onClick={onThinkingToggle}
-            className={cn(thinkingEnabled && 'bg-purple-600 hover:bg-purple-700 text-white')}
             aria-label={thinkingEnabled ? 'Disable extended thinking' : 'Enable extended thinking'}
             aria-pressed={thinkingEnabled}
             title={
@@ -130,7 +129,7 @@ export function ChatInputToolbar({
                 : 'Enable extended thinking for deeper reasoning'
             }
           >
-            <Brain className="h-3.5 w-3.5" />
+            <Brain className="h-3.5 w-3.5" aria-hidden="true" />
             {thinkingEnabled && thinkingBudget && (
               <span className="text-xs font-medium">{thinkingBudget}</span>
             )}
@@ -143,7 +142,6 @@ export function ChatInputToolbar({
             variant={isIncognito ? 'default' : 'ghost'}
             size="sm"
             onClick={onIncognitoToggle}
-            className={cn(isIncognito && 'bg-violet-600 hover:bg-violet-700 text-white')}
             aria-label={isIncognito ? 'Disable incognito mode' : 'Enable incognito mode'}
             aria-pressed={isIncognito}
             title={
@@ -152,7 +150,7 @@ export function ChatInputToolbar({
                 : 'Start an incognito conversation (not saved to disk)'
             }
           >
-            <EyeOff className="h-3.5 w-3.5" />
+            <EyeOff className="h-3.5 w-3.5" aria-hidden="true" />
             {isIncognito && <span className="text-xs font-medium">Incognito</span>}
           </ToolbarButton>
         )}

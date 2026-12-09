@@ -1372,7 +1372,7 @@ describe('shared LibraryView', () => {
       fireEvent.click(await screen.findByRole('button', { name: 'Open summary.md' }));
       await screen.findByTestId('artifact-renderer');
       fireEvent.click(screen.getByRole('button', { name: 'Download or export artifact' }));
-      fireEvent.click(await screen.findByRole('button', { name: 'Export as PDF' }));
+      fireEvent.click(await screen.findByRole('menuitem', { name: 'Export as PDF' }));
 
       await waitFor(() =>
         expect(exportNative).toHaveBeenCalledWith(

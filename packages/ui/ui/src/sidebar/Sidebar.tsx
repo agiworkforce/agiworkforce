@@ -1250,7 +1250,7 @@ export function Sidebar(props: SidebarProps) {
               >
                 <div
                   className={cn(
-                    'h-full rounded-full transition-all duration-moved',
+                    'h-full rounded-full transition-[width,background-color] duration-moved',
                     budgetPercent >= 95
                       ? 'bg-danger-fill'
                       : budgetPercent >= 80
@@ -1674,7 +1674,7 @@ function ProjectRow({
       {isExpanded && (
         <div className="mt-0.5 ps-4">
           {projectSessions.length === 0 ? (
-            <p className="px-3 py-1.5 text-xs text-muted-foreground italic">
+            <p className="px-3 py-1.5 text-xs text-muted-foreground">
               {t('noChats', 'No chats yet')}
             </p>
           ) : (

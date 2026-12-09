@@ -265,7 +265,7 @@ function DropdownMenuShortcut({ className, ...props }: React.HTMLAttributes<HTML
   return (
     <span
       data-menu-shortcut=""
-      className={cn('ms-auto text-xs tracking-widest opacity-60', className)}
+      className={cn('ms-auto text-xs opacity-60', className)}
       {...props}
     />
   );

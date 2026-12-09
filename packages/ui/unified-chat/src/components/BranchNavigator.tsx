@@ -65,7 +65,7 @@ function BranchNavigatorComponent({
       </Button>
 
       <span
-        className="min-w-[28px] cursor-default px-0.5 text-center font-mono text-caption text-muted-foreground"
+        className="min-w-[28px] cursor-default px-0.5 text-center text-caption tabular-nums text-muted-foreground"
         title={activeBranch?.name ?? activeBranchId}
       >
         {displayIndex}/{total}

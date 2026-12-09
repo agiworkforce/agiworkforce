@@ -16,7 +16,8 @@ import {
   Presentation,
   Table2,
 } from 'lucide-react';
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useMenuKeyboard } from '@agiworkforce/ui';
 import { toUserMessage } from '../lib/network-error';
 import { sanitizeSvg } from '../lib/sanitize-svg';
 import { cn } from '../lib/utils';
@@ -105,9 +106,14 @@ function getArtifactIcon(type: string): React.ReactNode {
 function CodeArtifact({ artifact }: { artifact: Artifact }) {
   const lines = artifact.content.split('\n');
   return (
-    <div className="overflow-x-auto bg-zinc-900 text-zinc-200" data-testid="code-artifact">
+    <div
+      className="overflow-x-auto bg-[var(--chat-code-bg)] text-[var(--chat-code-text)]"
+      data-testid="code-artifact"
+    >
       <pre className="p-4 text-sm font-mono leading-relaxed whitespace-pre">{artifact.content}</pre>
-      <div className="px-4 pb-2 text-caption text-zinc-500">{lines.length} lines</div>
+      <div className="px-4 pb-2 text-caption text-[var(--chat-code-lang-label)]">
+        {lines.length} lines
+      </div>
     </div>
   );
 }
@@ -132,7 +138,7 @@ function SvgArtifact({ artifact }: { artifact: Artifact }) {
 
   return (
     <div
-      className="p-4 bg-white/5 rounded-lg overflow-auto flex justify-center items-center min-h-[200px]"
+      className="p-4 bg-muted/50 rounded-lg overflow-auto flex justify-center items-center min-h-[200px]"
       data-testid="svg-artifact"
     >
       <div
@@ -171,7 +177,7 @@ export function MermaidArtifact({ artifact, isDark }: { artifact: Artifact; isDa
           theme: isDark ? 'dark' : 'default',
           securityLevel: 'strict',
           suppressErrorRendering: true,
-          fontFamily: 'Inter, sans-serif',
+          fontFamily: 'inherit',
         });
 
         const id = `mermaid-${crypto.randomUUID().replace(/-/g, '')}`;
@@ -216,7 +222,7 @@ export function MermaidArtifact({ artifact, isDark }: { artifact: Artifact; isDa
         {/* The transcript is lossless: a diagram that cannot be drawn still
             has to hand back the text it was drawn from. */}
         {artifact.content ? (
-          <pre className="mt-3 max-h-64 overflow-auto whitespace-pre-wrap rounded-md bg-black/20 p-3 text-xs text-muted-foreground">
+          <pre className="mt-3 max-h-64 overflow-auto whitespace-pre-wrap rounded-md bg-muted p-3 text-xs text-muted-foreground">
             {artifact.content}
           </pre>
         ) : null}
@@ -228,7 +234,7 @@ export function MermaidArtifact({ artifact, isDark }: { artifact: Artifact; isDa
 
   return (
     <div
-      className="p-4 bg-white/5 rounded-lg overflow-x-auto flex justify-center min-h-[200px] items-center"
+      className="p-4 bg-muted/50 rounded-lg overflow-x-auto flex justify-center min-h-[200px] items-center"
       data-testid="mermaid-artifact"
     >
       <div ref={renderHostRef} aria-hidden="true" className="sr-only" />
@@ -398,6 +404,15 @@ export function ArtifactRenderer({
   };
 
   const [exportMenuOpen, setExportMenuOpen] = useState(false);
+  const exportTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const exportPanelRef = useRef<HTMLDivElement | null>(null);
+  const closeExportMenu = useCallback(() => setExportMenuOpen(false), []);
+  useMenuKeyboard({
+    open: exportMenuOpen,
+    onClose: closeExportMenu,
+    panelRef: exportPanelRef,
+    triggerRef: exportTriggerRef,
+  });
 
   return (
     <div
@@ -450,9 +465,11 @@ export function ArtifactRenderer({
           {/* Export dropdown */}
           <div className="relative">
             <button
+              ref={exportTriggerRef}
               type="button"
               disabled={awaitingOutput}
               aria-label="Download or export artifact"
+              aria-haspopup="menu"
               aria-expanded={exportMenuOpen}
               onClick={() => setExportMenuOpen((o) => !o)}
               className="h-8 flex items-center justify-center gap-0.5 px-2 rounded-compact hover:bg-accent text-muted-foreground hover:text-foreground transition-colors disabled:opacity-40"
@@ -467,9 +484,15 @@ export function ArtifactRenderer({
                   onClick={() => setExportMenuOpen(false)}
                   aria-hidden
                 />
-                <div className="absolute end-0 top-full mt-1 z-[var(--z-dropdown)] min-w-[180px] rounded-md border border-border bg-card shadow-e3 py-1">
+                <div
+                  ref={exportPanelRef}
+                  role="menu"
+                  aria-label="Export options"
+                  className="absolute end-0 top-full mt-1 z-[var(--z-dropdown)] min-w-[180px] rounded-md border border-border bg-card shadow-e3 py-1"
+                >
                   <button
                     type="button"
+                    role="menuitem"
                     onClick={() => {
                       handleDownload();
                       setExportMenuOpen(false);
@@ -491,6 +514,7 @@ export function ArtifactRenderer({
                       {nativeExportFormats.includes('pdf') && (
                         <button
                           type="button"
+                          role="menuitem"
                           onClick={() => {
                             onExportNative(
                               'pdf',
@@ -509,6 +533,7 @@ export function ArtifactRenderer({
                       {nativeExportFormats.includes('word') && (
                         <button
                           type="button"
+                          role="menuitem"
                           onClick={() => {
                             onExportNative(
                               'word',
@@ -520,7 +545,7 @@ export function ArtifactRenderer({
                           }}
                           className="flex w-full items-center gap-2 px-3 py-1.5 text-sm text-foreground hover:bg-accent transition-colors"
                         >
-                          <FileText className="h-4 w-4 text-blue-500" />
+                          <FileText className="h-4 w-4" />
                           Export as Word
                         </button>
                       )}
@@ -530,6 +555,7 @@ export function ArtifactRenderer({
                   {supportsExcelExport && onExportNative && (
                     <button
                       type="button"
+                      role="menuitem"
                       onClick={() => {
                         onExportNative(
                           'excel',
@@ -551,13 +577,14 @@ export function ArtifactRenderer({
                       <div className="my-1 border-t border-border" />
                       <button
                         type="button"
+                        role="menuitem"
                         onClick={() => {
                           handleCopyMarkdown();
                           setExportMenuOpen(false);
                         }}
                         className="flex w-full items-center gap-2 px-3 py-1.5 text-sm text-foreground hover:bg-accent transition-colors"
                       >
-                        <Table2 className="h-4 w-4 text-cyan-500" />
+                        <Table2 className="h-4 w-4" />
                         Copy as Markdown
                       </button>
                     </>

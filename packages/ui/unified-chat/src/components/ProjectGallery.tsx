@@ -364,9 +364,7 @@ export function ProjectGallery({
             data-testid="project-create-presets"
             className="flex flex-wrap items-center gap-1.5 pt-1"
           >
-            <span className="text-caption uppercase tracking-wide text-[var(--chat-text-muted)]">
-              Quick start
-            </span>
+            <span className="text-caption text-[var(--chat-text-muted)]">Quick start</span>
             {PROJECT_PRESETS.map((preset) => (
               <button
                 key={preset.label}

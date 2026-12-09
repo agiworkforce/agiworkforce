@@ -1,4 +1,4 @@
-import { Gauge, Timer, Database, Sparkles } from 'lucide-react';
+import { Gauge, Timer, Database, Lock } from 'lucide-react';
 import {
   getBillingPlanPricing,
   isBillingPlanTier,
@@ -78,7 +78,7 @@ export function MessageLimitCard({ block, onRetry, onUpgrade, className }: Messa
         ? Timer
         : block.feature === 'token_cap'
           ? Database
-          : Sparkles;
+          : Lock;
 
   return (
     <section

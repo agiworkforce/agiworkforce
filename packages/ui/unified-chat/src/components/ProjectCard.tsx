@@ -170,14 +170,14 @@ export function ProjectCard({
               onSelect?.(project);
             }}
             aria-label={`Open project ${project.name}`}
-            className="absolute inset-0 z-[var(--z-base)] cursor-pointer rounded-xl focus:outline-none"
+            className="absolute inset-0 z-[var(--z-base)] cursor-pointer rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--chat-focus-ring)]"
           />
         ) : (
           <button
             type="button"
             onClick={() => onSelect?.(project)}
             aria-label={`Open project ${project.name}`}
-            className="absolute inset-0 z-[var(--z-base)] cursor-pointer rounded-xl focus:outline-none"
+            className="absolute inset-0 z-[var(--z-base)] cursor-pointer rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--chat-focus-ring)]"
           />
         )}
         <div className="pointer-events-none relative flex items-start justify-between gap-3">

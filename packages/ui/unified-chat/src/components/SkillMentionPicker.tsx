@@ -83,13 +83,13 @@ export const SkillMentionPicker: React.FC<SkillMentionPickerProps> = ({
       ref={listRef}
       className={cn(
         'absolute bottom-full start-0 z-[var(--z-dropdown)] mb-2 w-72 max-h-72 overflow-y-auto',
-        'rounded-xl border border-border bg-popover shadow-e4 backdrop-blur-xl',
+        'rounded-xl border border-border bg-popover shadow-e4',
       )}
       role="listbox"
       aria-label="Skill mentions"
     >
       <div className="px-3 py-2 border-b border-border">
-        <span className="text-caption font-semibold uppercase tracking-wide text-muted-foreground">
+        <span className="text-caption font-semibold text-muted-foreground">
           AI Skills, type to filter
         </span>
       </div>

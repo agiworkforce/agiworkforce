@@ -249,7 +249,7 @@ export interface ConnectorLogoProps {
 
 export function ConnectorLogo({
   connectorId,
-  fallbackGradient = 'from-primary/20 to-primary/5 text-primary',
+  fallbackGradient = 'bg-primary/10 text-primary',
   fallbackText,
   size = 'md',
   className,
@@ -314,7 +314,8 @@ export function ConnectorLogo({
   return (
     <div
       className={cn(
-        'flex shrink-0 items-center justify-center rounded-lg bg-gradient-to-br text-xs font-bold',
+        'flex shrink-0 items-center justify-center rounded-lg text-xs font-bold',
+        fallbackGradient.includes('from-') && 'bg-gradient-to-br',
         fallbackGradient,
         wrapper,
         className,

@@ -177,7 +177,7 @@ export function DirectoryToolbar({
                 >
                   {FILTER_MENU_LABEL}
                   {activeFilterCount > 0 ? (
-                    <span className="font-mono text-sm">{activeFilterCount}</span>
+                    <span className="text-sm tabular-nums">{activeFilterCount}</span>
                   ) : null}
                   <ChevronDown aria-hidden className="size-3.5" />
                 </button>

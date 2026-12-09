@@ -61,9 +61,7 @@ function getKindIcon(kindLabel: string): ReactElement {
     lower.includes('csv') ||
     lower.includes('spreadsheet')
   ) {
-    return (
-      <FileSpreadsheet size={16} className="text-emerald-700 dark:text-emerald-400" aria-hidden />
-    );
+    return <FileSpreadsheet size={16} className="text-muted-foreground" aria-hidden />;
   }
   if (lower.includes('pptx') || lower.includes('presentation')) {
     return <Presentation size={16} className="text-muted-foreground" aria-hidden />;
@@ -148,7 +146,7 @@ function StatusBadge({ presentation }: { presentation: GeneratedFilePresentation
     <span
       role="status"
       aria-live="polite"
-      className="inline-flex items-center gap-1 rounded-full bg-zinc-500/10 px-2 py-0.5 text-caption font-medium text-[var(--chat-text-secondary)]"
+      className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-caption font-medium text-[var(--chat-text-secondary)]"
     >
       <Clock className="h-3 w-3" aria-hidden />
       {presentation.statusLabel}
