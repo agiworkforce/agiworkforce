@@ -228,8 +228,12 @@ switch (chat on a paused provider answered 429, then 200), and the early-access 
 enrolled member's turns funded `public_free` while paused and `early_access` while on; paused members
 fall back to the provisional Free allowance rather than being refused). An announcement reached the
 in-app notifications of an account opted into product updates and not of one without the opt-in (a
-placeholder device token kept the push itself local). Not driven, blocked on the owner: the phone push on
-a real device, and a real TOTP step-up (the Clerk development instance has multi-factor off).
+placeholder device token kept the push itself local). With the owner's approval, authenticator-app
+multi-factor was turned on in the Clerk development instance (not required, production untouched) and
+the Support test account enrolled a real TOTP factor: it signs in with its code, and once its
+verification is older than the 300-second window a usage reset asks "Confirm it is you" for the
+authenticator code; a wrong code changes nothing, the right one resets and writes the audit record.
+Not driven: the phone push of an announcement on a real device.
 
 Built:
 
