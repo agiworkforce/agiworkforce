@@ -12,10 +12,9 @@ import {
   type OperatorWaitlistCount,
   type OperatorWaitlistList,
 } from '@agiworkforce/cloud-contracts/waitlist';
-import { getBillingPlanPricing, isSelfServePaidPlanTier } from '@agiworkforce/types';
 import { toUserMessage } from '@/lib/user-error-message';
 import { apiErrorMessage } from '@/shared/utils/api-error';
-import { formatCount, formatDateTime, NOT_RECORDED } from '../lib/operator-format';
+import { formatCount, formatDateTime, formatPlanLabel, NOT_RECORDED } from '../lib/operator-format';
 
 const CARD_CLASS = 'rounded-2xl border border-border bg-card p-5';
 const TABLE_WRAP_CLASS = 'max-w-full min-w-0 overflow-x-auto rounded-2xl border border-border';
@@ -42,8 +41,7 @@ function describeCounts(counts: readonly OperatorWaitlistCount[]): string {
 }
 
 function planLabel(plan: string | null): string {
-  if (!plan) return NOT_RECORDED;
-  return isSelfServePaidPlanTier(plan) ? getBillingPlanPricing(plan).label : plan;
+  return plan ? formatPlanLabel(plan) : NOT_RECORDED;
 }
 
 function DemandTable({

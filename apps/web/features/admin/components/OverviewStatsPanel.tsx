@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { Spinner } from '@agiworkforce/ui';
-import { getBillingPlanPricing, isBillingPlanTier } from '@agiworkforce/types';
 
 import { toUserMessage } from '@/lib/user-error-message';
 import { requestJson } from '@/shared/utils/request-json';
@@ -20,6 +19,7 @@ import {
   formatCount,
   formatCreditAmount,
   formatDateTime,
+  formatPlanLabel,
   formatRate,
 } from '../lib/operator-format';
 import { KPI_UNAVAILABLE, NOTHING_TO_MEASURE } from './FounderKpiRow';
@@ -68,12 +68,8 @@ const CLIENT_KEY_LABEL: Readonly<Record<string, string>> = {
   unknown: 'Unknown',
 };
 
-function planLabel(plan: string): string {
-  return isBillingPlanTier(plan) ? getBillingPlanPricing(plan).label : plan;
-}
-
 function rowLabel(dimension: UsageDimension, key: string): string {
-  return dimension === 'plan' ? planLabel(key) : key;
+  return dimension === 'plan' ? formatPlanLabel(key) : key;
 }
 
 /** A statistic's three answers: a measured value, nothing to measure, or a read that failed. */
@@ -297,7 +293,7 @@ function PeopleSection({ stats }: { stats: NonNullable<OverviewStats['people']> 
                 <tbody>
                   {retention.value.map((row) => (
                     <tr key={row.plan} className="border-t border-border">
-                      <td className="p-3">{planLabel(row.plan)}</td>
+                      <td className="p-3">{formatPlanLabel(row.plan)}</td>
                       <td className="p-3 tabular-nums">{retentionCell(row.d1)}</td>
                       <td className="p-3 tabular-nums">{retentionCell(row.d7)}</td>
                       <td className="p-3 tabular-nums">{retentionCell(row.d30)}</td>
