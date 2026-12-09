@@ -1,10 +1,18 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+type RlsDbModule = typeof import('@/lib/server/rls-db');
+type LoggerModule = typeof import('@/lib/logger');
 
 vi.mock('server-only', () => ({}));
 
 const rls = vi.hoisted(() => ({ getCurrentUserRlsDb: vi.fn() }));
-vi.mock('@/lib/server/rls-db', () => rls);
-vi.mock('@/lib/logger', () => ({ logger: { warn: vi.fn() } }));
+vi.mock('@/lib/server/rls-db', async (importOriginal) => ({
+  ...(await importOriginal<RlsDbModule>()),
+  ...rls,
+}));
+vi.mock('@/lib/logger', async (importOriginal) => ({
+  ...(await importOriginal<LoggerModule>()),
+  logger: { warn: vi.fn() },
+}));
 
 import { conversationMetadata } from '../conversation-title';
 

@@ -275,6 +275,7 @@
       ".": "universal",
       "./artifact-sandbox": "universal",
       "./capabilities": "universal",
+      "./clipboard": "universal",
       "./model-picker": "universal",
       "./network-error": "universal",
       "./tabular": "universal",
