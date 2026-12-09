@@ -1263,7 +1263,6 @@ export function ConsoleScenePreview({
       <BrowserChrome url={`agiworkforce.com${page.path}`} />
       <div className="agi-scene-console">
         <aside className="agi-scene-console-side">
-          <span className="agi-scene-console-eyebrow">Administration</span>
           <span className="agi-scene-console-name">Workspace</span>
           <nav className="agi-scene-console-nav">
             {CONSOLE_NAV.map((section) => (

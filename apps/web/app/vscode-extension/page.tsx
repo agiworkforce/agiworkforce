@@ -9,6 +9,10 @@ import { SURFACE_STATUS, surfaceCta } from '@/lib/surface-status';
 
 const vscodeCta = surfaceCta('vscode');
 const EDITOR_NAME = `${PRODUCT_NAMES.code} for VS Code`;
+const DEV_BAND_TITLE_ID = `agi-fl-dev-title-${PRODUCT_NAMES.code
+  .toLowerCase()
+  .replace(/[^a-z0-9]+/g, '-')
+  .replace(/(^-|-$)/g, '')}`;
 
 export const metadata = buildMetadata({
   title: 'Code for VS Code: the @agi chat participant',
@@ -60,13 +64,11 @@ export default function VscodeExtensionPage() {
         </section>
 
         <TrustTriptych
-          eyebrow="In the preview"
-          title="A focused start, on the suite's rules."
+          title="What the Marketplace preview does."
           lede="The Marketplace preview shows what context it uses, lets you review proposed edits, and follows the model route you select."
           cards={[
             {
               mode: '@agi chat',
-              glyph: '◆',
               title: "Ask where you're typing.",
               body: 'A chat participant grounded in your workspace.',
               points: [
@@ -78,7 +80,6 @@ export default function VscodeExtensionPage() {
             },
             {
               mode: 'Diff review',
-              glyph: '◇',
               title: 'Changes land on your terms.',
               body: 'Proposed edits arrive as diffs you review first.',
               points: [
@@ -90,7 +91,6 @@ export default function VscodeExtensionPage() {
             },
             {
               mode: 'Desktop bridge',
-              glyph: '●',
               title: 'Heavier work, handed off explicitly.',
               body: 'Pair the editor with Desktop when you choose to.',
               points: [
@@ -104,9 +104,8 @@ export default function VscodeExtensionPage() {
         />
 
         <section className="agi-fl-section" aria-labelledby="agi-vscode-slash-title">
-          <p className="agi-fl-eyebrow">Slash commands</p>
           <h2 id="agi-vscode-slash-title" className="agi-fl-h2">
-            Six commands, zero context switching.
+            Slash commands in the @agi chat.
           </h2>
           <p className="agi-fl-section-lede">
             Type / in the @agi chat to act on your selection: explain it, fix it, test it, document
@@ -127,9 +126,9 @@ export default function VscodeExtensionPage() {
         </section>
 
         <DevBand
-          eyebrow={PRODUCT_NAMES.code}
-          title="One developer story, two surfaces."
-          body="Code for VS Code pairs with the CLI. Assistance in the editor when you want context and diffs. An agent in the terminal when you want resumable sessions and sandboxed execution. Developer sessions stay separate from consumer chat sync. Every cloud or local handoff is explicit."
+          id={DEV_BAND_TITLE_ID}
+          title="One workflow across the editor and the terminal."
+          body="Code for VS Code pairs with the CLI: assistance in the editor when you want context and diffs, and an agent in the terminal when you want resumable sessions and sandboxed execution. Developer sessions stay separate from consumer chat sync. Every cloud or local handoff is explicit."
           ctas={[
             { href: '/agi-code', label: 'Explore Code' },
             { href: '/cli', label: 'See the CLI' },

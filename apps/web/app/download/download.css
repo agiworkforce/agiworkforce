@@ -46,7 +46,6 @@ body:has([data-design='agi'][data-public-reference].agi-dl) {
   line-height: 1.12;
   letter-spacing: -0.02em;
   color: var(--public-ink);
-  text-wrap: balance;
 }
 
 [data-design='agi'].agi-dl .agi-dl-lede {

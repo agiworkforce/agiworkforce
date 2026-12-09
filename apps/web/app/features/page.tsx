@@ -6,7 +6,6 @@ import {
   Button,
   ButtonRow,
   CtaPanel,
-  Eyebrow,
   Prose,
   ScrollFeatures,
   Section,
@@ -57,7 +56,7 @@ const FEATURES: readonly ScrollFeature[] = [
   {
     id: 'feature-ai-chat',
     eyebrow: 'AI chat',
-    title: 'One composer. The models on your plan. A reply that shows its work.',
+    title: 'One composer, the models on your plan, and a reply that shows its work.',
     body: 'Attachments, dictation, web search and slash commands go in; the tools it called, the sources it read and the model that answered come back with the answer.',
     points: [
       'Auto picks the model per message, or you pin one',
@@ -125,21 +124,18 @@ const FEATURES: readonly ScrollFeature[] = [
 
 const MEDIA = [
   {
-    meta: 'Images',
     title: 'Image generation',
     body: `Describe a picture in chat, choose its shape and style, then revise the result. Included on ${IMAGE_PLANS} plans.`,
     href: '/features/images',
     linkLabel: 'Learn more about image generation',
   },
   {
-    meta: 'Video',
     title: 'Video generation',
     body: `Describe a short video, follow its progress while it renders, then play or download it. Included on ${VIDEO_PLANS} plans.`,
     href: '/features/video',
     linkLabel: 'Learn more about video generation',
   },
   {
-    meta: 'Voice',
     title: 'Voice',
     body: 'Hold a spoken conversation that is added to the chat, or dictate a message into the composer.',
     href: '/features/voice',
@@ -149,28 +145,24 @@ const MEDIA = [
 
 const EXTEND = [
   {
-    meta: 'Tools',
     title: 'Tools and connectors',
     body: `MCP servers and OAuth apps, added one explicit permission at a time, with a default of asking first.${CONNECTORS_NOTE}`,
     href: '/features/tools',
     linkLabel: 'Learn more about tools and connectors',
   },
   {
-    meta: 'Plugins',
     title: 'Plugins',
     body: 'Commands, agents, skills, hooks, and MCP wiring bundled into one install, gated behind a SHA-256 you pin yourself.',
     href: '/features/plugins',
     linkLabel: 'Learn more about plugins',
   },
   {
-    meta: 'Skills',
     title: 'Skills',
     body: 'A directory of reusable instruction sets to start a workspace from.',
     href: '/skills',
     linkLabel: 'Learn more about skills',
   },
   {
-    meta: 'Integrations',
     title: 'Integrations',
     body: `MCP plugins, the native messaging bridge, and BYOK provider keys in the CLI. ${BYOK_SURFACES.availability}`,
     href: '/integrations',
@@ -188,7 +180,7 @@ export default function FeaturesPage() {
             <div className="agi-lp-hero-copy">
               <p className="agi-lp-eyebrow">Features</p>
               <h1 className="sr-only" id={IDS.hero}>
-                Conversation is the front door. This is what sits behind it.
+                Features: chat, artifacts, projects, memory, deep research and agents.
               </h1>
               <ButtonRow>
                 <Button href={WEB_ENTRY_HREF}>Try chat</Button>
@@ -205,8 +197,7 @@ export default function FeaturesPage() {
 
         <Section id="loop" labelledBy={IDS.loop} rule>
           <Stack gap="loose">
-            <div>
-              <Eyebrow>The daily loop</Eyebrow>
+            <Stack gap="tight">
               <h2 className="agi-ds-h2" id={IDS.loop}>
                 Chat, and the things a chat opens into.
               </h2>
@@ -214,15 +205,14 @@ export default function FeaturesPage() {
                 These features open from the same composer on a cloud account. Local and BYOK are
                 CLI routes.
               </Prose>
-            </div>
-            <ScrollFeatures features={FEATURES} label="Six things a chat opens into" />
+            </Stack>
+            <ScrollFeatures features={FEATURES} label="What a chat opens into" />
           </Stack>
         </Section>
 
         <Section id="media" labelledBy={IDS.media} rule>
           <Stack gap="loose">
             <div>
-              <Eyebrow>Images, video and voice</Eyebrow>
               <h2 className="agi-ds-h2" id={IDS.media}>
                 Create and speak from the same composer.
               </h2>
@@ -230,7 +220,6 @@ export default function FeaturesPage() {
             <div className="agi-ds-grid-2">
               {MEDIA.map((item) => (
                 <div className="agi-ds-card" key={item.title}>
-                  <Eyebrow>{item.meta}</Eyebrow>
                   <h3 className="agi-ds-h3">{item.title}</h3>
                   <Prose size="sm">{item.body}</Prose>
                   <Link href={item.href} className="agi-ds-link">
@@ -245,7 +234,6 @@ export default function FeaturesPage() {
         <Section id="extend" labelledBy={IDS.extend} rule ground="2">
           <Stack gap="loose">
             <div>
-              <Eyebrow>Extend</Eyebrow>
               <h2 className="agi-ds-h2" id={IDS.extend}>
                 Bring your own tools in.
               </h2>
@@ -253,7 +241,6 @@ export default function FeaturesPage() {
             <div className="agi-ds-grid-2">
               {EXTEND.map((item) => (
                 <div className="agi-ds-card" key={item.title}>
-                  <Eyebrow>{item.meta}</Eyebrow>
                   <h3 className="agi-ds-h3">{item.title}</h3>
                   <Prose size="sm">{item.body}</Prose>
                   <Link href={item.href} className="agi-ds-link">
@@ -268,7 +255,6 @@ export default function FeaturesPage() {
         <Section id="close" labelledBy={IDS.close} rule>
           <Stack gap="loose">
             <div>
-              <Eyebrow>Three routes, one workspace</Eyebrow>
               <h2 className="agi-ds-h2" id={IDS.close}>
                 Pick where the request runs, then use all of this.
               </h2>

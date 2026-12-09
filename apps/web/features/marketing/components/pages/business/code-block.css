@@ -10,7 +10,6 @@
   border-bottom: 1px solid var(--agi-rule);
   font-family: var(--agi-font-mono);
   font-size: var(--agi-text-label);
-  letter-spacing: var(--agi-tracking-label);
   color: var(--agi-ink-2);
 }
 

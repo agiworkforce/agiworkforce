@@ -345,7 +345,7 @@ export default async function McpDirectoryPage({ searchParams }: PageProps) {
           <div className="agi-ds-container">
             <div className="agi-lp-close-inner">
               <h2 className="agi-ds-h2" id="agi-mcp-directory-close-title">
-                Bring <em className="agi-ds-accent">your own tools.</em>
+                Bring your own tools.
               </h2>
               <Prose size="lg">
                 {BADGE_NOTE} {CUSTOM_CONNECTOR_NOTE}

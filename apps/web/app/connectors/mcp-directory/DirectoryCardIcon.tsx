@@ -20,7 +20,7 @@ export function DirectoryCardIcon({ src, monogram }: DirectoryCardIconProps) {
     return (
       <span
         aria-hidden
-        className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-border text-xs text-muted-foreground"
+        className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-border text-sm font-medium text-foreground"
       >
         {monogram}
       </span>

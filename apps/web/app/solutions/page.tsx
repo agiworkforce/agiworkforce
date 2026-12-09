@@ -2,14 +2,7 @@ import { connectorsReleased } from '@agiworkforce/types';
 import { buildMetadata } from '@/lib/seo/metadata';
 import { Header } from '@shared/components/layout/Header';
 import { MarketingFooter } from '@/features/marketing/components/MarketingFooter';
-import {
-  Button,
-  ButtonRow,
-  Eyebrow,
-  Section,
-  Stack,
-  Bento,
-} from '@/features/marketing/components/system';
+import { Button, ButtonRow, Section, Stack, Bento } from '@/features/marketing/components/system';
 import type { ReactNode } from 'react';
 import { WebWindow, EditorWindow } from '@/features/marketing/components/DeviceMockups';
 import { BYOK_SURFACES } from '@/lib/marketing-constants';
@@ -67,7 +60,7 @@ const SOLUTION_VISUALS: Record<string, ReactNode> = {
 };
 
 const MAP_FACTS: readonly string[] = [
-  'the same chat',
+  'every route uses the same chat',
   'the same projects',
   ...(connectorsReleased() ? ['the same connectors'] : []),
   'the same approval prompts',
@@ -83,8 +76,7 @@ export default function SolutionsPage() {
             <div className="agi-lp-hero-copy">
               <p className="agi-lp-eyebrow">Solutions</p>
               <h1 className="sr-only" id={IDS.hero}>
-                <span className="agi-lp-line">Find a workflow</span>{' '}
-                <em className="agi-lp-accent">for your team.</em>
+                Find a workflow for your team.
               </h1>
               <ButtonRow>
                 <Button href="/download">See what&rsquo;s live</Button>
@@ -99,7 +91,6 @@ export default function SolutionsPage() {
         <Section id="solutions-map" labelledBy={IDS.map} rule>
           <Stack gap="loose">
             <div>
-              <Eyebrow>Where to start</Eyebrow>
               <h2 className="agi-ds-h2" id={IDS.map}>
                 Each of these pages was written for someone doing a different job.
               </h2>
@@ -119,9 +110,6 @@ export default function SolutionsPage() {
 
         <div className="agi-lp-factline">
           <div className="agi-ds-container">
-            <p className="agi-lp-eyebrow" style={{ marginBottom: '0.75rem' }}>
-              Before you pick
-            </p>
             <ul className="agi-lp-factline-list">
               {MAP_FACTS.map((fact) => (
                 <li key={fact}>{fact}</li>
@@ -134,7 +122,7 @@ export default function SolutionsPage() {
           <div className="agi-ds-container">
             <div className="agi-lp-close-inner">
               <h2 className="agi-lp-h2" id={IDS.close}>
-                Compare pricing <em className="agi-lp-accent">and data handling.</em>
+                Compare pricing and data handling.
               </h2>
               <p className="agi-lp-lede">
                 Pricing covers what each route costs. The Local mode page covers what a Local

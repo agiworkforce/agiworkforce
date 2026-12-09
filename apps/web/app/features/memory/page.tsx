@@ -6,7 +6,6 @@ import { MarketingFooter } from '@/features/marketing/components/MarketingFooter
 import {
   Button,
   ButtonRow,
-  Eyebrow,
   Ledger,
   Prose,
   Section,
@@ -31,18 +30,15 @@ const IDS = {
 
 const ORIGINS = [
   {
-    meta: 'You write it',
-    title: 'Typed into the box',
+    title: 'You type it into the box',
     body: 'Stored exactly as you wrote it, above the list, under your own name for it.',
   },
   {
-    meta: 'A chat produces it',
-    title: 'Scanned from a finished turn',
+    title: 'A chat produces it from a finished turn',
     body: 'With Memory and Save memories from chats both on, first-person statements are rewritten in the third person before being offered to the list.',
   },
   {
-    meta: 'You import it',
-    title: 'Parsed from an export file',
+    title: 'You import it from an export file',
     body: 'Paste memories exported from another assistant, or upload a text or JSON file. You review what was found before anything is saved, and the facts you keep join the list as ordinary rows.',
   },
 ] as const;
@@ -57,8 +53,7 @@ export default function MemoryFeaturePage() {
             <div className="agi-lp-hero-copy">
               <p className="agi-lp-eyebrow">Features &middot; Memory</p>
               <h1 className="sr-only" id={IDS.hero}>
-                <span className="agi-lp-line">Every fact AGI keeps</span>{' '}
-                <em className="agi-lp-accent">is a sentence you can read.</em>
+                Every fact AGI keeps is a sentence you can read.
               </h1>
               <ButtonRow>
                 <Button href="/settings/memory">Open your memory list</Button>
@@ -72,16 +67,15 @@ export default function MemoryFeaturePage() {
 
         <Section id="the-pane" labelledBy={IDS.pane} rule>
           <Stack gap="loose">
-            <div>
-              <Eyebrow>The pane</Eyebrow>
+            <Stack gap="tight">
               <h2 className="agi-ds-h2" id={IDS.pane}>
                 What the memory pane lets you change.
               </h2>
               <Prose>
-                The pane is the whole feature. A box to add a fact sits above the list, every stored
-                fact gets its own row, and each control below acts on that list directly.
+                A box to add a fact sits above the list, every stored fact gets its own row, and
+                each control below acts on that list directly.
               </Prose>
-            </div>
+            </Stack>
             <Ledger
               caption="Memory pane controls"
               rows={[
@@ -119,20 +113,18 @@ export default function MemoryFeaturePage() {
 
         <Section id="origins" labelledBy={IDS.origins} rule ground="2">
           <Stack gap="loose">
-            <div>
-              <Eyebrow>Origins</Eyebrow>
+            <Stack gap="tight">
               <h2 className="agi-ds-h2" id={IDS.origins}>
                 Where a fact comes from.
               </h2>
               <Prose>
-                Nothing lands on the list by accident, and a captured fact still arrives as an
-                ordinary row you can rewrite or throw away.
+                Facts reach the list in three ways, and a captured fact arrives as an ordinary row
+                you can rewrite or delete.
               </Prose>
-            </div>
+            </Stack>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
               {ORIGINS.map((item) => (
-                <div key={item.meta} className="agi-ds-card">
-                  <Eyebrow>{item.meta}</Eyebrow>
+                <div key={item.title} className="agi-ds-card">
                   <h3 className="agi-ds-h3">{item.title}</h3>
                   <Prose size="sm">{item.body}</Prose>
                 </div>
@@ -143,17 +135,16 @@ export default function MemoryFeaturePage() {
 
         <Section id="recall" labelledBy={IDS.recall} rule>
           <Stack gap="loose">
-            <div>
-              <Eyebrow>Recall</Eyebrow>
+            <Stack gap="tight">
               <h2 className="agi-ds-h2" id={IDS.recall}>
-                What the model actually receives.
+                What the model receives.
               </h2>
               <Prose>
                 Only part of the list travels with a request, and it travels as reference data.
                 Recalled facts are wrapped in a block marked as untrusted, and the model is told
                 they are context, not instructions.
               </Prose>
-            </div>
+            </Stack>
             <Ledger
               caption="Memory recall bounds"
               rows={[
@@ -186,7 +177,7 @@ export default function MemoryFeaturePage() {
           <div className="agi-ds-container">
             <div className="agi-lp-close-inner">
               <h2 className="agi-lp-h2" id={IDS.close}>
-                Open the list <em className="agi-lp-accent">and read it.</em>
+                Open the list and read it.
               </h2>
               <p className="agi-lp-lede">
                 The memory pane sits in Settings, next to the exclusions that govern what may be

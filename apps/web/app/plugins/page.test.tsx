@@ -67,7 +67,9 @@ describe('PluginsPage heading', () => {
     render(await PluginsPage());
 
     const heading = screen.getByRole('heading', { level: 1 });
-    expect(heading).toHaveTextContent('Workflow packs, not loose parts.');
+    expect(heading).toHaveTextContent(
+      'Plugins are workflow packs that bundle skills and connectors.',
+    );
     expect(heading).not.toHaveClass('sr-only');
   });
 });

@@ -6,7 +6,6 @@ import { MarketingFooter } from '@/features/marketing/components/MarketingFooter
 import {
   Button,
   ButtonRow,
-  Eyebrow,
   Ledger,
   ProductFrame,
   Prose,
@@ -20,15 +19,6 @@ import {
 
 interface Props {
   params: Promise<{ slug: string }>;
-}
-
-const HEADLINE_SPLIT_RE = /[.,]\s/;
-
-function splitHeadline(title: string): { lead: string; accent: string } {
-  const match = HEADLINE_SPLIT_RE.exec(title);
-  if (!match) return { lead: '', accent: title };
-  const splitAt = match.index + match[0].length;
-  return { lead: title.slice(0, splitAt).trim(), accent: title.slice(splitAt).trim() };
 }
 
 export function generateStaticParams() {
@@ -58,8 +48,6 @@ export default async function UseCaseDetailPage({ params }: Props) {
     close: 'agi-usecase-close-title',
   } as const;
 
-  const headline = splitHeadline(entry.title);
-
   return (
     <div data-design="agi" className="agi-ds-page">
       <Header />
@@ -69,12 +57,7 @@ export default async function UseCaseDetailPage({ params }: Props) {
             <div className="agi-lp-hero-copy">
               <p className="agi-lp-eyebrow">{entry.eyebrow}</p>
               <h1 className="sr-only" id={IDS.hero}>
-                {headline.lead ? (
-                  <>
-                    <span className="agi-lp-line">{headline.lead}</span>{' '}
-                  </>
-                ) : null}
-                <em className="agi-lp-accent">{headline.accent}</em>
+                {entry.title}
               </h1>
               <ButtonRow>
                 {entry.ctas.map((cta) => (
@@ -103,7 +86,6 @@ export default async function UseCaseDetailPage({ params }: Props) {
         <Section id="usecase-facts" labelledBy={IDS.facts} rule>
           <Stack gap="loose">
             <div>
-              <Eyebrow>{entry.factsEyebrow}</Eyebrow>
               <h2 className="agi-ds-h2" id={IDS.facts}>
                 {entry.factsTitle}
               </h2>
@@ -111,7 +93,6 @@ export default async function UseCaseDetailPage({ params }: Props) {
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
               {entry.facts.map((fact) => (
                 <div key={fact.title} className="agi-ds-card">
-                  <Eyebrow>{fact.meta}</Eyebrow>
                   <h3 className="agi-ds-h3">{fact.title}</h3>
                   <Prose size="sm">{fact.body}</Prose>
                 </div>
@@ -123,7 +104,6 @@ export default async function UseCaseDetailPage({ params }: Props) {
         <Section id="usecase-ledger" labelledBy={IDS.ledger} rule ground="2">
           <Stack gap="loose">
             <div>
-              <Eyebrow>{entry.ledgerEyebrow}</Eyebrow>
               <h2 className="agi-ds-h2" id={IDS.ledger}>
                 {entry.ledgerTitle}
               </h2>

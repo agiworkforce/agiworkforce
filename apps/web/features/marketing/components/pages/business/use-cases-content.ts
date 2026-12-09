@@ -30,10 +30,8 @@ export interface UseCaseContent {
   lede: string;
   ctas: readonly PageCta[];
   visual?: UseCaseVisual;
-  factsEyebrow: string;
   factsTitle: string;
   facts: readonly FactItem[];
-  ledgerEyebrow: string;
   ledgerTitle: string;
   ledgerRows: readonly LedgerRow[];
   closeTitle: string;
@@ -61,7 +59,7 @@ export const USE_CASE_CONTENT: Record<string, UseCaseContent> = {
     metaDescription:
       'How startups use AGI on the web and in VS Code, with local models and provider keys for coding.',
     eyebrow: 'Use case · startups',
-    title: 'Ship faster. Spend deliberately.',
+    title: 'Build with the CLI and keep provider spend in your hands',
     lede: `Use the CLI in CI, the Desktop app for cloud work once it ships, and the Chrome side panel for inbox and docs once it ships. Provider spend stays under your control through your own keys in the CLI. ${BYOK_SURFACES.availability}`,
     ctas: [surfaceCta('cli'), { href: '/pricing', label: 'See pricing', variant: 'secondary' }],
     visual: {
@@ -72,27 +70,22 @@ export const USE_CASE_CONTENT: Record<string, UseCaseContent> = {
       height: 716,
       caption: ['Account', 'Usage'],
     },
-    factsEyebrow: 'Why startups pick this shape',
     factsTitle: 'Three reasons this fits a small team.',
     facts: [
       {
-        meta: 'Routing',
         title: 'No lock-in',
         body: 'Provider preferences change quarterly. Switch without losing your conversation history or rebuilding your tool integrations.',
       },
       {
-        meta: 'Automation',
-        title: 'Real CI',
+        title: 'Runs in CI',
         body: `agi exec works as a Unix tool. Pipe a task in, get structured output back, in GitHub Actions or anywhere a shell runs. ${CLI_AVAILABILITY_NOTE}`,
       },
       {
-        meta: 'Cost',
         title: 'Cheap experiments',
         body: `Local mode is free and BYOK pays providers at their public rates, both in the CLI. ${CLI_AVAILABILITY_NOTE} Chat runs on cloud.`,
       },
     ],
-    ledgerEyebrow: 'What you actually get',
-    ledgerTitle: 'The posture, in one table.',
+    ledgerTitle: 'Plans, surfaces and providers',
     ledgerRows: [
       ...STARTUP_PLAN_ROWS,
       {
@@ -105,7 +98,7 @@ export const USE_CASE_CONTENT: Record<string, UseCaseContent> = {
       },
       { label: 'Plans and access', value: POSITIONING.routeBoundary },
     ],
-    closeTitle: 'Start free, route deliberately.',
+    closeTitle: 'Start free and choose where each request runs',
     closeBody: `Local and BYOK run in the CLI at no platform cost, and Chat runs on cloud when you want hosted compute. ${CLI_AVAILABILITY_NOTE}`,
     closeCtas: [
       { href: '/download', label: "See what's live" },
@@ -119,8 +112,8 @@ export const USE_CASE_CONTENT: Record<string, UseCaseContent> = {
     metaDescription:
       'How revenue teams use AGI: research, outreach drafts, deal-room briefings, and pipeline triage with provider choice and visible routing.',
     eyebrow: 'Use case · sales teams',
-    title: 'Know the account. Own the context.',
-    lede: `Research, outreach drafts, deal-room briefings, and pipeline triage. Provider choice through your own keys is part of the CLI, with a visible label on every route. ${BYOK_SURFACES.availability}`,
+    title: 'Research accounts and keep the context under your control',
+    lede: `Use it for research, outreach drafts, deal-room briefings and pipeline triage. Provider choice through your own keys is part of the CLI, with a visible label on every route. ${BYOK_SURFACES.availability}`,
     ctas: [{ href: WEB_ENTRY_HREF, label: 'Try chat' }, BYOK_EXPLAINER_CTA],
     visual: {
       light: '/product/hero-thread-light.png',
@@ -130,27 +123,22 @@ export const USE_CASE_CONTENT: Record<string, UseCaseContent> = {
       height: 1244,
       caption: ['Web', 'No install'],
     },
-    factsEyebrow: 'Where it shows up',
     factsTitle: 'From account research to a proposal draft.',
     facts: [
       {
-        meta: 'Research',
         title: 'Account research',
         body: 'Pull the public record on a target: filings, releases, hiring, news. Bundle it into a brief and switch providers as the question changes.',
       },
       {
-        meta: 'Outreach',
         title: 'Drafts in your tone',
         body: "Draft messages in your team's voice. The model sees your prior outreach as context only when you've given it permission to.",
       },
       {
-        meta: 'Deals',
         title: 'Deal-room prep',
         body: 'Cross-provider continuity matters here: long-context work for the data room, prose for the narrative summary, all in one thread.',
       },
     ],
-    ledgerEyebrow: 'Posture for revenue teams',
-    ledgerTitle: 'The boundaries, stated plainly.',
+    ledgerTitle: 'Confidentiality, keys, tools and visibility',
     ledgerRows: [
       {
         label: 'Confidentiality',
@@ -170,7 +158,7 @@ export const USE_CASE_CONTENT: Record<string, UseCaseContent> = {
         value: 'Provider labels and tool approvals stay visible on every route.',
       },
     ],
-    closeTitle: 'Brief better, route deliberately.',
+    closeTitle: 'Prepare account briefs with the provider you choose',
     closeBody: `Bring your own keys in the CLI and keep account context under your control while the team works. ${BYOK_SURFACES.availability}`,
     closeCtas: [
       { href: WEB_ENTRY_HREF, label: 'Try chat' },
@@ -180,12 +168,12 @@ export const USE_CASE_CONTENT: Record<string, UseCaseContent> = {
   },
   'it-providers': {
     slug: 'it-providers',
-    metaTitle: 'IT service providers: runbooks that actually run',
+    metaTitle: 'IT service providers: runbooks the agent can run',
     metaDescription:
       'How MSPs and IT shops plan around AGI: triage, runbooks, and scripted operations in a CLI with sandboxed execution and explicit approvals.',
     eyebrow: 'Use case · IT service providers',
-    title: 'Runbooks that actually run.',
-    lede: `Triage, runbooks, and scripted operations with a real CLI. Sandboxed execution, explicit approvals, and a model choice per task, so routine work can go to inexpensive models and the flagship calls are saved for the hard cases. ${CLI_AVAILABILITY_NOTE}`,
+    title: 'Runbooks the agent can run in a sandbox',
+    lede: `Triage, runbooks and scripted operations in the CLI, with sandboxed execution, explicit approvals and a model choice per task, so routine work can go to inexpensive models and the flagship calls are saved for the hard cases. ${CLI_AVAILABILITY_NOTE}`,
     ctas: [
       { href: '/contact-sales', label: 'Contact sales' },
       { href: '/cli', label: 'See the CLI', variant: 'secondary' },
@@ -198,27 +186,22 @@ export const USE_CASE_CONTENT: Record<string, UseCaseContent> = {
       height: 584,
       caption: ['Settings', 'Tool approvals'],
     },
-    factsEyebrow: 'Where it shows up',
-    factsTitle: 'Ticket in, resolution out.',
+    factsTitle: 'From a ticket to a resolution',
     facts: [
       {
-        meta: 'Triage',
         title: 'Classify and summarize',
         body: 'Read tickets, classify, summarize prior context, and propose next steps. Branch into deeper investigation only when the cheap path does not suffice.',
       },
       {
-        meta: 'Runbooks',
         title: 'Encode and execute',
         body: `Encode runbooks as MCP tools in the CLI. The commands the agent runs go through the OS sandbox, Seatbelt on macOS and bubblewrap on Linux, behind explicit approvals. ${CLI_AVAILABILITY_NOTE}`,
       },
       {
-        meta: 'Operations',
         title: 'CI-style workflows',
         body: `agi exec in headless mode for scripted incident workflows: pipe a ticket in, get a structured response back. ${CLI_AVAILABILITY_NOTE}`,
       },
     ],
-    ledgerEyebrow: 'Posture',
-    ledgerTitle: "Built for someone else's environment.",
+    ledgerTitle: "Controls for work in a client's environment",
     ledgerRows: [
       {
         label: 'Sandboxed tools',
@@ -238,7 +221,7 @@ export const USE_CASE_CONTENT: Record<string, UseCaseContent> = {
         value: `Every seat can use the CLI fully local or with its own provider keys, so that client work need not reach our infrastructure. ${BYOK_SURFACES.availability} Desktop chat is cloud only, and Desktop local coding sessions run the CLI. A workspace admin can choose which routes seats may use, for example turning off AGI-cloud compute so client work runs Local or on the seat's own keys.`,
       },
     ],
-    closeTitle: 'Put the agent on the bench.',
+    closeTitle: 'Try the agent on your own runbooks',
     closeBody: `Local and BYOK run in the CLI. ${CLI_AVAILABILITY_NOTE} Talk to sales when client contracts need enterprise controls.`,
     closeCtas: [
       { href: '/contact-sales', label: 'Contact sales' },
@@ -248,12 +231,12 @@ export const USE_CASE_CONTENT: Record<string, UseCaseContent> = {
   },
   consulting: {
     slug: 'consulting',
-    metaTitle: 'Consulting firms: client work, across providers',
+    metaTitle: 'Consulting firms: client work across providers',
     metaDescription:
       'How consulting practices use AGI: research, deliverables, data analysis, and reporting at scale across multiple AI providers.',
     eyebrow: 'Use case · consulting',
-    title: 'Client work, across providers.',
-    lede: 'Research, deliverables, data analysis, and client reporting. Switch providers mid-engagement as the work changes shape, from long-context analysis to prose drafting to tool-heavy automation, without losing the thread.',
+    title: 'Do client work across providers',
+    lede: 'Use it for research, deliverables, data analysis and client reporting. Switch providers mid-engagement as the work changes shape, from long-context analysis to prose drafting to tool-heavy automation, without losing the thread.',
     ctas: [{ href: '/contact-sales', label: 'Contact sales' }, BYOK_EXPLAINER_CTA],
     visual: {
       light: '/product/deep-research-report-light.png',
@@ -263,27 +246,22 @@ export const USE_CASE_CONTENT: Record<string, UseCaseContent> = {
       height: 1402,
       caption: ['Deep research', 'Report'],
     },
-    factsEyebrow: 'Where it shows up',
-    factsTitle: 'The engagement, end to end.',
+    factsTitle: 'From research to reporting',
     facts: [
       {
-        meta: 'Research',
         title: 'Synthesis at depth',
         body: 'Read whole repositories of prior decks, transcripts, and primary sources, then hand synthesis to the model that handles your shape of context best.',
       },
       {
-        meta: 'Deliverables',
         title: 'Drafts in your house tone',
         body: 'Draft analyses, executive summaries, and slide narratives. The conversation history travels across model switches.',
       },
       {
-        meta: 'Scale',
         title: 'Reporting in pipelines',
         body: `Run the same analysis across many client datasets through the CLI, headless, in CI-style pipelines. ${CLI_AVAILABILITY_NOTE}`,
       },
     ],
-    ledgerEyebrow: 'What partners ask for',
-    ledgerTitle: 'The posture, answered up front.',
+    ledgerTitle: 'Provider choice, confidentiality, records and team scale',
     ledgerRows: [
       {
         label: 'Provider choice',
@@ -302,7 +280,7 @@ export const USE_CASE_CONTENT: Record<string, UseCaseContent> = {
         value: 'SSO/SCIM, retention windows, and audit export scoped on enterprise contracts.',
       },
     ],
-    closeTitle: 'Bring the engagement, keep the boundary.',
+    closeTitle: 'Run the engagement and keep client data where you choose',
     closeBody: `Local and BYOK run in the CLI. ${CLI_AVAILABILITY_NOTE} Talk to sales when the practice needs enterprise controls.`,
     closeCtas: [
       { href: '/contact-sales', label: 'Contact sales' },

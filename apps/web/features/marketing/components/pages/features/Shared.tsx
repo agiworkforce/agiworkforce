@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import { Eyebrow, Prose } from '../../system';
 
 export interface LinkCardItem {
-  meta: string;
+  meta?: string;
   title: string;
   body: ReactNode;
   href: string;
@@ -21,7 +21,7 @@ export function LinkGrid({ items }: { items: readonly LinkCardItem[] }) {
       {items.map((item, index) => {
         const card = (
           <>
-            <Eyebrow>{item.meta}</Eyebrow>
+            {item.meta ? <Eyebrow>{item.meta}</Eyebrow> : null}
             <h3 className="agi-ds-h3">
               {item.external ? (
                 <a

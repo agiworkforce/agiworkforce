@@ -168,7 +168,6 @@ export default function ApiDocsPage() {
           id="agi-api-docs-title"
           eyebrow="API docs"
           title="OpenAI-compatible endpoints."
-          em="endpoints."
           lede="Use a session token or an AGI developer API key, route through the managed gateway, and stream tokens back. Calls consume the cloud credits attached to the account."
           ctas={[
             { href: '/openapi.json', label: 'OpenAPI bundle' },
@@ -180,7 +179,6 @@ export default function ApiDocsPage() {
         <Section id="quickstart" labelledBy="agi-api-docs-quickstart-title" rule>
           <SplitFeature
             id="agi-api-docs-quickstart-title"
-            eyebrow="Quick start"
             title="Two credentials, and only one of them is refused anywhere."
             body={
               <p>

@@ -6,7 +6,6 @@ import {
   ButtonRow,
   CodeTabs,
   CtaPanel,
-  Eyebrow,
   Ledger,
   MarketingFooter,
   ProviderGrid,
@@ -127,7 +126,6 @@ export default function ProvidersPage() {
           id="agi-providers-title"
           eyebrow="Provider catalog"
           title="Explore providers and local runtimes."
-          em="local runtimes."
           lede={`A BYOK provider needs a key you own; a local runtime needs a URL you already run. The CLI supports both. ${CLI_AVAILABILITY_NOTE} Every row reads its label and default model from the shared catalog.`}
           ctas={[
             { href: '/byok', label: 'How BYOK works' },
@@ -165,8 +163,7 @@ export default function ProvidersPage() {
 
         <Section id="definitions" labelledBy="agi-providers-definitions-title" rule>
           <Stack gap="loose">
-            <div>
-              <Eyebrow>How we count</Eyebrow>
+            <Stack gap="tight">
               <h2 className="agi-ds-h2" id="agi-providers-definitions-title">
                 Each count answers a different question.
               </h2>
@@ -176,7 +173,7 @@ export default function ProvidersPage() {
                 what a plan includes.
               </Prose>
               {OUTSIDE_CATALOG_NOTE ? <Prose>{OUTSIDE_CATALOG_NOTE}</Prose> : null}
-            </div>
+            </Stack>
             <Ledger
               caption="Catalogue counts and what each one counts"
               rows={CATALOG_SCOPE_ORDER.map((id) => ({
@@ -189,8 +186,7 @@ export default function ProvidersPage() {
 
         <Section id="roster" labelledBy="agi-providers-roster-title" rule>
           <Stack gap="loose">
-            <div>
-              <Eyebrow>The roster</Eyebrow>
+            <Stack gap="tight">
               <h2 className="agi-ds-h2" id="agi-providers-roster-title">
                 Each tile is a read from the shared model catalog.
               </h2>
@@ -204,15 +200,15 @@ export default function ProvidersPage() {
                 The CLI also keeps web search keys for {SEARCH_KEY_LABELS}, which are not model
                 providers. {CLI_AVAILABILITY_NOTE}
               </Prose>
-            </div>
+            </Stack>
             <ProviderGrid tiles={PROVIDER_TILES} label="Cloud providers and gateways" />
-            <div>
-              <Eyebrow>Local runtimes</Eyebrow>
+            <Stack gap="tight">
+              <h3 className="agi-ds-h3">Local runtimes</h3>
               <Prose>
                 The CLI also talks to {CLI_LOCAL_RUNTIMES.label}. Neither carries catalogued models,
                 because AGI asks the server you started what it is holding rather than assuming.
               </Prose>
-            </div>
+            </Stack>
             <ProviderGrid tiles={LOCAL_TILES} label="Local runtimes" />
           </Stack>
         </Section>
@@ -220,7 +216,6 @@ export default function ProvidersPage() {
         <Section id="source" labelledBy="agi-providers-source-title" rule ground="2">
           <SplitFeature
             id="agi-providers-source-title"
-            eyebrow="The source file"
             title="The CLI compiles this catalog; the web app imports it."
             body={
               <p>
@@ -237,7 +232,6 @@ export default function ProvidersPage() {
         <Section id="session" labelledBy="agi-providers-session-title" rule>
           <SplitFeature
             id="agi-providers-session-title"
-            eyebrow="Inside one session"
             title="Swapping a model is not the same as moving a session."
             flip
             body={
@@ -264,7 +258,6 @@ export default function ProvidersPage() {
         <Section id="close" labelledBy="agi-providers-close-title" rule ground="2">
           <Stack gap="loose">
             <div>
-              <Eyebrow>Bring the key</Eyebrow>
               <h2 className="agi-ds-h2" id="agi-providers-close-title">
                 The catalog is already there.
               </h2>
@@ -273,7 +266,7 @@ export default function ProvidersPage() {
               label="Ways to start"
               cards={[
                 {
-                  title: 'Your key, your provider',
+                  title: 'Use your own provider key',
                   body: `The CLI keeps one credential per provider, in the operating system keyring or in owner-only files on Linux or when the keyring is turned off, and calls that provider directly. ${CLI_AVAILABILITY_NOTE}`,
                   points: [
                     'Keys saved on your own machine',

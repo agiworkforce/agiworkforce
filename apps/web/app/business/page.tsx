@@ -47,48 +47,41 @@ export default function BusinessPage() {
           eyebrow="AGI for business"
           titleLines={['AI work your team can govern.']}
           ctas={[
-            { href: '/contact-sales', label: 'Contact Sales' },
+            { href: '/contact-sales', label: 'Contact sales' },
             surfaceCta('desktop'),
-            { href: '/pricing', label: 'See Plans' },
+            { href: '/pricing', label: 'See plans' },
           ]}
         />
 
         <CapabilityGrid
-          eyebrow="Workspace"
-          title="Everything a working team expects."
+          title="What a team gets in the workspace."
           items={[
             {
-              meta: 'Projects',
               title: 'Projects, files, and memory',
               body: 'Keep long-running work inside named projects with shared files, standing instructions, and memory controls users can inspect.',
               href: '/features/projects',
             },
             {
-              meta: 'Creation',
               title: 'Artifacts',
               body: 'Build documents, code, dashboards, and prototypes in a side-by-side artifact surface instead of burying work in chat.',
               href: '/features/artifacts',
             },
             {
-              meta: 'Research',
               title: 'Cited research',
               body: 'Source-backed research flows for market maps, vendor diligence, policy briefs, and strategy work.',
               href: '/features/deep-research',
             },
             {
-              meta: 'Engineering',
               title: 'Code',
               body: `Agentic coding in ${AGI_CODE_SURFACES}: diffs, tests, sandboxed execution, and provider choice.`,
               href: '/agi-code',
             },
             {
-              meta: 'Apps',
               title: 'Tools without lost governance',
               body: `Apps, MCP connectors, and local tool servers run by the CLI, behind explicit permission boundaries.${CONNECTORS_NOTE} ${CLI_AVAILABILITY_NOTE}`,
               href: '/apps',
             },
             {
-              meta: 'Admin',
               title: 'Spend, data, and access controls',
               body: 'A workspace policy sets which of Local, BYOK, and Cloud are allowed, including whether cloud may be used at all.',
               href: '/enterprise',
@@ -97,7 +90,6 @@ export default function BusinessPage() {
         />
 
         <LedgerSection
-          eyebrow="Positioning"
           title="What AGI changes for a business rollout."
           rows={[
             {
@@ -124,29 +116,24 @@ export default function BusinessPage() {
         />
 
         <RouteMap
-          eyebrow="Where to go next"
           title="Pick the page that matches your question."
           routes={[
             {
-              meta: 'Teams',
               title: 'Team workspaces',
               body: `Shared projects, connector policy, and separated Local, BYOK, and Cloud spend.${CONNECTORS_NOTE}`,
               href: '/teams',
             },
             {
-              meta: 'Developers',
               title: 'Code',
               body: `Agentic coding in ${AGI_CODE_SURFACES}, with sessions, diffs, reviews, and model choice.`,
               href: '/agi-code',
             },
             {
-              meta: 'Local + BYOK',
               title: 'BYOK mode',
               body: `Bring provider keys in the CLI and pay providers directly. ${BYOK_SURFACES.availability}`,
               href: '/byok',
             },
             {
-              meta: 'Governance',
               title: 'Enterprise',
               body: `Security review, the audit trail, and retention windows, gated on the ${BILLING_PLAN_PRICING.enterprise.label} entitlement. Single sign-on is ${ENTERPRISE_SSO_COMING_SOON_LABEL}.`,
               href: '/enterprise',
@@ -155,13 +142,12 @@ export default function BusinessPage() {
         />
 
         <FinalCta
-          eyebrow="Start now"
           title="Start the rollout where the risk is lowest."
           body={`Start on the ${BILLING_PLAN_PRICING.free.label} plan in Chat today. ${PAID_UPGRADE_ACCESS_NOTE} Local and BYOK run in the CLI at no platform cost. ${CLI_AVAILABILITY_NOTE} ${BILLING_PLAN_PRICING.enterprise.label} controls are sales-assisted.`}
           ctas={[
-            { href: '/contact-sales', label: 'Contact Sales' },
+            { href: '/contact-sales', label: 'Contact sales' },
             surfaceCta('desktop'),
-            { href: '/pricing', label: 'See Plans' },
+            { href: '/pricing', label: 'See plans' },
           ]}
         />
       </main>

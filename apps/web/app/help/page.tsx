@@ -52,7 +52,6 @@ export default async function HelpPage({
           id="agi-help-title"
           eyebrow="Help"
           title="Get unstuck, fast."
-          em="fast."
           lede={
             fromPhone
               ? `Search every help article, or browse the help centre by collection. For anything else, email ${CONTACT_EMAIL}.`

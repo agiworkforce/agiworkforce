@@ -49,9 +49,9 @@ test.describe('public branding and ribbon motion', () => {
     await expect(page.locator('.agi-fl-hero .agi-fl-announce')).toHaveCount(0);
     await expect(page.getByRole('region', { name: 'Product facts', exact: true })).toHaveCount(0);
     await expect(page.getByText('models in the catalogue', { exact: true })).toHaveCount(0);
-    const surfaces = page.getByRole('heading', { name: 'Six surfaces.', exact: true });
+    const surfaces = page.getByRole('heading', { name: 'The six surfaces', exact: true });
     const routing = page.getByRole('heading', {
-      name: 'Every model. One router. Your call.',
+      name: 'Pick a model yourself or let Auto pick one for each request',
       exact: true,
     });
     const order = await surfaces.evaluate((element) => {
@@ -59,7 +59,7 @@ test.describe('public branding and ribbon motion', () => {
       return section?.nextElementSibling?.querySelector('h2')?.textContent;
     });
     await expect(routing).toHaveCount(1);
-    expect(order).toBe('Every model. One router. Your call.');
+    expect(order).toBe('Pick a model yourself or let Auto pick one for each request');
     await page.goto('/pricing');
     await expect(page.locator('main')).not.toContainText(
       /Managed Cloud|Managed usage|Managed sandboxes/,

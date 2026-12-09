@@ -60,9 +60,8 @@ export function MarketingLanding() {
         />
 
         <LandingSurfaceIndex
-          eyebrow="The suite"
-          title="Six surfaces."
-          lede="Start anywhere. Your projects and artifacts follow. The rule never changes: you see where work runs."
+          title="The six surfaces"
+          lede="Start on any surface and your projects and artifacts follow. Each one shows where your work runs."
           items={[
             {
               index: '01',
@@ -84,8 +83,8 @@ export function MarketingLanding() {
             {
               index: '02',
               name: PRODUCT_NAMES.chat,
-              tagline: 'Zero install.',
-              body: 'Chat in the browser. Projects, artifacts, web search, and shared links. Your account and cloud live here.',
+              tagline: 'Chat in the browser, with nothing to install.',
+              body: 'Projects, artifacts, web search and shared links come with it. Your account and cloud live here.',
               capabilities: [
                 'Chat with projects & memory',
                 'Artifact sidecar',
@@ -102,7 +101,7 @@ export function MarketingLanding() {
               index: '03',
               name: PRODUCT_NAMES.cli,
               tagline: 'agi, in your terminal.',
-              body: 'A Rust agent for the shell. Resume and fork sessions. Review code. Execute in a sandbox. Works offline.',
+              body: 'A Rust agent for the shell. It resumes and forks sessions, reviews code, runs commands in a sandbox and works offline with local models.',
               capabilities: [
                 'Sessions, resume & fork',
                 'Sandboxed execution',
@@ -137,7 +136,7 @@ export function MarketingLanding() {
               index: '05',
               name: `${PRODUCT_NAMES.code} for VS Code`,
               tagline: 'Help where you code.',
-              body: 'Chat with @agi in the editor. Workspace context, diff review, slash commands. Handoffs are explicit.',
+              body: 'Chat with @agi in the editor, with workspace context, diff review and slash commands. Handoffs are explicit.',
               capabilities: [
                 '@agi chat participant',
                 'Workspace-scoped context',
@@ -153,8 +152,8 @@ export function MarketingLanding() {
             {
               index: '06',
               name: PRODUCT_NAMES.mobile,
-              tagline: 'Private by default.',
-              body: 'Local Mode is the planned default. Local chats and memory stay on the phone. Cloud is an explicit choice after sign-in.',
+              tagline: 'Local chats stay on the phone.',
+              body: 'Local Mode is the planned default, so local chats and memory stay on the phone. Cloud is an explicit choice after sign-in.',
               capabilities: [
                 'On-device Local chat',
                 'Local data stays local',
@@ -170,21 +169,18 @@ export function MarketingLanding() {
         />
 
         <RouteFlow
-          eyebrow="Routing"
-          title="Every model. One router. Your call."
+          title="Pick a model yourself or let Auto pick one for each request"
           lede="Ask for a model by name and that model answers. Leave it on Auto and the router reads each request, picks a model suited to the task and your plan while weighing cost, and prints the label under the answer. Run it local, on your keys, or in Cloud."
         />
 
         <LandingTrustTriptych
-          eyebrow="Trust modes"
           title="Choose the route before work leaves your device."
-          lede="Three routes, separate by design. A Local thread stays Local. Moving work anywhere else takes a label and your consent."
+          lede="The three routes are kept separate. A Local thread stays Local, and moving work anywhere else takes a label and your consent."
           cards={[
             {
               mode: 'Local',
-              glyph: '◆',
-              title: 'Yours alone.',
-              body: 'Models on your hardware. Works offline. Free.',
+              title: 'Stays on your device',
+              body: 'Models run on your own hardware, offline and free.',
               points: [
                 'Local chats, files, and sessions never silently leave your device',
                 `${CLI_LOCAL_RUNTIMES.label} in the CLI`,
@@ -195,8 +191,7 @@ export function MarketingLanding() {
             },
             {
               mode: 'BYOK',
-              glyph: '◇',
-              title: 'Your keys, your bill.',
+              title: 'Your keys, billed by your provider',
               body: `Bring provider keys in the CLI. ${BYOK_SURFACES.availability}`,
               points: [
                 'Keys saved on your own machine',
@@ -204,61 +199,53 @@ export function MarketingLanding() {
                 'Visible provider label on every route',
                 'Explicit, reviewed continuation from Local',
               ],
-              cta: { href: '/byok', label: 'Set Up BYOK' },
+              cta: { href: '/byok', label: 'Set up BYOK' },
             },
             {
               mode: 'Cloud',
-              glyph: '●',
-              title: 'Open by default.',
-              body: 'Hosted capacity, open by default.',
+              title: 'Hosted, with no waitlist',
+              body: 'Hosted capacity you can use as soon as you sign in.',
               points: [
                 'Sign in and start, no waitlist',
                 'Designed to be shared across Web, Mobile and Desktop',
                 'Cloud routing with clear labels',
                 'Usage metered and transparent',
               ],
-              cta: { href: '/get-started', label: 'Get Started' },
+              cta: { href: '/get-started', label: 'Get started' },
             },
           ]}
         />
 
         <LandingCapabilityGrid
-          eyebrow="Capabilities"
-          title="An application suite, not a one-screen chatbot."
+          title="Chat, artifacts, projects, tools, memory and research"
           items={[
             {
-              meta: 'Chat',
-              title: 'AI Chat',
-              body: 'Fast and familiar, on every surface.',
+              title: 'AI chat',
+              body: 'Chat on every surface.',
               href: '/features/ai-chat',
             },
             {
-              meta: 'Artifacts',
               title: 'Artifacts',
-              body: 'Documents, code, and previews. Versioned. Shareable.',
+              body: 'Documents, code and previews, with versions and share links.',
               href: '/features/artifacts',
             },
             {
-              meta: 'Projects',
               title: 'Projects',
-              body: 'Chats, files, and instructions, grouped.',
+              body: 'Chats, files and instructions kept together.',
               href: '/features/projects',
             },
             {
-              meta: 'Tools',
-              title: 'Tools & Connectors',
+              title: 'Tools and connectors',
               body: `MCP servers and OAuth apps, behind explicit permissions.${CONNECTORS_NOTE}`,
               href: '/apps',
             },
             {
-              meta: 'Memory',
               title: 'Memory',
-              body: 'Saved facts you can read, edit, and delete.',
+              body: 'Saved facts you can read, edit and delete.',
               href: '/features/memory',
             },
             {
-              meta: 'Research',
-              title: 'Deep Research',
+              title: 'Deep research',
               body: 'Reports with citations you can check.',
               href: '/features/deep-research',
             },
@@ -266,9 +253,9 @@ export function MarketingLanding() {
         />
 
         <LandingDevBand
-          eyebrow="For developers"
-          title="Serious about coding."
-          body="Code spans the CLI and VS Code. Sessions resume and fork. Execution is sandboxed. The CLI can run offline on local models."
+          id="agi-fl-dev-title-for-developers"
+          title={`${PRODUCT_NAMES.code} runs in the terminal and in VS Code`}
+          body="Sessions resume and fork, and execution is sandboxed. The CLI can run offline on local models."
           ctas={[
             { href: '/agi-code', label: 'Explore Code' },
             { href: '/cli', label: 'See the CLI' },
@@ -282,20 +269,19 @@ export function MarketingLanding() {
         />
 
         <LandingDevBand
-          eyebrow="Approvals"
+          id="agi-fl-dev-title-approvals"
           title="Choose when the assistant asks."
           body="In the CLI, choose whether file edits and shell commands need your approval. Modes that accept edits or run automatically can skip individual prompts. Use Shift+Tab to change modes."
           ctas={[
-            { href: '/features/tools', label: 'See Tool Permissions' },
-            { href: '/security', label: 'Read the Security Model' },
+            { href: '/features/tools', label: 'See tool permissions' },
+            { href: '/security', label: 'Read the security model' },
           ]}
           visual={<DiffWindow />}
         />
 
         <section className="agi-fl-section" aria-labelledby="agi-mobile-launch-title">
-          <p className="agi-fl-eyebrow">Mobile</p>
           <h2 id="agi-mobile-launch-title" className="agi-fl-h2">
-            Local, on-device AI. Built, not yet shipped.
+            {PRODUCT_NAMES.mobile} runs AI on the phone and is not released yet
           </h2>
           <p className="agi-fl-section-lede">
             Mobile is planned around Local Mode: chats and memory stay on the phone unless you move
@@ -305,21 +291,19 @@ export function MarketingLanding() {
           <div className="agi-fl-launch-form">
             <PublicWaitlistForm
               source="mobile"
-              ctaLabel="Notify Me"
+              ctaLabel="Notify me"
               successMessage="You're on the list. We announce launches on the changelog, and we'll reach the addresses on this list when it ships."
             />
           </div>
         </section>
 
         <LatestBlock
-          eyebrow="Latest"
-          title="What shipped."
+          title="Latest releases"
           entries={LATEST_ENTRIES}
           more={{ href: '/release-notes', label: 'All release notes' }}
         />
 
         <StartCards
-          eyebrow="Get started"
           title="Start where you work."
           cards={[
             {

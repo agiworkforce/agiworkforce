@@ -25,7 +25,6 @@ export default function CommunityPage() {
           id="agi-community-title"
           eyebrow="Community"
           title="Where to find us."
-          em="find us."
           lede={`We do not run a Discord, a forum, or a Slack workspace yet. Follow the release notes for what ships, and use ${CONTACT_EMAIL} as the published contact channel. No response time is promised.`}
           ctas={[
             { href: '/release-notes', label: 'Follow the release notes' },
@@ -38,18 +37,16 @@ export default function CommunityPage() {
         <Section id="channels" labelledBy="agi-community-channels-title" rule>
           <Stack gap="loose">
             <h2 className="agi-ds-h2" id="agi-community-channels-title">
-              Two channels, all real.
+              Two channels.
             </h2>
             <LinkGrid
               items={[
                 {
-                  meta: 'Release notes',
                   title: 'Follow the release notes',
                   href: '/release-notes',
                   body: 'A dated archive of what shipped. The fastest way to track where the product is going.',
                 },
                 {
-                  meta: 'Email',
                   title: 'Email us',
                   href: contactMailto(),
                   body: `${CONTACT_EMAIL}. Use it for billing, partnerships, press, and anything the release notes do not answer. No response time is promised.`,

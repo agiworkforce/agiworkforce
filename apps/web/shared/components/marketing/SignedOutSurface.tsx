@@ -11,8 +11,7 @@ import {
 } from '@/features/marketing/components/system/nav';
 
 export interface SignedOutSurfaceProps {
-  /** Small label above the heading, e.g. "Skills". */
-  eyebrow: string;
+  eyebrow?: string;
   heading: string;
   /** One paragraph saying what the surface is and why it needs an account. */
   children: ReactNode;

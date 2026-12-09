@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Eyebrow, Prose } from '@/features/marketing/components/system';
+import { Prose } from '@/features/marketing/components/system';
 import { apiErrorMessage } from '@shared/utils/api-error';
 
 interface TrialSummary {
@@ -15,7 +15,6 @@ export function TrialCancelled({ plan, endsOn }: TrialSummary) {
   return (
     <>
       <div>
-        <Eyebrow>Free trial</Eyebrow>
         <h1 className="agi-ds-h1">Your trial is cancelled.</h1>
       </div>
       <Prose>
@@ -56,7 +55,6 @@ export function TrialCancelControls({ token, plan, endsOn }: TrialSummary & { to
   return (
     <>
       <div>
-        <Eyebrow>Free trial</Eyebrow>
         <h1 className="agi-ds-h1">Cancel your {plan} trial?</h1>
       </div>
       <Prose>

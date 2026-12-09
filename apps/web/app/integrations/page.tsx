@@ -39,17 +39,14 @@ export const metadata = buildMetadata({
 
 const PATTERNS = [
   {
-    meta: 'Tools',
     title: 'MCP plugins',
     body: `The CLI can mount stdio, SSE, and streamable HTTP Model Context Protocol servers. ${CLI_AVAILABILITY_NOTE}${CONNECTORS_NOTE}`,
   },
   {
-    meta: 'Bridge',
     title: 'Native messaging bridge',
     body: `The Chrome side panel pairs with Desktop over loopback on localhost:${BROWSER_BRIDGE_DEFAULT_PORT}, then hands it selections, captures, and queued messages through native messaging. Panel chat remains Cloud. ${BRIDGE_SURFACE_STATES}`,
   },
   {
-    meta: 'Keys',
     title: 'Provider BYOK',
     body: `The CLI takes a key for ${BYOK_PROVIDER_LIST}, or an OpenAI-compatible endpoint you configure. ${BYOK_SURFACES.availability}`,
   },
@@ -74,7 +71,7 @@ export default function IntegrationsPage() {
             <div className="agi-lp-hero-copy">
               <Eyebrow>Integrations</Eyebrow>
               <h1 className="sr-only" id="agi-integrations-title">
-                How AGI plugs <em className="agi-ds-accent">into your stack.</em>
+                How AGI plugs into your stack.
               </h1>
               <ButtonRow>
                 {HERO_CTAS.map(({ href, label, variant }) => (
@@ -85,10 +82,7 @@ export default function IntegrationsPage() {
               </ButtonRow>
             </div>
             <div className="agi-lp-hero-stage">
-              <div className="agi-lp-console" aria-label="What is built">
-                <div className="agi-lp-console-bar">
-                  <span>Integrations &middot; what is built</span>
-                </div>
+              <div className="agi-lp-console" role="group" aria-label="What is built">
                 <div className="agi-lp-console-body">
                   <Ledger
                     caption="Integration inventory preview"
@@ -113,7 +107,6 @@ export default function IntegrationsPage() {
         <section className="agi-lp-section" aria-labelledby="agi-integrations-patterns-title">
           <div className="agi-ds-container">
             <div className="agi-lp-heading">
-              <Eyebrow>The three patterns</Eyebrow>
               <h2 className="agi-ds-h2" id="agi-integrations-patterns-title">
                 How the pieces connect.
               </h2>
@@ -122,7 +115,6 @@ export default function IntegrationsPage() {
             <div className="agi-ds-grid-2">
               {PATTERNS.map((item) => (
                 <div className="agi-ds-card" style={{ padding: '1.5rem' }} key={item.title}>
-                  <Eyebrow>{item.meta}</Eyebrow>
                   <h3 className="agi-ds-h3">{item.title}</h3>
                   <Prose size="sm">{item.body}</Prose>
                 </div>
@@ -134,7 +126,6 @@ export default function IntegrationsPage() {
         <section className="agi-lp-section" aria-labelledby="agi-integrations-wired-title">
           <div className="agi-ds-container">
             <div className="agi-lp-heading">
-              <Eyebrow>What&rsquo;s built, and what is released</Eyebrow>
               <h2 className="agi-ds-h2" id="agi-integrations-wired-title">
                 What connects today.
               </h2>
@@ -174,7 +165,7 @@ export default function IntegrationsPage() {
           <div className="agi-ds-container">
             <div className="agi-lp-close-inner">
               <h2 className="agi-ds-h2" id="agi-integrations-close-title">
-                One connection at a time, <em className="agi-ds-accent">each one visible.</em>
+                One connection at a time, each one visible.
               </h2>
               <Prose size="lg">
                 The CLI starts from a provider key or a local runtime, and MCP servers are added as

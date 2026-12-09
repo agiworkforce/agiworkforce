@@ -55,42 +55,34 @@ const ARCHITECTURE_STEPS = [
 
 const CAPABILITIES = [
   {
-    meta: 'Panel',
     title: 'Side panel on any page',
-    body: 'A persistent Manifest V3 side panel opens beside the tab you are reading. No window juggling, no copy-paste.',
+    body: 'A persistent Manifest V3 side panel opens beside the tab you are reading, so you do not switch windows or copy and paste.',
   },
   {
-    meta: 'Context',
     title: 'Page context on request',
     body: 'Content scripts capture page content when you ask. Capture is an explicit action you take, never something running in the background.',
   },
   {
-    meta: 'Chat',
     title: 'Answers from Cloud',
     body: 'Press send and the conversation goes to Cloud under your account. The panel holds no provider key and offers no second chat route.',
   },
   {
-    meta: 'Bridge',
     title: 'Paired Desktop handoff',
     body: `Native messaging, Chrome's direct channel to an app installed on your computer, carries a selection, a page capture or a queued message to Desktop in HMAC-signed messages. Pairing runs over loopback on your own machine, at localhost port ${BROWSER_BRIDGE_DEFAULT_PORT}, with a code or token from Desktop. It moves context into Desktop rather than answering in the panel.`,
   },
   {
-    meta: 'Computer use',
-    title: 'Cloud-executed browser control',
+    title: 'Computer use: Cloud-executed browser control',
     body: 'Driving a tab requires Cloud sign-in. Each step sends the conversation and the screenshots taken of your tab to the Cloud gateway, so a secret rendered on the page travels with the picture of it.',
   },
   {
-    meta: 'Permissions',
     title: 'Approved-site permissions',
     body: "You keep the list of approved sites in the extension's settings, and the assistant controls a tab only on a site you approved and confirmed browser control for, or on one you allowed for a single task. Removing a site ends its access and stops a task running on it.",
   },
   {
-    meta: 'Automation',
     title: 'Workflow recording',
     body: 'Record a browser flow as element selectors. Field values stay out of the recording by default. Replay it when the task comes back.',
   },
   {
-    meta: 'Automation',
     title: 'Scheduled tasks',
     body: "Put recurring browser work on a schedule. Tasks persist in the extension and fire through Chrome's built-in alarms.",
   },
@@ -183,7 +175,7 @@ export default function ChromeExtensionPage() {
 
         <section className="agi-fl-section" aria-labelledby="agi-fl-chrome-arch-title">
           <h2 id="agi-fl-chrome-arch-title" className="agi-fl-h2">
-            The browser asks. Cloud answers.
+            The browser asks and Cloud answers.
           </h2>
           <p className="agi-fl-section-lede">
             Extension never runs a model locally and never stores provider keys. It captures what
@@ -220,7 +212,6 @@ export default function ChromeExtensionPage() {
                 delay={(i % 3) * 60}
                 className="agi-signal-card"
               >
-                <p className="agi-signal-meta">{item.meta}</p>
                 <h3 className="agi-signal-title">{item.title}</h3>
                 <p className="agi-signal-body">{item.body}</p>
               </Reveal>

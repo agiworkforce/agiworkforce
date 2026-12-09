@@ -31,10 +31,9 @@
 .agi-home .agi-home-h2,
 .agi-home .agi-home-h3 {
   margin: 0;
-  font-family: var(--agi-font-display);
+  font-family: var(--agi-font);
   font-weight: 600;
   color: var(--agi-ink);
-  text-wrap: balance;
 }
 
 .agi-home .agi-home-h1 {
@@ -63,7 +62,6 @@
   font-size: var(--agi-text-lg);
   line-height: 1.55;
   color: var(--agi-ink-2);
-  text-wrap: pretty;
 }
 
 .agi-home .agi-home-body {
@@ -72,7 +70,6 @@
   font-size: var(--agi-text-md);
   line-height: var(--agi-leading-body);
   color: var(--agi-ink-2);
-  text-wrap: pretty;
 }
 
 .agi-home .agi-home-link {
@@ -664,7 +661,6 @@
 }
 
 .agi-home .agi-home-release-detail {
-  font-family: var(--agi-font-mono);
   font-size: var(--agi-text-xs);
   color: var(--agi-ink-3);
 }
@@ -676,7 +672,6 @@
   padding: 0.125rem 0.5rem;
   border: 1px solid var(--agi-rule-strong);
   border-radius: var(--corner-compact);
-  font-family: var(--agi-font-mono);
   font-size: var(--agi-text-xs);
   color: var(--agi-ink-2);
   white-space: nowrap;
@@ -877,9 +872,6 @@
     padding: 1.25rem 0 0.25rem;
     border-bottom: 0;
     font-size: var(--agi-text-xs);
-    font-family: var(--agi-font-mono);
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
   }
 
   .agi-home .agi-home-route-table tbody td,

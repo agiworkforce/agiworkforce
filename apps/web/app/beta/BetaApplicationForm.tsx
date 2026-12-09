@@ -70,7 +70,7 @@ export function BetaApplicationForm() {
       return;
     }
     if (surfaces.length === 0) {
-      setErrorMsg('Pick at least one surface you would actually test.');
+      setErrorMsg('Pick at least one surface you would test.');
       return;
     }
 
@@ -208,7 +208,7 @@ export function BetaApplicationForm() {
       </div>
 
       <fieldset className="agi-ds-fieldset">
-        <legend className="agi-ds-fieldset-legend">Which would you actually use?</legend>
+        <legend className="agi-ds-fieldset-legend">Which would you use?</legend>
         {SURFACES.map((surface) => (
           <label key={surface.id} className="agi-ds-consent-item-label">
             <input

@@ -2,7 +2,7 @@ import { buildMetadata } from '@/lib/seo/metadata';
 import Link from 'next/link';
 import { Header } from '@shared/components/layout/Header';
 import { MarketingFooter } from '@/features/marketing/components/MarketingFooter';
-import { Eyebrow, Section, Stack } from '@/features/marketing/components/system';
+import { Section, Stack } from '@/features/marketing/components/system';
 import { PageHero } from '@/features/marketing/components/pages/surfaces/Shared';
 import { BLOG_POSTS } from '@/lib/blog-posts';
 import {
@@ -160,7 +160,6 @@ export default function SitemapPage() {
       <main id="main-content">
         <PageHero
           id="agi-sitemap-title"
-          eyebrow="Sitemap"
           title="Sitemap."
           lede="Public pages of this site, grouped by section."
           ctas={[]}
@@ -170,7 +169,7 @@ export default function SitemapPage() {
           <div className="agi-ds-grid-2">
             {SECTIONS.map((s) => (
               <Stack key={s.title}>
-                <Eyebrow>{s.title}</Eyebrow>
+                <h2 className="agi-ds-h3">{s.title}</h2>
                 <Stack gap="tight">
                   {s.links.map((l) => (
                     <Link href={l.href} className="agi-ds-link" key={l.href}>

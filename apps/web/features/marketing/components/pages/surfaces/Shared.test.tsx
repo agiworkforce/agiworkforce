@@ -145,14 +145,14 @@ describe('PageHero', () => {
     expect(header.querySelector('[style]')).toBeNull();
   });
 
-  it('keeps the emphasised fragment as a span in the accent text colour, same family and weight', () => {
+  it('keeps the emphasised fragment as a span in the heading colour, family and weight', () => {
     const { header } = renderHero();
 
     const fragment = header.querySelector<HTMLElement>('.agi-ds-pagehead-em');
     expect(fragment?.tagName).toBe('SPAN');
     expect(fragment?.textContent).toBe('dates.');
     expect(fragment?.closest('h1')?.textContent).toBe('Claims with dates.');
-    expect(declaredProperty(fragment!, 'color')).toBe('var(--agi-accent-text)');
+    expect(declaredProperty(fragment!, 'color')).toBe('inherit');
     expect(declaredProperty(fragment!, 'font-style')).toBeNull();
     expect(declaredProperty(fragment!, 'font-family')).toBeNull();
     expect(declaredProperty(fragment!, 'font-weight')).toBeNull();

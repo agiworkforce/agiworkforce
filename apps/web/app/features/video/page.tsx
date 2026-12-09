@@ -12,7 +12,6 @@ import { VideoWindow } from '@/features/marketing/components/scenes/VideoScene';
 import {
   Button,
   ButtonRow,
-  Eyebrow,
   Ledger,
   Prose,
   Section,
@@ -81,9 +80,8 @@ export default function VideoFeaturePage() {
         <section className="agi-lp-section" aria-labelledby={IDS.wait}>
           <div className="agi-ds-container">
             <div className="agi-lp-heading">
-              <p className="agi-lp-eyebrow">While it renders</p>
               <h2 className="agi-lp-h2" id={IDS.wait}>
-                Start a video, <em className="agi-lp-accent">then leave the&nbsp;chat.</em>
+                Start a video, then leave the&nbsp;chat.
               </h2>
             </div>
             <div className="agi-lp-moments">
@@ -107,8 +105,7 @@ export default function VideoFeaturePage() {
 
         <Section id="inside-a-video-turn" labelledBy={IDS.turn} rule ground="2">
           <Stack gap="loose">
-            <div>
-              <Eyebrow>Inside a video turn</Eyebrow>
+            <Stack gap="tight">
               <h2 className="agi-ds-h2" id={IDS.turn}>
                 From the prompt to the&nbsp;player.
               </h2>
@@ -116,7 +113,7 @@ export default function VideoFeaturePage() {
                 Set the video up in the composer. The chat message that holds it then shows progress
                 and plays the result. These are the stages for video your plan includes.
               </Prose>
-            </div>
+            </Stack>
             <Ledger
               caption="Stages of a video generation turn"
               rows={[
@@ -156,9 +153,6 @@ export default function VideoFeaturePage() {
 
         <div className="agi-lp-factline">
           <div className="agi-ds-container">
-            <p className="agi-lp-eyebrow" style={{ marginBottom: '0.75rem' }}>
-              Request limits
-            </p>
             <h2 className="agi-ds-h3" id={IDS.bounds} style={{ marginBottom: '1rem' }}>
               What bounds a video&nbsp;request.
             </h2>
@@ -174,7 +168,7 @@ export default function VideoFeaturePage() {
           <div className="agi-ds-container">
             <div className="agi-lp-close-inner">
               <h2 className="agi-lp-h2" id={IDS.close}>
-                Choose a plan <em className="agi-lp-accent">with video&nbsp;generation.</em>
+                Choose a plan with video&nbsp;generation.
               </h2>
               <p className="agi-lp-lede">
                 Video generation is included on {VIDEO_PLANS} plans, up to any monthly allowance the

@@ -37,42 +37,34 @@ const SUBCOMMANDS: { cmd: string; desc: string }[] = [
 
 const FEATURES = [
   {
-    meta: 'Headless',
     title: 'agi exec for CI',
     body: 'Run any task non-interactively and stream typed JSON events. Every tool call, fallback, and turn usage arrives as machine-readable JSONL your pipeline can parse.',
   },
   {
-    meta: 'Sessions',
     title: 'Resume, fork, replay',
     body: 'Every session persists with a turn-by-turn journal. Continue with agi resume. Branch with agi fork. Fork any past turn into a new named session.',
   },
   {
-    meta: 'Safety',
     title: 'Sandboxed by default',
     body: 'Tool execution runs inside macOS Seatbelt or Linux bubblewrap. Opting out is loud: the TUI shows a red “no sandbox” indicator whenever sandboxing is off.',
   },
   {
-    meta: 'Extensibility',
     title: 'Hooks, skills & plugins',
     body: 'Lifecycle hooks fire across the session. /skills lists every discovered skill. Custom slash commands are plain markdown files in your project or home directory.',
   },
   {
-    meta: 'MCP',
     title: 'MCP in both directions',
     body: 'Connect MCP servers over stdio, SSE, or Streamable HTTP with optional OAuth. Or expose agi itself to any MCP client with agi mcp-server.',
   },
   {
-    meta: 'Routing',
     title: 'Multi-model fallback',
     body: 'Pass a comma-separated model list and the CLI fails over on rate limits, network errors, and stream disconnects. A visible banner and a JSON event fire on each switch.',
   },
   {
-    meta: 'Cost',
     title: 'Live cost HUD',
     body: 'The TUI status line shows session tokens, credits and context usage. Credit totals are computed from the session cost ledger.',
   },
   {
-    meta: 'Migration',
     title: 'Bring your setup',
     body: 'agi migrate imports your settings from Claude Code, and imported commands and prompts are recognized where they already live.',
   },
@@ -116,16 +108,15 @@ function CliPageContent() {
           </div>
         </section>
 
-        <FeatureGrid eyebrow="Capabilities" title="A full agent runtime." items={FEATURES} />
+        <FeatureGrid title="A full agent runtime." items={FEATURES} />
 
         <section className="agi-fl-section" aria-labelledby="agi-fl-cli-subcommands-title">
-          <p className="agi-fl-eyebrow">Subcommands</p>
           <h2 id="agi-fl-cli-subcommands-title" className="agi-fl-h2">
-            One binary. 15 core subcommands.
+            One binary with {SUBCOMMANDS.length} core subcommands.
           </h2>
           <p className="agi-fl-section-lede">
-            Every subcommand below ships in the agi binary. Short aliases where it counts: e for
-            exec, a for apply.
+            Every subcommand below ships in the agi binary. Some have short aliases, such as e for
+            exec and a for apply.
           </p>
           <table className="agi-ledger">
             <tbody>
@@ -140,20 +131,18 @@ function CliPageContent() {
         </section>
 
         <DevBand
-          eyebrow="Sandbox"
+          id="agi-fl-dev-title-sandbox"
           title="Risky actions run inside a box."
           body="On Linux the sandbox is bubblewrap. On macOS it's Seatbelt. Tool execution runs under OS-level sandboxing by default. Riskier actions ask for explicit approval. Turning the sandbox off is a visible, deliberate choice."
           ctas={[{ href: '/agi-code', label: 'Explore Code' }]}
         />
 
         <TrustTriptych
-          eyebrow="Trust modes"
-          title="Your terminal, your boundary."
-          lede="Local, BYOK, and Cloud stay separate in the CLI too. /privacy-mode shows the active trust boundary. A Local session only continues elsewhere when you explicitly ask."
+          title="Local, BYOK and Cloud stay separate in the CLI."
+          lede="/privacy-mode shows the active trust boundary. A Local session only continues elsewhere when you explicitly ask."
           cards={[
             {
               mode: 'Local',
-              glyph: '◆',
               title: 'Offline with local models.',
               body: 'Point agi at Ollama or LM Studio and work entirely on your machine.',
               points: [
@@ -166,8 +155,7 @@ function CliPageContent() {
             },
             {
               mode: 'BYOK',
-              glyph: '◇',
-              title: 'Your keys, your billing.',
+              title: 'Your provider keys and your billing.',
               body: 'Run agi login <provider>, such as agi login anthropic, and paste your key. A bare agi login signs in to your AGI account instead.',
               points: [
                 'Provider keys for the built-in providers, plus custom OpenAI-compatible endpoints',
@@ -179,8 +167,7 @@ function CliPageContent() {
             },
             {
               mode: 'Cloud',
-              glyph: '●',
-              title: 'Cloud compute, public alpha.',
+              title: 'Cloud compute in public alpha.',
               body: 'Cloud execution from the CLI is public alpha, part of the higher paid plans, and still fails closed without an explicit route.',
               points: [
                 `Included with ${DEVELOPER_SURFACE_PLANS}; upgrades start from the pricing page`,
@@ -188,7 +175,7 @@ function CliPageContent() {
                 'Clear labels before anything routes to cloud',
                 'Usage metered and transparent',
               ],
-              cta: { href: '/get-started', label: 'Get Started' },
+              cta: { href: '/get-started', label: 'Get started' },
             },
           ]}
         />
@@ -214,7 +201,6 @@ function CliPageContent() {
         </section>
 
         <FinalCta
-          eyebrow="CLI"
           title="An agent for your terminal."
           body={`Resumable sessions, sandboxed execution, and Cloud in public alpha, included with ${DEVELOPER_SURFACE_PLANS}.`}
           ctas={[

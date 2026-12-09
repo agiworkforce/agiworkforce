@@ -22,13 +22,7 @@ const HUB_CORE_R = 30;
 const HUB_GAP = 34;
 const CURVE_OUT = 130;
 const CURVE_IN = 150;
-const PULSE_R = 3;
 const MARK_SIZE = 16;
-const IN_PULSE_DURATION = 3.6;
-const OUT_PULSE_DURATION = 3.2;
-const IN_PULSE_STAGGER = 0.45;
-const OUT_PULSE_STAGGER = 0.55;
-const OUT_PULSE_OFFSET = 1.6;
 
 const STACK_W = 120;
 const STACK_H = 220;
@@ -68,13 +62,13 @@ export function RouteFlow({
   title,
   lede,
 }: {
-  eyebrow: string;
+  eyebrow?: string;
   title: string;
   lede: string;
 }) {
   return (
     <section className="agi-fl-section agi-route-section" aria-labelledby="agi-route-title">
-      <p className="agi-fl-eyebrow">{eyebrow}</p>
+      {eyebrow ? <p className="agi-fl-eyebrow">{eyebrow}</p> : null}
       <h2 id="agi-route-title" className="agi-fl-h2">
         {title}
       </h2>
@@ -107,26 +101,6 @@ export function RouteFlow({
                 pathLength={1}
               />
             ))}
-            {PROVIDERS.map((provider, i) => (
-              <circle key={`pin-${provider.id}`} r={PULSE_R} className="agi-route-dot">
-                <animateMotion
-                  dur={`${IN_PULSE_DURATION}s`}
-                  begin={`${i * IN_PULSE_STAGGER}s`}
-                  repeatCount="indefinite"
-                  path={inPath(laneY(i, PROVIDERS.length))}
-                />
-              </circle>
-            ))}
-            {SURFACES.map((surface, i) => (
-              <circle key={`pout-${surface}`} r={PULSE_R} className="agi-route-dot">
-                <animateMotion
-                  dur={`${OUT_PULSE_DURATION}s`}
-                  begin={`${i * OUT_PULSE_STAGGER + OUT_PULSE_OFFSET}s`}
-                  repeatCount="indefinite"
-                  path={outPath(laneY(i, SURFACES.length))}
-                />
-              </circle>
-            ))}
             <Hub x={HUB_X} y={HUB_Y} />
           </svg>
 
@@ -150,21 +124,6 @@ export function RouteFlow({
           >
             <path d={STACK_IN} className="agi-route-path" pathLength={1} />
             <path d={STACK_OUT} className="agi-route-path" pathLength={1} />
-            <circle r={PULSE_R} className="agi-route-dot">
-              <animateMotion
-                dur={`${IN_PULSE_DURATION / 2}s`}
-                repeatCount="indefinite"
-                path={STACK_IN}
-              />
-            </circle>
-            <circle r={PULSE_R} className="agi-route-dot">
-              <animateMotion
-                dur={`${OUT_PULSE_DURATION / 2}s`}
-                begin={`${OUT_PULSE_OFFSET / 2}s`}
-                repeatCount="indefinite"
-                path={STACK_OUT}
-              />
-            </circle>
             <Hub x={STACK_X} y={STACK_Y} />
           </svg>
 

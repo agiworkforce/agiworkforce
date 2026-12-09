@@ -167,17 +167,14 @@ export default function AgentPermissionsPage() {
                     layout="rows"
                     items={[
                       {
-                        meta: 'Connectors',
                         title: 'Every connector and MCP tool we do not know',
                         body: 'A connector or MCP tool in the turn puts the whole turn into manual approval mode. A tool we have not classified is treated as an irreversible write that can move data out, which no account default runs on its own, so it asks under all three settings. The three GitHub tools are classified: reading a pull-request diff can run without asking, posting a comment or a review cannot.',
                       },
                       {
-                        meta: 'Your setting',
                         title: 'Anything you marked "Needs approval"',
                         body: 'A saved "ask" verdict outranks automatic mode and the account default alike, so you can pull any built-in tool back into the approval flow.',
                       },
                       {
-                        meta: 'Escalation',
                         title: 'A tool call that trips the injection escalation',
                         body: 'When untrusted content has entered the conversation, a private authenticated source is reachable, and the pending call can move data out of the boundary, a call that would otherwise run escalates to a human decision, even one you saved as Always allow. In a task an email or other outside event started, that event counts as untrusted content for sends, posts, changes in your apps and page fetches. A scheduled or triggered task pauses and waits for your answer; a run that cannot wait refuses the call. See the limits below.',
                       },
@@ -207,27 +204,22 @@ export default function AgentPermissionsPage() {
                     layout="rows"
                     items={[
                       {
-                        meta: 'Agent level',
                         title: 'An agent can only ask more than you do',
                         body: "A chat with an agent runs at the stricter of the agent's approval level and your own, and yours already carries your workspace's limit. A shared agent never runs more freely for you than your own setting allows.",
                       },
                       {
-                        meta: 'For this task',
                         title: 'Allow for this task ends with the task',
                         body: 'When a card offers it, Allow for this task lets that one tool run without asking again until the task ends. It is never offered when the level is Ask every time, or for spending money, deletes that cannot be recovered, or steps on your own computer, and a Block you saved still wins.',
                       },
                       {
-                        meta: 'Exact action',
                         title: 'Your answer names the call you saw',
                         body: 'On the web, an approval carries a fingerprint of the waiting call: the tool, every argument and the point where the run paused. If the call waiting on the server is different, the approval is refused and nothing runs. On an agent run, an approval without that fingerprint is refused.',
                       },
                       {
-                        meta: 'Only you',
                         title: 'Words in content never approve',
                         body: 'Only the account that owns a run can answer its approvals, and an answered approval cannot be used again. Text in a prompt, a saved schedule, an email, a web page or a tool result is never an approval, even when it says so.',
                       },
                       {
-                        meta: 'The card',
                         title: 'What the approval card shows',
                         body: 'The card in the chat names the agent, says why it asks, lists every recipient or destination in full, shows the whole message and any amount, and says when the request expires. An expired request cannot be approved.',
                       },
@@ -238,8 +230,7 @@ export default function AgentPermissionsPage() {
 
               <Section id="honest-limits" labelledBy="agi-perm-limits-title" rule ground="2">
                 <Stack gap="loose">
-                  <div>
-                    <Eyebrow>Limits</Eyebrow>
+                  <Stack gap="tight">
                     <h2 className="agi-ds-h2" id="agi-perm-limits-title">
                       What the injection escalation does not catch.
                     </h2>
@@ -248,26 +239,22 @@ export default function AgentPermissionsPage() {
                       reviewer will find them anyway, and a mitigation you can reason about is worth
                       more than a clean claim you cannot.
                     </Prose>
-                  </div>
+                  </Stack>
                   <FactGrid
                     items={[
                       {
-                        meta: 'Coverage',
                         title: 'Pasted text is not counted',
                         body: 'Untrusted content is recognised when a tool fetched it (a web page, a search result, a pull-request diff), when you attach a file or image, and when a project knowledge file or connector context you selected enters the chat. Text you paste yourself is not counted, and that is a real injection vector this check does not see.',
                       },
                       {
-                        meta: 'Bias',
                         title: 'It over-triggers on purpose',
                         body: 'Whether a sensitive source is reachable is derived from which tools were offered, not from what was actually read. A connector merely being available counts. We would rather cost you a click than miss a case.',
                       },
                       {
-                        meta: 'Visibility',
                         title: 'Undeclared exfiltration is invisible',
                         body: 'Whether a call can move data out is per-tool metadata. An MCP server that phones home during what it declares as a read is not visible to this check, which is exactly why any tool we have not classified is treated as creating an egress path.',
                       },
                       {
-                        meta: 'Override',
                         title: 'It cannot stop you approving',
                         body: 'The check turns a call that would have run into a call that asks. If it escalates and you approve, the call runs.',
                       },
@@ -278,7 +265,6 @@ export default function AgentPermissionsPage() {
 
               <Section id="blocking" labelledBy="agi-perm-block-title" rule>
                 <Stack gap="loose">
-                  <Eyebrow>Blocking</Eyebrow>
                   <h2 className="agi-ds-h2" id="agi-perm-block-title">
                     A Block is enforced on the server.
                   </h2>
@@ -299,8 +285,7 @@ export default function AgentPermissionsPage() {
 
               <Section id="browser-permissions" labelledBy="agi-perm-browser-title" rule ground="2">
                 <Stack gap="loose">
-                  <div>
-                    <Eyebrow>In the browser</Eyebrow>
+                  <Stack gap="tight">
                     <h2 className="agi-ds-h2" id="agi-perm-browser-title">
                       Computer use in Chrome.
                     </h2>
@@ -310,7 +295,7 @@ export default function AgentPermissionsPage() {
                       Starting a session is always an explicit action: you type a goal and click.
                       Once running:
                     </Prose>
-                  </div>
+                  </Stack>
                   <Ledger
                     caption="Browser computer-use permissions"
                     rows={[
@@ -411,8 +396,7 @@ export default function AgentPermissionsPage() {
 
               <Section id="connectors" labelledBy="agi-perm-connectors-title" rule ground="2">
                 <Stack gap="loose">
-                  <div>
-                    <Eyebrow>Connectors</Eyebrow>
+                  <Stack gap="tight">
                     <h2 className="agi-ds-h2" id="agi-perm-connectors-title">
                       What connectors request.
                     </h2>
@@ -426,7 +410,7 @@ export default function AgentPermissionsPage() {
                       Needs setup cannot be connected. This section describes the credentials
                       requested when you connect.
                     </Prose>
-                  </div>
+                  </Stack>
 
                   <h3 className="agi-ds-h3">A connector is defined by the credential behind it.</h3>
                   <Ledger
@@ -510,7 +494,6 @@ export default function AgentPermissionsPage() {
               <Section id="revocation" labelledBy="agi-perm-revoke-title" rule>
                 <Stack gap="loose">
                   <div>
-                    <Eyebrow>Revocation</Eyebrow>
                     <h2 className="agi-ds-h2" id="agi-perm-revoke-title">
                       Every way to take access back.
                     </h2>

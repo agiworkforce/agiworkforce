@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import type { CSSProperties } from 'react';
-import { Button, ButtonRow, Eyebrow, Prose, Section } from '@/features/marketing/components/system';
+import { Button, ButtonRow, Prose, Section } from '@/features/marketing/components/system';
 import { buildMetadata } from '@/lib/seo/metadata';
 import { getNeonDb } from '@/lib/server/neon-db';
 import { TRIAL_CANCEL_PATH } from '@/lib/services/trial-cancel-link';
@@ -43,7 +43,6 @@ function TrialStatus({ trial }: { trial: Exclude<TrialCancellation, { state: 'tr
   return (
     <>
       <div>
-        <Eyebrow>Free trial</Eyebrow>
         <h1 className="agi-ds-h1">
           {ended ? 'This trial has already ended.' : 'This link has expired.'}
         </h1>

@@ -18,7 +18,6 @@ export function SignedOutSkills({ skills }: { skills: readonly PublicSkill[] | n
 
   return (
     <SignedOutSurface
-      eyebrow="Skills"
       heading="Skills live in your workspace"
       redirectTo="/skills"
       signInLabel="Sign in to use skills"

@@ -5,7 +5,6 @@ import { MarketingFooter } from '@/features/marketing/components/MarketingFooter
 import {
   Button,
   ButtonRow,
-  Eyebrow,
   Prose,
   Section,
   Stack,
@@ -56,8 +55,7 @@ export default function UseCasesPage() {
             <div className="agi-lp-hero-copy">
               <p className="agi-lp-eyebrow">Use cases</p>
               <h1 className="sr-only" id={IDS.hero}>
-                <span className="agi-lp-line">Find the workflow</span>{' '}
-                <em className="agi-lp-accent">that fits your work.</em>
+                Find the workflow that fits your work.
               </h1>
               <ButtonRow>
                 <Button href="/download">See what&rsquo;s live</Button>
@@ -74,15 +72,14 @@ export default function UseCasesPage() {
 
         <Section id="usecases-index" labelledBy={IDS.index} rule>
           <Stack gap="loose">
-            <div>
-              <Eyebrow>The pages</Eyebrow>
+            <Stack gap="tight">
               <h2 className="agi-ds-h2" id={IDS.index}>
-                Each page opens on the surface its team actually works in.
+                Each page opens on the surface its team works in.
               </h2>
               <Prose>
                 {`Underneath they are the same product, with ${SHARED_ACROSS_PAGES}, so what changes between them is where the work starts.`}
               </Prose>
-            </div>
+            </Stack>
             <Bento
               label="Use case pages"
               tiles={INDEX_ORDER.map((slug) => {
@@ -115,7 +112,7 @@ export default function UseCasesPage() {
           <div className="agi-ds-container">
             <div className="agi-lp-close-inner">
               <h2 className="agi-lp-h2" id={IDS.cost}>
-                Every team can start <em className="agi-lp-accent">without paying us.</em>
+                Every team can start without paying us.
               </h2>
               <p className="agi-lp-lede">
                 Local and BYOK stay free on our side for as long as you use them. The pricing page

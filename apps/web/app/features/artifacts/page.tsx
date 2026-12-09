@@ -53,7 +53,7 @@ const EXPORT_CONTROLS = [
   },
   {
     meta: 'Local and BYOK',
-    title: 'Publishing does not move data quietly',
+    title: 'Cloud publication is refused',
     body: 'The Web panel refuses cloud publication for Local, BYOK or unknown origins and points to Download instead.',
   },
 ] as const;
@@ -68,9 +68,7 @@ export default function ArtifactsFeaturePage() {
             <div className="agi-lp-hero-copy">
               <p className="agi-lp-eyebrow">Features &middot; Artifacts</p>
               <h1 className="sr-only" id={IDS.hero}>
-                <span className="agi-lp-line">Run it,</span>{' '}
-                <span className="agi-lp-line">then decide.</span>{' '}
-                <em className="agi-lp-accent">Not before.</em>
+                Artifacts: preview the result and read its source beside the chat.
               </h1>
               <ButtonRow>
                 <Button href="/gallery">Browse the gallery</Button>
@@ -87,8 +85,7 @@ export default function ArtifactsFeaturePage() {
 
         <Section id="renderers" labelledBy={IDS.renderers} rule>
           <Stack gap="loose">
-            <div>
-              <Eyebrow>Rendering</Eyebrow>
+            <Stack gap="tight">
               <h2 className="agi-ds-h2" id={IDS.renderers}>
                 Preview or inspect the source.
               </h2>
@@ -97,7 +94,7 @@ export default function ArtifactsFeaturePage() {
                 Code, tables, slide decks, documents and images use the appropriate source view or
                 reader.
               </Prose>
-            </div>
+            </Stack>
             <Ledger
               caption="How each artifact type renders"
               rows={[
@@ -129,7 +126,6 @@ export default function ArtifactsFeaturePage() {
         <div className="agi-lp-factline">
           <div className="agi-ds-container">
             <Stack gap="loose">
-              <Eyebrow>Isolation</Eyebrow>
               <h2 className="agi-ds-h3" id={IDS.isolation}>
                 Some previews run code in an isolated frame.
               </h2>
@@ -144,40 +140,39 @@ export default function ArtifactsFeaturePage() {
 
         <Section id="versions" labelledBy={IDS.versions} rule ground="2">
           <Stack gap="loose">
-            <div>
-              <Eyebrow>Versions</Eyebrow>
+            <Stack gap="tight">
               <h2 className="agi-ds-h2" id={IDS.versions}>
                 Versions are keyed to the content.
               </h2>
               <Prose>
-                An artifact is worth keeping only if revising it does not cost you the draft you
-                liked, so the history tracks what actually changed.
+                The history adds a version only when the content changes, so an earlier draft stays
+                available.
               </Prose>
-            </div>
+            </Stack>
             <Ledger
               caption="How artifact versions behave"
               rows={[
                 {
-                  label: '01',
+                  label: 'New content',
                   value:
                     'Updating the same artifact ID with different content adds a version. The header shows the selected version and the history length.',
                 },
                 {
-                  label: '02',
+                  label: 'Same content',
                   value:
                     'Updating the same artifact ID with identical content does not add a version.',
                 },
                 {
-                  label: '03',
+                  label: 'Browse',
                   value: 'Previous and Next move between version entries.',
                 },
                 {
-                  label: '04',
+                  label: 'Restore',
                   value:
                     'When its content differs from the latest, Restore adds the selected content as a new latest version and keeps the intervening versions.',
                 },
                 {
-                  label: '05',
+                  label: 'Edit',
                   value:
                     'The latest stored text version can be edited. Saving changed source adds a version; saving unchanged source leaves the history intact.',
                 },
@@ -188,16 +183,15 @@ export default function ArtifactsFeaturePage() {
 
         <Section id="exports" labelledBy={IDS.exports} rule>
           <Stack gap="loose">
-            <div>
-              <Eyebrow>Export</Eyebrow>
+            <Stack gap="tight">
               <h2 className="agi-ds-h2" id={IDS.exports}>
-                What leaves the panel with you.
+                Copy, download or publish from the panel.
               </h2>
               <Prose>
                 Copy and text-file downloads use the selected saved version. Available downloads
                 depend on the artifact type.
               </Prose>
-            </div>
+            </Stack>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {EXPORT_CONTROLS.map((item) => (
                 <div key={item.meta} className="agi-ds-card">
@@ -213,9 +207,8 @@ export default function ArtifactsFeaturePage() {
         <Section id="gallery" labelledBy={IDS.gallery} rule ground="2">
           <Stack gap="loose">
             <div>
-              <Eyebrow>The gallery</Eyebrow>
               <h2 className="agi-ds-h2" id={IDS.gallery}>
-                Where the artifacts collect.
+                The gallery collects your artifacts.
               </h2>
             </div>
             <Prose>
@@ -236,7 +229,7 @@ export default function ArtifactsFeaturePage() {
           <div className="agi-ds-container">
             <div className="agi-lp-close-inner">
               <h2 className="agi-lp-h2" id={IDS.close}>
-                Ask for something <em className="agi-lp-accent">you can open.</em>
+                Ask for something you can open.
               </h2>
               <p className="agi-lp-lede">
                 When a reply produces a supported artifact, open it in the panel to preview it or

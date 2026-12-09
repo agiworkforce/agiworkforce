@@ -19,7 +19,7 @@ export function PageHero({
   children,
 }: {
   id: string;
-  eyebrow: string;
+  eyebrow?: string;
   title: string;
   em?: string;
   lede: ReactNode;
@@ -31,7 +31,7 @@ export function PageHero({
   const copy = (
     <Stack className="agi-ds-pagehead-copy">
       <div>
-        <span className="agi-ds-pagehead-label">{eyebrow}</span>
+        {eyebrow ? <span className="agi-ds-pagehead-label">{eyebrow}</span> : null}
         <h1 className={minimal ? 'sr-only' : 'agi-ds-pagehead-title'} id={id}>
           {em && title.includes(em) ? (
             <>
@@ -91,7 +91,7 @@ export function FactLine({ facts }: { facts: readonly string[] }) {
 }
 
 export interface FactItem {
-  meta: string;
+  meta?: string;
   title: string;
   body: ReactNode;
 }
@@ -116,7 +116,7 @@ export function FactGrid({
       style={spanLastItem && index === lastIndex ? { gridColumn: '1 / -1' } : undefined}
       key={item.title}
     >
-      <Eyebrow>{item.meta}</Eyebrow>
+      {item.meta ? <Eyebrow>{item.meta}</Eyebrow> : null}
       <h3 className="agi-ds-h3">{item.title}</h3>
       <Prose size="sm">{item.body}</Prose>
     </div>

@@ -95,7 +95,6 @@ export function ReleaseNotesPage({ titleId }: { titleId: string }) {
           id={titleId}
           eyebrow="Release notes"
           title="What shipped, and when."
-          em="and when."
           lede={
             <>
               {LEDE}{' '}
@@ -132,7 +131,7 @@ export function ReleaseNotesPage({ titleId }: { titleId: string }) {
 
         <Section id="policy-changes" labelledBy="agi-release-notes-policy-title" rule ground="2">
           <Stack gap="loose">
-            <div>
+            <Stack gap="tight">
               <h2 className="agi-ds-h2" id="agi-release-notes-policy-title">
                 Policy changes, newest first.
               </h2>
@@ -162,7 +161,7 @@ export function ReleaseNotesPage({ titleId }: { titleId: string }) {
                 </PageLink>
                 , not from the date listed here.
               </Prose>
-            </div>
+            </Stack>
             <Ledger
               caption="Policy changes"
               rows={POLICY_CHANGES.map((change) => {

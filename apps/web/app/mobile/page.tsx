@@ -37,7 +37,7 @@ export const metadata: Metadata = {
 const LOCAL_STORIES = [
   {
     name: 'Chat that runs on the phone',
-    tagline: 'Planned default: Local Mode, not a setting.',
+    tagline: 'Local Mode is the planned default.',
     body: 'The planned app opens directly into Local chat, with on-device inference through AGI Standard and no account required.',
     capabilities: [
       'Planned on-device Local chat',
@@ -51,7 +51,7 @@ const LOCAL_STORIES = [
   },
   {
     name: 'Your data stays on the phone',
-    tagline: 'No silent routes. No surprise sync.',
+    tagline: 'Planned: no route or sync without your choice.',
     body: 'The planned app keeps chats, memory, projects, and files on-device. Nothing is designed to move to a server unless you choose it; the route is labeled before anything leaves.',
     capabilities: [
       'Planned chats & memory on-device',
@@ -64,8 +64,8 @@ const LOCAL_STORIES = [
     frame: { title: 'Mobile', badge: 'On-device' },
   },
   {
-    name: 'A complete workspace, not a companion app',
-    tagline: 'The full AGI workspace. One hand.',
+    name: 'A complete workspace on the phone',
+    tagline: 'The full AGI workspace in one hand.',
     body: 'The planned app includes a model picker, projects drawer, and settings for memory, appearance, and safety without leaving Local Mode.',
     capabilities: [
       'Planned model picker',
@@ -112,9 +112,8 @@ export default function MobilePage() {
         </section>
 
         <section className="agi-fl-section" aria-labelledby="agi-mobile-local-title">
-          <p className="agi-fl-eyebrow">Local-first</p>
           <h2 id="agi-mobile-local-title" className="agi-fl-h2">
-            The phone is the computer.
+            The planned app runs on the phone.
           </h2>
           <p className="agi-fl-section-lede">
             The planned runtime keeps inference, memory, and your workspace on the device. Managed
@@ -151,14 +150,12 @@ export default function MobilePage() {
         </section>
 
         <TrustTriptych
-          eyebrow="Trust boundary"
-          title="Two modes. One hard line between them."
+          title="Two modes with a hard line between them."
           lede="The planned Mobile design keeps Local and Cloud separate. The app is not published, and these are previewed boundaries rather than current availability."
           cards={[
             {
               mode: 'Local',
-              glyph: '◆',
-              title: 'Yours alone, free forever.',
+              title: 'Planned Local chat runs on the phone and is free forever.',
               body: 'On-device chat is planned as the default when the app is published.',
               points: [
                 'Conversations run on the phone',
@@ -166,11 +163,10 @@ export default function MobilePage() {
                 'No account required',
                 'Free forever',
               ],
-              cta: { href: '/local', label: 'See How Local Works' },
+              cta: { href: '/local', label: 'See how Local works' },
             },
             {
               mode: 'The boundary',
-              glyph: '◇',
               title: 'Nothing moves without you.',
               body: 'Routes are visible, and changing one is always your call.',
               points: [
@@ -179,12 +175,11 @@ export default function MobilePage() {
                 'Telemetry separated from conversation content',
                 'DPDP & GDPR disclosures, in progress',
               ],
-              cta: { href: '/mobile/legal', label: 'Read the Mobile Privacy Policy' },
+              cta: { href: '/mobile/legal', label: 'Read the Mobile privacy policy' },
             },
             {
               mode: 'Cloud',
-              glyph: '●',
-              title: 'Cloud compute, public alpha.',
+              title: 'Cloud compute in public alpha.',
               body: 'Hosted capacity, open by default, with controls keeping pace.',
               points: [
                 'Public alpha: sign in and start, no waitlist',
@@ -192,48 +187,41 @@ export default function MobilePage() {
                 'Separate from Local by design',
                 'Usage metered and transparent',
               ],
-              cta: { href: '/get-started', label: 'Get Started' },
+              cta: { href: '/get-started', label: 'Get started' },
             },
           ]}
         />
 
         <CapabilityGrid
-          eyebrow="In the app"
-          title="The planned feature set. Your phone."
+          title="The planned feature set on your phone."
           items={[
             {
-              meta: 'Chat',
-              title: 'Local Chat',
+              title: 'Local chat',
               body: 'Planned on-device conversations with the AGI Standard runtime, online or off.',
               href: '/features/ai-chat',
             },
             {
-              meta: 'Models',
-              title: 'Model Picker',
+              title: 'Model picker',
               body: 'The planned picker shows installed, downloadable, and locked model states.',
               href: '/local',
             },
             {
-              meta: 'Projects',
-              title: 'Projects & Recents',
+              title: 'Projects and recents',
               body: 'The planned drawer keeps work organized by topic and one tap away.',
               href: '/features/projects',
             },
             {
-              meta: 'Memory',
               title: 'Memory',
               body: 'Planned on-device memory and personalization you can inspect and control.',
               href: '/features/memory',
             },
             {
-              meta: 'Artifacts',
               title: 'Artifacts',
               body: 'A planned gallery and preview for generated documents and outputs.',
               href: '/features/artifacts',
             },
             {
-              meta: 'Settings',
-              title: 'Full Settings',
+              title: 'Full settings',
               body: 'Planned appearance, data controls, app lock, and safety settings on-device.',
               href: '/security',
             },

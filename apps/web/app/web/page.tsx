@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 import { PRODUCT_NAMES, billingPlanCapabilityPlanLabels } from '@agiworkforce/types';
 import { Header } from '@shared/components/layout/Header';
 import { MarketingFooter } from '@/features/marketing/components/MarketingFooter';
-import { Bento, Eyebrow, Prose, Section, Stack } from '@/features/marketing/components/system';
+import { Bento, Prose, Section, Stack } from '@/features/marketing/components/system';
 import { FinalCta } from '@/features/marketing/components/SurfaceSections';
 import {
   AgentRunWindow,
@@ -168,7 +168,6 @@ export default function WebSurfacePage() {
         <Section id="inside" labelledBy={IDS.inside} rule ground="2">
           <Stack gap="loose">
             <div>
-              <Eyebrow>Inside</Eyebrow>
               <h2 className="agi-ds-h2" id={IDS.inside}>
                 Everything a chat opens into.
               </h2>
@@ -224,7 +223,6 @@ export default function WebSurfacePage() {
         </Section>
 
         <FinalCta
-          eyebrow="Start"
           title="Open it in a tab, or take it with you."
           body={FINAL_CTA_BODY}
           ctas={[

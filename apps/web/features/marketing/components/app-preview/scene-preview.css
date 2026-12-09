@@ -236,8 +236,6 @@
 [data-design='agi'] .agi-scene-caps {
   font-size: calc(var(--u) * 12);
   font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
   color: var(--chat-text-muted);
 }
 
@@ -866,8 +864,6 @@
   padding: calc(var(--u) * 4) calc(var(--u) * 12);
   font-size: calc(var(--u) * 12);
   font-weight: 600;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
   color: var(--chat-text-muted);
 }
 
@@ -1223,8 +1219,6 @@
 [data-design='agi'] .agi-scene-tool-label {
   display: block;
   margin: 0 0 calc(var(--u) * 4) calc(var(--u) * 2);
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
   color: var(--chat-text-muted);
 }
 
@@ -1257,7 +1251,6 @@
   inline-size: calc(var(--u) * 240);
 }
 
-[data-design='agi'] .agi-scene-console-eyebrow,
 [data-design='agi'] .agi-scene-console-group-title {
   font-size: calc(var(--u) * 12);
   font-weight: 500;
@@ -1265,12 +1258,8 @@
   color: var(--chat-text-muted);
 }
 
-[data-design='agi'] .agi-scene-console-eyebrow {
-  letter-spacing: normal;
-}
-
 [data-design='agi'] .agi-scene-console-name {
-  margin-block: calc(var(--u) * 4) calc(var(--u) * 24);
+  margin-block: 0 calc(var(--u) * 24);
   font-size: calc(var(--u) * 16);
   font-weight: 600;
 }
@@ -1289,7 +1278,6 @@
 
 [data-design='agi'] .agi-scene-console-group-title {
   padding: 0 calc(var(--u) * 12) calc(var(--u) * 4);
-  letter-spacing: 0.12em;
 }
 
 [data-design='agi'] .agi-scene-console-link {
@@ -1548,8 +1536,6 @@
 
 [data-design='agi'] .agi-scene-audit > .agi-scene-audit-th {
   font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
   color: var(--chat-text-muted);
 }
 
@@ -1557,8 +1543,7 @@
   padding: calc(var(--u) * 4) calc(var(--u) * 8);
   border: 1px solid var(--chat-border-strong);
   border-radius: calc(var(--u) * 4);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  text-transform: capitalize;
 }
 
 [data-design='agi'] .agi-scene-outcome[data-outcome='denied'] {
