@@ -360,6 +360,8 @@ export interface MessageMetadata {
    */
   metadataNotSaved?: true;
   citations?: Array<{ type?: string; cited_text?: string; title?: string; url?: string }>;
+  /** True when this turn's request asked the model to reason, stamped at send time. */
+  reasoningRequested?: boolean;
   /** True when this turn's request had web search on, stamped at send time. */
   webSearchRequested?: boolean;
   /**

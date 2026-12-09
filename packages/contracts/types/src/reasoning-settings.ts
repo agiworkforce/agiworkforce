@@ -195,6 +195,21 @@ export function resolveThinkingSendPolicy(params: {
   });
 }
 
+export function sendPolicyReasons(policy: ThinkingSendPolicy): boolean {
+  if (policy.alwaysOn) return true;
+  if (policy.effort === 'none') return false;
+  if (policy.thinkingEnabled !== undefined) return policy.thinkingEnabled;
+  return !policy.showsSwitch && policy.effort !== undefined;
+}
+
+export function turnRequestsReasoning(params: {
+  modelId: string | null | undefined;
+  requestedThinking: boolean | undefined;
+  requestedEffort?: string | undefined;
+}): boolean {
+  return sendPolicyReasons(resolveThinkingSendPolicy(params));
+}
+
 export interface TurnEffortRule {
   taskTypes: readonly RoutingTaskType[];
   /** The picked stops the rule applies to. */

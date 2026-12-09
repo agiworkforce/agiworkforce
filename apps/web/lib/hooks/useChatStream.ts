@@ -99,6 +99,7 @@ import {
   managedMemoryLocalTurnContext,
   resolveThinkingSendPolicy,
   resolveModelEffort,
+  turnRequestsReasoning,
   WEB_SEARCH_CITATION_DELTA_KEY,
   WEB_SEARCH_CITATION_KIND,
   AGI_WORK_MODE,
@@ -1612,6 +1613,11 @@ export async function reattachRunningTurn(
         isStreaming: true,
         ...(resolveAssistantParentId(conversationId, parent.id) ? { parentId: parent.id } : {}),
         metadata: {
+          reasoningRequested: turnRequestsReasoning({
+            modelId: run.model,
+            requestedThinking: parent.metadata?.sendReplay?.thinkingEnabled,
+            requestedEffort: parent.metadata?.sendReplay?.thinkingEffort,
+          }),
           agentActivity: startAgentActivityLocally({
             sessionId: conversationId,
             turnId: run.assistantMessageId,
@@ -1902,6 +1908,9 @@ function beginEmptyTurnRetry(
       content: '',
       isStreaming: true,
       metadata: {
+        ...(currentMetadata?.reasoningRequested === undefined
+          ? {}
+          : { reasoningRequested: currentMetadata.reasoningRequested }),
         ...(currentMetadata?.webSearchRequested ? { webSearchRequested: true } : {}),
         ...(currentMetadata?.webSearchAskedInText ? { webSearchAskedInText: true } : {}),
         ...(currentMetadata?.sourceListAskedInText ? { sourceListAskedInText: true } : {}),
@@ -2242,6 +2251,7 @@ async function consumeAssistantStream(ctx: ConsumeStreamContext): Promise<Stream
   // once, up front, because buildAssistantMetadata rebuilds metadata from scratch
   // and would otherwise drop it on the final persist.
   const webSearchRequestedForTurn = liveMessageMetadata?.webSearchRequested === true;
+  const reasoningRequestedForTurn = liveMessageMetadata?.reasoningRequested;
   const webSearchAskedInTextForTurn = liveMessageMetadata?.webSearchAskedInText === true;
   const sourceListAskedInTextForTurn = liveMessageMetadata?.sourceListAskedInText === true;
   const interactiveCardsResumed = seedMetadata?.interactiveCardsResumed;
@@ -2960,6 +2970,9 @@ async function consumeAssistantStream(ctx: ConsumeStreamContext): Promise<Stream
       deliveredCitationOrder.length > 0 ? deliveredCitationOrder : citationsInModelMarkerOrder;
     if (citationsForTurn.length > 0) {
       metadata.citations = citationsForTurn;
+    }
+    if (reasoningRequestedForTurn !== undefined) {
+      metadata.reasoningRequested = reasoningRequestedForTurn;
     }
     if (webSearchRequestedForTurn) {
       metadata.webSearchRequested = true;
@@ -4844,6 +4857,11 @@ export function useChatStream(
         ...(assistantParentId ? { parentId: assistantParentId } : {}),
         metadata: {
           artifactDerivation: EXPLICIT_ARTIFACT_DERIVATION_POLICY,
+          reasoningRequested: turnRequestsReasoning({
+            modelId: model,
+            requestedThinking,
+            requestedEffort,
+          }),
           ...(options.webSearch ? { webSearchRequested: true } : {}),
           ...(webSearchAskedInText(content) ? { webSearchAskedInText: true } : {}),
           ...(asksForSourceList(content) ? { sourceListAskedInText: true } : {}),
@@ -5198,7 +5216,21 @@ export function useChatStream(
 
           const resolvedModel = response.headers.get('X-AGI-Resolved-Model')?.trim() || model;
           if (resolvedModel !== model) {
-            updateMessage(assistantMessageId, { model: resolvedModel }, conversationId);
+            updateMessage(
+              assistantMessageId,
+              {
+                model: resolvedModel,
+                metadata: {
+                  ...findConversationMessage(conversationId, assistantMessageId)?.metadata,
+                  reasoningRequested: turnRequestsReasoning({
+                    modelId: resolvedModel,
+                    requestedThinking,
+                    requestedEffort,
+                  }),
+                },
+              },
+              conversationId,
+            );
           }
 
           if (!response.ok) {
