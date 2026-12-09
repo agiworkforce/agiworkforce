@@ -2522,6 +2522,55 @@ function resolveAutoRouteWithin(request: AutoRoutingRequest): AutoRouteDecision 
     }
   }
 
+  /**
+   * A task's preferred slots and the tier's fallback slot are preferences, not
+   * requirements. When none of them can serve this request (the account does not
+   * list the model, its provider is held, it is switched off or retired), Auto
+   * walks the rest of the tier's ladder before it gives up, under the same
+   * admission every earlier step applied. Pick-only slots stay out: a model a
+   * tier admits only for an explicit pick is never Auto's choice.
+   */
+  if (parked.length === 0) {
+    const evaluated = new Set(
+      [...orderedSlots, fallbackSlot]
+        .filter((slotId) => allowedSlots.has(slotId))
+        .map((slotId) => policy.slots[slotId]?.modelKey)
+        .filter((modelKey): modelKey is string => Boolean(modelKey)),
+    );
+    const backupSlots = new Set(backupSlotsOf(policy, orderedSlots));
+    for (const slotId of fallbackCandidateSlots(
+      policy,
+      task,
+      orderedSlots,
+      tierSlotOrder,
+      fallbackSlot,
+    )) {
+      if (!allowedSlots.has(slotId) || isPickOnlySlot(slotId)) continue;
+      const modelKey = policy.slots[slotId]?.modelKey;
+      if (!modelKey || evaluated.has(modelKey)) continue;
+      evaluated.add(modelKey);
+      if (backupSlots.has(slotId) && pricingStepsUpForPrompt(modelKey, request)) continue;
+      if (outgrowsInputBudget(modelKey, request)) {
+        reasons.push(`model ${modelKey} ${INPUT_BUDGET_REASON}`);
+        continue;
+      }
+      const eligibility = evaluateEligibility(modelKey, task, request);
+      if (!eligibility.route) {
+        reasons.push(...eligibility.reasons);
+        continue;
+      }
+      if (!isAffordable(modelKey, request)) {
+        reasons.push(`model ${modelKey} exceeds the remaining usage budget`);
+        continue;
+      }
+      if (!isDispatchableNow(eligibility.rankedRoutes[0])) {
+        parked.push({ modelKey, eligibility, reason: 'fallback_slot' });
+        continue;
+      }
+      return selectSlot(modelKey, eligibility, 'fallback_slot', slotId);
+    }
+  }
+
   const parkedPick = parked[0];
   if (parkedPick) {
     const considered = new Set(parked.map((entry) => entry.modelKey));
