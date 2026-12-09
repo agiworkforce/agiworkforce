@@ -26,6 +26,7 @@ import {
   type EarlierOfficeFileScope,
 } from '../earlier-office-files';
 import { generateManagedOfficeFile } from '../managed-office-file-service';
+import { xmlTextRuns } from '../../server/office-document-text';
 
 const DOCX_MIME = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
 const XLSX_MIME = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
@@ -137,7 +138,7 @@ async function generatedDocx(): Promise<Buffer> {
 async function documentText(data: Buffer): Promise<string> {
   const zip = await JSZip.loadAsync(data);
   const xml = (await zip.file('word/document.xml')?.async('string')) ?? '';
-  return xml.replace(/<[^>]+>/g, '');
+  return xmlTextRuns(xml, 'w:t');
 }
 
 function scope(db: DatabaseAdapter, overrides: Partial<EarlierOfficeFileScope> = {}) {
