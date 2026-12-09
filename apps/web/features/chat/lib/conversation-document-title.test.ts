@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import {
   APP_PAGE_TITLE_METADATA,
   NEW_CHAT_METADATA,
+  appPageMetadata,
   conversationDocumentTitle,
 } from './conversation-document-title';
 
@@ -18,8 +19,18 @@ describe('in-app tab titles', () => {
     expect(APP_PAGE_TITLE_METADATA.title).toEqual({ template: '%s · AGI', default: 'AGI' });
   });
 
-  it('is the metadata the signed-in app layout exports, so Library and Study do not inherit the public site format', () => {
-    const layout = readFileSync(path.join(process.cwd(), 'app/chat/layout.tsx'), 'utf8');
-    expect(layout).toMatch(/export const metadata = APP_PAGE_TITLE_METADATA;/u);
+  it('is the metadata the signed-in layouts export, so Library, Study and the workspace console do not inherit the public site format', () => {
+    for (const layout of ['app/chat/layout.tsx', 'app/workspace/layout.tsx']) {
+      expect(readFileSync(path.join(process.cwd(), layout), 'utf8')).toMatch(
+        /export const metadata = APP_PAGE_TITLE_METADATA;/u,
+      );
+    }
+  });
+
+  it('titles a signed-in page outside those layouts the same way', () => {
+    expect(appPageMetadata('Upgrade').title).toEqual({ absolute: 'Upgrade · AGI' });
+    expect(readFileSync(path.join(process.cwd(), 'app/upgrade/page.tsx'), 'utf8')).toMatch(
+      /export const metadata = appPageMetadata\('Upgrade'\);/u,
+    );
   });
 });
