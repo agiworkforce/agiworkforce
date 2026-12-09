@@ -12,6 +12,8 @@ import {
   type AdminSecurityEvent,
 } from '../services/admin-security-client';
 import { toUserMessage } from '@/lib/user-error-message';
+import { isStepUpCancelled } from '@/features/auth/step-up-fetch';
+import { useStepUp } from '@/features/settings/hooks/useStepUp';
 
 const ACTION_LABELS: Record<AdminAccountAction, string> = {
   'suspend-user': 'Suspend account',
@@ -39,6 +41,7 @@ function severityClass(severity: AdminSecurityEvent['severity']): string {
 
 export default function SecurityOperationsPanel() {
   const { getToken } = useSession();
+  const { withStepUp, dialog: stepUpDialog } = useStepUp();
   const [dashboard, setDashboard] = useState<AdminSecurityDashboard | null>(null);
   const [events, setEvents] = useState<AdminSecurityEvent[]>([]);
   const [loading, setLoading] = useState(true);
@@ -87,6 +90,7 @@ export default function SecurityOperationsPanel() {
           action,
           normalizedUserId,
           normalizedReason,
+          withStepUp,
         );
         setActionResult(result.message);
         if (result.complete) {
@@ -95,7 +99,11 @@ export default function SecurityOperationsPanel() {
         }
         await loadOperations();
       } catch (error) {
-        setActionResult(toUserMessage(error, 'Account action failed'));
+        setActionResult(
+          isStepUpCancelled(error)
+            ? 'Confirmation cancelled. Nothing was changed.'
+            : toUserMessage(error, 'Account action failed'),
+        );
       } finally {
         setSubmitting(false);
       }
@@ -331,6 +339,7 @@ export default function SecurityOperationsPanel() {
         </p>
       </form>
       {destructiveConfirmDialog}
+      {stepUpDialog}
     </section>
   );
 }

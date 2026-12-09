@@ -149,6 +149,11 @@ export const STEP_UP_ACTIONS = {
     freshnessSeconds: 300,
     consequence: 'The amounts staff may grant, refund or reset change for their role.',
   },
+  'admin.account_status': {
+    freshnessSeconds: 300,
+    consequence:
+      'The named account is suspended, banned or restored: it loses or regains sign-in on every app.',
+  },
   'admin.support_access': {
     freshnessSeconds: 300,
     consequence:
