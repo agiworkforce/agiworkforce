@@ -242,6 +242,20 @@ describe('the staff ticket path', () => {
     expect(seen.ticket.status).toBe('in_progress');
   });
 
+  it('reports that no email left when email delivery is not configured', async () => {
+    const ticket = await raise();
+
+    const result = await replyToTicketAsStaff({
+      ticketId: ticket.id,
+      staffUserId: OPERATOR,
+      message: 'Looking into it.',
+      resolve: false,
+    });
+
+    expect(result.emailed).toBe(false);
+    expect(result.replies.at(-1)).toMatchObject({ message: 'Looking into it.', isStaff: true });
+  });
+
   it('marks the customer ticket resolved when the reply answers it', async () => {
     const ticket = await raise();
 

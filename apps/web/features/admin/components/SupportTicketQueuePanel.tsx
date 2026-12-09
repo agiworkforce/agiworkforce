@@ -33,8 +33,10 @@ const ACTION_CLASS =
 const QUEUE_UNREADABLE = 'The ticket queue could not be loaded.';
 const REPLY_SAVED_UNSHOWN =
   'The reply was saved, but the ticket could not be shown again. Go back to the queue and open it.';
-const REPLY_SAVED_NOTICE =
+const REPLY_EMAILED_NOTICE =
   'Reply saved on the ticket and emailed to the contact address. Signed in, the customer also reads it in Settings, Help.';
+const REPLY_NOT_EMAILED_NOTICE =
+  'Reply saved on the ticket, but the email to the customer did not go out. They see it only in Settings, Help, once signed in.';
 
 /**
  * What the signed-in role may reach from a ticket. Escalating and restoring access are
@@ -350,7 +352,7 @@ function StaffTicketThreadView({
   const [resolve, setResolve] = useState(false);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [saved, setSaved] = useState(false);
+  const [saved, setSaved] = useState<'emailed' | 'not_emailed' | null>(null);
 
   const { ticket, replies } = thread;
   const canReply = OPEN_TICKET_STATUSES.includes(ticket.status);
@@ -361,7 +363,7 @@ function StaffTicketThreadView({
     if (sending || body.length === 0) return;
     setSending(true);
     setError(null);
-    setSaved(false);
+    setSaved(null);
     try {
       const next = await requestJson(
         supportStaffTicketPath(ticket.id),
@@ -375,7 +377,7 @@ function StaffTicketThreadView({
       setReply('');
       setResolve(false);
       onThread(asThread(next, REPLY_SAVED_UNSHOWN));
-      setSaved(true);
+      setSaved((next as { emailed?: unknown }).emailed === true ? 'emailed' : 'not_emailed');
     } catch (replyError) {
       setError(toUserMessage(replyError, 'That reply was not saved.'));
     } finally {
@@ -449,7 +451,7 @@ function StaffTicketThreadView({
 
       {saved ? (
         <p role="status" className="text-sm text-muted-foreground">
-          {REPLY_SAVED_NOTICE}
+          {saved === 'emailed' ? REPLY_EMAILED_NOTICE : REPLY_NOT_EMAILED_NOTICE}
         </p>
       ) : null}
 
