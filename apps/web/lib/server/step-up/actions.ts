@@ -149,6 +149,11 @@ export const STEP_UP_ACTIONS = {
     freshnessSeconds: 300,
     consequence: 'The amounts staff may grant, refund or reset change for their role.',
   },
+  'admin.support_access': {
+    freshnessSeconds: 300,
+    consequence:
+      "Support can read the named workspace's data for as long as the grant lasts, and every read is written to that workspace's audit trail.",
+  },
 } as const satisfies Record<string, StepUpActionSpec>;
 
 export type StepUpAction = keyof typeof STEP_UP_ACTIONS;

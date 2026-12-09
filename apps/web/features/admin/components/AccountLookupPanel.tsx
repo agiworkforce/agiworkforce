@@ -24,6 +24,8 @@ import {
   grantBankedResetResource,
   usageResetResource,
   spendBankedResetResource,
+  supportAccessApproveResource,
+  supportAccessRequestResource,
 } from '../lib/step-up-resources';
 import { sendWithStepUp } from './staff-admin-request';
 import { adminWrite } from '../services/founder-console-client';
@@ -367,14 +369,21 @@ export default function AccountLookupPanel() {
       confirmLabel: 'Request access',
       onConfirm: () =>
         run(async () => {
-          await adminWrite(SUPPORT_ACCESS_PATH, 'POST', {
-            action: 'request',
-            organizationId: accessWorkspace,
-            reason: accessReason.trim(),
-            ticketRef: accessTicket.trim(),
-            purpose: accessPurpose,
-            scopes: accessScopes,
-          });
+          await sendWithStepUp(
+            withStepUp,
+            SUPPORT_ACCESS_PATH,
+            'POST',
+            {
+              action: 'request',
+              organizationId: accessWorkspace,
+              reason: accessReason.trim(),
+              ticketRef: accessTicket.trim(),
+              purpose: accessPurpose,
+              scopes: accessScopes,
+            },
+            supportAccessRequestResource(accessWorkspace),
+            'Support access was not requested.',
+          );
           await loadGrants(accessWorkspace);
           return 'Support access requested.';
         }),
@@ -394,7 +403,18 @@ export default function AccountLookupPanel() {
       destructive: action !== 'approve',
       onConfirm: () =>
         run(async () => {
-          await adminWrite(SUPPORT_ACCESS_PATH, 'POST', { action, grantId: grant.id });
+          if (action === 'approve') {
+            await sendWithStepUp(
+              withStepUp,
+              SUPPORT_ACCESS_PATH,
+              'POST',
+              { action, grantId: grant.id },
+              supportAccessApproveResource(grant.id),
+              'Support access was not approved.',
+            );
+          } else {
+            await adminWrite(SUPPORT_ACCESS_PATH, 'POST', { action, grantId: grant.id });
+          }
           await loadGrants(grant.organization_id);
           return `Support access ${action === 'approve' ? 'approved' : action === 'deny' ? 'denied' : 'revoked'}.`;
         }),

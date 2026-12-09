@@ -6,6 +6,16 @@
  */
 
 /** One flag override: the flag, whose override, and who it names. */
+/** A break-glass request names the workspace it opens. */
+export function supportAccessRequestResource(organizationId: string): string {
+  return `support-access-request|${organizationId}`;
+}
+
+/** An approval names the one grant it opens. */
+export function supportAccessApproveResource(grantId: string): string {
+  return `support-access-approve|${grantId}`;
+}
+
 export function flagOverrideResource(
   key: string,
   subject: 'user' | 'workspace' | string,
