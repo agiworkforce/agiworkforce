@@ -4,7 +4,12 @@ import {
   boundPersistedToolEntries,
   projectPersistedMessageMetadata,
 } from '@agiworkforce/cloud-contracts';
-import { replayedReplyEffort, type Effort, type InteractiveCard } from '@agiworkforce/types';
+import {
+  replayedReplyEffort,
+  type AgentEventSource,
+  type Effort,
+  type InteractiveCard,
+} from '@agiworkforce/types';
 import { citedSourcesFirst } from '@agiworkforce/unified-chat/message-sources';
 import { fenceUntrustedContent } from '@agiworkforce/utils/fence';
 import type { Message } from '@shared/stores/web-chat-store';
@@ -275,13 +280,11 @@ function replayedResult(tool: ToolEntry): string {
   return TOOL_CALL_NOT_RUN_TEXT;
 }
 
-interface DigestSource {
-  url: string;
+/** A stored source as the protocol records it; a saved row may lack its title. */
+type DigestSource = Pick<AgentEventSource, 'url' | 'snippet' | 'position'> & {
   title?: string;
-  snippet?: string;
   publishedDate?: string;
-  position?: number;
-}
+};
 
 function readDigestSource(value: unknown): DigestSource | null {
   if (!value || typeof value !== 'object') return null;
