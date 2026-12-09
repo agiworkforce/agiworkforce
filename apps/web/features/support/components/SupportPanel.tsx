@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
+import { X } from 'lucide-react';
 import type { SupportSurface } from '@agiworkforce/cloud-contracts/support';
 import { useSupportAccountContext } from '../hooks/useSupportAccountContext';
 import { useSupportPresence } from '../hooks/useSupportPresence';
@@ -115,7 +116,7 @@ export function SupportPanel({
           {presenceLabel}
         </span>
         <button type="button" className={styles['iconButton']} onClick={onClose}>
-          <span aria-hidden="true">✕</span>
+          <X size={16} aria-hidden="true" />
           <span className="sr-only">Close support</span>
         </button>
       </div>

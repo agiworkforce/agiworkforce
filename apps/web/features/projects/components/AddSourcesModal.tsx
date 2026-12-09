@@ -140,11 +140,11 @@ export function AddSourcesModal({
       <DialogContent
         data-design="agi"
         data-testid="add-sources-modal"
-        className="agi-modal-scope block gap-0 p-0 backdrop-blur-none"
+        className="agi-modal-scope block gap-0 p-0"
         aria-describedby={undefined}
         disableAnimation
         hideCloseButton
-        overlayProps={{ className: 'backdrop-blur-none', style: { background: 'rgba(0,0,0,0.6)' } }}
+        overlayProps={{ style: { background: 'var(--scrim)' } }}
         onEscapeKeyDown={(event) => {
           if (view === 'text-input') {
             event.preventDefault();

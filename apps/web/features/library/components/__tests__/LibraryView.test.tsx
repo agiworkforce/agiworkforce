@@ -416,7 +416,7 @@ describe('native artifact export', () => {
     await screen.findByTestId('artifact-renderer');
 
     fireEvent.click(screen.getByRole('button', { name: 'Download or export artifact' }));
-    fireEvent.click(await screen.findByRole('button', { name: 'Export as PDF' }));
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Export as PDF' }));
 
     await waitFor(() => expect(exportDocument).toHaveBeenCalledTimes(1));
     expect(exportDocument).toHaveBeenCalledWith(
@@ -435,7 +435,7 @@ describe('native artifact export', () => {
     await screen.findByTestId('artifact-renderer');
 
     fireEvent.click(screen.getByRole('button', { name: 'Download or export artifact' }));
-    fireEvent.click(await screen.findByRole('button', { name: 'Export as Word' }));
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Export as Word' }));
 
     await waitFor(() => expect(exportDocument).toHaveBeenCalledTimes(1));
     expect(exportDocument).toHaveBeenCalledWith('# Notes', 'docx', 'quarterly-summary.md', {
@@ -451,7 +451,7 @@ describe('native artifact export', () => {
     await screen.findByTestId('artifact-renderer');
 
     fireEvent.click(screen.getByRole('button', { name: 'Download or export artifact' }));
-    expect(screen.queryByRole('button', { name: 'Export as Excel' })).toBeNull();
+    expect(screen.queryByRole('menuitem', { name: 'Export as Excel' })).toBeNull();
   });
 });
 

@@ -31,7 +31,6 @@
   --support-button-bg: var(--agi-button-bg);
   --support-button-ink: var(--agi-button-ink);
   --support-error: var(--agi-error);
-  --support-shadow: var(--agi-shadow);
   --support-radius: 14px;
   --support-dur: var(--duration-quick);
   --support-ease: var(--curve-standard);
@@ -81,7 +80,7 @@
   font-size: 16px;
   font-weight: 600;
   cursor: pointer;
-  box-shadow: 0 12px 32px var(--support-shadow);
+  box-shadow: var(--elevation-3);
   transition:
     transform var(--support-dur) var(--support-ease),
     border-color var(--support-dur) var(--support-ease);
@@ -174,7 +173,7 @@
   border: 1px solid var(--support-rule);
   border-radius: var(--support-radius);
   background: var(--support-bg);
-  box-shadow: 0 40px 120px var(--support-shadow);
+  box-shadow: var(--elevation-4);
   overflow: hidden;
 }
 
@@ -304,7 +303,6 @@
   min-width: 0;
   padding: 12px 14px;
   border: 1px solid var(--support-rule);
-  border-left: 3px solid var(--support-accent);
   border-radius: var(--corner-menu);
   background: color-mix(in srgb, var(--support-accent) 8%, transparent);
   font-size: 13.5px;
@@ -318,8 +316,6 @@
   margin: 0 0 6px;
   font-size: 12px;
   font-weight: 700;
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
   color: var(--support-accent);
 }
 
@@ -348,8 +344,6 @@
 .citationsLabel {
   margin: 10px 0 0;
   font-size: 12px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
   color: var(--support-ink-quiet);
 }
 

@@ -233,7 +233,7 @@ export function individualPlanFeatures(
     case 'max':
       return presentCopy([
         ...usageComparisonCopy('max', t),
-        `All ${FLAGSHIP_MODEL_COUNT} flagship models unlocked for manual selection`,
+        `All ${FLAGSHIP_MODEL_COUNT} flagship models available for manual selection`,
         projectsAndStorageFeature('max', 'maxFeature4', t),
         concurrencyFeature('max', 'maxFeature5', t),
         scheduledTasksAndSandboxesFeature('max', t),

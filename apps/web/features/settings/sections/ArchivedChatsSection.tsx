@@ -1,5 +1,6 @@
 'use client';
 
+import { ArrowLeft } from 'lucide-react';
 import { ConfirmDialog } from '@agiworkforce/ui';
 import { useChatStore } from '@shared/stores/web-chat-store';
 import { useManagedChatList } from '../hooks/useManagedChatList';
@@ -73,7 +74,8 @@ export function ArchivedChatsSection() {
             minHeight: 24,
           }}
         >
-          ← Privacy
+          <ArrowLeft size={14} aria-hidden="true" style={{ marginInlineEnd: 6 }} />
+          Privacy
         </SettingsSectionLink>
         <h1
           style={{

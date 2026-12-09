@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { ArrowLeft, Check } from 'lucide-react';
 import { isFreeBillingPlanTier, isMax15xPlanTier, upgradeOfferTier } from '@agiworkforce/types';
 import { Badge, Progress, Spinner } from '@agiworkforce/ui';
 import { useBillingData } from '@features/billing/hooks/use-billing-queries';
@@ -91,9 +92,10 @@ export function UpgradeChooser() {
     <div className="mx-auto w-full max-w-2xl px-6 max-md:px-4">
       <Link
         href="/chat"
-        className="text-sm text-muted-foreground transition-colors hover:text-foreground pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:items-center"
+        className="text-sm text-muted-foreground transition-colors hover:text-foreground pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:items-center gap-1.5 inline-flex items-center"
       >
-        ← Back
+        <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+        Back
       </Link>
 
       <h1 className="mt-6 text-display">Upgrade</h1>
@@ -213,9 +215,10 @@ export function UpgradeChooser() {
                     <li className="text-xs font-medium text-muted-foreground">What changes</li>
                     {newFeatures.map((feature) => (
                       <li key={feature} className="flex gap-2.5">
-                        <span aria-hidden className="mt-px text-muted-foreground">
-                          ✓
-                        </span>
+                        <Check
+                          className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground"
+                          aria-hidden="true"
+                        />
                         <span>{feature}</span>
                       </li>
                     ))}

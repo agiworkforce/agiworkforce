@@ -749,7 +749,7 @@ export function ArtifactsPanel({
     <>
       <div
         className={cn(
-          'fixed inset-0 z-[var(--z-panel-backdrop)] bg-black/50 backdrop-blur-sm',
+          'fixed inset-0 z-[var(--z-panel-backdrop)] bg-[var(--scrim)]',
           !isModalOverlay && 'sm:hidden',
         )}
         onClick={() => setPanelOpen(false)}
@@ -772,7 +772,7 @@ export function ArtifactsPanel({
         }
         className={cn(
           'flex flex-col border-s border-border/30 outline-none',
-          'bg-card/95 backdrop-blur-xl',
+          'bg-card',
           'fixed inset-y-0 end-0 z-[var(--z-panel)] w-full',
           layout === 'unknown' || docked
             ? 'sm:relative sm:inset-auto sm:z-auto sm:w-full md:w-1/2 lg:w-[480px] sm:min-w-[280px] sm:shrink'
@@ -813,7 +813,7 @@ export function ArtifactsPanel({
                   {cloudSyncStatus === 'syncing'
                     ? 'Saving…'
                     : cloudSyncStatus === 'error'
-                      ? 'Couldn’t save · retrying'
+                      ? 'Couldn’t save, retrying'
                       : 'Saved'}
                 </span>
               )}
@@ -862,7 +862,7 @@ export function ArtifactsPanel({
             }
             data-testid="artifact-save-problem"
           >
-            {persistenceDegraded ? 'Not saved' : 'Couldn’t save · retrying'}
+            {persistenceDegraded ? 'Not saved' : 'Couldn’t save, retrying'}
           </p>
         )}
 
@@ -993,7 +993,7 @@ export function ArtifactsToggleButton({ onToggle }: { onToggle?: () => void } = 
         'relative flex h-9 w-9 items-center justify-center rounded-lg transition-colors',
         panelOpen
           ? 'bg-primary/15 text-primary'
-          : 'bg-card/60 text-muted-foreground shadow-e1 backdrop-blur-sm hover:bg-muted/60 hover:text-foreground',
+          : 'bg-card text-muted-foreground shadow-e1 hover:bg-muted/60 hover:text-foreground',
       )}
       aria-label={panelOpen ? 'Close artifacts panel' : 'Open artifacts panel'}
       title="Artifacts"
