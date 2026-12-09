@@ -217,6 +217,7 @@ describe('recalled past chats and the injection checks', () => {
     expect(result.ok).toBe(true);
     if (!result.ok) return;
     expect(result.untrustedContextPresent).toBe(true);
+    expect(result.memoryInContext).toBe(true);
     expect((result.llmRequest.tools ?? []).some(isProviderWebFetchTool)).toBe(false);
   });
 
@@ -227,6 +228,8 @@ describe('recalled past chats and the injection checks', () => {
     expect(result.ok).toBe(true);
     if (!result.ok) return;
     expect(result.untrustedContextPresent).toBeUndefined();
+    // Written false, not left out: the ads eligibility rule reads absent as unknown.
+    expect(result.memoryInContext).toBe(false);
   });
 });
 
@@ -281,6 +284,7 @@ describe('a saved memory that came from a turn with outside content (S-F126)', (
     expect(result.ok).toBe(true);
     if (!result.ok) return;
     expect(result.untrustedContextPresent).toBeUndefined();
+    expect(result.memoryInContext).toBe(true);
   });
 
   it('asks before an Always-allowed send in a turn that loads it with private data, and not otherwise', async () => {

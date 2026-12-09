@@ -1574,6 +1574,26 @@
       "table": "chat_file_preparations",
       "exempt": ["createdBy", "version"],
       "why": "written only by the preparation steps for the file's owner; no client edits it"
+    },
+    {
+      "table": "ad_turn_facts",
+      "exempt": ["updatedAt", "createdBy", "version"],
+      "why": "an append-only record of what the server knew when one answer was saved, written once by the chat route for the account that asked; it is never edited, so it has no editor, no revision and no If-Match precondition, and it is deleted after 30 days; it is not synced"
+    },
+    {
+      "table": "ad_decisions",
+      "exempt": ["createdBy", "version"],
+      "why": "a record of one ad decision, claimed and finished once by the ads decision route for the account that asked, so its creator is always its owner; the finish is the only edit and a trigger refuses any other, so it has no revision and no If-Match precondition, and it is deleted after 30 days; it is not synced"
+    },
+    {
+      "table": "ad_events",
+      "exempt": ["updatedAt", "createdBy", "version"],
+      "why": "an append-only record of one thing that happened to a shown ad, written once per decision and type for the account that saw it; it is never edited, so it has no editor, no revision and no If-Match precondition, and it is deleted after 30 days; it is not synced"
+    },
+    {
+      "table": "ad_preferences",
+      "exempt": ["createdBy", "version"],
+      "why": "one row per account holding the ads it hid and the topics it turned off, made by the first hide and edited only by its owner through the ads controls; its creator is always its owner, it is last-write-wins and never edited under an If-Match precondition, and it is not synced"
     }
   ],
   "tableDispositions": [
@@ -1914,6 +1934,26 @@
       "table": "device_refresh_token_families",
       "disposition": "identity",
       "why": "whether one device sign-in credential family is ended; it is how the account's devices prove who they are, not a product object, and its token rows belong to the device concept"
+    },
+    {
+      "table": "ad_turn_facts",
+      "disposition": "operational",
+      "why": "the system record of what the server knew about one saved answer, kept 30 days so the ads eligibility rule reads server facts and never the client; it is a system record of the turn, not an object the account owns or edits"
+    },
+    {
+      "table": "ad_decisions",
+      "disposition": "telemetry",
+      "why": "a measurement of one ad decision, kept for 30 days and then reduced to daily totals without a user id; it is never read back as product truth"
+    },
+    {
+      "table": "ad_events",
+      "disposition": "telemetry",
+      "why": "a measurement of what happened to a shown ad, kept for 30 days and then reduced to daily totals without a user id; it is never read back as product truth"
+    },
+    {
+      "table": "ad_preferences",
+      "disposition": "operational",
+      "why": "the system record of which ads and topics the account turned off, read only by the ads decision and the ads controls page; it is not synced, versioned or shared, and the account deletes it with its ads data"
     }
   ],
   "uiStateColumns": [

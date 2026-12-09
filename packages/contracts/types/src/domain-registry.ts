@@ -73,6 +73,7 @@ export const PRODUCT_DOMAINS = [
   'deletion',
   'audit',
   'analytics',
+  'advertising',
   'feedback',
   'support',
   'safety',
