@@ -365,6 +365,39 @@ const ALLOWLIST = [
       'System deletion worker only: the caller verifies the live job lease and original region before reconciliation and before each removal. The database claim enforces reference counts, legal holds and target identity. This fingerprint read returns state and receipt metadata, including anonymized deleted tombstones that have no subject to constrain by; no request-facing reader calls this function.',
   },
   {
+    match: /lib\/ads\/house-provider\.ts$/,
+    tables: ['ad_house_creatives'],
+    reason:
+      'The house-ad catalogue holds no user data and has no owner column. This provider runs on ' +
+      "the person's own row-security handle, whose policy shows approved, reviewed rows only, and " +
+      'it never writes. Every per-user ads table is still policed in this file.',
+  },
+  {
+    match: /lib\/ads\/operator\.ts$/,
+    tables: ['ad_house_creatives', 'ad_metrics_daily'],
+    reason:
+      'Operator functions for the house-ad catalogue and the daily totals: neither table holds ' +
+      'user data or has an owner column (the totals carry no user id). They run on the owner ' +
+      'connection from an admin-guarded route only, never from a request path a person reaches.',
+  },
+  {
+    match: /lib\/ads\/cohorts\.ts$/,
+    tables: ['ad_metrics_daily'],
+    reason:
+      'Writes and reads the daily totals the holdout cohorts roll up into: the table holds no user ' +
+      'id or owner column. Called only from the nightly ads retention step on the owner ' +
+      'connection, which measures cohorts across every account by design; the statements that ' +
+      'read per-user rows stay policed in this file.',
+  },
+  {
+    match: /lib\/ads\/retention\.ts$/,
+    tables: ['ad_decisions', 'ad_events', 'ad_turn_facts', 'ad_metrics_daily'],
+    reason:
+      'The nightly 30-day sweep and daily rollup of the ads tables, called only from the ' +
+      'purge-temporary-chats cron on the owner connection: it ages rows out and totals them ' +
+      'across every account by design, and the totals table holds no user id.',
+  },
+  {
     match: /api\/cron\//,
     reason: 'cron routes are platform-scoped by design and run without a user',
   },

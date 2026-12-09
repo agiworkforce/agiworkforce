@@ -56,6 +56,7 @@ import type {
   WorkspaceFeature,
 } from '@agiworkforce/types';
 import { managedChatIdempotencyPurpose } from '@agiworkforce/utils/managed-chat-idempotency';
+import { readGlobalPrivacyControlHeader } from '@/lib/consent-signals';
 import {
   BILLING_PERIOD_NOT_RENEWED_CODE,
   BILLING_PLAN_PRICING,
@@ -2183,6 +2184,10 @@ export type ProcessedRequest = {
   /** The earlier conversations this turn's recall quoted, shown beside the answer. */
   pastChatSources?: readonly PastChatCitation[];
   memoryCitations?: readonly ManagedMemoryCitation[];
+  /** Account memory or recalled chats were put in the prompt, whether or not they were cited. */
+  memoryInContext?: boolean;
+  /** The request carried `Sec-GPC: 1`. */
+  globalPrivacyControl?: boolean;
   assistantMessageId?: string | undefined;
   assistantContinuationSeed?: string;
   assistantContentEditRevision?: string;
@@ -5557,6 +5562,7 @@ async function processAdmittedRequest(
     applyManagedMemoryContext(chatRequest, turnContext.memoryPrompt);
     dynamicSystemMessageRefs.set(chatRequest.messages[0] as object, 'memory');
   }
+  const memoryInContext = Boolean(turnContext?.memoryPrompt || turnContext?.pastChatPrompt);
 
   if (isFreePlanTier(subscription.plan_tier) && !freeTrialEnabled) {
     const recovery = quotaRecoveryFor('free_trial_model_only', subscription);
@@ -8568,6 +8574,8 @@ async function processAdmittedRequest(
     ...(sentCitations.memoryCitations.length
       ? { memoryCitations: sentCitations.memoryCitations }
       : {}),
+    memoryInContext,
+    globalPrivacyControl: readGlobalPrivacyControlHeader(request.headers),
     assistantMessageId: chatRequest.assistant_message_id,
     ...(ownership.assistantContinuationSeed !== undefined
       ? { assistantContinuationSeed: ownership.assistantContinuationSeed }

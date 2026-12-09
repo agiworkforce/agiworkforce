@@ -140,3 +140,4 @@ export * from './mcp-tool-name';
 export * from './tool-access-setting';
 export * from './work-mode-headers';
 export * from './staff-console';
+export * from './ads';

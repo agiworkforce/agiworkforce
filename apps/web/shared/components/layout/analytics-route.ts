@@ -60,6 +60,7 @@ export const STATIC_SEGMENTS_BESIDE_PARAMS: Readonly<Record<string, readonly str
   '/share': ['schedules'],
   '/settings': [
     'account',
+    'ads',
     'archived',
     'billing',
     'capabilities',

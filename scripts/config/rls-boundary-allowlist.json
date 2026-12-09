@@ -2,10 +2,6 @@
   "schemaVersion": 1,
   "entries": [
     {
-      "path": "apps/web/lib/server/settings-registry.ts",
-      "reason": "platform-wide settings registry on the service connection; platform_settings holds operator overrides keyed by setting name, never an account's data, and the audit read selects the newest records for those setting keys by event type for the operator console behind requireStaffCapability('settings.view')"
-    },
-    {
       "path": "apps/web/app/api/admin/takedown/route.ts",
       "reason": "platform-admin route gated by requirePlatformAdmin, deliberately cross-user by design"
     },
@@ -162,20 +158,8 @@
       "reason": "reached only from the platform-admin operator route, deliberately platform-wide aggregate reads across every tenant"
     },
     {
-      "path": "apps/web/features/admin/services/usage-breakdown.ts",
-      "reason": "reached only through the staff overview route behind requireStaffCapability('overview.view') and the role's capability plan; deliberately platform-wide aggregates (distinct accounts and request counts by plan, model, provider and surface, the free and paid split, retention by plan) that return counts and rates, never a row or a user id"
-    },
-    {
-      "path": "apps/web/features/admin/services/broken-rollup.ts",
-      "reason": "reached only through the staff overview route behind requireStaffCapability('overview.view') and the role's capability plan; the feedback and support_tickets reads count unread feedback and unresolved tickets across every account and return two numbers, never a row"
-    },
-    {
       "path": "apps/web/features/admin/services/operator-upgrade-access.ts",
       "reason": "reached only from the platform-admin upgrade-access routes gated by requirePlatformAdmin; the one security_audit_logs read is filtered to the paid upgrade switch's own feature_flag_changed rows to name the operator who last flipped it, and the rest reads and writes the platform's own access codes in beta_invites, never a customer row"
-    },
-    {
-      "path": "apps/web/features/admin/services/usage-promotions-switch.ts",
-      "reason": "reached only from the usage-promotions admin route behind requireStaffCapability('plans.read'); the one security_audit_logs read is filtered to the usage-promotions switch's own feature_flag_changed rows to name the operator who last flipped it, never a customer row"
     },
     {
       "path": "apps/web/features/admin/services/operator-waitlist.ts",
@@ -279,7 +263,7 @@
     },
     {
       "path": "apps/web/lib/services/entitlement-resolution.ts",
-      "reason": "the one entitlement owner, so every read of another account's billing state sits here. A seat member's entitlement resolves from the OWNER subscription row, which a member scoped connection cannot see (the precedent of org-entitlements.ts). The test-account plan override is read from test_accounts, which a customer connection cannot read, together with that account's purchase markers (credit_transactions, expiring_credit_purchases), so an account that has bought anything is never served an override. REAL_CUSTOMER_PURCHASE_MARKERS_SQL is the same purchase read for the staff console, which test-accounts-admin.ts runs behind requireStaffCapability('test_account.manage') to refuse registering a paying customer as a test account; that read is cross-user by design. Every statement binds an explicit user id and returns flags or a plan name, never a row of another account's content"
+      "reason": "a seat member's entitlement resolves from the OWNER subscription row, which a member scoped connection cannot see, the same precedent as org-entitlements.ts; both statements bind explicit user ids and read no row the caller's own membership does not already reach"
     },
     {
       "path": "apps/web/lib/services/free-trial-service.ts",
@@ -348,6 +332,26 @@
     {
       "path": "apps/web/lib/server/conversation-id-holder.ts",
       "reason": "asks whether the verified account already holds a client-minted conversation id in any workspace, deleted or not, which row-level security cannot answer from the active workspace; the statement is keyed by user_id and the id and returns only a flag"
+    },
+    {
+      "path": "apps/web/lib/ads/turn-facts-recorder.ts",
+      "reason": "writes the one ad_turn_facts row of a saved chat answer through createClaimedUserScopedDb, so the insert runs as app_rls under the claimed user exactly as the answer's own save does; getNeonDb is only the connection the claimed handle wraps"
+    },
+    {
+      "path": "apps/web/lib/server/settings-registry.ts",
+      "reason": "platform-wide settings registry on the service connection; platform_settings holds operator overrides keyed by setting name, never an account's data, and the audit read selects the newest records for those setting keys by event type for the operator console behind requireStaffCapability('settings.view')"
+    },
+    {
+      "path": "apps/web/features/admin/services/usage-breakdown.ts",
+      "reason": "reached only through the staff overview route behind requireStaffCapability('overview.view') and the role's capability plan; deliberately platform-wide aggregates (distinct accounts and request counts by plan, model, provider and surface, the free and paid split, retention by plan) that return counts and rates, never a row or a user id"
+    },
+    {
+      "path": "apps/web/features/admin/services/broken-rollup.ts",
+      "reason": "reached only through the staff overview route behind requireStaffCapability('overview.view') and the role's capability plan; the feedback and support_tickets reads count unread feedback and unresolved tickets across every account and return two numbers, never a row"
+    },
+    {
+      "path": "apps/web/features/admin/services/usage-promotions-switch.ts",
+      "reason": "reached only from the usage-promotions admin route behind requireStaffCapability('plans.read'); the one security_audit_logs read is filtered to the usage-promotions switch's own feature_flag_changed rows to name the operator who last flipped it, never a customer row"
     },
     {
       "path": "apps/web/lib/server/managed-cloud-routing/route-override-admin.ts",

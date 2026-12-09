@@ -86,7 +86,7 @@ limit or typed phrase; the CEO is not limited.
 
 ## Data
 
-Migration `0469` (take the next free number at merge): `staff_roles` (user id, role, granted by,
+Migration `0470` (take the next free number at merge): `staff_roles` (user id, role, granted by,
 granted at, revoked at), `test_accounts` (user id, plan and model override, created by, reason),
 `routing_proposals` (family slot, proposed model, proposer, state, decider, evidence), and the
 counters the per-day limits need. All writes also go to `security_audit_logs`. New user-keyed
@@ -131,10 +131,10 @@ system, app version, plan, cohort, percentage; only those the flag conditions la
 - **Statistics.** The overview's usage section shows people and events by device class and by
   operating system to the CEO and the Analyst (the roles that read all statistics), from
   `product_analytics_events`, so it counts consented accounts only and only events raised by a
-  request (client-reported events); server-raised events and rows from before migration `0472`
+  request (client-reported events); server-raised events and rows from before migration `0473`
   read as Unknown. Aggregate counts only, "Nothing to measure" when empty.
 - **What is stored.** Two nullable labels per analytics event, written at ingestion from the
-  ingesting request: `client_device_class` and `client_os` (migration `0472`, unapplied, closed
+  ingesting request: `client_device_class` and `client_os` (migration `0473`, unapplied, closed
   lists, null when not established). The same consent as the rest of the row; erased with the
   account and purged by the existing retention rollup. The published privacy page says analytics
   events carry "fixed labels such as your plan or the model provider" and does not mention device
@@ -151,7 +151,7 @@ system, app version, plan, cohort, percentage; only those the flag conditions la
   clamped or coerced. A test keeps the keys inside the audit scrubber's limits and the defaults
   inside their own bounds.
 - **Store.** Staff limits stay in `staff_limits`; every other setting is a row in
-  `platform_settings` (migration 0471, unapplied; no row means no override). Resolution order:
+  `platform_settings` (migration 0472, unapplied; no row means no override). Resolution order:
   stored value, deployment variable (`ENV_READERS`, read by name for the config key guard), default.
 - **Reading.** `readSetting(key)` for server code (stored settings only, typed per key). Staff
   limits are read by their checks inside the write they guard, never through the registry's
@@ -192,7 +192,7 @@ pages, which a platform operator may open; and it compared two `/api/me` bodies 
 check that follows it passed).
 
 Limits of that run: the database was a clone of the staging-test database with migrations 0468,
-0469 and 0470 applied directly, not through the migrator; the identity provider and two-factor
+0470 and 0471 applied directly, not through the migrator; the identity provider and two-factor
 were simulated through a local identity proxy, so no real TOTP step-up was driven; a metered
 request under a plan override was not run. `/admin` answered HTTP 200 with the not-found page to
 people who may not see it (see the status of a denied page above). The service connection can
@@ -200,12 +200,12 @@ still update and delete audit rows (`STAFF-AUDIT-OWNER-MUTABLE-01`; migration 01
 table owner so the retention and erasure purges run, and the staff audit relies on that table).
 
 Changed after that run, tested but not driven again: the 60-second identity read reuse, the CEO-only
-and expiring plan override with its new column in `0470` and limit column in `0469` (both edited
+and expiring plan override with its new column in `0471` and limit column in `0470` (both edited
 in place, unapplied, so a database that took the earlier text needs the two columns added), the
 routing step-up proof bound to model, provider and stage, and the audit of a cohort account list
 with a rollback that restores it.
 
-CEO run of 2026-12-08 afternoon (local compiled build, local clone with 0469 to 0472, seeded dev
+CEO run of 2026-12-08 afternoon (local compiled build, local clone with 0470 to 0473, seeded dev
 accounts; record `CEO-CONSOLE-CONTROLS-2026-12-08`): every control below was driven in the console as
 the CEO and checked from the customer's side. Usage reset and reset-all; credit grant; banked resets
 and the customer using one; paid upgrades open and closed and per-account upgrade access; the checkout
@@ -247,7 +247,7 @@ driven: the phone push of an announcement on a real device.
 
 Built:
 
-- Migration `0469_staff_roles.sql` (unapplied, edited in place):
+- Migration `0470_staff_roles.sql` (unapplied, edited in place):
   `staff_roles`, `test_accounts`, `staff_limits` (one row, the declared defaults as column
   defaults) and `staff_limit_usage` (a bigint count of actions or micro-dollars per actor, limit and
   UTC day). Service connection only; `app_rls` holds nothing.
@@ -306,7 +306,7 @@ Not built or not verified:
   follow the override plan; no single server owner can narrow models per account yet), the ads
   panel (`ads.view`, `ads.manage` are reserved), and the runtime routing, targeting and
   configuration registry.
-- The test-account plan override (migration `0470`, unapplied): `PATCH /api/admin/test-accounts`,
+- The test-account plan override (migration `0471`, unapplied): `PATCH /api/admin/test-accounts`,
   the CEO's alone (D-2026-12-08-13; Engineering registers, removes and reads test accounts but
   gets a 404 on this route), sets or clears one of the catalog's self-serve individual plans for
   the stored `test_account_override_days`, recording the expiry in the audit entry with the old

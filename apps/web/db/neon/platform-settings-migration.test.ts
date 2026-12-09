@@ -7,7 +7,7 @@ import {
   isValidSettingKeyShape,
 } from '@/features/admin/lib/settings-definitions';
 
-const MIGRATION = '0471_platform_settings.sql';
+const MIGRATION = '0472_platform_settings.sql';
 
 const migration = fs.readFileSync(path.resolve(import.meta.dirname, MIGRATION), 'utf8');
 const reversal = fs.readFileSync(

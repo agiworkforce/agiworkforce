@@ -2,7 +2,7 @@ import type { StaffRole } from './staff-capabilities';
 
 /**
  * What a staff role may do in one action or one day. The values live in the
- * `staff_limits` row (0469), whose column defaults are the declared defaults; this
+ * `staff_limits` row (0470), whose column defaults are the declared defaults; this
  * file names the limits and what each one measures, and holds no number.
  */
 

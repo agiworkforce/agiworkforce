@@ -5,7 +5,7 @@ import { createDatabaseClient, type DatabaseAdapter } from '@agiworkforce/data-l
 /**
  * The settings registry against PostgreSQL through the real service code, the real audit
  * writer and the real staff limits. The database must hold the migration chain through
- * 0471 and be a local disposable one whose name ends in _test; the cases reset the
+ * 0472 and be a local disposable one whose name ends in _test; the cases reset the
  * settings rows and the limit they change (the audit rows are append-only and stay). Run with AGI_SETTINGS_REGISTRY_TEST_DATABASE_URL set to such a database.
  */
 const connectionString = process.env['AGI_SETTINGS_REGISTRY_TEST_DATABASE_URL'];
@@ -59,7 +59,7 @@ async function reset() {
   await serviceDb.execute('update public.staff_limits set finance_refund_max_microusd = 100000000');
 }
 
-// llm-guardrail-allow: needs AGI_SETTINGS_REGISTRY_TEST_DATABASE_URL at a local disposable Postgres whose name ends in _test and holds the chain through 0471; the fake adapter never executes the SQL, so without one there is nothing to run.
+// llm-guardrail-allow: needs AGI_SETTINGS_REGISTRY_TEST_DATABASE_URL at a local disposable Postgres whose name ends in _test and holds the chain through 0472; the fake adapter never executes the SQL, so without one there is nothing to run.
 describe.skipIf(!connectionString)('the settings registry against Postgres', () => {
   beforeAll(() => {
     serviceDb = createDatabaseClient({

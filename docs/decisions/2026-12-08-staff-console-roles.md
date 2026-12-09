@@ -129,7 +129,7 @@ accounts, experiments and feature access, and to see statistics. The design is i
     trusted. Not verified: how iPadOS Safari identifies itself (this record treats an iPad that
     asks for the desktop site as a Mac, a known limit).
   - **Storage.** Two nullable labels per analytics event, written by the server at ingestion from
-    the request that carried the event (migration 0472, `product_analytics_events.client_device_class`
+    the request that carried the event (migration 0473, `product_analytics_events.client_device_class`
     and `client_os`, closed lists, null for unknown). Nothing else is stored: no version string,
     model, screen size, language, address or identifier. Only events written after the account
     granted product analytics carry them, as the rest of the row. An event raised on the server
@@ -164,7 +164,7 @@ accounts, experiments and feature access, and to see statistics. The design is i
   - **Why storage is a new table, not the levers' store.** D-11 says "built on the platform
     levers". The levers store a variant name in the flag tables, which cannot hold a decimal such
     as 1.25 or a list, and a flag route would let `flags.manage` write the keys; `staff_limits`
-    has one typed column per limit and needs a migration for each new setting. Migration 0471
+    has one typed column per limit and needs a migration for each new setting. Migration 0472
     adds `platform_settings`, one row per overridden key (service connection only). What the levers
     set that the registry keeps is the behaviour: an environment variable beside the value, a
     source label, an audited rollback, a typed phrase for a change that cannot be undone. The

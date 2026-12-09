@@ -385,6 +385,17 @@ export {
 export { ComposerNoticeBar } from './components/ComposerNoticeBar';
 export { ContextWindowFullCard } from './components/ContextWindowFullCard';
 export type { ContextWindowFullCardProps } from './components/ContextWindowFullCard';
+export {
+  SPONSORED_REPORT_REASONS,
+  SponsoredCard,
+  sponsoredAskDraft,
+} from './components/SponsoredCard';
+export type {
+  SponsoredCardAd,
+  SponsoredCardProps,
+  SponsoredCardView,
+  SponsoredReportReason,
+} from './components/SponsoredCard';
 export { ContinuedFromHeader } from './components/ContinuedFromHeader';
 export type {
   ContinuedFromHeaderProps,

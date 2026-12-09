@@ -49,6 +49,7 @@ export interface FeatureFlags {
   advanced_model_access: boolean;
   code_execution?: boolean;
   generic_web_search?: boolean;
+  'ads.serving'?: boolean;
 }
 
 export interface AuthState {

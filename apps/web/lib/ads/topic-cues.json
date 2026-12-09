@@ -1,0 +1,700 @@
+{
+  "_comment": "Cue words for the quick commercial-intent test of docs/specs/ads-pilot/README.md section 8. A cue only lets a turn go on to the model check; it never decides an ad, so a missing cue costs fill and nothing else. Matching is the same as for sensitive-terms.json.",
+  "topics": {
+    "software": {
+      "en": [
+        "software",
+        "saas",
+        "app$",
+        "apps$",
+        "application",
+        "subscription",
+        "download",
+        "install"
+      ],
+      "es": ["software", "aplicación", "suscripción", "descargar", "instalar"],
+      "hi": ["सॉफ्टवेयर", "ऐप", "एप्लिकेशन", "डाउनलोड", "सब्सक्रिप्शन"],
+      "ar": ["برنامج", "تطبيق", "اشتراك", "تحميل", "برمجيات"],
+      "de": ["software", "anwendung", "abonnement", "herunterladen", "installieren"],
+      "fr": ["logiciel", "application", "abonnement", "télécharger", "installer"],
+      "it": ["software", "applicazione", "abbonamento", "scaricare", "installare"],
+      "ja": ["ソフトウェア", "アプリ", "サブスク", "ダウンロード", "インストール"],
+      "ko": ["소프트웨어", "앱", "구독", "다운로드", "설치"],
+      "pt": ["software", "aplicativo", "assinatura", "baixar", "instalar"],
+      "ru": ["программное обеспечение", "приложени", "подписк", "скачать", "установить"],
+      "zh": ["软件", "应用", "订阅", "下载", "安装"]
+    },
+    "developer_tools": {
+      "en": [
+        "developer",
+        "programming",
+        "code editor",
+        "ide$",
+        "debug",
+        "api$",
+        "github",
+        "terminal",
+        "compiler",
+        "framework",
+        "sdk$",
+        "deploy",
+        "docker"
+      ],
+      "es": [
+        "desarrollador",
+        "programación",
+        "editor de código",
+        "depurar",
+        "compilador",
+        "despliegue"
+      ],
+      "hi": ["डेवलपर", "प्रोग्रामिंग", "कोड एडिटर", "डिबग", "कंपाइलर"],
+      "ar": ["مطور", "برمجة", "محرر أكواد", "تصحيح الأخطاء", "مترجم"],
+      "de": [
+        "entwickler",
+        "programmierung",
+        "code-editor",
+        "debuggen",
+        "compiler",
+        "bereitstellung"
+      ],
+      "fr": [
+        "développeur",
+        "programmation",
+        "éditeur de code",
+        "débogu",
+        "compilateur",
+        "déploiement"
+      ],
+      "it": [
+        "sviluppatore",
+        "programmazione",
+        "editor di codice",
+        "debug",
+        "compilatore",
+        "distribuzione"
+      ],
+      "ja": ["開発者", "プログラミング", "コードエディタ", "デバッグ", "コンパイラ", "デプロイ"],
+      "ko": ["개발자", "프로그래밍", "코드 편집기", "디버그", "컴파일러", "배포"],
+      "pt": [
+        "desenvolvedor",
+        "programação",
+        "editor de código",
+        "depurar",
+        "compilador",
+        "implantação"
+      ],
+      "ru": [
+        "разработчик",
+        "программирование",
+        "редактор кода",
+        "отладк",
+        "компилятор",
+        "развертывани"
+      ],
+      "zh": ["开发者", "编程", "代码编辑器", "调试", "编译器", "部署"]
+    },
+    "productivity": {
+      "en": [
+        "productivity",
+        "to-do",
+        "todo",
+        "calendar",
+        "schedule",
+        "note-taking",
+        "notes app",
+        "task manager",
+        "project management",
+        "organize",
+        "time management"
+      ],
+      "es": [
+        "productividad",
+        "lista de tareas",
+        "calendario",
+        "agenda",
+        "gestión de proyectos",
+        "organizar"
+      ],
+      "hi": ["उत्पादकता", "टू-डू", "कैलेंडर", "समय प्रबंधन", "प्रोजेक्ट प्रबंधन"],
+      "ar": ["إنتاجية", "قائمة مهام", "تقويم", "إدارة الوقت", "إدارة المشاريع"],
+      "de": [
+        "produktivität",
+        "aufgabenliste",
+        "kalender",
+        "zeitmanagement",
+        "projektmanagement",
+        "organisieren"
+      ],
+      "fr": [
+        "productivité",
+        "liste de tâches",
+        "calendrier",
+        "gestion du temps",
+        "gestion de projet",
+        "organiser"
+      ],
+      "it": [
+        "produttività",
+        "lista di cose da fare",
+        "calendario",
+        "gestione del tempo",
+        "gestione dei progetti",
+        "organizzare"
+      ],
+      "ja": ["生産性", "タスク管理", "カレンダー", "時間管理", "プロジェクト管理", "ノートアプリ"],
+      "ko": ["생산성", "할 일", "캘린더", "시간 관리", "프로젝트 관리", "노트 앱"],
+      "pt": [
+        "produtividade",
+        "lista de tarefas",
+        "calendário",
+        "gestão do tempo",
+        "gerenciamento de projetos",
+        "organizar"
+      ],
+      "ru": [
+        "продуктивност",
+        "список дел",
+        "календарь",
+        "тайм-менеджмент",
+        "управление проектами",
+        "организовать"
+      ],
+      "zh": ["效率", "待办", "日历", "时间管理", "项目管理", "笔记应用"]
+    },
+    "writing": {
+      "en": [
+        "writing",
+        "essay",
+        "grammar",
+        "blog",
+        "novel",
+        "copywriting",
+        "proofread",
+        "manuscript",
+        "article",
+        "editing"
+      ],
+      "es": ["escritura", "ensayo", "gramática", "blog", "novela", "redacción", "corrección"],
+      "hi": ["लेखन", "निबंध", "व्याकरण", "ब्लॉग", "उपन्यास", "संपादन"],
+      "ar": ["كتابة", "مقال", "قواعد اللغة", "مدونة", "رواية", "تحرير"],
+      "de": ["schreiben", "aufsatz", "grammatik", "blog", "roman", "texten", "korrekturlesen"],
+      "fr": ["écriture", "dissertation", "grammaire", "blog", "roman", "rédaction", "relecture"],
+      "it": ["scrittura", "saggio", "grammatica", "blog", "romanzo", "copywriting", "correzione"],
+      "ja": ["文章", "エッセイ", "文法", "ブログ", "小説", "ライティング", "校正"],
+      "ko": ["글쓰기", "에세이", "문법", "블로그", "소설", "카피라이팅", "교정"],
+      "pt": [
+        "escrita",
+        "redação",
+        "gramática",
+        "blog",
+        "romance",
+        "copywriting",
+        "revisão de texto"
+      ],
+      "ru": ["написани", "эссе", "грамматик", "блог", "роман", "копирайтинг", "корректур"],
+      "zh": ["写作", "论文", "语法", "博客", "小说", "文案", "校对"]
+    },
+    "learning": {
+      "en": [
+        "learn",
+        "course",
+        "tutorial",
+        "study",
+        "language learning",
+        "lesson",
+        "exam prep",
+        "certification",
+        "bootcamp"
+      ],
+      "es": [
+        "aprender",
+        "curso",
+        "tutorial",
+        "estudiar",
+        "aprendizaje de idiomas",
+        "lección",
+        "certificación"
+      ],
+      "hi": ["सीखना", "कोर्स", "ट्यूटोरियल", "पढ़ाई", "भाषा सीखना", "प्रमाणपत्र"],
+      "ar": ["تعلم", "دورة", "درس تعليمي", "دراسة", "تعلم اللغات", "شهادة"],
+      "de": [
+        "lernen",
+        "kurs",
+        "tutorial",
+        "studieren",
+        "sprachenlernen",
+        "lektion",
+        "zertifizierung"
+      ],
+      "fr": [
+        "apprendre",
+        "cours",
+        "tutoriel",
+        "étudier",
+        "apprentissage des langues",
+        "leçon",
+        "certification"
+      ],
+      "it": [
+        "imparare",
+        "corso",
+        "tutorial",
+        "studiare",
+        "apprendimento delle lingue",
+        "lezione",
+        "certificazione"
+      ],
+      "ja": ["学習", "講座", "チュートリアル", "勉強", "語学", "レッスン", "資格"],
+      "ko": ["배우", "강좌", "튜토리얼", "공부", "언어 학습", "레슨", "자격증"],
+      "pt": [
+        "aprender",
+        "curso",
+        "tutorial",
+        "estudar",
+        "aprendizado de idiomas",
+        "lição",
+        "certificação"
+      ],
+      "ru": ["учиться", "курс", "туториал", "изучени", "изучать язык", "урок", "сертификаци"],
+      "zh": ["学习", "课程", "教程", "学英语", "语言学习", "课堂", "证书"]
+    },
+    "travel": {
+      "en": [
+        "travel",
+        "trip",
+        "flight",
+        "hotel",
+        "vacation",
+        "itinerary",
+        "booking",
+        "airline",
+        "visa",
+        "tour",
+        "hostel",
+        "holiday"
+      ],
+      "es": [
+        "viaje",
+        "vuelo",
+        "hotel",
+        "vacaciones",
+        "itinerario",
+        "reserva",
+        "aerolínea",
+        "turismo"
+      ],
+      "hi": ["यात्रा", "उड़ान", "होटल", "छुट्टी", "यात्रा कार्यक्रम", "बुकिंग", "पर्यटन"],
+      "ar": ["سفر", "رحلة", "رحلة جوية", "فندق", "إجازة", "حجز", "سياحة"],
+      "de": ["reise", "flug", "hotel", "urlaub", "reiseroute", "buchung", "fluggesellschaft"],
+      "fr": [
+        "voyage",
+        "vol",
+        "hôtel",
+        "vacances",
+        "itinéraire",
+        "réservation",
+        "compagnie aérienne",
+        "tourisme"
+      ],
+      "it": [
+        "viaggio",
+        "volo",
+        "hotel",
+        "vacanza",
+        "itinerario",
+        "prenotazione",
+        "compagnia aerea",
+        "turismo"
+      ],
+      "ja": ["旅行", "フライト", "ホテル", "休暇", "旅程", "予約", "航空会社", "観光"],
+      "ko": ["여행", "항공편", "호텔", "휴가", "여행 일정", "예약", "항공사", "관광"],
+      "pt": [
+        "viagem",
+        "voo",
+        "hotel",
+        "férias",
+        "roteiro",
+        "reserva",
+        "companhia aérea",
+        "turismo"
+      ],
+      "ru": [
+        "путешестви",
+        "перелёт",
+        "перелет",
+        "отель",
+        "отпуск",
+        "маршрут",
+        "бронировани",
+        "авиакомпани",
+        "туризм"
+      ],
+      "zh": ["旅行", "航班", "酒店", "度假", "行程", "预订", "航空公司", "旅游"]
+    },
+    "food_and_drink": {
+      "en": [
+        "recipe",
+        "restaurant",
+        "coffee",
+        "cooking",
+        "meal",
+        "wine",
+        "cocktail",
+        "grocery",
+        "vegan",
+        "dinner",
+        "tea$",
+        "baking"
+      ],
+      "es": [
+        "receta",
+        "restaurante",
+        "café",
+        "cocinar",
+        "comida",
+        "vino",
+        "cóctel",
+        "supermercado",
+        "cena"
+      ],
+      "hi": ["रेसिपी", "रेस्टोरेंट", "कॉफी", "खाना बनाना", "भोजन", "चाय", "किराना", "रात का खाना"],
+      "ar": ["وصفة", "مطعم", "قهوة", "طبخ", "وجبة", "نبيذ", "بقالة", "عشاء"],
+      "de": [
+        "rezept",
+        "restaurant",
+        "kaffee",
+        "kochen",
+        "mahlzeit",
+        "wein",
+        "cocktail",
+        "lebensmittel",
+        "abendessen"
+      ],
+      "fr": [
+        "recette",
+        "restaurant",
+        "café",
+        "cuisiner",
+        "repas",
+        "vin",
+        "cocktail",
+        "épicerie",
+        "dîner"
+      ],
+      "it": [
+        "ricetta",
+        "ristorante",
+        "caffè",
+        "cucinare",
+        "pasto",
+        "vino",
+        "cocktail",
+        "spesa",
+        "cena"
+      ],
+      "ja": [
+        "レシピ",
+        "レストラン",
+        "コーヒー",
+        "料理",
+        "食事",
+        "ワイン",
+        "カクテル",
+        "食料品",
+        "夕食"
+      ],
+      "ko": ["레시피", "식당", "커피", "요리", "식사", "와인", "칵테일", "장보기", "저녁"],
+      "pt": [
+        "receita",
+        "restaurante",
+        "café",
+        "cozinhar",
+        "refeição",
+        "vinho",
+        "coquetel",
+        "supermercado",
+        "jantar"
+      ],
+      "ru": [
+        "рецепт",
+        "ресторан",
+        "кофе",
+        "готовить",
+        "еда$",
+        "вино",
+        "коктейль",
+        "продукты",
+        "ужин"
+      ],
+      "zh": ["食谱", "餐厅", "咖啡", "烹饪", "美食", "葡萄酒", "鸡尾酒", "超市", "晚餐"]
+    },
+    "home": {
+      "en": [
+        "furniture",
+        "apartment",
+        "kitchen",
+        "decor",
+        "garden",
+        "renovat",
+        "mattress",
+        "vacuum",
+        "interior design",
+        "sofa",
+        "lighting",
+        "home improvement"
+      ],
+      "es": [
+        "muebles",
+        "apartamento",
+        "cocina",
+        "decoración",
+        "jardín",
+        "reforma",
+        "colchón",
+        "aspiradora",
+        "sofá"
+      ],
+      "hi": ["फर्नीचर", "अपार्टमेंट", "रसोई", "सजावट", "बगीचा", "नवीनीकरण", "गद्दा", "सोफा"],
+      "ar": ["أثاث", "شقة", "مطبخ", "ديكور", "حديقة", "تجديد", "مرتبة", "أريكة"],
+      "de": [
+        "möbel",
+        "wohnung",
+        "küche",
+        "dekoration",
+        "garten",
+        "renovier",
+        "matratze",
+        "staubsauger",
+        "sofa"
+      ],
+      "fr": [
+        "meubles",
+        "appartement",
+        "cuisine",
+        "décoration",
+        "jardin",
+        "rénovation",
+        "matelas",
+        "aspirateur",
+        "canapé"
+      ],
+      "it": [
+        "mobili",
+        "appartamento",
+        "cucina",
+        "arredamento",
+        "giardino",
+        "ristruttura",
+        "materasso",
+        "aspirapolvere",
+        "divano"
+      ],
+      "ja": [
+        "家具",
+        "アパート",
+        "キッチン",
+        "インテリア",
+        "庭",
+        "リフォーム",
+        "マットレス",
+        "掃除機",
+        "ソファ"
+      ],
+      "ko": [
+        "가구",
+        "아파트",
+        "주방",
+        "인테리어",
+        "정원",
+        "리모델링",
+        "매트리스",
+        "청소기",
+        "소파"
+      ],
+      "pt": [
+        "móveis",
+        "apartamento",
+        "cozinha",
+        "decoração",
+        "jardim",
+        "reforma",
+        "colchão",
+        "aspirador",
+        "sofá"
+      ],
+      "ru": ["мебел", "квартир", "кухн", "декор", "сад$", "ремонт", "матрас", "пылесос", "диван"],
+      "zh": ["家具", "公寓", "厨房", "装饰", "花园", "装修", "床垫", "吸尘器", "沙发"]
+    },
+    "electronics": {
+      "en": [
+        "laptop",
+        "phone",
+        "headphones",
+        "camera",
+        "tablet",
+        "monitor",
+        "keyboard",
+        "smartwatch",
+        "charger",
+        "gadget",
+        "tv$",
+        "speaker"
+      ],
+      "es": [
+        "portátil",
+        "teléfono",
+        "auriculares",
+        "cámara",
+        "tableta",
+        "monitor",
+        "teclado",
+        "reloj inteligente",
+        "cargador"
+      ],
+      "hi": [
+        "लैपटॉप",
+        "फोन",
+        "हेडफोन",
+        "कैमरा",
+        "टैबलेट",
+        "मॉनिटर",
+        "कीबोर्ड",
+        "स्मार्टवॉच",
+        "चार्जर"
+      ],
+      "ar": [
+        "حاسوب محمول",
+        "هاتف",
+        "سماعات",
+        "كاميرا",
+        "جهاز لوحي",
+        "شاشة",
+        "لوحة مفاتيح",
+        "ساعة ذكية",
+        "شاحن"
+      ],
+      "de": [
+        "laptop",
+        "telefon",
+        "kopfhörer",
+        "kamera",
+        "tablet",
+        "monitor",
+        "tastatur",
+        "smartwatch",
+        "ladegerät"
+      ],
+      "fr": [
+        "ordinateur portable",
+        "téléphone",
+        "écouteurs",
+        "appareil photo",
+        "tablette",
+        "écran",
+        "clavier",
+        "montre connectée",
+        "chargeur"
+      ],
+      "it": [
+        "portatile",
+        "telefono",
+        "cuffie",
+        "fotocamera",
+        "tablet",
+        "monitor",
+        "tastiera",
+        "smartwatch",
+        "caricabatterie"
+      ],
+      "ja": [
+        "ノートパソコン",
+        "スマホ",
+        "ヘッドホン",
+        "カメラ",
+        "タブレット",
+        "モニター",
+        "キーボード",
+        "スマートウォッチ",
+        "充電器"
+      ],
+      "ko": [
+        "노트북",
+        "스마트폰",
+        "헤드폰",
+        "카메라",
+        "태블릿",
+        "모니터",
+        "키보드",
+        "스마트워치",
+        "충전기"
+      ],
+      "pt": [
+        "notebook",
+        "telefone",
+        "fones de ouvido",
+        "câmera",
+        "tablet",
+        "monitor",
+        "teclado",
+        "smartwatch",
+        "carregador"
+      ],
+      "ru": [
+        "ноутбук",
+        "телефон",
+        "наушники",
+        "камера",
+        "планшет",
+        "монитор",
+        "клавиатур",
+        "смарт-часы",
+        "зарядк"
+      ],
+      "zh": ["笔记本电脑", "手机", "耳机", "相机", "平板", "显示器", "键盘", "智能手表", "充电器"]
+    },
+    "entertainment": {
+      "en": [
+        "movie",
+        "film",
+        "music",
+        "streaming",
+        "game",
+        "gaming",
+        "series",
+        "podcast",
+        "concert",
+        "anime"
+      ],
+      "es": [
+        "película",
+        "música",
+        "streaming",
+        "videojuego",
+        "serie",
+        "pódcast",
+        "concierto",
+        "anime"
+      ],
+      "hi": ["फिल्म", "संगीत", "स्ट्रीमिंग", "गेम", "सीरीज", "पॉडकास्ट", "कॉन्सर्ट", "एनीमे"],
+      "ar": ["فيلم", "موسيقى", "بث", "لعبة", "مسلسل", "بودكاست", "حفلة", "أنمي"],
+      "de": ["film", "musik", "streaming", "spiel", "serie", "podcast", "konzert", "anime"],
+      "fr": ["film", "musique", "streaming", "jeu vidéo", "série", "podcast", "concert", "anime"],
+      "it": ["film", "musica", "streaming", "videogioco", "serie", "podcast", "concerto", "anime"],
+      "ja": [
+        "映画",
+        "音楽",
+        "ストリーミング",
+        "ゲーム",
+        "ドラマ",
+        "ポッドキャスト",
+        "コンサート",
+        "アニメ"
+      ],
+      "ko": ["영화", "음악", "스트리밍", "게임", "드라마", "팟캐스트", "콘서트", "애니"],
+      "pt": ["filme", "música", "streaming", "jogo", "série", "podcast", "show", "anime"],
+      "ru": ["фильм", "музык", "стриминг", "игр", "сериал", "подкаст", "концерт", "аниме"],
+      "zh": ["电影", "音乐", "流媒体", "游戏", "电视剧", "播客", "演唱会", "动漫"]
+    }
+  }
+}
