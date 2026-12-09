@@ -171,6 +171,12 @@ import {
   type RequiredSearchEnforcement,
   type WebSearchRequirement,
 } from '@/lib/web-search/required-search';
+import { withoutNonLookupTimeWords } from '@/lib/web-search/non-lookup-time-words';
+import {
+  asksToChangeEarlierOfficeFile,
+  listEarlierOfficeFiles,
+  type EarlierOfficeFile,
+} from '@/lib/services/earlier-office-files';
 import {
   hasCodeExecutionOfferIntent,
   hasExplicitCodeExecutionOptOut,
@@ -1168,7 +1174,7 @@ export function applyImplicitManagedToolIntent(
     request.web_search === undefined &&
     !hasExplicitWebSearchOptOut(context.prompt) &&
     (context.taskType === 'research' ||
-      hasExplicitWebSearchIntent(context.prompt) ||
+      hasExplicitWebSearchIntent(withoutNonLookupTimeWords(context.prompt)) ||
       detectFreshnessIntent(context.prompt))
   ) {
     request.web_search = true;
@@ -1594,14 +1600,18 @@ export function applyPluginDraftToolCapability(
 export function applyManagedOfficeFileCreation(
   request: ChatCompletionRequest,
   attachments: readonly TurnAttachment[] = [],
-  options: { textFilesOnly?: boolean } = {},
+  options: { textFilesOnly?: boolean; earlierFiles?: readonly EarlierOfficeFile[] } = {},
 ): void {
   if (!request.office_creation) return;
   request.tools = [
     ...(request.tools ?? []).filter((tool) => tool.function.name !== MANAGED_OFFICE_FILE_TOOL_NAME),
     options.textFilesOnly
       ? createTextFileToolDefinition()
-      : createManagedOfficeFileToolDefinition(request.office_format, attachments),
+      : createManagedOfficeFileToolDefinition(
+          request.office_format,
+          attachments,
+          options.earlierFiles,
+        ),
   ];
 }
 
@@ -1623,6 +1633,7 @@ export function withDiscoverableOfficeFileTool(
     toolsCapable: boolean;
     textFilesOnly: boolean;
     attachments: readonly TurnAttachment[];
+    earlierFiles?: readonly EarlierOfficeFile[];
   },
 ): { tools: unknown[] | undefined; added: boolean } {
   const current = tools ? [...tools] : undefined;
@@ -1639,7 +1650,10 @@ export function withDiscoverableOfficeFileTool(
     return { tools: current, added: false };
   }
   return {
-    tools: [...current, createManagedOfficeFileToolDefinition(undefined, params.attachments)],
+    tools: [
+      ...current,
+      createManagedOfficeFileToolDefinition(undefined, params.attachments, params.earlierFiles),
+    ],
     added: true,
   };
 }
@@ -2334,6 +2348,8 @@ export type ProcessedRequest = {
    * instead of leaving the model to copy an attachment back in with write_file.
    */
   turnAttachments?: readonly TurnAttachment[];
+  /** Office files made earlier in this conversation, offered to the office tool as edit sources. */
+  earlierOfficeFiles?: readonly EarlierOfficeFile[];
   truncatedAttachments?: readonly string[];
   /**
    * Present only in a turn where hydration resolved a file above the inline
@@ -6726,6 +6742,40 @@ async function processAdmittedRequest(
     dynamicSystemMessageRefs.set(chatRequest.messages[0] as object, 'developer');
   }
 
+  // A follow-up such as "edit that document and save it as v2" names no format,
+  // so the wording alone never offered the office tool, and the edit path took
+  // only this turn's attachments. The conversation's own record decides: when it
+  // holds an office file the assistant made, the tool is offered with that file
+  // as an edit source, as ChatGPT and Claude edit a file they made a turn before.
+  const earlierOfficeFiles =
+    chatRequest.conversation_id &&
+    !conversationIsTemporary &&
+    !textFilesOnlyTurn &&
+    chatRequest.stream === true &&
+    resolvedModelCaps?.tools !== false &&
+    (chatRequest.office_creation === true ||
+      (chatRequest.office_creation === undefined && asksToChangeEarlierOfficeFile(lastUserText)))
+      ? await scopedDbPromise
+          .then((scoped) =>
+            listEarlierOfficeFiles({
+              db: scoped.db,
+              userId,
+              organizationId: scoped.organizationId ?? null,
+              conversationId: chatRequest.conversation_id!,
+            }),
+          )
+          .catch((error: unknown) => {
+            logger.warn(
+              { error, requestId },
+              '[office] earlier files in this conversation could not be listed',
+            );
+            return [] as EarlierOfficeFile[];
+          })
+      : [];
+  if (chatRequest.office_creation === undefined && earlierOfficeFiles.length > 0) {
+    chatRequest.office_creation = true;
+  }
+
   if (chatRequest.office_creation) {
     if (!chatRequest.stream) {
       return {
@@ -6762,6 +6812,7 @@ async function processAdmittedRequest(
     }
     applyManagedOfficeFileCreation(chatRequest, turnAttachments, {
       textFilesOnly: textFilesOnlyTurn,
+      earlierFiles: earlierOfficeFiles,
     });
   }
   const selectedSkillDiscovery = withDiscoverableOfficeFileTool(chatRequest, chatRequest.tools, {
@@ -6771,6 +6822,7 @@ async function processAdmittedRequest(
     toolsCapable: resolvedModelCaps?.tools !== false,
     textFilesOnly: textFilesOnlyTurn,
     attachments: turnAttachments,
+    earlierFiles: earlierOfficeFiles,
   });
   if (selectedSkillDiscovery.added) {
     chatRequest.tools = selectedSkillDiscovery.tools as ChatCompletionRequest['tools'];
@@ -7971,6 +8023,7 @@ async function processAdmittedRequest(
       toolsCapable: resolvedModelCaps?.tools !== false,
       textFilesOnly: textFilesOnlyTurn,
       attachments: turnAttachments,
+      earlierFiles: earlierOfficeFiles,
     });
     resolvedTools = indexDiscovery.tools;
     officeFileToolDeferred = indexDiscovery.added;
@@ -8668,6 +8721,7 @@ async function processAdmittedRequest(
     ...(turnToolProhibition ? { turnToolProhibition } : {}),
     ...(resolvedTools && turnWithheldTools.length > 0 ? { turnWithheldTools } : {}),
     turnAttachments,
+    ...(earlierOfficeFiles.length > 0 ? { earlierOfficeFiles } : {}),
     truncatedAttachments,
     ...(largeFileTurn ? { largeFileTurn } : {}),
     ...(officeFileToolDeferred ? { officeFileToolDeferred: true } : {}),
