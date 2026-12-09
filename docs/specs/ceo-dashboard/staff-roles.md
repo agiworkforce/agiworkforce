@@ -233,7 +233,17 @@ multi-factor was turned on in the Clerk development instance (not required, prod
 the Support test account enrolled a real TOTP factor: it signs in with its code, and once its
 verification is older than the 300-second window a usage reset asks "Confirm it is you" for the
 authenticator code; a wrong code changes nothing, the right one resets and writes the audit record.
-Not driven: the phone push of an announcement on a real device.
+A final pass covered the rest of the console: mandatory restrictions (chat refused while held), the
+free-quota console check, store test purchases, flag overrides with the flag kill switch and archive,
+a banked reset used on a customer's behalf, support access (a workspace's job content hidden, shown
+only after a second operator approves, hidden again after revoke; self-approval refused), revoking a
+role, rolling back limits, removing a test account, an Engineering proposal and a roll back to the
+compiled route, disabling an access code, the promotion form, replying to feedback with a ticket, the
+content-report claim, and the Money views. That pass also found and fixed two controls that changed
+access or held inference without a step-up: support-access request and approval now need
+`admin.support_access`, and mandatory restrictions the `admin.kill_switch` step-up, each bound to what
+it opens or holds. The control-by-control table is `coverage.md` in the run's archive folder. Not
+driven: the phone push of an announcement on a real device.
 
 Built:
 
