@@ -133,6 +133,7 @@ const cloudModules = [
   'tool-access-setting',
   'work-mode-headers',
   'staff-console',
+  'ads',
 ];
 
 const cloudMovedFiles = [

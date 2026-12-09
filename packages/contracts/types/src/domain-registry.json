@@ -780,6 +780,21 @@
       "tables": ["product_analytics_events", "product_metric_days"]
     },
     {
+      "name": "advertising",
+      "label": "Advertising",
+      "owner": "apps/web/lib/ads",
+      "capabilities": [],
+      "concepts": [],
+      "tables": [
+        "ad_decisions",
+        "ad_events",
+        "ad_house_creatives",
+        "ad_metrics_daily",
+        "ad_preferences",
+        "ad_turn_facts"
+      ]
+    },
+    {
       "name": "feedback",
       "label": "Feedback",
       "owner": "apps/web/app/api/feedback",

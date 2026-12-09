@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 
 import { TARGETABLE_DEVICE_CLASSES, TARGETABLE_OPERATING_SYSTEMS } from '@/lib/advisory-dimensions';
 
-const MIGRATION = '0472_product_analytics_client_dimensions.sql';
+const MIGRATION = '0473_product_analytics_client_dimensions.sql';
 
 const migration = fs.readFileSync(path.resolve(import.meta.dirname, MIGRATION), 'utf8');
 const reversal = fs.readFileSync(

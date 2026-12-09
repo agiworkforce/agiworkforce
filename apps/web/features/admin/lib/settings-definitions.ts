@@ -19,7 +19,7 @@ import {
  * Staff limits are listed here from `staff-limit-definitions.ts`, which owns their
  * names and what each measures; their values stay in the `staff_limits` row, which the
  * limit checks read inside the write they guard. Every other setting is stored in
- * `platform_settings` (0471).
+ * `platform_settings` (0472).
  */
 
 export const SETTING_AREAS = ['staff_limits', 'routing', 'ads', 'privacy', 'admin'] as const;

@@ -13,10 +13,12 @@ import {
 import { ensureDevAccountUser, findDevAccountUserId } from './clerk';
 import type { Print } from './cli';
 import type { LocalTestEnvironment } from './environment';
+import { seedLocalHouseCreatives } from './house-creatives';
 import {
   assertLocalDatabaseServer,
   closeDatabase,
   isDevAccountProvisioned,
+  localDatabase,
   provisionDevAccount,
   readDevAccountState,
 } from './provision';
@@ -72,6 +74,12 @@ export async function seed(
       );
       print(`${account.name}: seeded (${userId})`);
     }
+    const creatives = await seedLocalHouseCreatives(localDatabase());
+    print(
+      creatives === null
+        ? 'house creatives: the ads migration is not applied here, skipped'
+        : `house creatives: ${creatives} added (local development only)`,
+    );
   });
 }
 

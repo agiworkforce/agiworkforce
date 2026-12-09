@@ -355,6 +355,7 @@ export async function buildNonStreamResponse(
     await persistAssistantTurn({
       processed,
       userId,
+      recordAdTurnFacts: 'json',
       snapshot: {
         content: llmResponse.content ?? '',
         model: llmResponse.model,

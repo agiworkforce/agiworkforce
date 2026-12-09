@@ -361,7 +361,7 @@ describe('a plan override on a registered test account', () => {
     expect(state.registrySql).toHaveLength(0);
   });
 
-  it('falls back to own billing, quietly, before migration 0470 is applied', async () => {
+  it('falls back to own billing, quietly, before migration 0471 is applied', async () => {
     register('pro');
     state.registryFails = Object.assign(new Error('column "plan_override" does not exist'), {
       code: '42703',

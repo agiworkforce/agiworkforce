@@ -30,6 +30,7 @@ import UpgradeAccessPanel from '../components/UpgradeAccessPanel';
 import UsagePromotionsPanel from '../components/UsagePromotionsPanel';
 import WaitlistPanel from '../components/WaitlistPanel';
 import AccountLookupPanel from '../components/AccountLookupPanel';
+import AdsPanel from '../components/AdsPanel';
 import FounderKpiRow from '../components/FounderKpiRow';
 import OverviewStatsPanel from '../components/OverviewStatsPanel';
 import FlagMaintenancePanel from '../components/FlagMaintenancePanel';
@@ -487,6 +488,7 @@ export function OperatorDashboardPage() {
       {tab === 'plans' ? <WaitlistPanel /> : null}
 
       {tab === 'features' ? <PlatformLeversPanel /> : null}
+      {tab === 'features' ? <AdsPanel /> : null}
       {tab === 'features' ? <FeatureFlagsPanel /> : null}
       {tab === 'features' ? <FlagMaintenancePanel /> : null}
 

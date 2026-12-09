@@ -184,6 +184,12 @@ export function operatorActionKey(action: string): string {
 }
 
 export const ROUTE_CAPABILITIES: Readonly<Record<string, RouteRequirement>> = {
+  // The ads panel arrived with requirePlatformAdmin; it moves to ads.view / ads.manage with a
+  // step-up as its own change, and stays the CEO's until then.
+  'GET /api/admin/ads': PLATFORM_ADMIN_ONLY,
+  'POST /api/admin/ads': PLATFORM_ADMIN_ONLY,
+  'GET /api/admin/ads/creatives': PLATFORM_ADMIN_ONLY,
+  'POST /api/admin/ads/creatives': PLATFORM_ADMIN_ONLY,
   'GET /api/admin/audit-coverage': PLATFORM_ADMIN_ONLY,
   'GET /api/admin/background-jobs': PLATFORM_ADMIN_ONLY,
   'POST /api/admin/background-jobs': PLATFORM_ADMIN_ONLY,
