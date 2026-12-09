@@ -4589,6 +4589,11 @@ export async function* runToolLoop(
   const startedAt = now();
   const approvalMode = options.approvalMode ?? 'manual';
   const unattended = options.unattended === true;
+  // A person's chat turn ends a provider block as the declined sentence. A
+  // developer API caller keeps the contentless provider finish it asked the wire
+  // for, and an unattended run (a schedule, an artifact page) has nobody to read
+  // a sentence: for both a block stays the error it always was.
+  const endsSafetyStopsAsDeclined = processed.chatSurface !== 'api' && !unattended;
   const unattendedEscalationPauses =
     unattended &&
     options.unattendedEscalationPauses === true &&
@@ -6547,10 +6552,10 @@ export async function* runToolLoop(
    *
    * Nothing shown yet: the reply is one declined sentence in the assistant's
    * voice whose wire finish is `stop`, so it reads like a model's own refusal and
-   * persists, reloads and replays as plain text. The canonical stop stays
-   * `refusal`: that pair (`stop` on the wire, `refusal` canonical) is how the
-   * managed stream knows the sentence is ours, so the turn settles its usage as
-   * a block always has and records no ad facts.
+   * persists, reloads and replays as plain text; the canonical stop stays
+   * `refusal`. The loop also calls `options.onSafetyDeclined`, the explicit
+   * marker every settlement path reads, so the turn settles its usage as a block
+   * always has and records no ad facts and no auto-memory.
    *
    * Something shown already: it stays, and the turn ends on the refusal finish
    * the clients draw a short "stopped" line for.
@@ -8600,7 +8605,7 @@ export async function* runToolLoop(
                 message: msg,
               }
             : classifyError(err);
-        if (isStructuredSafetyStop(classified) && processed.chatSurface !== 'api') {
+        if (isStructuredSafetyStop(classified) && endsSafetyStopsAsDeclined) {
           logger.warn(
             {
               provider: servingProcessed.provider,
@@ -8919,7 +8924,7 @@ export async function* runToolLoop(
             yield* finishWithNotice(DECLINED_ACTION_ANSWER);
             return;
           }
-          if (isStructuredSafetyStop(classified) && processed.chatSurface !== 'api') {
+          if (isStructuredSafetyStop(classified) && endsSafetyStopsAsDeclined) {
             yield* finishSafetyStop();
             return;
           }

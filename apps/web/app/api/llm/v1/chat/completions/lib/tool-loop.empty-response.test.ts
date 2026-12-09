@@ -216,6 +216,41 @@ describe('runToolLoop, a clean but empty provider step', () => {
     expect(output).toContain('"reason":"refusal"');
   });
 
+  it('keeps a block an error on an unattended run (a schedule, an artifact page)', async () => {
+    mockBuildToolLoopStream.mockResolvedValue(blockedStream());
+    const onSafetyDeclined = vi.fn();
+
+    const output = await drain(
+      runToolLoop(makeProcessed(), { approvalMode: 'auto', unattended: true, onSafetyDeclined }),
+    );
+
+    expect(answerText(output)).toBe('');
+    expect(output).not.toContain(SAFETY_DECLINED_ANSWER);
+    expect(streamErrorFrom(output).code).toBe('content_blocked');
+    expect(output).toContain('"type":"error"');
+    expect(onSafetyDeclined).not.toHaveBeenCalled();
+  });
+
+  it('keeps a thrown typed policy block an error on an unattended run', async () => {
+    mockBuildToolLoopStream.mockRejectedValue(
+      Object.assign(new Error('Input data may contain inappropriate content.'), {
+        classification: {
+          category: 'safety',
+          code: SAFETY_POLICY_REJECTION_CODE,
+          retryable: false,
+          fallbackable: false,
+        },
+      }),
+    );
+
+    const output = await drain(
+      runToolLoop(makeProcessed(), { approvalMode: 'auto', unattended: true }),
+    );
+
+    expect(output).not.toContain(SAFETY_DECLINED_ANSWER);
+    expect(output).toContain('x_stream_error');
+  });
+
   it('tells the caller the turn was declined, and writes no route outcome for it', async () => {
     mockRecordRouteOutcome.mockClear();
     mockBuildToolLoopStream.mockResolvedValue(answeredStream('An ordinary answer.'));
