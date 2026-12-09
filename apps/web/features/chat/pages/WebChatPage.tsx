@@ -7296,14 +7296,14 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
   const continuationSummary = displayedConversation?.continuationSummary ?? null;
   const continuedFromHeader = useMemo(
     () =>
-      continuedFrom === undefined ? null : (
+      continuedFrom ? (
         <ContinuedFromHeader
           continuedFrom={continuedFrom}
           summary={continuationSummary}
           hrefFor={conversationHref}
           renderLink={renderContinuedFromLink}
         />
-      ),
+      ) : null,
     [continuedFrom, continuationSummary],
   );
   const refusedChatMessage = chatMessages[chatMessages.length - 2];
