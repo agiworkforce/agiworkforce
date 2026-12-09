@@ -32,7 +32,7 @@ function Progress({
     >
       <div
         className={cn(
-          'h-full bg-primary transition-all duration-moved ease-standard',
+          'h-full bg-primary transition-[width,background-color] duration-moved ease-standard',
           indicatorClassName,
         )}
         style={{ width: `${percentage}%` }}

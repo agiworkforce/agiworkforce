@@ -1521,7 +1521,7 @@ export function ChatInput({
         <div className="relative mt-2 flex flex-wrap items-center gap-2" ref={scopePickerRef}>
           <div
             className={cn(
-              'flex h-8 min-w-0 items-center rounded-full border transition-all',
+              'flex h-8 min-w-0 items-center rounded-full border transition-colors',
               scopeHasSelection
                 ? 'border-[var(--chat-accent-primary)]/40 bg-[var(--chat-accent-primary)]/10 text-[var(--chat-accent-primary-text)]'
                 : 'border-[var(--chat-border)] bg-[var(--chat-surface-hover)]/40 text-[var(--chat-text-secondary)] hover:text-[var(--chat-text-primary)]',

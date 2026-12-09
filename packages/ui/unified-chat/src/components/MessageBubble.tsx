@@ -149,9 +149,7 @@ function CodeBlock({ code, language }: CodeBlockProps) {
     <div className="relative my-3 rounded-lg bg-[var(--chat-surface-overlay)] overflow-hidden">
       {language && (
         <div className="flex items-center justify-between px-4 py-1.5 border-b border-[var(--chat-border)]">
-          <span className="text-caption font-medium text-[var(--chat-text-muted)] uppercase tracking-wide">
-            {language}
-          </span>
+          <span className="text-caption font-medium text-[var(--chat-text-muted)]">{language}</span>
           <Button
             variant="ghost"
             size="icon"
@@ -334,7 +332,7 @@ function renderContent(content: string): React.ReactNode[] {
             nodes.push(
               <blockquote
                 key={`${i}-${li}`}
-                className="border-s-3 border-[var(--chat-text-muted)] ps-3 my-2 text-[15px] text-[var(--chat-text-secondary)] italic leading-relaxed"
+                className="border-s-3 border-[var(--chat-text-muted)] ps-3 my-2 text-[15px] text-[var(--chat-text-secondary)] leading-relaxed"
               >
                 {renderInline(quoteText)}
               </blockquote>,

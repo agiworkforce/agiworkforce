@@ -178,7 +178,7 @@ export function ActionBar({ messageId, content, model, details, onRetry, slots }
           </Button>
           <span
             aria-hidden="true"
-            className="min-w-[2.5rem] px-0.5 text-center font-mono text-xs tabular-nums text-[var(--chat-text-muted)]"
+            className="min-w-[2.5rem] px-0.5 text-center text-xs tabular-nums text-[var(--chat-text-muted)]"
           >
             {variantPager.index + 1}/{variantPager.total}
           </span>
