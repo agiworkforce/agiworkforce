@@ -242,8 +242,13 @@ compiled route, disabling an access code, the promotion form, replying to feedba
 content-report claim, and the Money views. That pass also found and fixed two controls that changed
 access or held inference without a step-up: support-access request and approval now need
 `admin.support_access`, and mandatory restrictions the `admin.kill_switch` step-up, each bound to what
-it opens or holds. The control-by-control table is `coverage.md` in the run's archive folder. Not
-driven: the phone push of an announcement on a real device.
+it opens or holds. The control-by-control table is `coverage.md` in the run's archive folder. The
+phone leg ran on AGI Mobile in the iOS Simulator against the local build: an announcement from the
+console reached the phone's in-app notifications. It also found that every install registered the
+raw APNs token in place of its Expo token, so the server never sent a push (fixed in the mobile push
+token listener). With that fixed, Expo refused the push itself: the Expo project has no APNs key
+(MOBILE-PUSH-APNS-CREDENTIALS-01, a founder action), so the banner was seen only by injecting the
+same payload into the simulator. A push arriving on a physical phone is not yet seen.
 
 Built:
 
