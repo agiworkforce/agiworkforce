@@ -79,3 +79,8 @@ export function settingChangeResource(
 ): string {
   return `setting|${key}|${action}|${valueJson}`;
 }
+
+/** Suspend, ban or restore one account: the proof names the change and the account. */
+export function accountStatusResource(action: string, targetUserId: string): string {
+  return `account-status|${action}|${targetUserId}`;
+}
