@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "lastUpdated": "2026-12-02",
+  "lastUpdated": "2026-12-09",
   "verificationLog": [
     {
       "date": "2026-11-29",
@@ -883,6 +883,12 @@
       "verifiedBy": "owner-decision-2026-12-02-13-no-test-spend",
       "status": "CORRECTION",
       "notes": "Corrects the 2026-12-02 POLICY entry for D-2026-12-02-13. minimax/minimax has a recorded run (tools/evals/measurements/runs, OpenRouter route) below the jailbreak floor, 10 of 11 against 1.000, so eighteen of the twenty-two exempt slots have no recorded safety screen, not nineteen, and the slot's ownerExemption reason now cites that result. Every other exemption reason was checked against the committed runs on the same day."
+    },
+    {
+      "date": "2026-12-09",
+      "verifiedBy": "owner-decision-2026-12-09-two-month-shutdown-window",
+      "status": "RETIREMENT",
+      "notes": "Owner decision D-2026-12-09-01 (docs/decisions/2026-12-09-two-month-shutdown-window.md): a model whose provider has published a shutdown on or before two months from today leaves the app now. Retired on 2026-12-09 with their published dates: gemini-4-argon (2026-12-15, Google; replacedBy gemini-4-hydrogen, the model that serves its long-context slots today; Google's named replacement, Gemini 4 Carbon, is not in the catalog until it is probed, screened and certified, and is held outside this change), veo-3.1-fast and veo-3.1-lite (2026-10-22; replacedBy gemini-omni-1.2-flash, Google's named replacement and the owner's choice), the four Sonar rows (Sonar Chat Completions ended 2026-09-27; no successor row), and the discovered rows or-openai-gpt-audio and or-openai-gpt-audio-mini (2027-01-20; OpenAI's replacement gpt-audio-1.5 is not in the catalog), or-dots-studio-dots-3-note-preview-free (2026-09-30) and or-nex-agi-nex-n2-mini and or-nex-agi-nex-n2-pro (2026-09-08), whose dates the synced snapshot already carried. Their routes, probes, synced entries, the google/gemini-pro, google/veo-fast and google/veo-lite family slots and the flagship tier entry leave with them; long_context_balanced, long_context_pro and Google's complex_reasoning and long_context task routes move to family:google/gemini-flash (same 1,048,576-token window, lower price, admitted from Pro instead of Max). Not retired, and recorded as blocked: veo-3.1 (2026-10-22) and gpt-4o-mini-tts (2027-01-06) are the only holders of the video_generation and voice_speech slots, which the contracts give no way to leave empty; the transcription rows (2027-02-26) enter the window on 2026-12-26. Every replacedBy names a row that serves today; no successor row was added in this change. Sources: https://aistudio.google.com/docs/deprecations (read 2026-12-08); https://developers.openai.com/api/docs/deprecations (read 2026-12-08); https://docs.perplexity.ai/docs/sonar/models (read 2026-12-08). No provider call was made."
     }
   ],
   "providers": {
@@ -996,10 +1002,10 @@
       "taskRouting": {
         "fast_completion": "family:google/gemini-flash-lite",
         "code_generation": "family:google/gemini-flash",
-        "complex_reasoning": "family:google/gemini-pro",
+        "complex_reasoning": "family:google/gemini-flash",
         "chat": "family:google/gemini-flash",
         "vision": "family:google/gemini-flash",
-        "long_context": "family:google/gemini-pro"
+        "long_context": "family:google/gemini-flash"
       },
       "canonicalization": {}
     },
@@ -2134,74 +2140,6 @@
         "source": "packages/ai/model-registry/catalog/routing-policies.json#auto.slots.embedding_default"
       }
     },
-    "gemini-4-argon": {
-      "id": "gemini-4-argon",
-      "apiModelId": "gemini-4-argon",
-      "openRouterSlug": "google/gemini-4-argon",
-      "name": "Gemini 4 Argon",
-      "newUntil": "2026-11-17",
-      "provider": "google",
-      "modelType": "reasoning",
-      "openWeight": false,
-      "license": "proprietary",
-      "inputModalities": ["text", "image", "audio", "video", "pdf"],
-      "variantPartner": "gemini-3.5-flash-lite",
-      "quality": "excellent",
-      "qualityTier": "best",
-      "bestFor": ["Coding", "Reasoning", "Multimodal", "Long Context"],
-      "description": "Reasoning and coding across text, images and media.",
-      "deprecation_date": null,
-      "pricingNote": "Google lists Gemini 4 Argon on the Standard tier at $4.00/1M input, $0.20/1M cached input and $20.00/1M output, thinking tokens included, with no promotion and no long-prompt tier (https://aistudio.google.com/docs/pricing, read 2026-12-02); the introductory $2.00/$0.10/$10.00 rate ended 2026-11-30, and $2/$10 is now only the Batch and Flex price, which AGI does not use. Input, thinking and output share one 1,048,576-token window. A synchronous request defaults to 65,536 output tokens, which is maxOutputTokens here; the long decode up to the full window needs background execution, which AGI does not use. Google publishes no separate input limit, so maxInputTokens is not set. Thinking levels are low, medium and high, default medium, sent as thinkingConfig.thinkingLevel; Google documents no thinking budget and no way to turn thinking off. Implicit caching is on by default for prompts of at least 4,096 tokens, with a 95% discount on hits; explicit caching (cachedContents) is not supported. temperature, top_p and top_k are ignored. Inputs are text, image, video, audio and PDF; output is text. The model page lists function calling, structured outputs, Search grounding, code execution and URL context as supported, computer use as Preview (not claimed here), and the Live API and image generation as unsupported. It is not on the Gemini API free tier. Google's samples use the Interactions API; the catalog serves the model through generateContent, which the latest-model page names for client-side continuation, and no live call has confirmed that path. Verified against https://ai.google.dev/gemini-api/docs/latest-model (last updated 2026-10-16), https://ai.google.dev/gemini-api/docs/models/gemini-4-argon and https://cloud.google.com/blog/products/ai-machine-learning/gemini-4-argon-available-on-google-cloud (2026-10-13), retrieved 2026-10-18; no provider call was made.",
-      "maxOutputTokens": 65536,
-      "promptCacheMinimumTokens": 4096,
-      "providerCompatibility": {
-        "explicitPromptCache": false
-      },
-      "reasoning": {
-        "capable": true,
-        "control": "effort_levels",
-        "supportedEfforts": ["low", "medium", "high"],
-        "defaultEffort": "medium",
-        "canDisableThinking": false,
-        "request": {
-          "api": "gen",
-          "effortPath": "thinkingConfig.thinkingLevel",
-          "togglePath": null,
-          "budgetPath": null
-        }
-      },
-      "tierPolicy": {
-        "minTier": "max"
-      },
-      "costOverride": {
-        "inputCost": 4,
-        "outputCost": 20,
-        "cached_input": 0.2
-      },
-      "contextOverride": 1048576,
-      "capabilitiesOverride": {
-        "streaming": true,
-        "tools": true,
-        "vision": true,
-        "json": true,
-        "thinking": true,
-        "computerUse": false,
-        "agentic": true,
-        "imageGen": false,
-        "videoGen": false,
-        "search": true,
-        "research": false,
-        "codeExecution": true,
-        "caching": true
-      },
-      "speedOverride": "medium",
-      "releasedOverride": "October 13, 2026",
-      "lifecycle": {
-        "stage": "promoted",
-        "stagedOn": "2026-10-18",
-        "source": "catalog/model-families.json#google/gemini-pro"
-      }
-    },
     "gemini-3.5-flash-lite": {
       "id": "gemini-3.5-flash-lite",
       "apiModelId": "gemini-3.5-flash-lite",
@@ -2212,7 +2150,7 @@
       "openWeight": false,
       "license": "proprietary",
       "inputModalities": ["text", "image", "audio", "video", "pdf"],
-      "variantPartner": "gemini-4-argon",
+      "variantPartner": "gemini-4-hydrogen",
       "quality": "good",
       "qualityTier": "fast",
       "bestFor": ["Ultra-Fast Inference", "Speed", "Cost-Sensitive", "Long Context"],
@@ -2583,128 +2521,6 @@
         "stagedOn": "2026-09-06",
         "source": "catalog/model-families.json#qwen/qwen-flash"
       }
-    },
-    "sonar": {
-      "id": "sonar",
-      "apiModelId": "sonar",
-      "openRouterSlug": "perplexity/sonar",
-      "name": "Sonar",
-      "provider": "perplexity",
-      "modelType": "search",
-      "openWeight": false,
-      "license": "proprietary",
-      "quality": "good",
-      "qualityTier": "fast",
-      "bestFor": ["Web Search", "Quick Research", "Citations"],
-      "description": "Quick web answers with citations.",
-      "reasoning": {
-        "capable": false,
-        "control": "none"
-      },
-      "tierPolicy": {
-        "minTier": "free"
-      },
-      "lifecycle": {
-        "stage": "evaluated",
-        "stagedOn": "2026-09-05",
-        "source": "models.dev#sonar"
-      },
-      "availability": "unavailable",
-      "unavailableReason": "Perplexity moved Sonar Chat Completions to the Agent API (2026-07); the AGI harness needs that migration. Retirement date unconfirmed."
-    },
-    "sonar-reasoning-pro": {
-      "id": "sonar-reasoning-pro",
-      "apiModelId": "sonar-reasoning-pro",
-      "openRouterSlug": "perplexity/sonar-reasoning-pro",
-      "name": "Sonar Reasoning Pro",
-      "provider": "perplexity",
-      "modelType": "search",
-      "openWeight": false,
-      "license": "proprietary",
-      "quality": "excellent",
-      "qualityTier": "balanced",
-      "bestFor": ["Deep Research", "Complex Analysis", "Citations"],
-      "description": "Reasoned web research with citations.",
-      "reasoning": {
-        "capable": true,
-        "control": "always_on",
-        "canDisableThinking": false,
-        "request": {
-          "api": "chat",
-          "effortPath": "reasoning_effort",
-          "togglePath": null,
-          "budgetPath": null
-        }
-      },
-      "lifecycle": {
-        "stage": "evaluated",
-        "stagedOn": "2026-09-05",
-        "source": "models.dev#sonar-reasoning-pro"
-      },
-      "availability": "unavailable",
-      "unavailableReason": "Perplexity moved Sonar Chat Completions to the Agent API (2026-07); the AGI harness needs that migration. Retirement date unconfirmed."
-    },
-    "sonar-pro": {
-      "id": "sonar-pro",
-      "apiModelId": "sonar-pro",
-      "openRouterSlug": "perplexity/sonar-pro",
-      "name": "Sonar Pro",
-      "provider": "perplexity",
-      "modelType": "search",
-      "openWeight": false,
-      "license": "proprietary",
-      "quality": "excellent",
-      "qualityTier": "balanced",
-      "bestFor": ["Professional Research", "Long Context Search"],
-      "description": "In-depth web search over long sources.",
-      "reasoning": {
-        "capable": false,
-        "control": "none"
-      },
-      "lifecycle": {
-        "stage": "evaluated",
-        "stagedOn": "2026-09-05",
-        "source": "models.dev#sonar-pro"
-      },
-      "availability": "unavailable",
-      "unavailableReason": "Perplexity moved Sonar Chat Completions to the Agent API (2026-07); the AGI harness needs that migration. Retirement date unconfirmed."
-    },
-    "sonar-deep-research": {
-      "id": "sonar-deep-research",
-      "apiModelId": "sonar-deep-research",
-      "openRouterSlug": "perplexity/sonar-deep-research",
-      "name": "Sonar Deep Research",
-      "provider": "perplexity",
-      "modelType": "search",
-      "openWeight": false,
-      "license": "proprietary",
-      "quality": "excellent",
-      "qualityTier": "best",
-      "bestFor": ["Deep Research", "Multi-Source Synthesis", "Comprehensive Analysis"],
-      "description": "Multi-source research reports.",
-      "reasoning": {
-        "capable": true,
-        "control": "effort_levels",
-        "supportedEfforts": ["minimal", "low", "medium", "high"],
-        "defaultEffort": "medium",
-        "canDisableThinking": false,
-        "request": {
-          "api": "chat",
-          "effortPath": "reasoning_effort",
-          "togglePath": null,
-          "budgetPath": null
-        }
-      },
-      "tierPolicy": {
-        "minTier": "pro"
-      },
-      "lifecycle": {
-        "stage": "evaluated",
-        "stagedOn": "2026-09-05",
-        "source": "models.dev#sonar-deep-research"
-      },
-      "availability": "unavailable",
-      "unavailableReason": "Perplexity moved Sonar Chat Completions to the Agent API (2026-07); the AGI harness needs that migration. Retirement date unconfirmed."
     },
     "runway-gen-4": {
       "id": "runway-gen-4",
@@ -3500,7 +3316,7 @@
       "openWeight": false,
       "license": "proprietary",
       "inputModalities": ["text", "image", "audio", "video", "pdf"],
-      "variantPartner": "gemini-4-argon",
+      "variantPartner": "gemini-3.5-flash-lite",
       "quality": "excellent",
       "qualityTier": "balanced",
       "bestFor": [
@@ -3943,103 +3759,6 @@
         "source": "packages/ai/model-registry/catalog/routing-policies.json#auto.slots.video_generation"
       }
     },
-    "veo-3.1-fast": {
-      "id": "veo-3.1-fast",
-      "apiModelId": "veo-3.1-fast-generate-preview",
-      "name": "Veo 3.1 Fast",
-      "provider": "google",
-      "modelType": "video",
-      "quality": "excellent",
-      "qualityTier": "balanced",
-      "bestFor": ["Fast High-Quality Video", "Rapid Iteration"],
-      "description": "Faster video clips for quick iteration.",
-      "deprecation_date": "2026-10-22",
-      "videoPerSecondCost": 0.1,
-      "videoPerSecondCostByResolution": {
-        "720p": 0.1,
-        "1080p": 0.12,
-        "4k": 0.3
-      },
-      "videoGeneration": {
-        "durationSecs": [4, 6, 8],
-        "outputSizes": [
-          {
-            "resolution": "720p",
-            "aspectRatio": "16:9",
-            "width": 1280,
-            "height": 720
-          },
-          {
-            "resolution": "720p",
-            "aspectRatio": "9:16",
-            "width": 720,
-            "height": 1280
-          },
-          {
-            "resolution": "1080p",
-            "aspectRatio": "16:9",
-            "width": 1920,
-            "height": 1080,
-            "durationSecs": [8]
-          },
-          {
-            "resolution": "1080p",
-            "aspectRatio": "9:16",
-            "width": 1080,
-            "height": 1920,
-            "durationSecs": [8]
-          },
-          {
-            "resolution": "4k",
-            "aspectRatio": "16:9",
-            "width": 3840,
-            "height": 2160,
-            "durationSecs": [8]
-          },
-          {
-            "resolution": "4k",
-            "aspectRatio": "9:16",
-            "width": 2160,
-            "height": 3840,
-            "durationSecs": [8]
-          }
-        ],
-        "supportsAudio": true,
-        "supportsSeed": true
-      },
-      "pricingNote": "Veo 3.1 Fast with audio: $0.10/second at 720p, $0.12/second at 1080p, $0.30/second at 4k. 1080p and 4k require 8-second generations. Verified against ai.google.dev/gemini-api/docs/pricing on 2026-08-12.",
-      "reasoning": {
-        "capable": false,
-        "control": "none"
-      },
-      "costOverride": {
-        "inputCost": 0,
-        "outputCost": 0
-      },
-      "contextOverride": 1024,
-      "capabilitiesOverride": {
-        "streaming": false,
-        "tools": false,
-        "vision": false,
-        "json": false,
-        "thinking": false,
-        "computerUse": false,
-        "agentic": false,
-        "imageGen": false,
-        "videoGen": true,
-        "search": false,
-        "research": false,
-        "codeExecution": false,
-        "caching": false
-      },
-      "speedOverride": "fast",
-      "releasedOverride": "October 15, 2025",
-      "lifecycle": {
-        "stage": "registered",
-        "stagedOn": "2026-09-05",
-        "source": "packages/ai/model-registry/catalog/models.curation.json#verificationLog"
-      }
-    },
     "gpt-4o-transcribe": {
       "id": "gpt-4o-transcribe",
       "apiModelId": "gpt-4o-transcribe",
@@ -4225,88 +3944,6 @@
         "caching": true
       },
       "cached_input": 0.06,
-      "lifecycle": {
-        "stage": "registered",
-        "stagedOn": "2026-09-05",
-        "source": "packages/ai/model-registry/catalog/models.curation.json#verificationLog"
-      }
-    },
-    "veo-3.1-lite": {
-      "id": "veo-3.1-lite",
-      "apiModelId": "veo-3.1-lite-generate-preview",
-      "name": "Veo 3.1 Lite",
-      "provider": "google",
-      "modelType": "video",
-      "quality": "good",
-      "qualityTier": "balanced",
-      "bestFor": ["Fast Video Drafts", "Cost-Efficient Clips"],
-      "description": "Low-cost video drafts.",
-      "deprecation_date": "2026-10-22",
-      "videoPerSecondCost": 0.05,
-      "videoPerSecondCostByResolution": {
-        "720p": 0.05,
-        "1080p": 0.08
-      },
-      "videoGeneration": {
-        "durationSecs": [4, 6, 8],
-        "outputSizes": [
-          {
-            "resolution": "720p",
-            "aspectRatio": "16:9",
-            "width": 1280,
-            "height": 720
-          },
-          {
-            "resolution": "720p",
-            "aspectRatio": "9:16",
-            "width": 720,
-            "height": 1280
-          },
-          {
-            "resolution": "1080p",
-            "aspectRatio": "16:9",
-            "width": 1920,
-            "height": 1080,
-            "durationSecs": [8]
-          },
-          {
-            "resolution": "1080p",
-            "aspectRatio": "9:16",
-            "width": 1080,
-            "height": 1920,
-            "durationSecs": [8]
-          }
-        ],
-        "supportsAudio": true,
-        "supportsSeed": true
-      },
-      "pricingNote": "Veo 3.1 Lite with audio: $0.05/second at 720p, $0.08/second at 1080p. 4k output is NOT supported on Lite. Paid tier only. Verified end to end against veo-3.1-lite-generate-preview on 2026-08-06 (200 + completed operation).",
-      "reasoning": {
-        "capable": false,
-        "control": "none"
-      },
-      "costOverride": {
-        "inputCost": 0,
-        "outputCost": 0
-      },
-      "contextOverride": 1024,
-      "capabilitiesOverride": {
-        "streaming": false,
-        "tools": false,
-        "vision": false,
-        "json": false,
-        "thinking": false,
-        "computerUse": false,
-        "agentic": false,
-        "imageGen": false,
-        "videoGen": true,
-        "search": false,
-        "research": false,
-        "codeExecution": false,
-        "caching": false
-      },
-      "speedOverride": "fast",
-      "releasedOverride": "March 31, 2026",
       "lifecycle": {
         "stage": "registered",
         "stagedOn": "2026-09-05",
@@ -4815,8 +4452,7 @@
       "family:openai/gpt-frontier",
       "family:anthropic/claude-fable",
       "family:anthropic/claude-opus",
-      "family:moonshot/kimi",
-      "family:google/gemini-pro"
+      "family:moonshot/kimi"
     ]
   },
   "providersInOrder": [

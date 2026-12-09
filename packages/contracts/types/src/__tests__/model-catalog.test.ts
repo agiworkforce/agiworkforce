@@ -956,8 +956,10 @@ describe('model catalog helpers', () => {
     expect(managedCloudProviders).toContain('groq');
     expect(managedCloudProviders).toContain('mistral');
     expect(managedCloudProviders).toContain('perplexity');
+    // Perplexity's Sonar rows were retired on 2026-12-09, so no managed provider serves only search
+    // models and excluding search providers removes none; its harness stays for a future route.
     expect(getManagedCloudProviderIds({ includeSearchProviders: false })).toEqual(
-      managedCloudProviders.filter((provider) => provider !== 'perplexity'),
+      managedCloudProviders,
     );
   });
 

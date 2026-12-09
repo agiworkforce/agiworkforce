@@ -357,7 +357,9 @@ test('selects the founder-approved roster and subscription bands', () => {
     assert.equal(basicRoster.has(modelKey), true, `${modelKey} must stay in economy`);
     assert.equal(compatibility.models[modelKey].tierPolicy.minTier, 'free', `${modelKey} is free`);
   }
-  for (const modelKey of registry.providerModelKeys.perplexity) {
+  // Perplexity's Sonar rows were retired on 2026-12-09 (the Sonar API ended 2026-09-27), so this
+  // holds for whatever the provider lists again.
+  for (const modelKey of registry.providerModelKeys.perplexity ?? []) {
     assert.equal(basicRoster.has(modelKey), false);
     assert.equal(compatibility.tierAllowedModels.pro_additions.includes(modelKey), false);
     assert.equal(selectableRoster.has(modelKey), false);
@@ -449,13 +451,6 @@ test('selects the founder-approved roster and subscription bands', () => {
   assert.equal(compatibility.models[basicCodingModel].capabilities.tools, true);
   assert.equal(compatibility.models[basicCodingModel].capabilities.codeExecution, true);
 
-  const addressableFormerPicker = registry.providerModelKeys.perplexity.find(
-    (modelKey) => registry.models[modelKey] && !selectableRoster.has(modelKey),
-  );
-  assert.ok(
-    addressableFormerPicker,
-    'a still-served model may remain addressable even after leaving current-generation pickers',
-  );
   for (const retiredModelKey of retiredModels.retiredModelIds) {
     assert.equal(registry.models[retiredModelKey], undefined);
   }
