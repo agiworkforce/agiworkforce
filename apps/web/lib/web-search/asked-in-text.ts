@@ -1,6 +1,7 @@
 import { explicitWebSearchSignals } from '@agiworkforce/search';
 import { isSelfContainedResponseRequest } from '@agiworkforce/routing';
 
+import { withoutNonLookupTimeWords } from './non-lookup-time-words';
 import { isPersonalDataQuestion } from './personal-data-intent';
 
 /**
@@ -12,9 +13,11 @@ import { isPersonalDataQuestion } from './personal-data-intent';
 export function webSearchAskedInText(text: string): boolean {
   const signals = explicitWebSearchSignals(text);
   if (signals.includes('search_verb') || signals.includes('sources')) return true;
-  // "This week" in a question about the user's own calendar is not a web question.
+  // "This week" in a question about the user's own calendar is not a web question,
+  // and neither is "today" in a riddle, a date question or a question about the assistant.
   return (
     signals.includes('recency') &&
+    explicitWebSearchSignals(withoutNonLookupTimeWords(text)).includes('recency') &&
     !isSelfContainedResponseRequest(text) &&
     !isPersonalDataQuestion(text)
   );

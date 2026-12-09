@@ -15,6 +15,7 @@ import { annotateActiveSpan } from '@/lib/observability/span';
 import { isForcedToolChoiceFor } from '@/lib/required-tool-call';
 
 import { WEB_SEARCH_TOOL, webSearchToolDef } from './web-search-tool';
+import { withoutNonLookupTimeWords } from './non-lookup-time-words';
 import { isPersonalDataQuestion } from './personal-data-intent';
 
 export type RequiredSearchSource =
@@ -122,7 +123,8 @@ const OFFICE_HOLDER_PATTERNS = [
 
 // The recency keywords stay owned by `@agiworkforce/search`; this adds the
 // phrasings, volatile subjects and dates that list does not carry.
-export function detectFreshnessIntent(message: string, now: Date = new Date()): boolean {
+export function detectFreshnessIntent(text: string, now: Date = new Date()): boolean {
+  const message = withoutNonLookupTimeWords(text);
   if (!message.trim()) return false;
   if (detectExplicitWebSearchIntent(message) === 'recency') return true;
   if (FRESHNESS_PATTERNS.some((pattern) => pattern.test(message))) return true;
