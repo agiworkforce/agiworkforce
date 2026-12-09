@@ -6,7 +6,12 @@ import { describe, expect, it } from 'vitest';
 const here = dirname(fileURLToPath(import.meta.url));
 const read = (rel: string): string => readFileSync(resolve(here, '..', rel), 'utf8');
 
-const SOURCES = ['src/side_panel.ts', 'src/features/side-panel/voice.ts'] as const;
+const SOURCES = [
+  'src/side_panel.ts',
+  'src/features/side-panel/voice.ts',
+  'src/features/side-panel/computerUsePanel.ts',
+  'src/features/content/in-page-panel/pageActions.ts',
+] as const;
 
 const ICON_EMOJI = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{25A0}-\u{25FF}]/u;
 

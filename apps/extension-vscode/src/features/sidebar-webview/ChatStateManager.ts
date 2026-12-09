@@ -2143,7 +2143,7 @@ export class ChatStateManager {
               : group.boundary === 'cloud'
                 ? 'Prompts are sent to AGI infrastructure under your plan'
                 : tier === 'local'
-                  ? 'Sign in or add a provider key to unlock these models'
+                  ? 'Sign in or add a provider key to use these models'
                   : managedModelUnlockText();
         }
 
@@ -4231,7 +4231,7 @@ export class ChatStateManager {
             run: () => vscode.env.clipboard.writeText(thread.id),
           },
       {
-        label: '$(sparkle) Model',
+        label: '$(chip) Model',
         description: modelDisplayLabel(model),
         run: () => vscode.commands.executeCommand('agi-workforce.selectModel'),
       },

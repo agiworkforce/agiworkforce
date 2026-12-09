@@ -65,7 +65,6 @@ export function welcomeStyles(): string {
       font-weight: 650;
       letter-spacing: -.035em;
       line-height: 1.08;
-      text-wrap: balance;
     }
     .wl-lead { max-width: 49ch; margin: .875rem 0 1.25rem; color: var(--agi-ext-text-muted); }
     .wl-actions { display: flex; flex-wrap: wrap; gap: .5rem; }

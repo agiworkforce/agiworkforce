@@ -21,6 +21,27 @@ import {
   BROWSER_CONTROL_CONSENT_BODY,
   BROWSER_CONTROL_CONSENT_HEADLINE,
 } from '../computer-use/browserControlConsent';
+import {
+  Camera,
+  Check,
+  ChevronDown,
+  CircleAlert,
+  CircleCheck,
+  Download,
+  ExternalLink,
+  FilePen,
+  FileText,
+  Globe,
+  MessageSquare,
+  Monitor,
+  Navigation,
+  Play,
+  renderIcon,
+  Search,
+  Square,
+  Terminal,
+  X,
+} from '../../assets/icons';
 import { getAuthToken } from '../computer-use/cloudAgentClient';
 import { WORKER_RESTARTED_REASON } from '../computer-use/runMarker';
 import { USER_TAKEOVER_MAX_MINUTES } from '../computer-use/runOwnership';
@@ -744,28 +765,31 @@ export const COMPUTER_USE_PANEL_CSS = `
   }
 `;
 
-const TOOL_EMOJI: Record<string, string> = {
-  screenshot: '\u{1F4F8}', // camera
-  click: '\u{1F5B1}', // mouse
-  scroll: '\u{1F4DC}', // scroll
-  type: '\u{2328}', // keyboard
-  select_option: '\u{25BE}',
-  read_dom: '\u{1F4C4}', // document
-  navigate: '\u{1F310}', // globe
-  find: '\u{1F50D}', // magnifier
-  download_file: '\u{2B07}', // down arrow
-  read_console: '\u{1F5A5}', // desktop computer
-  read_network: '\u{1F517}', // link
+const TOOL_ICON: Record<string, string> = {
+  screenshot: Camera,
+  click: Navigation,
+  scroll: ChevronDown,
+  type: FilePen,
+  select_option: ChevronDown,
+  read_dom: FileText,
+  navigate: Globe,
+  find: Search,
+  download_file: Download,
+  read_console: Terminal,
+  read_network: ExternalLink,
 };
 
-const KIND_EMOJI: Record<string, string> = {
-  tool_call: '\u{25B6}', // play
-  tool_result: '\u{2713}', // check
-  error: '\u{26A0}', // warning
-  final: '\u{2713}\u{2713}', // double check
-  screenshot: '\u{1F4F8}', // camera
-  user_guidance: '+',
+const KIND_ICON: Record<string, string> = {
+  tool_call: Play,
+  tool_result: Check,
+  error: CircleAlert,
+  final: CircleCheck,
+  screenshot: Camera,
 };
+
+function setStepIcon(target: HTMLElement, icon: string | undefined): void {
+  target.replaceChildren(...(icon ? [renderIcon(icon, 16)] : []));
+}
 
 export type AutofillOutcome = 'escalation' | 'success' | 'error';
 
@@ -776,32 +800,32 @@ const BANNER_PRESENTATION: Record<PanelNoticeKind, { title: string; icon: string
   {
     escalation: {
       title: 'Autofill stalled, switching to computer use',
-      icon: '\u{26A1}', // lightning bolt
+      icon: Monitor,
       style: 'escalation',
     },
     success: {
       title: 'Autofill complete',
-      icon: '\u{2713}', // check mark
+      icon: Check,
       style: 'success',
     },
     error: {
       title: 'Autofill could not run',
-      icon: '\u{26A0}', // warning sign
+      icon: CircleAlert,
       style: 'error',
     },
     browser_error: {
       title: 'Browser task could not run',
-      icon: '\u{26A0}',
+      icon: CircleAlert,
       style: 'error',
     },
     run_stopped: {
       title: 'Browser control stopped',
-      icon: '\u{25A0}', // filled square
+      icon: Square,
       style: 'error',
     },
     handoff: {
       title: 'Your turn',
-      icon: '\u{270B}',
+      icon: MessageSquare,
       style: 'escalation',
     },
   };
@@ -1887,8 +1911,7 @@ export function buildComputerUsePanel(): ComputerUsePanelAPI {
 
     switch (step.kind) {
       case 'tool_call': {
-        const emoji = (step.toolName && TOOL_EMOJI[step.toolName]) ?? KIND_EMOJI['tool_call'] ?? '';
-        iconEl.textContent = emoji;
+        setStepIcon(iconEl, (step.toolName && TOOL_ICON[step.toolName]) || KIND_ICON['tool_call']);
         titleEl.textContent = formatToolCallTitle(step.toolName ?? '', step.toolArgs);
         if (step.toolName !== 'type' && step.toolArgs && Object.keys(step.toolArgs).length > 0) {
           detailEl.textContent = formatArgs(step.toolArgs);
@@ -1911,13 +1934,10 @@ export function buildComputerUsePanel(): ComputerUsePanelAPI {
             : failed
               ? 'failed'
               : 'unverified';
-        iconEl.textContent = verified
-          ? '\u{2713}'
-          : refused
-            ? '\u{25CB}'
-            : failed
-              ? '\u{26A0}'
-              : '\u{2022}';
+        if (verified) setStepIcon(iconEl, Check);
+        else if (refused) setStepIcon(iconEl, X);
+        else if (failed) setStepIcon(iconEl, CircleAlert);
+        else iconEl.textContent = '\u{2022}';
         titleEl.textContent = `${verified ? 'Completed' : refused ? 'Skipped' : failed ? 'Not verified' : 'Result'}: ${step.toolName ?? 'action'}`;
         if (step.toolResult) {
           detailEl.textContent = step.toolResult.slice(0, 300);
@@ -1926,7 +1946,7 @@ export function buildComputerUsePanel(): ComputerUsePanelAPI {
         break;
       }
       case 'error': {
-        iconEl.textContent = KIND_EMOJI['error'] ?? '';
+        setStepIcon(iconEl, KIND_ICON['error']);
         titleEl.textContent = `Error: ${step.toolName ?? 'tool'}`;
         detailEl.textContent = step.errorMessage ?? '';
         if (detailEl.textContent) makeExpandable();
@@ -1934,7 +1954,7 @@ export function buildComputerUsePanel(): ComputerUsePanelAPI {
         break;
       }
       case 'final': {
-        iconEl.textContent = KIND_EMOJI['final'] ?? '';
+        setStepIcon(iconEl, KIND_ICON['final']);
         titleEl.textContent = 'Agent finished';
         if (step.finalMessage) {
           detailEl.textContent = step.finalMessage.slice(0, 400);
@@ -1944,7 +1964,7 @@ export function buildComputerUsePanel(): ComputerUsePanelAPI {
         break;
       }
       case 'injection_blocked': {
-        iconEl.textContent = KIND_EMOJI['error'] ?? '';
+        setStepIcon(iconEl, KIND_ICON['error']);
         titleEl.textContent = t('spBrowserStepInjectionBlocked');
         detailEl.textContent = step.errorMessage ?? '';
         if (detailEl.textContent) makeExpandable();
@@ -1952,14 +1972,14 @@ export function buildComputerUsePanel(): ComputerUsePanelAPI {
         break;
       }
       case 'user_guidance': {
-        iconEl.textContent = KIND_EMOJI['user_guidance'] ?? '';
+        iconEl.textContent = '+';
         titleEl.textContent = 'You added details';
         detailEl.textContent = step.guidance ?? '';
         if (detailEl.textContent) detailEl.classList.add('expanded');
         break;
       }
       case 'screenshot': {
-        iconEl.textContent = TOOL_EMOJI['screenshot'] ?? '';
+        setStepIcon(iconEl, TOOL_ICON['screenshot']);
         titleEl.textContent = screenshotUrl ? 'Screenshot captured' : 'Screenshot unavailable';
         break;
       }
@@ -2046,7 +2066,7 @@ export function buildComputerUsePanel(): ComputerUsePanelAPI {
   function showHandoffBanner(reason: string, kind: PanelNoticeKind = 'escalation'): void {
     const presentation = BANNER_PRESENTATION[kind];
     bannerTitle.textContent = presentation.title;
-    bannerIcon.textContent = presentation.icon;
+    bannerIcon.replaceChildren(renderIcon(presentation.icon, 18));
     banner.setAttribute('data-kind', presentation.style);
     bannerSub.textContent = reason;
     banner.classList.add('visible');

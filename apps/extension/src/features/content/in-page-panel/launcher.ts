@@ -32,16 +32,14 @@ export function buildLauncherStyles(): string {
       display:flex; align-items:center; justify-content:center;
       box-shadow:0 8px 24px var(--agi-ext-modal-shadow);
       pointer-events:all;
-      transition:background 0.18s,transform 0.18s,box-shadow 0.18s;
+      transition:background 0.18s,box-shadow 0.18s;
       user-select:none;
       -webkit-user-select:none;
     }
     .agi-launcher-btn:hover {
       background:var(--agi-ext-hover);
-      transform:scale(1.08);
       box-shadow:0 10px 30px var(--agi-ext-modal-shadow);
     }
-    .agi-launcher-btn:active { transform:scale(0.95); }
     .agi-launcher-btn:focus-visible {
       outline:2px solid var(--agi-ext-focus);
       outline-offset:3px;
