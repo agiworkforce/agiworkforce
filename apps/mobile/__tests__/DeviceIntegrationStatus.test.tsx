@@ -124,7 +124,7 @@ describe('DeviceIntegrationStatus', () => {
 
   it('does not request any permission when it mounts', async () => {
     const screen = render(<DeviceIntegrationStatus />);
-    await screen.findByText('Device Access');
+    await screen.findByText('Device access');
 
     expect(mockRequestCalendar).not.toHaveBeenCalled();
     expect(mockRequestNotifications).not.toHaveBeenCalled();
@@ -134,7 +134,7 @@ describe('DeviceIntegrationStatus', () => {
   it('asks the system for an undetermined permission instead of pointing at Settings', async () => {
     const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
     const screen = render(<DeviceIntegrationStatus />);
-    await screen.findByText('Device Access');
+    await screen.findByText('Device access');
 
     mockGetNotificationPermissions.mockResolvedValue({ status: 'granted' });
     await act(async () => {
@@ -152,7 +152,7 @@ describe('DeviceIntegrationStatus', () => {
   it('reports a finished request to the screen so its own cards can re-read', async () => {
     const onPermissionChange = jest.fn();
     const screen = render(<DeviceIntegrationStatus onPermissionChange={onPermissionChange} />);
-    await screen.findByText('Device Access');
+    await screen.findByText('Device access');
 
     await act(async () => {
       fireEvent.press(screen.getByLabelText(/Calendar: Inactive/));
@@ -166,9 +166,9 @@ describe('DeviceIntegrationStatus', () => {
     const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
     mockGetNotificationPermissions.mockResolvedValue({ status: 'denied' });
     const screen = render(<DeviceIntegrationStatus />);
-    await screen.findByText('Device Access');
+    await screen.findByText('Device access');
 
-    fireEvent.press(screen.getByLabelText('Notifications: Needs Permission'));
+    fireEvent.press(screen.getByLabelText('Notifications: Needs permission'));
 
     expect(mockRequestNotifications).not.toHaveBeenCalled();
     expect(alert).toHaveBeenCalledTimes(1);
@@ -194,7 +194,7 @@ describe('DeviceIntegrationStatus', () => {
         granted: false,
       });
       const screen = render(<DeviceIntegrationStatus />);
-      await screen.findByText('Device Access');
+      await screen.findByText('Device access');
 
       await act(async () => {
         fireEvent.press(screen.getByLabelText('Notifications: Inactive'));
@@ -213,9 +213,9 @@ describe('DeviceIntegrationStatus', () => {
         granted: false,
       });
       const screen = render(<DeviceIntegrationStatus />);
-      await screen.findByText('Device Access');
+      await screen.findByText('Device access');
 
-      fireEvent.press(screen.getByLabelText('Notifications: Needs Permission'));
+      fireEvent.press(screen.getByLabelText('Notifications: Needs permission'));
 
       expect(mockRequestNotifications).not.toHaveBeenCalled();
       expect(alert).toHaveBeenCalledTimes(1);
@@ -225,7 +225,7 @@ describe('DeviceIntegrationStatus', () => {
 
   it('re-reads permission state when the screen reports a change', async () => {
     const screen = render(<DeviceIntegrationStatus refreshKey="undetermined" />);
-    await screen.findByText('Device Access');
+    await screen.findByText('Device access');
     expect(screen.getByLabelText(/Calendar: Inactive/)).toBeTruthy();
 
     mockGetCalendarStatus.mockResolvedValue('granted');
@@ -237,7 +237,7 @@ describe('DeviceIntegrationStatus', () => {
   it('re-reads permission state when the app comes back from system Settings', async () => {
     const addListener = AppState.addEventListener as unknown as jest.Mock;
     const screen = render(<DeviceIntegrationStatus />);
-    await screen.findByText('Device Access');
+    await screen.findByText('Device access');
     expect(screen.getByLabelText(/Calendar: Inactive/)).toBeTruthy();
     const emit = async (state: AppStateStatus) => {
       await act(async () => {
@@ -269,7 +269,7 @@ describe('DeviceIntegrationStatus', () => {
           <DeviceIntegrationStatus />
         </TextScaleContext.Provider>,
       );
-      await screen.findByText('Device Access');
+      await screen.findByText('Device access');
       return screen;
     };
 
@@ -293,7 +293,7 @@ describe('DeviceIntegrationStatus', () => {
         const nameColumn = ancestorWith(name, 'className');
         expect(StyleSheet.flatten(nameColumn.props.style)).toMatchObject({ flex: 1, minWidth: 0 });
         const badgeBox = within(column).getByTestId('device-integration-badge-calendar');
-        expect(within(badgeBox).getByText('Needs Permission')).toBeTruthy();
+        expect(within(badgeBox).getByText('Needs permission')).toBeTruthy();
         expect(StyleSheet.flatten(badgeBox.props.style).alignSelf).toBe('flex-start');
         expect(badgeBox.props.onLayout).toBeUndefined();
         return;
@@ -306,9 +306,9 @@ describe('DeviceIntegrationStatus', () => {
       expect(style.minWidth).toBeGreaterThan(0);
     });
 
-    it('caps the Device Access title and lets it shrink beside its badge', async () => {
+    it('caps the Device access title and lets it shrink beside its badge', async () => {
       const screen = await renderAtScale();
-      const title = screen.getByText('Device Access');
+      const title = screen.getByText('Device access');
 
       expect(title.props.maxFontSizeMultiplier).toBe(HEADER_TEXT_SCALE_LIMIT);
       expect(StyleSheet.flatten(title.props.style).flexShrink).toBe(1);
@@ -317,7 +317,7 @@ describe('DeviceIntegrationStatus', () => {
 
     it('caps the status badge text at the header limit', async () => {
       const screen = await renderAtScale();
-      expect(screen.getAllByText('Needs Permission')[0].props.maxFontSizeMultiplier).toBe(
+      expect(screen.getAllByText('Needs permission')[0].props.maxFontSizeMultiplier).toBe(
         HEADER_TEXT_SCALE_LIMIT,
       );
     });
@@ -326,9 +326,9 @@ describe('DeviceIntegrationStatus', () => {
   it('indents a badge that wrapped onto its own line so it lines up under the text', async () => {
     mockGetCalendarStatus.mockResolvedValue('denied');
     const screen = render(<DeviceIntegrationStatus />);
-    await screen.findByText('Device Access');
+    await screen.findByText('Device access');
     const column = ancestorWith(screen.getByText(/Schedule context for AI/), 'onLayout');
-    const badgeBox = ancestorWith(screen.getAllByText('Needs Permission')[0], 'onLayout');
+    const badgeBox = ancestorWith(screen.getAllByText('Needs permission')[0], 'onLayout');
     const marginOf = () => StyleSheet.flatten(badgeBox.props.style)?.marginLeft;
 
     act(() => {

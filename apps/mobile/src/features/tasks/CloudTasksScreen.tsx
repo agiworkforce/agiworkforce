@@ -42,7 +42,7 @@ import { useChatStore } from '@/stores/chatStore';
 import { useSettingsStore } from '@/stores/settingsStore';
 import { useTierStore } from '@/src/features/billing/store';
 import { useTheme, useThemeColors } from '@/src/ui/theme';
-import { typeScale } from '@/src/ui/theme/tokens';
+import { radii, typeScale } from '@/src/ui/theme/tokens';
 import { CloudRunCard } from './components/CloudRunCard';
 import { CloudRunDetailSheet } from './components/CloudRunDetailSheet';
 import { CloudTasksSearchButton, CloudTasksSearchField } from './components/CloudTasksSearch';
@@ -159,7 +159,7 @@ function CloudTasksGate({
           style={{
             width: 72,
             height: 72,
-            borderRadius: 24,
+            borderRadius: radii.xl,
             alignItems: 'center',
             justifyContent: 'center',
             backgroundColor: colors.accentSurface,
@@ -754,8 +754,6 @@ export function CloudTasksScreen() {
                 color: colors.textMuted,
                 fontSize: typeScale.caption,
                 fontWeight: '700',
-                textTransform: 'uppercase',
-                letterSpacing: 0.6,
                 marginTop: 6,
               }}
             >

@@ -1195,8 +1195,6 @@ export default function CloudUsageScreen() {
                       color: colors.textMuted,
                       fontSize: typeScale.caption,
                       fontWeight: '700',
-                      textTransform: 'uppercase',
-                      letterSpacing: 0.5,
                     }}
                   >
                     {planLabel} plan

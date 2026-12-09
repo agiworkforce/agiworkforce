@@ -106,12 +106,11 @@ export function AudioRoutePicker({ compact = false }: { compact?: boolean }) {
               style={{
                 color: colors.textMuted,
                 fontSize: typeScale.caption,
-                letterSpacing: 0.6,
                 paddingHorizontal: 12,
                 paddingBottom: 6,
               }}
             >
-              AUDIO ROUTE
+              Audio route
             </Text>
             {notApplied ? (
               <Text

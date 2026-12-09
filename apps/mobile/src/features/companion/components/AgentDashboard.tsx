@@ -36,7 +36,6 @@ import { Text } from '@/components/ui/Text';
 import { Card } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
-import { Separator } from '@/components/ui/Separator';
 import { useAgentStore, type Agent, type RunArtifact } from '@/stores/agentStore';
 import { useSettingsStore } from '@/stores/settingsStore';
 import { useThemeColors, motion } from '@/src/ui/theme';
@@ -186,7 +185,7 @@ function RunArtifactsList({ artifacts, maxVisible = 3 }: RunArtifactsProps) {
 
   return (
     <View className="mt-2.5">
-      <Text className="text-sm text-white/40 uppercase tracking-wider mb-1.5">Artifacts</Text>
+      <Text className="text-sm text-white/40 mb-1.5">Artifacts</Text>
       {visible.map((artifact) => (
         <View key={artifact.id} className="flex-row items-start gap-1.5 mb-1">
           <View style={{ marginTop: 1 }}>
@@ -244,9 +243,7 @@ function ToolCallLog({ toolCalls, maxVisible = 10 }: ToolCallLogProps) {
         accessibilityLabel={expanded ? 'Collapse tool call log' : 'Expand tool call log'}
         accessibilityRole="button"
       >
-        <Text className="text-sm text-white/40 uppercase tracking-wider flex-1">
-          Tool Calls ({toolCalls.length})
-        </Text>
+        <Text className="text-sm text-white/40 flex-1">Tool calls ({toolCalls.length})</Text>
         {expanded ? (
           <ChevronUp size={10} color={colors.textMuted} />
         ) : (
@@ -508,7 +505,10 @@ function AgentCard({ agent, isSelected, onPress, onViewDetail }: AgentCardProps)
               </Text>
             </View>
             <View className="flex-row items-center gap-2">
-              <Badge label={agent.status} color={getStatusBadgeColor(agent.status)} />
+              <Badge
+                label={`${agent.status.charAt(0).toUpperCase()}${agent.status.slice(1)}`}
+                color={getStatusBadgeColor(agent.status)}
+              />
               <PressableBox
                 onPress={onViewDetail}
                 className="p-1 rounded-md active:bg-white/5"
@@ -601,16 +601,14 @@ function AgentCard({ agent, isSelected, onPress, onViewDetail }: AgentCardProps)
           )}
 
           {isSelected && agent.artifacts && agent.artifacts.length > 0 && (
-            <>
-              <Separator className="mt-3 mb-0" />
+            <View className="mt-3">
               <RunArtifactsList artifacts={agent.artifacts} maxVisible={3} />
-            </>
+            </View>
           )}
 
           {isSelected && agent.steps && agent.steps.length > 0 && (
             <View className="mt-3">
-              <Separator className="mb-3" />
-              <Text className="text-sm text-white/50 mb-2 uppercase tracking-wider">Steps</Text>
+              <Text className="text-sm text-white/50 mb-2">Steps</Text>
               {agent.steps.map((step) => (
                 <View key={step.id} className="flex-row items-start gap-2 mb-1.5">
                   <View
@@ -640,28 +638,21 @@ function AgentCard({ agent, isSelected, onPress, onViewDetail }: AgentCardProps)
           )}
 
           {isSelected && agent.toolCalls && agent.toolCalls.length > 0 && (
-            <View className="mt-2">
-              <Separator className="mb-3" />
+            <View className="mt-3">
               <ToolCallLog toolCalls={agent.toolCalls} maxVisible={10} />
             </View>
           )}
 
           {isSelected && agent.status === 'running' && agent.toolCalls.length > 0 && (
             <View className="mt-3">
-              <Separator className="mb-3" />
-              <Text className="text-sm text-white/40 uppercase tracking-wider mb-2">
-                Live Execution
-              </Text>
+              <Text className="text-sm text-white/40 mb-2">Live execution</Text>
               <ExecutionStream taskId={agent.id} />
             </View>
           )}
 
           {isSelected && (
             <View className="mt-3">
-              <Separator className="mb-3" />
-              <Text className="text-sm text-white/40 uppercase tracking-wider mb-2">
-                Quick Actions
-              </Text>
+              <Text className="text-sm text-white/40 mb-2">Quick actions</Text>
               <View className="flex-row flex-wrap gap-2">
                 <PressableBox
                   onPress={onViewDetail}
@@ -728,9 +719,7 @@ function FileResultsSection({ agents }: FileResultsSectionProps) {
       >
         <View className="flex-row items-center gap-2">
           <Layers size={13} color={colors.textMuted} />
-          <Text className="text-sm text-white/50 uppercase tracking-wider">
-            File Results ({fileArtifacts.length})
-          </Text>
+          <Text className="text-sm text-white/50">File results ({fileArtifacts.length})</Text>
         </View>
         {expanded ? (
           <ChevronUp size={12} color={colors.textMuted} />
@@ -794,9 +783,7 @@ function TaskResultsSection({ agents }: TaskResultsSectionProps) {
     <View className="mt-2 mb-2">
       <View className="flex-row items-center gap-2 py-2 mb-1">
         <CheckCircle2 size={13} color={colors.textMuted} />
-        <Text className="text-sm text-white/50 uppercase tracking-wider">
-          Task Results ({completedAgents.length})
-        </Text>
+        <Text className="text-sm text-white/50">Task results ({completedAgents.length})</Text>
       </View>
 
       {completedAgents.map((agent) => {
@@ -850,7 +837,7 @@ function TaskResultsSection({ agents }: TaskResultsSectionProps) {
                       )}
                       {agent.toolCalls.length > 0 && (
                         <View>
-                          <Text className="text-sm text-white/30">Tool Calls</Text>
+                          <Text className="text-sm text-white/30">Tool calls</Text>
                           <Text className="text-sm text-white/70">{agent.toolCalls.length}</Text>
                         </View>
                       )}
@@ -924,7 +911,7 @@ export function AgentDashboard() {
   if (agents.length === 0) {
     return (
       <View className="flex-1 items-center justify-center px-8 py-12">
-        <View className="w-16 h-16 rounded-2xl bg-white/5 items-center justify-center mb-4">
+        <View className="w-16 h-16 rounded-xl bg-white/5 items-center justify-center mb-4">
           <Bot size={28} color={colors.textMuted} />
         </View>
         <Text className="text-white/60 text-center text-sm">No agents running on the desktop.</Text>
@@ -968,7 +955,7 @@ export function AgentDashboard() {
         ListHeaderComponent={
           <View className="pb-3">
             <View className="flex-row items-center justify-between py-3">
-              <Text className="text-sm text-white/50 uppercase tracking-wider">Active Agents</Text>
+              <Text className="text-sm text-white/50">Active agents</Text>
               <Badge
                 label={`${agents.length} running`}
                 color={agents.some((a) => a.status === 'running') ? 'blue' : 'gray'}

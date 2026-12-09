@@ -461,7 +461,7 @@ export default function StorageManagerScreen() {
 
         <Card>
           <Text
-            className="text-sm uppercase font-semibold mb-3"
+            className="text-sm font-semibold mb-3"
             style={{ color: c.textMuted, letterSpacing: 0 }}
           >
             Privacy

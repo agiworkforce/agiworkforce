@@ -62,6 +62,7 @@ jest.mock('lucide-react-native', () => ({
   Share2: jest.fn().mockReturnValue(null),
   Download: jest.fn().mockReturnValue(null),
   Paintbrush: jest.fn().mockReturnValue(null),
+  Pencil: jest.fn().mockReturnValue(null),
   Sparkles: jest.fn().mockReturnValue(null),
   Trash2: jest.fn().mockReturnValue(null),
   Flag: jest.fn().mockReturnValue(null),

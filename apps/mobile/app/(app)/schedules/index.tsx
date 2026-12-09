@@ -230,18 +230,26 @@ export default function SchedulesScreen() {
         NATIVE_PURCHASES_AVAILABLE ? (
           <PressableBox
             onPress={handleCreate}
-            className="mx-4 mb-3 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3"
+            className="mx-4 mb-3 rounded-xl border p-3"
+            style={{ backgroundColor: colors.warningSurface, borderColor: colors.warningBorder }}
             accessibilityRole="button"
             accessibilityLabel="View plans for scheduled tasks"
           >
-            <Text className="text-sm font-medium text-amber-300">{LOCKED_TITLE}</Text>
+            <Text className="text-sm font-medium" style={{ color: colors.agentWarning }}>
+              {LOCKED_TITLE}
+            </Text>
             <Text className="mt-1 text-sm leading-5 text-white/50">
               Upgrade to run unattended Cloud work. You can still pause or delete tasks.
             </Text>
           </PressableBox>
         ) : (
-          <View className="mx-4 mb-3 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3">
-            <Text className="text-sm font-medium text-amber-300">{LOCKED_TITLE}</Text>
+          <View
+            className="mx-4 mb-3 rounded-xl border p-3"
+            style={{ backgroundColor: colors.warningSurface, borderColor: colors.warningBorder }}
+          >
+            <Text className="text-sm font-medium" style={{ color: colors.agentWarning }}>
+              {LOCKED_TITLE}
+            </Text>
             <Text className="mt-1 text-sm leading-5 text-white/50">
               Existing tasks remain visible so you can pause or delete them.
             </Text>
@@ -380,10 +388,9 @@ export default function SchedulesScreen() {
               progressBackgroundColor={colors.surfaceElevated}
             />
           }
-          renderItem={({ item, index }) => (
+          renderItem={({ item }) => (
             <ScheduleCard
               schedule={item}
-              index={index}
               onPress={handlePress}
               onToggle={handleToggle}
               onDelete={handleDelete}
@@ -495,7 +502,7 @@ function EmptyState({
       >
         <Animated.View entering={FadeIn.duration(motion.moved)} className="items-center pt-6">
           <View
-            className="w-20 h-20 rounded-2xl items-center justify-center mb-5"
+            className="w-20 h-20 rounded-xl items-center justify-center mb-5"
             style={{ backgroundColor: `${colors.teal}15` }}
           >
             <Calendar size={36} color={colors.teal} />
@@ -565,13 +572,12 @@ function TemplateCard({
   return (
     <PressableBox
       onPress={() => onPress(template.id)}
-      className="min-h-[76px] flex-row items-center rounded-2xl border border-white/20 bg-white/[0.03] px-4 py-3 active:bg-white/[0.06]"
+      className="min-h-[76px] flex-row items-center rounded-xl border border-white/20 bg-white/[0.03] px-4 py-3 active:bg-white/[0.06]"
       style={{ borderStyle: 'dashed' }}
       accessibilityRole="button"
       accessibilityLabel={`Use ${template.title} template`}
       accessibilityHint="Opens a new scheduled task with this template filled in"
     >
-      <Text className="mr-3 text-2xl">{template.emoji}</Text>
       <View className="flex-1 pr-3">
         <Text className="font-semibold text-white">{template.title}</Text>
         <Text className="mt-1 text-sm leading-5 text-white/50">{template.description}</Text>

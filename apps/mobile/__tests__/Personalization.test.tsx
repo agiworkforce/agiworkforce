@@ -322,9 +322,9 @@ describe('Personalization page', () => {
     );
   });
 
-  it('renders the Response Style section header', () => {
+  it('renders the Response style section header', () => {
     const { getByText } = render(<PersonalizationScreen />);
-    expect(getByText('Response Style')).toBeTruthy();
+    expect(getByText('Response style')).toBeTruthy();
   });
 
   it('resyncs editable fields (not stale scope-crossed data) when the app mode changes under a mounted screen', () => {

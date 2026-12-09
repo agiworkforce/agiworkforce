@@ -43,8 +43,6 @@ export function CloudRunFilesSection({ files }: { files: CloudRunProducedFile[] 
           color: colors.textMuted,
           fontSize: typeScale.caption,
           fontWeight: '700',
-          textTransform: 'uppercase',
-          letterSpacing: 0.6,
         }}
       >
         {`Files · ${files.length}`}

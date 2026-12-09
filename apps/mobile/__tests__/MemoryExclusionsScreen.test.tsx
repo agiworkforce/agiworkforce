@@ -53,7 +53,7 @@ describe('Never remember exclusions baseline', () => {
     );
 
     expect(screen.queryByText(/No exclusions yet/)).toBeNull();
-    expect(screen.queryByText('WHERE MEMORIES COME FROM')).toBeNull();
+    expect(screen.queryByText('Where memories come from')).toBeNull();
     expect(screen.getByLabelText('Term to never remember').props.editable).toBe(false);
 
     fireEvent.changeText(screen.getByLabelText('Term to never remember'), 'cobalt');

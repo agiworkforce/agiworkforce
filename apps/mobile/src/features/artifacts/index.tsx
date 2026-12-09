@@ -14,7 +14,6 @@ import {
   ImageIcon,
   MoreHorizontal,
   Share2,
-  Sparkles,
   TriangleAlert,
   X,
 } from 'lucide-react-native';
@@ -277,7 +276,7 @@ function ArtifactsEmptyState() {
         className="w-16 h-16 rounded-full items-center justify-center mb-5"
         style={{ backgroundColor: c.surfaceHover }}
       >
-        <Sparkles size={28} color={c.textSecondary} />
+        <FileText size={28} color={c.textSecondary} />
       </View>
       <Text className="text-[18px] font-semibold text-center mb-2" style={{ color: c.textPrimary }}>
         No artifacts yet
@@ -366,7 +365,7 @@ function ArtifactCard({ artifact, width, onPress, style }: ArtifactCardProps) {
     >
       <View
         testID={`artifact-tile-${artifact.id}`}
-        className="rounded-2xl border overflow-hidden"
+        className="rounded-xl border overflow-hidden"
         style={{
           height: previewHeight,
           backgroundColor: isImage ? c.surfaceElevated : c.surfaceHover,
@@ -471,7 +470,7 @@ function ArtifactsSkeletonGrid({ cardWidth, columns }: { cardWidth: number; colu
       {placeholders.map((item) => (
         <View key={item} style={{ width: cardWidth, marginBottom: 18 }}>
           <View
-            className="rounded-2xl border"
+            className="rounded-xl border"
             style={{
               height: Math.max(120, Math.round(cardWidth * 0.72)),
               backgroundColor: c.surfaceElevated,

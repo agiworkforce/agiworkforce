@@ -463,10 +463,8 @@ export function LiveVoiceBar({
         >
           {turns.map((turn) => (
             <View key={turn.turnId} style={{ gap: 2 }}>
-              <Text
-                style={{ color: colors.textMuted, fontSize: typeScale.caption, letterSpacing: 0.6 }}
-              >
-                {turn.role === 'user' ? 'YOU' : 'AGI'}
+              <Text style={{ color: colors.textMuted, fontSize: typeScale.caption }}>
+                {turn.role === 'user' ? 'You' : 'AGI'}
               </Text>
               <Text
                 selectable

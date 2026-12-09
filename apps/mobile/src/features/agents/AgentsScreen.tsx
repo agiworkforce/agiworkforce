@@ -559,7 +559,7 @@ export function AgentsScreen() {
                   fontWeight: '700',
                 }}
               >
-                {section.title.toUpperCase()}
+                {section.title}
               </Text>
             )}
             renderItem={({ item }) =>

@@ -216,7 +216,7 @@ export function CompanionDemoWalkthrough({ visible, onDone }: CompanionDemoWalkt
 
           <View className="items-center mb-5">
             <View
-              className="w-16 h-16 rounded-2xl items-center justify-center mb-3"
+              className="w-16 h-16 rounded-xl items-center justify-center mb-3"
               style={{ backgroundColor: step.iconBgColor }}
             >
               <Icon size={28} color={step.iconColor} />
@@ -225,10 +225,7 @@ export function CompanionDemoWalkthrough({ visible, onDone }: CompanionDemoWalkt
               className="px-2 py-0.5 rounded-full"
               style={{ backgroundColor: colors.accentSurface }}
             >
-              <Text
-                className="text-sm font-semibold uppercase tracking-wider"
-                style={{ color: colors.teal }}
-              >
+              <Text className="text-sm font-semibold" style={{ color: colors.teal }}>
                 Step {step.stepNumber} of {DEMO_STEPS.length}
               </Text>
             </View>
@@ -241,7 +238,7 @@ export function CompanionDemoWalkthrough({ visible, onDone }: CompanionDemoWalkt
 
           <View className="flex-row items-start gap-2 px-4 py-3 rounded-xl bg-white/5 mb-6">
             <Text className="text-sm font-semibold mt-0.5" style={{ color: colors.teal }}>
-              TIP
+              Tip
             </Text>
             <Text className="text-sm text-white/50 flex-1 leading-5">{step.hint}</Text>
           </View>

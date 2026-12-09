@@ -326,7 +326,7 @@ export default function ProjectsTabScreen() {
           ) : (
             <View style={{ alignItems: 'center' }}>
               <View
-                className="w-16 h-16 rounded-2xl items-center justify-center mb-4"
+                className="w-16 h-16 rounded-xl items-center justify-center mb-4"
                 style={{ backgroundColor: colors.accentSurface }}
               >
                 <FolderOpen size={32} color={colors.teal} />
@@ -392,11 +392,10 @@ export default function ProjectsTabScreen() {
             paddingBottom: FLOATING_PRIMARY_ACTION_LIST_PADDING,
           }}
           ItemSeparatorComponent={() => <View className="h-3" />}
-          renderItem={({ item, index }) => (
+          renderItem={({ item }) => (
             <View className="px-1">
               <ProjectCard
                 project={item}
-                index={index}
                 onPress={handleProjectPress}
                 onLongPress={handleProjectLongPress}
               />

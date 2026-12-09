@@ -295,11 +295,10 @@ export default function MemoryExclusionsScreen() {
               color: colors.textMuted,
               fontSize: typeScale.caption,
               fontWeight: '700',
-              letterSpacing: 0.7,
               marginBottom: 8,
             }}
           >
-            WHERE MEMORIES COME FROM
+            Where memories come from
           </Text>
           <SettingsGroup>
             {MEMORY_SOURCES.map((source, index) => (

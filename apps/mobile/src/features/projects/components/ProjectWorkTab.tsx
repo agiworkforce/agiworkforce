@@ -77,7 +77,7 @@ export function ProjectWorkTab({ projectId, projectName }: ProjectWorkTabProps) 
     return (
       <View className="items-center justify-center py-16 px-6">
         <View
-          className="w-16 h-16 rounded-2xl items-center justify-center mb-4"
+          className="w-16 h-16 rounded-xl items-center justify-center mb-4"
           style={{ backgroundColor: `${colors.textMuted}14` }}
         >
           <Bot size={28} color={colors.textMuted} />
@@ -134,7 +134,7 @@ export function ProjectWorkTab({ projectId, projectName }: ProjectWorkTabProps) 
     return (
       <View className="items-center justify-center py-16 px-6">
         <View
-          className="w-16 h-16 rounded-2xl items-center justify-center mb-4"
+          className="w-16 h-16 rounded-xl items-center justify-center mb-4"
           style={{ backgroundColor: `${colors.textMuted}14` }}
         >
           <Bot size={28} color={colors.textMuted} />

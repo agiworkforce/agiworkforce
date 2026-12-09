@@ -422,7 +422,7 @@ export default function NotificationCenterScreen() {
       ) : rows.length === 0 ? (
         <View className="flex-1 items-center justify-center px-8">
           <View
-            className="w-16 h-16 rounded-2xl items-center justify-center mb-4"
+            className="w-16 h-16 rounded-xl items-center justify-center mb-4"
             style={{ backgroundColor: colors.neutralSurface }}
           >
             <BellOff size={28} color={colors.textMuted} />

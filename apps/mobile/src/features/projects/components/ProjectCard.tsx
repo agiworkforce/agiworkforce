@@ -1,9 +1,8 @@
 import { View } from 'react-native';
 import { PressableBox } from '@/components/ui/PressableBox';
-import Animated, { FadeInDown, useReducedMotion } from 'react-native-reanimated';
 import { Pin } from 'lucide-react-native';
 import { Text } from '@/components/ui/Text';
-import { useThemeColors, motion } from '@/src/ui/theme';
+import { useThemeColors } from '@/src/ui/theme';
 import { formatRelativeTime } from '@agiworkforce/utils/format';
 import { projectAccentHex, projectIcon } from '@/src/features/projects/projectAppearance';
 interface ProjectCardProject {
@@ -19,26 +18,16 @@ interface ProjectCardProject {
 
 interface ProjectCardProps {
   project: ProjectCardProject;
-  index: number;
   onPress: (id: string) => void;
   onLongPress: (id: string) => void;
 }
 
-export function ProjectCard({ project, index, onPress, onLongPress }: ProjectCardProps) {
-  const reducedMotion = useReducedMotion();
+export function ProjectCard({ project, onPress, onLongPress }: ProjectCardProps) {
   const colors = useThemeColors();
   const Icon = projectIcon(project.iconId);
   const accent = projectAccentHex(project.accentId);
   return (
-    <Animated.View
-      entering={
-        reducedMotion
-          ? undefined
-          : FadeInDown.duration(motion.moved)
-              .delay(index * 60)
-              .springify()
-      }
-    >
+    <View>
       <PressableBox
         onPress={() => onPress(project.id)}
         onLongPress={() => onLongPress(project.id)}
@@ -94,6 +83,6 @@ export function ProjectCard({ project, index, onPress, onLongPress }: ProjectCar
           </View>
         </View>
       </PressableBox>
-    </Animated.View>
+    </View>
   );
 }

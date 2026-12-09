@@ -119,9 +119,7 @@ export function DispatchTaskComposer() {
 
         {visibleTasks.length > 0 && (
           <View className="mt-4 gap-2">
-            <Text className="text-sm uppercase tracking-wider text-white/40">
-              Recent Dispatch tasks
-            </Text>
+            <Text className="text-sm text-white/40">Recent Dispatch tasks</Text>
             {visibleTasks.map((task) => {
               const isTerminal = isDispatchTaskFinished(task.status);
               const isError = task.status === 'failed' || task.status === 'rejected';

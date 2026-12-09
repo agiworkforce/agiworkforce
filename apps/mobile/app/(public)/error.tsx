@@ -21,7 +21,7 @@ export default function PublicErrorBoundary({ retry }: ErrorBoundaryProps) {
     <SafeAreaView className="flex-1" style={{ backgroundColor: colors.surfaceBase }}>
       <View className="flex-1 items-center justify-center px-8">
         <View
-          className="w-20 h-20 rounded-2xl items-center justify-center mb-5"
+          className="w-20 h-20 rounded-xl items-center justify-center mb-5"
           style={{ backgroundColor: colors.dangerSurface }}
         >
           <AlertTriangle size={36} color={colors.agentError} />

@@ -426,12 +426,11 @@ export default function WorkspaceScreen() {
               style={{
                 fontSize: typeScale.caption,
                 fontWeight: '700',
-                letterSpacing: 1,
                 color: c.textMuted,
                 marginBottom: 8,
               }}
             >
-              ACTIVE WORKSPACE
+              Active workspace
             </Text>
             <Card>
               {[

@@ -91,7 +91,7 @@ export function DesktopSetupChecklistView({ onContinue }: DesktopSetupChecklistV
       >
         <View className="items-center mb-6">
           <View
-            className="w-20 h-20 rounded-3xl items-center justify-center mb-5"
+            className="w-20 h-20 rounded-xl items-center justify-center mb-5"
             style={{ backgroundColor: colors.accentSurface }}
           >
             <MonitorDown size={38} color={colors.teal} />

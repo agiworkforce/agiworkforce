@@ -149,7 +149,7 @@ export function ApprovalModal({ approval, onApprove, onReject, onDismiss }: Appr
             >
               <View className="items-center mb-5">
                 <View
-                  className="w-14 h-14 rounded-2xl items-center justify-center mb-3"
+                  className="w-14 h-14 rounded-xl items-center justify-center mb-3"
                   style={{
                     backgroundColor:
                       approval.riskLevel === 'low'
@@ -161,11 +161,8 @@ export function ApprovalModal({ approval, onApprove, onReject, onDismiss }: Appr
                 >
                   <TypeIcon size={28} color={riskColor} />
                 </View>
-                <Text
-                  className="text-sm uppercase tracking-wider font-medium"
-                  style={{ color: colors.textMuted }}
-                >
-                  Approval Required
+                <Text className="text-sm font-medium" style={{ color: colors.textMuted }}>
+                  Approval required
                 </Text>
               </View>
 

@@ -4,11 +4,11 @@ import { PressableBox } from '@/components/ui/PressableBox';
 import { useRouter } from 'expo-router';
 import {
   Check,
+  CreditCard,
   Laptop,
   MonitorSmartphone,
   QrCode,
   RotateCcw,
-  Sparkles,
   Unlink,
 } from 'lucide-react-native';
 import { PRODUCT_NAMES, canUseBillingPlanCapability } from '@agiworkforce/types';
@@ -228,7 +228,7 @@ function RemoteControlSettings() {
         </View>
         {needsUpgrade ? (
           NATIVE_PURCHASES_AVAILABLE ? (
-            <SettingsRow label="See plans" icon={Sparkles} onPress={openPlans} isLast />
+            <SettingsRow label="See plans" icon={CreditCard} onPress={openPlans} isLast />
           ) : null
         ) : (
           <SettingsRow

@@ -27,7 +27,7 @@ export function SessionExpiredView({ onRePair }: { onRePair: () => void }) {
       entering={FadeIn.duration(motion.moved)}
       className="flex-1 items-center justify-center px-8"
     >
-      <View className="w-20 h-20 rounded-2xl bg-amber-500/10 items-center justify-center mb-6">
+      <View className="w-20 h-20 rounded-xl bg-amber-500/10 items-center justify-center mb-6">
         <Clock size={36} color={colors.agentWarning} />
       </View>
 
@@ -121,7 +121,7 @@ export function DisconnectedView({
         showsVerticalScrollIndicator={false}
       >
         <View className="items-center">
-          <View className="w-24 h-24 rounded-3xl bg-white/5 items-center justify-center mb-6">
+          <View className="w-24 h-24 rounded-xl bg-white/5 items-center justify-center mb-6">
             <QrCode size={44} color={colors.teal} />
           </View>
 
@@ -136,7 +136,7 @@ export function DisconnectedView({
         <View
           accessibilityRole="text"
           accessibilityLabel="Desktop setup requirement. Sign in on Desktop and switch to Managed Cloud before generating a code. The short-lived pairing code authorizes this phone; accounts are not compared."
-          className="w-full rounded-2xl border px-4 py-3 mb-5"
+          className="w-full rounded-xl border px-4 py-3 mb-5"
           style={{ borderColor: colors.accentBorder, backgroundColor: colors.accentSurface }}
         >
           <View className="flex-row items-center gap-2 mb-1.5">
@@ -223,7 +223,7 @@ export function ConnectingView({ onCancel }: { onCancel: () => void }) {
       entering={FadeIn.duration(motion.moved)}
       className="flex-1 items-center justify-center px-8"
     >
-      <View className="w-20 h-20 rounded-2xl bg-amber-500/10 items-center justify-center mb-6">
+      <View className="w-20 h-20 rounded-xl bg-amber-500/10 items-center justify-center mb-6">
         <Wifi size={36} color={colors.agentWarning} />
       </View>
 
@@ -249,7 +249,7 @@ export function ErrorView({ error, onRetry }: { error: string | null; onRetry: (
       entering={FadeIn.duration(motion.moved)}
       className="flex-1 items-center justify-center px-8"
     >
-      <View className="w-20 h-20 rounded-2xl bg-red-500/10 items-center justify-center mb-6">
+      <View className="w-20 h-20 rounded-xl bg-red-500/10 items-center justify-center mb-6">
         <WifiOff size={36} color={colors.agentError} />
       </View>
 

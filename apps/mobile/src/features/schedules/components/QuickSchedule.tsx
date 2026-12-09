@@ -446,7 +446,7 @@ export function QuickSchedule({
   return (
     <>
       <View
-        className="mx-4 mb-2 flex-row items-center rounded-2xl border px-2 py-1.5"
+        className="mx-4 mb-2 flex-row items-center rounded-xl border px-2 py-1.5"
         style={{
           backgroundColor: colors.surfaceOverlay,
           borderColor: colors.border,
@@ -556,7 +556,12 @@ export function QuickSchedule({
                     returnKeyType="next"
                   />
                   {input.length > 0 && (
-                    <PressableBox onPress={() => setInput('')} hitSlop={8}>
+                    <PressableBox
+                      onPress={() => setInput('')}
+                      hitSlop={15}
+                      accessibilityRole="button"
+                      accessibilityLabel="Clear"
+                    >
                       <X size={14} color={colors.textMuted} />
                     </PressableBox>
                   )}

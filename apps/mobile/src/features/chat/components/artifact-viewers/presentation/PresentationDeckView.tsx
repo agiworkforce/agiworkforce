@@ -22,8 +22,8 @@ import {
   ChevronRight,
   Maximize2,
   MoreHorizontal,
+  MessageSquare,
   Presentation,
-  Sparkles,
   X,
 } from 'lucide-react-native';
 import {
@@ -505,7 +505,7 @@ export function PresentationDeckView({
             onPress={() => setAsking((open) => !open)}
             style={ICON_CONTROL}
           >
-            <Sparkles size={20} color={asking ? colors.textPrimary : colors.textSecondary} />
+            <MessageSquare size={20} color={asking ? colors.textPrimary : colors.textSecondary} />
           </PressableBox>
         ) : null}
         {onSave ? (

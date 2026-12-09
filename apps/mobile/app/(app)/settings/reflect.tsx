@@ -320,8 +320,6 @@ export default function ReflectScreen() {
                   style={{
                     fontSize: typeScale.caption,
                     fontWeight: '600',
-                    letterSpacing: 0.6,
-                    textTransform: 'uppercase',
                     color: c.textMuted,
                   }}
                 >
@@ -557,8 +555,6 @@ export default function ReflectScreen() {
                         style={{
                           fontSize: typeScale.caption,
                           fontWeight: '600',
-                          letterSpacing: 0.6,
-                          textTransform: 'uppercase',
                           color: c.textMuted,
                         }}
                       >

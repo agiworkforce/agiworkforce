@@ -630,11 +630,8 @@ export default function PersonalizationScreen() {
           </Card>
 
           <View>
-            <Text
-              className="text-sm uppercase tracking-wider font-semibold mb-3 px-1"
-              style={{ color: c.textMuted }}
-            >
-              Response Style
+            <Text className="text-sm font-semibold mb-3 px-1" style={{ color: c.textMuted }}>
+              Response style
             </Text>
             <Card style={{ paddingVertical: 0 }}>
               {RESPONSE_STYLE_TRAITS.map((trait, index) => (

@@ -229,7 +229,10 @@ export default function AgentDetailScreen() {
                 </Text>
                 <Text className="text-sm text-white/40">{getDisplayName(agent.model)}</Text>
               </View>
-              <Badge label={agent.status} color={getStatusBadgeColor(agent.status)} />
+              <Badge
+                label={`${agent.status.charAt(0).toUpperCase()}${agent.status.slice(1)}`}
+                color={getStatusBadgeColor(agent.status)}
+              />
             </View>
 
             <Separator className="mb-3" />
@@ -280,7 +283,7 @@ export default function AgentDetailScreen() {
 
         {isControllable && (
           <Animated.View entering={FadeIn.duration(motion.quick).delay(60)} className="mb-4">
-            <Text className="text-sm text-white/40 uppercase tracking-wider mb-2">Controls</Text>
+            <Text className="text-sm text-white/40 mb-2">Controls</Text>
             {!connected ? (
               <View
                 testID="agent-controls-offline"
@@ -359,8 +362,8 @@ export default function AgentDetailScreen() {
 
         {agent.artifacts && agent.artifacts.length > 0 && (
           <Animated.View entering={FadeIn.duration(motion.quick).delay(80)} className="mb-4">
-            <Text className="text-sm text-white/40 uppercase tracking-wider mb-2">
-              Run Artifacts ({agent.artifacts.length})
+            <Text className="text-sm text-white/40 mb-2">
+              Run artifacts ({agent.artifacts.length})
             </Text>
             <Card variant="default">
               {agent.artifacts.map((artifact, index) => {
@@ -393,8 +396,8 @@ export default function AgentDetailScreen() {
 
         {agent.toolCalls && agent.toolCalls.length > 0 && (
           <Animated.View entering={FadeIn.duration(motion.quick).delay(100)} className="mb-4">
-            <Text className="text-sm text-white/40 uppercase tracking-wider mb-2">
-              Tool Calls ({agent.toolCalls.length})
+            <Text className="text-sm text-white/40 mb-2">
+              Tool calls ({agent.toolCalls.length})
             </Text>
             <Card variant="default">
               <ToolCallLog toolCalls={agent.toolCalls} maxVisible={10} />
@@ -404,9 +407,7 @@ export default function AgentDetailScreen() {
 
         {agent.steps && agent.steps.length > 0 && (
           <Animated.View entering={FadeIn.duration(motion.quick).delay(120)}>
-            <Text className="text-sm text-white/40 uppercase tracking-wider mb-2">
-              Steps ({agent.steps.length})
-            </Text>
+            <Text className="text-sm text-white/40 mb-2">Steps ({agent.steps.length})</Text>
             <Card variant="default">
               {agent.steps.map((step, index) => {
                 const isLast = index === agent.steps.length - 1;
@@ -444,7 +445,7 @@ export default function AgentDetailScreen() {
                         }}
                       >
                         <Text
-                          className="text-sm uppercase"
+                          className="text-sm"
                           style={{
                             color:
                               step.status === 'completed'
