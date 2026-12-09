@@ -292,7 +292,8 @@ describe('managed Office file service', () => {
     expect(result.ok).toBe(true);
     if (!result.ok) return;
     expect(result.filename).toBe('quarterly.xlsx');
-    expect(result.verification).toMatchObject({ recalculation: 'passed', render: 'not_run' });
+    expect(result.verification).toMatchObject({ recalculation: 'calculated', render: 'not_run' });
+    expect(execution.commands()).toBe(0);
     expect(result.mimeType).toBe(
       'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
     );
@@ -304,7 +305,7 @@ describe('managed Office file service', () => {
 
     const sales = (await archive.file('xl/worksheets/sheet1.xml')?.async('string')) ?? '';
     expect(sales).toContain('<f>B2*C2</f><v>1500</v>');
-    expect(sales).toContain('<f>SUM(D2:D3)</f>');
+    expect(sales).toContain('<f>SUM(D2:D3)</f><v>3250</v>');
     expect(sales).toContain('<t xml:space="preserve">Month</t>');
 
     const chart = (await archive.file('xl/charts/chart1.xml')?.async('string')) ?? null;
@@ -660,7 +661,7 @@ describe('bounded existing Word document editing', () => {
     });
   });
 
-  it('refuses formulas without an evaluator instead of returning unevaluated success', async () => {
+  it('writes a formula the builder calculates with its value and no execution environment', async () => {
     const result = await generateManagedOfficeFile(
       {
         format: 'xlsx',
@@ -670,7 +671,14 @@ describe('bounded existing Word document editing', () => {
       },
       { textFilesOnly: false },
     );
-    expect(result).toMatchObject({ ok: false, message: expect.stringMatching(/recalculation/i) });
+    expect(result).toMatchObject({ ok: true, verification: { recalculation: 'calculated' } });
+    if (!result.ok) return;
+    const sheet = await (
+      await JSZip.loadAsync(result.data)
+    )
+      .file('xl/worksheets/sheet1.xml')!
+      .async('string');
+    expect(sheet).toContain('<f>A1+1</f><v>2</v>');
   });
 
   it('rejects missing calculation caches in returned execution bytes', async () => {
@@ -680,12 +688,42 @@ describe('bounded existing Word document editing', () => {
         format: 'xlsx',
         filename: 'formula.xlsx',
         title: 'Formula',
-        sheets: [{ name: 'Sheet1', rows: [[1, '=A1+1']] }],
+        sheets: [{ name: 'Sheet1', rows: [[1, '=MEDIAN(A1:A1)']] }],
       },
       { executor: async () => execution.executor },
     );
     expect(result.ok).toBe(false);
     expect(execution.commands()).toBe(2);
+  });
+
+  it('rejects a workbook whose recalculated formula gives an error instead of delivering it', async () => {
+    const execution = recalculationFixture(false);
+    const readFileBytes = execution.executor.readFileBytes!;
+    execution.executor.readFileBytes = async (path) => {
+      const zip = await JSZip.loadAsync((await readFileBytes(path))!);
+      const xml = await zip.file('xl/worksheets/sheet1.xml')!.async('string');
+      zip.file(
+        'xl/worksheets/sheet1.xml',
+        xml.replace(
+          '<c r="B1"><f>MEDIAN(A1:A1)</f>',
+          '<c r="B1" t="e"><f>MEDIAN(A1:A1)</f><v>#NUM!</v>',
+        ),
+      );
+      return zip.generateAsync({ type: 'uint8array' });
+    };
+    const result = await generateManagedOfficeFile(
+      {
+        format: 'xlsx',
+        filename: 'formula.xlsx',
+        title: 'Formula',
+        sheets: [{ name: 'Sheet1', rows: [[1, '=MEDIAN(A1:A1)']] }],
+      },
+      { executor: async () => execution.executor },
+    );
+    expect(result).toMatchObject({
+      ok: false,
+      message: expect.stringMatching(/calculation error/),
+    });
   });
 
   it('refuses active workbook functions before staging or execution', async () => {

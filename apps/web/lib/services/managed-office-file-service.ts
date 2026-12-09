@@ -28,13 +28,17 @@ import { createHash } from 'node:crypto';
 import { MAX_GENERATED_FILE_BYTES } from '@/lib/server/generated-file-persist';
 import type { E2BExecutor } from '@/lib/e2b/types';
 import type { TurnAttachment } from '@/lib/e2b/attachment-staging';
+import { logger } from '@/lib/logger';
 import {
   ManagedOfficeProcessingError,
+  ManagedWorkbookRecalculationUnavailableError,
+  assertManagedWorkbookFormulas,
   editManagedDocx,
   editManagedWorkbook,
   workbookPreservationReceipt,
   recalculateManagedWorkbook,
   renderManagedOfficeFile,
+  uncachedWorkbookFormulas,
   verifyManagedOfficePackage,
   type ManagedOfficeVerification,
 } from './managed-office-preservation';
@@ -248,6 +252,8 @@ export type GeneratedManagedOfficeFile = {
   ok: true;
   data: Buffer;
   verification?: ManagedOfficeVerification;
+  /** Plain words for the model to relay about the delivered file; never an error. */
+  notice?: string;
   filename: string;
   mimeType:
     | typeof DOCX_MIME_TYPE
@@ -973,8 +979,18 @@ async function generatePptx(input: Extract<ManagedOfficeFileInput, { format: 'pp
   return Buffer.from(output);
 }
 
+const CSV_FORMULA_TRIGGER = /^[=+\-@\t\r]/;
+const CSV_SIGNED_NUMBER = /^[+-](?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/;
+
+/**
+ * A spreadsheet program opening the file runs a cell that starts with = + - @, a tab or a
+ * carriage return as a formula, so such text (which a model may have copied from a web page)
+ * is written behind a single quote. A signed number such as -5 or +3.2 stays a number.
+ */
 function csvField(value: string | number): string {
-  const text = typeof value === 'number' ? String(value) : value;
+  let text = typeof value === 'number' ? String(value) : value;
+  if (typeof value === 'string' && CSV_FORMULA_TRIGGER.test(text) && !CSV_SIGNED_NUMBER.test(text))
+    text = `'${text}`;
   return /[",\n\r]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
 }
 
@@ -1145,6 +1161,59 @@ function invalidOfficeFileRequest(detail: string): ManagedOfficeFileGenerationFa
   };
 }
 
+/**
+ * The Office engine's recalculation of a generated workbook, or null when no execution
+ * environment can run it. The server-built file stays deliverable then: its formulas are intact
+ * and the spreadsheet program calculates them on open. A verdict of an engine that ran (an
+ * error result, a dropped formula) and an abort still stop the call.
+ */
+async function recalculateIfAvailable(
+  data: Buffer,
+  options: { executor?: () => Promise<E2BExecutor | null>; signal?: AbortSignal },
+): Promise<Buffer | null> {
+  let executor: E2BExecutor | null | undefined;
+  try {
+    executor = await options.executor?.();
+  } catch (error) {
+    options.signal?.throwIfAborted();
+    logger.warn(
+      { reason: error instanceof Error ? error.name : 'unknown' },
+      '[managed-office] execution environment could not start; formulas calculate on open',
+    );
+    return null;
+  }
+  if (!executor) return null;
+  try {
+    return await recalculateManagedWorkbook(data, executor, options.signal);
+  } catch (error) {
+    if (!(error instanceof ManagedWorkbookRecalculationUnavailableError)) throw error;
+    logger.warn(
+      { reason: error.message },
+      '[managed-office] workbook recalculation unavailable; formulas calculate on open',
+    );
+    options.signal?.throwIfAborted();
+    return null;
+  }
+}
+
+const MAX_NOTICE_CELLS = 12;
+
+function calculatesOnOpenNotice(
+  uncached: ReadonlyMap<string, readonly string[]>,
+  sheets: readonly { name: string }[],
+): string {
+  const named = uncached.size > 1;
+  const cells = [...uncached].flatMap(([part, addresses]) => {
+    const index = Number(/sheet(\d+)\.xml$/.exec(part)?.[1] ?? 0) - 1;
+    const sheet = sheets[index]?.name;
+    return addresses.map((address) => (named && sheet ? `${sheet}!${address}` : address));
+  });
+  const listed = cells.slice(0, MAX_NOTICE_CELLS).join(', ');
+  const more =
+    cells.length > MAX_NOTICE_CELLS ? ` and ${cells.length - MAX_NOTICE_CELLS} more` : '';
+  return `The workbook is ready. The formulas in ${listed}${more} are kept as formulas and show their results when the file is opened in a spreadsheet program; the in-chat preview may show them blank.`;
+}
+
 export async function generateManagedOfficeFile(
   value: unknown,
   options: {
@@ -1233,15 +1302,34 @@ export async function generateManagedOfficeFile(
         const formulas = (await Promise.all(worksheets.map((entry) => entry.async('string')))).some(
           (xml) => /<f\b/.test(xml),
         );
-        if (formulas) {
+        let recalculation: ManagedOfficeVerification['recalculation'] | undefined;
+        let notice: string | undefined;
+        if (formulas && edited) {
+          // An edited workbook keeps the cached values of the person's file, which the edit may
+          // have made stale, so it is written only after the Office engine recalculates it.
           const executor = await options.executor?.();
           if (!executor)
             throw new ManagedOfficeProcessingError(
-              'Workbook formulas require an available recalculation environment. Use values instead, or enable Office execution.',
+              'Formulas in the edited workbook could not be recalculated here, so no file was written.',
             );
           data = await recalculateManagedWorkbook(data, executor, options.signal);
+        } else if (formulas) {
+          await assertManagedWorkbookFormulas(data);
+          const uncached = await uncachedWorkbookFormulas(data);
+          if (uncached.size === 0) recalculation = 'calculated';
+          else {
+            const recalculated = await recalculateIfAvailable(data, options);
+            if (recalculated) data = recalculated;
+            else {
+              recalculation = 'on_open';
+              notice = calculatesOnOpenNotice(uncached, parsed.data.sheets ?? []);
+            }
+          }
         }
-        const verification = await verifyManagedOfficePackage(data, 'xlsx');
+        const verification = await verifyManagedOfficePackage(data, 'xlsx', {
+          formulasCalculateOnOpen: recalculation === 'on_open',
+        });
+        if (recalculation) verification.recalculation = recalculation;
         if (edited)
           Object.assign(verification, await workbookPreservationReceipt(edited.original, data));
         if (parsed.data.verify_render) {
@@ -1258,7 +1346,14 @@ export async function generateManagedOfficeFile(
           );
         }
         options.signal?.throwIfAborted();
-        return { ok: true, data, verification, filename, mimeType: XLSX_MIME_TYPE };
+        return {
+          ok: true,
+          data,
+          verification,
+          ...(notice ? { notice } : {}),
+          filename,
+          mimeType: XLSX_MIME_TYPE,
+        };
       }
       case 'pdf': {
         const data = generatePdf(parsed.data);
