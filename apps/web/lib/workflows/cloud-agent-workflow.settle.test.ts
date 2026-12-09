@@ -232,6 +232,86 @@ describe('durable cloud agent workflow settlement', () => {
     },
   );
 
+  describe('a turn the provider blocked before any content', () => {
+    const declined = { safetyDeclined: true };
+
+    it('bills reported usage under the block, shows a finished turn, and starts no auto-memory', async () => {
+      await settleWorkflowInvocation(makeInput(), 'completed', undefined, undefined, declined);
+
+      expect(mocks.finalize).toHaveBeenCalledWith(
+        expect.objectContaining({
+          reason: 'cloud_agent_workflow_failed',
+          cancelled: true,
+          attempt: { outcome: 'failed', errorClass: 'content_blocked' },
+          usage: expect.objectContaining({ providerCalls: 2, inputTokens: 1_200 }),
+        }),
+      );
+      expect(mocks.autoMemory).not.toHaveBeenCalled();
+      expect(mocks.transition).toHaveBeenCalledWith(db, {
+        userId: 'user-1',
+        runId: RUN_ID,
+        state: 'ready_for_review',
+      });
+      expect(persistedTurn()?.metadata['truncated']).toBe(false);
+    });
+
+    it('releases the hold when the provider reported no usage', async () => {
+      mocks.usage.mockResolvedValueOnce({
+        providerCalls: 0,
+        inputTokens: 0,
+        outputTokens: 0,
+        cacheReadTokens: 0,
+        cacheWriteTokens: 0,
+        cacheWrite1hTokens: 0,
+        reasoningTokens: 0,
+      });
+
+      await settleWorkflowInvocation(makeInput(), 'completed', undefined, undefined, declined);
+
+      // `cancelled` with no observed usage is the release path of
+      // finalizeObservedManagedUsage (managed-usage-accounting-service.ts).
+      expect(mocks.finalize).toHaveBeenCalledWith(
+        expect.objectContaining({
+          cancelled: true,
+          usage: expect.objectContaining({ providerCalls: 0 }),
+        }),
+      );
+      expect(mocks.autoMemory).not.toHaveBeenCalled();
+    });
+
+    it('settles Free the same way', async () => {
+      const input = makeInput();
+      input.billing = {
+        kind: 'free_trial',
+        userId: 'user-1',
+        requestId: 'agi.chat.desktop.turn-1',
+        reservedMicrousd: 20_000,
+      };
+
+      await settleWorkflowInvocation(input, 'completed', undefined, undefined, declined);
+
+      expect(mocks.settleFreeTrial).toHaveBeenCalledWith(
+        expect.objectContaining({
+          outcome: 'failed',
+          attempt: { outcome: 'failed', errorClass: 'content_blocked' },
+        }),
+      );
+      expect(mocks.autoMemory).not.toHaveBeenCalled();
+    });
+
+    it('leaves an ordinary completed turn as it was', async () => {
+      await settleWorkflowInvocation(makeInput(), 'completed');
+
+      expect(mocks.finalize).toHaveBeenCalledWith(
+        expect.objectContaining({
+          reason: 'cloud_agent_workflow_completed',
+          attempt: { outcome: 'completed', errorClass: undefined },
+        }),
+      );
+      expect(mocks.autoMemory).toHaveBeenCalled();
+    });
+  });
+
   it('persists the journalled assistant text with a reattachable run reference', async () => {
     await settleWorkflowInvocation(makeInput(), 'completed');
 
