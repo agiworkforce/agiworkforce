@@ -661,7 +661,7 @@ describe('workspace console', () => {
     (_v, container, path, row) => {
       expect(text(container, '.agi-app-url')).toBe(`agiworkforce.com${path}`);
       expect(container.querySelector('.agi-app-side')).toBeNull();
-      expect(text(container, '.agi-scene-console-eyebrow')).toBe('Administration');
+      expect(container.querySelector('.agi-scene-console-eyebrow')).toBeNull();
       expect(text(container, '.agi-scene-console-name')).toBe('Workspace');
       expect(texts(container, '.agi-scene-console-group-title')).toEqual([
         'Workspace',
@@ -704,7 +704,6 @@ describe('workspace console', () => {
     for (const href of ['/workspace/people', '/workspace/policy', '/workspace/audit'])
       expect(nav).toContain(`href: '${href}',`);
     expectSource('apps/web/features/workspace-console/components/WorkspaceConsoleShell.tsx', [
-      'Administration\n',
       'Workspace\n',
       'md:w-60',
     ]);

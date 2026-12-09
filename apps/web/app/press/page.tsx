@@ -159,15 +159,15 @@ export default function PressPage() {
 
         <Section id="boilerplate" labelledBy="agi-press-boiler-title" rule>
           <Stack gap="loose">
-            <div>
+            <Stack gap="tight">
               <h2 className="agi-ds-h2" id="agi-press-boiler-title">
-                Two lengths, ready to paste.
+                Boilerplate in two lengths.
               </h2>
               <Prose>
                 Both are written to be accurate on their own, out of context. Please use them as-is
                 rather than paraphrasing the status of a surface.
               </Prose>
-            </div>
+            </Stack>
             <Stack gap="loose">
               <Stack gap="tight">
                 <h3 className="agi-ds-h3">Short</h3>
@@ -199,14 +199,14 @@ export default function PressPage() {
 
         <Section id="product" labelledBy="agi-press-product-title" rule ground="2">
           <Stack gap="loose">
-            <div>
+            <Stack gap="tight">
               <h2 className="agi-ds-h2" id="agi-press-product-title">
-                The product, stated precisely.
+                Product facts.
               </h2>
               <Prose>
                 {`“${AVAILABLE_NOW_LABEL}” means the surface is released. “${COMING_SOON_LABEL}” means the code exists and the surface is not released. Please do not describe those as products readers can get.`}
               </Prose>
-            </div>
+            </Stack>
             <Ledger caption="Product facts" rows={PRODUCT_FACTS} />
             <Prose size="sm">
               Pricing figures change and are deliberately not restated here. See{' '}
@@ -236,15 +236,15 @@ export default function PressPage() {
 
         <Section id="not-claimed" labelledBy="agi-press-notclaimed-title" rule ground="2">
           <Stack gap="loose">
-            <div>
+            <Stack gap="tight">
               <h2 className="agi-ds-h2" id="agi-press-notclaimed-title">
-                The things we cannot back up.
+                What we do not claim.
               </h2>
               <Prose>
                 If you are checking a claim made about AGI somewhere else, and it appears on this
                 list, it did not come from us.
               </Prose>
-            </div>
+            </Stack>
             <ul aria-label="Not claimed" className="list-disc ps-5">
               {NOT_CLAIMED.map((item) => (
                 <li className="agi-ds-prose" data-size="sm" key={item}>
@@ -257,7 +257,7 @@ export default function PressPage() {
 
         <Section id="assets" labelledBy="agi-press-assets-title" rule>
           <Stack gap="loose">
-            <div>
+            <Stack gap="tight">
               <h2 className="agi-ds-h2" id="agi-press-assets-title">
                 Logo files.
               </h2>
@@ -266,7 +266,7 @@ export default function PressPage() {
                 recolor, rotate, add effects, or place it on a busy background. The name is written
                 &ldquo;AGI&rdquo;, and the company is {LEGAL_ENTITY}.
               </Prose>
-            </div>
+            </Stack>
             <ButtonRow>
               <a href="/logo-512.png" download className="agi-ds-btn" data-variant="primary">
                 AGI mark: PNG, 512&times;512
@@ -288,7 +288,7 @@ export default function PressPage() {
 
         <Section id="contact" labelledBy="agi-press-contact-title" rule ground="2">
           <Stack gap="loose">
-            <div>
+            <Stack gap="tight">
               <h2 className="agi-ds-h2" id="agi-press-contact-title">
                 Interviews, demos, and fact-checks.
               </h2>
@@ -297,7 +297,7 @@ export default function PressPage() {
                 specific number before you publish, say so in the subject line and we will confirm
                 or correct it.
               </Prose>
-            </div>
+            </Stack>
             <ButtonRow>
               <Button href={contactMailto('Press enquiry')}>Email the press contact</Button>
               <Button href="/about" variant="secondary">

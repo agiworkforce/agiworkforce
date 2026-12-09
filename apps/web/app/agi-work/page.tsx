@@ -6,7 +6,6 @@ import { MarketingFooter } from '@/features/marketing/components/MarketingFooter
 import {
   Button,
   ButtonRow,
-  Eyebrow,
   Ledger,
   Prose,
   Section,
@@ -39,17 +38,14 @@ const RUN_FACTS = [
 
 const INSIDE_A_RUN = [
   {
-    meta: 'Composer',
-    title: 'A mode of the box you already type in',
+    title: 'Work is a mode of the composer',
     body: 'Chat and Work are two positions of one segmented control. Switching it reveals a project scope chip, and opening scope from there adds two optional fields, constraints and deliverable.',
   },
   {
-    meta: 'Plan',
     title: 'A plan before the first tool call, when the model returns one',
     body: 'Work asks the model for three to six concrete steps and shows them before any tool runs. The first step is marked in progress as the run starts; the rest settle when it ends. If the planning turn comes back unreadable, the run continues without a plan instead of stopping.',
   },
   {
-    meta: 'Approval',
     title: 'A call you have not cleared stops the run',
     body: 'The run switches to awaiting input and shows the tool name with the arguments it wants to send. Approve, deny, or attach guidance.',
   },
@@ -65,8 +61,7 @@ export default function AgiWorkPage() {
             <div className="agi-lp-hero-copy">
               <p className="agi-lp-eyebrow">Work</p>
               <h1 className="sr-only" id={IDS.hero}>
-                <span className="agi-lp-line">Work plans the steps,</span>{' '}
-                <em className="agi-lp-accent">then asks before destructive or unknown actions.</em>
+                Work plans the steps, then asks before destructive or unknown actions.
               </h1>
               <ButtonRow>
                 <Button href={AGI_WORK_ENTRY_HREF}>Open {PRODUCT_NAMES.work}</Button>
@@ -94,15 +89,13 @@ export default function AgiWorkPage() {
         <Section id="agi-work-inside" labelledBy={IDS.inside} rule>
           <Stack gap="loose">
             <div>
-              <Eyebrow>Inside a run</Eyebrow>
               <h2 className="agi-ds-h2" id={IDS.inside}>
                 The run tells you what it will do before it does it.
               </h2>
             </div>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
               {INSIDE_A_RUN.map((item) => (
-                <div key={item.meta} className="agi-ds-card">
-                  <Eyebrow>{item.meta}</Eyebrow>
+                <div key={item.title} className="agi-ds-card">
                   <h3 className="agi-ds-h3">{item.title}</h3>
                   <Prose size="sm">{item.body}</Prose>
                 </div>
@@ -114,9 +107,8 @@ export default function AgiWorkPage() {
         <Section id="agi-work-states" labelledBy={IDS.states} rule ground="2">
           <Stack gap="loose">
             <div>
-              <Eyebrow>Run states</Eyebrow>
               <h2 className="agi-ds-h2" id={IDS.states}>
-                Every run wears one of these labels in the task list.
+                Every run shows one of these states in the task list.
               </h2>
             </div>
             <Ledger
@@ -189,7 +181,7 @@ export default function AgiWorkPage() {
           <div className="agi-ds-container">
             <div className="agi-lp-close-inner">
               <h2 className="agi-lp-h2" id={IDS.close}>
-                Give Work <em className="agi-lp-accent">its first goal.</em>
+                Give Work its first goal.
               </h2>
               <p className="agi-lp-lede">
                 On a plan without the capability the control never renders, so nothing breaks at

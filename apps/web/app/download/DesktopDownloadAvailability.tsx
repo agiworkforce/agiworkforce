@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { PRODUCT_NAMES } from '@agiworkforce/types';
-import { Eyebrow, Prose, Section, WEB_ENTRY_HREF } from '@/features/marketing/components/system';
+import { Prose, Section, WEB_ENTRY_HREF } from '@/features/marketing/components/system';
 import type { DetectedArchitecture, MacArchitecture } from './detect-architecture';
 import { ARCHITECTURE_LABELS, macDownloadHref, useDesktopRelease } from './use-desktop-release';
 
@@ -66,7 +66,6 @@ export function DesktopDownloadAvailability() {
 
   return (
     <Section id="desktop-downloads" labelledBy="desktop-downloads-title" rule>
-      <Eyebrow>{PRODUCT_NAMES.desktop} availability</Eyebrow>
       <h2 id="desktop-downloads-title" className="agi-ds-h2">
         {PRODUCT_NAMES.desktop} installer availability
       </h2>
@@ -159,7 +158,7 @@ export function DesktopDownloadAvailability() {
 
       {shownChecksums.length > 0 && (
         <div style={{ marginTop: '2rem' }}>
-          <Eyebrow>Published checksums</Eyebrow>
+          <h3 className="agi-ds-h3">Published checksums</h3>
           <Prose size="sm">
             Run <code>shasum -a 256</code> against the file you downloaded and compare it with the
             SHA-256 the release run published for it.
@@ -179,7 +178,7 @@ export function DesktopDownloadAvailability() {
 
       {availability.state === 'available' && (
         <div style={{ marginTop: '2rem' }}>
-          <Eyebrow>Install it</Eyebrow>
+          <h3 className="agi-ds-h3">Install it</h3>
           <ol
             className="mt-4 list-decimal space-y-2 ps-5 text-sm"
             aria-label={`Install ${PRODUCT_NAMES.desktop} on macOS`}
