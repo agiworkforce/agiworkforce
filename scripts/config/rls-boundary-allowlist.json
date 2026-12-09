@@ -332,6 +332,10 @@
     {
       "path": "apps/web/lib/server/conversation-id-holder.ts",
       "reason": "asks whether the verified account already holds a client-minted conversation id in any workspace, deleted or not, which row-level security cannot answer from the active workspace; the statement is keyed by user_id and the id and returns only a flag"
+    },
+    {
+      "path": "apps/web/lib/ads/turn-facts-recorder.ts",
+      "reason": "writes the one ad_turn_facts row of a saved chat answer through createClaimedUserScopedDb, so the insert runs as app_rls under the claimed user exactly as the answer's own save does; getNeonDb is only the connection the claimed handle wraps"
     }
   ]
 }

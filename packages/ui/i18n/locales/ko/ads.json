@@ -1,0 +1,81 @@
+{
+  "label": "스폰서",
+  "regionLabel": "{{advertiser}} 스폰서 광고",
+  "close": "닫기",
+  "cancel": "취소",
+  "menu": {
+    "label": "광고 옵션",
+    "hide": "광고 숨기기",
+    "report": "광고 신고",
+    "why": "이 광고가 표시된 이유",
+    "ask": "이 광고에 대해 질문하기",
+    "controls": "광고 설정"
+  },
+  "hidden": {
+    "notice": "광고를 숨겼습니다.",
+    "undo": "실행 취소"
+  },
+  "report": {
+    "title": "이 광고를 신고하는 이유가 무엇인가요?",
+    "thanks": "감사합니다. 이 광고를 검토하겠습니다.",
+    "reasons": {
+      "misleading": "오해를 유발합니다",
+      "offensive": "불쾌합니다",
+      "irrelevant": "저와 관련이 없습니다",
+      "sensitive_topic": "민감한 주제입니다",
+      "repetitive": "너무 자주 표시됩니다",
+      "other": "기타"
+    }
+  },
+  "why": {
+    "title": "이 광고가 표시된 이유",
+    "matched": "일치한 주제: {{topic}}",
+    "neverChangesAnswers": "광고는 답변을 절대 바꾸지 않습니다."
+  },
+  "topics": {
+    "software": "소프트웨어",
+    "developer_tools": "개발자 도구",
+    "productivity": "생산성",
+    "writing": "글쓰기",
+    "learning": "학습",
+    "travel": "여행",
+    "food_and_drink": "음식과 음료",
+    "home": "홈",
+    "electronics": "전자기기",
+    "entertainment": "엔터테인먼트"
+  },
+  "askDraft": "{{advertiser}}의 \"{{title}}\"에 대해 더 알려 주세요.",
+  "controls": {
+    "title": "광고 설정",
+    "intro": "광고는 답변과 별개이며 답변을 바꾸지 않습니다.",
+    "history": {
+      "title": "최근 30일간 표시된 광고",
+      "empty": "최근 30일간 표시된 광고가 없습니다."
+    },
+    "hiddenAds": {
+      "title": "숨긴 광고",
+      "empty": "숨긴 광고가 없습니다.",
+      "unhide": "다시 표시",
+      "unhideLabel": "{{title}} 다시 표시"
+    },
+    "topics": {
+      "title": "주제",
+      "description": "광고를 보고 싶지 않은 주제를 숨기세요.",
+      "hide": "숨기기",
+      "show": "표시",
+      "hideLabel": "{{topic}} 광고 숨기기",
+      "showLabel": "{{topic}} 광고 표시",
+      "hiddenState": "숨김"
+    },
+    "delete": {
+      "action": "광고 데이터 삭제",
+      "confirmTitle": "광고 데이터를 삭제할까요?",
+      "confirmBody": "광고 기록, 숨긴 광고, 숨긴 주제가 영구적으로 삭제됩니다. 되돌릴 수 없습니다.",
+      "confirmAction": "광고 데이터 삭제",
+      "done": "광고 데이터를 삭제했습니다."
+    },
+    "loadError": "광고 설정을 불러오지 못했습니다.",
+    "saveError": "변경 사항을 저장하지 못했습니다.",
+    "deleteError": "광고 데이터를 삭제하지 못했습니다."
+  }
+}

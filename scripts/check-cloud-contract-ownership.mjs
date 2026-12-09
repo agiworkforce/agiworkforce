@@ -132,6 +132,7 @@ const cloudModules = [
   'mcp-tool-name',
   'tool-access-setting',
   'work-mode-headers',
+  'ads',
 ];
 
 const cloudMovedFiles = [
