@@ -138,6 +138,20 @@ describe('GET /api/me, shared cloud contract', () => {
     mockNeonQuery.mockResolvedValue([{ routing_preferences: { us_only: false } }]);
   });
 
+  it('sends no period end for a plan whose stored period was missing (read as the epoch)', async () => {
+    mockGetSubscription.mockResolvedValue({
+      plan_tier: 'pro',
+      status: 'active',
+      current_period_end: new Date(0),
+      stripe_subscription_id: 'sub_contract1',
+    });
+    const res = await GET(makeGetRequest());
+    expect(res.status).toBe(200);
+    const parsed = MeResponseSchema.safeParse(await res.json());
+    expect(parsed.success).toBe(true);
+    if (parsed.success) expect(parsed.data.plan.current_period_end).toBeNull();
+  });
+
   it('response for a subscribed user parses against MeResponseSchema', async () => {
     mockGetSubscription.mockResolvedValue({
       plan_tier: 'pro',

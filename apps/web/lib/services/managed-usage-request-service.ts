@@ -9,6 +9,7 @@ import {
   getNextUpgradeTier,
   isContractPricedPlan,
   isSelfServePaidPlanTier,
+  MODEL_EXCEEDS_REMAINING_USAGE_CODE,
   requireBillingPlanTier,
 } from '@agiworkforce/types';
 import {
@@ -111,6 +112,95 @@ export function resolveManagedQuotaRecovery(input: {
     return { action: 'upgrade', href: UPGRADE_HREF };
   }
   return { action: 'view_usage', href: USAGE_HREF };
+}
+
+export interface PlanUsageRefusalSubject {
+  planTier: string | null | undefined;
+  billedByStripe: boolean;
+  /**
+   * Holds a seat an organization pays for. The seat's subscription carries the
+   * owner's Stripe id, so `billedByStripe` alone would offer the member a
+   * purchase only the organization can make.
+   */
+  seatHolder: boolean;
+  /** Whether paid upgrades are open to this account (`readBillingUpgradesOpen`). */
+  upgradesOpen: boolean;
+}
+
+export interface ModelExceedsRemainingUsageInput extends PlanUsageRefusalSubject {
+  modelLabel: string;
+  alternativeLabel: string;
+}
+
+function listChoices(choices: readonly string[]): string {
+  if (choices.length <= 1) return choices[0] ?? '';
+  if (choices.length === 2) return `${choices[0]} or ${choices[1]}`;
+  return `${choices.slice(0, -1).join(', ')}, or ${choices.at(-1)}`;
+}
+
+function sentence(text: string): string {
+  return `${text.charAt(0).toUpperCase()}${text.slice(1)}.`;
+}
+
+const ORGANIZATION_MANAGED_SENTENCE = 'For more usage, ask whoever manages your plan.';
+
+/**
+ * What a plan-usage refusal may offer this account: credits only when it can
+ * buy them, an upgrade only when a higher plan exists and upgrades are open,
+ * and for a plan an organization manages, neither, naming whoever manages it
+ * as Settings > Billing does.
+ */
+function planUsageOffer(
+  code: string,
+  subject: PlanUsageRefusalSubject,
+): { recovery: ManagedQuotaRecovery | null; organizationManaged: boolean; choices: string[] } {
+  const organizationManaged =
+    subject.seatHolder || isContractPricedPlan(requireBillingPlanTier(subject.planTier));
+  let recovery = resolveManagedQuotaRecovery({
+    code,
+    planTier: subject.planTier,
+    billedByStripe: subject.billedByStripe,
+  });
+  const offersPurchase = recovery?.action === 'top_up' || recovery?.action === 'upgrade';
+  if (
+    offersPurchase &&
+    (organizationManaged || (recovery?.action === 'upgrade' && !subject.upgradesOpen))
+  ) {
+    recovery = { action: 'view_usage', href: USAGE_HREF };
+  }
+  const choices: string[] = [];
+  if (recovery?.action === 'top_up') choices.push('add usage credits');
+  if (recovery?.action === 'upgrade') choices.push('upgrade');
+  return { recovery, organizationManaged, choices };
+}
+
+/** A picked model whose worst case the period balance cannot hold, while a lighter one fits. */
+export function modelExceedsRemainingUsageRefusal(input: ModelExceedsRemainingUsageInput): {
+  message: string;
+  recovery: ManagedQuotaRecovery | null;
+} {
+  const offer = planUsageOffer(MODEL_EXCEEDS_REMAINING_USAGE_CODE, input);
+  const message = [
+    `Your plan usage left this period cannot cover ${input.modelLabel} for this message.`,
+    sentence(listChoices([`switch to ${input.alternativeLabel}`, ...offer.choices])),
+    ...(offer.organizationManaged ? [ORGANIZATION_MANAGED_SENTENCE] : []),
+    'Nothing was sent.',
+  ].join(' ');
+  return { message, recovery: offer.recovery };
+}
+
+/** The period balance cannot hold this message on any model the turn may use. */
+export function periodUsageExhaustedRefusal(
+  code: string,
+  subject: PlanUsageRefusalSubject,
+): { message: string; recovery: ManagedQuotaRecovery | null } {
+  const offer = planUsageOffer(code, subject);
+  const message = [
+    'Your plan usage for this billing period is used up.',
+    ...(offer.organizationManaged ? [ORGANIZATION_MANAGED_SENTENCE] : []),
+    sentence(listChoices([...offer.choices, 'wait for the reset'])),
+  ].join(' ');
+  return { message, recovery: offer.recovery };
 }
 
 export function createManagedUsageErrorBody(

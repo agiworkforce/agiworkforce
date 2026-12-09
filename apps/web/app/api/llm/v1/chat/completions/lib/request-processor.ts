@@ -488,6 +488,8 @@ import {
   parseManagedUsageIdempotencyKey,
   isProprietaryShareSpent,
   reserveManagedUsageRequest,
+  modelExceedsRemainingUsageRefusal,
+  periodUsageExhaustedRefusal,
   resolveManagedQuotaRecovery,
   usageCreditsEnabled,
   type ManagedQuotaRecovery,
@@ -675,6 +677,7 @@ import {
   buildComputerUseSoftCapWarningHeader,
   buildQuotaWarningHeader,
   getPlanUsageBudgetCents,
+  getPlanUsageBudgetMicrousd,
 } from '@/lib/server/managed-usage-policy';
 import { getAccountOverageMicrousd } from '@/lib/server/rolling-usage';
 import {
@@ -693,6 +696,7 @@ import { loadSelectedMcpContext, McpContextError } from '@/lib/connectors/mcp-co
 import { moderateManagedPrompt } from '@/lib/moderation';
 import { timePhase } from '@/lib/observability/phase-timer';
 import { assertCapabilityAvailable, readKillSwitchGate } from '@/lib/feature-flags/capability-gate';
+import { readBillingUpgradesOpen } from '@/lib/feature-flags/billing-upgrade-gate';
 import { buildFlagSubject } from '@/lib/feature-flags/flag-evaluation-service';
 import type { FlagSubject } from '@/lib/feature-flags/evaluate-flags';
 import {
@@ -4030,19 +4034,18 @@ export function handleCreditError(
   },
   subscription?: SubscriptionInfo,
   limitContext: ManagedUsageLimitContext | null = null,
+  options: { upgradesOpen: boolean } = { upgradesOpen: false },
 ): NextResponse {
-  const error = new ManagedUsageRequestError(
-    'Usage budget exhausted for this billing period. Upgrade your plan or add credits.',
-    402,
-    'monthly_limit_exceeded',
-  );
+  const refusal = periodUsageExhaustedRefusal('monthly_limit_exceeded', {
+    planTier: subscription?.plan_tier,
+    billedByStripe: Boolean(subscription?.stripe_subscription_id),
+    seatHolder: Boolean(subscription?.seat_source),
+    upgradesOpen: options.upgradesOpen,
+  });
+  const error = new ManagedUsageRequestError(refusal.message, 402, 'monthly_limit_exceeded');
   error.limitContext = limitContext;
   return NextResponse.json(
-    createManagedUsageErrorBody(
-      error,
-      'insufficient_quota',
-      quotaRecoveryFor(error.code, subscription),
-    ),
+    createManagedUsageErrorBody(error, 'insufficient_quota', refusal.recovery),
     { status: error.status },
   );
 }
@@ -4060,21 +4063,32 @@ function modelLabel(modelId: string): string {
 
 export function unaffordablePickResponse(
   subscription: SubscriptionInfo | undefined,
-  input: { model: string; alternativeModel: string; resetsAt: string | null },
+  input: {
+    model: string;
+    alternativeModel: string;
+    resetsAt: string | null;
+    upgradesOpen: boolean;
+  },
 ): NextResponse {
+  const refusal = modelExceedsRemainingUsageRefusal({
+    planTier: subscription?.plan_tier,
+    billedByStripe: Boolean(subscription?.stripe_subscription_id),
+    seatHolder: Boolean(subscription?.seat_source),
+    upgradesOpen: input.upgradesOpen,
+    modelLabel: modelLabel(input.model),
+    alternativeLabel: modelLabel(input.alternativeModel),
+  });
   const error = new ManagedUsageRequestError(
-    `Your plan usage left this period cannot cover ${modelLabel(input.model)} for this message. Switch to ${modelLabel(input.alternativeModel)}, add usage credits, or upgrade. Nothing was sent.`,
+    refusal.message,
     402,
     MODEL_EXCEEDS_REMAINING_USAGE_CODE,
   );
   error.limitContext = { resetsAt: input.resetsAt, alternativeModel: input.alternativeModel };
   return NextResponse.json(
-    createManagedUsageErrorBody(
-      error,
-      'insufficient_quota',
-      quotaRecoveryFor(error.code, subscription),
-    ),
-    { status: error.status },
+    createManagedUsageErrorBody(error, 'insufficient_quota', refusal.recovery),
+    {
+      status: error.status,
+    },
   );
 }
 
@@ -7412,6 +7426,24 @@ async function processAdmittedRequest(
     );
 
     if (!hasCredits) {
+      const planBudgetMicrousd = getPlanUsageBudgetMicrousd({
+        tier: subscription.plan_tier,
+        catalogVersion: subscription.plan_catalog_version,
+      });
+      if (existingBalance && existingBalance.credits_allocated_microusd < planBudgetMicrousd) {
+        // Usage meters divide by the plan's allowance, so a period row sized
+        // for another plan refuses while the meter still reads nearly empty.
+        logger.warn(
+          {
+            userId,
+            planTier: subscription.plan_tier,
+            accountId: existingBalance.account_id,
+            allocatedMicrousd: existingBalance.credits_allocated_microusd,
+            planBudgetMicrousd,
+          },
+          'Period ledger allocation is below the plan allowance',
+        );
+      }
       const monthlyLimitRefusal = async (): Promise<ProcessFailure> => ({
         ok: false,
         response: handleCreditError(
@@ -7422,6 +7454,7 @@ async function processAdmittedRequest(
             model: chatRequest.model,
             resetsAt: toIsoTimestamp(existingBalance?.period_end),
           }),
+          { upgradesOpen: await readBillingUpgradesOpen(userId) },
         ),
       });
       const economyCostMicrousd = (route: SelectedAutoRoute): number =>
@@ -7489,6 +7522,7 @@ async function processAdmittedRequest(
               model: chatRequest.model,
               alternativeModel: fallbackModel.model,
               resetsAt: toIsoTimestamp(existingBalance?.period_end),
+              upgradesOpen: await readBillingUpgradesOpen(userId),
             }),
           };
         }

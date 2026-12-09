@@ -59,6 +59,8 @@ import {
   parseManagedUsageIdempotencyKey,
   reserveManagedUsageProviderStep,
   reserveManagedUsageRequest,
+  modelExceedsRemainingUsageRefusal,
+  periodUsageExhaustedRefusal,
   resolveManagedQuotaRecovery,
   usageCreditsEnabled,
 } from './managed-usage-request-service';
@@ -1859,3 +1861,100 @@ describe('resolveManagedQuotaRecovery', () => {
 });
 
 type ImportedModule0 = typeof import('@/lib/services/usage-limit-promotion-service');
+
+describe('modelExceedsRemainingUsageRefusal', () => {
+  const base = {
+    billedByStripe: false,
+    seatHolder: false,
+    upgradesOpen: true,
+    modelLabel: 'Strong Model',
+    alternativeLabel: 'Light Model',
+  };
+
+  it('keeps the Stripe-billed individual plan offer of a switch and usage credits', () => {
+    const refusal = modelExceedsRemainingUsageRefusal({
+      ...base,
+      planTier: 'pro',
+      billedByStripe: true,
+    });
+    expect(refusal.recovery).toEqual({ action: 'top_up', href: TOP_UP_HREF });
+    expect(refusal.message).toBe(
+      'Your plan usage left this period cannot cover Strong Model for this message. Switch to Light Model or add usage credits. Nothing was sent.',
+    );
+  });
+
+  it('offers an upgrade only while upgrades are open and a higher plan exists', () => {
+    const open = modelExceedsRemainingUsageRefusal({ ...base, planTier: 'basic' });
+    expect(open.recovery).toEqual({ action: 'upgrade', href: UPGRADE_HREF });
+    expect(open.message).toContain('Switch to Light Model or upgrade.');
+
+    const closed = modelExceedsRemainingUsageRefusal({
+      ...base,
+      planTier: 'basic',
+      upgradesOpen: false,
+    });
+    expect(closed.recovery).toEqual({ action: 'view_usage', href: USAGE_HREF });
+    expect(closed.message).not.toMatch(/upgrade/i);
+    expect(closed.message).toContain('Switch to Light Model.');
+  });
+
+  it('never offers an upgrade or credits on Enterprise, and names who manages the plan', () => {
+    const refusal = modelExceedsRemainingUsageRefusal({ ...base, planTier: 'enterprise' });
+    expect(refusal.recovery).toEqual({ action: 'contact_support', href: BLOCK_APPEAL_PATH });
+    expect(refusal.message).toBe(
+      'Your plan usage left this period cannot cover Strong Model for this message. Switch to Light Model. For more usage, ask whoever manages your plan. Nothing was sent.',
+    );
+  });
+
+  it.each(['team', 'team_premium'])(
+    'never offers a %s seat member the purchase its owner Stripe subscription would allow',
+    (planTier) => {
+      const refusal = modelExceedsRemainingUsageRefusal({
+        ...base,
+        planTier,
+        seatHolder: true,
+        billedByStripe: true,
+      });
+      expect(refusal.recovery).toEqual({ action: 'view_usage', href: USAGE_HREF });
+      expect(refusal.message).toContain('ask whoever manages your plan');
+      expect(refusal.message).not.toMatch(/add usage credits|upgrade/i);
+    },
+  );
+});
+
+describe('periodUsageExhaustedRefusal', () => {
+  const subject = { billedByStripe: false, seatHolder: false, upgradesOpen: true };
+
+  it('keeps credits for a Stripe-billed individual plan', () => {
+    const refusal = periodUsageExhaustedRefusal('monthly_limit_exceeded', {
+      ...subject,
+      planTier: 'max',
+      billedByStripe: true,
+    });
+    expect(refusal.recovery).toEqual({ action: 'top_up', href: TOP_UP_HREF });
+    expect(refusal.message).toBe(
+      'Your plan usage for this billing period is used up. Add usage credits or wait for the reset.',
+    );
+  });
+
+  it('names who manages an Enterprise plan and offers no purchase', () => {
+    const refusal = periodUsageExhaustedRefusal('monthly_limit_exceeded', {
+      ...subject,
+      planTier: 'enterprise',
+    });
+    expect(refusal.recovery).toEqual({ action: 'contact_support', href: BLOCK_APPEAL_PATH });
+    expect(refusal.message).toBe(
+      'Your plan usage for this billing period is used up. For more usage, ask whoever manages your plan. Wait for the reset.',
+    );
+  });
+
+  it('drops the upgrade while upgrades are closed', () => {
+    const refusal = periodUsageExhaustedRefusal('monthly_limit_exceeded', {
+      ...subject,
+      planTier: 'basic',
+      upgradesOpen: false,
+    });
+    expect(refusal.message).not.toMatch(/upgrade/i);
+    expect(refusal.recovery).toEqual({ action: 'view_usage', href: USAGE_HREF });
+  });
+});
