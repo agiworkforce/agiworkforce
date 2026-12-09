@@ -93,6 +93,18 @@ describe('which keys a reader spells', () => {
     expect(isUnreadFlagKey('model.Has Spaces')).toBe(true);
   });
 
+  it('reads a per-model route override, whose variants name providers, as declared', () => {
+    expect(
+      flagConfigProblems({
+        key: 'routing.route.claude-haiku-5-5',
+        variants: ['off', 'open_router'],
+        defaultVariant: 'off',
+        killSwitch: false,
+      }),
+    ).toEqual([]);
+    expect(isUnreadFlagKey('routing.route.claude-haiku-5-5')).toBe(false);
+    expect(isUnreadFlagKey('routing.route.Not A Slug')).toBe(true);
+  });
   it('leaves a product flag outside every reserved prefix alone', () => {
     expect(flagNamespaceFor('composer.voice_mode')).toBeNull();
     expect(isUnreadFlagKey('composer.voice_mode')).toBe(false);

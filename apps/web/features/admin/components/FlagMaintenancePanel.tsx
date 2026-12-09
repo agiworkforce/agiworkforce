@@ -112,9 +112,14 @@ export default function FlagMaintenancePanel() {
             </ul>
           )}
           {list.misconfigured.length > 0 ? (
-            <p className="mt-3 text-sm text-danger">
-              Misconfigured: {list.misconfigured.map((entry) => entry.key).join(', ')}
-            </p>
+            <div className="mt-3 text-sm text-danger">
+              <p>Misconfigured:</p>
+              <ul className="mt-1 list-disc pl-5">
+                {list.misconfigured.map((entry) => (
+                  <li key={entry.key}>{entry.problems.join('; ')}</li>
+                ))}
+              </ul>
+            </div>
           ) : null}
           <button
             type="button"
