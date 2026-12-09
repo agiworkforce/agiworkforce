@@ -7,6 +7,8 @@ import {
 } from '@agiworkforce/cloud-contracts';
 
 import { restrictionLiftConfirmation } from '@/features/admin/lib/operator-actions';
+import { mandatoryRestrictionResource } from '@/features/admin/lib/step-up-resources';
+import { requireStepUp } from '@/lib/server/step-up-auth';
 import { requirePlatformAdmin } from '@/lib/auth-guards';
 import { requireCsrfToken } from '@/lib/csrf';
 import { withErrorHandler } from '@/lib/error-handler';
@@ -71,6 +73,15 @@ async function handleImpose(request: NextRequest): Promise<NextResponse> {
   const { userId } = await requirePlatformAdmin(request);
 
   const change = await parseChange(request);
+  // A hold stops every request to the subject for every account, like a kill switch, so it asks
+  // for the same fresh confirmation, bound to the subject it holds.
+  await requireStepUp({
+    userId,
+    action: 'admin.kill_switch',
+    resourceId: mandatoryRestrictionResource(change.kind, change.id),
+    request,
+    endpoint: request.nextUrl.pathname,
+  });
   const result = await imposeMandatoryRestriction({ ...change, actorUserId: userId });
   return NextResponse.json(result, { headers: NO_STORE });
 }
@@ -96,6 +107,13 @@ async function handleLift(request: NextRequest): Promise<NextResponse> {
   const { confirm, ...change } = parsed.data;
   const phrase = restrictionLiftConfirmation(change.kind, change.id);
   if (confirm?.trim() !== phrase) throw createError.validation(`Type "${phrase}" to confirm.`);
+  await requireStepUp({
+    userId,
+    action: 'admin.kill_switch',
+    resourceId: mandatoryRestrictionResource(change.kind, change.id),
+    request,
+    endpoint: request.nextUrl.pathname,
+  });
   const result = await liftMandatoryRestriction({ ...change, actorUserId: userId });
   if (!result.lifted) throw createError.notFound('No active restriction for that subject');
   return NextResponse.json(result, { headers: NO_STORE });
