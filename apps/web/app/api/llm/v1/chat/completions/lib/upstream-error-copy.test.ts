@@ -14,6 +14,8 @@ import {
   STREAM_INTERRUPTED_MESSAGE,
   FREE_ALLOWANCE_EXHAUSTED_CODE,
   FREE_USAGE_LIMIT_REACHED_MESSAGE,
+  PROVIDER_UNREADABLE_IMAGE_MESSAGE,
+  UNREADABLE_ATTACHMENT_CODE,
   mapClassifiedUpstreamError,
   streamErrorFrame,
   toolFailureMessage,
@@ -590,5 +592,128 @@ describe('a free account that reached its own usage limit', () => {
     expect(FREE_USAGE_LIMIT_REACHED_MESSAGE).not.toMatch(/\bUsage\b/);
     expect(FREE_USAGE_LIMIT_REACHED_MESSAGE).not.toMatch(/\bresets? (at|in|on)\b/i);
     expect(FREE_USAGE_LIMIT_REACHED_MESSAGE).toMatch(/your own provider key/);
+  });
+});
+
+describe('a provider that could not read an attached image', () => {
+  // Representative wording; the providers do not publish the exact text.
+  it.each([
+    'Could not process image',
+    'Unable to process input image. Please retry or report the problem.',
+    'You uploaded an unsupported image. Please make sure your image is valid.',
+    'messages.0.content.1.image.source.base64: The image was specified using the image/png media type, but does not appear to be a valid png image',
+  ])('says the image could not be read, not that the request was rejected: %s', (message) => {
+    for (const category of ['client_error', 'invalid_input'] as const) {
+      const copy = mapClassifiedUpstreamError(
+        {
+          category,
+          code: `${category}_400`,
+          retryable: false,
+          fallbackable: false,
+          status: 400,
+          message,
+        },
+        PROVIDER,
+      );
+      expect(copy.code).toBe(UNREADABLE_ATTACHMENT_CODE);
+      expect(copy.message).toBe(PROVIDER_UNREADABLE_IMAGE_MESSAGE);
+      expect(copy.message).not.toContain('rejected this request');
+    }
+  });
+
+  it('keeps the generic copy for a refusal that does not name an image', () => {
+    const copy = mapClassifiedUpstreamError(
+      {
+        category: 'client_error',
+        code: 'client_error_400',
+        retryable: false,
+        fallbackable: false,
+        status: 400,
+        message: 'image_url is not supported for this route',
+      },
+      PROVIDER,
+    );
+    expect(copy.code).toBe('provider_rejected_request');
+  });
+
+  it('leaves a size refusal to its own copy', () => {
+    const copy = mapClassifiedUpstreamError(
+      {
+        category: 'media_too_large',
+        code: 'media_too_large',
+        retryable: false,
+        fallbackable: false,
+        status: 400,
+        message: 'image exceeds 5 MB maximum',
+      },
+      PROVIDER,
+    );
+    expect(copy.code).toBe('attachment_too_large');
+  });
+});
+
+describe('reading a long provider refusal', () => {
+  it('decides on a 1 MB message quickly, reading only its start', () => {
+    const message = `${'image '.repeat(200_000)}x`;
+    const started = performance.now();
+    const copy = mapClassifiedUpstreamError(
+      {
+        category: 'client_error',
+        code: 'client_error_400',
+        retryable: false,
+        fallbackable: false,
+        status: 400,
+        message,
+      },
+      PROVIDER,
+    );
+    expect(performance.now() - started).toBeLessThan(200);
+    expect(copy.code).toBe('provider_rejected_request');
+  });
+});
+
+describe('a production refusal log says why without saying what was sent', () => {
+  it('logs the reason class and the named field, never the provider message', () => {
+    vi.stubEnv('NODE_ENV', 'production');
+    const warn = vi.spyOn(logger, 'warn').mockImplementation(() => undefined);
+    mapClassifiedUpstreamError(
+      {
+        category: 'invalid_input',
+        code: 'invalid_request_field',
+        retryable: false,
+        fallbackable: false,
+        status: 400,
+        message:
+          'messages.1.content.1.image.source.base64: Could not process image of my secret plan',
+        requestField: 'messages.1.content.1.image.source.base64',
+      },
+      PROVIDER,
+    );
+    const [fields] = warn.mock.calls[0] as [Record<string, unknown>, string];
+    expect(fields['reasonClass']).toBe('unreadable_image');
+    expect(fields['requestField']).toBe('messages.1.content.1.image.source.base64');
+    expect(JSON.stringify(fields)).not.toContain('secret plan');
+    warn.mockRestore();
+    vi.unstubAllEnvs();
+  });
+
+  it('leaves out a named field that is not a plain field path', () => {
+    const warn = vi.spyOn(logger, 'warn').mockImplementation(() => undefined);
+    mapClassifiedUpstreamError(
+      {
+        category: 'invalid_input',
+        code: 'invalid_request_field',
+        retryable: false,
+        fallbackable: false,
+        status: 400,
+        message: 'bad field',
+        requestField: 'messages.0 says hello to the user',
+      },
+      PROVIDER,
+    );
+    const [fields] = warn.mock.calls[0] as [Record<string, unknown>, string];
+    expect(fields).not.toHaveProperty('requestField');
+    expect(fields['reasonClass']).toBe('request_field');
+    warn.mockRestore();
   });
 });

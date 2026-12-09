@@ -256,14 +256,37 @@ const REJECTION_CATEGORIES: ReadonlySet<ClassifiedError['category']> = new Set([
 const MAX_LOGGED_PROVIDER_MESSAGE_CHARS = 2_000;
 const PRODUCTION_ENV = 'production';
 
+/** A request field path as a provider names it, such as `messages.0.content.1.image`. */
+const LOGGABLE_REQUEST_FIELD = /^[A-Za-z0-9_.[\]-]{1,120}$/;
+
+/**
+ * Why a rejection happened, in words this code chose rather than the
+ * provider's, so production can tell an unreadable picture from a bad
+ * parameter without logging the message, which can echo what the user sent.
+ * The provider's own error type (Anthropic's `error.type`) is read during
+ * classification and not carried on `ClassifiedError`, so it cannot be logged
+ * here.
+ */
+function rejectionReasonClass(classified: ClassifiedError): string {
+  if (rejectsUnreadableImage(classified)) return 'unreadable_image';
+  if (classified.requestField) return 'request_field';
+  return 'unclassified';
+}
+
 function logProviderRejection(classified: ClassifiedError, provider: string): void {
   if (!REJECTION_CATEGORIES.has(classified.category)) return;
+  const requestField =
+    classified.requestField && LOGGABLE_REQUEST_FIELD.test(classified.requestField)
+      ? classified.requestField
+      : undefined;
   logger.warn(
     {
       provider,
       category: classified.category,
       providerCode: classified.code,
       status: classified.status,
+      reasonClass: rejectionReasonClass(classified),
+      ...(requestField ? { requestField } : {}),
       requestId: correlationId(),
       ...(process.env['NODE_ENV'] === PRODUCTION_ENV
         ? {}
@@ -292,12 +315,49 @@ export function mapClassifiedUpstreamError(
   };
 }
 
+/**
+ * The same code the server uses when it refuses an unreadable file before any
+ * model sees it, so a client handles both alike.
+ */
+export const UNREADABLE_ATTACHMENT_CODE = 'unreadable_attachment';
+export const PROVIDER_UNREADABLE_IMAGE_MESSAGE =
+  'The model could not read an attached image. Remove it and send again, or send your message without it.';
+
+const IMAGE_REJECTION_WORDING =
+  /\bimage\b[^.]*\b(?:could not be (?:processed|decoded|read)|cannot be (?:processed|decoded|read)|is not (?:a )?valid|invalid|corrupt\w*|unsupported)\b|\b(?:could not|cannot|unable to|failed to) (?:process|decode|read|parse)\b[^.]*\bimage\b|\b(?:invalid|unsupported|corrupt\w*) image\b|\bnot (?:appear to be )?a valid (?:png|jpe?g|gif|webp|image)\b/i;
+
+/**
+ * A provider that refuses one picture refuses the whole request, and the
+ * generic "rejected this request" copy sends the reader to Retry, which sends
+ * the same picture again. Only a refusal whose own wording names an image that
+ * could not be read is told apart; a size refusal is `media_too_large` before
+ * it gets here.
+ */
+function rejectsUnreadableImage(classified: ClassifiedError): boolean {
+  if (classified.category !== 'client_error' && classified.category !== 'invalid_input') {
+    return false;
+  }
+  // The pattern backtracks, so it reads a bounded prefix: a provider body can
+  // be megabytes, and the wording that names the image comes first.
+  return IMAGE_REJECTION_WORDING.test(
+    classified.message.slice(0, MAX_LOGGED_PROVIDER_MESSAGE_CHARS),
+  );
+}
+
 function upstreamCopy(
   classified: ClassifiedError,
   provider: string,
   context: UpstreamErrorContext | undefined,
   retryAfterSeconds: number | undefined,
 ): { status: number; type: string; code: string; message: string } {
+  if (rejectsUnreadableImage(classified)) {
+    return {
+      status: 400,
+      type: 'invalid_request_error',
+      code: UNREADABLE_ATTACHMENT_CODE,
+      message: PROVIDER_UNREADABLE_IMAGE_MESSAGE,
+    };
+  }
   const onAuto = isAutoModeModelId(context?.requestedModel);
   const onFreePlanModel = isFreePlanDefaultModel(context?.requestedModel);
   const providerLabel = getProviderDisplayLabel(provider);

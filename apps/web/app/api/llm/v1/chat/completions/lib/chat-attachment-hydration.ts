@@ -36,7 +36,16 @@ import { stagedAttachmentPaths, type TurnAttachment } from '@/lib/e2b/attachment
 import { estimateAttachmentTokens } from './attachment-turn-budget';
 import type { ImageDetailValue } from './image-detail';
 import { markNativeDocument, type NativeDocument } from './media-input';
-import { ModelImageUnreadableError, prepareModelImage } from './model-image';
+import { createHash } from 'node:crypto';
+import { getKeyValueStore } from '@/lib/server/key-value';
+import { logger } from '@/lib/logger';
+import {
+  ModelImageUnreadableError,
+  checkModelImageDecode,
+  isModelImageDecodeVerdict,
+  prepareModelImage,
+  type ModelImageDecodeVerdict,
+} from './model-image';
 import { mapWithConcurrency } from './tool-loop';
 
 const MAX_NOTEBOOK_TEXT_CHARS = 200_000;
@@ -60,6 +69,51 @@ type HydratableMessage = {
   role: string;
   content: string | AttachmentReferencePart[];
 };
+
+const IMAGE_DECODE_VERDICT_KEY_PREFIX = 'agi-model-image-decode:v1';
+const IMAGE_DECODE_VERDICT_TTL_SECONDS = 30 * 24 * 60 * 60;
+
+/**
+ * Names one stored object, never its owner or contents: the asset id (read only
+ * after the owner check), a digest of its storage path and its length, so a
+ * replaced object under the same id is a different key.
+ */
+function imageDecodeVerdictKey(assetId: string, pathname: string, byteLength: number): string {
+  const path = createHash('sha256').update(pathname).digest('hex').slice(0, 32);
+  return `${IMAGE_DECODE_VERDICT_KEY_PREFIX}:${assetId}:${path}:${byteLength}`;
+}
+
+/**
+ * A full decode of a picture, done once per stored file. An image is replayed
+ * with the history on every later turn, and decoding each one again on every
+ * request would grow with the conversation. Without a store the decode runs
+ * each time: the check is never skipped to save the work.
+ */
+export async function rememberedImageDecodeVerdict(input: {
+  assetId: string;
+  pathname: string;
+  data: Buffer;
+}): Promise<ModelImageDecodeVerdict> {
+  const store = getKeyValueStore();
+  const key = imageDecodeVerdictKey(input.assetId, input.pathname, input.data.byteLength);
+  if (store) {
+    try {
+      const known = await store.get<unknown>(key);
+      if (isModelImageDecodeVerdict(known)) return known;
+    } catch (error) {
+      logger.warn({ error }, '[chat-attachments] image decode verdict could not be read');
+    }
+  }
+  const verdict = await checkModelImageDecode(input.data);
+  if (store) {
+    await store
+      .set(key, verdict, { ttlSeconds: IMAGE_DECODE_VERDICT_TTL_SECONDS })
+      .catch((error: unknown) =>
+        logger.warn({ error }, '[chat-attachments] image decode verdict not kept'),
+      );
+  }
+  return verdict;
+}
 
 export class ChatAttachmentHydrationError extends Error {
   constructor(
@@ -750,7 +804,12 @@ export async function hydrateChatAttachments(
     if (isChatImageMimeType(asset.mimeType)) {
       let image: Awaited<ReturnType<typeof prepareModelImage>>;
       try {
-        image = await prepareModelImage(object.data, filename);
+        const decodeVerdict = await rememberedImageDecodeVerdict({
+          assetId: asset.id,
+          pathname: candidate.pathname,
+          data: object.data,
+        });
+        image = await prepareModelImage(object.data, filename, undefined, { decodeVerdict });
       } catch (error) {
         if (!(error instanceof ModelImageUnreadableError)) throw error;
         if (live) {
