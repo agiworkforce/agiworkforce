@@ -2,7 +2,10 @@ import { describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { Sidebar } from '../Sidebar';
 
-function renderSidebar(budgetPercent: number) {
+function renderSidebar(
+  budgetPercent: number,
+  window: { budgetWindowLabel?: string; budgetResetLabel?: string | null } = {},
+) {
   render(
     <Sidebar
       sessions={[]}
@@ -15,6 +18,7 @@ function renderSidebar(budgetPercent: number) {
       onTogglePin={vi.fn()}
       showUsageWidget
       budgetPercent={budgetPercent}
+      {...window}
       onOpenUsage={vi.fn()}
     />,
   );
@@ -28,5 +32,18 @@ describe('Sidebar usage widget', () => {
       '54% of your usage limit used',
     );
     expect(screen.getByRole('button', { name: '54% of your usage limit used' })).not.toBeNull();
+  });
+
+  it('names the plan window and its reset when the host knows them', () => {
+    renderSidebar(30.2, {
+      budgetWindowLabel: 'Current session',
+      budgetResetLabel: 'Resets in 3 hr 5 min',
+    });
+
+    expect(screen.getByTestId('sidebar-usage-label').textContent).toBe('Current session: 30% used');
+    const button = screen.getByRole('button', {
+      name: 'Current session: 30% used. Resets in 3 hr 5 min',
+    });
+    expect(button.getAttribute('title')).toBe('Current session: 30% used. Resets in 3 hr 5 min');
   });
 });

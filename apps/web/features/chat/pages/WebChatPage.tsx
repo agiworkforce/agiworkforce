@@ -97,7 +97,8 @@ import {
 } from '@agiworkforce/cloud-contracts';
 import { takeConversationSend } from '@agiworkforce/client-runtime';
 import {
-  getWorstUsagePercent,
+  describeUsageWindow,
+  getWorstUsageWindow,
   readManagedUsageBuckets,
   useManagedUsageSummary,
 } from '@/lib/hooks/useManagedUsageSummary';
@@ -2024,10 +2025,12 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
       onDismiss={() => setModelSubstitution(null)}
     />
   );
-  const managedBudgetPercent = useMemo(
-    () => getWorstUsagePercent(managedUsageSummary),
-    [managedUsageSummary],
-  );
+  const managedBudget = useMemo(() => {
+    const worst = getWorstUsageWindow(managedUsageSummary);
+    return worst
+      ? { percent: worst.percentUsed, ...describeUsageWindow(worst) }
+      : { percent: 0, windowLabel: undefined, resetLabel: null };
+  }, [managedUsageSummary]);
 
   const messages = useChatStore((s) => s.messages);
   const activeConversationId = useChatStore((s) => s.activeConversationId);
@@ -7666,7 +7669,9 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
       currentTier !== undefined &&
       !isFreeBillingPlanTier(currentTier) &&
       managedUsageSummary !== null,
-    budgetPercent: managedBudgetPercent,
+    budgetPercent: managedBudget.percent,
+    budgetWindowLabel: managedBudget.windowLabel,
+    budgetResetLabel: managedBudget.resetLabel,
     onOpenUsage: handleSidebarOpenUsage,
     onSelect: handleSidebarSelect,
     onDelete: handleSidebarDelete,

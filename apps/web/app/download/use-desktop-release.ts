@@ -6,6 +6,9 @@ import {
   type DetectedArchitecture,
   type MacArchitecture,
 } from './detect-architecture';
+import { RELEASE_PROBE_HEADER, isNoReleaseBody } from '@/lib/releases/release-probe';
+
+const PROBE_HEADERS = { [RELEASE_PROBE_HEADER]: '1' };
 
 type Architectures = Record<MacArchitecture, boolean>;
 
@@ -108,6 +111,7 @@ export function useDesktopRelease(): DesktopRelease {
     try {
       const response = await fetch('/api/releases/desktop-cloud/latest', {
         cache: 'no-store',
+        headers: PROBE_HEADERS,
         signal,
       });
 
@@ -120,6 +124,10 @@ export function useDesktopRelease(): DesktopRelease {
 
       const manifest: unknown = await response.json();
       if (currentRequest !== requestId.current) return;
+      if (isNoReleaseBody(manifest)) {
+        setAvailability({ state: 'empty' });
+        return;
+      }
       if (!isDesktopManifest(manifest)) {
         throw new Error('Release lookup returned an invalid desktop manifest');
       }
@@ -138,7 +146,11 @@ export function useDesktopRelease(): DesktopRelease {
   const checkChecksums = useCallback(async (signal?: AbortSignal) => {
     const currentRequest = ++checksumRequestId.current;
     try {
-      const response = await fetch('/api/download/checksums', { cache: 'no-store', signal });
+      const response = await fetch('/api/download/checksums', {
+        cache: 'no-store',
+        headers: PROBE_HEADERS,
+        signal,
+      });
       const parsed = response.ok ? parseChecksums(await response.json()) : null;
       if (currentRequest === checksumRequestId.current) setPublished(parsed);
     } catch {

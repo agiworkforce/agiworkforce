@@ -1,6 +1,6 @@
 import { render, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { PRODUCT_NAMES } from '@agiworkforce/types';
+import { PRODUCT_NAMES, managedUsageBucketLabel } from '@agiworkforce/types';
 import { formatBillingDateFromSeconds } from '@features/billing/lib/billing-format';
 
 const billingState = vi.hoisted(() => ({
@@ -85,7 +85,7 @@ describe('UpgradeChooser usage meter', () => {
     billingState.plan = 'free';
     render(<UpgradeChooser />);
 
-    expect(screen.queryByText('Usage this period')).toBeNull();
+    expect(screen.queryByText(managedUsageBucketLabel('period'))).toBeNull();
     expect(screen.queryByTestId('upgrade-usage-percent')).toBeNull();
   });
 
@@ -94,6 +94,17 @@ describe('UpgradeChooser usage meter', () => {
     render(<UpgradeChooser />);
 
     expect(screen.getByTestId('upgrade-usage-percent').textContent).toBe('12%');
+    expect(screen.getByText(managedUsageBucketLabel('period'))).toBeTruthy();
+  });
+
+  it('names the window and says when the billing period resets', () => {
+    billingState.plan = 'basic';
+    billingState.usagePeriodEnd = new Date(Date.UTC(2026, 10, 14, 12)).toISOString();
+    render(<UpgradeChooser />);
+
+    expect(screen.getByTestId('upgrade-usage-reset').textContent).toBe(
+      `Resets ${formatBillingDateFromSeconds(Date.UTC(2026, 10, 14, 12) / 1000)}`,
+    );
   });
 });
 

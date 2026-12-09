@@ -141,7 +141,12 @@ function observeDownloadRequests(page: Page) {
           const surface =
             observation.path === '/api/releases/desktop-cloud/latest' ? 'desktop' : 'cli';
           const row = page.locator(`#${surface}-downloads`);
-          if (response?.status() === 404) {
+          const answeredNoRelease =
+            response?.status() === 404 ||
+            (response?.ok() === true &&
+              ((await response.json().catch(() => null)) as { released?: unknown } | null)
+                ?.released === false);
+          if (answeredNoRelease) {
             await expect(row.locator('.agi-dl-badge')).toHaveText(SURFACE_STATUS[surface]);
             await expect(row.getByRole('alert')).toHaveCount(0);
             await expect(row.getByRole('button', { name: RETRY_LABEL })).toHaveCount(0);

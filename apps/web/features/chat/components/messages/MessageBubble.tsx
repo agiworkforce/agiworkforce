@@ -226,6 +226,7 @@ import { ComposerFeedbackDialog } from '../Composer/ComposerFeedbackDialog';
 import { AGI_WORK_FEEDBACK_LABEL, DELIVERABLES_LABEL } from '../../lib/agi-work';
 import { DeliverableCard } from './DeliverableCard';
 import { AgentThreadCard } from '@agiworkforce/unified-chat';
+import { copyTextToClipboard } from '@agiworkforce/unified-chat/clipboard';
 import { readAgentThreadCard } from '@agiworkforce/cloud-contracts';
 import {
   useToolApprovalResolver,
@@ -2535,10 +2536,10 @@ const MessageBubbleComponent = function MessageBubble({
   ]);
 
   const handleCopy = useCallback(async () => {
-    await navigator.clipboard.writeText(
+    const copiedText = await copyTextToClipboard(
       isUser ? message.content : richBlocksAsPlainText(message.content),
     );
-    if (!copyFeedbackMounted.current) return;
+    if (!copiedText || !copyFeedbackMounted.current) return;
     setCopied(true);
     toast.success('Copied to clipboard');
     if (copyFeedbackTimer.current !== null) clearTimeout(copyFeedbackTimer.current);
@@ -2560,10 +2561,9 @@ const MessageBubbleComponent = function MessageBubble({
       }
       return;
     }
-    try {
-      await navigator.clipboard.writeText(text);
+    if (await copyTextToClipboard(text, { notify: false })) {
       toast.success('Copied to clipboard');
-    } catch {
+    } else {
       toast.error('This answer could not be shared');
     }
   }, [message.content]);

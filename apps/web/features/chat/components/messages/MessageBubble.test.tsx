@@ -1171,6 +1171,25 @@ describe('MessageBubble', () => {
       });
     });
 
+    it('handles a refused clipboard write without an uncaught rejection or a copied tick', async () => {
+      const writeText = vi.fn().mockRejectedValue(new DOMException('denied', 'NotAllowedError'));
+      Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+      const unhandled = vi.fn();
+      process.on('unhandledRejection', unhandled);
+      try {
+        render(<MessageBubble message={makeMessage({ content: 'copy me' })} />);
+        fireEvent.click(screen.getByLabelText('Copy message'));
+
+        await waitFor(() => expect(writeText).toHaveBeenCalledWith('copy me'));
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        expect(unhandled).not.toHaveBeenCalled();
+        expect(screen.queryByLabelText('Message copied')).toBeNull();
+        expect(screen.getByLabelText('Copy message')).toBeInTheDocument();
+      } finally {
+        process.off('unhandledRejection', unhandled);
+      }
+    });
+
     it('shows "Message copied" aria-label after copy', async () => {
       const msg = makeMessage({ content: 'copy me' });
       render(<MessageBubble message={msg} />);

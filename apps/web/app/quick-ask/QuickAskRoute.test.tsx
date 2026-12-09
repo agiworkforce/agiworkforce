@@ -34,7 +34,6 @@ vi.mock('@/features/chat/components/ChatStreamRuntimeProvider', () => ({
 }));
 vi.mock('@/lib/server/conversation-title', () => ({
   conversationMetadata: vi.fn(),
-  readOwnConversationTitle: vi.fn(),
 }));
 vi.mock('@/features/chat/components/WebChatRoot', () => ({
   WebChatRoot: (props: { compact?: boolean }) => {
