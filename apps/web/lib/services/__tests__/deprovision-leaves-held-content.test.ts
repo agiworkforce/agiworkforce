@@ -98,7 +98,16 @@ describe('offboarding a member cuts their access without touching what a hold pr
       organizationId: ORGANIZATION_ID,
     });
 
-    const writes = statements.filter((entry) => /^\s*(update|delete)/i.test(entry.sql));
+    const allWrites = statements.filter((entry) => /^\s*(update|delete)/i.test(entry.sql));
+    // The member's own memory switches for this workspace go with the membership; they are a
+    // settings record, not content a hold preserves, and touch only that member's row.
+    const switches = allWrites.filter((entry) => /workspace_memory/.test(entry.sql));
+    for (const write of switches) {
+      expect(write.sql).toMatch(/update public\.user_settings/);
+      expect(write.sql).toContain('where user_id = $1');
+      expect(write.params).toEqual([HELD_MEMBER, ORGANIZATION_ID]);
+    }
+    const writes = allWrites.filter((entry) => !/workspace_memory/.test(entry.sql));
     expect(writes.length).toBeGreaterThan(0);
     for (const write of writes) {
       expect(write.sql).toMatch(/device_refresh_tokens|api_keys|mobile_intent_tokens/);

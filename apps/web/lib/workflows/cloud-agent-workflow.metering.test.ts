@@ -261,8 +261,11 @@ describe('durable invocation rebuilds the request on the side its reservation ca
     await expect(executeCloudAgentWorkflowInvocation(input)).rejects.toThrow(
       'The saved turn cannot be continued under the current context privacy policy. Start a new turn.',
     );
+    // The policy read names the member as well as the workspace: it requires an
+    // active membership in the same statement.
     expect(db.query).toHaveBeenCalledWith(expect.stringContaining('organization_admin_policies'), [
       organizationId,
+      'user-1',
     ]);
     expect(mocks.runToolLoop).not.toHaveBeenCalled();
     expect(mocks.executeOperation).not.toHaveBeenCalled();

@@ -185,7 +185,7 @@ async function resolveMemoryPrompt(
   input: Pick<SlackTurnInput, 'db' | 'userId' | 'organizationId' | 'runId'>,
 ): Promise<string | null> {
   const [contextPolicy, memoryPolicy, memoryScope] = await Promise.all([
-    loadOrganizationContextPolicy(input.db, input.organizationId),
+    loadOrganizationContextPolicy(input.db, input.organizationId, input.userId),
     loadManagedMemoryPolicy(input.db, {
       userId: input.userId,
       organizationId: input.organizationId,

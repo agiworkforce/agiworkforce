@@ -243,7 +243,7 @@ async function handleGet(request: NextRequest) {
     ? await resolveActiveOrganizationId(db, userId, request)
     : null;
   const organizationMemoryAllowed = readsCapabilities
-    ? await organizationMemoryGate(db, activeOrganizationId)
+    ? await organizationMemoryGate(db, activeOrganizationId, userId)
     : undefined;
   const viewed = readsCapabilities
     ? withWorkspaceMemorySwitches(stored.settings, activeOrganizationId)

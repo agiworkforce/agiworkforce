@@ -310,7 +310,7 @@ export async function loadManagedReflectRecap(input: {
   // read; a recap is built from the member's chats, which memory off withholds.
   if (
     input.organizationId &&
-    !(await loadOrganizationMemoryPolicy(db, input.organizationId)).allowMemory
+    !(await loadOrganizationMemoryPolicy(db, input.organizationId, input.userId)).allowMemory
   ) {
     return { kind: 'memory-disabled' };
   }

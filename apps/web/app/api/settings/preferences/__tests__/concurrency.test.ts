@@ -34,7 +34,7 @@ vi.mock('@/lib/server/request-context-cache', async (importOriginal) => ({
 
 // A personal account: the memory switches stay in `capabilities`, so a write needs no lookup.
 vi.mock('@/lib/services/active-workspace-service', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/services/active-workspace-service')>()),
+  ...(await importOriginal<ImportedModule5>()),
   resolveActiveOrganizationId: vi.fn(async () => null),
 }));
 
@@ -396,3 +396,4 @@ type ImportedModule1 = typeof import('@/lib/rate-limit');
 type ImportedModule2 = typeof import('@/lib/csrf');
 type ImportedModule3 = typeof import('@/lib/logger');
 type ImportedModule4 = typeof import('@/lib/server/request-context-cache');
+type ImportedModule5 = typeof import('@/lib/services/active-workspace-service');

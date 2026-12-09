@@ -542,7 +542,7 @@ describe('writeConsolidatedMemory runs the gate before it persists', () => {
 describe('loadOrganizationMemoryPolicy', () => {
   it('closes memory for a workspace this handle cannot see', async () => {
     const query = vi.fn(async () => []);
-    await expect(loadOrganizationMemoryPolicy({ query } as never, ORG)).resolves.toEqual(
+    await expect(loadOrganizationMemoryPolicy({ query } as never, ORG, 'user-1')).resolves.toEqual(
       CLOSED_ORGANIZATION_MEMORY_POLICY,
     );
   });
@@ -551,7 +551,7 @@ describe('loadOrganizationMemoryPolicy', () => {
     const query = vi.fn(async () => [
       { allow_memory: null, retention_days: null, retention_enforced: null },
     ]);
-    await expect(loadOrganizationMemoryPolicy({ query } as never, ORG)).resolves.toEqual(
+    await expect(loadOrganizationMemoryPolicy({ query } as never, ORG, 'user-1')).resolves.toEqual(
       UNGOVERNED_MEMORY_POLICY,
     );
   });
@@ -560,14 +560,16 @@ describe('loadOrganizationMemoryPolicy', () => {
     const query = vi.fn(async () => [
       { allow_memory: false, retention_days: null, retention_enforced: false },
     ]);
-    await expect(loadOrganizationMemoryPolicy({ query } as never, ORG)).resolves.toMatchObject({
+    await expect(
+      loadOrganizationMemoryPolicy({ query } as never, ORG, 'user-1'),
+    ).resolves.toMatchObject({
       allowMemory: false,
     });
   });
 
   it('leaves a personal account ungoverned without a query', async () => {
     const query = vi.fn(async () => []);
-    await expect(loadOrganizationMemoryPolicy({ query } as never, null)).resolves.toEqual(
+    await expect(loadOrganizationMemoryPolicy({ query } as never, null, 'user-1')).resolves.toEqual(
       UNGOVERNED_MEMORY_POLICY,
     );
     expect(query).not.toHaveBeenCalled();
@@ -577,7 +579,7 @@ describe('loadOrganizationMemoryPolicy', () => {
     const query = vi.fn(async () => {
       throw new Error('connection reset');
     });
-    await expect(loadOrganizationMemoryPolicy({ query } as never, ORG)).resolves.toEqual(
+    await expect(loadOrganizationMemoryPolicy({ query } as never, ORG, 'user-1')).resolves.toEqual(
       CLOSED_ORGANIZATION_MEMORY_POLICY,
     );
   });
@@ -588,7 +590,7 @@ describe('readOrganizationMemoryPolicy', () => {
     const query = vi.fn(async () => {
       throw new Error('connection reset');
     });
-    await expect(readOrganizationMemoryPolicy({ query } as never, ORG)).resolves.toEqual({
+    await expect(readOrganizationMemoryPolicy({ query } as never, ORG, 'user-1')).resolves.toEqual({
       readable: false,
     });
   });
@@ -597,7 +599,7 @@ describe('readOrganizationMemoryPolicy', () => {
     const query = vi.fn(async () => [
       { allow_memory: null, retention_days: null, retention_enforced: null },
     ]);
-    await expect(readOrganizationMemoryPolicy({ query } as never, ORG)).resolves.toEqual({
+    await expect(readOrganizationMemoryPolicy({ query } as never, ORG, 'user-1')).resolves.toEqual({
       readable: true,
       policy: UNGOVERNED_MEMORY_POLICY,
     });
@@ -607,7 +609,7 @@ describe('readOrganizationMemoryPolicy', () => {
     const query = vi.fn(async () => [
       { allow_memory: true, retention_days: 30, retention_enforced: true },
     ]);
-    await expect(readOrganizationMemoryPolicy({ query } as never, ORG)).resolves.toEqual({
+    await expect(readOrganizationMemoryPolicy({ query } as never, ORG, 'user-1')).resolves.toEqual({
       readable: true,
       policy: { allowMemory: true, retentionDays: 30, retentionEnforced: true },
     });
