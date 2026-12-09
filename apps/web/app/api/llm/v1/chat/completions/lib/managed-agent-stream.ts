@@ -60,6 +60,8 @@ export function isManagedAgentTerminalEvent(value: Uint8Array): boolean {
 }
 
 const EMPTY_TURN_FAILURE_CODE = 'empty_response';
+/** The class a provider block was always settled under (`classifyEmptyTurn`). */
+const SAFETY_DECLINED_ERROR_CLASS = 'content_blocked';
 const EMPTY_TURN_FAILURE_MESSAGE =
   'The model returned no answer for this message. Try again, or choose another model.';
 
@@ -140,7 +142,17 @@ export interface ManagedAgentStreamInput {
     runId: string;
   };
   persistsRunContinuation?: boolean;
-  onTerminal?: (outcome: 'completed' | 'failed' | 'cancelled') => Promise<void>;
+  /**
+   * `safetyDeclined` marks a turn the provider's safety layer blocked before any
+   * content, which the person sees as a finished answer: the callback must start
+   * no follow-on model call (auto-memory) for it.
+   */
+  onTerminal?: (
+    outcome: 'completed' | 'failed' | 'cancelled',
+    details?: { readonly safetyDeclined: boolean },
+  ) => Promise<void>;
+  /** The tool loop ended this turn as the declined sentence (`ToolLoopOptions.onSafetyDeclined`). */
+  safetyDeclined?: () => boolean;
   preserveAwaitingInputOnCancel?: () => boolean;
   getServingRequest?: () => ProcessedRequest;
   /**
@@ -165,6 +177,7 @@ export function buildManagedAgentStream(
   const encoder = new TextEncoder();
   let settled = false;
   let reportedFailure = false;
+  let declinedBeforeContent = false;
   let reportedFailureCode: string | undefined;
   let lastErrorEvent: { message: string; code?: string } | undefined;
   let lastStopReason: AgentEventStopReason | undefined;
@@ -261,9 +274,11 @@ export function buildManagedAgentStream(
     await persistAssistantTurn({
       processed: input.processed,
       userId: input.userId,
-      ...(continuationLeg ||
-      (outcome === 'completed' &&
-        (lastTaskState === 'ready_for_review' || lastTaskState === 'completed'))
+      ...(!declinedBeforeContent &&
+      lastStopReason !== 'refusal' &&
+      (continuationLeg ||
+        (outcome === 'completed' &&
+          (lastTaskState === 'ready_for_review' || lastTaskState === 'completed')))
         ? { recordAdTurnFacts: 'managed' as const, continuationLeg }
         : {}),
       snapshot: {
@@ -319,7 +334,9 @@ export function buildManagedAgentStream(
 
   const reportTerminal = async (outcome: 'completed' | 'failed' | 'cancelled') => {
     if (terminalReported) return;
-    await input.onTerminal?.(outcome);
+    await (declinedBeforeContent
+      ? input.onTerminal?.(outcome, { safetyDeclined: true })
+      : input.onTerminal?.(outcome));
     terminalReported = true;
   };
 
@@ -508,16 +525,32 @@ export function buildManagedAgentStream(
               await transitionJournal('ready_for_review');
             }
           }
-          await settle(
-            outcome === 'failed'
-              ? `${input.completionReason}_reported_failure`
-              : outcome === 'cancelled'
-                ? input.cancellationReason
-                : input.completionReason,
-            outcome,
-            reportedFailure ? { outcome: 'failed', errorClass: reportedFailureCode } : { outcome },
-          );
-          if (input.processed.managedUsage && outcome === 'completed') {
+          // The provider's safety layer blocked the turn before any content and
+          // the reply is the server's own declined sentence: a finished answer
+          // on the wire (`stop`) whose canonical stop is `refusal`. The person
+          // sees a declined, finished turn, but nothing the provider wrote was
+          // delivered, so the usage settles as a block always has: reported
+          // usage is billed, none releases the hold, and it is no ad turn.
+          declinedBeforeContent = outcome === 'completed' && input.safetyDeclined?.() === true;
+          if (declinedBeforeContent) {
+            await settle(`${input.completionReason}_safety_declined`, 'failed', {
+              outcome: 'failed',
+              errorClass: SAFETY_DECLINED_ERROR_CLASS,
+            });
+          } else {
+            await settle(
+              outcome === 'failed'
+                ? `${input.completionReason}_reported_failure`
+                : outcome === 'cancelled'
+                  ? input.cancellationReason
+                  : input.completionReason,
+              outcome,
+              reportedFailure
+                ? { outcome: 'failed', errorClass: reportedFailureCode }
+                : { outcome },
+            );
+          }
+          if (input.processed.managedUsage && outcome === 'completed' && !declinedBeforeContent) {
             await markManagedUsageClientDelivered(input.processed.managedUsage).catch((error) => {
               logger.warn(
                 { error, requestId: input.processed.requestId },

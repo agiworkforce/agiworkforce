@@ -433,7 +433,11 @@ function buildInlineCloudAgentTurn(input: RunCloudAgentTurnInput): ReadableStrea
     modelPolicy: processed.modelPolicy ?? null,
   });
 
+  let safetyDeclined = false;
   const generator = runToolLoop(processed, {
+    onSafetyDeclined: () => {
+      safetyDeclined = true;
+    },
     mcpTools: input.mcpTools,
     approvalMode: input.approvalMode,
     ...(input.toolApprovalPolicy ? { toolApprovalPolicy: input.toolApprovalPolicy } : {}),
@@ -627,7 +631,8 @@ function buildInlineCloudAgentTurn(input: RunCloudAgentTurnInput): ReadableStrea
     cancellationReason: input.cancellationReason,
     runJournal: { db: input.db, userId: input.userId, runId: input.runId },
     persistsRunContinuation: Boolean(input.continuation),
-    onTerminal: async (outcome) => {
+    safetyDeclined: () => safetyDeclined,
+    onTerminal: async (outcome, details) => {
       // The durable transport resolves the predecessor lease inside
       // settleWorkflowInvocation. Inline owes the same write: without it the
       // resumed checkpoint stays leased and its run can never be resumed again.
@@ -644,12 +649,15 @@ function buildInlineCloudAgentTurn(input: RunCloudAgentTurnInput): ReadableStrea
           );
         });
       }
-      await recordManagedAutoMemoryTurn({
-        db: input.db,
-        userId: input.userId,
-        processed,
-        outcome,
-      });
+      // A turn the provider blocked starts no auto-memory call.
+      if (!details?.safetyDeclined) {
+        await recordManagedAutoMemoryTurn({
+          db: input.db,
+          userId: input.userId,
+          processed,
+          outcome,
+        });
+      }
     },
     preserveAwaitingInputOnCancel: () => pauseCheckpointSaved,
   });

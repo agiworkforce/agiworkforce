@@ -376,6 +376,7 @@ import { useTurnErrorNotice } from '../hooks/use-turn-error-notice';
 import {
   IMAGE_GENERATION_FAILED_CODE,
   isImageGenerationFailure,
+  presentSafetyDeclinedTurn,
   turnNeedsTwoFactor,
 } from '../lib/turn-error-notice';
 import { TranscriptNotice } from '../components/messages/TranscriptNotice';
@@ -859,7 +860,7 @@ export function toChatMessage(m: Message, conversationId: string): ChatMessage {
         }
       : undefined;
 
-  return {
+  return presentSafetyDeclinedTurn({
     id: m.id,
     conversationId,
     role: m.role === 'system' ? 'assistant' : m.role,
@@ -868,7 +869,7 @@ export function toChatMessage(m: Message, conversationId: string): ChatMessage {
     isStreaming: m.isStreaming,
     attachments: m.attachments,
     metadata,
-  };
+  });
 }
 
 export interface ChatMessageProjection {

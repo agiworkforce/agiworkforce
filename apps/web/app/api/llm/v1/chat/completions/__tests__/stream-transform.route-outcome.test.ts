@@ -70,8 +70,12 @@ vi.mock('@agiworkforce/model-registry', async (importOriginal) => {
 });
 
 import { buildAdapterStreamResponse } from '../lib/stream-transform';
+import {
+  finalizeManagedUsageRequest,
+  markManagedUsageClientDelivered,
+} from '@/lib/services/managed-usage-request-service';
 import type { ProcessedRequest } from '../lib/request-processor';
-import { requireProviderDefaultModel } from '@agiworkforce/types';
+import { requireProviderDefaultModel, SAFETY_DECLINED_ANSWER } from '@agiworkforce/types';
 import type { StreamChunk } from '@agiworkforce/types';
 import { getRoutePricingForModel } from '@agiworkforce/model-registry';
 
@@ -215,5 +219,58 @@ describe('buildAdapterStreamResponse, route outcome recording', () => {
 
     expect(mockRecordRouteOutcome).not.toHaveBeenCalled();
     expect(mockRecordServedRouteAffinity).not.toHaveBeenCalled();
+  });
+});
+
+describe('buildAdapterStreamResponse, a turn the provider blocked before any content', () => {
+  beforeEach(() => {
+    mockRecordRouteOutcome.mockClear();
+    vi.mocked(finalizeManagedUsageRequest).mockClear();
+    vi.mocked(markManagedUsageClientDelivered).mockClear();
+  });
+
+  async function declined(chunks: StreamChunk[]) {
+    const onSuccessfulTurn = vi.fn(async () => undefined);
+    const response = await buildAdapterStreamResponse(
+      makeRequest() as any,
+      chunksOf(chunks),
+      makeProcessed({ conversationId: 'conversation-declined' }),
+      'user-direct',
+      1_700_000_000_000,
+      'legacy-web',
+      onSuccessfulTurn,
+    );
+    const body = await new Response(response.body).text();
+    return { body, onSuccessfulTurn };
+  }
+
+  it('releases the whole hold when the provider reported no usage, and writes nothing else', async () => {
+    const { body, onSuccessfulTurn } = await declined([{ type: 'stop', reason: 'refusal' }]);
+
+    expect(body).toContain(JSON.stringify(SAFETY_DECLINED_ANSWER));
+    expect(body).toContain('"reason":"refusal"');
+    expect(finalizeManagedUsageRequest).toHaveBeenCalledWith(
+      expect.objectContaining({
+        outcome: 'failed',
+        attempt: { outcome: 'failed', errorClass: 'content_blocked' },
+      }),
+    );
+    expect(markManagedUsageClientDelivered).not.toHaveBeenCalled();
+    expect(onSuccessfulTurn).not.toHaveBeenCalled();
+    expect(mockRecordRouteOutcome).not.toHaveBeenCalled();
+  });
+
+  it('bills the usage the provider reported, and still marks nothing delivered', async () => {
+    const { onSuccessfulTurn } = await declined([
+      { type: 'usage', inputTokens: 120, outputTokens: 0 },
+      { type: 'stop', reason: 'refusal' },
+    ]);
+
+    expect(finalizeManagedUsageRequest).toHaveBeenCalledWith(
+      expect.objectContaining({ outcome: 'completed', actualCostMicrousd: 40000 }),
+    );
+    expect(markManagedUsageClientDelivered).not.toHaveBeenCalled();
+    expect(onSuccessfulTurn).not.toHaveBeenCalled();
+    expect(mockRecordRouteOutcome).not.toHaveBeenCalled();
   });
 });

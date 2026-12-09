@@ -435,13 +435,16 @@ function upstreamCopy(
           'The response hit the maximum output length for this model. Ask for a shorter answer, or split the request.',
       };
 
+    // A safety stop is a declined request. Chat surfaces never see these frames
+    // (the tool loop and the plain stream end the turn as a declined answer);
+    // a developer API caller does, so the sentence states the stop and offers
+    // no way around it: a block never moves to another model.
     case 'safety':
       return {
         status: 400,
         type: 'content_filter',
         code: 'content_filter',
-        message:
-          "The provider's safety system stopped this response. Rephrase the request, or try a different model.",
+        message: "The provider's safety system declined this request.",
       };
 
     // Same content-policy stop as `safety`, observed through a clean,
@@ -452,7 +455,7 @@ function upstreamCopy(
         type: 'content_filter',
         code: 'content_blocked',
         message:
-          'The model blocked this response before returning any content. Rephrase the request, or try a different model.',
+          "The provider's safety system declined this request before any answer was written.",
       };
 
     case 'empty_response':

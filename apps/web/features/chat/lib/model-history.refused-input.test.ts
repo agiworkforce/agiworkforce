@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { SAFETY_DECLINED_ANSWER } from '@agiworkforce/types';
 import type { Message } from '@shared/stores/web-chat-store';
 
 import { buildModelHistory } from './model-history';
@@ -149,5 +150,30 @@ describe('model history, a turn refused for what it carried', () => {
     } as Message;
 
     expect(typeof firstUserContent([user, earlier, failed, next])).toBe('string');
+  });
+});
+
+describe('model history, a reply the provider safety layer blocked before any content', () => {
+  it.each([
+    ['content_blocked', { streamError: { message: 'x', code: 'content_blocked' } }],
+    ['content_filter', { errorCode: 'content_filter' }],
+  ])('replays a %s row saved as a failure as the declined sentence', (_code, metadata) => {
+    const history = buildModelHistory(
+      conversation({ content: '​', metadata } as unknown as Partial<Message>),
+    );
+
+    expect(history[1]).toMatchObject({ role: 'assistant', content: SAFETY_DECLINED_ANSWER });
+    expect(history[2]).toMatchObject({ role: 'user', content: 'Reply with the single word OK.' });
+  });
+
+  it('leaves an empty reply that failed for another reason to the shared empty-turn text', () => {
+    const history = buildModelHistory(
+      conversation({
+        content: '',
+        metadata: { streamError: { message: 'x', code: 'provider_overloaded' } },
+      } as unknown as Partial<Message>),
+    );
+
+    expect(history[1]?.content).not.toBe(SAFETY_DECLINED_ANSWER);
   });
 });

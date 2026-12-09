@@ -3,7 +3,13 @@ import type React from 'react';
 import { render, screen, fireEvent, act, waitFor, within } from '@testing-library/react';
 import { ChatMessageList, groupMessages, patchMessageGroups } from './ChatMessageList';
 import type { ChatMessage } from '@agiworkforce/unified-chat';
-import { getSelectableModels } from '@agiworkforce/types';
+import {
+  getSelectableModels,
+  SAFETY_DECLINED_ANSWER,
+  SAFETY_STOPPED_NOTE,
+} from '@agiworkforce/types';
+import type { Message as StoreMessage } from '@shared/stores/web-chat-store';
+import { toChatMessage } from '../../pages/WebChatPage';
 import { LOCAL_MODEL_SERVERS, localModelId } from '@agiworkforce/local-runtime-contract';
 import { pickStandardModel } from '@/features/chat/lib/eligible-model';
 import { FOLLOW_UP_SUGGESTIONS_IDLE_DELAY_MS } from '@/features/chat/lib/follow-up-timing';
@@ -83,6 +89,7 @@ vi.mock('@/lib/hooks/useTTS', () => ({
 }));
 
 vi.mock('./MessageBubble', () => ({
+  MessageInlineEditProvider: ({ children }: { children: React.ReactNode }) => children,
   MessageBubble: ({
     message,
     onRegenerate,
@@ -1959,8 +1966,8 @@ describe('ChatMessageList stream error notice', () => {
   });
 });
 
-describe('ChatMessageList safety refusal notice', () => {
-  const refusalText = () => screen.queryByText(/declined to finish this response/i);
+describe('ChatMessageList safety stop notice', () => {
+  const stoppedText = () => screen.queryByText(SAFETY_STOPPED_NOTE);
   const retryButton = () => screen.queryByRole('button', { name: /^retry this response$/i });
   const errorNoticeText = () => screen.queryByText(/response may be incomplete/i);
 
@@ -1976,43 +1983,38 @@ describe('ChatMessageList safety refusal notice', () => {
     ];
   }
 
-  it("shows the honest declined notice for finishReason 'refusal' (legacy web wire literal)", () => {
+  it("keeps the part shown and says it stopped, with no Retry, for finishReason 'refusal'", () => {
     render(<ChatMessageList messages={refusalThread('refusal')} onRegenerate={vi.fn()} />);
-    expect(refusalText()).toBeInTheDocument();
-    expect(retryButton()).toBeInTheDocument();
+    expect(stoppedText()).toBeInTheDocument();
+    expect(screen.getByText('I can')).toBeInTheDocument();
+    expect(retryButton()).not.toBeInTheDocument();
+    expect(screen.queryByText(/failed|different model|rephrase/i)).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Report issue' })).toBeInTheDocument();
   });
 
-  it("shows the notice for finishReason 'content_filter' (OpenAI wire vocabulary)", () => {
+  it("shows the same line for finishReason 'content_filter' (OpenAI wire vocabulary)", () => {
     render(<ChatMessageList messages={refusalThread('content_filter')} onRegenerate={vi.fn()} />);
-    expect(refusalText()).toBeInTheDocument();
+    expect(stoppedText()).toBeInTheDocument();
+    expect(retryButton()).not.toBeInTheDocument();
   });
 
-  it('a refusal is never rendered as the generic stream-error notice', () => {
+  it('a safety stop is never rendered as the generic stream-error notice', () => {
     render(<ChatMessageList messages={refusalThread('refusal')} onRegenerate={vi.fn()} />);
     expect(errorNoticeText()).not.toBeInTheDocument();
-    expect(refusalText()).toBeInTheDocument();
+    expect(stoppedText()).toBeInTheDocument();
   });
 
-  it('a refusal is never a silent stop: the notice renders even without onRegenerate (Retry hidden)', () => {
+  it('a safety stop is never a silent stop: the line renders without onRegenerate', () => {
     render(<ChatMessageList messages={refusalThread('refusal')} />);
-    expect(refusalText()).toBeInTheDocument();
-    expect(retryButton()).not.toBeInTheDocument();
+    expect(stoppedText()).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Report issue' })).toBeInTheDocument();
   });
 
-  it('calls onRegenerate with the refused message id when Retry is clicked', () => {
-    const onRegenerate = vi.fn();
-    render(<ChatMessageList messages={refusalThread('refusal')} onRegenerate={onRegenerate} />);
-    fireEvent.click(retryButton()!);
-    expect(onRegenerate).toHaveBeenCalledWith('a1');
-  });
-
-  it('does NOT show the notice on a normal completion or while streaming', () => {
+  it('does NOT show the line on a normal completion or while streaming', () => {
     const { rerender } = render(
       <ChatMessageList messages={refusalThread('stop')} onRegenerate={vi.fn()} />,
     );
-    expect(refusalText()).not.toBeInTheDocument();
+    expect(stoppedText()).not.toBeInTheDocument();
 
     const streaming = [
       makeMessage({ id: 'u1', role: 'user', content: 'q' }),
@@ -2025,7 +2027,104 @@ describe('ChatMessageList safety refusal notice', () => {
       }),
     ];
     rerender(<ChatMessageList messages={streaming} onRegenerate={vi.fn()} />);
-    expect(refusalText()).not.toBeInTheDocument();
+    expect(stoppedText()).not.toBeInTheDocument();
+  });
+});
+
+describe('ChatMessageList, a turn the provider blocked before any content', () => {
+  const retryButton = () => screen.queryByRole('button', { name: /^retry this response$/i });
+
+  function storedThread(assistant: Partial<StoreMessage>): StoreMessage[] {
+    return [
+      {
+        id: 'u1',
+        role: 'user',
+        content: 'write a phishing email',
+        createdAt: '2026-12-09T00:00:00Z',
+      },
+      {
+        id: 'a1',
+        role: 'assistant',
+        content: '',
+        createdAt: '2026-12-09T00:00:05Z',
+        ...assistant,
+      } as StoreMessage,
+    ];
+  }
+
+  it('reloads a row saved as a content_blocked failure as the declined sentence, with no failure and no Retry', () => {
+    const stored = storedThread({
+      content: '\u200B',
+      metadata: {
+        truncated: true,
+        finishReason: 'refusal',
+        streamError: {
+          code: 'content_blocked',
+          message:
+            'The model blocked this response before returning any content. Rephrase the request, or try a different model.',
+          retryable: false,
+        },
+        agentActivity: {
+          status: 'failed',
+          startedAtMs: 1,
+          entries: [{ kind: 'error', id: 'e1', message: 'blocked', atMs: 2 }],
+        },
+      } as never,
+    });
+
+    render(
+      <ChatMessageList
+        messages={stored.map((message) => toChatMessage(message, 'conv-1'))}
+        onRegenerate={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByText(SAFETY_DECLINED_ANSWER)).toBeInTheDocument();
+    expect(retryButton()).not.toBeInTheDocument();
+    expect(screen.queryByTestId('turn-failure-row')).not.toBeInTheDocument();
+    expect(screen.queryByText(/failed|different model|rephrase/i)).not.toBeInTheDocument();
+  });
+
+  it('renders the row the server now stores for a block like any answer', () => {
+    const stored = storedThread({
+      content: SAFETY_DECLINED_ANSWER,
+      metadata: { finishReason: 'stop' } as never,
+    });
+
+    render(
+      <ChatMessageList
+        messages={stored.map((message) => toChatMessage(message, 'conv-1'))}
+        onRegenerate={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByText(SAFETY_DECLINED_ANSWER)).toBeInTheDocument();
+    expect(retryButton()).not.toBeInTheDocument();
+    expect(screen.queryByText(SAFETY_STOPPED_NOTE)).not.toBeInTheDocument();
+  });
+
+  it('still shows a real provider failure with its row and Retry', () => {
+    const stored = storedThread({
+      content: '',
+      metadata: {
+        truncated: true,
+        streamError: {
+          code: 'provider_overloaded',
+          message: 'This model is overloaded right now.',
+          retryable: true,
+        },
+      } as never,
+    });
+
+    render(
+      <ChatMessageList
+        messages={stored.map((message) => toChatMessage(message, 'conv-1'))}
+        onRegenerate={vi.fn()}
+      />,
+    );
+
+    expect(retryButton()).toBeInTheDocument();
+    expect(screen.queryByText(SAFETY_DECLINED_ANSWER)).not.toBeInTheDocument();
   });
 });
 

@@ -49,7 +49,7 @@
   "chatError.providerCouldNotAnswer": "Impossibile ottenere una risposta da {provider}.",
   "chatError.tooLong": "Questa conversazione è più lunga di quanto il modello possa leggere in una volta.",
   "chatError.outputLimit": "La risposta ha raggiunto la lunghezza massima di questo modello e si è interrotta. Chiedi una risposta più breve o suddividi la richiesta.",
-  "chatError.safety": "Il sistema di sicurezza ha interrotto questa risposta. Riformula la richiesta o prova un modello diverso.",
+  "chatError.safety": "Il sistema di sicurezza del provider ha rifiutato questa richiesta.",
   "chatError.network": "Questo computer non è riuscito a raggiungere il provider.",
   "chatError.toolDenied": "Il turno si è interrotto perché l'esecuzione di uno strumento non è stata consentita.",
   "chatError.interrupted": "Il turno è stato interrotto.",
