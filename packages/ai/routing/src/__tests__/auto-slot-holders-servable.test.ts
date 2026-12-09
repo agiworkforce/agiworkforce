@@ -33,8 +33,8 @@ const DAY_MS = 86_400_000;
 
 /**
  * Slots whose holder is knowingly inside its shutdown window, each tracked by a
- * row in `audit/registers/known-flaws.md`. A slot leaves this table in the
- * commit that deletes its row; any slot not named here still fails.
+ * row in the known-flaws register. A slot leaves this table in the commit that
+ * deletes its row; any slot not named here still fails.
  */
 const DECLARED_SHUTDOWN_EXCEPTIONS: Readonly<Record<string, string>> = {
   video_generation: 'VIDEO-VEO-SLOTS-SHUTDOWN-2026-10-22 (recorded 2026-12-09)',

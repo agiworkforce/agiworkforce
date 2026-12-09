@@ -7,13 +7,15 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { OpenAIChatCompletionCreateParams } from '@agiworkforce/providers-openai';
 
+type ModelRegistryModule = typeof import('@agiworkforce/model-registry');
+
 const FIXTURE = vi.hoisted(() => ({
   implicitSlug: 'fixture-developer/implicit-only-model',
   explicitSlug: 'fixture-developer/explicit-cache-model',
 }));
 
 vi.mock('@agiworkforce/model-registry', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@agiworkforce/model-registry')>();
+  const actual = await importOriginal<ModelRegistryModule>();
   const registry = actual.modelRegistry as unknown as { routes: Record<string, unknown> };
   const fixtureRoute = (providerModelId: string, cacheClass: string) => ({
     provider: 'open_router',
