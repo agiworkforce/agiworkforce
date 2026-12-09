@@ -18,3 +18,12 @@ export function conversationDocumentTitle(
 export const NEW_CHAT_METADATA: Metadata = {
   title: { absolute: conversationDocumentTitle(null, false) },
 };
+
+/**
+ * Pages inside the signed-in app (Library, Study, Agents and the rest under
+ * /chat) title their tab the way a chat does, "<page> · <product>", instead of
+ * inheriting the public site's "<page> | <site name>".
+ */
+export const APP_PAGE_TITLE_METADATA: Metadata = {
+  title: { template: `%s · ${PRODUCT_TITLE}`, default: PRODUCT_TITLE },
+};

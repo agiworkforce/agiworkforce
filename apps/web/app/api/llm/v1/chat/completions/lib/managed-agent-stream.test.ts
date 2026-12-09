@@ -1024,6 +1024,43 @@ describe('managed agent stream', () => {
     );
   });
 
+  // Decision recorded 2026-12-09: a turn the provider's safety layer declined is
+  // a finished turn, not a failure, so it settles like any answer. Observed
+  // usage is billed as before; a decline with no observed usage now takes the
+  // reservation estimate rather than releasing it, as any completed turn does.
+  it('settles a safety-declined turn as a completed answer, not a reported failure', async () => {
+    finalize.mockClear();
+    const encoder = new TextEncoder();
+    async function* declined(): AsyncGenerator<Uint8Array> {
+      yield encoder.encode(
+        `data: ${JSON.stringify({ choices: [{ index: 0, delta: { content: SAFETY_DECLINED_ANSWER } }] })}\n\n`,
+      );
+      yield encoder.encode(
+        'data: {"choices":[{"index":0,"delta":{},"finish_reason":"stop"}]}\n\n',
+      );
+      yield encoder.encode('data: [DONE]\n\n');
+    }
+
+    const output = await readAll(
+      buildManagedAgentStream({
+        generator: declined(),
+        processed,
+        usage: createObservedProviderUsage(),
+        completionReason: 'tool_loop_completed',
+        cancellationReason: 'client_cancelled_tool_loop',
+      }),
+    );
+
+    expect(output).not.toContain('x_stream_error');
+    expect(finalize).toHaveBeenCalledWith(
+      expect.objectContaining({
+        reason: 'tool_loop_completed',
+        cancelled: false,
+        attempt: { outcome: 'completed' },
+      }),
+    );
+  });
+
   it('reads the error code a reported failure carries', () => {
     const encoder = new TextEncoder();
     expect(
