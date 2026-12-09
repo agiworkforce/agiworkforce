@@ -350,6 +350,17 @@ describe('ads turn facts from the durable workflow', () => {
     expect(adTurnFactsEligible(rows[0]!)).toBe(true);
   });
 
+  it.each([
+    ['blocked before any content', { safetyDeclined: true }],
+    ['stopped by the safety layer after some text', { safetyStopped: true }],
+  ])('writes no row for a turn %s', async (_label, safetyStop) => {
+    mocks.journal = [TEXT, STOP];
+    await settleWorkflowInvocation(input(), 'completed', undefined, undefined, safetyStop);
+    await Promise.all(mocks.afterTasks.splice(0).map((task) => task()));
+
+    expect(factsRows()).toHaveLength(0);
+  });
+
   it('writes nothing with the switch absent', async () => {
     mocks.definitions.mockImplementation(async () => []);
 

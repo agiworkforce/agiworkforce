@@ -481,3 +481,45 @@ describe('the free-tier output cap bites on a durable free turn', () => {
     expect(() => applyCapTo(processedHandedToLoop(), 4_096)).toThrow(/skip the cap entirely/);
   });
 });
+
+describe('a durable turn the provider blocked before any content', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mocks.settle.mockResolvedValue(undefined);
+  });
+
+  it('settles the step with the declined marker the loop raised', async () => {
+    mocks.runToolLoop.mockImplementation(
+      (_processed: unknown, options: { onSafetyDeclined?: () => void }) =>
+        (async function* () {
+          // The loop raises the marker and then ends with no chunk.
+          options.onSafetyDeclined?.();
+          yield* [];
+        })(),
+    );
+
+    await executeCloudAgentWorkflowInvocation(makeInput(MANAGED_BILLING));
+
+    expect(mocks.settle).toHaveBeenCalledWith(
+      expect.anything(),
+      'completed',
+      expect.anything(),
+      undefined,
+      { safetyDeclined: true, safetyStopped: false },
+    );
+  });
+
+  it('settles an ordinary step with no declined marker', async () => {
+    mocks.runToolLoop.mockReturnValue((async function* () {})());
+
+    await executeCloudAgentWorkflowInvocation(makeInput(MANAGED_BILLING));
+
+    expect(mocks.settle).toHaveBeenCalledWith(
+      expect.anything(),
+      'completed',
+      expect.anything(),
+      undefined,
+      { safetyDeclined: false, safetyStopped: false },
+    );
+  });
+});
