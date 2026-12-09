@@ -2495,6 +2495,7 @@ describe('useChatStream', () => {
       expect(assistant?.metadata?.agentActivity?.startedAtMs).toBe(
         Date.parse('2026-07-17T19:00:00.000Z'),
       );
+      expect(assistant?.metadata?.reasoningRequested).toBe(false);
     });
 
     it('keeps following a re-attached turn when the session refreshes mid-run', async () => {

@@ -732,7 +732,11 @@ describe('MessageBubble', () => {
             isStreaming: true,
             timestamp: new Date(),
             model: FREE_CHAT_KEY,
-            metadata: { model: FREE_CHAT_KEY, requestedModel: FREE_CHAT_KEY },
+            metadata: {
+              model: FREE_CHAT_KEY,
+              requestedModel: FREE_CHAT_KEY,
+              reasoningRequested: true,
+            },
           })}
         />,
       );
@@ -752,7 +756,11 @@ describe('MessageBubble', () => {
             isStreaming: true,
             timestamp: new Date(Date.now() - 95_000),
             model: FREE_CHAT_KEY,
-            metadata: { model: FREE_CHAT_KEY, requestedModel: FREE_CHAT_KEY },
+            metadata: {
+              model: FREE_CHAT_KEY,
+              requestedModel: FREE_CHAT_KEY,
+              reasoningRequested: true,
+            },
           })}
         />,
       );
@@ -1083,7 +1091,12 @@ describe('MessageBubble', () => {
 
   describe('streaming state', () => {
     it('shows generation progress when streaming with empty content', () => {
-      const msg = makeMessage({ isStreaming: true, content: '', timestamp: new Date() });
+      const msg = makeMessage({
+        isStreaming: true,
+        content: '',
+        timestamp: new Date(),
+        metadata: { reasoningRequested: true },
+      });
       render(<MessageBubble message={msg} />);
       expect(screen.getByText('Thinking')).toHaveClass('chat-activity-shimmer');
       expect(screen.queryByText('Generating response…')).toBeNull();
