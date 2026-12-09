@@ -27,3 +27,8 @@ export const NEW_CHAT_METADATA: Metadata = {
 export const APP_PAGE_TITLE_METADATA: Metadata = {
   title: { template: `%s · ${PRODUCT_TITLE}`, default: PRODUCT_TITLE },
 };
+
+/** The same format for a signed-in page that sits outside those layouts. */
+export function appPageMetadata(pageTitle: string): Metadata {
+  return { title: { absolute: `${pageTitle} · ${PRODUCT_TITLE}` } };
+}

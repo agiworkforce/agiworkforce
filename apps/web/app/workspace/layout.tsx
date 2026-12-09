@@ -10,7 +10,10 @@ import { resolveOrgMembership, type OrgRole } from '@/lib/services/org-sharing-s
 import { WorkspaceConsoleShell } from '@/features/workspace-console/components/WorkspaceConsoleShell';
 import { getRequestIdentity } from '@/lib/server/identity';
 import { sessionExpiredRedirect } from '@/lib/server/session-expired';
+import { APP_PAGE_TITLE_METADATA } from '@/features/chat/lib/conversation-document-title';
 import ProductRuntimeProviders from '../ProductRuntimeProviders';
+
+export const metadata = APP_PAGE_TITLE_METADATA;
 
 export const dynamic = 'force-dynamic';
 
