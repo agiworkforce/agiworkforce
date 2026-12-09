@@ -82,6 +82,21 @@ export interface ChatTurnState {
   readonly capabilityPreferences?: ChatCapabilityPreferences;
   /** The conversation so far; absent, a version that attaches sections by need sends them all. */
   readonly conversation?: ChatTurnConversation;
+  /** The product's own facts, read from its registries; absent when the caller has none. */
+  readonly productFacts?: ProductFactValues;
+}
+
+/**
+ * Values for the product facts lines, generated from the registries by
+ * `product-facts.ts`. Each optional field drops its line when absent.
+ */
+export interface ProductFactValues {
+  readonly productNames: string;
+  readonly settingsSections?: string;
+  readonly connectorsPane: string;
+  readonly connectorsAvailable?: string;
+  readonly connectorsComingSoon?: string;
+  readonly plans: string;
 }
 
 export interface ChatTurnConversation {
@@ -129,6 +144,42 @@ const TURN_NEED_PATTERNS: Readonly<Record<TurnNeed, RegExp>> = {
   visual:
     /\b(?:show|draw|sketch|diagrams?|flow\s*-?charts?|charts?|graphs?|plot|visuali[sz]e|timeline|mind\s*-?maps?|tables?|maps?|cards?|forms?|quiz|flashcards?|checklist|carousel|gallery|render\w*|ui|layout|sequence|stats|statistics|compare|comparison|versus|steps|process|workflow|pipeline|architecture|hierarchy|equation|formula)\b/iu,
 };
+
+/**
+ * A message about this product itself: its apps, Settings, connecting apps,
+ * plans, usage or billing. The product facts ride only on these turns (and on
+ * questions about the user's own data, which may need an app connected), so an
+ * ordinary turn pays nothing for them.
+ */
+const PRODUCT_QUESTION_PATTERN =
+  /\b(?:(?:this|the|your)\s+(?:app|apps|site|website|product|platform|service)|agi\b|settings?|connect(?:ed|ing|ors?)?|integrations?|plugins?|(?:my|your|which|what|the|free|paid|current)\s+plan|plans?\s+(?:include|includes|cover|covers|limits?)|usage|billing|subscri\w*|upgrade|pricing|prices?|how\s+(?:do|can)\s+i\s+(?:turn|enable|disable|find|change|set|use))\b/iu;
+
+export function asksAboutProduct(conversation: ChatTurnConversation): boolean {
+  return PRODUCT_QUESTION_PATTERN.test(conversation.userTexts.join('\n'));
+}
+
+function productFactsBlock(section: SectionReader, facts: ProductFactValues): string {
+  const heading = section('product_facts_heading');
+  if (heading.length === 0) return '';
+  const lines = [
+    heading,
+    section('product_facts_apps', { productNames: facts.productNames }),
+    facts.settingsSections
+      ? section('product_facts_settings', { settingsSections: facts.settingsSections })
+      : '',
+    facts.connectorsAvailable
+      ? section('product_facts_connect_now', {
+          connectorsPane: facts.connectorsPane,
+          connectorsAvailable: facts.connectorsAvailable,
+        })
+      : section('product_facts_connect_none'),
+    facts.connectorsComingSoon
+      ? section('product_facts_coming_soon', { connectorsComingSoon: facts.connectorsComingSoon })
+      : '',
+    section('product_facts_plans', { plans: facts.plans }),
+  ].filter((line) => line.length > 0);
+  return `${lines.join('\n')}\n${section('product_facts_rule')}`;
+}
 
 const UNASKED_VISUAL_PATTERN =
   /\b(?:invest\w*|compound\w*|interest|grow(?:s|th|ing)?|savings?|loans?|mortgages?|returns?|over\s+(?:\d+|the\s+next)\s+(?:years?|months?)|per\s+(?:year|month)|trends?|how\s+(?:does|do|did|is|are)|step[\s-]*by[\s-]*step|explain\w*|protocols?|handshake|vs\.?|versus|differences?|pros\s+and\s+cons|plan(?:s|ning|ned)?|itinerar(?:y|ies)|trips?|budgets?|(?:should\s+i|which\s+(?:is|one|should))\b[^?\n]{0,80}\bor)\b/iu;
@@ -770,6 +821,16 @@ export function assembleChatSystemPrompt(
       section(`settings_help_${state.settingsGuidance}`),
       section(`account_help_${state.settingsGuidance}`),
     );
+  }
+  if (state.productFacts) {
+    const facts = productFactsBlock(section, state.productFacts);
+    if (needs === null || allNeeded) blocks.push(facts);
+    else if (
+      needs.has('personal') ||
+      (state.conversation !== undefined && asksAboutProduct(state.conversation))
+    ) {
+      attached.push(facts);
+    }
   }
   blocks.push(section('disclosure'), section('response_language'));
 

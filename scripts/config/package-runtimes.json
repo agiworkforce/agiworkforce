@@ -269,6 +269,7 @@
       "./switch": "universal",
       "./network-error": "universal",
       "./search-shortcut": "universal",
+      "./settings-nav": "universal",
       "./translate": "universal"
     },
     "packages/ui/unified-chat": {

@@ -14,6 +14,7 @@ import {
   type RoutingProfileChoice,
 } from '@agiworkforce/types';
 import { SYSTEM_PROMPT_CACHE_BOUNDARY } from '@agiworkforce/provider-protocol';
+import { productFactValues } from '@/lib/prompts/product-facts';
 
 import {
   CHAT_SYSTEM_PROMPT_ID,
@@ -360,6 +361,15 @@ function buildPublishedCapabilityPreamble(
       ...(input.sourceLinks ? { sourceLinks: true } : {}),
       ...(input.writingCards ? { writingCards: true } : {}),
       ...(input.artifactApps ? { artifactApps: true } : {}),
+      // Read only for a version that has the lines to render them into.
+      ...(sections['product_facts_heading'] !== undefined
+        ? {
+            productFacts: productFactValues({
+              settingsGuidance: carried.settingsGuidance ?? 'account',
+              connectorsGranted: input.productCapabilities?.includes('canUseConnectors') === true,
+            }),
+          }
+        : {}),
       ...carried,
     },
     {
