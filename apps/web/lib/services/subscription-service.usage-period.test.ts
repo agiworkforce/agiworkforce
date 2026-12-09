@@ -1,5 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { CREDITS_PER_CENT, getPlanCreditAllowance } from '@agiworkforce/types';
+import {
+  CREDITS_PER_CENT,
+  MANAGED_USAGE_LIMITS,
+  getPlanCreditAllowance,
+} from '@agiworkforce/types';
 
 const mockGetOrCreateAccount = vi.fn();
 const mockResetForPeriod = vi.fn();
@@ -34,6 +38,10 @@ vi.mock('./credit-service', () => ({
 }));
 
 import { resolveManagedUsagePeriod } from '@/lib/server/managed-usage-period';
+import {
+  MICROUSD_PER_LEDGER_CENT,
+  getPlanUsageBudgetMicrousd,
+} from '@/lib/server/managed-usage-policy';
 import { SubscriptionService } from './subscription-service';
 
 describe('SubscriptionService managed usage periods', () => {
@@ -319,4 +327,93 @@ describe('SubscriptionService period of a plan granted by hand', () => {
       end: new Date('2026-07-18T12:00:00.000Z'),
     });
   });
+});
+
+describe('SubscriptionService Enterprise plan granted by hand', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-12-09T00:00:00.000Z'));
+    mockGetOrCreateAccount.mockReset().mockResolvedValue('account-id');
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  const enterpriseGrant = {
+    plan_tier: 'enterprise',
+    plan_catalog_version: null,
+    current_period_start: null,
+    current_period_end: null,
+  };
+
+  it('gives a grant with no dates a real month instead of the Unix epoch', async () => {
+    expect(await readPeriod(enterpriseGrant)).toEqual({
+      start: '2026-12-01T00:00:00.000Z',
+      end: '2027-01-01T00:00:00.000Z',
+      status: 'active',
+    });
+  });
+
+  it('anchors on the grant day when only the start date is stored', async () => {
+    expect(
+      await readPeriod({ ...enterpriseGrant, current_period_start: '2026-11-21T00:00:00.000Z' }),
+    ).toMatchObject({ start: '2026-11-21T00:00:00.000Z', end: '2026-12-21T00:00:00.000Z' });
+  });
+
+  it('allocates the plan allowance the usage meter divides by, not a smaller figure', async () => {
+    const subscription = await SubscriptionService.getSubscription(
+      dbReturning(grantedRow(enterpriseGrant)),
+      'user-1',
+    );
+    await SubscriptionService.allocateCreditsForPeriod(
+      'user-1',
+      subscription!.id,
+      subscription!.plan_tier,
+      subscription!.current_period_start,
+      subscription!.current_period_end,
+      { db: scopedDb, catalogVersion: null },
+    );
+    const allocatedCents = mockGetOrCreateAccount.mock.calls.at(-1)?.[4] as number;
+    expect(allocatedCents * MICROUSD_PER_LEDGER_CENT).toBe(
+      getPlanUsageBudgetMicrousd({ tier: 'enterprise', catalogVersion: null }),
+    );
+    expect(allocatedCents * MICROUSD_PER_LEDGER_CENT).toBe(50_000_000);
+  });
+
+  it('keeps a stored contract term, so a contract that ended still reads as ended', async () => {
+    expect(
+      await readPeriod({
+        ...enterpriseGrant,
+        current_period_start: '2026-10-01T00:00:00.000Z',
+        current_period_end: '2026-11-01T00:00:00.000Z',
+      }),
+    ).toMatchObject({ start: '2026-10-01T00:00:00.000Z', end: '2026-11-01T00:00:00.000Z' });
+  });
+});
+
+describe('the period ledger and the usage meter share one allowance', () => {
+  beforeEach(() => {
+    mockGetOrCreateAccount.mockReset().mockResolvedValue('account-id');
+    // No seat row: a team owner holds the standard seat.
+    scopedQuery.mockReset().mockResolvedValue([]);
+  });
+
+  it.each(Object.keys(MANAGED_USAGE_LIMITS).filter((tier) => getPlanUsageBudgetMicrousd(tier) > 0))(
+    'allocates %s exactly the budget /api/usage divides by',
+    async (tier) => {
+      await SubscriptionService.allocateCreditsForPeriod(
+        'user-1',
+        'subscription-1',
+        tier,
+        new Date('2026-07-18T12:00:00.000Z'),
+        new Date('2026-08-18T12:00:00.000Z'),
+        { db: scopedDb, catalogVersion: null },
+      );
+      const allocatedCents = mockGetOrCreateAccount.mock.calls.at(-1)?.[4] as number;
+      expect(allocatedCents * MICROUSD_PER_LEDGER_CENT).toBe(
+        getPlanUsageBudgetMicrousd({ tier, catalogVersion: null }),
+      );
+    },
+  );
 });
