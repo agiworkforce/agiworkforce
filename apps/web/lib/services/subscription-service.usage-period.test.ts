@@ -416,4 +416,23 @@ describe('the period ledger and the usage meter share one allowance', () => {
       );
     },
   );
+
+  it.each(Object.keys(MANAGED_USAGE_LIMITS).filter((tier) => getPlanUsageBudgetMicrousd(tier) > 0))(
+    'resets %s to exactly the budget /api/usage divides by',
+    async (tier) => {
+      mockResetForPeriod.mockReset().mockResolvedValue('account-id');
+      await SubscriptionService.resetCreditsForNewPeriod(
+        'user-1',
+        'subscription-1',
+        tier,
+        new Date('2026-07-18T12:00:00.000Z'),
+        new Date('2026-08-18T12:00:00.000Z'),
+        { db: scopedDb, catalogVersion: null },
+      );
+      const resetCents = mockResetForPeriod.mock.calls.at(-1)?.[4] as number;
+      expect(resetCents * MICROUSD_PER_LEDGER_CENT).toBe(
+        getPlanUsageBudgetMicrousd({ tier, catalogVersion: null }),
+      );
+    },
+  );
 });
