@@ -1,5 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 type ScanModule0 = typeof import('@/lib/services/active-workspace-service');
+type ScanModule1 = typeof import('@/lib/server/rls-db');
+type ScanModule2 = typeof import('@/lib/rate-limit');
+type ScanModule3 = typeof import('@/lib/csrf');
+type ScanModule4 = typeof import('@/lib/logger');
+type ScanModule5 = typeof import('@/lib/server/request-context-cache');
 
 vi.mock('server-only', () => ({}));
 
@@ -11,17 +16,28 @@ const h = vi.hoisted(() => ({
   stored: { settings: {} as Record<string, unknown>, version: 'v1' },
 }));
 
-vi.mock('@/lib/server/rls-db', () => ({ getUserScopedDb: h.getUserScopedDb }));
-vi.mock('@/lib/rate-limit', () => ({ withRateLimit: vi.fn(async () => null) }));
-vi.mock('@/lib/csrf', () => ({ requireCsrfToken: vi.fn(async () => null) }));
-vi.mock('@/lib/logger', () => ({
+vi.mock('@/lib/server/rls-db', async (importOriginal) => ({
+  ...(await importOriginal<ScanModule1>()),
+  getUserScopedDb: h.getUserScopedDb,
+}));
+vi.mock('@/lib/rate-limit', async (importOriginal) => ({
+  ...(await importOriginal<ScanModule2>()),
+  withRateLimit: vi.fn(async () => null),
+}));
+vi.mock('@/lib/csrf', async (importOriginal) => ({
+  ...(await importOriginal<ScanModule3>()),
+  requireCsrfToken: vi.fn(async () => null),
+}));
+vi.mock('@/lib/logger', async (importOriginal) => ({
+  ...(await importOriginal<ScanModule4>()),
   logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },
 }));
 vi.mock('@/lib/services/active-workspace-service', async (importOriginal) => {
   const actual = await importOriginal<ScanModule0>();
   return { ...actual, resolveActiveOrganizationId: h.resolveActiveOrganizationId };
 });
-vi.mock('@/lib/server/request-context-cache', () => ({
+vi.mock('@/lib/server/request-context-cache', async (importOriginal) => ({
+  ...(await importOriginal<ScanModule5>()),
   invalidateActiveOrganizationCache: vi.fn(),
   getCachedActiveOrganizationId: vi.fn(),
   setCachedActiveOrganizationId: vi.fn(),
