@@ -6,6 +6,11 @@
  */
 
 /** One flag override: the flag, whose override, and who it names. */
+/** A mandatory restriction names the subject it holds or reopens. */
+export function mandatoryRestrictionResource(kind: string, id: string): string {
+  return `restriction|${kind}|${id}`;
+}
+
 /** A break-glass request names the workspace it opens. */
 export function supportAccessRequestResource(organizationId: string): string {
   return `support-access-request|${organizationId}`;
