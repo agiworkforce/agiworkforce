@@ -62,10 +62,10 @@ describe('evaluateOrganizationPolicy, managed compute', () => {
   });
 
   it('denies a surface the administrator has not enabled for cloud sync', () => {
-    const decision = evaluateOrganizationPolicy(permissive, {
-      resource: 'managed_compute',
-      surface: 'cli',
-    });
+    const decision = evaluateOrganizationPolicy(
+      { ...permissive, allowCliCloudSync: false },
+      { resource: 'managed_compute', surface: 'cli' },
+    );
 
     expect(decision.allowed).toBe(false);
     expect(decision.code).toBe('surface_sync_disabled');

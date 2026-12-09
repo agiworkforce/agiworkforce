@@ -226,7 +226,7 @@ From reading the code. Not a test result.
 | Manifest write fails | Warning 'The turn context manifest could not be stored'; turn continues. | turn-context-service.ts:198-206 |
 | Project context fails to load or be admitted | Turn refused before any model request. | request-processor.ts:4254-4262; turn-context-service.ts:320-325 |
 | Non-project assembly error | Continue without memory or past chats; error logged. | request-processor.ts:4263-4268 |
-| Workspace has no policy row or the read fails | Test says every class is closed; the loader code was not opened. unknown beyond the test. | apps/web/lib/services/__tests__/context-resolution-engine.test.ts:43 |
+| Workspace has no policy row or the read fails | A workspace with no policy row leaves every class open; a workspace this handle cannot see, or a failed read, closes every class (managed-memory-context-service.ts:190-235). | apps/web/lib/services/__tests__/context-resolution-engine.test.ts:43 |
 | Surface 'api' | Memory only when memory_enabled is true; past chats never. | turn-context-service.ts:70-75,128-129 |
 | Offline, timeout, cancel, reconnect | not handled in the code of this step; it is a server read inside the chat request. | Searched engine.ts and turn-context-service.ts; no timeout, cancel or retry logic found. |
 

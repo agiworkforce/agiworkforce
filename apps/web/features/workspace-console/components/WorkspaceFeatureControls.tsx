@@ -324,8 +324,7 @@ function WorkspaceDefaults({
       </div>
       {canManage && !configured ? (
         <p className="px-5 pb-4 text-xs" style={{ color: 'var(--text-3)' }}>
-          Save the workspace policy above first. Until it exists nothing here is enforced, and a
-          first save from this card would also apply that policy&rsquo;s restrictive defaults.
+          Save the workspace policy above first. Until it exists nothing here is enforced.
         </p>
       ) : null}
       {canEdit ? (

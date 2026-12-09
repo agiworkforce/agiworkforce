@@ -504,7 +504,11 @@ describe('memoryRetentionClass', () => {
 
 describe('writeConsolidatedMemory runs the gate before it persists', () => {
   it('writes nothing and names the reason when the workspace has memory off', async () => {
-    const query = vi.fn(async (_sql: string) => [] as unknown[]);
+    const query = vi.fn(async (sql: string) =>
+      sql.includes('organization_admin_policies')
+        ? [{ allow_memory: false, retention_days: null, retention_enforced: false }]
+        : ([] as unknown[]),
+    );
     await expect(
       writeConsolidatedMemory({ query } as never, write({ organizationId: ORG })),
     ).rejects.toMatchObject({ reason: 'organization_memory_disabled' });
@@ -536,11 +540,29 @@ describe('writeConsolidatedMemory runs the gate before it persists', () => {
 });
 
 describe('loadOrganizationMemoryPolicy', () => {
-  it('treats a workspace with no policy row as closed', async () => {
+  it('closes memory for a workspace this handle cannot see', async () => {
     const query = vi.fn(async () => []);
     await expect(loadOrganizationMemoryPolicy({ query } as never, ORG)).resolves.toEqual(
       CLOSED_ORGANIZATION_MEMORY_POLICY,
     );
+  });
+
+  it('leaves a workspace that never saved a policy ungoverned, like a personal account', async () => {
+    const query = vi.fn(async () => [
+      { allow_memory: null, retention_days: null, retention_enforced: null },
+    ]);
+    await expect(loadOrganizationMemoryPolicy({ query } as never, ORG)).resolves.toEqual(
+      UNGOVERNED_MEMORY_POLICY,
+    );
+  });
+
+  it('closes memory for a workspace whose saved policy turns it off', async () => {
+    const query = vi.fn(async () => [
+      { allow_memory: false, retention_days: null, retention_enforced: false },
+    ]);
+    await expect(loadOrganizationMemoryPolicy({ query } as never, ORG)).resolves.toMatchObject({
+      allowMemory: false,
+    });
   });
 
   it('leaves a personal account ungoverned without a query', async () => {
@@ -571,11 +593,13 @@ describe('readOrganizationMemoryPolicy', () => {
     });
   });
 
-  it('reads a workspace with no policy row as one that closed memory', async () => {
-    const query = vi.fn(async () => []);
+  it('reads a workspace that never saved a policy as one that restricts nothing', async () => {
+    const query = vi.fn(async () => [
+      { allow_memory: null, retention_days: null, retention_enforced: null },
+    ]);
     await expect(readOrganizationMemoryPolicy({ query } as never, ORG)).resolves.toEqual({
       readable: true,
-      policy: CLOSED_ORGANIZATION_MEMORY_POLICY,
+      policy: UNGOVERNED_MEMORY_POLICY,
     });
   });
 

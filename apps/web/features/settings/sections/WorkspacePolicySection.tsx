@@ -307,7 +307,7 @@ export function WorkspacePolicySection() {
         <p style={{ margin: 'var(--space-2) 0 0', fontSize: 12, color: 'var(--text-3)' }}>
           {overview.configured
             ? 'These rules bind every member of this workspace. Personal accounts are unaffected.'
-            : 'No policy yet, so nothing is restricted. Your first save applies these values.'}
+            : 'No policy yet, so nothing is restricted. The values below match that; saving changes only what you change.'}
         </p>
       </header>
 

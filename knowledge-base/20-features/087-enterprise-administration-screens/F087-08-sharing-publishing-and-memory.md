@@ -103,7 +103,7 @@ From reading the code. Not a test result.
 - Gate also checks the workspaces that stored the content, so choosing 'personal' does not skip it (managed-compute-gate.ts:437-460).
 - Fails closed with 503 when the policy cannot be read (managed-compute-gate.ts:466-490).
 - Only new publication is refused; existing links stay reachable (managed-compute-gate.ts doc comment above 466; evaluator.ts:386).
-- Memory: no policy row or unreadable row means memory is closed; workspace allow flag false returns the disabled memory policy (managed-memory-context-service.ts:92,115-160,250).
+- Memory: no policy row leaves memory open for the workspace and the member's own per-workspace switch decides, which starts off; an unreadable or invisible workspace means memory is closed; workspace allow flag false returns the disabled memory policy (managed-memory-context-service.ts:92,115-160,250).
 - Project sharing: share, set per-member access (read, write, none, inherit), and stop sharing; stop deletes the shared row so access ends on the server (shared/projects/[projectId]/route.ts:53,103,179; org-sharing-service.ts:382).
 - Rights: sharing.manage, or content.share on an owned project (org-sharing-service.ts:91-110).
 
@@ -138,7 +138,7 @@ From reading the code. Not a test result.
 2. With Public sharing off, POST /api/artifacts/publish returns 403 and nothing is stored.
 3. A link created before the switch still opens after it.
 4. With Memory off, a member's chat turn receives no memory context even if their personal memory is on.
-5. With no policy row, memory is off for workspace members.
+5. With no policy row, workspace memory is allowed, and each member's own switch for that workspace starts off.
 6. 'Stop sharing' on a project removes it from the shared list and members lose access; an audit row project_unshared exists.
 7. A plain member cannot change per-member access on a project they do not own.
 

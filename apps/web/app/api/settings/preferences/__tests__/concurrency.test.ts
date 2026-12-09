@@ -32,6 +32,12 @@ vi.mock('@/lib/server/request-context-cache', async (importOriginal) => ({
   invalidateActiveOrganizationCache: h.invalidateActiveOrganizationCache,
 }));
 
+// A personal account: the memory switches stay in `capabilities`, so a write needs no lookup.
+vi.mock('@/lib/services/active-workspace-service', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/services/active-workspace-service')>()),
+  resolveActiveOrganizationId: vi.fn(async () => null),
+}));
+
 import { NextRequest } from 'next/server';
 import { GET, PUT } from '../route';
 
