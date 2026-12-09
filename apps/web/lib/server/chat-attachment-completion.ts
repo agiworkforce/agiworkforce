@@ -48,6 +48,10 @@ import {
   isSupportedChatAttachment,
 } from '@/lib/chat-attachment-policy';
 import { trackProductAnalyticsEvent } from '@/lib/server/product-analytics';
+import {
+  ModelImageUnreadableError,
+  checkModelImageDecode,
+} from '@/app/api/llm/v1/chat/completions/lib/model-image';
 import { readSignedUploadClaims, signUploadClaims } from '@/lib/server/upload-signing';
 
 const SEALED_CHAT_ATTACHMENT_SUFFIX = sealedChatAttachmentPathname('');
@@ -419,6 +423,23 @@ export async function completeChatAttachmentUpload(
     );
     await purgeChatAttachmentUpload(userId, storageKey);
     throw createError.validation(uploadRefusalMessage(scan.findings, SAFETY_CHECK_REFUSAL_MESSAGE));
+  }
+
+  // A picture a browser draws can still hold pixel data no strict decoder
+  // reads, and a provider refuses every request that carries it. Refused here,
+  // by name, it never enters a conversation; a merely damaged checksum is kept
+  // and repaired when it is sent. The same check runs at first send for files
+  // stored before this one existed.
+  if (
+    isChatImageMimeType(mimeType) &&
+    (await checkModelImageDecode(object.data)) === 'unreadable'
+  ) {
+    logger.warn(
+      { userId, storageKey, byteCount: object.data.byteLength },
+      '[uploads] rejected an image whose pixel data does not decode',
+    );
+    await purgeChatAttachmentUpload(userId, storageKey);
+    throw createError.validation(new ModelImageUnreadableError(fileName).message);
   }
 
   const dlp = await inspectOutboundContent({

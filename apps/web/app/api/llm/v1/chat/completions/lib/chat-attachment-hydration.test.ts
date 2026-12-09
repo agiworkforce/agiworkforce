@@ -13,6 +13,7 @@ import {
   MAX_CHAT_ATTACHMENT_MESSAGE_BYTES,
 } from '@agiworkforce/cloud-contracts';
 import { StoredObjectTooLargeError } from '@/lib/server/object-storage';
+import { damagedIdatPng } from './__fixtures__/damaged-idat-png';
 import { getPlanMaxAttachmentsPerMessage, MAX_FILE_TEXT_CHARS } from '@agiworkforce/types';
 
 const PAID_ATTACHMENTS_PER_MESSAGE = getPlanMaxAttachmentsPerMessage('pro');
@@ -1166,6 +1167,39 @@ describe('hydrateChatAttachments, an image larger than a route takes', () => {
         null,
       ),
     ).rejects.toMatchObject({ status: 400, message: 'camera.jpg could not be read as an image.' });
+  });
+
+  it('refuses by name a PNG a browser draws but whose pixel data fails its checks', async () => {
+    imageAsset(damagedIdatPng(), 'image/png');
+
+    await expect(
+      hydrateChatAttachments(
+        turnWithImage(),
+        'user-1',
+        undefined,
+        PAID_ATTACHMENTS_PER_MESSAGE,
+        null,
+      ),
+    ).rejects.toMatchObject({
+      status: 400,
+      code: 'unreadable_attachment',
+      message: 'camera.jpg could not be read as an image.',
+    });
+  });
+
+  it('leaves that PNG out of a later turn, with a note in its place, and sends the turn', async () => {
+    imageAsset(damagedIdatPng(), 'image/png');
+    const messages = [
+      ...turnWithImage(),
+      { role: 'assistant', content: 'The model could not read an attached image.' },
+      { role: 'user', content: [{ type: 'text', text: 'Reply with the single word OK.' }] },
+    ];
+
+    await hydrateChatAttachments(messages, 'user-1', undefined, PAID_ATTACHMENTS_PER_MESSAGE, null);
+
+    const earlier = partsOf(messages[0]);
+    expect(earlier.some((part) => part.type === 'image_url' || part.type === 'file')).toBe(false);
+    expect(earlier.map((part) => part.text ?? '').join(' ')).toContain('camera.jpg');
   });
 });
 

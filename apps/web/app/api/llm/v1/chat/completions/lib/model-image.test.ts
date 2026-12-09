@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import { deflateSync } from 'node:zlib';
+import { deflateSync, inflateRawSync, inflateSync } from 'node:zlib';
 import sharp from 'sharp';
 import { describe, expect, it, vi } from 'vitest';
 import { CHAT_MODEL_IMAGE_ENVELOPE } from '@agiworkforce/cloud-contracts';
@@ -13,6 +13,11 @@ import {
   checkModelImageDecode,
   prepareModelImage,
 } from './model-image';
+import {
+  IDAT_DATA_OFFSET,
+  damagedIdatPng,
+  pngChunkChecksum,
+} from './__fixtures__/damaged-idat-png';
 
 const SMALL_EDGE = { ...CHAT_MODEL_IMAGE_ENVELOPE, maxEdgePixels: 64 };
 
@@ -276,5 +281,34 @@ describe('a picture whose header reads but whose data does not', () => {
     await expect(
       prepareModelImage(cut, 'drawing.png', undefined, { decodeVerdict: 'unreadable' }),
     ).rejects.toEqual(new ModelImageUnreadableError('drawing.png'));
+  });
+});
+
+describe('a PNG whose pixel data fails its integrity checks', () => {
+  function idatOf(png: Buffer): { data: Buffer; storedChecksum: number } {
+    const length = png.readUInt32BE(IDAT_DATA_OFFSET - 8);
+    return {
+      data: png.subarray(IDAT_DATA_OFFSET, IDAT_DATA_OFFSET + length),
+      storedChecksum: png.readUInt32BE(IDAT_DATA_OFFSET + length),
+    };
+  }
+
+  it('has the production file’s property: header intact, IDAT checksum and zlib data check both wrong', async () => {
+    const png = damagedIdatPng();
+    const { data, storedChecksum } = idatOf(png);
+
+    await expect(sharp(png).metadata()).resolves.toMatchObject({ width: 400, height: 300 });
+    expect(pngChunkChecksum('IDAT', data)).not.toBe(storedChecksum);
+    expect(() => inflateSync(data)).toThrow(/incorrect data check/);
+    expect(inflateRawSync(data.subarray(2, data.length - 4)).byteLength).toBe((400 * 3 + 1) * 300);
+  });
+
+  it('is refused by name at first send and never reaches a model as it was stored', async () => {
+    const png = damagedIdatPng();
+
+    expect(await checkModelImageDecode(png)).toBe('unreadable');
+    await expect(prepareModelImage(png, 'QA-1209-shapes.png')).rejects.toEqual(
+      new ModelImageUnreadableError('QA-1209-shapes.png'),
+    );
   });
 });
