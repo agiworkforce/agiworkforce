@@ -3152,6 +3152,7 @@ async function runMcpTool(
       content: JSON.stringify({
         ok: true,
         verification: generated.verification,
+        ...(generated.notice ? { notice: generated.notice } : {}),
         file: {
           name: persisted.file.file_name,
           uri: persisted.file.uri,

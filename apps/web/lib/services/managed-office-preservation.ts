@@ -19,9 +19,17 @@ import {
 } from '@/lib/server/ooxml-markup';
 import type { TurnAttachment } from '@/lib/e2b/attachment-staging';
 import type { E2BExecutor } from '@/lib/e2b/types';
+import { logger } from '@/lib/logger';
 import { exactCellNumber, isNumericCellText } from './managed-workbook-builder';
 
 export class ManagedOfficeProcessingError extends Error {}
+
+/**
+ * The execution environment could not run the Office engine (no capability, workspace, staging,
+ * command, output or cleanup). Not a verdict on the workbook: a generated workbook is still
+ * delivered with formulas the spreadsheet program calculates on open.
+ */
+export class ManagedWorkbookRecalculationUnavailableError extends ManagedOfficeProcessingError {}
 
 const SPREADSHEET_MAIN_NAMESPACE = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main';
 
@@ -36,7 +44,12 @@ export interface ManagedOfficeVerification {
   outputSha256: string;
   structural: 'package_parts_checked' | 'pdf_parsed';
   preservation?: { changedParts: string[]; unchangedParts: number };
-  recalculation: 'not_required' | 'passed';
+  /**
+   * passed: recalculated by the Office engine; calculated: every formula's cached value was
+   * computed where the workbook was built; on_open: some formulas carry no cached value and the
+   * spreadsheet program calculates them when the file is opened (fullCalcOnLoad).
+   */
+  recalculation: 'not_required' | 'passed' | 'calculated' | 'on_open';
   render:
     'not_run' | { status: 'passed'; pages: number; pdfSha256: string; previewSha256: string[] };
 }
@@ -328,6 +341,7 @@ function assertDistinctWorksheetNames(workbookXml: string): void {
 export async function verifyManagedOfficePackage(
   data: Buffer,
   format: 'docx' | 'xlsx' | 'pptx',
+  options: { formulasCalculateOnOpen?: boolean } = {},
 ): Promise<ManagedOfficeVerification> {
   const parts = await officeParts(
     data,
@@ -347,7 +361,11 @@ export async function verifyManagedOfficePackage(
       if (!hasFormula(cell)) continue;
       formulas += 1;
       const value = firstMarkupElement(cell, 'v');
-      if (cellAttribute(cell, 't') === 'e' || !value?.body || value.body.includes('<')) {
+      const uncached = !value?.body && options.formulasCalculateOnOpen === true;
+      if (
+        cellAttribute(cell, 't') === 'e' ||
+        (!uncached && (!value?.body || value.body.includes('<')))
+      ) {
         throw new ManagedOfficeProcessingError(
           'A workbook formula has no evaluated result or contains a calculation error.',
         );
@@ -754,15 +772,12 @@ function assertRecalculableFormula(formula: string, allowed: ReadonlySet<string>
   }
 }
 
-export async function recalculateManagedWorkbook(
-  data: Buffer,
-  executor: E2BExecutor,
-  signal?: AbortSignal,
-): Promise<Buffer> {
-  if (!executor.runCommand || !executor.readFileBytes || !executor.listFiles)
-    throw new ManagedOfficeProcessingError(
-      'The current execution environment cannot recalculate workbooks.',
-    );
+/**
+ * The formula contract a workbook must meet before it is recalculated or delivered with formulas
+ * the spreadsheet program calculates on open: no external links, and only functions that stay
+ * inside the workbook. Returns the checked parts.
+ */
+export async function assertManagedWorkbookFormulas(data: Buffer): Promise<Map<string, Buffer>> {
   const parts = await officeParts(data, 'xl/workbook.xml');
   for (const [name, bytes] of parts) {
     if (name.endsWith('.rels') && hasExternalRelationship(bytes.toString('utf8')))
@@ -771,6 +786,42 @@ export async function recalculateManagedWorkbook(
       );
   }
   assertEnginePartsPass(parts, assertRecalculablePart, uncheckablePart);
+  return parts;
+}
+
+/** Formula cells with no cached value, by worksheet part name, in document order. */
+export async function uncachedWorkbookFormulas(data: Buffer): Promise<Map<string, string[]>> {
+  const parts = await officeParts(data, 'xl/workbook.xml');
+  const uncached = new Map<string, string[]>();
+  for (const [name, bytes] of parts) {
+    if (!/^xl\/worksheets\/[^/]+\.xml$/.test(name)) continue;
+    const cells: string[] = [];
+    for (const cell of cellElements(bytes.toString('utf8'))) {
+      if (hasFormula(cell) && !firstMarkupElement(cell, 'v')?.body)
+        cells.push(cellAddress(cell) ?? '?');
+    }
+    if (cells.length > 0) uncached.set(name, cells);
+  }
+  return uncached;
+}
+
+const RECALCULATION_STDERR_LOG_CHARS = 200;
+
+function lastStderrLine(stderr: string | undefined): string {
+  const lines = (stderr ?? '').trim().split(/\r?\n/);
+  return (lines.at(-1) ?? '').slice(0, RECALCULATION_STDERR_LOG_CHARS);
+}
+
+export async function recalculateManagedWorkbook(
+  data: Buffer,
+  executor: E2BExecutor,
+  signal?: AbortSignal,
+): Promise<Buffer> {
+  if (!executor.runCommand || !executor.readFileBytes || !executor.listFiles)
+    throw new ManagedWorkbookRecalculationUnavailableError(
+      'The current execution environment cannot recalculate workbooks.',
+    );
+  const parts = await assertManagedWorkbookFormulas(data);
   signal?.throwIfAborted();
   const directory = `/home/user/.agi-office-${randomUUID()}`;
   const input = `${directory}/input.xlsx`;
@@ -807,7 +858,7 @@ export async function recalculateManagedWorkbook(
   try {
     const folder = await executor.createFolder({ path: directory });
     if (!folder.ok)
-      throw new ManagedOfficeProcessingError(
+      throw new ManagedWorkbookRecalculationUnavailableError(
         'The workbook execution workspace could not be created.',
       );
     created = true;
@@ -817,7 +868,9 @@ export async function recalculateManagedWorkbook(
       encoding: 'base64',
     });
     if (!written.ok)
-      throw new ManagedOfficeProcessingError('The workbook could not be staged for calculation.');
+      throw new ManagedWorkbookRecalculationUnavailableError(
+        'The workbook could not be staged for calculation.',
+      );
     signal?.throwIfAborted();
     const code = [
       'import pathlib, shutil, subprocess',
@@ -832,20 +885,30 @@ export async function recalculateManagedWorkbook(
       command: `python3 -c ${quoteShell(code)}`,
       ...(signal ? { signal } : {}),
     });
-    if (!result.ok)
-      throw new ManagedOfficeProcessingError(
+    if (!result.ok) {
+      logger.warn(
+        {
+          exitCode: result.exitCode,
+          stderrLastLine: lastStderrLine(result.stderr),
+        },
+        '[managed-office] workbook recalculation command did not succeed',
+      );
+      throw new ManagedWorkbookRecalculationUnavailableError(
         'Workbook recalculation failed or is unavailable in the current execution environment.',
       );
+    }
     signal?.throwIfAborted();
     const files = await executor.listFiles(`${directory}/recalculated`);
     const file = files?.find((entry) => entry.path === output && !entry.isDir);
     if (!file || file.byteSize > MAX_GENERATED_FILE_BYTES)
-      throw new ManagedOfficeProcessingError(
+      throw new ManagedWorkbookRecalculationUnavailableError(
         'The recalculated workbook is missing or exceeds the output limit.',
       );
     const bytes = await executor.readFileBytes(output);
     if (!bytes)
-      throw new ManagedOfficeProcessingError('The recalculated workbook could not be read.');
+      throw new ManagedWorkbookRecalculationUnavailableError(
+        'The recalculated workbook could not be read.',
+      );
     calculated = Buffer.from(bytes);
     await verifyManagedOfficePackage(calculated, 'xlsx');
     const calculatedParts = await officeParts(calculated, 'xl/workbook.xml');
@@ -890,12 +953,19 @@ export async function recalculateManagedWorkbook(
       }
     }
   }
+  // A verdict of the engine (an error result, a dropped formula) or an abort outranks a cleanup
+  // failure, which would otherwise read as "unavailable" and let the built file through.
+  if (processingError && !(processingError instanceof ManagedWorkbookRecalculationUnavailableError))
+    throw processingError;
   if (cleanupFailed)
-    throw new ManagedOfficeProcessingError(
+    throw new ManagedWorkbookRecalculationUnavailableError(
       'Workbook processing stopped before its temporary workspace was removed.',
     );
   if (processingError) throw processingError;
-  if (!calculated) throw new ManagedOfficeProcessingError('Workbook calculation did not complete.');
+  if (!calculated)
+    throw new ManagedWorkbookRecalculationUnavailableError(
+      'Workbook calculation did not complete.',
+    );
   return calculated;
 }
 
