@@ -5333,7 +5333,11 @@ async function processAdmittedRequest(
           );
           return UNREADABLE_MEMORY_POLICY;
         }
-        const workspace = await readOrganizationMemoryPolicy(scoped.db, scoped.organizationId);
+        const workspace = await readOrganizationMemoryPolicy(
+          scoped.db,
+          scoped.organizationId,
+          userId,
+        );
         if (!workspace.readable) return UNREADABLE_MEMORY_POLICY;
         return {
           readable: true,

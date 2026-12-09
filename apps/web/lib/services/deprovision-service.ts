@@ -14,6 +14,7 @@ import {
   revokeOrganizationMobileIntentTokens,
 } from '@/lib/server/mobile-intent-tokens';
 import { revokeWorkspaceDeviceRefreshFamilies } from '@/lib/server/refresh-token-family';
+import { clearWorkspaceMemorySwitches } from '@/lib/services/workspace-memory-switches';
 
 /**
  * Cuts off a member's live access when they leave a workspace.
@@ -208,6 +209,20 @@ export async function deprovisionMember(
   } catch (error) {
     errors.push(
       `Ask from Siri tokens were not revoked: ${
+        error instanceof Error ? error.message : String(error)
+      }`,
+    );
+  }
+
+  // The member's own memory switches for this workspace go with the membership, so
+  // a member added again starts with memory off rather than resuming consent given
+  // here before they left. The memory read already closes the workspace for someone
+  // who is not an active member; this removes the record behind it.
+  try {
+    await clearWorkspaceMemorySwitches(db, userId, organizationId);
+  } catch (error) {
+    errors.push(
+      `Memory switches for this workspace were not cleared: ${
         error instanceof Error ? error.message : String(error)
       }`,
     );

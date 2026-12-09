@@ -200,7 +200,7 @@ export async function resolveInteractiveTurnContext(
 
   const contextPolicy =
     input.organizationContextPolicy ??
-    (await loadOrganizationContextPolicy(db, input.organizationId));
+    (await loadOrganizationContextPolicy(db, input.organizationId, input.userId));
   const resolution = await resolveContext({
     turnId: input.turnId,
     actor: {
