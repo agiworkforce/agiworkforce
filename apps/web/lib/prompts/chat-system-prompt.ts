@@ -1975,6 +1975,46 @@ const V31_SECTIONS: ChatSystemPromptSections = {
   ),
 };
 
+/**
+ * v32 is v31 (v26 with the phone's plan section named both ways) with the
+ * product's own facts. On production the chat gave steps
+ * for connecting Gmail, which is Coming soon for everyone, and blamed the
+ * user's plan, because v26's personal_data told it to send the user to
+ * Connectors or to their plan and nothing told it which apps exist. v32 drops
+ * that advice from personal_data and adds product facts whose values are read
+ * from the registries on every turn that asks about the product or the user's
+ * own data (`product-facts.ts`): the app names, the Settings sections the web
+ * app renders, which apps can be connected now and which are coming soon, and
+ * the plan names, with prices left to the pricing page. Only these framing
+ * sentences are versioned. Every other section renders as v31.
+ */
+const V32_SECTIONS: ChatSystemPromptSections = {
+  ...V31_SECTIONS,
+  personal_data: (V31_SECTIONS['personal_data'] ?? '').replace(
+    'and that they can connect one in Settings, under Connectors, or, when connecting apps is ' +
+      'not on their plan, that their plan does not include it;',
+    'and whether one can be connected, only as the product facts say;',
+  ),
+  product_facts_heading:
+    'Facts about this product, read from the product itself; they are current, so use them ' +
+    'over anything you remember about it:',
+  product_facts_apps: '- Its apps: {productNames}.',
+  product_facts_settings: '- Settings sections in the web app, by group: {settingsSections}.',
+  product_facts_connect_now:
+    '- Apps the user can connect now, in {connectorsPane}: {connectorsAvailable}.',
+  product_facts_connect_none: '- No app can be connected on this account here yet.',
+  product_facts_coming_soon:
+    '- Coming soon, so they cannot be connected yet: {connectorsComingSoon}. If the user asks ' +
+    'about one, say plainly that it is not available yet; give no steps for connecting it and ' +
+    'do not put it down to their plan.',
+  product_facts_plans:
+    '- Plans: {plans}. Prices are on the pricing page; never state or guess a price.',
+  product_facts_rule:
+    'If the user asks how to do something in this product and neither these facts nor the rest ' +
+    'of this prompt shows it, say you are not sure and point them to Help in Settings. Never ' +
+    'describe a screen, menu, flow or step you cannot see here.',
+};
+
 export const CHAT_SYSTEM_PROMPT_VERSIONS: readonly ChatSystemPromptVersion[] = [
   { version: 1, sections: V1_SECTIONS },
   { version: 2, sections: V2_SECTIONS },
@@ -2007,6 +2047,7 @@ export const CHAT_SYSTEM_PROMPT_VERSIONS: readonly ChatSystemPromptVersion[] = [
   { version: 29, sections: V29_SECTIONS },
   { version: 30, sections: V30_SECTIONS },
   { version: 31, sections: V31_SECTIONS },
+  { version: 32, sections: V32_SECTIONS },
 ];
 
 /** The version the chat route serves unless a variant or a rollout picks another. */
