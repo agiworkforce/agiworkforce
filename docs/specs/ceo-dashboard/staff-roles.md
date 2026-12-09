@@ -248,7 +248,16 @@ console reached the phone's in-app notifications. It also found that every insta
 raw APNs token in place of its Expo token, so the server never sent a push (fixed in the mobile push
 token listener). With that fixed, Expo refused the push itself: the Expo project has no APNs key
 (MOBILE-PUSH-APNS-CREDENTIALS-01, a founder action), so the banner was seen only by injecting the
-same payload into the simulator. A push arriving on a physical phone is not yet seen.
+same payload into the simulator. A push arriving on a physical phone is not yet seen. A hand pass on 2026-12-09, driving the console as the
+CEO in a browser and checking each effect as the customer, found five defects and fixed them: the
+upgrade-waitlist tile counted no person for an entry joined without an account; a staff reply to a
+ticket said it was emailed when email was off (the reply now reports whether it left); the account
+card showed the raw plan id; the flag list called the routing control's own per-model route flags
+misconfigured; and suspend, ban and restore needed no step-up (they now need `admin.account_status`,
+bound to the action and the account). The same pass switched a model off and on and saw a turn
+pinned to it refused, then served, and the model leave and return to the picker. What it left
+open is in `audit/registers/known-flaws.md` (STAFF-CONSOLE-NOTICE-COVERS-01, STAFF-CONSOLE-RAW-IDS-01,
+STAFF-CONSOLE-MONEY-MISMATCH-01).
 
 Built:
 
