@@ -55,4 +55,16 @@ describe('FounderKpiRow', () => {
     expect(within(card('Tool error rate')).getByText(NOTHING_TO_MEASURE)).toBeTruthy();
     expect(within(card('Queued jobs')).getByText(KPI_UNAVAILABLE)).toBeTruthy();
   });
+
+  it('counts waitlist people in the singular for one person', () => {
+    const { rerender } = render(<FounderKpiRow kpis={FULL} />);
+    expect(within(card('Upgrade waitlist')).getByText('2 people')).toBeTruthy();
+
+    rerender(
+      <FounderKpiRow
+        kpis={{ ...FULL, waitlist: { state: 'value', value: { entries: 1, people: 1 } } }}
+      />,
+    );
+    expect(within(card('Upgrade waitlist')).getByText('1 person')).toBeTruthy();
+  });
 });

@@ -80,7 +80,7 @@ export default function FounderKpiRow({ kpis }: { kpis: FounderKpis }) {
           label="Upgrade waitlist"
           kpi={kpis.waitlist}
           main={(v) => formatCount(v.entries)}
-          sub={(v) => `${formatCount(v.people)} people`}
+          sub={(v) => `${formatCount(v.people)} ${v.people === 1 ? 'person' : 'people'}`}
         />
         <KpiCard
           label="Revenue, 30 days"
