@@ -1556,6 +1556,16 @@ const ALLOWLIST = [
       'requirePlatformAdmin before it',
   },
   {
+    match: /features\/admin\/services\/usage-promotions-switch\.ts$/,
+    tables: ['security_audit_logs'],
+    functions: ['readUsagePromotionsSwitch'],
+    reason:
+      "the last change of the usage-promotions switch for the operator console: one platform flag's audit " +
+      'record, selected by the `feature_flag_changed` event type and the flag key, where `user_id` is the ' +
+      'operator who changed it. Reached only from api/admin/usage-promotions, which calls ' +
+      "requireStaffCapability('plans.read') before it",
+  },
+  {
     match: /lib\/server\/desktop-sign-in\.ts$/,
     tables: ['desktop_sign_in_grants'],
     functions: ['redeemDesktopSignInGrant'],

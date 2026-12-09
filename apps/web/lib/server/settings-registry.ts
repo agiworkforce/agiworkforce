@@ -220,13 +220,19 @@ export async function readSettingStrict<K extends StoredSettingKey>(
     try {
       rows = await loadStoredRows(getNeonDb());
     } catch (error) {
-      logger.error({ error, key }, 'The settings store could not be read; nothing was done');
+      logger.error(
+        { error, setting: key },
+        'The settings store could not be read; nothing was done',
+      );
       return null;
     }
   }
   const resolved = resolveSetting(definition, rows.get(key), ENV_READERS[key]?.());
   if (resolved.problem) {
-    logger.error({ key, problem: resolved.problem }, 'A setting is not valid; nothing was done');
+    logger.error(
+      { setting: key, problem: resolved.problem },
+      'A setting is not valid; nothing was done',
+    );
     return null;
   }
   return { value: resolved.value as SettingValueOf<K> };
