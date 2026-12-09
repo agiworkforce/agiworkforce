@@ -50,6 +50,8 @@
 
 import 'server-only';
 
+import { loadEarlierOfficeFile, type EarlierOfficeFile } from '@/lib/services/earlier-office-files';
+
 import { createHash } from 'node:crypto';
 import {
   DOM_SUMMARY_HEADING,
@@ -111,6 +113,7 @@ import {
   resolveMaxOutputTokens,
   resolveModelOutputTokenLimit,
   resolveOutputLimitRetryCeiling,
+  SAFETY_DECLINED_ANSWER,
   skillLoadActivitySummary,
   USAGE_LIMIT_STOP_DELTA_KEY,
   type UsageLimitStop,
@@ -179,6 +182,7 @@ import {
   isCancelledFinishReason,
   isEmptyTurnOutput,
   isMaxOutputFinishReason,
+  isStructuredSafetyStop,
 } from './turn-completeness';
 import {
   FIRST_PROVIDER_STEP,
@@ -1010,6 +1014,14 @@ export interface ToolLoopOptions {
   onApprovalCheckpoint?: (checkpoint: ToolLoopApprovalCheckpoint) => Promise<void>;
   onInputCheckpoint?: (checkpoint: ToolLoopInputCheckpoint) => Promise<void>;
   onInvocationCheckpoint?: (checkpoint: ToolLoopInvocationCheckpoint) => Promise<void>;
+  /**
+   * Called once when the provider's safety layer blocked the turn before any
+   * content and the loop ended it as the declined sentence. The caller settles
+   * such a turn as a block (reported usage billed, none released, no ad facts,
+   * no auto-memory), while the person sees a finished answer. An explicit call,
+   * so no other path that happens to end the same way is settled as a block.
+   */
+  onSafetyDeclined?: () => void;
   onCallerToolCheckpoint?: (
     checkpoint: ToolLoopCallerCheckpoint,
   ) => Promise<{ events: AgentEventEnvelope[] }>;
@@ -2848,6 +2860,7 @@ async function runMcpTool(
     conversationId?: string | null;
     agentId?: string | null;
     officeAttachments?: readonly TurnAttachment[];
+    earlierOfficeFiles?: readonly EarlierOfficeFile[];
     latestAttachedImage?: () => string | null;
     sensitiveDataRead?: () => boolean;
     /** Outside content or an event is in the turn, as the trust owner reads it now. */
@@ -3119,8 +3132,25 @@ async function runMcpTool(
     if (!executionContext?.userId) {
       return { content: 'An authenticated file owner is required.', isError: true };
     }
+    const ownerId = executionContext.userId;
+    const conversationId = executionContext.conversationId;
     const generated = await generateManagedOfficeFile(toolCall.args, {
       attachments: executionContext.officeAttachments,
+      ...(executionContext.earlierOfficeFiles && conversationId
+        ? {
+            earlierFiles: executionContext.earlierOfficeFiles,
+            loadEarlierFile: (file: EarlierOfficeFile) =>
+              loadEarlierOfficeFile(
+                {
+                  db: callerScopedDb(executionContext, ownerId, executionContext.signal),
+                  userId: ownerId,
+                  organizationId: executionContext.organizationId ?? null,
+                  conversationId,
+                },
+                file,
+              ),
+          }
+        : {}),
       executor: async () => (await e2bExecutor()).executor,
       ...(executionContext.signal ? { signal: executionContext.signal } : {}),
       ...(executionContext.textFilesOnly ? { textFilesOnly: true } : {}),
@@ -5434,6 +5464,9 @@ export async function* runToolLoop(
           }
         }
         if (holdLeadingLines) releaseHeldLines();
+        // A safety block says nothing about the route's health: it is neither
+        // a success to credit nor a failure to count.
+        if (isBlockedFinishReason(result.finishReason)) return result;
         servedRouteId =
           recordProviderStepSuccess({
             processed,
@@ -6357,9 +6390,9 @@ export async function* runToolLoop(
       const transition =
         reason === 'cancelled'
           ? 'cancel'
-          : reason === 'error' || reason === 'refusal'
+          : reason === 'error'
             ? 'fail'
-            : stoppedShort
+            : stoppedShort || reason === 'refusal'
               ? 'stop'
               : 'complete';
       agiWorkPlan = advanceAgiWorkPlan(agiWorkPlan, transition);
@@ -6379,7 +6412,9 @@ export async function* runToolLoop(
           stoppedShortMessage ?? 'Agent work stopped at its step limit with part of the task done.',
         ),
       );
-    } else if (reason === 'error' || reason === 'refusal') {
+    } else if (reason === 'error') {
+      // A safety stop is a declined request, not a failed run: it falls through
+      // to the finished state below, so no surface reads it as "failed".
       yield encoder.encode(taskStateEvent('failed', 'Agent work ended with an error.'));
     } else if (agiWorkPlanAwaitingApproval) {
       yield encoder.encode(
@@ -6504,6 +6539,50 @@ export async function* runToolLoop(
       sseData({ choices: [{ index: 0, delta: {}, finish_reason: 'stop' }], model: responseModel }),
     );
     yield* flushTerminal('end-turn');
+  }
+
+  /**
+   * The provider's safety layer stopped the turn; neither case is an error, and
+   * neither moves to another model (`NEVER_ROTATE_CATEGORIES`).
+   *
+   * Nothing shown yet: the reply is one declined sentence in the assistant's
+   * voice whose wire finish is `stop`, so it reads like a model's own refusal and
+   * persists, reloads and replays as plain text. The canonical stop stays
+   * `refusal`: that pair (`stop` on the wire, `refusal` canonical) is how the
+   * managed stream knows the sentence is ours, so the turn settles its usage as
+   * a block always has and records no ad facts.
+   *
+   * Something shown already: it stays, and the turn ends on the refusal finish
+   * the clients draw a short "stopped" line for.
+   */
+  async function* finishSafetyStop(): AsyncGenerator<Uint8Array> {
+    if (!publicTextEmitted) {
+      options.onSafetyDeclined?.();
+      publicTextEmitted = true;
+      deliveredTextTail = SAFETY_DECLINED_ANSWER.slice(-DELIVERED_TEXT_TAIL_CHARS);
+      yield encoder.encode(
+        sseData({
+          choices: [{ index: 0, delta: { content: SAFETY_DECLINED_ANSWER } }],
+          model: responseModel,
+        }),
+      );
+      yield encoder.encode(eventStream.emit({ type: 'text-delta', delta: SAFETY_DECLINED_ANSWER }));
+      yield encoder.encode(
+        sseData({
+          choices: [{ index: 0, delta: {}, finish_reason: 'stop' }],
+          model: responseModel,
+        }),
+      );
+      yield* flushTerminal('refusal');
+      return;
+    }
+    yield encoder.encode(
+      sseData({
+        choices: [{ index: 0, delta: {}, finish_reason: 'refusal' }],
+        model: responseModel,
+      }),
+    );
+    yield* flushTerminal('refusal');
   }
 
   /**
@@ -6788,6 +6867,9 @@ export async function* runToolLoop(
               conversationId: processed.conversationId ?? null,
               agentId: processed.agentTurn?.agentId ?? null,
               officeAttachments: processed.turnAttachments,
+              ...(processed.earlierOfficeFiles
+                ? { earlierOfficeFiles: processed.earlierOfficeFiles }
+                : {}),
               latestAttachedImage: () =>
                 latestTurnImage({
                   turnAttachments: processed.turnAttachments,
@@ -8518,6 +8600,19 @@ export async function* runToolLoop(
                 message: msg,
               }
             : classifyError(err);
+        if (isStructuredSafetyStop(classified) && processed.chatSurface !== 'api') {
+          logger.warn(
+            {
+              provider: servingProcessed.provider,
+              model: servingProcessed.chatRequest.model,
+              step,
+              code: classified.code,
+            },
+            '[tool-loop] provider safety layer stopped the turn; ending it as declined',
+          );
+          yield* finishSafetyStop();
+          return;
+        }
         const mappedUpstream =
           err instanceof SharedProviderStreamDeadlineError
             ? turnTimeBudgetStopError()
@@ -8822,6 +8917,10 @@ export async function* runToolLoop(
           if (classified.code === 'empty_response' && declinedWithNothingRunSince) {
             toolCapabilityObservationWithheld = true;
             yield* finishWithNotice(DECLINED_ACTION_ANSWER);
+            return;
+          }
+          if (isStructuredSafetyStop(classified) && processed.chatSurface !== 'api') {
+            yield* finishSafetyStop();
             return;
           }
           const mappedUpstream = mapClassifiedUpstreamError(classified, servingProcessed.provider, {

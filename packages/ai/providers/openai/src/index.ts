@@ -138,7 +138,18 @@ export function summarizeOpenAIResponsesRequest(
   };
 }
 
-const PROVIDER_POLICY_STOP_CODES: ReadonlySet<string> = new Set(['cyber_policy']);
+/**
+ * The error codes OpenAI's API reference documents as a policy block on the
+ * Responses error object, read from the code and never from the message, as its
+ * misalignment guide asks. `invalid_prompt` is left out: it is not documented as
+ * policy-only, so it stays an ordinary error the reader can act on.
+ */
+const PROVIDER_POLICY_STOP_CODES: ReadonlySet<string> = new Set([
+  'cyber_policy',
+  'bio_policy',
+  'misalignment_policy_violation',
+  'image_content_policy_violation',
+]);
 
 /**
  * OpenAI refuses some requests before any model output with an API error whose

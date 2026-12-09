@@ -5,7 +5,9 @@ import {
   projectPersistedMessageMetadata,
 } from '@agiworkforce/cloud-contracts';
 import {
+  isSafetyStopErrorCode,
   replayedReplyEffort,
+  SAFETY_DECLINED_ANSWER,
   type AgentEventSource,
   type Effort,
   type InteractiveCard,
@@ -144,9 +146,21 @@ function turnsAfterReply(message: Message): ModelHistoryMessage[] {
   );
 }
 
+/**
+ * A reply the provider's safety layer blocked before any content, saved before
+ * such turns were stored as the declined sentence, replays as that sentence:
+ * the request was answered (with a no), never left open or shown as a failure.
+ */
+function safetyDeclinedReplyContent(message: Message): string | null {
+  if (message.role !== 'assistant' || hasVisibleHistoryText(message.content)) return null;
+  const code = message.metadata?.streamError?.code ?? message.metadata?.errorCode;
+  return isSafetyStopErrorCode(code) ? SAFETY_DECLINED_ANSWER : null;
+}
+
 function messageContent(message: Message, mode: ModelHistoryContentMode): ModelHistoryContent {
   if (mode === 'stored') return cardOnlyAssistantTurnContent(message) ?? message.content;
   return (
+    safetyDeclinedReplyContent(message) ??
     researchTurnHistoryContent(message) ??
     cardOnlyAssistantTurnContent(message) ??
     buildApiMessageContent(message)

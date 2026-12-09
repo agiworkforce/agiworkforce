@@ -46,7 +46,7 @@
   "chatError.providerCouldNotAnswer": "Von {provider} kam keine Antwort.",
   "chatError.tooLong": "Diese Unterhaltung ist länger, als das Modell auf einmal lesen kann.",
   "chatError.outputLimit": "Die Antwort hat die maximale Länge dieses Modells erreicht und wurde an dieser Stelle beendet. Bitten Sie um eine kürzere Antwort, oder teilen Sie die Anfrage auf.",
-  "chatError.safety": "Das Sicherheitssystem hat diese Antwort gestoppt. Formulieren Sie die Anfrage um, oder versuchen Sie es mit einem anderen Modell.",
+  "chatError.safety": "Das Sicherheitssystem des Anbieters hat diese Anfrage abgelehnt.",
   "chatError.network": "Dieser Computer konnte den Anbieter nicht erreichen.",
   "chatError.toolDenied": "Der Durchgang wurde beendet, weil ein Tool nicht ausgeführt werden durfte.",
   "chatError.interrupted": "Der Durchgang wurde beendet.",

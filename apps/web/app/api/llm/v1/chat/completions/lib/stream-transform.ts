@@ -25,6 +25,7 @@ import { getRoutePricing } from '@agiworkforce/model-registry';
 import {
   INTERACTIVE_CARD_DELTA_KEY,
   MICROUSD_PER_USD,
+  SAFETY_DECLINED_ANSWER,
   type InteractiveCard,
   type StreamChunk,
 } from '@agiworkforce/types';
@@ -39,8 +40,17 @@ import {
   streamErrorFrame,
   type StreamErrorFrame,
 } from './upstream-error-copy';
-import { classifyEmptyTurn, isEmptyTurnOutput, isTurnTruncated } from './turn-completeness';
+import {
+  classifyEmptyTurn,
+  isBlockedFinishReason,
+  isEmptyTurnOutput,
+  isTurnTruncated,
+} from './turn-completeness';
 import type { ProcessedRequest } from './request-processor';
+import { createAgentEventStreamEmitter } from './agent-event-stream';
+
+/** The class a provider block was always settled under (`classifyEmptyTurn`). */
+const SAFETY_DECLINED_ERROR_CLASS = 'content_blocked';
 import {
   canPersistAssistantTurn,
   patchAssistantTurnSourceUrls,
@@ -279,6 +289,13 @@ export async function settleStreamBilling(input: {
   outcome?: 'completed' | 'failed';
   cancelled?: boolean;
   errorClass?: string | undefined;
+  /**
+   * The provider's safety layer blocked the turn before any content, and the
+   * reply is our declined sentence. It settles as a block always has: reported
+   * usage is billed, none releases the whole hold, and it is never marked
+   * delivered.
+   */
+  safetyDeclined?: boolean;
   latencyMs?: number;
 }): Promise<void> {
   const { processed, userId, provider, model, usage } = input;
@@ -289,17 +306,23 @@ export async function settleStreamBilling(input: {
     observeFreeLaneSettlement({
       routeId: processed.freeLane.dispatchedRouteId,
       usage: { inputTokens: usage.inputTokens, outputTokens: usage.outputTokens },
-      succeeded: (input.outcome ?? 'completed') === 'completed',
+      // A block records the pool's usage but is no route success.
+      succeeded: !input.safetyDeclined && (input.outcome ?? 'completed') === 'completed',
       ...(input.latencyMs !== undefined ? { latencyMs: input.latencyMs } : {}),
     });
   }
-  const billedOutcome = resolveBilledOutcome({
-    ...(input.outcome === undefined ? {} : { outcome: input.outcome }),
-    ...(input.cancelled === undefined ? {} : { cancelled: input.cancelled }),
-    totalTokens,
-  });
-  const attempt: GenerationAttempt =
-    input.cancelled === true
+  const billedOutcome = input.safetyDeclined
+    ? totalTokens > 0
+      ? 'completed'
+      : 'failed'
+    : resolveBilledOutcome({
+        ...(input.outcome === undefined ? {} : { outcome: input.outcome }),
+        ...(input.cancelled === undefined ? {} : { cancelled: input.cancelled }),
+        totalTokens,
+      });
+  const attempt: GenerationAttempt = input.safetyDeclined
+    ? { outcome: 'failed', errorClass: SAFETY_DECLINED_ERROR_CLASS }
+    : input.cancelled === true
       ? { outcome: 'cancelled' }
       : { outcome: input.outcome ?? 'completed', errorClass: input.errorClass };
   const hostedCodeExecution = hostedCodeExecutionEvidence(provider, {
@@ -498,7 +521,7 @@ export async function settleStreamBilling(input: {
         }),
       },
     });
-    if (billedOutcome !== 'failed') {
+    if (billedOutcome !== 'failed' && !input.safetyDeclined) {
       await markManagedUsageClientDelivered(processed.managedUsage).catch((error) => {
         logger.warn(
           { error, userId, requestId: processed.requestId },
@@ -702,6 +725,20 @@ export async function buildAdapterStreamResponse(
     );
   };
 
+  // Set where the decline is decided, below, and read where the turn settles.
+  let safetyDeclined = false;
+  const declinedEvents = createAgentEventStreamEmitter({
+    sessionId: processed.conversationId ?? requestId,
+    turnId: requestId,
+    responseModel: responseModelName,
+  });
+
+  const declinesBeforeAnyContent = (stopReason: string): boolean =>
+    processed.chatSurface !== 'api' &&
+    isBlockedFinishReason(stopReason) &&
+    assembler.lastError === null &&
+    turnDeliveredNothing();
+
   const stoppedUsage = (): UsageAccumulator =>
     stoppedTurnUsage({
       usage,
@@ -729,7 +766,8 @@ export async function buildAdapterStreamResponse(
     await persistAssistantTurn({
       processed,
       userId,
-      recordAdTurnFacts: adToolActivity.facts(stoppedByReader),
+      // The declined sentence is ours, not an answer an ad may sit under.
+      ...(safetyDeclined ? {} : { recordAdTurnFacts: adToolActivity.facts(stoppedByReader) }),
       snapshot: {
         content: assembler.canonicalText(),
         model: modelUsed,
@@ -830,6 +868,22 @@ export async function buildAdapterStreamResponse(
             if (chunk.reason === 'tool_use' && interactiveCards.length > 0 && toolCallsSeen === 0) {
               chunk = { ...chunk, reason: 'end_turn' };
             }
+            if (declinesBeforeAnyContent(chunk.reason)) {
+              safetyDeclined = true;
+              // The provider's safety layer stopped the turn before anything
+              // was written. A chat surface gets the declined sentence as the
+              // answer, ended as an answer ends, so it reads like a model's own
+              // refusal and is stored and replayed as text, never as a failure
+              // with Retry. A developer API caller keeps the contentless
+              // provider finish it asked the wire for.
+              const declined = assembler.sseChunks({
+                type: 'text-delta',
+                delta: SAFETY_DECLINED_ANSWER,
+              });
+              for (const event of declined) sourceCollector.ingestWireEvent(event);
+              if (declined.length > 0) controller.enqueue(encoder.encode(sseDataFrames(declined)));
+              chunk = { ...chunk, reason: 'end_turn' };
+            }
           }
           ingestUsageChunk(usage, chunk);
           if (chunk.type === 'response-meta' && typeof chunk.provider === 'string') {
@@ -849,6 +903,14 @@ export async function buildAdapterStreamResponse(
           if (wireEvents.length === 0) continue;
 
           controller.enqueue(encoder.encode(sseDataFrames(wireEvents)));
+          if (chunk.type === 'stop' && safetyDeclined) {
+            // The same canonical stop the tool loop sends, so a client that
+            // reads agent events (the CLI, VS Code) can tell the declined
+            // sentence from an answer. The web keeps it a finished answer.
+            controller.enqueue(
+              encoder.encode(declinedEvents.emit({ type: 'stop', reason: 'refusal' })),
+            );
+          }
 
           if (firstTokenTimestampMs === null) {
             for (const event of wireEvents) {
@@ -1025,6 +1087,7 @@ export async function buildAdapterStreamResponse(
             : { absorbedUsage: streamBillingUsage(stoppedUsage(), streamStartedAt) }),
           outcome: assembler.lastError === null ? 'completed' : 'failed',
           errorClass: lastErrorCode,
+          ...(safetyDeclined ? { safetyDeclined: true } : {}),
           ...(firstTokenTimestampMs !== null ? { latencyMs: firstTokenTimestampMs } : {}),
         });
       } catch (reconciliationError) {
@@ -1046,17 +1109,21 @@ export async function buildAdapterStreamResponse(
 
       const truncated = turnTruncated();
       if (!truncated) {
-        recordDirectRouteSuccess({
-          processed,
-          provider: providerUsed,
-          model: modelUsed,
-          ttftMs: firstTokenTimestampMs,
-          durationMs: Date.now() - streamStartedAt,
-          outputTokens: usage.outputTokens,
-          upstreamProvider,
-        });
+        // A block is neither a route success nor a failure, and a prompt the
+        // safety layer refused starts no follow-on model call (auto-memory).
+        if (!safetyDeclined) {
+          recordDirectRouteSuccess({
+            processed,
+            provider: providerUsed,
+            model: modelUsed,
+            ttftMs: firstTokenTimestampMs,
+            durationMs: Date.now() - streamStartedAt,
+            outputTokens: usage.outputTokens,
+            upstreamProvider,
+          });
+        }
         await persistAssistantTurnSnapshot(false);
-        await onSuccessfulTurn?.();
+        if (!safetyDeclined) await onSuccessfulTurn?.();
       } else {
         if (assembler.lastError === null) {
           logger.warn(

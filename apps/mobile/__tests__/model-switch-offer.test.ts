@@ -26,10 +26,14 @@ describe('offersModelSwitch', () => {
       'model_not_found',
       'empty_response',
       'context_length_exceeded',
-      'content_filter',
     ]) {
       expect(offersModelSwitch(code)).toBe(true);
     }
+  });
+
+  it('never offers another model for a safety stop, which no route may be shopped around', () => {
+    expect(offersModelSwitch('content_blocked')).toBe(false);
+    expect(offersModelSwitch('content_filter')).toBe(false);
   });
 
   it('offers no other model for a plain spent allowance, and one where a lighter model is the way on', () => {

@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 type ScanModule0 = typeof import('@/lib/services/managed-usage-accounting-service');
 type ScanModule1 = typeof import('@/lib/services/managed-usage-request-service');
+type TurnPersistenceModule = typeof import('./assistant-turn-persistence');
 
 vi.mock('server-only', () => ({}));
 
@@ -121,6 +122,19 @@ vi.mock('@/lib/logger', () => ({
   logger: { warn: vi.fn(), error: vi.fn(), info: vi.fn(), debug: vi.fn() },
 }));
 
+// Passes through to the real save; records what the stream asked it to record.
+const persistCalls = vi.hoisted(() => vi.fn());
+vi.mock('./assistant-turn-persistence', async (importOriginal) => {
+  const actual = await importOriginal<TurnPersistenceModule>();
+  return {
+    ...actual,
+    persistAssistantTurn: (params: Parameters<typeof actual.persistAssistantTurn>[0]) => {
+      persistCalls(params);
+      return actual.persistAssistantTurn(params);
+    },
+  };
+});
+
 import {
   accumulateObservedProviderUsage,
   addToolSpend,
@@ -131,7 +145,11 @@ import { nativeServerToolMicrousdPerRequest } from '@/lib/web-search/native-sear
 import { buildManagedAgentStream, managedAgentReportedFailureCode } from './managed-agent-stream';
 import { recordStoppedRunAssistantTurn } from './stopped-run-turn';
 import type { ProcessedRequest } from './request-processor';
-import { INTERACTIVE_CARDS_MAX_PER_MESSAGE, AGENT_EVENT_SCHEMA_VERSION } from '@agiworkforce/types';
+import {
+  INTERACTIVE_CARDS_MAX_PER_MESSAGE,
+  AGENT_EVENT_SCHEMA_VERSION,
+  SAFETY_DECLINED_ANSWER,
+} from '@agiworkforce/types';
 import type { AgentEvent } from '@agiworkforce/types/protocol';
 
 const processed = {
@@ -1020,43 +1038,6 @@ describe('managed agent stream', () => {
         reason: 'tool_loop_completed_reported_failure',
         cancelled: true,
         attempt: { outcome: 'failed', errorClass: undefined },
-      }),
-    );
-  });
-
-  // Decision recorded 2026-12-09: a turn the provider's safety layer declined is
-  // a finished turn, not a failure, so it settles like any answer. Observed
-  // usage is billed as before; a decline with no observed usage now takes the
-  // reservation estimate rather than releasing it, as any completed turn does.
-  it('settles a safety-declined turn as a completed answer, not a reported failure', async () => {
-    finalize.mockClear();
-    const encoder = new TextEncoder();
-    async function* declined(): AsyncGenerator<Uint8Array> {
-      yield encoder.encode(
-        `data: ${JSON.stringify({ choices: [{ index: 0, delta: { content: SAFETY_DECLINED_ANSWER } }] })}\n\n`,
-      );
-      yield encoder.encode(
-        'data: {"choices":[{"index":0,"delta":{},"finish_reason":"stop"}]}\n\n',
-      );
-      yield encoder.encode('data: [DONE]\n\n');
-    }
-
-    const output = await readAll(
-      buildManagedAgentStream({
-        generator: declined(),
-        processed,
-        usage: createObservedProviderUsage(),
-        completionReason: 'tool_loop_completed',
-        cancellationReason: 'client_cancelled_tool_loop',
-      }),
-    );
-
-    expect(output).not.toContain('x_stream_error');
-    expect(finalize).toHaveBeenCalledWith(
-      expect.objectContaining({
-        reason: 'tool_loop_completed',
-        cancelled: false,
-        attempt: { outcome: 'completed' },
       }),
     );
   });
@@ -1996,5 +1977,204 @@ describe('a turn the person stopped, as stored for every device', () => {
 
       expect(storedRow(PHONE_MESSAGE_ID)).toMatchObject({ finishReason: 'stop' });
     });
+  });
+});
+
+describe('a turn the provider blocked before any content, declined in our words', () => {
+  const persistable = {
+    ...processed,
+    requestId: 'request-declined-fixture',
+    conversationId: '0190a000-0000-7000-8000-000000000027',
+    assistantMessageId: '0190a000-0000-7000-8000-000000000028',
+    conversationIsTemporary: false,
+  } as ProcessedRequest;
+
+  async function* declinedGenerator(): AsyncGenerator<Uint8Array> {
+    const encoder = new TextEncoder();
+    yield encoder.encode(
+      `data: ${JSON.stringify({ choices: [{ index: 0, delta: { content: SAFETY_DECLINED_ANSWER } }] })}\n\n`,
+    );
+    yield encoder.encode('data: {"choices":[{"index":0,"delta":{},"finish_reason":"stop"}]}\n\n');
+    yield encoder.encode(
+      `data: ${JSON.stringify({
+        choices: [
+          {
+            index: 0,
+            delta: {
+              x_agent_event: {
+                schemaVersion: AGENT_EVENT_SCHEMA_VERSION,
+                sessionId: 'conversation-1',
+                turnId: 'turn-declined',
+                sequence: 0,
+                emittedAtMs: 1_752_780_000_000,
+                event: { type: 'stop', reason: 'refusal' },
+              },
+            },
+          },
+        ],
+      })}\n\n`,
+    );
+    yield encoder.encode('data: [DONE]\n\n');
+  }
+
+  function run(
+    usage = createObservedProviderUsage(),
+    target: ProcessedRequest = processed,
+    onTerminal?: (outcome: string, details?: { safetyDeclined: boolean }) => Promise<void>,
+    marked = true,
+  ) {
+    return readAll(
+      buildManagedAgentStream({
+        generator: declinedGenerator(),
+        processed: target,
+        usage,
+        completionReason: 'tool_loop_completed',
+        cancellationReason: 'client_cancelled_tool_loop',
+        userId: 'user-fixture',
+        safetyDeclined: () => marked,
+        ...(onTerminal ? { onTerminal } : {}),
+      }),
+    );
+  }
+
+  async function settleForReal(input: unknown): Promise<Record<string, unknown> | undefined> {
+    const actual = await vi.importActual<ScanModule0>(
+      '@/lib/services/managed-usage-accounting-service',
+    );
+    const requests = await import('@/lib/services/managed-usage-request-service');
+    const record = vi.mocked(requests.finalizeManagedUsageRequest);
+    record.mockClear();
+    await actual.finalizeObservedManagedUsage(input as never);
+    return record.mock.calls[0]?.[0] as Record<string, unknown> | undefined;
+  }
+
+  it('releases the hold when the provider reported no usage, and reads as a finished turn', async () => {
+    finalize.mockClear();
+    delivered.mockClear();
+    const onTerminal = vi.fn(async () => undefined);
+    const output = await run(createObservedProviderUsage(), processed, onTerminal);
+
+    expect(output).not.toContain('x_stream_error');
+    expect(onTerminal).toHaveBeenCalledExactlyOnceWith('completed', { safetyDeclined: true });
+    expect(delivered).not.toHaveBeenCalled();
+    const input = finalize.mock.calls[0]?.[0];
+    expect(input).toMatchObject({
+      reason: 'tool_loop_completed_safety_declined',
+      cancelled: true,
+      attempt: { outcome: 'failed', errorClass: 'content_blocked' },
+    });
+    expect(await settleForReal(input)).toMatchObject({
+      outcome: 'failed',
+      actualCostMicrousd: 0,
+      usage: expect.objectContaining({ accounting: 'released_no_observed_provider_usage' }),
+    });
+  });
+
+  it('bills the usage the provider reported, as a block always was', async () => {
+    finalize.mockClear();
+    const usage = createObservedProviderUsage();
+    accumulateObservedProviderUsage(usage, { inputTokens: 120, outputTokens: 0 });
+    await run(usage);
+
+    const input = finalize.mock.calls[0]?.[0];
+    expect(input).toMatchObject({
+      cancelled: true,
+      usage: expect.objectContaining({ providerCalls: 1 }),
+    });
+    expect(await settleForReal(input)).toMatchObject({
+      outcome: 'completed',
+      usage: expect.objectContaining({ accounting: 'observed_provider_usage', inputTokens: 120 }),
+    });
+  });
+
+  it('settles Free at the reported cost, nothing when there was none', async () => {
+    settleFreeTrialRequest.mockClear();
+    await run(createObservedProviderUsage(), {
+      ...processed,
+      managedUsage: undefined,
+      freeTrial: { kind: 'free_trial', userId: 'free-user', requestId: 'free-declined' },
+    } as ProcessedRequest);
+
+    expect(settleFreeTrialRequest).toHaveBeenCalledWith(
+      expect.objectContaining({
+        outcome: 'failed',
+        attempt: { outcome: 'failed', errorClass: 'content_blocked' },
+        cost: expect.objectContaining({ tokenMicrousd: 0, toolMicrousd: 0 }),
+      }),
+    );
+  });
+
+  it('records no ad facts for the declined sentence, where an ordinary answer records them', async () => {
+    persistCalls.mockClear();
+    const journal = (runId: string) => ({
+      runJournal: { db: processed.managedUsage!.db, userId: 'user-fixture', runId },
+    });
+    await readAll(
+      buildManagedAgentStream({
+        generator: completedGenerator(),
+        processed: persistable,
+        usage: createObservedProviderUsage(),
+        completionReason: 'tool_loop_completed',
+        cancellationReason: 'client_cancelled_tool_loop',
+        userId: 'user-fixture',
+        ...journal('0190a000-0000-7000-8000-000000000031'),
+      }),
+    );
+    expect(persistCalls.mock.calls.at(-1)?.[0]).toMatchObject({ recordAdTurnFacts: 'managed' });
+
+    persistCalls.mockClear();
+    await readAll(
+      buildManagedAgentStream({
+        generator: declinedGenerator(),
+        processed: persistable,
+        usage: createObservedProviderUsage(),
+        completionReason: 'tool_loop_completed',
+        cancellationReason: 'client_cancelled_tool_loop',
+        userId: 'user-fixture',
+        safetyDeclined: () => true,
+        ...journal('0190a000-0000-7000-8000-000000000032'),
+      }),
+    );
+    const saved = persistCalls.mock.calls.at(-1)?.[0] as Record<string, unknown> | undefined;
+    expect(saved).toMatchObject({ snapshot: expect.objectContaining({ truncated: false }) });
+    expect(saved).not.toHaveProperty('recordAdTurnFacts');
+  });
+
+  it('settles the same wire ending as an ordinary answer when the loop did not decline it', async () => {
+    finalize.mockClear();
+    const onTerminal = vi.fn(async () => undefined);
+    await run(createObservedProviderUsage(), processed, onTerminal, false);
+
+    expect(finalize.mock.calls[0]?.[0]).toMatchObject({ reason: 'tool_loop_completed' });
+    expect(onTerminal).toHaveBeenCalledExactlyOnceWith('completed');
+  });
+
+  // As HEAD: a reply the safety layer stopped after some text is marked
+  // delivered (the reader kept that text) and records no ad facts.
+  it('keeps a reply stopped after some text out of ad facts, and marks it delivered as before', async () => {
+    delivered.mockClear();
+    persistCalls.mockClear();
+    await readAll(
+      buildManagedAgentStream({
+        generator: canonicalTerminalGenerator([{ type: 'stop', reason: 'refusal' }]),
+        processed: persistable,
+        usage: createObservedProviderUsage(),
+        completionReason: 'tool_loop_completed',
+        cancellationReason: 'client_cancelled_tool_loop',
+        userId: 'user-fixture',
+        runJournal: {
+          db: processed.managedUsage!.db,
+          userId: 'user-fixture',
+          runId: '0190a000-0000-7000-8000-000000000033',
+        },
+      }),
+    );
+
+    expect(delivered).toHaveBeenCalledOnce();
+    const saved = persistCalls.mock.calls.at(-1)?.[0] as Record<string, unknown> | undefined;
+    expect(saved).toMatchObject({
+      snapshot: expect.objectContaining({ content: 'Partial answer' }),
+    });
+    expect(saved).not.toHaveProperty('recordAdTurnFacts');
   });
 });

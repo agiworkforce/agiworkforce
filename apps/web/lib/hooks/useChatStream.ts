@@ -32,6 +32,7 @@ import {
   isStreamEnvelope,
   messageKindForAgentEvent,
   readUsageLimitStop,
+  SAFETY_DECLINED_ANSWER,
   TERMINAL_AGENT_TASK_STATES,
   USAGE_LIMIT_STOP_DELTA_KEY,
   type InteractiveCard,
@@ -3342,6 +3343,13 @@ async function consumeAssistantStream(ctx: ConsumeStreamContext): Promise<Stream
     return settledOutcome();
   };
 
+  // A block before any content ends as the server's declined sentence, a finished
+  // answer: the wire finish says `stop`, or, on a replay that carries canonical
+  // events only, the text is that sentence and nothing else. Its canonical
+  // `refusal` stop must not draw the "stopped" line under it.
+  const declinedBeforeContent = (): boolean =>
+    finishReason === 'stop' || fullAssistantContent.trim() === SAFETY_DECLINED_ANSWER;
+
   const recordAgentEventOutcome = (event: AgentEvent) => {
     const kind = messageKindForAgentEvent(event.type);
     if (kind === 'error' && event.type === 'error' && !streamErrorInfo) {
@@ -3355,7 +3363,11 @@ async function consumeAssistantStream(ctx: ConsumeStreamContext): Promise<Stream
             ? 'stopped'
             : event.reason === 'error'
               ? 'error'
-              : 'stop';
+              : event.reason === 'refusal'
+                ? declinedBeforeContent()
+                  ? 'stop'
+                  : 'refusal'
+                : 'stop';
     }
     return kind;
   };
