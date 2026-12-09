@@ -20,11 +20,13 @@ import { contentColumn } from '@/src/shared/layout/contentColumn';
 import { FEATURES } from '@/lib/v1FeatureFlags';
 import { useAuthStore } from '@/src/features/auth/store';
 import {
+  AGE_GATE_SESSION_RESTORE_MAX_MS,
   confirmAgeGate,
   getAgeThreshold,
   isAgeGateConfirmed,
   isMinorMode,
 } from '@/src/features/auth/services/ageGate';
+import { hasCloudAccountOwner } from '@/src/features/auth/services/cloudAccountSession';
 import { assureAgeWithOs } from '@/src/features/age-assurance';
 import { AgeRefused } from '@/src/features/auth/components/AgeRefused';
 import {
@@ -70,7 +72,20 @@ export default function AgeGateScreen() {
   const disabledButtonTextColor = colors.textMuted;
   const returnTo = resolveReturnPath(params.returnTo);
   const accountCoversGate = FEATURES.auth && accountAgeConfirmed && isAgeGateConfirmed(true);
-  const restoringSession = FEATURES.auth && !isClerkLoaded && !isAgeGateConfirmed();
+  const [restoreWindowOpen, setRestoreWindowOpen] = useState(true);
+  const [mayHaveRestorableAccount] = useState(hasCloudAccountOwner);
+  const restoringSession =
+    FEATURES.auth &&
+    !isClerkLoaded &&
+    !isAgeGateConfirmed() &&
+    mayHaveRestorableAccount &&
+    restoreWindowOpen;
+
+  useEffect(() => {
+    if (!restoringSession) return;
+    const timer = setTimeout(() => setRestoreWindowOpen(false), AGE_GATE_SESSION_RESTORE_MAX_MS);
+    return () => clearTimeout(timer);
+  }, [restoringSession]);
 
   const handleComplete = useCallback(() => {
     if (returnTo === CLOUD_SIGN_IN_RETURN_PATH) {
