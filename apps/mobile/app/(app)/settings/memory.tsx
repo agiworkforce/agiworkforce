@@ -512,7 +512,6 @@ export default function MemoryScreen() {
             color: colors.textMuted,
             fontSize: typeScale.caption,
             fontWeight: '700',
-            textTransform: 'uppercase',
             paddingTop: 8,
             paddingBottom: 6,
             paddingHorizontal: 16,
@@ -835,7 +834,7 @@ function EmptyState({
   return (
     <View className="items-center justify-center px-8 pt-10">
       <View
-        className="w-20 h-20 rounded-2xl items-center justify-center mb-4"
+        className="w-20 h-20 rounded-xl items-center justify-center mb-4"
         style={{
           backgroundColor: colors.surfaceElevated,
           borderWidth: 1,

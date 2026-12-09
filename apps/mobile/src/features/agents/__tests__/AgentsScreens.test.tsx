@@ -236,9 +236,9 @@ describe('mobile agents', () => {
       agent: { ...AGENT, id: 'copy-1', name: 'Brainstormer' },
       conversationId: 'conv-9',
     });
-    const { findByText, getByLabelText, getByText } = render(<AgentsScreen />);
+    const { findByText, getByLabelText, getByRole, getByText } = render(<AgentsScreen />);
     await findByText('Planner');
-    expect(getByText('BY AGI')).toBeTruthy();
+    expect(getByRole('header', { name: 'By AGI' })).toBeTruthy();
     for (const entry of AGENT_CATALOG) {
       expect(getByText(entry.name)).toBeTruthy();
       expect(getByLabelText(`Chat with ${entry.name}`)).toBeTruthy();

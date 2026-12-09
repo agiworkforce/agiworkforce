@@ -89,7 +89,6 @@ function SectionLabel({ children }: { children: string }) {
         color: colors.textMuted,
         fontSize: typeScale.caption,
         fontWeight: '700',
-        letterSpacing: 0.7,
         marginBottom: 8,
       }}
     >
@@ -205,7 +204,7 @@ export function StudyScreen() {
 
   return (
     <SettingsScreenShell title="Study and learn" backHref="/(app)/(tabs)/chat">
-      <SectionLabel>TOPIC</SectionLabel>
+      <SectionLabel>Topic</SectionLabel>
       <TextInput
         testID="study-topic"
         value={topic}
@@ -245,7 +244,7 @@ export function StudyScreen() {
         ))}
       </View>
 
-      <SectionLabel>YOUR LEVEL</SectionLabel>
+      <SectionLabel>Your level</SectionLabel>
       <View
         accessibilityRole="radiogroup"
         style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 24 }}
@@ -335,7 +334,7 @@ export function StudyScreen() {
 
       {sessions.length > 0 ? (
         <>
-          <SectionLabel>RECENT</SectionLabel>
+          <SectionLabel>Recent</SectionLabel>
           <SettingsGroup>
             {sessions.slice(0, 10).map((session, index, list) => (
               <Pressable

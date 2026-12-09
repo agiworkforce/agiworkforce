@@ -840,7 +840,7 @@ exports[`Mobile project-detail screen snapshots (round-17) shows local project c
         className="items-center justify-center py-16 px-6"
       >
         <View
-          className="w-16 h-16 rounded-2xl items-center justify-center mb-4"
+          className="w-16 h-16 rounded-xl items-center justify-center mb-4"
           style={
             {
               "backgroundColor": "rgba(244, 244, 244, 0.56)14",

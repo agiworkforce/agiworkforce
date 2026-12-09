@@ -15,7 +15,7 @@ import { enterMediaMode, listMediaModels } from '@/src/features/chat/actions/med
 import { useChatViewStore } from '@/stores/chat/chatViewStore';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Image } from 'expo-image';
-import { BookImage, Check, FileText, MoreHorizontal, Sparkles, Video } from 'lucide-react-native';
+import { BookImage, Check, FileText, MoreHorizontal, Video } from 'lucide-react-native';
 import {
   LIBRARY_DEFAULT_SORT,
   LIBRARY_SORTS,
@@ -1190,7 +1190,7 @@ function LibraryNotice({ text, testID }: { text: string; testID: string }) {
   return (
     <View
       testID={testID}
-      className="rounded-2xl border px-4 py-3 mb-4"
+      className="rounded-xl border px-4 py-3 mb-4"
       style={{ backgroundColor: c.dangerSurface, borderColor: c.dangerBorder }}
     >
       <Text className="text-sm leading-[18px]" style={{ color: c.textPrimary }}>
@@ -1513,7 +1513,7 @@ function LibraryImageCard({
       accessibilityRole="button"
     >
       <View
-        className="rounded-2xl border overflow-hidden"
+        className="rounded-xl border overflow-hidden"
         style={{
           width,
           height,
@@ -1600,14 +1600,14 @@ function LibraryArtifactCard({
     >
       <View
         testID={`library-artifact-tile-${artifact.id}`}
-        className="rounded-2xl border overflow-hidden"
+        className="rounded-xl border overflow-hidden"
         style={{ height: previewHeight, backgroundColor: c.surfaceHover, borderColor: c.border }}
       >
         <View
           testID={`library-artifact-kind-row-${artifact.id}`}
           className="flex-row items-center gap-1.5 px-3 pt-3"
         >
-          <Sparkles size={12} color={artifact.accentColor} />
+          <FileText size={12} color={artifact.accentColor} />
           <Text
             testID={`library-artifact-kind-${artifact.id}`}
             numberOfLines={1}
@@ -1616,7 +1616,6 @@ function LibraryArtifactCard({
               flexShrink: 1,
               fontSize: typeScale.caption,
               color: c.textSecondary,
-              textTransform: 'uppercase',
             }}
           >
             {artifact.language ?? artifact.kind}
