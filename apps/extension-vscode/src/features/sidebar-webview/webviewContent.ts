@@ -306,7 +306,6 @@ export function getWebviewContent(
       font-size: var(--type-caption-size);
       line-height: var(--type-caption-height);
       font-weight: 600;
-      letter-spacing: 0.2px;
       padding: 2px 8px;
       border-radius: var(--corner-pill);
       color: var(--text-secondary);
@@ -1443,11 +1442,11 @@ export function getWebviewContent(
     li[data-task-item] { list-style: none; }
     li[data-task-item] [role="checkbox"] { margin-inline-end: 0.4em; }
     ol > li { list-style: decimal; }
-    blockquote { border-left: 2px solid var(--accent-teal); padding-left: 8px; color: var(--text-secondary); margin: 6px 0; }
+    blockquote { border-left: 2px solid var(--vscode-textBlockQuote-border, var(--border)); padding-left: 8px; color: var(--text-secondary); margin: 6px 0; }
     .code-block-wrapper { position: relative; margin: 8px 0; }
     .code-block-wrapper pre { margin: 0; padding-top: 36px; }
     .code-block-actions { position: absolute; top: 5px; right: 5px; z-index: var(--z-content); display: flex; gap: 4px; }
-    .code-lang { position: absolute; top: 4px; left: 8px; font-size: var(--type-caption-size); line-height: var(--type-caption-height); color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.5px; }
+    .code-lang { position: absolute; top: 4px; left: 8px; font-size: var(--type-caption-size); line-height: var(--type-caption-height); color: var(--text-secondary); }
     .explain-btn { background: var(--vscode-button-secondaryBackground, var(--bg-overlay)); border: 1px solid var(--border); border-radius: var(--corner-compact); color: var(--vscode-button-secondaryForeground, var(--text-primary)); font-size: var(--type-label-size); line-height: var(--type-label-height); padding: 2px 8px; cursor: pointer; opacity: 0; transition: opacity var(--duration-quick); }
     .code-block-wrapper:hover .explain-btn, .explain-btn:focus-visible { opacity: 1; }
     .explain-btn:hover { background: var(--hover); color: var(--text-primary); }
@@ -1696,7 +1695,6 @@ export function getWebviewContent(
       font-size: var(--type-label-size);
       line-height: var(--type-label-height);
       font-weight: 700;
-      letter-spacing: 0.3px;
       padding: 2px 8px;
       flex-shrink: 0;
       transition: opacity var(--duration-quick);
@@ -1933,9 +1931,7 @@ export function getWebviewContent(
       font-size: var(--type-caption-size);
       line-height: var(--type-caption-height);
       font-weight: 600;
-      letter-spacing: 0.06em;
       margin-bottom: 6px;
-      text-transform: uppercase;
     }
     .tool-call__payload {
       margin: 0;
@@ -2127,7 +2123,6 @@ export function getWebviewContent(
     .plan-card__list { list-style: none; margin: 0; padding: 7px; }
     .plan-card__step {
       align-items: flex-start;
-      border-left: 2px solid transparent;
       border-radius: var(--corner-control);
       color: var(--text-primary);
       display: flex;
@@ -2139,7 +2134,6 @@ export function getWebviewContent(
     }
     .plan-card__step--in-progress {
       background: var(--bg-overlay);
-      border-left-color: var(--accent-teal);
     }
     .plan-card__step--completed { color: var(--text-secondary); }
     .plan-card__step--completed .plan-card__step-text { text-decoration: line-through; }
@@ -2294,7 +2288,7 @@ export function getWebviewContent(
       text-align: left;
     }
     .actions-menu-item:hover,
-    .actions-menu-item:focus-visible { background: var(--hover); outline: none; }
+    .actions-menu-item:focus-visible { background: var(--hover); outline-offset: -2px; }
     .actions-menu-item .codicon { color: var(--text-secondary); }
     .actions-menu-item .focus-view-check { margin-inline-start: auto; visibility: hidden; }
     .actions-menu-item[aria-checked='true'] .focus-view-check { visibility: visible; }
@@ -2598,7 +2592,7 @@ export function getWebviewContent(
     .slash-menu-item.highlighted,
     .slash-menu-item:focus-visible,
     .slash-menu-action:hover,
-    .slash-menu-action:focus-visible { background: var(--hover); outline: none; }
+    .slash-menu-action:focus-visible { background: var(--hover); outline-offset: -2px; }
     .slash-menu-item-name { font-weight: 600; }
     .slash-menu-action { align-items: center; }
     .slash-menu-action-value {

@@ -378,7 +378,7 @@ import {
   ChevronRight,
   Check,
   Plug,
-  Sparkles,
+  CircleCheck,
   Ellipsis,
   ChevronDown,
   renderIcon,
@@ -2141,8 +2141,7 @@ function injectStyles(): void {
       align-items: center;
       justify-content: center;
       padding: 16px;
-      background: color-mix(in srgb, var(--agi-ext-bg) 88%, transparent);
-      backdrop-filter: blur(4px);
+      background: var(--agi-ext-scrim);
     }
     .sp-context-handoff-dialog {
       width: min(100%, 440px);
@@ -2159,7 +2158,7 @@ function injectStyles(): void {
     }
     .sp-context-handoff-dialog h2 { font-size: var(--type-h3-size); line-height: var(--type-h3-height); color: var(--agi-ext-text); }
     .sp-context-handoff-dialog p { line-height: var(--type-body-small-height); color: var(--agi-ext-text-muted); }
-    .sp-context-handoff-destination { color: var(--agi-ext-text) !important; font-weight: 600; }
+    .sp-context-handoff-dialog .sp-context-handoff-destination { color: var(--agi-ext-text); font-weight: 600; }
     .sp-context-handoff-preview {
       max-height: 220px;
       overflow: auto;
@@ -2174,7 +2173,7 @@ function injectStyles(): void {
       user-select: text;
     }
     .sp-context-handoff-source { font-size: var(--type-caption-size); line-height: var(--type-caption-height); overflow-wrap: anywhere; }
-    .sp-context-handoff-redaction { color: var(--agi-ext-accent-text) !important; font-size: var(--type-caption-size); line-height: var(--type-caption-height); }
+    .sp-context-handoff-dialog .sp-context-handoff-redaction { color: var(--agi-ext-accent-text); font-size: var(--type-caption-size); line-height: var(--type-caption-height); }
     .sp-context-handoff-status { min-height: 18px; font-size: var(--type-caption-size); line-height: var(--type-caption-height); }
     .sp-context-handoff-actions { display: flex; justify-content: flex-end; gap: 8px; }
     .sp-context-handoff-destinations { flex-wrap: wrap; justify-content: flex-start; }
@@ -3018,7 +3017,7 @@ function injectStyles(): void {
     .sp-bubble-assistant h4 { font-size: var(--type-body-size); line-height: var(--type-body-height); }
     .sp-bubble-assistant h5, .sp-bubble-assistant h6 { font-size: var(--type-label-size); line-height: var(--type-label-height); }
     .sp-bubble-assistant blockquote {
-      border-left: 3px solid var(--agi-ext-accent);
+      border-left: 3px solid var(--agi-ext-border-strong);
       padding-left: 8px;
       color: var(--agi-ext-text-muted);
       margin: 4px 0;
@@ -3267,8 +3266,6 @@ function injectStyles(): void {
       color: var(--agi-ext-text-muted);
       font-size: var(--type-caption-size);
       font-weight: 600;
-      letter-spacing: 0.04em;
-      text-transform: uppercase;
     }
     .sp-clarify__options { display: flex; flex-wrap: wrap; gap: 6px; }
     .sp-clarify__option {
@@ -4065,11 +4062,11 @@ function injectStyles(): void {
       justify-content: center;
       cursor: pointer;
       flex-shrink: 0;
-      transition: background var(--duration-quick), transform var(--duration-instant);
+      transition: background var(--duration-quick);
     }
-    #sp-send-btn:hover:not(:disabled) { background: var(--agi-ext-primary-hover); transform: scale(1.05); }
+    #sp-send-btn:hover:not(:disabled) { background: var(--agi-ext-primary-hover); }
     #sp-send-btn:focus-visible { outline: 2px solid var(--agi-ext-focus); outline-offset: 2px; }
-    #sp-send-btn:disabled { background: var(--agi-ext-hover); color: var(--agi-ext-text-muted); cursor: not-allowed; transform: none; }
+    #sp-send-btn:disabled { background: var(--agi-ext-hover); color: var(--agi-ext-text-muted); cursor: not-allowed; }
     #sp-send-btn[data-mode="stop"] { background: var(--agi-ext-primary); color: var(--agi-ext-on-primary); }
     #sp-send-btn[data-mode="stop"]:hover { background: var(--agi-ext-primary-hover); }
 
@@ -4378,7 +4375,6 @@ function injectStyles(): void {
       font-weight: 500;
       padding: 9px 4px;
       cursor: pointer;
-      letter-spacing: 0.02em;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -4388,9 +4384,6 @@ function injectStyles(): void {
     .sp-tab.sp-tab-active { color: var(--agi-ext-accent-text); border-bottom-color: var(--agi-ext-accent); }
     #sp-chat-panel { display: flex; flex-direction: column; flex: 1; overflow: hidden; }
     #sp-chat-panel.sp-tab-hidden { display: none; }
-    @keyframes sp-record-pulse { 0%, 100% { box-shadow: 0 0 0 0 var(--agi-ext-transparent-shadow); }
-    50% { box-shadow: 0 0 0 6px var(--agi-ext-danger-shadow); }
-    }
     .sp-model-selector-wrap { position: relative; min-width: 0; }
     #sp-model-selector-btn { display: flex; align-items: center; gap: 4px; background: color-mix(in srgb, var(--agi-ext-accent) 12%, transparent); border: 1px solid color-mix(in srgb, var(--agi-ext-accent) 30%, transparent); border-radius: var(--corner-control); padding: 3px 8px; color: var(--agi-ext-accent-text); font-size: var(--type-caption-size); line-height: var(--type-caption-height); font-weight: 500; cursor: pointer; transition: background var(--duration-instant), border-color var(--duration-instant); white-space: nowrap; min-width: 0; max-width: 100%; overflow: hidden; }
     #sp-model-selector-btn:hover { background: color-mix(in srgb, var(--agi-ext-accent) 22%, transparent); border-color: var(--agi-ext-accent); }
@@ -4483,8 +4476,6 @@ function injectStyles(): void {
       line-height: var(--type-caption-height);
       font-weight: 600;
       color: var(--agi-ext-text-muted);
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
       padding: 6px 9px 2px;
     }
     .sp-model-group-header:not(:first-child) {
@@ -4711,7 +4702,7 @@ function injectStyles(): void {
 
     /* ── 2026-08 browser-surface polish ───────────────────────────────────
        Chrome's side panel is a narrow, long-lived surface. Keep its hierarchy
-       calm: one quiet header, a spacious transcript, and one rounded composer.
+       one header, a spacious transcript, and one rounded composer.
        Trust state remains visible, but secondary controls no longer compete
        with the message field. */
     body {
@@ -5018,7 +5009,7 @@ function injectStyles(): void {
     }
     #sp-cloud-gate[data-sign-in] #sp-cloud-gate-action { max-inline-size: 100%; }
 
-    /* ── 2026-09 side panel: one quiet header, one glyph, one composer card ── */
+    /* ── 2026-09 side panel: one header, one glyph, one composer card ── */
     #sp-header { justify-content: flex-end; }
 
     #sp-empty { padding: 24px 20px; gap: 0; }
@@ -5037,7 +5028,6 @@ function injectStyles(): void {
       font-size: var(--type-h1-size);
       font-weight: 600;
       line-height: var(--type-h1-height);
-      text-wrap: balance;
     }
     #sp-empty-greeting[hidden] { display: none; }
 
@@ -5218,7 +5208,7 @@ function injectStyles(): void {
     }
     .sp-model-option-name { font-size: var(--type-body-size); line-height: var(--type-body-height); }
     .sp-model-option-sublabel { font-size: var(--type-caption-size); line-height: var(--type-caption-height); }
-    .sp-model-group-header { font-size: var(--type-caption-size); line-height: var(--type-caption-height); text-transform: none; letter-spacing: 0; }
+    .sp-model-group-header { font-size: var(--type-caption-size); line-height: var(--type-caption-height); }
     .sp-menu-heading {
       padding: 9px 10px 3px;
       margin-top: 4px;
@@ -5534,7 +5524,6 @@ function injectStyles(): void {
       color: var(--agi-ext-text-muted);
       font-size: var(--type-caption-size);
       line-height: var(--type-caption-height);
-      text-transform: uppercase;
     }
     .sp-more-account-email {
       overflow: hidden;
@@ -10764,7 +10753,7 @@ function renderSkillChip(bar: HTMLElement): void {
   const skill = composerSkill;
   const chip = el('div', { class: 'sp-attachment-chip sp-attachment-doc' });
   const icon = el('span', { class: 'sp-attachment-doc-icon', 'aria-hidden': 'true' });
-  icon.appendChild(renderIcon(Sparkles, 16));
+  icon.appendChild(renderIcon(FileText, 16));
   chip.appendChild(icon);
   const copy = el('div', { class: 'sp-attachment-doc-copy' });
   copy.appendChild(el('span', { class: 'sp-attachment-doc-name' }, skill));
@@ -15373,7 +15362,7 @@ function buildUI(): void {
     role: 'menuitem',
     'aria-haspopup': 'menu',
   }) as HTMLButtonElement;
-  skillsItem.appendChild(renderIcon(Sparkles, 16));
+  skillsItem.appendChild(renderIcon(FileText, 16));
   skillsItem.appendChild(el('span', { class: 'sp-attach-menu-label' }, t('spSkills')));
   const skillMenu = el('div', {
     id: 'sp-skill-menu',
@@ -15674,7 +15663,7 @@ function buildUI(): void {
     type: 'button',
     role: 'menuitemradio',
   }) as HTMLButtonElement;
-  autoOption.appendChild(renderIcon(Sparkles, 15));
+  autoOption.appendChild(renderIcon(CircleCheck, 15));
   const autoCopy = el('span', { class: 'sp-autonomy-option-copy' });
   autoCopy.appendChild(el('strong', {}, t('spAutonomyAuto')));
   autoCopy.appendChild(el('small', {}, t('spAutonomyAutoDescription')));
@@ -15745,7 +15734,7 @@ function buildUI(): void {
       mode: 'auto',
       option: autoOption,
       check: autoCheck,
-      icon: Sparkles,
+      icon: CircleCheck,
       tooltip: t('spAutonomyAutoTooltip'),
       aria: t('spAutonomyAutoAria'),
     },

@@ -150,8 +150,6 @@ function injectStyles(): void {
       font-size: 14px;
       font-weight: 600;
       color: var(--agi-ext-text-muted);
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
     }
 
     .opt-row {
@@ -655,6 +653,14 @@ function injectStyles(): void {
       border-color: var(--agi-ext-accent);
     }
 
+    .opt-field input:focus-visible,
+    .opt-field textarea:focus-visible,
+    .opt-field select:focus-visible,
+    .opt-bearer-input:focus-visible {
+      outline: 2px solid var(--agi-ext-focus);
+      outline-offset: 2px;
+    }
+
     /* Inputs have no width, so each 1fr grid track could not shrink below the
        browser's default input width and the page scrolled horizontally, clipping
        the right-hand column. There was no @media rule in this file at all. */
@@ -935,7 +941,6 @@ function injectStyles(): void {
       font-size: 17px;
       font-weight: 620;
       letter-spacing: -0.02em;
-      text-transform: none;
     }
 
     .opt-row {

@@ -54,7 +54,6 @@ function resolveProviderId(provider: string): ProviderId | null {
 function codiconForProvider(providerId: ProviderId): string {
   const display = PROVIDER_DISPLAY[providerId];
   if (display.isLocal) return '$(home)';
-  if (providerId === 'agi-cloud') return '$(sparkle)';
   return '$(cloud)';
 }
 
@@ -300,7 +299,7 @@ export function buildGroupedQuickPickItems(
 
   const [autoRow, ...choiceRows] = AUTO_CHOICE_ROWS;
   const autoItem: GroupedQuickPickItem = {
-    label: `$(sparkle) ${autoRow?.label ?? 'Auto'}`,
+    label: autoRow?.label ?? 'Auto',
     description: autoRow?.description ?? '',
     detail: 'Recommended',
     modelId: 'auto',
@@ -309,7 +308,7 @@ export function buildGroupedQuickPickItems(
   const profileItems: GroupedQuickPickItem[] = choiceRows.map((row) => {
     const lock = isAutoReachableForTier(row.id, tier) ? undefined : planLock(tier);
     return {
-      label: `$(sparkle) ${row.label}`,
+      label: row.label,
       description: row.description,
       modelId: row.id,
       ...(lock === undefined ? {} : { disabled: true, lock }),
@@ -581,8 +580,8 @@ export const MODEL_PICKER_OPTIONS: ModelPickerOption[] = [
   {
     id: 'auto',
     label: 'Auto',
-    description: 'Smart routing, best model per task',
-    detail: `Recommended: ${PRODUCT_NAMES.code} picks the optimal model automatically`,
+    description: 'Picks a model for each task',
+    detail: `Recommended: ${PRODUCT_NAMES.code} chooses the model for each task`,
     availability: 'live',
   },
   ...AUTO_CHOICE_ROWS.filter((row) => row.choice !== 'auto').map((row) => ({

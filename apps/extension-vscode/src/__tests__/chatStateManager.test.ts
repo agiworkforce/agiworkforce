@@ -3413,7 +3413,7 @@ describe('ChatStateManager local turn lifecycle', () => {
           expect.objectContaining({
             label: expect.stringMatching(/^Unavailable · /u),
             boundary: 'unavailable',
-            description: 'Sign in or add a provider key to unlock these models',
+            description: 'Sign in or add a provider key to use these models',
             models: expect.arrayContaining([
               expect.objectContaining({ id: lockedModel!.modelId, disabled: true }),
             ]),

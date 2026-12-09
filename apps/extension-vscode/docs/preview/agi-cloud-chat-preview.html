@@ -65,9 +65,7 @@
       html,
       body {
         height: 100%;
-        background:
-          radial-gradient(1100px 640px at 80% -12%, #131318 0%, transparent 58%),
-          radial-gradient(820px 540px at 8% 112%, #0e0e12 0%, transparent 62%), #060608;
+        background: #060608;
         color: var(--text);
         font-family: var(--sans);
         -webkit-font-smoothing: antialiased;
@@ -150,7 +148,6 @@
       .toggle button.active {
         background: var(--accent);
         color: #fff;
-        box-shadow: 0 2px 10px rgba(94, 106, 210, 0.4);
       }
 
       /* ── VS Code window chrome ── */
@@ -334,7 +331,6 @@
         display: flex;
         flex-direction: column;
         min-height: 0;
-        box-shadow: -18px 0 40px -30px rgba(0, 0, 0, 0.7);
       }
       .p-head {
         height: 46px;
@@ -367,19 +363,6 @@
         height: 6px;
         border-radius: 50%;
         background: var(--accent);
-        box-shadow: 0 0 0 0 rgba(94, 106, 210, 0.6);
-        animation: pulse 2.2s infinite;
-      }
-      @keyframes pulse {
-        0% {
-          box-shadow: 0 0 0 0 rgba(94, 106, 210, 0.5);
-        }
-        70% {
-          box-shadow: 0 0 0 6px rgba(94, 106, 210, 0);
-        }
-        100% {
-          box-shadow: 0 0 0 0 rgba(94, 106, 210, 0);
-        }
       }
       .p-head .grow {
         flex: 1;
@@ -434,9 +417,6 @@
         background: #2c2c32;
         border-radius: 9px;
         border: 2px solid var(--surface);
-      }
-      .msg {
-        animation: rise 0.5s var(--ease) both;
       }
       .msg.u {
         display: flex;
@@ -556,17 +536,6 @@
         border-radius: 2px;
         vertical-align: -2px;
         margin-left: 2px;
-        animation: blink 1s steps(2) infinite;
-      }
-      @keyframes blink {
-        0%,
-        50% {
-          opacity: 1;
-        }
-        50.01%,
-        100% {
-          opacity: 0;
-        }
       }
       .actions {
         display: flex;
@@ -598,7 +567,6 @@
       }
       .box:focus-within {
         border-color: var(--accent-line);
-        box-shadow: 0 0 0 3px var(--accent-soft);
       }
       .box .ta {
         color: var(--text);
@@ -661,13 +629,10 @@
         display: grid;
         place-items: center;
         cursor: pointer;
-        transition:
-          transform 0.12s,
-          background 0.15s;
+        transition: background 0.15s;
       }
       .send:hover {
         background: var(--accent-press);
-        transform: translateY(-1px);
       }
       .send svg {
         width: 16px;
@@ -713,17 +678,6 @@
         position: relative;
         overflow: hidden;
       }
-      .signin::before {
-        content: '';
-        position: absolute;
-        inset: 0;
-        background: radial-gradient(
-          420px 280px at 50% 26%,
-          rgba(94, 106, 210, 0.12),
-          transparent 70%
-        );
-        pointer-events: none;
-      }
       .signin .biglogo {
         width: 62px;
         height: 62px;
@@ -734,7 +688,6 @@
         place-items: center;
         color: var(--text);
         margin-bottom: 20px;
-        box-shadow: 0 14px 40px -16px rgba(0, 0, 0, 0.8);
       }
       .signin h2 {
         font-size: 19px;
@@ -763,14 +716,10 @@
         cursor: pointer;
         display: grid;
         place-items: center;
-        box-shadow: 0 8px 22px -10px rgba(94, 106, 210, 0.7);
-        transition:
-          background 0.15s,
-          transform 0.12s;
+        transition: background 0.15s;
       }
       .signin .btn:hover {
         background: var(--accent-press);
-        transform: translateY(-1px);
       }
       .signin .alt {
         margin-top: 14px;
@@ -835,22 +784,6 @@
       .caption b {
         color: var(--text-2);
       }
-      @keyframes rise {
-        from {
-          opacity: 0;
-          transform: translateY(8px);
-        }
-        to {
-          opacity: 1;
-          transform: none;
-        }
-      }
-      .d1 {
-        animation-delay: 0.05s;
-      }
-      .d2 {
-        animation-delay: 0.16s;
-      }
     </style>
   </head>
   <body class="signedin">
@@ -898,12 +831,24 @@
         <div class="body">
           <div class="activity">
             <div class="ic">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+              >
                 <path d="M3 6h18M3 12h18M3 18h18" />
               </svg>
             </div>
             <div class="ic">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+              >
                 <path
                   d="M21 16V8a2 2 0 0 0-1-1.7l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.7l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"
                 />
@@ -915,14 +860,26 @@
               /></span>
             </div>
             <div class="ic">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+              >
                 <circle cx="11" cy="11" r="7" />
                 <path d="m21 21-4.3-4.3" />
               </svg>
             </div>
             <div class="spacer"></div>
             <div class="ic">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+              >
                 <circle cx="12" cy="12" r="3" />
                 <path
                   d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.9 1.2V21a2 2 0 1 1-4 0v-.1A1.7 1.7 0 0 0 7 19.4a1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0-1.2-2.9H1a2 2 0 1 1 0-4h.1A1.7 1.7 0 0 0 2.6 7Z"
@@ -986,13 +943,25 @@
               <span class="cloud-pill"><span class="live"></span> AGI Cloud</span>
               <span class="grow"></span>
               <span class="right-actions" style="display: flex; align-items: center; gap: 4px">
-                <button class="iconbtn" title="New chat">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                <button class="iconbtn" title="New chat" aria-label="New chat">
+                  <svg
+                    aria-hidden="true"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.8"
+                  >
                     <path d="M12 5v14M5 12h14" />
                   </svg>
                 </button>
-                <button class="iconbtn" title="History">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                <button class="iconbtn" title="History" aria-label="History">
+                  <svg
+                    aria-hidden="true"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.8"
+                  >
                     <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
                     <path d="M3 3v5h5" />
                     <path d="M12 7v5l3 2" />
@@ -1003,7 +972,7 @@
             </div>
 
             <div class="convo">
-              <div class="msg u d1">
+              <div class="msg u">
                 <div class="bubble">
                   Refactor
                   <code style="font-family: var(--mono); font-size: 12px"
@@ -1012,7 +981,7 @@
                   to use the account token and add error handling.
                 </div>
               </div>
-              <div class="msg a d2">
+              <div class="msg a">
                 <div class="who">
                   <span class="mk" style="width: 15px; height: 15px; color: var(--text-2)"
                     ><img src="../../media/agi-symbol.png" width="15" height="15" alt="" /></span
@@ -1036,7 +1005,13 @@ if (!res.ok) throw new ChatError(res.status);</pre>
                   </div>
                   <div class="toolchip">
                     <span class="ok"
-                      ><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">
+                      ><svg
+                        aria-hidden="true"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="3"
+                      >
                         <path d="M20 6 9 17l-5-5" /></svg
                     ></span>
                     Edited <code>src/utils/api.ts</code
@@ -1049,19 +1024,37 @@ if (!res.ok) throw new ChatError(res.status);</pre>
                     and throws a typed error on non-2xx<span class="cursor"></span>
                   </p>
                   <div class="actions">
-                    <button class="iconbtn" title="Copy">
-                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+                    <button class="iconbtn" title="Copy" aria-label="Copy">
+                      <svg
+                        aria-hidden="true"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="1.7"
+                      >
                         <rect x="9" y="9" width="11" height="11" rx="2" />
                         <path d="M5 15V5a2 2 0 0 1 2-2h10" />
                       </svg>
                     </button>
-                    <button class="iconbtn" title="Good">
-                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+                    <button class="iconbtn" title="Good" aria-label="Good">
+                      <svg
+                        aria-hidden="true"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="1.7"
+                      >
                         <path d="M7 11v9M14 4l-2 7h6a2 2 0 0 1 2 2.3l-1 6A2 2 0 0 1 17 21H7" />
                       </svg>
                     </button>
-                    <button class="iconbtn" title="Retry">
-                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+                    <button class="iconbtn" title="Retry" aria-label="Retry">
+                      <svg
+                        aria-hidden="true"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="1.7"
+                      >
                         <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
                         <path d="M3 3v5h5" />
                       </svg>
@@ -1079,20 +1072,38 @@ if (!res.ok) throw new ChatError(res.status);</pre>
                 <div class="row">
                   <span class="mpill"
                     ><span class="cloud"></span> AGI Cloud · Auto
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <svg
+                      aria-hidden="true"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                    >
                       <path d="m6 9 6 6 6-6" /></svg
                   ></span>
                   <span class="chip">Plan</span>
-                  <button class="iconbtn" title="Attach">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+                  <button class="iconbtn" title="Attach" aria-label="Attach">
+                    <svg
+                      aria-hidden="true"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="1.7"
+                    >
                       <path
                         d="M21 12.5 12.5 21a5 5 0 0 1-7-7l9-9a3.3 3.3 0 0 1 4.7 4.7l-9 9a1.7 1.7 0 0 1-2.4-2.4l8-8"
                       />
                     </svg>
                   </button>
                   <span class="grow"></span>
-                  <button class="send" title="Send">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                  <button class="send" title="Send" aria-label="Send">
+                    <svg
+                      aria-hidden="true"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2.2"
+                    >
                       <path d="M12 19V5M5 12l7-7 7 7" />
                     </svg>
                   </button>
@@ -1104,7 +1115,7 @@ if (!res.ok) throw new ChatError(res.status);</pre>
                   devices</span
                 >
                 <span class="left"
-                  ><span class="bar"><i></i></span> 12,480 credits</span
+                  ><span class="bar"><i></i></span> 62% used</span
                 >
               </div>
             </div>
