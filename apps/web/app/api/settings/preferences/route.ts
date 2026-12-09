@@ -16,7 +16,10 @@ import {
   resolveActiveOrganizationId,
   touchesActiveOrganizationNamespace,
 } from '@/lib/services/active-workspace-service';
-import { organizationMemoryGate } from '@/lib/services/managed-memory-context-service';
+import {
+  organizationMemoryGate,
+  WORKSPACE_MEMORY_SETTINGS_KEY,
+} from '@/lib/services/managed-memory-context-service';
 import { invalidateActiveOrganizationCache } from '@/lib/server/request-context-cache';
 import { hasInvalidModelImprovementConsent } from '@/lib/server/model-improvement-consent';
 import { SKILL_SETTINGS_NAMESPACE } from '@/lib/services/skill-install-service';
@@ -59,7 +62,26 @@ function namespaceObject(settings: Record<string, unknown>, namespace: string) {
 
 const CAPABILITIES_NAMESPACE = 'capabilities';
 const AVAILABLE_CAPABILITY_SWITCHES: CapabilityAvailableSwitches = [TOOL_ACCESS_SETTING_KEY];
-const SERVICE_OWNED_NAMESPACES: readonly string[] = [SKILL_SETTINGS_NAMESPACE];
+// The workspace's memory switches change only through the `capabilities` memory
+// keys below, which route them to the active workspace.
+const SERVICE_OWNED_NAMESPACES: readonly string[] = [
+  SKILL_SETTINGS_NAMESPACE,
+  WORKSPACE_MEMORY_SETTINGS_KEY,
+];
+
+/**
+ * The five memory switches. In a personal account they live in `capabilities`;
+ * in a workspace they live per workspace in `workspace_memory[organizationId]`
+ * and start off, because consent given in a personal account does not carry
+ * into a workspace. See docs/decisions/2026-12-09-workspace-memory-per-member.md.
+ */
+const MEMORY_SWITCH_KEYS = [
+  'memory',
+  'generateFromHistory',
+  'allowToolAssistedGeneration',
+  'searchPastChats',
+  'includeSensitiveTopics',
+] as const;
 
 type ScopedDb = Awaited<ReturnType<typeof getUserScopedDb>>['db'];
 
@@ -79,14 +101,89 @@ async function readLockedSettings(db: ScopedDb, userId: string): Promise<StoredS
   return row ? { settings: row.settings ?? {}, version: row.version ?? null } : null;
 }
 
-function validatedSettingsDelta(current: Record<string, unknown>, parsed: SettingsPatch) {
-  const delta: Record<string, unknown> = parsed.namespace
+function asRecord(value: unknown): Record<string, unknown> {
+  return value && typeof value === 'object' && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : {};
+}
+
+/**
+ * The settings as one workspace reads them: the memory switches are that
+ * member's switches for the workspace, off until the member turns them on
+ * there, and the personal ones in `capabilities` are not shown.
+ */
+function withWorkspaceMemorySwitches(
+  settings: Record<string, unknown>,
+  organizationId: string | null,
+): Record<string, unknown> {
+  if (!organizationId) return settings;
+  const workspace = asRecord(asRecord(settings[WORKSPACE_MEMORY_SETTINGS_KEY])[organizationId]);
+  const capabilities = { ...asRecord(settings[CAPABILITIES_NAMESPACE]) };
+  for (const key of MEMORY_SWITCH_KEYS) delete capabilities[key];
+  capabilities['memory'] = workspace['memory'] === true;
+  for (const key of MEMORY_SWITCH_KEYS) {
+    if (key !== 'memory' && typeof workspace[key] === 'boolean') capabilities[key] = workspace[key];
+  }
+  return { ...settings, [CAPABILITIES_NAMESPACE]: capabilities };
+}
+
+function memorySwitchesSent(parsed: SettingsPatch): Record<string, boolean> {
+  const sent = asRecord(
+    parsed.namespace === CAPABILITIES_NAMESPACE
+      ? (parsed.patch ?? parsed.value ?? parsed.settings)
+      : asRecord(parsed.settings)[CAPABILITIES_NAMESPACE],
+  );
+  const memorySwitches: Record<string, boolean> = {};
+  for (const key of MEMORY_SWITCH_KEYS) {
+    if (typeof sent[key] === 'boolean') memorySwitches[key] = sent[key];
+  }
+  return memorySwitches;
+}
+
+/**
+ * Memory switches written while a workspace is active belong to that workspace
+ * and leave the personal account's consent as it was.
+ */
+function routeMemorySwitchesToWorkspace(
+  current: Record<string, unknown>,
+  delta: Record<string, unknown>,
+  parsed: SettingsPatch,
+  organizationId: string,
+): Record<string, unknown> {
+  const memorySwitches = memorySwitchesSent(parsed);
+  if (Object.keys(memorySwitches).length === 0) return delta;
+
+  const personal = { ...asRecord(delta[CAPABILITIES_NAMESPACE]) };
+  const stored = asRecord(current[CAPABILITIES_NAMESPACE]);
+  for (const key of MEMORY_SWITCH_KEYS) {
+    if (key in stored) personal[key] = stored[key];
+    else delete personal[key];
+  }
+  const workspaces = asRecord(current[WORKSPACE_MEMORY_SETTINGS_KEY]);
+  return {
+    ...delta,
+    [CAPABILITIES_NAMESPACE]: personal,
+    [WORKSPACE_MEMORY_SETTINGS_KEY]: {
+      ...workspaces,
+      [organizationId]: { ...asRecord(workspaces[organizationId]), ...memorySwitches },
+    },
+  };
+}
+
+function validatedSettingsDelta(
+  current: Record<string, unknown>,
+  parsed: SettingsPatch,
+  organizationId: string | null,
+) {
+  let delta: Record<string, unknown> = parsed.namespace
     ? {
         [parsed.namespace]: parsed.patch
           ? { ...namespaceObject(current, parsed.namespace), ...parsed.patch }
           : (parsed.value ?? parsed.settings ?? {}),
       }
     : (parsed.settings ?? {});
+  if (organizationId)
+    delta = routeMemorySwitchesToWorkspace(current, delta, parsed, organizationId);
   if (hasInvalidModelImprovementConsent(delta)) {
     throw createError.validation('Model improvement choices must be on or off');
   }
@@ -98,11 +195,12 @@ async function writeSettings(
   db: ScopedDb,
   userId: string,
   parsed: SettingsPatch,
+  organizationId: string | null,
 ): Promise<SettingsWriteResult> {
   return db.transaction(async (tx): Promise<SettingsWriteResult> => {
     let current = await readLockedSettings(tx, userId);
     if (!current) {
-      const delta = validatedSettingsDelta({}, parsed);
+      const delta = validatedSettingsDelta({}, parsed, organizationId);
       const [row] = await tx.query<UserSettingsRow>(
         `insert into public.user_settings (user_id, settings, updated_at)
          values ($1, $2::jsonb, timezone('utc'::text, now()))
@@ -115,7 +213,7 @@ async function writeSettings(
       if (!current) throw createError.internal('Settings row could not be locked');
     }
 
-    const delta = validatedSettingsDelta(current.settings, parsed);
+    const delta = validatedSettingsDelta(current.settings, parsed, organizationId);
     const expectedVersion = parsed.expectedVersion ?? null;
     if (expectedVersion !== null && current.version !== expectedVersion) {
       return { kind: 'conflict', current };
@@ -141,9 +239,15 @@ async function handleGet(request: NextRequest) {
   const stored = await readSettings(db, userId);
 
   const readsCapabilities = !namespace || namespace === CAPABILITIES_NAMESPACE;
+  const activeOrganizationId = readsCapabilities
+    ? await resolveActiveOrganizationId(db, userId, request)
+    : null;
   const organizationMemoryAllowed = readsCapabilities
-    ? await organizationMemoryGate(db, await resolveActiveOrganizationId(db, userId, request))
+    ? await organizationMemoryGate(db, activeOrganizationId)
     : undefined;
+  const viewed = readsCapabilities
+    ? withWorkspaceMemorySwitches(stored.settings, activeOrganizationId)
+    : stored.settings;
   const availableSwitches = readsCapabilities ? AVAILABLE_CAPABILITY_SWITCHES : undefined;
 
   // Whether the account may choose "Run actions without asking" is the workspace's answer,
@@ -156,7 +260,7 @@ async function handleGet(request: NextRequest) {
 
   if (namespace) {
     return NextResponse.json({
-      settings: stored.settings[namespace] ?? {},
+      settings: viewed[namespace] ?? {},
       version: stored.version,
       ...(organizationMemoryAllowed === undefined ? {} : { organizationMemoryAllowed }),
       ...(availableSwitches === undefined ? {} : { availableSwitches }),
@@ -165,7 +269,7 @@ async function handleGet(request: NextRequest) {
   }
 
   return NextResponse.json({
-    settings: stored.settings,
+    settings: viewed,
     version: stored.version,
     organizationMemoryAllowed,
     availableSwitches,
@@ -208,16 +312,27 @@ async function handlePut(request: NextRequest) {
     );
   }
 
+  const writesMemorySwitches =
+    parsed.namespace === CAPABILITIES_NAMESPACE ||
+    (!parsed.namespace &&
+      parsed.settings !== undefined &&
+      CAPABILITIES_NAMESPACE in parsed.settings);
+  const organizationId = writesMemorySwitches
+    ? await resolveActiveOrganizationId(db, userId, request)
+    : null;
+
   let result: SettingsWriteResult;
   try {
-    result = await writeSettings(db, userId, parsed);
+    result = await writeSettings(db, userId, parsed, organizationId);
   } catch (error) {
     if (isAppError(error)) throw error;
     logger.error({ error, userId }, 'Failed to persist user settings');
     throw createError.internal('Failed to save settings');
   }
 
-  if (result.kind === 'conflict') return settingsVersionConflict(result.current, parsed);
+  if (result.kind === 'conflict') {
+    return settingsVersionConflict(result.current, parsed, organizationId);
+  }
   if (touchesActiveOrganizationNamespace(result.delta)) {
     await invalidateActiveOrganizationCache(userId);
   }
@@ -232,10 +347,21 @@ async function handlePut(request: NextRequest) {
   ) {
     throw createError.internal('Settings write was not confirmed');
   }
-  return NextResponse.json({ settings: row.settings, version: row.version });
+  return NextResponse.json({
+    settings: withWorkspaceMemorySwitches(row.settings, organizationId),
+    version: row.version,
+  });
 }
 
-function settingsVersionConflict(latest: StoredSettings, parsed: SettingsPatch): NextResponse {
+function settingsVersionConflict(
+  stored: StoredSettings,
+  parsed: SettingsPatch,
+  organizationId: string | null,
+): NextResponse {
+  const latest = {
+    ...stored,
+    settings: withWorkspaceMemorySwitches(stored.settings, organizationId),
+  };
   return NextResponse.json(
     {
       error: {

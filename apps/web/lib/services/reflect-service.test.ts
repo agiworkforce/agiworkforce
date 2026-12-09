@@ -5,6 +5,8 @@ import {
   loadManagedReflectRecap,
 } from './reflect-service';
 
+const ORGANIZATION_ID = '11111111-1111-4111-8111-111111111111';
+
 describe('managed Reflect recap aggregation', () => {
   it('derives real activity, topic proportions, and observations without returning chat text', () => {
     const recap = buildManagedReflectRecap({
@@ -131,25 +133,83 @@ describe('managed Reflect recap aggregation', () => {
     const query = vi
       .fn()
       .mockResolvedValueOnce([
-        { settings: { capabilities: { memory: true, generateFromHistory: true } } },
+        {
+          settings: {
+            workspace_memory: { [ORGANIZATION_ID]: { memory: true, generateFromHistory: true } },
+          },
+        },
       ])
+      .mockResolvedValueOnce([{ allow_memory: null }])
       .mockResolvedValueOnce([]);
 
     await loadManagedReflectRecap({
       userId: 'owner-1',
-      organizationId: '11111111-1111-4111-8111-111111111111',
+      organizationId: ORGANIZATION_ID,
       range: '30d',
       timezone: 'UTC',
       db: { query } as never,
       now: new Date('2026-07-18T18:00:00.000Z'),
     });
 
-    const [sql, params] = query.mock.calls[1] as [string, unknown[]];
+    const [sql, params] = query.mock.calls[2] as [string, unknown[]];
     expect(sql).toContain('wc.user_id = $1');
     expect(sql).toContain('wc.organization_id is not distinct from $5::uuid');
     expect(sql).toContain('wc.is_temporary = false');
     expect(sql).toContain("excluded.metadata ? 'cloudAgentRun'");
     expect(params[0]).toBe('owner-1');
-    expect(params[4]).toBe('11111111-1111-4111-8111-111111111111');
+    expect(params[4]).toBe(ORGANIZATION_ID);
+  });
+
+  it('reads the member switch for the workspace, not the personal one', () => {
+    const settings = {
+      capabilities: { memory: true, generateFromHistory: true },
+      workspace_memory: { [ORGANIZATION_ID]: { memory: true }, other: { memory: false } },
+    };
+
+    expect(isReflectMemoryEnabled(settings)).toBe(true);
+    expect(isReflectMemoryEnabled(settings, ORGANIZATION_ID)).toBe(true);
+    expect(isReflectMemoryEnabled(settings, 'other')).toBe(false);
+    expect(isReflectMemoryEnabled(settings, 'a-workspace-never-turned-on')).toBe(false);
+  });
+
+  it('reads nothing in a workspace where the member never turned memory on', async () => {
+    const query = vi
+      .fn()
+      .mockResolvedValueOnce([
+        { settings: { capabilities: { memory: true, generateFromHistory: true } } },
+      ]);
+
+    await expect(
+      loadManagedReflectRecap({
+        userId: 'owner-1',
+        organizationId: ORGANIZATION_ID,
+        range: '30d',
+        timezone: 'UTC',
+        db: { query } as never,
+        now: new Date('2026-07-18T18:00:00.000Z'),
+      }),
+    ).resolves.toEqual({ kind: 'memory-disabled' });
+    expect(query).toHaveBeenCalledTimes(1);
+  });
+
+  it('reads nothing when the workspace turned memory off, whatever the member chose', async () => {
+    const query = vi
+      .fn()
+      .mockResolvedValueOnce([
+        { settings: { workspace_memory: { [ORGANIZATION_ID]: { memory: true } } } },
+      ])
+      .mockResolvedValueOnce([{ allow_memory: false }]);
+
+    await expect(
+      loadManagedReflectRecap({
+        userId: 'owner-1',
+        organizationId: ORGANIZATION_ID,
+        range: '30d',
+        timezone: 'UTC',
+        db: { query } as never,
+        now: new Date('2026-07-18T18:00:00.000Z'),
+      }),
+    ).resolves.toEqual({ kind: 'memory-disabled' });
+    expect(query).toHaveBeenCalledTimes(2);
   });
 });

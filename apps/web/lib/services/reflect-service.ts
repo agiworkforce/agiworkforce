@@ -13,6 +13,10 @@ import {
   classifyConversationText,
   getConversationTopicPresentation,
 } from './conversation-classification-service';
+import {
+  loadOrganizationMemoryPolicy,
+  WORKSPACE_MEMORY_SETTINGS_KEY,
+} from './managed-memory-context-service';
 
 const MAX_REFLECT_CONVERSATIONS = 1_000;
 const DAY_MS = 24 * 60 * 60_000;
@@ -62,9 +66,20 @@ function asRecord(value: unknown): Record<string, unknown> | null {
     : null;
 }
 
-export function isReflectMemoryEnabled(settings: unknown): boolean {
+/**
+ * The member's own memory switches, for the workspace the recap is read in:
+ * their workspace record there, or `capabilities` in a personal account.
+ */
+export function isReflectMemoryEnabled(
+  settings: unknown,
+  organizationId: string | null = null,
+): boolean {
   const root = asRecord(settings);
-  const capabilities = asRecord(root?.['capabilities']);
+  const capabilities = asRecord(
+    organizationId
+      ? asRecord(root?.[WORKSPACE_MEMORY_SETTINGS_KEY])?.[organizationId]
+      : root?.['capabilities'],
+  );
   if (!capabilities) return false;
   const memory = capabilities['memory'];
   const generateFromHistory = capabilities['generateFromHistory'];
@@ -288,7 +303,17 @@ export async function loadManagedReflectRecap(input: {
     'select settings from public.user_settings where user_id = $1 limit 1',
     [input.userId],
   );
-  if (!isReflectMemoryEnabled(settingsRow?.settings)) return { kind: 'memory-disabled' };
+  if (!isReflectMemoryEnabled(settingsRow?.settings, input.organizationId)) {
+    return { kind: 'memory-disabled' };
+  }
+  // The workspace's own switch binds the recap as it binds every other memory
+  // read; a recap is built from the member's chats, which memory off withholds.
+  if (
+    input.organizationId &&
+    !(await loadOrganizationMemoryPolicy(db, input.organizationId)).allowMemory
+  ) {
+    return { kind: 'memory-disabled' };
+  }
 
   const period = getManagedReflectPeriod(input.range, now);
   const rows = await db.query<ReflectConversationRow>(

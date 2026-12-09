@@ -819,7 +819,7 @@ describe('the chat setup chat prompt v9 reports for the turn', () => {
     expect(joined).not.toContain('reach you as tools named after each app');
   });
 
-  it('says memory is off for the workspace without blaming an administrator who never acted', async () => {
+  it('says memory is off for a workspace whose saved policy turns it off, without accusing anyone', async () => {
     mocks.organizationId.mockReturnValue(WORKSPACE_ID);
     mocks.loadPolicy.mockResolvedValue({
       enabled: false,
@@ -827,7 +827,11 @@ describe('the chat setup chat prompt v9 reports for the turn', () => {
       allowToolAssistedGeneration: false,
       searchPastChats: false,
     });
-    mocks.scopedQuery.mockResolvedValue([]);
+    mocks.scopedQuery.mockImplementation(async (sql: string) =>
+      sql.includes('select allow_memory') && sql.includes('organization_admin_policies')
+        ? [{ allow_memory: false, retention_days: null, retention_enforced: false }]
+        : [],
+    );
 
     const joined = await systemText('chat-system-prompt-24');
 
