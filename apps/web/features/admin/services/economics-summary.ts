@@ -17,6 +17,8 @@ import { logger } from '@/lib/logger';
 import { getNeonDb } from '@/lib/server/neon-db';
 import type { CogsCapability } from '@/lib/services/cogs-ledger-service';
 
+import { countedAccount, platformAdminIds } from './stats-population';
+
 export const APPLE_COMMISSION_RATE =
   MOBILE_IAP_STORE_COMMISSION.ios.subscriptionFirstYearBasisPoints / BASIS_POINTS_PER_WHOLE;
 export const GOOGLE_PLAY_COMMISSION_RATE =
@@ -296,6 +298,7 @@ function costQuery(groupBy: EconomicsGrouping): string {
       from public.provider_cost_events e
       left join public.subscriptions s on s.user_id = e.user_id
       where e.occurred_at >= $1 and e.occurred_at < $2
+        and ${countedAccount('e.user_id', '$12')}
     )
     select
       group_key,
@@ -335,6 +338,7 @@ const SUBSCRIPTION_QUERY = `select
   where status = any($3::text[])
     and created_at < $2
     and (current_period_end is null or current_period_end >= $1)
+    and ${countedAccount('subscriptions.user_id', '$5')}
   group by 1`;
 
 const TOP_UP_QUERY = `select
@@ -355,12 +359,16 @@ const TOP_UP_QUERY = `select
     and coalesce(t.metadata ->> 'charged_currency', 'usd') = 'usd'
     and t.created_at >= $1
     and t.created_at < $2
+    and ${countedAccount('t.user_id', '$6')}
   group by 1`;
 
 const PAYMENT_FEE_QUERY = `select coalesce(sum(amount_cents), 0) as amount_cents
   from public.cogs_adjustments
-  where occurred_at >= $1 and occurred_at < $2 and kind = any($3::text[])`;
+  where occurred_at >= $1 and occurred_at < $2 and kind = any($3::text[])
+    and ${countedAccount('cogs_adjustments.user_id', '$4')}`;
 
+// Compared with what a provider reports for the whole account, which includes
+// staff and test traffic, so the ledger side keeps every row here too.
 const RECONCILIATION_QUERY = `with ledger as (
     select
       provider,
@@ -487,6 +495,7 @@ export async function readEconomicsSummary(
   const from = input.from.toISOString();
   const to = input.to.toISOString();
   const months = periodMonths(input.from, input.to);
+  const adminIds = platformAdminIds();
 
   const costRows = await db.query<CostRow>(costQuery(input.groupBy), [
     from,
@@ -500,6 +509,7 @@ export async function readEconomicsSummary(
     MEDIA_CAPABILITIES,
     MEDIA_FEATURES,
     INFRASTRUCTURE_CAPABILITIES,
+    adminIds,
   ]);
 
   const [subscriptionRows, topUpRows, feeRows] = await Promise.all([
@@ -508,9 +518,10 @@ export async function readEconomicsSummary(
       to,
       ACTIVE_SUBSCRIPTION_STATUSES,
       NO_PLAN_KEY,
+      adminIds,
     ]),
-    db.query<TopUpRow>(TOP_UP_QUERY, [from, to, APPLE_STORE, GOOGLE_STORE, NO_PLAN_KEY]),
-    db.query<FeeRow>(PAYMENT_FEE_QUERY, [from, to, PAYMENT_FEE_KINDS]),
+    db.query<TopUpRow>(TOP_UP_QUERY, [from, to, APPLE_STORE, GOOGLE_STORE, NO_PLAN_KEY, adminIds]),
+    db.query<FeeRow>(PAYMENT_FEE_QUERY, [from, to, PAYMENT_FEE_KINDS, adminIds]),
   ]);
 
   const groups = new Map<string, EconomicsSummaryGroup>();

@@ -12,6 +12,11 @@ import {
 } from '../lib/operator-format';
 
 export const NOTHING_TO_MEASURE = 'Nothing to measure';
+/**
+ * Revenue is plan price times active subscriptions plus charged top-ups, not
+ * what billing charged, until a charge record exists (STAFF-CONSOLE-MONEY-MISMATCH-01).
+ */
+export const REVENUE_BASIS_NOTE = 'subscriptions counted at plan price';
 export const KPI_UNAVAILABLE = 'Could not be read';
 
 const USD = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
@@ -83,13 +88,15 @@ export default function FounderKpiRow({ kpis }: { kpis: FounderKpis }) {
           sub={(v) => `${formatCount(v.people)} ${v.people === 1 ? 'person' : 'people'}`}
         />
         <KpiCard
-          label="Revenue, 30 days"
+          label="Estimated revenue, 30 days"
           kpi={money}
           main={(v) => (v.revenueUsd === null ? NOTHING_TO_MEASURE : USD.format(v.revenueUsd))}
           sub={(v) =>
-            v.grossMargin === null
-              ? 'no margin without revenue'
-              : `margin ${formatRate(v.grossMargin)}`
+            `${REVENUE_BASIS_NOTE} · ${
+              v.grossMargin === null
+                ? 'no margin without revenue'
+                : `margin ${formatRate(v.grossMargin)}`
+            }`
           }
         />
         <KpiCard

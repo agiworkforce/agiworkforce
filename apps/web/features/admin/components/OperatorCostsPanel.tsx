@@ -66,8 +66,16 @@ function CostWindowCard({ costWindow }: { costWindow: OperatorCostWindow }) {
       ) : (
         <div className="mt-4 grid gap-4 sm:grid-cols-3">
           <Figure label="Inference cost" value={formatCents(costWindow.cogs.providerCostCents)} />
-          <Figure label="Billed" value={formatCents(costWindow.cogs.billedCents)} />
-          <Figure label="Gross margin" value={formatCents(costWindow.cogs.grossMarginCents)} />
+          <Figure
+            label="Usage value"
+            value={formatCents(costWindow.cogs.billedCents)}
+            sub="credits used at list price, not money charged"
+          />
+          <Figure
+            label="Usage margin"
+            value={formatCents(costWindow.cogs.grossMarginCents)}
+            sub="usage value less cost, not revenue"
+          />
           <Figure
             label="Cost per active account"
             value={formatCents(costWindow.costPerActiveAccountCents)}

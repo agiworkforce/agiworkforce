@@ -22,7 +22,7 @@ import {
   formatPlanLabel,
   formatRate,
 } from '../lib/operator-format';
-import { KPI_UNAVAILABLE, NOTHING_TO_MEASURE } from './FounderKpiRow';
+import { KPI_UNAVAILABLE, NOTHING_TO_MEASURE, REVENUE_BASIS_NOTE } from './FounderKpiRow';
 
 const OVERVIEW_ENDPOINT = '/api/admin/overview';
 
@@ -376,13 +376,15 @@ function MoneySection({
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {view.revenue ? (
           <Stat
-            label="Revenue"
+            label="Estimated revenue"
             kpi={money}
             main={(v) => (v.revenueUsd == null ? NOTHING_TO_MEASURE : USD.format(v.revenueUsd))}
             sub={(v) =>
-              v.grossMargin == null
-                ? 'no margin without revenue'
-                : `margin ${formatRate(v.grossMargin)}`
+              `${REVENUE_BASIS_NOTE} · ${
+                v.grossMargin == null
+                  ? 'no margin without revenue'
+                  : `margin ${formatRate(v.grossMargin)}`
+              }`
             }
           />
         ) : null}

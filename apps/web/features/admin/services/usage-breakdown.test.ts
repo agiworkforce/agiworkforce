@@ -197,7 +197,8 @@ describe('readClientBreakdown', () => {
     const [sql, params] = query.mock.calls[0] as [string, unknown[]];
     expect(sql).toContain("coalesce(client_device_class, 'unknown')");
     expect(sql).toContain('from public.product_analytics_events');
-    expect(params).toEqual([WINDOW.from.toISOString(), WINDOW.to.toISOString()]);
+    // The third parameter is the platform admin allowlist, empty here (stats-population.ts).
+    expect(params).toEqual([WINDOW.from.toISOString(), WINDOW.to.toISOString(), []]);
   });
 
   it('reads the operating-system column for the os dimension and returns counts only', async () => {

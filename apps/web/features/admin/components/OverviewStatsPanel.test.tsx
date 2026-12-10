@@ -49,7 +49,7 @@ describe('OverviewStatsPanel', () => {
     render(<OverviewStatsPanel />);
 
     expect(await screen.findByRole('group', { name: 'Provider cost' })).toBeTruthy();
-    expect(screen.queryByRole('group', { name: 'Revenue' })).toBeNull();
+    expect(screen.queryByRole('group', { name: 'Estimated revenue' })).toBeNull();
     expect(screen.getByText('$12.50')).toBeTruthy();
   });
 
@@ -63,7 +63,7 @@ describe('OverviewStatsPanel', () => {
     });
     render(<OverviewStatsPanel />);
 
-    const revenue = await screen.findByRole('group', { name: 'Revenue' });
+    const revenue = await screen.findByRole('group', { name: 'Estimated revenue' });
     expect(revenue.textContent).toContain('Nothing to measure');
   });
 
