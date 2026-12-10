@@ -47,6 +47,28 @@ describe('chrome mixed assistant reply', () => {
     },
   );
 
+  it('says so beside the button when the browser refuses the copy, and clears it on a retry that works', async () => {
+    (globalThis as { chrome?: { i18n: { getMessage: (key: string) => string } } }).chrome = {
+      i18n: { getMessage: (key) => (key === 'spCopyFailed' ? 'Could not copy. Try again.' : '') },
+    };
+    const writeText = vi
+      .fn()
+      .mockRejectedValueOnce(new DOMException('denied', 'NotAllowedError'))
+      .mockResolvedValue(undefined);
+    Object.assign(navigator, { clipboard: { writeText } });
+    const root = await render(['```prompt', 'Inspect the application.', '```'].join('\n'));
+    const copy = [...root.querySelectorAll('button')].find(
+      (button) => button.textContent === 'Copy full prompt',
+    );
+    const status = root.querySelector('section[data-lang="surface:prompt"] .sp-copy-status');
+
+    copy?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    await vi.waitFor(() => expect(status?.textContent).toBe('Could not copy. Try again.'));
+
+    copy?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    await vi.waitFor(() => expect(status?.textContent).toBe(''));
+  });
+
   it('renders one mixed reply in order, with a chart table, fallbacks, copy, follow-up, and one email after growth', async () => {
     const partial = await render(MIXED_REPLY_THROUGH_EMAIL);
     expect(partial.querySelectorAll('section[data-lang="surface:email"]')).toHaveLength(1);

@@ -48,6 +48,16 @@ import type {
 /** The phone drawer both web hosts open the sidebar in. */
 export const MOBILE_NAV_DRAWER_WIDTH = 280;
 
+/** The plan windows the usage widget can name; the same four the managed usage vocabulary has. */
+export type SidebarBudgetWindow = 'session' | 'weekly' | 'weeklyFlagship' | 'period';
+
+const BUDGET_WINDOW_KEYS: Readonly<Record<SidebarBudgetWindow, string>> = {
+  session: 'sidebar.budgetWindowSession',
+  weekly: 'sidebar.budgetWindowWeekly',
+  weeklyFlagship: 'sidebar.budgetWindowWeeklyFlagship',
+  period: 'sidebar.budgetWindowPeriod',
+};
+
 export interface SidebarProps extends SessionItemHandlers {
   sessions: SidebarSession[];
   activeSessionId?: string;
@@ -73,6 +83,11 @@ export interface SidebarProps extends SessionItemHandlers {
   budgetPercent?: number;
   /** Names the plan window the percentage belongs to, such as "Current session". */
   budgetWindowLabel?: string | undefined;
+  /**
+   * Which plan window that is, so the name is shown in the reader's language. The
+   * label is the host's English wording and is used when this is absent.
+   */
+  budgetWindow?: SidebarBudgetWindow | undefined;
   /** When that window resets, already worded, such as "Resets in 3 hr 5 min". */
   budgetResetLabel?: string | null | undefined;
   showUsageWidget?: boolean;
@@ -179,6 +194,7 @@ export function Sidebar(props: SidebarProps) {
     isSimpleMode = false,
     budgetPercent = 0,
     budgetWindowLabel,
+    budgetWindow,
     budgetResetLabel,
     showUsageWidget = false,
     onNewChat,
@@ -222,9 +238,14 @@ export function Sidebar(props: SidebarProps) {
 
   const { t } = useUiTranslation('chat');
   const usagePercent = Math.round(budgetPercent);
-  const usageLabel = budgetWindowLabel
+  const windowName = budgetWindowLabel
+    ? budgetWindow
+      ? t(BUDGET_WINDOW_KEYS[budgetWindow], budgetWindowLabel)
+      : budgetWindowLabel
+    : null;
+  const usageLabel = windowName
     ? t('sidebar.budgetWindowUsed', '{{window}}: {{percent}}% used', {
-        window: budgetWindowLabel,
+        window: windowName,
         percent: usagePercent,
       })
     : t('sidebar.budgetUsed', '{{percent}}% of your usage limit used', { percent: usagePercent });

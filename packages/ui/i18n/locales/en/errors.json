@@ -283,6 +283,7 @@
       "messageLength": "This message is too long for the selected model. Shorten it or send it in parts, or choose a model with a larger context window.",
       "outputLimit": "The answer reached this model's maximum length and stopped there. Ask for a shorter answer, or split the request.",
       "attachment": "This model could not read one of the attachments. Remove it, or choose a model that accepts that kind of file.",
+      "imageRefused": "The model could not read an attached image. Remove it and send again, or send your message without it.",
       "toolCall": "The model produced a tool call this request could not accept. Retry, or turn off the tools this turn does not need.",
       "contentFiltered": "The provider's safety system declined this request.",
       "planRestriction": "The selected model is not part of your plan. Choose a model your plan includes.",

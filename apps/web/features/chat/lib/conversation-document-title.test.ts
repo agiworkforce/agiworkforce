@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
@@ -32,5 +32,52 @@ describe('in-app tab titles', () => {
     expect(readFileSync(path.join(process.cwd(), 'app/upgrade/page.tsx'), 'utf8')).toMatch(
       /export const metadata = appPageMetadata\('Upgrade'\);/u,
     );
+  });
+
+  it('gives a page that shares a segment with a templated layout an absolute title, because the template never reaches it', () => {
+    const appDir = path.join(process.cwd(), 'app');
+    const pages: string[] = [];
+    const walk = (dir: string) => {
+      for (const entry of readdirSync(dir, { withFileTypes: true })) {
+        if (entry.isDirectory()) walk(path.join(dir, entry.name));
+      }
+      const layout = path.join(dir, 'layout.tsx');
+      const page = path.join(dir, 'page.tsx');
+      if (
+        existsSync(layout) &&
+        existsSync(page) &&
+        /APP_PAGE_TITLE_METADATA/u.test(readFileSync(layout, 'utf8'))
+      ) {
+        pages.push(page);
+      }
+    };
+    walk(appDir);
+
+    expect(pages.length).toBeGreaterThan(0);
+    for (const page of pages) {
+      const source = readFileSync(page, 'utf8');
+      const titled = /\btitle\s*:/u.test(source) || /\bmetadata\b/u.test(source);
+      if (!titled) continue;
+      expect(source, page).toMatch(/appPageMetadata\(|NEW_CHAT_METADATA|absolute:/u);
+    }
+  });
+
+  it('titles every signed-in page outside the chat and workspace layouts in the in-app format', () => {
+    const signedInPages = [
+      'app/workspace/page.tsx',
+      'app/upgrade/page.tsx',
+      'app/upgrade/[plan]/page.tsx',
+      'app/tasks/page.tsx',
+      'app/welcome/layout.tsx',
+      'app/billing/layout.tsx',
+      'app/billing/invoices/page.tsx',
+      'app/settings/ads/page.tsx',
+      'app/quick-ask/dictate/page.tsx',
+    ];
+    for (const file of signedInPages) {
+      expect(readFileSync(path.join(process.cwd(), file), 'utf8'), file).toMatch(
+        /appPageMetadata\(/u,
+      );
+    }
   });
 });

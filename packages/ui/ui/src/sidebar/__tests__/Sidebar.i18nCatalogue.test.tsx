@@ -43,4 +43,27 @@ describe('Sidebar resolves sidebar.* keys from the real catalogue', () => {
     expect(screen.getByText('Démarrer une nouvelle conversation')).toBeTruthy();
     expect(screen.queryByText('Start a new chat')).toBeNull();
   });
+
+  it('words the usage widget and its window name in French, not English', async () => {
+    await i18next.changeLanguage('fr');
+    render(
+      <Sidebar
+        sessions={[]}
+        onNewChat={() => {}}
+        onOpenSearch={() => {}}
+        onSelect={() => {}}
+        onRename={() => {}}
+        onDelete={() => {}}
+        onOpenUsage={() => {}}
+        showUsageWidget
+        budgetPercent={30}
+        budgetWindow="weekly"
+        budgetWindowLabel="This week"
+      />,
+    );
+
+    expect(screen.getByTestId('sidebar-usage-label').textContent).toBe(
+      'Cette semaine : 30 % utilisé',
+    );
+  });
 });
