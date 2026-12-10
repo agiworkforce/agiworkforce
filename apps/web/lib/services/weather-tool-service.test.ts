@@ -377,6 +377,9 @@ describe('weather intent and gating', () => {
     expect(urls.some((url) => /^https:\/\/(?:geocoding-)?api\.open-meteo\.com/u.test(url))).toBe(
       false,
     );
+    // Every request the tool makes, the place-name geocoder included, goes through the injected
+    // fetch, so the test never reaches the network.
+    expect(urls.length).toBeGreaterThan(0);
   });
 
   it('names unknown codes rather than failing', () => {
