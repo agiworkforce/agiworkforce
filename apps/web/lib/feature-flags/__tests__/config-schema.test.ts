@@ -10,6 +10,7 @@ import {
   isUnreadFlagKey,
 } from '../config-schema';
 import { FLAG_OFF_VARIANT, FLAG_ON_VARIANT } from '../flag-definition';
+import { routeOverrideFlagKey } from '../route-override-key';
 import {
   ALL_KILL_SWITCH_CAPABILITIES,
   TENANT_LOCKDOWN_FLAG_KEY,
@@ -94,15 +95,17 @@ describe('which keys a reader spells', () => {
   });
 
   it('reads a per-model route override, whose variants name providers, as declared', () => {
+    // the key comes from the helper the routing control writes with, so the two cannot drift
+    const key = routeOverrideFlagKey('example-model');
     expect(
       flagConfigProblems({
-        key: 'routing.route.claude-haiku-5-5',
+        key,
         variants: ['off', 'open_router'],
         defaultVariant: 'off',
         killSwitch: false,
       }),
     ).toEqual([]);
-    expect(isUnreadFlagKey('routing.route.claude-haiku-5-5')).toBe(false);
+    expect(isUnreadFlagKey(key)).toBe(false);
     expect(isUnreadFlagKey('routing.route.Not A Slug')).toBe(true);
   });
   it('leaves a product flag outside every reserved prefix alone', () => {

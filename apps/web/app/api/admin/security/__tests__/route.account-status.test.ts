@@ -2,8 +2,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('server-only', () => ({}));
 
+type StepUpAuthModule = typeof import('@/lib/server/step-up-auth');
+
 vi.mock('@/lib/server/step-up-auth', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/server/step-up-auth')>()),
+  ...(await importOriginal<StepUpAuthModule>()),
   requireStepUp: (...args: unknown[]) => mockRequireStepUp(...args),
 }));
 
