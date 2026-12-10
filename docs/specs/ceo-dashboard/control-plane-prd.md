@@ -248,7 +248,8 @@ Staff can suspend an account, restrict named capabilities, or reactivate it.
 - Accept:
   1. All six surfaces refuse within CP-NFR-01.
   2. Background tasks stop at their next step.
-  3. Every surface shows the suspended state, which closes WEB-SUSPENDED-ACCOUNT-HOME-01.
+  3. Every surface shows the suspended state. Web and desktop do; mobile, VS Code and the CLI
+     still show only the sentence (row `account-standing` in the surface map).
   4. No grant written by anyone else, a Tester Manager account or group grant included, supersedes
      a deny whose source is a restriction; only a restrict-capability holder can lift it.
 

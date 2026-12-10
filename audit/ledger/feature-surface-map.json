@@ -1322,6 +1322,67 @@
       }
     },
     {
+      "id": "account-standing",
+      "label": "Suspended or locked account notice",
+      "group": "core-consumer",
+      "featureId": null,
+      "ledgerItems": ["S89.01"],
+      "surfaces": {
+        "web": {
+          "reach": {
+            "via": "import",
+            "entry": "apps/web/features/auth/AccountStandingGate.tsx",
+            "mount": "apps/web/app/ProductRuntimeProviders.tsx"
+          }
+        },
+        "desktop": {
+          "reach": {
+            "via": "import",
+            "entry": "apps/web/features/auth/AccountStandingGate.tsx",
+            "mount": "apps/web/app/ProductRuntimeProviders.tsx"
+          }
+        },
+        "mobile": {
+          "reach": {
+            "via": "import",
+            "entry": "apps/mobile/services/api.ts",
+            "mount": "apps/mobile/src/features/agents/service.ts",
+            "missing": "An alert with the server's sentence and an Open on the web button to the recovery path, not a screen; it also signs the account out, so the appeal is made on the web rather than in the app."
+          }
+        },
+        "cli": {
+          "reach": {
+            "via": "module",
+            "entry": "apps/cli/src/models/gateway_models.rs",
+            "mount": "apps/cli/src/models/mod.rs",
+            "missing": "Prints the server's sentence for the refusal but never reads details.recoveryPath, so no appeal or recovery address is printed."
+          }
+        },
+        "vscode": {
+          "reach": {
+            "via": "import",
+            "entry": "apps/extension-vscode/src/features/sidebar-webview/errorPresentation.ts",
+            "mount": "apps/extension-vscode/src/features/sidebar-webview/ChatStateManager.ts",
+            "missing": "The refusal shows as a chat error row carrying the server's sentence, with no appeal or recovery link (details.recoveryPath is never read) and a composer that stays open."
+          }
+        },
+        "chrome": {
+          "reach": {
+            "via": "import",
+            "entry": "apps/extension/src/features/cloud-bridge/freeTrialClient.ts",
+            "mount": "apps/extension/src/side_panel.ts"
+          }
+        },
+        "api": {
+          "reach": {
+            "via": "import",
+            "entry": "apps/web/lib/api-auth.ts",
+            "mount": "apps/web/app/api/me/route.ts"
+          }
+        }
+      }
+    },
+    {
       "id": "help",
       "label": "Help",
       "group": "core-consumer",

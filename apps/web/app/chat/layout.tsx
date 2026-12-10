@@ -1,9 +1,11 @@
 import { cookies, headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import type { ReactNode } from 'react';
+import { AccountUnavailableScreen } from '@/features/auth/AccountUnavailableScreen';
 import { AUTH_LOGIN_PATH, AUTH_SIGNUP_PATH } from '@/features/auth/authRoutes';
 import { ChatStreamRuntimeProvider } from '@/features/chat/components/ChatStreamRuntimeProvider';
 import { GuestChat } from '@/features/chat/guest/GuestChat';
+import { accountAccessForSignIn } from '@/lib/auth/account-lifecycle';
 import { getOrCreateAnonSession } from '@/lib/csrf';
 import { GUEST_CHAT_CONFIG } from '@/lib/guest-chat/config';
 import { isGuestChatAvailable } from '@/lib/guest-chat/guest-chat-access';
@@ -56,6 +58,10 @@ export default async function ChatLayout({ children }: { children: ReactNode }) 
     }
     return redirect(sessionExpiredRedirect(redirectTo));
   }
+
+  // Every API call would refuse this account, so it gets the notice before the composer paints.
+  const access = await accountAccessForSignIn(userId);
+  if (!access.allowed) return <AccountUnavailableScreen refusal={access} />;
 
   await requireCurrentTermsAcceptance(userId, redirectTo);
 
