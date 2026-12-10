@@ -13,6 +13,7 @@ import {
   getEffortLadder,
   getModelMetadataById,
   getModelRegistryFacts,
+  getRetiredModelMetadataById,
   getPickerModelsForRuntimeProfile,
   resolveEffortOnLadder,
   resolveModelEffort,
@@ -285,6 +286,37 @@ export function reconcileManagedModelSelection(
     : 'auto';
 }
 
+export interface SavedModelPick {
+  readonly selection: string;
+  /** Set when the saved model has been retired: its name and the model that replaces it. */
+  readonly retired?: { readonly name: string; readonly replacement?: string };
+}
+
+/**
+ * A saved model pick is reused for every new chat, so it is checked against the
+ * catalog and the account before it is. A retired model resolves through the
+ * catalog's retirement record to the model that replaces it when the account is
+ * offered that one, and to Auto when it is not; a model the catalog does not know,
+ * or the account is not offered, resolves to Auto. Auto stays Auto. Until the
+ * account's models are known the saved pick stands.
+ */
+export function resolveSavedModelPick(
+  saved: string,
+  access: ManagedModelAccess | null,
+): SavedModelPick {
+  if (saved === 'auto' || !access) return { selection: saved };
+  if (reconcileManagedModelSelection(saved, access) === saved) return { selection: saved };
+  const retired = getRetiredModelMetadataById(saved);
+  if (!retired) return { selection: 'auto' };
+  const replacement = retired.replacedBy ? getModelMetadataById(retired.replacedBy) : null;
+  if (replacement && reconcileManagedModelSelection(replacement.id, access) === replacement.id)
+    return {
+      selection: replacement.id,
+      retired: { name: retired.name, replacement: replacement.name },
+    };
+  return { selection: 'auto', retired: { name: retired.name } };
+}
+
 export function getManagedModelBadgeLabel(modelId: string): string {
   if (modelId === 'auto') return AUTO_OPTION.label;
   return getModelMetadataById(modelId)?.name ?? modelId;
@@ -340,7 +372,12 @@ export function getManagedEffortControlState(
     options: ladder.levels,
     gated: ladder.gated,
     ...(unlockPlanLabel ? { unlockPlanLabel } : {}),
-    effort: resolveEffortOnLadder(ladder, requestedEffort),
+    // Auto chooses effort with the route; until the user picks one, Medium is the stop shown when the
+    // model offers it, the same default the web app starts on.
+    effort:
+      requestedEffort === undefined && autoSelected && ladder.levels.includes('medium')
+        ? 'medium'
+        : resolveEffortOnLadder(ladder, requestedEffort),
     description: `Applies to ${modelLabel}.`,
   };
 }

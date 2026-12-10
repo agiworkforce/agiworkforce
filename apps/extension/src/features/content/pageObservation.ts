@@ -1,4 +1,5 @@
 import { sanitizePageText } from '../../background/policy';
+import { generateUuid } from '../../lib/uuid';
 import { MAX_PAGE_TEXT_CHARACTERS } from './in-page-panel/pageActions';
 import {
   findPageElements,
@@ -9,7 +10,7 @@ import {
   nativeFieldValue,
 } from './pageElements';
 import { parseFormFillPlan } from './formFillPlan';
-import { fillNativeFormBatch } from './formBatch';
+import { describeFormField, fillNativeFormBatch } from './formBatch';
 
 const PASSWORD_WORD = /\bpassw(?:or)?d\b/i;
 
@@ -19,7 +20,12 @@ let latestFormSnapshot: {
   fields: Map<string, { element: Element; signature: string; value: string | boolean }>;
 } | null = null;
 
-export async function fillObservedForm(value: unknown, expectedUrl: string, snapshotId: string) {
+export async function fillObservedForm(
+  value: unknown,
+  expectedUrl: string,
+  snapshotId: string,
+  options: { confirmedIdentifiers?: readonly string[]; describeOnly?: boolean } = {},
+) {
   const plan = parseFormFillPlan(value);
   const snapshot = latestFormSnapshot;
   if (
@@ -38,8 +44,16 @@ export async function fillObservedForm(value: unknown, expectedUrl: string, snap
     signature: snapshot.fields.get(selector)?.signature ?? '',
     observedValue: snapshot.fields.get(selector)?.value,
   }));
+  // Describing is a read: it names the fields and fills nothing, and the snapshot is kept.
+  if (options.describeOnly === true)
+    return {
+      success: true,
+      described: fields.map((field) => describeFormField(field, expectedUrl)),
+    };
   latestFormSnapshot = null;
-  return fillNativeFormBatch(fields, expectedUrl, plan.replaceExisting);
+  return fillNativeFormBatch(fields, expectedUrl, plan.replaceExisting, {
+    confirmedIdentifiers: options.confirmedIdentifiers ?? [],
+  });
 }
 
 export function capturePageObservation(expectedUrl: string): {
@@ -54,7 +68,7 @@ export function capturePageObservation(expectedUrl: string): {
 
   const controls: Array<Record<string, unknown>> = [];
   const snapshot = {
-    id: crypto.randomUUID(),
+    id: generateUuid(),
     url: expectedUrl,
     fields: new Map<string, { element: Element; signature: string; value: string | boolean }>(),
   };
@@ -85,6 +99,8 @@ export function capturePageObservation(expectedUrl: string): {
             ? 'secret'
             : 'sensitive',
         protected: true,
+        // Whether it holds anything, never what: a filled field is not read as empty.
+        state: element.value.length > 0 ? 'filled, value hidden' : 'empty',
       };
       const size = JSON.stringify(stub).length;
       if (size > remaining) {

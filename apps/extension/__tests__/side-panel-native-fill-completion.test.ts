@@ -98,6 +98,7 @@ function harness() {
     settleBrowserActivity,
     composerBrowserRun: null,
     taskSiteGrants: { releaseTask: vi.fn(async () => undefined) },
+    confirmedIdentifiersByStream: new Map<string, Set<string>>(),
     quotaWarnedStreamIds: new Set<string>(),
     refreshCloudAccountUI: vi.fn(),
     resolvedRouteByStreamId: new Map(),
@@ -107,6 +108,8 @@ function harness() {
     cloudRunsByStreamId: new Map(),
     stopManagedChatKeepalive: vi.fn(),
     removeThinking: vi.fn(),
+    answerSaysOtherTabUnavailable: () => false,
+    offerOtherTabsForRetry: null,
     updateSendButton: vi.fn(),
     saveMessages: vi.fn(() => {
       snapshots.push(structuredClone(message));

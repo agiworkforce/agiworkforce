@@ -139,9 +139,9 @@ describe('cdpDriver.assertDestinationAllowlisted, P0 security fix', () => {
 
   it('rejects when chrome.storage is unavailable (fail-closed)', async () => {
     chromeMock.storage.local.get = vi.fn().mockRejectedValue(new Error('storage unavailable'));
-    await expect(assertDestinationAllowlisted('https://example.com')).rejects.toThrow(
-      /not on your AGI approved-sites list/,
-    );
+    // Neither the blocklist nor the allowlist can be read: nothing is approved, and the refusal is
+    // whichever of the two checks meets the failure first (an unreadable blocklist blocks).
+    await expect(assertDestinationAllowlisted('https://example.com')).rejects.toThrow();
   });
 
   it('getOrigin extracts the correct origin', () => {

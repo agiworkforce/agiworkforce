@@ -69,10 +69,23 @@ describe('Full access acts without asking on approved sites only', () => {
         siteApproved: approved,
       }),
     ).resolves.toBe(false);
+    // A crucial step asks, even where the task was allowed to act; a step that is only always-ask (a
+    // dropdown, a reload) asks in Full access too, though Auto runs it: no decision record names these
+    // routine in Full access, so Full access is not made lighter than it was.
     await expect(
       actionNeedsApproval({
         ...fullAccess,
         alwaysAsk: true,
+        crucial: true,
+        allowedForTask: true,
+        siteApproved: approved,
+      }),
+    ).resolves.toBe(true);
+    await expect(
+      actionNeedsApproval({
+        ...fullAccess,
+        alwaysAsk: true,
+        crucial: false,
         allowedForTask: true,
         siteApproved: approved,
       }),

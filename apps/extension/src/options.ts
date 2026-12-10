@@ -39,8 +39,11 @@ import {
   AUTO_MODE_DISCLOSURE,
   createSitePermissionPolicySection,
 } from './features/options/site-permission-policy';
+import { createAllSitesRow } from './features/options/all-sites-row';
 import { createHistoryAccessRow } from './features/options/history-access-row';
+import { saveApprovedSites } from './features/options/allowlist-save';
 import { createBlockedSitesSection } from './features/options/blocked-sites-section';
+import { blockedHostOf, urlBlockedBy } from './features/site-policy/blockMatch';
 import {
   readUserSiteBlocklist,
   USER_SITE_BLOCKLIST_STORAGE_KEY,
@@ -1171,12 +1174,7 @@ async function loadAllowlist(): Promise<string[]> {
 }
 
 async function saveAllowlist(list: string[]): Promise<void> {
-  const approved = sanitizeApprovedSiteOrigins(list);
-  const blocked = await readUserSiteBlocklist();
-  await chrome.storage.local.set({
-    [SITE_ALLOWLIST_STORAGE_KEY]: approved,
-    [USER_SITE_BLOCKLIST_STORAGE_KEY]: blocked.filter((origin) => !approved.includes(origin)),
-  });
+  await saveApprovedSites(list);
 }
 
 function buildPage(): void {
@@ -1308,6 +1306,7 @@ function buildPage(): void {
   );
   browserControlBoundary.appendChild(browserControlBoundaryText);
   permSection.appendChild(browserControlBoundary);
+  permSection.appendChild(createAllSitesRow().element);
 
   const accessDetails = el('details', { class: 'opt-access-details' });
   accessDetails.appendChild(el('summary', {}, 'How browser access works'));
@@ -1315,7 +1314,7 @@ function buildPage(): void {
     el(
       'div',
       { class: 'opt-row-hint' },
-      `${AUTO_MODE_DISCLOSURE} Computer use uses Chrome DevTools Protocol (CDP) only after you start a run on an approved site that you have separately granted full browser control. The debugger stays attached for the run’s page observation and actions, then detaches when the run ends. AGI does not expose an unrestricted CDP developer mode.`,
+      `${AUTO_MODE_DISCLOSURE} Computer use uses Chrome DevTools Protocol (CDP) only after you start a run on a site your approval covers (the one approval you gave when you started, or one you gave that site). The debugger stays attached for the run’s page observation and actions, then detaches when the run ends. AGI does not expose an unrestricted CDP developer mode.`,
     ),
   );
   permSection.appendChild(accessDetails);
@@ -1581,10 +1580,20 @@ function buildPage(): void {
       consentOriginLine.textContent = origin;
       consentPrompt.hidden = false;
       addBtn.disabled = true;
-      const isBlocked = (await readUserSiteBlocklist()).includes(origin);
+      const blockedList = await readUserSiteBlocklist().catch(() => [] as string[]);
+      const covering = blockedList.find((entry) => urlBlockedBy(origin, [entry]));
+      if (covering !== undefined && covering !== blockedHostOf(origin)) {
+        // Blocked on another name: approving it would not lift that block, so it is refused here.
+        closeConsentPrompt();
+        setAllowlistStatus(
+          `${origin} is blocked because you blocked ${covering}. Remove that block first, then approve it.`,
+          true,
+        );
+        return;
+      }
       setAllowlistStatus(
-        isBlocked
-          ? `Granting browser control will remove ${origin} from your blocked sites.`
+        covering !== undefined
+          ? `Granting browser control will remove ${covering} from your blocked sites. That block covers every address under it (www., other subdomains, http, https and any port), so all of them are unblocked, not only ${origin}.`
           : `Confirm browser control for ${origin} to approve it.`,
       );
       consentGrantBtn.focus();

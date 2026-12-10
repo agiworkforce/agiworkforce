@@ -175,6 +175,79 @@ describe('durable caller tool custody', () => {
     ).toBeUndefined();
   });
 
+  it('re-bases the task onto the document a read found in its own tab, so later actions are held to it', async () => {
+    const memory = memoryStorage();
+    const original = {
+      tabId: 17,
+      windowId: 3,
+      url: 'https://example.test/jobs',
+      documentId: 'jobs-document',
+    };
+    const moved = {
+      tabId: 17,
+      windowId: 3,
+      url: 'https://example.test/job-1',
+      documentId: 'job-document',
+    };
+    const custody = createChromeCallerToolCustody(
+      { ...binding, browserContext: original },
+      () => undefined,
+      memory.storage,
+    );
+    await custody.admit('fixture-rebase', tools);
+    await custody.bindRun(runId);
+    const step = checkpoint();
+    await custody.claim(step);
+    await custody.claimAction(step, step.calls[0]!.id);
+    await custody.completeAction(
+      step,
+      { tool_call_id: step.calls[0]!.id, content: 'The job page' },
+      {
+        tabId: moved.tabId,
+        url: moved.url,
+        documentId: moved.documentId,
+        formSnapshotId: '11111111-1111-4111-8111-111111111111',
+      },
+      moved,
+    );
+    const saved = await readChromeCallerToolCustody(
+      binding.owner,
+      runId,
+      () => undefined,
+      memory.storage,
+    );
+    expect(saved?.currentBrowserContext).toEqual(moved);
+    expect(saved?.binding.browserContext).toEqual(original);
+    expect(saved?.browserObservation?.documentId).toBe('job-document');
+  });
+
+  it('does not let a read move the task into another window', async () => {
+    const memory = memoryStorage();
+    const original = {
+      tabId: 17,
+      windowId: 3,
+      url: 'https://example.test/jobs',
+      documentId: 'jobs-document',
+    };
+    const custody = createChromeCallerToolCustody(
+      { ...binding, browserContext: original },
+      () => undefined,
+      memory.storage,
+    );
+    await custody.admit('fixture-rebase-window', tools);
+    await custody.bindRun(runId);
+    const step = checkpoint();
+    await custody.claim(step);
+    await custody.claimAction(step, step.calls[0]!.id);
+    await expect(
+      custody.completeAction(step, { tool_call_id: step.calls[0]!.id, content: 'read' }, null, {
+        ...original,
+        windowId: 4,
+        documentId: 'elsewhere',
+      }),
+    ).rejects.toThrow();
+  });
+
   it('refuses context promotion by a read receipt', async () => {
     const memory = memoryStorage();
     const original = {

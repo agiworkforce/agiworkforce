@@ -19,7 +19,36 @@ export const REQUIRED_MANIFEST_KEYS = [
 const VERSION_PATTERN = /^\d{1,5}(\.\d{1,5}){0,3}$/;
 const MANIFEST_VERSION = 3;
 
-export function manifestSchemaViolations(manifest) {
+/**
+ * Host patterns that reach every site. One may sit in `host_permissions`, where
+ * Chrome grants it at install, only when the baseline names it under a decision
+ * record; `<all_urls>` also covers `file:` and is never accepted there.
+ */
+const BLANKET_HOST_PATTERN = /^(\*|[a-z][a-z0-9+.-]*):\/\/\*(\/.*)?$/u;
+
+/** Whether a match pattern reaches every host: `<all_urls>` or any scheme with `*` as its host. */
+export function isBlanketHostPattern(pattern) {
+  const normalized = String(pattern).trim().toLowerCase();
+  return normalized === '<all_urls>' || BLANKET_HOST_PATTERN.test(normalized);
+}
+
+/**
+ * The baseline's install-time blanket hosts are a standing exception, so the
+ * entry must name the decision record that allows it, and that record must
+ * exist. `recordExists` answers for a repository-relative path.
+ */
+export function blanketHostDecisionViolations(entry, recordExists) {
+  if (!entry || (entry.hosts ?? []).length === 0) return [];
+  const decision = typeof entry.decision === 'string' ? entry.decision : '';
+  if (!/^docs\/decisions\/[\w.-]+\.md$/u.test(decision)) {
+    return ['install_time_blanket_hosts must name its decision record under docs/decisions/'];
+  }
+  return recordExists(decision)
+    ? []
+    : [`install_time_blanket_hosts names ${decision}, which does not exist`];
+}
+
+export function manifestSchemaViolations(manifest, { installTimeBlanketHosts = [] } = {}) {
   const violations = [];
   if (manifest === null || typeof manifest !== 'object') return ['manifest.json is not an object'];
   for (const key of REQUIRED_MANIFEST_KEYS) {
@@ -55,11 +84,16 @@ export function manifestSchemaViolations(manifest) {
     }
   }
   for (const host of manifest.host_permissions ?? []) {
-    if (host === '<all_urls>' || host === 'http://*/*' || host === 'https://*/*') {
-      violations.push(
-        `host_permissions grants ${host}; a blanket grant belongs in optional_host_permissions`,
-      );
-    }
+    if (!isBlanketHostPattern(host)) continue;
+    if (
+      String(host).trim().toLowerCase() !== '<all_urls>' &&
+      installTimeBlanketHosts.includes(host)
+    )
+      continue;
+    violations.push(
+      `host_permissions grants ${host}; a blanket grant belongs in optional_host_permissions ` +
+        'unless the baseline lists it under a decision record',
+    );
   }
   return violations;
 }

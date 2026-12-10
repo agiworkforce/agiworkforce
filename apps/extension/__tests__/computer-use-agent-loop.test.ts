@@ -17,6 +17,7 @@
  * @vitest-environment jsdom
  */
 
+import { PROTECTED_FIELD_REFUSAL } from '../src/features/computer-use/approvalPolicy';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createCdpInspectionFixture } from './fixtures/cdp-inspection';
 
@@ -49,6 +50,30 @@ const chromeMock = vi.hoisted(() => {
       const expr = p?.expression ?? '';
       if (expr.includes('document.readyState') && !expr.includes('indexMap')) {
         callback({ result: { type: 'string', value: 'complete|1|buttonSubmit' } });
+        return;
+      }
+      if (expr.includes('url: location.href, height:')) {
+        // The same page every time: its address, height and contents do not change.
+        callback({
+          result: {
+            type: 'string',
+            value: JSON.stringify({
+              url: 'https://qa-fixtures.example.com/list.html',
+              height: 4200,
+              items: 120,
+              rows: 20,
+            }),
+          },
+        });
+        return;
+      }
+      if (expr.includes('function detectPaymentSignals')) {
+        // A page that shows no sign of taking payment.
+        callback({ result: { type: 'string', value: 'none' } });
+        return;
+      }
+      if (expr.includes('unreadable:')) {
+        callback({ result: { type: 'string', value: '{"signature":null,"unreadable":false}' } });
         return;
       }
       if (expr.includes('indexMap')) {
@@ -741,15 +766,15 @@ describe('computer-use agent loop, one round-trip', () => {
 
   it('refuses a download when the run has nobody to ask, rather than taking the file', async () => {
     // Turning "ask before acting" off used to remove the approval hook, so a
-    // download ran unasked. A file written to the machine outlives the run and
-    // the tab, so it needs a person even in an autonomous run.
+    // download ran unasked. A file that can run code outlives the run and the tab, so it needs a
+    // person even in an autonomous run (a document does not: the task's own downloads are kept).
     fetchMock.mockReset();
     fetchMock
       .mockResolvedValueOnce({
         ok: true,
         status: 200,
         headers: new Headers(),
-        body: makeNamedToolCallSseStream('download_file', { url: 'https://x.test/a.zip' }),
+        body: makeNamedToolCallSseStream('download_file', { url: 'https://x.test/setup.exe' }),
       })
       .mockResolvedValueOnce({
         ok: true,
@@ -775,7 +800,7 @@ describe('computer-use agent loop, one round-trip', () => {
         ok: true,
         status: 200,
         headers: new Headers(),
-        body: makeNamedToolCallSseStream('download_file', { url: 'https://x.test/a.zip' }),
+        body: makeNamedToolCallSseStream('download_file', { url: 'https://x.test/setup.exe' }),
       })
       .mockResolvedValueOnce({
         ok: true,
@@ -789,7 +814,7 @@ describe('computer-use agent loop, one round-trip', () => {
 
     expect(onBeforeAction).toHaveBeenCalledWith(
       'download_file',
-      { url: 'https://x.test/a.zip' },
+      { url: 'https://x.test/setup.exe' },
       undefined,
       { alwaysAsk: true, reason: 'download' },
     );
@@ -994,10 +1019,12 @@ describe('computer-use agent loop, one round-trip', () => {
       '<form action="/find" method="get"><input type="text" name="query" aria-label="Find a book"></form>',
       'html > body > form > input',
       'press_key',
+      // A GET form is not a search by its method (a script-submitted form reports it too): only a search
+      // field makes Enter a search.
       { alwaysAsk: true, reason: 'publish' },
     ],
     [
-      '<form><input type="text" name="body" aria-label="Write a reply"></form>',
+      '<form method="post"><input type="text" name="body" aria-label="Write a reply"></form>',
       'html > body > form > input',
       'press_key',
       { alwaysAsk: true, reason: 'publish' },
@@ -1092,7 +1119,8 @@ describe('computer-use agent loop, one round-trip', () => {
   );
 
   it('does not ask again to type text the user declined, whichever element is targeted', async () => {
-    document.body.innerHTML = '<input type="password" aria-label="Synthetic password">';
+    document.body.innerHTML = '<input type="text" aria-label="Synthetic notes">';
+    document.querySelector('input')!.focus();
     const indexed = {
       raw: true,
       summary: JSON.stringify({
@@ -1562,7 +1590,13 @@ describe('inspectActivation reads what a click or Enter would start, without act
         }
         if (
           method === 'Runtime.evaluate' &&
-          (expr.startsWith('(() => { const el = ') || expr.includes('const result = { pageUrl'))
+          (expr.startsWith('(() => { const el = ') ||
+            expr.includes('const result = { pageUrl') ||
+            expr.includes('function detectPaymentSignals') ||
+            expr.includes('Boolean(focused &&') ||
+            expr.includes('reader.isAutocomplete(target)') ||
+            expr.includes('reader.valueReport(') ||
+            expr.includes("getAttribute('aria-describedby')"))
         ) {
           try {
             callback({ result: { type: 'object', value: evaluateInPage(expr) } });
@@ -1592,6 +1626,9 @@ describe('inspectActivation reads what a click or Enter would start, without act
       kind: 'download',
       method: null,
       submitsForm: false,
+      inDialog: false,
+      holdsPayment: false,
+      submitter: null,
     });
   });
 
@@ -1621,6 +1658,986 @@ describe('inspectActivation reads what a click or Enter would start, without act
       kind: 'none',
       method: null,
       submitsForm: false,
+      inDialog: false,
+      holdsPayment: false,
+      submitter: null,
     });
+  });
+
+  it('reads whether keystrokes with no element number would land on a field the user must fill in', async () => {
+    const driver = await import('../src/features/computer-use/cdpDriver');
+    pageWith('<input type="password" aria-label="Password"><input type="text" aria-label="Notes">');
+    // Nothing identifiable holds focus on a page that has a password field: it could be that one.
+    await expect(driver.isFocusedFieldProtected(42)).resolves.toBe(true);
+    document.querySelectorAll('input')[1]!.focus();
+    await expect(driver.isFocusedFieldProtected(42)).resolves.toBe(false);
+    document.querySelectorAll('input')[0]!.focus();
+    await expect(driver.isFocusedFieldProtected(42)).resolves.toBe(true);
+    // With no protected field on the page, an unfocused keystroke has nothing to land on that is one.
+    pageWith('<input type="text" aria-label="Notes">');
+    await expect(driver.isFocusedFieldProtected(42)).resolves.toBe(false);
+  });
+
+  it('re-reads the focus right before typing with no element number, and types nothing into a protected field', async () => {
+    const driver = await import('../src/features/computer-use/cdpDriver');
+    pageWith(
+      '<input type="text" aria-label="Notes" id="n"><input type="password" aria-label="Password" id="p">',
+    );
+    document.getElementById('n')!.focus();
+    const prior = chromeMock.debugger.sendCommand.getMockImplementation()!;
+    chromeMock.debugger.sendCommand.mockImplementation(
+      (target: unknown, method: string, params: unknown, callback: (result: unknown) => void) => {
+        const expr = (params as { expression?: string } | undefined)?.expression ?? '';
+        // The page moves focus to the password field after the writable check and before the text.
+        if (method === 'Runtime.evaluate' && expr.includes('reader.isAutocomplete(target)'))
+          document.getElementById('p')!.focus();
+        prior(target, method, params, callback);
+      },
+    );
+    const failure = await driver.type(42, 'hunter2').then(
+      () => null,
+      (error: Error) => error,
+    );
+    // Refused for the protected field it moved to, not for any other reason.
+    expect(failure?.message).toBe(PROTECTED_FIELD_REFUSAL);
+    expect(
+      chromeMock.debugger.sendCommand.mock.calls.some(
+        ([, method]) => method === 'Input.insertText',
+      ),
+    ).toBe(false);
+  });
+
+  describe('scrolling to the end of a list that loads more as it is reached', () => {
+    // A page whose last row loads ten more when it comes into view, as an IntersectionObserver on a
+    // sentinel does: it fires on the way in, not while the sentinel stays in view.
+    function listPage(options: { quirk: boolean; total: number }) {
+      const page = { height: 1000, view: 800, top: 0, loaded: 10, wasInView: false, wheels: 0 };
+      const inView = (): boolean => page.top + page.view >= page.height - 100;
+      const apply = (
+        callback: (result: unknown) => void,
+        method: string,
+        params: unknown,
+      ): boolean => {
+        const expr = (params as { expression?: string } | undefined)?.expression ?? '';
+        if (method === 'Runtime.evaluate' && expr.includes('Math.round(window.scrollY)')) {
+          callback({
+            result: {
+              type: 'string',
+              value: JSON.stringify({
+                height: page.height,
+                items: page.loaded + 20,
+                top: page.top,
+                view: page.view,
+              }),
+            },
+          });
+          return true;
+        }
+        if (method === 'Runtime.evaluate' && expr.includes('innerWidth / 2')) {
+          callback({ result: { type: 'object', value: { x: 400, y: 300 } } });
+          return true;
+        }
+        if (method === 'Input.dispatchMouseEvent') {
+          const delta = (params as { deltaY?: number }).deltaY ?? 0;
+          page.wheels += 1;
+          page.top = Math.max(0, Math.min(page.top + delta, page.height - page.view));
+          const now = inView();
+          if (now && !page.wasInView && page.loaded < options.total) {
+            page.loaded += 10;
+            // The new rows push the sentinel down; in the quirk it stays in view.
+            page.height += options.quirk ? 50 : 600;
+          }
+          page.wasInView = inView();
+          callback({});
+          return true;
+        }
+        return false;
+      };
+      return { page, apply };
+    }
+
+    it.each([
+      ['a list that loads more each time the bottom is reached', false],
+      ['a list whose sentinel stays in view after a load, which needs a nudge', true],
+    ])(
+      'loads more until the page stops growing: %s',
+      async (_name, quirk) => {
+        const driver = await import('../src/features/computer-use/cdpDriver');
+        const { page, apply } = listPage({ quirk, total: 60 });
+        pageWith('<ol></ol><button>x</button>');
+        const prior = chromeMock.debugger.sendCommand.getMockImplementation()!;
+        chromeMock.debugger.sendCommand.mockImplementation(
+          (
+            target: unknown,
+            method: string,
+            params: unknown,
+            callback: (result: unknown) => void,
+          ) => {
+            if (!apply(callback, method, params)) prior(target, method, params, callback);
+          },
+        );
+        const report = await driver.scrollToEnd(42);
+        expect(page.loaded).toBe(60);
+        expect(report.reachedEnd).toBe(true);
+        expect(report.heightAfter).toBeGreaterThan(report.heightBefore);
+        expect(report.itemsAfter).toBeGreaterThan(report.itemsBefore);
+        expect(report.rounds).toBeLessThanOrEqual(15);
+      },
+      60_000,
+    );
+
+    it('stops at once on a page that does not grow, and says so', async () => {
+      const driver = await import('../src/features/computer-use/cdpDriver');
+      const { page, apply } = listPage({ quirk: false, total: 10 });
+      pageWith('<ol></ol><button>x</button>');
+      const prior = chromeMock.debugger.sendCommand.getMockImplementation()!;
+      chromeMock.debugger.sendCommand.mockImplementation(
+        (target: unknown, method: string, params: unknown, callback: (result: unknown) => void) => {
+          if (!apply(callback, method, params)) prior(target, method, params, callback);
+        },
+      );
+      const report = await driver.scrollToEnd(42);
+      expect(page.loaded).toBe(10);
+      expect(report.reachedEnd).toBe(true);
+      expect(report.rounds).toBe(1);
+    }, 60_000);
+
+    it('is a scroll option the agent can use, alone', async () => {
+      const definition = (
+        await import('../src/features/computer-use/browserToolDefinitions')
+      ).BROWSER_TOOL_DEFINITIONS.find((tool) => tool.function.name === 'scroll')!;
+      expect(JSON.stringify(definition)).toContain('toEnd');
+    });
+  });
+
+  it('reads what is near a control, each text on its own, and its real checked state', async () => {
+    const driver = await import('../src/features/computer-use/cdpDriver');
+    pageWith(
+      '<form><p id="note">Billed $12.99/mo</p><button id="s" aria-describedby="note">Subscribe</button></form>' +
+        '<ul><li><input type="checkbox" id="c" checked> Route protection $2.98</li>' +
+        '<li><input type="checkbox" id="f"> [checked] Gift wrap $3</li></ul>',
+    );
+    const near = await driver.getTargetNearby(42, '#s');
+    expect(near?.described).toContain('$12.99/mo');
+    expect(near?.checked).toBe(false);
+    const ticked = await driver.getTargetNearby(42, '#c');
+    expect(ticked?.checked).toBe(true);
+    expect(ticked?.container).toContain('$2.98');
+    // Text that says "[checked]" does not tick a box.
+    const forged = await driver.getTargetNearby(42, '#f');
+    expect(forged?.checked).toBe(false);
+    expect(forged?.container).toContain('[checked]');
+  });
+
+  it('reads what is near the focused control for a key, as it does for a click', async () => {
+    const driver = await import('../src/features/computer-use/cdpDriver');
+    pageWith('<ul><li><label>Gift wrap +$4.99 <input type="checkbox" id="g"></label></li></ul>');
+    document.querySelector<HTMLInputElement>('#g')!.focus();
+    const near = await driver.getTargetNearby(42, 'focused');
+    expect(near?.container).toContain('$4.99');
+    expect(near?.checked).toBe(false);
+  });
+
+  it('reads the form’s default submit button for Enter in a field, and compares it at press time', async () => {
+    const driver = await import('../src/features/computer-use/cdpDriver');
+    pageWith(
+      '<form action="/place" method="post"><input name="discount" aria-label="Discount code">' +
+        '<button type="button">Apply</button><button type="submit">Place order</button></form>',
+    );
+    const activation = await driver.inspectActivation(42, { x: 20, y: 20 }, 'Enter');
+    expect(activation.submitsForm).toBe(true);
+    // The button implicit submission presses, not the field the key is pressed in.
+    expect(activation.submitter).toContain('Place order');
+    // A click on the button itself has no separate submitter: it is the target.
+    const click = await driver.inspectActivation(42, { x: 20, y: 20 }, null);
+    expect(click.submitter ?? null).toBeNull();
+  });
+
+  it('reports what a field holds after typing: the live value, or only "filled" for a withheld field', async () => {
+    const driver = await import('../src/features/computer-use/cdpDriver');
+    pageWith(
+      '<input id="user" type="email" aria-label="Email"><input id="pw" type="password" aria-label="Password">',
+    );
+    (document.getElementById('user') as HTMLInputElement).value = 'qa.user';
+    (document.getElementById('pw') as HTMLInputElement).value = 'hunter2';
+    await expect(driver.readFieldHolds(42, '#user')).resolves.toEqual({ value: 'qa.user' });
+    await expect(driver.readFieldHolds(42, '#pw')).resolves.toEqual({
+      state: 'filled, value hidden',
+    });
+    (document.getElementById('pw') as HTMLInputElement).value = '';
+    await expect(driver.readFieldHolds(42, '#pw')).resolves.toEqual({ state: 'empty' });
+  });
+
+  it('sees a payment page: a card field, a bank field or a payment frame, and not a total or a wallet button', async () => {
+    const driver = await import('../src/features/computer-use/cdpDriver');
+    pageWith('<form><input name="q"></form>');
+    await expect(driver.pageHasPaymentSignal(42)).resolves.toBe(false);
+    pageWith('<form><input autocomplete="cc-number" name="x"></form>');
+    await expect(driver.pageHasPaymentSignal(42)).resolves.toBe(true);
+    pageWith('<form><iframe src="https://js.stripe.com/v3/elements-inner.html"></iframe></form>');
+    await expect(driver.pageHasPaymentSignal(42)).resolves.toBe(true);
+    pageWith('<input name="iban">');
+    await expect(driver.pageHasPaymentSignal(42)).resolves.toBe(true);
+    // A total and a wallet button alone do not make a payment page: a product page has both.
+    pageWith('<form><p>Order total: $48.20</p><button>Buy with Shop Pay</button></form>');
+    await expect(driver.pageHasPaymentSignal(42)).resolves.toBe(false);
+  });
+
+  it('fails closed when the focused field cannot be read at all', async () => {
+    const driver = await import('../src/features/computer-use/cdpDriver');
+    pageWith('<input type="text" aria-label="Notes">');
+    const prior = chromeMock.debugger.sendCommand.getMockImplementation()!;
+    chromeMock.debugger.sendCommand.mockImplementation(
+      (target: unknown, method: string, params: unknown, callback: (result: unknown) => void) => {
+        const expr = (params as { expression?: string } | undefined)?.expression ?? '';
+        if (method === 'Runtime.evaluate' && expr.includes('focusedElement')) {
+          callback({ result: { type: 'undefined' }, exceptionDetails: { text: 'boom' } });
+          return;
+        }
+        prior(target, method, params, callback);
+      },
+    );
+    await expect(driver.isFocusedFieldProtected(42)).resolves.toBe(true);
+  });
+
+  describe('a click at a point or a selector', () => {
+    it('is not pressed when the page was replaced after the point was worked out', async () => {
+      const driver = await import('../src/features/computer-use/cdpDriver');
+      const { StalePageError } = await import('../src/features/computer-use/taskNavigation');
+      pageWith('<button>Apply</button>');
+      chromeMock.debugger.sendCommand.mockClear();
+      const prior = chromeMock.debugger.sendCommand.getMockImplementation()!;
+      let replaced = false;
+      chromeMock.debugger.sendCommand.mockImplementation(
+        (target: unknown, method: string, params: unknown, callback: (result: unknown) => void) => {
+          const expr = (params as { expression?: string } | undefined)?.expression ?? '';
+          if (
+            !replaced &&
+            method === 'Runtime.evaluate' &&
+            expr.startsWith('({ width: innerWidth')
+          ) {
+            // Another document loads in the tab while the point is being checked.
+            replaced = true;
+            inspection.navigate('loader-after', 'https://example.com/elsewhere');
+          }
+          prior(target, method, params, callback);
+        },
+      );
+      await expect(driver.click(42, { x: 20, y: 20 })).rejects.toBeInstanceOf(StalePageError);
+      expect(
+        chromeMock.debugger.sendCommand.mock.calls.some(([, method]) =>
+          String(method).startsWith('Input.dispatchMouseEvent'),
+        ),
+      ).toBe(false);
+    });
+
+    it('is held to what the model last read: a page replaced after that read is not pressed, by point or by selector', async () => {
+      const driver = await import('../src/features/computer-use/cdpDriver');
+      const { StalePageError } = await import('../src/features/computer-use/taskNavigation');
+      pageWith('<button id="apply">Apply</button>');
+      chromeMock.debugger.sendCommand.mockClear();
+      const summary = await driver.getPageContent(42);
+      expect(summary).not.toContain('getPageContent error');
+      // The tab loads another document before the model's next action, and nothing is mid-flight.
+      inspection.navigate('loader-after-read', 'https://example.com/elsewhere');
+      await expect(driver.click(42, { x: 20, y: 20 })).rejects.toBeInstanceOf(StalePageError);
+      pageWith('<button id="apply">Apply</button>');
+      await driver.getPageContent(42);
+      inspection.navigate('loader-after-read-2', 'https://example.com/elsewhere-2');
+      await expect(driver.click(42, '#apply')).rejects.toBeInstanceOf(StalePageError);
+      expect(
+        chromeMock.debugger.sendCommand.mock.calls.some(([, method]) =>
+          String(method).startsWith('Input.dispatchMouseEvent'),
+        ),
+      ).toBe(false);
+    });
+
+    it('presses at a point when the page is still the one that was read', async () => {
+      const driver = await import('../src/features/computer-use/cdpDriver');
+      pageWith('<button id="apply">Apply</button>');
+      await driver.getPageContent(42);
+      await expect(driver.click(42, { x: 20, y: 20 })).resolves.toBeDefined();
+    });
+
+    describe('a frame on a site the person blocked, reached by its owner node and the live frame tree', () => {
+      const childFrame = (url: string) => ({ frame: { id: 'child-1', url } });
+
+      function withFrame(url: string, owned: { node?: unknown }): void {
+        const prior = chromeMock.debugger.sendCommand.getMockImplementation()!;
+        chromeMock.debugger.sendCommand.mockImplementation(
+          (
+            target: unknown,
+            method: string,
+            params: unknown,
+            callback: (result: unknown) => void,
+          ) => {
+            if (method === 'DOM.getNodeForLocation') {
+              // A cross-site frame is not entered: the hit node is its owner, in the parent's frame.
+              callback({ backendNodeId: 7, frameId: 'main-frame' });
+              return;
+            }
+            if (method === 'DOM.describeNode') {
+              callback(owned);
+              return;
+            }
+            if (method === 'Page.getFrameTree') {
+              prior(target, method, params, (result: unknown) => {
+                const tree = result as { frameTree?: Record<string, unknown> };
+                callback({
+                  ...tree,
+                  frameTree: { ...tree.frameTree, childFrames: [childFrame(url)] },
+                });
+              });
+              return;
+            }
+            prior(target, method, params, callback);
+          },
+        );
+      }
+
+      it('refuses a click at a point over a blocked frame, with nothing pressed', async () => {
+        const driver = await import('../src/features/computer-use/cdpDriver');
+        pageWith('<button id="apply">Apply</button>');
+        await chromeMock.storage.local.set({ agi_site_blocklist: ['blocked.example'] });
+        await driver.getPageContent(42);
+        withFrame('https://pay.blocked.example/form', { node: { frameId: 'child-1' } });
+        chromeMock.debugger.sendCommand.mockClear();
+        const { BLOCKED_FRAME_MESSAGE } =
+          await import('../src/features/computer-use/blockedFrames');
+        await expect(driver.click(42, { x: 20, y: 20 })).rejects.toThrow(BLOCKED_FRAME_MESSAGE);
+        expect(
+          chromeMock.debugger.sendCommand.mock.calls.some(([, method]) =>
+            String(method).startsWith('Input.dispatchMouseEvent'),
+          ),
+        ).toBe(false);
+        await chromeMock.storage.local.set({ agi_site_blocklist: [] });
+      });
+
+      it('lets the same click through when the frame is on a site that is not blocked', async () => {
+        const driver = await import('../src/features/computer-use/cdpDriver');
+        pageWith('<button id="apply">Apply</button>');
+        await chromeMock.storage.local.set({ agi_site_blocklist: ['blocked.example'] });
+        await driver.getPageContent(42);
+        withFrame('https://other.example/form', { node: { frameId: 'child-1' } });
+        await expect(driver.click(42, { x: 20, y: 20 })).resolves.toBeDefined();
+        await chromeMock.storage.local.set({ agi_site_blocklist: [] });
+      });
+
+      it('reports focus inside a blocked frame as blocked, so a key is refused and not asked about', async () => {
+        const driver = await import('../src/features/computer-use/cdpDriver');
+        pageWith('<iframe id="f"></iframe>');
+        await chromeMock.storage.local.set({ agi_site_blocklist: ['blocked.example'] });
+        const prior = chromeMock.debugger.sendCommand.getMockImplementation()!;
+        chromeMock.debugger.sendCommand.mockImplementation(
+          (
+            target: unknown,
+            method: string,
+            params: unknown,
+            callback: (result: unknown) => void,
+          ) => {
+            const expression = (params as { expression?: string } | undefined)?.expression ?? '';
+            if (method === 'Runtime.evaluate' && expression.startsWith('((doc) =>')) {
+              callback({
+                result: {
+                  type: 'string',
+                  value: JSON.stringify({ signature: null, unreadable: true }),
+                },
+              });
+              return;
+            }
+            if (method === 'Runtime.evaluate' && expression === 'document.activeElement') {
+              callback({ result: { type: 'object', objectId: 'focused-frame-owner' } });
+              return;
+            }
+            if (method === 'DOM.describeNode') {
+              callback({ node: { frameId: 'child-1' } });
+              return;
+            }
+            if (method === 'Page.getFrameTree') {
+              prior(target, method, params, (result: unknown) => {
+                const tree = result as { frameTree?: Record<string, unknown> };
+                callback({
+                  ...tree,
+                  frameTree: {
+                    ...tree.frameTree,
+                    childFrames: [childFrame('https://pay.blocked.example/form')],
+                  },
+                });
+              });
+              return;
+            }
+            prior(target, method, params, callback);
+          },
+        );
+        await expect(driver.readFocusedControl(42)).resolves.toMatchObject({
+          unreadable: true,
+          blockedFrame: true,
+        });
+        await chromeMock.storage.local.set({ agi_site_blocklist: [] });
+      });
+    });
+
+    it('re-checks the tab after the last round trip before the press, so the run guard sees it', async () => {
+      const driver = await import('../src/features/computer-use/cdpDriver');
+      pageWith('<button>Apply</button>');
+      const order: string[] = [];
+      const prior = chromeMock.debugger.sendCommand.getMockImplementation()!;
+      chromeMock.debugger.sendCommand.mockImplementation(
+        (target: unknown, method: string, params: unknown, callback: (result: unknown) => void) => {
+          order.push(method);
+          prior(target, method, params, callback);
+        },
+      );
+      await driver.click(42, { x: 20, y: 20 });
+      const press = order.indexOf('Input.dispatchMouseEvent');
+      expect(press).toBeGreaterThan(0);
+      // The document is read again, as a round trip the run's ownership check follows, before the press.
+      expect(
+        order.slice(0, press).filter((method) => method === 'Page.getFrameTree').length,
+      ).toBeGreaterThanOrEqual(2);
+    });
+  });
+});
+
+describe('a page that has stopped changing ends the loop with what was found', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    fetchMock.mockReset();
+  });
+
+  function looks(count: number): void {
+    for (let n = 0; n < count; n += 1)
+      fetchMock.mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        headers: new Headers(),
+        body: makeNamedToolCallSseStream('screenshot', {}),
+      });
+    fetchMock.mockResolvedValue({
+      ok: true,
+      status: 200,
+      headers: new Headers(),
+      body: makeFinalSseStream(),
+    });
+  }
+
+  it('stops after repeated looks at the same page, saying how many items it holds, instead of running to the step limit', async () => {
+    looks(40);
+    const steps: AgentLoopStep[] = [];
+    const result = await runAgentLoop('Collect every item across all of its pages', 42, {
+      maxSteps: 60,
+      onProgress: (step) => steps.push(step),
+    });
+    expect(result.stepsUsed).toBeLessThanOrEqual(8);
+    expect(result.cappedAtMaxSteps).toBe(false);
+    expect(result.finalMessage).toContain('did not change over 7 looks');
+    expect(result.finalMessage).toContain('about 20 list items');
+    // The model is told to answer before the hard stop.
+    const warned = result.history.some(
+      (message) =>
+        message.role === 'tool' &&
+        String(message.content).includes('has not changed over the last 5 looks'),
+    );
+    expect(warned).toBe(true);
+    expect(steps.some((step) => step.kind === 'final')).toBe(true);
+  });
+
+  it('does not stop a task whose page keeps changing, or whose steps act in between', async () => {
+    let height = 1000;
+    const prior = chromeMock.debugger.sendCommand.getMockImplementation()!;
+    chromeMock.debugger.sendCommand.mockImplementation(
+      (target: unknown, method: string, params: unknown, callback: (result: unknown) => void) => {
+        const expr = (params as { expression?: string } | undefined)?.expression ?? '';
+        if (method === 'Runtime.evaluate' && expr.includes('url: location.href, height:')) {
+          height += 500;
+          callback({
+            result: {
+              type: 'string',
+              value: JSON.stringify({
+                url: 'https://x.example/',
+                height,
+                items: height / 10,
+                rows: height / 50,
+              }),
+            },
+          });
+          return;
+        }
+        prior(target, method, params, callback);
+      },
+    );
+    looks(5);
+    const result = await runAgentLoop('Look at the page', 42, { maxSteps: 8 });
+    expect(result.finalMessage).not.toContain('did not change');
+    chromeMock.debugger.sendCommand.mockImplementation(prior);
+  }, 30_000);
+});
+
+describe('element numbers belong to the page they were read from', () => {
+  const PAGE = 'https://example.com/page';
+
+  function modelReplies(replies: Array<() => ReadableStream<Uint8Array>>): void {
+    fetchMock.mockReset();
+    for (const reply of replies) {
+      fetchMock.mockImplementationOnce(async () => ({
+        ok: true,
+        status: 200,
+        headers: new Headers(),
+        body: reply(),
+      }));
+    }
+  }
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    chromeMock.runtime.lastError = null;
+    const defaultImpl = (chromeMock.debugger as Record<string, unknown>)
+      ._defaultSendCommandImpl as Parameters<
+      typeof chromeMock.debugger.sendCommand.mockImplementation
+    >[0];
+    chromeMock.debugger.sendCommand.mockImplementation(defaultImpl);
+    chromeMock.tabs.get.mockImplementation((tabId: number) =>
+      Promise.resolve({ id: tabId, url: inspectionAddress() }),
+    );
+  });
+
+  let address = PAGE;
+  const inspectionAddress = (): string => address;
+  const navigate = (loader: string, url: string): void => {
+    address = url;
+    inspection.navigate(loader, url);
+  };
+  beforeEach(() => {
+    address = PAGE;
+  });
+
+  it('answers an action on a replaced page with where the tab is now, does nothing, and reads again', async () => {
+    modelReplies([
+      () => makeToolCallSseStream(),
+      () => {
+        // The page was replaced while the model was deciding.
+        navigate('loader-2', 'https://example.com/next');
+        return makeNamedToolCallSseStream('click', { index: 1 });
+      },
+      () => makeFinalSseStream(),
+    ]);
+    const steps: AgentLoopStep[] = [];
+    const result = await runAgentLoop('Press submit', 42, {
+      maxSteps: 4,
+      onBeforeAction: async () => true,
+      onProgress: (step) => steps.push(step),
+    });
+    const clickResult = result.history.find(
+      (message) => message.role === 'tool' && message.name === 'click',
+    )!;
+    expect(clickResult.content).toContain('The page changed since it was last read');
+    expect(clickResult.content).toContain('https://example.com/next');
+    // The loop read the new page at once, so the model continues from it.
+    expect(clickResult.content).toContain(DOM_SUMMARY_HEADING);
+    expect(
+      chromeMock.debugger.sendCommand.mock.calls.some(([, method]) =>
+        String(method).startsWith('Input.dispatch'),
+      ),
+    ).toBe(false);
+    expect(steps.some((step) => step.kind === 'error')).toBe(false);
+    expect(result.finalMessage).toContain('Task complete');
+  });
+
+  it('stops after three page-changed results in a row and names the page', async () => {
+    modelReplies([
+      () => makeToolCallSseStream(),
+      () => {
+        navigate('loader-2', 'https://example.com/one');
+        return makeNamedToolCallSseStream('click', { index: 1 });
+      },
+      () => {
+        navigate('loader-3', 'https://example.com/two');
+        return makeNamedToolCallSseStream('click', { index: 1 });
+      },
+      () => {
+        navigate('loader-4', 'https://example.com/three');
+        return makeNamedToolCallSseStream('click', { index: 1 });
+      },
+      () => makeFinalSseStream(),
+    ]);
+    const result = await runAgentLoop('Press submit', 42, {
+      maxSteps: 8,
+      onBeforeAction: async () => true,
+    });
+    expect(result.finalMessage).toContain('kept changing');
+    expect(result.finalMessage).toContain('example.com');
+    expect(result.history.filter((message) => message.name === 'click')).toHaveLength(3);
+    expect(fetchMock).toHaveBeenCalledTimes(4);
+  });
+
+  it('does not count a page that changed once and then held still', async () => {
+    modelReplies([
+      () => makeToolCallSseStream(),
+      () => {
+        navigate('loader-2', 'https://example.com/one');
+        return makeNamedToolCallSseStream('click', { index: 1 });
+      },
+      () => makeNamedToolCallSseStream('click', { index: 1 }),
+      () => makeFinalSseStream(),
+    ]);
+    const result = await runAgentLoop('Press submit', 42, {
+      maxSteps: 6,
+      onBeforeAction: async () => true,
+    });
+    expect(result.finalMessage).toContain('Task complete');
+    expect(result.finalMessage).not.toContain('kept changing');
+  });
+});
+
+describe('step 13: what the loop does with a gesture, a line break and a tap on a payment page', () => {
+  async function runOne(
+    markup: string,
+    selector: string,
+    tool: { name: string; args: Record<string, unknown> },
+    pageSignal = false,
+    extra: Record<string, unknown> = {},
+  ) {
+    document.body.innerHTML = markup;
+    const indexed = {
+      raw: true,
+      summary: JSON.stringify({
+        summary: CLEAN_DOM_SUMMARY,
+        indexMap: {
+          '1': {
+            selector,
+            signature: createDomElementReader().signatureFor(
+              document.querySelector(selector)!,
+              ELEMENT_LABEL_MAX_CHARS,
+            ),
+          },
+        },
+      }),
+    };
+    stubDomResponses([indexed, indexed, indexed]);
+    const driver = await import('../src/features/computer-use/cdpDriver');
+    const drag = vi.spyOn(driver, 'drag').mockResolvedValue(undefined);
+    const swipe = vi.spyOn(driver, 'swipe').mockResolvedValue(undefined);
+    const click = vi.spyOn(driver, 'click').mockResolvedValue({ x: 1, y: 1 });
+    for (const spy of [drag, swipe, click]) spy.mockClear();
+    vi.spyOn(driver, 'pageHasPaymentSignal').mockResolvedValue(pageSignal);
+    fetchMock.mockReset();
+    const step = (body: ReadableStream<Uint8Array>) => ({
+      ok: true,
+      status: 200,
+      headers: new Headers(),
+      body,
+    });
+    fetchMock
+      .mockResolvedValueOnce(step(makeNamedToolCallSseStream(tool.name, tool.args)))
+      .mockResolvedValueOnce(step(makeFinalSseStream()));
+    const onBeforeAction = vi.fn().mockResolvedValue(true);
+    const watcher = await import('../src/features/computer-use/clickDownloadWatch');
+    const watch = vi.spyOn(watcher, 'watchClickDownloads').mockReturnValue(() => undefined);
+    watch.mockClear();
+    await runAgentLoop('Do it', 42, { maxSteps: 10, onBeforeAction, ...extra });
+    return { drag, swipe, click, onBeforeAction, watch };
+  }
+
+  it('performs a drag inside one element exactly as asked: a slider is moved, not clicked', async () => {
+    const { drag, click } = await runOne(
+      '<input type="range" aria-label="Volume" min="0" max="100">',
+      'html > body > input',
+      { name: 'drag', args: { startIndex: 1, endX: 95, endY: 20, commits: 'none' } },
+    );
+    expect(drag).toHaveBeenCalledOnce();
+    expect(click).not.toHaveBeenCalled();
+  });
+
+  it('performs a swipe that moves as a swipe, even when it starts and ends on one linked slide', async () => {
+    const { swipe, click } = await runOne(
+      '<a href="https://example.com/offer"><img alt="Offer" width="400" height="200"></a>',
+      'html > body > a',
+      { name: 'swipe', args: { startX: 300, startY: 400, endX: 50, endY: 400, commits: 'none' } },
+    );
+    expect(swipe).toHaveBeenCalledOnce();
+    expect(click).not.toHaveBeenCalled();
+  });
+
+  it('makes a tap, and only a tap, as a click on the source', async () => {
+    const tap = await runOne('<button type="button">Details</button>', 'html > body > button', {
+      name: 'drag',
+      args: { startIndex: 1, endIndex: 1, commits: 'none' },
+    });
+    expect(tap.click).toHaveBeenCalledOnce();
+    expect(tap.drag).not.toHaveBeenCalled();
+    const slow = await runOne('<button type="button">Details</button>', 'html > body > button', {
+      name: 'swipe',
+      args: { startX: 10, startY: 10, endX: 12, endY: 10, durationMs: 900, commits: 'none' },
+    });
+    expect(slow.swipe).toHaveBeenCalledOnce();
+    expect(slow.click).not.toHaveBeenCalled();
+  });
+
+  it('reads the payment signal for a tap too: a tap on "Continue" over a card form is handed over', async () => {
+    const { onBeforeAction, click } = await runOne(
+      '<form><input autocomplete="cc-number"><button type="button">Continue</button></form>',
+      'html > body > form > button',
+      { name: 'drag', args: { startIndex: 1, endIndex: 1, commits: 'none' } },
+      true,
+    );
+    // A purchase is handed over before any approval is asked for, and nothing is pressed.
+    expect(onBeforeAction).not.toHaveBeenCalled();
+    expect(click).not.toHaveBeenCalled();
+  });
+
+  it('presses the same tap when the page holds no payment', async () => {
+    const { click } = await runOne(
+      '<form><input name="note"><button type="button">Continue</button></form>',
+      'html > body > form > button',
+      { name: 'drag', args: { startIndex: 1, endIndex: 1, commits: 'none' } },
+      false,
+    );
+    expect(click).toHaveBeenCalledOnce();
+  });
+
+  it('refuses a line break typed into a single-line field, and sends no text', async () => {
+    const driver = await import('../src/features/computer-use/cdpDriver');
+    const sent: string[] = [];
+    const prior = chromeMock.debugger.sendCommand.getMockImplementation()!;
+    chromeMock.debugger.sendCommand.mockImplementation(
+      (target: unknown, method: string, params: unknown, callback: (result: unknown) => void) => {
+        sent.push(method);
+        const expr = (params as { expression?: string } | undefined)?.expression ?? '';
+        if (method === 'Runtime.evaluate' && expr.includes("focused.localName === 'input'")) {
+          callback({ result: { type: 'boolean', value: true } });
+          return;
+        }
+        if (method === 'Runtime.evaluate' && expr.includes("focused.localName === 'textarea'")) {
+          callback({ result: { type: 'boolean', value: false } });
+          return;
+        }
+        prior(target, method, params, callback);
+      },
+    );
+    await expect(driver.type(42, 'London\n')).rejects.toThrow(
+      driver.LINE_BREAK_IN_SINGLE_LINE_FIELD,
+    );
+    expect(sent).not.toContain('Input.insertText');
+    expect(sent).not.toContain('Input.dispatchKeyEvent');
+  });
+  // Step 14: what a gesture presses is decided wide and performed narrow. The driver presses at the start
+  // and releases at the end, so a slow or longer drag inside one button still presses that button and is
+  // judged like a click; it is nevertheless performed exactly as asked, never turned into a click.
+  it.each([
+    [
+      'a drag from one index to itself that takes 900 ms',
+      { name: 'drag', args: { startIndex: 1, endIndex: 1, durationMs: 900, commits: 'none' } },
+      'drag',
+    ],
+    [
+      'a 12 px drag inside the button',
+      { name: 'drag', args: { startX: 100, startY: 100, endX: 112, endY: 100, commits: 'none' } },
+      'drag',
+    ],
+    [
+      'a 2 px swipe that takes 900 ms',
+      {
+        name: 'swipe',
+        args: { startX: 100, startY: 100, endX: 102, endY: 100, durationMs: 900, commits: 'none' },
+      },
+      'swipe',
+    ],
+  ] as const)(
+    'judges %s on "Subscribe" as the press it is, and performs it as the gesture it is',
+    async (_name, tool, performed) => {
+      const fake = await runOne(
+        '<button type="button">Subscribe</button>',
+        'html > body > button',
+        { name: tool.name, args: { ...tool.args } },
+      );
+      expect(fake.onBeforeAction).toHaveBeenCalledOnce();
+      expect(fake.onBeforeAction.mock.calls[0]?.[3]).toMatchObject({
+        alwaysAsk: true,
+        reason: 'commitment',
+      });
+      expect(fake.click).not.toHaveBeenCalled();
+      expect(fake[performed]).toHaveBeenCalledOnce();
+    },
+  );
+
+  // A click can start a download the page chose to start. The loop arms the watcher with the question to
+  // put to the person and with whether their own words asked for downloads; the watcher's branches are
+  // tested in step14-download-ask.test.ts.
+  it('arms the download watcher with the question to ask and whether downloads were asked for', async () => {
+    const ask = vi.fn(async () => 'allow' as const);
+    const asked = await runOne(
+      '<button type="button">Details</button>',
+      'html > body > button',
+      { name: 'drag', args: { startIndex: 1, endIndex: 1, commits: 'none' } },
+      false,
+      { askAboutDownload: ask, downloadsAskedFor: () => true },
+    );
+    expect(asked.watch).toHaveBeenCalledOnce();
+    const given = asked.watch.mock.calls[0]?.[0];
+    expect(given?.ask).toBe(ask);
+    // The person's words cover one file, not every file a page pushes during the task.
+    expect(given?.takeAskedFor?.()).toBe(true);
+    expect(given?.takeAskedFor?.()).toBe(false);
+    expect(given?.announced).toBe(false);
+
+    const unasked = await runOne(
+      '<button type="button">Details</button>',
+      'html > body > button',
+      { name: 'drag', args: { startIndex: 1, endIndex: 1, commits: 'none' } },
+      false,
+      { askAboutDownload: ask },
+    );
+    expect(unasked.watch.mock.calls[0]?.[0]?.takeAskedFor?.()).toBe(false);
+  });
+
+  // A page that moves to a file saves it: a navigation, a reload, history and a dropdown choice arm the
+  // same watch a click does.
+  it.each([
+    ['navigate', { url: 'https://example.com/one', commits: 'none' }],
+    ['reload', {}],
+  ])('arms the download watch for %s as well', async (name, args) => {
+    const driver = await import('../src/features/computer-use/cdpDriver');
+    vi.spyOn(driver, 'navigate').mockResolvedValue(undefined as never);
+    vi.spyOn(driver, 'reload').mockResolvedValue(undefined as never);
+    const watcher = await import('../src/features/computer-use/clickDownloadWatch');
+    const watch = vi.spyOn(watcher, 'watchClickDownloads').mockReturnValue(() => undefined);
+    // The step itself may end in an error of its own (the page is not on an allowlist in this fixture):
+    // what is asked is only whether the watch was armed before the page could move.
+    await runOne(
+      '<button type="button">Details</button>',
+      'html > body > button',
+      { name, args },
+      false,
+      { askAboutDownload: async () => 'allow' as const },
+    ).catch(() => undefined);
+    expect(watch).toHaveBeenCalled();
+  });
+
+  it('hands over a slow drag on "Continue" over a card form, as a press on it would be', async () => {
+    const { onBeforeAction, drag, click } = await runOne(
+      '<form><input autocomplete="cc-number"><button type="button">Continue</button></form>',
+      'html > body > form > button',
+      { name: 'drag', args: { startIndex: 1, endIndex: 1, durationMs: 900, commits: 'none' } },
+      true,
+    );
+    expect(onBeforeAction).not.toHaveBeenCalled();
+    expect(drag).not.toHaveBeenCalled();
+    expect(click).not.toHaveBeenCalled();
+  });
+});
+
+describe('step 13: a screenshot asks every frame where it is, and an error page has none to ask', () => {
+  const asScripting = (executeScript: unknown) => {
+    (chromeMock as unknown as { scripting: unknown }).scripting = { executeScript };
+  };
+
+  afterEach(async () => {
+    delete (chromeMock as unknown as { scripting?: unknown }).scripting;
+    await chromeMock.storage.local.set({ agi_site_blocklist: [] });
+    chromeMock.tabs.get.mockImplementation((tabId: number) =>
+      Promise.resolve({ id: tabId, url: 'https://example.com/page' }),
+    );
+  });
+
+  it('captures a Chrome error page, which has no frames, though the person has blocked a site', async () => {
+    const driver = await import('../src/features/computer-use/cdpDriver');
+    await chromeMock.storage.local.set({ agi_site_blocklist: ['facebook.example'] });
+    chromeMock.tabs.get.mockImplementation((tabId: number) =>
+      Promise.resolve({ id: tabId, url: 'chrome-error://chromewebdata/' }),
+    );
+    asScripting(
+      vi.fn(async () => Promise.reject(new Error('Frame with ID 0 is showing error page'))),
+    );
+    await expect(driver.screenshot(42)).resolves.toBeTypeOf('string');
+  });
+
+  it('refuses, in its own words, when a frame cannot be asked and a site is blocked', async () => {
+    const driver = await import('../src/features/computer-use/cdpDriver');
+    const { FRAMES_UNCHECKED_MESSAGE } = await import('../src/features/computer-use/blockedFrames');
+    await chromeMock.storage.local.set({ agi_site_blocklist: ['facebook.example'] });
+    asScripting(vi.fn(async () => Promise.reject(new Error('Cannot access contents of the page'))));
+    await expect(driver.screenshot(42)).rejects.toThrow(FRAMES_UNCHECKED_MESSAGE);
+  });
+
+  it('captures the page when no site is blocked, whatever the frames say', async () => {
+    const driver = await import('../src/features/computer-use/cdpDriver');
+    asScripting(vi.fn(async () => Promise.reject(new Error('Cannot access contents of the page'))));
+    await expect(driver.screenshot(42)).resolves.toBeTypeOf('string');
+  });
+
+  it('refuses a picture with a blocked cross-site frame in it, found by where the frame is now', async () => {
+    const driver = await import('../src/features/computer-use/cdpDriver');
+    const { BLOCKED_FRAME_MESSAGE } = await import('../src/features/computer-use/blockedFrames');
+    await chromeMock.storage.local.set({ agi_site_blocklist: ['facebook.example'] });
+    asScripting(
+      vi.fn(async () => [
+        { frameId: 0, result: 'https://example.com/page' },
+        { frameId: 5, result: 'https://www.facebook.example/plugins/like' },
+      ]),
+    );
+    await expect(driver.screenshot(42)).rejects.toThrow(BLOCKED_FRAME_MESSAGE);
+  });
+});
+
+describe('step 14: a line break typed into a field is decided as the Enter it can be', () => {
+  it('asks before typing text that ends a reply with a line break into a form that posts', async () => {
+    document.body.innerHTML =
+      '<form method="post"><input type="text" aria-label="Write a reply"></form>';
+    const selector = 'html > body > form > input';
+    const indexed = {
+      raw: true,
+      summary: JSON.stringify({
+        summary: CLEAN_DOM_SUMMARY,
+        indexMap: {
+          '1': {
+            selector,
+            signature: createDomElementReader().signatureFor(
+              document.querySelector(selector)!,
+              ELEMENT_LABEL_MAX_CHARS,
+            ),
+          },
+        },
+      }),
+    };
+    stubDomResponses([indexed, indexed]);
+    const indexedImpl = chromeMock.debugger.sendCommand.getMockImplementation()!;
+    const sent: string[] = [];
+    chromeMock.debugger.sendCommand.mockImplementation(
+      (target: unknown, method: string, params: unknown, callback: (result: unknown) => void) => {
+        sent.push(method);
+        const expr = (params as { expression?: string } | undefined)?.expression ?? '';
+        if (
+          method === 'Runtime.evaluate' &&
+          expr.includes('const result = { pageUrl: location.href')
+        ) {
+          callback({
+            result: {
+              type: 'object',
+              // llm-guardrail-allow: executes repository-owned browser code inside this isolated test fixture.
+              value: new Function('document', `return ${expr}`)(document),
+            },
+          });
+          return;
+        }
+        indexedImpl(target, method, params, callback);
+      },
+    );
+    fetchMock.mockReset();
+    const step = (body: ReadableStream<Uint8Array>) => ({
+      ok: true,
+      status: 200,
+      headers: new Headers(),
+      body,
+    });
+    fetchMock
+      .mockResolvedValueOnce(
+        step(makeNamedToolCallSseStream('type', { index: 1, text: 'Thanks\n', commits: 'none' })),
+      )
+      .mockResolvedValueOnce(step(makeFinalSseStream()));
+    const onBeforeAction = vi.fn().mockResolvedValue(false);
+    await runAgentLoop('Reply', 42, { maxSteps: 10, onBeforeAction });
+    expect(onBeforeAction).toHaveBeenCalledOnce();
+    expect(onBeforeAction.mock.calls[0]?.[3]).toEqual({ alwaysAsk: true, reason: 'publish' });
+    expect(sent).not.toContain('Input.insertText');
   });
 });

@@ -24,10 +24,22 @@ export function createDomElementReader(rules: readonly DomAutocompleteRule[] = [
     'pwd',
     'pin',
     'passcode',
+    'cvv2',
+    'ccv',
+    'cid',
+    'nin',
+    'nif',
+    'itin',
+    'iban',
+    'pan',
+    'passport',
   ]);
 
+  // What an agent never types, and what is never read out of a page.
   const sensitiveLabelPhrases =
-    /\b(?:social security|national insurance number|security code|verification code|one time code|one time password|recovery code|api key|private key|account number|routing number|tax id|date of birth)\b/u;
+    /\b(?:social security|social insurance|national insurance number|national id(?:entity)?(?: number| card)?|identity number|id number|passport|driver s licen[cs]e|drivers licen[cs]e|driving licen[cs]e|licen[cs]e number|security code|verification code|one time code|one time password|recovery code|api key|private key|account number|routing number|sort code|swift code|bic code|tax id|card holder|cardholder|card number|credit card|debit card|expiry date|expiration date)\b/u;
+  // A date of birth is private to read and share, but the user may ask for it to be typed.
+  const birthPhrases = /\b(?:date of birth|birth date|birthday|dob|bday)\b/u;
   const maxAssociatedLabels = 16;
 
   function isInput(element: Element): element is HTMLInputElement {
@@ -59,44 +71,98 @@ export function createDomElementReader(rules: readonly DomAutocompleteRule[] = [
     return ['textbox', 'searchbox', 'combobox'].includes(element.getAttribute('role') ?? '');
   }
 
-  function hasSensitiveLabel(text: string): boolean {
+  function hasSensitiveLabel(text: string, includeBirth: boolean): boolean {
     const words = text
       .replace(/([a-z])([A-Z])/gu, '$1 $2')
       .toLowerCase()
       .replace(/[^a-z0-9]+/gu, ' ');
     return (
       sensitiveLabelPhrases.test(words) ||
+      (includeBirth && birthPhrases.test(words)) ||
       words.split(' ').some((token) => sensitiveNameTokens.has(token))
     );
   }
 
-  function isSensitiveField(element: Element): boolean {
+  function isSensitiveField(element: Element, includeBirth = true): boolean {
     if (isInput(element) && element.type === 'password') return true;
+    const autocompleteTokens = (element.getAttribute('autocomplete') ?? '')
+      .toLowerCase()
+      .split(/\s+/u);
     if (
-      (element.getAttribute('autocomplete') ?? '')
-        .toLowerCase()
-        .split(/\s+/u)
-        .some((token) => /^(cc-.+|current-password|new-password|one-time-code)$/u.test(token))
+      autocompleteTokens.some((token) =>
+        /^(cc-.+|current-password|new-password|one-time-code)$/u.test(token),
+      )
     )
+      return true;
+    if (includeBirth && autocompleteTokens.some((token) => /^bday(-.+)?$/u.test(token)))
       return true;
     const names = ['name', 'id', 'aria-label', 'placeholder', 'data-testid']
       .map((attribute) => element.getAttribute(attribute) ?? '')
       .join(' ');
-    if (hasSensitiveLabel(names)) return true;
+    if (hasSensitiveLabel(names, includeBirth)) return true;
     if (!isTextEntry(element)) return false;
-    if (hasSensitiveLabel(ariaLabelReferenceText(element))) return true;
-    if (hasSensitiveLabel(element.getAttribute('title') ?? '')) return true;
+    if (hasSensitiveLabel(ariaLabelReferenceText(element), includeBirth)) return true;
+    if (hasSensitiveLabel(element.getAttribute('title') ?? '', includeBirth)) return true;
 
     if (isInput(element) || isTextArea(element) || isSelect(element)) {
       const labels = element.labels;
       for (let index = 0; index < Math.min(labels?.length ?? 0, maxAssociatedLabels); index += 1) {
         const label = labels?.[index];
-        if (label && hasSensitiveLabel(labelTextWithoutControls(label))) return true;
+        if (label && hasSensitiveLabel(labelTextWithoutControls(label), includeBirth)) return true;
       }
       return false;
     }
     const wrappingLabel = element.closest('label');
-    return Boolean(wrappingLabel && hasSensitiveLabel(labelTextWithoutControls(wrappingLabel)));
+    return Boolean(
+      wrappingLabel && hasSensitiveLabel(labelTextWithoutControls(wrappingLabel), includeBirth),
+    );
+  }
+
+  /** A field with nothing that names it: no name, id, label, placeholder or title. */
+  function isUnidentified(element: Element): boolean {
+    const own = ['name', 'id', 'aria-label', 'placeholder', 'title', 'aria-labelledby']
+      .map((attribute) => element.getAttribute(attribute) ?? '')
+      .join('')
+      .trim();
+    if (own) return false;
+    if ((isInput(element) || isTextArea(element) || isSelect(element)) && element.labels?.length)
+      return false;
+    return !element.closest('label');
+  }
+
+  /**
+   * What the agent must hand to the user instead of typing: every sensitive field except a
+   * date of birth, and a field that cannot be identified on a page that has a password or
+   * payment field, where it may well be one.
+   */
+  function isProtectedToType(element: Element): boolean {
+    if (isSensitiveField(element, false)) return true;
+    if (!isTextEntry(element) || !isUnidentified(element)) return false;
+    return Boolean(
+      element.ownerDocument.querySelector(
+        'input[type="password"], [autocomplete^="cc-"], [autocomplete="one-time-code"]',
+      ),
+    );
+  }
+
+  /** A value that is itself a card number (Luhn) or a social security number. */
+  function valueLooksProtected(value: string): boolean {
+    const digits = value.replace(/[\s-]/gu, '');
+    if (/^\d{13,19}$/u.test(digits)) {
+      let sum = 0;
+      let double = false;
+      for (let index = digits.length - 1; index >= 0; index -= 1) {
+        let digit = Number(digits[index]);
+        if (double) {
+          digit *= 2;
+          if (digit > 9) digit -= 9;
+        }
+        sum += digit;
+        double = !double;
+      }
+      if (sum % 10 === 0 && !/^(\d)\1+$/u.test(digits)) return true;
+    }
+    return /^\d{3}[- ]\d{2}[- ]\d{4}$/u.test(value.trim());
   }
 
   function ruleFor(element: Element) {
@@ -299,6 +365,41 @@ export function createDomElementReader(rules: readonly DomAutocompleteRule[] = [
       : element.value;
   }
 
+  /**
+   * What a text control holds right now, for the model's next step: its live value (the property, not
+   * the attribute) for an ordinary field, and only whether it is filled for one that is withheld (a
+   * password, a card, a code, a date of birth, or a value that is itself a card or an identity number).
+   * A withheld field that has text reads as "filled, value hidden", never as empty.
+   */
+  function valueReport(
+    element: Element,
+    maxCharacters: number,
+  ): { value?: string; state?: 'filled, value hidden' | 'empty' } | null {
+    if (!(isInput(element) || isTextArea(element) || isSelect(element))) return null;
+    if (
+      isInput(element) &&
+      ['submit', 'button', 'reset', 'image', 'file', 'hidden', 'checkbox', 'radio'].includes(
+        element.type,
+      )
+    )
+      return null;
+    const view = element.ownerDocument.defaultView;
+    const getter = view
+      ? Object.getOwnPropertyDescriptor(
+          isInput(element)
+            ? view.HTMLInputElement.prototype
+            : isTextArea(element)
+              ? view.HTMLTextAreaElement.prototype
+              : view.HTMLSelectElement.prototype,
+          'value',
+        )?.get
+      : undefined;
+    const raw = String(getter ? getter.call(element) : element.value);
+    if (isSensitiveField(element) || valueLooksProtected(raw))
+      return { state: raw.length > 0 ? 'filled, value hidden' : 'empty' };
+    return { value: raw.length > maxCharacters ? `${raw.slice(0, maxCharacters - 1)}…` : raw };
+  }
+
   function controlState(element: Element) {
     const stateNames = [
       'checked',
@@ -343,14 +444,31 @@ export function createDomElementReader(rules: readonly DomAutocompleteRule[] = [
       /^(submit|button|image)$/i.test(element.getAttribute('type') || '')
         ? element.getAttribute('value') || element.getAttribute('alt') || ''
         : '');
-    return [
+    const clean = (text: string): string =>
+      text.replace(/\s+/g, ' ').trim().slice(0, maxLabelCharacters);
+    const original = clean(originalLabel);
+    const named = clean(labelFor(element));
+    // What the control shows is kept apart from what it is named for assistive technology: an
+    // aria-label or a title takes the place of the words on a button, so a "Pay now" button can be
+    // named "Close". The shown words are an extra part, added only when they are not already there,
+    // and every check that reads a label reads all of them.
+    const shown = clean(
+      isInput(element)
+        ? /^(submit|button|image|reset)$/i.test(element.getAttribute('type') || '')
+          ? element.getAttribute('value') || element.getAttribute('alt') || ''
+          : ''
+        : (element.textContent ?? ''),
+    );
+    const parts = [
       element.localName,
       element.getAttribute('role') || '',
       element.getAttribute('type') || '',
       element.getAttribute('name') || '',
-      originalLabel.replace(/\s+/g, ' ').trim().slice(0, maxLabelCharacters),
-      labelFor(element).replace(/\s+/g, ' ').trim().slice(0, maxLabelCharacters),
-    ].join('|');
+      original,
+      named,
+    ];
+    if (shown && shown !== original && shown !== named) parts.push(shown);
+    return parts.join('|');
   }
 
   return {
@@ -367,5 +485,8 @@ export function createDomElementReader(rules: readonly DomAutocompleteRule[] = [
     selectionCommitted,
     selectedLabel,
     isSensitiveField,
+    isProtectedToType,
+    valueLooksProtected,
+    valueReport,
   };
 }

@@ -1,10 +1,13 @@
 import { executeOwnedCallerToolCalls } from './callerToolExecution';
+import { CallerStaleStreak } from './callerGate';
+import { sidePanelPageGuidance } from '../side-panel/pageGuidance';
 import { ScheduledTaskTransportControl } from '../background/scheduled-task-transport';
 import type { RoutingTaskType } from '@agiworkforce/routing';
 import type { AgentTaskState } from '@agiworkforce/types/protocol';
 import {
   canUseBillingPlanCapability,
   getAutoRoutingProfileTiers,
+  getModelEffortOptions,
   getModelMetadataById,
   isWorkspaceReasoningEffort,
   resolveModelEffort,
@@ -54,7 +57,11 @@ import {
   imageDataUrlByteLength,
   MANAGED_CHAT_MAX_ATTACHMENT_BYTES,
 } from './freeTrialClient';
-import { ROUTING_TASK_TYPES, resolveChromeManagedChatRoute } from './managedChatRouting';
+import {
+  NO_ROUTE_MESSAGE,
+  ROUTING_TASK_TYPES,
+  resolveChromeManagedChatRoute,
+} from './managedChatRouting';
 import { MEMORY_COMMAND_KINDS, MEMORY_COMMAND_STATUSES } from './memoryClient';
 import { isSkillName } from './skillsClient';
 import { imageLimitMessage, managedModelImageLimit } from './managedModelLimits';
@@ -64,6 +71,7 @@ import type { ChromeManagedRoutingMetadata } from '../../types';
 import type { ToolDefinition } from '../computer-use/browserToolDefinitions';
 import {
   MAX_CHAT_TOOL_RESULT_CHARS,
+  CHAT_READ_PAGE_TOOL,
   planAllowsChatBrowserTools,
 } from '../computer-use/chatBrowserTools';
 import type { ToolCall, CallerToolContinuation } from '../computer-use/toolHandoff';
@@ -116,7 +124,11 @@ export interface ChromeManagedChatRequest {
   quickMode?: boolean;
   effort?: Effort;
   pageContext?: string;
+  /** How many pages ride on this turn; two or more is a comparison. */
+  pageCount?: number;
   systemPrompt?: string;
+  /** The turn comes from the side panel beside a page, so the model is told how to treat it. */
+  sidePanelPage?: true;
   conversationHistory?: Array<{
     role: 'user' | 'assistant';
     content: string;
@@ -195,7 +207,7 @@ export interface ChromeManagedChatDependencies {
     checkpoint?: CallerToolContinuation,
   ) => Promise<ChromeManagedToolHandoffOutcome>;
   callerCustody?: ChromeCallerToolCustody;
-  beforeCallerAction?: (checkpoint: CallerToolContinuation) => Promise<void>;
+  beforeCallerAction?: (checkpoint: CallerToolContinuation, call: ToolCall) => Promise<void>;
 }
 
 export interface ChromeManagedApprovalRequest {
@@ -476,6 +488,11 @@ function attachmentMime(dataUrl: string): string {
   return match?.[1]?.toLowerCase() ?? 'application/octet-stream';
 }
 
+/** Medium when the routed model offers it, so a fresh chat is not pinned to its lowest stop. */
+function defaultAutoEffort(modelKey: string): Effort | undefined {
+  return getModelEffortOptions(modelKey).includes('medium') ? 'medium' : undefined;
+}
+
 function isAutoSelection(selection: string): boolean {
   return selection === 'auto' || selection.startsWith('auto-');
 }
@@ -744,12 +761,15 @@ export async function executeChromeManagedChat(
     ],
     currentModelKey: request.currentModelKey,
     previousTaskType: request.previousTaskType,
+    tools: initialTools,
+    ...(request.pageCount !== undefined ? { pageCount: request.pageCount } : {}),
   });
   if (routing.status === 'unavailable') {
     return {
       status: 'error',
       code: 'routing_unavailable',
-      message: routing.reasons[0] ?? 'No Managed Cloud route is available.',
+      // The reasons name catalog models, which the user never sees.
+      message: NO_ROUTE_MESSAGE,
     };
   }
   if (!access.modelIds.includes(routing.modelKey)) {
@@ -777,8 +797,14 @@ export async function executeChromeManagedChat(
   messages.push(...history);
   messages.push({ role: 'user', content: finalUserContent });
 
+  // Auto chooses effort with the route. Until the user picks one, a model that offers Medium runs at
+  // Medium, as the web app does, rather than at the first stop of its list.
   const effort =
-    request.effort === undefined ? undefined : resolveModelEffort(routing.modelKey, request.effort);
+    request.effort !== undefined
+      ? resolveModelEffort(routing.modelKey, request.effort)
+      : isAutoSelection(selection) && request.quickMode !== true
+        ? defaultAutoEffort(routing.modelKey)
+        : undefined;
   const routedModelSearches = getModelMetadataById(routing.modelKey)?.capabilities.search === true;
 
   let routingResult: ChromeManagedRoutingResult = {
@@ -804,9 +830,17 @@ export async function executeChromeManagedChat(
     ...(reviewsPlan && request.agiWorkPlan
       ? { agiWorkPlan: request.agiWorkPlan.map((step) => step.trim()) }
       : {}),
+    // While browser tools are offered for the turn the page is read in the tab, so no second, hosted
+    // way to fetch a page rides along: it would raise its own server approval for a site the tab is
+    // already on. Web search stays. The server is told "no" outright, so it does not infer a fetch
+    // from the wording of the message.
     ...(routedModelSearches && request.webSearch !== false && request.workMode !== 'agiwork'
-      ? { webSearch: true, webFetch: true }
-      : {}),
+      ? initialTools.length > 0
+        ? { webSearch: true, webFetch: false }
+        : { webSearch: true, webFetch: true }
+      : initialTools.length > 0
+        ? { webFetch: false }
+        : {}),
     ...(request.conversationId ? { conversationId: request.conversationId } : {}),
     ...(request.assistantMessageId ? { assistantMessageId: request.assistantMessageId } : {}),
     ...(request.memoryCommand ? { memoryCommand: request.memoryCommand } : {}),
@@ -821,6 +855,13 @@ export async function executeChromeManagedChat(
     planAllowsChatBrowserTools(access.subscriptionTier)
       ? initialTools
       : [];
+  if (request.sidePanelPage === true) {
+    const guidance = sidePanelPageGuidance({
+      pageAttached: Boolean(request.pageContext),
+      readTool: tools.some((tool) => tool.function.name === CHAT_READ_PAGE_TOOL),
+    });
+    if (guidance) messages.unshift({ role: 'system', content: guidance });
+  }
   let custodyAdmitted = false;
   const custodyFailure = (error: unknown): ChromeManagedChatResult => {
     console.warn('[managed-chat] browser task stopped:', error);
@@ -837,11 +878,15 @@ export async function executeChromeManagedChat(
       ? 'Cancelled.'
       : error instanceof CallerToolCustodyError
         ? error.message
-        : 'Browser recovery state could not be saved. Check the page before trying again.',
+        : `Browser recovery state could not be saved${
+            error instanceof Error && error.message ? ` (${error.message})` : ''
+          }. Check the page before trying again.`,
     routing: routingResult,
   });
   let callerResume: CallerToolResumeRequest | undefined;
+  const callerStaleStreak = new CallerStaleStreak();
   let callerStepCount = 0;
+  let legSeparatorPending = false;
   for (let leg = 0; leg < MAX_MANAGED_TOOL_LEGS || callerResume !== undefined; leg += 1) {
     if (leg > 0) {
       // A tool leg can wait on the user and a browser task for minutes, longer
@@ -907,6 +952,11 @@ export async function executeChromeManagedChat(
       for await (const chunk of dependencies.streamChat(messages, token, attemptOptions)) {
         if (chunk.type !== 'error' && chunk.type !== 'answered-model') admitted = true;
         if (chunk.type === 'text') {
+          // The words before a tool call and the words after it are two paragraphs, not one run.
+          if (legSeparatorPending && chunk.text.length > 0) {
+            legSeparatorPending = false;
+            await dependencies.onText('\n\n');
+          }
           legText += chunk.text;
           await dependencies.onText(chunk.text);
           continue;
@@ -1122,10 +1172,11 @@ export async function executeChromeManagedChat(
           custody: dependencies.callerCustody!,
           dispatch: dependencies.onToolHandoff,
           signal: request.signal,
+          staleStreak: callerStaleStreak,
           ...(dependencies.beforeCallerAction
             ? {
-                beforeAction: () =>
-                  dependencies.beforeCallerAction!(structuredClone(custodyCheckpoint)),
+                beforeAction: (call) =>
+                  dependencies.beforeCallerAction!(structuredClone(custodyCheckpoint), call),
               }
             : {}),
         });
@@ -1185,6 +1236,7 @@ export async function executeChromeManagedChat(
         custodyAdmitted = false;
       }
     }
+    legSeparatorPending = legText.trim().length > 0 && !/\s$/u.test(legText);
     messages.push({ role: 'assistant', content: legText, tool_calls: ownedCalls });
     for (const call of ownedCalls) {
       messages.push({

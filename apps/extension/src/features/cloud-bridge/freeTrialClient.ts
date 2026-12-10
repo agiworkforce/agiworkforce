@@ -1621,7 +1621,7 @@ export async function* streamFreeChat(
             ...(options.memoryCommand ? { memory_command: options.memoryCommand } : {}),
             ...(options.skillName ? { skill_name: options.skillName } : {}),
             ...(options.webSearch ? { web_search: true } : {}),
-            ...(options.webFetch ? { web_fetch: true } : {}),
+            ...(options.webFetch !== undefined ? { web_fetch: options.webFetch } : {}),
             ...(options.extendedThinking ? { thinking_mode: true } : {}),
             ...(options.effort ? { effort: options.effort } : {}),
             ...(options.conversationId ? { conversation_id: options.conversationId } : {}),

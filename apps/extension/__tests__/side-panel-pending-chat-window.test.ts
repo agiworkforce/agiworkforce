@@ -218,6 +218,11 @@ async function deliverPendingChat(record: Record<string, unknown>): Promise<void
 }
 
 describe('a context-menu request made in another window', () => {
+  // The user's one agreement to AGI working on websites is on record: a page is not read without it.
+  beforeEach(async () => {
+    await chromeMock.storage.local.set({ agi_cu_all_sites_approval: true });
+  });
+
   it('is left alone by a side panel that belongs to a different window', async () => {
     await import('../src/side_panel');
     await vi.waitFor(() => expect((byId('sp-input') as HTMLTextAreaElement).disabled).toBe(false));

@@ -31,7 +31,7 @@ const READ_PAGE_DEFINITION: ToolDefinition = {
   type: 'function',
   function: {
     name: CHAT_READ_PAGE_TOOL,
-    description: 'Read page.',
+    description: 'Read the open page text.',
     parameters: { type: 'object', properties: {}, additionalProperties: false },
   },
 };
@@ -121,10 +121,27 @@ export function isChatBrowserToolTier(value: unknown): value is ChatBrowserToolT
   return value === 'read' || value === 'act';
 }
 
+export const TASK_GOAL_REQUEST_HEADING = 'Original request (data and constraints):\n';
+export const TASK_GOAL_REMAINING_HEADING = '\n\nRemaining browser task:\n';
+
 export function browserTaskGoalWithUserRequest(goal: string, userRequest?: string): string {
   const request = userRequest?.trim();
   if (!request || request === goal.trim()) return goal;
-  return `Original request (data and constraints):\n${request}\n\nRemaining browser task:\n${goal}`;
+  return `${TASK_GOAL_REQUEST_HEADING}${request}${TASK_GOAL_REMAINING_HEADING}${goal}`;
+}
+
+/**
+ * The words an approval may rest on. A task the model started carries its own summary in the goal,
+ * and a summary is the model's text, so only the user's request, passed as its own field, counts;
+ * with none, nothing is authorized. A task the user started is their own text throughout.
+ */
+export function userAuthoredGoalText(
+  goal: string,
+  startedByModel: boolean,
+  userRequest?: string,
+): string {
+  if (!startedByModel) return goal;
+  return typeof userRequest === 'string' ? userRequest : '';
 }
 
 export type ChatBrowserToolCall =

@@ -122,7 +122,7 @@ describe('Chrome routing adapter is managed-cloud-only and canonically classifie
       /CHROME_MANAGED_BROWSER_TASK_RUNTIME_PROFILE = 'chrome\/managed-browser-task'/,
     );
     expect(codeOnly).toMatch(
-      /runtimeProfileId:\s*classifier\.type === 'computer-use'\s*\?\s*CHROME_MANAGED_BROWSER_TASK_RUNTIME_PROFILE\s*:\s*CHROME_MANAGED_RUNTIME_PROFILE/,
+      /runtimeProfileId:\s*type === 'computer-use'\s*\?\s*CHROME_MANAGED_BROWSER_TASK_RUNTIME_PROFILE\s*:\s*CHROME_MANAGED_RUNTIME_PROFILE/,
     );
     expect(codeOnly).not.toContain("'local'");
     expect(codeOnly).not.toContain("'byok'");

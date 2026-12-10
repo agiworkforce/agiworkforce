@@ -105,3 +105,21 @@ export async function sendPageDocumentMessage(
     return chrome.tabs.sendMessage(reference.tabId, message, options);
   }
 }
+
+/**
+ * The saved task only accepts a form observation of the document it was admitted on.
+ * A page read after a single-page site moved its address is a newer view of the same
+ * tab: it answers the question but is not saved as that task's observation, so a later
+ * form fill asks for a fresh read of the page instead.
+ */
+export function observationOwnedByContext(
+  observation: FormObservationReference | undefined,
+  context: { tabId: number; url: string; documentId?: string } | undefined,
+): FormObservationReference | null {
+  if (!observation || !context || context.documentId === undefined) return null;
+  return observation.tabId === context.tabId &&
+    observation.url === context.url &&
+    observation.documentId === context.documentId
+    ? observation
+    : null;
+}

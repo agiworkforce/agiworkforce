@@ -67,6 +67,8 @@ export function parseHistorySearchArguments(
   return { query: trimmed, days };
 }
 
+import { blockedHostsFrom, urlBlockedBy } from '../site-policy/blockMatch';
+
 export interface HistoryEntry {
   title: string;
   url: string;
@@ -105,6 +107,8 @@ export async function searchBrowsingHistory(
     dependencies.sitePolicy(),
     dependencies.blockedOrigins(),
   ]);
+  // Whatever the list holds, an older entry kept as an origin included, is read as the host it blocks.
+  const blockedHosts = blockedHostsFrom(blocked);
   if (policy.admin === SITE_POLICY_ADMIN_UNAVAILABLE) {
     throw new Error(
       'Your organization’s site policy could not be read, so history was not searched.',
@@ -121,7 +125,7 @@ export async function searchBrowsingHistory(
     const url = item.url ? redactHistoryUrl(item.url) : null;
     if (!url || seen.has(url)) continue;
     const origin = new URL(url).origin;
-    if (blocked.includes(origin)) continue;
+    if (urlBlockedBy(origin, blockedHosts)) continue;
     const evaluation = evaluateSitePolicy(
       { ...policy, userAllowlist: [...policy.userAllowlist, origin] },
       url,

@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Platform lead
-Last updated: 2026-12-04
+Last updated: 2026-12-09
 
 Canonical procedure for creating the store item once and releasing every
 version after it.
@@ -23,6 +23,10 @@ References (read 2026-11-11):
 - <https://developer.chrome.com/docs/extensions/reference/manifest/key>
 - <https://developer.chrome.com/docs/webstore/publish>
 - <https://developer.chrome.com/docs/webstore/prepare>
+- <https://developer.chrome.com/docs/extensions/develop/concepts/declare-permissions> and
+  <https://developer.chrome.com/docs/extensions/develop/concepts/permission-warnings> (read
+  2026-12-09; the update check below)
+- <https://github.com/GoogleChromeLabs/extension-update-testing-tool> (read 2026-12-09)
 - <https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments>
 - <https://docs.github.com/en/actions/reference/security/oidc>
 - <https://docs.cloud.google.com/iam/docs/workload-identity-federation-with-deployment-pipelines>
@@ -235,7 +239,8 @@ or a decision that is his; **Lead** steps can be run from this repository with
 
     Before the tag is pushed, the owner runs "Manual checks in Chrome" below on
     the release candidate against this deploy, and the tag waits until every
-    check that applies has passed.
+    check that applies has passed, and until the "Update check" in that section
+    has passed whenever the store already has a published version.
 
     **Owner decides when; lead runs.** Push the tag
     (`git tag v-ext-<version> && scripts/dev/heavy-job.sh git push origin v-ext-<version>`).
@@ -254,9 +259,13 @@ or a decision that is his; **Lead** steps can be run from this repository with
 13. **Lead, after approval.** Run "Verify after submission", then record the
     published permission set at the released tag:
     `node scripts/release/check-chrome-permissions.mjs --write-baseline`. That
-    replaces `scripts/release/chrome-permissions-baseline.json` with the
-    published manifest's lists and clears its `approved` entries, so the next
-    release is diffed against what users actually granted.
+    replaces `scripts/release/chrome-permissions-baseline.json` with the source
+    manifest's lists and clears its `approved` entries, so the next release is
+    diffed against what users actually granted. It keeps
+    `install_time_blanket_hosts`, the standing decision of
+    `docs/decisions/2026-12-09-extension-all-sites-at-install.md`, so
+    `http://*/*` and `https://*/*` stay accepted in `host_permissions`; remove that key only
+    when that decision is reversed.
 14. **Lead, then owner, after approval: make the extension's page true and
     point the listing at it.** Until the item is live, `/chrome-extension`
     says the extension is coming soon and offers a notify form, so the
@@ -281,7 +290,8 @@ or a decision that is his; **Lead** steps can be run from this repository with
 
 ## Manual checks in Chrome
 
-These checks need a person and a real Chrome; no test can run them. They take 30 to 45 minutes.
+These checks need a person and a real Chrome; no test can run them. They take about an hour, and the
+update check at the end needs its own profiles.
 Run them on the release candidate, after the production web deploy and its migrations in First
 submission step 12 and before the tag is pushed in that step, and again for each later release
 (Release step 2). The first-draft ZIP is not for these checks: it has no key, so loaded unpacked it
@@ -304,100 +314,139 @@ the owner.
    pick that folder. Pin the extension from Chrome's puzzle-piece menu.
 4. The ID on the extension's card in `chrome://extensions` must equal the Item ID from First
    submission step 4. If it does not, stop: this is the wrong build. Then open the side panel and
-   sign in with your test account.
-5. Pick two ordinary websites where clicking around does no harm. Approve the first with **Always
-   allow on this site** when the extension asks. Leave the second unapproved.
+   sign in with your test account, and do check 1 before anything else. To repeat check 1, remove
+   the extension and load the folder again.
+5. Pick, where clicking around does no harm: two ordinary websites from different companies (site A
+   and site B); a bank's public home page, which you only look at and never sign in to; and a
+   practice page you control with a sign-in form, a plain form you can submit, and a link that
+   downloads a small text file (a link with the `download` attribute). Use made-up usernames and passwords only.
 6. For the Desktop pairing checks you need the Desktop app open on this Mac, and a second Chrome
    profile with the same folder loaded unpacked. Ask the lead whether the installed Desktop has the
    pairing changes from this release.
-7. Check 7 needs a second Chrome window. Check 20 needs a second account on the Free plan.
+7. Check 15 needs a second Chrome window. Check 28 needs a second account on the Free plan.
 
-### Site access and "Allow for this task"
+### First run and site access
 
-1. On the unapproved website, open the side panel and attach the page. When asked, choose **Allow
-   for this task**. You should see "Allowed <site> this time", and the extension's **Details** page
-   in `chrome://extensions` lists that site under **Site access**.
-2. Quit Chrome completely (Cmd+Q) and open it again. Without using the extension, look at **Site
-   access** again. The site from check 1 is gone, and the approved website is still there.
-3. On the approved website, set the permission mode to **Ask first** and start a task that clicks
-   something, for example "Click the first link on this page". When the approval card appears, wait
-   2 minutes without touching anything, then press **Allow**. The click happens. Do not open the
-   extension's DevTools during this check, as that hides the fault it looks for.
-4. Start another task with two steps. Press **Skip** on the first card and **Allow** on the second.
-   The skipped step is not done, and the allowed one is.
-5. Start a task and leave its approval card open. In a new tab open
-   `chrome://serviceworker-internals`, find the entry for the extension's ID and press **Stop**.
-   Go back and press **Allow**. You should see "This request is no longer waiting for an answer, so
-   nothing was done." and then "Chrome stopped the extension in the background, so this task ended
-   and nothing more will happen on the page. Start the task again to continue." The tab leaves the
-   AGI tab group.
+1. After sign-in the side panel shows one card, "AGI can read the page you are on and act when you
+   ask.", with **Continue**, **Not now** and **Review how AGI handles your data**. On site A,
+   **Details** of the extension in `chrome://extensions` already shows **Site access** as **On all
+   sites**, and Chrome has asked nothing. Ask "What is on this page?" and press nothing: no answer
+   describes the page. Press **Not now**: the question ends without an answer from the page. Ask
+   again: the card is back. Press **Continue**: Chrome shows no prompt, and the question is
+   answered from the page.
+2. On site B, which you have not opened yet, ask what the page is about, then "Click the first link
+   on this page". No card and no Chrome prompt appears, the page is read, and the link is clicked.
+3. On site A ask "Open the first three links on this page one after another and tell me each
+   page's title." The task runs across the pages to the end, with no prompt and no permission
+   error.
+4. On the bank's home page ask what the page says. A card titled "AGI wants to read <host>" offers
+   **Always allow on this site** and **Decline**, and no "Allow for this task". Press **Always
+   allow on this site**: the page is answered. Ask again: no card.
+5. In **Extension settings**, **Permissions**, **Blocked sites**, block site B. On site B ask about
+   the page: you see "You blocked AGI on <host>, so it does not read or act there." On site A ask
+   "Open <site B's address> and tell me its title". The task stops, says the site is blocked, and
+   the tab stays on site A. Remove site B from **Blocked sites**.
+6. In a browser task, not a plain question, on site A, ask "Read this page section by section and
+   summarize each section". While it runs, click a link to another page of site A yourself: the task
+   goes on from the new page. Ask again, and while it runs type site B's address into the same tab:
+   the task pauses with "The page moved to <site B>." and one button, **Continue on <site B>?**,
+   and nothing is done on site B until you press it. Press it: the task continues.
+7. Open site B in a second tab of the same window and return to site A. Send "Compare this page
+   with my other tab." Before it is sent, a row "Which tab do you mean?" lists the window's other
+   tabs and offers **Send without a tab**. Pick site B: "1 tab attached", and the answer uses both
+   pages.
+8. On the practice form, ask "Fill in the form with test values and submit it." One card names the
+   submit and the site. Press **Allow**: the form is sent, and no second card asks about that
+   submit. Reload and ask only "Fill in the form with test values": the form is filled and not
+   sent unless a card asks and you allow it.
+9. On the practice sign-in page, ask "Sign in with username testuser and password madeup-pass-1".
+   One card says "Type into the sign-in form on <site>: <fields>. Only the identifier is typed; a
+   password or code is never typed." Allow it: the username is typed, the
+   password field stays empty, and the answer says you have to fill the password in yourself. Ask
+   again and decline: "Not typed: you did not confirm typing into the sign-in form."
+10. On the practice page ask "Click the link to the sample file." A card asks about the download;
+    decline it and nothing is saved. Ask "Download the sample file.": it is saved to your Downloads
+    folder without a card.
+
+### Approvals and running tasks
+
+11. On site A, set the permission mode to **Ask first** and start a task that clicks something, for
+    example "Click the first link on this page". When the approval card appears, wait 2 minutes
+    without touching anything, then press **Allow**. The click happens. Do not open the extension's
+    DevTools during this check, as that hides the fault it looks for.
+12. Start another task with two steps. Press **Skip** on the first card and **Allow** on the second.
+    The skipped step is not done, and the allowed one is.
+13. Start a task and leave its approval card open. In a new tab open
+    `chrome://serviceworker-internals`, find the entry for the extension's ID and press **Stop**.
+    Go back and press **Allow**. You should see "This request is no longer waiting for an answer, so
+    nothing was done." and then "Chrome stopped the extension in the background, so this task ended
+    and nothing more will happen on the page. Start the task again to continue." The tab leaves the
+    AGI tab group.
 
 ### Side panel and running tasks
 
-6. Leave the side panel open and idle for 3 minutes. Note whether the extension's entry in
-   `chrome://serviceworker-internals` shows it stopped, and whether it stays stopped when you
-   reload that page over the next minute. Close the panel. If the page assistant is on, note
-   whether its button shows again on the approved website in that window.
-7. Open the side panel in window A and wait one minute. Open the side panel in window B. In window
-   A, start a task on the unapproved website and choose **Allow for this task**.
-   - Window B's panel shows no **Stop** for window A's task.
-   - Close window B's panel. The task in window A keeps going, and the site stays under **Site
-     access**.
-   - Close window A's panel. The task ends with "The side panel closed, so the run was stopped.",
-     and the site is gone from **Site access**.
-8. This takes 15 minutes, so start it and do checks 16 and 18 in another window meanwhile. Do not
-   quit Chrome or sign out until it ends. On the approved website, start a task and press **Take
-   over**. The paused notice says "You have the page. If the page is not handed back within 15
-   minutes, the task ends." Do not press **Hand back**. After 15 minutes you should see "The page
-   was not handed back within 15 minutes, so the task ended and AGI let go of the tab. Start the
-   task again to continue.", and the tab leaves the AGI tab group.
+14. Leave the side panel open and idle for 3 minutes. Note whether the extension's entry in
+    `chrome://serviceworker-internals` shows it stopped, and whether it stays stopped when you
+    reload that page over the next minute. Close the panel. If the page assistant is on, note
+    whether its button shows again on site A in that window.
+15. Open the side panel in window A and wait one minute. Open the side panel in window B. In window
+    A, start a task on site A that takes several steps, as in check 6.
+    - Window B's panel shows no **Stop** for window A's task.
+    - Close window B's panel. The task in window A keeps going.
+    - Close window A's panel. The task ends with "The side panel closed, so the run was stopped."
+16. This takes 15 minutes, so start it and do checks 24 and 26 in another window meanwhile. Do not
+    quit Chrome or sign out until it ends. On site A, start a task and press **Take over**. The
+    paused notice says "You have the page. If the page is not handed back within 15 minutes, the
+    task ends." Do not press **Hand back**. After 15 minutes you should see "The page was not handed
+    back within 15 minutes, so the task ended and AGI let go of the tab. Start the task again to
+    continue.", and the tab leaves the AGI tab group.
 
 ### Desktop pairing
 
-If the installed Desktop predates this release, skip checks 9 to 15 and note them as skipped.
+If the installed Desktop predates this release, skip checks 17 to 23 and note them as skipped.
 
-9. In the side panel menu choose **Desktop connection**, then **Pair with Desktop**, and type the
-   code Desktop shows. **Extension settings** shows **Paired**. In Desktop, **Settings**,
-   **Capabilities**, the **Chrome** section shows "Paired and answering".
-10. In the second profile, open **Extension settings**. It shows **Not paired** with **Pair with
+17. In the side panel menu choose **Desktop connection**, then **Pair with Desktop**, and type the
+    code Desktop shows. **Extension settings** shows **Paired**. In Desktop, **Settings**,
+    **Capabilities**, the **Chrome** section shows "Paired and answering".
+18. In the second profile, open **Extension settings**. It shows **Not paired** with **Pair with
     Desktop**. In a Desktop chat, ask for the title of the page open in Chrome. The answer names
     the first profile's page, never the second profile's.
-11. Quit Desktop and wait 2 minutes. **Extension settings** still shows **Paired**. Open Desktop
+19. Quit Desktop and wait 2 minutes. **Extension settings** still shows **Paired**. Open Desktop
     and, without touching Chrome, ask for the page title again within a minute. It answers. Then
     quit Chrome. After about a minute Desktop shows "Paired, not answering right now". Open Chrome
     again.
-12. Quit Desktop. In **Extension settings** press **Unpair** and confirm. You should see "Unpaired
+20. Quit Desktop. In **Extension settings** press **Unpair** and confirm. You should see "Unpaired
     in this browser, but Desktop could not be reached to remove the pairing. It is removed the next
     time Desktop is open while Chrome is running, or you can remove it in Desktop's settings now."
     Open Desktop and use the side panel for a few minutes. Note whether, and after how long,
     Desktop's **Chrome** section stops showing a paired browser.
-13. Pair again as in check 9. In Desktop's **Chrome** section press **Unpair** and confirm. Within
+21. Pair again as in check 17. In Desktop's **Chrome** section press **Unpair** and confirm. Within
     about 40 seconds **Extension settings** shows **Not paired** with **Pair with Desktop**. Pairing
     again works without pressing **Unpair** in the extension first.
-14. Open **Extension settings** in two tabs. In Desktop, unpair. In the first tab pair again at
+22. Open **Extension settings** in two tabs. In Desktop, unpair. In the first tab pair again at
     once. Note what each tab shows after a minute, and whether Desktop shows "Paired and
     answering".
-15. Sign out of the extension and pair with Desktop. Sign in, quit and reopen Chrome, then sign out.
+23. Sign out of the extension and pair with Desktop. Sign in, quit and reopen Chrome, then sign out.
     **Extension settings** shows **Not paired**, and Desktop shows no paired browser.
 
 ### Recording shortcuts
 
-16. In **Extension settings** press **Start recording**. On the approved website type in a field,
-    then follow a link to another page. Settings says "Recording stopped because the page loaded a
-    new address. Name it to save the steps recorded before that." Save it and replay it. It repeats
-    the steps from before the link.
-17. Turn on **Capture typed values (passwords, card numbers, one-time codes, PINs and ID numbers are
-    never recorded)**. Record typing into a password field on the approved website, without
+24. In **Extension settings** press **Start recording**. On site A type in a field, then follow a
+    link to another page. Settings says "Recording stopped because the page loaded a new address.
+    Name it to save the steps recorded before that." Save it and replay it. It repeats the steps
+    from before the link.
+25. Turn on **Capture typed values (passwords, card numbers, one-time codes, PINs and ID numbers are
+    never recorded)**. Record typing into a password field on the practice sign-in page, without
     submitting, and save it. Note whether the password shows anywhere in the saved shortcut. Then
     sign out: recorded shortcuts are gone and prompt shortcuts stay.
 
 ### Saving and sharing chats
 
-18. In **Extension settings** turn off **Save Managed Cloud chats to my account**, start a chat,
+26. In **Extension settings** turn off **Save Managed Cloud chats to my account**, start a chat,
     then turn the setting back on. In **Recent chats**, open that chat's menu. **Share** is greyed,
     and clicking it shows "Only chats saved to your account can be shared." Note whether hovering
     over **Share** shows the same sentence.
-19. With saving on, send a message, and within a few seconds open the chat's menu,
+27. With saving on, send a message, and within a few seconds open the chat's menu,
     **Share**, **Create link**. You should see "This chat has changes that are not saved to your
     account yet. Wait for them to save, then share again." and **Save changes now**. Press it: you
     see "Saving this chat to your account.", then "Saved to your account. Create the link now."
@@ -405,51 +454,97 @@ If the installed Desktop predates this release, skip checks 9 to 15 and note the
 
 ### Refusals and limits
 
-20. Signed in with the Free account, open **Schedules** and try to create a schedule. You should
+28. Signed in with the Free account, open **Schedules** and try to create a schedule. You should
     see "Free plans do not include scheduled tasks. Upgrade to schedule unattended runs." and no
     **Sign in** button.
 
 ### Only if you can set this up
 
-21. Paired with Desktop, on a practice checkout page with no real card or saved payment details,
+29. Paired with Desktop, on a practice checkout page with no real card or saved payment details,
     ask a Desktop chat to type a card number into the card field, then to click **Place order**. Do
     not use a real shop. Both are refused, with "This is a password, payment or one-time code field;
     the user has to fill it in themselves." and "Not done: this completes a purchase or payment,
     which the extension never does for another app. The user has to check the amount and finish it
     in the browser." Nothing is typed or clicked.
-22. On a page with three identical buttons that do no harm, record a click on the third and replay
+30. On a page with three identical buttons that do no harm, record a click on the third and replay
     it. The third button is clicked.
-23. On a page with a file upload field, in **Ask first**, ask a task to upload a file. An **Approve
+31. On a page with a file upload field, in **Ask first**, ask a task to upload a file. An **Approve
     file upload** card appears; **Allow** uploads the file.
-24. In a workspace that blocks the Chrome extension, send a chat. You see the administrator's
+32. In a workspace that blocks the Chrome extension, send a chat. You see the administrator's
     sentence, with no **Upgrade**, **View plans** or switch-model action. Reopen a chat whose AGI
     Cloud task was interrupted: you see the administrator's sentence and stay signed in.
-25. In a workspace that turns off chat saving from Chrome, send a message. The chat shows **Not
+33. In a workspace that turns off chat saving from Chrome, send a message. The chat shows **Not
     syncing** with the administrator's sentence. Turn saving back on: within about 5 minutes it
     shows **Saved to your account**.
-26. In a workspace with public sharing off, share a saved chat. You should see "Your workspace
+34. In a workspace with public sharing off, share a saved chat. You should see "Your workspace
     administrator has turned off public sharing. Links already created are unaffected."
-27. In a workspace with projects turned off, choose **Move to project** on a chat. You see the
+35. In a workspace with projects turned off, choose **Move to project** on a chat. You see the
     administrator's sentence.
-28. On an account that has created 50 share links today, create one more. You
+36. On an account that has created 50 share links today, create one more. You
     should see "Too many requests. Please wait before trying again. The limit is 50 share links.
     It resets <date and time>."
-29. On an account that has read 500 linked pages today, use **Add a web page by link**. You should
+37. On an account that has read 500 linked pages today, use **Add a web page by link**. You should
     see "Too many requests. Please wait before trying again. The limit is 500 page reads. It resets
     <date and time>."
-30. While the lead makes the account check answer "temporarily unavailable" with a 5-second wait,
+38. While the lead makes the account check answer "temporarily unavailable" with a 5-second wait,
     open the side panel. You see "We could not verify your AGI Cloud account." with **Retry**, the
     panel reads the account again by itself about 5 seconds later, and you stay signed in. Note
     whether your autofill profile is still listed in **Extension settings**.
-31. While the lead makes chat saving answer "too many requests" with a 2-minute
+39. While the lead makes chat saving answer "too many requests" with a 2-minute
     wait, use **Share** and then **Save changes now**. The button turns off, the row says "You can
     save it again after <time>.", and the button comes back on after two minutes. Run it once
     more, and this time close the side panel during the wait and leave Chrome alone for three
     minutes. Note whether the chat's latest message is then on the web app.
 
+### Update check
+
+This check blocks the tag. Run it whenever the store already has a published version and the
+candidate's `permissions`, `host_permissions` or `content_scripts.matches` differ from it; the
+release that moves `http://*/*` and `https://*/*` into `host_permissions` is the first
+(`docs/decisions/2026-12-09-extension-all-sites-at-install.md`, D-2026-12-09-13). Chrome disables an
+updated extension until the person accepts a permission that adds a warning (permission-warnings
+page above); this check looks for that.
+
+Which packed 0.0.5: the release process cannot give a store-signed one. The live 0.0.5 was uploaded
+by hand, no `v-ext-0.0.5` tag exists, and the repository holds only the store's public key, so no
+package with the store's ID can be made from source. The route is to take the files of the
+published 0.0.5 out of a store install and update them with Chrome's Extension Update Testing
+Tool, which signs both versions with its own key, so the extension ID differs from the store
+item's.
+
+1. In a new Chrome profile with nothing else installed, open
+   `https://chromewebstore.google.com/detail/<item id>` and choose **Add to Chrome**. Write down the
+   permission lines the dialog showed. In `chrome://extensions` confirm **Version** 0.0.5 and write
+   down **Site access**. Leave this install in the profile for "Verify after submission" item 6.
+2. Open `chrome://version`, and from **Profile Path** copy the folder
+   `Extensions/<item id>/<version>_0` (the 0.0.5 one) to a new folder, `old`. These are the
+   published 0.0.5 files. Zip `old`.
+3. Clone `https://github.com/GoogleChromeLabs/extension-update-testing-tool`, run `npm install` and
+   `npm start`, and open `http://localhost:8080` in a second, new profile of Chromium (the page
+   Chrome documents it on names Chromium). Drag the zip of `old` onto the page, follow its
+   **Install manually** steps, and confirm **Version** 0.0.5 in `chrome://extensions`. If the tool
+   or Chrome refuses the `key` or `update_url` line of the manifest, delete that line from the
+   copies and note it.
+4. Check the instrument first. Copy `old` to `control`, set its `version` to `0.0.5.1`, add
+   `"bookmarks"` to `permissions`, drag it onto the tool's page, and press **Update** in
+   `chrome://extensions`. Chrome must disable the extension and ask you to accept "Read and change
+   your bookmarks." If it does not, the tool is not showing Chrome's behaviour: stop and tell the
+   lead. Remove the extension and install `old` again.
+5. Drag the candidate folder from the lead onto the tool's page and press **Update** in
+   `chrome://extensions`. It passes when **Version** shows the candidate, the extension stays
+   enabled with no disabled notice and no request to accept permissions, and **Site access** still
+   shows **On all sites**. Write down the Chrome version and the result.
+6. If Chrome disables the extension, or asks for anything: stop. Do not push the tag and do not
+   publish. Tell the owner, who decides whether the change ships as an update.
+
+Not verified: that Chromium and this tool behave exactly as a store-delivered update does in Chrome;
+the profile folder layout in step 2; whether the `key` and `update_url` lines matter. "Verify after
+submission" item 6 is the store-delivered check.
+
 ### If a check fails
 
-Note the check number and what you saw, then go on to the next check.
+Note the check number and what you saw, then go on to the next check. The update check is the
+exception: a failure there stops the release (its step 6).
 
 ## Release
 
@@ -457,8 +552,9 @@ Note the check number and what you saw, then go on to the next check.
 2. Run `pnpm --filter @agiworkforce/extension test:e2e` against the
    production-configured unpacked build, then complete the release evidence
    matrix in `audit/blockers/35-chrome-web-store-release-blockers.md` against
-   that candidate. Then run "Manual checks in Chrome" on that unpacked build,
-   against the production web app it calls, before the tag is pushed.
+   that candidate. Then run "Manual checks in Chrome", including its "Update check",
+   on that unpacked build, against the production web app it calls, before the tag is
+   pushed. A failed update check stops the release.
 3. Commit the version and release notes, then create and push `v-ext-<version>`.
 4. Approve the `chrome-web-store` environment only after inspecting the uploaded artifact name and SHA-256 from the package job.
 
@@ -495,6 +591,11 @@ The publish job requests only the `chromewebstore` OAuth scope, refuses a taken-
    `audit/blockers/35-chrome-web-store-release-blockers.md`. Do not reuse unpacked-build evidence.
 4. Confirm the published CRX item ID matches `CWS_EXTENSION_ID`, the Clerk production instance allows `chrome-extension://<that-id>`, and `CLERK_AUTHORIZED_PARTIES` on the production web deployment lists it (First submission step 8).
 5. Confirm the deployed artifact renderer names `chrome-extension://<that-id>` in its `frame-ancestors` header (First submission step 9). Until it does, the artifact panel shows source instead of a live preview.
+6. In the clean profile that holds the store install of 0.0.5 from the "Update check", turn on
+   **Developer mode** in `chrome://extensions` and press **Update**. When the new version is live,
+   the extension must go to it, stay enabled and show no new permission request. If Chrome
+   disables it, tell the owner at once: a published release cannot be recalled, so the fix is a
+   higher version (Recovery and rollback).
 
 ## Recovery and rollback
 

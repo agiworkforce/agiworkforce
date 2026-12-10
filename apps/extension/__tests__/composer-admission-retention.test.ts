@@ -251,9 +251,13 @@ describe('composer input clearing', () => {
       addEventListener: inputEl.addEventListener,
     };
     const send = vi.fn(() => false);
-    const compiled = ts.transpileModule(listenerSource, {
-      compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.None },
-    }).outputText;
+    // The listener hands the draft to the composer's own send function, which is what clears it.
+    const senderStart = source.indexOf('  function sendFromComposer(');
+    const senderSource = source.slice(senderStart, source.indexOf('\n  }\n', senderStart) + 5);
+    const compiled = ts.transpileModule(
+      `let otherTabsOfferedFor = '';\n${senderSource}\n${listenerSource}`,
+      { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.None } },
+    ).outputText;
     // llm-guardrail-allow: runs the repository-owned composer listener; draft data is passed as arguments.
     new Function(
       'inputEl',
@@ -264,8 +268,19 @@ describe('composer input clearing', () => {
       'cancelCurrentManagedStream',
       'handleUnattendedCommand',
       'isImeComposingKey',
+      'offerOtherTabs',
       compiled,
-    )(inputEl, sendBtn, send, send, vi.fn(), vi.fn(), () => false, isImeComposingKey);
+    )(
+      inputEl,
+      sendBtn,
+      send,
+      send,
+      vi.fn(),
+      vi.fn(),
+      () => false,
+      isImeComposingKey,
+      () => false,
+    );
     const event = { key: 'Enter', preventDefault: vi.fn() };
     listener(event);
     expect(inputEl.value).toBe('draft');

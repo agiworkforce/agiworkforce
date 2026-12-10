@@ -37,6 +37,8 @@ vi.mock('../src/features/computer-use/cdpDriver', async (importOriginal) => ({
   screenshot: vi.fn(async () => 'test-png'),
   getPageContent: vi.fn(async () => 'URL: https://example.com/page'),
   getTargetSignature: vi.fn(async () => 'a||||Quarterly report'),
+  // These tests are about the focused control and the download, not about taking payment.
+  pageHasPaymentSignal: vi.fn(async () => false),
   inspectActivation: vi.fn(async () => ({
     url: null,
     kind: harness.kind,
@@ -158,6 +160,29 @@ describe('a click that starts a download asks first (EXT-DOWNLOAD-CLICK-APPROVAL
     expect(result.history.find((message) => message.role === 'tool')?.content).toContain('ownload');
   });
 
+  it('tells the model, in YOLO, that a form submit is left to the person and cannot be approved there', async () => {
+    harness.kind = 'none';
+    harness.submitsForm = true;
+    harness.pageUrl = 'https://example.com/contact';
+    clickThenFinish();
+
+    const result = await runAgentLoop('Fill the form, then submit it', 7, {
+      runId: 'yolo-submit-run',
+      maxSteps: 3,
+      unattended: true,
+      onBeforeAction: async () => false,
+      resolveOwnedCredential: async () => 'test-token',
+      assertOwnership: async () => undefined,
+    });
+
+    const said = String(result.history.find((message) => message.role === 'tool')?.content);
+    expect(harness.clicked).not.toHaveBeenCalled();
+    // It must not read as a request awaiting approval: YOLO has no way to show one.
+    expect(said).toContain('left to the person');
+    expect(said).toContain('Do not offer to try again once it is approved');
+    expect(said).toContain('Auto does a step like this after one confirmation');
+  });
+
   it('does not ask for a click that only navigates', async () => {
     harness.kind = 'navigation';
     clickThenFinish();
@@ -177,7 +202,7 @@ describe('a click that starts a download asks first (EXT-DOWNLOAD-CLICK-APPROVAL
     expect(harness.clicked).toHaveBeenCalled();
   });
 
-  it('asks before a plain button that submits a checkout form, even when nothing names it a purchase', async () => {
+  it('hands over a plain button that submits a checkout form, even when nothing names it a purchase', async () => {
     harness.kind = 'none';
     harness.submitsForm = true;
     harness.pageUrl = 'https://example.com/checkout/review';
@@ -192,10 +217,9 @@ describe('a click that starts a download asks first (EXT-DOWNLOAD-CLICK-APPROVAL
       assertOwnership: async () => undefined,
     });
 
-    expect(onBeforeAction).toHaveBeenCalledWith('click', { index: 1 }, undefined, {
-      alwaysAsk: true,
-      reason: 'payment',
-    });
+    // On a checkout page a submit that no routine word names is the purchase: it is handed to the
+    // person, never put to a card whose Allow would press it.
+    expect(onBeforeAction).not.toHaveBeenCalled();
     expect(harness.clicked).not.toHaveBeenCalled();
   });
 
@@ -261,7 +285,7 @@ describe('watchClickDownloads holds a click download to the download rule', () =
   const allowOnly = (host: string) => async (url: string) => new URL(url).hostname === host;
   const owner = () => Promise.resolve(['https://example.com/page']);
 
-  it('cancels and removes a download whose address the rule refuses', async () => {
+  it('cancels, and never deletes, a download whose address the rule refuses', async () => {
     const downloads = fakeDownloads();
     watchClickDownloads({
       ownerPageUrls: owner,
@@ -277,8 +301,9 @@ describe('watchClickDownloads holds a click download to the download rule', () =
     await settle();
 
     expect(downloads.api.cancel).toHaveBeenCalledWith(5);
-    expect(downloads.api.removeFile).toHaveBeenCalledWith(5);
-    expect(downloads.api.erase).toHaveBeenCalledWith({ id: 5 });
+    expect(downloads.api.removeFile).not.toHaveBeenCalled();
+    // The entry stays in Chrome's list as interrupted, so nothing is dropped silently.
+    expect(downloads.api.erase).not.toHaveBeenCalled();
   });
 
   it('cancels a download that redirects to a refused address after it started', async () => {
@@ -321,23 +346,47 @@ describe('watchClickDownloads holds a click download to the download rule', () =
     expect(downloads.api.cancel).not.toHaveBeenCalled();
   });
 
-  it('never touches a download another page started', async () => {
+  it('judges a download no page referred (rel=noreferrer, no-referrer policy) by its own address', async () => {
     const downloads = fakeDownloads();
     watchClickDownloads({
       ownerPageUrls: owner,
-      allowed: async () => false,
+      allowed: allowOnly('example.com'),
+      onForeignStopped: () => undefined,
+      downloads: downloads.api,
+    });
+
+    downloads.start({ id: 8, url: 'https://files.evil.test/a.zip', referrer: '' });
+    downloads.start({ id: 9, url: 'https://example.com/b.zip', referrer: '' });
+    downloads.start({
+      id: 10,
+      url: 'https://files.evil.test/c.zip',
+      referrer: 'https://other.example/page',
+    });
+    await settle();
+
+    expect(downloads.api.cancel).toHaveBeenCalledWith(8);
+    expect(downloads.api.cancel).toHaveBeenCalledWith(10);
+    expect(downloads.api.cancel).not.toHaveBeenCalledWith(9);
+  });
+
+  it('judges a download by the page that referred it, whichever page that is', async () => {
+    const downloads = fakeDownloads();
+    // The referrer is not one of the task pages and is the only address the rule would refuse: every
+    // download in the window is the task's, so the referrer is one of the addresses it touches.
+    watchClickDownloads({
+      ownerPageUrls: owner,
+      allowed: async (url) => !url.startsWith('https://other.example'),
       downloads: downloads.api,
     });
 
     downloads.start({
-      id: 8,
-      url: 'https://files.evil.test/a.zip',
+      id: 11,
+      url: 'https://example.com/d.zip',
       referrer: 'https://other.example/page',
     });
-    downloads.start({ id: 9, url: 'https://files.evil.test/b.zip', referrer: '' });
     await settle();
 
-    expect(downloads.api.cancel).not.toHaveBeenCalled();
+    expect(downloads.api.cancel).toHaveBeenCalledWith(11);
   });
 
   it('stops watching once the window closes', async () => {

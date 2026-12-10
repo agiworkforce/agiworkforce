@@ -94,12 +94,14 @@ describe('Managed Cloud browser model admission', () => {
         !model.capabilities.vision,
     );
     expect(textOnlyModel).toBeDefined();
-    expect(() =>
-      resolveManagedComputerUseModel(
-        { ...access, modelIds: [textOnlyModel!.id] },
-        textOnlyModel!.id,
-      ),
-    ).toThrow('does not support browser tools, screenshots, and streaming');
+    expect(
+      () =>
+        resolveManagedComputerUseModel(
+          { ...access, modelIds: [textOnlyModel!.id] },
+          textOnlyModel!.id,
+        ),
+      // The line names the one capability the chosen model lacks.
+    ).toThrow(/does not support (?:browser tools|screenshots|streaming)/);
   });
 
   it('admits the custom browser harness through tools and vision without requiring native computer use', () => {

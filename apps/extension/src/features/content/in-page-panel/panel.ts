@@ -19,6 +19,7 @@
 
 import { isImeComposingKey } from '@agiworkforce/unified-chat/ime-composition';
 import { sanitizePageText } from '../../../background/policy';
+import { generateUuid } from '../../../lib/uuid';
 import { trackComposerPointerFocus } from '../../../lib/composer-focus';
 import { isDomSmallEnoughToRead } from '../../../dom-helpers';
 import type { InPagePromptOutcome, InPagePromptResponse } from '../../../types';
@@ -209,7 +210,7 @@ async function streamPrompt(
   cursor.className = 'agi-thinking';
   responseArea.appendChild(cursor);
 
-  const requestId = crypto.randomUUID();
+  const requestId = generateUuid();
   const port = openPromptPort(requestId);
   activePromptPort = port;
 
