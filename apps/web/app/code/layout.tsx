@@ -8,6 +8,7 @@ import { requireCurrentTermsAcceptance } from '@/lib/server/require-current-term
 import { getRequestIdentity } from '@/lib/server/identity';
 import { sessionExpiredRedirect } from '@/lib/server/session-expired';
 import ProductRuntimeProviders from '../ProductRuntimeProviders';
+import { refusedAccountScreen } from '@/features/auth/RefusedAccountScreen';
 
 export const dynamic = 'force-dynamic';
 
@@ -22,6 +23,9 @@ export default async function CodeLayout({ children }: { children: ReactNode }) 
   if (!userId) {
     return redirect(sessionExpiredRedirect(redirectTo));
   }
+
+  const refused = await refusedAccountScreen(userId);
+  if (refused) return refused;
 
   await requireCurrentTermsAcceptance(userId, redirectTo);
 

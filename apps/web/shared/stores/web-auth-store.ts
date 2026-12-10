@@ -238,12 +238,22 @@ if (typeof window !== 'undefined') {
     const wasSignedIn = lastBootstrapCookie;
     lastBootstrapCookie = signedIn;
     if (signedIn) {
+      if (!wasSignedIn) useBillingStore.setState({ accountUnavailable: null });
       const needsUser = !wasSignedIn || useBillingStore.getState().user === null;
       if (needsUser && hasUsableClerkSessionToken()) {
         void useBillingStore.getState().refreshUser();
       }
       return;
     }
-    if (wasSignedIn) useBillingStore.getState()._reset();
+    // A refused account signing out keeps its notice until the page leaves, so the
+    // product does not paint again between the session ending and the redirect.
+    if (wasSignedIn) {
+      useBillingStore.setState({
+        ...INITIAL_STATE,
+        isLoading: false,
+        initialized: true,
+        accountUnavailable: useBillingStore.getState().accountUnavailable,
+      });
+    }
   });
 }

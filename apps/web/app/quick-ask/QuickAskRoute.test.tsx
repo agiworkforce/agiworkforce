@@ -2,6 +2,10 @@ import { render, screen } from '@testing-library/react';
 import type { PropsWithChildren } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+vi.mock('@/features/auth/RefusedAccountScreen', () => ({
+  refusedAccountScreen: async () => null,
+}));
+
 const mocks = vi.hoisted(() => ({
   getRequestIdentity: vi.fn(),
   headers: vi.fn(),

@@ -1,4 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+
+vi.mock('@/features/auth/RefusedAccountScreen', () => ({
+  refusedAccountScreen: async () => null,
+}));
 import React from 'react';
 
 const {
