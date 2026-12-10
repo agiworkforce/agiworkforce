@@ -499,9 +499,13 @@ try {
     await page.reload({ waitUntil: 'domcontentloaded' });
     await page.waitForTimeout(800);
 
-    await page.click('#sp-history-btn');
-    await page.waitForSelector('#sp-recents:not([hidden])');
-    await page.waitForTimeout(200);
+    // Until the panel settles as signed out the button may still show; once it settles the button is
+    // hidden. Either way, no stored chat of another account may appear.
+    if (await page.locator('#sp-history-btn').isVisible()) {
+      await page.click('#sp-history-btn');
+      await page.waitForSelector('#sp-recents:not([hidden])');
+      await page.waitForTimeout(200);
+    }
     const ownerBoundary = await page.evaluate(async () => {
       const stored = await chrome.storage.local.get('agi_browser_conversations_v2');
       const ownerStore = await chrome.storage.session.get('agi_browser_conversation_owners_v1');
@@ -1287,29 +1291,32 @@ try {
     if (typed !== 'hello from the smoke')
       fail(`composer: input did not accept text (got "${typed}")`);
 
-    await page.click('#sp-history-btn');
-    await page.waitForTimeout(300);
-    const recentsSheet = await page.evaluate(() => ({
-      sheetOpen: document.getElementById('sp-recents')?.hidden === false,
-      historyOpen: !document.getElementById('sp-drawer-history-list')?.hasAttribute('hidden'),
-      title: document.getElementById('sp-recents-title')?.textContent,
-      searchHidden: document.getElementById('sp-drawer-history-search')?.hidden === true,
+    // The CI fixture can never sign in, so by now the panel has settled as signed out. Signed out,
+    // the header offers only the way in: Recent chats, New chat and the model choice need an account.
+    await page.waitForSelector('#sp-history-btn[hidden]', { state: 'attached', timeout: 8000 });
+    const signedOutHeader = await page.evaluate(() => ({
+      historyHidden: document.getElementById('sp-history-btn')?.hidden === true,
+      newChatHidden: document.getElementById('sp-new-chat-btn')?.hidden === true,
+      modelHidden: [...document.querySelectorAll('.sp-model-selector-wrap')].every(
+        (node) => node.hidden,
+      ),
+      recentsClosed: document.getElementById('sp-recents')?.hidden !== false,
       unfinishedActions: [
         document.getElementById('sp-drawer-console-btn'),
         document.getElementById('sp-drawer-open-desktop-btn'),
       ].filter(Boolean).length,
     }));
     if (
-      !recentsSheet.sheetOpen ||
-      !recentsSheet.historyOpen ||
-      recentsSheet.title !== 'Recent chats' ||
-      !recentsSheet.searchHidden ||
-      recentsSheet.unfinishedActions !== 0
+      !signedOutHeader.historyHidden ||
+      !signedOutHeader.newChatHidden ||
+      !signedOutHeader.modelHidden ||
+      !signedOutHeader.recentsClosed ||
+      signedOutHeader.unfinishedActions !== 0
     ) {
-      fail(`recent chats: unexpected public surface ${JSON.stringify(recentsSheet)}`);
+      fail(`signed-out header: unexpected controls ${JSON.stringify(signedOutHeader)}`);
+    } else {
+      console.log('[signed-out header] recent chats, new chat and model choice hidden');
     }
-    await page.click('#sp-recents-close');
-    await page.waitForTimeout(200);
 
     await page.click('#sp-menu-btn');
     const moreState = await page.evaluate(() => {

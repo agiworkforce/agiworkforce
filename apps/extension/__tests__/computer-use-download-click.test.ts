@@ -375,7 +375,7 @@ describe('watchClickDownloads holds a click download to the download rule', () =
     // download in the window is the task's, so the referrer is one of the addresses it touches.
     watchClickDownloads({
       ownerPageUrls: owner,
-      allowed: async (url) => !url.startsWith('https://other.example'),
+      allowed: async (url) => new URL(url).origin !== 'https://other.example',
       downloads: downloads.api,
     });
 

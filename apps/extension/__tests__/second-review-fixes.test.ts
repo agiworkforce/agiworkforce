@@ -119,8 +119,8 @@ describe('a public name that is really a private address', () => {
 describe('the tab the user picked, judged as it is at the click', () => {
   const checks: OtherTabChecks = {
     isAccountOrigin: (origin) => origin === 'https://app.agi.example',
-    isBlocked: async (url) => url.startsWith('https://blocked.example'),
-    policyAllows: async (url) => !url.startsWith('https://denied.example'),
+    isBlocked: async (url) => new URL(url).origin === 'https://blocked.example',
+    policyAllows: async (url) => new URL(url).origin !== 'https://denied.example',
   };
 
   it('finds a tab that moved to a bank sensitive, so it keeps its card', async () => {

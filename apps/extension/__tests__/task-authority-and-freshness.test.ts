@@ -468,8 +468,8 @@ describe('an id that works in a page', () => {
 describe('the other tabs the user can point at', () => {
   const checks: OtherTabChecks = {
     isAccountOrigin: (origin) => origin === 'https://app.agi.example',
-    isBlocked: async (url) => url.startsWith('https://blocked.example'),
-    policyAllows: async (url) => !url.startsWith('https://denied.example'),
+    isBlocked: async (url) => new URL(url).origin === 'https://blocked.example',
+    policyAllows: async (url) => new URL(url).origin !== 'https://denied.example',
   };
   const tab = (id: number, url: string, extra: Partial<chrome.tabs.Tab> = {}): chrome.tabs.Tab =>
     ({ id, windowId: 3, url, title: `Tab ${id}`, incognito: false, ...extra }) as chrome.tabs.Tab;
