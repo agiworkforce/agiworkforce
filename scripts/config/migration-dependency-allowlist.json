@@ -27,6 +27,11 @@
       "reason": "names the platform_settings store as a string for each setting; migration 0473 is applied before the build that carries the registry reaches production, and the registry resolves every setting to its default until then"
     },
     {
+      "file": "apps/web/features/admin/services/stats-population.ts",
+      "migration": 470,
+      "reason": "excludes staff_roles and test_accounts holders from every staff statistic; migration 0470 is applied before the build that carries the staff console reaches production, and until then the statistics queries fail and the console shows them as unavailable rather than counting staff or test accounts as customers"
+    },
+    {
       "file": "apps/web/features/admin/services/usage-breakdown.ts",
       "migration": 473,
       "reason": "reads the advisory device class and operating system columns for the staff overview; migration 0473 is applied before the build that carries it reaches production, and a failed read shows the breakdown as could not be read while every other statistic stays"
