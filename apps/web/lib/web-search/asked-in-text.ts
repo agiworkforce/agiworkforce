@@ -1,7 +1,6 @@
-import { explicitWebSearchSignals } from '@agiworkforce/search';
+import { explicitWebSearchSignals, withoutNonLookupTimeWords } from '@agiworkforce/search';
 import { isSelfContainedResponseRequest } from '@agiworkforce/routing';
 
-import { withoutNonLookupTimeWords } from './non-lookup-time-words';
 import { isPersonalDataQuestion } from './personal-data-intent';
 
 /**

@@ -7,7 +7,10 @@ export function ResponseSkeleton({ className }: { className?: string }) {
   return (
     <div aria-hidden="true" data-testid="response-skeleton" className={cn(className)}>
       {LINE_WIDTHS.map((width) => (
-        <div key={width} className="flex h-[var(--chat-type-body-height)] items-center">
+        <div
+          key={width}
+          className="flex h-[calc(var(--chat-type-body-size)*var(--chat-type-body-height))] items-center"
+        >
           <Skeleton className={cn('h-3.5 rounded-compact', width)} />
         </div>
       ))}

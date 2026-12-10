@@ -26,6 +26,7 @@ import {
   createdFilesHistoryTurn,
   type ApiContentPart,
 } from '@/features/chat/lib/persisted-attachments';
+import { isChatImageMimeType } from '@/lib/chat-attachment-policy';
 import { researchTurnHistoryContent } from '@/features/chat/utils/research-plan';
 import type { ToolEntry } from '@/features/chat/types/message-metadata';
 import {
@@ -243,9 +244,18 @@ function derivedCallId(messageId: string, index: number, used: Set<string>): str
   return id;
 }
 
-const UNTRUSTED_TAG = /<(\/?)(untrusted_[A-Za-z0-9_-]+)>/g;
-/** A tag the cut split in two, such as `<untrusted_web_res` at the very end. */
-const CUT_TAG_TAIL = /<\/?[A-Za-z0-9_-]*$/;
+/**
+ * The fences a stored tool result can open: the server's own `<untrusted_*>`
+ * tags and a remote MCP server's `<mcp_tool_result untrusted="true" ...>`
+ * envelope, which carries attributes.
+ */
+const FENCE_NAME = String.raw`untrusted_[A-Za-z0-9_-]+|mcp_tool_result`;
+const UNTRUSTED_TAG = new RegExp(String.raw`<(\/?)(${FENCE_NAME})(?:\s[^<>]*)?>`, 'g');
+/**
+ * A tag the cut split in two, such as `<untrusted_web_res` or a fence opener cut
+ * inside its attributes, at the very end.
+ */
+const CUT_TAG_TAIL = new RegExp(String.raw`<\/?(?:[A-Za-z0-9_-]*|(?:${FENCE_NAME})\s[^<>]*)$`);
 
 /**
  * Closes every untrusted fence a cut prefix left open, innermost first. Left
@@ -503,21 +513,17 @@ function assistantTurns(
 }
 
 /**
- * The codes a reply carries when its turn never reached an answer because of
- * what the person sent: a file the server or the provider could not read, or a
- * request the provider refused outright. `provider_rejected_request` is in the
- * list because a provider's refusal of a picture was reported under it before
- * `unreadable_attachment` told the two apart, and conversations saved then
- * still carry it.
+ * The code a reply carries when a provider refused a picture the server's own
+ * decode accepted (`PROVIDER_REFUSED_IMAGE_CODE` in the completions route's
+ * upstream error copy). It names no file, and a picture replayed in history
+ * goes out again with every later request, so the history leaves pictures out
+ * here. A file the server itself refused (`unreadable_attachment`, too many,
+ * too large together, unsupported) is not handled here: the server names it,
+ * and on a later turn reads only that file down to a note and sends the rest.
+ * A model-specific refusal (`attachment_too_large`) is not either, since the
+ * model the person moves to may read the file.
  */
-const REFUSED_INPUT_CODES: ReadonlySet<string> = new Set([
-  'unreadable_attachment',
-  'unsupported_attachment',
-  'attachment_too_large',
-  'attachment_context_too_large',
-  'too_many_attachments',
-  'provider_rejected_request',
-]);
+const PROVIDER_REFUSED_IMAGE_CODE = 'provider_refused_image';
 const MAX_REFUSED_ATTACHMENT_NAME_CHARS = 120;
 
 /**
@@ -539,35 +545,80 @@ function latestReplyTo(messages: readonly Message[], index: number): Message | u
   return latest;
 }
 
-function failedOnItsInput(reply: Message | undefined): boolean {
+function providerRefusedAnImage(reply: Message | undefined): boolean {
   if (!reply || reply.role !== 'assistant') return false;
   const code = reply.metadata?.errorCode ?? reply.metadata?.streamError?.code;
-  return typeof code === 'string' && REFUSED_INPUT_CODES.has(code);
+  return code === PROVIDER_REFUSED_IMAGE_CODE;
+}
+
+type MessageAttachment = NonNullable<Message['attachments']>[number];
+
+function isImageAttachment(attachment: MessageAttachment): boolean {
+  return attachment.type === 'image' || isChatImageMimeType(attachment.mimeType ?? '');
+}
+
+function carriesImages(message: Message | undefined): boolean {
+  return message?.role === 'user' && (message.attachments ?? []).some(isImageAttachment);
 }
 
 /**
- * A message whose turn was refused for what it carried, sent again as its text
- * and a line naming the files left out. Replayed whole, the file that was
- * refused goes out with every later request and fails each one, so one
- * unreadable picture ended the conversation. The names are the person's own,
- * quoted on one line as data.
+ * The person's messages whose pictures are left out of the replay. The refusal
+ * does not say which picture failed, so the newest are taken first: the
+ * refused turn's own pictures when it sent any, and otherwise every picture
+ * sent before it, one of which the provider read again with that turn. When
+ * the turn's own pictures were not the bad ones, the next turn fails once more
+ * with no picture of its own, and the earlier ones are left out from then on.
  */
-function withoutRefusedAttachments(message: Message): string | null {
-  if (message.role !== 'user' || !message.attachments?.length) return null;
-  const names = message.attachments.map((attachment) =>
-    JSON.stringify(
-      (attachment.name || 'an attachment')
-        .replace(/\s+/g, ' ')
-        .trim()
-        .slice(0, MAX_REFUSED_ATTACHMENT_NAME_CHARS),
-    ),
-  );
-  const note =
-    `[Not sent again: ${names.join(', ')}, attached to this message. The request that carried ` +
-    `${names.length === 1 ? 'it' : 'them'} was refused, so the model never read ${names.length === 1 ? 'it' : 'them'}.]`;
-  return hasVisibleHistoryText(message.content) ? `${message.content}\n\n${note}` : note;
+function messagesWithRefusedImages(messages: readonly Message[]): ReadonlySet<number> {
+  const withheld = new Set<number>();
+  messages.forEach((message, index) => {
+    if (message.role !== 'user' || !providerRefusedAnImage(latestReplyTo(messages, index))) return;
+    if (carriesImages(message)) {
+      withheld.add(index);
+      return;
+    }
+    for (let earlier = 0; earlier < index; earlier += 1) {
+      if (carriesImages(messages[earlier])) withheld.add(earlier);
+    }
+  });
+  return withheld;
 }
 
+/**
+ * A message sent again without its pictures: its text, its other files, and a
+ * line naming the pictures left out. The names are the person's own, quoted on
+ * one line as data.
+ */
+function withoutRefusedImages(
+  message: Message,
+  mode: ModelHistoryContentMode,
+): ModelHistoryContent {
+  const attachments = message.attachments ?? [];
+  const names = attachments
+    .filter(isImageAttachment)
+    .map((attachment) =>
+      JSON.stringify(
+        (attachment.name || 'an image')
+          .replace(/\s+/g, ' ')
+          .trim()
+          .slice(0, MAX_REFUSED_ATTACHMENT_NAME_CHARS),
+      ),
+    );
+  const one = names.length === 1;
+  const note =
+    `[Not sent again: ${names.join(', ')}, attached to this message. A request that carried ` +
+    `${one ? 'it' : 'them'} was refused because the model could not read an image, so ` +
+    `${one ? 'it is' : 'they are'} left out from here on.]`;
+  const rest = messageContent(
+    {
+      ...message,
+      attachments: attachments.filter((attachment) => !isImageAttachment(attachment)),
+    },
+    mode,
+  );
+  if (typeof rest === 'string') return hasVisibleHistoryText(rest) ? `${rest}\n\n${note}` : note;
+  return [...rest, { type: 'text', text: note }];
+}
 /**
  * The conversation as a model reads it, built once for every caller: the page
  * sending a turn or continuing one, and the server starting a turn itself.
@@ -587,11 +638,11 @@ export function buildModelHistory(
 ): ModelHistoryMessage[] {
   const mode = options.content ?? 'model';
   const usedCallIds = new Set<string>();
+  const refusedImages = mode === 'model' ? messagesWithRefusedImages(messages) : new Set<number>();
   return messages.flatMap((message, index): ModelHistoryMessage[] => {
-    const content =
-      mode === 'model' && failedOnItsInput(latestReplyTo(messages, index))
-        ? (withoutRefusedAttachments(message) ?? messageContent(message, mode))
-        : messageContent(message, mode);
+    const content = refusedImages.has(index)
+      ? withoutRefusedImages(message, mode)
+      : messageContent(message, mode);
     const effort = replayedReplyEffort(message.role, message.metadata?.appliedEffort);
     const own: ModelHistoryMessage[] =
       message.role === 'assistant'

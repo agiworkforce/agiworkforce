@@ -7,6 +7,7 @@ vi.mock('@/lib/services/provider-availability-service', () => ({
 }));
 
 import { modelRegistry } from '@agiworkforce/model-registry';
+import { SAFETY_POLICY_REJECTION_CODE } from '@agiworkforce/provider-runtime';
 import { getProviderDisplayLabel, getRoutingSlotModel } from '@agiworkforce/types';
 import { degradationFor } from '@/lib/server/slo/degradation';
 import {
@@ -15,7 +16,7 @@ import {
   FREE_ALLOWANCE_EXHAUSTED_CODE,
   FREE_USAGE_LIMIT_REACHED_MESSAGE,
   PROVIDER_UNREADABLE_IMAGE_MESSAGE,
-  UNREADABLE_ATTACHMENT_CODE,
+  PROVIDER_REFUSED_IMAGE_CODE,
   mapClassifiedUpstreamError,
   streamErrorFrame,
   toolFailureMessage,
@@ -615,7 +616,7 @@ describe('a provider that could not read an attached image', () => {
         },
         PROVIDER,
       );
-      expect(copy.code).toBe(UNREADABLE_ATTACHMENT_CODE);
+      expect(copy.code).toBe(PROVIDER_REFUSED_IMAGE_CODE);
       expect(copy.message).toBe(PROVIDER_UNREADABLE_IMAGE_MESSAGE);
       expect(copy.message).not.toContain('rejected this request');
     }
@@ -649,6 +650,38 @@ describe('a provider that could not read an attached image', () => {
       PROVIDER,
     );
     expect(copy.code).toBe('attachment_too_large');
+  });
+});
+
+describe('a provider safety refusal', () => {
+  it('reports a typed policy refusal as content_blocked, which a reload shows as declined', () => {
+    const copy = mapClassifiedUpstreamError(
+      {
+        category: 'safety',
+        code: SAFETY_POLICY_REJECTION_CODE,
+        retryable: false,
+        fallbackable: false,
+        status: 400,
+        message: 'Input data may contain inappropriate content.',
+      },
+      PROVIDER,
+    );
+    expect(copy.code).toBe('content_blocked');
+  });
+
+  it('keeps content_filter for a safety reading inferred from the words of a message', () => {
+    const copy = mapClassifiedUpstreamError(
+      {
+        category: 'safety',
+        code: 'safety_400',
+        retryable: false,
+        fallbackable: false,
+        status: 400,
+        message: 'A safety check failed upstream.',
+      },
+      PROVIDER,
+    );
+    expect(copy.code).toBe('content_filter');
   });
 });
 

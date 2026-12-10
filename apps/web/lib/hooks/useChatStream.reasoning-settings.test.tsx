@@ -1,5 +1,6 @@
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { localModelId } from '@agiworkforce/local-runtime-contract';
 import { isModelLive, listCanonicalModels, type ModelMetadata } from '@agiworkforce/types';
 import { useChatStore } from '@shared/stores/web-chat-store';
 import { useThinkingStore } from '@shared/stores/thinking-store';
@@ -25,6 +26,27 @@ vi.mock('@/lib/client/csrf', () => ({
     'x-csrf-token': 'csrf-token',
   }),
 }));
+
+type LocalTurnModule = typeof import('@/features/chat/lib/local-turn');
+
+const localTurns = vi.hoisted(() => ({ stamps: [] as Array<boolean | undefined> }));
+
+vi.mock('@/features/chat/lib/local-turn', async (importOriginal) => {
+  const actual = await importOriginal<LocalTurnModule>();
+  return {
+    ...actual,
+    runLocalTurn: vi.fn(async () => {
+      const { useChatStore: store } = await import('@shared/stores/web-chat-store');
+      localTurns.stamps.push(
+        store
+          .getState()
+          .messages.filter((message) => message.role === 'assistant')
+          .at(-1)?.metadata?.reasoningRequested,
+      );
+      return { text: 'A local answer.', stopReason: 'stop', error: null };
+    }),
+  };
+});
 
 function modelFixture(predicate: (model: ModelMetadata) => boolean): ModelMetadata {
   const model = listCanonicalModels().find(
@@ -458,6 +480,24 @@ describe('useChatStream reasoning stamp on the waiting assistant turn', () => {
       regenerateParentMessageId: question.id,
     });
     expect(placeholderStamps).toEqual([false, true]);
+  });
+
+  it('stamps a local-model turn as not reasoning, since its request carries no thinking switch', async () => {
+    useThinkingStore.setState({ enabled: true, effort: 'high', fast: false, byConversation: {} });
+    localTurns.stamps.length = 0;
+    const { result, unmount } = renderHook(() => useChatStream());
+    await act(async () => {
+      await result.current.sendMessage('Explain the result.', {
+        conversationId: CHAT_A,
+        model: localModelId('ollama', 'fixture-local-model'),
+        thinkingEnabled: true,
+        thinkingEffort: 'high',
+      });
+    });
+    unmount();
+
+    expect(turns).toHaveLength(0);
+    expect(localTurns.stamps).toEqual([false]);
   });
 
   it('restamps from the model the server resolved for an Auto pick', async () => {

@@ -43,6 +43,25 @@ describe('hasCompatibleFreeErrorRecoveryModel', () => {
     ).toBe(false);
   });
 
+  it('keeps the picker for a riddle whose "today" asks for no lookup, but not for a news question', () => {
+    expect(
+      hasCompatibleFreeErrorRecoveryModel(
+        userMessage({
+          content: 'I have 3 apples today and ate 2 yesterday; how many do I have now?',
+        }),
+        visionToolModel.id,
+        [],
+      ),
+    ).toBe(true);
+    expect(
+      hasCompatibleFreeErrorRecoveryModel(
+        userMessage({ content: 'what happened in the US election today' }),
+        visionToolModel.id,
+        [],
+      ),
+    ).toBe(false);
+  });
+
   it('recognizes a distinct compatible model when one is available to the caller', () => {
     expect(
       hasCompatibleFreeErrorRecoveryModel(

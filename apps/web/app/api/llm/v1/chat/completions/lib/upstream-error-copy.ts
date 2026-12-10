@@ -16,7 +16,7 @@ import { markProviderDegraded } from '@/lib/services/provider-availability-servi
 import { logger } from '@/lib/logger';
 import { PAID_UPGRADE_ACCESS_NOTE } from '@/lib/billing/paid-upgrade-copy';
 import { getRequestId, getTraceContext } from '@/lib/observability/trace-context';
-import { REASONING_BUDGET_EXHAUSTED_CODE } from './turn-completeness';
+import { isStructuredSafetyStop, REASONING_BUDGET_EXHAUSTED_CODE } from './turn-completeness';
 
 export interface UpstreamErrorShape {
   status: number;
@@ -316,10 +316,14 @@ export function mapClassifiedUpstreamError(
 }
 
 /**
- * The same code the server uses when it refuses an unreadable file before any
- * model sees it, so a client handles both alike.
+ * A provider refused a picture that the server's own decode accepted. It has
+ * its own code, apart from the server's `unreadable_attachment`, because the
+ * two heal differently: the server names the file it refused and leaves only
+ * that file out of later turns by itself, while a provider refusal names no
+ * file and the picture would go out again with every later request, so the
+ * history builder leaves pictures out of the replay instead.
  */
-export const UNREADABLE_ATTACHMENT_CODE = 'unreadable_attachment';
+export const PROVIDER_REFUSED_IMAGE_CODE = 'provider_refused_image';
 export const PROVIDER_UNREADABLE_IMAGE_MESSAGE =
   'The model could not read an attached image. Remove it and send again, or send your message without it.';
 
@@ -354,7 +358,7 @@ function upstreamCopy(
     return {
       status: 400,
       type: 'invalid_request_error',
-      code: UNREADABLE_ATTACHMENT_CODE,
+      code: PROVIDER_REFUSED_IMAGE_CODE,
       message: PROVIDER_UNREADABLE_IMAGE_MESSAGE,
     };
   }
@@ -439,11 +443,14 @@ function upstreamCopy(
     // (the tool loop and the plain stream end the turn as a declined answer);
     // a developer API caller does, so the sentence states the stop and offers
     // no way around it: a block never moves to another model.
+    // A typed policy refusal is a structured stop like `content_blocked`, so it
+    // carries that code and a reload shows the turn as declined. A `safety`
+    // reading inferred from a message's words keeps `content_filter`.
     case 'safety':
       return {
         status: 400,
         type: 'content_filter',
-        code: 'content_filter',
+        code: isStructuredSafetyStop(classified) ? 'content_blocked' : 'content_filter',
         message: "The provider's safety system declined this request.",
       };
 

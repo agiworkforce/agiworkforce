@@ -228,12 +228,21 @@ export function getWorstUsageWindow(
   return worst;
 }
 
-/** The window's name and, when the API gives one, how long until it resets. */
+/**
+ * The window, its English name and, when the API gives one, how long until it
+ * resets. The bucket travels beside the name so a host can show it in the
+ * reader's language; the English name is the fallback.
+ */
 export function describeUsageWindow(
   window: WorstUsageWindow,
   now: number = Date.now(),
-): { windowLabel: string; resetLabel: string | null } {
+): {
+  bucket: WorstUsageWindow['bucket'];
+  windowLabel: string;
+  resetLabel: string | null;
+} {
   return {
+    bucket: window.bucket,
     windowLabel: managedUsageBucketLabel(window.bucket),
     resetLabel: formatUsageResetIn(window.resetAt, now),
   };

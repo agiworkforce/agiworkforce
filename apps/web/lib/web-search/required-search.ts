@@ -3,6 +3,7 @@ import {
   explicitWebSearchRequestSignals,
   hasExplicitWebSearchRequestOptOut as hasExplicitWebSearchOptOut,
   webSearchRequestText as requestText,
+  withoutNonLookupTimeWords,
 } from '@agiworkforce/search';
 import { isSelfContainedResponseRequest } from '@agiworkforce/routing';
 import {
@@ -15,7 +16,6 @@ import { annotateActiveSpan } from '@/lib/observability/span';
 import { isForcedToolChoiceFor } from '@/lib/required-tool-call';
 
 import { WEB_SEARCH_TOOL, webSearchToolDef } from './web-search-tool';
-import { withoutNonLookupTimeWords } from './non-lookup-time-words';
 import { isPersonalDataQuestion } from './personal-data-intent';
 
 export type RequiredSearchSource =
