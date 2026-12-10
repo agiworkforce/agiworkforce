@@ -735,7 +735,7 @@
       },
       "released": "July 21, 2026",
       "retiredOn": "2026-10-07",
-      "replacedBy": "gemini-3.8-flash",
+      "replacedBy": "gemini-4-hydrogen",
       "metadataSource": "catalog/models.curation.json#gemini-3.6-flash"
     },
     {
@@ -959,7 +959,7 @@
       },
       "released": "July 9, 2026",
       "retiredOn": "2026-10-07",
-      "replacedBy": "gpt-6-astra",
+      "replacedBy": "gpt-6.2-astra",
       "metadataSource": "catalog/models.curation.json#gpt-5.6-sol"
     },
     {
@@ -991,7 +991,7 @@
       },
       "released": "July 9, 2026",
       "retiredOn": "2026-10-07",
-      "replacedBy": "gpt-6.1-sol",
+      "replacedBy": "gpt-6.2-sol",
       "metadataSource": "catalog/models.curation.json#gpt-5.6-terra"
     },
     {
@@ -1183,7 +1183,7 @@
       },
       "released": "June 30, 2026",
       "retiredOn": "2026-10-07",
-      "replacedBy": "gemini-omni-1.1-flash",
+      "replacedBy": "gemini-omni-1.2-flash",
       "metadataSource": "catalog/models.curation.json#gemini-omni-flash-preview"
     },
     {
@@ -1407,7 +1407,7 @@
       },
       "released": "February 19, 2026",
       "retiredOn": "2026-10-18",
-      "replacedBy": "gemini-4-argon",
+      "replacedBy": "gemini-4-hydrogen",
       "metadataSource": "catalog/models.curation.json#gemini-3.1-pro-preview"
     },
     {
@@ -2911,7 +2911,7 @@
       },
       "released": "2025-06-17",
       "retiredOn": "2026-11-30",
-      "replacedBy": "gemini-3.8-flash",
+      "replacedBy": "gemini-4-hydrogen",
       "metadataSource": "catalog/models.openrouter-synced.json#or-google-gemini-2-5-flash"
     },
     {
@@ -2943,7 +2943,7 @@
       },
       "released": "2025-06-17",
       "retiredOn": "2026-11-30",
-      "replacedBy": "gemini-3.8-flash",
+      "replacedBy": "gemini-4-hydrogen",
       "metadataSource": "catalog/models.openrouter-synced.json#or-google-gemini-2-5-flash-batch"
     },
     {
@@ -3071,7 +3071,7 @@
       },
       "released": "2025-06-17",
       "retiredOn": "2026-11-30",
-      "replacedBy": "gemini-4-argon",
+      "replacedBy": "gemini-4-hydrogen",
       "metadataSource": "catalog/models.openrouter-synced.json#or-google-gemini-2-5-pro"
     },
     {
@@ -3103,7 +3103,7 @@
       },
       "released": "2025-06-17",
       "retiredOn": "2026-11-30",
-      "replacedBy": "gemini-4-argon",
+      "replacedBy": "gemini-4-hydrogen",
       "metadataSource": "catalog/models.openrouter-synced.json#or-google-gemini-2-5-pro-batch"
     },
     {
@@ -3135,7 +3135,7 @@
       },
       "released": "2025-06-05",
       "retiredOn": "2026-11-30",
-      "replacedBy": "gemini-4-argon",
+      "replacedBy": "gemini-4-hydrogen",
       "metadataSource": "catalog/models.openrouter-synced.json#or-google-gemini-2-5-pro-preview"
     },
     {
@@ -3167,7 +3167,7 @@
       },
       "released": "2025-05-07",
       "retiredOn": "2026-11-30",
-      "replacedBy": "gemini-4-argon",
+      "replacedBy": "gemini-4-hydrogen",
       "metadataSource": "catalog/models.openrouter-synced.json#or-google-gemini-2-5-pro-preview-05-06"
     },
     {
@@ -3359,7 +3359,7 @@
       },
       "released": "2026-02-19",
       "retiredOn": "2026-11-30",
-      "replacedBy": "gemini-4-argon",
+      "replacedBy": "gemini-4-hydrogen",
       "metadataSource": "catalog/models.openrouter-synced.json#or-google-gemini-3-1-pro-preview"
     },
     {
@@ -3391,7 +3391,7 @@
       },
       "released": "2026-02-19",
       "retiredOn": "2026-11-30",
-      "replacedBy": "gemini-4-argon",
+      "replacedBy": "gemini-4-hydrogen",
       "metadataSource": "catalog/models.openrouter-synced.json#or-google-gemini-3-1-pro-preview-batch"
     },
     {
@@ -3423,7 +3423,7 @@
       },
       "released": "2026-02-25",
       "retiredOn": "2026-11-30",
-      "replacedBy": "gemini-4-argon",
+      "replacedBy": "gemini-4-hydrogen",
       "metadataSource": "catalog/models.openrouter-synced.json#or-google-gemini-3-1-pro-preview-customtools"
     },
     {
@@ -3455,7 +3455,7 @@
       },
       "released": "2026-05-19",
       "retiredOn": "2026-11-30",
-      "replacedBy": "gemini-3.8-flash",
+      "replacedBy": "gemini-4-hydrogen",
       "metadataSource": "catalog/models.openrouter-synced.json#or-google-gemini-3-5-flash"
     },
     {
@@ -3487,7 +3487,7 @@
       },
       "released": "2026-05-19",
       "retiredOn": "2026-11-30",
-      "replacedBy": "gemini-3.8-flash",
+      "replacedBy": "gemini-4-hydrogen",
       "metadataSource": "catalog/models.openrouter-synced.json#or-google-gemini-3-5-flash-batch"
     },
     {
@@ -3519,7 +3519,7 @@
       },
       "released": "2026-07-21",
       "retiredOn": "2026-11-30",
-      "replacedBy": "gemini-3.8-flash",
+      "replacedBy": "gemini-4-hydrogen",
       "metadataSource": "catalog/models.openrouter-synced.json#or-google-gemini-3-6-flash"
     },
     {
@@ -3551,7 +3551,7 @@
       },
       "released": "2026-07-21",
       "retiredOn": "2026-11-30",
-      "replacedBy": "gemini-3.8-flash",
+      "replacedBy": "gemini-4-hydrogen",
       "metadataSource": "catalog/models.openrouter-synced.json#or-google-gemini-3-6-flash-batch"
     },
     {
@@ -3583,7 +3583,7 @@
       },
       "released": "2026-08-13",
       "retiredOn": "2026-11-30",
-      "replacedBy": "gemini-3.8-flash",
+      "replacedBy": "gemini-4-hydrogen",
       "metadataSource": "catalog/models.openrouter-synced.json#or-google-gemini-3-7-flash"
     },
     {
@@ -3615,7 +3615,7 @@
       },
       "released": "2026-08-13",
       "retiredOn": "2026-11-30",
-      "replacedBy": "gemini-3.8-flash",
+      "replacedBy": "gemini-4-hydrogen",
       "metadataSource": "catalog/models.openrouter-synced.json#or-google-gemini-3-7-flash-batch"
     },
     {
@@ -3647,7 +3647,7 @@
       },
       "released": "2025-12-17",
       "retiredOn": "2026-11-30",
-      "replacedBy": "gemini-3.8-flash",
+      "replacedBy": "gemini-4-hydrogen",
       "metadataSource": "catalog/models.openrouter-synced.json#or-google-gemini-3-flash-preview"
     },
     {
@@ -3679,7 +3679,7 @@
       },
       "released": "2025-12-17",
       "retiredOn": "2026-11-30",
-      "replacedBy": "gemini-3.8-flash",
+      "replacedBy": "gemini-4-hydrogen",
       "metadataSource": "catalog/models.openrouter-synced.json#or-google-gemini-3-flash-preview-batch"
     },
     {

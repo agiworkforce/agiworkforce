@@ -46,6 +46,9 @@ export const MODEL_ID_OWNER_PATHS = Object.freeze([
   'packages/ai/model-registry/catalog/provider-defaults.json',
   'packages/ai/model-registry/catalog/model-families.json',
   'packages/ai/model-registry/catalog/routing-policies.json',
+  // Catalog input keyed by model: the rows knowingly kept inside the shutdown
+  // window, each against its known-flaws row (D-2026-12-09-01).
+  'packages/ai/model-registry/catalog/shutdown-window-exceptions.json',
   'packages/ai/model-registry/generated/registry.json',
   'packages/ai/model-registry/generated/registry.ts',
   'packages/contracts/types/src/models.json',

@@ -1,4 +1,4 @@
-import type { UnavailableAutoRoute } from './auto';
+import type { AutoModelRefusal, UnavailableAutoRoute } from './auto';
 
 /**
  * Words for the capabilities a refusal can name. A capability not listed here
@@ -15,26 +15,41 @@ const CAPABILITY_WORDS: Readonly<Record<string, string>> = {
   webSearch: 'web search',
 };
 
-const MISSING_CAPABILITY_PATTERNS: readonly RegExp[] = [
-  /lacks intrinsic capability (\w+)/,
-  /feature (\w+) is (?:unwired|undeclared)/,
-];
-
 function capabilityWords(capability: string): string {
   return (
     CAPABILITY_WORDS[capability] ?? capability.replace(/([a-z0-9])([A-Z])/g, '$1 $2').toLowerCase()
   );
 }
 
-function missingCapabilities(reasons: readonly string[]): string[] {
-  const missing = new Set<string>();
-  for (const reason of reasons) {
-    for (const pattern of MISSING_CAPABILITY_PATTERNS) {
-      const capability = pattern.exec(reason)?.[1];
-      if (capability) missing.add(capabilityWords(capability));
-    }
+type Block =
+  | { kind: 'capability'; missing: readonly string[] }
+  | { kind: 'workspace_policy' }
+  | { kind: 'unknown' };
+
+/**
+ * What actually stopped the request, judged per refused model. A model that
+ * lacks a capability the request needs could never have answered, whatever
+ * else refused its routes. So a capability is named when every refused model
+ * lacked one (the ones they all lacked, if any). Workspace policy is named only
+ * when it refused every route of a model that had every capability. Otherwise
+ * nothing is guessed.
+ */
+function blockOf(refusals: readonly AutoModelRefusal[]): Block {
+  if (refusals.length === 0) return { kind: 'unknown' };
+  const capable = refusals.filter((refusal) => refusal.missingCapabilities.length === 0);
+  if (capable.length === 0) {
+    const [first, ...rest] = refusals.map((refusal) => refusal.missingCapabilities);
+    const shared = first!.filter((capability) =>
+      rest.every((missing) => missing.includes(capability)),
+    );
+    const named =
+      shared.length > 0 ? shared : [...new Set(refusals.flatMap((r) => r.missingCapabilities))];
+    return { kind: 'capability', missing: named.map(capabilityWords) };
   }
-  return [...missing];
+  if (capable.some((refusal) => refusal.refusedByWorkspacePolicy)) {
+    return { kind: 'workspace_policy' };
+  }
+  return { kind: 'unknown' };
 }
 
 /**
@@ -45,7 +60,7 @@ function missingCapabilities(reasons: readonly string[]): string[] {
  * instead, which says what is missing in plain words and never names a model id.
  */
 export function describeUnavailableAutoRoute(
-  decision: Pick<UnavailableAutoRoute, 'code' | 'reasons'>,
+  decision: Pick<UnavailableAutoRoute, 'code' | 'refusals'>,
 ): string {
   switch (decision.code) {
     case 'unknown_selection':
@@ -63,12 +78,16 @@ export function describeUnavailableAutoRoute(
     case 'runtime_profile_mismatch':
       return 'This app cannot route that request. Update the app and try again.';
     case 'mandatory_capability_unavailable':
+      return 'No model available to your account supports everything this request needs. Choose another model, or remove an attachment and try again.';
     case 'no_eligible_route': {
-      const missing = missingCapabilities(decision.reasons);
-      if (missing.length > 0) {
-        return `No model available to your account supports ${missing.join(', ')} for this request right now.`;
+      const block = blockOf(decision.refusals ?? []);
+      if (block.kind === 'capability') {
+        return `No model available to your account supports ${block.missing.join(', ')} for this request right now.`;
       }
-      return 'No model available to your account can answer this request right now. Try again shortly.';
+      if (block.kind === 'workspace_policy') {
+        return 'Your workspace policy does not allow a model that can answer this request. Ask a workspace admin, or choose another model.';
+      }
+      return 'No model available to your account can answer this request right now. Try again shortly or choose another model.';
     }
   }
 }

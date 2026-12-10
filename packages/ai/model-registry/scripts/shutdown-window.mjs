@@ -9,9 +9,15 @@
  * date is on the row: a shutdown announced on a provider page and never copied
  * into the catalog is invisible here.
  *
+ * A row named in catalog/shutdown-window-exceptions.json is kept on purpose,
+ * tracked by its known-flaws row, until the deadline that row sets: it is printed
+ * but does not fail before then. The check fails on a row nobody declared, on a
+ * declaration past its deadline, and on a declaration that has gone stale (its
+ * model left the catalog, is unreachable, undated or not yet in the window, or
+ * its register row is gone), so a green run means nothing is overdue.
+ *
  * Runs on the weekly model-probe schedule, never on pull requests, because its
  * answer changes with the calendar rather than with the change under review.
- * Exits 1 when any row is listed.
  *
  * @module model-registry/shutdown-window
  */
@@ -21,7 +27,10 @@ import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 
 const PACKAGE_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const REPO_ROOT = path.resolve(PACKAGE_ROOT, '..', '..', '..');
 const REGISTRY_FILE = path.join(PACKAGE_ROOT, 'generated', 'registry.json');
+const EXCEPTIONS_FILE = path.join(PACKAGE_ROOT, 'catalog', 'shutdown-window-exceptions.json');
+const REGISTER_FILE = path.join(REPO_ROOT, 'audit', 'registers', 'known-flaws.md');
 export const DEFAULT_WINDOW_MONTHS = 2;
 const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -62,9 +71,73 @@ export function rowsInWindow(registry, today, months = DEFAULT_WINDOW_MONTHS) {
     );
 }
 
+/** The declared exceptions: model key to `{ flaw, deadline }`. */
+export function readExceptions(file = EXCEPTIONS_FILE) {
+  return JSON.parse(fs.readFileSync(file, 'utf8')).exceptions ?? {};
+}
+
+function declarationProblem(declaration) {
+  if (typeof declaration?.flaw !== 'string' || declaration.flaw.length === 0)
+    return 'names no known-flaws row';
+  if (typeof declaration.deadline !== 'string' || !ISO_DAY.test(declaration.deadline))
+    return 'has no deadline (YYYY-MM-DD)';
+  return null;
+}
+
+/**
+ * Splits the window's rows into those a declaration still covers and those it
+ * does not, and lists the declarations that no longer hold. A declaration
+ * covers its row until the deadline its register row sets; from that day the
+ * row counts as undeclared again. `registerText`, when given, is the
+ * known-flaws register: a declaration whose row it no longer contains is stale.
+ */
+export function checkWindow({
+  registry,
+  exceptions,
+  today,
+  months = DEFAULT_WINDOW_MONTHS,
+  registerText,
+}) {
+  const end = windowEnd(today, months);
+  const rows = rowsInWindow(registry, today, months);
+  const covers = (modelKey) => {
+    const declaration = exceptions[modelKey];
+    return declarationProblem(declaration) === null && today < declaration.deadline;
+  };
+  const declared = rows
+    .filter((row) => covers(row.modelKey))
+    .map((row) => ({ ...row, ...exceptions[row.modelKey] }));
+  const undeclared = rows
+    .filter((row) => !covers(row.modelKey))
+    .map((row) =>
+      row.modelKey in exceptions && declarationProblem(exceptions[row.modelKey]) === null
+        ? { ...row, expired: exceptions[row.modelKey] }
+        : row,
+    );
+  const stale = [];
+  for (const [modelKey, declaration] of Object.entries(exceptions)) {
+    const model = registry.models?.[modelKey];
+    const date = model ? shutdownDate(model) : null;
+    let why = declarationProblem(declaration);
+    if (why) why = `declaration ${why}`;
+    else if (!model) why = 'is no longer in the catalog';
+    else if (!reachable(model)) why = 'is no longer reachable';
+    else if (date === null) why = 'has no published shutdown date';
+    else if (date > end) why = `is declared before it enters the window (it shuts down ${date})`;
+    else if (registerText !== undefined && !registerText.includes(`| ${declaration.flaw} `))
+      why = `names ${declaration.flaw}, which the known-flaws register no longer has`;
+    if (why) stale.push({ modelKey, flaw: declaration?.flaw ?? null, why });
+  }
+  return { end, declared, undeclared, stale };
+}
+
 function argValue(args, flag) {
   const index = args.indexOf(flag);
   return index === -1 ? undefined : args[index + 1];
+}
+
+function describeRow(row) {
+  return `${row.modelKey} (${row.provider}) ${row.alreadyShutDown ? 'shut down' : 'shuts down'} ${row.shutdown}`;
 }
 
 function main(args) {
@@ -73,22 +146,38 @@ function main(args) {
   const months = monthsArg === undefined ? DEFAULT_WINDOW_MONTHS : Number(monthsArg);
   if (!Number.isInteger(months) || months < 0)
     throw new Error(`--months must be a whole number, got ${monthsArg}`);
-  const registry = JSON.parse(fs.readFileSync(REGISTRY_FILE, 'utf8'));
-  const rows = rowsInWindow(registry, today, months);
-  const end = windowEnd(today, months);
-  if (rows.length === 0) {
+  const { end, declared, undeclared, stale } = checkWindow({
+    registry: JSON.parse(fs.readFileSync(REGISTRY_FILE, 'utf8')),
+    exceptions: readExceptions(),
+    today,
+    months,
+    registerText: fs.readFileSync(REGISTER_FILE, 'utf8'),
+  });
+  for (const row of declared) {
     console.log(
-      `[shutdown-window] no reachable model has a published shutdown on or before ${end}`,
+      `[shutdown-window] kept on purpose under ${row.flaw} until ${row.deadline}: ${describeRow(row)}`,
     );
+  }
+  if (undeclared.length === 0 && stale.length === 0) {
+    console.log(`[shutdown-window] no undeclared reachable model shuts down on or before ${end}`);
     return 0;
   }
-  console.error(
-    `[shutdown-window] ${rows.length} reachable model(s) have a published shutdown on or before ${end}; D-2026-12-09-01 retires them now through catalog/retired-models.json:`,
-  );
-  for (const row of rows) {
+  if (undeclared.length > 0) {
     console.error(
-      `  ${row.modelKey} (${row.provider}) ${row.alreadyShutDown ? 'shut down' : 'shuts down'} ${row.shutdown}`,
+      `[shutdown-window] ${undeclared.length} reachable model(s) have a published shutdown on or before ${end}; D-2026-12-09-01 retires them now through catalog/retired-models.json:`,
     );
+    for (const row of undeclared) {
+      const lapsed = row.expired
+        ? `; its declaration under ${row.expired.flaw} ran out on ${row.expired.deadline}`
+        : '';
+      console.error(`  ${describeRow(row)}${lapsed}`);
+    }
+  }
+  if (stale.length > 0) {
+    console.error(
+      `[shutdown-window] ${stale.length} declaration(s) in catalog/shutdown-window-exceptions.json no longer hold; remove them:`,
+    );
+    for (const entry of stale) console.error(`  ${entry.modelKey} ${entry.why}`);
   }
   return 1;
 }

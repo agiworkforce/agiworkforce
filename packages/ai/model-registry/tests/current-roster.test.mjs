@@ -455,3 +455,12 @@ test('selects the founder-approved roster and subscription bands', () => {
     assert.equal(registry.models[retiredModelKey], undefined);
   }
 });
+
+test('names a live successor, or none, on every retirement record', () => {
+  // A successor that is itself retired leaves its predecessors' chats naming
+  // nothing: retiring a model repoints every record that named it.
+  const retiredSuccessors = retiredModels.retiredModels
+    .filter((record) => record.replacedBy && !registry.models[record.replacedBy])
+    .map((record) => `${record.id} -> ${record.replacedBy}`);
+  assert.deepEqual(retiredSuccessors, []);
+});
