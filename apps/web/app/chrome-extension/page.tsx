@@ -23,7 +23,7 @@ const INSTALL_STEPS = [
   },
   {
     title: 'Open the side panel',
-    body: `Go to a page you want help with, select ${extensionName} from Chrome’s Extensions menu, and sign in with your AGI account.`,
+    body: `Go to a page you want help with, open Chrome’s Extensions menu, choose ${extensionName}, and sign in with your AGI account.`,
   },
   {
     title: 'Pin it for later',
