@@ -1213,9 +1213,9 @@ export function UsageSection() {
   const contractPriced = usage ? isContractPricedPlan(usage.plan_tier) : false;
   const showSession = planWindows ? planWindows.includes('session') : true;
   const showFlagship = planWindows ? planWindows.includes('weeklyFlagship') : true;
-  // A contract workspace can have no weekly ceiling; the summary still lists the window with
-  // 0% and no reset, which would read as a limit that is untouched rather than one that is absent.
-  const showWeekly = !contractPriced || weeklyUsedPercent > 0 || Boolean(usage?.weekly_reset_at);
+  // The server lists the windows a plan enforces; a quiet week reads 0% with no reset, which is
+  // an untouched limit, not an absent one.
+  const showWeekly = planWindows ? planWindows.includes('weekly') : true;
   const limits = useUsageResource(
     usage !== null && !contractPriced && !isFreePlan ? '/api/usage/limits' : null,
     parseAccountUsageLimitsResponse,

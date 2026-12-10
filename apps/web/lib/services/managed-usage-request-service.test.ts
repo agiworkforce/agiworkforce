@@ -61,6 +61,7 @@ import {
   reserveManagedUsageRequest,
   modelExceedsRemainingUsageRefusal,
   periodUsageExhaustedRefusal,
+  planUsageRecovery,
   resolveManagedQuotaRecovery,
   usageCreditsEnabled,
 } from './managed-usage-request-service';
@@ -241,6 +242,33 @@ describe('managed usage request service', () => {
 
     expect(error).toBeInstanceOf(ManagedUsageRequestError);
     expect(error).toMatchObject({ status, code });
+  });
+
+  it('words a declined reservation without a purchase, which only a caller that knows the payer may add', async () => {
+    const db = fakeDb([
+      {
+        reservation_decision: 'declined',
+        request_status: 'declined',
+        lease_token: null,
+        estimated_cost_microusd: 70000,
+      },
+    ]);
+
+    const error = await reserveManagedUsageRequest({
+      db,
+      userId: 'seat_member_1',
+      idempotencyKey: 'external-client:turn_seat',
+      requestHash: 'c'.repeat(64),
+      provider: 'openai',
+      model: 'fixture-model',
+      estimatedCostCents: 7,
+      leaseToken: 'lease-3',
+      planTier: 'team',
+      isFlagship: false,
+    }).catch((caught) => caught);
+
+    expect(error).toMatchObject({ status: 402, code: 'insufficient_credits' });
+    expect(error.message).not.toMatch(/upgrade|add (?:usage )?credits|buy/i);
   });
 
   it.each([
@@ -1879,7 +1907,7 @@ describe('modelExceedsRemainingUsageRefusal', () => {
     });
     expect(refusal.recovery).toEqual({ action: 'top_up', href: TOP_UP_HREF });
     expect(refusal.message).toBe(
-      'Your plan usage left this period cannot cover Strong Model for this message. Switch to Light Model or add usage credits. Nothing was sent.',
+      'Your plan usage left cannot cover Strong Model. Switch to Light Model or add usage credits.',
     );
   });
 
@@ -1902,7 +1930,7 @@ describe('modelExceedsRemainingUsageRefusal', () => {
     const refusal = modelExceedsRemainingUsageRefusal({ ...base, planTier: 'enterprise' });
     expect(refusal.recovery).toEqual({ action: 'contact_support', href: BLOCK_APPEAL_PATH });
     expect(refusal.message).toBe(
-      'Your plan usage left this period cannot cover Strong Model for this message. Switch to Light Model. For more usage, ask whoever manages your plan. Nothing was sent.',
+      'Your plan usage left cannot cover Strong Model. Switch to Light Model or ask whoever manages your plan.',
     );
   });
 
@@ -1920,6 +1948,21 @@ describe('modelExceedsRemainingUsageRefusal', () => {
       expect(refusal.message).not.toMatch(/add usage credits|upgrade/i);
     },
   );
+});
+
+describe('planUsageRecovery', () => {
+  it.each([
+    'rolling_weekly_limit_reached',
+    'rolling_five_hour_limit_reached',
+    'insufficient_credits',
+  ])('offers a Team seat member no purchase for %s, where its owner would get one', (code) => {
+    const subject = { planTier: 'team', billedByStripe: true, upgradesOpen: true };
+    expect(planUsageRecovery(code, { ...subject, seatHolder: false })?.action).toBe('top_up');
+    expect(planUsageRecovery(code, { ...subject, seatHolder: true })).toEqual({
+      action: 'view_usage',
+      href: USAGE_HREF,
+    });
+  });
 });
 
 describe('periodUsageExhaustedRefusal', () => {
@@ -1944,8 +1987,25 @@ describe('periodUsageExhaustedRefusal', () => {
     });
     expect(refusal.recovery).toEqual({ action: 'contact_support', href: BLOCK_APPEAL_PATH });
     expect(refusal.message).toBe(
-      'Your plan usage for this billing period is used up. For more usage, ask whoever manages your plan. Wait for the reset.',
+      'Your plan usage for this billing period is used up. Wait for the reset or ask whoever manages your plan.',
     );
+  });
+
+  it.each([
+    ['monthly_limit_exceeded', 'team'],
+    ['monthly_limit_exceeded', 'enterprise'],
+    ['insufficient_credits', 'team'],
+    ['insufficient_credits', 'team_premium'],
+  ])('keeps the %s refusal for a %s seat member to two short sentences', (code, planTier) => {
+    const refusal = periodUsageExhaustedRefusal(code, {
+      ...subject,
+      planTier,
+      seatHolder: true,
+      billedByStripe: true,
+    });
+    expect(refusal.message.split('. ')).toHaveLength(2);
+    expect(refusal.message.length).toBeLessThanOrEqual(110);
+    expect(refusal.message).not.toMatch(/add usage credits|upgrade|buy/i);
   });
 
   it('drops the upgrade while upgrades are closed', () => {

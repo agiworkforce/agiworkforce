@@ -97,14 +97,42 @@ describe('UpgradeChooser usage meter', () => {
     expect(screen.getByText(managedUsageBucketLabel('period'))).toBeTruthy();
   });
 
+  const DAY_MS = 24 * 60 * 60 * 1000;
+
   it('names the window and says when the billing period resets', () => {
     billingState.plan = 'basic';
-    billingState.usagePeriodEnd = new Date(Date.UTC(2026, 10, 14, 12)).toISOString();
+    const resetAt = Math.floor((Date.now() + 5 * DAY_MS) / 1000);
+    billingState.usagePeriodEnd = new Date(resetAt * 1000).toISOString();
     render(<UpgradeChooser />);
 
     expect(screen.getByTestId('upgrade-usage-reset').textContent).toBe(
-      `Resets ${formatBillingDateFromSeconds(Date.UTC(2026, 10, 14, 12) / 1000)}`,
+      `Resets ${formatBillingDateFromSeconds(resetAt)}`,
     );
+  });
+
+  it('says no reset for a period that has already ended', () => {
+    billingState.plan = 'basic';
+    billingState.usagePeriodEnd = new Date(Date.now() - 8 * DAY_MS).toISOString();
+    render(<UpgradeChooser />);
+
+    expect(screen.getByTestId('upgrade-usage-percent').textContent).toBe('12%');
+    expect(screen.queryByTestId('upgrade-usage-reset')).toBeNull();
+  });
+
+  it('says no reset for a plan that ends with its period', () => {
+    billingState.plan = 'basic';
+    const endsAt = Math.floor((Date.now() + 5 * DAY_MS) / 1000);
+    billingState.usagePeriodEnd = new Date(endsAt * 1000).toISOString();
+    billingState.subscription = {
+      subscription_source: 'stripe',
+      status: 'active',
+      current_period_end: endsAt,
+      cancel_at_period_end: true,
+    };
+    render(<UpgradeChooser />);
+
+    expect(screen.queryByTestId('upgrade-usage-reset')).toBeNull();
+    expect(screen.getByTestId('upgrade-renewal').textContent).toContain('Access ends');
   });
 });
 

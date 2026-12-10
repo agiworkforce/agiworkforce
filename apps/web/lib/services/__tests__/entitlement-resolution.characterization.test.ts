@@ -15,9 +15,16 @@ vi.mock('@/lib/logger', () => ({
 vi.mock('@/lib/server/neon-db', () => ({
   getNeonDb: () => ({ query: mocks.privilegedQuery }),
 }));
-vi.mock('@/lib/services/subscription-service', () => ({
-  SubscriptionService: { getSubscription: mocks.getSubscription },
-}));
+vi.mock('@/lib/services/subscription-service', async (importOriginal) => {
+  const actual = await importOriginal<SubscriptionServiceModule>();
+  return {
+    ...actual,
+    SubscriptionService: {
+      getSubscription: mocks.getSubscription,
+      resolvePeriod: actual.SubscriptionService.resolvePeriod,
+    },
+  };
+});
 vi.mock('@/lib/services/credit-service', () => ({
   CreditService: { getOrCreateAccount: mocks.getOrCreateAccount },
 }));
@@ -26,6 +33,7 @@ vi.mock('@/lib/services/enterprise-collection-state', () => ({
 }));
 
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
+import type * as SubscriptionServiceModule from '@/lib/services/subscription-service';
 import {
   isSeatBearingBillingPlan,
   resolveEffectiveSubscription,
@@ -249,6 +257,57 @@ describe('entitlement resolution characterization', () => {
       expect.anything(),
       'org-contracted',
     );
+  });
+
+  it('a member of a hand-granted Enterprise plan with no stored period shares a rolling month, never the epoch', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-09T10:00:00.000Z'));
+    try {
+      mocks.getSubscription.mockResolvedValue(null);
+      mocks.privilegedQuery.mockResolvedValue([
+        seatCandidate({
+          billing_plan_tier: 'enterprise',
+          funding_plan_tier: 'enterprise',
+          stripe_subscription_id: null,
+          stripe_customer_id: null,
+          current_period_start: '2026-10-15T00:00:00.000Z',
+          current_period_end: null,
+        }),
+      ]);
+
+      const bundle = await resolveEntitlementBundle(scopedDb, 'member-1');
+
+      expect(bundle).toMatchObject({ plan: 'enterprise', source: 'seat', entitled: true });
+      const start = bundle.subscription!.current_period_start;
+      const end = bundle.subscription!.current_period_end;
+      expect(start.getTime()).toBeLessThanOrEqual(Date.now());
+      expect(end.getTime()).toBeGreaterThan(Date.now());
+      expect(end.getTime()).toBeGreaterThan(start.getTime());
+      expect(mocks.getOrCreateAccount).toHaveBeenCalledTimes(1);
+      expect(mocks.getOrCreateAccount).toHaveBeenCalledWith(
+        'member-1',
+        'sub-owner-1',
+        start,
+        end,
+        expect.any(Number),
+        expect.anything(),
+        undefined,
+      );
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("a seat on a Stripe plan keeps the owner's stored period", async () => {
+    mocks.getSubscription.mockResolvedValue(null);
+    mocks.privilegedQuery.mockResolvedValue([seatCandidate()]);
+
+    const bundle = await resolveEntitlementBundle(scopedDb, 'member-1');
+
+    expect(bundle.subscription).toMatchObject({
+      current_period_start: new Date(PERIOD_START),
+      current_period_end: new Date(PERIOD_END),
+    });
   });
 
   it('holds a contracted seat on its collection state, which a self-serve seat never reads', async () => {
