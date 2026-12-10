@@ -1,4 +1,5 @@
 import { PRODUCT_NAMES } from '@agiworkforce/types';
+import { TurnTextJoiner } from '../chat/turnTextJoiner';
 import * as vscode from 'vscode';
 import { type ConversationTreeProvider } from '../trees';
 import {
@@ -413,6 +414,7 @@ export function createChatHandler(
       })();
       return cancellationTask;
     };
+    const textJoiner = new TurnTextJoiner();
     const eventSubscription = runtime.onEvent((event: LocalRuntimeEvent) => {
       if (event.type === 'runtime_disconnected') {
         stream.markdown(`\n\n> **Error**: ${event.error}`);
@@ -435,10 +437,11 @@ export function createChatHandler(
       if (turnId !== undefined && event.turnId !== turnId) return;
       if (event.type === 'agent_event') return;
       if (event.type === 'output_delta') {
-        stream.markdown(event.delta);
+        stream.markdown(textJoiner.next(event.delta));
       } else if (event.type === 'progress_update') {
         stream.progress(event.summary);
       } else if (event.type === 'tool_execution_start') {
+        textJoiner.noteActivity();
         const plan = event.name === 'update_plan' ? parsePlanVisualization(event.input) : undefined;
         if (plan === undefined) stream.progress(event.summary);
         else stream.markdown(renderPlanMarkdown(plan));
