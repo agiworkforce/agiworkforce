@@ -3,7 +3,9 @@
 import { create } from 'zustand';
 import {
   chatAttachmentLimitsFromWire,
+  parseAccountUnavailableRefusal,
   parseMeResponse,
+  type AccountUnavailableRefusal,
   type ChatAttachmentLimits,
   type EffectiveCapabilityDocumentWire,
   type MeBillingOwner,
@@ -63,13 +65,19 @@ export interface AuthState {
   error: string | null;
   initialized: boolean;
   unauthenticated: boolean;
+  /** Set by `/api/me` or any API call that refuses this account; the product is replaced while set. */
+  accountUnavailable: AccountUnavailableRefusal | null;
 
   refreshUser: () => Promise<void>;
+  reportAccountUnavailable: (refusal: AccountUnavailableRefusal) => void;
   signOut: () => Promise<void>;
   _reset: () => void;
 }
 
-const INITIAL_STATE: Omit<AuthState, 'refreshUser' | 'signOut' | '_reset'> = {
+const INITIAL_STATE: Omit<
+  AuthState,
+  'refreshUser' | 'reportAccountUnavailable' | 'signOut' | '_reset'
+> = {
   user: null,
   subscription: null,
   featureFlags: null,
@@ -80,6 +88,7 @@ const INITIAL_STATE: Omit<AuthState, 'refreshUser' | 'signOut' | '_reset'> = {
   error: null,
   initialized: false,
   unauthenticated: false,
+  accountUnavailable: null,
 };
 
 let refreshInFlight = false;
@@ -109,6 +118,18 @@ export const useBillingStore = create<AuthState>()((set) => ({
               unauthenticated: true,
             });
             return;
+          }
+          if (response.status === 403) {
+            const refusal = parseAccountUnavailableRefusal(await response.json().catch(() => null));
+            if (refusal) {
+              set({
+                isLoading: false,
+                error: refusal.message,
+                initialized: true,
+                accountUnavailable: refusal,
+              });
+              return;
+            }
           }
           throw new Error(`/api/me returned ${response.status}`);
         }
@@ -154,6 +175,7 @@ export const useBillingStore = create<AuthState>()((set) => ({
           error: null,
           initialized: true,
           unauthenticated: false,
+          accountUnavailable: null,
         });
       } catch (err) {
         const message = err instanceof Error ? err.message : String(err);
@@ -162,6 +184,10 @@ export const useBillingStore = create<AuthState>()((set) => ({
     } finally {
       refreshInFlight = false;
     }
+  },
+
+  reportAccountUnavailable: (refusal) => {
+    set({ accountUnavailable: refusal });
   },
 
   signOut: async () => {

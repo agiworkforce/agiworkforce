@@ -43,7 +43,7 @@ export async function accountAccessForSignIn(userId: string): Promise<AccountAcc
   try {
     return accountAccessDecision(await readAccountStatus(userId));
   } catch (err) {
-    logger.error({ err, userId }, 'account lifecycle lookup failed at sign-in completion');
+    logger.error({ err, userId }, 'account lifecycle lookup failed before a signed-in page');
     return { allowed: true };
   }
 }

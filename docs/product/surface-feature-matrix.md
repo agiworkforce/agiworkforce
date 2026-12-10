@@ -55,6 +55,7 @@ and this matrix holds more, so there is no declared maturity to show for the res
 | Media model preference | not in the feature registry | Present | Present | Absent | Absent | Absent | Absent | Present |
 | Show model name under responses | not in the feature registry | Present | Absent | Absent | Absent | Absent | Absent | Absent |
 | Plan status | not in the feature registry | Present | Unverified | Present | Present | Present | Unverified | Present |
+| Suspended or locked account notice | not in the feature registry | Present | Present | Partial | Partial | Partial | Present | Present |
 | Help | not in the feature registry | Present | Unverified | Unverified | Present | Unverified | Present | Present |
 | Sponsored cards | not in the feature registry | Present | Present | Absent | Absent | Absent | Absent | Absent |
 
@@ -127,7 +128,7 @@ and this matrix holds more, so there is no declared maturity to show for the res
 
 ## Features with no declared maturity
 
-24 of 56 rows name no feature in
+25 of 57 rows name no feature in
 `packages/contracts/types/src/feature-registry.json`, so nothing in the tree declares how finished they are, who owns
 them, or what would take them out of an unfinished state. That is a gap in the registry, not in
 this document.
@@ -137,6 +138,7 @@ this document.
 - Media model preference
 - Show model name under responses
 - Plan status
+- Suspended or locked account notice
 - Help
 - Sponsored cards
 - Analyze
@@ -278,6 +280,16 @@ this document.
 - **vscode**: present. `apps/extension-vscode/src/integrations/tierResolver.ts`, reached by `apps/extension-vscode/src/extension.ts` (import). Ledger: 61 mapped (22 done, 39 n/a). Verified: no record.
 - **chrome**: unverified. Settled by: A side-panel element that shows the plan or the remaining quota. apps/extension/src/features/cloud-bridge reaches the account, but nothing was found rendering its plan. Ledger: 61 mapped (15 done, 42 n/a, 4 unverified). Verified: partial on 2026-12-06 at fb4d364d8a.
 - **api**: present. `apps/web/app/api/usage/route.ts`, reached by `apps/web/app/layout.tsx` (route). Ledger: 61 mapped (24 done, 1 missing, 36 n/a). Verified: no record.
+
+### Suspended or locked account notice
+
+- **web**: present. `apps/web/features/auth/AccountStandingGate.tsx`, reached by `apps/web/app/ProductRuntimeProviders.tsx` (import). Ledger: no mapped item. Verified: no record.
+- **desktop**: present. `apps/web/features/auth/AccountStandingGate.tsx`, reached by `apps/web/app/ProductRuntimeProviders.tsx` (import). Ledger: no mapped item. Verified: no record.
+- **mobile**: partial. `apps/mobile/services/api.ts`, reached by `apps/mobile/src/features/agents/service.ts` (import). Missing: An alert with the server's sentence and an Open on the web button to the recovery path, not a screen; it also signs the account out, so the appeal is made on the web rather than in the app. Ledger: no mapped item. Verified: no record.
+- **cli**: partial. `apps/cli/src/models/gateway_models.rs`, reached by `apps/cli/src/models/mod.rs` (module). Missing: Prints the server's sentence for the refusal but never reads details.recoveryPath, so no appeal or recovery address is printed. Ledger: no mapped item. Verified: no record.
+- **vscode**: partial. `apps/extension-vscode/src/features/sidebar-webview/errorPresentation.ts`, reached by `apps/extension-vscode/src/features/sidebar-webview/ChatStateManager.ts` (import). Missing: The refusal shows as a chat error row carrying the server's sentence, with no appeal or recovery link (details.recoveryPath is never read) and a composer that stays open. Ledger: no mapped item. Verified: no record.
+- **chrome**: present. `apps/extension/src/features/cloud-bridge/freeTrialClient.ts`, reached by `apps/extension/src/side_panel.ts` (import). Ledger: no mapped item. Verified: no record.
+- **api**: present. `apps/web/lib/api-auth.ts`, reached by `apps/web/app/api/me/route.ts` (import). Ledger: no mapped item. Verified: no record.
 
 ### Help
 

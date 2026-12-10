@@ -261,8 +261,8 @@ restore and a second suspend from the account card each took their own grant wit
 five minutes the account card asked again. While suspended, the customer could still sign in (only
 Ban reaches the identity provider), and every request was refused with the appeal notice; after
 restore they were served again. The suspend dialogs promised a sign-out that suspend does not do;
-their copy now says what happens. How a suspended person sees that notice on the web is
-WEB-SUSPENDED-ACCOUNT-HOME-01. The same pass switched a model off and
+their copy now says what happens. On the web that notice now replaces the product, with the
+appeal form and a sign-out (`apps/web/features/auth/AccountStandingGate.tsx`). The same pass switched a model off and
 on and saw a turn pinned to it refused, then served, and the model leave and return to the picker. What it left
 open is in `audit/registers/known-flaws.md` (STAFF-CONSOLE-NOTICE-COVERS-01, STAFF-CONSOLE-RAW-IDS-01,
 STAFF-CONSOLE-MONEY-MISMATCH-01).
