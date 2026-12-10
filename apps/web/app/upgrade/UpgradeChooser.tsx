@@ -90,10 +90,16 @@ export function UpgradeChooser() {
   const renewalDate = periodEndKind
     ? formatBillingDateFromSeconds(subscription?.current_period_end ?? null)
     : null;
+  // The allowance resets only on a period that is still running and will renew. A period that
+  // ended, ends with the plan, or ends a trial says what happens then in its own line below.
   const periodResetSeconds = Date.parse(billing?.current_period_end ?? '') / 1000;
-  const periodResetDate = Number.isFinite(periodResetSeconds)
-    ? formatBillingDateFromSeconds(periodResetSeconds)
-    : null;
+  const periodResets =
+    periodEndKind !== 'ends' &&
+    periodEndKind !== 'lapsed' &&
+    periodEndKind !== 'trial' &&
+    Number.isFinite(periodResetSeconds) &&
+    periodResetSeconds * 1000 > Date.now();
+  const periodResetDate = periodResets ? formatBillingDateFromSeconds(periodResetSeconds) : null;
   const endingPaidPlan = periodEndKind === 'ends' && !isFreeBillingPlanTier(currentPlan);
 
   return (

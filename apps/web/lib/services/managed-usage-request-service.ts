@@ -123,7 +123,7 @@ export interface PlanUsageRefusalSubject {
    * purchase only the organization can make.
    */
   seatHolder: boolean;
-  /** Whether paid upgrades are open to this account (`readBillingUpgradesOpen`). */
+  /** Whether paid upgrades are open to this account (`billingUpgradesOpenFor`). */
   upgradesOpen: boolean;
 }
 
@@ -142,13 +142,15 @@ function sentence(text: string): string {
   return `${text.charAt(0).toUpperCase()}${text.slice(1)}.`;
 }
 
-const ORGANIZATION_MANAGED_SENTENCE = 'For more usage, ask whoever manages your plan.';
+const PERIOD_USED_UP = 'Your plan usage for this billing period is used up.';
+const ORGANIZATION_MANAGED_CHOICE = 'ask whoever manages your plan';
 
 /**
  * What a plan-usage refusal may offer this account: credits only when it can
  * buy them, an upgrade only when a higher plan exists and upgrades are open,
  * and for a plan an organization manages, neither, naming whoever manages it
- * as Settings > Billing does.
+ * as Settings > Billing does. Each refusal is one short line: what happened,
+ * then the choices in one sentence.
  */
 function planUsageOffer(
   code: string,
@@ -174,6 +176,18 @@ function planUsageOffer(
   return { recovery, organizationManaged, choices };
 }
 
+/**
+ * The recovery a refusal with this code may offer this account, under the same
+ * seat, contract and upgrade-gate rules as the plan-usage refusals: for a
+ * rolling-window or reservation refusal whose sentence is already written.
+ */
+export function planUsageRecovery(
+  code: string,
+  subject: PlanUsageRefusalSubject,
+): ManagedQuotaRecovery | null {
+  return planUsageOffer(code, subject).recovery;
+}
+
 /** A picked model whose worst case the period balance cannot hold, while a lighter one fits. */
 export function modelExceedsRemainingUsageRefusal(input: ModelExceedsRemainingUsageInput): {
   message: string;
@@ -181,10 +195,14 @@ export function modelExceedsRemainingUsageRefusal(input: ModelExceedsRemainingUs
 } {
   const offer = planUsageOffer(MODEL_EXCEEDS_REMAINING_USAGE_CODE, input);
   const message = [
-    `Your plan usage left this period cannot cover ${input.modelLabel} for this message.`,
-    sentence(listChoices([`switch to ${input.alternativeLabel}`, ...offer.choices])),
-    ...(offer.organizationManaged ? [ORGANIZATION_MANAGED_SENTENCE] : []),
-    'Nothing was sent.',
+    `Your plan usage left cannot cover ${input.modelLabel}.`,
+    sentence(
+      listChoices([
+        `switch to ${input.alternativeLabel}`,
+        ...offer.choices,
+        ...(offer.organizationManaged ? [ORGANIZATION_MANAGED_CHOICE] : []),
+      ]),
+    ),
   ].join(' ');
   return { message, recovery: offer.recovery };
 }
@@ -196,9 +214,14 @@ export function periodUsageExhaustedRefusal(
 ): { message: string; recovery: ManagedQuotaRecovery | null } {
   const offer = planUsageOffer(code, subject);
   const message = [
-    'Your plan usage for this billing period is used up.',
-    ...(offer.organizationManaged ? [ORGANIZATION_MANAGED_SENTENCE] : []),
-    sentence(listChoices([...offer.choices, 'wait for the reset'])),
+    PERIOD_USED_UP,
+    sentence(
+      listChoices([
+        ...offer.choices,
+        'wait for the reset',
+        ...(offer.organizationManaged ? [ORGANIZATION_MANAGED_CHOICE] : []),
+      ]),
+    ),
   ].join(' ');
   return { message, recovery: offer.recovery };
 }
@@ -547,9 +570,12 @@ function reservationError(decision: string): ManagedUsageRequestError {
         409,
         'idempotency_conflict',
       );
+    // No purchase here: this refusal knows nothing of who pays for the plan, so
+    // a seat member would be offered credits only the organization can buy. A
+    // caller that knows the account words it with `periodUsageExhaustedRefusal`.
     case 'declined':
       return new ManagedUsageRequestError(
-        'Usage budget exhausted for this billing period. Upgrade your plan or add credits.',
+        `${PERIOD_USED_UP} Wait for the reset.`,
         402,
         'insufficient_credits',
       );

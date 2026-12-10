@@ -576,7 +576,7 @@ describe('UsageSection contract-priced plans', () => {
     expect(onExit).toHaveBeenCalledOnce();
   });
 
-  it('names each window with its percent and reset, and leaves out a weekly window with no ceiling', async () => {
+  it('keeps Enterprise’s capped week on screen through a quiet week, at 0% with no reset', async () => {
     stubUsageApi({
       summary: () =>
         answer({
@@ -592,6 +592,22 @@ describe('UsageSection contract-priced plans', () => {
     expect(await screen.findByText(managedUsageBucketLabel('session'))).toBeTruthy();
     expect(screen.getByText('60% used')).toBeTruthy();
     expect(screen.getByText(managedUsageBucketLabel('period'))).toBeTruthy();
+    expect(screen.getByText(managedUsageBucketLabel('weekly'))).toBeTruthy();
+  });
+
+  it('leaves out a weekly window only when the server does not list one', async () => {
+    stubUsageApi({
+      summary: () =>
+        answer({
+          ...proSummary(),
+          plan_tier: 'enterprise',
+          credits: undefined,
+          usage_windows: ['session', 'period'],
+        }),
+    });
+    renderSection(vi.fn());
+
+    expect(await screen.findByText(managedUsageBucketLabel('session'))).toBeTruthy();
     expect(screen.queryByText(managedUsageBucketLabel('weekly'))).toBeNull();
   });
 });

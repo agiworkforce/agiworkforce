@@ -84,10 +84,16 @@ export function withFailureReference(message: string, requestId: string | undefi
  * sentences because the gateway rewords these, and an exact-sentence filter
  * silently stopped matching when it did.
  */
-const OFF_DEVICE_PURCHASE =
-  /\b(?:pricing page|access codes?|waitlist|(?:add|buy) (?:more )?credits|top[ -]?up|contact sales)\b/i;
+// "add usage credits", "buy more credits", "purchase extra usage credits": the
+// gateway names credits with and without a qualifier, so the filter reads the
+// verb and the noun, not one fixed phrase.
+const CREDIT_ERRAND = String.raw`(?:add|buy|purchase) (?:(?:more|extra|usage) )*credits`;
+const OFF_DEVICE_PURCHASE = new RegExp(
+  String.raw`\b(?:pricing page|access codes?|waitlist|${CREDIT_ERRAND}|top[ -]?up|contact sales)\b`,
+  'i',
+);
 const IN_APP_PURCHASE = /\b(?:upgrad(?:e|es|ed|ing)|subscribe|paid plans?)\b/i;
-const CREDIT_PURCHASE = /\b(?:(?:add|buy) (?:more )?credits|top[ -]?up)\b/i;
+const CREDIT_PURCHASE = new RegExp(String.raw`\b(?:${CREDIT_ERRAND}|top[ -]?up)\b`, 'i');
 const SOFTWARE_UPGRADE = /\b(?:upgrade (?:this|the|your) (?:client|app)|before an upgrade)\b/gi;
 
 const PLAN_PLACEMENT = [
@@ -188,7 +194,13 @@ export function purchaseNeutralRemainder(message: string): string {
   const verdicts = sentences.map(judgedSentence);
   if (verdicts.every((verdict, index) => verdict.kept === sentences[index])) return message;
   const kept = verdicts.flatMap((verdict) => (verdict.kept ? [verdict.kept] : []));
-  if (verdicts.some((verdict) => verdict.droppedCredits) && !kept.includes(USAGE_LIMIT_NEXT_STEP)) {
+  // A sentence left with no way forward once its credit errand is gone gets the
+  // one that costs nothing; one that kept a choice ("wait for the reset") needs
+  // no second pointer to the same reset.
+  const strandedByCredits = verdicts.some(
+    (verdict) => verdict.droppedCredits && verdict.kept === null,
+  );
+  if (strandedByCredits && !kept.includes(USAGE_LIMIT_NEXT_STEP)) {
     kept.push(USAGE_LIMIT_NEXT_STEP);
   }
   return kept.join(' ');

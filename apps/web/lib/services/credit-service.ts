@@ -38,10 +38,13 @@ export interface CreditBalance {
  * Whether the period ledger can hold `amountMicrousd`. The period balance is
  * the only ledger figure admission reads. The `daily_*` columns are not a
  * window: no plan has a daily allowance (`dailyCredits` is 0 for every plan),
- * the managed reservation has not read them since 0066, and nothing has
- * counted spend into them since `deduct_credits` was retired, so a comparison
- * against them only refused any single message above 30% of the period
- * allocation, with no reset that would ever clear it.
+ * the managed reservation has not read them since 0066, so a comparison
+ * against them here only refused any single message above 30% of the period
+ * allocation. The SQL still counts and enforces them in one place:
+ * `deduct_credits_microusd` (0182), which `enqueue_credit_settlement_microusd`
+ * takes for a settlement with no managed-usage type (a late settlement after
+ * lease recovery, a deferred search charge). Such a charge above that daily
+ * figure is refused and absorbed (BILLING-DAILY-CHECK-SQL-RETIRED-01).
  */
 export function creditBalanceHasAvailableMicrousd(
   balance: CreditBalance | null,
