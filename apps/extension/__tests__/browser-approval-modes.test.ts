@@ -1,4 +1,9 @@
 /** @vitest-environment node */
+import {
+  approvalWording,
+  isolatedQuote,
+  labelFromSignature,
+} from '../src/features/computer-use/approvalWording';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -12,8 +17,10 @@ import {
 } from '../src/features/computer-use/approvalPolicy';
 import {
   actionNeedsApproval,
+  downloadAskedFor,
   type BrowserPermissionMode,
 } from '../src/features/computer-use/askBeforeActing';
+import { userAuthoredGoalText } from '../src/features/computer-use/chatBrowserTools';
 import { asksInAutoMode } from '../src/features/computer-use/crucialActions';
 import { describeComputerUseAction } from '../src/features/computer-use/describeAction';
 import { APPROVAL_TIMEOUT_MS } from '../src/features/computer-use/agentLoop';
@@ -37,7 +44,7 @@ function collect(node: ts.Node): void {
   if (
     ts.isVariableDeclaration(node) &&
     ts.isIdentifier(node.name) &&
-    ['approvedUploadFiles', 'onBeforeAction'].includes(node.name.text)
+    ['approvedUploadFiles', 'onBeforeAction', 'askAboutDownload'].includes(node.name.text)
   )
     declarations.set(node.name.text, node);
   ts.forEachChild(node, collect);
@@ -51,8 +58,9 @@ type OnBeforeAction = (
   requirement: ActionApprovalRequirement,
 ) => Promise<boolean>;
 
-function harness(initialMode: BrowserPermissionMode, siteApproved = true) {
+function harness(initialMode: BrowserPermissionMode, siteApproved = true, goal = '') {
   let permissionMode = initialMode;
+  let runCurrent = true;
   const pendingComputerUseApprovals = new Map<
     string,
     (message: unknown, sender: unknown) => void
@@ -83,12 +91,19 @@ function harness(initialMode: BrowserPermissionMode, siteApproved = true) {
       },
     },
     asksInAutoMode,
+    // What the worker reads to tell a download the person asked for from one the model chose.
+    downloadAskedFor,
+    isolatedQuote,
+    userAuthoredGoalText,
+    cuGoal: goal,
+    startedByModel: false,
+    cuMsg: {} as { userRequest?: unknown },
     allowedForTask: new Set<string>(),
     readsWithoutActing,
     actionNeedsApproval,
     normalizeApprovedSiteOrigin,
     originApprovedForBrowserControl: async () => siteApproved,
-    computerUseRuns: { isCurrent: () => true },
+    computerUseRuns: { isCurrent: () => runCurrent },
     assertComputerUseOwnership: async () => 'owned-token',
     getTargetSignature: async () => null,
     parseBrowserUploadBinding,
@@ -99,19 +114,29 @@ function harness(initialMode: BrowserPermissionMode, siteApproved = true) {
       sent.push(message as (typeof sent)[number]),
     describeComputerUseAction,
     describeApprovalReason,
+    approvalWording,
+    labelFromSignature,
+    getFocusedFieldSignature: async () => null,
     notifyBrowserTask: vi.fn(async () => true),
     notificationTarget: undefined,
   };
   const snippet = [...declarations.values()]
     .map((node) => `const ${node.getText(program)};`)
     .join('\n');
-  const compiled = ts.transpileModule(`${snippet}\nreturn onBeforeAction;`, {
+  const compiled = ts.transpileModule(`${snippet}\nreturn { onBeforeAction, askAboutDownload };`, {
     compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.None },
   });
   // llm-guardrail-allow: executes repository-owned browser code inside this isolated test fixture.
-  const onBeforeAction = new Function(...Object.keys(dependencies), compiled.outputText)(
+  const built = new Function(...Object.keys(dependencies), compiled.outputText)(
     ...Object.values(dependencies),
-  ) as OnBeforeAction;
+  ) as {
+    onBeforeAction: OnBeforeAction;
+    askAboutDownload: (
+      question: { name: string; host: string; code: boolean },
+      signal?: AbortSignal,
+    ) => Promise<'allow' | 'decline' | 'unanswered'>;
+  };
+  const { onBeforeAction, askAboutDownload } = built;
 
   const decide = (toolName: string, args: Record<string, unknown>, targetSignature?: string) =>
     onBeforeAction(
@@ -120,20 +145,80 @@ function harness(initialMode: BrowserPermissionMode, siteApproved = true) {
       lease.controller.signal,
       approvalRequirement({ toolName, args, pageUrl: PAGE, targetSignature }),
     );
-  const answer = (allowed: boolean, forTask = false) => {
+  const answer = (allowed: boolean, forTask = false, denied = false) => {
     const request = sent.at(-1)!;
     pendingComputerUseApprovals.get(request.requestId)?.(
-      { type: 'AGI_CU_APPROVE_RESPONSE', requestId: request.requestId, allowed, forTask },
+      {
+        type: 'AGI_CU_APPROVE_RESPONSE',
+        requestId: request.requestId,
+        allowed,
+        forTask,
+        ...(denied ? { denied: true } : {}),
+      },
       { id: extensionId, url: `chrome-extension://${extensionId}/src/side_panel.html` },
     );
   };
   const setMode = (next: BrowserPermissionMode) => {
     permissionMode = next;
   };
-  return { decide, answer, sent, setMode, pending: pendingComputerUseApprovals };
+  const endRun = () => {
+    runCurrent = false;
+  };
+  return {
+    decide,
+    answer,
+    sent,
+    setMode,
+    endRun,
+    askAboutDownload,
+    pending: pendingComputerUseApprovals,
+  };
 }
 
 const SITE_TOOL = { name: 'save_draft', arguments: {} };
+
+// D-2026-12-09-12: a download the person's own words did not ask for asks first; one they asked for
+// proceeds, except a file that can run code, which asks anyway. Run through the worker's real
+// `onBeforeAction`, so the check for what the person asked for is shown to be reached.
+describe('production browser approval of a download', () => {
+  const ASKED = 'Download the PDF of my statement';
+  const pdf = { url: 'https://shop.example/statement.pdf' };
+
+  it('proceeds without a request for a document the person asked for, in Auto and Full access', async () => {
+    for (const mode of ['auto', 'full'] as const) {
+      const test = harness(mode, true, ASKED);
+      await expect(test.decide('download_file', pdf)).resolves.toBe(true);
+      expect(test.sent, mode).toHaveLength(0);
+    }
+  });
+
+  it('asks first for a document the person did not ask for', async () => {
+    const test = harness('auto', true, 'Summarize this page');
+    const decision = test.decide('download_file', pdf);
+    await vi.waitFor(() => expect(test.sent).toHaveLength(1));
+    test.answer(true);
+    await expect(decision).resolves.toBe(true);
+  });
+
+  it('asks anyway for a file that can run code, even when the person asked for a download', async () => {
+    for (const url of [
+      'https://shop.example/setup.exe',
+      'https://shop.example/get?file=tool.msi',
+    ]) {
+      const test = harness('auto', true, ASKED);
+      const decision = test.decide('download_file', { url });
+      await vi.waitFor(() => expect(test.sent, url).toHaveLength(1));
+      test.answer(true);
+      await expect(decision).resolves.toBe(true);
+    }
+  });
+
+  it('does not download in YOLO, which does not ask', async () => {
+    const test = harness('yolo', true, ASKED);
+    await expect(test.decide('download_file', pdf)).resolves.toBe(false);
+    expect(test.sent).toHaveLength(0);
+  });
+});
 
 afterEach(() => {
   vi.useRealTimers();
@@ -236,5 +321,95 @@ describe('production browser approval honors the per-call contract in every mode
     await vi.waitFor(() => expect(test.sent).toHaveLength(2));
     test.answer(false);
     await expect(second).resolves.toBe(false);
+  });
+});
+
+// The question about a download a page started that nobody asked for, through the worker's real handler:
+// one card that names the file and the site, and an answer of yes, no or nothing.
+describe('production browser approval of a download a page started', () => {
+  const QUESTION = { name: 'statement.pdf', host: 'bank.example', code: false };
+
+  it('shows one card naming the file and the site, and returns yes', async () => {
+    const test = harness('auto');
+    const answer = test.askAboutDownload(QUESTION);
+    await vi.waitFor(() => expect(test.sent).toHaveLength(1));
+    expect(test.sent[0]).toMatchObject({
+      type: 'AGI_CU_APPROVE_REQUEST',
+      canAllowForTask: false,
+      allowLabel: 'Download',
+    });
+    const card = test.sent[0] as unknown as { title: string };
+    expect(card.title).toContain('statement.pdf');
+    expect(card.title).toContain('bank.example');
+    test.answer(true);
+    await expect(answer).resolves.toBe('allow');
+    expect(test.sent).toHaveLength(1);
+  });
+
+  it('returns no when the person declines', async () => {
+    const test = harness('full');
+    const answer = test.askAboutDownload(QUESTION);
+    await vi.waitFor(() => expect(test.sent).toHaveLength(1));
+    test.answer(false, false, true);
+    await expect(answer).resolves.toBe('decline');
+  });
+
+  it('treats a card that was dismissed or expired as no answer, not as a no', async () => {
+    const test = harness('auto');
+    const answer = test.askAboutDownload(QUESTION);
+    await vi.waitFor(() => expect(test.sent).toHaveLength(1));
+    // The panel resolves a dismissed or expired card as not allowed, with no `denied` mark.
+    test.answer(false);
+    await expect(answer).resolves.toBe('unanswered');
+  });
+
+  it('leaves the download paused, with no card, when the task has already ended', async () => {
+    const test = harness('auto');
+    test.endRun();
+    await expect(test.askAboutDownload(QUESTION)).resolves.toBe('unanswered');
+    expect(test.sent).toHaveLength(0);
+  });
+
+  it('marks the card as a question about a download, so a decline is not carried to the next', async () => {
+    const test = harness('auto');
+    const answer = test.askAboutDownload(QUESTION);
+    await vi.waitFor(() => expect(test.sent).toHaveLength(1));
+    expect(test.sent[0]).toMatchObject({ question: 'download' });
+    test.answer(true);
+    await answer;
+  });
+
+  it('says a program or a script can run code', async () => {
+    const test = harness('auto');
+    const answer = test.askAboutDownload({ name: 'setup.exe', host: 'vendor.example', code: true });
+    await vi.waitFor(() => expect(test.sent).toHaveLength(1));
+    expect((test.sent[0] as unknown as { description: string }).description).toMatch(/run code/u);
+    test.answer(false);
+    await answer;
+  });
+
+  it('is left unanswered when nobody answers in time', async () => {
+    vi.useFakeTimers();
+    const test = harness('auto');
+    const answer = test.askAboutDownload(QUESTION);
+    await vi.advanceTimersByTimeAsync(APPROVAL_TIMEOUT_MS + 1);
+    await expect(answer).resolves.toBe('unanswered');
+    expect(test.pending.size).toBe(0);
+  });
+
+  it('is left unanswered when the task ends first', async () => {
+    const test = harness('auto');
+    const controller = new AbortController();
+    const answer = test.askAboutDownload(QUESTION, controller.signal);
+    await vi.waitFor(() => expect(test.sent).toHaveLength(1));
+    controller.abort();
+    await expect(answer).resolves.toBe('unanswered');
+    expect(test.pending.size).toBe(0);
+  });
+
+  it('is not asked in YOLO, which does not ask: the download stays paused', async () => {
+    const test = harness('yolo');
+    await expect(test.askAboutDownload(QUESTION)).resolves.toBe('unanswered');
+    expect(test.sent).toHaveLength(0);
   });
 });

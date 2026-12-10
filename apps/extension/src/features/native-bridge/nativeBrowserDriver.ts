@@ -3,8 +3,10 @@ import { readAuthorizedBrowserTab, authorizeBrowserToolUrl } from '../browser-to
 import {
   click,
   getTargetSignature,
+  getTargetNearby,
   inspectSelectorActivation,
   isProtectedFieldTarget,
+  pageHasPaymentSignal,
   INPUT_CLEANUP_TIMEOUT_MS,
   navigate,
   navigateHistoryTarget,
@@ -16,7 +18,7 @@ import {
   unregisterActiveTab,
   type ActiveTabRegistration,
 } from '../computer-use/cdpDriver';
-import { pairedActionRefusal } from '../computer-use/approvalPolicy';
+import { PAIRED_PURCHASE_REFUSAL, pairedActionRefusal } from '../computer-use/approvalPolicy';
 import {
   acquireDebugger,
   awaitCdpOperation,
@@ -218,15 +220,22 @@ export class NativeBrowserDriver {
     await this.assertOwnership(tabId);
     const signature = await getTargetSignature(tabId, selector, this.signal);
     if (!signature) throw new Error('The paired click target is unavailable or ambiguous.');
+    // The same inputs the side panel judges a click by: where it goes, whether its form holds payment,
+    // what sits near it, and whether the page takes payment.
+    const activation = await inspectSelectorActivation(tabId, selector, this.signal);
+    const nearby = await getTargetNearby(tabId, selector, this.signal).catch(() => null);
+    const pagePaymentSignal = await pageHasPaymentSignal(tabId, this.signal).catch(() => true);
     const refusal = pairedActionRefusal({
       toolName: 'click',
       selector,
       pageUrl: this.sourceUrl,
       targetSignature: signature,
       protectedField: false,
+      activation,
+      ...(nearby ? { nearby } : {}),
+      pagePaymentSignal,
     });
     if (refusal) throw new Error(refusal);
-    const activation = await inspectSelectorActivation(tabId, selector, this.signal);
     if (activation.kind === 'navigation' && activation.url) this.destination = activation.url;
     await click(tabId, selector, this.signal, { expectedSignature: signature });
     await this.assertOwnership(tabId);
@@ -245,12 +254,17 @@ export class NativeBrowserDriver {
     await this.assertOwnership(tabId);
     const signature = await getTargetSignature(tabId, selector, this.signal);
     if (!signature) throw new Error('The paired typing target could not be verified.');
+    // A line break typed into a single-line field is an Enter that submits its form, which a paired
+    // app cannot be asked about: it is refused, as a press of a purchase button is.
+    if (/[\r\n]/u.test(text) && !signature.startsWith('textarea|'))
+      throw new Error(PAIRED_PURCHASE_REFUSAL);
     const refusal = pairedActionRefusal({
       toolName: 'type',
       selector,
       pageUrl: this.sourceUrl,
       targetSignature: signature,
       protectedField: await isProtectedFieldTarget(tabId, selector, signature, this.signal),
+      text,
     });
     if (refusal) throw new Error(refusal);
     const receipt = await typeIntoSelector(tabId, selector, text, clear, this.signal, signature);

@@ -45,11 +45,16 @@ function fakeStorage(initial: Record<string, unknown> = {}) {
 }
 
 describe('options default site permission', () => {
-  it('states the policy that applies to sites the user has not approved', () => {
+  it('states what the code does for ordinary, sensitive, private-network and blocked sites', () => {
     const storage = fakeStorage();
     const section = createSitePermissionPolicySection(storage);
     expect(section.element.textContent).toContain(UNAPPROVED_SITE_DEFAULT_HINT);
-    expect(UNAPPROVED_SITE_DEFAULT_HINT).toMatch(/have not approved are blocked/);
+    // Ordinary sites are covered by the one approval; sensitive and private-network sites ask once;
+    // blocked sites are never used. The old sentence said unapproved sites are blocked.
+    expect(UNAPPROVED_SITE_DEFAULT_HINT).toMatch(/covered by the one approval/);
+    expect(UNAPPROVED_SITE_DEFAULT_HINT).toMatch(/ask once each/);
+    expect(UNAPPROVED_SITE_DEFAULT_HINT).toMatch(/blocked are never used/);
+    expect(UNAPPROVED_SITE_DEFAULT_HINT).not.toMatch(/have not approved are blocked/);
     expect(UNAPPROVED_SITE_DEFAULT_HINT).toMatch(/^Auto is the default/);
   });
 

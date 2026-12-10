@@ -10,6 +10,7 @@ export type CrucialActionCategory =
 
 const CRUCIAL_CATEGORY: Readonly<Record<AlwaysAskReason, CrucialActionCategory | null>> = {
   purchase: 'money',
+  commitment: 'money',
   payment: 'money',
   publish: 'speaking_for_user',
   upload: 'speaking_for_user',

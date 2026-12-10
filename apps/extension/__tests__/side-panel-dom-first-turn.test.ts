@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { sameTurnPage } from '../src/features/computer-use/siteAccess';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it, vi } from 'vitest';
@@ -6,6 +7,7 @@ import ts from 'typescript';
 import { sameManagedCloudOwner } from '../src/features/cloud-bridge/managedCloudAuthority';
 import {
   pageContextStillDescribes,
+  turnPageStillDescribes,
   requestsCurrentFormFill,
   requestsSavedApplicationProfile,
   requestsImmediateSavedApplicationProfileFill,
@@ -71,6 +73,11 @@ function harness() {
     formObservationReference,
     ensureStreamingAssistant: vi.fn(() => assistant),
     pageContextStillDescribes,
+    turnPageStillDescribes,
+    sameTurnPage,
+    pageSharingEnabled: false,
+    pageSharingState: 'none',
+    refreshPageSharing: () => undefined,
     handleStreamError: fail,
     PAGE_CONTEXT_CHANGED_REASON: 'Page changed',
     PAGE_CONTEXT_EMPTY_REASON: 'Empty page',
@@ -127,6 +134,18 @@ describe('DOM-first model turn admission', () => {
         ensureStreamingAssistant: vi.fn(),
         renderMessages: vi.fn(),
         requestBrowserSiteAccess: request,
+        // An ordinary page: the sensitive-site approval does not come into it.
+        chrome: { tabs: { query: async () => [{ id: 7, url: 'https://example.com/form' }] } },
+        activePageQuery: async () => ({ active: true, currentWindow: true }),
+        webTabOrigin: () => 'https://example.com',
+        classifySensitiveSite: () => null,
+        originApprovedForBrowserControl: async () => true,
+        // The user already agreed to AGI working on websites; the gate before a read passes.
+        isExtensionAccountOrigin: () => false,
+        sitesApprovalRecorded: async () => true,
+        MAX_PAGE_TEXT_CHARACTERS: 30_000,
+        awaitSitesApproval: async () => true,
+        t: (key: string) => key,
       };
       const compiled = ts.transpileModule(
         `${siteAccessCapture!.getText(program)}\nreturn capturePageContextWithSiteAccess;`,
@@ -237,12 +256,24 @@ describe('DOM-first model turn admission', () => {
     },
   );
 
+  it('keeps a capture whose address moved on the same site, and refuses another site', async () => {
+    const moved = harness();
+    moved.run();
+    moved.resolveCapture({
+      ...CAPTURE,
+      source: { ...CAPTURE.source, url: 'https://example.com/other' },
+    });
+    await Promise.resolve();
+    expect(moved.fail).not.toHaveBeenCalled();
+    expect(moved.post).toHaveBeenCalledOnce();
+  });
+
   it('refuses a capture from a different page', async () => {
     const h = harness();
     h.run();
     h.resolveCapture({
       ...CAPTURE,
-      source: { ...CAPTURE.source, url: 'https://example.com/other' },
+      source: { ...CAPTURE.source, url: 'https://elsewhere.example.org/other' },
     });
     await Promise.resolve();
     expect(h.fail).toHaveBeenCalledWith('stream-1', 'Page changed');
@@ -328,6 +359,11 @@ function savedProfileTurnHarness() {
     browserTurnMessage: (id: string) => context.messages.find((message) => message.id === id),
     loadContactAutofillProfile: load,
     pageContextStillDescribes,
+    turnPageStillDescribes,
+    sameTurnPage,
+    pageSharingEnabled: false,
+    pageSharingState: 'none',
+    refreshPageSharing: () => undefined,
     PAGE_CONTEXT_CHANGED_REASON: 'Page changed',
     fencedToolResult: (label: string, text: string) => `[untrusted ${label}]${text}[/untrusted]`,
     originHasHostPermission: vi.fn(async () => true),

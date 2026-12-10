@@ -19,6 +19,10 @@ const manifest = JSON.parse(readFileSync(join(APP_ROOT, 'manifest.json'), 'utf8'
 const LOCALIZED_SOURCES = [
   'src/side_panel.ts',
   'src/background.ts',
+  'src/features/options/all-sites-row.ts',
+  'src/features/browser-tools/tabAuthority.ts',
+  'src/features/browser-tools/downloadKind.ts',
+  'src/features/cloud-bridge/callerGate.ts',
   'src/features/content/browserRunOverlay.ts',
   'src/features/side-panel/artifactPanel.ts',
   'src/features/side-panel/schedulesSection.ts',

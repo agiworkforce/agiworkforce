@@ -1,0 +1,939 @@
+// @vitest-environment jsdom
+
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { describe, expect, it, vi } from 'vitest';
+type ScanModule0 = typeof import('../src/features/cloud-bridge/clerkAuth');
+type ScanModule1 = typeof import('../src/features/cloud-bridge/freeTrialClient');
+type ScanModule2 = typeof import('../src/features/cloud-bridge/capabilityDocument');
+
+const chromeMock = vi.hoisted(() => {
+  Object.defineProperty(document, 'adoptedStyleSheets', {
+    configurable: true,
+    writable: true,
+    value: [],
+  });
+  const messageListeners: Array<(message: unknown, sender: { id: string; url: string }) => void> =
+    [];
+  const event = () => ({ addListener: vi.fn(), removeListener: vi.fn(), hasListener: vi.fn() });
+  const area = () => {
+    const values: Record<string, unknown> = {};
+    return {
+      get: vi.fn(
+        async (
+          keys: string | string[] | null,
+          callback?: (result: Record<string, unknown>) => void,
+        ) => {
+          const names =
+            keys === null ? Object.keys(values) : typeof keys === 'string' ? [keys] : keys;
+          const result = Object.fromEntries(
+            names.filter((key) => key in values).map((key) => [key, structuredClone(values[key])]),
+          );
+          callback?.(result);
+          return result;
+        },
+      ),
+      set: vi.fn(async (items: Record<string, unknown>, callback?: () => void) => {
+        Object.assign(values, structuredClone(items));
+        callback?.();
+      }),
+      remove: vi.fn(async (keys: string | string[], callback?: () => void) => {
+        for (const key of typeof keys === 'string' ? [keys] : keys) delete values[key];
+        callback?.();
+      }),
+    };
+  };
+  const mock = {
+    messageListeners,
+    cancellationReply: undefined as (() => Promise<unknown>) | undefined,
+    adoptReply: (_message: Record<string, unknown>): Promise<unknown> =>
+      Promise.resolve({ success: true }),
+    screenshotDataUrl: '' as string,
+    screenshotError: '' as string,
+    deferScreenshots: false,
+    screenshotReplies: [] as Array<
+      (response: { success: boolean; data?: string; error?: string }) => void
+    >,
+    taskCallback: undefined as ((response: unknown) => void) | undefined,
+    tasks: [] as Array<Record<string, unknown>>,
+    runtime: {
+      id: 'test-extension',
+      onMessage: {
+        ...event(),
+        addListener: vi.fn((listener: (typeof messageListeners)[number]) =>
+          messageListeners.push(listener),
+        ),
+      },
+      onConnect: event(),
+      connect: vi.fn(() => ({
+        onMessage: event(),
+        onDisconnect: event(),
+        postMessage: vi.fn(),
+        disconnect: vi.fn(),
+      })),
+      sendMessage: vi.fn((message: { type?: string }, callback?: (response: unknown) => void) => {
+        if (message.type === 'CANCEL_STREAM' && mock.cancellationReply)
+          return mock.cancellationReply();
+        if (message.type === 'ADOPT_CHAT_TURN')
+          return mock.adoptReply(message as Record<string, unknown>);
+        if (message?.type === 'CAPTURE_SCREENSHOT') {
+          if (mock.deferScreenshots)
+            return new Promise((resolve) => {
+              mock.screenshotReplies.push((response) => {
+                callback?.(response);
+                resolve(response);
+              });
+            });
+          const response = mock.screenshotError
+            ? { success: false, error: mock.screenshotError }
+            : { success: true, data: mock.screenshotDataUrl };
+          callback?.(response);
+          return Promise.resolve(response);
+        }
+        if (message.type === 'CREATE_SCHEDULED_TASK' || message.type === 'UPDATE_SCHEDULED_TASK') {
+          mock.taskCallback = callback;
+          return Promise.resolve(undefined);
+        }
+        const response =
+          message.type === 'LIST_SCHEDULED_TASKS'
+            ? { success: true, tasks: mock.tasks }
+            : { success: true };
+        callback?.(response);
+        return Promise.resolve(response);
+      }),
+      getURL: vi.fn((path: string) => `chrome-extension://test/${path}`),
+      getManifest: vi.fn(() => ({ version: '1.2.0' })),
+      lastError: undefined as { message: string } | undefined,
+    },
+    storage: {
+      local: area(),
+      session: { ...area(), onChanged: event() },
+      sync: area(),
+      onChanged: event(),
+    },
+    tabs: {
+      query: vi.fn(async () => []),
+      sendMessage: vi.fn(),
+      create: vi.fn(),
+      onActivated: event(),
+      onUpdated: event(),
+    },
+    windows: { getCurrent: vi.fn(async () => ({ id: 1 })) },
+    commands: { getAll: vi.fn(async () => []) },
+    permissions: {
+      contains: vi.fn(async () => true),
+      request: vi.fn(async () => true),
+      remove: vi.fn(async () => true),
+    },
+    action: { onClicked: event() },
+    sidePanel: { setPanelBehavior: vi.fn(async () => undefined) },
+    i18n: {
+      getMessage: vi.fn((key: string, substitutions: string[] = []) =>
+        catalogMessage(key, substitutions),
+      ),
+      getUILanguage: vi.fn(() => 'en'),
+    },
+  };
+  (globalThis as Record<string, unknown>).chrome = mock;
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async () => new Response('{}', { status: 503 })),
+  );
+  return mock;
+});
+
+const account = vi.hoisted(() => ({
+  signedIn: true,
+  uploadsAllowed: true,
+  ready: true,
+  modelIds: [] as string[],
+  onChange: undefined as (() => void) | undefined,
+  owner: { accountId: 'account-fixture', authIncarnation: 'session-fixture' },
+  revoke: vi.fn(async (): Promise<void> => undefined),
+  signOut: vi.fn(async (): Promise<void> => {
+    account.signedIn = false;
+  }),
+}));
+
+vi.mock('../src/features/cloud-bridge/clerkAuth', async (importOriginal) => ({
+  ...(await importOriginal<ScanModule0>()),
+  isClerkExtensionAuthConfigured: () => true,
+  getFreshClerkAuthContext: async () =>
+    account.signedIn ? { token: 'fixture-session', owner: account.owner } : null,
+  getFreshClerkToken: async () => (account.signedIn ? 'fixture-session' : null),
+  observeClerkAuth: async (onChange: () => void) => {
+    account.onChange = onChange;
+    return () => undefined;
+  },
+  revokeSyncedWebSession: () => account.revoke(),
+  signOutClerk: () => account.signOut(),
+}));
+
+vi.mock('../src/features/cloud-bridge/freeTrialClient', async (importOriginal) => {
+  const actual = await importOriginal<ScanModule1>();
+  return {
+    ...actual,
+    getManagedModelAccess: async (): Promise<
+      import('../src/features/cloud-bridge/freeTrialClient').ManagedModelAccess
+    > => ({
+      subscriptionTier: 'pro',
+      subscriptionStatus: 'active',
+      modelIds: [actual.FREE_TRIAL_MODEL],
+      allowedAutoModes: [],
+      usage: parseManagedUsageSummaryResponse({
+        plan_tier: 'pro',
+        usage_percentage: 0,
+        usage_reset_at: null,
+        period_start: null,
+        period_end: null,
+        session_usage_percentage: 0,
+        session_reset_at: null,
+        weekly_usage_percentage: 0,
+        weekly_reset_at: null,
+        flagship_weekly_usage_percentage: 0,
+        flagship_weekly_reset_at: null,
+        has_usage_remaining: true,
+        usage_allocation: account.ready ? 'provisioned' : 'pending',
+        subscription_status: 'active',
+      }),
+    }),
+  };
+});
+vi.mock('../src/features/cloud-bridge/capabilityDocument', async (importOriginal) => ({
+  ...(await importOriginal<ScanModule2>()),
+  fetchAccountSummary: async () => ({
+    displayName: account.owner.authIncarnation,
+    email: null,
+    capabilityDocument: {
+      granted: account.uploadsAllowed ? ['canUploadFiles'] : [],
+      deniedBy: account.uploadsAllowed ? {} : { canUploadFiles: ['settings'] },
+      sources: {
+        model: 'fixture-model',
+        tier: 'fixture-tier',
+        surface: 'fixture-surface',
+        settings: 'fixture-settings',
+      },
+    },
+  }),
+}));
+import { getRoutingSlotModel, parseManagedUsageSummaryResponse } from '@agiworkforce/types';
+
+import catalog from '../_locales/en/messages.json';
+import {
+  getConversation,
+  saveActiveConversation,
+  settleDetachedAssistantTurn,
+} from '../src/features/background/conversation-history';
+
+const OWNER = { accountId: 'account-fixture', authIncarnation: 'session-fixture' };
+
+function catalogMessage(key: string, substitutions: string[]): string {
+  const entry = (
+    catalog as Record<
+      string,
+      { message: string; placeholders?: Record<string, { content: string }> }
+    >
+  )[key];
+  if (!entry) return '';
+  return entry.message.replace(/\$([A-Za-z0-9_]+)\$/g, (_match, name: string) =>
+    (entry.placeholders?.[name.toLowerCase()]?.content ?? '').replace(
+      /\$(\d)/g,
+      (_digit, index: string) => substitutions[Number(index) - 1] ?? '',
+    ),
+  );
+}
+
+const sendButton = (): HTMLButtonElement =>
+  document.getElementById('sp-send-btn') as HTMLButtonElement;
+
+function adoptRequests(): Array<Record<string, unknown>> {
+  return chromeMock.runtime.sendMessage.mock.calls
+    .map(([message]) => message as Record<string, unknown>)
+    .filter((message) => message['type'] === 'ADOPT_CHAT_TURN');
+}
+
+function transcriptText(): string {
+  return document.getElementById('sp-messages')?.textContent ?? '';
+}
+
+function chunk(clientInstanceId: unknown, patch: Record<string, unknown>): void {
+  for (const listener of chromeMock.messageListeners)
+    listener(
+      { type: 'CHAT_CHUNK', owner: OWNER, clientInstanceId, id: 'stream-closed-panel', ...patch },
+      { id: 'test-extension', url: 'chrome-extension://test/side_panel.html' },
+    );
+}
+
+const PAGE = {
+  id: 7,
+  windowId: 1,
+  active: true,
+  status: 'complete',
+  title: 'Careers',
+  url: 'https://careers.example.com/en/sites/CX_1',
+};
+
+interface Fixture {
+  hostPermission: boolean;
+  page: typeof PAGE;
+}
+
+async function openPanel(fixture: Fixture): Promise<void> {
+  vi.resetModules();
+  chromeMock.messageListeners.length = 0;
+  document.body.replaceChildren();
+  await chromeMock.storage.local.set({ agi_share_current_page: true });
+  chromeMock.tabs.query.mockImplementation(
+    async (_query: unknown, callback?: (tabs: unknown[]) => void) => {
+      callback?.([fixture.page]);
+      return [fixture.page];
+    },
+  );
+  Object.assign(chromeMock.tabs, {
+    get: vi.fn(async () => fixture.page),
+    sendMessage: vi.fn(async () => ({
+      success: true,
+      text: 'LISTING-TEXT senior data engineer, San Francisco',
+      truncated: false,
+    })),
+  });
+  Object.assign(chromeMock, {
+    scripting: {
+      executeScript: vi.fn(async () => [{ documentId: 'document-1', result: fixture.page.url }]),
+    },
+  });
+  chromeMock.permissions.contains.mockImplementation(async () => fixture.hostPermission);
+  await import('../src/side_panel');
+  await vi.waitFor(() => expect(sendButton().getAttribute('data-mode')).toBe('send'));
+  for (const listener of chromeMock.tabs.onActivated.addListener.mock.calls.map(
+    ([registered]) => registered as () => void,
+  ))
+    listener();
+}
+
+async function send(text: string): Promise<Record<string, unknown>> {
+  chromeMock.runtime.sendMessage.mockClear();
+  const input = document.getElementById('sp-input') as HTMLTextAreaElement;
+  input.value = text;
+  input.dispatchEvent(new Event('input', { bubbles: true }));
+  sendButton().click();
+  await vi.waitFor(() =>
+    expect(
+      chromeMock.runtime.sendMessage.mock.calls.some(
+        ([message]) => (message as { type?: string }).type === 'CHAT_MESSAGE',
+      ),
+    ).toBe(true),
+  );
+  return chromeMock.runtime.sendMessage.mock.calls
+    .map(([message]) => message as Record<string, unknown>)
+    .find((message) => message['type'] === 'CHAT_MESSAGE')!;
+}
+
+function finishTurn(turn: Record<string, unknown>): void {
+  for (const listener of chromeMock.messageListeners)
+    listener(
+      {
+        type: 'CHAT_CHUNK',
+        owner: OWNER,
+        clientInstanceId: turn['clientInstanceId'],
+        id: turn['id'],
+        text: 'ok',
+        done: true,
+      },
+      { id: 'test-extension', url: 'chrome-extension://test/side_panel.html' },
+    );
+}
+
+const chip = (): HTMLElement | null => document.querySelector('.sp-attachment-shared');
+
+describe('the open page goes with the message by default', () => {
+  // Chrome's access is held from install; a page is shared once the user gave the one approval.
+  beforeEach(async () => {
+    await chromeMock.storage.local.set({ agi_cu_all_sites_approval: true });
+  });
+
+  it('shows a chip, sends the page text, and stops when the chip is removed', async () => {
+    await openPanel({ hostPermission: true, page: PAGE });
+    await vi.waitFor(() => expect(chip()).not.toBeNull());
+    expect(chip()?.textContent).toContain('careers.example.com');
+
+    const first = await send('can you get me top matching jobs');
+    expect(String(first['pageContext'])).toContain('LISTING-TEXT');
+    finishTurn(first);
+    await vi.waitFor(() => expect(sendButton().getAttribute('data-mode')).toBe('send'));
+
+    (chip()!.querySelector('.sp-attachment-remove') as HTMLButtonElement).click();
+    await vi.waitFor(() => expect(chip()).toBeNull());
+    const second = await send('and what about remote ones');
+    expect(second['pageContext']).toBeUndefined();
+  });
+
+  it('retries a turn by deciding again, so a page the user stopped sharing is not read', async () => {
+    await openPanel({ hostPermission: true, page: PAGE });
+    await vi.waitFor(() => expect(chip()).not.toBeNull());
+    const first = await send('find me roles here');
+    expect(String(first['pageContext'])).toContain('LISTING-TEXT');
+    finishTurn(first);
+    await vi.waitFor(() => expect(sendButton().getAttribute('data-mode')).toBe('send'));
+
+    (chip()!.querySelector('.sp-attachment-remove') as HTMLButtonElement).click();
+    await vi.waitFor(() => expect(chip()).toBeNull());
+    chromeMock.runtime.sendMessage.mockClear();
+    const trigger = document.querySelector('.sp-regenerate__trigger') as HTMLButtonElement;
+    expect(trigger).not.toBeNull();
+    trigger.click();
+    (document.querySelector('.sp-regenerate__item') as HTMLButtonElement | null)?.click();
+    await vi.waitFor(() =>
+      expect(
+        chromeMock.runtime.sendMessage.mock.calls.some(
+          ([message]) => (message as { type?: string }).type === 'CHAT_MESSAGE',
+        ),
+      ).toBe(true),
+    );
+    const retried = chromeMock.runtime.sendMessage.mock.calls
+      .map(([message]) => message as Record<string, unknown>)
+      .find((message) => message['type'] === 'CHAT_MESSAGE')!;
+    expect(retried['pageContext']).toBeUndefined();
+  });
+
+  it('sends nothing from a site Chrome has not given AGI access to, and offers one tap', async () => {
+    await openPanel({ hostPermission: false, page: PAGE });
+    await vi.waitFor(() => expect(chip()).not.toBeNull());
+    expect(chip()?.textContent).toContain('Not shared');
+    const turn = await send('hello');
+    expect(turn['pageContext']).toBeUndefined();
+    expect(chromeMock.tabs.sendMessage).not.toHaveBeenCalled();
+  });
+
+  it('never shares the AGI account site', async () => {
+    await openPanel({
+      hostPermission: true,
+      page: { ...PAGE, url: 'https://agiworkforce.com/chat' },
+    });
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect(chip()).toBeNull();
+    const turn = await send('hello');
+    expect(turn['pageContext']).toBeUndefined();
+  });
+
+  it('stops sharing for good when the menu setting is turned off', async () => {
+    await openPanel({ hostPermission: true, page: PAGE });
+    await vi.waitFor(() => expect(chip()).not.toBeNull());
+    (document.getElementById('sp-page-sharing-item') as HTMLButtonElement).click();
+    await vi.waitFor(() => expect(chip()).toBeNull());
+    const turn = await send('hello');
+    expect(turn['pageContext']).toBeUndefined();
+    expect(
+      (await chromeMock.storage.local.get('agi_share_current_page'))['agi_share_current_page'],
+    ).toBe(false);
+  });
+});
+
+describe('reading the open page while the turn runs', () => {
+  async function readThroughTool(
+    turn: Record<string, unknown>,
+    handoffId: string,
+  ): Promise<string> {
+    chromeMock.runtime.sendMessage.mockClear();
+    for (const listener of chromeMock.messageListeners)
+      listener(
+        {
+          type: 'CHAT_TOOL_HANDOFF',
+          owner: OWNER,
+          clientInstanceId: turn['clientInstanceId'],
+          id: turn['id'],
+          handoffId,
+          calls: [
+            {
+              id: `read-${handoffId}`,
+              type: 'function',
+              function: { name: 'browser_read_page', arguments: '{}' },
+            },
+          ],
+        },
+        { id: 'test-extension', url: 'chrome-extension://test/side_panel.html' },
+      );
+    await vi.waitFor(() =>
+      expect(
+        chromeMock.runtime.sendMessage.mock.calls.some(
+          ([message]) => (message as { type?: string }).type === 'RESOLVE_CHAT_TOOLS',
+        ),
+      ).toBe(true),
+    );
+    const resolved = chromeMock.runtime.sendMessage.mock.calls
+      .map(([message]) => message as { type?: string; results?: Array<{ content: string }> })
+      .find((message) => message.type === 'RESOLVE_CHAT_TOOLS')!;
+    return resolved.results![0]!.content;
+  }
+
+  it('follows a single-page site that moved its address, and stops at another site', async () => {
+    const fixture: Fixture = { hostPermission: true, page: PAGE };
+    await openPanel(fixture);
+    await vi.waitFor(() => expect(chip()).not.toBeNull());
+    const turn = await send('read the open listings');
+
+    fixture.page = { ...PAGE, url: `${PAGE.url}?mode=location#results` };
+    const moved = await readThroughTool(turn, 'moved');
+    expect(moved).toContain('LISTING-TEXT');
+    expect(moved).not.toContain('active page changed');
+
+    fixture.page = { ...PAGE, url: 'https://other.example.org/jobs' };
+    const elsewhere = await readThroughTool(turn, 'elsewhere');
+    expect(elsewhere).toContain('active page changed');
+    expect(elsewhere).not.toContain('LISTING-TEXT');
+
+    fixture.page = { ...PAGE, id: 9 };
+    const otherTab = await readThroughTool(turn, 'other-tab');
+    expect(otherTab).toContain('active page changed');
+  });
+});
+
+describe('what a conversation is bound to', () => {
+  // Chrome's access is held from install; a page is shared once the user gave the one approval.
+  beforeEach(async () => {
+    await chromeMock.storage.local.set({ agi_cu_all_sites_approval: true });
+  });
+
+  it('takes the panel’s current tab for each new turn, never the page an old turn was sent from', async () => {
+    await saveActiveConversation(OWNER, [
+      {
+        role: 'user',
+        content: 'Asking what is visible',
+        timestamp: 1_000,
+        runtime: 'managed-cloud',
+      },
+      { role: 'assistant', content: 'Earlier answer', timestamp: 1_001, runtime: 'managed-cloud' },
+    ]);
+    const fixture: Fixture = { hostPermission: true, page: PAGE };
+    await openPanel(fixture);
+    await vi.waitFor(() =>
+      expect(document.getElementById('sp-messages')?.textContent).toContain('Earlier answer'),
+    );
+    await vi.waitFor(() => expect(chip()).not.toBeNull());
+
+    const first = await send('look at this tab');
+    expect(first['browserContext']).toMatchObject({ tabId: 7, url: PAGE.url });
+    finishTurn(first);
+    await vi.waitFor(() => expect(sendButton().getAttribute('data-mode')).toBe('send'));
+
+    // The person moves the same panel to another tab, on another address entirely.
+    fixture.page = { ...PAGE, id: 9, url: 'https://other.example.org/listing' };
+    for (const listener of chromeMock.tabs.onActivated.addListener.mock.calls.map(
+      ([registered]) => registered as () => void,
+    ))
+      listener();
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    const second = await send('and this one');
+    expect(second['browserContext']).toMatchObject({
+      tabId: 9,
+      url: 'https://other.example.org/listing',
+    });
+    expect(String(second['pageContext'] ?? '')).toContain('LISTING-TEXT');
+  });
+});
+
+describe('pointing at another tab', () => {
+  const OTHER = {
+    id: 9,
+    windowId: 1,
+    active: false,
+    status: 'complete',
+    title: 'Pricing plans',
+    url: 'https://shop.example.org/pricing',
+    incognito: false,
+  };
+  const HIDDEN = {
+    id: 11,
+    windowId: 1,
+    active: false,
+    status: 'complete',
+    title: 'SECRET-TITLE-NEVER-SENT',
+    url: 'https://private.example.net/inbox',
+    incognito: true,
+  };
+  const ELSEWHERE = {
+    id: 12,
+    windowId: 1,
+    active: false,
+    status: 'complete',
+    title: 'SECOND-SECRET-TITLE',
+    url: 'https://another.example.net/page',
+    incognito: false,
+  };
+
+  async function openWithTabs(extra: Array<typeof OTHER>): Promise<void> {
+    await chromeMock.storage.local.set({ agi_cu_all_sites_approval: true });
+    await openPanel({ hostPermission: true, page: PAGE });
+    const all = [PAGE, ...extra];
+    chromeMock.tabs.query.mockImplementation(
+      async (query: { windowId?: number }, callback?: (tabs: unknown[]) => void) => {
+        const found = typeof query?.windowId === 'number' ? all : [PAGE];
+        callback?.(found);
+        return found;
+      },
+    );
+    Object.assign(chromeMock.tabs, {
+      get: vi.fn(async (id: number) => all.find((tab) => tab.id === id) ?? PAGE),
+      sendMessage: vi.fn(async (id: number) => ({
+        success: true,
+        text:
+          id === OTHER.id ? 'PRICING-TEXT plan A costs 10' : 'LISTING-TEXT senior data engineer',
+        truncated: false,
+      })),
+    });
+    Object.assign(chromeMock, {
+      scripting: {
+        executeScript: vi.fn(async ({ target }: { target: { tabId: number } }) => {
+          const tab = all.find((entry) => entry.id === target.tabId) ?? PAGE;
+          return [{ documentId: `document-${tab.id}`, result: tab.url }];
+        }),
+      },
+    });
+    await vi.waitFor(() => expect(chip()).not.toBeNull());
+  }
+
+  function type(text: string): void {
+    const input = document.getElementById('sp-input') as HTMLTextAreaElement;
+    input.value = text;
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+  }
+  const sentTurns = (): Array<Record<string, unknown>> =>
+    chromeMock.runtime.sendMessage.mock.calls
+      .map(([message]) => message as Record<string, unknown>)
+      .filter((message) => message['type'] === 'CHAT_MESSAGE');
+
+  it('shows the window’s other ordinary tabs before sending, and one click attaches one and sends', async () => {
+    await openWithTabs([OTHER, HIDDEN, ELSEWHERE]);
+    chromeMock.runtime.sendMessage.mockClear();
+    type('Compare the plans on my other tab with this page');
+    sendButton().click();
+    await vi.waitFor(() => expect(document.getElementById('sp-other-tabs')).not.toBeNull());
+    expect(sentTurns()).toHaveLength(0);
+    const row = document.getElementById('sp-other-tabs')!;
+    expect(row.textContent).toContain('Pricing plans');
+    expect(row.textContent).toContain('SECOND-SECRET-TITLE');
+    // A private window's tab is never offered.
+    expect(row.textContent).not.toContain('SECRET-TITLE-NEVER-SENT');
+    (row.querySelector('[data-tab-id="9"]') as HTMLButtonElement).click();
+    await vi.waitFor(() => expect(sentTurns()).toHaveLength(1));
+    const turn = sentTurns()[0]!;
+    const wire = JSON.stringify(turn);
+    // Attaching adds the tab: both pages reach the model, each labelled with its title and address,
+    // and the one the user has open says so.
+    const context = String(turn['pageContext']);
+    expect(context).toContain('PRICING-TEXT');
+    expect(context).toContain('LISTING-TEXT');
+    expect(context).toContain('Tab 9 <https://shop.example.org/pricing>:');
+    expect(context).toContain('Title: Pricing plans');
+    expect(context).toMatch(
+      /Tab 7 \(this page, the one the user has open\) <https:\/\/careers\.example\.com\/en\/sites\/CX_1>:/u,
+    );
+    // Each tab sits in its own fence with its own marker: one page cannot close or forge another's.
+    const markers = [...context.matchAll(/<(tab_\d+_[0-9a-f]{24})>/gu)].map((m) => m[1]);
+    expect(new Set(markers).size).toBe(2);
+    expect(turn['pageCount']).toBe(2);
+    // The tabs the user did not pick are not in anything that leaves the panel.
+    expect(wire).not.toContain('SECOND-SECRET-TITLE');
+    expect(wire).not.toContain('SECRET-TITLE-NEVER-SENT');
+    expect(document.getElementById('sp-other-tabs')).toBeNull();
+  });
+
+  it('does not read a tab that moved to a bank after the row was drawn', async () => {
+    await openWithTabs([OTHER]);
+    chromeMock.runtime.sendMessage.mockClear();
+    type('Compare the plans on my other tab with this page');
+    sendButton().click();
+    await vi.waitFor(() => expect(document.getElementById('sp-other-tabs')).not.toBeNull());
+    // The tab is somewhere else by the time the user clicks.
+    OTHER.url = 'https://www.chase.com/accounts';
+    try {
+      (document.querySelector('#sp-other-tabs [data-tab-id="9"]') as HTMLButtonElement).click();
+      await new Promise((resolve) => setTimeout(resolve, 200));
+      expect(sentTurns()).toHaveLength(0);
+      expect(chromeMock.tabs.sendMessage).not.toHaveBeenCalledWith(
+        9,
+        expect.anything(),
+        expect.anything(),
+      );
+      expect(document.body.textContent).toContain('different page now');
+    } finally {
+      OTHER.url = 'https://shop.example.org/pricing';
+    }
+  });
+
+  it('preselects the one other tab when the message plainly means it, so Enter confirms', async () => {
+    await openWithTabs([OTHER]);
+    chromeMock.runtime.sendMessage.mockClear();
+    type('What does the form on the other tab ask for?');
+    sendButton().click();
+    await vi.waitFor(() => expect(document.getElementById('sp-other-tabs')).not.toBeNull());
+    await vi.waitFor(() =>
+      expect((document.activeElement as HTMLElement | null)?.dataset['tabId']).toBe('9'),
+    );
+  });
+
+  it('sends without a row when the message does not point at another tab', async () => {
+    await openWithTabs([OTHER]);
+    const turn = await send('What jobs are listed on this page?');
+    expect(document.getElementById('sp-other-tabs')).toBeNull();
+    expect(JSON.stringify(turn)).not.toContain('Pricing plans');
+  });
+
+  it('does not slow an ordinary message that has an apostrophe', async () => {
+    await openWithTabs([OTHER]);
+    const turn = await send("What's the salary range on this page?");
+    expect(document.getElementById('sp-other-tabs')).toBeNull();
+    expect(turn['type']).toBe('CHAT_MESSAGE');
+  });
+});
+
+describe('before the user agreed to AGI working on websites', () => {
+  const card = (): HTMLElement => document.getElementById('sp-access-card')!;
+  const turns = (): Array<Record<string, unknown>> =>
+    chromeMock.runtime.sendMessage.mock.calls
+      .map(([message]) => message as Record<string, unknown>)
+      .filter((message) => message['type'] === 'CHAT_MESSAGE');
+
+  it('sends no page text on a question about the page until Continue is pressed, then sends it', async () => {
+    await chromeMock.storage.local.remove([
+      'agi_cu_all_sites_approval',
+      'agi_all_sites_card_dismissed',
+    ]);
+    await openPanel({ hostPermission: true, page: PAGE });
+    await vi.waitFor(() => expect(card().classList.contains('visible')).toBe(true));
+    chromeMock.runtime.sendMessage.mockClear();
+    const input = document.getElementById('sp-input') as HTMLTextAreaElement;
+    input.value = 'What jobs are listed on this page? Give me the first three titles.';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    sendButton().click();
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    // The one prompt is the Continue card; nothing was read and nothing was sent.
+    expect(turns()).toHaveLength(0);
+    expect(document.getElementById('sp-access-card-allow')?.textContent).toBe('Continue');
+    expect(chromeMock.tabs.sendMessage).not.toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ type: 'GET_PAGE_OBSERVATION' }),
+      expect.anything(),
+    );
+    (document.getElementById('sp-access-card-allow') as HTMLButtonElement).click();
+    await vi.waitFor(() => expect(turns()).toHaveLength(1), { timeout: 4000 });
+    expect(String(turns()[0]!['pageContext'])).toContain('LISTING-TEXT');
+  });
+
+  it('sends the question without the page when they say not now', async () => {
+    await chromeMock.storage.local.remove([
+      'agi_cu_all_sites_approval',
+      'agi_all_sites_card_dismissed',
+    ]);
+    await openPanel({ hostPermission: true, page: PAGE });
+    await vi.waitFor(() => expect(card().classList.contains('visible')).toBe(true));
+    chromeMock.runtime.sendMessage.mockClear();
+    const input = document.getElementById('sp-input') as HTMLTextAreaElement;
+    input.value = 'What roles are listed on this page?';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    sendButton().click();
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    (document.getElementById('sp-access-card-later') as HTMLButtonElement).click();
+    await vi.waitFor(() => expect(turns()).toHaveLength(1), { timeout: 4000 });
+    expect(String(turns()[0]!['pageContext'] ?? '')).not.toContain('LISTING-TEXT');
+  });
+});
+
+describe('the model picked last time', () => {
+  const retiredId = (): string => {
+    const registry = JSON.parse(
+      readFileSync(
+        join(
+          dirname(fileURLToPath(import.meta.url)),
+          '../../../packages/ai/model-registry/generated/registry.json',
+        ),
+        'utf8',
+      ),
+    ) as { retiredModels: Record<string, unknown> };
+    return Object.keys(registry.retiredModels)[0]!;
+  };
+
+  it('is replaced in the default setting and the new chat when it has been retired', async () => {
+    const retired = retiredId();
+    await chromeMock.storage.local.set({ agi_default_model: retired });
+    await openPanel({ hostPermission: true, page: PAGE });
+    await vi.waitFor(async () => {
+      const saved = (await chromeMock.storage.local.get('agi_default_model'))['agi_default_model'];
+      expect(saved).not.toBe(retired);
+    });
+    expect(
+      (await chromeMock.storage.local.get('agi_default_model'))['agi_default_model'],
+    ).toBeDefined();
+  });
+
+  it('is not the next chat\u2019s default: a new task starts on Auto and the old saved pick is dropped', async () => {
+    await chromeMock.storage.local.remove('agi_default_model');
+    await chromeMock.storage.local.set({ agi_model: retiredId() });
+    await openPanel({ hostPermission: true, page: PAGE });
+    await vi.waitFor(async () =>
+      expect((await chromeMock.storage.local.get('agi_model'))['agi_model']).toBeUndefined(),
+    );
+    expect(document.getElementById('sp-model-badge')?.textContent).toMatch(/auto/i);
+    expect(
+      (await chromeMock.storage.local.get('agi_default_model'))['agi_default_model'],
+    ).toBeUndefined();
+  });
+});
+
+describe('the card for the one approval to work on websites', () => {
+  const card = (): HTMLElement => document.getElementById('sp-access-card')!;
+
+  it('is shown to a user who has not given the approval, and Not now keeps it away', async () => {
+    await chromeMock.storage.local.remove([
+      'agi_cu_all_sites_approval',
+      'agi_all_sites_card_dismissed',
+    ]);
+    await openPanel({ hostPermission: false, page: PAGE });
+    await vi.waitFor(() => expect(card().classList.contains('visible')).toBe(true));
+    expect(card().textContent).toContain('Let AGI work on any website');
+    (document.getElementById('sp-access-card-later') as HTMLButtonElement).click();
+    await vi.waitFor(() => expect(card().classList.contains('visible')).toBe(false));
+    expect(
+      (await chromeMock.storage.local.get('agi_all_sites_card_dismissed'))[
+        'agi_all_sites_card_dismissed'
+      ],
+    ).toBe(true);
+
+    await openPanel({ hostPermission: false, page: PAGE });
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect(card().classList.contains('visible')).toBe(false);
+  });
+
+  it('is one sentence and one button when Chrome already gives AGI site access, with the data review folded in', async () => {
+    await chromeMock.storage.local.remove([
+      'agi_cu_all_sites_approval',
+      'agi_all_sites_card_dismissed',
+    ]);
+    chromeMock.permissions.request.mockClear();
+    await openPanel({ hostPermission: true, page: PAGE });
+    await vi.waitFor(() => expect(card().classList.contains('visible')).toBe(true));
+    expect(document.getElementById('sp-access-card-body')?.textContent).toBe(
+      'AGI can read the page you are on and act when you ask.',
+    );
+    expect(document.getElementById('sp-access-card-title')?.textContent).toBe('');
+    const allow = document.getElementById('sp-access-card-allow') as HTMLButtonElement;
+    expect(allow.textContent).toBe('Continue');
+    expect((document.getElementById('sp-access-card-later') as HTMLButtonElement).hidden).toBe(
+      false,
+    );
+    const review = document.getElementById('sp-access-card-review') as HTMLButtonElement;
+    expect(review.hidden).toBe(false);
+    expect(review.textContent).toBe('Review how AGI handles your data');
+    allow.click();
+    await vi.waitFor(async () =>
+      expect(
+        (await chromeMock.storage.local.get('agi_cu_all_sites_approval'))[
+          'agi_cu_all_sites_approval'
+        ],
+      ).toBe(true),
+    );
+    await vi.waitFor(() => expect(card().classList.contains('visible')).toBe(false));
+  });
+
+  it('says in one line that Chrome did not give access when the request is never answered', async () => {
+    await chromeMock.storage.local.remove([
+      'agi_cu_all_sites_approval',
+      'agi_all_sites_card_dismissed',
+    ]);
+    chromeMock.permissions.request.mockImplementation(() => new Promise<boolean>(() => undefined));
+    try {
+      await openPanel({ hostPermission: false, page: PAGE });
+      await vi.waitFor(() => expect(card().classList.contains('visible')).toBe(true));
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+      (document.getElementById('sp-access-card-allow') as HTMLButtonElement).click();
+      vi.advanceTimersByTime(4_100);
+      vi.useRealTimers();
+      expect(document.getElementById('sp-access-card-body')?.textContent).toContain(
+        'Chrome did not allow it',
+      );
+      // The same button stays, and nothing was recorded.
+      expect(document.getElementById('sp-access-card-allow')).not.toBeNull();
+      expect(
+        (await chromeMock.storage.local.get('agi_cu_all_sites_approval'))[
+          'agi_cu_all_sites_approval'
+        ],
+      ).toBeUndefined();
+    } finally {
+      vi.useRealTimers();
+      chromeMock.permissions.request.mockImplementation(async () => true);
+    }
+  });
+
+  it('says so, with the same button, when Chrome has turned site access off or limited it', async () => {
+    await chromeMock.storage.local.set({ agi_cu_all_sites_approval: true });
+    await chromeMock.storage.local.remove('agi_all_sites_card_dismissed');
+    await openPanel({ hostPermission: false, page: PAGE });
+    await vi.waitFor(() => expect(card().classList.contains('visible')).toBe(true));
+    expect(card().textContent).toContain('Chrome site access for AGI is off or limited');
+    expect(card().textContent).toContain('chrome://extensions');
+    expect(document.getElementById('sp-access-card-allow')).not.toBeNull();
+    expect((document.getElementById('sp-access-card-later') as HTMLButtonElement).hidden).toBe(
+      true,
+    );
+  });
+
+  it('stays out of the way once the approval and Chrome access are both there', async () => {
+    await chromeMock.storage.local.set({ agi_cu_all_sites_approval: true });
+    await openPanel({ hostPermission: true, page: PAGE });
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect(card().classList.contains('visible')).toBe(false);
+    // A page read under the approval raises no prompt of any kind.
+    const turn = await send('read the open page');
+    expect(String(turn['pageContext'])).toContain('LISTING-TEXT');
+    expect(document.querySelector('.sp-browser-grant')).toBeNull();
+  });
+});
+
+describe('a retry', () => {
+  it('that only read takes the panel’s current page, and one that acted stays with its page', () => {
+    const source = readFileSync(
+      join(dirname(fileURLToPath(import.meta.url)), '../src/side_panel.ts'),
+      'utf8',
+    );
+    const rebase = source.slice(
+      source.indexOf('function rebaseTurnPage('),
+      source.indexOf('const actedTurnIds'),
+    );
+    expect(rebase).toContain('!acted ||');
+    expect(rebase).toContain('sameTurnPage(source,');
+    expect(source).toContain('rebaseTurnPage(payload, actedTurnIds.has(messageId))');
+    expect(source.match(/actedTurnIds\.add\(streamId\)/g)).toHaveLength(2);
+  });
+
+  it('takes the current tab for a read-only turn', async () => {
+    await chromeMock.storage.local.set({ agi_cu_all_sites_approval: true });
+    const fixture: Fixture = { hostPermission: true, page: PAGE };
+    await openPanel(fixture);
+    await vi.waitFor(() => expect(chip()).not.toBeNull());
+    const first = await send('which roles fit me');
+    finishTurn(first);
+    await vi.waitFor(() => expect(sendButton().getAttribute('data-mode')).toBe('send'));
+
+    fixture.page = { ...PAGE, id: 9, url: 'https://other.example.org/listing' };
+    for (const listener of chromeMock.tabs.onActivated.addListener.mock.calls.map(
+      ([registered]) => registered as () => void,
+    ))
+      listener();
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    chromeMock.runtime.sendMessage.mockClear();
+    (document.querySelector('.sp-regenerate__trigger') as HTMLButtonElement).click();
+    (document.querySelector('.sp-regenerate__item') as HTMLButtonElement | null)?.click();
+    await vi.waitFor(() =>
+      expect(
+        chromeMock.runtime.sendMessage.mock.calls.some(
+          ([message]) => (message as { type?: string }).type === 'CHAT_MESSAGE',
+        ),
+      ).toBe(true),
+    );
+    const retried = chromeMock.runtime.sendMessage.mock.calls
+      .map(([message]) => message as Record<string, unknown>)
+      .find((message) => message['type'] === 'CHAT_MESSAGE')!;
+    expect(retried['browserContext']).toMatchObject({ tabId: 9 });
+  });
+});

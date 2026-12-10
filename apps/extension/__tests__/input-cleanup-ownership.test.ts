@@ -60,6 +60,8 @@ function harness() {
       origin: new URL(state.url).origin,
     }),
     isOriginApprovedForAutomation: () => state.approved,
+    isOriginApprovedForBrowserTasks: () => state.approved,
+    siteAllowlistReady: Promise.resolve(),
     hasBrowserControlConsent: async () => state.granted,
   };
   const compiled = ts.transpileModule(

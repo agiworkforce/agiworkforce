@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
+import { fenceUntrustedContent } from '@agiworkforce/utils/fence';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ManagedCloudPageReadResponse } from '@agiworkforce/cloud-contracts';
 import type { PageContextCapture } from '../src/side_panel';
@@ -42,9 +43,12 @@ if (!linkedPageHelper) throw new Error('Production linked-page capture function 
 function linkedPageCapture(outcome: ManagedCloudPageReadResponse): Promise<PageContextCapture> {
   const dependencies = {
     isUserBlockedSite: async () => false,
+    // The consent, account, policy and sensitive-site rules are tested where they live.
+    pageReadRefusal: async () => null,
     readChromeLinkedPage: async () => outcome,
     sanitizePageText,
     boundPageText,
+    fenceUntrustedContent,
     MAX_PAGE_TEXT_CHARACTERS,
     PAGE_CONTEXT_EMPTY_REASON: 'This page had no readable text to attach.',
     t: (key: string) => key,
@@ -141,6 +145,7 @@ function pendingPageIntake(
     MANAGED_CHAT_MAX_ATTACHMENTS: 5,
     MAX_PAGE_TEXT_CHARACTERS,
     boundPageText,
+    fenceUntrustedContent,
     requestReadGrant: async () => ({ granted: true, release }),
     showSelectionNotice: vi.fn(),
     sanitizePageText,
@@ -273,6 +278,10 @@ function captureHarness(blocked: string[] = []) {
     describePageContextFailure: (message: string) => message,
     activePageQuery: async () => ({ active: true, currentWindow: true }),
     isUserBlockedSite: async (url: string) => blocked.includes(new URL(url).origin),
+    pageReadRefusal: async (tab: { url?: string }) =>
+      blocked.includes(new URL(tab.url ?? 'https://x.invalid').origin)
+        ? `spSiteBlockedByYou:${new URL(tab.url!).host}`
+        : null,
     t: (key: string, substitutions: string[] = []) => `${key}:${substitutions.join(',')}`,
   };
   vi.stubGlobal('chrome', dependencies.chrome);

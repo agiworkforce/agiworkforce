@@ -2,6 +2,7 @@ import {
   parseCallerBrowserContext,
   type CallerBrowserContext,
 } from '../src/features/cloud-bridge/callerBrowserContext';
+import { sameTurnPage } from '../src/features/computer-use/siteAccess';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -16,6 +17,7 @@ import { getModelMetadataById, isAutoModeModelId, modelsCatalog } from '@agiwork
 import {
   applyBrowserActivityEvent,
   pageContextStillDescribes,
+  turnPageStillDescribes,
   resolveComposerPrompt,
   requestsCurrentPageContext,
   requestsCurrentFormFill,
@@ -197,6 +199,11 @@ function harness(activePersistenceEntry?: {
     activePageSource: { tabId: 7, url: 'https://example.com/form' },
     sameManagedCloudOwner,
     pageContextStillDescribes,
+    turnPageStillDescribes,
+    sameTurnPage,
+    pageSharingEnabled: false,
+    pageSharingState: 'none',
+    refreshPageSharing: () => undefined,
     PAGE_CONTEXT_CHANGED_REASON: 'The active page changed before the task started.',
     describeCancellationReason: (reason: unknown) =>
       reason === 'user_stopped' ? 'Browser task stopped.' : null,
@@ -249,6 +256,7 @@ function harness(activePersistenceEntry?: {
     promptShortcuts: [],
     expandPromptShortcut: (prompt: string) => prompt,
     advanceConversationGeneration: vi.fn(),
+    dismissAllPendingApprovals: vi.fn(),
     renderModelNotice: vi.fn(),
     takeComposerDocuments: () => pendingDocuments.splice(0),
     turnAttachmentDescriptors: () => [],

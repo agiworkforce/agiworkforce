@@ -810,7 +810,7 @@
     "description": "One-line description of the ask-first permission mode"
   },
   "spAutonomyFullAccessDescription": {
-    "message": "Act on approved sites without asking",
+    "message": "Act on approved sites without asking about each step",
     "description": "One-line description of the full-access permission mode"
   },
   "spMenuPairing": {
@@ -826,7 +826,7 @@
     "description": "Accessible label of the recent-chats close button"
   },
   "spModelAutoDescription": {
-    "message": "Picks the best model for each message",
+    "message": "Picks a model for each message",
     "description": "One-line description of the automatic model choice"
   },
   "spVoiceMicBlocked": {
@@ -1036,6 +1036,10 @@
   "spMapPlacesLabel": {
     "message": "Resolved map places",
     "description": "Accessible name of the list of places on a map result card"
+  },
+  "spBubbleOpenSettings": {
+    "message": "Open settings",
+    "description": "Button on an error that retrying cannot fix (the site is blocked): opens the extension settings"
   },
   "spBubbleRetry": {
     "message": "Retry",
@@ -1300,6 +1304,26 @@
       "elapsed": {
         "content": "$1",
         "example": "12s"
+      }
+    }
+  },
+  "spActivitySearches_one": {
+    "message": "$COUNT$ search",
+    "description": "Number of web searches grouped in one activity row, one plural form",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "spActivitySearches_other": {
+    "message": "$COUNT$ searches",
+    "description": "Number of web searches grouped in one activity row, every other plural form",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "12"
       }
     }
   },
@@ -3918,7 +3942,7 @@
     "description": "Heading above the copyable example in extension setup."
   },
   "welcomeExampleInstruction": {
-    "message": "Switch to a webpage and attach it in the side panel before using this prompt.",
+    "message": "Open a webpage and ask in the side panel. AGI reads the page you have open when you ask; there is nothing to attach.",
     "description": "Instructions for trying the example prompt on another tab."
   },
   "welcomeExamplePrompt": {
@@ -4380,12 +4404,22 @@
       }
     }
   },
+  "spBrowserReadTitle": {
+    "message": "AGI wants to read $HOST$",
+    "description": "Title of the inline card that asks to read one site's page text only, never to act on it",
+    "placeholders": {
+      "host": {
+        "content": "$1",
+        "example": "example.com"
+      }
+    }
+  },
   "spBrowserAccessReadBody": {
-    "message": "AGI can read this page's text and ordinary form values for this task. That context is sent to AGI Cloud to answer you. Password and payment fields are excluded. Access ends with the task or when you close this panel.",
+    "message": "AGI reads this page's text and sends it to AGI Cloud for this task.",
     "description": "Body of the site access card when AGI only reads"
   },
   "spBrowserAccessActBody": {
-    "message": "AGI can act on this page for this task through Chrome's debugger. Chrome shows a banner during control. Screenshots and text from this page are sent to AGI Cloud during the task. Auto asks before crucial actions; Ask first confirms every action. Full access still asks before protected actions. One-time access ends with the task or when you close this panel.",
+    "message": "AGI acts on this page through Chrome's debugger, so Chrome shows a banner.",
     "description": "Body of the site access card when AGI acts on the page"
   },
   "spBrowserAccessOnce": {
@@ -4498,6 +4532,144 @@
   "cuTakeoverByUserReason": {
     "message": "You have the page.",
     "description": "Paused reason after the user pressed Take over; the takeover limit sentence follows it"
+  },
+  "cuNavigationMovedReason": {
+    "message": "The page moved to $SITE$.",
+    "description": "Paused reason when the user moved the task tab to another site; one line, with a Continue button beside it",
+    "placeholders": {
+      "site": {
+        "content": "$1",
+        "example": "shop.example.com"
+      }
+    }
+  },
+  "cuNavigationDeclined": {
+    "message": "You did not allow AGI to work on $SITE$, so the tab was not moved there.",
+    "description": "Tool result when the user declined the one-time question for a sensitive or local site the agent tried to open",
+    "placeholders": {
+      "site": {
+        "content": "$1",
+        "example": "bank.example.com"
+      }
+    }
+  },
+  "cuNavigationPolicy": {
+    "message": "$SITE$ is blocked by your organization's site policy, so the tab was not moved there.",
+    "description": "Tool result when the organization's policy refuses a site the agent tried to open",
+    "placeholders": {
+      "site": {
+        "content": "$1",
+        "example": "example.com"
+      }
+    }
+  },
+  "spTaskTabNotOwned": {
+    "message": "That tab is not part of this task, so AGI did not act on it.",
+    "description": "Refusal when a browser action targets a tab that is not the task's own, an attached one, or one the task opened"
+  },
+  "spOtherTabsGroup": {
+    "message": "Which tab do you mean?",
+    "description": "Label of the row of the window's other tabs shown before sending a message that refers to another tab"
+  },
+  "spOtherTabsSkip": {
+    "message": "Send without a tab",
+    "description": "Button in the other-tabs row that sends the message without attaching one"
+  },
+  "spOtherTabsSkipRetry": {
+    "message": "Never mind",
+    "description": "Button that dismisses the row of tabs offered after an answer said the other tab could not be read"
+  },
+  "spOtherTabsSensitive": {
+    "message": "asks once",
+    "description": "Short note beside a sensitive-class site in the other-tabs row: it keeps its own one-time approval"
+  },
+  "spOtherTabsLocal": {
+    "message": "local page, asks once",
+    "description": "Short note beside a local or private-network page in the other-tabs row: it keeps its own one-time approval"
+  },
+  "spOtherTabMoved": {
+    "message": "That tab is on a different page now, so it was not attached. Ask again to see the current tabs.",
+    "description": "Notice when the tab picked from the row has moved to another page since the row was drawn"
+  },
+  "spIdentifierConfirm": {
+    "message": "$FIELDS$. Only the identifier is typed; a password or code never is.",
+    "description": "Confirmation card before AGI types a username or email on a sign-in page; it names the site and the fields",
+    "placeholders": {
+      "site": {
+        "content": "$1",
+        "example": "bank.example.com"
+      },
+      "fields": {
+        "content": "$2",
+        "example": "#user"
+      }
+    }
+  },
+  "spIdentifierTitle": {
+    "message": "Type into the sign-in form on $SITE$?",
+    "description": "Title of the confirmation card before AGI types a username or email on a sign-in page",
+    "placeholders": {
+      "site": {
+        "content": "$1",
+        "example": "bank.example.com"
+      }
+    }
+  },
+  "spIdentifierAllow": {
+    "message": "Type it",
+    "description": "Button that confirms typing the sign-in identifier"
+  },
+  "spIdentifierDeclined": {
+    "message": "Not typed: you did not confirm typing into the sign-in form.",
+    "description": "Result when the user declines to let AGI type the sign-in identifier"
+  },
+  "spOtherTabNeedsApproval": {
+    "message": "$SITE$ needs its one-time approval first. Switch to that tab, ask about it there once, then attach it.",
+    "description": "Notice when the chosen tab is a sensitive or local site that has no remembered approval yet",
+    "placeholders": {
+      "site": {
+        "content": "$1",
+        "example": "bank.example.com"
+      }
+    }
+  },
+  "cuNavigationAccountReason": {
+    "message": "The page moved to a sign-in or account page. It is yours to fill in.",
+    "description": "Paused reason when a task lands on an account or sign-in page; AGI never acts there"
+  },
+  "cuNavigationSiteTitle": {
+    "message": "Work on $SITE$?",
+    "description": "Title of the card that asks once before AGI works on a sensitive or private-network site the task moved onto",
+    "placeholders": {
+      "site": {
+        "content": "$1",
+        "example": "bank.example.com"
+      }
+    }
+  },
+  "spThinkingWaitingForYou": {
+    "message": "Waiting for you to continue",
+    "description": "Status line while a turn waits on the user's answer to the first-run card before it reads the page"
+  },
+  "cuNavigationSiteAsk": {
+    "message": "Allow AGI to work on $SITE$? It is a sensitive or private-network site, so AGI asks once.",
+    "description": "Approval card text when a task moved onto a sensitive-class or local site that has no remembered approval",
+    "placeholders": {
+      "site": {
+        "content": "$1",
+        "example": "bank.example.com"
+      }
+    }
+  },
+  "spBrowserContinueOnSite": {
+    "message": "Continue on $SITE$?",
+    "description": "The one button on a paused task after the user moved the tab to another site; the site is its host name",
+    "placeholders": {
+      "site": {
+        "content": "$1",
+        "example": "shop.example.com"
+      }
+    }
   },
   "cuTakeoverByInputReason": {
     "message": "You started using the page, so AGI stopped acting on it.",
@@ -5022,8 +5194,123 @@
     "description": "Options row label for the user's own site blocklist"
   },
   "optBlockedSitesHint": {
-    "message": "AGI never reads, acts on or asks about these sites, and never lists them from your history. Blocking a site also removes it from approved sites.",
+    "message": "AGI never reads, acts on or asks about these sites, and never lists them from your history. Blocking a name blocks that site on every scheme and port, and every site below it, and removes it from approved sites.",
     "description": "Options row hint for the user's own site blocklist"
+  },
+  "optBlockedSitesReset": {
+    "message": "Reset blocked sites",
+    "description": "Button that clears the whole blocked-sites list, used when the stored list is damaged"
+  },
+  "optBlockedSitesResetConfirm": {
+    "message": "This clears your whole blocked-sites list, including any entry that cannot be read, so every site you blocked becomes usable again. Press Clear the list to confirm.",
+    "description": "Says what is lost before the blocked-sites list is cleared"
+  },
+  "optBlockedSitesResetNow": {
+    "message": "Clear the list",
+    "description": "Second press of the reset button: clears the blocked-sites list"
+  },
+  "optBlockedSitesResetDone": {
+    "message": "The blocked-sites list was cleared.",
+    "description": "Status after the blocked-sites list was cleared"
+  },
+  "optBlockedSitesUnreadable": {
+    "message": "The blocked-sites list could not be read. Until it is repaired AGI treats every site as blocked. Use Reset blocked sites to clear it and start again.",
+    "description": "Shown when the stored blocked-sites list is damaged"
+  },
+  "dlStoppedTitle": {
+    "message": "A download was stopped",
+    "description": "Title of the notice shown when AGI stopped a download that it did not start"
+  },
+  "dlDeclinedTitle": {
+    "message": "A download was cancelled",
+    "description": "Title of the notice shown after the person said no to a download a page started"
+  },
+  "dlDeclinedBody": {
+    "message": "You said no, so AGI cancelled the download of $NAME$ from $HOST$.",
+    "description": "Body of the notice shown after the person said no to a download a page started",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "statement.pdf"
+      },
+      "host": {
+        "content": "$2",
+        "example": "bank.example"
+      }
+    }
+  },
+  "dlUnansweredTitle": {
+    "message": "A download is waiting",
+    "description": "Title of the notice shown when nobody answered the question about a download a page started"
+  },
+  "dlUnansweredBody": {
+    "message": "Nobody answered, so the download of $NAME$ from $HOST$ is still paused. Resume it from your downloads if you want it.",
+    "description": "Body of the notice shown when nobody answered the question about a download a page started",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "statement.pdf"
+      },
+      "host": {
+        "content": "$2",
+        "example": "bank.example"
+      }
+    }
+  },
+  "dlLateTitle": {
+    "message": "A page downloaded a file",
+    "description": "Title of the notice shown when a page started a download that finished before it could be paused"
+  },
+  "dlLateBody": {
+    "message": "A page on $HOST$ downloaded $NAME$ before AGI could pause it to ask you. AGI did not open it.",
+    "description": "Body of the notice shown when a page started a download that finished before it could be paused",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "statement.pdf"
+      },
+      "host": {
+        "content": "$2",
+        "example": "bank.example"
+      }
+    }
+  },
+  "dlKeptTitle": {
+    "message": "A download from a blocked site had finished",
+    "description": "Title of the notice shown when a download from a blocked site had already finished"
+  },
+  "dlKeptBody": {
+    "message": "A file from $HOST$, a site you blocked, had finished downloading before AGI noticed. AGI did not delete or open it.",
+    "description": "Body of the notice shown when a download from a blocked site had already finished",
+    "placeholders": {
+      "host": {
+        "content": "$1",
+        "example": "bank.example"
+      }
+    }
+  },
+  "dlFoundTitle": {
+    "message": "A downloaded file is a program or a script",
+    "description": "Title of the notice shown when a download the task started had already finished and turned out to be a program or a script"
+  },
+  "dlFoundBody": {
+    "message": "A file the task downloaded is a program or script ($NAME$). AGI did not open it. Check it before you run it.",
+    "description": "Body of the notice shown when a finished download turned out to be a program or a script",
+    "placeholders": { "name": { "content": "$1", "example": "setup.exe" } }
+  },
+  "dlHeldTitle": {
+    "message": "A download was paused",
+    "description": "Title of the notice shown when a download the task started turned out to be a program or a script"
+  },
+  "dlHeldBody": {
+    "message": "A download turned out to be a program or script ($NAME$), so AGI paused it. Nothing was deleted or opened. Resume it from your downloads if you want it.",
+    "description": "Body of the notice shown when a download the task started turned out to be a program or a script",
+    "placeholders": { "name": { "content": "$1", "example": "setup.exe" } }
+  },
+  "dlStoppedBody": {
+    "message": "AGI stopped a download from $HOST$ because that site is blocked.",
+    "description": "Body of the notice shown when AGI stopped a download that it did not start",
+    "placeholders": { "host": { "content": "$1", "example": "bank.example" } }
   },
   "optBlockedSitesAdd": {
     "message": "Block",
@@ -5076,11 +5363,11 @@
     "description": "Autonomy chip while the agent acts on the task's sites and asks only before crucial actions"
   },
   "spAutonomyAutoDescription": {
-    "message": "Act on this task's sites, ask before sending, deleting, signing in or downloading, never complete a purchase",
+    "message": "Runs routine steps; asks before submitting, sending or signing in; never completes a purchase",
     "description": "One-line description of the Auto permission mode"
   },
   "spAutonomyAutoTooltip": {
-    "message": "AGI acts on the sites of this task without asking. It never completes a purchase and hands it back to you. It stops and asks before it sends or posts, submits personal details, deletes, enters credentials, accepts terms, grants access, downloads a file, closes a tab or runs a tool the website supplies.",
+    "message": "AGI does routine steps on websites without asking: read, click, type, scroll, navigate, tabs and fields. It never completes a purchase and hands it back to you. It stops and asks before it submits a form, sends or posts, deletes, signs in, enters credentials, accepts terms, grants access, downloads a file you did not ask for or closes a tab.",
     "description": "Autonomy chip tooltip in Auto mode"
   },
   "spAutonomyAutoAria": {
@@ -5281,11 +5568,11 @@
     "description": "Unattended browser permission mode."
   },
   "spAutonomyYoloDescription": {
-    "message": "Work unattended on approved sites",
+    "message": "Never asks; leaves consequential steps for you",
     "description": "Permission menu description."
   },
   "spAutonomyYoloTooltip": {
-    "message": "Runs routine browser actions on approved sites without questions. Steps requiring approval are left unfinished.",
+    "message": "Runs routine browser actions without questions. Consequential steps are not done: AGI stops there and says what it left for you.",
     "description": "Unattended permission mode behavior."
   },
   "spAutonomyYoloAria": {
@@ -5296,14 +5583,256 @@
     "message": "History search needs your approval and was skipped in unattended mode.",
     "description": "Unattended browser history result."
   },
-  "spUnattendedSiteUnavailable": {
-    "message": "Approve $HOST$ in Permissions before starting an unattended task on this site.",
-    "description": "Shown for an unapproved unattended target.",
+  "spSiteAccessDeclinedNext": {
+    "message": "You declined access to $HOST$, so AGI did not use it. Ask again to be prompted.",
+    "description": "Result after the user presses Decline on the site access card",
     "placeholders": {
       "host": {
         "content": "$1",
         "example": "example.com"
       }
     }
+  },
+  "spSiteAccessDismissedNext": {
+    "message": "The prompt for $HOST$ closed before you answered. Ask again to see it.",
+    "description": "Result when the site access card closes without an answer, for example when the task stops",
+    "placeholders": {
+      "host": {
+        "content": "$1",
+        "example": "example.com"
+      }
+    }
+  },
+  "spSiteAccessDismissedStep": {
+    "message": "Skipped: the prompt for $HOST$ closed",
+    "description": "Activity step when the site access card closes without an answer",
+    "placeholders": {
+      "host": {
+        "content": "$1",
+        "example": "example.com"
+      }
+    }
+  },
+  "spSiteAccessChromeRefusedNext": {
+    "message": "Chrome did not give AGI access to $HOST$. Allow it in Chrome and ask again.",
+    "description": "Result when Chrome's own site access prompt is refused or closed",
+    "placeholders": {
+      "host": {
+        "content": "$1",
+        "example": "example.com"
+      }
+    }
+  },
+  "spSiteAccessRevokedNext": {
+    "message": "Chrome access to $HOST$ was turned off. Allow it again, then ask again.",
+    "description": "Result when Chrome site access is withdrawn while a task runs",
+    "placeholders": {
+      "host": {
+        "content": "$1",
+        "example": "example.com"
+      }
+    }
+  },
+  "spSiteAccessRevokedStep": {
+    "message": "Chrome access to $HOST$ was turned off",
+    "description": "Activity step when Chrome site access is withdrawn while a task runs",
+    "placeholders": {
+      "host": {
+        "content": "$1",
+        "example": "example.com"
+      }
+    }
+  },
+  "spSiteAccessLocalPageNext": {
+    "message": "Approve $HOST$ in Extension settings, Permissions, before AGI reads it.",
+    "description": "Result when a local page is not on the approved sites list",
+    "placeholders": {
+      "host": {
+        "content": "$1",
+        "example": "localhost:3000"
+      }
+    }
+  },
+  "spSiteAccessDroppedNext": {
+    "message": "The side panel did not answer. Keep it open on the page and try again.",
+    "description": "Result when the panel does not answer a site access request"
+  },
+  "spSiteAccessFailedNext": {
+    "message": "The side panel could not finish the request. Try again.",
+    "description": "Result when handling a site access request throws in the panel"
+  },
+  "spPageSharedStatus": {
+    "message": "Shared with your next message",
+    "description": "Status line on the chip showing the open page goes with the message"
+  },
+  "spPageShareNeedsAccess": {
+    "message": "Not shared: AGI cannot read this site yet",
+    "description": "Status line on the chip when Chrome site access is missing"
+  },
+  "spPageShareAllow": {
+    "message": "Share",
+    "description": "Button that asks Chrome for site access so the open page can be shared"
+  },
+  "spPageShareRemove": {
+    "message": "Stop sharing $HOST$ with this message",
+    "description": "Accessible name of the button that removes the shared page chip",
+    "placeholders": {
+      "host": {
+        "content": "$1",
+        "example": "example.com"
+      }
+    }
+  },
+  "spPageShareToggle": {
+    "message": "Share the open page by default",
+    "description": "Menu item that turns default page sharing on or off"
+  },
+  "spPageShareToggleHint": {
+    "message": "On sites you have allowed",
+    "description": "Hint under the default page sharing menu item"
+  },
+  "spSiteAccessChromeMissingNext": {
+    "message": "AGI does not have Chrome access to $HOST$ yet.",
+    "description": "Result when a page cannot be read because Chrome site access is missing",
+    "placeholders": {
+      "host": {
+        "content": "$1",
+        "example": "example.com"
+      }
+    }
+  },
+  "spSiteAccessGateFallback": {
+    "message": "This page could not be used. No browser action was taken.",
+    "description": "Result when a browser step is stopped without a more specific reason"
+  },
+  "spModelRetiredReplaced": {
+    "message": "$OLD$ has been retired. $NEW$ replaces it.",
+    "description": "Notice when the saved model pick is retired and a replacement is chosen",
+    "placeholders": {
+      "old": {
+        "content": "$1",
+        "example": "Model A"
+      },
+      "new": {
+        "content": "$2",
+        "example": "Model B"
+      }
+    }
+  },
+  "spModelRetiredAuto": {
+    "message": "$OLD$ has been retired. Auto picks a model for each message.",
+    "description": "Notice when the saved model pick is retired and Auto is used",
+    "placeholders": {
+      "old": {
+        "content": "$1",
+        "example": "Model A"
+      },
+      "new": {
+        "content": "$2",
+        "example": "Model B"
+      }
+    }
+  },
+  "spAllSitesTitle": {
+    "message": "Let AGI work on any website",
+    "description": "Title of the card that asks for the one approval to work on websites"
+  },
+  "spAllSitesBody": {
+    "message": "Chrome will ask once. After that AGI does not ask about routine steps.",
+    "description": "Body of the onboarding and upgrade card"
+  },
+  "spAllSitesHeldBody": {
+    "message": "AGI can read the page you are on and act when you ask.",
+    "description": "The one sentence of the onboarding card when Chrome already gives AGI site access; its button only records the approval"
+  },
+  "spAllSitesContinue": {
+    "message": "Continue",
+    "description": "Button on the onboarding card that records the approval when Chrome already gives AGI site access, with no Chrome prompt"
+  },
+  "spAllSitesReview": {
+    "message": "Review how AGI handles your data",
+    "description": "Link on the onboarding card that opens the page explaining how AGI handles data"
+  },
+  "spAllSitesAllow": {
+    "message": "Allow all websites",
+    "description": "Button that asks Chrome for all websites and records the approval"
+  },
+  "spAllSitesLater": {
+    "message": "Not now",
+    "description": "Button that dismisses the onboarding card"
+  },
+  "spAllSitesNeededTitle": {
+    "message": "AGI needs your approval to work on websites",
+    "description": "Title of the card when a step needs the approval that was never given"
+  },
+  "spAllSitesLimitedTitle": {
+    "message": "Chrome site access for AGI is off or limited",
+    "description": "Title of the card when Chrome has turned site access off"
+  },
+  "spAllSitesLimitedBody": {
+    "message": "Press the button, or set Site access to On all sites at chrome://extensions.",
+    "description": "Body of the card when Chrome limits site access"
+  },
+  "spAllSitesNeededNext": {
+    "message": "AGI needs your approval to work on websites. Press Allow all websites in the panel, then ask again.",
+    "description": "Result when a step needs the one approval that was never given"
+  },
+  "spAllSitesLimitedNext": {
+    "message": "Chrome site access for AGI is off or limited. Press Allow all websites in the panel, then ask again.",
+    "description": "Result when Chrome has turned site access off or limited it"
+  },
+  "spSiteAccessSensitiveNext": {
+    "message": "Approve $HOST$ once to let AGI read or act there; it is a sensitive site.",
+    "description": "Result when a sensitive-class site needs its own approval",
+    "placeholders": {
+      "host": {
+        "content": "$1",
+        "example": "example.com"
+      }
+    }
+  },
+  "spPageShareSensitiveStatus": {
+    "message": "Not shared: sensitive site",
+    "description": "Status on the chip for a sensitive site"
+  },
+  "spPageShareOnce": {
+    "message": "Share this page",
+    "description": "Button that shares one page on a sensitive site with the next message"
+  },
+  "spPageShareAlways": {
+    "message": "Always on this site",
+    "description": "Button that approves a sensitive site for sharing and for AGI to work on it"
+  },
+  "optAllSitesTitle": {
+    "message": "Work on all websites",
+    "description": "Options row title for the one approval to work on websites"
+  },
+  "optAllSitesHint": {
+    "message": "One approval so AGI can read and act on ordinary sites without asking site by site.",
+    "description": "Options row hint for the one approval to work on websites"
+  },
+  "optAllSitesOn": {
+    "message": "Allowed on all websites",
+    "description": "Status when the one approval is on"
+  },
+  "optAllSitesOff": {
+    "message": "Not allowed yet",
+    "description": "Status when the one approval is off"
+  },
+  "optAllSitesRefused": {
+    "message": "Chrome did not allow it. Try again and choose Allow.",
+    "description": "Status when Chrome refused the request"
+  },
+  "spModelUseForNew": {
+    "message": "Use for new chats",
+    "description": "Menu item that makes the current manual model pick the default for new chats"
+  },
+  "spModelNewChatsAuto": {
+    "message": "New chats start on Auto",
+    "description": "Menu item that returns the default for new chats to Auto"
+  },
+  "spPageSharedStatusFree": {
+    "message": "Page shared. Clicking and typing need a paid plan.",
+    "description": "Status on the shared page chip for a Free account, which gets no browser actions"
   }
 }

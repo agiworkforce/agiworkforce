@@ -69,6 +69,10 @@ function defaultSendCommandImpl(
       }
       return;
     }
+    if (expr.includes('function detectPaymentSignals')) {
+      callback({ result: { type: 'string', value: 'none' } });
+      return;
+    }
     if (expr.includes('width: innerWidth')) {
       callback({ result: { type: 'object', value: { width: 800, height: 600 } } });
       return;
@@ -1130,6 +1134,17 @@ describe('P2-6: content fencing + injection heuristic', () => {
         if (method === 'Runtime.evaluate') {
           const p = params as { expression?: string } | undefined;
           const expr = p?.expression ?? '';
+          if (expr.includes('function detectPaymentSignals')) {
+            // A page that shows no sign of taking payment.
+            callback({ result: { type: 'string', value: 'none' } });
+            return;
+          }
+          if (expr.includes('unreadable:')) {
+            callback({
+              result: { type: 'string', value: '{"signature":null,"unreadable":false}' },
+            });
+            return;
+          }
           if (expr.includes('indexMap')) {
             cb({
               result: {

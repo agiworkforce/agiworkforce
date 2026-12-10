@@ -71,6 +71,8 @@ function harness() {
   };
   const dependencies = {
     _ctx: { selectedModel: profile.id, quickMode: false, thinkingEnabled: false },
+    newChatModelSelection: 'auto',
+    DEFAULT_MODEL_STORAGE_KEY: 'agi_default_model',
     modelSelectorWrap: wrap,
     modelSelectorBtn: trigger,
     modelDropdownEl: dropdown,

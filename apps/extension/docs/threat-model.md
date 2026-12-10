@@ -59,16 +59,26 @@ validates those origins.
 | `alarms`, `notifications`, `contextMenus` | Scheduled tasks, completion notices, and user-invoked page actions.                                                                        | Work can occur while the side panel is closed; task origin is checked again at fire time.                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | `sidePanel`, `tabGroups`                  | Primary UI and explicit tab organization features.                                                                                         | Tab metadata and grouping state.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 
-Source host permissions cover loopback (`localhost`, `127.0.0.1`) and the
-documented AGI Web/API origins. Every other origin is reachable only through
-`optional_host_permissions` (`http://*/*`, `https://*/*`), which grant nothing
-at install: `requestBrowserControlHostPermission`
-([`browserControlConsent.ts`](../src/features/computer-use/browserControlConsent.ts))
-raises Chrome's own site-access prompt for one exact origin at the moment the
-user confirms "Grant full browser control", and the grant is visible and
-withdrawable at `chrome://extensions`. Nothing is written to the consent record
-unless Chrome grants first, and both revoke paths remove the host permission
-alongside the record.
+Source host permissions cover loopback (`localhost`, `127.0.0.1`), the
+documented AGI Web/API origins and every website (`http://*/*`, `https://*/*`).
+The all-websites grant is held from install, next to the content script that
+already matches both patterns, so the install warning is the same one Chrome
+showed before ("read and change all your data on all websites"). Holding the
+host grant is not consent to read or to act: the in-extension record of the user's one
+approval (`agi_cu_all_sites_approval`, written by the side panel's "Allow all
+websites" or "Continue" button) is what lets AGI act on an ordinary website,
+and a page is not read or shared before that record (or the site's own approval) exists,
+so a fresh profile sends no page text until the user presses Continue or Allow all websites.
+`hasBrowserControlHostPermission` still asks Chrome whether the grant is
+present for the exact origin, so a user who limits Site access in Chrome (On
+click or On specific sites) takes the grant back and the panel says so and
+offers one button to restore it (`requestAllSitesPermission`, Chrome's own
+prompt, raised only inside that click). The approval never covers the AGI
+account origins, local or private-network pages, or sensitive-class sites, which
+keep their own one-time approval, and never overrides the user's blocklist or
+the organization's site policy. Nothing is written to the consent record unless
+Chrome's grant is present, and both revoke paths remove the record alongside the
+host permission.
 
 The install-time hosts never raise that prompt, so for them the Chrome half of
 the grant proves nothing. [`accountOrigins.ts`](src/features/computer-use/accountOrigins.ts)
@@ -186,7 +196,22 @@ starting the local renderer.
 1. The user enters a prompt and may explicitly attach captured page text,
    an image, or a PDF, text or Markdown file. Composer images and documents use
    the authenticated upload flow above; the model request carries owned asset
-   references.
+   references. Unless the user turned it off (the menu item "Share the open page
+   by default", `agi_share_current_page`) or removed the chip for that page, the
+   page open beside the panel is also read and sent with each message, as the
+   side panels of the leading assistants do. This default applies only on an
+   ordinary http(s) page where Chrome has already granted the extension site
+   access, never on the AGI account origins, a site the user blocked, a site
+   the organization's policy denies, a local page that is not on the approved
+   list, or a site the product classes as sensitive (banking, health, identity
+   providers, password managers) unless the user approved it, and it is decided
+   again from the live tab
+   when the message is sent. Where Chrome access is missing the chip offers one
+   tap to ask Chrome, and the message goes without the page. The text is bounded
+   at 30,000 characters, redacted and fenced like any attached page. The turn
+   also tells the model, in an extension-owned system line with no address or
+   title, that it is answering beside a page and may read it with
+   `browser_read_page`.
 2. Page text is stripped of hidden Unicode control characters, passed through
    the shared secret redactor, bounded, and fenced as untrusted data. This is a
    mitigation, not proof that every sensitive value or prompt injection is
@@ -397,6 +422,60 @@ pending delete.
   Full access skips routine confirmations on approved sites. In every mode,
   uploads, downloads, sign-ins and sensitive input still ask, and a purchase is
   refused outright and handed back to the user with `ask_user_to_take_over`.
+- Ordinary websites are used under one approval, given once during onboarding and kept
+  ([`siteAccess.ts`](src/features/computer-use/siteAccess.ts), `planSiteAccess`). One button asks
+  Chrome for every http(s) site in the same click that records
+  `agi_cu_all_sites_approval`; both must hold for an origin, because
+  `hasBrowserControlConsent` still checks Chrome's grant for that exact origin. Nothing is asked
+  per site and in no mode. Hosts are normalized first (lower case, one trailing dot removed,
+  punycode form) and classified by [`hostClass.ts`](src/features/computer-use/hostClass.ts).
+  The approval never covers the AGI account origins (the bare host, `www.`, `app.` and the
+  manifest's own hosts), a local page, or a sensitive-class site. A local page is every
+  loopback form (127.0.0.0/8, `[::1]`, `[::ffff:127.0.0.1]`, 0.0.0.0, `*.localhost`), private
+  and link-local IPv4 (10/8, 172.16/12, 192.168/16, 169.254/16, 0/8), unique-local and
+  link-local IPv6, single-label names, and `.local`, `.internal`, `.lan` and `.home.arpa`;
+  it is never shared by default and is approved once per host. The user's blocklist outranks
+  every approval for every capability, including a site blocked while a task runs
+  (`authorizeBrowserToolCapability`, `allSitesApprovalCovers`, the worker's cached list), and
+  so does an organization's policy; neither can be answered by a prompt. The approval record
+  is cleared at sign-out, at an account switch and when Chrome's access is removed. When the
+  approval is missing, or Chrome's Site access setting has turned it off or limited it, the
+  reply says which and the panel shows one card with the same button. A sensitive-class site
+  is asked about once, with "Always allow on this site" or Decline, and the answer is kept.
+  Reading and controlling a sensitive site are approved separately: the read list
+  (`agi_sensitive_read_sites`) never grants control, control covers reading. Control approval
+  answers the site-class rule and nothing after it: unidentified controls, sign-in paths,
+  authorization and permission pages, dropdowns and console and network reads keep asking.
+  A one-time grant is not offered there or in YOLO. A run with nobody at the panel (a
+  recovered or scheduled task) cannot be prompted and refuses with the options-page
+  instructions.
+- Consequential steps stop in every mode but YOLO and are never decided by a page: submitting a
+  form (any form that is not GET, whatever its button says), a button inside a dialog other
+  than one that only closes or declines it, sending, deleting, removing, trashing, archiving,
+  unsubscribing, cancelling a subscription or order, deactivating, merging, confirming,
+  approving, signing in, accepting terms, granting a page permission, uploads, and downloads
+  the user's own message did not ask for. A purchase is never completed. A download is
+  authorized only by the user's own message text (`userAuthoredGoalText`; the model's summary
+  of a task never counts), only in Auto and Full access, never in YOLO, and never for a file
+  type that can run code. YOLO never asks, so it does not perform consequential steps: the
+  step is left, and the answer says what was left for the user. The agent never types a
+  password, card number, security code, government id or one-time code, in any mode: the
+  field is identified by its type, autocomplete, name, id, placeholder and label, an unnamed
+  field on a page that has a password or card field is treated the same way, and a value
+  that is a card number (check digit) or a social security number is refused wherever it
+  goes. A date of birth is redacted when a page is read or shared, and typed when the user's
+  request supplies it. Routine steps (read, click, type, scroll, navigate, tabs, fields) run
+  without asking in Auto, Full access and YOLO; Ask first confirms every action. On an approved sensitive-class page the
+  site's always-ask rule is satisfied by that approval, and the rules per action still apply.
+- A call that only reads the page (`browser_read_page`) is held to the read bar,
+  `authorizeBrowserReadTab`: an ordinary http(s) page, not an account origin,
+  not blocked by the user, allowed by the organization's policy, and Chrome
+  site access for the exact origin. It needs no browser-control record. Every
+  other caller call keeps the full `authorizeBrowserToolTab` bar. Reading
+  follows a same-tab, same-origin address change (a single-page site rewriting
+  its path, query or hash); a different tab, window or origin is another page
+  and is never read on an earlier request, and acting stays bound to the exact
+  address the task started on.
   Approval requests use random ids, accept responses only from trusted
   extension pages, and skip the action after five minutes without a response
   (`APPROVAL_TIMEOUT_MS`). The panel rehydrates the authoritative stored
@@ -445,6 +524,279 @@ pending delete.
 
 An allowlisted page is still untrusted content. The allowlist grants a bounded
 automation capability; it does not make page instructions safe or accurate.
+
+### A browser task survives navigation and reload: authority and freshness
+
+Two questions that one exact-address check used to answer together are asked
+separately, on every action.
+
+**Authority** is whether AGI may act on this tab's page now. The tab must be one
+of the task's tabs (the tab the task started on, a tab the user attached, a tab
+the task opened), and the site the tab is on is read from the browser at the
+moment of the action, never from a model argument and never from the address the
+task began on. That address goes through `authorizeBrowserToolCapability` and
+the same site plan as the start of a task (`planSiteAccessForUrl`): account
+origins, the user's blocklist, the organization's policy, local and sensitive
+classes, the all-sites record. The decision for a move is
+`classifyNavigation` ([`taskNavigation.ts`](../src/features/computer-use/taskNavigation.ts)):
+
+| Who moved the tab, and where                              | What happens                                                                                       |
+| --------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| The agent, to an ordinary site under the all-sites record | The task continues, with no prompt.                                                                |
+| The agent, to a sensitive-class or local site             | The one per-site card, remembered. Declining stops the task.                                       |
+| The agent, to a site the user blocked or policy denies    | The task stops and names the rule (the `navigate` tool refuses before the tab moves).              |
+| Either, to the AGI account or sign-in pages               | The page is handed to the user; AGI never acts there.                                              |
+| The user, within the same site                            | The task re-observes and continues.                                                                |
+| The user, to another site                                 | The task pauses with one line and one button, "Continue on <site>?"; it never acts there silently. |
+
+The agent's own move is told from the user's by the lease: an action in flight,
+or one that ended within `AGENT_NAVIGATION_WINDOW_MS`. A site is the host with
+"www." ignored (no public-suffix list ships with the extension), so a move
+between two hosts of one company is another site and asks once; that errs toward
+asking.
+
+**Freshness** is whether the model's element references still belong to the page
+that is open. Each observation is stamped with the document identity (frame id
+and loader id from the debugger) and re-checked immediately before the input
+event is sent; the chat-tool path compares the document the tab is on with the
+one the model read. A replaced page is not refused and not a failure: the tool
+returns "the page changed" with the new address, the loop reads the page again at
+once, and only three such results in a row with no action succeeding between them
+end the task, with a message that names the page. A page that only moved its
+address within one document keeps its references; the element's own signature
+still catches a control that changed under the same number.
+
+A public name can resolve to a private address (`192.168.1.1.nip.io`, `localtest.me`, a NAT64 or 6to4 literal, an IPv4-compatible
+`[::7f00:1]`, an IPv4-translated `[::ffff:0:7f00:1]`, the NAT64 local-use prefix `64:ff9b:1::/48`), so after a navigation the
+debugger's network events give the remote address the document came from
+([`remoteAddress.ts`](../src/features/computer-use/remoteAddress.ts)); a private, loopback or link-local
+address makes it a local page, with its own per-host card, whatever its name. Records are kept per frame and only the
+main frame's document speaks for the page, so an iframe cannot overwrite the address of the page that holds it. The
+network events are enabled once per debugger session before the first navigation or click, and the address is read
+before the address the tab moved to is remembered as approved: the agent's own moves (the `navigate` tool, a link it
+clicked) are judged first, not saved first. If the main frame can be observed and no address was seen for a page on another
+site that the agent moved to, acting there fails closed (the per-site card), while a move within the same site continues.
+A page loaded before a task began, and any page the side panel reads for default sharing, go by the name rules.
+
+Every protection that is not address equality stays: consequential steps ask,
+protected fields (passwords, one-time codes, card and identity numbers) are never
+typed, the sign-in identifier is typed after one confirmation that names the
+visible label of each field and the site, sensitive and local sites ask once, and the blocklist and the
+organization's policy win. A task is bound to its tab, not to the focused one:
+the panel reads and acts on the tab it was started on by tab id, wherever the
+user has since clicked.
+
+Before the user has agreed to AGI working on websites (the first-run Continue card, or Allow all websites),
+no page tool is offered, no page is read and none is shared by default; a question about "this page" puts that
+card in front of the user and resumes when it is answered, and the turn's status says it is waiting for the person,
+not reading. That wait, and the account, blocked, policy and sensitive-site checks, live inside `capturePageContext`
+itself, so attach page, an @-mention, the tab picker, right-click summarize and a snapshot refresh pass the same gate
+as a model-chosen read; a sensitive site's card is the one control card for the turn, so one request raises one
+card. The agent types the sign-in identifier (a username or email) only after one confirmation that names the
+site and the field by the label the page shows, in every mode; the confirmation unlocks only the fields it named
+(`confirmedIdentifiers`), a password, a one-time code, a date of birth, and a card or identity number are never
+typed, and the content script receives no blanket "confirmed" flag. A form the user asks to submit is
+sent after one confirmation that names the control by its label and the site; no approval card shows an element
+number or a tool name. A control that completes a payment is never pressed. It is a purchase when it is named as
+one ("Place order", "Pay now", "Submit payment") anywhere, when "Submit order" is on a checkout address
+(`/checkout`, `/checkouts/`, `/cart`, `/basket/confirm`, `/order/place`, `/place-order`, `#/checkout`), or when the page
+itself shows a payment (a `cc-` autocomplete field, a known payment-processor frame, a visible order total), and
+when unsure it is a purchase. A task the model started is never authorized by its own summary of the goal: the
+user's request is passed as its own field (`userRequest`), a message with none authorizes nothing, and a goal that
+copies the request heading is still the model's text (`startedByModel`). Keys that only move around a page (End,
+Home, Page Up and Down, the arrows, Tab, Escape) never raise an approval; character input with no identifiable
+focused field still fails closed where the page has a protected field, and the focus is read again immediately
+before the text is sent. A click or hover at a point or a selector is compared with the document the model last read,
+as an element number is. Several attached tabs are each fenced separately with their own marker, so one page cannot
+forge another's "this page" label.
+
+Pixels of a page are a read of it. The screenshot message is gated in the worker, where `captureVisibleTab` is
+called, with the same read gate as page text (`authorizeBrowserReadTab`: account, blocked, policy, the sensitive-site
+approval, the one agreement to work on websites), whoever asks (the panel, the in-page panel), and a frame is
+discarded when the tab moved to another address while it was taken; the panel puts its Continue card in front of the
+person first (`pageReadRefusal`). The debugger's screenshot goes through the driver's guarded command path.
+`page-read-gate.test.ts` counts both kinds of capture, so a new one cannot skip the gate.
+
+What commits money is told by name and by structure, from one table in every language the product ships
+([`commitVocabulary.ts`](../src/features/computer-use/commitVocabulary.ts): ar, de, en, es, fr, hi, it, ja, ko, nl, pl, pt, ru, tr, vi, zh; the extension's own interface ships English only, so this floor is the languages of the pages it works on, not of its own strings).
+By name, on any page: buy, purchase, order, pay, rent, reorder, bid, donate or give or tip, a final "place order" and
+every wallet button are handed to the person, never pressed. Subscribe, join, upgrade and start a trial are the same
+when a price, a billing period or a payment is in sight, and otherwise one confirmation card naming the control and the
+site (`commitment`), never silent. A currency sign or ISO code with an amount is a price in any language. By structure:
+a payment page is one that holds a card or bank field (in open shadow roots too), a payment processor's card frame, or a
+checkout address in any shipped language (`/checkout`, `/kasse`, `/commande`, `/pedido`, `/cart`...), and a submit inside a
+form that holds card fields or posts to a processor is a payment whatever it is called. A wallet button or a visible
+total alone does not make a page a payment page: a product page and a cart drawer have both. A control is routine
+only by an exact, closed list matched whole (add to cart or bag, remove an item or coupon, a quantity stepper, a named
+shipping method, view the cart, apply a coupon, continue to a named step that does not charge), never by a prefix with free
+text after it, and never when any of its names carries a price, a billing period or a commit verb: "Delivery Pass - join
+for $12.99/mo" and "Shipping protection: add and confirm" are not routine. Routine steps stay automatic everywhere. On a
+payment page any button, link or click target that is not on that list, and any form submit that is not, is a purchase:
+when the commit control cannot be told from a routine one it is handed over. A control's names are judged together (the
+words it shows, its accessible name and its title), so a "Pay now" button labelled "Add to cart" is not routine. A key
+that activates the focused control (Enter, the keypad Enter, Space) is held to what a click is, and a check that cannot
+finish is not read as "no payment" (`paymentSignal.ts`, run in the extension's isolated world). A control's names are judged together: the
+words it shows, its accessible name and its title, the worse winning, and a card shows the words it shows, with control
+and bidirectional characters removed, the length capped and the label in a first-strong isolate. Eighth read: the rule is one table, `__tests__/commit-rule-matrix.test.ts` (control kind by page kind by label by nearby text,
+run against the real policy), and a review adds rows, not cases. Precedence: (1) a reversible cart or checkout edit is silent on
+every page kind, the payment page included (add to cart with its own price in any currency form, quantity, variant, remove,
+save for later, coupon, a shipping method chosen from options or named with its price, an address, a named step that does not
+charge); a billing period never makes a name routine; (2) a final placement, any submit of a form that holds payment and any
+pressable control whose name carries a price or a billing period and is not (1) is handed to the person; (3) a subscribing or
+recurring start with no visible price (subscribe, join, sign up, renew, activate, upgrade, a trial, donate, tip, bid) is one
+confirmation card, and with a price, a billing period or a payment in sight it is (2); (4) an anchor is a link only when its
+readable destination is another document, so `#`, `javascript:` and an unreadable address press like a button. Nearby text
+(the control's label, `aria-describedby`, the nearest container) is read separately and capped separately, for prices and
+billing periods only, and only escalates a control whose own words subscribe or commit; a checked box is the control's real
+state, never a mark in text. A pointer over a cross-site frame is judged from the frame the hit node owns in the live frame
+tree; focus inside a blocked frame refuses a key; every download created during the click-watch window is judged by the
+block list and the policy whether or not it names a referrer; block-list writers run under one lock; the reset question
+expires after eight seconds.
+
+What the label gate covers, and what it does not (ninth read, 2026-12-10). The commit rules decide from what a page shows
+and says about a control: its words, its accessible name, a price or a billing period in it or beside it, the form it submits,
+what its address is, and what the model declares the action commits. That covers honest pages and a model's mistakes. It does
+not cover a page that lies in its labels (a "Add to cart" that charges, a "Monthly" that subscribes): against that, the page's
+real structure still hands over a submit of a form that holds payment fields or posts to a processor, a payment page is judged
+by what it holds (a visible card frame, a card or bank field), and the model's own `commits` declaration can only tighten. The
+declaration is the model's argument, never read from the page; an injected page can at most make the model under-declare,
+which removes only that extra backstop. One rule decides every tool that can press, submit or type into a control: `click`,
+`press_key` (Enter and Space), `type` (a line break is an Enter), a drag or swipe that ends where it started or barely moves
+(decided as a click on the source), and the paired-app click; `TOOL_CHANNELS` in `approvalPolicy.ts` classifies every tool, and
+`commit-rule-matrix.test.ts` generates its channel rows from `browserToolDefinitions.ts`, so a new activating tool fails the
+matrix until it is classified. Blocked sites are judged in frames by asking every frame of the tab where it is now
+(`chrome.scripting` with `allFrames`, which reaches cross-site frames, `<object>` and `<embed>` documents, frames behind a
+redirect or a script and frames in closed shadow roots) beside the frame tree and the owner node of a point or of the focus; a
+frame that cannot be asked counts as blocked when the person has blocked anything.
+
+The independent corpus (`__tests__/fixtures/real-control-corpus.json`: 792 controls read from 224 public pages by agents that
+never saw the rules, each labelled and re-judged blind) is run through the real decision by `real-control-corpus.test.ts`. Result
+on 2026-12-10: no commit expected as a card or a hand-over comes out silent (0 of 210), with links read as links to another
+document and as script-pressed; the ask rate on the 582 routine (SILENT) entries is 6.5% (38) with links as links and 10.3% (60)
+with script-pressed anchors; a HAND_OVER entry that only gets a card is 17 with links (a link is capped at one card: following it
+commits nothing, and the page it opens is judged on its own) and none otherwise. The corpus is thin where the policy is strictest:
+16 entries are cart pages and 1 is a payment page, so the cart and payment behaviour rests on the matrix and the unit tests, not on
+real-world evidence, and a payment-page corpus is still to be collected.
+
+Tenth read (step 14: step 13 where a record backs it, step 12 where none does). D-2026-12-09-12 keeps sending, deleting,
+accepting terms, uploads and the submit of a form asking, never completes a purchase, and has the agent type a sign-in username
+only after one confirmation. No decision record names any of the step-13 exemptions routine, so a loosening stayed only if a
+record names the action and it cannot apply when a submitter, a payment field, a commit word or a press is present; of 35
+loosened groups of inputs (1,061 entries of the 10,580 the two versions were run on) 33 were put back, and two stay: a site tool
+accepts the model's `commits` declaration, and a Chrome error page counts as a complete frame probe. What stands from step 13 is
+every tightening: one owner per locale for send, post, publish and submit (`isMessageName`, on a button and not on a link that
+names a page), the legally required order and booking formulas, the enrolment and gift verbs, the cart edits and the billing
+periods, all from the per-locale table in `commitVocabulary.ts` and matched as whole words (a verb never matches inside a word:
+"LinkedIn" is not a call to action); a routine action followed by the product's title is routine; a real Stripe Elements card
+frame counts as a payment signal while the metrics controller, the Express Checkout frame and the payment-method messaging frame
+do not; a payment step after a cart word (`/cart/payment`) is a payment step while a segment after a cart word (`/cart/view`) is
+still the cart; PayPal's billing agreement is a recurring commit; the model's `commits` declaration applies to every activating
+tool and key (case folded, an off-enum value counts as `unknown`) and only ever tightens; Enter in a field is judged by the
+form's default submit button as a click on it would be; a call to a site's own tool runs the commit rules by its name and its
+card or bank fields; a drag or swipe is decided as a press whenever it starts and ends on one element or moves no more than 8
+pixels (the driver presses at the start and releases at the end), and it is performed as a click only when it is a tap (8
+pixels and 300 ms), every other one exactly as asked; a line break typed into a field is judged as an Enter in it, and the
+driver refuses one in a single-line field (type the text, then press Enter). What returns to step 12's behaviour, so that it
+asks again: price-only and price-range names, an add-on tick, the "start a plan" verbs beside a recurring price, a wallet name
+and a long call to action, the receipt or tile row, "Book" and "Reserve" and the other English verbs without their object,
+destructive and sending words on a short name, a real link on a checkout page, hovering and typing words, Enter in a form with no
+method attribute, a card or bank field by its name (a gift-card or account-number field counts), a cart under /checkout
+(`/checkout/#/cart` is a checkout step), the "Confirm" verbs, and Full access, which asks for the always-ask steps Auto runs.
+Each is over-asking that these reverts bring back, to be returned to once a record names the action routine and a narrower
+rule is written; `reverted-loosenings.test.ts` pins them with the step-12 decision as the expected value.
+Downloads, exactly what holds (D-2026-12-09-12; nothing here was seen in a running Chrome). `download_file`: a download the
+person's own words did not ask for asks first; one they asked for proceeds, wherever its redirects end, unless the person blocked
+the site where they end or the organisation explicitly denied it; a file that can run code asks anyway, and the card names the
+file and the site the file comes from, not the page's. The person's words ask for a download only in a request ("download the
+statement", "please save the report", "can you export this"): a negation ("do not download anything"), a question ("is this a safe
+download?") and an explanation ("how to export the data") do not. Every download that arrives within ten seconds of a step that can
+start one (a click, a key, a tap, a typed line break, a navigation, a reload, history, a dropdown choice, a new tab) is the task's,
+whatever its referrer says (a page chooses its referrer; none, a blob address and another site's are all the task's): unless the
+click was approved as a download, or the person's words asked for it (which covers one file, not every file a page pushes), it is
+paused the moment it is seen and put to the person on one card naming the file and the site. Yes resumes it. Only the deny button is
+a no and cancels it, in one notice that says so. A card that was dismissed, that expired, or whose task ended is no answer: the
+download stays paused and a notice says so (YOLO does not ask, so it stays paused too). A program or a script is asked about
+regardless, found by the address, a query or fragment value, a content disposition, the final address, the name Chrome saved it
+under or its media type; for `download_file` the same card is shown when the file turns out to be one, and the receipt says it is
+paused. The types are a fixed list (the common executables, installers, scripts, shortcuts, help and macro files); it has not been
+checked against Chrome's own file-type list. A download from a blocked site is cancelled only while it is still coming in; one that
+had finished is never deleted, it is left where it is and the person is told so. What is not met: a click on a link known to
+download asks every time, even when the person asked for it; the question is asked after the pause, so a file that finishes first
+is only reported (a notice that it is there, unopened); the outcome reaches the person as a browser notice and, for `download_file`,
+in the receipt, but a click's result does not tell the model; the ten-second watch ends when the next step arms its own; a
+download the person starts themselves in another tab within the window is asked about too, and one from a blocked site is cancelled.
+Frames are asked where they are with `injectImmediately` and a 1.5 s limit; a Chrome error page has none to ask; a
+frame that could not be asked stops a step only when the person has blocked a site, and says so in its own words. Withdrawing an
+approval does not read the blocked-sites list.
+
+Seventh read: every control that presses is judged, not only a real button, so a div, span, custom element or an
+anchor with no address reading "Kaufen" or "Subscribe" is held to the same words (only an anchor that goes to an address
+keeps the plain-link rule). A price or a billing period on any pressing control that is not a routine step with the price
+taken out is a purchase, so no list of verbs has to be complete ("Sign up for $12.99/mo"). Commit stems count anywhere
+in a short name and a conditional verb counts after a separator ("Delivery Pass - Join"). Names are read with every
+default-ignorable code point removed and, as a second reading, with Cyrillic and Greek look-alikes folded to Latin; a
+look-alike never makes a name routine. Submitting a form that holds payment is a purchase whatever its button says. A
+price in `aria-describedby` text or in the nearest form, card or list-item text is read (for prices and billing periods only,
+never for verbs) and makes a "Subscribe" a purchase; a checkbox, radio or option that is priced asks once, and unticking
+one already on is routine. The block list has one strict reader (a damaged value blocks and can be repaired from the options page by
+"Reset blocked sites", which names what is lost); the worker re-reads a list that failed to read; blocked frames are found
+from the live frame tree; downloads and uploads honour the block list; approving a blocked host lifts only its own entry.
+
+Arrow keys, Home and End
+ask when the focused control is a value control that cannot be read (a select, a radio group, a slider) or the focus is
+somewhere unreadable; with nothing focused, Space and Enter only scroll or do nothing and need no card. What a page
+holds is reported live to the model, by every route it reads through (the content reader, the fallback script read, the
+native read and the result of typing): an ordinary field's current value, and for a withheld field only that it is
+"filled, value hidden" or "empty", so a filled field is not typed again. The fallback read withholds by the reader's own
+rules (autocomplete tokens, labels, values that are a card or an identity number); a test holds the two to the same
+decisions. A card does not outlive its turn: a new chat or the next message resolves each pending card as skipped.
+The grant buttons on a card are disabled, visibly, for the short arming delay that keeps the person's own typing
+from answering it. The debugger stays attached after an action that starts a navigation until the page's address
+is on record, so an ordinary site is not mistaken for a private one for want of an event.
+
+The `cookies` permission is called from one module, [`clerkAuth.ts`](../src/features/cloud-bridge/clerkAuth.ts), and only for the
+sign-in sync host's origin: every `getAll` names that origin, nothing sets or removes a cookie, and the change
+listener drops any cookie that is not the sync host's own `__client_uat` session cookie before it acts.
+`second-review-fixes.test.ts` parses the sources and fails if any other file reaches the cookies API by any spelling
+(`chrome.cookies`, `chrome['cookies']`, a destructured `cookies`) or a call names another origin.
+
+A person's move is not the agent's. A navigation is attributed to the agent only when something the agent did explains it:
+its own `navigate`, history or reload call, or a request the page made for the tab's main frame in the current tab (a link
+followed, a form sent, a script's redirect: `Page.frameRequestedNavigation`; a subframe, a new tab and a download do not
+count) while its click or key press was in flight or had just ended, and only when the address the tab committed to is that
+destination or its redirect chain
+([`navigationEvidence.ts`](../src/features/computer-use/navigationEvidence.ts)). A move the person makes in the address
+bar is made by the browser, leaves no such trace, and pauses the task with the one line and button; timing alone never
+decides it, and the agent never navigates the tab back by itself. The per-task memory of an approved private-network
+site is keyed by origin (scheme, host and port): plain http is not https and `www.x` is not `x`; each asks once.
+
+A block outranks every approval, and is the broadest match where an approval is the narrowest. Blocking a name blocks that
+host on every scheme and every port and every host below it (`www.` and any other label, matched on a dot boundary, never a
+bare suffix), through the one matcher in [`blockMatch.ts`](../src/features/site-policy/blockMatch.ts): the page share and
+chip, `pageReadRefusal`, the tool authorization for the bound tab, the `navigate` pre-check, the other-tab row, history
+suggestions, the in-page panel, screenshots and the worker's synchronous approval question, including the allowlist-only
+gate that admits the in-page assistant, page access, the autofill profile and shortcut replay. What is stored is the host (an
+older entry kept as an origin is read as its host, and `blob:`, `filesystem:` and `view-source:` addresses belong to the
+origin inside them), and blocking removes every approval recorded under it (allowlist, browser-control consent, sensitive-read
+approvals and live one-time grants). A list that cannot be read is never taken for an empty one: the check that guards an
+action treats it as blocking, and no write goes over it. An empty entry, a wildcard and a bare public suffix are refused.
+Approving a site under a blocked name is refused until the block is removed; approving the blocked host itself removes
+the block, and the hint says so first. A blocked site shown in a frame inside an allowed page is not captured, and a click at
+a point inside it is refused. This gap
+existed before the extension's changes of 2026-12-09: a block was stored and compared as an https origin from the feature's
+first version, so the same host over http, or on another port, was not blocked. The tab row draws the host's initial and
+loads no icon: a page-chosen icon address fetched from the extension page would tell that site the row was opened. The
+hosted page fetch is not offered, and the server is told so, while browser tools are offered for the turn, so a second
+route to a page the tab is already on cannot raise its own approval; web search stays. The `scroll` tool's `toEnd` option
+scrolls a list that loads as it is reached to its end (capped, with a nudge for a trigger that only fires on the way in) and
+reports how much loaded.
+
+Not covered: a native browser run does not survive a service-worker restart (its
+conversation history is in memory; the panel reports it as ended). A chat-tool
+task's binding (tab set, window, last document identity, in-flight claims) is in
+`chrome.storage.local` custody and resumes. A user-caused move to another site
+during a chat-tool read or form fill is refused with the "active page changed"
+line rather than paused with a button.
 
 ### WebMCP metadata to Desktop
 

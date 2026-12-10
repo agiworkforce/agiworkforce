@@ -152,6 +152,7 @@ const harness = vi.hoisted(() => {
   );
 
   return {
+    localStore,
     EXTENSION_ID,
     SITE,
     WINDOW_ID,
@@ -284,6 +285,7 @@ describe('CAPTURE_SCREENSHOT names the tab it captured', () => {
   });
 
   it('labels a capture from the side panel with the tab that was showing', async () => {
+    harness.localStore['agi_cu_all_sites_approval'] = true;
     harness.activate(OTHER_TAB_ID);
 
     const response = await fromSidePanel();
@@ -291,6 +293,64 @@ describe('CAPTURE_SCREENSHOT names the tab it captured', () => {
     expect(response['success'], String(response['error'])).toBe(true);
     expect(response['tabId']).toBe(OTHER_TAB_ID);
     expect(response['data']).toBe(`data:image/png;base64,pixels-of-${OTHER_TAB_ID}`);
+    delete harness.localStore['agi_cu_all_sites_approval'];
+  });
+
+  describe('pixels of a page are a read of it: the same gate as its text', () => {
+    const show = (url: string): void => {
+      harness.tabs.get(SENDER_TAB_ID)!.url = url;
+    };
+
+    it('captures nothing of a site the user has not agreed to, before Continue', async () => {
+      show('https://unapproved.example/inbox');
+      // The panel asks for whatever tab is showing; the worker decides, whoever asks.
+      const response = await fromSidePanel();
+      expect(response['success']).toBe(false);
+      expect(String(response['error'])).toContain('spAllSitesNeededNext');
+      expect(harness.captureVisibleTab).not.toHaveBeenCalled();
+    });
+
+    it('captures it once the one agreement to work on websites is on record', async () => {
+      show('https://unapproved.example/inbox');
+      harness.localStore['agi_cu_all_sites_approval'] = true;
+      const response = await fromSidePanel();
+      expect(response['success'], String(response['error'])).toBe(true);
+      expect(harness.captureVisibleTab).toHaveBeenCalledOnce();
+      delete harness.localStore['agi_cu_all_sites_approval'];
+    });
+
+    it('still refuses a sensitive site, a blocked site and an account page after the agreement', async () => {
+      harness.localStore['agi_cu_all_sites_approval'] = true;
+      show('https://www.chase.com/accounts');
+      let response = await fromSidePanel();
+      expect(response['success']).toBe(false);
+      expect(String(response['error'])).toContain('spSiteAccessSensitiveNext');
+
+      harness.localStore['agi_site_blocklist'] = ['https://blocked.example'];
+      show('https://blocked.example/page');
+      response = await fromSidePanel();
+      expect(response['success']).toBe(false);
+
+      show('http://localhost:3000/chat');
+      response = await fromSidePanel();
+      expect(response['success']).toBe(false);
+      expect(harness.captureVisibleTab).not.toHaveBeenCalled();
+      delete harness.localStore['agi_cu_all_sites_approval'];
+      delete harness.localStore['agi_site_blocklist'];
+    });
+
+    it('discards the frame when the page moved to another address while it was taken', async () => {
+      harness.localStore['agi_cu_all_sites_approval'] = true;
+      show('https://unapproved.example/inbox');
+      harness.captureVisibleTab.mockImplementationOnce(() => {
+        harness.tabs.get(SENDER_TAB_ID)!.url = 'https://elsewhere.example/other';
+        return Promise.resolve('data:image/png;base64,moved');
+      });
+      const response = await fromSidePanel();
+      expect(response['success']).toBe(false);
+      expect(response['data']).toBeUndefined();
+      delete harness.localStore['agi_cu_all_sites_approval'];
+    });
   });
 
   it('withholds a capture when the tab changed while it was taken', async () => {

@@ -6,6 +6,10 @@ import {
   CallerToolResumeRequestSchema,
   type CallerToolResumeRequest,
 } from '@agiworkforce/cloud-contracts';
+import {
+  parseCallerBrowserContext,
+  type CallerBrowserContext,
+} from '../cloud-bridge/callerBrowserContext';
 import { MAX_CHAT_TOOL_RESULT_CHARS } from './chatBrowserTools';
 
 export type ChatToolCursor = Omit<CallerToolResumeRequest, 'tool_results' | 'observations'>;
@@ -13,6 +17,11 @@ export interface ChatToolResult {
   toolCallId: string;
   content: string;
   observation?: FormObservationReference | null;
+  /**
+   * Set by a page read that found the tab on a new document: where the task now stands, so the
+   * actions that follow are held to this page and not to the one the task began on.
+   */
+  pageRebase?: CallerBrowserContext;
 }
 
 export function validChatToolResults(
@@ -26,6 +35,19 @@ export function validChatToolResults(
         (!cursor ||
           (result.observation !== null && !parseFormObservationReference(result.observation))),
     )
+  )
+    return false;
+  if (
+    results.some((result) => {
+      if (result.pageRebase === undefined) return false;
+      if (!cursor) return true;
+      try {
+        parseCallerBrowserContext(result.pageRebase);
+        return !result.pageRebase.documentId;
+      } catch {
+        return true;
+      }
+    })
   )
     return false;
   if (!cursor)
@@ -43,7 +65,10 @@ export function prepareChatToolResults(
   results: readonly ChatToolResult[],
   cursor?: ChatToolCursor,
 ): ChatToolResult[] {
-  if (!cursor && results.some((result) => result.observation !== undefined))
+  if (
+    !cursor &&
+    results.some((result) => result.observation !== undefined || result.pageRebase !== undefined)
+  )
     throw new Error('Form observations require an owned caller checkpoint.');
   const prepared = results.map((result) => ({
     toolCallId: result.toolCallId,
@@ -55,6 +80,9 @@ export function prepareChatToolResults(
               ? null
               : (parseFormObservationReference(result.observation) ?? result.observation),
         }
+      : {}),
+    ...(cursor && result.pageRebase !== undefined
+      ? { pageRebase: parseCallerBrowserContext(result.pageRebase) }
       : {}),
   }));
   if (!validChatToolResults(prepared, cursor))

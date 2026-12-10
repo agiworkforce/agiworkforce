@@ -7,6 +7,7 @@ import {
   resolveModelEffort,
   type Effort,
   AGENT_EVENT_SCHEMA_VERSION,
+  getModelMetadataById,
 } from '@agiworkforce/types';
 import {
   createChromeManagedStreamKey,
@@ -784,6 +785,57 @@ describe('executeChromeManagedChat', () => {
     const [, , options] = vi.mocked(deps.streamChat).mock.calls[0]!;
     expect(options.workMode).toBe('chat');
     expect(options.workMode).not.toBe('agiwork');
+  });
+
+  describe('the hosted page fetch (EXT-SERVER-FETCH-BOUND-TAB-01)', () => {
+    it('is withheld, and the server told so, while browser tools are offered for the turn', async () => {
+      const deps = dependencies();
+      await executeChromeManagedChat(
+        {
+          id: 'stream-bound-tab',
+          text: 'Collect every item across all of the pages using the next link.',
+          modelSelection: PAID_ECONOMY_MODEL,
+          tools: chatBrowserToolDefinitions('read'),
+        },
+        deps,
+      );
+      const [, , options] = vi.mocked(deps.streamChat).mock.calls[0]!;
+      // Explicit "no": the server infers a fetch from the wording of a message only when the request
+      // does not say.
+      expect(options.webFetch).toBe(false);
+    });
+
+    it('still rides along with web search on a turn with no browser tool', async () => {
+      const deps = dependencies();
+      await executeChromeManagedChat(
+        {
+          id: 'stream-no-tab',
+          text: 'What is new in the Rust 2026 edition?',
+          modelSelection: PAID_ECONOMY_MODEL,
+        },
+        deps,
+      );
+      const [, , options] = vi.mocked(deps.streamChat).mock.calls[0]!;
+      const searches = getModelMetadataById(PAID_ECONOMY_MODEL)?.capabilities.search === true;
+      expect(options.webFetch).toBe(searches ? true : undefined);
+      if (searches) expect(options.webSearch).toBe(true);
+    });
+
+    it('keeps web search on a turn that has browser tools', async () => {
+      const deps = dependencies();
+      await executeChromeManagedChat(
+        {
+          id: 'stream-bound-tab-search',
+          text: 'Compare this page with the latest reviews online.',
+          modelSelection: PAID_ECONOMY_MODEL,
+          tools: chatBrowserToolDefinitions('read'),
+        },
+        deps,
+      );
+      const [, , options] = vi.mocked(deps.streamChat).mock.calls[0]!;
+      const searches = getModelMetadataById(PAID_ECONOMY_MODEL)?.capabilities.search === true;
+      expect(options.webSearch).toBe(searches ? true : undefined);
+    });
   });
 
   it('preserves a scheduler-owned idempotency key across dispatch', async () => {

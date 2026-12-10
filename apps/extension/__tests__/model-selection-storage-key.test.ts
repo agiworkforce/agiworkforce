@@ -48,7 +48,7 @@ describe('agi_model storage key', () => {
 describe('side panel selected-model persistence', () => {
   const sidePanel = readFileSync(resolve(SRC_ROOT, 'side_panel.ts'), 'utf8');
 
-  it('persists the choice to storage when the user picks a model', () => {
+  it('keeps a manual pick with the chat it was made in, not as the next chat\u2019s default', () => {
     const start = sidePanel.indexOf("opt.addEventListener('click', () => {");
     const end = sidePanel.indexOf('\n    });', start);
     expect(sidePanel.slice(start, end)).toContain('applyModelSelection(m.value);');
@@ -56,17 +56,20 @@ describe('side panel selected-model persistence', () => {
     const applyEnd = sidePanel.indexOf('\n}\n', applyStart);
     const body = sidePanel.slice(applyStart, applyEnd);
     expect(body).toContain('_ctx.selectedModel = value;');
-    expect(body).toContain('chrome.storage.local.set({ [SELECTED_MODEL_STORAGE_KEY]: value })');
+    expect(body).not.toContain('newChatModelSelection');
+    expect(body).not.toContain('chrome.storage.local.set');
   });
 
-  it('restores the choice on load, alongside the existing thinking-preference read', () => {
+  it('starts every new chat on Auto unless the user set a default model, and drops the old saved pick', () => {
     const start = sidePanel.indexOf(
-      "chrome.storage.local.get(['agi_thinking_enabled', SELECTED_MODEL_STORAGE_KEY]",
+      "chrome.storage.local.get(['agi_thinking_enabled', DEFAULT_MODEL_STORAGE_KEY]",
     );
     expect(start).toBeGreaterThan(-1);
     const end = sidePanel.indexOf('\n  });', start);
     const body = sidePanel.slice(start, end);
-    expect(body).toContain('_ctx.selectedModel = storedModel;');
+    expect(body).toContain('newChatModelSelection = storedModel;');
+    expect(sidePanel).toContain('chrome.storage.local.remove(SELECTED_MODEL_STORAGE_KEY)');
+    expect(sidePanel).toContain("let newChatModelSelection = 'auto';");
   });
 
   it('clearStoredMessages (New Chat) no longer resets the model choice', () => {

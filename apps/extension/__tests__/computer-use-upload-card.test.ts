@@ -120,7 +120,7 @@ describe('user-selected browser upload approval', () => {
     chooseFile();
     skip();
     expect(inspection.upload).not.toHaveBeenCalled();
-    expect(decision).toHaveBeenCalledWith('skip', undefined);
+    expect(decision).toHaveBeenCalledWith('skip', undefined, true);
   });
 
   it('aborts inspection on Skip and ignores a late inspected completion', async () => {
@@ -141,7 +141,7 @@ describe('user-selected browser upload approval', () => {
     await Promise.resolve();
     await Promise.resolve();
     expect(decision).toHaveBeenCalledOnce();
-    expect(decision).toHaveBeenCalledWith('skip', undefined);
+    expect(decision).toHaveBeenCalledWith('skip', undefined, true);
   });
 
   it('cancels the approval and inspector when the active run stops', async () => {

@@ -4,6 +4,7 @@ import {
   sanitizePageText,
 } from '../../background/policy';
 import { approvalRequirement } from '../computer-use/approvalPolicy';
+import { generateUuid } from '../../lib/uuid';
 import { isCrucialAction } from '../computer-use/crucialActions';
 import { hasDisallowedControls } from './formFillPlan';
 import {
@@ -190,7 +191,7 @@ export function captureEditableSelection(
   }
   if (start < 0 || end <= start || (originalDomText ?? original).slice(start, end) !== selectedText)
     throw new Error('The selection changed. Select it again.');
-  const id = crypto.randomUUID();
+  const id = generateUuid();
   latest = {
     id,
     owner: capturedOwner,

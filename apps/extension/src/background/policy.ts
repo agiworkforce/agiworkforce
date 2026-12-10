@@ -445,9 +445,12 @@ export const INVISIBLE_UNICODE_RE =
   // eslint-disable-next-line no-misleading-character-class, no-irregular-whitespace
   /[​-‍﻿‪-‮⁦-⁩︀-️]|[\u{E0000}-\u{E007F}]/gu;
 
+// A social security number in its usual layout; the shared redaction does not know it.
+const SOCIAL_SECURITY_NUMBER_RE = /\b\d{3}[- ]\d{2}[- ]\d{4}\b/gu;
+
 export function sanitizePageText(raw: string): string {
   const stripped = raw.replace(INVISIBLE_UNICODE_RE, '');
-  return redactSecrets(stripped);
+  return redactSecrets(stripped).replace(SOCIAL_SECURITY_NUMBER_RE, '[redacted]');
 }
 
 export const TELEMETRY_TEXT_MAX_CHARS = 300;

@@ -27,6 +27,6 @@ describe('a skipped browser approval within one request', () => {
 
   it('is remembered only when the user skips, and never for file uploads', () => {
     expect(body).toContain("decision === 'skip' && skippedKey");
-    expect(body).toContain("toolName === 'upload_file' ? null");
+    expect(body).toContain("toolName === 'upload_file' || message['question'] === 'download'");
   });
 });

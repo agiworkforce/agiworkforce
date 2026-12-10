@@ -1,0 +1,66 @@
+import { evaluateSitePolicy, sitePolicyDenialMessage } from '@agiworkforce/types';
+import { normalizeApprovedSiteOrigin } from '../options/site-allowlist';
+import { loadSitePolicyInput, readUserSiteAllowlist } from '../site-policy/store';
+import { isUserBlockedSite } from '../site-policy/userBlocklist';
+import { classifySensitiveSite } from './approvalPolicy';
+import { isExtensionAccountOrigin, isLoopbackOrigin } from './accountOrigins';
+import {
+  hasBrowserControlConsent,
+  hasBrowserControlHostPermission,
+  originApprovedForBrowserControl,
+  originApprovedForSensitiveRead,
+  readAllSitesApproval,
+} from './browserControlConsent';
+import { planSiteAccess, type SiteAccessPlan, type SiteAccessScope } from './siteAccess';
+
+/**
+ * The site access plan for an address, read from the stores at the moment of the call. The
+ * address is whatever the browser reports for the tab right now; nothing the model wrote and
+ * nothing recorded when the task began is consulted for which site this is.
+ */
+export async function planSiteAccessForUrl(
+  url: string,
+  scope: SiteAccessScope = 'act',
+  options: { servedFromLocalAddress?: boolean } = {},
+): Promise<SiteAccessPlan> {
+  let origin: string | null;
+  try {
+    origin = normalizeApprovedSiteOrigin(new URL(url).origin);
+  } catch {
+    origin = null;
+  }
+  if (!origin) return { action: 'deny', denial: 'policy' };
+  const sensitive = classifySensitiveSite(url) !== null;
+  const siteRules = await loadSitePolicyInput();
+  const policy = evaluateSitePolicy(
+    { ...siteRules, userAllowlist: [...siteRules.userAllowlist, origin] },
+    url,
+    'automation',
+  );
+  return planSiteAccess({
+    scope,
+    accountOrigin: isExtensionAccountOrigin(origin),
+    // A name the rules call ordinary is local all the same when its document came from a private,
+    // loopback or link-local address.
+    loopback: isLoopbackOrigin(origin) || options.servedFromLocalAddress === true,
+    sensitive,
+    allSitesRecorded: await readAllSitesApproval().catch(() => false),
+    sensitiveReadApproved: sensitive && (await originApprovedForSensitiveRead(origin)),
+    blockedByUser: await isUserBlockedSite(origin),
+    policy: policy.allowed
+      ? { allowed: true }
+      : { allowed: false, message: sitePolicyDenialMessage(policy, '') },
+    // The one approval to work on websites covers ordinary sites by their names. A page whose document
+    // came from a private address is a local page: only this site's own approval covers it.
+    approvedForControl:
+      options.servedFromLocalAddress === true
+        ? await originApprovedForBrowserControl(
+            origin,
+            readUserSiteAllowlist,
+            hasBrowserControlConsent,
+            async () => false,
+          )
+        : await originApprovedForBrowserControl(origin),
+    hostPermission: await hasBrowserControlHostPermission(origin).catch(() => false),
+  });
+}

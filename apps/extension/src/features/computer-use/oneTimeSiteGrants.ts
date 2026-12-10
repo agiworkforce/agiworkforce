@@ -62,3 +62,16 @@ export function expiredOneTimeSiteGrants(nowMs = Date.now()): OneTimeSiteGrant[]
 export function listOneTimeSiteGrants(): OneTimeSiteGrant[] {
   return [...grants.values()];
 }
+
+/** Drops every live grant whose origin the predicate names (a block on its host), and returns them. */
+export function removeOneTimeGrantsWhere(
+  predicate: (origin: string) => boolean,
+): OneTimeSiteGrant[] {
+  const removed: OneTimeSiteGrant[] = [];
+  for (const grant of [...grants.values()]) {
+    if (!predicate(grant.origin)) continue;
+    grants.delete(grant.grantId);
+    removed.push(grant);
+  }
+  return removed;
+}

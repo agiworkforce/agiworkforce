@@ -1,4 +1,23 @@
 import { BROWSER_TOOL_DEFINITIONS, isTaskTabAction } from './browserToolDefinitions';
+import { isLocalHostName, normalizeHostname } from './hostClass';
+import {
+  CART_PATH_PATTERN,
+  CHECKOUT_PATH_PATTERN,
+  PAYMENT_STEP_PATH_PATTERN,
+  classifyCommitName,
+  hasBillingPeriod,
+  hasChargingPrice,
+  hasPrice,
+  RECURRING_HINT,
+  isCheckoutEntryName,
+  DOCUMENTATION_ADDRESS,
+  isCartEditName,
+  isBillingCycleToggle,
+  isMessageName,
+  isRoutineName,
+  startsWithRoutineAction,
+  stripPrices,
+} from './commitVocabulary';
 
 export type SensitiveSiteClass = 'banking' | 'health' | 'identity_provider' | 'password_manager';
 
@@ -11,6 +30,7 @@ export type AlwaysAskReason =
   | 'authorization'
   | 'authentication'
   | 'payment'
+  | 'commitment'
   | 'publish'
   | 'selection'
   | 'history_navigation'
@@ -20,6 +40,7 @@ export type AlwaysAskReason =
   | 'site_tool'
   | 'permission_change'
   | 'purchase'
+  | 'commitment'
   | 'terms';
 
 export interface ActionApprovalRequirement {
@@ -35,6 +56,50 @@ export interface ActionActivation {
   readonly method: string | null;
   /** The activation submits a form, by its submit button or Enter in one of its fields. */
   readonly submitsForm: boolean;
+  /** The control sits inside a dialog or alertdialog. */
+  readonly inDialog?: boolean;
+  /** The form it submits holds a card or bank field, or posts to a payment processor. */
+  readonly holdsPayment?: boolean;
+  /**
+   * For Enter in a field: the signature of the form's default submit button, which is what implicit
+   * submission presses. It is judged as a click on that button would be.
+   */
+  readonly submitter?: string | null;
+}
+
+/** What the model declares an action commits. `unknown` and a missing value change nothing. */
+export const DECLARED_COMMITS = [
+  'none',
+  'money',
+  'order',
+  'recurring',
+  'message',
+  'unknown',
+] as const;
+export type DeclaredCommit = (typeof DECLARED_COMMITS)[number];
+
+export function declaredCommitOf(value: unknown): DeclaredCommit | undefined {
+  if (typeof value !== 'string') return undefined;
+  // Case and padding are not a different answer; a value that is still not one of the enum counts as
+  // `unknown`, which changes nothing, and never as a decision.
+  const normal = value.trim().toLowerCase();
+  return (DECLARED_COMMITS as readonly string[]).includes(normal)
+    ? (normal as DeclaredCommit)
+    : undefined;
+}
+
+export interface NearbyText {
+  readonly label?: string;
+  readonly described?: string;
+  readonly container?: string;
+  readonly checked?: boolean;
+  /**
+   * The control is one of a set the page offers to choose from (a variant, a size, a shipping method,
+   * a plan): it carries aria-pressed, aria-checked, aria-selected or a radio, option or tab role, or
+   * it sits in a radio group, a listbox, a tab list or a fieldset of options. A price on it is the
+   * choice's price.
+   */
+  readonly choice?: boolean;
 }
 
 export interface ActionApprovalInput {
@@ -48,6 +113,31 @@ export interface ActionApprovalInput {
   readonly historyTarget?: { readonly url: string } | null;
   readonly navigationUrl?: string | null;
   readonly activation?: ActionActivation | null;
+  /**
+   * The user approved the page's own site for control. That satisfies the sensitive-site rule
+   * and nothing else: every check that follows it still runs.
+   */
+  readonly sensitiveSiteApproved?: boolean;
+  /**
+   * The page carries a sign of taking payment: a card field, a payment processor's frame, an order
+   * total beside the control. The address cannot be relied on alone, so a submit on such a page is
+   * a purchase and is handed to the person, never pressed.
+   */
+  readonly pagePaymentSignal?: boolean;
+  /**
+   * What sits near the target and is not its name, each read and capped on its own so a long one
+   * cannot push a price out of another: the control's own label, what `aria-describedby` points at
+   * and the nearest form, card or list item. Read only for prices and billing periods, never for
+   * verbs. `checked` is the control's real state, read from the page, never from any text.
+   */
+  readonly nearby?: NearbyText;
+  /**
+   * What a key with no element number would land on: `true` when the focus could not be read or is a
+   * frame this extension cannot see into (a key that sets a value is not free then, and nothing is
+   * known about where Enter or Space lands), `false` when it was read, which includes "nothing is
+   * focused": Space then scrolls and Enter does nothing, so neither needs a card.
+   */
+  readonly focusUnreadable?: boolean;
 }
 
 const SENSITIVE_HOSTS: Readonly<Record<SensitiveSiteClass, readonly string[]>> = {
@@ -174,9 +264,9 @@ const PAGE_READING_TOOLS: ReadonlySet<string> = new Set([
 // leading pay or buy name the start of one, so a link, whose text is often a
 // product or a page name, is held only to the first kind.
 const PURCHASE_COMPLETING_LABEL =
-  /\b(place (your |my )?order|complete (your |my )?(purchase|order|payment|checkout|booking)|confirm (and pay|your order|order|purchase|payment|booking)|pay now|submit (order|payment)|subscribe and pay|start (your |my )?(paid )?(subscription|membership)|send money|transfer (money|funds)|authori[sz]e payment|approve payment)\b/i;
+  /\b(place (your |my )?order|complete (your |my )?(purchase|order|payment|checkout|booking)|confirm (and pay|your order|order|purchase|payment|booking)|pay now|submit payment|subscribe and pay|start (your |my )?(paid )?(subscription|membership)|send money|transfer (money|funds)|authori[sz]e payment|approve payment)\b/i;
 
-const PURCHASE_BUYING_LABEL = /\b(order now|buy (it )?now)\b|^\s*(pay|purchase|buy|donate)\b/i;
+const PURCHASE_BUYING_LABEL = /\b(order now|buy (it )?now)\b|^\s*(pay|purchase|buy)\b/i;
 
 const PURCHASE_COMPLETING_INTERNATIONAL = new RegExp(
   [
@@ -209,19 +299,25 @@ const PURCHASE_BUYING_INTERNATIONAL = new RegExp(
 // What a store names its submit button in markup, not on screen: the control's
 // name attribute survives translation and a text-free icon button.
 const PURCHASE_CONTROL_NAME =
-  /\b(place order|place your order|complete (purchase|order|checkout)|confirm (order|purchase|payment)|buy now|pay now|submit (order|payment))(?![a-z])/i;
+  /\b(place order|place your order|complete (purchase|order|checkout)|confirm (order|purchase|payment)|buy now|pay now|submit payment)(?![a-z])/i;
+
+const SUBMIT_ORDER_LABEL = /\bsubmit (your |my )?order\b/i;
 
 const MAX_LINK_CONTROL_LABEL = 40;
 
-const CHECKOUT_PATH =
-  /\/(checkout|check-out|payment|payments|pay|purchase|billing|order[-_]?(review|confirm\w*|summary)|buy)(\/|$|\.|\?)/i;
+const CHECKOUT_PATH = CHECKOUT_PATH_PATTERN;
 const CHECKOUT_HOST = /^(checkout|pay|payments|buy|secure-checkout)\./i;
 
 export const PURCHASE_REFUSAL =
-  'Not done: this completes a purchase or payment, which the browser agent never does itself. Call ask_user_to_take_over so the user can check the amount and finish it.';
+  'Left to the person, by design: AGI never presses a button that completes a purchase or a payment, so the person checks the amount and presses it. Tell the user that the purchase is theirs to finish, name the button on the page by its label, and do not say you are unable to handle payments. Call ask_user_to_take_over if they want the page handed to them.';
 
 export const PROTECTED_FIELD_REFUSAL =
   'This is a password, payment or one-time code field; the user has to fill it in themselves.';
+
+/** What the browser agent is told when it reaches such a field: never type it, hand it over. */
+export const PROTECTED_FIELD_HANDOFF =
+  `${PROTECTED_FIELD_REFUSAL} Not typed. Call ask_user_to_take_over, name the field, and continue ` +
+  'when the user says it is filled in.';
 
 export const PAIRED_PURCHASE_REFUSAL =
   'Not done: this completes a purchase or payment, which the extension never does for another app. The user has to check the amount and finish it in the browser.';
@@ -235,7 +331,7 @@ export function readsWithoutActing(toolName: string, siteToolEffect?: 'read' | '
 const FILE_INPUT_SELECTOR = /type\s*=\s*["']?file\b/i;
 
 const SENSITIVE_FIELD_LABEL =
-  /\b(password|secret|api[-_ ]?key|token|private[-_ ]?key|recovery[-_ ]?code|card ?number|credit ?card|cc-?number|cvv|cvc|security code|expir\w*|ssn|social security|routing|account ?number|iban|swift|tax ?id|passport|date[-_ ]?of[-_ ]?birth|dob|one[- ]time|otp|passcode|verification code|2fa|mfa|pin)\b/i;
+  /\b(password|secret|api[-_ ]?key|token|private[-_ ]?key|recovery[-_ ]?code|card ?number|credit ?card|cc-?number|cvv|cvc|security code|expir\w*|ssn|social security|routing|account ?number|iban|swift|tax ?id|passport|one[- ]time|otp|passcode|verification code|2fa|mfa|pin(?! ?code)|pin ?number)\b/i;
 
 const AUTHENTICATION_CONTROL =
   /\b(sign[-_ ]?in|log[-_ ]?in|authenticate|enter password|verify identity)\b/i;
@@ -244,11 +340,30 @@ const TERMS_CONTROL =
   /\b(i agree|i accept|agree (to|and continue)|accept (the |all )?(terms|conditions|agreement|policy|policies))\b/i;
 const PAYMENT_CONTROL =
   /\b(pay|payment|purchase|buy|checkout|place order|confirm order|transfer|withdraw|send money)\b/i;
-const PUBLISH_CONTROL = /\b(publish|post|send|submit|delete|remove permanently)\b/i;
+const PUBLISH_CONTROL = new RegExp(
+  [
+    String.raw`\b(publish|post|send|submit|delete|remove|trash|discard|archive|unsubscribe|deactivate|merge|confirm|approve)\b`,
+    String.raw`\bcancel (my |your |the |this )?(subscription|order|account|membership|booking|reservation|plan)\b`,
+    // Delete, remove, confirm and unsubscribe in the store languages, as the purchase labels are.
+    String.raw`\b(eliminar|borrar|quitar|confirmar|darse de baja|supprimer|retirer|confirmer|se d(é|e)sabonner|l(ö|oe)schen|entfernen|best(ä|ae)tigen|abbestellen|elimina|rimuovi|conferma|annulla iscrizione|excluir|remover|cancelar assinatura|verwijderen|bevestigen)\b`,
+    '削除|削除する|取り消す|確認する|退会|解約|删除|移除|确认|取消订阅|退订|삭제|제거|확인|구독 취소',
+  ].join('|'),
+  'i',
+);
+
+/** A button that only closes or declines a dialog; every other button in a dialog is consequential. */
+const BENIGN_DIALOG_LABEL =
+  /\b(cancel|close|dismiss|reject|decline|deny|refuse|no thanks|not now|maybe later|skip|got it|necessary only|essential only|continue without|back)\b|^\s*(ok|okay|no)\s*$|^[x×]$/i;
 const PERMISSION_CONTROL =
   /\b(permission|access rights|api[-_ ]?keys|access[-_ ]?tokens|sharing|share|grant|revoke|invite|member role)\b/i;
 const AUTHENTICATION_PATH =
   /\/(login|log[-_]?in|signin|sign[-_]?in|authenticate|authentication|reset[-_]?password|verify[-_]?identity)\b/i;
+
+/** Whether an address is a sign-in or identity-verification page. */
+export function isAuthenticationPage(url: string | null | undefined): boolean {
+  const parsed = parseUrl(url);
+  return parsed !== null && AUTHENTICATION_PATH.test(parsed.pathname);
+}
 
 const PERMISSION_PATH =
   /\/(settings|account|security|myaccount|admin)\b.*\b(permissions?|connected[-_ ]?apps|connections|applications|authorized[-_]?(apps|applications)|third[-_]party|oauth|api[-_]?keys|tokens|sharing|roles|members)\b/i;
@@ -266,14 +381,44 @@ function parseUrl(url: string | null | undefined): URL | null {
   }
 }
 
+/**
+ * A financial or health brand's public-information subdomains hold no account: the careers
+ * site, the press room, the blog. Only those labels, and only for banking and health, because
+ * on an identity provider or a password manager a customer chooses the subdomain.
+ */
+const PUBLIC_INFORMATION_LABELS: ReadonlySet<string> = new Set([
+  'about',
+  'blog',
+  'careers',
+  'jobs',
+  'media',
+  'newsroom',
+  'press',
+  'status',
+]);
+
+/**
+ * Which sites ask at every step. It keys on the host, normalized first (lower case, one trailing
+ * dot removed): an exact or subdomain match against the listed banking, health, identity and
+ * password-manager brands, then a few words in the host name. A banking or health brand's
+ * subdomain whose first label names public information is not matched by the brand list; the
+ * host-word rules still run for it.
+ */
 export function classifySensitiveSite(url: string | null | undefined): SensitiveSiteClass | null {
   const parsed = parseUrl(url);
   if (!parsed || (parsed.protocol !== 'https:' && parsed.protocol !== 'http:')) return null;
-  const host = parsed.hostname.toLowerCase();
+  const host = normalizeHostname(parsed.hostname);
+  const firstLabel = host.split('.')[0] ?? '';
   for (const [siteClass, hosts] of Object.entries(SENSITIVE_HOSTS) as Array<
     [SensitiveSiteClass, readonly string[]]
   >) {
-    if (hosts.some((entry) => hostMatches(host, entry))) return siteClass;
+    const entry = hosts.find((candidate) => hostMatches(host, candidate));
+    if (!entry) continue;
+    const publicPage =
+      host !== entry &&
+      (siteClass === 'banking' || siteClass === 'health') &&
+      PUBLIC_INFORMATION_LABELS.has(firstLabel);
+    if (!publicPage) return siteClass;
   }
   for (const [pattern, siteClass] of SENSITIVE_HOST_LABELS) {
     if (pattern.test(host)) return siteClass;
@@ -329,12 +474,24 @@ function isActivatable(target: SignatureParts): boolean {
   return isButtonLike(target) || target.tag === 'a' || ['link', 'menuitem'].includes(target.role);
 }
 
-function completesPurchase(target: SignatureParts | null): boolean {
+function completesPurchase(
+  target: SignatureParts | null,
+  pressed: boolean = target !== null && isButtonLike(target),
+): boolean {
   if (target === null || !isActivatable(target)) return false;
+  return purchaseByWords(target, pressed);
+}
+
+/**
+ * Whether the words of a control complete a purchase, for any element that presses (a button, a
+ * div, a span, a custom element, any role): the regexes a button gets are not withheld from a div.
+ */
+function purchaseByWords(target: SignatureParts, pressed: boolean): boolean {
   const nameMatches = PURCHASE_CONTROL_NAME.test(targetLabel(target));
-  if (isButtonLike(target)) {
+  if (pressed || isButtonLike(target) || target.tag.endsWith('-pay-button')) {
     return (
       nameMatches ||
+      WALLET_BUTTON_NAME.test(target.label) ||
       PURCHASE_COMPLETING_LABEL.test(target.label) ||
       PURCHASE_BUYING_LABEL.test(target.label) ||
       PURCHASE_COMPLETING_INTERNATIONAL.test(target.label) ||
@@ -352,10 +509,91 @@ function completesPurchase(target: SignatureParts | null): boolean {
   );
 }
 
-function isCheckoutPage(url: string | null | undefined): boolean {
+const CART_PATH = CART_PATH_PATTERN;
+
+type PageStep = 'cart' | 'payment' | 'none';
+
+/**
+ * What step of a store an address is: a cart, a checkout or payment step, or neither. The segments of
+ * the path and of a single-page store's fragment route are read in order and the last one decides, so
+ * `/cart/payment` is a payment step and `/checkout/cart/` (Magento) and `/checkout/#/cart` (VTEX) are
+ * carts. Documentation and help pages are neither.
+ */
+function pageStepOf(url: string | null | undefined): PageStep {
+  const parsed = parseUrl(url);
+  if (!parsed || (parsed.protocol !== 'https:' && parsed.protocol !== 'http:')) return 'none';
+  if (
+    DOCUMENTATION_ADDRESS.host.test(parsed.hostname) ||
+    DOCUMENTATION_ADDRESS.path.test(parsed.pathname)
+  )
+    return 'none';
+  const route = parsed.hash.replace(/^#!?/u, '');
+  const segments = `${parsed.pathname}/${route.startsWith('/') ? route : ''}`
+    .split(/[/?#]/u)
+    .filter((segment) => segment.length > 0);
+  let step: PageStep = CHECKOUT_HOST.test(parsed.hostname) ? 'payment' : 'none';
+  for (const [at, segment] of segments.entries()) {
+    // A step can be two segments (`/order/place`): the pair is read as well as each one.
+    // A cart word before it ("/cart/view", "/checkout/cart/index") makes the segment a part of the cart,
+    // not the second half of a payment step.
+    const pair =
+      at > 0 && !CART_PATH.test(`/${segments[at - 1]}/`)
+        ? `/${segments[at - 1]}/${segment}/`
+        : null;
+    if (CART_PATH.test(`/${segment}/`)) step = 'cart';
+    else if (CHECKOUT_PATH.test(`/${segment}/`) || (pair !== null && CHECKOUT_PATH.test(pair)))
+      step = 'payment';
+  }
+  return step;
+}
+
+// The address rules of D-2026-12-09-12 step 12: the path alone (and a fragment route for a checkout).
+// They stay as the floor. `pageStepOf` only ever adds to them: a page it reads as a payment step is
+// never a cart, and a page it reads as a cart or payment step is a checkout page, so no address is
+// treated more loosely than it was.
+function pathIsCart(url: string | null | undefined): boolean {
+  const parsed = parseUrl(url);
+  return parsed !== null && CART_PATH.test(`${parsed.pathname}?`);
+}
+
+function pathIsCheckout(url: string | null | undefined): boolean {
   const parsed = parseUrl(url);
   if (!parsed || (parsed.protocol !== 'https:' && parsed.protocol !== 'http:')) return false;
-  return CHECKOUT_PATH.test(`${parsed.pathname}?`) || CHECKOUT_HOST.test(parsed.hostname);
+  // Documentation, help and blog pages describe checkouts; they are not one.
+  if (
+    DOCUMENTATION_ADDRESS.host.test(parsed.hostname) ||
+    DOCUMENTATION_ADDRESS.path.test(parsed.pathname)
+  )
+    return false;
+  // A single-page store keeps its route in the fragment: "#/checkout", "#!/cart".
+  const route = parsed.hash.replace(/^#!?/u, '');
+  return (
+    CHECKOUT_PATH.test(`${parsed.pathname}?`) ||
+    (route.startsWith('/') && CHECKOUT_PATH.test(`${route}?`)) ||
+    CHECKOUT_HOST.test(parsed.hostname)
+  );
+}
+
+function isCartPage(url: string | null | undefined): boolean {
+  return pathIsCart(url) && pageStepOf(url) !== 'payment';
+}
+
+/** A checkout or payment step that is not just a cart: its address also names a payment step. */
+function isCheckoutOnlyPage(url: string | null | undefined): boolean {
+  const parsed = parseUrl(url);
+  if (parsed === null) return false;
+  if (pageStepOf(url) === 'payment') return true;
+  if (!pathIsCheckout(url)) return false;
+  return (
+    !CART_PATH.test(`${parsed.pathname}?`) ||
+    PAYMENT_STEP_PATH_PATTERN.test(`${parsed.pathname}?`) ||
+    CHECKOUT_HOST.test(parsed.hostname)
+  );
+}
+
+/** A cart or a checkout step: where money is about to be entered. */
+function isCheckoutPage(url: string | null | undefined): boolean {
+  return pathIsCheckout(url) || pageStepOf(url) !== 'none';
 }
 
 /** A control the page marks as its form submit, whatever it is called. */
@@ -368,14 +606,539 @@ function isSubmitControl(target: SignatureParts | null): boolean {
   );
 }
 
+const NAVIGATION_KEYS: ReadonlySet<string> = new Set([
+  'End',
+  'Home',
+  'PageUp',
+  'PageDown',
+  'ArrowUp',
+  'ArrowDown',
+  'ArrowLeft',
+  'ArrowRight',
+  'Tab',
+  'Escape',
+]);
+
+/**
+ * A key that moves around a page and types nothing: End, Home, Page Up and Down, the arrows, Tab and
+ * Escape, with no Ctrl, Alt or Meta. It needs no target to be identified, because there is no field
+ * for it to land in.
+ */
+export function pressesNavigationKey(input: ActionApprovalInput): boolean {
+  if (channelOf(input.toolName) !== 'key') return false;
+  const key = input.args['key'];
+  const modifiers = Array.isArray(input.args['modifiers'])
+    ? input.args['modifiers'].map(String)
+    : [];
+  return (
+    typeof key === 'string' &&
+    NAVIGATION_KEYS.has(key) &&
+    modifiers.every((modifier) => modifier === 'Shift')
+  );
+}
+
+const VALUE_KEYS: ReadonlySet<string> = new Set([
+  'ArrowUp',
+  'ArrowDown',
+  'ArrowLeft',
+  'ArrowRight',
+  'Home',
+  'End',
+]);
+
+/** Arrow keys, Home and End: they move a caret and scroll a page, and they also set a value. */
+export function changesValueByKey(toolName: string, args: Record<string, unknown>): boolean {
+  const key = args['key'];
+  return channelOf(toolName) === 'key' && typeof key === 'string' && VALUE_KEYS.has(key);
+}
+
+const VALUE_CONTROL_ROLES: ReadonlySet<string> = new Set([
+  'slider',
+  'spinbutton',
+  'radio',
+  'radiogroup',
+  'listbox',
+  'combobox',
+  'scrollbar',
+  'option',
+  'menuitemradio',
+]);
+
+/** A control a key press sets rather than edits: a select, a radio, a range, a slider. */
+function isValueControl(target: SignatureParts): boolean {
+  return (
+    target.tag === 'select' ||
+    VALUE_CONTROL_ROLES.has(target.role) ||
+    (target.tag === 'input' && ['radio', 'range'].includes(target.type))
+  );
+}
+
+/**
+ * A navigation key is free when it can only move around: nothing focused, the document, or a text
+ * field. A value key is not free when the focus is one it cannot read, or a value control with no
+ * name: it could change a setting with nothing on the card to say which.
+ */
+function navigationKeyNeedsTarget(
+  input: ActionApprovalInput,
+  target: SignatureParts | null,
+): boolean {
+  if (!changesValueByKey(input.toolName, input.args)) return false;
+  if (input.focusUnreadable === true) return true;
+  return target !== null && isValueControl(target) && !targetLabel(target).trim();
+}
+
 function pressesSpace(input: ActionApprovalInput): boolean {
   const key = input.args['key'];
   return typeof key === 'string' && /^(space|spacebar| )$/i.test(key);
 }
 
+/** Enter, whichever way the key is named: Return and the keypad's Enter act the same. */
+export function isEnterKey(key: unknown): boolean {
+  return (
+    typeof key === 'string' &&
+    /^(enter|return|numpadenter|numpad_enter|kp_enter)$/i.test(key.trim())
+  );
+}
+
+/** A line break in typed text is an Enter in the field it lands in. */
+export function typesLineBreak(toolName: string, args: Record<string, unknown>): boolean {
+  const text = args['text'];
+  return channelOf(toolName) === 'type' && typeof text === 'string' && /[\r\n]/u.test(text);
+}
+
 function pressesEnter(input: ActionApprovalInput): boolean {
-  const key = input.args['key'];
-  return typeof key === 'string' && /^(enter|return|numpadenter)$/i.test(key.trim());
+  return isEnterKey(input.args['key']) || typesLineBreak(input.toolName, input.args);
+}
+
+/**
+ * Whether a step presses the focused control: a click, or Enter (the keypad's too) or Space. The one
+ * predicate every rule about activating a control uses, so a key cannot do what a click may not.
+ */
+export function activatesFocusedControl(toolName: string, args: Record<string, unknown>): boolean {
+  if (channelOf(toolName) === 'click') return true;
+  if (typesLineBreak(toolName, args)) return true;
+  if (channelOf(toolName) !== 'key') return false;
+  const input = { toolName, args, pageUrl: null } as ActionApprovalInput;
+  return pressesEnter(input) || pressesSpace(input);
+}
+
+// What a button on a page that takes payment may be called and still be left alone: going back,
+// closing, expanding or collapsing, and a quantity stepper. Anything else there is a payment step.
+const BENIGN_CONTROL_LABEL =
+  /^(?:(?:go\s+)?back|previous|prev|return|close|dismiss|collapse|expand|show|hide|toggle|more|less|details|menu|open menu|close menu|increase|decrease|increment|decrement|plus|minus|quantity|qty|add one|remove one|[+\-\u2212\u2013\u00d7x]|zur(?:\u00fc|ue)ck|schlie(?:\u00df|ss)en|retour|fermer|volver|cerrar|indietro|chiudi|voltar|fechar|terug|sluiten|\u623b\u308b|\u9589\u3058\u308b|\u8fd4\u56de|\u5173\u95ed|\u043d\u0430\u0437\u0430\u0434|\u0437\u0430\u043a\u0440\u044b\u0442\u044c)(?:\s+(?:quantity|item|one|button|menu|dialog|panel|section|details|summary))?$/iu;
+
+// A wallet button is a purchase by its own name wherever it appears: pressing it starts a payment.
+// A wallet button is a purchase by its own name wherever it appears: pressing it starts a payment.
+const WALLET_BUTTON_NAME =
+  /\b(apple ?pay|google ?pay|g ?pay|shop ?pay|amazon ?pay|paypal|venmo|link by stripe|pix|upi|ideal|bancontact|klarna|afterpay|alipay|wechat ?pay|grab ?pay|pay ?now|boleto|giropay|blik|twint|mobilepay|vipps|bizum|przelewy24|cash ?app|samsung ?pay|paytm|phonepe|gcash|gopay)\b/i;
+
+// The words for a cart or bag in the shipped languages: a priced name is a cart step ("Add to cart -
+// $19.99") only when what is left of it names one.
+const CART_NOUN =
+  /cart|bag|basket|trolley|warenkorb|panier|carrito|carrinho|cesta|carrello|winkelwagen|mandje|koszyk|sepet|gi\u1ecf|\u043a\u043e\u0440\u0437\u0438\u043d|\u30ab\u30fc\u30c8|\u8d2d\u7269\u8f66|\u8cfc\u7269\u8eca|\uc7a5\ubc14\uad6c\ub2c8|\u0633\u0644\u0629|\u0915\u093e\u0930\u094d\u091f/iu;
+
+// Naming a shipping or delivery method is also a step with its own price ("Express shipping $9.99"):
+// a method with no such noun ("Express $29") is only a price.
+// An alert or waitlist opt-in is routine to press, but a form that posts someone's address is sent.
+const ALERT_OPT_IN = /(?:notify me|wait ?list|waiting list|alerts?\b|notified)/iu;
+
+// A payment instrument named in a control's words ("Donate by credit card", "クレジットカードで寄付").
+const PAYMENT_INSTRUMENT =
+  /(?:credit|debit) ?card|carte bancaire|kreditkarte|tarjeta|cart(?:ão|a) de cr(?:é|e)dito|carta di credito|kartu kredit|kad kredit|クレジットカード|信用[卡]|신용카드|кредитн\w+ карт|بطاقة ائتمان/iu;
+
+// Words a card form carries around its fields, found in a control's own container.
+const CARD_FIELD_WORDS =
+  /\b(?:cvc|cvv|card number|security code|expiry date|expiration date|mm ?\/ ?yy|numero di carta|kartennummer|numéro de carte|número de tarjeta|n[uú]mero do cart[aã]o)\b|\bcodice cvc\b/iu;
+
+// A site tool's name, read as words: the ones that buy, pay, book or order; a read (get_order_status) is not.
+const SITE_TOOL_COMMIT =
+  /\b(?:checkout|check out|buy|purchase|pay|payment|order|subscribe|donate|booking|reserve|book)\b/iu;
+const SITE_TOOL_READ =
+  /^(?:get|list|search|view|find|read|show|fetch|lookup|check|track|status|query)\b/iu;
+
+const BILLING_AGREEMENT_PAGE = /[?&]ba_token=|\/agreements\/approve|\/billing\/agreement/iu;
+const AGREEMENT_WORDS = /\b(?:agree|continue|approve|accept|confirm|authori[sz]e)\b/iu;
+
+const WEAK_ENROLMENT =
+  /^(?:reserve|book|register|reservar|r(?:é|e)server|prenota|buchen|reservieren)(?![\p{L}])/iu;
+
+const SHIPPING_NOUN =
+  /shipping|delivery|pick ?up|\b(?:ups|fedex|usps|dhl|ground|freight|courier)\b|versand|lieferung|livraison|exp\u00e9dition|env\u00edo|entrega|spedizione|consegna|verzending|wysy\u0142ka|dostawa|kargo|giao h\u00e0ng|\u914d\u9001|\u9001\u6599|\u914d\u9001\u6599|\u7269\u6d41|\u8fd0\u8d39|\u914d\u9001|\ubc30\uc1a1|\u0434\u043e\u0441\u0442\u0430\u0432\u043a/iu;
+
+interface RoutineContext {
+  /** "Checkout" is the way in (a cart, a product page), not the way out (the payment page). */
+  readonly entryAllowed: boolean;
+  /** The page is a cart, a checkout or a payment page: bare cart edits are routine there. */
+  readonly cartEdits: boolean;
+  /** The control is one of a set the page offers to choose from; a price on it is the choice's. */
+  readonly choice?: boolean;
+}
+
+// "or $45.79/mo. for 24 mo.", "from $45/mo for 36 months": instalment financing offered beside a
+// price, not a subscription. On a choice it is part of that choice's price.
+const FINANCING =
+  /(?:\b(?:or|from|as low as|financing|finance|pay)\b\s*)?[$€£¥]?\s?\d[\d.,]*\s*\/\s?mo\.?\s*(?:for|x|×)\s*\d+\s*(?:mo|months?)\b\.?/giu;
+
+/** One name of a control, routine once a price is taken out of it. A billing period never is. */
+function routineName(rawPart: string, context: RoutineContext): boolean {
+  // A count in brackets ("View cart (1)", "Proceed to checkout (2 items)") is not part of the name.
+  let part = rawPart.replace(/\s*\(\d+(?: items?)?\)\s*$/u, '');
+  if (context.choice === true) part = part.replace(FINANCING, ' ').replace(/\s+/g, ' ').trim();
+  // A billing-cycle toggle ("Monthly", "Billed yearly") chooses how a plan is billed; nothing is bought.
+  if (isBillingCycleToggle(part)) return true;
+  if (hasBillingPeriod(part)) return false;
+  let core = part;
+  const priced = hasPrice(part);
+  if (priced) {
+    // A price-range facet ("Under $50", "$25 - $49.99", "from $20") filters a list; it bills nothing.
+    core = stripPrices(part);
+    // A name that is only a price is the price of a choice when the page marks it as one ("$25",
+    // "$100" on a gift-card or donation amount picker); otherwise it is a price to pay.
+    if (!core) return false;
+  }
+  // The routine action first: the product's own title after it ("Remove Blue T-shirt", "Add to cart
+  // Renew Night Serum") is not a commit, whatever words it contains.
+  if (startsWithRoutineAction(core, context.cartEdits)) return true;
+  // A weak enrolment verb (reserve, book, register) on a choice within a set is a slot or a delivery
+  // option ("Book 10:00-11:00 Tuesday", "Reserve online, pick up in store"), not an enrolment.
+  const kind = classifyCommitName(core);
+  if (kind === 'commit') return false;
+  if (kind === 'conditional' && !(context.choice === true && WEAK_ENROLMENT.test(core)))
+    return false;
+  if (priced) {
+    // A price on a cart step, on a shipping method, on a way into the checkout, or on a choice (a
+    // size, a variant, a shipping card) is that step's own price tag. Nothing else is routine with one.
+    return (
+      context.choice === true ||
+      // A grocery or a menu "Add - $3.58": adding the item, with its price.
+      /^(?:add|add item|add to order)$/iu.test(core) ||
+      CART_NOUN.test(core) ||
+      SHIPPING_NOUN.test(core) ||
+      (context.entryAllowed && isCheckoutEntryName(core)) ||
+      (context.cartEdits && isCartEditName(core))
+    );
+  }
+  return (
+    context.choice === true ||
+    isRoutineName(core) ||
+    BENIGN_CONTROL_LABEL.test(core) ||
+    (context.entryAllowed && isCheckoutEntryName(core)) ||
+    (context.cartEdits && isCartEditName(core))
+  );
+}
+
+/**
+ * The names of a control, each judged: the words it shows, its accessible name and its title. It is
+ * routine only when every one of them is on the closed list of routine shop steps, matched whole
+ * (`commitVocabulary.ts`), or plainly benign (back, close, a quantity stepper), with no billing
+ * period and no commit verb, a cart step's own price excepted. "Delivery Pass - join for $12.99/mo"
+ * and "Shipping protection: add and confirm" are not routine however they begin.
+ */
+function routineShopControl(
+  target: SignatureParts,
+  context: RoutineContext = { entryAllowed: true, cartEdits: false },
+): boolean {
+  const all = labelParts(target);
+  // The control's own name attribute is held to the commit check too, so a control that shows
+  // "Add to cart" but is named "place_order" in markup is not routine.
+  const attribute = target.name.replace(/[_-]+/gu, ' ');
+  if (all.some((part) => part === attribute && classifyCommitName(part) !== 'none')) return false;
+  const parts = all.filter((part) => part !== attribute);
+  return parts.length > 0 && parts.every((part) => routineName(part, context));
+}
+
+function differentDocument(url: string | null, pageUrl: string | null | undefined): boolean {
+  if (!url) return false;
+  const target = parseUrl(url);
+  if (!target || (target.protocol !== 'http:' && target.protocol !== 'https:')) return false;
+  const page = parseUrl(pageUrl);
+  if (!page) return true;
+  target.hash = '';
+  page.hash = '';
+  return target.href !== page.href;
+}
+
+/**
+ * An anchor (or a control with a link role) is a real link only when its readable destination is a
+ * different document. A `#`, a same-document address, `javascript:` and a destination that could not
+ * be read are all something a script presses, held to what any button is.
+ */
+function isRealLink(target: SignatureParts, input: ActionApprovalInput): boolean {
+  // A menu item acts (it is not a link by being in a menu); an anchor, an area and a link role go to
+  // an address.
+  const linkish = target.tag === 'a' || target.tag === 'area' || target.role === 'link';
+  if (!linkish || isButtonLike(target)) return false;
+  const activation = input.activation;
+  // Never read (a caller that did not look): a link is a link. Read and unreadable, or read and not
+  // another document, it is pressed by a script.
+  if (activation === undefined) return true;
+  if (activation === null || activation.kind === 'none') return false;
+  return differentDocument(activation.url, input.pageUrl);
+}
+
+function isRealLink2(entry: SignatureParts | null, input: ActionApprovalInput): boolean {
+  return entry !== null && isRealLink(entry, input);
+}
+
+/** A price that charges, or a billing period that is not beside a price of zero (a free plan). */
+function chargesIn(text: string | undefined): boolean {
+  if (text === undefined || text.length === 0) return false;
+  const zeroOnly = hasPrice(text) && !hasChargingPrice(text);
+  return hasChargingPrice(text) || (hasBillingPeriod(text) && !zeroOnly);
+}
+
+function recurringIn(text: string | undefined): boolean {
+  if (text === undefined || text.length === 0) return false;
+  if (RECURRING_HINT.test(text) && hasPrice(text)) return true;
+  return hasBillingPeriod(text) && !(hasPrice(text) && !hasChargingPrice(text));
+}
+
+/** A price or a billing period in anything near the control, each text read on its own. */
+function nearbyMoney(nearby: NearbyText | undefined): boolean {
+  return (
+    nearby !== undefined &&
+    (chargesIn(nearby.label) || chargesIn(nearby.described) || chargesIn(nearby.container))
+  );
+}
+
+/** A billing period near the control (a recurring price beside a call to action). */
+function nearbyRecurring(nearby: NearbyText | undefined): boolean {
+  return (
+    nearby !== undefined &&
+    (recurringIn(nearby.label) || recurringIn(nearby.described) || recurringIn(nearby.container))
+  );
+}
+
+/**
+ * What a pressable control's names commit to, in any shipped language, once rule 1 (routine steps)
+ * has had its say: a commit, or any price or billing period in its own names, is handed to the
+ * person; a subscribing verb is one confirmation, and a hand-over with a price, a billing period or a
+ * payment in sight, nearby text included.
+ */
+function commitOfControl(
+  target: SignatureParts,
+  paymentContext: boolean,
+  realLink: boolean,
+  moneyNearby: boolean,
+  recurringNearby = false,
+  linkHeld = false,
+): 'purchase' | 'commitment' | null {
+  // A real link goes to a page: its text is often a product or a page name ("Buy iPhone", "Pay
+  // bills"), so it is held only to the words that end a checkout. Everything else that presses (a
+  // button, a div or span, a custom element, an anchor with no other document to go to) is held to
+  // everything here, by what it says and shows.
+  if (realLink) {
+    if (completesPurchase(target, false)) return 'purchase';
+    // A link goes to a page, and nothing is committed by following it; but some links are the action
+    // itself (a GET that subscribes, adds or gives), so one that is worded as an enrolment, a gift
+    // or a purchase gets one confirmation, never a hand-over.
+    const linkKinds = labelParts(target).map((part) => classifyCommitName(part));
+    if (linkKinds.every((kind) => kind === 'none')) return null;
+    // On a checkout or a payment page a link worded as a commit is held like any control there.
+    return linkHeld ? 'purchase' : 'commitment';
+  }
+  if (purchaseByWords(target, true)) return 'purchase';
+  const parts = labelParts(target);
+  const kinds = parts.map((part) => classifyCommitName(part));
+  if (kinds.includes('commit') || parts.some((part) => WALLET_BUTTON_NAME.test(part)))
+    return 'purchase';
+  // A price or a billing period is the backstop for every verb a table cannot list.
+  if (parts.some((part) => hasPrice(part) || hasBillingPeriod(part))) return 'purchase';
+  if (kinds.includes('conditional'))
+    return moneyNearby || paymentContext || parts.some((part) => PAYMENT_INSTRUMENT.test(part))
+      ? 'purchase'
+      : 'commitment';
+  // A call to action beside a recurring price ("Get started" under "$10 per seat / month") starts
+  // that plan, whatever it is called. A plain price beside a control proves nothing; a recurring one does.
+  // Only a control whose own words start or enrol (get started, choose, select, continue, try) counts;
+  // compare, learn more, view features and recalculate stay silent.
+  if (recurringNearby && !BENIGN_CONTROL_LABEL.test(targetLabel(target).trim())) return 'purchase';
+  return null;
+}
+
+/**
+ * A value control (a checkbox, a radio, an option, a switch). Ticking a box that adds something
+ * billed (a price or a billing period in its words or beside it, or a subscribing verb) is one
+ * confirmation; unticking one that is already on is routine. A radio or an option chooses among
+ * alternatives (a size, a colour, a shipping method, a plan): a price in its words is the
+ * alternative's price and routine, and only a billing period or a subscribing verb in its own words
+ * makes it a commitment. Nothing nearby makes a choice a commitment.
+ */
+function valueControlRequirement(
+  target: SignatureParts,
+  nearby: NearbyText | undefined,
+): 'commitment' | null | undefined {
+  const toggle =
+    (target.tag === 'input' && target.type === 'checkbox') ||
+    // A label stands for the control it labels, which may tick: it is judged as a box that does.
+    target.tag === 'label' ||
+    ['checkbox', 'switch', 'menuitemcheckbox'].includes(target.role);
+  const choice =
+    (target.tag === 'input' && target.type === 'radio') ||
+    target.tag === 'option' ||
+    ['radio', 'option', 'menuitemradio'].includes(target.role);
+  if (!toggle && !choice) return undefined;
+  if (toggle && nearby?.checked === true) return null;
+  const parts = labelParts(target);
+  // A billing-cycle choice ("Mensile", "par mois") picks how a plan is billed and commits nothing.
+  if (!toggle && parts.every((part) => isBillingCycleToggle(part))) return null;
+  const kinds = parts.map((part) => (target.tag === 'option' ? 'none' : classifyCommitName(part)));
+  const enrolling = (part: string, kind: string): boolean =>
+    kind !== 'none' && (toggle || !WEAK_ENROLMENT.test(part));
+  if (
+    toggle
+      ? kinds.some((kind, at) => enrolling(parts[at] ?? '', kind))
+      : kinds.some((kind, at) => kind === 'conditional' && enrolling(parts[at] ?? '', kind))
+  )
+    return 'commitment';
+  if (parts.some((part) => hasBillingPeriod(part))) return 'commitment';
+  // A tick bills something only when its own words name an add-on (a "+ $" price, add, warranty,
+  // protection, insurance, gift wrap, a tip or a donation). A price range, a facet and "Compare" in
+  // a priced tile bill nothing, and the price of the tile around it is not the box's.
+  if (toggle && (parts.some((part) => hasPrice(part)) || nearbyMoney(nearby))) return 'commitment';
+  return null;
+}
+
+/**
+ * Every tool, by how it reaches a control. A tool that can activate, submit or type into a control
+ * ('click', 'key', 'type', 'gesture') is decided by the one rule below, as a click on the element it
+ * lands on. A tool missing from this table is refused (a new tool must be classified here, and the
+ * matrix test enumerates `BROWSER_TOOL_DEFINITIONS` against it).
+ */
+export type ToolChannel =
+  | 'click'
+  | 'key'
+  | 'type'
+  | 'gesture'
+  | 'select'
+  | 'hover'
+  | 'read'
+  | 'navigate'
+  | 'tabs'
+  | 'file'
+  | 'site'
+  | 'handoff';
+
+export const TOOL_CHANNELS: Readonly<Record<string, ToolChannel>> = {
+  click: 'click',
+  press_key: 'key',
+  type: 'type',
+  drag: 'gesture',
+  swipe: 'gesture',
+  select_option: 'select',
+  hover: 'hover',
+  scroll: 'read',
+  screenshot: 'read',
+  read_dom: 'read',
+  read_console: 'read',
+  read_network: 'read',
+  find: 'read',
+  navigate: 'navigate',
+  go_back: 'navigate',
+  go_forward: 'navigate',
+  reload: 'navigate',
+  list_tabs: 'tabs',
+  open_tab: 'tabs',
+  switch_tab: 'tabs',
+  close_tab: 'tabs',
+  resize_window: 'tabs',
+  upload_file: 'file',
+  download_file: 'file',
+  discover_site_tools: 'site',
+  call_site_tool: 'site',
+  ask_user_to_take_over: 'handoff',
+};
+
+const channelOf = (toolName: string): ToolChannel | undefined => TOOL_CHANNELS[toolName];
+
+/** The channels whose tools can activate, submit or type into a control. */
+export const ACTIVATING_CHANNELS: readonly ToolChannel[] = ['click', 'key', 'type', 'gesture'];
+
+/** A swipe or a drag that moves this little, this briefly, is a tap on where it started. */
+const GESTURE_SLOP_PIXELS = 8;
+const GESTURE_TAP_MILLISECONDS = 300;
+
+/**
+ * A drag or swipe that is decided as a click on the element it starts on: it starts and ends on the
+ * same element (by index, or by the signature of the element at both ends) or stays within touch slop.
+ * The driver presses at the start and releases at the end, so all of these press that element, however
+ * long the gesture takes, and they are judged through every rule a click goes through.
+ */
+export function gestureIsClick(input: {
+  readonly toolName: string;
+  readonly args: Record<string, unknown>;
+  readonly sourceSignature?: string | null;
+  readonly destinationSignature?: string | null;
+}): boolean {
+  if (TOOL_CHANNELS[input.toolName] !== 'gesture') return false;
+  const a = input.args;
+  const number = (key: string): number | null =>
+    typeof a[key] === 'number' ? (a[key] as number) : null;
+  const startIndex = number('startIndex');
+  if (startIndex !== null && startIndex === number('endIndex')) return true;
+  if (
+    typeof input.sourceSignature === 'string' &&
+    input.sourceSignature.length > 0 &&
+    input.sourceSignature === input.destinationSignature
+  )
+    return true;
+  const [sx, sy, ex, ey] = [number('startX'), number('startY'), number('endX'), number('endY')];
+  if (sx === null || sy === null || ex === null || ey === null) return false;
+  return Math.hypot(ex - sx, ey - sy) <= GESTURE_SLOP_PIXELS;
+}
+
+/**
+ * A drag or swipe that is a tap: it does not move beyond the touch slop and it is short. Only a tap is
+ * made as a click; every other gesture, even one that starts and ends inside one element (a slider
+ * thumb, a map, a canvas, a carousel), is performed exactly as the model asked. What it presses is
+ * decided by `gestureIsClick`, which is wider.
+ */
+export function gestureIsTap(input: {
+  readonly toolName: string;
+  readonly args: Record<string, unknown>;
+}): boolean {
+  if (!gestureIsClick(input)) return false;
+  const duration = input.args['durationMs'];
+  return typeof duration !== 'number' || duration <= GESTURE_TAP_MILLISECONDS;
+}
+
+/**
+ * A control that could commit money on a payment page: a button of any kind, a link, or a click
+ * target with no role at all. A text field, a checkbox, a radio or a select does not charge.
+ */
+function isCommitCandidate(target: SignatureParts): boolean {
+  if (isButtonLike(target) || isSubmitControl(target)) return true;
+  // A text field, a value control and a label do not press anything of their own; every other
+  // element that is clicked (a link, a div, a span, a custom element, any ARIA role) may.
+  if (['input', 'select', 'textarea', 'label', 'option', 'form'].includes(target.tag)) return false;
+  return !VALUE_AND_TEXT_ROLES.has(target.role);
+}
+
+const VALUE_AND_TEXT_ROLES: ReadonlySet<string> = new Set([
+  'checkbox',
+  'radio',
+  'switch',
+  'slider',
+  'spinbutton',
+  'textbox',
+  'searchbox',
+  'combobox',
+  'listbox',
+  'option',
+  'menuitemcheckbox',
+  'menuitemradio',
+]);
+
+/** "Agree & Continue" and "Agree and Continue" are one wording: "&" and a spaced "+" read as "and". */
+function withAnd(text: string): string {
+  return text.replace(/(?<=[\p{L}\p{N}])\s*&\s*(?=[\p{L}\p{N}])|\s\+\s/gu, ' and ');
+}
+
+/** The label parts a person or a script can read as the control's name: each is judged. */
+function labelParts(target: SignatureParts): string[] {
+  return [target.name.replace(/[_-]+/gu, ' '), ...target.label.split('|')]
+    .map((part) => withAnd(part).replace(/\s+/gu, ' ').trim())
+    .filter((part) => part.length > 0);
 }
 
 function targetsFileInput(input: ActionApprovalInput, target: SignatureParts | null): boolean {
@@ -384,6 +1147,42 @@ function targetsFileInput(input: ActionApprovalInput, target: SignatureParts | n
   return typeof selector === 'string' && FILE_INPUT_SELECTOR.test(selector);
 }
 
+/** A field text is typed into: not a button, a link or a value control. */
+function isTextEntry(target: SignatureParts): boolean {
+  if (isButtonLike(target) || target.tag === 'a' || target.tag === 'label') return false;
+  if (
+    target.tag === 'input' &&
+    ['checkbox', 'radio', 'range', 'color', 'file'].includes(target.type)
+  )
+    return false;
+  return true;
+}
+
+/** A radio, an option or a tab: one of a set to choose from, not a control that acts. */
+function choosesAmongOptions(target: SignatureParts): boolean {
+  return (
+    (target.tag === 'input' && target.type === 'radio') ||
+    target.tag === 'option' ||
+    ['radio', 'option', 'tab', 'menuitemradio'].includes(target.role)
+  );
+}
+
+/** A control that answers the question a dialog asked: a button or a link, not a choice inside it. */
+function answersDialog(target: SignatureParts): boolean {
+  if (VALUE_AND_TEXT_ROLES.has(target.role)) return false;
+  if (['gridcell', 'tab', 'row', 'cell', 'treeitem'].includes(target.role)) return false;
+  if (target.tag === 'input' && ['checkbox', 'radio'].includes(target.type)) return false;
+  return isButtonLike(target) || isSubmitControl(target) || target.tag === 'a';
+}
+
+/** A date, a size or a quantity picked inside a dialog: a choice, not an answer. */
+function choosesWithinDialog(target: SignatureParts): boolean {
+  return DATE_CELL.test(targetLabel(target).trim());
+}
+
+const DATE_CELL =
+  /^(?:(?:mon|tues?|wednes?|thurs?|fri|satur?|sun)(?:day)?,?\s+)?(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)\w*\.?\s+\d{1,2}(?:,?\s+\d{4})?|^\d{1,2}$/iu;
+
 function targetsSensitiveField(target: SignatureParts | null): boolean {
   if (!target) return false;
   if (target.type === 'password') return true;
@@ -391,9 +1190,14 @@ function targetsSensitiveField(target: SignatureParts | null): boolean {
 }
 
 function targetLabel(target: SignatureParts): string {
-  return `${target.name} ${target.label}`
+  // The label holds one part per name the control has, separated by "|": the separators are not
+  // words, so a control with every part empty has no label at all.
+  // Only a "_" or "-" between word characters is a separator (a camel or snake name); a label that is
+  // itself "-" (a quantity stepper) stays.
+  return `${target.name} ${target.label.replace(/\|/g, ' ')}`
+    .replace(/(?<=[\p{L}\p{N}])\s*&\s*(?=[\p{L}\p{N}])|\s\+\s/gu, ' and ')
     .replace(/([a-z])([A-Z])/g, '$1 $2')
-    .replace(/[_-]+/g, ' ');
+    .replace(/(?<=[\p{L}\p{N}])[_-]+(?=[\p{L}\p{N}])/gu, ' ');
 }
 
 function isActivationControl(target: SignatureParts): boolean {
@@ -422,11 +1226,11 @@ function sendsByKeyboard(input: ActionApprovalInput, target: SignatureParts | nu
   if (!target) return false;
   const text = input.args['text'];
   const breaksLine =
-    input.toolName === 'type' &&
+    channelOf(input.toolName) === 'type' &&
     typeof text === 'string' &&
     LINE_BREAK.test(text) &&
     target.tag !== 'textarea';
-  if (!breaksLine && !(input.toolName === 'press_key' && input.args['key'] === 'Enter'))
+  if (!breaksLine && !(channelOf(input.toolName) === 'key' && input.args['key'] === 'Enter'))
     return false;
   return !isActivationControl(target) && !isSearchField(target);
 }
@@ -459,8 +1263,8 @@ const ACTIVATING_KEYS: ReadonlySet<unknown> = new Set(['Enter', 'Space', ' ']);
 
 function activationUrl(input: ActionApprovalInput): string | null {
   const activates =
-    input.toolName === 'click' ||
-    (input.toolName === 'press_key' && ACTIVATING_KEYS.has(input.args['key']));
+    channelOf(input.toolName) === 'click' ||
+    (channelOf(input.toolName) === 'key' && ACTIVATING_KEYS.has(input.args['key']));
   return activates && input.activation?.kind === 'navigation' ? input.activation.url : null;
 }
 
@@ -476,11 +1280,15 @@ function resolveAgainst(url: string | null, base: string | null): string | null 
 function destinationRequirement(url: string): ActionApprovalRequirement | null {
   const siteClass = classifySensitiveSite(url);
   if (siteClass) return { alwaysAsk: true, reason: 'sensitive_site', siteClass };
+  // A page on this machine or in a private network is never reached on the strength of a link.
+  const destination = parseUrl(url);
+  if (destination && isLocalHostName(destination.hostname))
+    return { alwaysAsk: true, reason: 'sensitive_site' };
   if (isAuthorizationRequest(url)) return { alwaysAsk: true, reason: 'authorization' };
   return null;
 }
 
-function controlApprovalReason(target: SignatureParts): AlwaysAskReason | null {
+function controlApprovalReason(target: SignatureParts, realLink = false): AlwaysAskReason | null {
   const label = targetLabel(target);
   if (AUTHENTICATION_CONTROL.test(label)) return 'authentication';
   if (AUTHORIZATION_CONTROL.test(label)) return 'authorization';
@@ -488,6 +1296,11 @@ function controlApprovalReason(target: SignatureParts): AlwaysAskReason | null {
   if (PAYMENT_CONTROL.test(label)) return 'payment';
   if (PERMISSION_CONTROL.test(label)) return 'permission_change';
   if (PUBLISH_CONTROL.test(label)) return 'publish';
+  // The per-locale message verbs ("Enviar", "送信") are names of a button that speaks for the person. A
+  // link to another document is named with them as nouns ("Posting guidelines", "公開日", "게시판"): they
+  // add to the English rule above only for a control that is not a link, so no link is judged more
+  // loosely than the English rule judged it.
+  if (!realLink && labelParts(target).some((part) => isMessageName(part))) return 'publish';
   return null;
 }
 
@@ -530,16 +1343,26 @@ export function pairedActionRefusal(input: {
   readonly pageUrl: string | null;
   readonly targetSignature: string;
   readonly protectedField: boolean;
+  /** What a click on the target would open or submit, read the way the side panel reads it. */
+  readonly activation?: ActionActivation | null;
+  readonly nearby?: NearbyText;
+  readonly pagePaymentSignal?: boolean;
+  /** The text a type step would enter. */
+  readonly text?: string;
 }): string | null {
-  if (input.toolName === 'type' && input.protectedField) return PROTECTED_FIELD_REFUSAL;
+  if (channelOf(input.toolName) === 'type' && input.protectedField) return PROTECTED_FIELD_REFUSAL;
+  // The same decision the side panel takes for the same click, from the same inputs.
   const requirement = approvalRequirement({
     toolName: input.toolName,
-    args: { selector: input.selector },
+    args: { selector: input.selector, ...(input.text !== undefined ? { text: input.text } : {}) },
     pageUrl: input.pageUrl,
     targetSignature: input.targetSignature,
+    ...(input.activation !== undefined ? { activation: input.activation } : {}),
+    ...(input.nearby ? { nearby: input.nearby } : {}),
+    ...(input.pagePaymentSignal === true ? { pagePaymentSignal: true } : {}),
   });
   if (requirement.reason === 'purchase') return PAIRED_PURCHASE_REFUSAL;
-  if (input.toolName === 'type' && requirement.reason === 'sensitive_input')
+  if (channelOf(input.toolName) === 'type' && requirement.reason === 'sensitive_input')
     return PROTECTED_FIELD_REFUSAL;
   return null;
 }
@@ -561,11 +1384,59 @@ export function pairedDestinationRefusal(url: string | null | undefined): string
   return `Not done: ${site} is ${kind}, which the extension does not open or use for another app. Open it yourself in Chrome.`;
 }
 
+/**
+ * The decision for one action. The deterministic rules decide first (`decide`); what the model
+ * declared the action commits can only raise that decision (`tightenByDeclaration`), never lower it.
+ */
 export function approvalRequirement(input: ActionApprovalInput): ActionApprovalRequirement {
+  return tightenByDeclaration(input, decide(input));
+}
+
+const COMMIT_STRICTNESS = (requirement: ActionApprovalRequirement): number =>
+  !requirement.alwaysAsk ? 0 : requirement.reason === 'purchase' ? 2 : 1;
+
+/**
+ * The model's own declaration of what an activating action commits (`commits`). It is an argument of
+ * the model's call and is never read from the page; an injected page can at most make the model
+ * under-declare, which only removes this extra backstop and none of the rules above. `money` and
+ * `order` hand the step to the person; `recurring` and `message` need one confirmation at least;
+ * `none` and `unknown` change nothing, and nothing here lowers a decision.
+ */
+function tightenByDeclaration(
+  input: ActionApprovalInput,
+  decided: ActionApprovalRequirement,
+): ActionApprovalRequirement {
+  const declared = declaredCommitOf(input.args['commits']);
+  if (declared === undefined || declared === 'none' || declared === 'unknown') return decided;
+  // Every tool that can press, submit, type into or run something on a control honours it, whatever
+  // the key, the gesture or the distance: the model knows what a shortcut or a slider commits.
+  const channel = TOOL_CHANNELS[input.toolName];
+  const activating =
+    (channel !== undefined && ACTIVATING_CHANNELS.includes(channel)) || channel === 'site';
+  if (!activating || (channel === 'click' && input.args['button'] === 'right')) return decided;
+  const needed: ActionApprovalRequirement =
+    declared === 'money' || declared === 'order'
+      ? { alwaysAsk: true, reason: 'purchase' }
+      : declared === 'recurring'
+        ? { alwaysAsk: true, reason: 'commitment' }
+        : { alwaysAsk: true, reason: 'publish' };
+  return COMMIT_STRICTNESS(needed) > COMMIT_STRICTNESS(decided) ? needed : decided;
+}
+
+function decide(input: ActionApprovalInput): ActionApprovalRequirement {
   const { toolName } = input;
+  // A tool that is not classified in TOOL_CHANNELS has not been routed through the one rule for
+  // activating a control: it asks until it is.
+  if (
+    BROWSER_TOOL_DEFINITIONS.some((tool) => tool.function.name === toolName) &&
+    !(toolName in TOOL_CHANNELS)
+  )
+    return { alwaysAsk: true, reason: 'unidentified_input' };
   if (!BROWSER_TOOL_DEFINITIONS.some((tool) => tool.function.name === toolName)) {
     throw new Error(`Unsupported browser action: ${toolName}`);
   }
+  // A download the task starts on a site it may act on is allowed and kept. Chrome's own protection
+  // still applies; the person is asked only for a file type that can run code.
   if (toolName === 'download_file') return { alwaysAsk: true, reason: 'download' };
   if (toolName === 'upload_file') return { alwaysAsk: true, reason: 'upload' };
   for (const destination of destinationUrls(input)) {
@@ -580,51 +1451,233 @@ export function approvalRequirement(input: ActionApprovalInput): ActionApprovalR
       ? { alwaysAsk: true, reason: 'tab_management' }
       : ASK_NOT_REQUIRED;
   if (toolName === 'resize_window') return { alwaysAsk: true, reason: 'window_resize' };
-  if (toolName === 'call_site_tool') return { alwaysAsk: true, reason: 'site_tool' };
+  if (toolName === 'call_site_tool') {
+    // A tool the site registers can place an order or submit a card form: its name is judged by the
+    // commit words like a button's, and a commit is handed to the person, never run on a card.
+    const toolLabel = String(input.args['name'] ?? '')
+      .replace(/[_.-]+/gu, ' ')
+      .replace(/([a-z])([A-Z])/gu, '$1 $2');
+    return input.activation?.holdsPayment === true ||
+      classifyCommitName(toolLabel) === 'commit' ||
+      (SITE_TOOL_COMMIT.test(toolLabel) && !SITE_TOOL_READ.test(toolLabel)) ||
+      purchaseByWords({ tag: 'button', role: '', type: '', name: '', label: toolLabel }, true)
+      ? { alwaysAsk: true, reason: 'purchase' }
+      : { alwaysAsk: true, reason: 'site_tool' };
+  }
   if (toolName === 'discover_site_tools') return ASK_NOT_REQUIRED;
 
   const target = parseSignature(input.targetSignature);
-  const gestures = toolName === 'drag' || toolName === 'swipe';
+  const gestures = channelOf(toolName) === 'gesture';
+  // A key with no target, read with nothing focused: it lands on the document and can only scroll it.
+  const nothingFocused =
+    channelOf(toolName) === 'key' && target === null && input.focusUnreadable === false;
+  // A drag or swipe that starts and ends on the same element, or barely moves, presses it: it is
+  // decided as a click on the source.
+  const gestureClick = gestureIsClick(input);
   const targets = gestures
-    ? [parseSignature(input.sourceSignature), parseSignature(input.destinationSignature)]
+    ? gestureClick
+      ? [parseSignature(input.sourceSignature)]
+      : [parseSignature(input.sourceSignature), parseSignature(input.destinationSignature)]
     : [target];
   const acts =
-    toolName === 'click' ||
-    toolName === 'type' ||
-    toolName === 'hover' ||
-    toolName === 'press_key' ||
-    toolName === 'select_option' ||
+    channelOf(toolName) === 'click' ||
+    channelOf(toolName) === 'type' ||
+    channelOf(toolName) === 'hover' ||
+    channelOf(toolName) === 'key' ||
+    channelOf(toolName) === 'select' ||
     gestures;
+  // Pressing, submitting or running a shortcut on a control: a click, Enter or Space, a tap. Typing
+  // without Enter and hovering press nothing; the press that follows is judged on its own.
+  const activates =
+    acts &&
+    (channelOf(toolName) === 'click' ||
+      activatesFocusedControl(toolName, input.args) ||
+      gestureClick);
   if (acts && targets.some((entry) => targetsFileInput(input, entry))) {
     return { alwaysAsk: true, reason: 'upload' };
   }
-  if (acts && targets.some(targetsSensitiveField)) {
+  // The word list for passwords, card numbers and the like is about what is typed into a field; a
+  // button that says "Pay with credit card" or a radio that says "One-time purchase" is judged by
+  // the commit rules below.
+  if (
+    (channelOf(toolName) === 'type' ||
+      channelOf(toolName) === 'key' ||
+      channelOf(toolName) === 'select') &&
+    targets.some((entry) => entry !== null && isTextEntry(entry) && targetsSensitiveField(entry))
+  ) {
     return { alwaysAsk: true, reason: 'sensitive_input' };
   }
-  if (acts && targets.some(completesPurchase)) {
+  if (
+    acts &&
+    !['type', 'key', 'select'].includes(channelOf(toolName) ?? '') &&
+    targets.some((entry) => entry?.type === 'password')
+  ) {
+    return { alwaysAsk: true, reason: 'sensitive_input' };
+  }
+  if (acts && targets.some((entry) => completesPurchase(entry, !isRealLink2(entry, input)))) {
     return { alwaysAsk: true, reason: 'purchase' };
   }
+  // Where money is entered: a card or bank field, a processor's frame, a checkout address (in any
+  // shipped language), or a submit inside a form that holds a card or posts to a processor.
+  const paymentContext =
+    input.pagePaymentSignal === true ||
+    input.activation?.holdsPayment === true ||
+    isCheckoutPage(input.pageUrl);
+  // The cart steps that are reversible stay silent on every page kind, the payment page included, and
+  // they are settled before any rule that could ask: add to cart (a price in the label or not),
+  // quantity, remove, apply a coupon, choose a shipping method, edit an address, continue to a named
+  // step that does not charge. The way in to a checkout is routine on a cart and a product page, and
+  // not on the payment page itself, where the same word is the way out.
+  const entryAllowed =
+    input.pagePaymentSignal !== true &&
+    input.activation?.holdsPayment !== true &&
+    (!isCheckoutPage(input.pageUrl) || isCartPage(input.pageUrl));
+  const cartEdits = paymentContext || isCartPage(input.pageUrl);
+  const routineOf = (entry: SignatureParts, allowEntry = entryAllowed): boolean =>
+    routineShopControl(entry, {
+      entryAllowed: allowEntry,
+      cartEdits,
+      choice: input.nearby?.choice === true,
+    });
+  // Submitting a form that holds payment is the purchase, whatever the button says: an "Apply coupon"
+  // that is a submit of the card form sends the card.
+  if (activates && input.activation?.holdsPayment === true && input.activation.submitsForm === true)
+    return { alwaysAsk: true, reason: 'purchase' };
+  // What the control's names commit to, on any page: buy, pay, rent, reorder, a final checkout and
+  // every wallet button, and any price or billing period on a control that presses, are handed to
+  // the person; subscribe, join, upgrade, a trial, donate, tip and bid are the same with a price, a
+  // billing period or a payment in sight, and otherwise one confirmation naming the control and the
+  // site (`commitment`), never silent.
+  if (activates) {
+    const moneyNearby = nearbyMoney(input.nearby);
+    // Enter in a field presses the form's default submit button: it is judged as a click on it.
+    const submitter =
+      pressesEnter(input) && channelOf(toolName) === 'key'
+        ? parseSignature(input.activation?.submitter)
+        : null;
+    for (const entry of submitter ? [...targets, submitter] : targets) {
+      if (!entry) continue;
+      const value = valueControlRequirement(entry, input.nearby);
+      if (value === 'commitment') return { alwaysAsk: true, reason: 'commitment' };
+      if (value === null) continue;
+      if (!isCommitCandidate(entry)) continue;
+      if (routineOf(entry)) continue;
+      // A control in the container of a card form (its fields named beside it) sends that form.
+      if (
+        CARD_FIELD_WORDS.test(input.nearby?.container ?? '') &&
+        (isButtonLike(entry) || isSubmitControl(entry)) &&
+        !routineOf(entry)
+      )
+        return { alwaysAsk: true, reason: 'purchase' };
+      const commit = commitOfControl(
+        entry,
+        paymentContext,
+        isRealLink(entry, input),
+        moneyNearby,
+        nearbyRecurring(input.nearby),
+        // A link on a cart is not held: it leads on. On a checkout or a payment page it is.
+        paymentContext &&
+          (input.pagePaymentSignal === true ||
+            input.activation?.holdsPayment === true ||
+            isCheckoutOnlyPage(input.pageUrl)),
+      );
+      if (commit === 'purchase') return { alwaysAsk: true, reason: 'purchase' };
+      if (commit === 'commitment') return { alwaysAsk: true, reason: 'commitment' };
+    }
+  }
+  // Agreeing to a payment provider's billing agreement lets the merchant charge on demand: it is a
+  // recurring commit (one confirmation), whatever the button says ("Agree & Continue"). It never outranks
+  // the payment page: where a card is entered or the page is a payment step, the step is the person's.
   if (
-    (toolName === 'click' || (toolName === 'press_key' && pressesEnter(input))) &&
+    activates &&
+    BILLING_AGREEMENT_PAGE.test(input.pageUrl ?? '') &&
+    targets.some((entry) => entry !== null && AGREEMENT_WORDS.test(labelParts(entry).join(' ')))
+  )
+    return paymentContext
+      ? { alwaysAsk: true, reason: 'purchase' }
+      : { alwaysAsk: true, reason: 'commitment' };
+  // "Submit order" ends a purchase on a checkout page. On any other page it is the label of a form
+  // (a pizza order form, a request form) that takes no payment: it is sent like any form, after one
+  // confirmation, not handed to the user as a purchase.
+  if (
+    acts &&
+    (isCheckoutPage(input.pageUrl) || input.pagePaymentSignal === true) &&
+    targets.some(
+      (entry) =>
+        entry !== null && isActivatable(entry) && SUBMIT_ORDER_LABEL.test(targetLabel(entry)),
+    )
+  ) {
+    return { alwaysAsk: true, reason: 'purchase' };
+  }
+  // A payment page is one that holds a card or bank field, a processor's card frame, or is a checkout
+  // step by its address; a wallet button or a visible total alone does not make one. On it the control
+  // that commits money is handed to the person: any button, link or click target that is not a routine
+  // shop word, and any form submit that is not one. When the commit control cannot be told from a
+  // routine one (an unnamed or oddly named button), it is a purchase. Enter in a field submits the
+  // form, so it is held to the same bar.
+  if (acts && paymentContext) {
+    if (pressesEnter(input) && channelOf(toolName) !== 'click') {
+      // Enter submits the form the field is in: judged by that form, not by the page. A form that
+      // holds payment, or one that could not be read, is the purchase; a search or a filter (GET) and
+      // a quantity or coupon form that takes no card are not.
+      const form = input.activation;
+      if (
+        form === undefined ||
+        form === null ||
+        form.holdsPayment === true ||
+        (input.pagePaymentSignal === true &&
+          form.submitsForm === true &&
+          (form.method ?? '').toLowerCase() !== 'get')
+      )
+        return { alwaysAsk: true, reason: 'purchase' };
+    }
+    // A cart is a payment page only by its address, and an unlisted control on it is not a purchase:
+    // what commits there is named by the commit rules above (words, prices, wallets, a form that
+    // holds payment). A checkout and a payment page keep the rule for the control nothing names.
+    const cartOnlyPage =
+      input.pagePaymentSignal !== true &&
+      input.activation?.holdsPayment !== true &&
+      isCartPage(input.pageUrl) &&
+      !isCheckoutOnlyPage(input.pageUrl);
+    // Enter (or a typed line break) in a field of a GET form is a search or a filter, on any page.
+    const searches =
+      pressesEnter(input) &&
+      channelOf(toolName) !== 'click' &&
+      (input.activation?.method ?? '').toLowerCase() === 'get';
+    if (activates && !searches && !cartOnlyPage) {
+      const submits = input.activation?.submitsForm === true || targets.some(isSubmitControl);
+      // A cart is a payment page only by its address: its links lead on to pages, so there only the
+      // controls that press (buttons, submits) are held; on a real checkout every candidate is.
+      const cartOnly =
+        input.pagePaymentSignal !== true &&
+        input.activation?.holdsPayment !== true &&
+        isCartPage(input.pageUrl);
+      const commits = targets.some(
+        (entry) =>
+          entry !== null &&
+          isCommitCandidate(entry) &&
+          (!cartOnly || isButtonLike(entry) || isSubmitControl(entry)),
+      );
+      const routine = targets.length > 0 && targets.every((e) => e !== null && routineOf(e));
+      if ((submits || commits) && !routine) return { alwaysAsk: true, reason: 'purchase' };
+    }
+  }
+  // A file the task downloads is allowed and kept; one that can run code asks.
+  if (
+    (channelOf(toolName) === 'click' || pressesEnter(input) || gestureClick) &&
     input.activation?.kind === 'download'
   ) {
     return { alwaysAsk: true, reason: 'download' };
   }
-  // A checkout form also submits from a control named in no language the
-  // label check knows, or from Enter in any of its fields, so on a checkout
-  // page those go to the user instead of being inferred from words.
-  if (
-    acts &&
-    isCheckoutPage(input.pageUrl) &&
-    ((toolName === 'press_key' && pressesEnter(input)) ||
-      ((toolName === 'click' || (toolName === 'press_key' && pressesSpace(input))) &&
-        (input.activation?.submitsForm === true || targets.some(isSubmitControl))))
-  ) {
-    return { alwaysAsk: true, reason: 'payment' };
-  }
+  // Choosing an option in a dropdown acts on the control as well (a role, a permission, a plan).
   if (acts) {
     for (const entry of targets) {
-      const reason = entry && controlApprovalReason(entry);
+      // Removing an item from a cart or a coupon from an order is reversible, whatever the word.
+      if (entry && routineOf(entry, entryAllowed || !paymentContext)) continue;
+      const reason = entry && controlApprovalReason(entry, isRealLink2(entry, input));
+      // Choosing among options ("One-time purchase", "Credit card") pays nothing; the commit rules
+      // above judged any money in the choice.
+      if (reason === 'payment' && entry && choosesAmongOptions(entry)) continue;
       if (reason) return { alwaysAsk: true, reason };
     }
   }
@@ -632,6 +1685,43 @@ export function approvalRequirement(input: ActionApprovalInput): ActionApprovalR
   const openedRequirement = opened ? destinationRequirement(opened) : null;
   if (openedRequirement) return openedRequirement;
   if (sendsByKeyboard(input, target)) return { alwaysAsk: true, reason: 'publish' };
+  // A form that is sent to a server is a consequential step whatever its button says: "Apply",
+  // "Next", an icon. Only a GET form, which is a search or a filter, is routine.
+  if (
+    (channelOf(toolName) === 'click' ||
+      gestureClick ||
+      (channelOf(toolName) === 'key' && (pressesEnter(input) || pressesSpace(input))) ||
+      typesLineBreak(toolName, input.args)) &&
+    input.activation?.submitsForm === true &&
+    !['get', 'dialog'].includes((input.activation.method ?? '').toLowerCase()) &&
+    // Adding to a cart, applying a coupon and the like are forms too, and reversible.
+    !(
+      targets.length > 0 &&
+      targets.every(
+        (e) =>
+          e !== null &&
+          routineOf(e, entryAllowed || !paymentContext) &&
+          !ALERT_OPT_IN.test(targetLabel(e)),
+      )
+    )
+  ) {
+    return { alwaysAsk: true, reason: 'publish' };
+  }
+  // Whatever it is called, a button inside a dialog answers a question the page asked: delete?
+  // leave? agree? Closing and declining are the only answers that need no confirmation.
+  // A routine step (add to cart, a size, the way into the checkout, a date in a picker) is checked
+  // first: a cart drawer, a quick-add and a date picker are all dialogs.
+  if (
+    (channelOf(toolName) === 'click' ||
+      gestureClick ||
+      (channelOf(toolName) === 'key' && pressesEnter(input))) &&
+    input.activation?.inDialog === true &&
+    targets.some((entry) => entry !== null && answersDialog(entry)) &&
+    !targets.some((entry) => entry && BENIGN_DIALOG_LABEL.test(targetLabel(entry))) &&
+    !targets.every((entry) => entry !== null && (routineOf(entry) || choosesWithinDialog(entry)))
+  ) {
+    return { alwaysAsk: true, reason: 'publish' };
+  }
 
   // Console and network reads show tokens, cookies and response bodies, so on
   // a sensitive site they ask like every other step. Handing the page to the
@@ -639,7 +1729,15 @@ export function approvalRequirement(input: ActionApprovalInput): ActionApprovalR
   if (toolName === 'ask_user_to_take_over') return ASK_NOT_REQUIRED;
 
   const siteClass = classifySensitiveSite(input.pageUrl);
-  if (siteClass) return { alwaysAsk: true, reason: 'sensitive_site', siteClass };
+  // Console and network reads show tokens and cookies, so on a sensitive site they ask even
+  // when the site is approved.
+  if (
+    siteClass &&
+    (input.sensitiveSiteApproved !== true ||
+      toolName === 'read_console' ||
+      toolName === 'read_network')
+  )
+    return { alwaysAsk: true, reason: 'sensitive_site', siteClass };
 
   const pageUrl = parseUrl(input.pageUrl);
   if (acts && pageUrl && AUTHENTICATION_PATH.test(pageUrl.pathname)) {
@@ -653,13 +1751,18 @@ export function approvalRequirement(input: ActionApprovalInput): ActionApprovalR
   }
   if (
     acts &&
-    (targets.some((entry) => !entry || !targetLabel(entry).trim()) ||
+    !(pressesNavigationKey(input) && !navigationKeyNeedsTarget(input, target)) &&
+    (targets.some(
+      (entry) =>
+        (!entry && !nothingFocused) ||
+        (entry && !isSearchField(entry) && !targetLabel(entry).trim()),
+    ) ||
       !pageUrl ||
       (pageUrl.protocol !== 'https:' && pageUrl.protocol !== 'http:'))
   ) {
     return { alwaysAsk: true, reason: 'unidentified_input' };
   }
-  if (toolName === 'select_option') return { alwaysAsk: true, reason: 'selection' };
+  if (channelOf(toolName) === 'select') return { alwaysAsk: true, reason: 'selection' };
   return ASK_NOT_REQUIRED;
 }
 
@@ -683,8 +1786,8 @@ export function describeApprovalReason(requirement: ActionApprovalRequirement): 
       return 'The element this would act on could not be identified, so it may be a sensitive field or control.';
     case 'sensitive_site':
       return requirement.siteClass
-        ? `This is ${SITE_CLASS_LABEL[requirement.siteClass]}, so every step needs your approval.`
-        : 'This is a sensitive site, so every step needs your approval.';
+        ? `This is ${SITE_CLASS_LABEL[requirement.siteClass]}, so it needs your approval once for this site.`
+        : 'This is a sensitive site, so it needs your approval once for this site.';
     case 'authorization':
       return 'This page grants another app access to an account.';
     case 'authentication':
@@ -692,7 +1795,7 @@ export function describeApprovalReason(requirement: ActionApprovalRequirement): 
     case 'payment':
       return 'This control may make a payment or move money.';
     case 'publish':
-      return 'This control may send, publish, submit, or delete content.';
+      return 'This sends a form or message to the site, or publishes or deletes content.';
     case 'selection':
       return 'Changing a dropdown option may submit a form or update the page.';
     case 'history_navigation':
@@ -709,6 +1812,8 @@ export function describeApprovalReason(requirement: ActionApprovalRequirement): 
       return 'This page changes account permissions or access.';
     case 'purchase':
       return 'This completes a purchase or payment, which you finish yourself.';
+    case 'commitment':
+      return 'This may start a subscription, a membership, a trial or a donation.';
     case 'terms':
       return 'This accepts terms or an agreement on your behalf.';
     default:

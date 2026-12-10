@@ -23,5 +23,13 @@
   ],
   "optional_permissions": [],
   "optional_host_permissions": ["http://*/*", "https://*/*"],
-  "approved": ["optional_permissions:history"]
+  "approved": [
+    "optional_permissions:history",
+    "host_permissions:http://*/*",
+    "host_permissions:https://*/*"
+  ],
+  "install_time_blanket_hosts": {
+    "hosts": ["http://*/*", "https://*/*"],
+    "decision": "docs/decisions/2026-12-09-extension-all-sites-at-install.md"
+  }
 }

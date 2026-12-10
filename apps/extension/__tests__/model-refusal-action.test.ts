@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 const sidePanel = readFileSync(resolve(process.cwd(), 'src/side_panel.ts'), 'utf8');
 
 describe('a model refused by privacy settings or workspace policy', () => {
-  const start = sidePanel.indexOf('const errorAction =');
+  const start = sidePanel.indexOf('const errorAction: ');
   const block = sidePanel.slice(start, sidePanel.indexOf('const streamUsedQuick', start));
 
   it('offers the switch-model action, which only codes that a model change cannot fix withhold', () => {

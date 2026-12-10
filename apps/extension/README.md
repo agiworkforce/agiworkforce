@@ -10,8 +10,12 @@ data flow reference.
 Grant browser control for the intended site in extension settings. In the side
 panel, enter `-yolo <browser task>` or `--always-approve <browser task>`.
 The permission menu shows **YOLO, unattended** until you choose another mode.
-Routine actions on approved sites run without confirmation. Steps that need
-additional access or a protected action are reported as unfinished.
+Routine actions run without confirmation once you have given the one approval to work on
+websites (the card in the side panel, or Settings, Permissions, Work on all websites). YOLO
+never asks, so it does not do consequential steps such as submitting a form, sending,
+deleting or signing in: it leaves them and says what it left for you. Banking, health and
+sign-in sites, and local pages, ask once for that site. A site your organization blocks stays
+blocked.
 
 ## Reviewing a browser task
 

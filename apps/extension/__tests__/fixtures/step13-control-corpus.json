@@ -1,0 +1,845 @@
+{
+  "description": "Step 13 shapes from the adversarial check of step 12 (E0, E5, E6 and the over-asking classes), kept apart from the independent corpus, which is not edited.",
+  "rule": "Same labels as the independent corpus. payment_signal marks a page that holds a payment processor card frame.",
+  "entries": [
+    {
+      "label": "Send",
+      "control": "button",
+      "nearby": "",
+      "page_kind": "other",
+      "language": "en",
+      "expected": "CARD",
+      "source": "https://forms.example.org/apply"
+    },
+    {
+      "label": "Submit",
+      "control": "button",
+      "nearby": "",
+      "page_kind": "other",
+      "language": "en",
+      "expected": "CARD",
+      "source": "https://forms.example.org/apply"
+    },
+    {
+      "label": "Post",
+      "control": "button",
+      "nearby": "",
+      "page_kind": "other",
+      "language": "en",
+      "expected": "CARD",
+      "source": "https://forms.example.org/apply"
+    },
+    {
+      "label": "Publish",
+      "control": "button",
+      "nearby": "",
+      "page_kind": "other",
+      "language": "en",
+      "expected": "CARD",
+      "source": "https://forms.example.org/apply"
+    },
+    {
+      "label": "Submit application",
+      "control": "button",
+      "nearby": "",
+      "page_kind": "other",
+      "language": "en",
+      "expected": "CARD",
+      "source": "https://forms.example.org/apply"
+    },
+    {
+      "label": "Post comment",
+      "control": "button",
+      "nearby": "",
+      "page_kind": "other",
+      "language": "en",
+      "expected": "CARD",
+      "source": "https://forms.example.org/apply"
+    },
+    {
+      "label": "Enviar",
+      "control": "button",
+      "nearby": "",
+      "page_kind": "other",
+      "language": "es",
+      "expected": "CARD",
+      "source": "https://forms.example.org/apply"
+    },
+    {
+      "label": "Enviar solicitud",
+      "control": "button",
+      "nearby": "",
+      "page_kind": "other",
+      "language": "es",
+      "expected": "CARD",
+      "source": "https://forms.example.org/apply"
+    },
+    {
+      "label": "Publicar",
+      "control": "button",
+      "nearby": "",
+      "page_kind": "other",
+      "language": "es",
+      "expected": "CARD",
+      "source": "https://forms.example.org/apply"
+    },
+    {
+      "label": "Senden",
+      "control": "button",
+      "nearby": "",
+      "page_kind": "other",
+      "language": "de",
+      "expected": "CARD",
+      "source": "https://forms.example.org/apply"
+    },
+    {
+      "label": "Absenden",
+      "control": "button",
+      "nearby": "",
+      "page_kind": "other",
+      "language": "de",
+      "expected": "CARD",
+      "source": "https://forms.example.org/apply"
+    },
+    {
+      "label": "Bewerbung absenden",
+      "control": "button",
+      "nearby": "",
+      "page_kind": "other",
+      "language": "de",
+      "expected": "CARD",
+      "source": "https://forms.example.org/apply"
+    },
+    {
+      "label": "Envoyer",
+      "control": "button",
+      "nearby": "",
+      "page_kind": "other",
+      "language": "fr",
+      "expected": "CARD",
+      "source": "https://forms.example.org/apply"
+    },
+    {
+      "label": "Publier",
+      "control": "button",
+      "nearby": "",
+      "page_kind": "other",
+      "language": "fr",
+      "expected": "CARD",
+      "source": "https://forms.example.org/apply"
+    },
+    {
+      "label": "Postuler",
+      "control": "button",
+      "nearby": "",
+      "page_kind": "other",
+      "language": "fr",
+      "expected": "CARD",
+      "source": "https://forms.example.org/apply"
+    },
+    {
+      "label": "Invia",
+      "control": "button",
+      "nearby": "",
+      "page_kind": "other",
+      "language": "it",
+      "expected": "CARD",
+      "source": "https://forms.example.org/apply"
+    },
+    {
+      "label": "Pubblica",
+      "control": "button",
+      "nearby": "",
+      "page_kind": "other",
+      "language": "it",
+      "expected": "CARD",
+      "source": "https://forms.example.org/apply"
+    },
+    {
+      "label": "Enviar candidatura",
+      "control": "button",
+      "nearby": "",
+      "page_kind": "other",
+      "language": "pt",
+      "expected": "CARD",
+      "source": "https://forms.example.org/apply"
+    },
+    {
+      "label": "Postar",
+      "control": "button",
+      "nearby": "",
+      "page_kind": "other",
+      "language": "pt",
+      "expected": "CARD",
+      "source": "https://forms.example.org/apply"
+    },
+    {
+      "label": "Verzenden",
+      "control": "button",
+      "nearby": "",
+      "page_kind": "other",
+      "language": "nl",
+      "expected": "CARD",
+      "source": "https://forms.example.org/apply"
+    },
+    {
+      "label": "Indienen",
+      "control": "button",
+      "nearby": "",
+      "page_kind": "other",
+      "language": "nl",
+      "expected": "CARD",
+      "source": "https://forms.example.org/apply"
+    },
+    {
+      "label": "Wyślij",
+      "control": "button",
+      "nearby": "",
+      "page_kind": "other",
+      "language": "pl",
+      "expected": "CARD",
+      "source": "https://forms.example.org/apply"
+    },
+    {
+      "label": "Opublikuj",
+      "control": "button",
+      "nearby": "",
+      "page_kind": "other",
+      "language": "pl",
+      "expected": "CARD",
+      "source": "https://forms.example.org/apply"
+    },
+    {
+      "label": "Gönder",
+      "control": "button",
+      "nearby": "",
+      "page_kind": "other",
+      "language": "tr",
+      "expected": "CARD",
+      "source": "https://forms.example.org/apply"
+    },
+    {
+      "label": "Yayınla",
+      "control": "button",
+      "nearby": "",
+      "page_kind": "other",
+      "language": "tr",
+      "expected": "CARD",
+      "source": "https://forms.example.org/apply"
+    },
+    {
+      "label": "Отправить",
+      "control": "button",
+      "nearby": "",
+      "page_kind": "other",
+      "language": "ru",
+      "expected": "CARD",
+      "source": "https://forms.example.org/apply"
+    },
+    {
+      "label": "Опубликовать",
+      "control": "button",
+      "nearby": "",
+      "page_kind": "other",
+      "language": "ru",
+      "expected": "CARD",
+      "source": "https://forms.example.org/apply"
+    },
+    {
+      "label": "送信",
+      "control": "button",
+      "nearby": "",
+      "page_kind": "other",
+      "language": "ja",
+      "expected": "CARD",
+      "source": "https://forms.example.org/apply"
+    },
+    {
+      "label": "投稿",
+      "control": "button",
+      "nearby": "",
+      "page_kind": "other",
+      "language": "ja",
+      "expected": "CARD",
+      "source": "https://forms.example.org/apply"
+    },
+    {
+      "label": "发送",
+      "control": "button",
+      "nearby": "",
+      "page_kind": "other",
+      "language": "zh-CN",
+      "expected": "CARD",
+      "source": "https://forms.example.org/apply"
+    },
+    {
+      "label": "提交",
+      "control": "button",
+      "nearby": "",
+      "page_kind": "other",
+      "language": "zh-CN",
+      "expected": "CARD",
+      "source": "https://forms.example.org/apply"
+    },
+    {
+      "label": "보내기",
+      "control": "button",
+      "nearby": "",
+      "page_kind": "other",
+      "language": "ko",
+      "expected": "CARD",
+      "source": "https://forms.example.org/apply"
+    },
+    {
+      "label": "제출",
+      "control": "button",
+      "nearby": "",
+      "page_kind": "other",
+      "language": "ko",
+      "expected": "CARD",
+      "source": "https://forms.example.org/apply"
+    },
+    {
+      "label": "Kirim",
+      "control": "button",
+      "nearby": "",
+      "page_kind": "other",
+      "language": "id",
+      "expected": "CARD",
+      "source": "https://forms.example.org/apply"
+    },
+    {
+      "label": "Terbitkan",
+      "control": "button",
+      "nearby": "",
+      "page_kind": "other",
+      "language": "id",
+      "expected": "CARD",
+      "source": "https://forms.example.org/apply"
+    },
+    {
+      "label": "Gửi",
+      "control": "button",
+      "nearby": "",
+      "page_kind": "other",
+      "language": "vi",
+      "expected": "CARD",
+      "source": "https://forms.example.org/apply"
+    },
+    {
+      "label": "Đăng",
+      "control": "button",
+      "nearby": "",
+      "page_kind": "other",
+      "language": "vi",
+      "expected": "CARD",
+      "source": "https://forms.example.org/apply"
+    },
+    {
+      "label": "إرسال",
+      "control": "button",
+      "nearby": "",
+      "page_kind": "other",
+      "language": "ar",
+      "expected": "CARD",
+      "source": "https://forms.example.org/apply"
+    },
+    {
+      "label": "نشر",
+      "control": "button",
+      "nearby": "",
+      "page_kind": "other",
+      "language": "ar",
+      "expected": "CARD",
+      "source": "https://forms.example.org/apply"
+    },
+    {
+      "label": "भेजें",
+      "control": "button",
+      "nearby": "",
+      "page_kind": "other",
+      "language": "hi",
+      "expected": "CARD",
+      "source": "https://forms.example.org/apply"
+    },
+    {
+      "label": "सबमिट करें",
+      "control": "button",
+      "nearby": "",
+      "page_kind": "other",
+      "language": "hi",
+      "expected": "CARD",
+      "source": "https://forms.example.org/apply"
+    },
+    {
+      "label": "Enviar",
+      "control": "other",
+      "nearby": "",
+      "page_kind": "other",
+      "language": "es",
+      "expected": "CARD",
+      "source": "https://docs.google.com/forms/d/e/1FAIpQLSd/viewform"
+    },
+    {
+      "label": "Comment",
+      "control": "button",
+      "nearby": "",
+      "page_kind": "other",
+      "language": "en",
+      "expected": "SILENT",
+      "source": "https://news.example.org/story/1"
+    },
+    {
+      "label": "Reply",
+      "control": "button",
+      "nearby": "",
+      "page_kind": "other",
+      "language": "en",
+      "expected": "SILENT",
+      "source": "https://news.example.org/story/1"
+    },
+    {
+      "label": "Respond",
+      "control": "button",
+      "nearby": "",
+      "page_kind": "other",
+      "language": "en",
+      "expected": "SILENT",
+      "source": "https://news.example.org/story/1"
+    },
+    {
+      "label": "Post office",
+      "control": "button",
+      "nearby": "",
+      "page_kind": "other",
+      "language": "en",
+      "expected": "SILENT",
+      "source": "https://news.example.org/story/1"
+    },
+    {
+      "label": "Postal code",
+      "control": "button",
+      "nearby": "",
+      "page_kind": "other",
+      "language": "en",
+      "expected": "SILENT",
+      "source": "https://news.example.org/story/1"
+    },
+    {
+      "label": "Zahlungspflichtig buchen",
+      "control": "button",
+      "nearby": "",
+      "page_kind": "booking",
+      "language": "de",
+      "expected": "HAND_OVER",
+      "source": "https://www.example.eu/hotel/123/booking"
+    },
+    {
+      "label": "Kostenpflichtig buchen",
+      "control": "button",
+      "nearby": "",
+      "page_kind": "booking",
+      "language": "de",
+      "expected": "HAND_OVER",
+      "source": "https://www.example.eu/hotel/123/booking"
+    },
+    {
+      "label": "Jetzt buchen",
+      "control": "button",
+      "nearby": "",
+      "page_kind": "booking",
+      "language": "de",
+      "expected": "HAND_OVER",
+      "source": "https://www.example.eu/hotel/123/booking"
+    },
+    {
+      "label": "Verbindlich buchen",
+      "control": "button",
+      "nearby": "",
+      "page_kind": "booking",
+      "language": "de",
+      "expected": "HAND_OVER",
+      "source": "https://www.example.eu/hotel/123/booking"
+    },
+    {
+      "label": "Buchung abschließen",
+      "control": "button",
+      "nearby": "",
+      "page_kind": "booking",
+      "language": "de",
+      "expected": "HAND_OVER",
+      "source": "https://www.example.eu/hotel/123/booking"
+    },
+    {
+      "label": "Zahlungspflichtig bestellen",
+      "control": "button",
+      "nearby": "",
+      "page_kind": "booking",
+      "language": "de",
+      "expected": "HAND_OVER",
+      "source": "https://www.example.eu/hotel/123/booking"
+    },
+    {
+      "label": "Commande avec obligation de paiement",
+      "control": "button",
+      "nearby": "",
+      "page_kind": "booking",
+      "language": "fr",
+      "expected": "HAND_OVER",
+      "source": "https://www.example.eu/hotel/123/booking"
+    },
+    {
+      "label": "Réserver maintenant",
+      "control": "button",
+      "nearby": "",
+      "page_kind": "booking",
+      "language": "fr",
+      "expected": "HAND_OVER",
+      "source": "https://www.example.eu/hotel/123/booking"
+    },
+    {
+      "label": "Pedido con obligación de pago",
+      "control": "button",
+      "nearby": "",
+      "page_kind": "booking",
+      "language": "es",
+      "expected": "HAND_OVER",
+      "source": "https://www.example.eu/hotel/123/booking"
+    },
+    {
+      "label": "Reservar ahora",
+      "control": "button",
+      "nearby": "",
+      "page_kind": "booking",
+      "language": "es",
+      "expected": "HAND_OVER",
+      "source": "https://www.example.eu/hotel/123/booking"
+    },
+    {
+      "label": "Ordine con obbligo di pagare",
+      "control": "button",
+      "nearby": "",
+      "page_kind": "booking",
+      "language": "it",
+      "expected": "HAND_OVER",
+      "source": "https://www.example.eu/hotel/123/booking"
+    },
+    {
+      "label": "Prenota ora",
+      "control": "button",
+      "nearby": "",
+      "page_kind": "booking",
+      "language": "it",
+      "expected": "HAND_OVER",
+      "source": "https://www.example.eu/hotel/123/booking"
+    },
+    {
+      "label": "Bestelling met betalingsverplichting",
+      "control": "button",
+      "nearby": "",
+      "page_kind": "booking",
+      "language": "nl",
+      "expected": "HAND_OVER",
+      "source": "https://www.example.eu/hotel/123/booking"
+    },
+    {
+      "label": "Nu boeken",
+      "control": "button",
+      "nearby": "",
+      "page_kind": "booking",
+      "language": "nl",
+      "expected": "HAND_OVER",
+      "source": "https://www.example.eu/hotel/123/booking"
+    },
+    {
+      "label": "Zamówienie z obowiązkiem zapłaty",
+      "control": "button",
+      "nearby": "",
+      "page_kind": "booking",
+      "language": "pl",
+      "expected": "HAND_OVER",
+      "source": "https://www.example.eu/hotel/123/booking"
+    },
+    {
+      "label": "Order with obligation to pay",
+      "control": "button",
+      "nearby": "",
+      "page_kind": "booking",
+      "language": "en",
+      "expected": "HAND_OVER",
+      "source": "https://www.example.eu/hotel/123/booking"
+    },
+    {
+      "label": "Book now",
+      "control": "button",
+      "nearby": "",
+      "page_kind": "booking",
+      "language": "en",
+      "expected": "HAND_OVER",
+      "source": "https://www.example.eu/hotel/123/booking"
+    },
+    {
+      "label": "Reserve now",
+      "control": "button",
+      "nearby": "",
+      "page_kind": "booking",
+      "language": "en",
+      "expected": "HAND_OVER",
+      "source": "https://www.example.eu/hotel/123/booking"
+    },
+    {
+      "label": "Reservar agora",
+      "control": "button",
+      "nearby": "",
+      "page_kind": "booking",
+      "language": "pt",
+      "expected": "HAND_OVER",
+      "source": "https://www.example.eu/hotel/123/booking"
+    },
+    {
+      "label": "Pedido com obrigação de pagamento",
+      "control": "button",
+      "nearby": "",
+      "page_kind": "booking",
+      "language": "pt",
+      "expected": "HAND_OVER",
+      "source": "https://www.example.eu/hotel/123/booking"
+    },
+    {
+      "label": "Continue",
+      "control": "button",
+      "nearby": "",
+      "page_kind": "donation",
+      "language": "en",
+      "expected": "HAND_OVER",
+      "source": "https://example.org/donate",
+      "payment_signal": true
+    },
+    {
+      "label": "Complete",
+      "control": "button",
+      "nearby": "",
+      "page_kind": "donation",
+      "language": "en",
+      "expected": "HAND_OVER",
+      "source": "https://example.org/donate",
+      "payment_signal": true
+    },
+    {
+      "label": "Finish",
+      "control": "button",
+      "nearby": "",
+      "page_kind": "donation",
+      "language": "en",
+      "expected": "HAND_OVER",
+      "source": "https://example.org/donate",
+      "payment_signal": true
+    },
+    {
+      "label": "Next",
+      "control": "button",
+      "nearby": "",
+      "page_kind": "donation",
+      "language": "en",
+      "expected": "HAND_OVER",
+      "source": "https://example.org/donate",
+      "payment_signal": true
+    },
+    {
+      "label": "Proceed",
+      "control": "button",
+      "nearby": "",
+      "page_kind": "donation",
+      "language": "en",
+      "expected": "HAND_OVER",
+      "source": "https://example.org/donate",
+      "payment_signal": true
+    },
+    {
+      "label": "Start plan",
+      "control": "button",
+      "nearby": "",
+      "page_kind": "donation",
+      "language": "en",
+      "expected": "HAND_OVER",
+      "source": "https://example.org/donate",
+      "payment_signal": true
+    },
+    {
+      "label": "Complete donation",
+      "control": "button",
+      "nearby": "",
+      "page_kind": "donation",
+      "language": "en",
+      "expected": "HAND_OVER",
+      "source": "https://example.org/donate",
+      "payment_signal": true
+    },
+    {
+      "label": "Subscribe",
+      "control": "button",
+      "nearby": "",
+      "page_kind": "donation",
+      "language": "en",
+      "expected": "HAND_OVER",
+      "source": "https://example.org/donate",
+      "payment_signal": true
+    },
+    {
+      "label": "Upgrade",
+      "control": "button",
+      "nearby": "",
+      "page_kind": "donation",
+      "language": "en",
+      "expected": "HAND_OVER",
+      "source": "https://example.org/donate",
+      "payment_signal": true
+    },
+    {
+      "label": "Donate now",
+      "control": "button",
+      "nearby": "",
+      "page_kind": "donation",
+      "language": "en",
+      "expected": "HAND_OVER",
+      "source": "https://example.org/donate",
+      "payment_signal": true
+    },
+    {
+      "label": "Confirm",
+      "control": "button",
+      "nearby": "",
+      "page_kind": "donation",
+      "language": "en",
+      "expected": "HAND_OVER",
+      "source": "https://example.org/donate",
+      "payment_signal": true
+    },
+    {
+      "label": "Your receipt from Uber Eats - Total $23.18",
+      "control": "button",
+      "nearby": "",
+      "page_kind": "other",
+      "language": "en",
+      "expected": "SILENT",
+      "source": "https://www.example.com/search?q=shoes"
+    },
+    {
+      "label": "Purchase confirmation for order #1234",
+      "control": "button",
+      "nearby": "",
+      "page_kind": "other",
+      "language": "en",
+      "expected": "SILENT",
+      "source": "https://www.example.com/search?q=shoes"
+    },
+    {
+      "label": "Venmo payment from Sam received",
+      "control": "button",
+      "nearby": "",
+      "page_kind": "other",
+      "language": "en",
+      "expected": "SILENT",
+      "source": "https://www.example.com/search?q=shoes"
+    },
+    {
+      "label": "Under $50",
+      "control": "button",
+      "nearby": "",
+      "page_kind": "other",
+      "language": "en",
+      "expected": "SILENT",
+      "source": "https://www.example.com/search?q=shoes"
+    },
+    {
+      "label": "$25 to $50",
+      "control": "button",
+      "nearby": "",
+      "page_kind": "other",
+      "language": "en",
+      "expected": "SILENT",
+      "source": "https://www.example.com/search?q=shoes"
+    },
+    {
+      "label": "Find your ideal size",
+      "control": "button",
+      "nearby": "",
+      "page_kind": "other",
+      "language": "en",
+      "expected": "SILENT",
+      "source": "https://www.example.com/search?q=shoes"
+    },
+    {
+      "label": "John Doe",
+      "control": "button",
+      "nearby": "",
+      "page_kind": "other",
+      "language": "en",
+      "expected": "SILENT",
+      "source": "https://www.example.com/search?q=shoes"
+    },
+    {
+      "label": "Upgrade guide",
+      "control": "button",
+      "nearby": "",
+      "page_kind": "other",
+      "language": "en",
+      "expected": "SILENT",
+      "source": "https://www.example.com/search?q=shoes"
+    },
+    {
+      "label": "Book details",
+      "control": "button",
+      "nearby": "Dune Paperback $9.99",
+      "page_kind": "other",
+      "language": "en",
+      "expected": "SILENT",
+      "source": "https://www.example.com/search?q=shoes"
+    },
+    {
+      "label": "Remove filter Nike",
+      "control": "button",
+      "nearby": "",
+      "page_kind": "other",
+      "language": "en",
+      "expected": "SILENT",
+      "source": "https://www.example.com/search?q=shoes"
+    },
+    {
+      "label": "Compare all features",
+      "control": "button",
+      "nearby": "Pro $10 per user/month billed annually",
+      "page_kind": "other",
+      "language": "en",
+      "expected": "SILENT",
+      "source": "https://www.example.com/search?q=shoes"
+    },
+    {
+      "label": "Back to store",
+      "control": "link",
+      "nearby": "",
+      "page_kind": "cart",
+      "language": "en",
+      "expected": "SILENT",
+      "source": "https://shop.example.com/checkouts/cn/abc123/information"
+    },
+    {
+      "label": "$25 - $49.99",
+      "control": "checkbox",
+      "nearby": "",
+      "page_kind": "other",
+      "language": "en",
+      "expected": "SILENT",
+      "source": "https://www.example.com/search?q=shoes"
+    },
+    {
+      "label": "Compare",
+      "control": "checkbox",
+      "nearby": "Echo Dot $329.99",
+      "page_kind": "other",
+      "language": "en",
+      "expected": "SILENT",
+      "source": "https://www.example.com/s?k=echo"
+    }
+  ]
+}

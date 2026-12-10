@@ -72,7 +72,13 @@ describe('live page observation', () => {
       captured.text!.split('Current form state:\n')[1]!.split('\n\nPage text:')[0]!,
     ) as Array<Record<string, unknown>>;
     const password = state.find((control) => control['protected'] === true);
-    expect(password).toEqual({ role: 'textbox', kind: 'secret', protected: true });
+    // It says the field is there and filled, never what it holds.
+    expect(password).toEqual({
+      role: 'textbox',
+      kind: 'secret',
+      protected: true,
+      state: 'filled, value hidden',
+    });
     expect(state.find((control) => control['value'] === 'Boston')).toBeDefined();
     expect(captured.text).not.toContain('HIDDEN_');
   });

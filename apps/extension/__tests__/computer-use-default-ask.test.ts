@@ -49,7 +49,8 @@ describe('computer-use approval accessibility', () => {
   function approvalCard(onSettled = vi.fn(), resolve = vi.fn()) {
     const card = buildBrowserApprovalCard({
       toolName: 'click',
-      description: 'Click element [4] on this page.',
+      title: 'Click \u201cNext\u201d on shop.example.com?',
+      description: 'This moves to the next page.',
       canAllowForTask: true,
       isCurrent: () => true,
       onSettled,
@@ -64,8 +65,10 @@ describe('computer-use approval accessibility', () => {
     expect(card.element.getAttribute('role')).toBe('alertdialog');
     const title = document.getElementById(card.element.getAttribute('aria-labelledby')!);
     const description = document.getElementById(card.element.getAttribute('aria-describedby')!);
-    expect(title?.textContent).toContain('click');
-    expect(description?.textContent).toBe('Click element [4] on this page.');
+    // The title is the question in plain words; no tool name or element number is shown.
+    expect(title?.textContent).toBe('Click \u201cNext\u201d on shop.example.com?');
+    expect(title?.textContent).not.toContain('click:');
+    expect(description?.textContent).toBe('This moves to the next page.');
     card.focus();
     expect(document.activeElement).toBe(card.element);
     card.element.remove();

@@ -321,3 +321,153 @@ describe('form plan validation', () => {
     ).toEqual({ kind: 'fill_fields', toolCallId: 'fill-1', plan });
   });
 });
+
+describe('the sign-in identifier', () => {
+  const SIGN_IN = 'https://portal.example.com/signin.html';
+
+  function readSignIn(): string {
+    vi.stubGlobal('location', { href: SIGN_IN });
+    const observation = capturePageObservation(SIGN_IN);
+    expect(observation.success).toBe(true);
+    return observation.formSnapshotId!;
+  }
+
+  it('is not typed until the user confirmed it, and is typed once they did', async () => {
+    const email = document.querySelector<HTMLInputElement>('#email')!;
+    const refused = await fillObservedForm(
+      { fields: { '#email': 'qa.tester@example.com' } },
+      SIGN_IN,
+      readSignIn(),
+    );
+    expect(email.value).toBe('');
+    expect(refused.fields[0]).toMatchObject({ status: 'skipped' });
+    expect(String(refused.fields[0].reason)).toContain('sign-in');
+    // Nothing in that answer promises a prompt that does not exist.
+    expect(String(refused.fields[0].reason)).not.toMatch(/when the page prompts/i);
+
+    const confirmed = await fillObservedForm(
+      { fields: { '#email': 'qa.tester@example.com' } },
+      SIGN_IN,
+      readSignIn(),
+      { confirmedIdentifiers: ['#email'] },
+    );
+    expect(email.value).toBe('qa.tester@example.com');
+    expect(confirmed.fields[0]).toMatchObject({ status: 'filled' });
+  });
+
+  it('never types a password, with or without the confirmation', async () => {
+    const password = document.querySelector<HTMLInputElement>('#password')!;
+    const result = await fillObservedForm(
+      { fields: { '#password': 'hunter2' } },
+      SIGN_IN,
+      readSignIn(),
+      true,
+    );
+    expect(password.value).toBe('');
+    expect(result.fields[0]).toMatchObject({ status: 'skipped' });
+  });
+
+  it('types the username on a sensitive bank-like site once confirmed, and leaves the password empty', async () => {
+    const BANK = 'http://www.qa-bank-1209.com:8765/signin.html';
+    document.body.innerHTML = `<form><label for="user">Email</label><input id="user" type="email" name="user">
+      <label for="pass">Password</label><input id="pass" type="password" name="pass"><button type="submit">Sign in</button></form>`;
+    const read = (): string => {
+      vi.stubGlobal('location', { href: BANK });
+      return capturePageObservation(BANK).formSnapshotId!;
+    };
+    const plan = { fields: { '#user': 'qa.user', '#pass': 'hunter2' } };
+    // Without the confirmation the site rule skips it, as it should.
+    const refused = await fillObservedForm(plan, BANK, read());
+    expect(document.querySelector<HTMLInputElement>('#user')!.value).toBe('');
+    expect(refused.fields.find((f: { key: string }) => f.key === '#user')).toMatchObject({
+      status: 'skipped',
+    });
+    // The panel confirms only after the site's approval, and only the field it named.
+    await fillObservedForm(plan, BANK, read(), { confirmedIdentifiers: ['#user'] });
+    expect(document.querySelector<HTMLInputElement>('#user')!.value).toBe('qa.user');
+    expect(document.querySelector<HTMLInputElement>('#pass')!.value).toBe('');
+  });
+
+  it('unlocks only the fields it named: another field in the batch keeps its own rule', async () => {
+    const SIGN = 'https://portal.example.com/signin.html';
+    document.body.innerHTML = `<form><label for="user">Email</label><input id="user" type="email" name="user">
+      <label for="dob">Date of birth</label><input id="dob" name="dob"></form>`;
+    vi.stubGlobal('location', { href: SIGN });
+    const id = capturePageObservation(SIGN).formSnapshotId!;
+    // A date of birth is protected before the confirmation is looked at, and was not named in it.
+    await fillObservedForm({ fields: { '#user': 'qa.user', '#dob': '1990-01-01' } }, SIGN, id, {
+      confirmedIdentifiers: ['#user'],
+    });
+    expect(document.querySelector<HTMLInputElement>('#user')!.value).toBe('qa.user');
+    expect(document.querySelector<HTMLInputElement>('#dob')!.value).toBe('');
+  });
+
+  it('describes the plan by labels, naming only the sign-in identifier as unlockable', async () => {
+    const SIGN = 'https://portal.example.com/signin.html';
+    document.body.innerHTML = `<form><label for="user">Email</label><input id="user" type="email" name="user">
+      <label for="pass">Password</label><input id="pass" type="password" name="pass"></form>`;
+    vi.stubGlobal('location', { href: SIGN });
+    const id = capturePageObservation(SIGN).formSnapshotId!;
+    const described = (await fillObservedForm(
+      { fields: { '#user': 'a', '#pass': 'b' } },
+      SIGN,
+      id,
+      { describeOnly: true },
+    )) as unknown as { described: Array<{ key: string; label: string; identifier: boolean }> };
+    expect(described.described.find((f) => f.key === '#user')).toMatchObject({
+      label: 'Email',
+      identifier: true,
+    });
+    expect(described.described.find((f) => f.key === '#pass')?.identifier).toBe(false);
+  });
+
+  it('says what each field holds after a fill, so a filled field is never read as empty', async () => {
+    const BANK = 'http://www.qa-bank-1209.com:8765/signin.html';
+    document.body.innerHTML = `<form><label for="user">Email</label><input id="user" type="email" name="user">
+      <label for="pass">Password</label><input id="pass" type="password" name="pass"></form>`;
+    vi.stubGlobal('location', { href: BANK });
+    // The person has typed their own password; the agent never does.
+    document.querySelector<HTMLInputElement>('#pass')!.value = 'their-own-secret';
+    const id = capturePageObservation(BANK).formSnapshotId!;
+    const result = (await fillObservedForm(
+      { fields: { '#user': 'qa.user', '#pass': 'hunter2' } },
+      BANK,
+      id,
+      { confirmedIdentifiers: ['#user'] },
+    )) as unknown as {
+      summary: string;
+      verified: boolean;
+      fields: Array<{ key: string; status: string; now?: string }>;
+    };
+    // "qa.user" is typed into an email field: the page calls it invalid, but it is there. The result
+    // says what the field holds and that it was not typed again, never that it did not stick.
+    expect(result.fields.find((f) => f.key === '#user')).toMatchObject({
+      status: 'failed',
+      now: 'holds "qa.user"',
+      reason: expect.stringContaining('The field holds the requested value'),
+    });
+    expect(result.summary).not.toContain('did not retain');
+    // Withheld: filled, and the value is not in the result.
+    expect(result.fields.find((f) => f.key === '#pass')).toMatchObject({
+      status: 'skipped',
+      now: 'filled, value hidden',
+    });
+    expect(result.summary).toContain('Email now holds "qa.user"');
+    expect(result.summary).toContain('value hidden');
+    expect(result.summary).not.toContain('their-own-secret');
+    expect(result.summary).not.toContain('hunter2');
+    expect(result.summary).toContain('0 of 2 fields filled');
+  });
+
+  it('reads a withheld field as filled in the observation, never as empty and never with its value', () => {
+    const SIGN = 'https://portal.example.com/signin.html';
+    document.body.innerHTML = `<form><label for="pass">Password</label><input id="pass" type="password"></form>`;
+    vi.stubGlobal('location', { href: SIGN });
+    const empty = capturePageObservation(SIGN).text ?? '';
+    expect(empty).toContain('"state":"empty"');
+    document.querySelector<HTMLInputElement>('#pass')!.value = 'typed by the person';
+    const filled = capturePageObservation(SIGN).text ?? '';
+    expect(filled).toContain('"state":"filled, value hidden"');
+    expect(filled).not.toContain('typed by the person');
+  });
+});
