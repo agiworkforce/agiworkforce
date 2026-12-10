@@ -2059,6 +2059,42 @@ const V33_SECTIONS: ChatSystemPromptSections = {
     'here.',
 };
 
+/**
+ * v34 is v33 with the second review's corrections. The plan-locked connectors
+ * line no longer says a paid plan unlocks mail, drive or calendar, whose apps
+ * are all coming soon, and sends a request to read them to what the facts say
+ * about the app that holds them. A plan-locked phone account is told which apps
+ * can be connected, with no plan named, so a released app is never called
+ * unavailable on every plan, and the phone's not-on-plan setup line names no
+ * paid plan. The facts name the product's own add-ons inside other products,
+ * such as its Slack app, apart from connecting that product as a source of
+ * data. The apps not publicly released are named as such, in words that hold
+ * for whoever reads them, so a tester already using one is helped with it
+ * rather than told it is unavailable, and every surface that shares a Settings
+ * guidance gets the same text. Every other section renders as v33.
+ */
+const V34_SECTIONS: ChatSystemPromptSections = {
+  ...V33_SECTIONS,
+  product_facts_apps_coming_soon:
+    '- Its apps not publicly released yet (coming soon): {productsComingSoon}. If the user ' +
+    'asks how to get one, say it is coming soon and give no steps for getting it. If the user ' +
+    'is already using one, for example as a tester, help them with it as usual.',
+  'plan_locked.canUseConnectors':
+    'connecting the apps the product facts list as connectable. An app they list as coming ' +
+    'soon is not available on any plan yet, so never put it down to their plan or offer an ' +
+    'upgrade for it. When the user asks you to read their mail, calendar or files, say what ' +
+    'the product facts say about the app that holds them, and never promise a particular one',
+  connectors_not_on_plan_mobile:
+    '- Connecting apps is not on their plan. Do not bring it up unless asked.',
+  product_facts_connect_paid_mobile:
+    '- Apps that can be connected, though their plan does not include connecting apps: ' +
+    '{connectorsConnectable}.',
+  product_facts_add_ons:
+    '- Its own add-ons inside other products, set up in Settings in the web app: ' +
+    '{productAddOns}. Each is separate from connecting that product as a source of data, so a ' +
+    'product coming soon to connect does not make its add-on unavailable.',
+};
+
 export const CHAT_SYSTEM_PROMPT_VERSIONS: readonly ChatSystemPromptVersion[] = [
   { version: 1, sections: V1_SECTIONS },
   { version: 2, sections: V2_SECTIONS },
@@ -2093,6 +2129,7 @@ export const CHAT_SYSTEM_PROMPT_VERSIONS: readonly ChatSystemPromptVersion[] = [
   { version: 31, sections: V31_SECTIONS },
   { version: 32, sections: V32_SECTIONS },
   { version: 33, sections: V33_SECTIONS },
+  { version: 34, sections: V34_SECTIONS },
 ];
 
 /** The version the chat route serves unless a variant or a rollout picks another. */

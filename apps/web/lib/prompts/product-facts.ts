@@ -65,6 +65,12 @@ const SURFACE_PRODUCT: Readonly<Record<SurfaceId, ProductKey>> = {
 
 const CONNECTORS_NAV_KEY = 'connectors';
 const CONNECTORS_FALLBACK_NAV_KEY = 'plugins';
+/**
+ * Settings panes for the product's own add-ons inside other products, such as
+ * the Slack app. They share a name with a connector that may be coming soon,
+ * so the facts name them apart.
+ */
+const ADD_ON_NAV_KEYS: readonly string[] = ['slack'];
 
 function listed(names: readonly string[]): string {
   return names.join(', ');
@@ -82,6 +88,15 @@ function connectorsPaneOf(groups: readonly SettingsNavGroupResolved[]): string {
     items.find((item) => item.key === CONNECTORS_NAV_KEY) ??
     items.find((item) => item.key === CONNECTORS_FALLBACK_NAV_KEY);
   return pane ? `Settings, under ${pane.label}` : 'Settings';
+}
+
+function addOnsOf(groups: readonly SettingsNavGroupResolved[]): string {
+  return listed(
+    groups
+      .flatMap((group) => group.items)
+      .filter((item) => ADD_ON_NAV_KEYS.includes(item.key))
+      .map((item) => item.label),
+  );
 }
 
 function uniqueSorted(names: readonly string[]): string[] {
@@ -130,6 +145,7 @@ export function productFactValues(
   const appsComingSoon = surfaces
     .filter((surface) => !isReleased(surface, surfaceStatus))
     .map((surface) => PRODUCT_NAMES[SURFACE_PRODUCT[surface]]);
+  const addOns = addOnsOf(groups);
   const plans = [
     ...new Set(
       ['free', ...SELF_SERVE_PAID_PLAN_TIERS].map((tier) => getBillingPlanPricing(tier).label),
@@ -149,16 +165,11 @@ export function productFactValues(
       ? {}
       : { settingsSections: settingsSectionsOf(groups) }),
     connectorsPane: connectorsPaneOf(groups),
-    // The phone names no plan, so a plan-locked account gets no connect line
-    // there; the plan-locked rule already says what to tell them.
-    connectorAccess: !connectableLine
-      ? 'unavailable'
-      : input.settingsGuidance === 'mobile' && input.connectorAccess === 'paid_plan'
-        ? 'unknown'
-        : input.connectorAccess,
+    connectorAccess: !connectableLine ? 'unavailable' : input.connectorAccess,
     ...(connectableLine ? { connectorsConnectable: connectableLine } : {}),
     ...(comingSoon.length > 0 ? { connectorsComingSoon: listed(comingSoon) } : {}),
     connectorNames: uniqueSorted([...connectable, ...comingSoon]),
+    ...(addOns.length > 0 ? { productAddOns: addOns } : {}),
     // The phone points to no plan, upgrade, price or purchase.
     ...(input.settingsGuidance === 'mobile' ? {} : { plans: listed(plans) }),
   };

@@ -286,7 +286,7 @@
       "messageLength": "Diese Nachricht ist für das ausgewählte Modell zu lang. Kürzen Sie sie oder senden Sie sie in Teilen, oder wählen Sie ein Modell mit größerem Kontextfenster.",
       "outputLimit": "Die Antwort hat die maximale Länge dieses Modells erreicht und endet dort. Bitten Sie um eine kürzere Antwort oder teilen Sie die Anfrage auf.",
       "attachment": "Dieses Modell konnte einen der Anhänge nicht lesen. Entfernen Sie ihn oder wählen Sie ein Modell, das diesen Dateityp unterstützt.",
-      "imageRefused": "Das Modell konnte ein angehängtes Bild nicht lesen. Entfernen Sie es und senden Sie erneut, oder senden Sie Ihre Nachricht ohne das Bild.",
+      "imageRefused": "Das Modell konnte ein Bild in diesem Chat nicht lesen. Senden Sie eine neue Nachricht, um ohne das Bild weiterzumachen.",
       "toolCall": "Das Modell hat einen Tool-Aufruf erzeugt, den diese Anfrage nicht annehmen konnte. Versuchen Sie es erneut oder deaktivieren Sie die Tools, die dieser Schritt nicht braucht.",
       "contentFiltered": "Das Sicherheitssystem des Anbieters hat diese Anfrage abgelehnt.",
       "planRestriction": "Das ausgewählte Modell ist nicht in Ihrem Tarif enthalten. Wählen Sie ein Modell, das Ihr Tarif enthält.",
@@ -326,6 +326,7 @@
       "sharedFreeAllowance": "das kostenlose Modell hat das Kontingent aufgebraucht, das sich alle Nutzer des Free-Tarifs teilen. Das ist kein Limit Ihres Kontos.",
       "emptyResponse": "es wurde keine Antwort zurückgegeben.",
       "timeBudget": "diese Antwort brauchte mehr Zeit, als ein Durchlauf zulässt, und wurde beendet, bevor sie geschrieben war.",
+      "imageRefused": "das Modell konnte ein Bild in diesem Chat nicht lesen.",
       "contextFull": "dieser Chat ist voll."
     },
     "wait": {

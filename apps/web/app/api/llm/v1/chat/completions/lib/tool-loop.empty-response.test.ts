@@ -216,7 +216,11 @@ describe('runToolLoop, a clean but empty provider step', () => {
     expect(output).toContain('"reason":"refusal"');
   });
 
-  it('ends a block on a continued leg as stopped, never starting with the declined sentence', async () => {
+  // A continued leg follows text an earlier leg showed, so the block stops the
+  // answer instead of starting it with the sentence. It is still a block, and
+  // every settlement path reads the marker to release the hold when no usage
+  // was reported, never charging the reservation estimate for nothing.
+  it('ends a block on a resumed leg as stopped, and still tells the caller it was blocked', async () => {
     mockBuildToolLoopStream.mockResolvedValue(blockedStream());
     const onSafetyDeclined = vi.fn();
 
@@ -231,6 +235,59 @@ describe('runToolLoop, a clean but empty provider step', () => {
 
     expect(output).not.toContain(SAFETY_DECLINED_ANSWER);
     expect(lastFinishReason(output)).toBe('refusal');
+    expect(output).toContain('"reason":"refusal"');
+    expect(onSafetyDeclined).toHaveBeenCalledExactlyOnceWith({ sentenceShown: false });
+  });
+
+  it("ends a typed policy block on the person's Continue as stopped, and still tells the caller", async () => {
+    mockBuildToolLoopStream.mockRejectedValue(
+      Object.assign(new Error('Input data may contain inappropriate content.'), {
+        classification: {
+          category: 'safety',
+          code: SAFETY_POLICY_REJECTION_CODE,
+          retryable: false,
+          fallbackable: false,
+        },
+      }),
+    );
+    const onSafetyDeclined = vi.fn();
+    const continued = makeProcessed({
+      chatRequest: {
+        model: 'gemini-test',
+        stream: true,
+        messages: [
+          { role: 'user', content: 'summarise the repository' },
+          { role: 'assistant', content: 'The repository holds' },
+        ],
+      } as never,
+    });
+
+    const output = await drain(runToolLoop(continued, { approvalMode: 'auto', onSafetyDeclined }));
+
+    expect(output).not.toContain(SAFETY_DECLINED_ANSWER);
+    expect(output).not.toContain('x_stream_error');
+    expect(lastFinishReason(output)).toBe('refusal');
+    expect(onSafetyDeclined).toHaveBeenCalledExactlyOnceWith({ sentenceShown: false });
+  });
+
+  it('does not mark a block after this leg already showed text as declined', async () => {
+    mockBuildToolLoopStream.mockResolvedValue(
+      sseStream([
+        { choices: [{ index: 0, delta: { content: 'Here is the start of it.' } }] },
+        { choices: [{ index: 0, delta: {}, finish_reason: 'refusal' }] },
+      ]),
+    );
+    const onSafetyDeclined = vi.fn();
+
+    await drain(
+      runToolLoop(makeProcessed(), {
+        approvalMode: 'auto',
+        invocationContinuation: true,
+        initialCompletedSteps: 1,
+        onSafetyDeclined,
+      }),
+    );
+
     expect(onSafetyDeclined).not.toHaveBeenCalled();
   });
 
@@ -280,7 +337,7 @@ describe('runToolLoop, a clean but empty provider step', () => {
     const onSafetyDeclined = vi.fn();
     await drain(runToolLoop(makeProcessed(), { approvalMode: 'auto', onSafetyDeclined }));
 
-    expect(onSafetyDeclined).toHaveBeenCalledOnce();
+    expect(onSafetyDeclined).toHaveBeenCalledExactlyOnceWith({ sentenceShown: true });
     expect(mockRecordRouteOutcome).not.toHaveBeenCalled();
   });
 

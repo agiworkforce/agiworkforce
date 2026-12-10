@@ -14475,7 +14475,7 @@
                 "Admin turns Public sharing off before an audit; members get a refusal on new links.",
                 "Admin removes one member's access to a shared project.",
                 "Admin selects 'Stop sharing' on a project so everyone loses it.",
-                "Admin leaves Memory off for a regulated workspace."
+                "Admin turns Memory off for a regulated workspace."
               ]
             },
             "user_experience": {
@@ -14655,7 +14655,7 @@
                 "kind": "table",
                 "name": "organization_admin_policies",
                 "path": "apps/web/db/neon/0140_external_sharing_policy.sql",
-                "role": "external_sharing_enabled (default true) and allow_memory (default false)"
+                "role": "external_sharing_enabled (default true); allow_memory (default false) comes from `apps/web/db/neon/0164_memory_policy_and_context_compaction.sql`"
               },
               {
                 "kind": "table",
@@ -14682,7 +14682,7 @@
                   "evidence": "managed-compute-gate.ts:480-490"
                 },
                 {
-                  "what_happens": "Chat turn loads memory policy; an organization without allow_memory gets the disabled policy and no memory is read.",
+                  "what_happens": "Chat turn loads memory policy; an organization that saved allow_memory off gets the disabled policy and no memory is read; one that never saved a policy leaves memory to the member.",
                   "runs_on": "our servers",
                   "evidence": "managed-memory-context-service.ts:240-252"
                 },
@@ -14781,7 +14781,7 @@
                 },
                 {
                   "path": "apps/web/lib/services/__tests__/managed-memory-context-service.test.ts",
-                  "covers": "Disabled for organization without policy, closed on read error"
+                  "covers": "leaves memory to the member when the workspace has never saved a policy, keeps memory off for a workspace whose owner saved it off, closed on read error"
                 },
                 {
                   "path": "apps/web/features/settings/sections/WorkspacePolicySection.test.tsx",
@@ -14822,7 +14822,7 @@
                 {
                   "name": "Memory off",
                   "steps": [
-                    "Leave Memory off, personal memory on.",
+                    "As an admin, turn Memory off for the workspace (a fresh workspace leaves it on), with the member's own personal memory on.",
                     "Ask a question that memory would answer."
                   ],
                   "expected": "No memory context used."

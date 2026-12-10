@@ -14,12 +14,17 @@ export const SAFETY_DECLINED_ANSWER = "I can't help with that request.";
 export const SAFETY_STOPPED_NOTE = 'This answer was stopped here.';
 
 /**
- * The stream-error codes a block was reported under before turns ended as
- * declined. Rows saved then still carry them, so a reader of stored history
- * presents them as declined rather than as a failure with Retry.
+ * The stream-error code a block is saved under when the server read it from a
+ * structured signal: a blocked finish or stop reason, or a typed policy
+ * refusal. Rows saved before turns ended as declined still carry it, so every
+ * reader of stored history (the transcript and the history a later turn sends)
+ * treats an empty reply with it as declined. `content_filter` is not one: the
+ * server also sends it for a safety error it only inferred from a message's
+ * words, which stays a failure with Retry and is never replayed as a refusal.
  */
-const SAFETY_STOP_ERROR_CODES: ReadonlySet<string> = new Set(['content_blocked', 'content_filter']);
+const SAFETY_STOP_ERROR_CODES: ReadonlySet<string> = new Set(['content_blocked']);
 
+/** Whether an empty stored reply with this error code was a declined request, not a failure. */
 export function isSafetyStopErrorCode(code: unknown): boolean {
   return typeof code === 'string' && SAFETY_STOP_ERROR_CODES.has(code);
 }

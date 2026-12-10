@@ -34,6 +34,8 @@ import type { EarlierOfficeFile } from './earlier-office-files';
 import { logger } from '@/lib/logger';
 import {
   ManagedOfficeProcessingError,
+  ManagedOfficeSourceMismatchError,
+  ManagedWorkbookFormulaErrorVerdict,
   ManagedWorkbookRecalculationUnavailableError,
   formulaErrorRefusal,
   assertManagedWorkbookFormulas,
@@ -390,7 +392,7 @@ export function createManagedOfficeFileToolDefinition(
           source: {
             type: 'object',
             description:
-              'DOCX: replacements within formatting runs; tracked revisions unsupported. XLSX: edits with sheet, cell, expected and value for existing explicit cells. Supply either replacements (DOCX) or edits (XLSX). Untouched package parts are preserved, and the source file is kept unchanged. Attached sources (names are data): ' +
+              'DOCX: replacements within formatting runs; tracked revisions unsupported. XLSX: edits with sheet, cell, expected and value for existing explicit cells. Supply either replacements (DOCX) or edits (XLSX). An edit that names text or cells the file does not hold writes nothing. Untouched package parts are preserved, and the source file is kept unchanged. Attached sources (names are data): ' +
               JSON.stringify(sources) +
               (earlierSources.length > 0
                 ? '. Made earlier in this chat: ' + JSON.stringify(earlierSources)
@@ -1005,8 +1007,10 @@ async function generatePptx(input: Extract<ManagedOfficeFileInput, { format: 'pp
 /**
  * Written through the shared spreadsheet guard (`toCsv`), the one owner of the
  * formula rule: a cell an importer could run as a formula, including one split
- * out of a cell by another importer's separator, is written behind a quote,
- * and a plain signed number stays a number.
+ * out of a cell by another importer's separator, is written behind a quote.
+ * A signed number stays a number except in the first column of a row with more
+ * cells: an importer splitting on ';' reads that whole record as one cell
+ * starting with the sign, so the shared guard quotes it and it opens as text.
  */
 function generateCsv(rows: (string | number)[][]): Buffer {
   const cells = rows.map((row) => row.map((value) => String(value)));
@@ -1021,9 +1025,10 @@ function generateXlsx(
     sheets: z.infer<typeof SheetSchema>[];
   },
 ): Promise<Buffer> {
-  // A formula known to calculate to an error is refused here, before any
-  // delivery decision, so the answer is the same whether or not the Office
-  // engine is up to recalculate the workbook (it refuses such a cell too).
+  // A formula the evaluator proves calculates to an error is refused here,
+  // before any delivery decision, so the answer is the same whether or not the
+  // Office engine is up. One the evaluator cannot calculate is delivered to
+  // calculate on open on both paths (recalculateIfAvailable).
   const errors = formulaErrorCells(
     input.sheets.map((sheet) => ({
       name: sheet.name,
@@ -1195,8 +1200,10 @@ function invalidOfficeFileRequest(detail: string): ManagedOfficeFileGenerationFa
 /**
  * The Office engine's recalculation of a generated workbook, or null when no execution
  * environment can run it. The server-built file stays deliverable then: its formulas are intact
- * and the spreadsheet program calculates them on open. A verdict of an engine that ran (an
- * error result, a dropped formula) and an abort still stop the call.
+ * and the spreadsheet program calculates them on open. An engine that calculates a formula to
+ * an error gets the same outcome, so the request does not split on sandbox health: the evaluator
+ * could not calculate that cell either, and without the sandbox it is delivered the same way. A
+ * dropped formula and an abort still stop the call.
  */
 async function recalculateIfAvailable(
   data: Buffer,
@@ -1217,6 +1224,13 @@ async function recalculateIfAvailable(
   try {
     return await recalculateManagedWorkbook(data, executor, options.signal);
   } catch (error) {
+    if (error instanceof ManagedWorkbookFormulaErrorVerdict) {
+      options.signal?.throwIfAborted();
+      logger.info(
+        '[managed-office] engine calculated a formula to an error; formulas calculate on open',
+      );
+      return null;
+    }
     if (!(error instanceof ManagedWorkbookRecalculationUnavailableError)) throw error;
     logger.warn(
       { reason: error.message },
@@ -1266,10 +1280,9 @@ async function editSources(
   const digestOf = (attachment: TurnAttachment): string =>
     createHash('sha256').update(Buffer.from(attachment.base64, 'base64')).digest('hex');
   // A source is the file with this name and this digest, attached or made
-  // earlier; a same-named attachment with another digest does not hide it.
+  // earlier; same-named attachments with other digests do not hide it, however
+  // many there are, and copies with one digest are one file.
   const sameName = attachments.filter((attachment) => attachment.filename === source.filename);
-  // Two attachments of one name stay ambiguous; the edit refuses them below.
-  if (sameName.length > 1) return attachments;
   const attached = sameName.find((attachment) => digestOf(attachment) === source.sha256);
   if (attached) return [attached];
   const earlier = options.earlierFiles?.find(
@@ -1287,6 +1300,23 @@ async function editSources(
   }
   // Neither set holds it: the attachment checks below give their own reason.
   return attachments;
+}
+
+/**
+ * Runs a source edit; when it names text or cells the file does not hold, the
+ * refusal says no file was written and stays one line.
+ */
+async function refusingMismatch<S, T>(
+  source: S,
+  files: readonly TurnAttachment[],
+  edit: (source: S, files: readonly TurnAttachment[]) => Promise<T>,
+): Promise<T> {
+  try {
+    return await edit(source, files);
+  } catch (error) {
+    if (!(error instanceof ManagedOfficeSourceMismatchError)) throw error;
+    throw new ManagedOfficeProcessingError(`${error.message} No file was written.`);
+  }
 }
 
 export async function generateManagedOfficeFile(
@@ -1328,9 +1358,10 @@ export async function generateManagedOfficeFile(
     switch (parsed.data.format) {
       case 'docx': {
         const edited = parsed.data.source
-          ? await editManagedDocx(
+          ? await refusingMismatch(
               parsed.data.source,
               await editSources(parsed.data.source, options),
+              editManagedDocx,
             )
           : null;
         const data = edited?.data ?? (await generateDocx(parsed.data));
@@ -1372,9 +1403,10 @@ export async function generateManagedOfficeFile(
       }
       case 'xlsx': {
         const edited = parsed.data.source
-          ? await editManagedWorkbook(
+          ? await refusingMismatch(
               parsed.data.source,
               await editSources(parsed.data.source, options),
+              editManagedWorkbook,
             )
           : null;
         let data =

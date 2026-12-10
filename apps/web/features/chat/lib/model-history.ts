@@ -5,6 +5,7 @@ import {
   projectPersistedMessageMetadata,
 } from '@agiworkforce/cloud-contracts';
 import {
+  isAutoModeModelId,
   isSafetyStopErrorCode,
   replayedReplyEffort,
   SAFETY_DECLINED_ANSWER,
@@ -245,41 +246,66 @@ function derivedCallId(messageId: string, index: number, used: Set<string>): str
 }
 
 /**
- * The fences a stored tool result can open: the server's own `<untrusted_*>`
- * tags and a remote MCP server's `<mcp_tool_result untrusted="true" ...>`
- * envelope, which carries attributes.
+ * Fences are read by their shape, never by a list of names. Every tool that
+ * fences its output (the server's `<untrusted_*>` tags, a remote MCP server's
+ * `<mcp_tool_result untrusted="true" ...>`, the skill tool's `<skill_result>`,
+ * `<skill_file>` and `<skill_files>`) names its fence in lower snake case with
+ * at least one underscore and quotes every attribute value, so a fence a new
+ * tool adds is closed the same way. Tool output that only looks like markup
+ * (`<path>`, `List<Integer>`, `<stdio.h>`, an HTML page) has no such name and
+ * is left as it is.
  */
-const FENCE_NAME = String.raw`untrusted_[A-Za-z0-9_-]+|mcp_tool_result`;
-const UNTRUSTED_TAG = new RegExp(String.raw`<(\/?)(${FENCE_NAME})(?:\s[^<>]*)?>`, 'g');
+const FENCE_NAME = String.raw`[a-z][a-z0-9]*(?:_[a-z0-9]+)+`;
+const FENCE_ATTRIBUTE = String.raw`[ \t]+[A-Za-z_:][\w.:-]*[ \t]*=[ \t]*(?:"[^"\n]*"|'[^'\n]*')`;
+const FENCE_TAG = new RegExp(
+  String.raw`<(\/?)(${FENCE_NAME})(?:${FENCE_ATTRIBUTE})*[ \t]*(\/?)>`,
+  'g',
+);
 /**
- * A tag the cut split in two, such as `<untrusted_web_res` or a fence opener cut
- * inside its attributes, at the very end.
+ * A tag the cut split in two at the very end: a name cut short, such as
+ * `<untrusted_web_res`, or a fence opener cut inside its attributes, such as
+ * `<skill_result untrusted="true" name="do`. Only a fence name followed by
+ * quoted attributes counts as the second, on one line, so prose such as
+ * `stayed <limit so nothing else came back` keeps every word.
  */
-const CUT_TAG_TAIL = new RegExp(String.raw`<\/?(?:[A-Za-z0-9_-]*|(?:${FENCE_NAME})\s[^<>]*)$`);
+const CUT_TAG_TAIL = new RegExp(
+  String.raw`<\/?[A-Za-z0-9_-]*$|<${FENCE_NAME}(?:${FENCE_ATTRIBUTE})*(?:[ \t]+(?:[A-Za-z_:][\w.:-]*(?:[ \t]*=[ \t]*(?:"[^"\n]*|'[^'\n]*)?)?)?)?$`,
+);
 
 /**
- * Closes every untrusted fence a cut prefix left open, innermost first. Left
- * open, the note after it, and every trusted turn after that, would read as
- * part of the fenced tool output.
+ * An opener a fence would write: it starts its line, or it carries a quoted
+ * attribute. A snake_case placeholder inside text (`convert <input_file>`) is
+ * neither, so it opens nothing and gets no closer the tool never printed.
+ */
+function opensFence(text: string, match: RegExpMatchArray): boolean {
+  if (match[0].includes('=')) return true;
+  const lineStart = text.lastIndexOf('\n', (match.index ?? 0) - 1) + 1;
+  return text.slice(lineStart, match.index).trim() === '';
+}
+
+/**
+ * Closes every fence a cut prefix left open, innermost first and each name
+ * once. Left open, the note after it, and every trusted turn after that, would
+ * read as part of the fenced tool output. A closer also closes whatever opened
+ * inside it and never closed.
  */
 function closedFences(text: string): string {
   const trimmed = text.replace(CUT_TAG_TAIL, '');
   const open: string[] = [];
-  for (const match of trimmed.matchAll(UNTRUSTED_TAG)) {
-    const tag = match[2] as string;
-    if (match[1] === '/') {
-      const at = open.lastIndexOf(tag);
-      if (at >= 0) open.splice(at, 1);
-    } else {
-      open.push(tag);
+  for (const match of trimmed.matchAll(FENCE_TAG)) {
+    const [, closing, name = '', selfClosing] = match;
+    if (selfClosing) continue;
+    if (closing) {
+      const at = open.lastIndexOf(name);
+      if (at >= 0) open.length = at;
+    } else if (opensFence(trimmed, match)) {
+      open.push(name);
     }
   }
-  return open.length === 0
+  const closers = [...new Set(open.reverse())];
+  return closers.length === 0
     ? trimmed
-    : `${trimmed}\n${open
-        .reverse()
-        .map((tag) => `</${tag}>`)
-        .join('\n')}`;
+    : `${trimmed}\n${closers.map((tag) => `</${tag}>`).join('\n')}`;
 }
 
 /** A kept prefix as the model is shown it: closed and marked when the save may have cut it. */
@@ -516,12 +542,13 @@ function assistantTurns(
  * The code a reply carries when a provider refused a picture the server's own
  * decode accepted (`PROVIDER_REFUSED_IMAGE_CODE` in the completions route's
  * upstream error copy). It names no file, and a picture replayed in history
- * goes out again with every later request, so the history leaves pictures out
- * here. A file the server itself refused (`unreadable_attachment`, too many,
- * too large together, unsupported) is not handled here: the server names it,
- * and on a later turn reads only that file down to a note and sends the rest.
- * A model-specific refusal (`attachment_too_large`) is not either, since the
- * model the person moves to may read the file.
+ * goes out again with every later request, so the history leaves out the
+ * suspects (`refusedAttachmentsByMessage`). A file the server itself refused
+ * (`unreadable_attachment`, too many, too large together, unsupported) is not
+ * handled here: the server names it, and on a later turn reads only that file
+ * down to a note and sends the rest. A model-specific refusal
+ * (`attachment_too_large`) is not either, since the model the person moves to
+ * may read the file.
  */
 const PROVIDER_REFUSED_IMAGE_CODE = 'provider_refused_image';
 const MAX_REFUSED_ATTACHMENT_NAME_CHARS = 120;
@@ -545,10 +572,55 @@ function latestReplyTo(messages: readonly Message[], index: number): Message | u
   return latest;
 }
 
-function providerRefusedAnImage(reply: Message | undefined): boolean {
+/**
+ * A refused picture the history must stop sending: the reply failed with the
+ * provider's image refusal before its first model call returned. A reply that
+ * ran a tool got past that call, so every picture the history and the message
+ * sent was read; the refused one was made during the turn (a screenshot, a
+ * rendered page) and is never replayed. The page saves the calls as `tools`;
+ * a row the server saves itself marks a tool run in `toolInvocations.observed`.
+ */
+function refusedAReplayedPicture(reply: Message | undefined): reply is Message {
   if (!reply || reply.role !== 'assistant') return false;
   const code = reply.metadata?.errorCode ?? reply.metadata?.streamError?.code;
-  return code === PROVIDER_REFUSED_IMAGE_CODE;
+  if (code !== PROVIDER_REFUSED_IMAGE_CODE) return false;
+  const tools = reply.metadata?.tools;
+  if (Array.isArray(tools) && tools.length > 0) return false;
+  const invocations = (reply.metadata as Record<string, unknown> | undefined)?.['toolInvocations'];
+  return (invocations as { observed?: unknown } | undefined)?.observed !== true;
+}
+
+function nonEmptyString(value: unknown): string | undefined {
+  return typeof value === 'string' && value.trim() ? value.trim() : undefined;
+}
+
+/**
+ * The model and provider that served a reply, or nothing when the row does not
+ * say. Auto names no model, so it never counts as one.
+ */
+function servedRoute(reply: Message): { model: string; provider?: string } | undefined {
+  const metadata = reply.metadata as Record<string, unknown> | undefined;
+  const model =
+    nonEmptyString(metadata?.['servedModel']) ??
+    nonEmptyString(reply.model) ??
+    nonEmptyString(metadata?.['model']);
+  if (!model || isAutoModeModelId(model)) return undefined;
+  const provider = nonEmptyString(metadata?.['provider']) ?? nonEmptyString(reply.provider);
+  return { model, ...(provider ? { provider: provider.toLowerCase() } : {}) };
+}
+
+function sameRoute(
+  a: { model: string; provider?: string },
+  b: { model: string; provider?: string },
+): boolean {
+  return a.model === b.model && (!a.provider || !b.provider || a.provider === b.provider);
+}
+
+/** A reply that answered: text and no failure. */
+function answered(reply: Message | undefined): reply is Message {
+  if (!reply || reply.role !== 'assistant' || reply.error) return false;
+  if (reply.metadata?.errorCode || reply.metadata?.streamError) return false;
+  return hasVisibleHistoryText(reply.content);
 }
 
 type MessageAttachment = NonNullable<Message['attachments']>[number];
@@ -557,48 +629,84 @@ function isImageAttachment(attachment: MessageAttachment): boolean {
   return attachment.type === 'image' || isChatImageMimeType(attachment.mimeType ?? '');
 }
 
-function carriesImages(message: Message | undefined): boolean {
-  return message?.role === 'user' && (message.attachments ?? []).some(isImageAttachment);
+/** A PDF goes to the model with its pages as pictures when it has no text layer. */
+function isPdfAttachment(attachment: MessageAttachment): boolean {
+  return attachment.mimeType === 'application/pdf' || /\.pdf$/i.test(attachment.name ?? '');
 }
 
 /**
- * The person's messages whose pictures are left out of the replay. The refusal
- * does not say which picture failed, so the newest are taken first: the
- * refused turn's own pictures when it sent any, and otherwise every picture
- * sent before it, one of which the provider read again with that turn. When
- * the turn's own pictures were not the bad ones, the next turn fails once more
- * with no picture of its own, and the earlier ones are left out from then on.
+ * The attachments left out of the replay, by message. The refusal does not say
+ * which picture failed, so the suspects are the attachments the refused request
+ * carried that the refusing model had not already read: a message is read once
+ * a later request that still carried it was answered on the same model and
+ * provider. Pictures are taken first, all at once, so a bad picture on an
+ * earlier message stops the failures in one turn. With no such picture, the
+ * picture came from a PDF's pages, so those PDFs are taken. Only when every
+ * suspect was already read (the route changed under the same model name, say)
+ * are the read pictures taken, so the chat always heals. A request that held a
+ * new picture and a scanned PDF fails once more if the PDF was the bad one.
+ * Other files are never touched.
  */
-function messagesWithRefusedImages(messages: readonly Message[]): ReadonlySet<number> {
-  const withheld = new Set<number>();
-  messages.forEach((message, index) => {
-    if (message.role !== 'user' || !providerRefusedAnImage(latestReplyTo(messages, index))) return;
-    if (carriesImages(message)) {
-      withheld.add(index);
-      return;
+function refusedAttachmentsByMessage(
+  messages: readonly Message[],
+): ReadonlyMap<number, ReadonlySet<MessageAttachment>> {
+  const replies = messages.map((message, index) =>
+    message.role === 'user' ? latestReplyTo(messages, index) : undefined,
+  );
+  const withheld = new Map<number, Set<MessageAttachment>>();
+  const readBy = (route: ReturnType<typeof servedRoute>, from: number, before: number) => {
+    if (!route) return false;
+    for (let at = from; at < before; at += 1) {
+      const reply = replies[at];
+      if (!answered(reply)) continue;
+      const served = servedRoute(reply);
+      if (served && sameRoute(served, route)) return true;
     }
-    for (let earlier = 0; earlier < index; earlier += 1) {
-      if (carriesImages(messages[earlier])) withheld.add(earlier);
+    return false;
+  };
+  messages.forEach((message, index) => {
+    const reply = replies[index];
+    if (message.role !== 'user' || !refusedAReplayedPicture(reply)) return;
+    const route = servedRoute(reply);
+    const carried = (test: (attachment: MessageAttachment) => boolean, unread: boolean) =>
+      messages
+        .slice(0, index + 1)
+        .flatMap((sent, at) =>
+          sent.role !== 'user' || (unread && readBy(route, at, index))
+            ? []
+            : (sent.attachments ?? [])
+                .filter((attachment) => test(attachment) && !withheld.get(at)?.has(attachment))
+                .map((attachment) => [at, attachment] as const),
+        );
+    let suspects = carried(isImageAttachment, true);
+    if (suspects.length === 0) suspects = carried(isPdfAttachment, true);
+    if (suspects.length === 0) suspects = carried(isImageAttachment, false);
+    if (suspects.length === 0) suspects = carried(isPdfAttachment, false);
+    for (const [at, attachment] of suspects) {
+      const set = withheld.get(at) ?? new Set<MessageAttachment>();
+      set.add(attachment);
+      withheld.set(at, set);
     }
   });
   return withheld;
 }
 
 /**
- * A message sent again without its pictures: its text, its other files, and a
- * line naming the pictures left out. The names are the person's own, quoted on
- * one line as data.
+ * A message sent again without the attachments left out: its text, its other
+ * files, and a line naming what was left out. The names are the person's own,
+ * quoted on one line as data.
  */
-function withoutRefusedImages(
+function withoutRefusedAttachments(
   message: Message,
+  refused: ReadonlySet<MessageAttachment>,
   mode: ModelHistoryContentMode,
 ): ModelHistoryContent {
   const attachments = message.attachments ?? [];
   const names = attachments
-    .filter(isImageAttachment)
+    .filter((attachment) => refused.has(attachment))
     .map((attachment) =>
       JSON.stringify(
-        (attachment.name || 'an image')
+        (attachment.name || 'an attachment')
           .replace(/\s+/g, ' ')
           .trim()
           .slice(0, MAX_REFUSED_ATTACHMENT_NAME_CHARS),
@@ -612,7 +720,7 @@ function withoutRefusedImages(
   const rest = messageContent(
     {
       ...message,
-      attachments: attachments.filter((attachment) => !isImageAttachment(attachment)),
+      attachments: attachments.filter((attachment) => !refused.has(attachment)),
     },
     mode,
   );
@@ -638,10 +746,14 @@ export function buildModelHistory(
 ): ModelHistoryMessage[] {
   const mode = options.content ?? 'model';
   const usedCallIds = new Set<string>();
-  const refusedImages = mode === 'model' ? messagesWithRefusedImages(messages) : new Set<number>();
+  const refused =
+    mode === 'model'
+      ? refusedAttachmentsByMessage(messages)
+      : new Map<number, ReadonlySet<MessageAttachment>>();
   return messages.flatMap((message, index): ModelHistoryMessage[] => {
-    const content = refusedImages.has(index)
-      ? withoutRefusedImages(message, mode)
+    const left = refused.get(index);
+    const content = left
+      ? withoutRefusedAttachments(message, left, mode)
       : messageContent(message, mode);
     const effort = replayedReplyEffort(message.role, message.metadata?.appliedEffort);
     const own: ModelHistoryMessage[] =

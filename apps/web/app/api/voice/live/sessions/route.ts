@@ -25,6 +25,7 @@ import {
   buildSpendLimitGateResponse,
 } from '@/lib/managed-compute-gate';
 import { buildManagedRouteGateResponse } from '@/lib/server/managed-cloud-routing/route-gate';
+import { usageRefusalForAccount } from '@/lib/services/account-usage-refusal';
 import { authenticatedRequestSurface } from '@/app/api/llm/v1/chat/completions/lib/request-surface';
 import { isAppError } from '@/lib/errors';
 import { connectorsAllowedForTurn } from '@/lib/connectors/connector-capability';
@@ -492,7 +493,12 @@ async function handleCreateLiveSession(request: NextRequest) {
     await releaseAdmission();
     if (isAppError(error)) throw error;
     if (error instanceof ManagedUsageRequestError) {
-      return voiceUsageErrorResponse(request, error, limitResets);
+      const refusal = await usageRefusalForAccount(error, {
+        db: scoped.db,
+        userId,
+        surface: authenticatedRequestSurface(request),
+      });
+      return voiceUsageErrorResponse(request, refusal.error, limitResets, refusal.recovery);
     }
     logger.error(
       { event: 'live_voice_reservation_failed', error, userId, model: liveModel.id },

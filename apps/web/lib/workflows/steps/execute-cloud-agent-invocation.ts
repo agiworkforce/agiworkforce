@@ -393,7 +393,7 @@ const ToolResultSchema = z
     content: z.string(),
     isError: z.boolean(),
     retainedReference: z.string().uuid().optional(),
-    searchOutcome: z.literal('no_results').optional(),
+    searchOutcome: z.enum(['no_results', 'allowance_spent']).optional(),
     unavailable: z.boolean().optional(),
     unavailableFamily: z.literal('execution').optional(),
     interactiveCard: z
@@ -695,6 +695,8 @@ async function runCloudAgentWorkflowInvocation(
   let reportedFailure = false;
   // Set by the tool loop where it ends a provider block as the declined sentence.
   let safetyDeclined = false;
+  // False only when the blocked leg continued an answer already on screen.
+  let declinedSentenceShown = true;
   let lastStopReason: string | undefined;
   let reportedFailureCode: string | undefined;
   let lastTaskState: AgentTaskState | undefined;
@@ -771,8 +773,9 @@ async function runCloudAgentWorkflowInvocation(
   const generator =
     researchGenerator ??
     runToolLoop(processed, {
-      onSafetyDeclined: () => {
+      onSafetyDeclined: (details) => {
         safetyDeclined = true;
+        declinedSentenceShown = details?.sentenceShown !== false;
       },
       mcpTools: input.mcpTools,
       approvalMode: input.approvalMode,
@@ -1086,6 +1089,7 @@ async function runCloudAgentWorkflowInvocation(
           : 'completed';
   await settleWorkflowInvocation(input, outcome, serving, reportedFailureCode, {
     safetyDeclined: outcome === 'completed' && safetyDeclined,
+    ...(declinedSentenceShown ? {} : { declinedSentenceShown: false }),
     safetyStopped: lastStopReason === 'refusal',
   });
   return { kind: 'terminal', outcome };

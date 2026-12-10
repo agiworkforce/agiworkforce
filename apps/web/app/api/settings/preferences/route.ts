@@ -20,7 +20,7 @@ import { organizationMemoryGate } from '@/lib/services/managed-memory-context-se
 import {
   MEMORY_SWITCH_KEYS,
   memorySwitchesIn,
-  withWorkspaceMemorySwitches,
+  withAppliedMemorySwitches,
   WORKSPACE_MEMORY_SETTINGS_KEY,
 } from '@/lib/services/workspace-memory-switches';
 import { invalidateActiveOrganizationCache } from '@/lib/server/request-context-cache';
@@ -94,6 +94,15 @@ function asRecord(value: unknown): Record<string, unknown> {
   return value && typeof value === 'object' && !Array.isArray(value)
     ? (value as Record<string, unknown>)
     : {};
+}
+
+function writesCapabilities(parsed: SettingsPatch): boolean {
+  return (
+    parsed.namespace === CAPABILITIES_NAMESPACE ||
+    (!parsed.namespace &&
+      parsed.settings !== undefined &&
+      CAPABILITIES_NAMESPACE in parsed.settings)
+  );
 }
 
 function memorySwitchesSent(parsed: SettingsPatch): Record<string, boolean> {
@@ -210,7 +219,7 @@ async function handleGet(request: NextRequest) {
     ? await organizationMemoryGate(db, activeOrganizationId, userId)
     : undefined;
   const viewed = readsCapabilities
-    ? withWorkspaceMemorySwitches(stored.settings, activeOrganizationId)
+    ? withAppliedMemorySwitches(stored.settings, activeOrganizationId)
     : stored.settings;
   const availableSwitches = readsCapabilities ? AVAILABLE_CAPABILITY_SWITCHES : undefined;
 
@@ -276,11 +285,7 @@ async function handlePut(request: NextRequest) {
     );
   }
 
-  const writesMemorySwitches =
-    parsed.namespace === CAPABILITIES_NAMESPACE ||
-    (!parsed.namespace &&
-      parsed.settings !== undefined &&
-      CAPABILITIES_NAMESPACE in parsed.settings);
+  const writesMemorySwitches = writesCapabilities(parsed);
   const organizationId = writesMemorySwitches
     ? await resolveActiveOrganizationId(db, userId, request)
     : null;
@@ -312,7 +317,9 @@ async function handlePut(request: NextRequest) {
     throw createError.internal('Settings write was not confirmed');
   }
   return NextResponse.json({
-    settings: withWorkspaceMemorySwitches(row.settings, organizationId),
+    settings: writesMemorySwitches
+      ? withAppliedMemorySwitches(row.settings, organizationId)
+      : row.settings,
     version: row.version,
   });
 }
@@ -324,7 +331,9 @@ function settingsVersionConflict(
 ): NextResponse {
   const latest = {
     ...stored,
-    settings: withWorkspaceMemorySwitches(stored.settings, organizationId),
+    settings: writesCapabilities(parsed)
+      ? withAppliedMemorySwitches(stored.settings, organizationId)
+      : stored.settings,
   };
   return NextResponse.json(
     {

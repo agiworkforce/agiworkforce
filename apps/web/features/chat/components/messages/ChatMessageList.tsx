@@ -142,6 +142,7 @@ const STREAM_ERROR_REASON_BY_CAUSE: Readonly<Record<IncompleteTurnCause, string>
   contextFull: 'this chat is full.',
   outputLimit: "the answer reached this model's maximum length and stopped there.",
   attachment: 'this model could not read one of the attachments.',
+  imageRefused: 'the model could not read an image in this chat.',
   toolCall: 'the model produced a tool call this request could not accept.',
   contentFiltered: "the provider's safety system declined this request.",
   planRestriction: 'the selected model is not part of your plan.',
@@ -207,6 +208,21 @@ const MODEL_SWITCH_WORTHY_STREAM_ERROR_CODES = new Set([
   'provider_billing_exhausted',
   'model_not_found',
 ]);
+
+/**
+ * A provider that refused a picture refuses the same request again, so Retry
+ * would fail the same way; the next message is sent without the picture
+ * (`refusedAttachmentsByMessage` in model-history.ts), which the reason says.
+ */
+function streamErrorRetriesTheSameWay(message: ChatMessage): boolean {
+  const code = streamErrorCode(message) ?? errorCodeOf(message);
+  return code !== undefined && INCOMPLETE_TURN_CAUSE_BY_ERROR_CODE[code] === 'imageRefused';
+}
+
+function errorCodeOf(message: ChatMessage): string | undefined {
+  const code = (message.metadata as { errorCode?: unknown } | undefined)?.errorCode;
+  return typeof code === 'string' ? code : undefined;
+}
 
 function streamErrorNeedsModelSwitch(message: ChatMessage): boolean {
   const code = streamErrorCode(message);
@@ -2136,14 +2152,16 @@ const ChatMessageListComponent = ({
               {SWITCH_MODEL_ACTION_LABEL}
             </button>
           )}
-        <button
-          type="button"
-          onClick={() => onRegenerate?.(lastMessage.id)}
-          className={TURN_NOTICE_LINK_CLASS}
-          aria-label={RETRY_ACTION_ARIA}
-        >
-          {RETRY_ACTION_LABEL}
-        </button>
+        {!streamErrorRetriesTheSameWay(lastMessage) && (
+          <button
+            type="button"
+            onClick={() => onRegenerate?.(lastMessage.id)}
+            className={TURN_NOTICE_LINK_CLASS}
+            aria-label={RETRY_ACTION_ARIA}
+          >
+            {RETRY_ACTION_LABEL}
+          </button>
+        )}
       </>
     );
   }, [

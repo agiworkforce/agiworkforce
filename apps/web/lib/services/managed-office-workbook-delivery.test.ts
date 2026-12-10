@@ -85,6 +85,46 @@ function droppingRecalculation(cleanupFails: boolean) {
   return executor;
 }
 
+/** An environment whose engine runs and calculates every formula cell to #DIV/0!. */
+function erroringRecalculation() {
+  let staged = Buffer.alloc(0);
+  let commands = 0;
+  const executor: E2BExecutor = {
+    createFolder: async () => ({ ok: true, output: '' }),
+    writeFile: async ({ content }) => {
+      staged = Buffer.from(content, 'base64');
+      return { ok: true, output: '' };
+    },
+    runCommand: async () => {
+      commands += 1;
+      return { ok: true, output: '', stdout: '', stderr: '', exitCode: 0 };
+    },
+    listFiles: async (directory) => [
+      {
+        path: `${directory}/input.xlsx`,
+        name: 'input.xlsx',
+        isDir: false,
+        byteSize: staged.length,
+      },
+    ],
+    readFileBytes: async () => {
+      const zip = await JSZip.loadAsync(staged);
+      const xml = await zip.file('xl/worksheets/sheet1.xml')!.async('string');
+      zip.file(
+        'xl/worksheets/sheet1.xml',
+        xml.replace(
+          /<c r="([A-Z]+\d+)"([^>]*)><f>([^<]*)<\/f>(?:<v>[^<]*<\/v>)?<\/c>/g,
+          '<c r="$1"$2 t="e"><f>$3</f><v>#DIV/0!</v></c>',
+        ),
+      );
+      return zip.generateAsync({ type: 'uint8array' });
+    },
+    runCode: async () => ({ ok: false, output: '', error: 'not used' }),
+    dispose: async () => undefined,
+  };
+  return { executor, commands: () => commands };
+}
+
 async function sheetXml(data: Buffer, part = 'xl/worksheets/sheet1.xml'): Promise<string> {
   const archive = await JSZip.loadAsync(data);
   return (await archive.file(part)?.async('string')) ?? '';
@@ -138,6 +178,40 @@ describe('generated workbooks are delivered without a sandbox recalculation', ()
     }
     expect(execution.commands()).toBe(0);
   });
+
+  it.each([
+    ['the sandbox is down', false],
+    ['the sandbox is up and its engine finds the error', true],
+  ])(
+    'delivers a division by zero the evaluator cannot see the same way when %s',
+    async (_, sandboxUp) => {
+      const execution = erroringRecalculation();
+      const result = await generateManagedOfficeFile(
+        {
+          ...FRUIT_REQUEST,
+          sheets: [
+            {
+              name: 'Growth',
+              rows: [
+                ['Old', 'New', 'Growth'],
+                [0, 5, '=ROUND((B2-A2)/A2,2)'],
+              ],
+            },
+          ],
+        },
+        sandboxUp ? { executor: async () => execution.executor } : {},
+      );
+
+      expect(result).toMatchObject({ ok: true, verification: { recalculation: 'on_open' } });
+      if (!result.ok) return;
+      expect(result.notice).toContain('C2');
+      expect(result.notice).toContain('calculated when the file is opened');
+      const xml = await sheetXml(result.data);
+      expect(xml).not.toContain('t="e"');
+      expect(xml).toContain('<f>ROUND((B2-A2)/A2,2)</f>');
+      expect(execution.commands() > 0).toBe(sandboxUp);
+    },
+  );
 
   it('names the sheet of each cell in a workbook with more than one sheet, and what the preview shows', async () => {
     const execution = failingRecalculation();

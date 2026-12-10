@@ -3,7 +3,6 @@ import {
   explicitWebSearchRequestSignals,
   hasExplicitWebSearchRequestOptOut as hasExplicitWebSearchOptOut,
   webSearchRequestText as requestText,
-  withoutNonLookupTimeWords,
 } from '@agiworkforce/search';
 import { isSelfContainedResponseRequest } from '@agiworkforce/routing';
 import {
@@ -123,8 +122,7 @@ const OFFICE_HOLDER_PATTERNS = [
 
 // The recency keywords stay owned by `@agiworkforce/search`; this adds the
 // phrasings, volatile subjects and dates that list does not carry.
-export function detectFreshnessIntent(text: string, now: Date = new Date()): boolean {
-  const message = withoutNonLookupTimeWords(text);
+export function detectFreshnessIntent(message: string, now: Date = new Date()): boolean {
   if (!message.trim()) return false;
   if (detectExplicitWebSearchIntent(message) === 'recency') return true;
   if (FRESHNESS_PATTERNS.some((pattern) => pattern.test(message))) return true;

@@ -1,6 +1,7 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { PRODUCT_ROUTE_PREFIXES } from '@agiworkforce/types';
 import {
   APP_PAGE_TITLE_METADATA,
   NEW_CHAT_METADATA,
@@ -79,5 +80,50 @@ describe('in-app tab titles', () => {
         /appPageMetadata\(/u,
       );
     }
+  });
+
+  it('titles every signed-in route in the product prefixes in the in-app format, so a page nobody listed cannot keep the public one', () => {
+    const appDir = path.join(process.cwd(), 'app');
+    const ownTitle =
+      /appPageMetadata\(|conversationMetadata\(|NEW_CHAT_METADATA|APP_PAGE_TITLE_METADATA|\babsolute\s*:/u;
+    const declaresTitle = /\btitle\s*:|\bgenerateMetadata\b|\bexport const metadata\b/u;
+    const template = /APP_PAGE_TITLE_METADATA/u;
+
+    const underTemplatedLayout = (file: string): boolean => {
+      let dir = path.dirname(path.dirname(file));
+      while (dir.startsWith(appDir) && dir !== path.dirname(appDir)) {
+        const layout = path.join(dir, 'layout.tsx');
+        if (existsSync(layout) && template.test(readFileSync(layout, 'utf8'))) return true;
+        if (dir === appDir) break;
+        dir = path.dirname(dir);
+      }
+      return false;
+    };
+
+    const checked: string[] = [];
+    const offenders: string[] = [];
+    const walk = (dir: string) => {
+      for (const entry of readdirSync(dir, { withFileTypes: true })) {
+        const full = path.join(dir, entry.name);
+        if (entry.isDirectory()) {
+          walk(full);
+        } else if (entry.name === 'page.tsx' || entry.name === 'layout.tsx') {
+          const source = readFileSync(full, 'utf8');
+          if (!declaresTitle.test(source)) continue;
+          checked.push(path.relative(appDir, full));
+          if (!ownTitle.test(source) && !underTemplatedLayout(full)) {
+            offenders.push(path.relative(appDir, full));
+          }
+        }
+      }
+    };
+    for (const prefix of PRODUCT_ROUTE_PREFIXES) {
+      const dir = path.join(appDir, prefix.slice(1));
+      if (existsSync(dir)) walk(dir);
+    }
+
+    expect(checked.length).toBeGreaterThan(20);
+    expect(checked).toEqual(expect.arrayContaining(['models/page.tsx', 'developers/page.tsx']));
+    expect(offenders).toEqual([]);
   });
 });

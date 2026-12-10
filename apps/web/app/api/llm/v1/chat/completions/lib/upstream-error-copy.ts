@@ -321,11 +321,15 @@ export function mapClassifiedUpstreamError(
  * two heal differently: the server names the file it refused and leaves only
  * that file out of later turns by itself, while a provider refusal names no
  * file and the picture would go out again with every later request, so the
- * history builder leaves pictures out of the replay instead.
+ * chat history builders (web and mobile) leave the suspect pictures out of the
+ * replay. This sentence reaches every caller, a developer API caller who owns
+ * the messages array included, and no caller is named here, so it states the
+ * one move true for all of them: the next message goes without that image. The
+ * web transcript shows its own sentence for this code.
  */
 export const PROVIDER_REFUSED_IMAGE_CODE = 'provider_refused_image';
 export const PROVIDER_UNREADABLE_IMAGE_MESSAGE =
-  'The model could not read an attached image. Remove it and send again, or send your message without it.';
+  'The model could not read an image in this conversation. Send a new message without that image.';
 
 const IMAGE_REJECTION_WORDING =
   /\bimage\b[^.]*\b(?:could not be (?:processed|decoded|read)|cannot be (?:processed|decoded|read)|is not (?:a )?valid|invalid|corrupt\w*|unsupported)\b|\b(?:could not|cannot|unable to|failed to) (?:process|decode|read|parse)\b[^.]*\bimage\b|\b(?:invalid|unsupported|corrupt\w*) image\b|\bnot (?:appear to be )?a valid (?:png|jpe?g|gif|webp|image)\b/i;
@@ -439,13 +443,13 @@ function upstreamCopy(
           'The response hit the maximum output length for this model. Ask for a shorter answer, or split the request.',
       };
 
-    // A safety stop is a declined request. Chat surfaces never see these frames
-    // (the tool loop and the plain stream end the turn as a declined answer);
-    // a developer API caller does, so the sentence states the stop and offers
-    // no way around it: a block never moves to another model.
-    // A typed policy refusal is a structured stop like `content_blocked`, so it
-    // carries that code and a reload shows the turn as declined. A `safety`
-    // reading inferred from a message's words keeps `content_filter`.
+    // A structured safety stop (a typed policy refusal) is a declined request:
+    // chat ends that turn as a declined answer, and a developer API caller gets
+    // this frame, so the sentence states the stop and offers no way around it.
+    // It carries `content_blocked`, so a stored row reads as declined. A `safety`
+    // reading inferred only from a message's words is not a structured stop:
+    // chat does see it as this error frame, with Retry, under `content_filter`,
+    // and no reader of stored history treats that code as declined.
     case 'safety':
       return {
         status: 400,

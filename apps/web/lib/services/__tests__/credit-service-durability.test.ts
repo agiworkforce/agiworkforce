@@ -44,9 +44,9 @@ const balance: CreditBalance = {
 
 describe('creditBalanceHasAvailableMicrousd', () => {
   it('answers from the period balance alone, whatever the retired daily figures say', () => {
-    // No plan defines a daily allowance and nothing counts into one any more,
-    // so a hold is admitted when the period can cover it and refused when it
-    // cannot, with the old daily columns ignored.
+    // No plan defines a daily allowance, so admission reads the period balance
+    // alone: a hold is admitted when the period can cover it and refused when it
+    // cannot, whatever the daily columns hold.
     expect(creditBalanceHasAvailableMicrousd(balance, 800)).toBe(true);
     expect(creditBalanceHasAvailableMicrousd(balance, 801)).toBe(false);
     expect(

@@ -43,7 +43,7 @@ describe('hasCompatibleFreeErrorRecoveryModel', () => {
     ).toBe(false);
   });
 
-  it('keeps the picker for a riddle whose "today" asks for no lookup, but not for a news question', () => {
+  it('keeps the picker for a message that does not ask for a search in words, but not for one that does', () => {
     expect(
       hasCompatibleFreeErrorRecoveryModel(
         userMessage({
@@ -56,6 +56,13 @@ describe('hasCompatibleFreeErrorRecoveryModel', () => {
     expect(
       hasCompatibleFreeErrorRecoveryModel(
         userMessage({ content: 'what happened in the US election today' }),
+        visionToolModel.id,
+        [],
+      ),
+    ).toBe(true);
+    expect(
+      hasCompatibleFreeErrorRecoveryModel(
+        userMessage({ content: 'Search the web for what happened in the US election today' }),
         visionToolModel.id,
         [],
       ),

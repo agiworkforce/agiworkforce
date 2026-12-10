@@ -69,7 +69,8 @@ import {
   fingerprintManagedUsageRequest,
   markManagedUsageProviderStarted,
   reserveManagedUsageRequest,
-  resolveManagedQuotaRecovery,
+  accountRefusalSubject,
+  managedUsageRefusalFor,
   type ManagedQuotaRecovery,
   type ManagedUsageRequestReservation,
 } from '@/lib/services/managed-usage-request-service';
@@ -653,14 +654,22 @@ export async function runSlackAssistantTurn(input: SlackTurnInput): Promise<Slac
       });
     } catch (error) {
       if (!(error instanceof ManagedUsageRequestError)) throw error;
-      const recovery = resolveManagedQuotaRecovery({
-        code: error.code,
-        planTier: entitlement.plan,
-        billedByStripe: Boolean(entitlement.subscription?.stripe_subscription_id),
-      });
+      // Worded for this account by the one plan-usage owner, so a seat member
+      // is never sent to buy credits only the organization can buy. A Slack
+      // reply shows no reset time, so the sentence keeps the wait.
+      const { error: refusal, recovery } = managedUsageRefusalFor(
+        error,
+        await accountRefusalSubject(error.code, {
+          db,
+          userId,
+          planTier: entitlement.plan,
+          subscription: entitlement.subscription,
+        }),
+        { resetShown: false },
+      );
       return refused(
-        error.code,
-        error.message,
+        refusal.code,
+        refusal.message,
         recovery ? { label: RECOVERY_LABELS[recovery.action], path: recovery.href } : undefined,
       );
     }

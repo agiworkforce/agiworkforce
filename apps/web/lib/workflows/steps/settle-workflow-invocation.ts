@@ -367,9 +367,14 @@ async function persistWorkflowAssistantTurn(
   usage: LegToolUsage,
   settlement: { state: AgentTaskState | null; note: string },
   research: PersistedTurnResearch | null,
-  safetyStop: { readonly stopped: boolean; readonly declined: boolean } = {
+  safetyStop: {
+    readonly stopped: boolean;
+    readonly declined: boolean;
+    readonly sentenceShown: boolean;
+  } = {
     stopped: false,
     declined: false,
+    sentenceShown: true,
   },
 ): Promise<void> {
   const safetyStopped = safetyStop.stopped || safetyStop.declined;
@@ -382,10 +387,13 @@ async function persistWorkflowAssistantTurn(
   });
   // The declined sentence ended on the wire as an answer ends (`stop`), which
   // is what the inline and direct paths store; the journal's canonical stop is
-  // `refusal`, which would draw the "stopped" line under it on reload.
-  const finishReason = safetyStop.declined
-    ? 'stop'
-    : await workflowFinishReason(db, input, outcome);
+  // `refusal`, which would draw the "stopped" line under it on reload. A
+  // continued leg blocked before its own text showed no sentence: the earlier
+  // answer stays on screen and keeps the journal's `refusal`, and its line.
+  const finishReason =
+    safetyStop.declined && safetyStop.sentenceShown
+      ? 'stop'
+      : await workflowFinishReason(db, input, outcome);
   const generatedFiles = await readRunGeneratedFiles(db, input);
   const { streamEvidence, adEvidence } = await readRunStreamEvidence(
     db,
@@ -569,6 +577,11 @@ export interface WorkflowSafetyStop {
    * block's error class, no ad facts and no auto-memory call.
    */
   readonly safetyDeclined?: boolean;
+  /**
+   * False when the declined leg continued an answer already shown (Continue, an
+   * approved step) and showed no sentence of its own. Absent means it was shown.
+   */
+  readonly declinedSentenceShown?: boolean;
   /** The run ended on a safety stop, before or after some text: no ad facts. */
   readonly safetyStopped?: boolean;
 }
@@ -630,7 +643,11 @@ export async function settleWorkflowInvocation(
     usage,
     settlement,
     research,
-    { stopped: safetyStop.safetyStopped === true, declined },
+    {
+      stopped: safetyStop.safetyStopped === true,
+      declined,
+      sentenceShown: safetyStop.declinedSentenceShown !== false,
+    },
   );
 
   // A prompt the provider's safety layer refused starts no auto-memory call.

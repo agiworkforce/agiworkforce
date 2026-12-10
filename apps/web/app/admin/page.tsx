@@ -6,9 +6,10 @@ import {
   isPlatformAdmin,
 } from '@/features/admin/lib/platform-admin-access';
 import { getRequestIdentity } from '@/lib/server/identity';
+import { appPageMetadata } from '@/features/chat/lib/conversation-document-title';
 
 export const metadata: Metadata = {
-  title: 'Founder console',
+  ...appPageMetadata('Founder console'),
   description: 'Feedback, support, accounts and the levers that run the platform.',
   robots: { index: false, follow: false },
 };

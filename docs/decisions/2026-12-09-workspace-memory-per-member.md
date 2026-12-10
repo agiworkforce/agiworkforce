@@ -51,4 +51,4 @@ ships, as Claude does for new organizations, is open: `WEB-WORKSPACE-MEMORY-NEW-
   also deleted when the membership ends, so a member added again starts with memory off:
   `deprovisionMember` clears them for every removal, leave and directory or SCIM revocation, and
   workspace erasure clears them for every member
-  (`apps/web/lib/services/workspace-memory-switches.ts`).
+  (`apps/web/lib/services/workspace-memory-switch-clears.ts`).

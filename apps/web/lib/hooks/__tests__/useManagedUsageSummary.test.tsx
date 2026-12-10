@@ -319,8 +319,9 @@ describe('getWorstUsageWindow', () => {
 
     expect(worst).toMatchObject({ bucket: 'session', percentUsed: 30 });
     expect(describeUsageWindow(worst!)).toEqual({
+      bucket: 'session',
       windowLabel: managedUsageBucketLabel('session'),
-      resetLabel: expect.stringMatching(/^Resets in /),
+      resetLabel: expect.objectContaining({ unit: expect.any(String) }),
     });
   });
 

@@ -1,13 +1,13 @@
 import { describe, expect, it, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
-import { Sidebar } from '../Sidebar';
+import { cleanup, render, screen } from '@testing-library/react';
+import { Sidebar, type SidebarBudgetReset } from '../Sidebar';
 
 function renderSidebar(
   budgetPercent: number,
   window: {
     budgetWindowLabel?: string;
     budgetWindow?: 'session' | 'weekly' | 'weeklyFlagship' | 'period';
-    budgetResetLabel?: string | null;
+    budgetResetLabel?: SidebarBudgetReset | null;
   } = {},
 ) {
   render(
@@ -41,7 +41,7 @@ describe('Sidebar usage widget', () => {
   it('names the plan window and its reset when the host knows them', () => {
     renderSidebar(30.2, {
       budgetWindowLabel: 'Current session',
-      budgetResetLabel: 'Resets in 3 hr 5 min',
+      budgetResetLabel: { unit: 'hoursMinutes', hours: 3, minutes: 5 },
     });
 
     expect(screen.getByTestId('sidebar-usage-label').textContent).toBe('Current session: 30% used');
@@ -49,6 +49,23 @@ describe('Sidebar usage widget', () => {
       name: 'Current session: 30% used. Resets in 3 hr 5 min',
     });
     expect(button.getAttribute('title')).toBe('Current session: 30% used. Resets in 3 hr 5 min');
+  });
+
+  it('words each reset unit in English when no catalogue is loaded', () => {
+    const cases: Array<[SidebarBudgetReset, string]> = [
+      [{ unit: 'minutes', minutes: 1 }, 'Resets in 1 min'],
+      [{ unit: 'hours', hours: 1 }, 'Resets in 1 hour'],
+      [{ unit: 'hours', hours: 3 }, 'Resets in 3 hours'],
+      [{ unit: 'days', days: 1 }, 'Resets in 1 day'],
+      [{ unit: 'days', days: 4 }, 'Resets in 4 days'],
+    ];
+    for (const [reset, words] of cases) {
+      cleanup();
+      renderSidebar(30, { budgetWindowLabel: 'Current session', budgetResetLabel: reset });
+      expect(
+        screen.getByRole('button', { name: `Current session: 30% used. ${words}` }),
+      ).not.toBeNull();
+    }
   });
 
   it('falls back to the host wording for a window it was not told the kind of', () => {

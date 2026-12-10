@@ -136,6 +136,34 @@ describe('the memory switches in a workspace', () => {
     expect(body.settings).toMatchObject({ memory: true, searchPastChats: true });
   });
 
+  it('show a personal account all five with the values the server applies, whatever it never stored', async () => {
+    h.stored.settings['capabilities'] = { artifacts: true };
+
+    const body = await (await GET(getRequest('?namespace=capabilities'))).json();
+
+    // A key missing here would leave a client showing the value it got in the workspace it
+    // came from, while personal chats run with every switch off.
+    expect(body.settings).toEqual({
+      artifacts: true,
+      memory: false,
+      generateFromHistory: true,
+      allowToolAssistedGeneration: false,
+      searchPastChats: false,
+      includeSensitiveTopics: false,
+    });
+  });
+
+  it('leave the settings of another namespace as stored when a write does not touch capabilities', async () => {
+    const response = await PUT(putRequest({ namespace: 'general', patch: { preferredName: 'S' } }));
+
+    const body = await response.json();
+    expect(body.settings.capabilities).toEqual({
+      memory: true,
+      searchPastChats: true,
+      artifacts: true,
+    });
+  });
+
   it('show what the member turned on in that workspace, and nothing from another one', async () => {
     h.stored.settings['workspace_memory'] = {
       [ORG]: { memory: true, generateFromHistory: false },

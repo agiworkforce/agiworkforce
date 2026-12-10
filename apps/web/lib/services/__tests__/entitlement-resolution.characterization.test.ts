@@ -15,6 +15,7 @@ vi.mock('@/lib/logger', () => ({
 vi.mock('@/lib/server/neon-db', () => ({
   getNeonDb: () => ({ query: mocks.privilegedQuery }),
 }));
+type SubscriptionServiceModule = typeof import('@/lib/services/subscription-service');
 vi.mock('@/lib/services/subscription-service', async (importOriginal) => {
   const actual = await importOriginal<SubscriptionServiceModule>();
   return {
@@ -33,7 +34,6 @@ vi.mock('@/lib/services/enterprise-collection-state', () => ({
 }));
 
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
-import type * as SubscriptionServiceModule from '@/lib/services/subscription-service';
 import {
   isSeatBearingBillingPlan,
   resolveEffectiveSubscription,

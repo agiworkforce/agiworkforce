@@ -1369,6 +1369,39 @@ describe('managed agent stream', () => {
     expect(metadata['streamError']).toMatchObject({ code: 'empty_response' });
   });
 
+  it('keeps the error cause of a Continue that failed before any text, when nothing blocked it', async () => {
+    persistenceMocks.execute.mockClear();
+    const continued = {
+      ...processed,
+      requestId: 'request-continue-fixture',
+      conversationId: '0190a000-0000-7000-8000-000000000017',
+      assistantMessageId: '0190a000-0000-7000-8000-000000000018',
+      conversationIsTemporary: false,
+      assistantContinuationSeed: 'The plan starts',
+    } as ProcessedRequest;
+
+    await readAll(
+      buildManagedAgentStream({
+        generator: silentGenerator(),
+        processed: continued,
+        usage: createObservedProviderUsage(),
+        completionReason: 'tool_loop_completed',
+        cancellationReason: 'client_cancelled_tool_loop',
+        userId: 'user-fixture',
+        safetyDeclined: () => false,
+      }),
+    );
+
+    const call = persistenceMocks.execute.mock.calls.find(([sql]) =>
+      String(sql).includes('insert into web_messages'),
+    );
+    const metadata = JSON.parse(String((call?.[1] as unknown[] | undefined)?.[7])) as Record<
+      string,
+      unknown
+    >;
+    expect(metadata['streamError']).toMatchObject({ code: 'empty_response' });
+  });
+
   it('persists validated cards for a detached turn and caps them before metadata serialization', async () => {
     persistenceMocks.execute.mockClear();
     const persistable = {
@@ -2140,39 +2173,121 @@ describe('a turn the provider blocked before any content, declined in our words'
     expect(saved).not.toHaveProperty('recordAdTurnFacts');
   });
 
-  it('still saves ad facts on a continued leg the provider blocked, so the earlier row turns ineligible', async () => {
-    // A continued leg follows text already shown, so a block there ends on the
-    // refusal finish (the "stopped" line), never as the declined sentence.
-    async function* stoppedContinuation(): AsyncGenerator<Uint8Array> {
-      const encoder = new TextEncoder();
-      yield encoder.encode(
-        'data: {"choices":[{"index":0,"delta":{},"finish_reason":"refusal"}]}\n\n',
-      );
-    }
-    persistCalls.mockClear();
-    await readAll(
-      buildManagedAgentStream({
-        generator: stoppedContinuation(),
-        processed: persistable,
-        usage: createObservedProviderUsage(),
-        completionReason: 'tool_loop_completed',
-        cancellationReason: 'client_cancelled_tool_loop',
-        userId: 'user-fixture',
-        safetyDeclined: () => false,
+  // A continued leg follows text already shown, so the loop ends a block there
+  // on the refusal finish (the "stopped" line), never as the declined sentence,
+  // and still marks it declined. It settles as a block like a first leg: the
+  // hold is released with no reported usage, nothing is marked delivered, no
+  // auto-memory runs, and its facts are saved so the earlier row turns
+  // ineligible.
+  async function* stoppedContinuation(): AsyncGenerator<Uint8Array> {
+    const encoder = new TextEncoder();
+    yield encoder.encode(
+      'data: {"choices":[{"index":0,"delta":{},"finish_reason":"refusal"}]}\n\n',
+    );
+    yield encoder.encode(
+      `data: ${JSON.stringify({
+        choices: [
+          {
+            index: 0,
+            delta: {
+              x_agent_event: {
+                schemaVersion: AGENT_EVENT_SCHEMA_VERSION,
+                sessionId: 'conversation-1',
+                turnId: 'turn-stopped-continuation',
+                sequence: 0,
+                emittedAtMs: 1_752_780_000_000,
+                event: { type: 'stop', reason: 'refusal' },
+              },
+            },
+          },
+        ],
+      })}\n\n`,
+    );
+    yield encoder.encode('data: [DONE]\n\n');
+  }
+
+  it.each([
+    [
+      'a resumed run',
+      persistable,
+      {
         persistsRunContinuation: true,
         runJournal: {
           db: processed.managedUsage!.db,
           userId: 'user-fixture',
           runId: '0190a000-0000-7000-8000-000000000034',
         },
-      }),
-    );
+      },
+    ],
+    [
+      "the person's Continue",
+      {
+        ...persistable,
+        assistantContinuationSeed: 'The plan starts',
+        chatRequest: {
+          model: 'claude-test',
+          messages: [
+            { role: 'user', content: 'Write the plan.' },
+            { role: 'assistant', content: 'The plan starts' },
+          ],
+        },
+      } as unknown as ProcessedRequest,
+      {},
+    ],
+  ])(
+    'settles a block on %s before any text as a block, never charging the hold',
+    async (_leg, target, extra) => {
+      finalize.mockClear();
+      delivered.mockClear();
+      persistCalls.mockClear();
+      // Only a resumed run reads its journal; a Continue carries its seed.
+      if ('runJournal' in extra) {
+        readCloudAgentRunAssistantText.mockResolvedValueOnce({
+          text: 'The plan starts',
+          lastSequence: 3,
+          interactiveCards: [],
+        });
+      }
+      const onTerminal = vi.fn(async () => undefined);
+      const output = await readAll(
+        buildManagedAgentStream({
+          generator: stoppedContinuation(),
+          processed: target,
+          usage: createObservedProviderUsage(),
+          completionReason: 'tool_loop_completed',
+          cancellationReason: 'client_cancelled_tool_loop',
+          userId: 'user-fixture',
+          safetyDeclined: () => true,
+          onTerminal,
+          ...extra,
+        }),
+      );
 
-    expect(persistCalls.mock.calls.at(-1)?.[0]).toMatchObject({
-      recordAdTurnFacts: 'managed',
-      continuationLeg: true,
-    });
-  });
+      expect(output).not.toContain(SAFETY_DECLINED_ANSWER);
+      const input = finalize.mock.calls[0]?.[0];
+      expect(input).toMatchObject({
+        reason: 'tool_loop_completed_safety_declined',
+        cancelled: true,
+        attempt: { outcome: 'failed', errorClass: 'content_blocked' },
+      });
+      expect(await settleForReal(input)).toMatchObject({
+        outcome: 'failed',
+        actualCostMicrousd: 0,
+        usage: expect.objectContaining({ accounting: 'released_no_observed_provider_usage' }),
+      });
+      expect(delivered).not.toHaveBeenCalled();
+      expect(onTerminal).toHaveBeenCalledExactlyOnceWith('completed', { safetyDeclined: true });
+      expect(persistCalls.mock.calls.at(-1)?.[0]).toMatchObject({
+        recordAdTurnFacts: 'managed',
+        continuationLeg: true,
+        snapshot: expect.objectContaining({ finishReason: 'refusal', truncated: false }),
+      });
+      // The earlier text stays the answer with its "stopped" line; the row is
+      // never marked as a failed, empty turn with Retry.
+      const saved = persistCalls.mock.calls.at(-1)?.[0] as { snapshot: Record<string, unknown> };
+      expect(saved.snapshot).not.toHaveProperty('streamError');
+    },
+  );
 
   it('settles the same wire ending as an ordinary answer when the loop did not decline it', async () => {
     finalize.mockClear();

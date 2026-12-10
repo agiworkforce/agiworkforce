@@ -15,6 +15,7 @@ vi.mock('@/lib/logger', () => ({
 const service = vi.hoisted(() => ({
   cleared: [] as Array<{ sql: string; params: unknown[] }>,
   failFor: null as string | null,
+  order: [] as string[],
 }));
 type NeonDbModule = typeof import('@/lib/server/neon-db');
 vi.mock('@/lib/server/neon-db', async (importOriginal) => ({
@@ -22,7 +23,12 @@ vi.mock('@/lib/server/neon-db', async (importOriginal) => ({
   getNeonDb: () => ({
     query: async (sql: string, params: unknown[] = []) => {
       service.cleared.push({ sql, params });
-      if (service.failFor !== null && params[0] === service.failFor) {
+      service.order.push('memory-switches');
+      if (
+        service.failFor !== null &&
+        Array.isArray(params[0]) &&
+        params[0].includes(service.failFor)
+      ) {
         throw new Error('settings table unavailable');
       }
       return [];
@@ -92,13 +98,18 @@ describe('revokeDirectorySyncGrants', () => {
     vi.clearAllMocks();
     service.cleared.length = 0;
     service.failFor = null;
-    mockDeprovisionMember.mockResolvedValue(deprovisionResult());
+    service.order.length = 0;
+    mockDeprovisionMember.mockImplementation(async () => {
+      service.order.push('credentials');
+      return deprovisionResult();
+    });
   });
 
-  const clearedUsers = () =>
-    service.cleared
-      .filter((entry) => /^\s*update/i.test(entry.sql) && /workspace_memory/.test(entry.sql))
-      .map((entry) => entry.params[0]);
+  const clearUpdates = () =>
+    service.cleared.filter(
+      (entry) => /^\s*update/i.test(entry.sql) && /workspace_memory/.test(entry.sql),
+    );
+  const clearedUsers = () => clearUpdates().flatMap((entry) => entry.params[0] as string[]);
 
   it('revokes the memberships the deleted connection granted', async () => {
     const { db, queries } = fakeDb({ revoked: ['user-a', 'user-b'] });
@@ -228,9 +239,36 @@ describe('revokeDirectorySyncGrants', () => {
     });
 
     expect(clearedUsers()).toEqual(revoked);
-    for (const entry of service.cleared.filter((item) => /^\s*update/i.test(item.sql))) {
-      expect(entry.params).toEqual([entry.params[0], ORGANIZATION_ID]);
+    for (const entry of clearUpdates()) {
+      expect(entry.params[1]).toBe(ORGANIZATION_ID);
     }
+  });
+
+  it('clears them in a few set-based statements, not one per member', async () => {
+    const revoked = Array.from({ length: 1203 }, (_, index) => `user-${index}`);
+    const { db } = fakeDb({ revoked });
+
+    await revokeDirectorySyncGrants(db, {} as never, {
+      organizationId: ORGANIZATION_ID,
+      connectionId: CONNECTION_ID,
+    });
+
+    expect(clearUpdates()).toHaveLength(3);
+    expect(clearUpdates()[0]?.sql).toMatch(/where user_id = any\(\$1::text\[\]\)/);
+    expect(clearedUsers()).toEqual(revoked);
+  });
+
+  it('revokes every credential before it touches a stored memory switch', async () => {
+    const { db } = fakeDb({ revoked: ['user-a', 'user-b', 'user-c'] });
+
+    await revokeDirectorySyncGrants(db, {} as never, {
+      organizationId: ORGANIZATION_ID,
+      connectionId: CONNECTION_ID,
+    });
+
+    expect(service.order.slice(0, 3)).toEqual(['credentials', 'credentials', 'credentials']);
+    expect(service.order.slice(3).every((step) => step === 'memory-switches')).toBe(true);
+    expect(service.order.length).toBeGreaterThan(3);
   });
 
   it('clears them on the service handle, not on the administrator’s own handle', async () => {
@@ -245,7 +283,7 @@ describe('revokeDirectorySyncGrants', () => {
     expect(clearedUsers()).toEqual(['user-a']);
   });
 
-  it('reports a member whose switches could not be cleared and still clears the rest', async () => {
+  it('reports a failed clear in the result after every credential was already revoked', async () => {
     service.failFor = 'user-b';
     const { db } = fakeDb({ revoked: ['user-a', 'user-b', 'user-c'] });
 
@@ -254,10 +292,10 @@ describe('revokeDirectorySyncGrants', () => {
       connectionId: CONNECTION_ID,
     });
 
+    expect(result.membersDeprovisioned).toBe(3);
     expect(result.errors.join(' ')).toMatch(
-      /user-b: memory switches for this workspace were not cleared/,
+      /Memory switches for this workspace were not cleared for 3 member\(s\)/,
     );
-    expect(clearedUsers()).toEqual(['user-a', 'user-b', 'user-c']);
   });
 
   it('reports the owners it deliberately kept', async () => {

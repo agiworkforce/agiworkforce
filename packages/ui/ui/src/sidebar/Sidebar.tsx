@@ -25,7 +25,7 @@ import {
   Upload,
 } from '@agiworkforce/icons';
 import { cn } from '../cn';
-import { useUiTranslation } from '../i18n';
+import { useUiTranslation, type UiTranslate, type UiTranslatePlural } from '../i18n';
 import { isApplePlatform } from '../platformKeys';
 import { Spinner } from '../primitives/Spinner';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '../primitives/Tooltip';
@@ -58,6 +58,45 @@ const BUDGET_WINDOW_KEYS: Readonly<Record<SidebarBudgetWindow, string>> = {
   period: 'sidebar.budgetWindowPeriod',
 };
 
+/**
+ * How long until the plan window resets, as parts so the sidebar words it in
+ * the reader's language. The same shape as the managed usage vocabulary's
+ * `UsageResetIn`.
+ */
+export type SidebarBudgetReset =
+  | { unit: 'minutes'; minutes: number }
+  | { unit: 'hours'; hours: number }
+  | { unit: 'hoursMinutes'; hours: number; minutes: number }
+  | { unit: 'days'; days: number };
+
+function wordBudgetReset(
+  reset: SidebarBudgetReset,
+  t: UiTranslate,
+  plural: UiTranslatePlural,
+): string {
+  switch (reset.unit) {
+    case 'minutes':
+      return t('sidebar.budgetResetMinutes', 'Resets in {{minutes}} min', {
+        minutes: reset.minutes,
+      });
+    case 'hoursMinutes':
+      return t('sidebar.budgetResetHoursMinutes', 'Resets in {{hours}} hr {{minutes}} min', {
+        hours: reset.hours,
+        minutes: reset.minutes,
+      });
+    case 'hours':
+      return plural('sidebar.budgetResetHours', reset.hours, {
+        one: 'Resets in {{count}} hour',
+        other: 'Resets in {{count}} hours',
+      });
+    case 'days':
+      return plural('sidebar.budgetResetDays', reset.days, {
+        one: 'Resets in {{count}} day',
+        other: 'Resets in {{count}} days',
+      });
+  }
+}
+
 export interface SidebarProps extends SessionItemHandlers {
   sessions: SidebarSession[];
   activeSessionId?: string;
@@ -88,8 +127,8 @@ export interface SidebarProps extends SessionItemHandlers {
    * label is the host's English wording and is used when this is absent.
    */
   budgetWindow?: SidebarBudgetWindow | undefined;
-  /** When that window resets, already worded, such as "Resets in 3 hr 5 min". */
-  budgetResetLabel?: string | null | undefined;
+  /** When that window resets, as parts; the sidebar words it, so it reads in the reader's language. */
+  budgetResetLabel?: SidebarBudgetReset | null | undefined;
   showUsageWidget?: boolean;
 
   onNewChat: () => void;
@@ -236,7 +275,7 @@ export function Sidebar(props: SidebarProps) {
     onMarkUnread,
   } = props;
 
-  const { t } = useUiTranslation('chat');
+  const { t, plural } = useUiTranslation('chat');
   const usagePercent = Math.round(budgetPercent);
   const windowName = budgetWindowLabel
     ? budgetWindow
@@ -249,7 +288,13 @@ export function Sidebar(props: SidebarProps) {
         percent: usagePercent,
       })
     : t('sidebar.budgetUsed', '{{percent}}% of your usage limit used', { percent: usagePercent });
-  const usageTooltip = budgetResetLabel ? `${usageLabel}. ${budgetResetLabel}` : usageLabel;
+  const resetPhrase = budgetResetLabel ? wordBudgetReset(budgetResetLabel, t, plural) : null;
+  const usageTooltip = resetPhrase
+    ? t('sidebar.budgetUsageWithReset', '{{usage}}. {{reset}}', {
+        usage: usageLabel,
+        reset: resetPhrase,
+      })
+    : usageLabel;
   const { t: tCommon } = useUiTranslation('common');
   const codeLabel = t('sidebar.codeAction', 'Code');
 

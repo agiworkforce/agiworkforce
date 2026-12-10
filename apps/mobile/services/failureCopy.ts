@@ -84,10 +84,11 @@ export function withFailureReference(message: string, requestId: string | undefi
  * sentences because the gateway rewords these, and an exact-sentence filter
  * silently stopped matching when it did.
  */
-// "add usage credits", "buy more credits", "purchase extra usage credits": the
-// gateway names credits with and without a qualifier, so the filter reads the
-// verb and the noun, not one fixed phrase.
-const CREDIT_ERRAND = String.raw`(?:add|buy|purchase) (?:(?:more|extra|usage) )*credits`;
+// "add usage credits", "buy more credits", "purchase extra usage credits", "turn
+// on credits": the gateway names credits with and without a qualifier, so the
+// filter reads the verb and the noun, not one fixed phrase. Credits are bought,
+// and switched on, on Billing, which a build that sells nothing does not offer.
+const CREDIT_ERRAND = String.raw`(?:add|buy|purchase|turn on) (?:(?:more|extra|usage) )*credits`;
 const OFF_DEVICE_PURCHASE = new RegExp(
   String.raw`\b(?:pricing page|access codes?|waitlist|${CREDIT_ERRAND}|top[ -]?up|contact sales)\b`,
   'i',

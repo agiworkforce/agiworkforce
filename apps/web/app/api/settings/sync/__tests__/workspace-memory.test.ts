@@ -38,14 +38,18 @@ vi.mock('@/lib/server/request-context-cache', async (importOriginal) => ({
   invalidateActiveOrganizationCache: vi.fn(),
 }));
 
-import { GET, POST } from '../route';
-import {
-  routeSyncedMemorySwitches,
-  withWorkspaceMemorySwitches,
-} from '@/lib/services/workspace-memory-switches';
+import { GET, POST, filterCloudSafeSettings } from '../route';
 
 const ORG = '11111111-1111-4111-8111-111111111111';
 const OTHER_ORG = '22222222-2222-4222-8222-222222222222';
+
+const SWITCHES = [
+  'memory',
+  'generateFromHistory',
+  'allowToolAssistedGeneration',
+  'searchPastChats',
+  'includeSensitiveTopics',
+];
 
 const STORED = {
   capabilities: {
@@ -68,13 +72,17 @@ function push(settings: Record<string, unknown>): Request {
   });
 }
 
-function pushedParams(): { incoming: Record<string, unknown>; switches: unknown; org: unknown } {
-  const params = h.query.mock.calls[0]?.[1] as unknown[];
+function pushed(): { sql: string; params: unknown[]; incoming: Record<string, unknown> } {
+  const call = h.query.mock.calls[0] as [string, unknown[]];
   return {
-    incoming: JSON.parse(String(params[1])) as Record<string, unknown>,
-    switches: JSON.parse(String(params[3])),
-    org: params[4],
+    sql: call[0],
+    params: call[1],
+    incoming: JSON.parse(String(call[1][1])) as Record<string, unknown>,
   };
+}
+
+function pull(): Promise<Request> {
+  return Promise.resolve(new Request('http://localhost:3000/api/settings/sync?since=0'));
 }
 
 beforeEach(() => {
@@ -83,140 +91,104 @@ beforeEach(() => {
   h.query.mockResolvedValue([{ server_version: '5' }]);
 });
 
-describe('settings sync follows the workspace rule for the memory switches', () => {
-  it('sends a push made in a workspace to that workspace and keeps it out of the personal account', async () => {
-    h.organizationId = ORG;
+describe('settings sync never carries the memory switches, in either scope', () => {
+  it.each([
+    ['a workspace is active', ORG],
+    ['no workspace is active', null],
+  ])(
+    'drops them from a push when %s, so the push cannot write consent anywhere',
+    async (_name, org) => {
+      h.organizationId = org;
 
-    const res = await POST(
-      push({
-        capabilities: { memory: true, searchPastChats: true, generateFromHistory: true },
-        appearance: { theme: 'light' },
-      }) as never,
-    );
+      const res = await POST(
+        push({
+          capabilities: {
+            memory: true,
+            searchPastChats: true,
+            generateFromHistory: true,
+            allowToolAssistedGeneration: true,
+            includeSensitiveTopics: true,
+          },
+          appearance: { theme: 'light' },
+        }) as never,
+      );
 
-    expect(res.status).toBe(200);
-    const { incoming, switches, org } = pushedParams();
-    expect(switches).toEqual({ memory: true, searchPastChats: true, generateFromHistory: true });
-    expect(org).toBe(ORG);
-    expect(incoming).toEqual({ appearance: { theme: 'light' } });
-  });
+      expect(res.status).toBe(200);
+      const { sql, params, incoming } = pushed();
+      expect(incoming).toEqual({ appearance: { theme: 'light' } });
+      expect(params).toHaveLength(3);
+      expect(sql).not.toContain('workspace_memory');
+    },
+  );
 
   it('keeps the other capabilities a client sends with them', async () => {
     h.organizationId = ORG;
 
     await POST(push({ capabilities: { memory: false, cloudCodeExecution: false } }) as never);
 
-    const { incoming, switches } = pushedParams();
-    expect(switches).toEqual({ memory: false });
-    expect(incoming).toEqual({ capabilities: { cloudCodeExecution: false } });
+    expect(pushed().incoming).toEqual({ capabilities: { cloudCodeExecution: false } });
   });
 
-  it('writes the personal account as before when no workspace is active', async () => {
-    const res = await POST(
-      push({ capabilities: { memory: true, searchPastChats: true } }) as never,
+  it('lets an old desktop push for an unrelated change without moving consent after a workspace change', async () => {
+    // The desktop pulled in workspace W and holds W's values. The member is no longer in W, so
+    // this push resolves to the personal account. Nothing it carries may reach personal consent.
+    h.organizationId = null;
+
+    await POST(
+      push({
+        capabilities: { memory: false, allowToolAssistedGeneration: false },
+        appearance: { theme: 'light' },
+      }) as never,
     );
 
-    expect(res.status).toBe(200);
-    const { incoming, switches, org } = pushedParams();
-    expect(incoming).toEqual({ capabilities: { memory: true, searchPastChats: true } });
-    expect(switches).toEqual({});
-    expect(org).toBeNull();
+    const { incoming } = pushed();
+    expect(incoming).toEqual({ appearance: { theme: 'light' } });
+    expect(JSON.stringify(incoming)).not.toMatch(/memory|allowToolAssistedGeneration/);
   });
 
-  it('merges the workspace record inside the one statement, beside the other workspaces', async () => {
-    h.organizationId = ORG;
-
-    await POST(push({ capabilities: { memory: true } }) as never);
-
-    const sql = String(h.query.mock.calls[0]?.[0]);
-    expect(sql).toContain("jsonb_build_object(\n                     'workspace_memory'");
-    expect(sql).toMatch(/user_settings\.settings -> 'workspace_memory' -> \$5::text/);
-    expect(sql).toMatch(/user_settings\.server_version = \$3::bigint/);
-  });
-
-  it('shows a workspace its own switches on a pull, all five, never the personal ones', async () => {
-    h.organizationId = ORG;
+  it.each([
+    ['a workspace is active', ORG],
+    ['no workspace is active', null],
+  ])('shows none of the five on a pull when %s', async (_name, org) => {
+    h.organizationId = org;
     h.query.mockResolvedValue([{ settings: STORED, server_version: '9' }]);
 
-    const body = await (
-      await GET(new Request('http://localhost:3000/api/settings/sync?since=0') as never)
-    ).json();
+    const body = await (await GET((await pull()) as never)).json();
 
-    expect(body.settings.capabilities).toEqual({
-      cloudCodeExecution: true,
-      memory: false,
-      generateFromHistory: true,
-      allowToolAssistedGeneration: false,
-      searchPastChats: false,
-      includeSensitiveTopics: false,
-    });
+    expect(body.settings.capabilities).toEqual({ cloudCodeExecution: true });
+    for (const key of SWITCHES) expect(body.settings.capabilities).not.toHaveProperty(key);
     expect(body.settings).not.toHaveProperty('workspace_memory');
     expect(body.settings.appearance).toEqual({ theme: 'dark' });
   });
 
-  it('shows what the member turned on in that workspace on a pull', async () => {
-    h.organizationId = OTHER_ORG;
-    h.query.mockResolvedValue([{ settings: STORED, server_version: '9' }]);
+  it('leaves out an empty capabilities namespace once the switches are gone', async () => {
+    h.query.mockResolvedValue([
+      {
+        settings: { capabilities: { memory: true }, chat: { compactMode: true } },
+        server_version: '9',
+      },
+    ]);
 
-    const body = await (
-      await GET(new Request('http://localhost:3000/api/settings/sync?since=0') as never)
-    ).json();
+    const body = await (await GET((await pull()) as never)).json();
 
-    expect(body.settings.capabilities).toMatchObject({ memory: true, searchPastChats: false });
-  });
-
-  it('shows the personal switches on a pull when no workspace is active', async () => {
-    h.query.mockResolvedValue([{ settings: STORED, server_version: '9' }]);
-
-    const body = await (
-      await GET(new Request('http://localhost:3000/api/settings/sync?since=0') as never)
-    ).json();
-
-    expect(body.settings.capabilities).toMatchObject({
-      memory: true,
-      searchPastChats: true,
-      generateFromHistory: false,
-    });
+    expect(body.settings).toEqual({ chat: { compactMode: true } });
   });
 });
 
-describe('the memory switch helpers', () => {
-  it('emit all five switches with the values the server applies for an unset workspace', () => {
-    const view = withWorkspaceMemorySwitches(STORED, ORG).capabilities as Record<string, unknown>;
-
-    expect(view).toMatchObject({
-      memory: false,
-      generateFromHistory: true,
-      allowToolAssistedGeneration: false,
-      searchPastChats: false,
-      includeSensitiveTopics: false,
+describe('filterCloudSafeSettings and the memory switches', () => {
+  it('removes the five switches from capabilities and keeps what else is there', () => {
+    const safe = filterCloudSafeSettings({
+      capabilities: Object.fromEntries([...SWITCHES.map((key) => [key, true]), ['other', 1]]),
     });
+
+    expect(safe).toEqual({ capabilities: { other: 1 } });
   });
 
-  it('leave a personal account untouched', () => {
-    expect(withWorkspaceMemorySwitches(STORED, null)).toBe(STORED);
-    expect(routeSyncedMemorySwitches({ capabilities: { memory: true } }, null)).toEqual({
-      safeIncoming: { capabilities: { memory: true } },
-      workspaceMemorySwitches: {},
-    });
+  it('removes a switch whatever its value, so a malformed one is not read as consent', () => {
+    expect(filterCloudSafeSettings({ capabilities: { memory: 'yes' } })).toEqual({});
   });
 
-  it('drop an empty capabilities object once the switches are routed away', () => {
-    expect(
-      routeSyncedMemorySwitches(
-        { capabilities: { memory: true }, chat: { autoListen: true } },
-        ORG,
-      ),
-    ).toEqual({
-      safeIncoming: { chat: { autoListen: true } },
-      workspaceMemorySwitches: { memory: true },
-    });
-  });
-
-  it('ignore a switch that is not a boolean rather than reading it as consent', () => {
-    expect(routeSyncedMemorySwitches({ capabilities: { memory: 'yes' } }, ORG)).toEqual({
-      safeIncoming: {},
-      workspaceMemorySwitches: {},
-    });
+  it('keeps an empty capabilities object the client sent on its own', () => {
+    expect(filterCloudSafeSettings({ capabilities: {} })).toEqual({ capabilities: {} });
   });
 });

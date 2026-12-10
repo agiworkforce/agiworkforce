@@ -114,6 +114,21 @@ describe('transcript notices share the message column', () => {
   });
 });
 
+describe('a turn a provider ended because it refused a picture', () => {
+  it('names the picture and offers no Retry that would be refused the same way', () => {
+    renderTranscript(
+      turn({ finishReason: 'error', streamError: { code: 'provider_refused_image' } }, ''),
+    );
+
+    expect(
+      screen.getAllByText(/the model could not read an image in this chat\./, {
+        ignore: '[role="status"], .sr-only',
+      }).length,
+    ).toBeGreaterThan(0);
+    expect(screen.queryByRole('button', { name: 'Retry this response' })).toBeNull();
+  });
+});
+
 describe('a turn that failed on a thrown error', () => {
   const reason = 'Managed usage billing is temporarily unavailable.';
   const failedRun = {

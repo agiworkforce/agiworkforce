@@ -9,9 +9,17 @@ import {
   applyDesktopCloudSafeSettings,
   createManagedCloudSettingsSyncCoordinator,
   projectDesktopCloudSafeSettings,
+  restoreLegacyDeviceMemory,
   type ManagedCloudSettingsSyncPorts,
 } from '../managedCloudSettingsSync';
 import { useSettingsStore } from '../../stores/settingsStore';
+import { configureMemoryInjection } from '../../api/memory';
+
+type MemoryApiModule = typeof import('../../api/memory');
+vi.mock('../../api/memory', async (importOriginal) => ({
+  ...(await importOriginal<MemoryApiModule>()),
+  configureMemoryInjection: vi.fn(async () => undefined),
+}));
 
 function createHarness(privacyMode: 'local' | 'byok' | 'managed' = 'local') {
   let mode = privacyMode;
@@ -61,6 +69,7 @@ function createHarness(privacyMode: 'local' | 'byok' | 'managed' = 'local') {
         settingsListeners.add(listener);
         return () => settingsListeners.delete(listener);
       },
+      restoreLegacyMemory: vi.fn(),
     },
     storage: {
       getItem: (key) => storage.get(key) ?? null,
@@ -77,6 +86,7 @@ function createHarness(privacyMode: 'local' | 'byok' | 'managed' = 'local') {
     pull,
     push,
     events,
+    storage,
     projection: () => projection,
     edit(next: CloudSafeSettings) {
       projection = structuredClone(next);
@@ -161,6 +171,136 @@ describe('Desktop Managed Cloud settings synchronization', () => {
     coordinator.stop();
   });
 
+  it('does not load a memory switch a version that synced them saved in its state', async () => {
+    const h = createHarness('managed');
+    const saved = {
+      appearance: { theme: 'dark' },
+      capabilities: { memory: false, allowToolAssistedGeneration: false, cloudCodeExecution: true },
+    };
+    h.storage.set(
+      'agi-desktop-managed-settings-sync-v1:user-1',
+      JSON.stringify({
+        cursor: '2',
+        lastSyncedSnapshot: '',
+        serverSnapshot: saved,
+        localSnapshot: saved,
+        updatedAt: null,
+      }),
+    );
+    h.pull.mockResolvedValue({ settings: {}, cursor: '2', hasMore: false });
+    const coordinator = createManagedCloudSettingsSyncCoordinator(h.ports);
+
+    coordinator.start();
+
+    expect(h.projection()).toEqual({
+      appearance: { theme: 'dark' },
+      capabilities: { cloudCodeExecution: true },
+    });
+    coordinator.stop();
+  });
+
+  it('never sends a memory switch the projection holds', async () => {
+    const h = createHarness('managed');
+    h.pull.mockResolvedValue({ settings: {}, cursor: '2', hasMore: false });
+    const coordinator = createManagedCloudSettingsSyncCoordinator(h.ports);
+
+    coordinator.start();
+    await vi.runAllTimersAsync();
+    h.edit({
+      appearance: { theme: 'system' },
+      capabilities: { memory: false, searchPastChats: true, cloudCodeExecution: true },
+    });
+    await vi.advanceTimersByTimeAsync(100);
+
+    expect(h.push).toHaveBeenCalledTimes(1);
+    const sent = (h.push.mock.calls[0] as unknown as [{ settings: CloudSafeSettings }])[0].settings;
+    expect(sent.appearance).toEqual({ theme: 'system' });
+    expect(sent.capabilities).toEqual({ cloudCodeExecution: true });
+    coordinator.stop();
+  });
+
+  it('does not apply or keep a memory switch the server sends', async () => {
+    const h = createHarness('managed');
+    h.pull.mockResolvedValue({
+      settings: { appearance: { theme: 'dark' }, capabilities: { memory: true } },
+      cursor: '2',
+      hasMore: false,
+    });
+    const coordinator = createManagedCloudSettingsSyncCoordinator(h.ports);
+
+    coordinator.start();
+    await vi.runAllTimersAsync();
+
+    expect(h.projection()).toEqual({ appearance: { theme: 'dark' } });
+    coordinator.stop();
+  });
+
+  it('puts back the device memory switches a version that synced them backed up, on Managed exit', async () => {
+    const h = createHarness('managed');
+    const restoreLegacyMemory = vi.fn();
+    h.ports.settings.restoreLegacyMemory = restoreLegacyMemory;
+    h.storage.set(
+      'agi-desktop-managed-settings-device-backup-v1',
+      JSON.stringify({
+        userId: 'user-1',
+        settings: {
+          appearance: { theme: 'light' },
+          capabilities: { memory: false, allowToolAssistedGeneration: true },
+        },
+      }),
+    );
+    const coordinator = createManagedCloudSettingsSyncCoordinator(h.ports);
+    coordinator.start();
+    await vi.runAllTimersAsync();
+    expect(restoreLegacyMemory).not.toHaveBeenCalled();
+
+    h.setMode('local');
+
+    expect(restoreLegacyMemory).toHaveBeenCalledTimes(1);
+    expect(restoreLegacyMemory).toHaveBeenCalledWith({
+      memory: false,
+      allowToolAssistedGeneration: true,
+    });
+    expect(h.projection()).toEqual({ appearance: { theme: 'light' } });
+    coordinator.stop();
+  });
+
+  it('restores nothing of the memory switches from a backup written now', async () => {
+    const h = createHarness('managed');
+    const restoreLegacyMemory = vi.fn();
+    h.ports.settings.restoreLegacyMemory = restoreLegacyMemory;
+    const coordinator = createManagedCloudSettingsSyncCoordinator(h.ports);
+    coordinator.start();
+    await vi.runAllTimersAsync();
+
+    h.setMode('local');
+
+    expect(restoreLegacyMemory).not.toHaveBeenCalled();
+    coordinator.stop();
+  });
+
+  it('writes the restored device memory switches and the native policy together', async () => {
+    useSettingsStore.setState((state) => ({
+      chatPreferences: {
+        ...state.chatPreferences,
+        memoryEnabled: true,
+        autoSaveMemories: true,
+        allowToolAssistedMemoryGeneration: true,
+      },
+    }));
+    vi.mocked(configureMemoryInjection).mockClear();
+
+    restoreLegacyDeviceMemory({ memory: false });
+    await vi.runAllTimersAsync();
+
+    expect(useSettingsStore.getState().chatPreferences).toMatchObject({
+      memoryEnabled: false,
+      autoSaveMemories: false,
+      allowToolAssistedMemoryGeneration: true,
+    });
+    expect(configureMemoryInjection).toHaveBeenCalledWith(false, 10, 5, true);
+  });
+
   it('restores the device-local projection and cancels cloud work on Managed exit', async () => {
     const h = createHarness('managed');
     const coordinator = createManagedCloudSettingsSyncCoordinator(h.ports);
@@ -211,10 +351,6 @@ describe('Desktop Managed Cloud settings synchronization', () => {
       appearance: { theme: 'dark' },
       personalization: { fullName: 'Sid', occupation: 'Engineer', warmth: 80 },
       language: { locale: 'en' },
-      capabilities: {
-        memory: false,
-        allowToolAssistedGeneration: false,
-      },
       chat: { compactMode: false },
     });
     expect(JSON.stringify(projected)).not.toMatch(
@@ -222,7 +358,24 @@ describe('Desktop Managed Cloud settings synchronization', () => {
     );
   });
 
-  it('applies the account memory master and tool-assisted scope to Desktop settings', async () => {
+  it('never projects the memory switches, so a push cannot carry one scope into the other', () => {
+    const state = useSettingsStore.getState();
+    const projected = projectDesktopCloudSafeSettings({
+      windowPreferences: state.windowPreferences,
+      chatPreferences: {
+        ...state.chatPreferences,
+        memoryEnabled: true,
+        autoSaveMemories: true,
+        allowToolAssistedMemoryGeneration: true,
+      },
+      personalization: state.personalization,
+    });
+
+    expect(projected).not.toHaveProperty('capabilities');
+    expect(JSON.stringify(projected)).not.toMatch(/memory|allowToolAssisted/i);
+  });
+
+  it('does not apply a pulled memory switch to Desktop settings or to the native memory policy', async () => {
     useSettingsStore.setState((state) => ({
       chatPreferences: {
         ...state.chatPreferences,
@@ -231,6 +384,7 @@ describe('Desktop Managed Cloud settings synchronization', () => {
         allowToolAssistedMemoryGeneration: false,
       },
     }));
+    vi.mocked(configureMemoryInjection).mockClear();
 
     applyDesktopCloudSafeSettings({
       capabilities: {
@@ -241,10 +395,11 @@ describe('Desktop Managed Cloud settings synchronization', () => {
     await vi.runAllTimersAsync();
 
     expect(useSettingsStore.getState().chatPreferences).toMatchObject({
-      memoryEnabled: true,
-      autoSaveMemories: true,
-      allowToolAssistedMemoryGeneration: true,
+      memoryEnabled: false,
+      autoSaveMemories: false,
+      allowToolAssistedMemoryGeneration: false,
     });
+    expect(configureMemoryInjection).not.toHaveBeenCalled();
   });
 
   it('pulls the server winner after a base-version conflict and reports failures observably', async () => {

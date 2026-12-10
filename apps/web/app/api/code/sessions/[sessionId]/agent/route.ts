@@ -112,7 +112,12 @@ async function handleAgentTurn(request: NextRequest, context: RouteContext) {
   try {
     idempotencyKey = parseManagedUsageIdempotencyKey(request.headers.get('idempotency-key'));
   } catch (error) {
-    if (error instanceof ManagedUsageRequestError) return managedUsageErrorResponse(error);
+    if (error instanceof ManagedUsageRequestError)
+      return managedUsageErrorResponse(error, {
+        db,
+        userId,
+        surface: authenticatedRequestSurface(request),
+      });
     throw error;
   }
 
@@ -180,7 +185,12 @@ async function handleAgentTurn(request: NextRequest, context: RouteContext) {
     await nameCodeSessionFromTask({ db, owner: { userId, organizationId }, sessionId, goal });
     return NextResponse.json(result);
   } catch (error) {
-    if (error instanceof ManagedUsageRequestError) return managedUsageErrorResponse(error);
+    if (error instanceof ManagedUsageRequestError)
+      return managedUsageErrorResponse(error, {
+        db,
+        userId,
+        surface: authenticatedRequestSurface(request),
+      });
     if (error instanceof CloudCodeModelMayTrainError) {
       return NextResponse.json(
         {

@@ -1,6 +1,8 @@
 import 'server-only';
 
 import { NextResponse } from 'next/server';
+import type { DatabaseAdapter } from '@agiworkforce/data-layer';
+import { usageRefusalForAccount } from './account-usage-refusal';
 import {
   createManagedUsageErrorBody,
   type ManagedUsageRequestError,
@@ -10,15 +12,21 @@ const QUOTA_ERROR_STATUS = 402;
 
 /**
  * A billing refusal is not a malformed request. Answering with the ledger's own
- * status and sentence is what lets the Code surface tell the reader what to do,
- * instead of the generic 400 every one of these used to collapse into.
+ * status, worded for the account that hit it (`usageRefusalForAccount`), is
+ * what lets the Code surface tell the reader what to do, instead of the
+ * generic 400 every one of these used to collapse into.
  */
-export function managedUsageErrorResponse(error: ManagedUsageRequestError): NextResponse {
+export async function managedUsageErrorResponse(
+  error: ManagedUsageRequestError,
+  account: { db: DatabaseAdapter; userId: string; surface: string },
+): Promise<NextResponse> {
+  const refusal = await usageRefusalForAccount(error, account);
   return NextResponse.json(
     createManagedUsageErrorBody(
-      error,
-      error.status === QUOTA_ERROR_STATUS ? 'insufficient_quota' : 'invalid_request_error',
+      refusal.error,
+      refusal.error.status === QUOTA_ERROR_STATUS ? 'insufficient_quota' : 'invalid_request_error',
+      refusal.recovery,
     ),
-    { status: error.status },
+    { status: refusal.error.status },
   );
 }

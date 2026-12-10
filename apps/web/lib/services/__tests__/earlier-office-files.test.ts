@@ -414,6 +414,56 @@ describe('choosing the file an edit names', () => {
     if (edited.ok) expect(await documentText(edited.data)).toContain(SECOND);
   });
 
+  it('edits the earlier file when two attachments share its name and hold other bytes', async () => {
+    const original = await generatedDocx();
+    const copies = await Promise.all(
+      ['First copy.', 'Second copy.'].map(async (content) => {
+        const made = await generateManagedOfficeFile(
+          { format: 'docx', filename: 'primes-note.docx', title: 'Copy', content },
+          {},
+        );
+        if (!made.ok) throw new Error(made.message);
+        return {
+          filename: 'primes-note.docx',
+          mimeType: DOCX_MIME,
+          base64: made.data.toString('base64'),
+        };
+      }),
+    );
+    const db = catalog([
+      stored('0190a000-0000-7000-8000-0000000000fb', original, 'primes-note.docx', DOCX_MIME),
+    ]);
+    const earlierFiles = await listEarlierOfficeFiles(scope(db));
+
+    const edited = await generateManagedOfficeFile(EDIT(sha256(original)), {
+      attachments: copies,
+      earlierFiles,
+      loadEarlierFile: (file) => loadEarlierOfficeFile(scope(db), file),
+    });
+
+    expect(edited.ok).toBe(true);
+    if (edited.ok) expect(await documentText(edited.data)).toContain(SECOND);
+  });
+
+  it('edits the attachment the digest names when two attachments share a name', async () => {
+    const original = await generatedDocx();
+    const other = await generateManagedOfficeFile(
+      { format: 'docx', filename: 'primes-note.docx', title: 'Other', content: 'Something else.' },
+      {},
+    );
+    if (!other.ok) throw new Error(other.message);
+    const edited = await generateManagedOfficeFile(EDIT(sha256(original)), {
+      attachments: [other.data, original].map((data) => ({
+        filename: 'primes-note.docx',
+        mimeType: DOCX_MIME,
+        base64: data.toString('base64'),
+      })),
+    });
+
+    expect(edited.ok).toBe(true);
+    if (edited.ok) expect(await documentText(edited.data)).toContain(SECOND);
+  });
+
   it('names the stale digest of an earlier file instead of asking for an upload', async () => {
     const original = await generatedDocx();
     const db = catalog([
@@ -470,6 +520,38 @@ describe('choosing the file an edit names', () => {
     expect((await listEarlierOfficeFiles(scope(db))).map((file) => file.filename)).toEqual([
       'primes-note.docx',
     ]);
+  });
+});
+
+describe('an edit that names content the file does not hold', () => {
+  it('refuses in one line that carries none of the file', async () => {
+    const made = await generateManagedOfficeFile(
+      { format: 'docx', filename: 'note.docx', title: 'Note', content: 'A short note.' },
+      {},
+    );
+    if (!made.ok) throw new Error(made.message);
+    const missed = await generateManagedOfficeFile(
+      {
+        format: 'docx',
+        filename: 'note-v2.docx',
+        title: 'Note',
+        source: {
+          filename: 'note.docx',
+          sha256: sha256(made.data),
+          replacements: [{ find: 'Not in the note.', replace: 'x', expectedMatches: 1 }],
+        },
+      },
+      {
+        attachments: [
+          { filename: 'note.docx', mimeType: DOCX_MIME, base64: made.data.toString('base64') },
+        ],
+      },
+    );
+    expect(missed.ok).toBe(false);
+    if (missed.ok) return;
+    expect(missed.message).toBe(
+      'The text match count differs, or the requested text spans unsupported formatting runs. No file was written.',
+    );
   });
 });
 

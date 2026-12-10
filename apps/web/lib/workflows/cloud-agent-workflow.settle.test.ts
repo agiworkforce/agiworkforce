@@ -266,6 +266,39 @@ describe('durable cloud agent workflow settlement', () => {
       expect(persistedTurn()?.metadata['finishReason']).toBe('stop');
     });
 
+    it('keeps the refusal finish of a continued leg that showed no sentence of its own', async () => {
+      mocks.query.mockImplementation(async (sql: string) => {
+        if (String(sql).includes('cloud_agent_events')) return [{ reason: 'refusal' }];
+        return [{ active_leaf_message_id: null }];
+      });
+      const continued: CloudAgentWorkflowInput = {
+        ...makeInput(),
+        continuation: {
+          eventSessionId: CONVERSATION_ID,
+          eventTurnId: 'turn-1',
+          initialEventSequence: 5,
+          initialCompletedSteps: 1,
+          invocationContinuation: true,
+        },
+      };
+
+      await settleWorkflowInvocation(continued, 'completed', undefined, undefined, {
+        safetyDeclined: true,
+        declinedSentenceShown: false,
+        safetyStopped: true,
+      });
+
+      // The journal's refusal, saved as the stopped finish, not the declined sentence's 'stop'.
+      expect(persistedTurn()?.metadata['finishReason']).toBe('content_filter');
+      expect(mocks.finalize).toHaveBeenCalledWith(
+        expect.objectContaining({
+          cancelled: true,
+          attempt: { outcome: 'failed', errorClass: 'content_blocked' },
+        }),
+      );
+      expect(mocks.autoMemory).not.toHaveBeenCalled();
+    });
+
     it('releases the hold when the provider reported no usage', async () => {
       mocks.usage.mockResolvedValueOnce({
         providerCalls: 0,
