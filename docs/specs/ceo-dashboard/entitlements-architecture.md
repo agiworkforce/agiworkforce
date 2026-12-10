@@ -31,7 +31,7 @@ adds the registry rows.
 
 ### 1.1 Contract
 
-One server module, `apps/web/lib/server/entitlements/` (proposed), exports:
+One server module, a new `entitlements` folder in `apps/web/lib/server` (proposed), exports:
 
 ```ts
 resolveEntitlements(input: {
@@ -171,7 +171,7 @@ function, the only path the history triggers admit.
 
 ### 2.1 Option vocabulary (contracts-types)
 
-`packages/contracts/types/src/entitlement-options.ts` (proposed) is pure. It lists:
+A new module, `entitlement-options.ts` in `packages/contracts/types/src` (proposed), is pure. It lists:
 
 - every option and its kind;
 - each plan's default, derived from the catalogs and never restated;
@@ -473,7 +473,7 @@ so the list is an upper bound.
 
 | App        | Files                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Desktop    | `src/constants/llm.ts`, `services/desktopCloudEntitlements.ts`, `features/settings/DesktopCloudSettingsModal.tsx`, `CreditTopUp.tsx`                                                                                                                                                                                                                                                                                                                                                                    |
+| Desktop    | `src/constants/llm.ts`, `apps/desktop/src/services/desktopCloudEntitlements.ts`, `features/settings/DesktopCloudSettingsModal.tsx`, `CreditTopUp.tsx`                                                                                                                                                                                                                                                                                                                                                   |
 | Chrome     | `side_panel.ts`, `cloud-bridge/managedModelPicker.ts`, `managedChatHandler.ts`, `computer-use/chatBrowserTools.ts`, `cloudAgentClient.ts`                                                                                                                                                                                                                                                                                                                                                               |
 | VS Code    | `model-picker/modelConstants.ts`, `account-auth/planLabel.ts`, `planComparison.ts`, `core/commandSetup.ts`, `sidebar-webview/ChatStateManager.ts`, `data/usageMeter.ts`                                                                                                                                                                                                                                                                                                                                 |
 | Mobile     | `chat.tsx`, `chat/[id].tsx`, `companion/index.tsx`, `settings/remote-control.tsx`; `features/`: `ChatInput.tsx`, `WorkModeSwitch.tsx`, `AddToChatSheet.tsx`, `contextWindowFull.ts`, `resolveMobileImageGenerationRequest.ts`, `resolveMobileVideoGenerationRequest.ts`, `imageCreationAvailability.ts`, `fastMode.ts`, `ProjectWorkTab.tsx`, `DrawerContent.tsx`, `Continuity*`, `settings/{capabilities,plans,cloud-usage,cloud-billing}`, `model-picker/service.ts` and `store.ts` (bundled catalog) |
