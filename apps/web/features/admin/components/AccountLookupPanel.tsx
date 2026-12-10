@@ -337,7 +337,7 @@ export default function AccountLookupPanel() {
     confirm({
       title: suspend ? `Suspend ${label}?` : `Restore ${label}?`,
       description: suspend
-        ? 'Every session ends and the account cannot sign in or use any surface until it is restored. Their data is kept.'
+        ? 'Every app refuses the account and shows the suspension notice until it is restored. They can still sign in to read it and appeal. Their data is kept.'
         : 'The account can sign in and use every surface again.',
       confirmLabel: suspend ? 'Suspend account' : 'Restore account',
       destructive: suspend,
