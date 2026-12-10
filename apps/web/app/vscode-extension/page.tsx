@@ -13,17 +13,19 @@ const EDITOR_NAME = `${PRODUCT_NAMES.code} for VS Code`;
 export const metadata = buildMetadata({
   title: 'Code for VS Code: the @agi chat participant',
   description:
-    'Chat with @agi inside VS Code with workspace-scoped context, six slash commands, and diff review. Plus an explicit local bridge to Desktop. Developer preview.',
+    'Chat with @agi inside VS Code with context from your workspace, six slash commands, and diff review. Developer preview.',
   path: '/vscode-extension',
 });
 
+// Each description follows the chat participant's own command list in
+// apps/extension-vscode/package.json.
 const SLASH: { cmd: string; desc: string }[] = [
-  { cmd: '/explain', desc: 'Explain the selection in plain language' },
-  { cmd: '/fix', desc: 'Find and fix bugs in the selection' },
+  { cmd: '/explain', desc: 'Explain the selected code or current file' },
+  { cmd: '/fix', desc: 'Find and fix bugs or issues in the selected code' },
   { cmd: '/refactor', desc: 'Suggest refactoring improvements, each change explained' },
-  { cmd: '/tests', desc: 'Generate unit tests covering edge cases and error paths' },
-  { cmd: '/docs', desc: 'Write doc comments in the style of the language' },
-  { cmd: '/model', desc: 'Switch the active provider and model' },
+  { cmd: '/tests', desc: 'Generate unit tests for the selected code' },
+  { cmd: '/docs', desc: 'Generate documentation comments for the selected code' },
+  { cmd: '/model', desc: 'Switch the active model' },
 ];
 
 export default function VscodeExtensionPage() {
@@ -62,7 +64,7 @@ export default function VscodeExtensionPage() {
         <TrustTriptych
           eyebrow="In the preview"
           title="A focused start, on the suite's rules."
-          lede="The Marketplace preview shows what context it uses, lets you review proposed edits, and follows the model route you select."
+          lede="The Marketplace preview shows what context it attaches, opens proposed edits as diffs, and uses the model you select."
           cards={[
             {
               mode: '@agi chat',
@@ -70,35 +72,35 @@ export default function VscodeExtensionPage() {
               title: "Ask where you're typing.",
               body: 'A chat participant grounded in your workspace.',
               points: [
-                'Reads the active file, selection, and language',
-                'Adds diagnostics, open files, and project structure',
-                'Pinned files travel with the conversation',
+                'Attaches the open file, your selection and that file’s problems',
+                'Every attachment is a chip you can remove before you send',
+                'Mention other workspace files with @',
               ],
               cta: vscodeCta,
             },
             {
               mode: 'Diff review',
               glyph: '◇',
-              title: 'Changes land on your terms.',
-              body: 'Proposed edits arrive as diffs you review first.',
+              title: 'Review changes in the diff view.',
+              body: 'Proposed edits open in VS Code’s own diff view.',
               points: [
-                'See exactly what would change before it touches your files',
-                '/fix and /refactor explain every change they propose',
-                'You decide what gets applied',
+                'Accept or reject per hunk, per file, or all at once',
+                '/fix and /refactor explain each change',
+                'Restore a change you discarded',
               ],
               cta: { href: '/agi-code', label: 'Explore Code' },
             },
             {
-              mode: 'Desktop bridge',
+              mode: 'Agent modes',
               glyph: '●',
-              title: 'Heavier work, handed off explicitly.',
-              body: 'Pair the editor with Desktop when you choose to.',
+              title: 'You choose how much it asks.',
+              body: 'Four modes set how much the agent does before it checks with you.',
               points: [
-                'Local WebSocket bridge on port 8787',
-                'Authenticated handshake with allowlisted message types',
-                "Degrades gracefully when Desktop isn't running",
+                'Ask confirms edits and commands',
+                'Auto, the default, edits workspace files and asks before running commands',
+                'Plan proposes a plan before it edits anything',
               ],
-              cta: { href: '/desktop', label: 'See Desktop' },
+              cta: vscodeCta,
             },
           ]}
         />
@@ -106,7 +108,7 @@ export default function VscodeExtensionPage() {
         <section className="agi-fl-section" aria-labelledby="agi-vscode-slash-title">
           <p className="agi-fl-eyebrow">Slash commands</p>
           <h2 id="agi-vscode-slash-title" className="agi-fl-h2">
-            Six commands, zero context switching.
+            Six commands in the @agi chat.
           </h2>
           <p className="agi-fl-section-lede">
             Type / in the @agi chat to act on your selection: explain it, fix it, test it, document
@@ -128,8 +130,8 @@ export default function VscodeExtensionPage() {
 
         <DevBand
           eyebrow={PRODUCT_NAMES.code}
-          title="One developer story, two surfaces."
-          body="Code for VS Code pairs with the CLI. Assistance in the editor when you want context and diffs. An agent in the terminal when you want resumable sessions and sandboxed execution. Developer sessions stay separate from consumer chat sync. Every cloud or local handoff is explicit."
+          title="One session, in the editor or the terminal."
+          body="Code for VS Code runs on the AGI CLI on your own computer. Use the editor when you want context and diffs, and continue the same session in the terminal when you want it there."
           ctas={[
             { href: '/agi-code', label: 'Explore Code' },
             { href: '/cli', label: 'See the CLI' },

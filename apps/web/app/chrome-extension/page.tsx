@@ -1,9 +1,5 @@
 import { buildMetadata } from '@/lib/seo/metadata';
-import {
-  BROWSER_BRIDGE_DEFAULT_PORT,
-  PRODUCT_COPYRIGHT_NAME,
-  PRODUCT_NAMES,
-} from '@agiworkforce/types';
+import { PRODUCT_COPYRIGHT_NAME, PRODUCT_NAMES } from '@agiworkforce/types';
 import Link from 'next/link';
 import { Header } from '@shared/components/layout/Header';
 import { MarketingFooter } from '@/features/marketing/components/MarketingFooter';
@@ -16,18 +12,18 @@ const extensionName = PRODUCT_NAMES.extension;
 
 export const metadata = buildMetadata({
   title: `${extensionName} for Chrome`,
-  description: `Ask about the page you’re reading from the ${PRODUCT_COPYRIGHT_NAME} side panel in Chrome. Choose what to share and approve sites before the extension acts.`,
+  description: `Ask about the page you’re reading from the ${PRODUCT_COPYRIGHT_NAME} side panel in Chrome. It asks Chrome for access to every site when you add it, and reads a page only when you ask.`,
   path: '/chrome-extension',
 });
 
 const INSTALL_STEPS = [
   {
     title: 'Install the extension',
-    body: `Choose ${chromeCta.label} in the Chrome Web Store and follow Chrome’s prompts.`,
+    body: `Choose ${chromeCta.label} in the Chrome Web Store. Chrome will say it can read and change your data on all websites, which is explained below.`,
   },
   {
     title: 'Open the side panel',
-    body: `Go to a page you want help with. Select ${extensionName} from Chrome’s Extensions menu and sign in.`,
+    body: `Go to a page you want help with, select ${extensionName} from Chrome’s Extensions menu, and sign in with your AGI account.`,
   },
   {
     title: 'Pin it for later',
@@ -35,21 +31,49 @@ const INSTALL_STEPS = [
   },
 ];
 
+const ACCESS_NOTES = [
+  {
+    meta: 'Why',
+    title: 'It asks Chrome for every site, once',
+    body: 'The side panel has to work on whichever page you open, so Chrome is asked for access to every site when you add it instead of on each new site.',
+  },
+  {
+    meta: 'Reading',
+    title: 'Access is not reading',
+    body: 'AGI reads a page only when you ask about it, and nothing is sent until you sign in and press Continue.',
+  },
+  {
+    meta: 'Asks first',
+    title: 'Some sites always ask',
+    body: 'Banks, health sites, identity and password sites and local addresses ask before AGI works on them, and you can block any site.',
+  },
+  {
+    meta: 'Never',
+    title: 'What it will not do',
+    body: 'It never types a password or a card number, and it never completes a purchase for you.',
+  },
+  {
+    meta: 'Your call',
+    title: 'You can take it back',
+    body: 'Turn site access off or limit it in Chrome’s extension settings. The panel says so and offers one button to allow all websites again.',
+  },
+];
+
 const ARCHITECTURE_STEPS = [
   {
     n: '01',
-    title: 'Browser captures intent',
-    body: 'The side panel and content scripts read the active tab and your prompt only when you ask. No model runs in the browser process and no provider key is ever stored there.',
+    title: 'You ask in the panel',
+    body: 'The side panel reads the tab you are on only when you ask. No model runs in the browser and no provider key is stored there.',
   },
   {
     n: '02',
     title: 'Cloud answers',
-    body: 'Your message, the conversation so far, and any page text you attached go to Cloud under your signed-in account. The extension ships no local chat runtime, so this is the only road an answer can take.',
+    body: 'Your message, the conversation so far and any page text you attached go to Cloud under your signed-in account. This is the only road an answer can take.',
   },
   {
     n: '03',
-    title: 'Computer use sends the pictures too',
-    body: 'Driving a tab keeps the same gateway and changes the payload: every step posts the whole conversation, including every screenshot the run has taken of your tab, to the Cloud gateway under your account token.',
+    title: 'Browser control sends pictures too',
+    body: 'When AGI drives a tab, every step sends the whole conversation, including each screenshot taken of your tab, to Cloud under your account token.',
   },
 ];
 
@@ -57,12 +81,12 @@ const CAPABILITIES = [
   {
     meta: 'Panel',
     title: 'Side panel on any page',
-    body: 'A persistent Manifest V3 side panel opens beside the tab you are reading. No window juggling, no copy-paste.',
+    body: 'AGI opens beside the tab you are reading, so you do not have to copy and paste.',
   },
   {
     meta: 'Context',
-    title: 'Page context on request',
-    body: 'Content scripts capture page content when you ask. Capture is an explicit action you take, never something running in the background.',
+    title: 'Page context when you ask',
+    body: 'AGI reads a page when you ask about it or attach it, not in the background.',
   },
   {
     meta: 'Chat',
@@ -70,41 +94,36 @@ const CAPABILITIES = [
     body: 'Press send and the conversation goes to Cloud under your account. The panel holds no provider key and offers no second chat route.',
   },
   {
-    meta: 'Bridge',
-    title: 'Paired Desktop handoff',
-    body: `Native messaging, Chrome's direct channel to an app installed on your computer, carries a selection, a page capture or a queued message to Desktop in HMAC-signed messages. Pairing runs over loopback on your own machine, at localhost port ${BROWSER_BRIDGE_DEFAULT_PORT}, with a code or token from Desktop. It moves context into Desktop rather than answering in the panel.`,
+    meta: 'Desktop',
+    title: 'Optional handoff to Desktop',
+    body: 'If you pair the AGI Desktop app, the extension can pass it a selection, a page or a message. Answers in the panel still come from Cloud.',
   },
   {
     meta: 'Computer use',
-    title: 'Cloud-executed browser control',
-    body: 'Driving a tab requires Cloud sign-in. Each step sends the conversation and the screenshots taken of your tab to the Cloud gateway, so a secret rendered on the page travels with the picture of it.',
+    title: 'Browser control through Cloud',
+    body: 'Driving a tab needs Cloud sign-in. Each step sends the conversation and the screenshots of your tab to the Cloud gateway, so a secret shown on the page travels with its picture.',
   },
   {
-    meta: 'Permissions',
-    title: 'Approved-site permissions',
-    body: "You keep the list of approved sites in the extension's settings, and the assistant controls a tab only on a site you approved and confirmed browser control for, or on one you allowed for a single task. Removing a site ends its access and stops a task running on it.",
+    meta: 'Site controls',
+    title: 'Block any site',
+    body: 'Banks, health sites, identity and password sites and local addresses ask first. A site you block stops a task and says why.',
   },
   {
     meta: 'Automation',
     title: 'Workflow recording',
-    body: 'Record a browser flow as element selectors. Field values stay out of the recording by default. Replay it when the task comes back.',
+    body: 'Record a browser flow as steps you can replay. Field values stay out of the recording by default.',
   },
   {
     meta: 'Automation',
     title: 'Scheduled tasks',
-    body: "Put recurring browser work on a schedule. Tasks persist in the extension and fire through Chrome's built-in alarms.",
+    body: 'Put recurring browser work on a schedule. Tasks are kept in the extension and start from Chrome’s own timer.',
   },
 ];
 
 const BOUNDARY_LEDGER = [
-  { k: 'Manifest', v: 'Chrome MV3 with side panel' },
   {
-    k: 'Bridge',
-    v: 'Optional native messaging to Desktop · selections, captures and queued messages · HMAC-signed messages',
-  },
-  {
-    k: 'Pairing',
-    v: `Explicit pairing over loopback at localhost port ${BROWSER_BRIDGE_DEFAULT_PORT} · a code or token from Desktop`,
+    k: 'Site access',
+    v: 'Every website, granted when you add it · AGI reads a page only when you ask',
   },
   {
     k: 'Inference in Chrome',
@@ -123,12 +142,12 @@ const BOUNDARY_LEDGER = [
     v: 'Cloud chats mirror to your account by default. Turn mirroring off under Data handling in the extension options and they stay in local extension storage.',
   },
   {
-    k: 'Security story',
-    v: 'Threat model maintained in the repo (apps/extension/docs/threat-model.md)',
+    k: 'Desktop',
+    v: 'Optional. The extension can hand a selection or a page to the AGI Desktop app. Chat still answers from Cloud.',
   },
   {
     k: 'Status',
-    v: 'Chat and computer use scoped to Cloud · the Desktop bridge is an optional local handoff',
+    v: 'Chat and computer use go through Cloud · handing a page to Desktop is optional',
   },
 ];
 
@@ -145,8 +164,8 @@ export default function ChromeExtensionPage() {
                   {PRODUCT_COPYRIGHT_NAME} for Chrome
                 </h1>
                 <p className="agi-fl-lede">
-                  Ask about the tab you’re on from Chrome’s side panel. You choose what to share and
-                  which sites the extension can act on.
+                  Ask about the tab you’re on from Chrome’s side panel. It reads a page only when
+                  you ask, and you can block any site.
                 </p>
               </div>
               <div className="agi-fl-cta-row">
@@ -181,15 +200,39 @@ export default function ChromeExtensionPage() {
           </section>
         )}
 
+        <section className="agi-fl-section" aria-labelledby="agi-fl-chrome-access-title">
+          <h2 id="agi-fl-chrome-access-title" className="agi-fl-h2">
+            Why Chrome says it can read every website
+          </h2>
+          <p className="agi-fl-section-lede">
+            When you add the extension, Chrome shows a warning that it can read and change your data
+            on all websites. AGI asks for that so the side panel can work on any page you open.
+            Having the access is not the same as using it.
+          </p>
+          <div className="agi-signal-grid">
+            {ACCESS_NOTES.map((item, i) => (
+              <Reveal
+                as="article"
+                key={item.title}
+                delay={(i % 3) * 60}
+                className="agi-signal-card"
+              >
+                <p className="agi-signal-meta">{item.meta}</p>
+                <h3 className="agi-signal-title">{item.title}</h3>
+                <p className="agi-signal-body">{item.body}</p>
+              </Reveal>
+            ))}
+          </div>
+        </section>
+
         <section className="agi-fl-section" aria-labelledby="agi-fl-chrome-arch-title">
           <h2 id="agi-fl-chrome-arch-title" className="agi-fl-h2">
             The browser asks. Cloud answers.
           </h2>
           <p className="agi-fl-section-lede">
-            Extension never runs a model locally and never stores provider keys. It captures what
-            you point at, sends it to Cloud under your account, and brings the answer back into the
-            panel. Pairing Desktop adds a local road for selections and captures, not a second place
-            an answer can come from. Computer use keeps the same gateway and adds the screenshots it
+            The extension never runs a model and never stores provider keys. It reads what you point
+            at, sends it to Cloud under your account, and brings the answer back into the panel.
+            Browser control, called computer use, uses the same road and adds the screenshots it
             takes of your tab.
           </p>
           <ol className="agi-steps">
@@ -209,9 +252,7 @@ export default function ChromeExtensionPage() {
           <h2 id="agi-fl-chrome-caps-title" className="agi-fl-h2">
             What you can do in Chrome
           </h2>
-          <p className="agi-fl-section-lede">
-            Everything below is built into the extension, scoped to the pages and tasks you approve.
-          </p>
+          <p className="agi-fl-section-lede">Everything below is built into the extension.</p>
           <div className="agi-signal-grid">
             {CAPABILITIES.map((item, i) => (
               <Reveal
@@ -233,12 +274,11 @@ export default function ChromeExtensionPage() {
             Where your data goes
           </h2>
           <p className="agi-fl-section-lede">
-            Local, BYOK, and Cloud are separate trust boundaries, and the panel sits in the cloud
-            one. Chat answers come back from Cloud under your account whatever route you run on
-            Desktop. Each computer-use step sends the conversation and its screenshots directly from
+            The panel always works through Cloud. Chat answers come back from Cloud under your
+            account. Each computer-use step sends the conversation and its screenshots directly from
             the extension to the Cloud gateway, along with any console messages and request records
-            it reads. You explicitly start each session. The session gates, the site allowlist, and
-            the residual screenshot risk are written out at{' '}
+            it reads. You start each session yourself. What AGI asks before it acts, and the risk
+            that screenshots carry, are written out at{' '}
             <Link href="/agent-permissions">/agent-permissions</Link>. Those chats mirror to your
             account until you turn mirroring off in the extension options.
           </p>
