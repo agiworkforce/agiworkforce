@@ -100,7 +100,8 @@ function FencedCodeBlock({ className, language, code, isStreamTail }: FencedCode
 
   const handleCopy = useCallback(async () => {
     if (resetTimer.current) clearTimeout(resetTimer.current);
-    if (await copyTextToClipboard(code)) {
+    // The button shows its own failed state, so the helper stays quiet: one notice per failure.
+    if (await copyTextToClipboard(code, { notify: false })) {
       setCopyState('copied');
       resetTimer.current = setTimeout(() => setCopyState('idle'), COPIED_RESET_MS);
       return;

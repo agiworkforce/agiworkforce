@@ -1,5 +1,6 @@
 import { FileSpreadsheet } from 'lucide-react';
 import React, { useCallback, useId, useMemo, useState } from 'react';
+import { copyTextToClipboard } from '../../lib/clipboard';
 import { cn } from '../../lib/utils';
 import { ScrollEdgeCues, useScrollEdges } from '../ScrollEdgeCue';
 import {
@@ -202,11 +203,11 @@ export function SpreadsheetArtifact({ artifact, sheets, className }: Spreadsheet
 
   const copySelected = useCallback(async () => {
     if (!activeCell) return;
-    try {
-      await navigator.clipboard.writeText(activeValue);
+    // The shared helper falls back to a selection copy and tells the user when both fail.
+    if (await copyTextToClipboard(activeValue)) {
       setCopiedCell(true);
       setTimeout(() => setCopiedCell(false), COPIED_RESET_MS);
-    } catch {
+    } else {
       setCopiedCell(false);
     }
   }, [activeCell, activeValue]);

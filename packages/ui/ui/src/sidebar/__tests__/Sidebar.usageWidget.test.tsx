@@ -4,7 +4,11 @@ import { Sidebar } from '../Sidebar';
 
 function renderSidebar(
   budgetPercent: number,
-  window: { budgetWindowLabel?: string; budgetResetLabel?: string | null } = {},
+  window: {
+    budgetWindowLabel?: string;
+    budgetWindow?: 'session' | 'weekly' | 'weeklyFlagship' | 'period';
+    budgetResetLabel?: string | null;
+  } = {},
 ) {
   render(
     <Sidebar
@@ -45,5 +49,11 @@ describe('Sidebar usage widget', () => {
       name: 'Current session: 30% used. Resets in 3 hr 5 min',
     });
     expect(button.getAttribute('title')).toBe('Current session: 30% used. Resets in 3 hr 5 min');
+  });
+
+  it('falls back to the host wording for a window it was not told the kind of', () => {
+    renderSidebar(10, { budgetWindowLabel: 'Team window' });
+
+    expect(screen.getByTestId('sidebar-usage-label').textContent).toBe('Team window: 10% used');
   });
 });

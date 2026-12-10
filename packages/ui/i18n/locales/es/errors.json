@@ -283,6 +283,7 @@
       "messageLength": "Este mensaje es demasiado largo para el modelo seleccionado. Acórtalo o envíalo por partes, o elige un modelo con una ventana de contexto mayor.",
       "outputLimit": "La respuesta alcanzó la longitud máxima de este modelo y se detuvo ahí. Pide una respuesta más corta o divide la solicitud.",
       "attachment": "Este modelo no pudo leer uno de los adjuntos. Quítalo o elige un modelo que acepte ese tipo de archivo.",
+      "imageRefused": "El modelo no pudo leer una imagen adjunta. Quítala y vuelve a enviar, o envía tu mensaje sin ella.",
       "toolCall": "El modelo generó una llamada a herramienta que esta solicitud no pudo aceptar. Vuelve a intentarlo o desactiva las herramientas que este turno no necesita.",
       "contentFiltered": "El sistema de seguridad del proveedor rechazó esta solicitud.",
       "planRestriction": "El modelo seleccionado no está incluido en tu plan. Elige un modelo que incluya tu plan.",
