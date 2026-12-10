@@ -474,8 +474,8 @@ export function WorkspacePolicySection() {
         title="Memory"
         description={
           draft.allowMemory
-            ? 'Members may use account memory. Each member still controls their own memory in personal settings.'
-            : 'Off for every member, whatever their personal setting.'
+            ? 'Members may use memory here. Each member turns it on for this workspace in their own settings.'
+            : 'Off for every member of this workspace.'
         }
         control={
           <Toggle

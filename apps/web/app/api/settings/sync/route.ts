@@ -10,6 +10,10 @@ import { getUserScopedDb } from '@/lib/server/rls-db';
 import { handleCorsPreflightRequest, withCorsRoute } from '@/lib/cors';
 import { touchesActiveOrganizationNamespace } from '@/lib/services/active-workspace-service';
 import { invalidateActiveOrganizationCache } from '@/lib/server/request-context-cache';
+import {
+  routeSyncedMemorySwitches,
+  withWorkspaceMemorySwitches,
+} from '@/lib/services/workspace-memory-switches';
 
 export const CLOUD_SAFE_SETTINGS_NAMESPACES: readonly string[] = [
   'appearance',
@@ -63,7 +67,7 @@ async function handleGet(request: NextRequest) {
   const rateLimitResponse = await withRateLimit(request, 'settings-activity');
   if (rateLimitResponse) return rateLimitResponse;
 
-  const { db, userId } = await getUserScopedDb(request);
+  const { db, userId, organizationId } = await getUserScopedDb(request);
 
   const url = new URL(request.url);
   const sinceRaw = url.searchParams.get('since') ?? '0';
@@ -82,7 +86,11 @@ async function handleGet(request: NextRequest) {
       return NextResponse.json({ settings: {}, cursor: since, hasMore: false });
     }
     return NextResponse.json({
-      settings: filterCloudSafeSettings(row.settings),
+      // In a workspace the memory switches are the member's switches for that workspace, as
+      // the preferences route shows them; the personal ones are never shown there.
+      settings: filterCloudSafeSettings(
+        withWorkspaceMemorySwitches(row.settings ?? {}, organizationId ?? null),
+      ),
       cursor: row.server_version,
       hasMore: false,
     });
@@ -93,7 +101,7 @@ async function handleGet(request: NextRequest) {
 }
 
 async function handlePost(request: NextRequest) {
-  const { db, userId } = await getUserScopedDb(request);
+  const { db, userId, organizationId } = await getUserScopedDb(request);
 
   const csrfResponse = await requireCsrfToken(request);
   if (csrfResponse) return csrfResponse as NextResponse;
@@ -106,14 +114,22 @@ async function handlePost(request: NextRequest) {
     throw createError.validation('Invalid settings sync payload', parsed.error);
   }
 
-  const safeIncoming = filterCloudSafeSettings(parsed.data.settings);
+  const filteredIncoming = filterCloudSafeSettings(parsed.data.settings);
+  // While a workspace is active the memory switches in `capabilities` are that
+  // workspace's: they are written to the member's record for it and never to the
+  // personal account, whatever the client sent. A personal account keeps them in
+  // `capabilities`.
+  const { safeIncoming, workspaceMemorySwitches } = routeSyncedMemorySwitches(
+    filteredIncoming,
+    organizationId ?? null,
+  );
 
   try {
     const rows = await db.query<{ server_version: string }>(
       `
         with updated as (
           update user_settings
-             set settings = coalesce(user_settings.settings, '{}'::jsonb) || (
+             set settings = (coalesce(user_settings.settings, '{}'::jsonb) || (
                    select coalesce(
                      jsonb_object_agg(
                        incoming.key,
@@ -130,14 +146,33 @@ async function handlePost(request: NextRequest) {
                      '{}'::jsonb
                    )
                      from jsonb_each($2::jsonb) as incoming(key, value)
-                 ),
+                 )) || case
+                   when $4::jsonb = '{}'::jsonb then '{}'::jsonb
+                   else jsonb_build_object(
+                     'workspace_memory',
+                     coalesce(user_settings.settings -> 'workspace_memory', '{}'::jsonb)
+                       || jsonb_build_object(
+                         $5::text,
+                         coalesce(user_settings.settings -> 'workspace_memory' -> $5::text, '{}'::jsonb)
+                           || $4::jsonb
+                       )
+                   )
+                 end,
                  updated_at = now()
            where user_id = $1
              and user_settings.server_version = $3::bigint
           returning server_version
         ), inserted as (
           insert into user_settings (user_id, settings, updated_at)
-          select $1, $2::jsonb, now()
+          select $1,
+                 $2::jsonb || case
+                   when $4::jsonb = '{}'::jsonb then '{}'::jsonb
+                   else jsonb_build_object(
+                     'workspace_memory',
+                     jsonb_build_object($5::text, $4::jsonb)
+                   )
+                 end,
+                 now()
            where $3::bigint = 0
           on conflict (user_id) do nothing
           returning server_version
@@ -147,7 +182,13 @@ async function handlePost(request: NextRequest) {
         select server_version from inserted
         limit 1
       `,
-      [userId, JSON.stringify(safeIncoming), parsed.data.baseVersion],
+      [
+        userId,
+        JSON.stringify(safeIncoming),
+        parsed.data.baseVersion,
+        JSON.stringify(workspaceMemorySwitches),
+        organizationId ?? null,
+      ],
     );
 
     if (rows[0]) {

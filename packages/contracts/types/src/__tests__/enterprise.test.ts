@@ -21,6 +21,10 @@ describe('enterprise contracts', () => {
     expect(policy.allowVsCodeCloudSync).toBe(true);
     expect(policy.allowChromeCloudSync).toBe(true);
     expect(policy.allowMemory).toBe(true);
+    for (const [feature, on] of Object.entries(policy.controls.featureAccess)) {
+      expect(on, feature).toBe(true);
+    }
+    expect(policy.controls.featureAccess.fast_mode).toBe(true);
     expect(policy.externalSharingEnabled).toBe(true);
     expect(policy.auditExportEnabled).toBe(true);
     expect(policy.requireMfa).toBe(false);

@@ -114,7 +114,7 @@ From reading the code. Not a test result.
 
 **Present but disconnected or switched off**
 
-- Default memory for a workspace without a policy row is off (0164 migration allow_memory default false, 0164_memory_policy_and_context_compaction.sql:27); admins must opt in.
+- A workspace with no policy row leaves memory on for the workspace, an owner or admin can turn it off, and each member's own switch for that workspace starts off (managed-memory-context-service.ts; docs/decisions/2026-12-09-workspace-memory-per-member.md). The 0164 column default of false is never relied on, because every saved policy writes allow_memory.
 
 **Not available**
 
@@ -167,7 +167,7 @@ From reading the code. Not a test result.
 | endpoint | POST /api/share | `apps/web/app/api/share/route.ts` | Creates share links behind the gate |
 | endpoint | POST /api/artifacts/publish | `apps/web/app/api/artifacts/publish/route.ts` | Publishes artifacts behind the gate |
 | service | published-artifact-publication-policy | `apps/web/lib/services/published-artifact-publication-policy.ts` | Runs the gate, moderation and secret check before publish |
-| service | managed-memory-context-service | `apps/web/lib/services/managed-memory-context-service.ts` | Workspace memory policy read and closed default |
+| service | managed-memory-context-service | `apps/web/lib/services/managed-memory-context-service.ts` | Workspace memory policy read: open when no policy is saved, closed when the user is not an active member or the read fails |
 | table | organization_admin_policies | `apps/web/db/neon/0140_external_sharing_policy.sql` | external_sharing_enabled (default true) and allow_memory (default false) |
 | table | organization_shared_projects | `apps/web/lib/services/org-sharing-service.ts` | Rows removed by unshare |
 

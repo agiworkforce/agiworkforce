@@ -14,6 +14,7 @@ import {
   revokeOrganizationMobileIntentTokens,
 } from '@/lib/server/mobile-intent-tokens';
 import { revokeWorkspaceDeviceRefreshFamilies } from '@/lib/server/refresh-token-family';
+import { getNeonDb } from '@/lib/server/neon-db';
 import { clearWorkspaceMemorySwitches } from '@/lib/services/workspace-memory-switches';
 
 /**
@@ -218,8 +219,10 @@ export async function deprovisionMember(
   // a member added again starts with memory off rather than resuming consent given
   // here before they left. The memory read already closes the workspace for someone
   // who is not an active member; this removes the record behind it.
+  // On the service handle, never `db`: this runs on an administrator's own handle for a
+  // directory revocation, and row-level security hides another member's settings row from it.
   try {
-    await clearWorkspaceMemorySwitches(db, userId, organizationId);
+    await clearWorkspaceMemorySwitches(getNeonDb(), userId, organizationId);
   } catch (error) {
     errors.push(
       `Memory switches for this workspace were not cleared: ${

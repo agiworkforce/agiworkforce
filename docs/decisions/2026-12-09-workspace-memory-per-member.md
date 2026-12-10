@@ -34,7 +34,13 @@ ships, as Claude does for new organizations, is open: `WEB-WORKSPACE-MEMORY-NEW-
   and are off until that member turns them on in that workspace. Consent given in a personal account
   does not carry into a workspace, and the other way round. A member sees "Memory in this workspace is
   off until you turn it on." beside the switch. No migration: the switches live in the existing
-  settings document.
+  settings document. The server owns this for every client, whatever it sends: both routes that read
+  or write `capabilities` (`/api/settings/preferences` and `/api/settings/sync`) show a workspace its
+  own five switches, always all five with the values the server applies, and write a change made in a
+  workspace to that workspace's record only (`apps/web/lib/services/workspace-memory-switches.ts`).
+  AGI Mobile also stops sending the memory switches through settings sync and stops applying them
+  from a pull, because it saves them through the preferences route. The workspace policy page says
+  the same thing to the owner: members turn memory on for the workspace in their own settings.
 - **D-2026-12-09-04 A member who is not in the workspace reads it closed, on every handle.** The
   workspace memory and context policies are read in one statement that requires the user to be an
   active member of the organization (`readOrganizationMemoryPolicy` and

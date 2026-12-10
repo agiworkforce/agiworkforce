@@ -4,8 +4,10 @@ import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 import type { IdentityProvider } from '@agiworkforce/identity';
 
 import { logger } from '@/lib/logger';
+import { getNeonDb } from '@/lib/server/neon-db';
 import { invalidateActiveOrganizationCache } from '@/lib/server/request-context-cache';
 import { deprovisionMember } from '@/lib/services/deprovision-service';
+import { clearWorkspaceMemorySwitches } from '@/lib/services/workspace-memory-switches';
 
 /**
  * Deleting a `directory_sync_connections` row cascades the SCIM resources
@@ -111,6 +113,22 @@ export async function revokeDirectorySyncGrants(
     } catch (error) {
       errors.push(
         `${userId}: cached workspace was not dropped: ${
+          error instanceof Error ? error.message : String(error)
+        }`,
+      );
+    }
+  }
+
+  // The ceiling bounds the calls to the identity provider, not this cleanup: a removed member's
+  // stored memory switches for the workspace go for every one of them, so a member added again
+  // starts with memory off. It runs on the service handle, because `db` here is the
+  // administrator's own and row-level security hides another member's settings row from it.
+  for (const userId of revokedUserIds) {
+    try {
+      await clearWorkspaceMemorySwitches(getNeonDb(), userId, organizationId);
+    } catch (error) {
+      errors.push(
+        `${userId}: memory switches for this workspace were not cleared: ${
           error instanceof Error ? error.message : String(error)
         }`,
       );

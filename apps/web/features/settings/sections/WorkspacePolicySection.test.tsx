@@ -158,9 +158,7 @@ describe('WorkspacePolicySection security controls', () => {
 
     const toggle = screen.getByLabelText('Allow memory');
     expect(toggle).not.toBeChecked();
-    expect(
-      screen.getByText(/Off for every member, whatever their personal setting/i),
-    ).toBeInTheDocument();
+    expect(screen.getByText(/Off for every member of this workspace/i)).toBeInTheDocument();
 
     await user.click(toggle);
     await user.click(screen.getByRole('button', { name: /save policy/i }));
@@ -316,6 +314,12 @@ describe('WorkspacePolicySection with no saved policy', () => {
     expect(screen.getByText(/No policy yet, so nothing is restricted/i)).toBeInTheDocument();
     expect(screen.getByLabelText('Allow Cloud compute')).toBeChecked();
     expect(screen.getByLabelText('Allow memory')).toBeChecked();
+    expect(
+      screen.getByText(
+        'Members may use memory here. Each member turns it on for this workspace in their own settings.',
+      ),
+    ).toBeVisible();
+    expect(screen.queryByText(/personal settings/i)).toBeNull();
     expect(screen.getByRole('checkbox', { name: /^Cloud/ })).toBeChecked();
     expect(screen.getByRole('checkbox', { name: /^Your own keys/ })).toBeChecked();
     expect(screen.getByRole('checkbox', { name: /^Local/ })).toBeChecked();

@@ -14524,7 +14524,7 @@
                 "Publishing and share links are one switch, so there is no way to allow one and block the other."
               ],
               "disconnected_or_disabled": [
-                "Default memory for a workspace without a policy row is off (0164 migration allow_memory default false, 0164_memory_policy_and_context_compaction.sql:27); admins must opt in."
+                "A workspace with no policy row leaves memory on for the workspace, an owner or admin can turn it off, and each member's own switch for that workspace starts off (managed-memory-context-service.ts; docs/decisions/2026-12-09-workspace-memory-per-member.md). The 0164 column default of false is never relied on, because every saved policy writes allow_memory."
               ],
               "not_available": [
                 "CLI: none found for sharing console, publishing gate or workspace memory policy.",
@@ -14649,7 +14649,7 @@
                 "kind": "service",
                 "name": "managed-memory-context-service",
                 "path": "apps/web/lib/services/managed-memory-context-service.ts",
-                "role": "Workspace memory policy read and closed default"
+                "role": "Workspace memory policy read: open when no policy is saved, closed when the user is not an active member or the read fails"
               },
               {
                 "kind": "table",

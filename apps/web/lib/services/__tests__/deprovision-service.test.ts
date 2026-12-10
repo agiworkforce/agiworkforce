@@ -4,6 +4,25 @@ vi.mock('server-only', () => ({}));
 vi.mock('@/lib/logger', () => ({
   logger: { info: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn() },
 }));
+// The member's stored memory switches are cleared on the service handle, never on the handle the
+// caller holds, so the statements the credential cases scan below are exactly the ones they were.
+const service = vi.hoisted(() => ({
+  statements: [] as Array<{ sql: string; params: unknown[] }>,
+  stillThere: false,
+  failing: false,
+}));
+type NeonDbModule = typeof import('@/lib/server/neon-db');
+vi.mock('@/lib/server/neon-db', async (importOriginal) => ({
+  ...(await importOriginal<NeonDbModule>()),
+  getNeonDb: () => ({
+    query: async (sql: string, params: unknown[] = []) => {
+      service.statements.push({ sql, params });
+      if (service.failing) throw new Error('settings table unavailable');
+      if (/^\s*select/i.test(sql) && service.stillThere) return [{ user_id: params[0] }];
+      return [];
+    },
+  }),
+}));
 
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 import { deprovisionMember } from '../deprovision-service';
@@ -425,11 +444,7 @@ describe('deprovisionMember', () => {
 
       expect(result.deviceTokensRevoked).toBe(1);
       expect(result.apiKeysRevoked).toBe(1);
-      // The member's stored memory switches are a settings record keyed by workspace, not a
-      // credential, and have their own cases below.
-      for (const sql of db.statements.filter(
-        (text) => /^\s*update/i.test(text) && !/workspace_memory/.test(text),
-      )) {
+      for (const sql of db.statements.filter((text) => /^\s*update/i.test(text))) {
         expect(sql, 'a revocation with no organization bound revokes the whole account').toMatch(
           /organization_id = \$2/,
         );
@@ -546,9 +561,7 @@ describe('deprovisionMember', () => {
     // The shared-connector steps run against a table that has no revoked_at
     // column and are asserted by behaviour in the cases below; re-revoking an
     // already-revoked token is what this one exists to catch.
-    const revocations = db.statements.filter(
-      (sql) => /^\s*update/i.test(sql) && !/workspace_memory/.test(sql),
-    );
+    const revocations = db.statements.filter((sql) => /^\s*update/i.test(sql));
     expect(revocations).toHaveLength(3);
     for (const sql of revocations) {
       expect(sql).toMatch(/revoked_at is null/);
@@ -821,9 +834,11 @@ describe('deprovisionMember', () => {
 });
 
 describe('the leaver’s stored memory switches for the workspace', () => {
-  function clearStatements(db: ReturnType<typeof dbStub>) {
-    return db.statements.filter((sql) => /workspace_memory/.test(sql));
-  }
+  beforeEach(() => {
+    service.statements.length = 0;
+    service.stillThere = false;
+    service.failing = false;
+  });
 
   it('are deleted with the membership, for this member and this workspace only', async () => {
     const db = dbStub();
@@ -834,16 +849,49 @@ describe('the leaver’s stored memory switches for the workspace', () => {
     });
 
     expect(result.errors).toEqual([]);
-    const call = (db.db.execute as unknown as ReturnType<typeof vi.fn>).mock.calls.find(([sql]) =>
-      /workspace_memory/.test(String(sql)),
-    );
-    expect(call).toBeDefined();
-    const [sql, params] = call as [string, unknown[]];
-    expect(sql).toMatch(/update public\.user_settings/);
-    expect(sql).toMatch(/settings #- array\['workspace_memory', \$2::text\]/);
-    expect(sql).toMatch(/where user_id = \$1/);
-    expect(params).toEqual([USER, ORG]);
-    expect(clearStatements(db)).toHaveLength(1);
+    const update = service.statements.find((entry) => /^\s*update/i.test(entry.sql));
+    expect(update).toBeDefined();
+    expect(update?.sql).toMatch(/update public\.user_settings/);
+    expect(update?.sql).toMatch(/settings #- array\['workspace_memory', \$2::text\]/);
+    expect(update?.sql).toMatch(/where user_id = \$1/);
+    expect(update?.params).toEqual([USER, ORG]);
+  });
+
+  it('are deleted on the service handle, never on the handle the caller holds', async () => {
+    const db = dbStub();
+
+    await deprovisionMember(db.db, identityStub().identity, { userId: USER, organizationId: ORG });
+
+    expect(db.statements.filter((sql) => /workspace_memory/.test(sql))).toEqual([]);
+    expect(service.statements.some((entry) => /workspace_memory/.test(entry.sql))).toBe(true);
+  });
+
+  it('are reported, not hidden, when the record is still there after the delete', async () => {
+    service.stillThere = true;
+    const db = dbStub();
+
+    const result = await deprovisionMember(db.db, identityStub().identity, {
+      userId: USER,
+      organizationId: ORG,
+    });
+
+    expect(result.errors.join(' ')).toMatch(/Memory switches for this workspace were not cleared/);
+    expect(result.errors.join(' ')).toMatch(/still there/);
+    expect(result.apiKeysRevoked).toBe(1);
+  });
+
+  it('are reported when the delete fails, and the other revocations still run', async () => {
+    service.failing = true;
+    const db = dbStub();
+
+    const result = await deprovisionMember(db.db, identityStub().identity, {
+      userId: USER,
+      organizationId: ORG,
+    });
+
+    expect(result.errors.join(' ')).toMatch(/Memory switches for this workspace were not cleared/);
+    expect(result.apiKeysRevoked).toBe(1);
+    expect(result.deviceTokensRevoked).toBe(1);
   });
 
   it('are deleted on every path that ends a membership, because each one reaches deprovisionMember', async () => {
@@ -859,23 +907,5 @@ describe('the leaver’s stored memory switches for the workspace', () => {
     for (const file of callers) {
       expect(readFileSync(join(process.cwd(), file), 'utf8'), file).toMatch(/deprovisionMember/);
     }
-  });
-
-  it('are reported, not hidden, when they cannot be deleted, and the other revocations still run', async () => {
-    const db = dbStub();
-    (db.db.execute as unknown as ReturnType<typeof vi.fn>).mockImplementation(
-      async (sql: string) => {
-        if (/workspace_memory/.test(String(sql))) throw new Error('settings table unavailable');
-      },
-    );
-
-    const result = await deprovisionMember(db.db, identityStub().identity, {
-      userId: USER,
-      organizationId: ORG,
-    });
-
-    expect(result.errors.join(' ')).toMatch(/Memory switches for this workspace were not cleared/);
-    expect(result.apiKeysRevoked).toBe(1);
-    expect(result.deviceTokensRevoked).toBe(1);
   });
 });
