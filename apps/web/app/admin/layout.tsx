@@ -13,6 +13,7 @@ import {
   isPlatformAdmin,
 } from '@/features/admin/lib/platform-admin-access';
 import ProductRuntimeProviders from '../ProductRuntimeProviders';
+import { refusedAccountScreen } from '@/features/auth/RefusedAccountScreen';
 
 export const dynamic = 'force-dynamic';
 
@@ -22,6 +23,9 @@ export default async function AdminLayout({ children }: { children: ReactNode })
   if (!userId) {
     return redirect(sessionExpiredRedirect('/admin'));
   }
+
+  const refused = await refusedAccountScreen(userId);
+  if (refused) return refused;
 
   await requireCurrentTermsAcceptance(userId, '/admin');
 
