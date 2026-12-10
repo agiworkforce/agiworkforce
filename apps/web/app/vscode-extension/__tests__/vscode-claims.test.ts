@@ -19,7 +19,12 @@ interface Manifest {
   contributes: {
     chatParticipants: Array<{ commands: Array<{ name: string; description: string }> }>;
     commands: Array<{ command: string; title: string }>;
-    configuration: { properties: Record<string, { default?: unknown; enum?: string[] }> };
+    configuration: {
+      properties: Record<
+        string,
+        { default?: unknown; enum?: string[]; enumDescriptions?: string[] }
+      >;
+    };
   };
 }
 
@@ -69,6 +74,15 @@ describe('/vscode-extension, claims the shipped extension backs', () => {
     expect(mode.default).toBe('auto');
     expect(page).toMatch(/Auto, the default/u);
     expect(page).toMatch(/Four modes/u);
+    // Every mode the manifest offers is named on the page, and Auto is described as it behaves:
+    // ordinary edits and safe-classified commands run without a prompt.
+    for (const name of ['Ask', 'Auto', 'Plan', 'Bypass']) {
+      expect(page).toMatch(new RegExp(`'${name}[ ,]`, 'u'));
+    }
+    expect(mode.enumDescriptions?.[1]).toMatch(
+      /run commands classified as safe without prompting/u,
+    );
+    expect(page).toMatch(/runs safe commands without asking/u);
   });
 
   it('points at commands that exist', () => {
