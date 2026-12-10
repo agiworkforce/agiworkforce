@@ -2015,6 +2015,50 @@ const V32_SECTIONS: ChatSystemPromptSections = {
     'describe a screen, menu, flow or step you cannot see here.',
 };
 
+/**
+ * v33 is v32 with the review's corrections. A coming-soon app is never put down
+ * to the user's plan: the plan-locked connectors line and the not-on-plan setup
+ * line now say a paid plan adds only the apps the facts list as connectable.
+ * The apps line names only apps the release registry lists as available, with
+ * the rest on a coming-soon line. A plan-locked account sees the connectable
+ * apps as needing a paid plan, and a turn whose caller does not know the
+ * account's access gets no connect line at all. The coming-soon connectors line
+ * says it is about connecting an app's data in chat. The closing rule is scoped
+ * to this product and names no single help pane, since the phone calls it Help
+ * Center. Every other section renders as v32.
+ */
+const V33_SECTIONS: ChatSystemPromptSections = {
+  ...V32_SECTIONS,
+  'plan_locked.canUseConnectors':
+    'connecting apps, which a request to read or use their drive, mail, calendar or another ' +
+    'app needs. A paid plan adds only the apps the product facts list as connectable; an app ' +
+    'listed there as coming soon, or not listed, is not available on any plan yet, so never put ' +
+    'it down to their plan or offer an upgrade for it, and never promise a particular one',
+  connectors_not_on_plan:
+    '- Connecting apps is not on their plan; a paid plan adds the apps the product facts list as ' +
+    'connectable, never the ones coming soon. Do not bring it up unless asked.',
+  product_facts_apps: '- Its apps available now: {productNames}.',
+  product_facts_apps_coming_soon:
+    '- Its apps coming soon, not available yet: {productsComingSoon}. If the user asks about ' +
+    'one, say it is coming soon and give no steps for getting or using it.',
+  product_facts_connect_now:
+    '- Apps the user can connect now, in {connectorsPane}: {connectorsConnectable}.',
+  product_facts_connect_paid:
+    '- Apps a paid plan can connect, in {connectorsPane}: {connectorsConnectable}. Their plan ' +
+    'does not include connecting apps.',
+  product_facts_connect_none: '- Connecting apps is not available here.',
+  product_facts_coming_soon:
+    '- Coming soon as apps to connect in chat, so their data cannot be read here yet on any ' +
+    'plan: {connectorsComingSoon}. If the user asks about one, say plainly that it is not ' +
+    'available yet; give no steps for connecting it and do not put it down to their plan. This ' +
+    'is about connecting an app as a source of data, not about any separate app of ours.',
+  product_facts_rule:
+    'If the user asks how to do something in this product and neither these facts nor the rest ' +
+    'of this prompt shows it, say you are not sure and point them to the help pages in ' +
+    'Settings. Never describe a screen, menu, flow or step of this product that you cannot see ' +
+    'here.',
+};
+
 export const CHAT_SYSTEM_PROMPT_VERSIONS: readonly ChatSystemPromptVersion[] = [
   { version: 1, sections: V1_SECTIONS },
   { version: 2, sections: V2_SECTIONS },
@@ -2048,6 +2092,7 @@ export const CHAT_SYSTEM_PROMPT_VERSIONS: readonly ChatSystemPromptVersion[] = [
   { version: 30, sections: V30_SECTIONS },
   { version: 31, sections: V31_SECTIONS },
   { version: 32, sections: V32_SECTIONS },
+  { version: 33, sections: V33_SECTIONS },
 ];
 
 /** The version the chat route serves unless a variant or a rollout picks another. */

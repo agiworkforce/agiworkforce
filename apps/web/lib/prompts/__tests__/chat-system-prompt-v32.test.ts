@@ -33,7 +33,7 @@ function turn(text: string, state: Partial<ChatTurnState> = {}): ChatTurnState {
     settingsGuidance: 'web',
     productCapabilities: ['canUseConnectors'],
     planLockedFeatures: [],
-    productFacts: productFactValues({ settingsGuidance: 'web', connectorsGranted: true }),
+    productFacts: productFactValues({ settingsGuidance: 'web', connectorAccess: 'granted' }),
     setup: {
       chat: {
         savedChat: true,
@@ -117,20 +117,20 @@ describe('chat.system@32', () => {
 
 describe('product facts come from the registries', () => {
   it('lists every connector the release registry has not released as coming soon', () => {
-    const facts = productFactValues({ settingsGuidance: 'web', connectorsGranted: true });
+    const facts = productFactValues({ settingsGuidance: 'web', connectorAccess: 'granted' });
     if (CONNECTOR_RELEASE_STATE === 'released') {
       expect(facts.connectorsComingSoon).toBeUndefined();
       return;
     }
     expect(facts.connectorsComingSoon?.split(', ')).toContain('Gmail');
-    expect(facts.connectorsAvailable?.split(', ')).toContain('Notion');
+    expect(facts.connectorsConnectable?.split(', ')).toContain('Notion');
     expect(SELECTIVELY_RELEASED_CONNECTOR_IDS).toContain('notion');
   });
 
   it('moves a connector to available when it is released', () => {
     const released = new Set(['gmail']);
     const facts = productFactValues(
-      { settingsGuidance: 'web', connectorsGranted: true },
+      { settingsGuidance: 'web', connectorAccess: 'granted' },
       {
         connectors: [
           { connectorId: 'gmail', name: 'Gmail' },
@@ -141,7 +141,7 @@ describe('product facts come from the registries', () => {
         allReleased: false,
       },
     );
-    expect(facts.connectorsAvailable).toBe('Gmail');
+    expect(facts.connectorsConnectable).toBe('Gmail');
     expect(facts.connectorsComingSoon).toBe('Slack');
   });
 
@@ -155,7 +155,7 @@ describe('product facts come from the registries', () => {
         ),
     }));
     const facts = productFactValues(
-      { settingsGuidance: 'web', connectorsGranted: true },
+      { settingsGuidance: 'web', connectorAccess: 'granted' },
       { navGroups: moved },
     );
     expect(facts.connectorsPane).toBe('Settings, under Plugins and connectors');
@@ -164,16 +164,16 @@ describe('product facts come from the registries', () => {
   });
 
   it('names the web panes from the navigation the web app renders', () => {
-    const facts = productFactValues({ settingsGuidance: 'web', connectorsGranted: true });
+    const facts = productFactValues({ settingsGuidance: 'web', connectorAccess: 'granted' });
     for (const item of WEB_SETTINGS_NAV_GROUPS.flatMap((group) => group.items)) {
       expect(facts.settingsSections).toContain(item.label);
     }
   });
 
-  it('gives the phone no web pane names, and an account that cannot connect no available list', () => {
-    const facts = productFactValues({ settingsGuidance: 'mobile', connectorsGranted: false });
+  it('gives the phone no web pane names', () => {
+    const facts = productFactValues({ settingsGuidance: 'mobile', connectorAccess: 'unavailable' });
     expect(facts.settingsSections).toBeUndefined();
-    expect(facts.connectorsAvailable).toBeUndefined();
+    expect(facts.plans).toBeUndefined();
   });
 });
 

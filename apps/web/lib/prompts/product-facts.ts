@@ -14,10 +14,20 @@ import type { SettingsNavGroupResolved } from '@agiworkforce/ui/settings-nav';
 import { WEB_SETTINGS_NAV_GROUPS } from '@/features/settings/components/web-settings-navigation';
 import { caseTokens } from '@/lib/connectors/directory/display-name';
 import firstPartyTargets from '@/lib/connectors/directory/sources/first-party.json';
+import {
+  SURFACE_STATUS,
+  isReleased,
+  type SurfaceId,
+  type SurfaceStatusMap,
+} from '@/lib/surface-status';
 
-import type { ProductFactValues, SettingsGuidance } from './chat-system-prompt-assembly';
+import type {
+  ProductConnectorAccess,
+  ProductFactValues,
+  SettingsGuidance,
+} from './chat-system-prompt-assembly';
 
-export type { ProductFactValues };
+export type { ProductConnectorAccess, ProductFactValues };
 
 interface FirstPartyTarget {
   readonly connectorId: string;
@@ -30,18 +40,28 @@ export interface ProductFactSources {
   readonly releasedConnectorIds?: readonly string[];
   readonly isReleased?: (connectorId: string) => boolean;
   readonly allReleased?: boolean;
+  readonly surfaceStatus?: SurfaceStatusMap;
 }
 
 export interface ProductFactInput {
   readonly settingsGuidance: SettingsGuidance;
-  /** The account may connect apps on this surface (`canUseConnectors`). */
-  readonly connectorsGranted: boolean;
+  /**
+   * Whether this account may connect apps on this turn, as far as the caller
+   * knows: `unknown` when it passed no capability set (a schedule, a Slack
+   * reply), so no line claims what the account can or cannot connect.
+   */
+  readonly connectorAccess: ProductConnectorAccess;
 }
 
-/** Agents is a feature inside the apps, not an app, so it is not listed as one. */
-const APP_KEYS: readonly ProductKey[] = (Object.keys(PRODUCT_NAMES) as ProductKey[]).filter(
-  (key) => key !== 'agents',
-);
+/** Each app is the product name of one surface the release registry tracks. */
+const SURFACE_PRODUCT: Readonly<Record<SurfaceId, ProductKey>> = {
+  web: 'chat',
+  desktop: 'desktop',
+  cli: 'cli',
+  mobile: 'mobile',
+  vscode: 'code',
+  chrome: 'extension',
+};
 
 const CONNECTORS_NAV_KEY = 'connectors';
 const CONNECTORS_FALLBACK_NAV_KEY = 'plugins';
@@ -70,12 +90,13 @@ function uniqueSorted(names: readonly string[]): string[] {
 
 /**
  * What the chat may say about this product, read from the registries that
- * decide it, never written by hand: the app names, the Settings sections the
- * web app renders, which connectors can be connected now and which are coming
- * soon, and the plan names. A renamed pane, a released connector or a new plan
- * changes these values without a prompt edit; only the framing sentences are
- * versioned prompt text. Prices are left out on purpose: the pricing page
- * owns them.
+ * decide it, never written by hand: the apps released now and coming soon
+ * (`surface-status.ts`), the Settings sections the web app renders, which
+ * connectors can be connected now and which are coming soon, and the plan
+ * names. A renamed pane, a released connector or app, or a new plan changes
+ * these values without a prompt edit; only the framing sentences are
+ * versioned prompt text. Prices are left out on purpose: the pricing page owns
+ * them, and the phone gets no plan line at all (store rules).
  */
 export function productFactValues(
   input: ProductFactInput,
@@ -83,43 +104,62 @@ export function productFactValues(
 ): ProductFactValues {
   const groups = sources.navGroups ?? WEB_SETTINGS_NAV_GROUPS;
   const targets = sources.connectors ?? (firstPartyTargets as readonly FirstPartyTarget[]);
-  const isReleased = sources.isReleased ?? connectorReleased;
+  const isConnectorReleased = sources.isReleased ?? connectorReleased;
   const allReleased = sources.allReleased ?? connectorsReleased();
   const releasedIds = sources.releasedConnectorIds ?? SELECTIVELY_RELEASED_CONNECTOR_IDS;
+  const surfaceStatus = sources.surfaceStatus ?? SURFACE_STATUS;
 
   const nameOf = (id: string): string =>
     targets.find((target) => target.connectorId === id)?.name ?? caseTokens(id);
-  const available = allReleased
+  const connectable = allReleased
     ? []
     : uniqueSorted(
         [...targets.map((target) => target.connectorId), ...releasedIds]
-          .filter((id) => isReleased(id))
+          .filter((id) => isConnectorReleased(id))
           .map(nameOf),
       );
   const comingSoon = uniqueSorted(
-    targets.filter((target) => !isReleased(target.connectorId)).map((target) => target.name),
+    targets
+      .filter((target) => !isConnectorReleased(target.connectorId))
+      .map((target) => target.name),
   );
+  const surfaces = Object.keys(SURFACE_PRODUCT) as SurfaceId[];
+  const appsNow = surfaces
+    .filter((surface) => isReleased(surface, surfaceStatus))
+    .map((surface) => PRODUCT_NAMES[SURFACE_PRODUCT[surface]]);
+  const appsComingSoon = surfaces
+    .filter((surface) => !isReleased(surface, surfaceStatus))
+    .map((surface) => PRODUCT_NAMES[SURFACE_PRODUCT[surface]]);
   const plans = [
     ...new Set(
       ['free', ...SELF_SERVE_PAID_PLAN_TIERS].map((tier) => getBillingPlanPricing(tier).label),
     ),
   ];
+  const connectableLine = allReleased
+    ? `every app listed in ${connectorsPaneOf(groups)}`
+    : connectable.length > 0
+      ? listed(connectable)
+      : undefined;
 
   return {
-    productNames: listed(APP_KEYS.map((key) => PRODUCT_NAMES[key])),
+    productNames: listed(appsNow),
+    ...(appsComingSoon.length > 0 ? { productsComingSoon: listed(appsComingSoon) } : {}),
     // The phone app lays its Settings out differently, so it gets no web pane names.
     ...(input.settingsGuidance === 'mobile'
       ? {}
       : { settingsSections: settingsSectionsOf(groups) }),
     connectorsPane: connectorsPaneOf(groups),
-    ...(input.connectorsGranted && (allReleased || available.length > 0)
-      ? {
-          connectorsAvailable: allReleased
-            ? `every app listed in ${connectorsPaneOf(groups)}`
-            : listed(available),
-        }
-      : {}),
+    // The phone names no plan, so a plan-locked account gets no connect line
+    // there; the plan-locked rule already says what to tell them.
+    connectorAccess: !connectableLine
+      ? 'unavailable'
+      : input.settingsGuidance === 'mobile' && input.connectorAccess === 'paid_plan'
+        ? 'unknown'
+        : input.connectorAccess,
+    ...(connectableLine ? { connectorsConnectable: connectableLine } : {}),
     ...(comingSoon.length > 0 ? { connectorsComingSoon: listed(comingSoon) } : {}),
-    plans: listed(plans),
+    connectorNames: uniqueSorted([...connectable, ...comingSoon]),
+    // The phone points to no plan, upgrade, price or purchase.
+    ...(input.settingsGuidance === 'mobile' ? {} : { plans: listed(plans) }),
   };
 }

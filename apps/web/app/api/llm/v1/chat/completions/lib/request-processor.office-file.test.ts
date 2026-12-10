@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
 import { parseChatRequest } from './__fixtures__/chat-request';
-import { applyManagedOfficeFileCreation } from './request-processor';
+import { SKILL_TOOL_NAME } from '@agiworkforce/skills';
+
+import {
+  applyManagedOfficeFileCreation,
+  withDiscoverableOfficeFileTool,
+} from './request-processor';
 
 describe('managed Office file request enrichment', () => {
   it('accepts the logical client flag and injects the server-owned tool once', () => {
@@ -35,5 +40,32 @@ describe('managed Office file request enrichment', () => {
     applyManagedOfficeFileCreation(request);
 
     expect(request.tools).toBeUndefined();
+  });
+});
+
+describe('an office tool a skill adds to the turn', () => {
+  it('lists the files made earlier in this chat as edit sources', () => {
+    const { tools, added } = withDiscoverableOfficeFileTool(
+      { stream: true },
+      [{ type: 'function', function: { name: SKILL_TOOL_NAME } }],
+      {
+        skillNeedsOfficeFileTool: true,
+        toolsCapable: true,
+        textFilesOnly: false,
+        attachments: [],
+        earlierFiles: [
+          {
+            id: 'f',
+            filename: 'primes-note.docx',
+            sha256: 'a'.repeat(64),
+            mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+          },
+        ],
+      },
+    );
+
+    expect(added).toBe(true);
+    const office = tools?.at(-1) as { function: { description: string } };
+    expect(office.function.description).toContain('primes-note.docx');
   });
 });

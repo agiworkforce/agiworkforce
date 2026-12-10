@@ -274,3 +274,58 @@ describe('buildAdapterStreamResponse, a turn the provider blocked before any con
     expect(mockRecordRouteOutcome).not.toHaveBeenCalled();
   });
 });
+
+describe('buildAdapterStreamResponse, a developer API turn the provider blocked before any content', () => {
+  beforeEach(() => {
+    vi.mocked(finalizeManagedUsageRequest).mockClear();
+    vi.mocked(markManagedUsageClientDelivered).mockClear();
+  });
+
+  it('keeps the contentless finish on the wire but releases the whole hold', async () => {
+    const response = await buildAdapterStreamResponse(
+      makeRequest() as any,
+      chunksOf([{ type: 'stop', reason: 'refusal' }]),
+      makeProcessed({ chatSurface: 'api' } as Partial<ProcessedRequest>),
+      'user-api',
+      1_700_000_000_000,
+    );
+    const body = await new Response(response.body).text();
+
+    expect(body).not.toContain(JSON.stringify(SAFETY_DECLINED_ANSWER));
+    expect(mockRecordRouteOutcome).not.toHaveBeenCalled();
+    expect(finalizeManagedUsageRequest).toHaveBeenCalledWith(
+      expect.objectContaining({
+        outcome: 'failed',
+        attempt: { outcome: 'failed', errorClass: 'content_blocked' },
+      }),
+    );
+    expect(markManagedUsageClientDelivered).not.toHaveBeenCalled();
+  });
+});
+
+describe('buildAdapterStreamResponse, a Continue leg the provider blocked before any new text', () => {
+  beforeEach(() => {
+    mockRecordRouteOutcome.mockClear();
+    vi.mocked(finalizeManagedUsageRequest).mockClear();
+  });
+
+  it('ends on the stop the person already saw text for, never the declined sentence, and still settles as a block', async () => {
+    const response = await buildAdapterStreamResponse(
+      makeRequest() as any,
+      chunksOf([{ type: 'stop', reason: 'refusal' }]),
+      makeProcessed({
+        conversationId: 'conversation-continued',
+        assistantContinuationSeed: 'The first half',
+      } as Partial<ProcessedRequest>),
+      'user-direct',
+      1_700_000_000_000,
+    );
+    const body = await new Response(response.body).text();
+
+    expect(body).not.toContain(JSON.stringify(SAFETY_DECLINED_ANSWER));
+    expect(finalizeManagedUsageRequest).toHaveBeenCalledWith(
+      expect.objectContaining({ attempt: { outcome: 'failed', errorClass: 'content_blocked' } }),
+    );
+    expect(mockRecordRouteOutcome).not.toHaveBeenCalled();
+  });
+});

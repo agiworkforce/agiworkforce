@@ -1,7 +1,6 @@
 import {
   CONTEXT_WINDOW_FULL_CODE,
   isContextWindowFullCode,
-  isSafetyStopErrorCode,
   SAFETY_DECLINED_ANSWER,
 } from '@agiworkforce/types';
 import { translateUi, translateUiPlural } from '@agiworkforce/ui/translate';
@@ -39,10 +38,18 @@ export function isRefusalFinish(message: TurnMessage | undefined | null): boolea
 }
 
 /**
+ * The code a block was saved under when the server read it from a structured
+ * signal (a blocked finish or stop reason, `classifyEmptyTurn`). `content_filter`
+ * is left out on purpose: the server also sends it for a safety error it only
+ * inferred from a message's words, which stays an error card with Retry.
+ */
+const STRUCTURED_BLOCK_CODE = 'content_blocked';
+
+/**
  * A turn the provider's safety layer blocked before any content, saved before
  * the server ended such turns as a declined answer: an empty reply carrying a
- * `content_blocked` or `content_filter` stream error. It was never a failure,
- * and resending it gets the same answer.
+ * `content_blocked` stream error. It was never a failure, and resending it gets
+ * the same answer.
  */
 export function isSafetyDeclinedTurn(message: TurnMessage | undefined | null): boolean {
   if (message?.role !== 'assistant' || message.isStreaming) return false;
@@ -50,7 +57,8 @@ export function isSafetyDeclinedTurn(message: TurnMessage | undefined | null): b
   const metadata = message.metadata as
     { streamError?: { code?: unknown }; errorCode?: unknown } | undefined;
   return (
-    isSafetyStopErrorCode(metadata?.streamError?.code) || isSafetyStopErrorCode(metadata?.errorCode)
+    metadata?.streamError?.code === STRUCTURED_BLOCK_CODE ||
+    metadata?.errorCode === STRUCTURED_BLOCK_CODE
   );
 }
 
@@ -144,6 +152,7 @@ export type IncompleteTurnCause =
   | 'contextFull'
   | 'outputLimit'
   | 'attachment'
+  | 'imageRefused'
   | 'toolCall'
   | 'contentFiltered'
   | 'planRestriction'
@@ -184,6 +193,7 @@ export const INCOMPLETE_TURN_CAUSE_BY_ERROR_CODE: Readonly<Record<string, Incomp
   max_output_tokens_exceeded: 'outputLimit',
   attachment_too_large: 'attachment',
   unsupported_attachment: 'attachment',
+  provider_refused_image: 'imageRefused',
   tool_call_invalid: 'toolCall',
   content_filter: 'contentFiltered',
   content_blocked: 'contentFiltered',
@@ -216,6 +226,8 @@ const INCOMPLETE_TURN_MESSAGE_BY_CAUSE: Readonly<Record<IncompleteTurnCause, str
     "The answer reached this model's maximum length and stopped there. Ask for a shorter answer, or split the request.",
   attachment:
     'This model could not read one of the attachments. Remove it, or choose a model that accepts that kind of file.',
+  imageRefused:
+    'The model could not read an attached image. Remove it and send again, or send your message without it.',
   toolCall:
     'The model produced a tool call this request could not accept. Retry, or turn off the tools this turn does not need.',
   contentFiltered: "The provider's safety system declined this request.",

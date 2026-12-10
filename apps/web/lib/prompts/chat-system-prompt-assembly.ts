@@ -91,13 +91,23 @@ export interface ChatTurnState {
  * `product-facts.ts`. Each optional field drops its line when absent.
  */
 export interface ProductFactValues {
+  /** The apps the release registry lists as available now. */
   readonly productNames: string;
+  readonly productsComingSoon?: string;
   readonly settingsSections?: string;
   readonly connectorsPane: string;
-  readonly connectorsAvailable?: string;
+  /** What this account may connect: unknown when the caller passed no capability set. */
+  readonly connectorAccess: ProductConnectorAccess;
+  /** The connectors released now, whatever this account's plan allows. */
+  readonly connectorsConnectable?: string;
   readonly connectorsComingSoon?: string;
-  readonly plans: string;
+  /** Every connector named above, so a question naming one reads as a product question. */
+  readonly connectorNames?: readonly string[];
+  /** Absent on the phone, which points to no plan or price. */
+  readonly plans?: string;
 }
+
+export type ProductConnectorAccess = 'granted' | 'paid_plan' | 'unavailable' | 'unknown';
 
 export interface ChatTurnConversation {
   readonly userTexts: readonly string[];
@@ -154,29 +164,72 @@ const TURN_NEED_PATTERNS: Readonly<Record<TurnNeed, RegExp>> = {
 const PRODUCT_QUESTION_PATTERN =
   /\b(?:(?:this|the|your)\s+(?:app|apps|site|website|product|platform|service)|agi\b|settings?|connect(?:ed|ing|ors?)?|integrations?|plugins?|(?:my|your|which|what|the|free|paid|current)\s+plan|plans?\s+(?:include|includes|cover|covers|limits?)|usage|billing|subscri\w*|upgrade|pricing|prices?|how\s+(?:do|can)\s+i\s+(?:turn|enable|disable|find|change|set|use))\b/iu;
 
-export function asksAboutProduct(conversation: ChatTurnConversation): boolean {
-  return PRODUCT_QUESTION_PATTERN.test(conversation.userTexts.join('\n'));
+function escapeForPattern(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&');
+}
+
+/** Words that put a named app in the user's hands rather than in a sentence about it. */
+const NAMED_APP_CUE = String.raw`\b(?:my|our|read|check|access|connect|link|sync|open)\b[^.?!\n]{0,30}?`;
+
+/**
+ * A message about this product, or one asking to use an app or connector the
+ * facts list ("can you read my Gmail?"), which the wording patterns alone
+ * miss. A bare name is not enough: several are ordinary words (Box, Square,
+ * Linear), so the name has to follow a cue such as "my", "read" or "connect".
+ */
+export function asksAboutProduct(
+  conversation: ChatTurnConversation,
+  facts?: Pick<ProductFactValues, 'connectorNames' | 'productNames' | 'productsComingSoon'>,
+): boolean {
+  const text = conversation.userTexts.join('\n');
+  if (PRODUCT_QUESTION_PATTERN.test(text)) return true;
+  const names = [
+    ...(facts?.connectorNames ?? []),
+    ...(facts?.productNames?.split(', ') ?? []),
+    ...(facts?.productsComingSoon?.split(', ') ?? []),
+  ].filter((name) => name.trim().length > 0);
+  if (names.length === 0) return false;
+  return new RegExp(
+    `${NAMED_APP_CUE}(?<![\\p{L}\\p{N}])(?:${names.map(escapeForPattern).join('|')})(?![\\p{L}\\p{N}])`,
+    'iu',
+  ).test(text);
 }
 
 function productFactsBlock(section: SectionReader, facts: ProductFactValues): string {
   const heading = section('product_facts_heading');
   if (heading.length === 0) return '';
+  // `connectorsAvailable` is the placeholder chat.system@32 names; later
+  // versions say `connectorsConnectable`. Both carry the same list.
+  const connectValues = {
+    connectorsPane: facts.connectorsPane,
+    connectorsAvailable: facts.connectorsConnectable ?? '',
+    connectorsConnectable: facts.connectorsConnectable ?? '',
+  };
+  const connectLine =
+    facts.connectorAccess === 'granted' && facts.connectorsConnectable
+      ? section('product_facts_connect_now', connectValues)
+      : facts.connectorAccess === 'paid_plan' && facts.connectorsConnectable
+        ? section('product_facts_connect_paid', connectValues) ||
+          section('product_facts_connect_none')
+        : facts.connectorAccess === 'unknown'
+          ? ''
+          : section('product_facts_connect_none');
   const lines = [
     heading,
     section('product_facts_apps', { productNames: facts.productNames }),
+    facts.productsComingSoon
+      ? section('product_facts_apps_coming_soon', {
+          productsComingSoon: facts.productsComingSoon,
+        })
+      : '',
     facts.settingsSections
       ? section('product_facts_settings', { settingsSections: facts.settingsSections })
       : '',
-    facts.connectorsAvailable
-      ? section('product_facts_connect_now', {
-          connectorsPane: facts.connectorsPane,
-          connectorsAvailable: facts.connectorsAvailable,
-        })
-      : section('product_facts_connect_none'),
+    connectLine,
     facts.connectorsComingSoon
       ? section('product_facts_coming_soon', { connectorsComingSoon: facts.connectorsComingSoon })
       : '',
-    section('product_facts_plans', { plans: facts.plans }),
+    facts.plans ? section('product_facts_plans', { plans: facts.plans }) : '',
   ].filter((line) => line.length > 0);
   return `${lines.join('\n')}\n${section('product_facts_rule')}`;
 }
@@ -827,7 +880,7 @@ export function assembleChatSystemPrompt(
     if (needs === null || allNeeded) blocks.push(facts);
     else if (
       needs.has('personal') ||
-      (state.conversation !== undefined && asksAboutProduct(state.conversation))
+      (state.conversation !== undefined && asksAboutProduct(state.conversation, state.productFacts))
     ) {
       attached.push(facts);
     }

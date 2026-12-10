@@ -255,6 +255,17 @@ describe('durable cloud agent workflow settlement', () => {
       expect(persistedTurn()?.metadata['truncated']).toBe(false);
     });
 
+    it('saves the declined sentence with the finish the client saw, not the journal refusal', async () => {
+      mocks.query.mockImplementation(async (sql: string) => {
+        if (String(sql).includes('cloud_agent_events')) return [{ reason: 'refusal' }];
+        return [{ active_leaf_message_id: null }];
+      });
+
+      await settleWorkflowInvocation(makeInput(), 'completed', undefined, undefined, declined);
+
+      expect(persistedTurn()?.metadata['finishReason']).toBe('stop');
+    });
+
     it('releases the hold when the provider reported no usage', async () => {
       mocks.usage.mockResolvedValueOnce({
         providerCalls: 0,

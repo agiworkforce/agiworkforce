@@ -9,7 +9,18 @@ export type WrittenCell =
   | { kind: 'empty' }
   | { kind: 'text'; text: string }
   | { kind: 'number'; value: number; format: string | null }
-  | { kind: 'formula'; formula: string; value: number | null; format: string | null };
+  | {
+      kind: 'formula';
+      formula: string;
+      value: number | null;
+      format: string | null;
+      /** Set when the formula is known to calculate to an error in any spreadsheet program. */
+      error?: FormulaErrorCode;
+    };
+
+/** The one error the evaluator can prove: a division by zero, as Excel and LibreOffice show it. */
+export const DIVISION_BY_ZERO = '#DIV/0!';
+export type FormulaErrorCode = typeof DIVISION_BY_ZERO;
 
 const CANONICAL_DECIMAL = /^-?(0|[1-9]\d*)(\.\d+)?$/;
 const PERCENT = /^(-?(?:0|[1-9]\d*)(?:\.(\d+))?)%$/;
@@ -234,15 +245,24 @@ function extreme(values: number[], pick: (a: number, b: number) => boolean): num
   return best;
 }
 
-const AGGREGATES: Record<string, (values: number[]) => number | null> = {
+/**
+ * A formula result known to be an error, kept apart from null ("cannot compute
+ * here"): the first is an error in every spreadsheet program, the second is
+ * only beyond this evaluator.
+ */
+const FORMULA_ERROR = Symbol(DIVISION_BY_ZERO);
+type Evaluated = number | null | typeof FORMULA_ERROR;
+
+const AGGREGATES: Record<string, (values: number[]) => Evaluated> = {
   SUM: sum,
-  AVERAGE: (values) => (values.length > 0 ? sum(values) / values.length : null),
+  // Excel and LibreOffice give #DIV/0! for an average of no numbers.
+  AVERAGE: (values) => (values.length > 0 ? sum(values) / values.length : FORMULA_ERROR),
   MIN: (values) => extreme(values, (a, b) => a < b),
   MAX: (values) => extreme(values, (a, b) => a > b),
   COUNT: (values) => values.length,
 };
 
-type CellRead = number | null | undefined | typeof TEXT_CELL;
+type CellRead = number | null | undefined | typeof TEXT_CELL | typeof FORMULA_ERROR;
 
 const TEXT_CELL = Symbol('text');
 
@@ -262,7 +282,7 @@ class FormulaEvaluator {
     private readonly cells: CellReader,
   ) {}
 
-  evaluate(): number | null {
+  evaluate(): Evaluated {
     const value = this.expression();
     return this.position === this.tokens.length ? value : null;
   }
@@ -282,39 +302,48 @@ class FormulaEvaluator {
     }
   }
 
-  private expression(): number | null {
+  private expression(): Evaluated {
     let value = this.term();
     for (let op = this.peekOp('+', '-'); op; op = this.peekOp('+', '-')) {
       this.position += 1;
       const right = this.term();
+      // An error operand makes the whole expression an error, whatever the other side is.
+      if (value === FORMULA_ERROR || right === FORMULA_ERROR) {
+        value = FORMULA_ERROR;
+        continue;
+      }
       if (value === null || right === null) return null;
       value = op === '+' ? value + right : value - right;
     }
     return value;
   }
 
-  private term(): number | null {
+  private term(): Evaluated {
     let value = this.unary();
     for (let op = this.peekOp('*', '/'); op; op = this.peekOp('*', '/')) {
       this.position += 1;
       const right = this.unary();
-      if (value === null || right === null || (op === '/' && right === 0)) return null;
+      if (value === FORMULA_ERROR || right === FORMULA_ERROR || (op === '/' && right === 0)) {
+        value = FORMULA_ERROR;
+        continue;
+      }
+      if (value === null || right === null) return null;
       value = op === '*' ? value * right : value / right;
     }
     return value;
   }
 
-  private unary(): number | null {
+  private unary(): Evaluated {
     let negative = false;
     for (let sign = this.peekOp('-', '+'); sign; sign = this.peekOp('-', '+')) {
       this.position += 1;
       if (sign === '-') negative = !negative;
     }
     const value = this.primary();
-    return value === null ? null : negative ? -value : value;
+    return typeof value !== 'number' ? value : negative ? -value : value;
   }
 
-  private primary(): number | null {
+  private primary(): Evaluated {
     const token = this.tokens[this.position];
     if (!token) return null;
     this.position += 1;
@@ -337,25 +366,28 @@ class FormulaEvaluator {
     return null;
   }
 
-  private call(name: string): number | null {
+  private call(name: string): Evaluated {
     const aggregate = AGGREGATES[name];
     if (!aggregate || this.peekOp('(') === null) return null;
     this.position += 1;
     const values: number[] = [];
+    let errored = false;
     for (;;) {
       const token = this.tokens[this.position];
       if (token?.type === 'range') {
         this.position += 1;
         const read = this.cells.each(token.range, (value) => {
           if (value === null) return false;
-          if (typeof value === 'number') values.push(value);
+          if (value === FORMULA_ERROR) errored = true;
+          else if (typeof value === 'number') values.push(value);
           return true;
         });
         if (!read) return null;
       } else {
         const value = this.expression();
         if (value === null) return null;
-        values.push(value);
+        if (value === FORMULA_ERROR) errored = true;
+        else values.push(value);
       }
       if (this.peekOp(',')) {
         this.position += 1;
@@ -363,7 +395,7 @@ class FormulaEvaluator {
       }
       if (this.peekOp(')') === null) return null;
       this.position += 1;
-      return aggregate(values);
+      return errored ? FORMULA_ERROR : aggregate(values);
     }
   }
 }
@@ -464,11 +496,12 @@ export function writtenCells(
           ),
       };
       const value = tokens ? new FormulaEvaluator(tokens, reader).evaluate() : null;
-      cell.value = value === null || !Number.isFinite(value) ? null : roundCached(value);
+      if (value === FORMULA_ERROR) cell.error = DIVISION_BY_ZERO;
+      cell.value = typeof value !== 'number' || !Number.isFinite(value) ? null : roundCached(value);
       if (!cell.format) cell.format = inheritedFormat(cells, cell.formula, budget);
       state.set(key, 'done');
     }
-    return cell.value;
+    return cell.error ? FORMULA_ERROR : cell.value;
   };
   cells.forEach((row, rowIndex) => row.forEach((_, column) => settle(rowIndex, column, 0)));
   return cells;
@@ -492,4 +525,37 @@ function inheritedFormat(
     if (!read || formats.size > 1) return null;
   }
   return formats.size === 1 ? [...formats][0]! : null;
+}
+
+/**
+ * The cells of these sheets whose formulas calculate to an error in any
+ * spreadsheet program, as `Sheet!A1` once the workbook has more than one
+ * sheet. Read before delivery so such a workbook is refused the same way
+ * whether or not the Office engine can recalculate it.
+ */
+export function formulaErrorCells(
+  sheets: readonly {
+    readonly name: string;
+    readonly rows: (string | number)[][];
+    readonly columnFormats?: readonly ColumnFormat[];
+  }[],
+): string[] {
+  const budget = workbookEvaluationBudget();
+  const named = sheets.length > 1;
+  return sheets.flatMap((sheet) =>
+    writtenCells(sheet.rows, sheet.columnFormats, budget).flatMap((row, rowIndex) =>
+      row.flatMap((cell, column) =>
+        cell.kind === 'formula' && cell.error
+          ? [
+              `${named ? `${sheetReference(sheet.name)}!` : ''}${columnLabel(column)}${rowIndex + 1}`,
+            ]
+          : [],
+      ),
+    ),
+  );
+}
+
+/** A sheet name as a formula writes it: quoted when it is not a bare word. */
+export function sheetReference(name: string): string {
+  return /^[A-Za-z_][A-Za-z0-9_.]*$/u.test(name) ? name : `'${name.replace(/'/g, "''")}'`;
 }
