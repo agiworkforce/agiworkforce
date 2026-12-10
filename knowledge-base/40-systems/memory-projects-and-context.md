@@ -52,7 +52,7 @@ The ownership step loads the conversation. It gets `is_temporary`, `project_id`,
 
 - For a temporary chat the policy is the disabled constant and nothing is read (request-processor.ts:4126-4131).
 - Otherwise two layers are read. The workspace layer is `organization_admin_policies.allow_memory`. The personal layer is `user_settings.settings.capabilities` (`readUserMemoryCapabilities`, managed-memory-context-service.ts:258).
-- Memory is on only if the member's own switch is true: `capabilities.memory` in a personal account, and `workspace_memory[organizationId].memory` in a workspace, where each member's switches start off and consent given in a personal account does not carry (`readUserMemoryCapabilities`, docs/decisions/2026-12-09-workspace-memory-per-member.md). Both `/api/settings/preferences` and `/api/settings/sync` show and write the switches for the active workspace through `workspace-memory-switches.ts`, so no client can move consent between the two. The default is off (use-capabilities-preferences.ts:62).
+- Memory is on only if the member's own switch is true: `capabilities.memory` in a personal account, and `workspace_memory[organizationId].memory` in a workspace, where each member's switches start off and consent given in a personal account does not carry (`readUserMemoryCapabilities`, docs/decisions/2026-12-09-workspace-memory-per-member.md). Only `/api/settings/preferences` shows and writes the switches, for the scope it resolves, through `workspace-memory-switches.ts`; `/api/settings/sync` drops all five in both directions, so no client can move consent between the two. The default is off (use-capabilities-preferences.ts:62).
 
 ### 4. `resolveInteractiveTurnContext` decides what to load
 

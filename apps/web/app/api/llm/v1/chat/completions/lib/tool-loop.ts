@@ -640,6 +640,7 @@ import {
   ManagedUsageRequestError,
   estimateMicrousdOf,
 } from '@/lib/services/managed-usage-request-service';
+import { refusalResetShown, usageRefusalForAccount } from '@/lib/services/account-usage-refusal';
 import {
   CHAT_TOOL_LOOP_BUDGET_MS,
   FUNCTION_TEARDOWN_RESERVE_MS,
@@ -953,7 +954,11 @@ export interface ToolLoopToolResult {
   content: string;
   isError: boolean;
   retainedReference?: string;
-  searchOutcome?: 'no_results';
+  /**
+   * `allowance_spent`: the plan's search allowance is used up. A required search
+   * that hits it is answered without search instead of failing the turn.
+   */
+  searchOutcome?: 'no_results' | 'allowance_spent';
   /**
    * The tool was never runnable for this turn rather than invoked and failing.
    * The governor withdraws such a tool so the model cannot retry it all turn.
@@ -996,6 +1001,11 @@ export interface ToolLoopToolExecution {
 
 export type ToolLoopToolExecutor = (input: ToolLoopToolExecution) => Promise<ToolLoopToolResult>;
 
+/** What `ToolLoopOptions.onSafetyDeclined` reports about the blocked leg. */
+export interface ToolLoopSafetyDeclined {
+  readonly sentenceShown: boolean;
+}
+
 export interface ToolLoopOptions {
   maxSteps?: number;
   /** Optional wall-clock safety budget for this invocation. Defaults by work mode. */
@@ -1016,13 +1026,15 @@ export interface ToolLoopOptions {
   onInputCheckpoint?: (checkpoint: ToolLoopInputCheckpoint) => Promise<void>;
   onInvocationCheckpoint?: (checkpoint: ToolLoopInvocationCheckpoint) => Promise<void>;
   /**
-   * Called once when the provider's safety layer blocked the turn before any
-   * content and the loop ended it as the declined sentence. The caller settles
-   * such a turn as a block (reported usage billed, none released, no ad facts,
-   * no auto-memory), while the person sees a finished answer. An explicit call,
-   * so no other path that happens to end the same way is settled as a block.
+   * Called once when the provider's safety layer blocked this leg before it
+   * showed any text. The caller settles such a leg as a block (reported usage
+   * billed, none released, never marked delivered, no auto-memory). An explicit
+   * call, so no other path that happens to end the same way is settled as a
+   * block. `sentenceShown` is true when the reply is the declined sentence (a
+   * first leg) and false when the leg continued an answer an earlier leg showed
+   * and so ends on the refusal finish instead.
    */
-  onSafetyDeclined?: () => void;
+  onSafetyDeclined?: (details: ToolLoopSafetyDeclined) => void;
   onCallerToolCheckpoint?: (
     checkpoint: ToolLoopCallerCheckpoint,
   ) => Promise<{ events: AgentEventEnvelope[] }>;
@@ -6185,6 +6197,9 @@ export async function* runToolLoop(
                   : searchUnaffordableMessage(),
             isError: true,
             unavailable: true,
+            ...(decision.reason === 'plan_bound'
+              ? { searchOutcome: 'allowance_spent' as const }
+              : {}),
           },
         };
       }
@@ -6554,25 +6569,29 @@ export async function* runToolLoop(
    * Nothing shown yet: the reply is one declined sentence in the assistant's
    * voice whose wire finish is `stop`, so it reads like a model's own refusal and
    * persists, reloads and replays as plain text; the canonical stop stays
-   * `refusal`. The loop also calls `options.onSafetyDeclined`, the explicit
-   * marker every settlement path reads, so the turn settles its usage as a block
-   * always has and records no ad facts and no auto-memory.
+   * `refusal`. A resumed or continued leg (a run step, or the person's Continue)
+   * follows text an earlier leg already showed, so a block there ends on the
+   * refusal finish and never starts with the sentence.
    *
-   * Something shown already: it stays, and the turn ends on the refusal finish
-   * the clients draw a short "stopped" line for.
+   * Either way this leg delivered nothing of the provider's, so the loop calls
+   * `options.onSafetyDeclined`, the explicit marker every settlement path reads:
+   * the leg settles its usage as a block always has (reported usage billed, none
+   * releases the hold) and starts no auto-memory call.
+   *
+   * Something shown already in this leg: it stays, and the turn ends on the
+   * refusal finish the clients draw a short "stopped" line for.
    */
   async function* finishSafetyStop(): AsyncGenerator<Uint8Array> {
-    // A resumed or continued leg (a run step, or the person's Continue) follows
-    // text an earlier leg already showed, so a block there stops the answer; it
-    // never starts it with the sentence.
     const continuesShownAnswer =
       continuesSavedAnswer(processed) ||
       options.resume !== undefined ||
       options.resumedFromPause !== undefined ||
       options.invocationContinuation === true ||
       (options.initialCompletedSteps ?? 0) > 0;
+    if (!publicTextEmitted) {
+      options.onSafetyDeclined?.({ sentenceShown: !continuesShownAnswer });
+    }
     if (!publicTextEmitted && !continuesShownAnswer) {
-      options.onSafetyDeclined?.();
       publicTextEmitted = true;
       deliveredTextTail = SAFETY_DECLINED_ANSWER.slice(-DELIVERED_TEXT_TAIL_CHARS);
       yield encoder.encode(
@@ -7221,9 +7240,15 @@ export async function* runToolLoop(
         requiredSearchNoResults = true;
       }
       if (isServerOwnedSearchCall(tc, suspendContext.completedSteps)) {
-        serverSearchUnavailable = unavailable === true;
+        // A spent allowance is not a failure: the model answers without search,
+        // told by the result to say what it could not confirm.
+        const allowanceSpent = searchOutcome === 'allowance_spent';
+        serverSearchUnavailable = unavailable === true && !allowanceSpent;
         serverSearchWithoutSources =
-          canonicalSources.length === 0 && !requiredSearchNoResults && !serverSearchUnavailable;
+          canonicalSources.length === 0 &&
+          !requiredSearchNoResults &&
+          !serverSearchUnavailable &&
+          !allowanceSpent;
       }
       // Searched before fetched, and the two events below go out in that same
       // order, because the browser lists sources in the order they arrive. A
@@ -8306,8 +8331,22 @@ export async function* runToolLoop(
               model: processed.chatRequest.model,
             }),
           });
-        } catch (err) {
-          if (err instanceof ManagedUsageRequestError) {
+        } catch (caught) {
+          if (caught instanceof ManagedUsageRequestError) {
+            // Worded for this account, as the turn's own admission refusal is.
+            const err = options.userId
+              ? (
+                  await usageRefusalForAccount(caught, {
+                    db: callerScopedDb(
+                      { organizationId: processed.organizationId ?? null },
+                      options.userId,
+                    ),
+                    userId: options.userId,
+                    surface: processed.chatSurface,
+                    resetShown: refusalResetShown(processed.chatSurface, caught),
+                  })
+                ).error
+              : caught;
             if (observedUsage.providerCalls > 0 && classifyManagedQuotaErrorCode(err.code)) {
               // A plan limit between steps ends the task, not the work: what
               // the earlier steps produced stays, and the client is told the
@@ -8326,7 +8365,7 @@ export async function* runToolLoop(
             yield* flushTerminal('error');
             return;
           }
-          throw err;
+          throw caught;
         }
       }
 

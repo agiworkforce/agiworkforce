@@ -3,9 +3,13 @@
 import { useCallback, useEffect, useState } from 'react';
 import { isBrowserUserActive, subscribeBrowserActivity } from '@agiworkforce/client-runtime';
 import { toUserMessage } from '@/lib/user-error-message';
-import type { ManagedUsageBucketReading, ManagedUsageSummaryResponse } from '@agiworkforce/types';
+import type {
+  ManagedUsageBucketReading,
+  ManagedUsageSummaryResponse,
+  UsageResetIn,
+} from '@agiworkforce/types';
 import {
-  formatUsageResetIn,
+  describeUsageResetIn,
   managedUsageBucketLabel,
   normalizeUsagePercentage,
   parseManagedUsageSummaryResponse,
@@ -230,8 +234,8 @@ export function getWorstUsageWindow(
 
 /**
  * The window, its English name and, when the API gives one, how long until it
- * resets. The bucket travels beside the name so a host can show it in the
- * reader's language; the English name is the fallback.
+ * resets, as parts. The bucket and the reset travel as data so the sidebar
+ * words both in the reader's language; the English name is the fallback.
  */
 export function describeUsageWindow(
   window: WorstUsageWindow,
@@ -239,11 +243,11 @@ export function describeUsageWindow(
 ): {
   bucket: WorstUsageWindow['bucket'];
   windowLabel: string;
-  resetLabel: string | null;
+  resetLabel: UsageResetIn | null;
 } {
   return {
     bucket: window.bucket,
     windowLabel: managedUsageBucketLabel(window.bucket),
-    resetLabel: formatUsageResetIn(window.resetAt, now),
+    resetLabel: describeUsageResetIn(window.resetAt, now),
   };
 }

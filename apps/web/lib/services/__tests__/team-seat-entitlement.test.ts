@@ -22,10 +22,16 @@ vi.mock('@/lib/server/neon-db', async (importOriginal) => ({
   ...(await importOriginal<NeonDbModule>()),
   getNeonDb: () => ({ query: mocks.privilegedQuery }),
 }));
-vi.mock('@/lib/services/subscription-service', async (importOriginal) => ({
-  ...(await importOriginal<SubscriptionServiceModule>()),
-  SubscriptionService: { getSubscription: mocks.getSubscription },
-}));
+vi.mock('@/lib/services/subscription-service', async (importOriginal) => {
+  const actual = await importOriginal<SubscriptionServiceModule>();
+  return {
+    ...actual,
+    SubscriptionService: {
+      getSubscription: mocks.getSubscription,
+      resolvePeriod: actual.SubscriptionService.resolvePeriod,
+    },
+  };
+});
 vi.mock('@/lib/services/credit-service', async (importOriginal) => ({
   ...(await importOriginal<CreditServiceModule>()),
   MICROUSD_PER_LEDGER_CENT: 10_000,

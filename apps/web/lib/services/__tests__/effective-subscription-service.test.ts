@@ -18,9 +18,17 @@ vi.mock('@/lib/server/neon-db', () => ({
   getNeonDb: () => ({ query: mocks.privilegedQuery }),
 }));
 
-vi.mock('@/lib/services/subscription-service', () => ({
-  SubscriptionService: { getSubscription: mocks.getSubscription },
-}));
+type SubscriptionServiceModule = typeof import('@/lib/services/subscription-service');
+vi.mock('@/lib/services/subscription-service', async (importOriginal) => {
+  const actual = await importOriginal<SubscriptionServiceModule>();
+  return {
+    ...actual,
+    SubscriptionService: {
+      getSubscription: mocks.getSubscription,
+      resolvePeriod: actual.SubscriptionService.resolvePeriod,
+    },
+  };
+});
 
 vi.mock('@/lib/services/credit-service', () => ({
   MICROUSD_PER_LEDGER_CENT: 10_000,

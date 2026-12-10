@@ -199,7 +199,7 @@ import {
   type CloudWorkModeRequest,
   type SendPreviewPresentation,
 } from '@agiworkforce/types';
-import { hasExplicitLookupIntent, hasExplicitWebFetchIntent } from '@agiworkforce/search';
+import { asksForWebSearch, hasExplicitWebFetchIntent } from '@agiworkforce/search';
 import { isWebSearchAvailable } from '@/lib/web-search-support';
 import { TranscriptNotice } from '../messages/TranscriptNotice';
 import {
@@ -1810,8 +1810,9 @@ const ChatComposerNewComponent = ({
         mcpContext: selectedMcpContext,
         attachments: attachments.map(freeModelAttachmentKind),
       });
-  const explicitSearchRequest =
-    hasExplicitLookupIntent(message) || hasExplicitWebFetchIntent(message);
+  // Only a search the person asked for in words holds a Free send; a time word
+  // alone never does, and the server answers such a turn without search.
+  const explicitSearchRequest = asksForWebSearch(message) || hasExplicitWebFetchIntent(message);
   const { promotion: freeModelPromotion } = useFreeModelPromotion(
     isFreeBillingPlanTier(entitlementTier),
   );

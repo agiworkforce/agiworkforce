@@ -622,6 +622,11 @@ describe('a provider that could not read an attached image', () => {
     }
   });
 
+  it('names a move a developer API caller and a chat reader can both make', () => {
+    expect(PROVIDER_UNREADABLE_IMAGE_MESSAGE).toMatch(/Send a new message without that image\.$/u);
+    expect(PROVIDER_UNREADABLE_IMAGE_MESSAGE).not.toMatch(/\bchat\b|continue without it/u);
+  });
+
   it('keeps the generic copy for a refusal that does not name an image', () => {
     const copy = mapClassifiedUpstreamError(
       {

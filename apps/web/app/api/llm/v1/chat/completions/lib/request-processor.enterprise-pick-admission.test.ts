@@ -287,10 +287,11 @@ describe('an Enterprise period balance with nothing left', () => {
   it('is refused without offering a purchase the organization controls', async () => {
     useBalance(periodRow(50, 50));
 
-    const result = await processRequest(
-      chatRequest('ent-fable-empty', FLAGSHIP, 'high'),
-      authFor(enterpriseSubscription),
-    );
+    // A token the web app minted, as the web composer sends it.
+    const result = await processRequest(chatRequest('ent-fable-empty', FLAGSHIP, 'high'), {
+      ...authFor(enterpriseSubscription),
+      boundSurface: 'web',
+    });
 
     expect(result.ok).toBe(false);
     if (result.ok) return;
@@ -299,8 +300,9 @@ describe('an Enterprise period balance with nothing left', () => {
       error: { code: string; message: string; resets_at?: string; recovery?: { action: string } };
     };
     expect(body.error.code).toBe('monthly_limit_exceeded');
-    expect(body.error.message).toContain('ask whoever manages your plan');
-    expect(body.error.message).not.toMatch(/upgrade|add (usage )?credits/i);
+    // The web composer shows this beside its reset time, on one line.
+    expect(body.error.message).toBe('Plan usage is used up. Ask whoever manages your plan.');
+    expect(`${body.error.message} Resets in 23 hr 59 min.`.length).toBeLessThanOrEqual(80);
     expect(body.error.recovery?.action).toBe('contact_support');
     expect(body.error.resets_at).toBe(PERIOD_END);
   });
@@ -324,5 +326,57 @@ describe('an individual paid plan keeps its refusal', () => {
     expect(body.error.message).toContain('add usage credits');
     expect(body.error.message).not.toContain('whoever manages your plan');
     expect(body.error.recovery?.action).toBe('top_up');
+  });
+});
+
+describe('a store-billed plan whose pick the period cannot hold', () => {
+  const storeMax: SubscriptionInfo = {
+    ...maxSubscription,
+    id: 'sub-store-max',
+    stripe_subscription_id: null,
+    stripe_price_id: null,
+  };
+
+  async function pickRefusal(key: string) {
+    const result = await processRequest(chatRequest(key, FLAGSHIP, 'high'), authFor(storeMax));
+    expect(result.ok).toBe(false);
+    if (result.ok) throw new Error('expected a refusal');
+    return (
+      (await result.response.json()) as {
+        error: { code: string; message: string; recovery?: { action: string } };
+      }
+    ).error;
+  }
+
+  it('offers the upgrade checkout would accept to an account holding a redeemed access code', async () => {
+    mocks.scopedQuery.mockImplementation(async (sql: string) =>
+      sql.includes('beta_redemptions') ? [{ granted: true }] : [],
+    );
+
+    useBalance(periodRow(50, 49));
+    const error = await pickRefusal('store-max-access-code');
+
+    expect(error.code).toBe('model_exceeds_remaining_usage');
+    expect(error.recovery?.action).toBe('upgrade');
+    expect(error.message).toMatch(/or upgrade\.$/u);
+  });
+
+  it('offers the upgrade under the operator override', async () => {
+    vi.stubEnv('AGI_BILLING_WAITLIST_OPEN', '1');
+    try {
+      useBalance(periodRow(50, 49));
+      const error = await pickRefusal('store-max-override');
+      expect(error.recovery?.action).toBe('upgrade');
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
+  it('offers no upgrade while upgrades are closed to the account', async () => {
+    useBalance(periodRow(50, 49));
+    const error = await pickRefusal('store-max-closed');
+
+    expect(error.recovery?.action).toBe('view_usage');
+    expect(error.message).not.toMatch(/upgrade/i);
   });
 });

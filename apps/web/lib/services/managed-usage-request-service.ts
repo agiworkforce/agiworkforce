@@ -8,6 +8,7 @@ import {
   formatUsageResetIn,
   getNextUpgradeTier,
   isContractPricedPlan,
+  isFreeOfChargePlanTier,
   isSelfServePaidPlanTier,
   MODEL_EXCEEDS_REMAINING_USAGE_CODE,
   requireBillingPlanTier,
@@ -42,6 +43,7 @@ import { resolveEnterpriseFundingOrganizationId } from '@/lib/services/enterpris
 import { maybeTriggerAutoReload } from '@/lib/services/auto-reload-service';
 import { getRollingUsage } from '@/lib/server/rolling-usage';
 import { getSpendableCredits } from '@/lib/server/spendable-credits';
+import { upgradeOfferOpenFor } from '@/lib/server/billing-waitlist-access';
 import {
   ROLLING_SESSION_WINDOW_HOURS,
   ROLLING_WEEKLY_WINDOW_HOURS,
@@ -70,8 +72,20 @@ export interface ManagedUsageLimitContext {
   alternativeModel: string | null;
 }
 
+/**
+ * What the ledger knew about the account's usage credits when it refused:
+ * `spent` when they are on and do not cover the message, `switched_off` when
+ * it holds credits it has not turned on. `selfServe` is false for a plan whose
+ * billing someone else manages, which can neither buy nor switch them itself.
+ */
+export interface UsageCreditsRefusalState {
+  state: 'spent' | 'switched_off';
+  selfServe: boolean;
+}
+
 export class ManagedUsageRequestError extends Error {
   limitContext: ManagedUsageLimitContext | null = null;
+  usageCredits: UsageCreditsRefusalState | null = null;
 
   constructor(
     message: string,
@@ -123,7 +137,7 @@ export interface PlanUsageRefusalSubject {
    * purchase only the organization can make.
    */
   seatHolder: boolean;
-  /** Whether paid upgrades are open to this account (`billingUpgradesOpenFor`). */
+  /** Whether paid upgrades are open to this account (`upgradeOfferOpenFor`, the gate checkout applies). */
   upgradesOpen: boolean;
 }
 
@@ -142,8 +156,33 @@ function sentence(text: string): string {
   return `${text.charAt(0).toUpperCase()}${text.slice(1)}.`;
 }
 
-const PERIOD_USED_UP = 'Your plan usage for this billing period is used up.';
+const PERIOD_USED_UP = 'Plan usage is used up.';
+const WAIT_FOR_RESET = 'wait for the reset';
 const ORGANIZATION_MANAGED_CHOICE = 'ask whoever manages your plan';
+const ADD_CREDITS_CHOICE = 'add usage credits';
+const TURN_ON_CREDITS_CHOICE = 'turn on credits';
+
+/**
+ * What each plan-usage refusal opens with; its choices follow in one sentence.
+ * Kept short so the refusal and the reset time a client shows beside it fit
+ * one line (docs/product/experience-contract.md, principle 13).
+ */
+const PLAN_USAGE_HEADLINES: ReadonlyMap<string, string> = new Map([
+  ['insufficient_credits', PERIOD_USED_UP],
+  ['monthly_limit_exceeded', PERIOD_USED_UP],
+  ['monthly_credit_limit_reached', PERIOD_USED_UP],
+  ['rolling_five_hour_limit_reached', '5-hour limit reached.'],
+  ['rolling_weekly_limit_reached', 'Weekly limit reached.'],
+]);
+
+/**
+ * The ledger's own wording for a plan-usage refusal, before anyone knows who
+ * pays for the plan: no purchase, since a seat member would be offered one only
+ * the organization can make.
+ */
+function accountNeutralPlanUsageMessage(code: string): string {
+  return `${PLAN_USAGE_HEADLINES.get(code) ?? PERIOD_USED_UP} Wait for the reset.`;
+}
 
 /**
  * What a plan-usage refusal may offer this account: credits only when it can
@@ -164,6 +203,9 @@ function planUsageOffer(
     billedByStripe: subject.billedByStripe,
   });
   const offersPurchase = recovery?.action === 'top_up' || recovery?.action === 'upgrade';
+  // A lapsed period keeps its Billing recovery for a seat too: Billing names
+  // whoever manages the plan, and a recovery outside the chat keeps the
+  // composer open for the resend once the organization renews.
   if (
     offersPurchase &&
     (organizationManaged || (recovery?.action === 'upgrade' && !subject.upgradesOpen))
@@ -171,9 +213,56 @@ function planUsageOffer(
     recovery = { action: 'view_usage', href: USAGE_HREF };
   }
   const choices: string[] = [];
-  if (recovery?.action === 'top_up') choices.push('add usage credits');
+  if (recovery?.action === 'top_up') choices.push(ADD_CREDITS_CHOICE);
   if (recovery?.action === 'upgrade') choices.push('upgrade');
   return { recovery, organizationManaged, choices };
+}
+
+/**
+ * The choices sentence. A client that shows the reset time beside the refusal
+ * (`resetShown`) already says when waiting ends, so the sentence leaves the
+ * wait out rather than say it twice.
+ */
+function planUsageMessage(
+  headline: string,
+  offer: ReturnType<typeof planUsageOffer>,
+  resetShown: boolean,
+): string {
+  const choices = [
+    ...offer.choices,
+    ...(resetShown ? [] : [WAIT_FOR_RESET]),
+    ...(offer.organizationManaged ? [ORGANIZATION_MANAGED_CHOICE] : []),
+  ];
+  if (choices.length === 0) return headline;
+  const purchaseOnly = choices.length === 1 && offer.choices.length === 1;
+  return `${headline} ${sentence(purchaseOnly ? `${choices[0]} to keep going` : listChoices(choices))}`;
+}
+
+/**
+ * The offer once the account's usage credits are known: a plan whose billing
+ * someone else manages offers no purchase and names whoever manages it, and
+ * credits held but switched off are offered as a switch, not a purchase. An
+ * account the ledger marks self-serve buys and switches credits on Billing
+ * whatever bills its plan (Stripe, Apple or Google), so both get that recovery.
+ */
+function withUsageCreditsOffer(
+  offer: ReturnType<typeof planUsageOffer>,
+  credits: UsageCreditsRefusalState,
+): ReturnType<typeof planUsageOffer> {
+  const offersPurchase =
+    offer.recovery?.action === 'top_up' || offer.recovery?.action === 'upgrade';
+  if (offer.organizationManaged || !credits.selfServe) {
+    return {
+      recovery: offersPurchase ? { action: 'view_usage', href: USAGE_HREF } : offer.recovery,
+      organizationManaged: true,
+      choices: [],
+    };
+  }
+  return {
+    recovery: { action: 'top_up', href: TOP_UP_HREF },
+    organizationManaged: false,
+    choices: [credits.state === 'switched_off' ? TURN_ON_CREDITS_CHOICE : ADD_CREDITS_CHOICE],
+  };
 }
 
 /**
@@ -211,19 +300,102 @@ export function modelExceedsRemainingUsageRefusal(input: ModelExceedsRemainingUs
 export function periodUsageExhaustedRefusal(
   code: string,
   subject: PlanUsageRefusalSubject,
+  options: { resetShown?: boolean } = {},
 ): { message: string; recovery: ManagedQuotaRecovery | null } {
   const offer = planUsageOffer(code, subject);
-  const message = [
-    PERIOD_USED_UP,
-    sentence(
-      listChoices([
-        ...offer.choices,
-        'wait for the reset',
-        ...(offer.organizationManaged ? [ORGANIZATION_MANAGED_CHOICE] : []),
-      ]),
+  return {
+    message: planUsageMessage(PERIOD_USED_UP, offer, options.resetShown === true),
+    recovery: offer.recovery,
+  };
+}
+
+/** The refusal subject for an account, from its effective subscription and the upgrade gate. */
+export function planUsageRefusalSubject(input: {
+  planTier?: string | null | undefined;
+  subscription:
+    | {
+        plan_tier?: string | null;
+        stripe_subscription_id?: string | null;
+        seat_source?: unknown;
+      }
+    | null
+    | undefined;
+  upgradesOpen: boolean;
+}): PlanUsageRefusalSubject {
+  return {
+    planTier: input.planTier ?? input.subscription?.plan_tier,
+    billedByStripe: Boolean(input.subscription?.stripe_subscription_id),
+    seatHolder: Boolean(input.subscription?.seat_source),
+    upgradesOpen: input.upgradesOpen,
+  };
+}
+
+/**
+ * The refusal subject for this account and refusal code. The upgrade gate,
+ * the same one checkout applies, is read only when the refusal could offer an
+ * upgrade, so every other refusal costs no lookup.
+ */
+export async function accountRefusalSubject(
+  code: string,
+  input: {
+    db: DatabaseAdapter;
+    userId: string;
+    planTier?: string | null | undefined;
+    subscription: Parameters<typeof planUsageRefusalSubject>[0]['subscription'];
+  },
+): Promise<PlanUsageRefusalSubject> {
+  const open = planUsageRefusalSubject({ ...input, upgradesOpen: true });
+  // Free keeps its Upgrade whatever the gate says; while paid upgrades are
+  // closed it leads to the waitlist, as the chat's Free refusals do.
+  if (isFreeOfChargePlanTier(requireBillingPlanTier(open.planTier))) return open;
+  if (planUsageOffer(code, open).recovery?.action !== 'upgrade') {
+    return { ...open, upgradesOpen: false };
+  }
+  return { ...open, upgradesOpen: await upgradeOfferOpenFor(input.db, input.userId) };
+}
+
+/**
+ * A usage-ledger refusal worded and recovered for this account: the one owner
+ * every surface that reserves usage (chat, code runs, sandboxes, Slack) sends
+ * its refusal through, so a seat member or contract customer is never offered
+ * a purchase and an upgrade is offered only where upgrades are open. What the
+ * ledger knew about the account's usage credits shapes the choices, in the
+ * same one short line. A surface that may sell nothing (the mobile app under
+ * store rules) passes `purchaseOffered: false` and gets the sentence with no
+ * purchase in it, credits wording included.
+ */
+export function managedUsageRefusalFor(
+  error: ManagedUsageRequestError,
+  subject: PlanUsageRefusalSubject,
+  options: { resetShown: boolean; purchaseOffered?: boolean },
+): { error: ManagedUsageRequestError; recovery: ManagedQuotaRecovery | null } {
+  const planOffer = planUsageOffer(error.code, subject);
+  const offer = error.usageCredits
+    ? withUsageCreditsOffer(planOffer, error.usageCredits)
+    : planOffer;
+  const headline = PLAN_USAGE_HEADLINES.get(error.code);
+  const purchaseOffered = options.purchaseOffered !== false;
+  if (
+    !headline ||
+    (purchaseOffered &&
+      !error.usageCredits &&
+      error.message !== accountNeutralPlanUsageMessage(error.code))
+  ) {
+    return { error, recovery: offer.recovery };
+  }
+  const worded = new ManagedUsageRequestError(
+    planUsageMessage(
+      headline,
+      purchaseOffered ? offer : { ...offer, choices: [] },
+      options.resetShown,
     ),
-  ].join(' ');
-  return { message, recovery: offer.recovery };
+    error.status,
+    error.code,
+    error.contractVersion,
+  );
+  worded.limitContext = error.limitContext;
+  worded.usageCredits = error.usageCredits;
+  return { error: worded, recovery: offer.recovery };
 }
 
 export function createManagedUsageErrorBody(
@@ -570,12 +742,11 @@ function reservationError(decision: string): ManagedUsageRequestError {
         409,
         'idempotency_conflict',
       );
-    // No purchase here: this refusal knows nothing of who pays for the plan, so
-    // a seat member would be offered credits only the organization can buy. A
-    // caller that knows the account words it with `periodUsageExhaustedRefusal`.
+    // The plan-usage refusals name no purchase: a caller that knows the account
+    // words them with `managedUsageRefusalFor`.
     case 'declined':
       return new ManagedUsageRequestError(
-        `${PERIOD_USED_UP} Wait for the reset.`,
+        accountNeutralPlanUsageMessage('insufficient_credits'),
         402,
         'insufficient_credits',
       );
@@ -593,13 +764,13 @@ function reservationError(decision: string): ManagedUsageRequestError {
       );
     case 'session_limit':
       return new ManagedUsageRequestError(
-        'Your rolling 5-hour usage limit is reached. Wait for earlier usage to leave the window or upgrade for a higher limit.',
+        accountNeutralPlanUsageMessage('rolling_five_hour_limit_reached'),
         429,
         'rolling_five_hour_limit_reached',
       );
     case 'weekly_limit':
       return new ManagedUsageRequestError(
-        'Your rolling weekly usage limit is reached. Wait for earlier usage to leave the window or upgrade for a higher limit.',
+        accountNeutralPlanUsageMessage('rolling_weekly_limit_reached'),
         429,
         'rolling_weekly_limit_reached',
       );
@@ -690,18 +861,21 @@ async function readPlanLimitResetAt(
   return rollingResetAt(usage.oldestAt, window.hours);
 }
 
-const ROLLING_LIMIT_NAMES: ReadonlyMap<string, string> = new Map([
-  ['declined', 'Your monthly usage limit'],
-  ['session_limit', 'Your 5-hour usage limit'],
-  ['weekly_limit', 'Your weekly usage limit'],
+/** The plan-limit decisions whose refusal depends on the account's usage credits. */
+const USAGE_CREDITS_LIMITS: ReadonlySet<string> = new Set([
+  'declined',
+  'session_limit',
+  'weekly_limit',
 ]);
 
 /**
- * Purchased credits change what a rolling-limit refusal can honestly offer: an
+ * Purchased credits change what a plan-limit refusal can honestly offer: an
  * account that has them switched on has spent them, and one that holds them
  * switched off can keep going by turning them on. Only an account billed by
  * Stripe or an app store can buy or switch them itself; Settings > Billing hides
  * both from any other, so its refusal names whoever manages the plan instead.
+ * The sentence is the same short line `managedUsageRefusalFor` writes, with
+ * the wait in it because the ledger does not know whether a reset time shows.
  */
 async function withUsageCreditsState(
   error: ManagedUsageRequestError,
@@ -709,27 +883,39 @@ async function withUsageCreditsState(
   db: DatabaseAdapter,
   userId: string,
 ): Promise<ManagedUsageRequestError> {
-  const limitName = ROLLING_LIMIT_NAMES.get(decision);
-  if (!limitName && decision !== 'extra_usage_required') return error;
+  const limitCredits = USAGE_CREDITS_LIMITS.has(decision);
+  if (!limitCredits && decision !== 'extra_usage_required') return error;
   const credits = await getSpendableCredits(db, userId);
   let message: string | null = null;
-  if (!limitName) {
+  let usageCredits: UsageCreditsRefusalState | null = null;
+  if (!limitCredits) {
     if (credits.availableMicrousd !== null && !credits.selfServe) {
       message =
         'Fast mode is billed to usage credits, and they do not cover this message. Turn fast mode off, or ask whoever manages your plan to add usage credits.';
     }
-  } else if (credits.overageEnabled) {
-    message = credits.selfServe
-      ? `${limitName} is reached and your usage credits do not cover this message. Buy more credits to keep going, or wait for the limit to reset.`
-      : `${limitName} is reached and your usage credits do not cover this message. Wait for the limit to reset, or ask whoever manages your plan to add credits.`;
-  } else if ((credits.availableMicrousd ?? 0) > 0) {
-    message = credits.selfServe
-      ? `${limitName} is reached. Turn on usage credits in Settings > Billing to keep going with the credits you bought, or wait for the limit to reset.`
-      : `${limitName} is reached. Whoever manages your plan can turn on your usage credits; until then, wait for the limit to reset.`;
+  } else if (credits.overageEnabled || (credits.availableMicrousd ?? 0) > 0) {
+    usageCredits = {
+      state: credits.overageEnabled ? 'spent' : 'switched_off',
+      selfServe: credits.selfServe,
+    };
+    const offer = withUsageCreditsOffer(
+      {
+        recovery: credits.selfServe ? { action: 'top_up', href: TOP_UP_HREF } : null,
+        organizationManaged: false,
+        choices: credits.selfServe ? [ADD_CREDITS_CHOICE] : [],
+      },
+      usageCredits,
+    );
+    message = planUsageMessage(
+      PLAN_USAGE_HEADLINES.get(error.code) ?? PERIOD_USED_UP,
+      offer,
+      false,
+    );
   }
   if (message === null) return error;
   const refined = new ManagedUsageRequestError(message, error.status, error.code);
   refined.limitContext = error.limitContext;
+  refined.usageCredits = usageCredits;
   return refined;
 }
 

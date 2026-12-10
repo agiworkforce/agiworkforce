@@ -12,6 +12,7 @@ import {
   shouldPushSettings,
 } from '@agiworkforce/sync';
 import type { PrivacyMode } from '@agiworkforce/types';
+import { configureMemoryInjection } from '../api/memory';
 import { WEB_APP_URL } from '../api/config';
 import { storageFallback } from '../lib/storageFallback';
 import { selectPrivacyMode, useAppModeStore } from '../stores/appModeStore';
@@ -22,7 +23,6 @@ import {
   type Theme,
 } from '../stores/settingsStore';
 import { cloudAccountAuth } from './cloudAccountAuth';
-import { configureMemoryInjection } from '../api/memory';
 import { ErrorSeverity, errorTracking } from './errorTracking';
 import { createManagedCloudRequestContext } from './managedCloudRequestContext';
 
@@ -51,6 +51,8 @@ export interface ManagedCloudSettingsSyncPorts {
   settings: SubscriptionPort & {
     getProjection(): CloudSafeSettings;
     applyProjection(settings: CloudSafeSettings): void;
+    /** Puts back the device's own memory switches from a backup a version that synced them wrote. */
+    restoreLegacyMemory(switches: LegacyDeviceMemory): void;
   };
   storage: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
   now?: () => Date;
@@ -72,18 +74,53 @@ interface PersistedSyncState {
   updatedAt: string | null;
 }
 
+/**
+ * The device's own memory switches as a version that synced them saved them in the device backup,
+ * taken out of `capabilities` before the rest is read. That version applied the account's value to
+ * the device keys while Managed was on, so leaving Managed must put these back or the device keeps
+ * the account's value.
+ */
+export interface LegacyDeviceMemory {
+  memory?: boolean;
+  allowToolAssistedGeneration?: boolean;
+}
+
 interface DeviceBackup {
   userId: string;
   settings: CloudSafeSettings;
+  legacyMemory?: LegacyDeviceMemory;
 }
 
 function snapshot(settings: CloudSafeSettings): string {
   return JSON.stringify(settings);
 }
 
+const ACCOUNT_MEMORY_SWITCH_KEYS = [
+  'memory',
+  'searchPastChats',
+  'generateFromHistory',
+  'allowToolAssistedGeneration',
+  'includeSensitiveTopics',
+] as const;
+
+/**
+ * Settings with the memory switches taken out of `capabilities`. They belong to the personal
+ * account or to one workspace and are not synced here, in either direction: a value pulled in one
+ * scope and pushed back after the active workspace changed would write consent into the other.
+ * Applied to everything this client reads, including state saved by a version that synced them,
+ * and to every push, so an old snapshot cannot send one.
+ */
+export function withoutMemorySwitches(settings: CloudSafeSettings): CloudSafeSettings {
+  const { capabilities, ...others } = settings;
+  if (!capabilities) return settings;
+  const remaining: Record<string, unknown> = { ...capabilities };
+  for (const key of ACCOUNT_MEMORY_SWITCH_KEYS) delete remaining[key];
+  return Object.keys(remaining).length > 0 ? { ...others, capabilities: remaining } : others;
+}
+
 function parseSettings(value: unknown): CloudSafeSettings | null {
   const parsed = CloudSafeSettingsSchema.safeParse(value);
-  return parsed.success ? parsed.data : null;
+  return parsed.success ? withoutMemorySwitches(parsed.data) : null;
 }
 
 function readJson(storage: ManagedCloudSettingsSyncPorts['storage'], key: string): unknown {
@@ -135,7 +172,23 @@ function readDeviceBackup(storage: ManagedCloudSettingsSyncPorts['storage']): De
   const record = raw as Record<string, unknown>;
   const settings = parseSettings(record['settings']);
   if (typeof record['userId'] !== 'string' || !settings) return null;
-  return { userId: record['userId'], settings };
+  const legacyMemory = readLegacyDeviceMemory(record['settings']);
+  return legacyMemory
+    ? { userId: record['userId'], settings, legacyMemory }
+    : { userId: record['userId'], settings };
+}
+
+function readLegacyDeviceMemory(value: unknown): LegacyDeviceMemory | null {
+  const parsed = CloudSafeSettingsSchema.safeParse(value);
+  const capabilities = parsed.success ? parsed.data.capabilities : undefined;
+  if (!capabilities) return null;
+  const memory = capabilities['memory'];
+  const allowToolAssistedGeneration = capabilities['allowToolAssistedGeneration'];
+  const legacy: LegacyDeviceMemory = {
+    ...(typeof memory === 'boolean' ? { memory } : {}),
+    ...(typeof allowToolAssistedGeneration === 'boolean' ? { allowToolAssistedGeneration } : {}),
+  };
+  return Object.keys(legacy).length > 0 ? legacy : null;
 }
 
 function isAbortError(error: unknown): boolean {
@@ -199,6 +252,18 @@ export function createManagedCloudSettingsSyncCoordinator(
     }
   };
 
+  const restoreDeviceBackup = (backup: DeviceBackup) => {
+    apply(backup.settings);
+    const legacyMemory = backup.legacyMemory;
+    if (!legacyMemory) return;
+    suppressSettingsEvents = true;
+    try {
+      ports.settings.restoreLegacyMemory(legacyMemory);
+    } finally {
+      suppressSettingsEvents = false;
+    }
+  };
+
   const clearDebounce = () => {
     if (debounceHandle !== null) {
       clearTimeout(debounceHandle);
@@ -222,7 +287,7 @@ export function createManagedCloudSettingsSyncCoordinator(
     deviceBackup = null;
     inFlight = null;
     if (restoreDeviceSettings && backup) {
-      apply(backup.settings);
+      restoreDeviceBackup(backup);
       ports.storage.removeItem(DEVICE_BACKUP_KEY);
       emit({ phase: 'idle', operation: 'restore' });
     }
@@ -234,8 +299,9 @@ export function createManagedCloudSettingsSyncCoordinator(
     localRequestBase: CloudSafeSettings,
   ): Promise<void> => {
     const previousCursor = context.state.cursor;
-    const response = await ports.client.pull(previousCursor, { signal });
+    const pulled = await ports.client.pull(previousCursor, { signal });
     if (!isCurrentContext(context)) return;
+    const response = { ...pulled, settings: withoutMemorySwitches(pulled.settings) };
 
     const advancedCursor = selectNextCursor(previousCursor, response.cursor);
     if (
@@ -279,7 +345,9 @@ export function createManagedCloudSettingsSyncCoordinator(
     }
     const dirtyAt = context.state.updatedAt;
     if (!dirtyAt) return { localRequestBase: current };
-    const outgoing = mergeCloudSafeSettings(context.state.serverSnapshot, current);
+    const outgoing = withoutMemorySwitches(
+      mergeCloudSafeSettings(context.state.serverSnapshot, current),
+    );
     const response = await ports.client.push(
       { settings: outgoing, baseVersion: context.state.cursor },
       { signal },
@@ -359,7 +427,7 @@ export function createManagedCloudSettingsSyncCoordinator(
       deviceBackup = orphanedBackup;
     } else {
       if (orphanedBackup) {
-        apply(orphanedBackup.settings);
+        restoreDeviceBackup(orphanedBackup);
         ports.storage.removeItem(DEVICE_BACKUP_KEY);
       }
       deviceBackup = { userId: identity.userId, settings: ports.settings.getProjection() };
@@ -402,7 +470,7 @@ export function createManagedCloudSettingsSyncCoordinator(
       started = true;
       const orphanedBackup = readDeviceBackup(ports.storage);
       if (orphanedBackup && ports.mode.getPrivacyMode() !== 'managed') {
-        apply(orphanedBackup.settings);
+        restoreDeviceBackup(orphanedBackup);
         ports.storage.removeItem(DEVICE_BACKUP_KEY);
       }
       unsubscribers.push(
@@ -438,6 +506,12 @@ function cloudFont(font: ChatFont | undefined): 'default' | 'system' | 'dyslexic
   return undefined;
 }
 
+/**
+ * The five memory switches are not in this projection and are never applied from a pull. They
+ * belong to the personal account or to one workspace, so the account's own settings endpoint
+ * changes them for the scope it names; carrying them here would write a value from one scope into
+ * the other after the active workspace changed.
+ */
 export function projectDesktopCloudSafeSettings(
   state: Pick<DesktopSettingsSnapshot, 'windowPreferences' | 'chatPreferences' | 'personalization'>,
 ): CloudSafeSettings {
@@ -454,10 +528,6 @@ export function projectDesktopCloudSafeSettings(
       warmth: state.personalization.warmth * 20,
     },
     language: { locale: state.windowPreferences.language },
-    capabilities: {
-      memory: state.chatPreferences.memoryEnabled === true,
-      allowToolAssistedGeneration: state.chatPreferences.allowToolAssistedMemoryGeneration === true,
-    },
     chat: { compactMode: state.chatPreferences.compactMode },
   };
 }
@@ -502,41 +572,40 @@ export function applyDesktopCloudSafeSettings(settings: CloudSafeSettings): void
   }
   const compactMode = settings.chat?.['compactMode'];
   if (typeof compactMode === 'boolean') store.setCompactMode(compactMode);
+}
 
-  const memoryEnabled = settings.capabilities?.['memory'];
-  const allowToolAssistedGeneration = settings.capabilities?.['allowToolAssistedGeneration'];
-  if (typeof memoryEnabled === 'boolean' || typeof allowToolAssistedGeneration === 'boolean') {
-    useSettingsStore.setState((state) => ({
-      chatPreferences: {
-        ...state.chatPreferences,
-        ...(typeof memoryEnabled === 'boolean'
-          ? { memoryEnabled, autoSaveMemories: memoryEnabled }
-          : {}),
-        ...(typeof allowToolAssistedGeneration === 'boolean'
-          ? {
-              allowToolAssistedMemoryGeneration: allowToolAssistedGeneration,
-            }
-          : {}),
-      },
-    }));
-    const appliedPreferences = useSettingsStore.getState().chatPreferences;
-    if (typeof memoryEnabled === 'boolean' || typeof allowToolAssistedGeneration === 'boolean') {
-      void configureMemoryInjection(
-        appliedPreferences.memoryEnabled === true,
-        10,
-        5,
-        appliedPreferences.allowToolAssistedMemoryGeneration === true,
-      ).catch((error) => {
-        console.error('Failed to apply synced native memory policy:', error);
-      });
-    }
-    void useSettingsStore
-      .getState()
-      .saveSettings()
-      .catch((error) => {
-        console.error('Failed to persist synced native memory policy:', error);
-      });
-  }
+/**
+ * Puts back the device's own memory switches from a legacy device backup, with the native memory
+ * policy, the way saving them from Settings does. Used only when leaving Managed with a backup a
+ * version that synced the switches wrote; a backup written now carries none.
+ */
+export function restoreLegacyDeviceMemory(switches: LegacyDeviceMemory): void {
+  const { memory, allowToolAssistedGeneration } = switches;
+  if (typeof memory !== 'boolean' && typeof allowToolAssistedGeneration !== 'boolean') return;
+  useSettingsStore.setState((state) => ({
+    chatPreferences: {
+      ...state.chatPreferences,
+      ...(typeof memory === 'boolean' ? { memoryEnabled: memory, autoSaveMemories: memory } : {}),
+      ...(typeof allowToolAssistedGeneration === 'boolean'
+        ? { allowToolAssistedMemoryGeneration: allowToolAssistedGeneration }
+        : {}),
+    },
+  }));
+  const restored = useSettingsStore.getState().chatPreferences;
+  void configureMemoryInjection(
+    restored.memoryEnabled === true,
+    10,
+    5,
+    restored.allowToolAssistedMemoryGeneration === true,
+  ).catch((error) => {
+    console.error('Failed to restore the native memory policy:', error);
+  });
+  void useSettingsStore
+    .getState()
+    .saveSettings()
+    .catch((error) => {
+      console.error('Failed to persist the restored memory policy:', error);
+    });
 }
 
 function createSettingsOperationClient(operation: 'pull' | 'push'): ManagedCloudSettingsClient {
@@ -576,6 +645,7 @@ export function initManagedCloudSettingsSync(): () => void {
     settings: {
       getProjection: () => projectDesktopCloudSafeSettings(useSettingsStore.getState()),
       applyProjection: applyDesktopCloudSafeSettings,
+      restoreLegacyMemory: restoreLegacyDeviceMemory,
       subscribe: (listener) =>
         useSettingsStore.subscribe(
           (state) => snapshot(projectDesktopCloudSafeSettings(state)),

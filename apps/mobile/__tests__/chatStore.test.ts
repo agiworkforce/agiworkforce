@@ -491,9 +491,12 @@ describe('chatStore, streaming state', () => {
     it.each([
       ['I have 3 apples today and ate 2 yesterday; how many do I have now?', false],
       ['Which AI model are you, who made you, and what is today’s date?', false],
-      ['what happened in the US election today', true],
+      ['what happened in the US election today', false],
+      ['Can I fly to Israel right now?', false],
+      ['Search the web for the US election results today', true],
+      ['What is the latest news on the Senate vote?', true],
     ])(
-      'reads a time word that only dates the user, the clock or the assistant as no search request: %s',
+      'notes a search as asked for only when the words ask for one, never for a time word alone: %s',
       async (text, asked) => {
         seedCloudConversation();
         useChatStore.setState({
@@ -510,6 +513,37 @@ describe('chatStore, streaming state', () => {
 
         const answer = (getState().messages[CONV_ID] ?? []).find((m) => m.role === 'assistant');
         expect(answer?.metadata?.webSearchAskedInText === true).toBe(asked);
+      },
+    );
+
+    it.each([
+      'Draft an email to my landlord asking them to fix the heater this week',
+      'Write a short note to my team about what we shipped this week',
+      "what's on my calendar today",
+      'what time is it right now',
+      'I have 3 apples today and ate 2 yesterday; how many do I have now?',
+      'If I read 20 pages today and 30 yesterday, how many pages have I read?',
+      "I'm tired today, any stretches?",
+    ])(
+      'with search on, a question that needs no lookup is not noted as asked for one: %s',
+      async (text) => {
+        useTierStore.setState({ tier: 'max', billingTier: 'max' });
+        seedCloudConversation(SEARCH_MODEL);
+        useChatStore.setState({
+          features: { webSearch: true, imageGen: true, health: false, codeExecution: false },
+        });
+        mockStreamChat.mockImplementation(async (_body, callbacks) => {
+          callbacks.onDelta({ content: 'An answer.' });
+          callbacks.onDone();
+        });
+
+        await act(async () => {
+          await getState().sendMessage(CONV_ID, text, SEARCH_MODEL);
+        });
+
+        const answer = (getState().messages[CONV_ID] ?? []).find((m) => m.role === 'assistant');
+        expect(answer?.metadata?.webSearchRequested).toBe(true);
+        expect(answer?.metadata?.webSearchAskedInText).not.toBe(true);
       },
     );
 

@@ -563,6 +563,11 @@ export interface TextOnlyPreambleInput {
   timeZone?: string;
   now?: Date;
   setup?: TextOnlyChatSetup;
+  /**
+   * The conversation so far. Absent, a version that attaches sections by need
+   * sends them all, the product facts included, on every turn.
+   */
+  conversation?: ChatTurnConversation;
 }
 
 export function buildTextOnlyPreamble(input: TextOnlyPreambleInput): string {
@@ -577,6 +582,7 @@ export function buildTextOnlyPreamble(input: TextOnlyPreambleInput): string {
           ...(input.now ? { now: input.now } : {}),
           ...(input.artifacts ? { artifacts: true } : {}),
           ...(input.writingCards ? { writingCards: true } : {}),
+          ...(input.conversation ? { conversation: input.conversation } : {}),
           artifactRuntime: false,
           memory: input.setup?.personalContext === 'read_only' ? 'on' : 'off',
         },

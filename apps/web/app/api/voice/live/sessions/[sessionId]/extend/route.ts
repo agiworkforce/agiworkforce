@@ -28,6 +28,8 @@ import { logger } from '@/lib/logger';
 import { handleCorsPreflightRequest, getCorsHeaders, getSecurityHeaders } from '@/lib/cors';
 import { getUserScopedDb } from '@/lib/server/rls-db';
 import { resolveEntitlementBundle } from '@/lib/services/entitlement-resolution';
+import { usageRefusalForAccount } from '@/lib/services/account-usage-refusal';
+import { authenticatedRequestSurface } from '@/app/api/llm/v1/chat/completions/lib/request-surface';
 import {
   ManagedUsageRequestError,
   type ManagedUsageRequestReservation,
@@ -423,7 +425,14 @@ async function extendOnUsageReservation(input: {
         'The funded-time check could not be arranged after a refused extension',
       );
     });
-    if (error instanceof ManagedUsageRequestError) return voiceUsageErrorResponse(request, error);
+    if (error instanceof ManagedUsageRequestError) {
+      const refusal = await usageRefusalForAccount(error, {
+        db,
+        userId,
+        surface: authenticatedRequestSurface(request),
+      });
+      return voiceUsageErrorResponse(request, refusal.error, undefined, refusal.recovery);
+    }
     logger.error(
       { event: 'live_voice_extension_failed', error, userId, sessionId },
       'Live voice block could not be extended',

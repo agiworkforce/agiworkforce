@@ -10,10 +10,7 @@ import { getUserScopedDb } from '@/lib/server/rls-db';
 import { handleCorsPreflightRequest, withCorsRoute } from '@/lib/cors';
 import { touchesActiveOrganizationNamespace } from '@/lib/services/active-workspace-service';
 import { invalidateActiveOrganizationCache } from '@/lib/server/request-context-cache';
-import {
-  routeSyncedMemorySwitches,
-  withWorkspaceMemorySwitches,
-} from '@/lib/services/workspace-memory-switches';
+import { capabilitiesWithoutMemorySwitches } from '@/lib/services/workspace-memory-switches';
 
 export const CLOUD_SAFE_SETTINGS_NAMESPACES: readonly string[] = [
   'appearance',
@@ -49,6 +46,11 @@ export function scrubSecrets(value: unknown): unknown {
  * Project a namespace-keyed settings doc down to the cloud-safe allowlist, then scrub
  * secret-looking keys from the survivors. The only function that decides what crosses
  * the device boundary.
+ *
+ * The five memory switches never cross it, in either direction. They belong to the
+ * personal account or to one workspace, and a client that pulled them in one scope
+ * and pushes them back after the active workspace changed would write consent into
+ * the other. Only the preferences route changes them, for the scope the request names.
  */
 export function filterCloudSafeSettings(
   settings: Record<string, unknown> | null | undefined,
@@ -57,7 +59,20 @@ export function filterCloudSafeSettings(
   const out: Record<string, unknown> = {};
   for (const ns of CLOUD_SAFE_SETTINGS_NAMESPACES) {
     if (Object.prototype.hasOwnProperty.call(settings, ns)) {
-      out[ns] = scrubSecrets(settings[ns]);
+      const scrubbed = scrubSecrets(settings[ns]);
+      if (
+        ns === 'capabilities' &&
+        scrubbed &&
+        typeof scrubbed === 'object' &&
+        !Array.isArray(scrubbed)
+      ) {
+        const withoutSwitches = capabilitiesWithoutMemorySwitches(
+          scrubbed as Record<string, unknown>,
+        );
+        if (withoutSwitches) out[ns] = withoutSwitches;
+        continue;
+      }
+      out[ns] = scrubbed;
     }
   }
   return out;
@@ -67,7 +82,7 @@ async function handleGet(request: NextRequest) {
   const rateLimitResponse = await withRateLimit(request, 'settings-activity');
   if (rateLimitResponse) return rateLimitResponse;
 
-  const { db, userId, organizationId } = await getUserScopedDb(request);
+  const { db, userId } = await getUserScopedDb(request);
 
   const url = new URL(request.url);
   const sinceRaw = url.searchParams.get('since') ?? '0';
@@ -86,11 +101,7 @@ async function handleGet(request: NextRequest) {
       return NextResponse.json({ settings: {}, cursor: since, hasMore: false });
     }
     return NextResponse.json({
-      // In a workspace the memory switches are the member's switches for that workspace, as
-      // the preferences route shows them; the personal ones are never shown there.
-      settings: filterCloudSafeSettings(
-        withWorkspaceMemorySwitches(row.settings ?? {}, organizationId ?? null),
-      ),
+      settings: filterCloudSafeSettings(row.settings),
       cursor: row.server_version,
       hasMore: false,
     });
@@ -101,7 +112,7 @@ async function handleGet(request: NextRequest) {
 }
 
 async function handlePost(request: NextRequest) {
-  const { db, userId, organizationId } = await getUserScopedDb(request);
+  const { db, userId } = await getUserScopedDb(request);
 
   const csrfResponse = await requireCsrfToken(request);
   if (csrfResponse) return csrfResponse as NextResponse;
@@ -114,15 +125,7 @@ async function handlePost(request: NextRequest) {
     throw createError.validation('Invalid settings sync payload', parsed.error);
   }
 
-  const filteredIncoming = filterCloudSafeSettings(parsed.data.settings);
-  // While a workspace is active the memory switches in `capabilities` are that
-  // workspace's: they are written to the member's record for it and never to the
-  // personal account, whatever the client sent. A personal account keeps them in
-  // `capabilities`.
-  const { safeIncoming, workspaceMemorySwitches } = routeSyncedMemorySwitches(
-    filteredIncoming,
-    organizationId ?? null,
-  );
+  const safeIncoming = filterCloudSafeSettings(parsed.data.settings);
 
   try {
     const rows = await db.query<{ server_version: string }>(
@@ -146,18 +149,7 @@ async function handlePost(request: NextRequest) {
                      '{}'::jsonb
                    )
                      from jsonb_each($2::jsonb) as incoming(key, value)
-                 )) || case
-                   when $4::jsonb = '{}'::jsonb then '{}'::jsonb
-                   else jsonb_build_object(
-                     'workspace_memory',
-                     coalesce(user_settings.settings -> 'workspace_memory', '{}'::jsonb)
-                       || jsonb_build_object(
-                         $5::text,
-                         coalesce(user_settings.settings -> 'workspace_memory' -> $5::text, '{}'::jsonb)
-                           || $4::jsonb
-                       )
-                   )
-                 end,
+                 )),
                  updated_at = now()
            where user_id = $1
              and user_settings.server_version = $3::bigint
@@ -165,13 +157,7 @@ async function handlePost(request: NextRequest) {
         ), inserted as (
           insert into user_settings (user_id, settings, updated_at)
           select $1,
-                 $2::jsonb || case
-                   when $4::jsonb = '{}'::jsonb then '{}'::jsonb
-                   else jsonb_build_object(
-                     'workspace_memory',
-                     jsonb_build_object($5::text, $4::jsonb)
-                   )
-                 end,
+                 $2::jsonb,
                  now()
            where $3::bigint = 0
           on conflict (user_id) do nothing
@@ -182,13 +168,7 @@ async function handlePost(request: NextRequest) {
         select server_version from inserted
         limit 1
       `,
-      [
-        userId,
-        JSON.stringify(safeIncoming),
-        parsed.data.baseVersion,
-        JSON.stringify(workspaceMemorySwitches),
-        organizationId ?? null,
-      ],
+      [userId, JSON.stringify(safeIncoming), parsed.data.baseVersion],
     );
 
     if (rows[0]) {

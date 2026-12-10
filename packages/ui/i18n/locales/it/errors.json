@@ -286,7 +286,7 @@
       "messageLength": "Questo messaggio è troppo lungo per il modello selezionato. Accorcialo o invialo in più parti, oppure scegli un modello con una finestra di contesto più ampia.",
       "outputLimit": "La risposta ha raggiunto la lunghezza massima di questo modello e si è fermata. Chiedi una risposta più breve oppure dividi la richiesta.",
       "attachment": "Questo modello non è riuscito a leggere uno degli allegati. Rimuovilo, oppure scegli un modello che accetti quel tipo di file.",
-      "imageRefused": "Il modello non è riuscito a leggere un'immagine allegata. Rimuovila e invia di nuovo, oppure invia il messaggio senza.",
+      "imageRefused": "Il modello non è riuscito a leggere un'immagine di questa chat. Invia un nuovo messaggio per continuare senza.",
       "toolCall": "Il modello ha prodotto una chiamata a uno strumento che questa richiesta non poteva accettare. Riprova, oppure disattiva gli strumenti che non servono per questo turno.",
       "contentFiltered": "Il sistema di sicurezza del provider ha rifiutato questa richiesta.",
       "planRestriction": "Il modello selezionato non è incluso nel tuo piano. Scegli un modello incluso nel tuo piano.",
@@ -326,6 +326,7 @@
       "sharedFreeAllowance": "il modello gratuito ha esaurito la quota condivisa da tutti gli utenti del piano Free, che non è un limite del tuo account.",
       "emptyResponse": "non è stata restituita alcuna risposta.",
       "timeBudget": "questa risposta ha richiesto più tempo di quello che consente una singola esecuzione e si è fermata prima di essere scritta.",
+      "imageRefused": "il modello non è riuscito a leggere un'immagine di questa chat.",
       "contextFull": "questa chat è piena."
     },
     "wait": {

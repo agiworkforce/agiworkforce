@@ -60,8 +60,10 @@ import {
   markManagedUsageClientDelivered,
   parseManagedUsageIdempotencyKey,
   reserveManagedUsageRequest,
+  type ManagedQuotaRecovery,
   type ManagedUsageRequestReservation,
 } from '@/lib/services/managed-usage-request-service';
+import { usageRefusalForAccount } from '@/lib/services/account-usage-refusal';
 import {
   countRequestedImagesSince,
   createImageGenerationJob,
@@ -140,11 +142,13 @@ function sexualizedImageRuleId(
 function managedUsageErrorResponse(
   headers: Record<string, string>,
   error: ManagedUsageRequestError,
+  recovery?: ManagedQuotaRecovery | null,
 ): NextResponse {
   return NextResponse.json(
     createManagedUsageErrorBody(
       error,
       error.status === 402 || error.status === 429 ? 'insufficient_quota' : 'invalid_request_error',
+      recovery,
     ),
     {
       status: error.status,
@@ -848,6 +852,7 @@ export async function generateManagedImage(
   let sourceSurface: ManagedMediaSurface;
   let organizationId: string | null;
   let scopedDb: UserScopedDb['db'];
+  let refusalAccount: { db: UserScopedDb['db']; surface: string } | null = null;
   try {
     const idempotencyKey = parseManagedUsageIdempotencyKey(input.idempotencyKey);
     const mediaIdentity = parseManagedMediaIdempotencyKey(idempotencyKey);
@@ -882,6 +887,7 @@ export async function generateManagedImage(
       }
     }
 
+    refusalAccount = { db: scoped.db, surface: mediaIdentity.surface };
     await assertImageCountOpen({
       db: scoped.db,
       userId,
@@ -907,7 +913,10 @@ export async function generateManagedImage(
     });
   } catch (error) {
     const managedError = managedUsageFailure(error, { phase: 'usage_reservation', userId });
-    return managedUsageErrorResponse(headers, managedError);
+    const refusal = refusalAccount
+      ? await usageRefusalForAccount(managedError, { ...refusalAccount, userId })
+      : { error: managedError, recovery: null };
+    return managedUsageErrorResponse(headers, refusal.error, refusal.recovery);
   }
 
   const referenceAssetIds = (reference_images ?? []).flatMap((reference) =>

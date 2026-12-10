@@ -63,6 +63,7 @@ import {
   withProviderDeadlines,
 } from './lib/provider-deadlines';
 import { recordFailedTurn } from './lib/failed-turn-record';
+import { isStructuredSafetyStop } from './lib/turn-completeness';
 import { ADAPTER_PROVIDERS } from './lib/adapter-providers';
 import { drainToLlmResponse } from './lib/adapter-response';
 import { createFailoverPlan, FIRST_PROVIDER_STEP } from './lib/managed-failover';
@@ -200,6 +201,18 @@ export const maxDuration = 300;
  * `ADAPTER_PROVIDERS` table via its own table-driven per-step dispatch, see
  * tool-loop-anthropic.ts.
  */
+
+/**
+ * A provider that refuses the input with a typed policy error throws at the
+ * first-chunk peek, before any content. That is the same block a refusal
+ * finish carries, so it is restated as one and the stream transform owns the
+ * rest: the declined sentence on a chat surface's first leg, the refusal finish
+ * on a Continue, and either way settled as a block (reported usage billed, none
+ * releases the hold, never marked delivered, no auto-memory).
+ */
+async function* providerBlockedBeforeContent(code: string): AsyncGenerator<StreamChunk> {
+  yield { type: 'stop', reason: 'refusal', providerFinishReason: code };
+}
 
 async function refundFailedReservation(
   userId: string,
@@ -1457,26 +1470,31 @@ async function dispatchChatCompletions(
             attemptAdapterProvider = nextAdapterProvider;
             continue;
           }
-          await refundFailedReservation(
-            userId,
-            attemptProcessed,
-            'streaming_failure',
-            classifyError(error).category,
-          );
-          await recordFailedTurn(attemptProcessed, userId, request.signal);
-          return buildUpstreamErrorResponse(
-            error,
-            attemptProcessed.provider,
-            attemptProcessed.chatRequest.model,
-            attemptProcessed.requestedModel,
-            userId,
-            attemptProcessed.requestId,
-            'streaming',
-            {
-              isolatedCredential: servedOnIsolatedPromotionCredential(attemptProcessed),
-              zeroDataRetentionOnly: attemptProcessed.zeroDataRetentionOnly,
-            },
-          );
+          const classified = classifyError(error);
+          if (attemptProcessed.chatSurface !== 'api' && isStructuredSafetyStop(classified)) {
+            chunks = providerBlockedBeforeContent(classified.code);
+          } else {
+            await refundFailedReservation(
+              userId,
+              attemptProcessed,
+              'streaming_failure',
+              classified.category,
+            );
+            await recordFailedTurn(attemptProcessed, userId, request.signal);
+            return buildUpstreamErrorResponse(
+              error,
+              attemptProcessed.provider,
+              attemptProcessed.chatRequest.model,
+              attemptProcessed.requestedModel,
+              userId,
+              attemptProcessed.requestId,
+              'streaming',
+              {
+                isolatedCredential: servedOnIsolatedPromotionCredential(attemptProcessed),
+                zeroDataRetentionOnly: attemptProcessed.zeroDataRetentionOnly,
+              },
+            );
+          }
         }
 
         return buildAdapterStreamResponse(

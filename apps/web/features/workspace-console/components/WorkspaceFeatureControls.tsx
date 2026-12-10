@@ -74,7 +74,7 @@ const FEATURE_HINTS: Readonly<Partial<Record<WorkspaceFeature, string>>> = {
   event_triggers: 'Triggers that start a task when a connected account fires an event.',
   artifact_connectors:
     "Published artifacts reading and changing data in a member's connected apps.",
-  fast_mode: `${fastModeOptions.length ? `Faster answers from ${fastModeOptions.join(', ')}. ` : ''}Billed to usage credits. Off until you turn it on.`,
+  fast_mode: `${fastModeOptions.length ? `Faster answers from ${fastModeOptions.join(', ')}. ` : ''}Billed to usage credits. Members can use it only while its switch is on.`,
 };
 
 /** Remote Control is refused by the server until it ships, so its switch is disabled and says so. */

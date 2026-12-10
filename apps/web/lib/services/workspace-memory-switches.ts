@@ -1,7 +1,5 @@
 import 'server-only';
 
-import type { DatabaseAdapter } from '@agiworkforce/data-layer';
-
 /**
  * Where a member's memory switches for one workspace live in their settings:
  * `settings.workspace_memory[organizationId]`, the same five switches as
@@ -14,8 +12,10 @@ export const WORKSPACE_MEMORY_SETTINGS_KEY = 'workspace_memory';
 /**
  * The five memory switches. In a personal account they live in `capabilities`;
  * in a workspace they live per workspace in `workspace_memory[organizationId]`.
- * Every route that reads or writes `capabilities` goes through the helpers
- * below, so a client cannot move consent between the two whatever it sends.
+ * Only the preferences route changes them, and it knows which scope a write is
+ * for. The settings sync carries a whole settings object that a client built in
+ * whichever scope it last pulled, so it never reads or writes them: a client in
+ * the field cannot move consent between the two whatever it sends.
  */
 export const MEMORY_SWITCH_KEYS = [
   'memory',
@@ -42,108 +42,46 @@ export function memorySwitchesIn(capabilities: unknown): Record<string, boolean>
 }
 
 /**
- * The settings as one workspace reads them: the memory switches are that
- * member's switches for the workspace, off until the member turns them on
- * there, and the personal ones in `capabilities` are not shown. All five are
- * always present with the value the server applies, so a client never keeps a
- * personal value the server does not use: memory and the three opt-ins are off
- * unless stored on, and saving memories from chats is on unless stored off.
+ * The settings as the memory switches are applied. All five are always present
+ * with the value the server uses, so a client never keeps a value from the other
+ * scope: memory and the three opt-ins are off unless stored on, and saving
+ * memories from chats is on unless stored off. In a workspace they are that
+ * member's switches for the workspace, off until the member turns them on there,
+ * and the personal ones in `capabilities` are not shown. A personal account
+ * shows its own `capabilities`, with the same defaults filled in.
  */
-export function withWorkspaceMemorySwitches(
+export function withAppliedMemorySwitches(
   settings: Record<string, unknown>,
   organizationId: string | null,
 ): Record<string, unknown> {
-  if (!organizationId) return settings;
-  const workspace = asRecord(asRecord(settings[WORKSPACE_MEMORY_SETTINGS_KEY])[organizationId]);
+  const source = organizationId
+    ? asRecord(asRecord(settings[WORKSPACE_MEMORY_SETTINGS_KEY])[organizationId])
+    : asRecord(settings['capabilities']);
   const capabilities = { ...asRecord(settings['capabilities']) };
   for (const key of MEMORY_SWITCH_KEYS) delete capabilities[key];
-  capabilities['memory'] = workspace['memory'] === true;
-  capabilities['generateFromHistory'] = workspace['generateFromHistory'] !== false;
-  capabilities['allowToolAssistedGeneration'] = workspace['allowToolAssistedGeneration'] === true;
-  capabilities['searchPastChats'] = workspace['searchPastChats'] === true;
-  capabilities['includeSensitiveTopics'] = workspace['includeSensitiveTopics'] === true;
+  capabilities['memory'] = source['memory'] === true;
+  capabilities['generateFromHistory'] = source['generateFromHistory'] !== false;
+  capabilities['allowToolAssistedGeneration'] = source['allowToolAssistedGeneration'] === true;
+  capabilities['searchPastChats'] = source['searchPastChats'] === true;
+  capabilities['includeSensitiveTopics'] = source['includeSensitiveTopics'] === true;
   return { ...settings, capabilities };
 }
 
 /**
- * Splits the memory switches out of an incoming `capabilities` object when a
- * workspace is active, so the sync writes them to that workspace's record and
- * leaves the personal ones as stored. A personal account passes through whole.
+ * A `capabilities` object without the five memory switches, or null when
+ * nothing else is left. The settings sync uses it in both directions.
  */
-export function routeSyncedMemorySwitches(
-  incoming: Record<string, unknown>,
-  organizationId: string | null,
-): { safeIncoming: Record<string, unknown>; workspaceMemorySwitches: Record<string, boolean> } {
-  const capabilities = incoming['capabilities'];
-  if (!organizationId || !capabilities || typeof capabilities !== 'object') {
-    return { safeIncoming: incoming, workspaceMemorySwitches: {} };
+export function capabilitiesWithoutMemorySwitches(
+  capabilities: Record<string, unknown>,
+): Record<string, unknown> | null {
+  const remaining = { ...capabilities };
+  let removed = false;
+  for (const key of MEMORY_SWITCH_KEYS) {
+    if (key in remaining) {
+      delete remaining[key];
+      removed = true;
+    }
   }
-  const workspaceMemorySwitches = memorySwitchesIn(capabilities);
-  const remaining = { ...(capabilities as Record<string, unknown>) };
-  for (const key of MEMORY_SWITCH_KEYS) delete remaining[key];
-  const { capabilities: _routed, ...others } = incoming;
-  return {
-    safeIncoming:
-      Object.keys(remaining).length > 0 ? { ...others, capabilities: remaining } : others,
-    workspaceMemorySwitches,
-  };
-}
-
-/**
- * Drops one member's stored switches for a workspace when they leave it or are
- * removed, so a member added again starts with memory off. The membership read
- * already closes the workspace for someone who is not an active member; this
- * removes what the closed read would otherwise let a re-added member resume.
- *
- * Pass the service handle: `user_settings` is row-level secured to its owner, so
- * on an administrator's own handle this statement matches nothing and reports
- * nothing. It reads the row back and throws if the record is still there, so a
- * handle that cannot reach it cannot report success.
- */
-export async function clearWorkspaceMemorySwitches(
-  db: Pick<DatabaseAdapter, 'query'>,
-  userId: string,
-  organizationId: string,
-): Promise<void> {
-  await db.query(
-    `update public.user_settings
-        set settings = settings #- array['${WORKSPACE_MEMORY_SETTINGS_KEY}', $2::text],
-            updated_at = timezone('utc'::text, now())
-      where user_id = $1
-        and jsonb_exists(settings -> '${WORKSPACE_MEMORY_SETTINGS_KEY}', $2::text)
-      returning user_id`,
-    [userId, organizationId],
-  );
-  const remaining = await db.query<{ user_id: string }>(
-    `select user_id
-       from public.user_settings
-      where user_id = $1
-        and jsonb_exists(settings -> '${WORKSPACE_MEMORY_SETTINGS_KEY}', $2::text)
-      limit 1`,
-    [userId, organizationId],
-  );
-  if (remaining.length > 0) {
-    throw new Error('the stored switches for this workspace are still there after the delete');
-  }
-}
-
-/**
- * Drops every member's stored switches for a workspace that is being erased.
- * Runs while the membership rows still exist, so a retry after a partial purge
- * finds the same members.
- */
-export async function clearWorkspaceMemorySwitchesForOrganization(
-  db: Pick<DatabaseAdapter, 'execute'>,
-  organizationId: string,
-): Promise<void> {
-  await db.execute(
-    `update public.user_settings
-        set settings = settings #- array['${WORKSPACE_MEMORY_SETTINGS_KEY}', $1::text],
-            updated_at = timezone('utc'::text, now())
-      where user_id in (
-              select user_id from public.organization_members where organization_id = $1
-            )
-        and jsonb_exists(settings -> '${WORKSPACE_MEMORY_SETTINGS_KEY}', $1::text)`,
-    [organizationId],
-  );
+  if (removed && Object.keys(remaining).length === 0) return null;
+  return remaining;
 }

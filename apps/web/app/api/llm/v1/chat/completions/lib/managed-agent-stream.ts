@@ -143,15 +143,14 @@ export interface ManagedAgentStreamInput {
   };
   persistsRunContinuation?: boolean;
   /**
-   * `safetyDeclined` marks a turn the provider's safety layer blocked before any
-   * content, which the person sees as a finished answer: the callback must start
-   * no follow-on model call (auto-memory) for it.
+   * `safetyDeclined` marks a leg the provider's safety layer blocked before any
+   * content: the callback must start no follow-on model call (auto-memory) for it.
    */
   onTerminal?: (
     outcome: 'completed' | 'failed' | 'cancelled',
     details?: { readonly safetyDeclined: boolean },
   ) => Promise<void>;
-  /** The tool loop ended this turn as the declined sentence (`ToolLoopOptions.onSafetyDeclined`). */
+  /** The tool loop marked this leg blocked before any text (`ToolLoopOptions.onSafetyDeclined`). */
   safetyDeclined?: () => boolean;
   preserveAwaitingInputOnCancel?: () => boolean;
   getServingRequest?: () => ProcessedRequest;
@@ -242,9 +241,12 @@ export function buildManagedAgentStream(
     const content = await continuedRunContent(legContent);
     // A run that streamed no answer, no card and no artifact is recorded as
     // truncated, so a reload does not show a header and an action bar with
-    // nothing between them.
+    // nothing between them. A Continue blocked before its own text still
+    // leaves the saved answer on the row; any other empty Continue keeps its
+    // error cause, so a reload names it.
     const producedNothing = isEmptyTurnOutput({
-      text: content,
+      text:
+        (declinedBeforeContent ? (input.processed.assistantContinuationSeed ?? '') : '') + content,
       interactiveCards: interactiveCards.size,
       otherVisibleOutput: Boolean(
         sources || citations || codeExecutionResult || generatedFiles || researchReport,
@@ -528,12 +530,12 @@ export function buildManagedAgentStream(
               await transitionJournal('ready_for_review');
             }
           }
-          // The provider's safety layer blocked the turn before any content and
-          // the reply is the server's own declined sentence: a finished answer
-          // on the wire (`stop`) whose canonical stop is `refusal`. The person
-          // sees a declined, finished turn, but nothing the provider wrote was
-          // delivered, so the usage settles as a block always has: reported
-          // usage is billed, none releases the hold, and it is no ad turn.
+          // The provider's safety layer blocked this leg before any content. A
+          // first leg's reply is the server's own declined sentence (wire
+          // `stop`, canonical `refusal`); a continued leg ends on the refusal
+          // finish under the text an earlier leg showed. Either way nothing the
+          // provider wrote was delivered, so the usage settles as a block always
+          // has: reported usage is billed and none releases the hold.
           declinedBeforeContent = outcome === 'completed' && input.safetyDeclined?.() === true;
           if (declinedBeforeContent) {
             await settle(`${input.completionReason}_safety_declined`, 'failed', {

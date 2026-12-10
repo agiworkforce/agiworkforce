@@ -7,11 +7,12 @@ import {
   isPlatformAdmin,
 } from '@/features/admin/lib/platform-admin-access';
 import { getRequestIdentity } from '@/lib/server/identity';
+import { appPageMetadata } from '@/features/chat/lib/conversation-document-title';
 
 export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
-  title: 'Plugin moderation',
+  ...appPageMetadata('Plugin moderation'),
   description:
     'Review community plugin submissions and registry plugins, and publish, deprecate, suspend or roll back their versions.',
 };

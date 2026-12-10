@@ -153,7 +153,19 @@ describe('preferences transaction SQL and modeled interleavings, not a PostgreSQ
         put({ namespace: 'capabilities', patch: { memory: false }, expectedVersion }),
       );
       expect(response.status).toBe(200);
-      expect(await response.json()).toEqual({ settings: stored, version: NEXT_VERSION });
+      expect(await response.json()).toEqual({
+        settings: {
+          ...stored,
+          capabilities: {
+            memory: false,
+            searchPastChats: true,
+            generateFromHistory: true,
+            allowToolAssistedGeneration: false,
+            includeSensitiveTopics: false,
+          },
+        },
+        version: NEXT_VERSION,
+      });
       expect(writtenDelta()).toEqual({ capabilities: { memory: false, searchPastChats: true } });
       expect(h.events).toEqual(['begin', 'lock', 'update', 'commit']);
       expect(h.query).not.toHaveBeenCalled();

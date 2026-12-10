@@ -1,6 +1,6 @@
 {
- "built_on": "2026-12-07",
- "built_at_commit": "0ddced40d0",
+ "built_on": "2026-12-10",
+ "built_at_commit": "67a88ff4ad",
  "content_read_on": "2026-11-24",
  "content_read_at_commit": "f51d16e747",
  "documents": [
@@ -5689,7 +5689,7 @@
    "type": "feature",
    "title": "Work and organization knowledge kept apart",
    "path": "20-features/039-memory-product/F039-09-work-and-organization-knowledge-kept-apart.md",
-   "words": 3012,
+   "words": 3068,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -11119,7 +11119,7 @@
    "type": "feature",
    "title": "Sharing, publishing and memory",
    "path": "20-features/087-enterprise-administration-screens/F087-08-sharing-publishing-and-memory.md",
-   "words": 2608,
+   "words": 2727,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -11809,7 +11809,7 @@
    "type": "feature",
    "title": "Per-turn context assembly",
    "path": "20-features/093-search-retrieval-and-context-components/F093-01-per-turn-context-assembly.md",
-   "words": 3330,
+   "words": 3338,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -13889,7 +13889,7 @@
    "type": "system",
    "title": "Agents, tools and automation",
    "path": "40-systems/agents-tools-and-automation.md",
-   "words": 5476,
+   "words": 6049,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -13999,7 +13999,7 @@
    "type": "system",
    "title": "Memory, projects and context",
    "path": "40-systems/memory-projects-and-context.md",
-   "words": 5600,
+   "words": 5701,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -14699,10 +14699,10 @@
    "type": "root-cause",
    "title": "XLSX: an Excel file with a formula cannot be created",
    "path": "70-qa/defects/root-causes/XLSX.md",
-   "words": 3832,
+   "words": 1346,
    "has_metadata": true,
-   "last_reviewed": "2026-11-24",
-   "revision": "f51d16e747"
+   "last_reviewed": "2026-12-09",
+   "revision": "67a88ff4ad"
   },
   {
    "id": "DOC-70-qa-design-revision-3-md",

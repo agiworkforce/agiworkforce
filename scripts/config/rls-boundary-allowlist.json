@@ -336,6 +336,10 @@
     {
       "path": "apps/web/lib/ads/turn-facts-recorder.ts",
       "reason": "writes the one ad_turn_facts row of a saved chat answer through createClaimedUserScopedDb, so the insert runs as app_rls under the claimed user exactly as the answer's own save does; getNeonDb is only the connection the claimed handle wraps"
+    },
+    {
+      "path": "apps/web/lib/services/workspace-memory-switch-clears.ts",
+      "reason": "membership-removal, directory-sync revocation and workspace erasure clear a departing member's stored memory switches for that workspace by user_id and organization id, and read back that the clear landed; an administrator's own handle cannot see another member's user_settings row. No route a person calls imports this module"
     }
   ]
 }

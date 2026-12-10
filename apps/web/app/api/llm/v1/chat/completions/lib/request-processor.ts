@@ -231,7 +231,6 @@ import {
   hasExplicitWebSearchIntent,
   hasExplicitWebSearchRequestOptOut as hasExplicitWebSearchOptOut,
   webSearchNeedsGenericTool,
-  withoutNonLookupTimeWords,
 } from '@agiworkforce/search';
 import {
   MEMORY_COMMAND_KINDS,
@@ -495,14 +494,22 @@ import {
   isProprietaryShareSpent,
   reserveManagedUsageRequest,
   modelExceedsRemainingUsageRefusal,
+  accountRefusalSubject,
+  managedUsageRefusalFor,
   periodUsageExhaustedRefusal,
   planUsageRecovery,
+  planUsageRefusalSubject,
   resolveManagedQuotaRecovery,
   usageCreditsEnabled,
   type ManagedQuotaRecovery,
   type ManagedUsageLimitContext,
   type ManagedUsageRequestReservation,
+  type PlanUsageRefusalSubject,
 } from '@/lib/services/managed-usage-request-service';
+import {
+  REFUSAL_RESET_SHOWN_SURFACES,
+  refusalResetShown,
+} from '@/lib/services/account-usage-refusal';
 import { toIsoTimestamp } from '@/lib/server/capability-limit-resets';
 import { resolvePlanLimitAlternativeModel } from '@/lib/server/plan-limit-alternative';
 import type { SubscriptionInfo } from '@/lib/services/subscription-service';
@@ -703,7 +710,7 @@ import { loadSelectedMcpContext, McpContextError } from '@/lib/connectors/mcp-co
 import { moderateManagedPrompt } from '@/lib/moderation';
 import { timePhase } from '@/lib/observability/phase-timer';
 import { assertCapabilityAvailable, readKillSwitchGate } from '@/lib/feature-flags/capability-gate';
-import { billingUpgradesOpenFor } from '@/lib/server/billing-waitlist-access';
+import { upgradeOfferOpenFor } from '@/lib/server/billing-waitlist-access';
 import { buildFlagSubject } from '@/lib/feature-flags/flag-evaluation-service';
 import type { FlagSubject } from '@/lib/feature-flags/evaluate-flags';
 import {
@@ -1175,7 +1182,7 @@ export function applyImplicitManagedToolIntent(
     request.web_search === undefined &&
     !hasExplicitWebSearchOptOut(context.prompt) &&
     (context.taskType === 'research' ||
-      hasExplicitWebSearchIntent(withoutNonLookupTimeWords(context.prompt)) ||
+      hasExplicitWebSearchIntent(context.prompt) ||
       detectFreshnessIntent(context.prompt))
   ) {
     request.web_search = true;
@@ -4024,6 +4031,9 @@ export function billingPeriodLapsed(
 }
 
 export function handleBillingPeriodLapsed(subscription?: SubscriptionInfo): NextResponse {
+  // A seat's bill is the organization's: the words name whoever manages it, and the
+  // Billing recovery (which names them too) keeps the composer open for the resend.
+  const subject = planUsageRefusalSubject({ subscription, upgradesOpen: false });
   const ended = subscription?.current_period_end
     ? new Date(subscription.current_period_end).toLocaleDateString('en-US', {
         dateStyle: 'medium',
@@ -4031,7 +4041,7 @@ export function handleBillingPeriodLapsed(subscription?: SubscriptionInfo): Next
       })
     : null;
   const error = new ManagedUsageRequestError(
-    `Your plan's billing period ended${ended ? ` on ${ended}` : ''} and has not renewed yet, so there is no plan usage available. If you just renewed, try again in a few minutes. Check Billing.`,
+    `Your plan's billing period ended${ended ? ` on ${ended}` : ''} and has not renewed yet, so there is no plan usage available. If you just renewed, try again in a few minutes. ${subject.seatHolder ? 'Ask whoever manages your plan.' : 'Check Billing.'}`,
     402,
     BILLING_PERIOD_NOT_RENEWED_CODE,
   );
@@ -4039,7 +4049,7 @@ export function handleBillingPeriodLapsed(subscription?: SubscriptionInfo): Next
     createManagedUsageErrorBody(
       error,
       'insufficient_quota',
-      quotaRecoveryFor(error.code, subscription),
+      planUsageRecovery(error.code, subject),
     ),
     { status: error.status },
   );
@@ -4054,14 +4064,16 @@ export function handleCreditError(
   },
   subscription?: SubscriptionInfo,
   limitContext: ManagedUsageLimitContext | null = null,
-  options: { upgradesOpen: boolean } = { upgradesOpen: false },
+  options: { upgradesOpen: boolean; resetShown: boolean } = {
+    upgradesOpen: false,
+    resetShown: false,
+  },
 ): NextResponse {
-  const refusal = periodUsageExhaustedRefusal('monthly_limit_exceeded', {
-    planTier: subscription?.plan_tier,
-    billedByStripe: Boolean(subscription?.stripe_subscription_id),
-    seatHolder: Boolean(subscription?.seat_source),
-    upgradesOpen: options.upgradesOpen,
-  });
+  const refusal = periodUsageExhaustedRefusal(
+    'monthly_limit_exceeded',
+    planUsageRefusalSubject({ subscription, upgradesOpen: options.upgradesOpen }),
+    { resetShown: options.resetShown && Boolean(limitContext?.resetsAt) },
+  );
   const error = new ManagedUsageRequestError(refusal.message, 402, 'monthly_limit_exceeded');
   error.limitContext = limitContext;
   return NextResponse.json(
@@ -4113,59 +4125,65 @@ export function unaffordablePickResponse(
 }
 
 /**
- * A refusal from the usage ledger. Its recovery comes from the one plan-usage
- * rule, so a seat member on a rolling or weekly limit is never offered a
- * purchase and an upgrade is offered only where upgrades are open.
+ * The surfaces whose chat shows the refusal's reset time beside it (the web
+ * composer, which the public Desktop also shows). Elsewhere the sentence keeps
+ * the wait, since nothing else says when it ends.
  */
-async function managedUsageErrorResponse(
-  error: ManagedUsageRequestError,
+
+/** Where a refusal reads the upgrade gate checkout applies. */
+interface UpgradeGate {
+  db: UserScopedDb['db'];
+  userId: string;
+}
+
+/** The refusal subject for this account; with no gate, the refusal offers no upgrade. */
+async function refusalSubject(
+  code: string,
   subscription: SubscriptionInfo | undefined,
-  userId: string,
-): Promise<NextResponse> {
-  return NextResponse.json(
-    createManagedUsageErrorBody(
-      error,
-      'invalid_request_error',
-      planUsageRecovery(error.code, {
-        planTier: subscription?.plan_tier,
-        billedByStripe: Boolean(subscription?.stripe_subscription_id),
-        seatHolder: Boolean(subscription?.seat_source),
-        upgradesOpen: await billingUpgradesOpenFor(userId),
-      }),
-    ),
-    {
-      status: error.status,
-      headers: { 'X-AGI-Chat-Contract-Version': MANAGED_CHAT_CONTRACT_VERSION },
-    },
-  );
+  gate: UpgradeGate | null,
+): Promise<PlanUsageRefusalSubject> {
+  return gate
+    ? accountRefusalSubject(code, { ...gate, subscription })
+    : planUsageRefusalSubject({ subscription, upgradesOpen: false });
+}
+
+/** Whether paid upgrades are open to this account, read through the gate checkout applies. */
+async function upgradesOpenFor(gate: UpgradeGate): Promise<boolean> {
+  return upgradeOfferOpenFor(gate.db, gate.userId);
 }
 
 /**
- * The reservation step's refusal. A spent billing period there is the same
- * state the per-turn check refuses, so it gets the same sentence and recovery:
- * an organization-managed seat is never offered a purchase, and an upgrade is
- * offered only where upgrades are open to this account.
+ * A refusal from the usage ledger, worded and recovered for this account by
+ * `managedUsageRefusalFor`: a seat member or contract customer is never offered
+ * a purchase, and an upgrade is offered only where upgrades are open. On a
+ * surface that shows the reset time beside the refusal, the sentence leaves the
+ * wait out so the notice fits one line.
  */
-export async function reservationRefusalResponse(
+export async function managedUsageErrorResponse(
   error: ManagedUsageRequestError,
   subscription: SubscriptionInfo | undefined,
-  userId: string,
+  gate: UpgradeGate | null,
+  surface: string | null = null,
 ): Promise<NextResponse> {
-  if (error.code !== RESERVATION_PERIOD_EXHAUSTED_CODE) {
-    return managedUsageErrorResponse(error, subscription, userId);
-  }
-  const refusal = periodUsageExhaustedRefusal(error.code, {
-    planTier: subscription?.plan_tier,
-    billedByStripe: Boolean(subscription?.stripe_subscription_id),
-    seatHolder: Boolean(subscription?.seat_source),
-    upgradesOpen: await billingUpgradesOpenFor(userId),
-  });
-  const period = new ManagedUsageRequestError(refusal.message, error.status, error.code);
-  period.limitContext = error.limitContext ?? null;
-  return NextResponse.json(
-    createManagedUsageErrorBody(period, 'insufficient_quota', refusal.recovery),
+  const refusal = managedUsageRefusalFor(
+    error,
+    await refusalSubject(error.code, subscription, gate),
     {
-      status: period.status,
+      resetShown: refusalResetShown(surface, error),
+      // Store rules: the phone is never offered a purchase, credits included.
+      purchaseOffered: surface !== 'mobile',
+    },
+  );
+  return NextResponse.json(
+    createManagedUsageErrorBody(
+      refusal.error,
+      refusal.error.code === RESERVATION_PERIOD_EXHAUSTED_CODE
+        ? 'insufficient_quota'
+        : 'invalid_request_error',
+      refusal.recovery,
+    ),
+    {
+      status: refusal.error.status,
       headers: { 'X-AGI-Chat-Contract-Version': MANAGED_CHAT_CONTRACT_VERSION },
     },
   );
@@ -4583,7 +4601,7 @@ async function processAdmittedRequest(
         : parseManagedUsageIdempotencyKey(idempotencyHeader);
   } catch (error) {
     if (error instanceof ManagedUsageRequestError) {
-      return { ok: false, response: await managedUsageErrorResponse(error, subscription, userId) };
+      return { ok: false, response: await managedUsageErrorResponse(error, subscription, null) };
     }
     throw error;
   }
@@ -7566,7 +7584,10 @@ async function processAdmittedRequest(
             model: chatRequest.model,
             resetsAt: toIsoTimestamp(existingBalance?.period_end),
           }),
-          { upgradesOpen: await billingUpgradesOpenFor(userId) },
+          {
+            upgradesOpen: await upgradesOpenFor({ db: (await scopedDbPromise).db, userId }),
+            resetShown: REFUSAL_RESET_SHOWN_SURFACES.has(chatSurface),
+          },
         ),
       });
       const economyCostMicrousd = (route: SelectedAutoRoute): number =>
@@ -7634,7 +7655,7 @@ async function processAdmittedRequest(
               model: chatRequest.model,
               alternativeModel: fallbackModel.model,
               resetsAt: toIsoTimestamp(existingBalance?.period_end),
-              upgradesOpen: await billingUpgradesOpenFor(userId),
+              upgradesOpen: await upgradesOpenFor({ db: (await scopedDbPromise).db, userId }),
             }),
           };
         }
@@ -7773,7 +7794,12 @@ async function processAdmittedRequest(
       const managedError = managedUsageFailure(error, { phase: 'usage_reservation', userId });
       return {
         ok: false,
-        response: await reservationRefusalResponse(managedError, subscription, userId),
+        response: await managedUsageErrorResponse(
+          managedError,
+          subscription,
+          { db: (await scopedDbPromise).db, userId },
+          chatSurface,
+        ),
       };
     }
 

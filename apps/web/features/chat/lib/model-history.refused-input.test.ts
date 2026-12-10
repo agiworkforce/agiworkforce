@@ -151,6 +151,159 @@ describe('model history, a turn whose picture the provider refused', () => {
     expect(String(history[0]?.content)).toContain('"drawing.png"');
   });
 
+  const SECOND = {
+    ...PICTURE,
+    id: 'att-4',
+    assetId: '2c3d4e5f-6a7b-4c8d-9e0f-1a2b3c4d5e6f',
+    name: 'second.png',
+  };
+
+  function laterRefusal(
+    answeredBy: Partial<Message>,
+    refusedBy: Partial<Message>,
+    refusedAttachments: Message['attachments'],
+  ): Message[] {
+    return [
+      {
+        id: 'u1',
+        role: 'user',
+        content: 'What is in this picture?',
+        attachments: [PICTURE],
+        createdAt: '2026-12-08T10:00:00.000Z',
+      } as Message,
+      {
+        id: 'a1',
+        role: 'assistant',
+        content: 'A red square.',
+        createdAt: '2026-12-08T10:00:02.000Z',
+        ...answeredBy,
+      } as Message,
+      {
+        id: 'u2',
+        role: 'user',
+        content: 'And this one?',
+        attachments: refusedAttachments,
+        createdAt: '2026-12-08T10:01:00.000Z',
+      } as Message,
+      {
+        id: 'a2',
+        role: 'assistant',
+        content: 'The model could not read an image in this chat.',
+        createdAt: '2026-12-08T10:01:02.000Z',
+        ...refusedBy,
+        metadata: { ...refusedBy.metadata, errorCode: 'provider_refused_image' },
+      } as Message,
+      {
+        id: 'u3',
+        role: 'user',
+        content: 'Go on.',
+        createdAt: '2026-12-08T10:02:00.000Z',
+      } as Message,
+    ];
+  }
+
+  it('leaves out an earlier picture too when another model refused the chat pictures', () => {
+    const history = buildModelHistory(
+      laterRefusal({ model: 'fixture-vision-model' }, { model: 'fixture-other-model' }, [
+        SECOND,
+        NOTES,
+      ]),
+    );
+
+    expect(sentAssetIds(history)).toEqual([NOTES.assetId]);
+    expect(JSON.stringify(history[0]?.content)).toContain('drawing.png');
+    expect(JSON.stringify(history[2]?.content)).toContain('second.png');
+  });
+
+  it.each([
+    ['the page saved', { model: 'fixture-vision-model' }],
+    [
+      'the server saved',
+      { metadata: { servedModel: 'fixture-vision-model', provider: 'fixture' } },
+    ],
+  ] as Array<[string, Partial<Message>]>)(
+    'keeps a picture the refusing model already answered about, as %s it',
+    (_who, route) => {
+      const history = buildModelHistory(laterRefusal(route, route, [SECOND]));
+
+      expect(sentAssetIds(history)).toEqual([PICTURE.assetId]);
+      expect(JSON.stringify(history[0]?.content)).not.toContain('Not sent again');
+      expect(JSON.stringify(history[2]?.content)).toContain('second.png');
+    },
+  );
+
+  it('leaves out the scanned PDF, not a picture the same model already read', () => {
+    const route = { model: 'fixture-vision-model' };
+    const history = buildModelHistory(laterRefusal(route, route, [NOTES]));
+
+    expect(sentAssetIds(history)).toEqual([PICTURE.assetId]);
+    expect(JSON.stringify(history[2]?.content)).toContain('notes.pdf');
+  });
+
+  it('never counts Auto as the model that read a picture', () => {
+    const route = { model: 'auto' };
+    const history = buildModelHistory(laterRefusal(route, route, [NOTES]));
+
+    expect(sentAssetIds(history)).toEqual([NOTES.assetId]);
+    expect(String(history[0]?.content)).toContain('"drawing.png"');
+  });
+
+  it('still leaves a read picture out when nothing else could have been refused', () => {
+    const route = { model: 'fixture-vision-model' };
+    const history = buildModelHistory(laterRefusal(route, route, []));
+
+    expect(sentAssetIds(history)).toEqual([]);
+    expect(String(history[0]?.content)).toContain('"drawing.png"');
+  });
+
+  it('leaves nothing out when the picture was refused after the reply had called a tool', () => {
+    const messages = conversation({
+      metadata: {
+        errorCode: 'provider_refused_image',
+        tools: [
+          {
+            id: 'a1-computer-1',
+            name: 'computer',
+            status: 'completed',
+            toolCallId: 'toolu_01Shot',
+            parameters: { action: 'screenshot' },
+            result: 'Screenshot taken.',
+          },
+        ],
+      },
+    } as unknown as Partial<Message>);
+
+    expect(firstUserContent(messages)).toEqual([
+      { type: 'text', text: 'What is in this picture?' },
+      { type: 'file', file: { asset_id: PICTURE.assetId } },
+    ]);
+  });
+
+  it('leaves nothing out when the server saved a reply that had run a tool', () => {
+    const messages = conversation({
+      metadata: {
+        serverPersisted: true,
+        streamError: { message: 'x', code: 'provider_refused_image' },
+        toolInvocations: { offered: ['computer'], observed: true, evidenced: [] },
+      },
+    } as unknown as Partial<Message>);
+
+    expect(firstUserContent(messages)).toEqual([
+      { type: 'text', text: 'What is in this picture?' },
+      { type: 'file', file: { asset_id: PICTURE.assetId } },
+    ]);
+  });
+
+  it('leaves out the PDF whose pages were the only pictures the refused request carried', () => {
+    const messages = conversation(REFUSED);
+    (messages[0] as Message).attachments = [NOTES];
+
+    const content = firstUserContent(messages);
+    expect(typeof content).toBe('string');
+    expect(content).toContain('"notes.pdf"');
+    expect(JSON.stringify(content)).not.toContain(NOTES.assetId);
+  });
+
   it.each([
     'unreadable_attachment',
     'unsupported_attachment',
@@ -236,9 +389,9 @@ describe('model history, a turn whose picture the provider refused', () => {
 
 describe('model history, a reply the provider safety layer blocked before any content', () => {
   it.each([
-    ['content_blocked', { streamError: { message: 'x', code: 'content_blocked' } }],
-    ['content_filter', { errorCode: 'content_filter' }],
-  ])('replays a %s row saved as a failure as the declined sentence', (_code, metadata) => {
+    ['in the reply', { errorCode: 'content_blocked' }],
+    ['on the agent stream', { streamError: { message: 'x', code: 'content_blocked' } }],
+  ])('replays a structured block saved %s as the declined sentence', (_where, metadata) => {
     const history = buildModelHistory(
       conversation({ content: '​', metadata } as unknown as Partial<Message>),
     );
@@ -246,6 +399,22 @@ describe('model history, a reply the provider safety layer blocked before any co
     expect(history[1]).toMatchObject({ role: 'assistant', content: SAFETY_DECLINED_ANSWER });
     expect(history[2]).toMatchObject({ role: 'user', content: 'Reply with the single word OK.' });
   });
+
+  it.each([
+    ['in the reply', { errorCode: 'content_filter' }],
+    ['on the agent stream', { streamError: { message: 'x', code: 'content_filter' } }],
+  ])(
+    'never tells the model it declined a safety error inferred from words, saved %s',
+    (_where, metadata) => {
+      const history = buildModelHistory(
+        conversation({ content: '', metadata } as unknown as Partial<Message>),
+      );
+
+      expect(history[1]?.role).toBe('assistant');
+      expect(history[1]?.content).not.toBe(SAFETY_DECLINED_ANSWER);
+      expect(JSON.stringify(history)).not.toContain(SAFETY_DECLINED_ANSWER);
+    },
+  );
 
   it('leaves an empty reply that failed for another reason to the shared empty-turn text', () => {
     const history = buildModelHistory(

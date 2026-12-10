@@ -557,7 +557,7 @@ describe('bounded existing Word document editing', () => {
     });
   });
 
-  it.each(['digest', 'count', 'missing', 'ambiguous', 'xml'])(
+  it.each(['digest', 'count', 'missing', 'xml'])(
     'refuses an unsafe or unsupported edit: %s',
     async (problem) => {
       const input = await source();
@@ -579,13 +579,54 @@ describe('bounded existing Word document editing', () => {
           },
         },
         {
-          attachments:
-            problem === 'missing' ? [] : problem === 'ambiguous' ? [input, input] : [input],
+          attachments: problem === 'missing' ? [] : [input],
         },
       );
       expect(result.ok).toBe(false);
     },
   );
+
+  it('refuses two same-named attachments when the digest names neither and no earlier file', async () => {
+    const input = await source();
+    const other = await source('Another document entirely.');
+    const result = await generateManagedOfficeFile(
+      {
+        format: 'docx',
+        filename: 'edited.docx',
+        title: 'Edited',
+        source: {
+          filename: input.filename,
+          sha256: '0'.repeat(64),
+          replacements: [{ find: 'Replace this exact phrase.', replace: 'x', expectedMatches: 1 }],
+        },
+      },
+      { attachments: [input, other] },
+    );
+    expect(result).toMatchObject({
+      ok: false,
+      message: expect.stringMatching(/uniquely named attached Word document/),
+    });
+  });
+
+  it('edits one of two attached copies with the same name and bytes, which name one file', async () => {
+    const input = await source();
+    const result = await generateManagedOfficeFile(
+      {
+        format: 'docx',
+        filename: 'edited.docx',
+        title: 'Edited',
+        source: {
+          filename: input.filename,
+          sha256: input.sha256,
+          replacements: [
+            { find: 'Replace this exact phrase.', replace: 'changed', expectedMatches: 1 },
+          ],
+        },
+      },
+      { attachments: [input, input] },
+    );
+    expect(result.ok).toBe(true);
+  });
 
   it('refuses excessive edit expansion before constructing an oversized document', async () => {
     const markers = [...'λμνξοπρστυφχψ'];
@@ -696,7 +737,7 @@ describe('bounded existing Word document editing', () => {
     expect(execution.commands()).toBe(2);
   });
 
-  it('rejects a workbook whose recalculated formula gives an error instead of delivering it', async () => {
+  it('delivers a workbook whose recalculated formula gives an error as it would without the engine', async () => {
     const execution = recalculationFixture(false);
     const readFileBytes = execution.executor.readFileBytes!;
     execution.executor.readFileBytes = async (path) => {
@@ -720,10 +761,15 @@ describe('bounded existing Word document editing', () => {
       },
       { executor: async () => execution.executor },
     );
-    expect(result).toMatchObject({
-      ok: false,
-      message: expect.stringMatching(/calculate to an error such as #DIV\/0!/),
-    });
+    expect(result).toMatchObject({ ok: true, verification: { recalculation: 'on_open' } });
+    if (!result.ok) return;
+    expect(result.notice).toContain('B1');
+    const delivered = await (
+      await JSZip.loadAsync(result.data)
+    )
+      .file('xl/worksheets/sheet1.xml')!
+      .async('string');
+    expect(delivered).not.toContain('t="e"');
   });
 
   it('refuses active workbook functions before staging or execution', async () => {
@@ -909,6 +955,73 @@ describe('existing workbook preservation', () => {
       expect(result.ok).toBe(false);
     },
   );
+
+  it('refuses two same-named workbooks when the digest names neither and no earlier file', async () => {
+    const input = await workbook();
+    input.zip.file('customXml/owned.xml', '<owned>other bytes</owned>');
+    const other = await input.zip.generateAsync({ type: 'nodebuffer' });
+    const result = await generateManagedOfficeFile(
+      {
+        format: 'xlsx',
+        filename: 'updated.xlsx',
+        title: 'Updated',
+        source: {
+          filename: input.filename,
+          sha256: '0'.repeat(64),
+          edits: [{ sheet: 'Budget', cell: 'B2', expected: 25, value: 30 }],
+        },
+      },
+      {
+        attachments: [
+          input,
+          { filename: input.filename, mimeType: input.mimeType, base64: other.toString('base64') },
+        ],
+      },
+    );
+    expect(result).toMatchObject({
+      ok: false,
+      message: expect.stringMatching(/uniquely named attached Excel workbook/),
+    });
+  });
+
+  it('edits a styled empty cell expected as empty or 0, and refuses another value in one line', async () => {
+    const input = await workbook();
+    const sheet = await input.zip.file('xl/worksheets/sheet1.xml')!.async('string');
+    const row = /<row\b[^>]*\br="2"[^>]*>[\s\S]*?<\/row>/u.exec(sheet)![0];
+    input.zip.file(
+      'xl/worksheets/sheet1.xml',
+      sheet.replace(row, row.replace(/<\/row>$/u, '<c r="C2" s="0"/></row>')),
+    );
+    const data = await input.zip.generateAsync({ type: 'nodebuffer' });
+    const attachment = {
+      filename: input.filename,
+      mimeType: input.mimeType,
+      base64: data.toString('base64'),
+    };
+    const edit = (expected: string | number) =>
+      generateManagedOfficeFile(
+        {
+          format: 'xlsx',
+          filename: 'updated.xlsx',
+          title: 'Updated',
+          source: {
+            filename: input.filename,
+            sha256: createHash('sha256').update(data).digest('hex'),
+            edits: [{ sheet: 'Budget', cell: 'C2', expected, value: 'Paid' }],
+          },
+        },
+        { attachments: [attachment] },
+      );
+
+    const missed = await edit(7);
+    expect(missed.ok).toBe(false);
+    if (missed.ok) return;
+    expect(missed.message).toBe(
+      'A workbook cell differs from the expected value; refresh the source before editing. No file was written.',
+    );
+    expect((await edit('')).ok).toBe(true);
+    expect((await edit(0)).ok).toBe(true);
+  });
 
   it('refuses to edit an attached workbook whose worksheet names repeat', async () => {
     const input = await workbook();

@@ -10,7 +10,7 @@ import { eraseBackupCopies } from '@/lib/server/object-backup-erasure';
 import { chatFileTableOutcome, eraseChatFiles } from '@/lib/server/chat-file-intake/erasure';
 import { invalidateActiveOrganizationCache } from '@/lib/server/request-context-cache';
 import { countActiveLegalHolds } from '@/lib/services/legal-hold-gate';
-import { clearWorkspaceMemorySwitchesForOrganization } from '@/lib/services/workspace-memory-switches';
+import { clearWorkspaceMemorySwitchesForOrganization } from '@/lib/services/workspace-memory-switch-clears';
 import {
   mcpAuthorizationContext,
   purgeMcpResponseCachePartitions,
