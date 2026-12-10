@@ -182,10 +182,13 @@ export interface EnterpriseAuditEvent {
 /**
  * The policy of a workspace that has never saved one: it restricts nothing.
  *
- * ChatGPT Enterprise and Claude Enterprise leave a new workspace open until an
- * admin restricts it, and every server path agrees: no policy row means the
- * gate answers `unscoped`, and memory, context and the other readers treat the
- * absent row as ungoverned. This object is what the admin form shows for that
+ * A new workspace is open until an admin restricts it, and every server path
+ * agrees: no policy row means the gate answers `unscoped`, and memory, context
+ * and the other readers treat the absent row as ungoverned. Fast mode is on
+ * too, because it is in force with no row; a SAVED row that names no features
+ * still starts it off (`OPT_IN_WORKSPACE_FEATURES`), so an Owner has to turn it
+ * on again once it is switched off. See
+ * docs/decisions/2026-12-09-workspace-memory-per-member.md (D-2026-12-09-02). This object is what the admin form shows for that
  * state, so a first save writes the behaviour already in force and changes only
  * what the owner changed. A restrictive value here would silently switch off
  * Cloud compute, three app surfaces or memory for a paying workspace on its

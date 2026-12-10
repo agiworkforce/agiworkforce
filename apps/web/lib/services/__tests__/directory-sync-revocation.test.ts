@@ -12,6 +12,23 @@ const { mockDeprovisionMember, mockInvalidateActiveOrganizationCache } = vi.hois
 vi.mock('@/lib/logger', () => ({
   logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },
 }));
+const service = vi.hoisted(() => ({
+  cleared: [] as Array<{ sql: string; params: unknown[] }>,
+  failFor: null as string | null,
+}));
+type NeonDbModule = typeof import('@/lib/server/neon-db');
+vi.mock('@/lib/server/neon-db', async (importOriginal) => ({
+  ...(await importOriginal<NeonDbModule>()),
+  getNeonDb: () => ({
+    query: async (sql: string, params: unknown[] = []) => {
+      service.cleared.push({ sql, params });
+      if (service.failFor !== null && params[0] === service.failFor) {
+        throw new Error('settings table unavailable');
+      }
+      return [];
+    },
+  }),
+}));
 vi.mock('@/lib/services/deprovision-service', () => ({
   deprovisionMember: (...args: unknown[]) => mockDeprovisionMember(...args),
 }));
@@ -73,8 +90,15 @@ function deprovisionResult(errors: string[] = []) {
 describe('revokeDirectorySyncGrants', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    service.cleared.length = 0;
+    service.failFor = null;
     mockDeprovisionMember.mockResolvedValue(deprovisionResult());
   });
+
+  const clearedUsers = () =>
+    service.cleared
+      .filter((entry) => /^\s*update/i.test(entry.sql) && /workspace_memory/.test(entry.sql))
+      .map((entry) => entry.params[0]);
 
   it('revokes the memberships the deleted connection granted', async () => {
     const { db, queries } = fakeDb({ revoked: ['user-a', 'user-b'] });
@@ -189,6 +213,51 @@ describe('revokeDirectorySyncGrants', () => {
     );
     expect(result.credentialsNotRevoked).toBe(3);
     expect(result.errors.some((message) => message.includes('3'))).toBe(true);
+  });
+
+  it('clears the stored memory switches of every revoked member, past the credential ceiling too', async () => {
+    const revoked = Array.from(
+      { length: DIRECTORY_SYNC_CREDENTIAL_REVOCATION_CEILING + 3 },
+      (_, index) => `user-${index}`,
+    );
+    const { db } = fakeDb({ revoked });
+
+    await revokeDirectorySyncGrants(db, {} as never, {
+      organizationId: ORGANIZATION_ID,
+      connectionId: CONNECTION_ID,
+    });
+
+    expect(clearedUsers()).toEqual(revoked);
+    for (const entry of service.cleared.filter((item) => /^\s*update/i.test(item.sql))) {
+      expect(entry.params).toEqual([entry.params[0], ORGANIZATION_ID]);
+    }
+  });
+
+  it('clears them on the service handle, not on the administrator’s own handle', async () => {
+    const { db, queries } = fakeDb({ revoked: ['user-a'] });
+
+    await revokeDirectorySyncGrants(db, {} as never, {
+      organizationId: ORGANIZATION_ID,
+      connectionId: CONNECTION_ID,
+    });
+
+    expect(queries.some((entry) => /workspace_memory/.test(entry.sql))).toBe(false);
+    expect(clearedUsers()).toEqual(['user-a']);
+  });
+
+  it('reports a member whose switches could not be cleared and still clears the rest', async () => {
+    service.failFor = 'user-b';
+    const { db } = fakeDb({ revoked: ['user-a', 'user-b', 'user-c'] });
+
+    const result = await revokeDirectorySyncGrants(db, {} as never, {
+      organizationId: ORGANIZATION_ID,
+      connectionId: CONNECTION_ID,
+    });
+
+    expect(result.errors.join(' ')).toMatch(
+      /user-b: memory switches for this workspace were not cleared/,
+    );
+    expect(clearedUsers()).toEqual(['user-a', 'user-b', 'user-c']);
   });
 
   it('reports the owners it deliberately kept', async () => {

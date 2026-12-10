@@ -16,10 +16,13 @@ import {
   resolveActiveOrganizationId,
   touchesActiveOrganizationNamespace,
 } from '@/lib/services/active-workspace-service';
+import { organizationMemoryGate } from '@/lib/services/managed-memory-context-service';
 import {
-  organizationMemoryGate,
+  MEMORY_SWITCH_KEYS,
+  memorySwitchesIn,
+  withWorkspaceMemorySwitches,
   WORKSPACE_MEMORY_SETTINGS_KEY,
-} from '@/lib/services/managed-memory-context-service';
+} from '@/lib/services/workspace-memory-switches';
 import { invalidateActiveOrganizationCache } from '@/lib/server/request-context-cache';
 import { hasInvalidModelImprovementConsent } from '@/lib/server/model-improvement-consent';
 import { SKILL_SETTINGS_NAMESPACE } from '@/lib/services/skill-install-service';
@@ -69,20 +72,6 @@ const SERVICE_OWNED_NAMESPACES: readonly string[] = [
   WORKSPACE_MEMORY_SETTINGS_KEY,
 ];
 
-/**
- * The five memory switches. In a personal account they live in `capabilities`;
- * in a workspace they live per workspace in `workspace_memory[organizationId]`
- * and start off, because consent given in a personal account does not carry
- * into a workspace. See docs/decisions/2026-12-09-workspace-memory-per-member.md.
- */
-const MEMORY_SWITCH_KEYS = [
-  'memory',
-  'generateFromHistory',
-  'allowToolAssistedGeneration',
-  'searchPastChats',
-  'includeSensitiveTopics',
-] as const;
-
 type ScopedDb = Awaited<ReturnType<typeof getUserScopedDb>>['db'];
 
 async function readSettings(db: ScopedDb, userId: string): Promise<StoredSettings> {
@@ -107,37 +96,12 @@ function asRecord(value: unknown): Record<string, unknown> {
     : {};
 }
 
-/**
- * The settings as one workspace reads them: the memory switches are that
- * member's switches for the workspace, off until the member turns them on
- * there, and the personal ones in `capabilities` are not shown.
- */
-function withWorkspaceMemorySwitches(
-  settings: Record<string, unknown>,
-  organizationId: string | null,
-): Record<string, unknown> {
-  if (!organizationId) return settings;
-  const workspace = asRecord(asRecord(settings[WORKSPACE_MEMORY_SETTINGS_KEY])[organizationId]);
-  const capabilities = { ...asRecord(settings[CAPABILITIES_NAMESPACE]) };
-  for (const key of MEMORY_SWITCH_KEYS) delete capabilities[key];
-  capabilities['memory'] = workspace['memory'] === true;
-  for (const key of MEMORY_SWITCH_KEYS) {
-    if (key !== 'memory' && typeof workspace[key] === 'boolean') capabilities[key] = workspace[key];
-  }
-  return { ...settings, [CAPABILITIES_NAMESPACE]: capabilities };
-}
-
 function memorySwitchesSent(parsed: SettingsPatch): Record<string, boolean> {
-  const sent = asRecord(
+  return memorySwitchesIn(
     parsed.namespace === CAPABILITIES_NAMESPACE
       ? (parsed.patch ?? parsed.value ?? parsed.settings)
       : asRecord(parsed.settings)[CAPABILITIES_NAMESPACE],
   );
-  const memorySwitches: Record<string, boolean> = {};
-  for (const key of MEMORY_SWITCH_KEYS) {
-    if (typeof sent[key] === 'boolean') memorySwitches[key] = sent[key];
-  }
-  return memorySwitches;
 }
 
 /**

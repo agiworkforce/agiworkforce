@@ -3431,7 +3431,7 @@
         "override"
       ],
       "description": "What a workspace policy controls, including exceptions, retention, spend and audit.",
-      "updated": "2026-11-11",
+      "updated": "2026-12-09",
       "source": "content/support/workspace-policy.md",
       "onPhone": true,
       "chunks": [
@@ -3440,7 +3440,7 @@
           "ordinal": 0,
           "heading": "What policy controls",
           "headingPath": "Workspace policy: features, models and exceptions › What policy controls",
-          "text": "A workspace policy narrows what its members can do. Four things can be set:\n\n- **Feature access**: each of Work, Code, Research, Skills, Plugins, Hooks,\n  Browser, Computer use, Remote Control, Schedules, Event triggers, Projects,\n  Connected apps in artifacts and Fast mode can be switched for the workspace.\n  All are on by default except Fast mode, which stays off until an administrator\n  turns it on.\n- **Default model**: the model members start on.\n- **Highest reasoning level**: a ceiling on how hard a model may think, chosen\n  from none, minimal, low, medium, high, xhigh and max. Left unset, there is no\n  reasoning limit.\n- **Where work may run**: the countries and the surfaces the workspace permits.\n\nModel policy and connector policy have their own pages: which models and\nproviders are permitted, and which integrations are."
+          "text": "A workspace policy narrows what its members can do. Four things can be set:\n\n- **Feature access**: each of Work, Code, Research, Skills, Plugins, Hooks,\n  Browser, Computer use, Remote Control, Schedules, Event triggers, Projects,\n  Connected apps in artifacts and Fast mode can be switched for the workspace.\n  All are on by default, Fast mode included, until a policy turns one off.\n- **Default model**: the model members start on.\n- **Highest reasoning level**: a ceiling on how hard a model may think, chosen\n  from none, minimal, low, medium, high, xhigh and max. Left unset, there is no\n  reasoning limit.\n- **Where work may run**: the countries and the surfaces the workspace permits.\n\nModel policy and connector policy have their own pages: which models and\nproviders are permitted, and which integrations are."
         },
         {
           "id": "workspace-policy#1",

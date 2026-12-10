@@ -112,8 +112,14 @@ describe('the memory switches in a workspace', () => {
 
     const body = await (await GET(getRequest('?namespace=capabilities'))).json();
 
-    expect(body.settings).toMatchObject({ memory: false, artifacts: true });
-    expect(body.settings).not.toHaveProperty('searchPastChats');
+    expect(body.settings).toEqual({
+      artifacts: true,
+      memory: false,
+      generateFromHistory: true,
+      allowToolAssistedGeneration: false,
+      searchPastChats: false,
+      includeSensitiveTopics: false,
+    });
   });
 
   it('show the same off state in the whole snapshot', async () => {
@@ -139,8 +145,11 @@ describe('the memory switches in a workspace', () => {
 
     const body = await (await GET(getRequest('?namespace=capabilities'))).json();
 
-    expect(body.settings).toMatchObject({ memory: true, generateFromHistory: false });
-    expect(body.settings).not.toHaveProperty('searchPastChats');
+    expect(body.settings).toMatchObject({
+      memory: true,
+      generateFromHistory: false,
+      searchPastChats: false,
+    });
   });
 
   it('are saved for that workspace and leave the personal consent as it was', async () => {

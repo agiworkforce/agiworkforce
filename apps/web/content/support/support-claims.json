@@ -1251,20 +1251,15 @@
       "doc": "workspace-policy",
       "section": "What policy controls",
       "kind": "prose",
-      "sentence": "All are on by default except Fast mode, which stays off until an administrator turns it on.",
+      "sentence": "All are on by default, Fast mode included, until a policy turns one off.",
       "implementation": [
-        "packages/contracts/types/src/enterprise/workspace-controls.ts#DEFAULT_WORKSPACE_FEATURE_ACCESS"
+        "packages/contracts/types/src/enterprise/workspace-controls.ts#UNRESTRICTED_WORKSPACE_FEATURE_ACCESS"
       ],
       "proof": [
         {
           "kind": "test",
-          "file": "packages/contracts/types/src/__tests__/workspace-controls.test.ts",
-          "name": "returns the workspace defaults when nothing overrides them"
-        },
-        {
-          "kind": "test",
-          "file": "packages/contracts/types/src/__tests__/workspace-controls.test.ts",
-          "name": "holds fast mode off until the workspace turns it on"
+          "file": "packages/contracts/types/src/__tests__/enterprise.test.ts",
+          "name": "restricts nothing for a workspace that has never saved a policy"
         }
       ]
     },
