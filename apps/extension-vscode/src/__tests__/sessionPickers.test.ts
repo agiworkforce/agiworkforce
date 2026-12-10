@@ -6,7 +6,7 @@ import type {
   SessionListingFailure,
 } from '../features/trees/conversationTreeProvider';
 import { sessionItem, showArchivedSessions } from '../features/trees/sessionPickers';
-import { modelDisplayLabel } from '../features/model-picker/modelConstants';
+import { MODEL_PICKER_OPTIONS, modelDisplayLabel } from '../features/model-picker/modelConstants';
 import { createdQuickPicks } from './__mocks__/vscode';
 
 function archived(id: string): ThreadSummary {
@@ -99,15 +99,18 @@ describe('archived session recovery', () => {
 
 describe('session list rows', () => {
   it('names the model and the folder in words, not the raw model id and the full path', () => {
+    const model = MODEL_PICKER_OPTIONS.find((option) => option.label !== option.id);
+    expect(model).toBeDefined();
+    const modelId = model!.id;
     const item = sessionItem({
       ...archived('s1'),
       status: 'idle',
-      model: 'claude-sonnet-5-5',
+      model: modelId,
       cwd: '/Users/dev/projects/agi-code-qa-sandbox',
     });
 
-    expect(item.detail).toBe(`${modelDisplayLabel('claude-sonnet-5-5')} · agi-code-qa-sandbox`);
-    expect(item.detail).not.toContain('claude-sonnet-5-5');
+    expect(item.detail).toBe(`${modelDisplayLabel(modelId)} · agi-code-qa-sandbox`);
+    expect(item.detail).not.toContain(modelId);
     expect(item.detail).not.toContain('/Users');
   });
 });
