@@ -95,6 +95,7 @@ const cloudModules = [
   'free-quota',
   'free-model-promotion',
   'account-deletion',
+  'account-standing',
   'adult-eligibility',
   'terms-acceptance',
   'device-authorization',
