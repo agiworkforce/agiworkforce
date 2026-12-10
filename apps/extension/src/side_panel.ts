@@ -57,6 +57,9 @@ import {
   type PageSelection,
 } from './features/side-panel/tabContext';
 import { autofillSuccessMessage } from './features/side-panel/autofillSummary';
+import { appendStreamText } from './features/side-panel/streamText';
+import { applySignedOutChrome } from './features/side-panel/signedOutChrome';
+import { plainFillPlan, plainProfile } from './features/content/formFillPlan';
 import { closeSelectedBrowserTabs } from './features/browser-tools/tabCleanup';
 import {
   formObservationReference,
@@ -85,6 +88,7 @@ import {
 } from './features/browser-tools/editableTarget';
 import {
   observationOwnedByContext,
+  observationToSend,
   parseFormObservationReference,
   readPageDocument,
   type FormObservationReference,
@@ -281,6 +285,7 @@ import {
   browserTaskGoalWithUserRequest,
   createCallerToolsLatch,
   planAllowsChatBrowserTools,
+  refusesPageActionOnFree,
   parseChatBrowserToolCall,
   type ChatBrowserToolTier,
 } from './features/computer-use/chatBrowserTools';
@@ -815,6 +820,7 @@ function updateCloudGatePlacement(): void {
   if (title && title.textContent !== heading) title.textContent = heading;
   const composerShell = document.getElementById('sp-composer-shell');
   if (composerShell) composerShell.hidden = usesInlineCloudGate() && idle;
+  applySignedOutChrome(document, managedCloudChatState === 'signed_out');
 }
 
 function quotaRecoveryLabel(recovery: ManagedQuotaRecovery): string {
@@ -3965,6 +3971,11 @@ function injectStyles(): void {
     .sp-composer-notice.visible { display: flex; }
     .sp-composer-notice > span { flex: 1; min-width: 0; }
     body:has(#sp-access-card.visible) #sp-onboarding-prompt[data-kind='review'] { display: none; }
+    /* The first-run consent card, like the onboarding prompt: the sentence takes the full width and the
+       buttons wrap below it, and a long button label wraps inside its button instead of leaving the panel. */
+    #sp-access-card { flex-wrap: wrap; }
+    #sp-access-card > #sp-access-card-text { flex-basis: 100%; color: var(--agi-ext-text); }
+    #sp-access-card .sp-composer-notice-action { min-height: var(--control-lg); max-width: 100%; white-space: normal; text-align: start; }
     #sp-onboarding-prompt { flex-wrap: wrap; }
     #sp-onboarding-prompt > span { flex-basis: 100%; color: var(--agi-ext-text); }
     #sp-onboarding-prompt .sp-composer-notice-action { min-height: var(--control-lg); }
@@ -4027,6 +4038,9 @@ function injectStyles(): void {
       transition: border-color var(--duration-quick), box-shadow var(--duration-quick);
     }
     #sp-composer-shell[hidden] { display: none; }
+    #sp-history-btn[hidden],
+    #sp-new-chat-btn[hidden],
+    .sp-model-selector-wrap[hidden] { display: none; }
     #sp-composer-shell:has(#sp-input:focus-visible:not([data-pointer-focus])) {
       outline: 2px solid var(--agi-ext-text);
       outline-offset: 2px;
@@ -7436,6 +7450,8 @@ function beginManagedStream(quickMode: boolean): string {
 // Streams whose browser tools are running here, possibly waiting on the user.
 // Cloud chunks that arrive meanwhile must not restart the inactivity watchdog.
 const localToolHandoffs = new Set<string>();
+// Streams whose next text follows a browser tool round: it starts a new paragraph, not a new word.
+const textAfterToolRound = new Set<string>();
 
 function armManagedStreamInactivityWatchdog(streamId: string): void {
   if (_ctx.streamTimeoutHandle) clearTimeout(_ctx.streamTimeoutHandle);
@@ -9071,6 +9087,50 @@ async function runBrowserTaskTool(
 /** The identifier fields the person confirmed in each turn, by site and field, so one answer is enough. */
 const confirmedIdentifiersByStream = new Map<string, Set<string>>();
 
+/**
+ * The names the page gives its fields (a label, an aria-label, a placeholder), so the plan the person is
+ * asked about reads "Email" and not "#custemail". A page that cannot be read gives none, and the plan falls
+ * back to words from the selector; a selector itself is never shown.
+ */
+async function readFieldLabels(
+  tabId: number | undefined,
+  selectors: readonly string[],
+): Promise<Record<string, string>> {
+  if (tabId === undefined) return {};
+  try {
+    const [result] = await chrome.scripting.executeScript({
+      target: { tabId },
+      args: [selectors.slice(0, 40)],
+      func: (list: string[]) => {
+        const found: Record<string, string> = {};
+        for (const selector of list) {
+          let element: Element | null = null;
+          try {
+            element = document.querySelector(selector);
+          } catch {
+            element = null;
+          }
+          if (!element) continue;
+          const id = element.getAttribute('id');
+          const own =
+            element.getAttribute('aria-label') ||
+            (id ? document.querySelector(`label[for="${CSS.escape(id)}"]`)?.textContent : '') ||
+            element.closest('label')?.textContent ||
+            element.getAttribute('placeholder') ||
+            '';
+          const text = own.replace(/\s+/g, ' ').trim();
+          if (text) found[selector] = text.slice(0, 60);
+        }
+        return found;
+      },
+    });
+    const value = result?.result;
+    return value && typeof value === 'object' ? (value as Record<string, string>) : {};
+  } catch {
+    return {};
+  }
+}
+
 async function runFormFillTool(
   streamId: string,
   toolCallId: string,
@@ -9099,7 +9159,14 @@ async function runFormFillTool(
     askedToStart &&
     !(await confirmBrowserTaskStart(
       streamId,
-      `Fill these form fields without submitting:\n${JSON.stringify(fieldPlan ?? profile)}`,
+      `Fill these form fields without submitting:\n${
+        fieldPlan
+          ? plainFillPlan(
+              fieldPlan.fields,
+              await readFieldLabels(observation?.tabId, Object.keys(fieldPlan.fields)),
+            )
+          : plainProfile(profile as unknown as Record<string, unknown>)
+      }`,
     ))
   )
     return t('spBrowserTaskStartDeclined');
@@ -9472,6 +9539,7 @@ async function handleChatToolHandoff(message: ChatToolHandoffMessage): Promise<v
     ...(browserToolTier ? { browserToolTier } : {}),
     ...(browserHistory ? { browserHistory: true } : {}),
   };
+  textAfterToolRound.add(streamId);
   void chrome.runtime.sendMessage(response).catch(() => {
     if (stillCurrent())
       handleStreamError(streamId, 'The browser tool result could not be delivered.');
@@ -9712,6 +9780,21 @@ function sendMessage(text: string, displayText?: string, explicitBrowserTask = f
     requestsCurrentPageContext(prompt, modelChoosesBrowserTools)
       ? { display: prompt, prompt, captureContext: true }
       : null);
+  // A Free plan gets no browser tools, with a page attached or not: a request to act says so in one line
+  // and keeps the prompt, and a question about the page is answered.
+  if (
+    refusesPageActionOnFree({
+      toolsAllowed: callerToolsAllowedForPlan(),
+      explicitSlashCommand: explicitSlashCommand !== null && explicitSlashCommand !== undefined,
+      rewriting: Boolean(editableRewrites.current()),
+      explicitBrowserTask,
+      looksLikeBrowserTask: classifyTaskLocally(prompt, []).type === 'computer-use',
+    })
+  ) {
+    composerAttachmentNotices = [t('spBrowserTaskNeedsPlan')];
+    updateAttachmentPreview();
+    return false;
+  }
   if (
     !explicitSlashCommand &&
     !editableRewrites.current() &&
@@ -10473,8 +10556,16 @@ function sendChatTurn(
   chrome.runtime.sendMessage(
     {
       type: 'CHAT_MESSAGE',
-      ...(browserTurnMessage(streamId)?.browserObservation
-        ? { browserObservation: browserTurnMessage(streamId)!.browserObservation }
+      ...(observationToSend(
+        browserTurnMessage(streamId)?.browserObservation,
+        browserTurnMessage(streamId)?.browserContext,
+      )
+        ? {
+            browserObservation: observationToSend(
+              browserTurnMessage(streamId)?.browserObservation,
+              browserTurnMessage(streamId)?.browserContext,
+            ),
+          }
         : {}),
       ...(browserTurnMessage(streamId)?.browserContext
         ? { browserContext: browserTurnMessage(streamId)!.browserContext }
@@ -10687,6 +10778,7 @@ function agiWorkPlanReviewOption(
 }
 
 function finishVisibleChatTurn(streamId: string): void {
+  textAfterToolRound.delete(streamId);
   const owner = ownerByStreamId.get(streamId);
   if (_ctx.currentStreamId !== streamId || !sameManagedCloudOwner(owner, _ctx.managedCloudOwner))
     return;
@@ -17888,7 +17980,11 @@ chrome.runtime.onMessage.addListener((msg: unknown) => {
   } else {
     const existing = _ctx.messages.find((m) => m.id === chunk.id)!;
     stampResolvedRoute(chunk.id, existing);
-    existing.content += chunk.text;
+    existing.content = appendStreamText(
+      existing.content,
+      chunk.text,
+      chunk.text !== '' && textAfterToolRound.delete(chunk.id),
+    );
     if (document.getElementById(`sp-bubble-${chunk.id}`)) {
       updateStreamingBubble(chunk.id, existing.content);
     } else {

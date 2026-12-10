@@ -1,6 +1,9 @@
 import type { CallerBrowserContext } from '../src/features/cloud-bridge/callerBrowserContext';
 import { planSiteAccess, sameTurnPage } from '../src/features/computer-use/siteAccess';
-import { observationOwnedByContext } from '../src/features/browser-tools/documentBridge';
+import {
+  observationOwnedByContext,
+  observationToSend,
+} from '../src/features/browser-tools/documentBridge';
 import { parseFormObservationReference } from '../src/features/browser-tools/documentBridge';
 import { prepareChatToolResults } from '../src/features/computer-use/chatToolResults';
 import { readFileSync } from 'node:fs';
@@ -46,6 +49,7 @@ import {
   parseChatBrowserToolCall,
   createCallerToolsLatch,
   planAllowsChatBrowserTools,
+  refusesPageActionOnFree,
 } from '../src/features/computer-use/chatBrowserTools';
 import {
   CHAT_SEARCH_HISTORY_TOOL,
@@ -220,6 +224,8 @@ function harness(
     _ctx: context,
     managedModelAccess: { subscriptionTier: options.plan ?? 'pro' },
     planAllowsChatBrowserTools,
+    refusesPageActionOnFree,
+    textAfterToolRound: new Set<string>(),
     createCallerToolsLatch,
     chrome: {
       tabs: {
@@ -270,6 +276,7 @@ function harness(
     pageStillSettling: (reason: string) =>
       /changed while|active page changed|still loading/i.test(reason),
     observationOwnedByContext,
+    observationToSend,
     hasBrowserControlHostPermission: vi.fn(async () => hostPermission),
     hasBrowserControlConsent: vi.fn(async () => options.approved === true || consentRecorded),
     readUserSiteAllowlist: vi.fn(async () => [...allowlist]),

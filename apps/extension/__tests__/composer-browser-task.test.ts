@@ -9,6 +9,8 @@ import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { classifyTaskLocally } from '@agiworkforce/routing';
+import { refusesPageActionOnFree } from '../src/features/computer-use/chatBrowserTools';
+import { observationToSend } from '../src/features/browser-tools/documentBridge';
 import type { ComputerUseCommandResponse } from '../src/types';
 import { isTrustedExtensionPageSender } from '../src/background/policy';
 import { sameManagedCloudOwner } from '../src/features/cloud-bridge/managedCloudAuthority';
@@ -167,6 +169,9 @@ function harness(activePersistenceEntry?: {
     _ctx: context,
     managedModelAccess: { subscriptionTier: 'pro' },
     callerToolsAllowedForPlan: () => true,
+    refusesPageActionOnFree,
+    observationToSend,
+    textAfterToolRound: new Set<string>(),
     callerToolsAllowedForStream: () => true,
     parseCallerBrowserContext,
     originHasHostPermission: vi.fn(async () => false),

@@ -1,3 +1,5 @@
+import { refusesPageActionOnFree } from '../src/features/computer-use/chatBrowserTools';
+import { observationToSend } from '../src/features/browser-tools/documentBridge';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -86,6 +88,9 @@ function harness() {
   const assistantId = '11111111-1111-4111-8111-111111111111';
   const snapshots: SidePanelChatMessage[] = [];
   const dependencies = {
+    refusesPageActionOnFree,
+    observationToSend,
+    textAfterToolRound: new Set<string>(),
     _ctx: context,
     sameManagedCloudOwner,
     pendingManagedAdmissions,

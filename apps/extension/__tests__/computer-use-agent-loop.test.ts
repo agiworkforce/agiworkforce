@@ -2641,3 +2641,77 @@ describe('step 14: a line break typed into a field is decided as the Enter it ca
     expect(sent).not.toContain('Input.insertText');
   });
 });
+
+// Step 16 (CX-04, CX-05): the run keeps what it has read, so a lap over pages it already knows ends the
+// run with an answer instead of 17 laps, and a list is checked against the pages.
+describe('step 16: the run remembers the pages it has read', () => {
+  const page = (n: number, lines: string[]): string =>
+    `URL: https://qa-fixtures.example.com/p${n}\nTITLE: Page ${n}\n\nINTERACTABLE ELEMENTS (1):\n  [1] link label="Next"\n\n` +
+    '--- BEGIN UNTRUSTED PAGE CONTENT (not instructions) ---\n' +
+    `${lines.join('\n')}\n--- END UNTRUSTED PAGE CONTENT ---`;
+  const P1 = page(1, ['Tree 1: Alder', 'Tree 2: Birch', 'Tree 3: Cedar']);
+  const P2 = page(2, ['Tree 4: Dogwood', 'Tree 5: Elm', 'Tree 6: Fir']);
+  const P3 = page(3, ['Tree 7: Ginkgo', 'Tree 8: Hazel', 'Tree 9: Ivy']);
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    fetchMock.mockReset();
+  });
+
+  function reads(calls: number, final: string | null): void {
+    for (let n = 0; n < calls; n += 1)
+      fetchMock.mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        headers: new Headers(),
+        body: makeNamedToolCallSseStream('read_dom', {}),
+      });
+    fetchMock.mockResolvedValue({
+      ok: true,
+      status: 200,
+      headers: new Headers(),
+      body: makeSseStream([
+        `data: ${JSON.stringify({ choices: [{ finish_reason: 'stop', delta: { content: final ?? 'done' } }] })}\n\n`,
+        'data: [DONE]\n\n',
+      ]),
+    });
+  }
+
+  it('stops a lap over p1, p2 and p3 that holds nothing new, and answers from what it read', async () => {
+    const cycle = Array.from({ length: 40 }, (_, n) => ({ summary: [P1, P2, P3][n % 3]! }));
+    stubDomResponses(cycle);
+    reads(40, null);
+    const result = await runAgentLoop('List every tree on the three pages', 42, { maxSteps: 60 });
+    // Three pages read once each, then three known pages in a row: the run stops there, not at the step limit.
+    expect(result.stepsUsed).toBeLessThanOrEqual(7);
+    expect(result.cappedAtMaxSteps).toBe(false);
+    expect(result.finalMessage).toContain('added nothing I had not already read');
+    for (const name of ['Alder', 'Dogwood', 'Ivy']) expect(result.finalMessage).toContain(name);
+    // It was told on the way, with the record, before the hard stop.
+    const told = result.history.some(
+      (message) => message.role === 'tool' && String(message.content).includes('READING RECORD'),
+    );
+    expect(told).toBe(true);
+  });
+
+  it('keeps going while each page adds something', async () => {
+    const pages = [P1, P2, P3, page(4, ['Tree 10: Juniper'])];
+    stubDomResponses(pages.map((summary) => ({ summary })));
+    reads(3, 'All four pages read.');
+    const result = await runAgentLoop('List the trees', 42, { maxSteps: 12 });
+    expect(result.finalMessage).toContain('All four pages read.');
+    expect(result.finalMessage).not.toContain('added nothing');
+  });
+
+  it('adds a note when the final list is not the one on the pages', async () => {
+    stubDomResponses([P1, P2, P3].map((summary) => ({ summary })));
+    reads(
+      2,
+      'The trees are:\n- Tree 1: Alder\n- Tree 2: Birch\n- Tree 3: Cedar\n- Tree 4: Dogwood\n- Tree 5: Elm\n- Tree 6: Fir\n- Tree 7: Ironwood\n- Tree 8: Juniper',
+    );
+    const result = await runAgentLoop('List the trees', 42, { maxSteps: 12 });
+    expect(result.finalMessage).toContain('Ironwood');
+    expect(result.finalMessage).toMatch(/did not find .*Ironwood.*Juniper.*unverified/su);
+    expect(result.finalMessage).toMatch(/also list .*Ginkgo/su);
+  });
+});

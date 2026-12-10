@@ -63,11 +63,11 @@ AGI Extension puts an AI assistant in Chrome's side panel that can read the page
 CHAT ABOUT THE PAGE YOU ARE ON
 Attach the current page’s text to a message and ask a question about it. You choose when to share the page. If the extension can’t read it, the side panel tells you.
 
-ACT ON SITES YOU APPROVE
-On a site you approve, the assistant can click, type, scroll and navigate for you, for example to fill in a long application form. You choose how closely it is supervised. Ask first confirms every action. Auto, the default, asks before anything important such as sending, deleting, signing in, downloading or running a tool the website supplies, and before using any control it cannot identify. In every mode the assistant never completes a purchase: it stops and hands the checkout back to you. Full access asks only before protected actions such as uploads, downloads, sign-ins and sensitive input. Closing a tab always asks, because it can discard unsaved work. While the assistant controls a page, Chrome shows its own banner, and closing that banner stops the run.
+ACT ON THE SITES YOU USE
+After you agree once on the first-run card, the assistant can click, type, scroll and navigate for you on ordinary sites, for example to fill in a long application form. You choose how closely it is supervised. Ask first confirms every action. Auto, the default, asks before anything important such as sending, deleting, signing in, downloading or running a tool the website supplies, and before using any control it cannot identify. In every mode the assistant never completes a purchase: it stops and hands the checkout back to you. Full access asks only before protected actions such as uploads, downloads, sign-ins and sensitive input. Closing a tab always asks, because it can discard unsaved work. While the assistant controls a page, Chrome shows its own banner, and closing that banner stops the run.
 
 YOU STAY IN CONTROL OF SITE ACCESS
-Access is granted one site at a time, either for a single task or for good. You can review and remove approved sites in the extension's settings, and removing a site withdraws the access Chrome granted for it.
+Chrome asks for access to all sites when you install the extension, so a task can move between sites without asking again. Nothing on a page is read until you press Continue on the first-run card. Banking, health, sign-in and password-manager sites, and addresses on your own network, still ask once per site. Any site you block in the extension's settings is never read or acted on.
 
 SEE WORK STARTED ELSEWHERE
 Open Tasks from the More menu to see what AGI is running or has run for you on the web, desktop and mobile apps. Open a task's chat, or stop a task that is still running.
