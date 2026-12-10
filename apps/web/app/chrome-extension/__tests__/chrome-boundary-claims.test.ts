@@ -106,9 +106,9 @@ describe('/chrome-extension, transmission claims', () => {
     expect(capabilities).not.toMatch(/permission profiles?/iu);
     expect(capabilities).not.toMatch(/allowed actions/iu);
     expect(capabilities).not.toMatch(/expiry/iu);
-    expect(capabilities).toMatch(/list of approved sites/iu);
-    expect(capabilities).toMatch(/single task/iu);
-    expect(capabilities).toMatch(/Removing a site ends its access/u);
+    expect(capabilities).not.toMatch(/list of approved sites/iu);
+    expect(capabilities).toMatch(/Block any site/u);
+    expect(capabilities).toMatch(/ask first/iu);
   });
 
   it(`names the ${CLOUD} gateway as the destination reached from the extension`, () => {
@@ -167,11 +167,45 @@ describe('/chrome-extension, transmission claims', () => {
     expect(inference![1]!).toMatch(new RegExp(`${CLOUD}`, 'u'));
   });
 
-  it('keeps native messaging apart from the loopback pairing port', () => {
+  it('speaks to a visitor, with none of the engineering words the walk found', () => {
     const source = collapsed();
-    expect(source).not.toMatch(/native messaging[^.'`]*localhost port/iu);
-    expect(source).not.toMatch(/\b8787\b/u);
-    expect(source).toMatch(/Pairing runs over loopback[^.]*\$\{BROWSER_BRIDGE_DEFAULT_PORT\}/u);
+    for (const pattern of [
+      /\bHMAC\b/u,
+      /\b8787\b/u,
+      /BROWSER_BRIDGE_DEFAULT_PORT/u,
+      /\bloopback\b/iu,
+      /\blocalhost\b/iu,
+      /native messaging/iu,
+      /Manifest V3|\bMV3\b/iu,
+      /content scripts?/iu,
+      /threat[- ]model/iu,
+      /apps\/extension/u,
+    ]) {
+      expect(pattern.test(source), `page still says ${pattern}`).toBe(false);
+    }
+  });
+
+  it('says plainly that Chrome is asked for every site at install, and why', () => {
+    const source = collapsed();
+    expect(source).toMatch(
+      /Chrome shows a warning that it can read and change your data on all websites/u,
+    );
+    expect(source).toMatch(/so the side panel can work on any page you open/u);
+    expect(source).toMatch(/Having the access is not the same as using it/u);
+    const access = copyBlock('ACCESS_NOTES');
+    expect(access).toMatch(/access to every site when you add it/u);
+    expect(access).toMatch(/reads a page only when you ask about it/u);
+    expect(access).toMatch(/press Continue/u);
+    expect(access).toMatch(/never completes a purchase/u);
+    expect(access).toMatch(/allow all websites again/u);
+  });
+
+  it('explains the access before the architecture, so a visitor meets the warning first', () => {
+    const source = collapsed();
+    expect(source.indexOf('agi-fl-chrome-access-title')).toBeGreaterThan(0);
+    expect(source.indexOf('agi-fl-chrome-access-title')).toBeLessThan(
+      source.indexOf('agi-fl-chrome-arch-title'),
+    );
   });
 
   it('sends the reader to the page that details the residual screenshot risk', () => {
