@@ -54,7 +54,7 @@ function deliver(data: unknown): void {
 function requestApproval(
   requestId = 'req-1',
   toolLabel = 'shell commands',
-  verdict: { riskLevel?: string; reversible?: boolean; undoneWith?: string } = {},
+  verdict: { riskLevel?: string; reversible?: boolean } = {},
 ): void {
   deliver({
     type: 'approvalRequested',
@@ -225,19 +225,6 @@ describe('approval card', () => {
 
     expect(document.querySelector('.approval-card__risk')?.textContent).toBe('Low risk');
     expect(document.querySelector('.approval-card__undo')?.textContent).toBe('Can be undone');
-  });
-
-  it('says how an undoable file edit is undone', () => {
-    boot();
-    requestApproval('req-1', 'file edits', {
-      riskLevel: 'medium',
-      reversible: true,
-      undoneWith: 'checkpoints',
-    });
-
-    expect(document.querySelector('.approval-card__undo')?.textContent).toBe(
-      'Can be undone with Checkpoints',
-    );
   });
 
   it('admits a runtime that rated nothing instead of assuming the gentler answer', () => {

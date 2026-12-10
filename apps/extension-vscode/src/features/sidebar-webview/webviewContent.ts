@@ -7185,7 +7185,7 @@ export function getWebviewContent(
       if (!risk && !stated) return null;
       var undo = stated
         ? payload.reversible
-          ? payload.undoneWith === 'checkpoints' ? 'Can be undone with Checkpoints' : 'Can be undone'
+          ? 'Can be undone'
           : 'Cannot be undone'
         : '';
       var riskWords = risk || 'Risk not rated';

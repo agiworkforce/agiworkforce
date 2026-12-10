@@ -9,11 +9,10 @@ import { createHash } from 'node:crypto';
 import { ContextResolutionCache, settingsWithholdReason } from '../../data/contextExclusion';
 import { codeBlockTargetRefusal } from '../../platform/codeBlockTarget';
 import { placeCodeBlock } from '../../platform/codeBlockPlacement';
-import { isInsideGitWorkTree } from '../../platform/gitWorkTree';
 import { getModelMetrics } from '../model-picker/modelMetrics';
 import * as path from 'node:path';
 import { realpath } from 'node:fs/promises';
-import { isContainedIn, resolveContained } from '@agiworkforce/utils/path-containment';
+import { resolveContained } from '@agiworkforce/utils/path-containment';
 import {
   applyAgentActivityEvent,
   createMessageQueue,
@@ -730,8 +729,6 @@ export type ExtToWebviewMessage =
         sessionScopeOffered?: false;
         riskLevel?: AgentEventApprovalRiskLevel;
         reversible?: boolean;
-        /** The card says how an undoable change is undone, when the host did not. */
-        undoneWith?: 'checkpoints';
         reviewable?: true;
         alwaysAllow?: true;
         question?: {
@@ -6891,15 +6888,6 @@ export class ChatStateManager {
         !event.requiresExplicitDecision &&
         event.alwaysAllowSaved === true &&
         (await runtime.offers('savedPermissions'));
-      // The runtime rates a file change as final because it keeps no copy of the
-      // file, but in a git folder every change is restorable from a checkpoint, and
-      // a card that says otherwise sends people to refuse safe edits.
-      const undoneWithCheckpoints =
-        filePath !== undefined &&
-        event.reversible === false &&
-        isTrackedWorkTreePath(approvalThread.cwd, filePath) &&
-        (await runtime.offers('checkpoints')) &&
-        (await isInsideGitWorkTree(approvalThread.cwd));
       if (
         this._activeTurn !== approvalOwner ||
         approvalOwner.isUiSettled() ||
@@ -6919,11 +6907,7 @@ export class ChatStateManager {
           sessionApproved: false,
           ...(sessionScope ? {} : { sessionScopeOffered: false as const }),
           ...(event.riskLevel === undefined ? {} : { riskLevel: event.riskLevel }),
-          ...(undoneWithCheckpoints
-            ? { reversible: true, undoneWith: 'checkpoints' as const }
-            : event.reversible === undefined
-              ? {}
-              : { reversible: event.reversible }),
+          ...(event.reversible === undefined ? {} : { reversible: event.reversible }),
           ...(proposed === undefined ? {} : { reviewable: true as const }),
           ...(alwaysAllow ? { alwaysAllow: true as const } : {}),
           ...(question === undefined ? {} : { question }),
@@ -7127,18 +7111,6 @@ export function splitStoppedMarker(text: string): { text: string; stopped: boole
   const match = /(?:^|\n)\[stopped\]\s*$/u.exec(text);
   if (match === null) return { text, stopped: false };
   return { text: text.slice(0, match.index).trimEnd(), stopped: true };
-}
-
-/** A file inside the folder the session works in and outside git's own metadata. */
-function isTrackedWorkTreePath(cwd: string, filePath: string): boolean {
-  const absolute = path.resolve(cwd, filePath);
-  return (
-    isContainedIn(cwd, absolute) &&
-    !path
-      .relative(cwd, absolute)
-      .split(path.sep)
-      .some((segment) => segment === '.git')
-  );
 }
 
 interface ProposedPlacement {

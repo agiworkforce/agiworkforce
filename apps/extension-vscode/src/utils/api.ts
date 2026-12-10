@@ -846,6 +846,9 @@ export function validateEndpointUrl(raw: string): string | undefined {
     return undefined;
   }
 
+  // `ftp://localhost` and `ws://localhost` are loopback too, but not an API the CLI can use.
+  if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return undefined;
+
   const isHttps = parsed.protocol === 'https:';
   // URL.hostname keeps the brackets on IPv6 literals, so '::1' would never match.
   const isLocalhost =
