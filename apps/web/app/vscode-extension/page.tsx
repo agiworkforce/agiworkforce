@@ -97,10 +97,11 @@ export default function VscodeExtensionPage() {
               body: 'Four modes set how much the agent does before it checks with you.',
               points: [
                 'Ask confirms edits and commands',
-                'Auto, the default, edits workspace files and asks before running commands',
+                'Auto, the default, edits workspace files and runs safe commands without asking',
                 'Plan proposes a plan before it edits anything',
+                'Bypass skips approval prompts once you confirm the risk',
               ],
-              cta: vscodeCta,
+              cta: { href: '/help/vscode-extension', label: 'Read the guide' },
             },
           ]}
         />
