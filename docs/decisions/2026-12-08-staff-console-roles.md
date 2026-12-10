@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Web platform (admin) with security review
-Last updated: 2026-12-08
+Last updated: 2026-12-10
 
 The founder asked for a CEO dashboard with everything and separate dashboards for employees on
 the company domain, to control resets, usage, purchases, money, inference provider changes, test
@@ -180,6 +180,67 @@ accounts, experiments and feature access, and to see statistics. The design is i
     number; a typed phrase to shorten it, on a rollback too), the staff access cache window (0 to 60 seconds,
     never longer than the 60 it was, so the registry can only tighten how fast a revoked identity
     state is seen), and the test-account and staff-role list sizes.
+
+### 2026-12-10: the control plane (requirements phase)
+
+On 2026-12-10 the founder asked for one control panel over every account, group, plan, model,
+feature, credit, reset and experiment. He then widened it to the analytics and control system for
+the whole product, and asked that the requirements be written before anything is built. The
+specification set is indexed in `docs/specs/ceo-dashboard/control-plane.md`.
+
+- **D-2026-12-10-01 One resolver, eight layers, configuration over code.** One server function
+  decides what an account may do, and returns its explanation chain. It does so in eight layers:
+  - global restrictions, account state and the release gate, none of which can add;
+  - the base plan, plan overrides, group grants and account grants;
+  - workspace narrowing, last.
+
+  Defaults stay in code, and routine changes are data. Clients display the server's answer and
+  never decide it. Credits and banked resets, paid and complimentary plans, and entitlement and
+  release stay separate kinds.
+
+- **D-2026-12-10-02 Complimentary plans for any account (supersedes D-07 for plans; amends
+  D-13).**
+  - **Scope and effect.** A complimentary plan may be given to any account, paying or not, with
+    an expiry. The effective plan is the higher of the paid and complimentary plans. A
+    complimentary plan never creates a payment, invoice or revenue, and never applies inside a
+    workspace request.
+  - **Who sets it.** D-13's risk (a paid plan with no payment, handed out by one person) stays
+    closed: only the CEO sets one directly. Billing and the Tester Manager may propose one, and it
+    takes effect when the CEO approves it.
+  - **Test accounts.** The test-account registry stays as it is for test accounts.
+- **D-2026-12-10-03 Tester grants above the plan.** An account or group may be granted a model
+  its plan lacks, or a higher limit, in the first wave. This supersedes D-07's limit to test
+  accounts for models. The grant needs an expiry and stays inside a cost ceiling that admission
+  charges against, as the usage-promotion counter does today. Only the Tester Manager, within
+  their groups, and the CEO may make such grants. The ceiling's size is the founder's decision.
+- **D-2026-12-10-04 Joining a group is receiving its grants.** Adding an account to a group
+  needs every capability the group's grants need, and counts toward approval thresholds.
+  Automations and dynamic-group syncs are held to the same check, with the rule's creator as the
+  actor.
+- **D-2026-12-10-05 The founder's ten roles map onto the matrix.** The permission matrix in
+  `docs/specs/ceo-dashboard/staff-roles.md` replaces D-01's list. It keeps the five roles under
+  new names, splits Engineering into three, and adds User Management and a read-only Auditor.
+  Engineering stays as a bundle, so no one loses access. D-02's access rule and D-04's limits
+  stand. The matrix is the only place that says which role may do what.
+- **D-2026-12-10-06 One scheduler, one key, separate ledgers.**
+  - **Scheduler.** Reset policies, scheduled grants, bulk operations and automations run as jobs
+    on `apps/web/lib/jobs`. A segment is frozen at each run, and missed runs catch up once.
+  - **Key.** Every per-account effect is keyed `job:<operation>:<account>:<action>`. Retries
+    reuse the key, and a different body under the same key is refused.
+  - **Ledgers.** Credits and banked resets never share a table.
+- **D-2026-12-10-07 Safety limits on the control plane.**
+  - Emergency actions are resets only, by the CEO alone.
+  - Feedback and ticket text, which may quote a chat, is shown only to Support and the CEO.
+  - Restricting an account means account denials, not a new status.
+  - No grant, tester status or plan reopens a suspension, a kill switch or a mandatory
+    restriction.
+  - The audit record gains structured fields and a hash chain, which closes
+    STAFF-AUDIT-OWNER-MUTABLE-01 when built.
+- **D-2026-12-10-08 Who owns analytics data.** Our database is the system of record for every
+  business number. Product usage comes from `product_analytics_events`; cost comes from the cost
+  events. PostHog is for deeper exploration only and is never the source of a number the console
+  shows. Customers see plan usage only as percent of allowance and the reset time, including the
+  new usage-by-app breakdown. Free accounts see only Upgrade.
 
 The founder's instruction for the security and access choices not listed here: apply established
 best practice (least privilege, step-up, tamper-resistant audit, two-person approval for the
