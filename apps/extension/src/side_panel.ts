@@ -17980,11 +17980,10 @@ chrome.runtime.onMessage.addListener((msg: unknown) => {
   } else {
     const existing = _ctx.messages.find((m) => m.id === chunk.id)!;
     stampResolvedRoute(chunk.id, existing);
-    existing.content = appendStreamText(
-      existing.content,
-      chunk.text,
-      chunk.text !== '' && textAfterToolRound.delete(chunk.id),
-    );
+    // The first text after a browser tool round starts a new paragraph.
+    const firstAfterTools = chunk.text !== '' && textAfterToolRound.has(chunk.id);
+    if (firstAfterTools) textAfterToolRound.delete(chunk.id);
+    existing.content = appendStreamText(existing.content, chunk.text, firstAfterTools);
     if (document.getElementById(`sp-bubble-${chunk.id}`)) {
       updateStreamingBubble(chunk.id, existing.content);
     } else {

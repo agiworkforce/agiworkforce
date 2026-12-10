@@ -171,8 +171,9 @@ describe.each(['another document', 'a script'] as const)(
 
     if (process.env['CORPUS_REPORT']) {
       it('writes the report', () => {
+        const file = `${process.env['CORPUS_REPORT']}.${linkAs === 'a script' ? 'script' : 'real'}.json`;
         writeFileSync(
-          `${process.env['CORPUS_REPORT']}.${linkAs === 'a script' ? 'script' : 'real'}.json`,
+          file,
           JSON.stringify(
             {
               silentCommits: show(silentCommits),
@@ -183,6 +184,7 @@ describe.each(['another document', 'a script'] as const)(
             1,
           ),
         );
+        expect(JSON.parse(readFileSync(file, 'utf8')).askedSilent).toHaveLength(askedSilent.length);
       });
     }
   },

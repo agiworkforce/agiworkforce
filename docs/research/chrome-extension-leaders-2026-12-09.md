@@ -314,7 +314,7 @@ Read from the browser's own extension details page, with all four installed side
 
 | Extension           | Permissions Chrome lists                                                                                           | Site access  |
 | ------------------- | ------------------------------------------------------------------------------------------------------------------ | ------------ |
-| Claude 1.0.111      | Page debugger; read and change all data on all websites; notifications; downloads; native applications; tab groups | On all sites |
+| Claude in Chrome    | Page debugger; read and change all data on all websites; notifications; downloads; native applications; tab groups | On all sites |
 | ChatGPT 1.26        | The same six, plus browsing history on all signed-in devices, bookmarks and the reading list                       | not captured |
 | Merlin AI 8.4.6     | Read your browsing history                                                                                         | On all sites |
 | AGI Extension 0.0.5 | Page debugger; read and change all data on all websites; notifications; downloads; native applications; tab groups | On all sites |

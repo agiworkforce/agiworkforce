@@ -8,8 +8,9 @@
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+type SitePolicyStoreModule = typeof import('../src/features/site-policy/store');
 vi.mock('../src/features/site-policy/store', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('../src/features/site-policy/store')>()),
+  ...(await importOriginal<SitePolicyStoreModule>()),
   evaluateSiteAccess: vi.fn(async () => ({ allowed: false, reason: 'not-allowlisted' })),
 }));
 
@@ -168,7 +169,7 @@ describe('gap 5: a download_file that ends as a program is put to the person', (
     guardFinalDownloadUrl(1, undefined, 'https://invoices.example.com/get?id=5', ask);
     fake.change({
       finalUrl: { current: 'https://cdn.vendor.example/dl/tool.pkg' },
-      filename: { current: '/Users/p/Downloads/tool.pkg' },
+      filename: { current: '/Users/someone/Downloads/tool.pkg' },
     });
     await settle();
     expect(ask).toHaveBeenCalledTimes(1);
@@ -183,14 +184,14 @@ describe('gap 5: a download_file that ends as a program is put to the person', (
   it('cancels only on an explicit no, and leaves it paused when nobody answers', async () => {
     const declined = installChrome();
     guardFinalDownloadUrl(1, undefined, 'https://x.example/get', async () => 'decline');
-    declined.change({ filename: { current: '/Users/p/Downloads/tool.pkg' } });
+    declined.change({ filename: { current: '/Users/someone/Downloads/tool.pkg' } });
     await settle();
     expect(declined.calls).toEqual(['pause 1', 'cancel 1']);
     expect(declined.downloads.removeFile).not.toHaveBeenCalled();
 
     const quiet = installChrome();
     guardFinalDownloadUrl(1, undefined, 'https://x.example/get', async () => 'unanswered');
-    quiet.change({ filename: { current: '/Users/p/Downloads/tool.pkg' } });
+    quiet.change({ filename: { current: '/Users/someone/Downloads/tool.pkg' } });
     await settle();
     expect(quiet.calls).toEqual(['pause 1']);
     expect(quiet.notify.mock.calls[0]?.[0]).toMatchObject({ message: 'dlUnansweredBody' });
@@ -201,7 +202,7 @@ describe('the receipt says what became of a held download', () => {
   const record = (extra: Partial<DownloadRecord>): DownloadRecord => ({
     id: 1,
     url: 'https://x.example/get',
-    filename: '/Users/p/Downloads/tool.pkg',
+    filename: '/Users/someone/Downloads/tool.pkg',
     origin: 'https://x.example',
     state: 'in_progress',
     bytesReceived: 0,
@@ -324,9 +325,9 @@ describe('gap 11b: the runnable types', () => {
     'scpt',
   ])('reads .%s as a program or a script', (extension) => {
     expect(isDangerousDownloadUrl(`https://x.example/a/file.${extension}`)).toBe(true);
-    expect(isDangerousDownloadItem({ filename: `/Users/p/Downloads/file.${extension}` })).toBe(
-      true,
-    );
+    expect(
+      isDangerousDownloadItem({ filename: `/Users/someone/Downloads/file.${extension}` }),
+    ).toBe(true);
   });
 
   it.each(['pdf', 'txt', 'csv', 'png', 'docx', 'xlsx', 'zip', 'mp4'])(
