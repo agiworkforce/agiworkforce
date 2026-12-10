@@ -89,9 +89,17 @@ vi.mock('@/lib/server/neon-db', () => {
   return { getNeonDb: vi.fn(() => db) };
 });
 
-vi.mock('@/lib/services/subscription-service', () => ({
-  SubscriptionService: { getSubscription: mockGetSubscription },
-}));
+type SubscriptionServiceModule = typeof import('@/lib/services/subscription-service');
+vi.mock('@/lib/services/subscription-service', async (importOriginal) => {
+  const actual = await importOriginal<SubscriptionServiceModule>();
+  return {
+    ...actual,
+    SubscriptionService: {
+      getSubscription: mockGetSubscription,
+      resolvePeriod: actual.SubscriptionService.resolvePeriod,
+    },
+  };
+});
 
 import { getNeonDb } from '@/lib/server/neon-db';
 import { GET } from '../route';
