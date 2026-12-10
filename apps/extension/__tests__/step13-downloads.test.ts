@@ -13,8 +13,11 @@ const policy = vi.hoisted(() => ({
   allowed: false,
   reason: 'not-allowlisted' as string,
 }));
+type SitePolicyStoreModule = typeof import('../src/features/site-policy/store');
+type BrowserControlConsentModule =
+  typeof import('../src/features/computer-use/browserControlConsent');
 vi.mock('../src/features/site-policy/store', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('../src/features/site-policy/store')>()),
+  ...(await importOriginal<SitePolicyStoreModule>()),
   evaluateSiteAccess: vi.fn(async () => ({ allowed: policy.allowed, reason: policy.reason })),
 }));
 
@@ -249,13 +252,15 @@ describe('what kind of file an address names', () => {
   });
 
   it('reads the name Chrome saved the file under and its media type', () => {
-    expect(isDangerousDownloadItem({ filename: '/Users/p/Downloads/setup.exe' })).toBe(true);
-    expect(isDangerousDownloadItem({ filename: 'C:\\Users\\p\\Downloads\\run.ps1' })).toBe(true);
+    expect(isDangerousDownloadItem({ filename: '/Users/someone/Downloads/setup.exe' })).toBe(true);
+    expect(isDangerousDownloadItem({ filename: 'C:\\Users\\someone\\Downloads\\run.ps1' })).toBe(
+      true,
+    );
     expect(isDangerousDownloadItem({ mime: 'application/x-msdownload' })).toBe(true);
     expect(isDangerousDownloadItem({ finalUrl: 'https://cdn.example/a/b.jar?sig=1' })).toBe(true);
     expect(
       isDangerousDownloadItem({
-        filename: '/Users/p/Downloads/statement.pdf',
+        filename: '/Users/someone/Downloads/statement.pdf',
         mime: 'application/pdf',
       }),
     ).toBe(false);
@@ -266,7 +271,7 @@ describe('a download that turns out to be a program or a script', () => {
   it('is paused with a notice, not cancelled or deleted, when the final name is code', async () => {
     const fake = installDownloads();
     guardFinalDownloadUrl(1, undefined, 'https://invoices.example.com/get?id=5');
-    fake.change({ filename: { current: '/Users/p/Downloads/setup.exe' } });
+    fake.change({ filename: { current: '/Users/someone/Downloads/setup.exe' } });
     await settle();
     expect(fake.downloads.pause).toHaveBeenCalledWith(1);
     expect(fake.downloads.cancel).not.toHaveBeenCalled();
@@ -282,7 +287,7 @@ describe('a download that turns out to be a program or a script', () => {
     const fake = installDownloads();
     fake.downloads.pause.mockRejectedValue(new Error('Download must be in progress'));
     guardFinalDownloadUrl(1, undefined, 'https://invoices.example.com/get?id=5');
-    fake.change({ filename: { current: '/Users/p/Downloads/setup.exe' } });
+    fake.change({ filename: { current: '/Users/someone/Downloads/setup.exe' } });
     await settle();
     const create = (
       globalThis as unknown as { chrome: { notifications: { create: ReturnType<typeof vi.fn> } } }
@@ -321,7 +326,7 @@ describe('a download that turns out to be a program or a script', () => {
   it('is left alone when the address asked for was already the program the person was asked about', async () => {
     const fake = installDownloads();
     guardFinalDownloadUrl(1, undefined, 'https://invoices.example.com/setup.exe');
-    fake.change({ filename: { current: '/Users/p/Downloads/setup.exe' } });
+    fake.change({ filename: { current: '/Users/someone/Downloads/setup.exe' } });
     await settle();
     expect(fake.downloads.pause).not.toHaveBeenCalled();
   });
@@ -330,7 +335,7 @@ describe('a download that turns out to be a program or a script', () => {
     const fake = installDownloads();
     guardFinalDownloadUrl(1, undefined, 'https://invoices.example.com/get?id=5');
     fake.change({
-      filename: { current: '/Users/p/Downloads/statement.pdf' },
+      filename: { current: '/Users/someone/Downloads/statement.pdf' },
       mime: { current: 'application/pdf' },
     });
     fake.redirectTo('https://cdn.example.org/dl/statement.pdf?sig=abc');
@@ -352,7 +357,7 @@ describe('a download that turns out to be a program or a script', () => {
         onChanged: { addListener: () => undefined, removeListener: () => undefined },
         search: vi.fn(
           async ({ id }: { id: number }) =>
-            [{ id, state: 'in_progress', filename: '/Users/p/Downloads/setup.exe' }] as never,
+            [{ id, state: 'in_progress', filename: '/Users/someone/Downloads/setup.exe' }] as never,
         ),
         cancel: vi.fn(async () => undefined),
         pause: vi.fn(async () => undefined),
@@ -398,7 +403,7 @@ describe('a download that turns out to be a program or a script', () => {
       onChanged: { addListener: () => undefined, removeListener: () => undefined },
       search: vi.fn(
         async ({ id }: { id: number }) =>
-          [{ id, state: 'in_progress', filename: '/Users/p/Downloads/setup.exe' }] as never,
+          [{ id, state: 'in_progress', filename: '/Users/someone/Downloads/setup.exe' }] as never,
       ),
       cancel: vi.fn(async () => undefined),
       pause: vi.fn(async () => undefined),
@@ -428,13 +433,11 @@ describe('a download the task starts runs on every ordinary site the person gave
   it('is authorised on a site covered only by the one all-sites approval, as acting there is', async () => {
     vi.resetModules();
     vi.doMock('../src/features/computer-use/browserControlConsent', async (importOriginal) => ({
-      ...(await importOriginal<
-        typeof import('../src/features/computer-use/browserControlConsent')
-      >()),
+      ...(await importOriginal<BrowserControlConsentModule>()),
       allSitesApprovalCovers: vi.fn(async () => true),
     }));
     vi.doMock('../src/features/site-policy/store', async (importOriginal) => ({
-      ...(await importOriginal<typeof import('../src/features/site-policy/store')>()),
+      ...(await importOriginal<SitePolicyStoreModule>()),
       readAdminSitePolicy: vi.fn(async () => null),
       assertSiteAccess: vi.fn(async () => {
         throw new Error('not on the allowlist');
@@ -454,9 +457,7 @@ describe('a download the task starts runs on every ordinary site the person gave
   it('is still refused on a site the person blocked', async () => {
     vi.resetModules();
     vi.doMock('../src/features/computer-use/browserControlConsent', async (importOriginal) => ({
-      ...(await importOriginal<
-        typeof import('../src/features/computer-use/browserControlConsent')
-      >()),
+      ...(await importOriginal<BrowserControlConsentModule>()),
       allSitesApprovalCovers: vi.fn(async () => true),
     }));
     installDownloads(['invoices.acme-corp.test']);

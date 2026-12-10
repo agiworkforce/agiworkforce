@@ -9,8 +9,9 @@
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+type SitePolicyStoreModule = typeof import('../src/features/site-policy/store');
 vi.mock('../src/features/site-policy/store', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('../src/features/site-policy/store')>()),
+  ...(await importOriginal<SitePolicyStoreModule>()),
   evaluateSiteAccess: vi.fn(async () => ({ allowed: false, reason: 'not-allowlisted' })),
 }));
 
@@ -100,7 +101,7 @@ describe('a download a page started that nobody asked for', () => {
   it('is paused as soon as it is seen, and asked about once with the file and the site', async () => {
     const fake = setup();
     const { ask } = watch(fake);
-    fake.start({ ...OWNED, filename: '/Users/p/Downloads/statement.pdf' });
+    fake.start({ ...OWNED, filename: '/Users/someone/Downloads/statement.pdf' });
     await settle();
     expect(ask).toHaveBeenCalledTimes(1);
     expect(ask.mock.calls[0]?.[0]).toEqual({
@@ -182,7 +183,7 @@ describe('a download that needs no question', () => {
   it('proceeds when the person’s own words asked for downloads', async () => {
     const fake = setup();
     const { ask } = watch(fake, { askedFor: true });
-    fake.start({ ...OWNED, filename: '/Users/p/Downloads/statement.pdf' });
+    fake.start({ ...OWNED, filename: '/Users/someone/Downloads/statement.pdf' });
     await settle();
     expect(ask).not.toHaveBeenCalled();
     expect(fake.calls).toEqual([]);
@@ -221,7 +222,7 @@ describe('a program or a script asks anyway', () => {
   it('is paused and asked about, as code, even when the person asked for a download', async () => {
     const fake = setup();
     fake.api.search.mockResolvedValue([
-      { id: 1, state: 'in_progress', filename: '/Users/p/Downloads/setup.exe' },
+      { id: 1, state: 'in_progress', filename: '/Users/someone/Downloads/setup.exe' },
     ] as never);
     const { ask } = watch(fake, { askedFor: true });
     fake.start(OWNED);
@@ -237,7 +238,7 @@ describe('a program or a script asks anyway', () => {
     fake.start(OWNED);
     await settle();
     expect(ask).not.toHaveBeenCalled();
-    fake.change({ filename: { current: '/Users/p/Downloads/installer.pkg' } });
+    fake.change({ filename: { current: '/Users/someone/Downloads/installer.pkg' } });
     await settle();
     expect(ask).toHaveBeenCalledTimes(1);
     expect(ask.mock.calls[0]?.[0]).toMatchObject({ name: 'installer.pkg', code: true });
@@ -250,7 +251,7 @@ describe('a program or a script asks anyway', () => {
     const { ask } = watch(fake, {}, 'allow');
     fake.start(OWNED);
     await settle();
-    fake.change({ filename: { current: '/Users/p/Downloads/tool.msi' } });
+    fake.change({ filename: { current: '/Users/someone/Downloads/tool.msi' } });
     await settle();
     expect(ask.mock.calls.map((call) => (call[0] as { code: boolean }).code)).toEqual([
       false,
@@ -262,7 +263,7 @@ describe('a program or a script asks anyway', () => {
     const fake = setup();
     const { ask } = watch(fake, { announced: true, approvedCode: true });
     fake.start(OWNED);
-    fake.change({ filename: { current: '/Users/p/Downloads/setup.exe' } });
+    fake.change({ filename: { current: '/Users/someone/Downloads/setup.exe' } });
     await settle();
     expect(ask).not.toHaveBeenCalled();
   });

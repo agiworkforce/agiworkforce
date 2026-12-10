@@ -3775,22 +3775,45 @@
       ]
     },
     {
-      "id": "chrome-extension-host-permissions-agi-only",
+      "id": "chrome-extension-host-access-every-website",
       "doc": "chrome-extension",
       "section": "What the extension does",
       "kind": "prose",
-      "sentence": "Its host permissions are limited to agiworkforce.com, the AGI API and localhost, so it talks to AGI and to nothing else by default.",
+      "sentence": "It holds access to every website from the moment you install it, and Chrome's site-access setting can still limit it.",
       "implementation": ["apps/extension/manifest.json"],
       "proof": [
         {
           "kind": "test",
           "file": "apps/extension/__tests__/manifest-contract.test.ts",
-          "name": "installs with host access to loopback and AGI only"
+          "name": "installs with host access to every website, which the all-sites content script already warns about"
         },
         {
           "kind": "test",
           "file": "apps/extension/__tests__/manifest-contract.test.ts",
-          "name": "keeps every other origin behind an optional grant Chrome itself asks for"
+          "name": "declares no optional host grant, so site access is held from install and Chrome’s site-access setting can still limit it"
+        }
+      ]
+    },
+    {
+      "id": "chrome-extension-blocked-site-never-used",
+      "doc": "chrome-extension",
+      "section": "What the extension does",
+      "kind": "prose",
+      "sentence": "A site you block is never read or acted on.",
+      "implementation": [
+        "apps/extension/src/features/site-policy/userBlocklist.ts",
+        "apps/extension/src/features/computer-use/siteAccess.ts"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/extension/__tests__/background-security-guards.test.ts",
+          "name": "stops, naming the rule, when the agent moves onto a site the user blocked"
+        },
+        {
+          "kind": "test",
+          "file": "apps/extension/__tests__/background-screenshot-capture.test.ts",
+          "name": "still refuses a sensitive site, a blocked site and an account page after the agreement"
         }
       ]
     },
