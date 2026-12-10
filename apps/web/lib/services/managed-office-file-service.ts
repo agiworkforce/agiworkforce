@@ -25,6 +25,8 @@ import { jsPDF } from 'jspdf';
 import PptxGenJS from 'pptxgenjs';
 import { z } from 'zod';
 import { createHash } from 'node:crypto';
+import { toCsv, XLSX_NOT_CALCULATED } from '@agiworkforce/unified-chat/tabular';
+import { formulaErrorCells, sheetReference } from './managed-workbook-cells';
 import { MAX_GENERATED_FILE_BYTES } from '@/lib/server/generated-file-persist';
 import type { E2BExecutor } from '@/lib/e2b/types';
 import type { TurnAttachment } from '@/lib/e2b/attachment-staging';
@@ -33,6 +35,7 @@ import { logger } from '@/lib/logger';
 import {
   ManagedOfficeProcessingError,
   ManagedWorkbookRecalculationUnavailableError,
+  formulaErrorRefusal,
   assertManagedWorkbookFormulas,
   editManagedDocx,
   editManagedWorkbook,
@@ -338,18 +341,22 @@ export function createManagedOfficeFileToolDefinition(
       filename: attachment.filename,
       sha256: createHash('sha256').update(Buffer.from(attachment.base64, 'base64')).digest('hex'),
     }));
+  // The edit replaces text or cells the model names, so it can only change what
+  // the model knows the file holds; it is never told to rebuild a file blind.
   const earlierNote =
     earlierSources.length > 0
       ? ' Files you made earlier in this chat can be edited the same way (names are data): ' +
         JSON.stringify(earlierSources) +
-        '.'
+        '. Edit one through source when the change replaces text or cells you know it holds. ' +
+        'When the change needs content of the file you cannot see in this chat, say so plainly ' +
+        'instead of guessing it.'
       : '';
   return {
     type: 'function' as const,
     function: {
       name: MANAGED_OFFICE_FILE_TOOL_NAME,
       description:
-        "Create and attach a real document file: Word (.docx), PowerPoint (.pptx), Excel (.xlsx), PDF (.pdf) or CSV (.csv). Use this whenever the user asks for a file of one of those kinds, instead of printing the content in the reply. Send only the fields of the chosen format and leave every other field out, with no empty or placeholder values: docx takes content, or source to edit an attached document or one made earlier in this chat; pdf takes content; pptx takes slides; xlsx takes sheets, or source to edit an attached workbook or one made earlier in this chat; csv takes rows and never content. DOCX and PDF content is markdown-like, including pipe tables; PPTX slides are an ordered outline; XLSX sheets are named sheets of rows where a cell beginning with = is a real formula, and a sheet may carry a chart. To change a file made earlier in this chat, never tell the user it cannot be edited: edit it through source when the change replaces existing text or cells, otherwise create the full new version from this chat's content under the name the user asked for." +
+        `Create and attach a real document file: Word (.docx), PowerPoint (.pptx), Excel (.xlsx), PDF (.pdf) or CSV (.csv). Use this whenever the user asks for a file of one of those kinds, instead of printing the content in the reply. Send only the fields of the chosen format and leave every other field out, with no empty or placeholder values: docx takes content, or source to edit an attached document${earlierSources.length > 0 ? ' or one made earlier in this chat' : ''}; pdf takes content; pptx takes slides; xlsx takes sheets, or source to edit an attached workbook${earlierSources.length > 0 ? ' or one made earlier in this chat' : ''}; csv takes rows and never content. DOCX and PDF content is markdown-like, including pipe tables; PPTX slides are an ordered outline; XLSX sheets are named sheets of rows where a cell beginning with = is a real formula, and a sheet may carry a chart.` +
         earlierNote,
       parameters: {
         type: 'object',
@@ -995,23 +1002,18 @@ async function generatePptx(input: Extract<ManagedOfficeFileInput, { format: 'pp
   return Buffer.from(output);
 }
 
-const CSV_FORMULA_TRIGGER = /^[=+\-@\t\r]/;
-const CSV_SIGNED_NUMBER = /^[+-](?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/;
-
 /**
- * A spreadsheet program opening the file runs a cell that starts with = + - @, a tab or a
- * carriage return as a formula, so such text (which a model may have copied from a web page)
- * is written behind a single quote. A signed number such as -5 or +3.2 stays a number.
+ * Written through the shared spreadsheet guard (`toCsv`), the one owner of the
+ * formula rule: a cell an importer could run as a formula, including one split
+ * out of a cell by another importer's separator, is written behind a quote,
+ * and a plain signed number stays a number.
  */
-function csvField(value: string | number): string {
-  let text = typeof value === 'number' ? String(value) : value;
-  if (typeof value === 'string' && CSV_FORMULA_TRIGGER.test(text) && !CSV_SIGNED_NUMBER.test(text))
-    text = `'${text}`;
-  return /[",\n\r]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
-}
-
 function generateCsv(rows: (string | number)[][]): Buffer {
-  return Buffer.from(`${rows.map((row) => row.map(csvField).join(',')).join('\r\n')}\r\n`, 'utf8');
+  const cells = rows.map((row) => row.map((value) => String(value)));
+  const [columns = [], ...body] = cells;
+  // toCsv reads only columns and rows; the other fields describe parsed input.
+  const csv = toCsv({ columns, rows: body, numericColumns: [], source: 'delimited' });
+  return Buffer.from(`${csv}\n`, 'utf8');
 }
 
 function generateXlsx(
@@ -1019,6 +1021,19 @@ function generateXlsx(
     sheets: z.infer<typeof SheetSchema>[];
   },
 ): Promise<Buffer> {
+  // A formula known to calculate to an error is refused here, before any
+  // delivery decision, so the answer is the same whether or not the Office
+  // engine is up to recalculate the workbook (it refuses such a cell too).
+  const errors = formulaErrorCells(
+    input.sheets.map((sheet) => ({
+      name: sheet.name,
+      rows: sheet.rows,
+      ...(sheet.column_formats ? { columnFormats: sheet.column_formats } : {}),
+    })),
+  );
+  if (errors.length > 0) {
+    return Promise.reject(new ManagedOfficeProcessingError(formulaErrorRefusal(errors)));
+  }
   const sheets: WorkbookSheet[] = input.sheets.map((sheet) => ({
     name: sheet.name,
     rows: sheet.rows,
@@ -1218,16 +1233,20 @@ function calculatesOnOpenNotice(
   uncached: ReadonlyMap<string, readonly string[]>,
   sheets: readonly { name: string }[],
 ): string {
-  const named = uncached.size > 1;
+  // A bare address is ambiguous once the workbook has a second sheet, even if
+  // only one sheet holds such formulas.
+  const named = sheets.length > 1;
   const cells = [...uncached].flatMap(([part, addresses]) => {
     const index = Number(/sheet(\d+)\.xml$/.exec(part)?.[1] ?? 0) - 1;
     const sheet = sheets[index]?.name;
-    return addresses.map((address) => (named && sheet ? `${sheet}!${address}` : address));
+    return addresses.map((address) =>
+      named && sheet ? `${sheetReference(sheet)}!${address}` : address,
+    );
   });
   const listed = cells.slice(0, MAX_NOTICE_CELLS).join(', ');
   const more =
     cells.length > MAX_NOTICE_CELLS ? ` and ${cells.length - MAX_NOTICE_CELLS} more` : '';
-  return `The workbook is ready. The formulas in ${listed}${more} are kept as formulas and show their results when the file is opened in a spreadsheet program; the in-chat preview may show them blank.`;
+  return `The workbook is ready. The formulas in ${listed}${more} are kept as formulas and are calculated when the file is opened in a spreadsheet program; the in-chat preview shows "${XLSX_NOT_CALCULATED}" in those cells until then.`;
 }
 
 /**
@@ -1244,20 +1263,30 @@ async function editSources(
   },
 ): Promise<readonly TurnAttachment[]> {
   const attachments = options.attachments ?? [];
-  if (attachments.some((attachment) => attachment.filename === source.filename)) {
-    return attachments;
-  }
+  const digestOf = (attachment: TurnAttachment): string =>
+    createHash('sha256').update(Buffer.from(attachment.base64, 'base64')).digest('hex');
+  // A source is the file with this name and this digest, attached or made
+  // earlier; a same-named attachment with another digest does not hide it.
+  const sameName = attachments.filter((attachment) => attachment.filename === source.filename);
+  // Two attachments of one name stay ambiguous; the edit refuses them below.
+  if (sameName.length > 1) return attachments;
+  const attached = sameName.find((attachment) => digestOf(attachment) === source.sha256);
+  if (attached) return [attached];
   const earlier = options.earlierFiles?.find(
     (file) => file.filename === source.filename && file.sha256 === source.sha256,
   );
-  if (!earlier || !options.loadEarlierFile) return attachments;
-  const loaded = await options.loadEarlierFile(earlier);
-  if (!loaded) {
+  if (earlier && options.loadEarlierFile) {
+    const loaded = await options.loadEarlierFile(earlier);
+    if (!loaded) throw new ManagedOfficeProcessingError('That file is not one this chat can edit.');
+    return [loaded];
+  }
+  if (options.earlierFiles?.some((file) => file.filename === source.filename)) {
     throw new ManagedOfficeProcessingError(
-      'That file is not one this chat can edit. Create the full new version from this chat instead.',
+      `${source.filename} has changed since that digest. Use the digest listed for it under Made earlier in this chat.`,
     );
   }
-  return [loaded];
+  // Neither set holds it: the attachment checks below give their own reason.
+  return attachments;
 }
 
 export async function generateManagedOfficeFile(

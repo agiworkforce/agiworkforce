@@ -25,7 +25,10 @@ import {
   loadEarlierOfficeFile,
   type EarlierOfficeFileScope,
 } from '../earlier-office-files';
-import { generateManagedOfficeFile } from '../managed-office-file-service';
+import {
+  createManagedOfficeFileToolDefinition,
+  generateManagedOfficeFile,
+} from '../managed-office-file-service';
 import { xmlTextRuns } from '../../server/office-document-text';
 
 const DOCX_MIME = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
@@ -60,22 +63,28 @@ function catalog(rows: Row[]): DatabaseAdapter {
   return {
     query: vi.fn(async (sql: string, params: unknown[]) => {
       if (sql.includes('order by created_at desc')) {
-        const [userId, organizationId, conversationId, origin, limit] = params as [
-          string,
-          string | null,
-          string,
-          string,
-          number,
-        ];
-        return rows
+        const [userId, organizationId, conversationId, origin, limit, mimeTypes, maxBytes] =
+          params as [string, string | null, string, string, number, readonly string[], number];
+        const newestPerName = new Map<unknown, Row>();
+        for (const row of rows
           .filter(
-            (row) =>
-              row.user_id === userId &&
-              row.organization_id === organizationId &&
-              row.conversation_id === conversationId &&
-              row.deleted_at === null &&
-              row.metadata['origin'] === origin,
+            (candidate) =>
+              candidate.user_id === userId &&
+              candidate.organization_id === organizationId &&
+              candidate.conversation_id === conversationId &&
+              candidate.deleted_at === null &&
+              candidate.metadata['origin'] === origin &&
+              mimeTypes.includes(candidate.mime_type) &&
+              Number(candidate.byte_size) <= maxBytes &&
+              /^[a-f0-9]{64}$/u.test(String(candidate.metadata['checksumSha256'] ?? '')) &&
+              String(candidate.metadata['filename'] ?? '').trim().length > 0,
           )
+          .sort((a, b) => b.created_at.localeCompare(a.created_at))) {
+          if (!newestPerName.has(row.metadata['filename'])) {
+            newestPerName.set(row.metadata['filename'], row);
+          }
+        }
+        return [...newestPerName.values()]
           .sort((a, b) => b.created_at.localeCompare(a.created_at))
           .slice(0, limit);
       }
@@ -156,16 +165,24 @@ describe('a request to change a file made earlier in the chat', () => {
     'Edit that document: add a second sentence giving the largest prime below 10,000, and save it as primes-note-v2.',
     'Add a row to the spreadsheet with the total.',
     'Update it and save it as v2.',
+    'Can you shorten the Word doc?',
+    'Make the document shorter.',
+    'Translate that document into Spanish.',
+    'Add a conclusion to it.',
+    'Make it more formal and save as v2.',
   ])('is recognised: %s', (text) => {
     expect(asksToChangeEarlierOfficeFile(text)).toBe(true);
   });
 
-  it.each(['What is a Word document?', 'Write me a poem about primes.'])(
-    'is not raised by: %s',
-    (text) => {
-      expect(asksToChangeEarlierOfficeFile(text)).toBe(false);
-    },
-  );
+  it.each([
+    'What is a Word document?',
+    'Write me a poem about primes.',
+    'How do I make a pivot table in Excel?',
+    'Can you explain why it works?',
+    'Translate "good morning" into Spanish.',
+  ])('is not raised by: %s', (text) => {
+    expect(asksToChangeEarlierOfficeFile(text)).toBe(false);
+  });
 });
 
 describe('editing a Word document made earlier in the chat', () => {
@@ -234,7 +251,6 @@ describe('editing a Word document made earlier in the chat', () => {
     expect(edited.ok).toBe(false);
     if (edited.ok) return;
     expect(edited.message).toContain('not one this chat can edit');
-    expect(edited.message).toContain('full new version');
   });
 
   it('never offers an uploaded file as an earlier generated one', async () => {
@@ -322,5 +338,153 @@ describe('editing a workbook made earlier in the chat', () => {
     const sheet = Object.keys(zip.files).find((name) => /^xl\/worksheets\/[^/]+\.xml$/.test(name));
     expect(await zip.file(sheet!)?.async('string')).toContain('9973');
     expect(store.get('media/0190a000-0000-7000-8000-0000000000f4')?.equals(made.data)).toBe(true);
+  });
+});
+
+describe('editing an earlier workbook that holds a formula', () => {
+  it('writes no file without the sandbox, and says so', async () => {
+    const made = await generateManagedOfficeFile(
+      {
+        format: 'xlsx',
+        filename: 'totals.xlsx',
+        title: 'Totals',
+        sheets: [{ name: 'Totals', rows: [['Amount'], [2], [3], ['=SUM(A2:A3)']] }],
+      },
+      {},
+    );
+    if (!made.ok) throw new Error(made.message);
+    const db = catalog([
+      stored('0190a000-0000-7000-8000-0000000000f8', made.data, 'totals.xlsx', XLSX_MIME),
+    ]);
+    const earlierFiles = await listEarlierOfficeFiles(scope(db));
+
+    const edited = await generateManagedOfficeFile(
+      {
+        format: 'xlsx',
+        filename: 'totals-v2.xlsx',
+        title: 'Totals',
+        source: {
+          filename: 'totals.xlsx',
+          sha256: sha256(made.data),
+          edits: [{ sheet: 'Totals', cell: 'A2', expected: 2, value: 5 }],
+        },
+      },
+      { earlierFiles, loadEarlierFile: (file) => loadEarlierOfficeFile(scope(db), file) },
+    );
+
+    expect(edited.ok).toBe(false);
+    if (!edited.ok)
+      expect(edited.message).toMatch(/could not be recalculated here, so no file was written/u);
+  });
+});
+
+describe('choosing the file an edit names', () => {
+  const EDIT = (sha: string) => ({
+    format: 'docx',
+    filename: 'primes-note-v2',
+    title: 'Primes',
+    source: { filename: 'primes-note.docx', sha256: sha, replacements: ADD_SECOND_SENTENCE },
+  });
+
+  it('edits the earlier file when an attachment of the same name holds other bytes', async () => {
+    const original = await generatedDocx();
+    const other = await generateManagedOfficeFile(
+      { format: 'docx', filename: 'primes-note.docx', title: 'Other', content: 'Something else.' },
+      {},
+    );
+    if (!other.ok) throw new Error(other.message);
+    const db = catalog([
+      stored('0190a000-0000-7000-8000-0000000000f5', original, 'primes-note.docx', DOCX_MIME),
+    ]);
+    const earlierFiles = await listEarlierOfficeFiles(scope(db));
+
+    const edited = await generateManagedOfficeFile(EDIT(sha256(original)), {
+      attachments: [
+        {
+          filename: 'primes-note.docx',
+          mimeType: DOCX_MIME,
+          base64: other.data.toString('base64'),
+        },
+      ],
+      earlierFiles,
+      loadEarlierFile: (file) => loadEarlierOfficeFile(scope(db), file),
+    });
+
+    expect(edited.ok).toBe(true);
+    if (edited.ok) expect(await documentText(edited.data)).toContain(SECOND);
+  });
+
+  it('names the stale digest of an earlier file instead of asking for an upload', async () => {
+    const original = await generatedDocx();
+    const db = catalog([
+      stored('0190a000-0000-7000-8000-0000000000f6', original, 'primes-note.docx', DOCX_MIME),
+    ]);
+    const earlierFiles = await listEarlierOfficeFiles(scope(db));
+
+    const edited = await generateManagedOfficeFile(EDIT('0'.repeat(64)), {
+      earlierFiles,
+      loadEarlierFile: (file) => loadEarlierOfficeFile(scope(db), file),
+    });
+
+    expect(edited.ok).toBe(false);
+    if (!edited.ok) expect(edited.message).toContain('Made earlier in this chat');
+  });
+
+  it('keeps the older valid copy when the newest of the same name has no usable digest', async () => {
+    const original = await generatedDocx();
+    const older = stored(
+      '0190a000-0000-7000-8000-0000000000f9',
+      original,
+      'primes-note.docx',
+      DOCX_MIME,
+    );
+    const newest = stored(
+      '0190a000-0000-7000-8000-0000000000fa',
+      original,
+      'primes-note.docx',
+      DOCX_MIME,
+      {
+        created_at: '2026-12-09T11:00:00.000Z',
+      },
+    );
+    newest.metadata = { ...newest.metadata, checksumSha256: 'not-a-digest' };
+
+    const listed = await listEarlierOfficeFiles(scope(catalog([older, newest])));
+
+    expect(listed.map((file) => file.id)).toEqual([older.id]);
+  });
+
+  it('keeps an older document listed when newer decks and PDFs follow it', async () => {
+    const original = await generatedDocx();
+    const newer = Array.from({ length: 25 }, (_, index) => {
+      const id = `0190a000-0000-7000-8000-${String(100 + index).padStart(12, '0')}`;
+      return stored(id, Buffer.from(`pdf ${index}`), `report-${index}.pdf`, 'application/pdf', {
+        created_at: `2026-12-09T11:${String(index).padStart(2, '0')}:00.000Z`,
+      });
+    });
+    const db = catalog([
+      stored('0190a000-0000-7000-8000-0000000000f7', original, 'primes-note.docx', DOCX_MIME),
+      ...newer,
+    ]);
+
+    expect((await listEarlierOfficeFiles(scope(db))).map((file) => file.filename)).toEqual([
+      'primes-note.docx',
+    ]);
+  });
+});
+
+describe('the office tool description', () => {
+  it('mentions earlier files only when some are listed, and never tells the model to rebuild blind', () => {
+    const plain = createManagedOfficeFileToolDefinition().function.description;
+    const listed = createManagedOfficeFileToolDefinition(
+      undefined,
+      [],
+      [{ id: 'f', filename: 'primes-note.docx', sha256: 'a'.repeat(64), mimeType: DOCX_MIME }],
+    ).function.description;
+
+    expect(plain).not.toContain('made earlier in this chat');
+    expect(listed).toContain('made earlier in this chat');
+    expect(listed).toContain('say so plainly instead of guessing');
+    expect(listed).not.toMatch(/full new version|never tell the user it cannot be edited/u);
   });
 });

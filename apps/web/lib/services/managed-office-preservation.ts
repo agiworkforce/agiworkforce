@@ -25,6 +25,16 @@ import { exactCellNumber, isNumericCellText } from './managed-workbook-builder';
 export class ManagedOfficeProcessingError extends Error {}
 
 /**
+ * The refusal for formulas that calculate to an error, said the same way
+ * whether the evaluator found them before delivery or the Office engine did.
+ */
+export function formulaErrorRefusal(cells: readonly string[]): string {
+  const listed = cells.length > 0 ? cells.slice(0, 6).join(', ') : 'a formula cell';
+  const more = cells.length > 6 ? ` and ${cells.length - 6} more` : '';
+  return `The formulas in ${listed}${more} calculate to an error such as #DIV/0!, so no file was written. Guard them, for example =IF(B2=0,"",A2/B2), or change the data they read.`;
+}
+
+/**
  * The execution environment could not run the Office engine (no capability, workspace, staging,
  * command, output or cleanup). Not a verdict on the workbook: a generated workbook is still
  * delivered with formulas the spreadsheet program calculates on open.
@@ -362,10 +372,11 @@ export async function verifyManagedOfficePackage(
       formulas += 1;
       const value = firstMarkupElement(cell, 'v');
       const uncached = !value?.body && options.formulasCalculateOnOpen === true;
-      if (
-        cellAttribute(cell, 't') === 'e' ||
-        (!uncached && (!value?.body || value.body.includes('<')))
-      ) {
+      if (cellAttribute(cell, 't') === 'e') {
+        const address = cellAddress(cell);
+        throw new ManagedOfficeProcessingError(formulaErrorRefusal(address ? [address] : []));
+      }
+      if (!uncached && (!value?.body || value.body.includes('<'))) {
         throw new ManagedOfficeProcessingError(
           'A workbook formula has no evaluated result or contains a calculation error.',
         );

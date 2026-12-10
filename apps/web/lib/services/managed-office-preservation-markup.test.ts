@@ -210,16 +210,21 @@ describe('managed Office editing keeps its output for well-formed packages', () 
     `);
   });
 
-  it.each([
-    [
-      'a formula without a result',
-      SHEET_BODY.replace('<f>SUM(A2:B2)</f><v>30</v>', '<f>SUM(A2:B2)</f>'),
-    ],
-    ['a formula with an error result', SHEET_BODY.replace('<c r="C3"><f>', '<c r="C3" t="e"><f>')],
-  ])('refuses a workbook with %s', async (_, sheetBody) => {
-    const data = await workbookPackage({ sheetBody });
+  it('refuses a workbook with a formula without a result', async () => {
+    const data = await workbookPackage({
+      sheetBody: SHEET_BODY.replace('<f>SUM(A2:B2)</f><v>30</v>', '<f>SUM(A2:B2)</f>'),
+    });
     await expect(verifyManagedOfficePackage(data, 'xlsx')).rejects.toThrow(
       'A workbook formula has no evaluated result or contains a calculation error.',
+    );
+  });
+
+  it('refuses a workbook with a formula error result, naming the cell', async () => {
+    const data = await workbookPackage({
+      sheetBody: SHEET_BODY.replace('<c r="C3"><f>', '<c r="C3" t="e"><f>'),
+    });
+    await expect(verifyManagedOfficePackage(data, 'xlsx')).rejects.toThrow(
+      'The formulas in C3 calculate to an error such as #DIV/0!, so no file was written.',
     );
   });
 
@@ -888,7 +893,7 @@ describe('managed Office processing reads attributes the way an XML parser does'
       sheetBody: SHEET_BODY.replace('<c r="C3"><f>', '<c r="C3" t = "e"><f>'),
     });
     await expect(verifyManagedOfficePackage(data, 'xlsx')).rejects.toThrow(
-      'A workbook formula has no evaluated result or contains a calculation error.',
+      'calculate to an error such as #DIV/0!',
     );
   });
 

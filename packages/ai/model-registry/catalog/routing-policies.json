@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "release": {
-    "policyVersion": 69,
+    "policyVersion": 70,
     "records": [
       {
         "version": 1,
@@ -639,6 +639,14 @@
         "channel": "internal",
         "effectiveOn": "2026-12-09",
         "reason": "chat.system@31 with product facts: on production the chat gave steps for connecting Gmail, which is Coming soon for everyone, and blamed the user's plan, because chat.system@26's personal_data sends a user with no connected app to Connectors or to their plan and nothing names which apps exist. personal_data now defers to the product facts, and new product_facts sections render values read from the registries on turns about the product or the user's own data (apps/web/lib/prompts/product-facts.ts): app names, the web Settings sections, apps connectable now and coming soon, and plan names with prices left to the pricing page. Every other section renders as chat.system@31. It enters on internal and takes no customer traffic until a canary advance carries an eval quality signal"
+      },
+      {
+        "version": 70,
+        "artifact": "prompt",
+        "id": "chat.system@33",
+        "channel": "internal",
+        "effectiveOn": "2026-12-09",
+        "reason": "chat.system@32 with the PR 685 review corrections: a coming-soon app is never put down to the user's plan (plan_locked.canUseConnectors and connectors_not_on_plan say a paid plan adds only the apps the facts list as connectable); the apps line names only apps the surface release registry lists as available, with the rest on a coming-soon line; a plan-locked account sees which apps a paid plan connects; a caller that passes no capability set (Slack, schedules) gets no connect line; the phone gets no plans line; the closing rule is scoped to this product and names no single help pane. Every other section renders as chat.system@32. It enters on internal and takes no customer traffic until a canary advance carries an eval quality signal"
       }
     ]
   },

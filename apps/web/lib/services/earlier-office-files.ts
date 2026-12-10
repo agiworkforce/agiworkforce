@@ -45,13 +45,15 @@ export interface EarlierOfficeFileScope {
 
 /**
  * A request to change a file without naming its format: "edit that document",
- * "add a row to the spreadsheet", "update it and save it as v2". Only a cheap
- * first filter; the conversation's own files decide whether the tool is offered.
+ * "shorten the Word doc", "translate that document into Spanish", "add a
+ * conclusion to it", "make it more formal and save as v2". Only a cheap first
+ * filter for forcing the tool; the conversation's own files decide whether it
+ * is offered, and a false positive costs one indexed query.
  */
 const CHANGE_VERB =
-  /\b(?:edit|update|modify|change|revise|add|insert|append|remove|delete|fix|correct|rename|replace|rewrite|reword|extend|shorten)\b/iu;
+  /\b(?:edit|update|modify|change|revise|add|insert|append|remove|delete|fix|correct|rename|replace|rewrite|reword|extend|shorten|lengthen|expand|make|translate|tweak|polish|format|reformat|summari[sz]e|simplify|proofread|adjust|improve|save)\b/iu;
 const EARLIER_FILE_REFERENCE =
-  /\b(?:(?:that|the|this|same|your|previous|last|earlier)\s+(?:document|doc|file|spreadsheet|sheet|workbook|table|report|memo|letter|note)|save\s+(?:it|that|this)\s+as)\b/iu;
+  /\b(?:(?:that|the|this|same|your|previous|last|earlier)\s+(?:(?:word|excel|pdf)\s+)?(?:document|doc|docx|file|spreadsheet|sheet|workbook|xlsx|table|report|memo|letter|note)|save\s+(?:it\s+|that\s+|this\s+)?as|(?:to|into|in)\s+it\b|(?:make|translate|shorten|expand|polish|format|rewrite|simplify|summari[sz]e)\s+(?:it|that)\b)/iu;
 
 export function asksToChangeEarlierOfficeFile(text: string): boolean {
   return CHANGE_VERB.test(text) && EARLIER_FILE_REFERENCE.test(text);
@@ -75,14 +77,26 @@ function checksumOf(metadata: Record<string, unknown>): string | null {
 export async function listEarlierOfficeFiles(
   scope: EarlierOfficeFileScope,
 ): Promise<EarlierOfficeFile[]> {
+  // The type, size and digest checks and the one-per-name rule run before the
+  // limit, so newer decks, PDFs, a reused name or an unusable newest copy never
+  // push an older editable Word or Excel file out.
   const rows = await scope.db.query<Record<string, unknown>>(
     `select id, mime_type, byte_size, metadata
-       from public.media_assets
-      where user_id = $1
-        and organization_id is not distinct from $2::uuid
-        and conversation_id = $3::uuid
-        and deleted_at is null
-        and metadata->>'origin' = $4
+       from (
+         select distinct on (metadata->>'filename')
+                id, mime_type, byte_size, metadata, created_at
+           from public.media_assets
+          where user_id = $1
+            and organization_id is not distinct from $2::uuid
+            and conversation_id = $3::uuid
+            and deleted_at is null
+            and metadata->>'origin' = $4
+            and mime_type = any($6::text[])
+            and byte_size <= $7
+            and metadata->>'checksumSha256' ~ '^[a-f0-9]{64}$'
+            and length(btrim(metadata->>'filename')) > 0
+          order by metadata->>'filename', created_at desc
+       ) newest
       order by created_at desc
       limit $5`,
     [
@@ -90,7 +104,9 @@ export async function listEarlierOfficeFiles(
       scope.organizationId,
       scope.conversationId,
       MANAGED_OFFICE_FILE_ORIGIN,
-      MAX_LISTED_FILES * 2,
+      MAX_LISTED_FILES,
+      [...EDITABLE_MIME_TYPES],
+      MAX_GENERATED_FILE_BYTES,
     ],
   );
   const seen = new Set<string>();

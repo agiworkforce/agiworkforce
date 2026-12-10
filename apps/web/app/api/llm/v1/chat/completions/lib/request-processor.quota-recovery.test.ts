@@ -58,7 +58,7 @@ vi.mock('@/lib/services/managed-usage-request-service', async (importOriginal) =
 
 import { CreditService } from '@/lib/services/credit-service';
 import { ManagedUsageRequestError } from '@/lib/services/managed-usage-request-service';
-import { processRequest } from './request-processor';
+import { processRequest, reservationRefusalResponse } from './request-processor';
 import type { AuthGateSuccess } from './auth-gate';
 
 const stripeProSubscription = {
@@ -214,6 +214,27 @@ describe('quota refusals carry a recovery destination', () => {
     expect(error['recovery']).toEqual({ action: 'top_up', href: '/settings/billing' });
   });
 
+  it('offers a seat member on a rolling-window 429 no purchase', async () => {
+    const seatMember = {
+      ...stripeProSubscription,
+      seat_source: { organizationId: 'org-1', ownerUserId: 'owner-1' },
+    } as unknown as AuthGateSuccess['subscription'];
+
+    const response = await reservationRefusalResponse(
+      new ManagedUsageRequestError(
+        'Your rolling 5-hour usage limit is reached.',
+        429,
+        'rolling_five_hour_limit_reached',
+      ),
+      seatMember,
+      'user-pro',
+    );
+    const { error } = (await response.json()) as { error: Record<string, unknown> };
+
+    expect(response.status).toBe(429);
+    expect(error['recovery']).not.toMatchObject({ action: 'top_up' });
+  });
+
   it('omits recovery on refusals that are not quota blocks', async () => {
     mocks.reserveManagedUsage.mockRejectedValue(
       new ManagedUsageRequestError(
@@ -227,5 +248,56 @@ describe('quota refusals carry a recovery destination', () => {
 
     expect(status).toBe(409);
     expect(error['recovery']).toBeUndefined();
+  });
+
+  describe('a spent billing period refused at the reservation step', () => {
+    const declined = () =>
+      new ManagedUsageRequestError(
+        'Usage budget exhausted for this billing period. Upgrade your plan or add credits.',
+        402,
+        'insufficient_credits',
+      );
+
+    it('says what the per-turn check says, and offers a seat member no purchase', async () => {
+      const seatMember = {
+        ...stripeProSubscription,
+        seat_source: { organizationId: 'org-1', ownerUserId: 'owner-1' },
+      } as unknown as AuthGateSuccess['subscription'];
+
+      const response = await reservationRefusalResponse(declined(), seatMember, 'user-pro');
+      const { error } = (await response.json()) as { error: Record<string, unknown> };
+
+      expect(response.status).toBe(402);
+      expect(error['code']).toBe('insufficient_credits');
+      expect(String(error['message'])).toMatch(
+        /^Your plan usage for this billing period is used up\./u,
+      );
+      expect(error['message']).toBe(
+        'Your plan usage for this billing period is used up. Wait for the reset or ask whoever manages your plan.',
+      );
+      expect(error['recovery']).not.toMatchObject({ action: 'top_up' });
+    });
+
+    it('rewrites the same refusal on the full request path', async () => {
+      mocks.reserveManagedUsage.mockRejectedValue(declined());
+
+      const { status, error } = await refusalBody('quota-recovery-6', stripeProSubscription);
+
+      expect(status).toBe(402);
+      expect(String(error['message'])).toMatch(
+        /^Your plan usage for this billing period is used up\./u,
+      );
+    });
+
+    it('reads the upgrade gate through its owner, so the operator override opens it', async () => {
+      vi.stubEnv('AGI_BILLING_WAITLIST_OPEN', '1');
+      mocks.reserveManagedUsage.mockRejectedValue(declined());
+      try {
+        const { error } = await refusalBody('quota-recovery-7', appleProSubscription);
+        expect(error['recovery']).toEqual({ action: 'upgrade', href: '/pricing' });
+      } finally {
+        vi.unstubAllEnvs();
+      }
+    });
   });
 });

@@ -274,11 +274,14 @@ export function buildManagedAgentStream(
     await persistAssistantTurn({
       processed: input.processed,
       userId: input.userId,
-      ...(!declinedBeforeContent &&
-      lastStopReason !== 'refusal' &&
-      (continuationLeg ||
-        (outcome === 'completed' &&
-          (lastTaskState === 'ready_for_review' || lastTaskState === 'completed')))
+      // A continuation leg always saves facts, so the merge moves the earlier
+      // leg's row towards ineligible; a first leg the safety layer stopped is
+      // no answer an ad may sit under.
+      ...(continuationLeg ||
+      (!declinedBeforeContent &&
+        lastStopReason !== 'refusal' &&
+        outcome === 'completed' &&
+        (lastTaskState === 'ready_for_review' || lastTaskState === 'completed'))
         ? { recordAdTurnFacts: 'managed' as const, continuationLeg }
         : {}),
       snapshot: {

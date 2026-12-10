@@ -367,8 +367,12 @@ async function persistWorkflowAssistantTurn(
   usage: LegToolUsage,
   settlement: { state: AgentTaskState | null; note: string },
   research: PersistedTurnResearch | null,
-  safetyStopped = false,
+  safetyStop: { readonly stopped: boolean; readonly declined: boolean } = {
+    stopped: false,
+    declined: false,
+  },
 ): Promise<void> {
+  const safetyStopped = safetyStop.stopped || safetyStop.declined;
   const processed = input.processed as ProcessedRequest;
   if (!canPersistAssistantTurn(processed)) return;
 
@@ -376,7 +380,12 @@ async function persistWorkflowAssistantTurn(
     userId: input.userId,
     runId: input.runId,
   });
-  const finishReason = await workflowFinishReason(db, input, outcome);
+  // The declined sentence ended on the wire as an answer ends (`stop`), which
+  // is what the inline and direct paths store; the journal's canonical stop is
+  // `refusal`, which would draw the "stopped" line under it on reload.
+  const finishReason = safetyStop.declined
+    ? 'stop'
+    : await workflowFinishReason(db, input, outcome);
   const generatedFiles = await readRunGeneratedFiles(db, input);
   const { streamEvidence, adEvidence } = await readRunStreamEvidence(
     db,
@@ -398,15 +407,13 @@ async function persistWorkflowAssistantTurn(
     settlement.state === 'ready_for_review' &&
     !continuationLeg &&
     !input.research;
-  // A turn the safety layer stopped, before or after some text, is no answer an
-  // ad may sit under.
-  const adFacts: DurableAdTurnFacts | undefined = safetyStopped
-    ? undefined
-    : continuationLeg
-      ? (adEvidence ?? { path: 'durable', toolUsed: undefined, sourcesCited: undefined })
-      : plainFirstLeg
-        ? adEvidence
-        : undefined;
+  // A continuation leg always saves facts (the merge moves the earlier row
+  // towards ineligible); a first leg the safety layer stopped saves none.
+  const adFacts: DurableAdTurnFacts | undefined = continuationLeg
+    ? (adEvidence ?? { path: 'durable', toolUsed: undefined, sourcesCited: undefined })
+    : plainFirstLeg && !safetyStopped
+      ? adEvidence
+      : undefined;
   await persistAssistantTurn({
     processed,
     userId: input.userId,
@@ -623,7 +630,7 @@ export async function settleWorkflowInvocation(
     usage,
     settlement,
     research,
-    declined || safetyStop.safetyStopped === true,
+    { stopped: safetyStop.safetyStopped === true, declined },
   );
 
   // A prompt the provider's safety layer refused starts no auto-memory call.

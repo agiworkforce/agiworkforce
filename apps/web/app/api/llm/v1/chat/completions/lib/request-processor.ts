@@ -171,7 +171,6 @@ import {
   type RequiredSearchEnforcement,
   type WebSearchRequirement,
 } from '@/lib/web-search/required-search';
-import { withoutNonLookupTimeWords } from '@/lib/web-search/non-lookup-time-words';
 import {
   asksToChangeEarlierOfficeFile,
   listEarlierOfficeFiles,
@@ -232,6 +231,7 @@ import {
   hasExplicitWebSearchIntent,
   hasExplicitWebSearchRequestOptOut as hasExplicitWebSearchOptOut,
   webSearchNeedsGenericTool,
+  withoutNonLookupTimeWords,
 } from '@agiworkforce/search';
 import {
   MEMORY_COMMAND_KINDS,
@@ -496,6 +496,7 @@ import {
   reserveManagedUsageRequest,
   modelExceedsRemainingUsageRefusal,
   periodUsageExhaustedRefusal,
+  planUsageRecovery,
   resolveManagedQuotaRecovery,
   usageCreditsEnabled,
   type ManagedQuotaRecovery,
@@ -702,7 +703,7 @@ import { loadSelectedMcpContext, McpContextError } from '@/lib/connectors/mcp-co
 import { moderateManagedPrompt } from '@/lib/moderation';
 import { timePhase } from '@/lib/observability/phase-timer';
 import { assertCapabilityAvailable, readKillSwitchGate } from '@/lib/feature-flags/capability-gate';
-import { readBillingUpgradesOpen } from '@/lib/feature-flags/billing-upgrade-gate';
+import { billingUpgradesOpenFor } from '@/lib/server/billing-waitlist-access';
 import { buildFlagSubject } from '@/lib/feature-flags/flag-evaluation-service';
 import type { FlagSubject } from '@/lib/feature-flags/evaluate-flags';
 import {
@@ -3970,6 +3971,9 @@ function cheaperEconomyRoute(
   };
 }
 
+/** The code the reservation ledger refuses a spent billing period with (`managed-usage-request-service.ts`). */
+const RESERVATION_PERIOD_EXHAUSTED_CODE = 'insufficient_credits';
+
 function quotaRecoveryFor(
   code: string,
   subscription: SubscriptionInfo | undefined,
@@ -4108,18 +4112,60 @@ export function unaffordablePickResponse(
   );
 }
 
-function managedUsageErrorResponse(
+/**
+ * A refusal from the usage ledger. Its recovery comes from the one plan-usage
+ * rule, so a seat member on a rolling or weekly limit is never offered a
+ * purchase and an upgrade is offered only where upgrades are open.
+ */
+async function managedUsageErrorResponse(
   error: ManagedUsageRequestError,
-  subscription?: SubscriptionInfo,
-): NextResponse {
+  subscription: SubscriptionInfo | undefined,
+  userId: string,
+): Promise<NextResponse> {
   return NextResponse.json(
     createManagedUsageErrorBody(
       error,
       'invalid_request_error',
-      quotaRecoveryFor(error.code, subscription),
+      planUsageRecovery(error.code, {
+        planTier: subscription?.plan_tier,
+        billedByStripe: Boolean(subscription?.stripe_subscription_id),
+        seatHolder: Boolean(subscription?.seat_source),
+        upgradesOpen: await billingUpgradesOpenFor(userId),
+      }),
     ),
     {
       status: error.status,
+      headers: { 'X-AGI-Chat-Contract-Version': MANAGED_CHAT_CONTRACT_VERSION },
+    },
+  );
+}
+
+/**
+ * The reservation step's refusal. A spent billing period there is the same
+ * state the per-turn check refuses, so it gets the same sentence and recovery:
+ * an organization-managed seat is never offered a purchase, and an upgrade is
+ * offered only where upgrades are open to this account.
+ */
+export async function reservationRefusalResponse(
+  error: ManagedUsageRequestError,
+  subscription: SubscriptionInfo | undefined,
+  userId: string,
+): Promise<NextResponse> {
+  if (error.code !== RESERVATION_PERIOD_EXHAUSTED_CODE) {
+    return managedUsageErrorResponse(error, subscription, userId);
+  }
+  const refusal = periodUsageExhaustedRefusal(error.code, {
+    planTier: subscription?.plan_tier,
+    billedByStripe: Boolean(subscription?.stripe_subscription_id),
+    seatHolder: Boolean(subscription?.seat_source),
+    upgradesOpen: await billingUpgradesOpenFor(userId),
+  });
+  const period = new ManagedUsageRequestError(refusal.message, error.status, error.code);
+  period.limitContext = error.limitContext ?? null;
+  return NextResponse.json(
+    createManagedUsageErrorBody(period, 'insufficient_quota', refusal.recovery),
+    {
+      status: period.status,
       headers: { 'X-AGI-Chat-Contract-Version': MANAGED_CHAT_CONTRACT_VERSION },
     },
   );
@@ -4537,7 +4583,7 @@ async function processAdmittedRequest(
         : parseManagedUsageIdempotencyKey(idempotencyHeader);
   } catch (error) {
     if (error instanceof ManagedUsageRequestError) {
-      return { ok: false, response: managedUsageErrorResponse(error, subscription) };
+      return { ok: false, response: await managedUsageErrorResponse(error, subscription, userId) };
     }
     throw error;
   }
@@ -6747,14 +6793,24 @@ async function processAdmittedRequest(
   // only this turn's attachments. The conversation's own record decides: when it
   // holds an office file the assistant made, the tool is offered with that file
   // as an edit source, as ChatGPT and Claude edit a file they made a turn before.
+  // The wording only decides whether to force the tool; whenever the tool may
+  // be offered at all (asked for, or a skill on this turn can add it), the
+  // listing runs, so a skill-discovered tool also gets the earlier files.
+  const forcesOfficeTool =
+    chatRequest.office_creation === undefined && asksToChangeEarlierOfficeFile(lastUserText);
+  const mayOfferOfficeTool =
+    chatRequest.office_creation === true ||
+    forcesOfficeTool ||
+    skillOffer.indexNeedsOfficeFileTool ||
+    (selectedSkill !== null &&
+      skillRequiredTools(selectedSkill).includes(MANAGED_OFFICE_FILE_TOOL_NAME));
   const earlierOfficeFiles =
     chatRequest.conversation_id &&
     !conversationIsTemporary &&
     !textFilesOnlyTurn &&
     chatRequest.stream === true &&
     resolvedModelCaps?.tools !== false &&
-    (chatRequest.office_creation === true ||
-      (chatRequest.office_creation === undefined && asksToChangeEarlierOfficeFile(lastUserText)))
+    mayOfferOfficeTool
       ? await scopedDbPromise
           .then((scoped) =>
             listEarlierOfficeFiles({
@@ -6772,7 +6828,7 @@ async function processAdmittedRequest(
             return [] as EarlierOfficeFile[];
           })
       : [];
-  if (chatRequest.office_creation === undefined && earlierOfficeFiles.length > 0) {
+  if (forcesOfficeTool && earlierOfficeFiles.length > 0) {
     chatRequest.office_creation = true;
   }
 
@@ -7510,7 +7566,7 @@ async function processAdmittedRequest(
             model: chatRequest.model,
             resetsAt: toIsoTimestamp(existingBalance?.period_end),
           }),
-          { upgradesOpen: await readBillingUpgradesOpen(userId) },
+          { upgradesOpen: await billingUpgradesOpenFor(userId) },
         ),
       });
       const economyCostMicrousd = (route: SelectedAutoRoute): number =>
@@ -7578,7 +7634,7 @@ async function processAdmittedRequest(
               model: chatRequest.model,
               alternativeModel: fallbackModel.model,
               resetsAt: toIsoTimestamp(existingBalance?.period_end),
-              upgradesOpen: await readBillingUpgradesOpen(userId),
+              upgradesOpen: await billingUpgradesOpenFor(userId),
             }),
           };
         }
@@ -7715,7 +7771,10 @@ async function processAdmittedRequest(
     } catch (error) {
       await researchRun?.release();
       const managedError = managedUsageFailure(error, { phase: 'usage_reservation', userId });
-      return { ok: false, response: managedUsageErrorResponse(managedError, subscription) };
+      return {
+        ok: false,
+        response: await reservationRefusalResponse(managedError, subscription, userId),
+      };
     }
 
     quotaWarningHeader =

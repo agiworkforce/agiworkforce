@@ -355,7 +355,7 @@ describe('managed Office file service', () => {
     if (!csv.ok) return;
     expect(csv.filename).toBe('regions.csv');
     expect(csv.mimeType).toBe('text/csv');
-    expect(csv.data.toString('utf8')).toBe('region,revenue\r\n"north, upper",4100\r\n');
+    expect(csv.data.toString('utf8')).toBe('region,revenue\n"north, upper",4100\n');
   });
 
   it('creates a real PPTX package with editable slide text', async () => {
@@ -722,7 +722,7 @@ describe('bounded existing Word document editing', () => {
     );
     expect(result).toMatchObject({
       ok: false,
-      message: expect.stringMatching(/calculation error/),
+      message: expect.stringMatching(/calculate to an error such as #DIV\/0!/),
     });
   });
 
@@ -813,7 +813,7 @@ describe('bounded existing Word document editing', () => {
     );
     await expect(
       verifyManagedOfficePackage(await zip.generateAsync({ type: 'nodebuffer' }), 'xlsx'),
-    ).rejects.toThrow(/calculation error/i);
+    ).rejects.toThrow(/calculate to an error/i);
   });
 });
 
@@ -1067,7 +1067,7 @@ describe('existing workbook preservation', () => {
     expect(result.ok).toBe(true);
     if (!result.ok) return;
     expect(result.filename).toBe('fruits.csv');
-    expect(result.data.toString('utf8').split('\r\n')).toEqual([
+    expect(result.data.toString('utf8').split('\n')).toEqual([
       'Fruit,"Price (USD per fruit, sample)",Colour',
       'Apple,0.75,Red',
       'Banana,0.3,Yellow',

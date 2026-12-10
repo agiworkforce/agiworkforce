@@ -48,6 +48,7 @@
  *     activity timeline.
  */
 
+import { continuesSavedAnswer } from './assistant-turn-persistence';
 import 'server-only';
 
 import { loadEarlierOfficeFile, type EarlierOfficeFile } from '@/lib/services/earlier-office-files';
@@ -6561,7 +6562,16 @@ export async function* runToolLoop(
    * the clients draw a short "stopped" line for.
    */
   async function* finishSafetyStop(): AsyncGenerator<Uint8Array> {
-    if (!publicTextEmitted) {
+    // A resumed or continued leg (a run step, or the person's Continue) follows
+    // text an earlier leg already showed, so a block there stops the answer; it
+    // never starts it with the sentence.
+    const continuesShownAnswer =
+      continuesSavedAnswer(processed) ||
+      options.resume !== undefined ||
+      options.resumedFromPause !== undefined ||
+      options.invocationContinuation === true ||
+      (options.initialCompletedSteps ?? 0) > 0;
+    if (!publicTextEmitted && !continuesShownAnswer) {
       options.onSafetyDeclined?.();
       publicTextEmitted = true;
       deliveredTextTail = SAFETY_DECLINED_ANSWER.slice(-DELIVERED_TEXT_TAIL_CHARS);

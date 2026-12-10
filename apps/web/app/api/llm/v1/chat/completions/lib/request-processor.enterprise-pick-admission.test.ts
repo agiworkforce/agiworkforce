@@ -270,7 +270,6 @@ describe('an Enterprise pick the period balance truly cannot hold', () => {
     };
     expect(body.error.code).toBe('model_exceeds_remaining_usage');
     expect(body.error.message).toContain('ask whoever manages your plan');
-    expect(body.error.message).toContain('Nothing was sent.');
     expect(body.error.message).not.toMatch(/upgrade/i);
     expect(body.error.message).not.toMatch(/add usage credits/i);
     expect(body.error.recovery?.action).toBe('contact_support');

@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import type { E2BExecutor } from '@/lib/e2b/types';
 
 import JSZip from 'jszip';
+import { XLSX_NOT_CALCULATED } from '@agiworkforce/unified-chat/tabular';
 import { describe, expect, it } from 'vitest';
 
 import { generateManagedOfficeFile } from './managed-office-file-service';
@@ -108,6 +109,59 @@ describe('generated workbooks are delivered without a sandbox recalculation', ()
     expect(result.notice).toBeUndefined();
     const xml = await sheetXml(result.data);
     expect(xml).toMatch(/<c r="B5"[^>]*><f>SUM\(B2:B4\)<\/f><v>4\.7<\/v><\/c>/);
+  });
+
+  it.each([
+    ['the sandbox is down', false],
+    ['the sandbox is up', true],
+  ])('refuses a division by zero the same way when %s', async (_, sandboxUp) => {
+    const execution = failingRecalculation();
+    const result = await generateManagedOfficeFile(
+      {
+        ...FRUIT_REQUEST,
+        sheets: [
+          {
+            name: 'Growth',
+            rows: [
+              ['Old', 'New', 'Growth'],
+              [0, 5, '=(B2-A2)/A2'],
+            ],
+          },
+        ],
+      },
+      sandboxUp ? { executor: async () => execution.executor } : {},
+    );
+
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect(result.message).toContain('The formulas in C2 calculate to an error such as #DIV/0!');
+    }
+    expect(execution.commands()).toBe(0);
+  });
+
+  it('names the sheet of each cell in a workbook with more than one sheet, and what the preview shows', async () => {
+    const execution = failingRecalculation();
+    const result = await generateManagedOfficeFile(
+      {
+        ...FRUIT_REQUEST,
+        sheets: [
+          {
+            name: 'Fruit list',
+            rows: [
+              ['Fruit', 'Price', 'Rounded'],
+              ['apple', '1.20', '=ROUND(B2,0)'],
+            ],
+          },
+          { name: 'Notes', rows: [['Plain text only']] },
+        ],
+      },
+      { executor: async () => execution.executor },
+    );
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.notice).toContain("'Fruit list'!C2");
+    expect(result.notice).toContain(`"${XLSX_NOT_CALCULATED}"`);
   });
 
   it('delivers the file with formulas intact when they cannot be calculated here and recalculation fails', async () => {
@@ -331,7 +385,10 @@ describe('generated workbooks are delivered without a sandbox recalculation', ()
 });
 
 describe('CSV cells a spreadsheet program would run as formulas', () => {
-  it('writes them behind a single quote and keeps signed numbers as numbers', async () => {
+  // Written through the shared spreadsheet guard (`toCsv` in unified-chat's tabular), so these
+  // are its outputs: a cell another importer's separator would split out is guarded too, and a
+  // row's leading signed number is quoted because a ';' importer reads that whole line as one cell.
+  it('writes them behind a single quote, as the shared spreadsheet guard writes every CSV', async () => {
     const result = await generateManagedOfficeFile(
       {
         format: 'csv',
@@ -340,6 +397,7 @@ describe('CSV cells a spreadsheet program would run as formulas', () => {
         rows: [
           ['=HYPERLINK("https://example.test","x")', '+SUM(1,2)', '-2+3', '@cmd', '\tx', '\rx'],
           ['-5', '+3.2', -7, '1.5e3', 'plain', '=1,2'],
+          ['b;=1+1', '-3.2%', '-$1,200.00', 'note\t=1+1', 'ok', 'ok'],
         ],
       },
       {},
@@ -347,8 +405,9 @@ describe('CSV cells a spreadsheet program would run as formulas', () => {
     expect(result.ok).toBe(true);
     if (!result.ok) return;
     expect(result.data.toString('utf8')).toBe(
-      `"'=HYPERLINK(""https://example.test"",""x"")","'+SUM(1,2)",'-2+3,'@cmd,'\tx,"'\rx"\r\n` +
-        `-5,+3.2,-7,1.5e3,plain,"'=1,2"\r\n`,
+      `"'=HYPERLINK(""https://example.test"",""x"")","'+SUM(1,2)",'-2+3,'@cmd,"'\tx","'\rx"\n` +
+        `'-5,+3.2,-7,1.5e3,plain,"'=1,2"\n` +
+        `"b;'=1+1",-3.2%,"-$1,200.00","note\t'=1+1",ok,ok\n`,
     );
   });
 });

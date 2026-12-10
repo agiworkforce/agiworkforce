@@ -216,6 +216,24 @@ describe('runToolLoop, a clean but empty provider step', () => {
     expect(output).toContain('"reason":"refusal"');
   });
 
+  it('ends a block on a continued leg as stopped, never starting with the declined sentence', async () => {
+    mockBuildToolLoopStream.mockResolvedValue(blockedStream());
+    const onSafetyDeclined = vi.fn();
+
+    const output = await drain(
+      runToolLoop(makeProcessed(), {
+        approvalMode: 'auto',
+        invocationContinuation: true,
+        initialCompletedSteps: 1,
+        onSafetyDeclined,
+      }),
+    );
+
+    expect(output).not.toContain(SAFETY_DECLINED_ANSWER);
+    expect(lastFinishReason(output)).toBe('refusal');
+    expect(onSafetyDeclined).not.toHaveBeenCalled();
+  });
+
   it('keeps a block an error on an unattended run (a schedule, an artifact page)', async () => {
     mockBuildToolLoopStream.mockResolvedValue(blockedStream());
     const onSafetyDeclined = vi.fn();

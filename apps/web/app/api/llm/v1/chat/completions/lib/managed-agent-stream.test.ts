@@ -2140,6 +2140,40 @@ describe('a turn the provider blocked before any content, declined in our words'
     expect(saved).not.toHaveProperty('recordAdTurnFacts');
   });
 
+  it('still saves ad facts on a continued leg the provider blocked, so the earlier row turns ineligible', async () => {
+    // A continued leg follows text already shown, so a block there ends on the
+    // refusal finish (the "stopped" line), never as the declined sentence.
+    async function* stoppedContinuation(): AsyncGenerator<Uint8Array> {
+      const encoder = new TextEncoder();
+      yield encoder.encode(
+        'data: {"choices":[{"index":0,"delta":{},"finish_reason":"refusal"}]}\n\n',
+      );
+    }
+    persistCalls.mockClear();
+    await readAll(
+      buildManagedAgentStream({
+        generator: stoppedContinuation(),
+        processed: persistable,
+        usage: createObservedProviderUsage(),
+        completionReason: 'tool_loop_completed',
+        cancellationReason: 'client_cancelled_tool_loop',
+        userId: 'user-fixture',
+        safetyDeclined: () => false,
+        persistsRunContinuation: true,
+        runJournal: {
+          db: processed.managedUsage!.db,
+          userId: 'user-fixture',
+          runId: '0190a000-0000-7000-8000-000000000034',
+        },
+      }),
+    );
+
+    expect(persistCalls.mock.calls.at(-1)?.[0]).toMatchObject({
+      recordAdTurnFacts: 'managed',
+      continuationLeg: true,
+    });
+  });
+
   it('settles the same wire ending as an ordinary answer when the loop did not decline it', async () => {
     finalize.mockClear();
     const onTerminal = vi.fn(async () => undefined);
