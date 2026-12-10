@@ -152,7 +152,7 @@ export const STEP_UP_ACTIONS = {
   'admin.account_status': {
     freshnessSeconds: 300,
     consequence:
-      'The named account is suspended, banned or restored: it loses or regains sign-in on every app.',
+      'The named account is suspended, banned or restored: it loses or regains the use of every app.',
   },
   'admin.support_access': {
     freshnessSeconds: 300,

@@ -218,11 +218,11 @@ describe('account actions in the founder console', () => {
       target: { value: 'Card testing' },
     });
     fireEvent.click(within(card).getByRole('button', { name: 'Suspend' }));
-    fireEvent.click(
-      within(await screen.findByRole('alertdialog')).getByRole('button', {
-        name: 'Suspend account',
-      }),
-    );
+    const dialog = await screen.findByRole('alertdialog');
+    // suspend leaves sign-in alone (only a ban reaches the identity provider), so the dialog must not promise a sign-out
+    expect(dialog.textContent).toMatch(/can still sign in/i);
+    expect(dialog.textContent).not.toMatch(/session ends|cannot sign in/i);
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Suspend account' }));
 
     await waitFor(() =>
       expect(writes()).toContainEqual({

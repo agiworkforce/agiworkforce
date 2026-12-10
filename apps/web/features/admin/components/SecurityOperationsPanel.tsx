@@ -23,7 +23,7 @@ const ACTION_LABELS: Record<AdminAccountAction, string> = {
 
 const ACTION_CONSEQUENCE: Partial<Record<AdminAccountAction, string>> = {
   'suspend-user':
-    'They are signed out everywhere and locked out until an operator reactivates the account. Their data is kept.',
+    'Every app refuses their requests and shows the suspension notice until an operator reactivates the account. They can still sign in to read it and appeal. Their data is kept.',
   'ban-user':
     'They are signed out everywhere and permanently locked out. Their data is kept, but this is not part of the normal support flow.',
 };

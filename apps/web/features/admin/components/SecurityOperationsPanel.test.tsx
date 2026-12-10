@@ -176,7 +176,8 @@ describe('SecurityOperationsPanel', () => {
     await waitFor(() => expect(confirmStub.confirm).toHaveBeenCalled());
     const options = confirmStub.confirm.mock.lastCall?.[0];
     expect(options?.title).toContain('user-target');
-    expect(options?.description).toMatch(/signed out everywhere/i);
+    expect(options?.description).toMatch(/refuses their requests/i);
+    expect(options?.description).not.toMatch(/signed out/i);
   });
 
   it('does not suspend anyone when the operator backs out of the confirmation', async () => {
