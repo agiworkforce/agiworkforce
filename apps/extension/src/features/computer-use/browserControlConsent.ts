@@ -11,15 +11,13 @@ import { originBlockedByUser } from '../site-policy/blocklistKey';
 
 export const BROWSER_CONTROL_CONSENT_STORAGE_KEY = 'agi_cu_browser_control_consent';
 
-export const BROWSER_CONTROL_CONSENT_HEADLINE = 'This grants full DevTools-Protocol control';
+export const BROWSER_CONTROL_CONSENT_HEADLINE = 'AGI will be able to read and control this site';
 
 export const BROWSER_CONTROL_CONSENT_BODY =
-  'Approving browser control lets AGI attach the Chrome DevTools Protocol debugger to this origin ' +
-  'and click, type, navigate, read the page DOM, and take screenshots inside your signed-in ' +
-  'session there. Chrome shows a debugging banner while a run is attached. For most sites Chrome ' +
-  'also asks you to grant site access, which you can withdraw from chrome://extensions at any ' +
-  'time. Local addresses such as localhost are already allowed, so this approval is the only ' +
-  'check there. Grant this only on sites you trust with that session, and remove the site to ' +
+  'Approving a site lets AGI click, type, move between pages, read the page and take screenshots ' +
+  'in your signed-in session there while a task runs. Chrome shows a banner while AGI is working ' +
+  'in the tab. Local addresses such as localhost are already allowed, so this approval is the ' +
+  'only check there. Approve only sites you trust with that session, and remove the site to ' +
   'revoke it.';
 
 export interface BrowserControlConsentStorage {

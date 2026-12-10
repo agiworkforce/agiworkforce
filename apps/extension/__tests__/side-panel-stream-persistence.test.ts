@@ -1,3 +1,4 @@
+import { appendStreamText } from '../src/features/side-panel/streamText';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -106,6 +107,8 @@ function harness() {
   const renderMessages = vi.fn();
   document.body.innerHTML = `<div id="sp-bubble-${streamId}"></div>`;
   const dependencies = {
+    appendStreamText,
+    textAfterToolRound: new Set<string>(),
     _ctx: context,
     normalizeManagedCloudOwner,
     sameManagedCloudOwner,

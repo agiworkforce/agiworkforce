@@ -1217,7 +1217,23 @@ function buildAgentActivityStep(
   return step;
 }
 
-function activityStatusLabel(activity: AgentActivityState, elapsedLabel: string): string {
+/**
+ * A run whose last step went through is an answer, not a failure: steps that failed on the way (a retry,
+ * a page that took a second try) are counted in the line, and "Finished with errors" is kept for a run
+ * that ended on a failed step.
+ */
+export function partialRunEndedWell(activity: AgentActivityState): boolean {
+  const tools = activity.entries.filter(
+    (entry): entry is AgentActivityToolEntry => entry.kind === 'tool',
+  );
+  return (
+    activity.status === 'partial' &&
+    tools.some((entry) => entry.status === 'failed') &&
+    tools[tools.length - 1]?.status !== 'failed'
+  );
+}
+
+export function activityStatusLabel(activity: AgentActivityState, elapsedLabel: string): string {
   const tools = activity.entries.filter(
     (entry): entry is AgentActivityToolEntry => entry.kind === 'tool',
   );
@@ -1238,6 +1254,15 @@ function activityStatusLabel(activity: AgentActivityState, elapsedLabel: string)
     case 'completed':
       return t('spActivityWorkedFor', [elapsedLabel]);
     case 'partial': {
+      if (partialRunEndedWell(activity))
+        return (
+          t('spActivityWorkedFor', [elapsedLabel]) +
+          ' · ' +
+          tPlural(
+            'spBrowserFailedAttempts',
+            tools.filter((entry) => entry.status === 'failed').length,
+          )
+        );
       const failedBrowserSteps = tools.filter(
         (entry) => entry.category === 'computer-use' && entry.status === 'failed',
       ).length;
@@ -1260,6 +1285,7 @@ function activityStatusLabel(activity: AgentActivityState, elapsedLabel: string)
 
 function activityStatusIcon(activity: AgentActivityState, needsUser: boolean): string {
   if (activity.status === 'failed' || activity.status === 'cancelled') return CircleX;
+  if (partialRunEndedWell(activity)) return CircleCheck;
   if (activity.status === 'partial') return CircleAlert;
   if (activity.status === 'completed') return CircleCheck;
   if (activity.status === 'awaiting-device') return Monitor;
@@ -1322,6 +1348,10 @@ function buildAgentActivityEl(
         ...(primary.status === 'completed' &&
         ['failed', 'cancelled', 'partial'].includes(browserActivity.status)
           ? { status: 'partial' }
+          : {}),
+        // The person has the page: the run is paused, and its clock stops with it.
+        ...(primary.status === 'running' && browserActivity.status === 'paused'
+          ? { status: 'paused' }
           : {}),
         entries: [...primary.entries, ...browserActivity.entries].sort(
           (a, b) =>

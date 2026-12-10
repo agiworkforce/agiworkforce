@@ -655,6 +655,10 @@
     "message": "Not run yet",
     "description": "Shown on a schedule that has never executed"
   },
+  "spSchedulesNextDue": {
+    "message": "Due now",
+    "description": "Next-run text of a schedule whose next run time has already passed"
+  },
   "spSchedulesNext": {
     "message": "Next $TIME$",
     "description": "Next execution time on a schedule row",
@@ -3490,6 +3494,46 @@
   "spVideoModeNoAttachments": {
     "message": "Videos are made from your words only. Remove the attachments or the page, or stop creating a video.",
     "description": "Composer notice when video mode has attachments"
+  },
+  "optLogoutHint": {
+    "message": "Sign out of AGI in this browser. This also signs you out of the AGI web app, and removes your saved autofill profile from this device.",
+    "description": "Hint under the Log out row in Options"
+  },
+  "optLogoutAsk": {
+    "message": "Log out of AGI here and on the web app? Your saved autofill profile on this device is removed.",
+    "description": "Question shown once before logging out in Options"
+  },
+  "optLogoutConfirm": {
+    "message": "Yes, log out",
+    "description": "Button that confirms logging out in Options"
+  },
+  "optLogoutCancel": {
+    "message": "Cancel",
+    "description": "Button that cancels logging out in Options"
+  },
+  "optLogoutFailed": {
+    "message": "Could not log out. Try again.",
+    "description": "Label of the Log out button when logging out failed"
+  },
+  "optLogoutLabel": {
+    "message": "Log out",
+    "description": "Log out button label in Options"
+  },
+  "optLoggingOut": {
+    "message": "Logging out…",
+    "description": "Log out button label while it works"
+  },
+  "optLogoutBothFailed": {
+    "message": "Signed out here. The web session could not be ended and the saved autofill profile could not be removed. Delete it from Autofill profile.",
+    "description": "Status after logging out when neither the web session nor the saved profile could be removed"
+  },
+  "optLogoutWebFailed": {
+    "message": "Signed out here. The web session could not be ended.",
+    "description": "Status after logging out when the web session could not be ended"
+  },
+  "optLogoutProfileFailed": {
+    "message": "Signed out here. The saved autofill profile could not be removed. Delete it from Autofill profile.",
+    "description": "Status after logging out when the saved profile could not be removed"
   },
   "optNavPermissions": {
     "message": "Permissions",

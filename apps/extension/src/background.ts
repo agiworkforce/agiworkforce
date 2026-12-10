@@ -2,10 +2,11 @@ import { replayRecordedPages } from './features/shortcuts/recordedPages';
 import { parseTaskTabScope, type TaskTabScope } from './features/browser-tools/taskTabScope';
 import {
   isPageDocumentId,
-  parseFormObservationReference,
+  admitFormObservation,
   readPageDocument,
 } from './features/browser-tools/documentBridge';
 import { MAX_CALLER_TOOL_STEPS, TOOL_CALL_ID_MAX_LENGTH } from '@agiworkforce/cloud-contracts';
+import { recordingRefusalFor } from './features/computer-use/recordingGate';
 import { recoverCallerToolCheckpoint } from './features/cloud-bridge/callerToolExecution';
 import {
   captureCallerConversationContext,
@@ -216,6 +217,7 @@ import {
   ALL_SITES_APPROVAL_STORAGE_KEY,
   ALL_SITES_ORIGIN_PATTERNS,
   writeAllSitesApproval,
+  allSitesApprovalCovers,
   BROWSER_CONTROL_CONSENT_STORAGE_KEY,
   isOrdinaryWebsite,
   readAllSitesApproval,
@@ -7942,14 +7944,14 @@ async function handleGetAccessibilityTree(tabId: number): Promise<ExtensionRespo
  * answers, has navigated, and the recording ends there with its steps kept.
  */
 async function recordingRefusal(url: string | undefined): Promise<string | null> {
-  const origin = normalizeShortcutStartUrl(url);
-  if (!origin || isExtensionAccountOrigin(origin))
-    return 'Only an eligible website can be recorded.';
-  if (await isUserBlockedSite(origin)) return 'Recording is disabled for this blocked site.';
   await siteAllowlistReady;
-  if (!isOriginApprovedForAutomation(origin))
-    return 'Approve this site in Permissions before recording.';
-  return null;
+  return recordingRefusalFor({
+    origin: normalizeShortcutStartUrl(url),
+    isAccountOrigin: isExtensionAccountOrigin,
+    isBlocked: isUserBlockedSite,
+    approvedByName: isOriginApprovedForAutomation,
+    allSitesCovers: allSitesApprovalCovers,
+  });
 }
 
 async function handleRecordingMessage(
@@ -8675,18 +8677,9 @@ async function handleChatMessage(
               throw new DOMException('This browser task is no longer current.', 'AbortError');
             activeStream.controller.signal.throwIfAborted();
           });
-    const browserObservation =
-      message.browserObservation === undefined
-        ? undefined
-        : parseFormObservationReference(message.browserObservation);
-    if (
-      message.browserObservation !== undefined &&
-      (!browserObservation ||
-        browserObservation.tabId !== browserContext?.tabId ||
-        browserObservation.url !== browserContext.url ||
-        browserObservation.documentId !== browserContext.documentId)
-    )
-      throw new Error('The original form observation could not be admitted.');
+    // An observation travels only with the browser context that owns it. A turn that arrives with an
+    // observation and no context (a plan with no browser tools) is answered about the page without it.
+    const browserObservation = admitFormObservation(message.browserObservation, browserContext);
     const conversationContext = !delivery
       ? await captureCallerConversationContext(
           owner,

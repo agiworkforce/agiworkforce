@@ -18,6 +18,13 @@ import {
   type ToolCall,
 } from './cloudAgentClient';
 import { DOM_SUMMARY_HEADING, pruneObservationHistory } from './historyBudget';
+import {
+  QUIET_READS_STOP,
+  QUIET_READS_WARN,
+  ReadingMemory,
+  parsePageRead,
+  type PageRead,
+} from './readingMemory';
 import { SCREENSHOT_MIME_TYPE } from './screenshotEncoding';
 import {
   formatConsoleEntries,
@@ -1303,6 +1310,10 @@ export async function runAgentLoop(
 
     await runOwnedOperation(options, () => waitForStable(tabId, { signal: options.signal }));
     const initialDom = await readGuardedPageContent(tabId, options);
+    // What the run has read: the pages and the lines of text, so a lap over pages it already knows is seen.
+    const memory = new ReadingMemory();
+    const firstRead = parsePageRead(initialDom);
+    if (firstRead) memory.recordStep([firstRead]);
 
     const platform = await chrome.runtime.getPlatformInfo?.().catch(() => undefined);
     const editorEndKey = platform?.os === 'mac' ? 'Meta+ArrowDown' : 'Control+End';
@@ -1335,7 +1346,7 @@ export async function runAgentLoop(
         'ask_user_to_take_over with one short sentence saying what they should do, and wait. ' +
         'Never try to solve a CAPTCHA or guess a credential yourself.\n\n' +
         'PURCHASES: Never place an order, pay, donate or send money yourself. When the next ' +
-        'step would complete a purchase or payment, call ask_user_to_take_over so the user can ' +
+        'step would complete a purchase or payment (a Place order, Submit order, Pay or Buy button), do not say you will click it: call ask_user_to_take_over so the user can ' +
         'check the amount and finish it.\n\n' +
         'When the goal is accomplished, return a concise completion report with the observations the user requested. Do not ask what to do next or repeat completed actions.',
     };
@@ -1357,11 +1368,14 @@ export async function runAgentLoop(
       if (handBack) {
         await handBack;
         await assertRunOwnership(options);
+        const handedBackDom = await readGuardedPageContent(drivenTabId, options);
+        const handedBackRead = parsePageRead(handedBackDom);
+        if (handedBackRead) memory.recordStep([handedBackRead]);
         history.push({
           role: 'user',
           content:
             'I used the page myself and handed it back. It may have changed.\n\n' +
-            `${DOM_SUMMARY_HEADING}:\n${await readGuardedPageContent(drivenTabId, options)}`,
+            `${DOM_SUMMARY_HEADING}:\n${handedBackDom}`,
         });
       }
       appendUserGuidance(history, options, stepNumber);
@@ -1406,7 +1420,9 @@ export async function runAgentLoop(
 
       if (!message.tool_calls || message.tool_calls.length === 0) {
         if (appendUserGuidance(history, options, stepNumber)) continue;
-        finalMessage = typeof message.content === 'string' ? message.content : '';
+        // A list in the answer is checked against what the run read: an entry that is on no page it read, and an
+        // entry of a list it read that the answer leaves out, are said, not passed on.
+        finalMessage = memory.ground(typeof message.content === 'string' ? message.content : '');
         throwIfCancelled(options.signal);
         options.onProgress?.({
           kind: 'final',
@@ -1462,11 +1478,27 @@ export async function runAgentLoop(
           appendScreenshotObservation(screenshotObservations, result);
       }
 
+      const stepReads: PageRead[] = [];
+      for (const result of toolResults) {
+        const read = typeof result.content === 'string' ? parsePageRead(result.content) : null;
+        if (read) stepReads.push(read);
+      }
       if (observeAfterBatch && !options.pendingTakeover?.()) {
         await syncTarget();
         const currentDom = await readGuardedPageContent(drivenTabId, options);
         const lastResult = toolResults[toolResults.length - 1]!;
         lastResult.content = `${lastResult.content}\n\n${DOM_SUMMARY_HEADING}:\n${currentDom}`;
+        const read = parsePageRead(currentDom);
+        if (read) stepReads.push(read);
+      }
+      const stepRead = memory.recordStep(stepReads);
+      let stoppedOnKnownPages = false;
+      if (stepRead && memory.quietReads >= QUIET_READS_STOP) {
+        finalMessage = memory.stoppedAnswer();
+        stoppedOnKnownPages = true;
+      } else if (stepRead && memory.quietReads === QUIET_READS_WARN) {
+        const lastResult = toolResults[toolResults.length - 1]!;
+        lastResult.content = `${lastResult.content}\n\n${memory.note()}`;
       }
       if (
         reviewAfterBatch &&
@@ -1493,6 +1525,11 @@ export async function runAgentLoop(
         appendScreenshotObservation(screenshotObservations, review);
       }
       history.push(...toolResults, ...screenshotObservations);
+      if (stoppedOnKnownPages) {
+        throwIfCancelled(options.signal);
+        options.onProgress?.({ kind: 'final', stepNumber, finalMessage });
+        break;
+      }
 
       // The same page, looked at again and again: with nothing acting between the looks, nothing will
       // change, and the loop stops with what was found instead of running to the step limit.
@@ -1903,6 +1940,26 @@ const TAKEOVER_UNAVAILABLE =
 // after they handed it back only repeats the question.
 const handedBackReasonsByRun = new WeakMap<AgentLoopOptions, Set<string>>();
 
+// Runs that reached a button which completes a purchase and left it to the person: when the page is then
+// handed over, the hand-over says why, in AGI's own words and not in the model's ("I'll click it now").
+const purchaseLeftByRun = new WeakSet<AgentLoopOptions>();
+
+export const PURCHASE_HANDOVER_LEAD = "AGI doesn't place orders; it's ready for you to submit.";
+
+/** What the person reads when the page is handed over: after a purchase was left to them, the reason first. */
+export function takeoverReasonFor(reason: string, purchaseLeft: boolean): string {
+  const ordersAnOrder =
+    /\b(?:submit|place|confirm|complete|finish)\s+(?:the\s+|your\s+|this\s+)?(?:order|purchase|payment)\b|\bbuy now\b|\bpay(?:\s+now)?\b/iu.test(
+      reason,
+    );
+  if (
+    !(purchaseLeft || ordersAnOrder) ||
+    /\b(?:doesn'?t|does not|never)\s+place\s+orders?\b/iu.test(reason)
+  )
+    return reason.slice(0, 300);
+  return `${PURCHASE_HANDOVER_LEAD} ${reason}`.slice(0, 300);
+}
+
 export const HANDBACK_ALREADY_ASKED =
   'You already asked the user to do this and they handed the page back. Do not ask again. Read the page: if the step is not done, the user chose not to do it, so finish and say it was left undone.';
 
@@ -1918,10 +1975,12 @@ async function handToUser(
         'This step needs a person. Report it as unfinished and complete any independent work.',
     };
   if (!options.requestTakeover) return { handedBack: false, result: TAKEOVER_UNAVAILABLE };
-  const reason =
+  const reason = takeoverReasonFor(
     typeof args['reason'] === 'string' && args['reason'].trim()
-      ? args['reason'].trim().slice(0, 300)
-      : 'AGI needs you to use this page.';
+      ? args['reason'].trim().slice(0, 240)
+      : 'AGI needs you to use this page.',
+    purchaseLeftByRun.has(options),
+  );
   const asked = options.handedBackPages ?? handedBackReasonsByRun.get(options) ?? new Set<string>();
   if (!options.handedBackPages) handedBackReasonsByRun.set(options, asked);
   // Keyed by the page: a sign-in that moves on to another page may need the
@@ -2153,6 +2212,7 @@ async function dispatchToolCall(
 
   if (requirement.reason === 'purchase') {
     await settle({ claim: 'refused', reason: PURCHASE_REFUSAL }, null);
+    purchaseLeftByRun.add(options);
     await assertRunOwnership(options);
     options.onProgress?.({
       kind: 'tool_result',

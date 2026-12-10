@@ -1,4 +1,6 @@
 import { agiWebUrl } from './lib/webOrigin';
+import { t } from './i18n';
+import { createLogoutControl, logoutHint } from './features/options/logout-control';
 import {
   browserShortcutsDependencies,
   createShortcutsSection,
@@ -1435,7 +1437,7 @@ function buildPage(): void {
     for (const origin of origins) {
       const li = el('li', { class: 'opt-allowlist-item' });
       const approvedLabel = controlled.includes(origin)
-        ? `${origin}, browser control granted`
+        ? `${origin}, AGI can read and act here`
         : origin;
       const withheld = withheldBy(origin);
       const originSpan = el(
@@ -1709,39 +1711,20 @@ function buildPage(): void {
     }
 
     accountLeft.appendChild(el('div', { class: 'opt-row-label' }, 'Log out'));
-    accountLeft.appendChild(
-      el(
-        'div',
-        { class: 'opt-row-hint' },
-        'Remove your AGI account session and saved autofill profile from this device.',
-      ),
-    );
+    accountLeft.appendChild(el('div', { class: 'opt-row-hint' }, logoutHint(t)));
     accountRow.appendChild(accountLeft);
 
-    const logoutBtn = el('button', { class: 'opt-btn-danger', id: 'opt-logout-btn' }, 'Log out');
-    logoutBtn.addEventListener('click', async () => {
-      logoutBtn.textContent = 'Logging out…';
-      logoutBtn.disabled = true;
-      try {
-        const { webSessionEnded, profileCleared } = await signOutOfAccount();
+    const logout = createLogoutControl({
+      signOut: signOutOfAccount,
+      signedOut: () => {
         shortcutsSection?.accountChanged();
         renderAccountRow(false);
-        if (!webSessionEnded && !profileCleared) {
-          accountStatus.textContent =
-            'Signed out here. The web session could not be ended and the saved autofill profile could not be removed. Delete it from Autofill profile.';
-        } else if (!webSessionEnded) {
-          accountStatus.textContent = 'Signed out here. The web session could not be ended.';
-        } else if (!profileCleared) {
-          accountStatus.textContent =
-            'Signed out here. The saved autofill profile could not be removed. Delete it from Autofill profile.';
-        }
-      } catch {
-        logoutBtn.textContent = 'Error';
-        logoutBtn.disabled = false;
-      }
+      },
+      status: accountStatus,
+      t,
     });
-
-    accountRow.appendChild(logoutBtn);
+    accountRow.appendChild(logout.button);
+    accountRow.appendChild(logout.cancel);
     accountSection.appendChild(accountRow);
   };
 
@@ -2039,19 +2022,19 @@ function buildPage(): void {
       label: 'Help center',
       hint: 'Answers to the questions people ask most.',
       path: '/help',
-      cta: 'Open',
+      cta: 'Open help center',
     },
     {
       label: 'Documentation',
       hint: 'Guides for every surface, including this extension.',
       path: '/docs',
-      cta: 'Open',
+      cta: 'Open documentation',
     },
     {
       label: 'Contact support',
       hint: 'Reach a person about your account.',
       path: '/support',
-      cta: 'Open',
+      cta: 'Open support',
     },
   ];
 

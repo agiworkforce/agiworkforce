@@ -36,6 +36,11 @@ const SEVERAL_TABS = new RegExp(
     String.raw`\b(?:compare|contrast|cross-?check)\s+(?:these|those|the|my)\s+(?:open\s+)?(?:tabs|pages|windows)\b`,
     String.raw`\b(?:two|2)\s+(?:open\s+)?(?:tabs|pages)\b`,
     String.raw`\btabs\s+(?:i|I)\s+(?:have|got|opened)\s+open\b`,
+    // "Which of the two backpacks I have open is lighter?", "compare both products I've got open":
+    // a count or "both", up to three words naming the things, and "I have open".
+    String.raw`\b(?:two|2|both|three|3|four|4)\b(?:\s+[\p{L}\p{N}'-]+){0,3}?\s+(?:that\s+)?i(?:'ve|\s+have|\s+got|\s+opened)(?:\s+got)?\s+(?:them\s+)?open(?:ed)?\b`,
+    String.raw`\b(?:my|the|these|those)\s+open\s+(?:tabs|pages|windows)\b`,
+    String.raw`\b(?:the\s+)?(?:two|both)\s+(?:of\s+)?(?:them|these|those)\s+(?:i|I)\s+(?:have|got)\s+open\b`,
   ].join('|'),
   'iu',
 );

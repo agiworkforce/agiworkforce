@@ -92,6 +92,27 @@ export function planAllowsChatBrowserTools(planTier: string | null | undefined):
 }
 
 /**
+ * Whether a message asks AGI to act on a page when the plan gets no browser tools: the person is told in
+ * one line that browser tasks need a paid plan, the prompt is kept, and they can still chat about the
+ * page. A page that is attached does not change that: a question about it is answered, an action is not
+ * started. A slash command or an edit of a rewrite is not an action request.
+ */
+export function refusesPageActionOnFree(input: {
+  readonly toolsAllowed: boolean;
+  readonly explicitSlashCommand: boolean;
+  readonly rewriting: boolean;
+  readonly explicitBrowserTask: boolean;
+  readonly looksLikeBrowserTask: boolean;
+}): boolean {
+  return (
+    !input.toolsAllowed &&
+    !input.explicitSlashCommand &&
+    !input.rewriting &&
+    (input.explicitBrowserTask || input.looksLikeBrowserTask)
+  );
+}
+
+/**
  * A stream keeps the verdict it was admitted with. An account refresh that fails
  * midway clears the plan the panel holds, and a paid browser task must not lose
  * its tools at the next tool handoff because of it.
