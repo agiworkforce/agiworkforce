@@ -1324,6 +1324,60 @@ describe('cloud code session GitHub App credentials', () => {
     expect(call['username']).toBeUndefined();
     expect(call['password']).toBeUndefined();
   });
+
+  it('clones another owner’s repository anonymously when the user has one installation', async () => {
+    // A single linked installation covers only its own account's repositories, so a
+    // public repository pasted by URL must not be judged against it and refused.
+    const db = createFakeDb();
+    const executor = gitExecutor();
+    vi.mocked(getE2BExecutor).mockResolvedValue(
+      executor as unknown as Awaited<ReturnType<typeof getE2BExecutor>>,
+    );
+    vi.mocked(getUserGithubInstallations).mockResolvedValue([
+      {
+        installationId: 42,
+        login: 'acme',
+        verifiedRepositories: ['acme/widgets'],
+        writableRepositories: null,
+      },
+    ]);
+    const input = {
+      ...repoInput(2),
+      repositoryUrl: 'https://github.com/octocat/hello-world',
+    } as CreateCloudCodeSessionInput;
+
+    await createCloudCodeSession(db, OWNER, input, PLAN_TIER);
+
+    expect(getInstallationAccessToken).not.toHaveBeenCalled();
+    const call = executor.git.clone.mock.calls[0]![0] as Record<string, unknown>;
+    expect(call['url']).toBe('https://github.com/octocat/hello-world.git');
+    expect(call['username']).toBeUndefined();
+    expect(call['password']).toBeUndefined();
+  });
+
+  it('uses the installation that proved access to the repository when its login differs', async () => {
+    const db = createFakeDb();
+    const executor = gitExecutor();
+    vi.mocked(getE2BExecutor).mockResolvedValue(
+      executor as unknown as Awaited<ReturnType<typeof getE2BExecutor>>,
+    );
+    vi.mocked(getUserGithubInstallations).mockResolvedValue([
+      {
+        installationId: 42,
+        login: 'acme-old-name',
+        verifiedRepositories: ['acme/widgets'],
+        writableRepositories: null,
+      },
+    ]);
+    vi.mocked(getInstallationAccessToken).mockResolvedValue('installation-token');
+
+    await createCloudCodeSession(db, OWNER, repoInput(3), PLAN_TIER);
+
+    expect(getInstallationAccessToken).toHaveBeenCalledWith(42, {
+      repositories: ['widgets'],
+      permissions: { contents: 'read' },
+    });
+  });
 });
 
 describe('a clone credential GitHub refuses', () => {
