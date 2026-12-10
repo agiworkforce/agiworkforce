@@ -6,6 +6,7 @@ import {
   ignoreQueryMap,
   isIntentional,
   ratchetBaseline,
+  shutdownWindowDeclarationErrors,
   siteRouteResolver,
   validateAllowlist,
 } from './check-reference-integrity.mjs';
@@ -296,4 +297,33 @@ test('a reference below every root gets no suffix credit from an unrelated file 
     false,
   );
   assert.equal(resolveReference('lib/server/cron-auth.ts', 'apps/web/README.md', nested), true);
+});
+
+test('a shutdown-window exception must name an open register row and a model already in the window', () => {
+  const model = (deprecationDate) => ({
+    identity: { provider: 'example' },
+    lifecycle: { availability: 'live', deprecated: false, deprecationDate },
+  });
+  const errors = shutdownWindowDeclarationErrors({
+    registry: {
+      models: {
+        kept: model('2027-01-06'),
+        rowGone: model('2027-01-06'),
+        early: model('2027-06-01'),
+      },
+    },
+    exceptions: {
+      kept: { flaw: 'EXAMPLE-ROW-01', deadline: '2027-01-06' },
+      rowGone: { flaw: 'EXAMPLE-ROW-02', deadline: '2027-01-06' },
+      early: { flaw: 'EXAMPLE-ROW-01', deadline: '2027-06-01' },
+    },
+    registerText: '| EXAMPLE-ROW-01 | High | ... |',
+    today: '2026-12-09',
+  });
+  assert.equal(errors.length, 2);
+  assert.match(
+    errors[0],
+    /rowGone names EXAMPLE-ROW-02, which the known-flaws register no longer has/,
+  );
+  assert.match(errors[1], /early is declared before it enters the window/);
 });

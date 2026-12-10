@@ -30,8 +30,13 @@ capability is shown as unavailable until a holder qualifies.
 `deprecation_date` (synced marketplace rows carry their own). `pnpm --filter
 @agiworkforce/model-registry check:shutdown-window` lists every reachable row dated inside the
 window and runs weekly in `.github/workflows/model-probe.yml`, never on pull requests, because its
-answer changes with the calendar rather than with the change under review. A date announced on a
-provider page but never copied onto the row is invisible to it.
+answer changes with the calendar rather than with the change under review. A row kept on purpose is
+declared in `packages/ai/model-registry/catalog/shutdown-window-exceptions.json` against its
+known-flaws row and the deadline that row sets, once it is inside the window; the check prints
+declared rows and fails on an undeclared row, on a declaration past its deadline and on a stale
+declaration (including one whose register row is gone), so a red run always needs action. Pull-request tests check the catalog against
+a fixed review day, not today. A date announced on a provider page but never copied onto the row is
+invisible to it.
 
 **First application (2026-12-09).** The catalog's verification log entry of 2026-12-09 lists what
 left and why. Two dated rows could not leave that day because each is the only holder of a typed

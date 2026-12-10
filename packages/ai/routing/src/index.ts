@@ -277,6 +277,7 @@ export type {
   SwitchedOffSubjects,
   RouteRestrictionVocabulary,
   UnavailableAutoRoute,
+  AutoModelRefusal,
 } from './auto';
 export {
   DEFAULT_INDIC_RATIO_THRESHOLD,
