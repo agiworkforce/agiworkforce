@@ -1,6 +1,5 @@
 import { beforeEach, describe, expect, it, vi, afterEach } from 'vitest';
 import * as vscode from 'vscode';
-import * as gitWorkTree from '../platform/gitWorkTree';
 import { developerAccessPlanLabel } from '../features/account-auth/planLabel';
 import { getModelMetrics } from '../features/model-picker/modelMetrics';
 import * as fs from 'node:fs/promises';
@@ -5215,95 +5214,6 @@ describe('ChatStateManager local turn lifecycle', () => {
       payload: { category: 'runtime', headline: 'approval channel closed', retryable: true },
     });
     await send;
-  });
-
-  it('tells the card a file edit in a git folder can be undone from a checkpoint', async () => {
-    const harness = makeHarness();
-    harness.runtime.offers.mockImplementation(
-      async (capability: string) => capability === 'checkpoints',
-    );
-    const insideGit = vi.spyOn(gitWorkTree, 'isInsideGitWorkTree').mockResolvedValue(true);
-    try {
-      const send = harness.manager.handleMessage({
-        type: 'sendMessage',
-        payload: { text: 'Edit the file' },
-      });
-      await vi.waitFor(() => expect(harness.runtime.startTurn).toHaveBeenCalledOnce());
-      harness.emit({
-        type: 'approval_requested',
-        threadId: 'thread-1',
-        turnId: 'turn-1',
-        requestId: 'approval-edit',
-        kind: 'FileEdit { path: "src/tasks.js" }',
-        summary: 'Edit src/tasks.js?',
-        detail: 'src/tasks.js',
-        riskLevel: 'medium',
-        reversible: false,
-      } as LocalRuntimeEvent);
-      await vi.waitFor(() =>
-        expect(harness.posted.some((message) => message.type === 'approvalRequested')).toBe(true),
-      );
-      harness.emit({
-        type: 'approval_requested',
-        threadId: 'thread-1',
-        turnId: 'turn-1',
-        requestId: 'approval-run',
-        kind: 'Exec { command: "npm test" }',
-        summary: 'Run npm test?',
-        detail: 'npm test',
-        riskLevel: 'medium',
-        reversible: false,
-      } as LocalRuntimeEvent);
-      for (const [requestId, filePath] of [
-        ['approval-outside', '/etc/hosts'],
-        ['approval-git', '.git/hooks/pre-commit'],
-      ] as const) {
-        harness.emit({
-          type: 'approval_requested',
-          threadId: 'thread-1',
-          turnId: 'turn-1',
-          requestId,
-          kind: `FileEdit { path: "${filePath}" }`,
-          summary: `Edit ${filePath}?`,
-          detail: filePath,
-          riskLevel: 'high',
-          reversible: false,
-        } as LocalRuntimeEvent);
-      }
-      await vi.waitFor(() =>
-        expect(
-          harness.posted.filter((message) => message.type === 'approvalRequested'),
-        ).toHaveLength(4),
-      );
-
-      const cards = harness.posted.filter((message) => message.type === 'approvalRequested');
-      expect(cards[0]).toMatchObject({
-        payload: { requestId: 'approval-edit', reversible: true, undoneWith: 'checkpoints' },
-      });
-      expect(cards[1]).toMatchObject({
-        payload: { requestId: 'approval-run', reversible: false },
-      });
-      // A checkpoint restores the work tree, not files outside it or git's own data.
-      expect(cards[2]).toMatchObject({
-        payload: { requestId: 'approval-outside', reversible: false },
-      });
-      expect(cards[3]).toMatchObject({
-        payload: { requestId: 'approval-git', reversible: false },
-      });
-      expect(
-        cards
-          .slice(1)
-          .some((card) => 'undoneWith' in (card as never as { payload: object }).payload),
-      ).toBe(false);
-      harness.emit({
-        type: 'turn_interrupted',
-        threadId: 'thread-1',
-        turnId: 'turn-1',
-      } as LocalRuntimeEvent);
-      await send;
-    } finally {
-      insideGit.mockRestore();
-    }
   });
 
   it('does not resurrect an approval after capability discovery outlives its turn', async () => {

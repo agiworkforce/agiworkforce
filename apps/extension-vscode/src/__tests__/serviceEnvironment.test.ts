@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { cliEnvironment } from '../integrations/serviceEnvironment';
+import {
+  cliEnvironment,
+  createServiceOriginChangeDetector,
+} from '../integrations/serviceEnvironment';
 
 describe('cliEnvironment', () => {
   it('gives the CLI the bare origin and the device-grant base of the configured service', () => {
@@ -32,5 +35,19 @@ describe('cliEnvironment', () => {
     const inherited = { PATH: '/bin' };
 
     expect(cliEnvironment(inherited, undefined)).toBe(inherited);
+  });
+});
+
+describe('createServiceOriginChangeDetector', () => {
+  it('reports a change once, and stays quiet when the effective service is the same', () => {
+    let origin = 'https://agiworkforce.com';
+    const changed = createServiceOriginChangeDetector(() => origin);
+
+    expect(changed()).toBe(false);
+    origin = 'http://localhost:3000';
+    expect(changed()).toBe(true);
+    expect(changed()).toBe(false);
+    origin = 'https://agiworkforce.com';
+    expect(changed()).toBe(true);
   });
 });

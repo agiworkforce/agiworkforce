@@ -7154,7 +7154,7 @@ exports[`VS Code webview structural snapshots > locks the default rendered webvi
       if (!risk && !stated) return null;
       var undo = stated
         ? payload.reversible
-          ? payload.undoneWith === 'checkpoints' ? 'Can be undone with Checkpoints' : 'Can be undone'
+          ? 'Can be undone'
           : 'Cannot be undone'
         : '';
       var riskWords = risk || 'Risk not rated';
@@ -16749,7 +16749,7 @@ exports[`VS Code webview structural snapshots > locks the rendered shape when ef
       if (!risk && !stated) return null;
       var undo = stated
         ? payload.reversible
-          ? payload.undoneWith === 'checkpoints' ? 'Can be undone with Checkpoints' : 'Can be undone'
+          ? 'Can be undone'
           : 'Cannot be undone'
         : '';
       var riskWords = risk || 'Risk not rated';
@@ -26344,7 +26344,7 @@ exports[`VS Code webview structural snapshots > locks the rendered shape when me
       if (!risk && !stated) return null;
       var undo = stated
         ? payload.reversible
-          ? payload.undoneWith === 'checkpoints' ? 'Can be undone with Checkpoints' : 'Can be undone'
+          ? 'Can be undone'
           : 'Cannot be undone'
         : '';
       var riskWords = risk || 'Risk not rated';
