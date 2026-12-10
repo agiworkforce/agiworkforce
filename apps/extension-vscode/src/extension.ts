@@ -131,6 +131,7 @@ export function activate(context: vscode.ExtensionContext): void {
         bypassPermissionsAvailable: () => Config.agentMode() === 'bypass',
         requireShellApproval: () => Config.requireShellApproval(),
         workspaceConsentAtMs: () => workspaceConsent.consentAtMs(cwd),
+        serviceOrigin: getCloudWebOrigin,
         cwd,
         clientVersion: getExtensionVersion(),
         ...(remoteEnvironment.kind === 'local'
@@ -445,10 +446,12 @@ export function activate(context: vscode.ExtensionContext): void {
 
       const runtimeSetting = e.affectsConfiguration('agiWorkforce.cliPath')
         ? 'the CLI path'
-        : e.affectsConfiguration('agiWorkforce.memory.enabled') ||
-            e.affectsConfiguration(optOutSettingFor('memory.enabled'))
-          ? 'the memory setting'
-          : undefined;
+        : e.affectsConfiguration('agiWorkforce.apiEndpoint')
+          ? 'the API endpoint'
+          : e.affectsConfiguration('agiWorkforce.memory.enabled') ||
+              e.affectsConfiguration(optOutSettingFor('memory.enabled'))
+            ? 'the memory setting'
+            : undefined;
       if (runtimeSetting !== undefined) {
         void localRuntimes
           .restartAll()

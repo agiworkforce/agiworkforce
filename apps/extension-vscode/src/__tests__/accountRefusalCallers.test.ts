@@ -73,10 +73,41 @@ describe('account requests that the server refuses', () => {
       refusal(503, { code: 'SERVICE_UNAVAILABLE', message: 'Service temporarily unavailable' }),
     );
 
-    await showApprovalHistory(SECRETS);
+    await showApprovalHistory(SECRETS, { readCli: async () => undefined });
 
     expect(vscode.window.showErrorMessage).toHaveBeenCalledWith(
       `${PRODUCT_NAMES.code}: approval history could not be loaded, Service temporarily unavailable.`,
     );
+  });
+
+  it('lists the decisions the AGI CLI recorded, without needing a sign-in', async () => {
+    vi.spyOn(api, 'getAccountToken').mockResolvedValue(undefined);
+    vi.mocked(vscode.window.showQuickPick).mockResolvedValue(undefined);
+
+    await showApprovalHistory(SECRETS, {
+      readCli: async () => [
+        {
+          timestamp: '2026-12-10T09:00:00Z',
+          decision: 'approved',
+          toolName: 'edit_file',
+          target: 'src/tasks.js',
+        },
+        {
+          timestamp: '2026-12-10T09:05:00Z',
+          decision: 'denied',
+          toolName: 'run_command',
+          target: 'npm test',
+          reason: 'user denied',
+        },
+      ],
+    });
+
+    const items = vi
+      .mocked(vscode.window.showQuickPick)
+      .mock.calls.at(-1)?.[0] as vscode.QuickPickItem[];
+    expect(items.map((item) => item.label)).toEqual(['$(x) run_command', '$(check) edit_file']);
+    expect(items[0]?.detail).toBe('npm test (user denied)');
+    expect(items[0]?.description).toContain('Denied');
+    expect(items.some((item) => item.label.includes('No approvals decided yet'))).toBe(false);
   });
 });
