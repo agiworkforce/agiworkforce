@@ -334,7 +334,7 @@ export function WebAppShell({
     const worst = getWorstUsageWindow(managedUsageSummary);
     return worst
       ? { percent: worst.percentUsed, ...describeUsageWindow(worst) }
-      : { percent: 0, windowLabel: undefined, resetLabel: null };
+      : { percent: 0, bucket: undefined, windowLabel: undefined, resetLabel: null };
   }, [managedUsageSummary]);
   const handleSelectSession = useCallback(
     (id: string) => router.push(conversationHref(id)),
@@ -612,6 +612,7 @@ export function WebAppShell({
     showUsageWidget: currentTier !== undefined && !isFreeTier && managedUsageSummary !== null,
     budgetPercent: managedBudget.percent,
     budgetWindowLabel: managedBudget.windowLabel,
+    budgetWindow: managedBudget.bucket,
     budgetResetLabel: managedBudget.resetLabel,
     onOpenUsage: handleOpenUsage,
     onSelect: handleSelectSession,

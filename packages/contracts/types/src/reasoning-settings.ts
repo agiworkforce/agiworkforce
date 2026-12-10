@@ -1,6 +1,7 @@
 import {
   getModelMetadataById,
   getModelReasoning,
+  getProviderOffering,
   splitEffortsByEntitlement,
   type ModelReasoning,
 } from './model-catalog';
@@ -202,11 +203,22 @@ export function sendPolicyReasons(policy: ThinkingSendPolicy): boolean {
   return !policy.showsSwitch && policy.effort !== undefined;
 }
 
+/**
+ * Whether the request for this turn asks the model to reason. A free-quota
+ * offering key is not a catalog model: its route ignores the thinking switch
+ * and turns reasoning on only for an offering that requires it, so the
+ * offering decides, not the switch.
+ */
 export function turnRequestsReasoning(params: {
   modelId: string | null | undefined;
   requestedThinking: boolean | undefined;
   requestedEffort?: string | undefined;
 }): boolean {
+  const offering =
+    params.modelId && !getModelMetadataById(params.modelId)
+      ? getProviderOffering(params.modelId)
+      : null;
+  if (offering?.quotaProbeProtocol) return offering.quotaThinkingRequired === true;
   return sendPolicyReasons(resolveThinkingSendPolicy(params));
 }
 

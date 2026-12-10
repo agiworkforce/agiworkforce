@@ -8,6 +8,7 @@
  */
 
 export * from './explicit-search-intent';
+export * from './non-lookup-time-words';
 export * from './place-intent';
 export * from './quoted-request-material';
 export * from './search-language';

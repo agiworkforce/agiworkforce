@@ -199,7 +199,7 @@ import {
   type CloudWorkModeRequest,
   type SendPreviewPresentation,
 } from '@agiworkforce/types';
-import { hasExplicitWebFetchIntent, hasExplicitWebSearchIntent } from '@agiworkforce/search';
+import { hasExplicitLookupIntent, hasExplicitWebFetchIntent } from '@agiworkforce/search';
 import { isWebSearchAvailable } from '@/lib/web-search-support';
 import { TranscriptNotice } from '../messages/TranscriptNotice';
 import {
@@ -1811,7 +1811,7 @@ const ChatComposerNewComponent = ({
         attachments: attachments.map(freeModelAttachmentKind),
       });
   const explicitSearchRequest =
-    hasExplicitWebSearchIntent(message) || hasExplicitWebFetchIntent(message);
+    hasExplicitLookupIntent(message) || hasExplicitWebFetchIntent(message);
   const { promotion: freeModelPromotion } = useFreeModelPromotion(
     isFreeBillingPlanTier(entitlementTier),
   );

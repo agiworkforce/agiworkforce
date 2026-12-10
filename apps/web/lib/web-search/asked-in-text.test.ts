@@ -1,10 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
-import { hasExplicitWebSearchIntent } from '@agiworkforce/search';
+import { hasExplicitWebSearchIntent, withoutNonLookupTimeWords } from '@agiworkforce/search';
 
 vi.mock('@/lib/observability/span', () => ({ annotateActiveSpan: vi.fn() }));
 
 import { webSearchAskedInText } from './asked-in-text';
-import { withoutNonLookupTimeWords } from './non-lookup-time-words';
 import { detectFreshnessIntent, resolveWebSearchRequirement } from './required-search';
 
 describe('webSearchAskedInText', () => {
@@ -42,6 +41,14 @@ const STILL_ASKS = [
   "what's the weather today",
   'What is the latest Node.js release?',
   'I want to know the Apple stock price today',
+  'what happened in the US election today',
+  'latest on the Fed today',
+  'weather today',
+  "What's the top story in the US today?",
+  'Is the US in a recession right now?',
+  'What version of Python is out right now?',
+  'Are you able to check the news today?',
+  'Do I need an umbrella today?',
 ];
 
 describe('a time word that only dates the user, the clock or the assistant', () => {

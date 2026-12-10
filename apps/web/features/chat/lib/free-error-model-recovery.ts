@@ -1,5 +1,5 @@
 import type { ChatMessage } from '@agiworkforce/unified-chat';
-import { hasExplicitWebFetchIntent, hasExplicitWebSearchIntent } from '@agiworkforce/search';
+import { hasExplicitLookupIntent, hasExplicitWebFetchIntent } from '@agiworkforce/search';
 import { hasExplicitCodeExecutionIntent } from '@/lib/code-execution/explicit-execution-intent';
 import { evaluateModelCompatibility } from '../components/Composer/model-compatibility';
 
@@ -37,7 +37,7 @@ export function hasCompatibleFreeErrorRecoveryModel(
     replay?.officeCreationEnabled ||
     replay?.hasSkillInstruction ||
     replay?.workMode === 'agiwork' ||
-    hasExplicitWebSearchIntent(userMessage.content) ||
+    hasExplicitLookupIntent(userMessage.content) ||
     hasExplicitWebFetchIntent(userMessage.content) ||
     hasExplicitCodeExecutionIntent(userMessage.content),
   );

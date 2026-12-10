@@ -275,6 +275,29 @@ describe('a picture whose header reads but whose data does not', () => {
     );
   });
 
+  it('repairs a JPEG that lacks only its end marker, every pixel present', async () => {
+    const whole = await noise(320, 240).jpeg().toBuffer();
+    const noEnd = whole.subarray(0, whole.length - 2);
+    expect(await decodesStrictly(noEnd)).toBe(false);
+    expect(await checkModelImageDecode(noEnd)).toBe('repairable');
+
+    const image = await prepareModelImage(noEnd, 'photo.jpg');
+    expect(image.mimeType).toBe('image/jpeg');
+    expect(await decodesStrictly(image.data)).toBe(true);
+    expect(image.note).toBe(
+      '[photo.jpg has damaged image data; the model is shown the part that could be read]',
+    );
+  });
+
+  it('still refuses a JPEG cut off inside its scan data', async () => {
+    const whole = await noise(320, 240).jpeg().toBuffer();
+    const cut = whole.subarray(0, Math.floor(whole.length * 0.6));
+    expect(await checkModelImageDecode(cut)).toBe('unreadable');
+    await expect(prepareModelImage(cut, 'photo.jpg')).rejects.toEqual(
+      new ModelImageUnreadableError('photo.jpg'),
+    );
+  });
+
   it('uses a verdict already found for the same bytes instead of decoding again', async () => {
     const cut = handEncodedPng('cut');
     // Told the bytes are unreadable, it refuses without looking.

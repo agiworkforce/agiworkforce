@@ -232,6 +232,7 @@ vi.mock('@agiworkforce/ui', async (importOriginal) => {
       showUsageWidget?: boolean;
       budgetPercent?: number;
       budgetWindowLabel?: string;
+      budgetWindow?: string;
       sessions?: unknown[];
       projects?: unknown[];
       navItems?: Array<{ id: string }>;
@@ -291,6 +292,7 @@ vi.mock('@agiworkforce/ui', async (importOriginal) => {
           data-testid="app-sidebar-usage"
           data-shown={String(props.showUsageWidget ?? false)}
           data-window={props.budgetWindowLabel ?? ''}
+          data-window-bucket={props.budgetWindow ?? ''}
         >
           {props.budgetPercent ?? 0}
         </span>
@@ -1134,6 +1136,11 @@ describe('WebAppShell responsive navigation', () => {
     expect(screen.getByTestId('app-sidebar-usage')).toHaveAttribute(
       'data-window',
       'Current session',
+    );
+    // The bucket goes beside the English name so the sidebar words it in the reader's language.
+    expect(screen.getByTestId('app-sidebar-usage')).toHaveAttribute(
+      'data-window-bucket',
+      'session',
     );
   });
 

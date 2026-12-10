@@ -16,9 +16,14 @@ jest.mock('@/stores/settingsStore', () => ({
     selector({ hapticsEnabled: false }),
 }));
 
+import {
+  ManagedCloudConversationWireSchema,
+  normalizeManagedCloudConversation,
+} from '@agiworkforce/cloud-contracts';
 import { ContextWindowFullCard } from '@/src/features/chat/components/ContextWindowFullCard';
 import { ContinuedFromDivider } from '@/src/features/chat/components/ContinuedFromDivider';
 import { CONTEXT_FULL_COPY } from '@/src/features/chat/contextWindowFull';
+import { normalizeManagedCloudConversationForMobile } from '@/stores/chat/managedCloudConversationSummary';
 
 describe('ContextWindowFullCard', () => {
   it('shows the reason and no New chat for a chat holding own-key or local messages', () => {
@@ -132,5 +137,38 @@ describe('ContinuedFromDivider', () => {
     expect(screen.getByText('Continued from an earlier chat')).toBeOnTheScreen();
     expect(screen.queryByRole('link')).not.toBeOnTheScreen();
     expect(screen.queryByRole('button', { name: 'Summary' })).not.toBeOnTheScreen();
+  });
+  it('shows the summary of a chat whose original was purged, as the server now reads it', () => {
+    const conversation = normalizeManagedCloudConversationForMobile(
+      normalizeManagedCloudConversation(
+        ManagedCloudConversationWireSchema.parse({
+          id: 'cont-1',
+          title: 'Trip plan, continued',
+          model: null,
+          project_id: null,
+          pinned: false,
+          starred: false,
+          archived: false,
+          is_temporary: false,
+          continued_from: { conversation_id: null, title: null },
+          continuation_summary: 'We compared three routes.',
+          created_at: '2026-12-09T10:00:00.000Z',
+          updated_at: '2026-12-09T10:00:00.000Z',
+        }),
+      ),
+    );
+    // The screen renders the divider whenever the chat carries a link object.
+    expect(conversation.continuedFrom).toEqual({ conversationId: null, title: null });
+
+    render(
+      <ContinuedFromDivider
+        continuedFrom={conversation.continuedFrom!}
+        summary={conversation.continuationSummary}
+        onOpenOriginal={jest.fn()}
+      />,
+    );
+    expect(screen.getByText('Continued from an earlier chat')).toBeOnTheScreen();
+    fireEvent.press(screen.getByRole('button', { name: 'Summary' }));
+    expect(screen.getByText('We compared three routes.')).toBeOnTheScreen();
   });
 });

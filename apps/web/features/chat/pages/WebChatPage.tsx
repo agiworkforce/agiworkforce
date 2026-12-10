@@ -107,8 +107,10 @@ import {
   extraUsageCreditsOf,
   isAutoModeModelId,
   paywallLimitHeadline,
+  SAFETY_DECLINED_ANSWER,
   selectUsageWarning,
 } from '@agiworkforce/types';
+import { translateUi } from '@agiworkforce/ui/translate';
 import {
   ContinuedFromHeader,
   UsageWarningBanner,
@@ -860,16 +862,33 @@ export function toChatMessage(m: Message, conversationId: string): ChatMessage {
         }
       : undefined;
 
-  return presentSafetyDeclinedTurn({
-    id: m.id,
-    conversationId,
-    role: m.role === 'system' ? 'assistant' : m.role,
-    content: m.content,
-    createdAt: m.createdAt,
-    isStreaming: m.isStreaming,
-    attachments: m.attachments,
-    metadata,
-  });
+  return withDeclinedSentenceTranslated(
+    presentSafetyDeclinedTurn({
+      id: m.id,
+      conversationId,
+      role: m.role === 'system' ? 'assistant' : m.role,
+      content: m.content,
+      createdAt: m.createdAt,
+      isStreaming: m.isStreaming,
+      attachments: m.attachments,
+      metadata,
+    }),
+  );
+}
+
+/**
+ * The server ends a turn its provider blocked with the declined sentence in
+ * English, and stores it that way so every later turn replays the same words.
+ * The reader sees it in their own language, as a row saved before that change
+ * already is.
+ */
+function withDeclinedSentenceTranslated(message: ChatMessage): ChatMessage {
+  if (message.role !== 'assistant' || message.isStreaming) return message;
+  if (typeof message.content !== 'string' || message.content.trim() !== SAFETY_DECLINED_ANSWER) {
+    return message;
+  }
+  const translated = translateUi('errors', 'turn.safetyDeclined', SAFETY_DECLINED_ANSWER);
+  return translated === message.content ? message : { ...message, content: translated };
 }
 
 export interface ChatMessageProjection {
@@ -2030,7 +2049,7 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
     const worst = getWorstUsageWindow(managedUsageSummary);
     return worst
       ? { percent: worst.percentUsed, ...describeUsageWindow(worst) }
-      : { percent: 0, windowLabel: undefined, resetLabel: null };
+      : { percent: 0, bucket: undefined, windowLabel: undefined, resetLabel: null };
   }, [managedUsageSummary]);
 
   const messages = useChatStore((s) => s.messages);
@@ -7296,20 +7315,23 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
     paywallOwnsTurn: showsInlinePaywall,
   });
   const lastChatMessage = chatMessages[chatMessages.length - 1];
-  const continuedFrom = displayedConversation?.continuedFrom;
+  const linkedFrom = displayedConversation?.continuedFrom ?? null;
   const continuationSummary = displayedConversation?.continuationSummary ?? null;
-  const continuedFromHeader = useMemo(
-    () =>
-      continuedFrom ? (
-        <ContinuedFromHeader
-          continuedFrom={continuedFrom}
-          summary={continuationSummary}
-          hrefFor={conversationHref}
-          renderLink={renderContinuedFromLink}
-        />
-      ) : null,
-    [continuedFrom, continuationSummary],
-  );
+  const continuedFromHeader = useMemo(() => {
+    // A continuation whose original was purged loses the link but keeps the
+    // summary the model still reads, so it shows as continued from an earlier
+    // chat with that summary readable. A chat with neither shows no header.
+    const continuedFrom =
+      linkedFrom ?? (continuationSummary?.trim() ? { conversationId: null, title: null } : null);
+    return continuedFrom ? (
+      <ContinuedFromHeader
+        continuedFrom={continuedFrom}
+        summary={continuationSummary}
+        hrefFor={conversationHref}
+        renderLink={renderContinuedFromLink}
+      />
+    ) : null;
+  }, [linkedFrom, continuationSummary]);
   const refusedChatMessage = chatMessages[chatMessages.length - 2];
   const contextWindowFullNotice = (
     <ContextWindowFullNotice
@@ -7672,6 +7694,7 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
       managedUsageSummary !== null,
     budgetPercent: managedBudget.percent,
     budgetWindowLabel: managedBudget.windowLabel,
+    budgetWindow: managedBudget.bucket,
     budgetResetLabel: managedBudget.resetLabel,
     onOpenUsage: handleSidebarOpenUsage,
     onSelect: handleSidebarSelect,

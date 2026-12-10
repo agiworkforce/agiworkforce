@@ -4869,11 +4869,15 @@ export function useChatStream(
         ...(assistantParentId ? { parentId: assistantParentId } : {}),
         metadata: {
           artifactDerivation: EXPLICIT_ARTIFACT_DERIVATION_POLICY,
-          reasoningRequested: turnRequestsReasoning({
-            modelId: model,
-            requestedThinking,
-            requestedEffort,
-          }),
+          // A local model's request carries no thinking switch, so it asks for
+          // none; reasoning it streams anyway still shows once it arrives.
+          reasoningRequested:
+            !localModel &&
+            turnRequestsReasoning({
+              modelId: model,
+              requestedThinking,
+              requestedEffort,
+            }),
           ...(options.webSearch ? { webSearchRequested: true } : {}),
           ...(webSearchAskedInText(content) ? { webSearchAskedInText: true } : {}),
           ...(asksForSourceList(content) ? { sourceListAskedInText: true } : {}),

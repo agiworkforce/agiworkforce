@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { listCanonicalModels, type ModelMetadata } from '../model-catalog';
+import { getProviderOfferings, listCanonicalModels, type ModelMetadata } from '../model-catalog';
 import {
   resolveThinkingSendPolicy,
   showsThinkingSwitch,
@@ -194,5 +194,23 @@ describe('whether a turn requests reasoning', () => {
       }).alwaysOn;
       expect(reasons, model.id).toBe(alwaysOn);
     }
+  });
+
+  const chatOfferings = Object.entries(getProviderOfferings()).filter(
+    ([, offering]) => offering.quotaProbeProtocol === 'chat',
+  );
+  const plainOffering = chatOfferings.find(([, offering]) => !offering.quotaThinkingRequired);
+  const thinkingOffering = chatOfferings.find(([, offering]) => offering.quotaThinkingRequired);
+
+  it('follows a free-quota offering, not the thinking switch its route ignores', () => {
+    if (!plainOffering || !thinkingOffering) {
+      throw new Error('The catalog has no free-quota chat offering for this contract.');
+    }
+    expect(turnRequestsReasoning({ modelId: plainOffering[0], requestedThinking: true })).toBe(
+      false,
+    );
+    expect(turnRequestsReasoning({ modelId: thinkingOffering[0], requestedThinking: false })).toBe(
+      true,
+    );
   });
 });

@@ -488,6 +488,31 @@ describe('chatStore, streaming state', () => {
       expect(answer?.metadata?.webSearchAskedInText).toBe(true);
     });
 
+    it.each([
+      ['I have 3 apples today and ate 2 yesterday; how many do I have now?', false],
+      ['Which AI model are you, who made you, and what is today’s date?', false],
+      ['what happened in the US election today', true],
+    ])(
+      'reads a time word that only dates the user, the clock or the assistant as no search request: %s',
+      async (text, asked) => {
+        seedCloudConversation();
+        useChatStore.setState({
+          features: { webSearch: false, imageGen: true, health: false, codeExecution: false },
+        });
+        mockStreamChat.mockImplementation(async (_body, callbacks) => {
+          callbacks.onDelta({ content: 'An answer.' });
+          callbacks.onDone();
+        });
+
+        await act(async () => {
+          await getState().sendMessage(CONV_ID, text, CLOUD_MODEL);
+        });
+
+        const answer = (getState().messages[CONV_ID] ?? []).find((m) => m.role === 'assistant');
+        expect(answer?.metadata?.webSearchAskedInText === true).toBe(asked);
+      },
+    );
+
     it('notes neither when search was off and the question did not ask for one', async () => {
       seedCloudConversation();
       useChatStore.setState({

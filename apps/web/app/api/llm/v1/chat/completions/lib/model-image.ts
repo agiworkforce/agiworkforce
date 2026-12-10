@@ -86,7 +86,24 @@ async function decodes(data: Buffer, failOn: 'warning' | 'truncated'): Promise<b
  */
 export async function checkModelImageDecode(data: Buffer): Promise<ModelImageDecodeVerdict> {
   if (await decodes(data, 'warning')) return 'intact';
-  return (await decodes(data, 'truncated')) ? 'repairable' : 'unreadable';
+  if (await decodes(data, 'truncated')) return 'repairable';
+  const restored = withJpegEndRestored(data);
+  return restored && (await decodes(restored, 'warning')) ? 'repairable' : 'unreadable';
+}
+
+const JPEG_END_MARKER = Buffer.from([0xff, 0xd9]);
+
+/**
+ * A JPEG that lacks only its closing end-of-image marker, with the marker put
+ * back; `null` for anything else. Every pixel of such a file is present and a
+ * browser draws it whole, but libvips calls it a premature end under any
+ * `failOn`. Only a strict decode of the restored bytes counts: a JPEG cut off
+ * inside its scan data also reads under `truncated` once the marker is added.
+ */
+function withJpegEndRestored(data: Buffer): Buffer | null {
+  if (data.length < 4 || data[0] !== 0xff || data[1] !== 0xd8) return null;
+  if (data.subarray(-2).equals(JPEG_END_MARKER)) return null;
+  return Buffer.concat([data, JPEG_END_MARKER]);
 }
 
 export interface PrepareModelImageOptions {
@@ -134,6 +151,7 @@ export async function prepareModelImage(
   const verdict = options.decodeVerdict ?? (await checkModelImageDecode(data));
   if (verdict === 'unreadable') throw new ModelImageUnreadableError(filename);
   const damaged = verdict === 'repairable';
+  const source = damaged ? (withJpegEndRestored(data) ?? data) : data;
 
   const animated = (metadata.pages ?? 1) > 1;
   const note = damaged
@@ -161,7 +179,7 @@ export async function prepareModelImage(
       let encoded: Buffer;
       try {
         encoded = await encode(
-          sharp(data, {
+          sharp(source, {
             animated: false,
             autoOrient: true,
             limitInputPixels: MODEL_IMAGE_MAX_INPUT_PIXELS,

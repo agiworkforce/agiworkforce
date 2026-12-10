@@ -12,6 +12,7 @@ import {
   getProviderOfferings,
   isExecutableImageModel,
   isModelLive,
+  turnRequestsReasoning,
 } from '@agiworkforce/types';
 import {
   MessageBubble,
@@ -53,7 +54,17 @@ function freeOfferingKey(protocol: string): string {
 }
 const FREE_VIDEO_KEY = freeOfferingKey('video-async');
 const FREE_IMAGE_KEY = freeOfferingKey('image-sync');
-const FREE_CHAT_KEY = freeOfferingKey('chat');
+// A free-quota chat offering whose route turns reasoning on, so a pending turn
+// on it really did ask the model to think.
+const FREE_THINKING_CHAT_KEY = Object.entries(getProviderOfferings()).find(
+  ([, offering]) =>
+    offering.identityStatus === 'exact' &&
+    offering.quotaProbeProtocol === 'chat' &&
+    offering.quotaThinkingRequired === true,
+)?.[0];
+if (!FREE_THINKING_CHAT_KEY) {
+  throw new Error('The catalog must expose a free chat offering that reasons');
+}
 
 // Inline stub for the dynamically-imported markdown renderer so tests don't
 // depend on next/dynamic async resolution. importOriginal preserves every
@@ -731,11 +742,14 @@ describe('MessageBubble', () => {
             content: '',
             isStreaming: true,
             timestamp: new Date(),
-            model: FREE_CHAT_KEY,
+            model: FREE_THINKING_CHAT_KEY,
             metadata: {
-              model: FREE_CHAT_KEY,
-              requestedModel: FREE_CHAT_KEY,
-              reasoningRequested: true,
+              model: FREE_THINKING_CHAT_KEY,
+              requestedModel: FREE_THINKING_CHAT_KEY,
+              reasoningRequested: turnRequestsReasoning({
+                modelId: FREE_THINKING_CHAT_KEY,
+                requestedThinking: false,
+              }),
             },
           })}
         />,
@@ -755,11 +769,14 @@ describe('MessageBubble', () => {
             content: '',
             isStreaming: true,
             timestamp: new Date(Date.now() - 95_000),
-            model: FREE_CHAT_KEY,
+            model: FREE_THINKING_CHAT_KEY,
             metadata: {
-              model: FREE_CHAT_KEY,
-              requestedModel: FREE_CHAT_KEY,
-              reasoningRequested: true,
+              model: FREE_THINKING_CHAT_KEY,
+              requestedModel: FREE_THINKING_CHAT_KEY,
+              reasoningRequested: turnRequestsReasoning({
+                modelId: FREE_THINKING_CHAT_KEY,
+                requestedThinking: false,
+              }),
             },
           })}
         />,
