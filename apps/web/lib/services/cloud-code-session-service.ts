@@ -1161,12 +1161,18 @@ async function resolveGithubInstallationForRepository(
     ? installations.find((installation) => installation.installationId === preferredInstallationId)
     : undefined;
   if (preferredInstallationId && !preferred) return null;
+  // An installation covers only its own account's repositories. A URL owned by
+  // anyone else (someone's public repository pasted by URL) gets no installation,
+  // and so no credential: it clones anonymously, as it would with none linked.
+  const fullName = `${parsed.owner}/${parsed.repo}`.toLowerCase();
   const match =
     preferred ??
     installations.find(
       (installation) => installation.login.toLowerCase() === parsed.owner.toLowerCase(),
     ) ??
-    (installations.length === 1 ? installations[0] : undefined);
+    installations.find((installation) =>
+      installation.verifiedRepositories?.some((name) => name.toLowerCase() === fullName),
+    );
   if (!match) return null;
   return {
     installationId: match.installationId,
