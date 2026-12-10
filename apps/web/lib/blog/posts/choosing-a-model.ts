@@ -76,7 +76,7 @@ Price can also depend on the prompt. Some models charge more per token past a ce
 
 ## When nothing fits
 
-When none of the task's preferred models can serve, the router tries the plan's fallback slot. If that also fails, it does not give up: it walks the plan's other slots that can do the task, under the same rules, so a workspace that blocks a provider or an account missing a model still gets another model from its plan. If only unhealthy candidates remain, it tries health fallbacks. Only when nothing in the plan qualifies does it return \`no_eligible_route\`, with the reasons it collected for each model it rejected. A decision that succeeds also carries an ordered list of fallback routes, with routes for the same model ahead of routes for a different one.
+When none of the task's preferred models can serve, the router tries the plan's fallback slot, then the plan's other slots that can do the task, under the same rules. If only unhealthy candidates remain, it tries health fallbacks. Only when nothing in the plan qualifies does it return \`no_eligible_route\`, with the reasons for each model it rejected. A decision that succeeds also carries an ordered list of fallback routes, with routes for the same model ahead of routes for a different one.
 
 A person can also pick a model by hand. The router then checks that one model against the same eligibility rules and returns it as an explicit choice, or refuses with the reasons.
 
