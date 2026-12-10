@@ -256,8 +256,13 @@ card showed the raw plan id; the flag list called the routing control's own per-
 misconfigured; and suspend, ban and restore needed no step-up (they now need `admin.account_status`,
 bound to the action and the account). A rebuilt console showed all five fixed: suspend asked
 "Confirm it is you", cancelling it changed nothing, and the code suspended the account with the
-proof, the use and the reason in the security audit log; restore within the five-minute window
-took a fresh grant bound to restore without asking again. The same pass switched a model off and
+proof, the use and the reason in the security audit log. Within five minutes of that code, a
+restore and a second suspend from the account card each took their own grant without asking; after
+five minutes the account card asked again. While suspended, the customer could still sign in (only
+Ban reaches the identity provider), and every request was refused with the appeal notice; after
+restore they were served again. The suspend dialogs promised a sign-out that suspend does not do;
+their copy now says what happens. How a suspended person sees that notice on the web is
+WEB-SUSPENDED-ACCOUNT-HOME-01. The same pass switched a model off and
 on and saw a turn pinned to it refused, then served, and the model leave and return to the picker. What it left
 open is in `audit/registers/known-flaws.md` (STAFF-CONSOLE-NOTICE-COVERS-01, STAFF-CONSOLE-RAW-IDS-01,
 STAFF-CONSOLE-MONEY-MISMATCH-01).
