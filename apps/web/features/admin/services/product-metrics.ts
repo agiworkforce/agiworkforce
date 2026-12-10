@@ -16,6 +16,8 @@ import { logger } from '@/lib/logger';
 import { readSettingStrict } from '@/lib/server/settings-registry';
 import { readEconomicsSummary } from '@/features/admin/services/economics-summary';
 
+import { countedAccount, platformAdminIds } from './stats-population';
+
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 const MONTHS_PER_YEAR = 12;
 const SUPPORT_ADJUSTMENT_KIND = 'support_adjustment';
@@ -68,7 +70,17 @@ function absolute(metric: ProductMetricKey, numerator: number): ProductMetricVal
  * `provider_cost_events.occurred_at`, each within [from, to), where `from` and
  * `to` name the query parameters that bound the window.
  */
-export function activityUserIds(from: string, to: string): string {
+export function activityUserIds(from: string, to: string, adminIdsParam?: string): string {
+  const union = activityUnion(from, to);
+  if (!adminIdsParam) return union;
+  return `select activity.user_id
+      from (
+        ${union}
+      ) activity
+     where ${countedAccount('activity.user_id', adminIdsParam)}`;
+}
+
+function activityUnion(from: string, to: string): string {
   return `select user_id
       from public.product_analytics_events
      where user_id is not null
@@ -100,13 +112,14 @@ export function paidSubscriptionUserIds(statuses: string): string {
 
 const ACTIVE_USERS_QUERY = `select count(distinct user_id) as users
   from (
-    ${activityUserIds('$1', '$2')}
-  ) activity`;
+    ${activityUserIds('$1', '$2', '$3')}
+  ) counted`;
 
 async function activeUsers(db: DatabaseAdapter, from: Date, to: Date): Promise<number> {
   const rows = await db.query<{ users: string | number }>(ACTIVE_USERS_QUERY, [
     from.toISOString(),
     to.toISOString(),
+    platformAdminIds(),
   ]);
   return toNumber(rows[0]?.users);
 }
@@ -134,11 +147,12 @@ const RETENTION_QUERY = `with cohort as (
     select id
       from public.profiles
      where created_at >= $1 and created_at < $2
+       and ${countedAccount('profiles.id', '$5')}
   ),
   returned as (
     select distinct a.user_id
       from (
-        ${activityUserIds('$3', '$4')}
+        ${activityUserIds('$3', '$4', '$5')}
       ) a
       join cohort c on c.id = a.user_id
   )
@@ -174,12 +188,15 @@ async function retention(
     cohortEnd.toISOString(),
     windowStart.toISOString(),
     windowEnd.toISOString(),
+    platformAdminIds(),
   ]);
   return measure(metric, toNumber(rows[0]?.returned_users), toNumber(rows[0]?.cohort_size));
 }
 
 const CONVERSION_QUERY = `with signups as (
-    select id from public.profiles where created_at >= $1 and created_at < $2
+    select id from public.profiles
+     where created_at >= $1 and created_at < $2
+       and ${countedAccount('profiles.id', '$4')}
   )
   select
     (select count(*) from signups) as signups,
@@ -191,15 +208,18 @@ const CONVERSION_QUERY = `with signups as (
 
 const CHURN_QUERY = `select count(*) as churned
   from public.subscriptions
- where canceled_at >= $1 and canceled_at < $2`;
+ where canceled_at >= $1 and canceled_at < $2
+   and ${countedAccount('subscriptions.user_id', '$3')}`;
 
 const PAID_SUBSCRIBERS_QUERY = `select count(*) as subscribers
   from public.subscriptions
- where status = any($1::text[]) and plan_tier <> 'free'`;
+ where status = any($1::text[]) and plan_tier <> 'free'
+   and ${countedAccount('subscriptions.user_id', '$2')}`;
 
 const PLAN_MIX_QUERY = `select plan_tier, count(*) as subscribers
   from public.subscriptions
  where status = any($1::text[]) and plan_tier <> 'free'
+   and ${countedAccount('subscriptions.user_id', '$2')}
  group by plan_tier`;
 
 /** Entitled subscriptions on a paid plan, by plan, largest first. */
@@ -208,7 +228,7 @@ export async function readPaidPlanMix(
 ): Promise<Array<{ plan: string; count: number }>> {
   const rows = await db.query<{ plan_tier: string | null; subscribers: string | number }>(
     PLAN_MIX_QUERY,
-    [ACTIVE_SUBSCRIPTION_STATUSES],
+    [ACTIVE_SUBSCRIPTION_STATUSES, platformAdminIds()],
   );
   return rows
     .filter((row): row is { plan_tier: string; subscribers: string | number } => !!row.plan_tier)
@@ -223,11 +243,13 @@ const PLAN_CHANGE_QUERY = `select
   from public.product_analytics_events
  where event_name = 'plan_changed'
    and occurred_at >= $1 and occurred_at < $2
+   and ${countedAccount('product_analytics_events.user_id', '$3')}
  group by 1, 2`;
 
 const SUPPORT_COST_QUERY = `select coalesce(sum(amount_cents), 0) as amount_cents
   from public.cogs_adjustments
- where occurred_at >= $1 and occurred_at < $2 and kind = $3`;
+ where occurred_at >= $1 and occurred_at < $2 and kind = $3
+   and ${countedAccount('cogs_adjustments.user_id', '$4')}`;
 
 const SNAPSHOT_QUERY = `select numerator
   from public.product_metric_days
@@ -245,6 +267,7 @@ const QUALITY_QUERY = `select
     count(*) as events
   from public.product_analytics_events
  where occurred_at >= $1 and occurred_at < $2
+   and ${countedAccount('product_analytics_events.user_id', '$3')}
  group by 1, 2, 3`;
 
 function monthlyPriceMicrousd(planTier: string | null | undefined): number {
@@ -379,6 +402,7 @@ export async function readProductMetrics(
   const db = input.db ?? getNeonDb();
   const { from, to } = input;
   const statuses = ACTIVE_SUBSCRIPTION_STATUSES;
+  const adminIds = platformAdminIds();
 
   const [daily, weekly, monthly] = await Promise.all([
     activeUsers(db, new Date(to.getTime() - MS_PER_DAY), to),
@@ -397,20 +421,27 @@ export async function readProductMetrics(
       from.toISOString(),
       to.toISOString(),
       statuses,
+      adminIds,
     ]),
-    db.query<{ churned: string | number }>(CHURN_QUERY, [from.toISOString(), to.toISOString()]),
+    db.query<{ churned: string | number }>(CHURN_QUERY, [
+      from.toISOString(),
+      to.toISOString(),
+      adminIds,
+    ]),
     db.query<{ plan_tier: string | null; subscribers: string | number }>(PLAN_MIX_QUERY, [
       statuses,
+      adminIds,
     ]),
     db.query<{
       plan_tier: string | null;
       previous_plan_tier: string | null;
       changes: string | number;
-    }>(PLAN_CHANGE_QUERY, [from.toISOString(), to.toISOString()]),
+    }>(PLAN_CHANGE_QUERY, [from.toISOString(), to.toISOString(), adminIds]),
     db.query<{ amount_cents: string | number }>(SUPPORT_COST_QUERY, [
       from.toISOString(),
       to.toISOString(),
       SUPPORT_ADJUSTMENT_KIND,
+      adminIds,
     ]),
   ]);
 
@@ -436,6 +467,7 @@ export async function readProductMetrics(
   const qualityRows = await db.query<QualityRow>(QUALITY_QUERY, [
     from.toISOString(),
     to.toISOString(),
+    adminIds,
   ]);
 
   return {
@@ -494,6 +526,7 @@ export async function rollUpProductMetrics(
 
   const subscriberRows = await db.query<{ subscribers: string | number }>(PAID_SUBSCRIBERS_QUERY, [
     ACTIVE_SUBSCRIPTION_STATUSES,
+    platformAdminIds(),
   ]);
   const paidSubscribers = toNumber(subscriberRows[0]?.subscribers);
   const snapshotWritten = await db.execute(SUBSCRIBER_SNAPSHOT_INSERT, [

@@ -18,6 +18,8 @@ import {
   grantBonusCredits as grantBonusCreditLot,
 } from '@/lib/services/bonus-credit-service';
 
+import { countedAccount, platformAdminIds } from './stats-population';
+
 export interface GrowthPoint {
   day: string;
   signups: number;
@@ -103,8 +105,14 @@ function asNumber(value: unknown): number {
   return Number.isFinite(parsed) ? parsed : 0;
 }
 
-export async function readOperatorOverview(): Promise<OperatorOverview> {
-  const db = getNeonDb();
+/**
+ * Accounts, plans and signups count customers only (`stats-population.ts`).
+ * Feedback and beta applications are work queues, so every row counts there.
+ */
+export async function readOperatorOverview(
+  db: DatabaseAdapter = getNeonDb(),
+): Promise<OperatorOverview> {
+  const adminIds = platformAdminIds();
 
   // Counted in one round trip rather than four. These are whole-table counts on
   // an operator page, so the cost is the scan, not the number of statements.
@@ -116,18 +124,23 @@ export async function readOperatorOverview(): Promise<OperatorOverview> {
     feedback_7: string;
   }>(
     `select
-       (select count(*) from public.profiles) as users_total,
-       (select count(*) from public.profiles where created_at > now() - interval '7 days') as users_7,
-       (select count(*) from public.profiles where created_at > now() - interval '30 days') as users_30,
+       (select count(*) from public.profiles where ${countedAccount('profiles.id', '$1')}) as users_total,
+       (select count(*) from public.profiles
+         where created_at > now() - interval '7 days' and ${countedAccount('profiles.id', '$1')}) as users_7,
+       (select count(*) from public.profiles
+         where created_at > now() - interval '30 days' and ${countedAccount('profiles.id', '$1')}) as users_30,
        (select count(*) from public.feedback) as feedback_total,
        (select count(*) from public.feedback where created_at > now() - interval '7 days') as feedback_7`,
+    [adminIds],
   );
 
   const tiers = await db.query<{ plan_tier: string; status: string; count: string }>(
     `select plan_tier, status, count(*)::text as count
        from public.subscriptions
+      where ${countedAccount('subscriptions.user_id', '$1')}
       group by plan_tier, status
       order by count(*) desc`,
+    [adminIds],
   );
 
   const beta = await db.query<{ status: string; count: string }>(
@@ -148,8 +161,10 @@ export async function readOperatorOverview(): Promise<OperatorOverview> {
             ) as d(day)
        left join public.profiles p
          on date_trunc('day', p.created_at) = d.day
+        and ${countedAccount('p.id', '$1')}
       group by d.day
       order by d.day`,
+    [adminIds],
   );
 
   const betaCounts = { pending: 0, approved: 0, rejected: 0 };
@@ -223,8 +238,11 @@ export async function readRecentFeedback(limit = 50): Promise<FeedbackRow[]> {
   }));
 }
 
-export async function readRecentUsers(limit = 50): Promise<UserRow[]> {
-  const db = getNeonDb();
+/** Newest customer accounts; staff and test accounts are found by the account lookup. */
+export async function readRecentUsers(
+  limit = 50,
+  db: DatabaseAdapter = getNeonDb(),
+): Promise<UserRow[]> {
   // The credit row is the CURRENT period only; an older period would show a
   // stale balance next to a live plan.
   const rows = await db.query<{
@@ -250,9 +268,10 @@ export async function readRecentUsers(limit = 50): Promise<UserRow[]> {
           order by period_end desc
           limit 1
        ) tc on true
+      where ${countedAccount('p.id', '$2')}
       order by p.created_at desc
       limit $1`,
-    [Math.min(Math.max(limit, 1), 200)],
+    [Math.min(Math.max(limit, 1), 200), platformAdminIds()],
   );
   return rows.map((row) => ({
     id: row.id,

@@ -8,6 +8,7 @@ import { getNeonDb } from '@/lib/server/neon-db';
 import { GROUP_EXPRESSION, INFRASTRUCTURE_CAPABILITIES } from './economics-summary';
 import type { Kpi } from './founder-kpis';
 import { activityUserIds, retentionBounds } from './product-metrics';
+import { countedAccount, platformAdminIds } from './stats-population';
 
 /**
  * Aggregate usage statistics for the staff overview: how many distinct accounts
@@ -88,6 +89,7 @@ function planExpression(statusesParam: string): string {
 }
 
 function usageQuery(dimension: UsageDimension): string {
+  const adminIdsParam = dimension === 'plan' ? '$5' : '$4';
   const planJoin =
     dimension === 'plan' ? 'left join public.subscriptions s on s.user_id = e.user_id' : '';
   const groupKey = dimension === 'plan' ? planExpression('$4') : GROUP_EXPRESSION[dimension];
@@ -97,6 +99,7 @@ function usageQuery(dimension: UsageDimension): string {
         ${planJoin}
        where e.occurred_at >= $1 and e.occurred_at < $2
          and e.capability <> all($3::text[])
+         and ${countedAccount('e.user_id', adminIdsParam)}
     )
     select group_key, count(*) as requests, count(distinct user_id) as users
       from usage
@@ -108,7 +111,8 @@ function usageQuery(dimension: UsageDimension): string {
 const USAGE_TOTALS_QUERY = `select count(*) as requests, count(distinct user_id) as users
   from public.provider_cost_events e
  where e.occurred_at >= $1 and e.occurred_at < $2
-   and e.capability <> all($3::text[])`;
+   and e.capability <> all($3::text[])
+   and ${countedAccount('e.user_id', '$4')}`;
 
 /** Distinct accounts and requests by one dimension, largest first; empty when nothing was requested. */
 export async function readUsageBreakdown(
@@ -116,15 +120,17 @@ export async function readUsageBreakdown(
   window: Pick<StatisticsWindow, 'from' | 'to'>,
   db: DatabaseAdapter = getNeonDb(),
 ): Promise<Kpi<UsageBreakdown>> {
+  const adminIds = platformAdminIds();
   const base = [window.from.toISOString(), window.to.toISOString(), INFRASTRUCTURE_CAPABILITIES];
-  const params = dimension === 'plan' ? [...base, ACTIVE_SUBSCRIPTION_STATUSES] : base;
+  const params =
+    dimension === 'plan' ? [...base, ACTIVE_SUBSCRIPTION_STATUSES, adminIds] : [...base, adminIds];
 
   const [rows, totals] = await Promise.all([
     db.query<{ group_key: string | null; requests: SqlScalar; users: SqlScalar }>(
       usageQuery(dimension),
       params,
     ),
-    db.query<{ requests: SqlScalar; users: SqlScalar }>(USAGE_TOTALS_QUERY, base),
+    db.query<{ requests: SqlScalar; users: SqlScalar }>(USAGE_TOTALS_QUERY, [...base, adminIds]),
   ]);
 
   const totalRequests = toCount(totals[0]?.requests);
@@ -184,13 +190,15 @@ function clientQuery(dimension: ClientDimension): string {
          count(*) as events, count(distinct user_id) as users
     from public.product_analytics_events
    where occurred_at >= $1 and occurred_at < $2 and user_id is not null
+     and ${countedAccount('product_analytics_events.user_id', '$3')}
    group by 1
    order by events desc, group_key`;
 }
 
 const CLIENT_TOTALS_QUERY = `select count(*) as events, count(distinct user_id) as users
   from public.product_analytics_events
- where occurred_at >= $1 and occurred_at < $2 and user_id is not null`;
+ where occurred_at >= $1 and occurred_at < $2 and user_id is not null
+   and ${countedAccount('product_analytics_events.user_id', '$3')}`;
 
 /** Distinct consented accounts and events by device class or operating system; empty when there are none. */
 export async function readClientBreakdown(
@@ -198,7 +206,7 @@ export async function readClientBreakdown(
   window: Pick<StatisticsWindow, 'from' | 'to'>,
   db: DatabaseAdapter = getNeonDb(),
 ): Promise<Kpi<ClientBreakdown>> {
-  const params = [window.from.toISOString(), window.to.toISOString()];
+  const params = [window.from.toISOString(), window.to.toISOString(), platformAdminIds()];
   const [rows, totals] = await Promise.all([
     db.query<{ group_key: string | null; events: SqlScalar; users: SqlScalar }>(
       clientQuery(dimension),
@@ -238,7 +246,7 @@ export interface FreePaidSplit {
 const FREE_PAID_QUERY = `with active as (
     select distinct user_id
       from (
-        ${activityUserIds('$1', '$2')}
+        ${activityUserIds('$1', '$2', '$4')}
       ) a
      where user_id is not null
   ),
@@ -246,9 +254,10 @@ const FREE_PAID_QUERY = `with active as (
     select distinct user_id
       from public.subscriptions
      where status = any($3::text[]) and plan_tier <> '${FREE_PLAN}'
+       and ${countedAccount('subscriptions.user_id', '$4')}
   )
   select
-    (select count(*) from public.profiles) as accounts,
+    (select count(*) from public.profiles where ${countedAccount('profiles.id', '$4')}) as accounts,
     (select count(*) from public.profiles p where p.id in (select user_id from paid)) as paid_accounts,
     (select count(*) from active) as active_total,
     (select count(*) from active where user_id in (select user_id from paid)) as active_paid`;
@@ -267,6 +276,7 @@ export async function readFreePaidSplit(
     window.from.toISOString(),
     window.to.toISOString(),
     ACTIVE_SUBSCRIPTION_STATUSES,
+    platformAdminIds(),
   ]);
   const accounts = toCount(row?.accounts);
   const paidAccounts = toCount(row?.paid_accounts);
@@ -310,11 +320,12 @@ const RETENTION_BY_PLAN_QUERY = `with cohort as (
       from public.profiles p
       left join public.subscriptions s on s.user_id = p.id
      where p.created_at >= $1 and p.created_at < $2
+       and ${countedAccount('p.id', '$6')}
   ),
   returned as (
     select distinct a.user_id
       from (
-        ${activityUserIds('$3', '$4')}
+        ${activityUserIds('$3', '$4', '$6')}
       ) a
       join cohort c on c.id = a.user_id
   )
@@ -332,6 +343,7 @@ export async function readRetentionByPlan(
   to: Date,
   db: DatabaseAdapter = getNeonDb(),
 ): Promise<Kpi<PlanRetention[]>> {
+  const adminIds = platformAdminIds();
   const perHorizon = await Promise.all(
     RETENTION_HORIZONS.map(async (days) => {
       const bounds = retentionBounds(to, days);
@@ -345,6 +357,7 @@ export async function readRetentionByPlan(
         bounds.windowStart.toISOString(),
         bounds.windowEnd.toISOString(),
         ACTIVE_SUBSCRIPTION_STATUSES,
+        adminIds,
       ]);
       return new Map(
         rows.map((row) => [row.plan, cell(toCount(row.cohort_size), toCount(row.returned_users))]),

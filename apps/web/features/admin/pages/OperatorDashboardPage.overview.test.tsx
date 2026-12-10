@@ -132,7 +132,7 @@ describe('the CEO overview on the founder console', () => {
     render(<OperatorDashboardPage />);
     await screen.findByRole('region', { name: 'Overview statistics' });
     expect(screen.queryByRole('heading', { name: 'What it earns and costs' })).toBeNull();
-    expect(screen.getAllByText('Revenue, 30 days')).toHaveLength(1);
+    expect(screen.getAllByText('Estimated revenue, 30 days')).toHaveLength(1);
   });
 
   it('says nothing to measure for an empty population and could not be read for a failed read', async () => {

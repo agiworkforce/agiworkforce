@@ -26,7 +26,8 @@ import {
  * Runs the statistics against a real Postgres and compares each number with a count
  * written separately in this file. It needs a scratch database that holds the
  * `provider_cost_events`, `subscriptions`, `profiles`, `product_analytics_events`,
- * `web_messages` and `web_conversations` tables and is safe to empty: set
+ * `web_messages` and `web_conversations` tables, plus the `staff_roles` and
+ * `test_accounts` tables the customer filter reads (`stats-population.ts`), and is safe to empty: set
  * AGI_STATS_TEST_DATABASE_URL to one whose name contains "scratch". Without it the
  * suite is skipped, because the fake adapter other tests use never executes the SQL.
  */

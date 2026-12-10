@@ -45,7 +45,7 @@ describe('FounderKpiRow', () => {
         new RegExp(`${getBillingPlanPricing('pro').label} 7`),
       ),
     ).toBeTruthy();
-    expect(within(card('Revenue, 30 days')).getByText('$40.00')).toBeTruthy();
+    expect(within(card('Estimated revenue, 30 days')).getByText('$40.00')).toBeTruthy();
     expect(within(card('Provider cost, 30 days')).getByText('$3.50')).toBeTruthy();
   });
 
