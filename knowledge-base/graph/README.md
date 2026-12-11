@@ -38,11 +38,11 @@ revision: "f51d16e747"
 
 | Relationship | Count | Meaning |
 |---|---:|---|
-| implemented_by | 28983 | the code that implements it |
+| implemented_by | 28982 | the code that implements it |
 | depends_on | 16745 | needs this to work |
 | blocked_by | 10279 | an open gap |
 | tested_by | 9886 | a test file that covers it |
-| available_on | 7310 | the app has it (see status) |
+| available_on | 7311 | the app has it (see status) |
 | part_of | 4626 | belongs to this area |
 | satisfies | 3468 | feature covers this requirement item |
 | traced_to | 1839 | competitor capability maps to this requirement item |

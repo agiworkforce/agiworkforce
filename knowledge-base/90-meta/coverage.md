@@ -17,8 +17,8 @@ What has been documented, read in the code, tested by a person, and what is stil
 | Area pages written from the code | 106 |
 | Feature pages with all ten sections | 1148 |
 | Hands-on test items (item x app) | 7200 |
-| ...with a path whose labels are confirmed in the code | 5818 |
-| Built in the code (item x app) | 7215 |
+| ...with a path whose labels are confirmed in the code | 5812 |
+| Built in the code (item x app) | 7209 |
 | ...seen working by a person | 149 |
 | Open gaps linked to an area | 8546 |
 
@@ -39,7 +39,7 @@ What has been documented, read in the code, tested by a person, and what is stil
 | 12 | [New-chat experience](../20-features/012-new-chat-experience/README.md) | 24 | 12 | yes | 12 | 104 | 72 | 104 | 3 | 72 |
 | 13 | [Composer text interaction](../20-features/013-composer-text-interaction/README.md) | 41 | 13 | yes | 13 | 167 | 145 | 167 | 4 | 87 |
 | 14 | [Attachment intake components](../20-features/014-attachment-intake-components/README.md) | 36 | 12 | yes | 12 | 118 | 87 | 118 | 7 | 102 |
-| 15 | [Model-selector interface](../20-features/015-model-selector-interface/README.md) | 35 | 12 | yes | 12 | 136 | 129 | 136 | 6 | 118 |
+| 15 | [Model-selector interface](../20-features/015-model-selector-interface/README.md) | 35 | 12 | yes | 12 | 136 | 127 | 134 | 6 | 117 |
 | 16 | [User-message components](../20-features/016-user-message-components/README.md) | 22 | 11 | yes | 11 | 73 | 56 | 73 | 1 | 70 |
 | 17 | [Assistant-message components](../20-features/017-assistant-message-components/README.md) | 40 | 9 | yes | 9 | 144 | 127 | 144 | 4 | 59 |
 | 18 | [Conversation-level controls](../20-features/018-conversation-level-controls/README.md) | 28 | 2 | yes | 2 | 89 | 79 | 89 | 6 | 26 |
@@ -101,7 +101,7 @@ What has been documented, read in the code, tested by a person, and what is stil
 | 74 | [Browser extension](../20-features/074-browser-extension/README.md) | 28 | 11 | yes | 11 | 22 | 19 | 22 | 0 | 50 |
 | 76 | [Model-capability registry](../20-features/076-model-capability-registry/README.md) | 38 | 13 | yes | 13 | 127 | 75 | 127 | 0 | 95 |
 | 78 | [UI gating and adaptation components](../20-features/078-ui-gating-and-adaptation-components/README.md) | 30 | 9 | yes | 9 | 127 | 88 | 127 | 0 | 43 |
-| 79 | [Routing and model-neutral orchestration](../20-features/079-routing-and-model-neutral-orchestration/README.md) | 31 | 11 | yes | 11 | 130 | 56 | 130 | 0 | 95 |
+| 79 | [Routing and model-neutral orchestration](../20-features/079-routing-and-model-neutral-orchestration/README.md) | 31 | 11 | yes | 11 | 130 | 52 | 126 | 0 | 96 |
 | 81 | [Free / Basic / Pro / Max 5x / Max 20x planning structure](../20-features/081-free-basic-pro-max-5x-max-20x-planning-structure/README.md) | 28 | 7 | yes | 7 | 88 | 77 | 88 | 0 | 89 |
 | 82 | [Usage dashboard and limit UI](../20-features/082-usage-dashboard-and-limit-ui/README.md) | 33 | 12 | yes | 12 | 125 | 114 | 125 | 1 | 107 |
 | 83 | [Billing and subscription screens](../20-features/083-billing-and-subscription-screens/README.md) | 33 | 11 | yes | 11 | 77 | 68 | 77 | 0 | 86 |
@@ -137,7 +137,7 @@ What has been documented, read in the code, tested by a person, and what is stil
 
 - Pages: 2081 (0 without a metadata header).
 - Links checked: 28013; broken: 0.
-- References to project files checked: 37291; not found: 200 ({'00-start': 11, '20-features': 96, '30-surfaces': 24, '40-systems': 46, '50-competitors': 14, '60-engineering': 1, '70-qa': 8}).
+- References to project files checked: 37291; not found: 187 ({'00-start': 11, '20-features': 96, '30-surfaces': 12, '40-systems': 46, '50-competitors': 14, '60-engineering': 1, '70-qa': 7}).
 - Duplicate identifiers: 0.
 - Relationship map: 24993 nodes, 87863 edges.
 

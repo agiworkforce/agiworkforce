@@ -1839,6 +1839,118 @@
       }
     },
     {
+      "id": "routing-choice",
+      "label": "Routing choice under Auto",
+      "group": "core-consumer",
+      "featureId": null,
+      "ledgerItems": [
+        "S79.04",
+        "S79.05",
+        "S79.06",
+        "S79.07",
+        "S15.07"
+      ],
+      "cells": {
+        "web": {
+          "state": "present",
+          "via": "import",
+          "entry": "apps/web/features/chat/components/Composer/ComposerFooter.tsx",
+          "mount": "apps/web/features/chat/components/Composer/ChatComposerNew.tsx",
+          "ledger": {
+            "items": 5,
+            "done": 2,
+            "partial": 0,
+            "missing": 0,
+            "n/a": 3,
+            "unverified": 0
+          },
+          "verification": null
+        },
+        "desktop": {
+          "state": "present",
+          "via": "import",
+          "entry": "apps/web/features/chat/components/Composer/ComposerFooter.tsx",
+          "mount": "apps/web/features/chat/components/Composer/ChatComposerNew.tsx",
+          "ledger": {
+            "items": 5,
+            "done": 2,
+            "partial": 0,
+            "missing": 0,
+            "n/a": 3,
+            "unverified": 0
+          },
+          "verification": null
+        },
+        "mobile": {
+          "state": "absent",
+          "why": "The mobile picker offers Auto alone with filters (D-2026-11-12-07) and sends no routing choice; Auto and Fast with More models is owed under PICKER-AUTO-FAST-OTHER-SURFACES-01 (D-2026-12-02-25).",
+          "ledger": {
+            "items": 5,
+            "done": 1,
+            "partial": 0,
+            "missing": 1,
+            "n/a": 3,
+            "unverified": 0
+          },
+          "verification": null
+        },
+        "cli": {
+          "state": "absent",
+          "why": "The CLI /route command in apps/cli/src/agent/mod.rs sets auto, speed, quality or cost, which differs from the web picker's Auto and Fast (D-2026-12-02-25); the picker rebuild is owed under PICKER-AUTO-FAST-OTHER-SURFACES-01.",
+          "ledger": {
+            "items": 5,
+            "done": 4,
+            "partial": 0,
+            "missing": 1,
+            "n/a": 0,
+            "unverified": 0
+          },
+          "verification": null
+        },
+        "vscode": {
+          "state": "absent",
+          "why": "The VS Code quick pick in apps/extension-vscode/src/features/model-picker/modelConstants.ts lists Auto, Fast, Best and Economy rows, which differs from the web picker's Auto and Fast (D-2026-12-02-25); the picker rebuild is owed under PICKER-AUTO-FAST-OTHER-SURFACES-01.",
+          "ledger": {
+            "items": 5,
+            "done": 4,
+            "partial": 0,
+            "missing": 0,
+            "n/a": 1,
+            "unverified": 0
+          },
+          "verification": null
+        },
+        "chrome": {
+          "state": "absent",
+          "why": "The Chrome side panel has a Quick toggle that routes a turn on the economy alias (apps/extension/src/features/cloud-bridge/managedModelPicker.ts), which differs from the web picker's Auto and Fast (D-2026-12-02-25); the picker rebuild is owed under PICKER-AUTO-FAST-OTHER-SURFACES-01.",
+          "ledger": {
+            "items": 5,
+            "done": 3,
+            "partial": 0,
+            "missing": 0,
+            "n/a": 2,
+            "unverified": 0
+          },
+          "verification": null
+        },
+        "api": {
+          "state": "present",
+          "via": "import",
+          "entry": "apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts",
+          "mount": "apps/web/app/api/llm/v1/chat/completions/route.ts",
+          "ledger": {
+            "items": 5,
+            "done": 4,
+            "partial": 0,
+            "missing": 0,
+            "n/a": 1,
+            "unverified": 0
+          },
+          "verification": null
+        }
+      }
+    },
+    {
       "id": "show-model-name",
       "label": "Show model name under responses",
       "group": "core-consumer",
@@ -2418,8 +2530,8 @@
             "items": 3,
             "done": 0,
             "partial": 0,
-            "missing": 2,
-            "n/a": 1,
+            "missing": 3,
+            "n/a": 0,
             "unverified": 0
           },
           "verification": null

@@ -5,10 +5,9 @@
  * be `isCurrentModel()` in model-store.ts, which filters a model out of the
  * picker entirely once the date passes, a selected model could vanish with
  * zero warning. model-store.ts now propagates a still-future date onto
- * `AIModel.deprecationDate`; this file verifies ComposerFooter's row
- * renderer actually surfaces it as a "Leaving on <date>" badge ahead of the
- * deadline (matching ChatGPT's in-picker countdown), and stays silent
- * outside the warning window or when the field is absent.
+ * `AIModel.deprecationDate`; this file verifies the picker says "<model>
+ * leaves on <date>" for the selected model ahead of the deadline, and stays
+ * silent outside the warning window or when the field is absent.
  *
  * Follows the mocking pattern established by ComposerFooter.env-gating.test.tsx.
  */
@@ -22,7 +21,7 @@ vi.mock('next/navigation', () => ({
   usePathname: () => '/chat',
   useSearchParams: () => new URLSearchParams(),
 }));
-import { render, screen } from '@testing-library/react';
+import { render } from '@testing-library/react';
 import React from 'react';
 
 // vi.mock factories below are hoisted above normal top-level declarations, so
@@ -69,38 +68,35 @@ const FIXTURE_AVAILABLE_MODELS = vi.hoisted(
     ] as Record<string, unknown>[],
 );
 
-vi.mock('@shared/stores/model-store', () => ({
-  useModelStore: (
-    selector: (s: {
-      selectedModelId: string;
-      setSelectedModelId: () => void;
-      getSelectedModel: () => {
+const selection = vi.hoisted(() => ({ id: 'fixture-live-model' }));
+
+vi.mock('@shared/stores/model-store', () => {
+  const state = () => ({
+    selectedModelId: selection.id,
+    setSelectedModelId: vi.fn(),
+    getSelectedModel: () =>
+      (FIXTURE_AVAILABLE_MODELS.find((model) => model['id'] === selection.id) ??
+        FIXTURE_AVAILABLE_MODELS[0]) as {
         id: string;
         name: string;
         provider: string;
         providerKey: string;
         description: string;
-      };
-    }) => unknown,
-  ) => {
-    const state = {
-      selectedModelId: 'fixture-live-model',
-      setSelectedModelId: vi.fn(),
-      getSelectedModel: () => ({
-        id: 'fixture-live-model',
-        name: 'Live Model',
-        provider: 'OpenAI',
-        providerKey: 'openai',
-        description: 'No scheduled retirement',
-      }),
-    };
-    return selector(state);
-  },
-  AVAILABLE_MODELS: FIXTURE_AVAILABLE_MODELS,
-  findSelectableModel: (id: string) =>
-    FIXTURE_AVAILABLE_MODELS.find((model) => model['id'] === id) ?? null,
-  isSelectableModelId: (id: string) => FIXTURE_AVAILABLE_MODELS.some((model) => model['id'] === id),
-}));
+      },
+  });
+  const useModelStore = Object.assign(
+    (selector: (s: ReturnType<typeof state>) => unknown) => selector(state()),
+    { getState: state, subscribe: () => () => undefined },
+  );
+  return {
+    useModelStore,
+    AVAILABLE_MODELS: FIXTURE_AVAILABLE_MODELS,
+    findSelectableModel: (id: string) =>
+      FIXTURE_AVAILABLE_MODELS.find((model) => model['id'] === id) ?? null,
+    isSelectableModelId: (id: string) =>
+      FIXTURE_AVAILABLE_MODELS.some((model) => model['id'] === id),
+  };
+});
 
 vi.mock('@shared/stores/web-auth-store', () => ({
   useBillingStore: (
@@ -209,45 +205,31 @@ describe('ComposerFooter · deprecation advance-warning (CLR-01 / mqp-08)', () =
     vi.clearAllMocks();
   });
 
-  it('shows no "Leaving" badge for a model with no scheduled retirement', () => {
+  const leavesLine = () => document.querySelector('[data-model-leaving]');
+
+  it('says nothing about a retirement for a selected model with none scheduled', () => {
+    selection.id = 'fixture-live-model';
     render(<ComposerFooter />);
 
-    const row = screen.getByRole('button', { name: 'Live Model' });
-    expect(row).toBeInTheDocument();
-    expect(row.getAttribute('aria-label')).toBe('Live Model');
+    expect(leavesLine()).toBeNull();
   });
 
-  it('shows a "Leaving <date>" badge for a model inside the warning window', () => {
+  it('names the date for a selected model inside the warning window', () => {
+    selection.id = 'fixture-near-deprecation-model';
     render(<ComposerFooter />);
 
-    const expectedShortLabel = new Date(nearDeprecationDate).toLocaleDateString('en-US', {
-      month: 'short',
-      day: 'numeric',
-    });
-    const expectedFullLabel = new Date(nearDeprecationDate).toLocaleDateString('en-US', {
+    const expectedFullLabel = new Date(nearDeprecationDate).toLocaleDateString(undefined, {
       month: 'long',
       day: 'numeric',
       year: 'numeric',
     });
-
-    expect(screen.getByText(`Leaving ${expectedShortLabel}`)).toBeInTheDocument();
-
-    const row = screen.getByRole('button', {
-      name: new RegExp(`Sunsetting Model.*Leaving on`, 'i'),
-    });
-    expect(row).toBeInTheDocument();
-    expect(row.getAttribute('aria-label')).toBe(
-      `Sunsetting Model - Leaving on ${expectedFullLabel}`,
-    );
-    // Still fully selectable, the warning is informational, not a lock.
-    expect(row).not.toBeDisabled();
+    expect(leavesLine()).toHaveTextContent(`Sunsetting Model leaves on ${expectedFullLabel}`);
   });
 
-  it('shows no badge yet for a model scheduled outside the warning window', () => {
+  it('says nothing yet for a selected model scheduled outside the warning window', () => {
+    selection.id = 'fixture-far-deprecation-model';
     render(<ComposerFooter />);
 
-    const row = screen.getByRole('button', { name: 'Far Future Model' });
-    expect(row).toBeInTheDocument();
-    expect(row.getAttribute('aria-label')).toBe('Far Future Model');
+    expect(leavesLine()).toBeNull();
   });
 });

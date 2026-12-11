@@ -128,8 +128,10 @@ iPhone apps.
   that read documents. Turning on two filters keeps the models that fit both.
   Filters are not offered for on-device models. The mobile app no longer sends a
   routing choice with a message; Auto routes as it did.
-- Deviation: web and desktop still offer Instant, Best and Economy under Auto.
-  They are not changed by this decision.
+- Deviation: web and desktop still offered Instant, Best and Economy under Auto. Since
+  2026-12-09 the web picker offers Auto and Fast with More models under them
+  (D-2026-12-02-25); mobile keeps this decision until its picker is rebuilt
+  (`PICKER-AUTO-FAST-OTHER-SURFACES-01`).
 - Open: his example for Instant was the smallest model of the current GPT line
   with reasoning off. The catalogue does not mark that model fastest today, so
   it is not under Instant. Changing that is a catalogue change, not an app

@@ -2071,7 +2071,9 @@ export function ComposerApprovalModeControl({ disabled = false }: { disabled?: b
           disabled={disabled || state === null}
           aria-busy={state === null || saving}
           aria-label={
-            applied ? `${APPROVAL_MODE_MENU_LABEL}: ${applied.label}` : APPROVAL_MODE_MENU_LABEL
+            applied
+              ? `${APPROVAL_MODE_MENU_LABEL}: ${applied.shortLabel}, ${applied.label}`
+              : APPROVAL_MODE_MENU_LABEL
           }
           title={applied?.hint}
           className={cn(
@@ -2085,7 +2087,9 @@ export function ComposerApprovalModeControl({ disabled = false }: { disabled?: b
             <ModeGlyph className="h-4 w-4 shrink-0" aria-hidden="true" />
           )}
           {applied && (
-            <span className="whitespace-nowrap @max-md/composer:hidden">{applied.shortLabel}</span>
+            <span className="whitespace-nowrap @max-md/composer:hidden">
+              {`${APPROVAL_MODE_MENU_LABEL}: ${applied.shortLabel}`}
+            </span>
           )}
           <ChevronDown className="h-4 w-4 shrink-0" aria-hidden="true" />
         </button>

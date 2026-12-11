@@ -32,6 +32,11 @@ const FIXTURE_AVAILABLE_MODELS = vi.hoisted(
     ] as Record<string, unknown>[],
 );
 
+vi.mock('@features/chat/lib/last-picked-model', () => ({
+  selectWithoutPicking: (select: () => void) => select(),
+  recordPickedModel: () => undefined,
+}));
+
 vi.mock('@shared/stores/model-store', () => ({
   useModelStore: (
     selector: (s: {
@@ -92,13 +97,37 @@ const CATALOGUE_ENTRIES = vi.hoisted(() => [
     availability: 'live',
     requiresEnvironment: 'e2b' as const,
   },
+  {
+    id: 'fixture-standard-model',
+    displayName: 'Standard Model',
+    provider: 'anthropic',
+    providerLabel: 'anthropic',
+    developer: 'anthropic',
+    developerLabel: 'anthropic',
+    routes: [],
+    family: null,
+    isRouter: false,
+    releasedOn: null,
+    stage: null,
+    openWeight: false,
+    contextTokens: null,
+    maxOutputTokens: null,
+    inputPerMillion: 0,
+    outputPerMillion: 0,
+    priceBand: null,
+    capabilities: {},
+    admitted: true,
+    minimumPlanLabel: null,
+    availability: 'live',
+    requiresEnvironment: null,
+  },
 ]);
 
 vi.mock('@features/chat/lib/use-model-catalogue', () => ({
   useModelCatalogue: () => ({
     status: 'ready',
     entries: CATALOGUE_ENTRIES,
-    developers: [{ key: 'anthropic', label: 'anthropic', admittedCount: 1, totalCount: 1 }],
+    developers: [{ key: 'anthropic', label: 'anthropic', admittedCount: 2, totalCount: 2 }],
     count: CATALOGUE_ENTRIES.length,
     planLabel: 'Max 20x',
   }),
@@ -230,16 +259,17 @@ describe('ComposerFooter · environment gating (Phase A)', () => {
 
   it('(a) normal model without requiresEnvironment is selectable, no env-lock indicator', () => {
     render(<ComposerFooter />);
+    fireEvent.click(screen.getByRole('button', { name: /More models/i }));
 
-    const gptRow = screen.getByRole('button', { name: 'Standard Model' });
+    const gptRow = screen.getByRole('option', { name: /Standard Model/ });
     expect(gptRow).toBeInTheDocument();
-    expect(gptRow).not.toHaveAttribute('aria-disabled', 'true');
+    expect(gptRow).not.toBeDisabled();
     expect(gptRow.getAttribute('aria-label')).toBe('Standard Model');
   });
 
   it('(b) env-gated model is locked in the catalogue and carries the environment reason', () => {
     render(<ComposerFooter />);
-    fireEvent.click(screen.getByRole('button', { name: /All models/i }));
+    fireEvent.click(screen.getByRole('button', { name: /More models/i }));
 
     const envLockedRow = screen.getByRole('option', {
       name: /e2b sandbox model.*requires managed compute/i,
@@ -250,7 +280,7 @@ describe('ComposerFooter · environment gating (Phase A)', () => {
 
   it('(b) env-gated model shows "Beta", not a plan name', () => {
     render(<ComposerFooter />);
-    fireEvent.click(screen.getByRole('button', { name: /All models/i }));
+    fireEvent.click(screen.getByRole('button', { name: /More models/i }));
 
     expect(screen.getByText('Beta')).toBeInTheDocument();
     expect(screen.queryByText(/^Upgrade to use/)).not.toBeInTheDocument();
@@ -258,7 +288,7 @@ describe('ComposerFooter · environment gating (Phase A)', () => {
 
   it('(b) env-gated row uses native disabled semantics, not an upgrade path', () => {
     render(<ComposerFooter />);
-    fireEvent.click(screen.getByRole('button', { name: /All models/i }));
+    fireEvent.click(screen.getByRole('button', { name: /More models/i }));
 
     expect(screen.getByRole('option', { name: /e2b sandbox model/i })).toBeDisabled();
   });

@@ -113,7 +113,7 @@ export function CompareAnswersPage({ requestedModelIds }: CompareAnswersPageProp
   const catalogue = useModelCatalogue(true);
   const { favouriteModelIds } = useModelFavourites();
   const recentModelIds = useChatModelStore((state) => state.recentModelIds);
-  const recordRecentModel = useChatModelStore((state) => state.selectModel);
+  const recordRecentModel = useChatModelStore((state) => state.recordRecentModel);
   const setSelectedModelId = useModelStore((state) => state.setSelectedModelId);
   const { run, running, start, stop } = useCompareAnswers();
 

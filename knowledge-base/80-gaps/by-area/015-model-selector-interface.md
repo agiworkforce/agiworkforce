@@ -7,7 +7,7 @@ revision: "f51d16e747"
 ---
 # Gaps: 15. Model-selector interface
 
-118 open gaps that touch this area. Area page: [20-features/015-model-selector-interface](../../20-features/015-model-selector-interface/README.md).
+117 open gaps that touch this area. Area page: [20-features/015-model-selector-interface](../../20-features/015-model-selector-interface/README.md).
 
 ## CMP-CP127
 
@@ -521,7 +521,7 @@ revision: "f51d16e747"
 
 - Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
 - Features: [F015-03](../../20-features/015-model-selector-interface/F015-03-favourites-recent-models-and-recommended-list.md)
-- Detail: Affects: Web and Desktop heavy users. Work needed: Show an 'N more' hint using favouritesOverflow.
+- Detail: Affects: Chrome heavy users. Work needed: Show an 'N more' hint using favouritesOverflow.
 - Evidence: model-picker.ts:363-364 (favouritesOverflow is computed)
 
 ## GAP-F015-03-NOTBUILT
@@ -681,15 +681,6 @@ revision: "f51d16e747"
 
 ## GAP-F015-07-01
 
-**Short-list rows carry no visible capability badges; capabilities are screen-reader text only.**
-
-- Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
-- Features: [F015-07](../../20-features/015-model-selector-interface/F015-07-capability-and-cost-badges.md)
-- Detail: Affects: Web and Desktop users scanning the short list. Work needed: Decide the visible form, draw the existing glyphs, update the test.
-- Evidence: ComposerFooter.tsx:660,695; ComposerFooter.picker-parity.test.tsx:294
-
-## GAP-F015-07-02
-
 **No video-input or document-input chips, though the brief lists them.**
 
 - Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
@@ -697,7 +688,7 @@ revision: "f51d16e747"
 - Detail: Affects: Web and Desktop. Work needed: Add chips from catalogue modality data and extend the server capability projection if needed.
 - Evidence: ModelCatalogue.tsx:124-160
 
-## GAP-F015-07-03
+## GAP-F015-07-02
 
 **Mobile has no output, tool, context or cost information.**
 
@@ -706,7 +697,7 @@ revision: "f51d16e747"
 - Detail: Affects: Mobile. Work needed: Add a detail view or row text from shared metadata; add tests.
 - Evidence: ModelRow.tsx:1-392; modelFilters.ts:12-38
 
-## GAP-F015-07-04
+## GAP-F015-07-03
 
 **CLI picker rows lack input and tool badges; only /models has them. Local rows have blank context.**
 
@@ -715,7 +706,7 @@ revision: "f51d16e747"
 - Detail: Affects: CLI. Work needed: Show flags in the picker detail line; fill context for discovered local models when the server reports it.
 - Evidence: model_picker.rs:511-594; provider.rs:184-188; tui_app.rs:3384-3410
 
-## GAP-F015-07-05
+## GAP-F015-07-04
 
 **VS Code lacks input, output and tool badges; the brief's cite for a usage hint points at the plan label, not a cost hint.**
 
@@ -724,7 +715,7 @@ revision: "f51d16e747"
 - Detail: Affects: VS Code. Work needed: Add capability text to the description or detail line; add a test (no test found for the quick-pick text).
 - Evidence: modelConstants.ts:112-123,276-300
 
-## GAP-F015-07-06
+## GAP-F015-07-05
 
 **Chrome shows only a capability filter, no context or cost.**
 
@@ -733,16 +724,16 @@ revision: "f51d16e747"
 - Detail: Affects: Chrome. Work needed: Add context and cost text from the shared metadata.
 - Evidence: side_panel.ts:11031,11285-11300
 
-## GAP-F015-07-07
+## GAP-F015-07-06
 
-**The usage-rate hint exists only on the Web short list.**
+**The usage-rate hint exists only on the Web More models catalogue.**
 
 - Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
 - Features: [F015-07](../../20-features/015-model-selector-interface/F015-07-capability-and-cost-badges.md)
-- Detail: Affects: Web catalogue, Mobile, CLI, VS Code, Chrome. Work needed: Expose the shared tier function and show the hint in each picker.
-- Evidence: ComposerFooter.tsx:697-701; no equivalent found in the other files read
+- Detail: Affects: Mobile, CLI, VS Code, Chrome. Work needed: Expose the shared tier function and show the hint in each picker.
+- Evidence: ModelCatalogue.tsx (the Higher usage tag); no equivalent found in the other files read
 
-## GAP-F015-07-08
+## GAP-F015-07-07
 
 **Brief line cites for this feature are stale (for example tui_app.rs:3454-3458, modelConstants.ts:94).**
 
@@ -763,7 +754,7 @@ revision: "f51d16e747"
 
 ## GAP-F015-08-01
 
-**Web short-list rows of a degraded provider stay selectable.**
+**Web fallback row of a degraded provider stays selectable.**
 
 - Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
 - Features: [F015-08](../../20-features/015-model-selector-interface/F015-08-speed-status-and-plan-labels.md)

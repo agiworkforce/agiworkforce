@@ -1176,6 +1176,66 @@
       }
     },
     {
+      "id": "routing-choice",
+      "label": "Routing choice under Auto",
+      "group": "core-consumer",
+      "featureId": null,
+      "ledgerItems": ["S79.04", "S79.05", "S79.06", "S79.07", "S15.07"],
+      "surfaces": {
+        "web": {
+          "reach": {
+            "via": "import",
+            "entry": "apps/web/features/chat/components/Composer/ComposerFooter.tsx",
+            "mount": "apps/web/features/chat/components/Composer/ChatComposerNew.tsx"
+          }
+        },
+        "desktop": {
+          "reach": {
+            "via": "import",
+            "entry": "apps/web/features/chat/components/Composer/ComposerFooter.tsx",
+            "mount": "apps/web/features/chat/components/Composer/ChatComposerNew.tsx"
+          }
+        },
+        "mobile": {
+          "absent": "The mobile picker offers Auto alone with filters (D-2026-11-12-07) and sends no routing choice; Auto and Fast with More models is owed under PICKER-AUTO-FAST-OTHER-SURFACES-01 (D-2026-12-02-25)."
+        },
+        "cli": {
+          "absent": "The CLI /route command in apps/cli/src/agent/mod.rs sets auto, speed, quality or cost, which differs from the web picker's Auto and Fast (D-2026-12-02-25); the picker rebuild is owed under PICKER-AUTO-FAST-OTHER-SURFACES-01."
+        },
+        "vscode": {
+          "absent": "The VS Code quick pick in apps/extension-vscode/src/features/model-picker/modelConstants.ts lists Auto, Fast, Best and Economy rows, which differs from the web picker's Auto and Fast (D-2026-12-02-25); the picker rebuild is owed under PICKER-AUTO-FAST-OTHER-SURFACES-01."
+        },
+        "chrome": {
+          "absent": "The Chrome side panel has a Quick toggle that routes a turn on the economy alias (apps/extension/src/features/cloud-bridge/managedModelPicker.ts), which differs from the web picker's Auto and Fast (D-2026-12-02-25); the picker rebuild is owed under PICKER-AUTO-FAST-OTHER-SURFACES-01."
+        },
+        "api": {
+          "reach": {
+            "via": "import",
+            "entry": "apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts",
+            "mount": "apps/web/app/api/llm/v1/chat/completions/route.ts"
+          }
+        }
+      },
+      "ledgerDisagreements": {
+        "mobile": {
+          "kind": "ledger-says-present",
+          "reason": "Acknowledged: a mapped ledger criterion reads done on mobile for Auto, while the cell reads absent for the Fast routing choice the web picker now offers. The gap is PICKER-AUTO-FAST-OTHER-SURFACES-01."
+        },
+        "cli": {
+          "kind": "ledger-says-present",
+          "reason": "Acknowledged: the CLI has /route with auto, speed, quality and cost, which the ledger reads as done; the cell reads absent for the web picker's Auto and Fast form. The gap is PICKER-AUTO-FAST-OTHER-SURFACES-01."
+        },
+        "vscode": {
+          "kind": "ledger-says-present",
+          "reason": "Acknowledged: VS Code lists Auto, Fast, Best and Economy rows, which the ledger reads as done; the cell reads absent for the web picker's Auto and Fast form. The gap is PICKER-AUTO-FAST-OTHER-SURFACES-01."
+        },
+        "chrome": {
+          "kind": "ledger-says-present",
+          "reason": "Acknowledged: the Chrome side panel has a Quick toggle that the ledger reads as done; the cell reads absent for the web picker's Auto and Fast form. The gap is PICKER-AUTO-FAST-OTHER-SURFACES-01."
+        }
+      }
+    },
+    {
       "id": "show-model-name",
       "label": "Show model name under responses",
       "group": "core-consumer",

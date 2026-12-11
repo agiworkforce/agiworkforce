@@ -7,7 +7,7 @@ revision: "f51d16e747"
 ---
 # Gaps: 79. Routing and model-neutral orchestration
 
-95 open gaps that touch this area. Area page: [20-features/079-routing-and-model-neutral-orchestration](../../20-features/079-routing-and-model-neutral-orchestration/README.md).
+96 open gaps that touch this area. Area page: [20-features/079-routing-and-model-neutral-orchestration](../../20-features/079-routing-and-model-neutral-orchestration/README.md).
 
 ## CMP-C117
 
@@ -414,48 +414,58 @@ revision: "f51d16e747"
 
 ## GAP-F079-02-01
 
-**Mobile has no Instant, Best or Economy routing choice.**
+**Mobile has no Fast routing choice yet.**
 
 - Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
-- Features: [F079-02](../../20-features/079-routing-and-model-neutral-orchestration/F079-02-instant-best-and-economy-choices.md)
-- Detail: Affects: Mobile. Work needed: None required by decision; remove the unused request field to avoid a dead path.
-- Evidence: decision D-2026-11-12-07; apps/mobile/services/streaming.ts:567 type only.
+- Features: [F079-02](../../20-features/079-routing-and-model-neutral-orchestration/F079-02-fast-best-and-economy-choices.md)
+- Detail: Affects: Mobile. Work needed: Build Auto and Fast with More models in the mobile picker under PICKER-AUTO-FAST-OTHER-SURFACES-01 (D-2026-12-02-25); keep the request field for it.
+- Evidence: decision D-2026-11-12-07 (Auto alone with filters) is kept until the mobile picker is rebuilt; apps/mobile/services/streaming.ts:567 carries the request field.
 
 ## GAP-F079-02-02
 
 **Speed and Economy both use the economy band and differ only by slot order.**
 
 - Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
-- Features: [F079-02](../../20-features/079-routing-and-model-neutral-orchestration/F079-02-instant-best-and-economy-choices.md)
+- Features: [F079-02](../../20-features/079-routing-and-model-neutral-orchestration/F079-02-fast-best-and-economy-choices.md)
 - Detail: Affects: Web, VS Code, CLI. Work needed: Confirm that is the intended difference, or give speed its own band.
 - Evidence: routing-profile-choice.ts:42-46; request-processor.ts:4769.
 
 ## GAP-F079-02-03
 
-**Best row on tiers whose ceiling is economy is not verified to be hidden or explained on Web.**
+**A stored Best choice on a tier whose ceiling is economy is clamped silently by the router.**
 
 - Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
-- Features: [F079-02](../../20-features/079-routing-and-model-neutral-orchestration/F079-02-instant-best-and-economy-choices.md)
-- Detail: Affects: Web basic-plan users. Work needed: Check the shortList.auto filter and add a lock or note.
-- Evidence: ComposerFooter.tsx:1656 shows rows for any paid plan; auto.ts:1198-1216 clamps silently.
+- Features: [F079-02](../../20-features/079-routing-and-model-neutral-orchestration/F079-02-fast-best-and-economy-choices.md)
+- Detail: Affects: Web basic-plan users. Work needed: Name the clamp on the model button for a stored Best choice, or drop the stored choice on a plan that cannot use it.
+- Evidence: auto.ts:1198-1216 clamps; the web picker no longer offers a Best row (D-2026-12-02-25), so only a stored choice or an API caller reaches it.
 
 ## GAP-F079-02-04
 
-**Name clash: the picker's Instant is not the named profile 'instant' in packages/ai/routing/src/profiles/index.ts.**
+**Name clash: the picker's Fast is not the named profile 'instant' in packages/ai/routing/src/profiles/index.ts, and it sits beside the separate Fast mode pill, whose visible label now reads Fast mode.**
 
 - Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
-- Features: [F079-02](../../20-features/079-routing-and-model-neutral-orchestration/F079-02-instant-best-and-economy-choices.md)
+- Features: [F079-02](../../20-features/079-routing-and-model-neutral-orchestration/F079-02-fast-best-and-economy-choices.md)
 - Detail: Affects: Engineers and testers reading the code. Work needed: Rename one of them or document the difference.
 - Evidence: profiles/index.ts:48-62 versus routing-profile-choice.ts:19-23.
 
 ## GAP-F079-02-05
 
-**No Web test found for the profile rows.**
+**No end-to-end check that Fast changes the answering model.**
 
 - Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
-- Features: [F079-02](../../20-features/079-routing-and-model-neutral-orchestration/F079-02-instant-best-and-economy-choices.md)
-- Detail: Affects: Web. Work needed: Add a component test that checks the request field.
-- Evidence: search for RoutingProfileRow in tests found none.
+- Features: [F079-02](../../20-features/079-routing-and-model-neutral-orchestration/F079-02-fast-best-and-economy-choices.md)
+- Detail: Affects: Web. Work needed: Add a live check that a Fast turn is answered by an economy-band model.
+- Evidence: ComposerFooter.picker-parity, auto-fast and WebChatPage.composer-public tests cover the rows and the request field, not the model that answers.
+
+## GAP-F079-02-NOTBUILT
+
+**Fast, Best and Economy choices: not built on Mobile**
+
+- Kind: not built on an app (read in the code; source: capability ledger)
+- Apps: Mobile
+- Features: [F079-02](../../20-features/079-routing-and-model-neutral-orchestration/F079-02-fast-best-and-economy-choices.md)
+- Requirement items: S79.05
+- Detail: Mobile: S79.05
 
 ## GAP-F079-03-01
 

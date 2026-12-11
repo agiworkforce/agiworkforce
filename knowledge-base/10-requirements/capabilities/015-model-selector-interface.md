@@ -62,7 +62,7 @@ revision: "f51d16e747"
 
 **Recommended models.** The selector highlights a short list of recommended models for the user.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, CLI missing, Chrome done
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): CLI missing, Chrome done
 - Feature: [F015-03 Favourites, recent models and recommended list](../../20-features/015-model-selector-interface/F015-03-favourites-recent-models-and-recommended-list.md)
 - Competitor trace: CAP-model-selection-24
 

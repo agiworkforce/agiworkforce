@@ -47,22 +47,22 @@ revision: "f51d16e747"
 
 **Speed-first profile.** A speed-first routing profile can be applied that prefers the fastest eligible route.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, CLI done, VS Code done
-- Feature: [F079-02 Instant, Best and Economy choices](../../20-features/079-routing-and-model-neutral-orchestration/F079-02-instant-best-and-economy-choices.md)
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile missing, CLI done, VS Code done
+- Feature: [F079-02 Fast, Best and Economy choices](../../20-features/079-routing-and-model-neutral-orchestration/F079-02-fast-best-and-economy-choices.md)
 
 ## S79.06
 
 **Quality-first profile.** A quality-first routing profile can be applied that prefers the most capable eligible route.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, CLI done, VS Code done
-- Feature: [F079-02 Instant, Best and Economy choices](../../20-features/079-routing-and-model-neutral-orchestration/F079-02-instant-best-and-economy-choices.md)
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): CLI done, VS Code done
+- Feature: [F079-02 Fast, Best and Economy choices](../../20-features/079-routing-and-model-neutral-orchestration/F079-02-fast-best-and-economy-choices.md)
 
 ## S79.07
 
 **Cost-first profile.** A cost-first routing profile can be applied that prefers the cheapest eligible route.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, CLI done, VS Code done, Chrome done
-- Feature: [F079-02 Instant, Best and Economy choices](../../20-features/079-routing-and-model-neutral-orchestration/F079-02-instant-best-and-economy-choices.md)
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): CLI done, VS Code done, Chrome done
+- Feature: [F079-02 Fast, Best and Economy choices](../../20-features/079-routing-and-model-neutral-orchestration/F079-02-fast-best-and-economy-choices.md)
 
 ## S79.08
 

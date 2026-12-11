@@ -1,6 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
+import { getPickerModelTier } from '@agiworkforce/types';
 import { translateUiPlural } from '@agiworkforce/ui';
 import { Check, ChevronLeft, CircleHelp, Lock, Star } from '@agiworkforce/icons';
 import {
@@ -25,6 +26,8 @@ const RECENTS_RAIL_KEY = 'recents';
 const RECENTS_RAIL_LABEL = 'Recent';
 const NEW_TAG_WINDOW_DAYS = 30;
 const NEW_TAG_LABEL = 'New';
+const HIGH_USAGE_TAG_LABEL = 'Higher usage';
+const HIGH_USAGE_DESCRIPTION = 'Can use plan limits faster than other models.';
 const ROUTER_TAG_LABEL = 'Router';
 const OPEN_WEIGHT_CHIP_LABEL = 'Open weight';
 const CATALOGUE_SEARCH_LABEL = 'Search models';
@@ -466,6 +469,8 @@ export function ModelCatalogue({
       !temporarilyFree(entry) && !entry.freePool && (messageCredits.get(entry.id) ?? null) !== null;
     const costLabel = freePoolCostLabel(entry);
     const stageLabel = hardLocked ? null : releaseStageLabel(entry);
+    const showsHighUsage = !hardLocked && getPickerModelTier(entry.id) === 'premium';
+    const usageDescriptionId = `model-usage-${entry.id}`;
     return (
       <div key={entry.id} className="flex items-center gap-0">
         <button
@@ -484,6 +489,7 @@ export function ModelCatalogue({
                     ? NOT_OFFERED_TEXT
                     : environment.reason
           }
+          aria-describedby={showsHighUsage ? usageDescriptionId : undefined}
           aria-label={
             comingSoon
               ? `${entry.displayName} - ${COMING_SOON_TAG_LABEL}`
@@ -527,6 +533,11 @@ export function ModelCatalogue({
             <span className={ROW_GUIDANCE_CLASS}>{entry.developerLabel}</span>
           </span>
           <span className="ms-auto flex shrink-0 items-center gap-1.5">
+            {showsHighUsage && (
+              <span className={`${TAG_CLASS} whitespace-nowrap text-[var(--chat-warning-fg)]`}>
+                {HIGH_USAGE_TAG_LABEL}
+              </span>
+            )}
             {isNewRelease(entry, now) && (
               <span
                 className={`${TAG_CLASS} bg-[var(--chat-info)]/15 text-[var(--chat-info-text)]`}
@@ -598,6 +609,11 @@ export function ModelCatalogue({
             )}
           </span>
         </button>
+        {showsHighUsage && (
+          <span id={usageDescriptionId} className="sr-only">
+            {HIGH_USAGE_DESCRIPTION}
+          </span>
+        )}
         <button
           type="button"
           onClick={() => onToggleFavourite(entry.id)}

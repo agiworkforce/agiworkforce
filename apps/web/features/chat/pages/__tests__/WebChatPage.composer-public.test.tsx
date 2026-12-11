@@ -4,7 +4,7 @@ import { PRODUCT_NAMES } from '@agiworkforce/types';
 import { CapabilityProvider } from '@agiworkforce/unified-chat/capabilities';
 import { createWebChatWorkspaceFixture } from './WebChatWorkspaceFixture';
 import type { ReactNode } from 'react';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 type ScanModule0 = typeof import('react-i18next');
@@ -18,6 +18,7 @@ type ScanModule7 = typeof import('../../components/ConversationTitleMenu');
 type ScanModule8 = typeof import('@features/chat/hooks/use-voice-session');
 
 const mocks = vi.hoisted(() => ({
+  updateConversation: vi.fn(async (..._args: unknown[]) => true),
   useKeyboardShortcuts: vi.fn(),
   writeText: vi.fn(async () => true),
   deleteConversation: vi.fn(async () => true),
@@ -48,12 +49,13 @@ const mocks = vi.hoisted(() => ({
 }));
 
 const CONVERSATION_ID = '00000000-0000-4000-8000-000000000911';
+const nav = vi.hoisted(() => ({ pathname: '/chat/00000000-0000-4000-8000-000000000911' }));
 
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ replace: vi.fn(), push: vi.fn(), back: vi.fn() }),
   useParams: () => ({ sessionId: CONVERSATION_ID }),
   useSearchParams: () => new URLSearchParams(),
-  usePathname: () => `/chat/${CONVERSATION_ID}`,
+  usePathname: () => nav.pathname,
 }));
 
 vi.mock('@clerk/nextjs', async () => {
@@ -107,7 +109,7 @@ vi.mock('@/lib/hooks/useConversations', async (importOriginal) => {
       loadConversation: vi.fn(),
       refreshOpenConversation: vi.fn(async () => undefined),
       deleteConversation: mocks.deleteConversation,
-      updateConversation: vi.fn(async () => true),
+      updateConversation: mocks.updateConversation,
       setActiveConversation: vi.fn(),
     }),
   };
@@ -291,7 +293,9 @@ vi.mock('@shared/components/agi/SidebarWordmark', () => ({ SidebarWordmark: () =
 import { __resetComposerDraftStorageForTests } from '../../components/Composer/composer-draft-storage';
 import WebChatPage from '../WebChatPage';
 import { useChatStore } from '@shared/stores/web-chat-store';
-import { AVAILABLE_MODELS, useModelStore } from '@shared/stores/model-store';
+import { getAutoRoutingProfileTiers, isAutoModeModelId } from '@agiworkforce/types';
+import { getLastPick, resetLastPickedModelForTest } from '@features/chat/lib/last-picked-model';
+import { AVAILABLE_MODELS, isSelectableModelId, useModelStore } from '@shared/stores/model-store';
 import { hostBridgeStub } from '@/test/host-bridge-stub';
 import { useBillingStore } from '@shared/stores/web-auth-store';
 import { useSettingsStore } from '@shared/stores/web-settings-store';
@@ -408,35 +412,263 @@ describe('the public chat window composer', () => {
     expect(mocks.sendMessage.mock.calls[0]?.[0]).toBe('Send this draft');
   });
 
-  it('switches the model on the public chat page without sending the draft', async () => {
+  describe('the routing choice a saved chat brings', () => {
+    const chatSavedOn = (model: string) => {
+      openConversation();
+      useChatStore.getState().setConversations([
+        {
+          id: CONVERSATION_ID,
+          title: 'Shortcut chat',
+          model,
+          createdAt: '2026-08-15T00:00:00.000Z',
+          updatedAt: '2026-08-15T00:00:00.000Z',
+        },
+      ]);
+    };
+
+    afterEach(() => {
+      nav.pathname = `/chat/${CONVERSATION_ID}`;
+      useModelStore.setState({ selectedModelId: 'auto', routingProfile: 'auto' });
+      resetLastPickedModelForTest();
+    });
+
+    it("restores Best for a chat saved on its tier alias, without making it the person's choice", async () => {
+      resetLastPickedModelForTest();
+      useModelStore.setState({ selectedModelId: 'auto', routingProfile: 'auto' });
+      const alias = getAutoRoutingProfileTiers().find((tier) => tier.profile === 'premium')!.id;
+      chatSavedOn(alias);
+
+      render(<WebChatPage />, { wrapper: PublicComposer });
+
+      await waitFor(() => expect(useModelStore.getState().routingProfile).toBe('quality'));
+      expect(useModelStore.getState().selectedModelId).toBe('auto');
+      expect(getLastPick()).toBeNull();
+    });
+
+    it('opens a chat saved on the economy alias as Fast, wherever it was saved', async () => {
+      useModelStore.setState({ selectedModelId: 'auto', routingProfile: 'auto' });
+      const alias = getAutoRoutingProfileTiers().find((tier) => tier.profile === 'economy')!.id;
+      chatSavedOn(alias);
+
+      render(<WebChatPage />, { wrapper: PublicComposer });
+
+      await waitFor(() => expect(useModelStore.getState().routingProfile).toBe('speed'));
+    });
+
+    it('opens a chat saved with no model on Auto, not on the Best the last chat left', async () => {
+      useModelStore.setState({ selectedModelId: 'auto', routingProfile: 'quality' });
+      openConversation();
+      useChatStore.getState().setConversations([
+        {
+          id: CONVERSATION_ID,
+          title: 'Agent thread',
+          model: null,
+          createdAt: '2026-08-15T00:00:00.000Z',
+          updatedAt: '2026-08-15T00:00:00.000Z',
+        } as never,
+      ]);
+
+      render(<WebChatPage />, { wrapper: PublicComposer });
+
+      await waitFor(() => expect(useModelStore.getState().routingProfile).toBe('auto'));
+    });
+
+    it('gives a chat back its own routing choice when the person returns to it from New chat', async () => {
+      useModelStore.setState({ selectedModelId: 'auto', routingProfile: 'auto' });
+      const alias = getAutoRoutingProfileTiers().find((tier) => tier.profile === 'premium')!.id;
+      chatSavedOn(alias);
+      const view = render(<WebChatPage />, { wrapper: PublicComposer });
+      await waitFor(() => expect(useModelStore.getState().routingProfile).toBe('quality'));
+
+      nav.pathname = '/chat';
+      view.rerender(<WebChatPage />);
+      await waitFor(() => expect(useModelStore.getState().routingProfile).toBe('auto'));
+
+      nav.pathname = `/chat/${CONVERSATION_ID}`;
+      view.rerender(<WebChatPage />);
+      await waitFor(() => expect(useModelStore.getState().routingProfile).toBe('quality'));
+    });
+
+    it('opens a chat saved on plain Auto on Auto, not on the Fast or Best the last chat left', async () => {
+      useModelStore.setState({ selectedModelId: 'auto', routingProfile: 'quality' });
+      chatSavedOn('auto');
+
+      render(<WebChatPage />, { wrapper: PublicComposer });
+
+      await waitFor(() => expect(useModelStore.getState().routingProfile).toBe('auto'));
+    });
+  });
+
+  it.each([
+    ['speed', 'economy'],
+    ['quality', 'premium'],
+  ] as const)(
+    'sends the %s routing choice a chat is saved with, with the draft',
+    async (choice, band) => {
+      const alias = getAutoRoutingProfileTiers().find((tier) => tier.profile === band)!.id;
+      useModelStore.setState({ selectedModelId: 'auto', routingProfile: 'auto' });
+      openConversation();
+      useChatStore.getState().setConversations([
+        {
+          id: CONVERSATION_ID,
+          title: 'Shortcut chat',
+          model: alias,
+          createdAt: '2026-08-15T00:00:00.000Z',
+          updatedAt: '2026-08-15T00:00:00.000Z',
+        },
+      ]);
+      render(<WebChatPage />, { wrapper: PublicComposer });
+      await waitFor(() => expect(useModelStore.getState().routingProfile).toBe(choice));
+
+      const draft = screen.getByRole('textbox', { name: /message input/i });
+      fireEvent.change(draft, { target: { value: 'Send this draft' } });
+      fireEvent.keyDown(draft, { key: 'Enter', metaKey: true });
+
+      await waitFor(() => {
+        expect(mocks.sendMessage).toHaveBeenCalled();
+      });
+      const [, options] = mocks.sendMessage.mock.calls[0]! as unknown as [
+        string,
+        { routingProfile?: string },
+      ];
+      expect(options.routingProfile).toBe(choice);
+      useModelStore.setState({ routingProfile: 'auto' });
+    },
+  );
+
+  it("keeps a model chosen in a chat as the person's pick when they leave the chat before it is saved", async () => {
+    resetLastPickedModelForTest();
     const user = userEvent.setup();
+    const next = AVAILABLE_MODELS.find(
+      (model) => !isAutoModeModelId(model.id) && isSelectableModelId(model.id),
+    )!;
     vi.stubGlobal(
       'fetch',
-      vi.fn(async () => new Response(null, { status: 404 })),
+      vi.fn(async (url: string) =>
+        url === '/api/models/catalogue'
+          ? new Response(
+              JSON.stringify({
+                models: [
+                  {
+                    id: next.id,
+                    displayName: next.name,
+                    provider: next.providerKey,
+                    providerLabel: next.provider,
+                    developer: 'fixture',
+                    developerLabel: 'Fixture',
+                    routes: [],
+                    family: null,
+                    isRouter: false,
+                    releasedOn: null,
+                    stage: null,
+                    openWeight: false,
+                    contextTokens: null,
+                    maxOutputTokens: null,
+                    inputPerMillion: 0,
+                    outputPerMillion: 0,
+                    priceBand: null,
+                    capabilities: {},
+                    admitted: true,
+                    minimumPlanLabel: null,
+                    availability: 'live',
+                    requiresEnvironment: null,
+                  },
+                ],
+                count: 1,
+                planTier: 'free',
+                planLabel: 'Free',
+                version: 'test',
+                lastUpdated: '2026-12-09',
+              }),
+            )
+          : new Response(null, { status: 404 }),
+      ),
+    );
+    let finishSave: (saved: boolean) => void = () => undefined;
+    mocks.updateConversation.mockImplementationOnce(
+      () =>
+        new Promise<boolean>((resolve) => {
+          finishSave = resolve;
+        }),
     );
     openConversation();
+    const view = render(<WebChatPage />, { wrapper: PublicComposer });
+
+    await user.click(screen.getByRole('button', { name: /, change model$/ }));
+    await user.click(await screen.findByRole('button', { name: /More models/ }));
+    await user.click(await screen.findByRole('option', { name: new RegExp(next.name) }));
+    nav.pathname = '/chat';
+    view.rerender(<WebChatPage />);
+    await act(async () => {
+      finishSave(true);
+    });
+
+    await waitFor(() => expect(getLastPick()?.modelId).toBe(next.id));
+    nav.pathname = `/chat/${CONVERSATION_ID}`;
+  });
+
+  it('switches the model on the public chat page without sending the draft', async () => {
+    const user = userEvent.setup();
     const before = useModelStore.getState().selectedModelId;
+    const next = AVAILABLE_MODELS.find(
+      (model) =>
+        model.id !== before && !isAutoModeModelId(model.id) && isSelectableModelId(model.id),
+    )!;
+    const entry = {
+      id: next.id,
+      displayName: next.name,
+      provider: next.providerKey,
+      providerLabel: next.provider,
+      developer: 'fixture',
+      developerLabel: 'Fixture',
+      routes: [],
+      family: null,
+      isRouter: false,
+      releasedOn: null,
+      stage: null,
+      openWeight: false,
+      contextTokens: null,
+      maxOutputTokens: null,
+      inputPerMillion: 0,
+      outputPerMillion: 0,
+      priceBand: null,
+      capabilities: {},
+      admitted: true,
+      minimumPlanLabel: null,
+      availability: 'live',
+      requiresEnvironment: null,
+    };
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) =>
+        url === '/api/models/catalogue'
+          ? new Response(
+              JSON.stringify({
+                models: [entry],
+                count: 1,
+                planTier: 'free',
+                planLabel: 'Free',
+                version: 'test',
+                lastUpdated: '2026-12-09',
+              }),
+            )
+          : new Response(null, { status: 404 }),
+      ),
+    );
+    openConversation();
     render(<WebChatPage />, { wrapper: PublicComposer });
 
     const draft = screen.getByRole('textbox', { name: /message input/i });
     fireEvent.change(draft, { target: { value: 'Keep this draft' } });
 
     await user.click(screen.getByRole('button', { name: /, change model$/ }));
-    await screen.findByRole('button', { name: /All models/ });
-
-    const rows = Array.from(document.querySelectorAll<HTMLElement>('button[data-picker-row]'));
-    const next = AVAILABLE_MODELS.find(
-      (model) =>
-        model.id !== before && rows.some((row) => (row.textContent ?? '').includes(model.name)),
-    );
-    expect(next).toBeDefined();
-    const row = rows.find((element) => (element.textContent ?? '').includes(next!.name));
-    await user.click(row!);
+    await user.click(await screen.findByRole('button', { name: /More models/ }));
+    await user.click(await screen.findByRole('option', { name: new RegExp(next.name) }));
 
     await waitFor(() => {
-      expect(useModelStore.getState().selectedModelId).toBe(next!.id);
+      expect(useModelStore.getState().selectedModelId).toBe(next.id);
     });
-    expect(screen.getByRole('button', { name: /, change model$/ })).toHaveTextContent(next!.name);
+    expect(screen.getByRole('button', { name: /, change model$/ })).toHaveTextContent(next.name);
     expect(screen.getByRole('textbox', { name: /message input/i })).toHaveValue('Keep this draft');
     expect(mocks.sendMessage).not.toHaveBeenCalled();
   });

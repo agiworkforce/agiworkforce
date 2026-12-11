@@ -12048,7 +12048,7 @@
 {"id": "F079-03", "type": "feature", "title": "", "path": ""}
 {"id": "F079-06", "type": "feature", "title": "", "path": ""}
 {"id": "provider:vercel-gateway", "type": "provider", "title": "", "path": ""}
-{"id": "F079-02", "type": "feature", "title": "Instant, Best and Economy choices", "path": "20-features/079-routing-and-model-neutral-orchestration/F079-02-instant-best-and-economy-choices.md"}
+{"id": "F079-02", "type": "feature", "title": "Fast, Best and Economy choices", "path": "20-features/079-routing-and-model-neutral-orchestration/F079-02-fast-best-and-economy-choices.md"}
 {"id": "file:apps/cli/src/routing/profile.rs", "type": "file", "title": "apps/cli/src/routing/profile.rs", "path": "apps/cli/src/routing/profile.rs"}
 {"id": "file:packages/contracts/types/src/routing-profile-choice.ts", "type": "file", "title": "packages/contracts/types/src/routing-profile-choice.ts", "path": "packages/contracts/types/src/routing-profile-choice.ts"}
 {"id": "file:packages/ai/routing/src/speed-first-slots.ts", "type": "file", "title": "packages/ai/routing/src/speed-first-slots.ts", "path": "packages/ai/routing/src/speed-first-slots.ts"}
@@ -17220,16 +17220,15 @@
 {"id": "GAP-F015-06-04", "type": "gap", "title": "The brief's per-turn evidence mixes media fields and regenerate paths.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F015-06-05", "type": "gap", "title": "CLI and VS Code have no per-turn override.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F015-07-NOTBUILT", "type": "gap", "title": "Capability and cost badges: not built on CLI, VS Code", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F015-07-01", "type": "gap", "title": "Short-list rows carry no visible capability badges; capabilities are screen-reader text only.", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F015-07-02", "type": "gap", "title": "No video-input or document-input chips, though the brief lists them.", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F015-07-03", "type": "gap", "title": "Mobile has no output, tool, context or cost information.", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F015-07-04", "type": "gap", "title": "CLI picker rows lack input and tool badges; only /models has them. Local rows have blank context.", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F015-07-05", "type": "gap", "title": "VS Code lacks input, output and tool badges; the brief's cite for a usage hint points at the plan label, not a cost hint.", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F015-07-06", "type": "gap", "title": "Chrome shows only a capability filter, no context or cost.", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F015-07-07", "type": "gap", "title": "The usage-rate hint exists only on the Web short list.", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F015-07-08", "type": "gap", "title": "Brief line cites for this feature are stale (for example tui_app.rs:3454-3458, modelConstants.ts:94).", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F015-07-01", "type": "gap", "title": "No video-input or document-input chips, though the brief lists them.", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F015-07-02", "type": "gap", "title": "Mobile has no output, tool, context or cost information.", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F015-07-03", "type": "gap", "title": "CLI picker rows lack input and tool badges; only /models has them. Local rows have blank context.", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F015-07-04", "type": "gap", "title": "VS Code lacks input, output and tool badges; the brief's cite for a usage hint points at the plan label, not a cost hint.", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F015-07-05", "type": "gap", "title": "Chrome shows only a capability filter, no context or cost.", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F015-07-06", "type": "gap", "title": "The usage-rate hint exists only on the Web More models catalogue.", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F015-07-07", "type": "gap", "title": "Brief line cites for this feature are stale (for example tui_app.rs:3454-3458, modelConstants.ts:94).", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F015-08-NOTBUILT", "type": "gap", "title": "Speed, status and plan labels: not built on Mobile, CLI, VS Code, Chrome", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F015-08-01", "type": "gap", "title": "Web short-list rows of a degraded provider stay selectable.", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F015-08-01", "type": "gap", "title": "Web fallback row of a degraded provider stays selectable.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F015-08-02", "type": "gap", "title": "Web catalogue shows no leaving date although the data is present.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F015-08-03", "type": "gap", "title": "No dedicated speed label on Web; CLI uses the quality tier as speed.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F015-08-04", "type": "gap", "title": "Mobile lock names no plan and has no preview badge; with store purchases off the tap is a dead end.", "path": "80-gaps/gaps.jsonl"}
@@ -20882,11 +20881,12 @@
 {"id": "GAP-F079-01-04", "type": "gap", "title": "Free plan has no Auto and the product premise says Auto is the default.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F079-01-05", "type": "gap", "title": "No test found for the Web 'Auto' picker rows being hidden on Free in combination with the server swap.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F079-01-06", "type": "gap", "title": "Deployed values of routing kill switches are not recorded in the repository.", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F079-02-01", "type": "gap", "title": "Mobile has no Instant, Best or Economy routing choice.", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F079-02-NOTBUILT", "type": "gap", "title": "Fast, Best and Economy choices: not built on Mobile", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F079-02-01", "type": "gap", "title": "Mobile has no Fast routing choice yet.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F079-02-02", "type": "gap", "title": "Speed and Economy both use the economy band and differ only by slot order.", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F079-02-03", "type": "gap", "title": "Best row on tiers whose ceiling is economy is not verified to be hidden or explained on Web.", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F079-02-04", "type": "gap", "title": "Name clash: the picker's Instant is not the named profile 'instant' in packages/ai/routing/src/profiles/index.ts.", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F079-02-05", "type": "gap", "title": "No Web test found for the profile rows.", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F079-02-03", "type": "gap", "title": "A stored Best choice on a tier whose ceiling is economy is clamped silently by the router.", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F079-02-04", "type": "gap", "title": "Name clash: the picker's Fast is not the named profile 'instant' in packages/ai/routing/src/profiles/index.ts, and it sits beside the separate Fast mode pill, whose visible label now reads Fast mode.", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F079-02-05", "type": "gap", "title": "No end-to-end check that Fast changes the answering model.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F079-03-01", "type": "gap", "title": "The research pattern contains the year 2026.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F079-03-02", "type": "gap", "title": "Classification is English keywords only.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F079-03-03", "type": "gap", "title": "Header comment says 5-turn sticky logic; code uses 3.", "path": "80-gaps/gaps.jsonl"}

@@ -1,7 +1,8 @@
 import { describe, it, expect, beforeAll, beforeEach, vi } from 'vitest';
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { getModelMetadataById } from '@agiworkforce/types';
+import { getModelMetadataById, isAutoModeModelId } from '@agiworkforce/types';
+import { modelLock } from '@features/chat/lib/model-plan-admission';
 import { ComposerFooter } from './ComposerFooter';
 import { contextBudgetTokens, estimateMessageTokens } from './model-compatibility';
 import { useModelStore, AVAILABLE_MODELS, type AIModel } from '@shared/stores/model-store';
@@ -9,6 +10,48 @@ import { useChatStore } from '@shared/stores/web-chat-store';
 import { useBillingStore } from '@shared/stores/web-auth-store';
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
+
+vi.mock('@features/chat/lib/use-model-catalogue', async () => {
+  const { AVAILABLE_MODELS: models } = await import('@shared/stores/model-store');
+  const entries = models
+    .filter((model) => !isAutoModeModelId(model.id))
+    .map((model) => ({
+      id: model.id,
+      displayName: model.name,
+      provider: model.providerKey,
+      providerLabel: model.provider,
+      developer: 'all',
+      developerLabel: 'All',
+      routes: [],
+      family: null,
+      isRouter: false,
+      releasedOn: null,
+      stage: null,
+      openWeight: false,
+      contextTokens: null,
+      maxOutputTokens: null,
+      inputPerMillion: 0,
+      outputPerMillion: 0,
+      priceBand: null,
+      capabilities: {},
+      admitted: true,
+      minimumPlanLabel: null,
+      availability: 'live',
+      requiresEnvironment: null,
+    }));
+  return {
+    useModelCatalogue: () => ({
+      status: 'ready',
+      entries,
+      developers: [
+        { key: 'all', label: 'All', admittedCount: entries.length, totalCount: entries.length },
+      ],
+      count: entries.length,
+      planLabel: 'Pro',
+      retry: () => undefined,
+    }),
+  };
+});
 
 interface Catalogued {
   model: AIModel;
@@ -50,21 +93,25 @@ function renderFooter() {
 
 async function openPicker(user: ReturnType<typeof userEvent.setup>): Promise<void> {
   await user.click(screen.getByRole('button', { name: /, change model$/ }));
-  await screen.findByRole('button', { name: /All models/ });
+  await screen.findByRole('button', { name: /More models/ });
 }
 
-function pickerRows(): HTMLElement[] {
-  return Array.from(document.querySelectorAll<HTMLElement>('button[data-picker-row]'));
+/** Switching a model is a More models act: Auto and Fast change no model. */
+async function openMoreModels(user: ReturnType<typeof userEvent.setup>): Promise<void> {
+  await user.click(screen.getByRole('button', { name: /More models/ }));
 }
 
-/** Rows carry their capability chips before the name, so match on containment. */
+function catalogueRows(): HTMLElement[] {
+  return Array.from(document.querySelectorAll<HTMLElement>('[role="option"]'));
+}
+
 function rowFor(name: string): HTMLElement {
-  const row = pickerRows().find((element) => (element.textContent ?? '').includes(name));
-  if (!row) throw new Error(`no picker row for ${name}`);
+  const row = catalogueRows().find((element) => (element.textContent ?? '').includes(name));
+  if (!row) throw new Error(`no catalogue row for ${name}`);
   return row;
 }
 
-/** Models the short list actually offers, so the test drives the real control. */
+/** Models the catalogue offers this plan, so the test drives the real control. */
 let anchor: Catalogued;
 let target: Catalogued;
 
@@ -72,15 +119,12 @@ beforeAll(async () => {
   useBillingStore.setState({ subscription: PRO_SUBSCRIPTION, unauthenticated: false });
   useModelStore.setState({ selectedModelId: AVAILABLE_MODELS[0]!.id });
   seedConversation([]);
-  const user = userEvent.setup();
-  renderFooter();
-  await openPicker(user);
-  const rows = pickerRows().map((element) => element.textContent ?? '');
-  const offered = AVAILABLE_MODELS.filter((model) => rows.some((text) => text.includes(model.name)))
+  const offered = AVAILABLE_MODELS.filter(
+    (model) => !isAutoModeModelId(model.id) && !modelLock(model, 'pro').locked,
+  )
     .map(catalogued)
     .filter((entry): entry is Catalogued => entry !== null)
     .sort((a, b) => a.contextWindow - b.contextWindow);
-  cleanup();
   expect(offered.length).toBeGreaterThan(1);
   target = offered[0]!;
   anchor = offered[offered.length - 1]!;
@@ -116,7 +160,7 @@ describe('ComposerFooter model switch compatibility', () => {
     await user.keyboard('{Escape}');
 
     expect(useModelStore.getState().selectedModelId).toBe(before);
-    expect(screen.queryByRole('button', { name: /All models/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /More models/ })).toBeNull();
   });
 
   it('shows the selected model name and keeps that label when the menu closes', async () => {
@@ -141,6 +185,7 @@ describe('ComposerFooter model switch compatibility', () => {
     seedConversation([overflowingTurn()]);
     renderFooter();
     await openPicker(user);
+    await openMoreModels(user);
 
     await user.click(rowFor(target.model.name));
 
@@ -155,6 +200,7 @@ describe('ComposerFooter model switch compatibility', () => {
     seedConversation([overflowingTurn()]);
     renderFooter();
     await openPicker(user);
+    await openMoreModels(user);
     await user.click(rowFor(target.model.name));
     await screen.findByText(/Older messages will be left out/i);
 
@@ -170,6 +216,7 @@ describe('ComposerFooter model switch compatibility', () => {
     seedConversation([overflowingTurn()]);
     renderFooter();
     await openPicker(user);
+    await openMoreModels(user);
     await user.click(rowFor(target.model.name));
     await user.click(await screen.findByRole('button', { name: `Keep ${anchor.model.name}` }));
 
@@ -182,6 +229,7 @@ describe('ComposerFooter model switch compatibility', () => {
     seedConversation([{ id: 'm1', role: 'user', content: 'hi', createdAt: '' }]);
     renderFooter();
     await openPicker(user);
+    await openMoreModels(user);
 
     await user.click(rowFor(target.model.name));
 
@@ -204,6 +252,7 @@ describe('ComposerFooter model switch compatibility', () => {
       </>,
     );
     await openPicker(user);
+    await openMoreModels(user);
 
     await user.click(rowFor(target.model.name));
 

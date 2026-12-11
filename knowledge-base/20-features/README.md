@@ -1394,7 +1394,7 @@ The build reads this resolution from `data/existence-resolution.json` (`tools/01
 | ID | Feature | Web | Desktop | Mobile | CLI | VS Code | Chrome |
 |---|---|---|---|---|---|---|---|
 | [F079-01](079-routing-and-model-neutral-orchestration/F079-01-auto-picks-the-model.md) | Auto picks the model | built | built | built | built | built | built |
-| [F079-02](079-routing-and-model-neutral-orchestration/F079-02-instant-best-and-economy-choices.md) | Instant, Best and Economy choices | built | built | n/a | built | built | built |
+| [F079-02](079-routing-and-model-neutral-orchestration/F079-02-fast-best-and-economy-choices.md) | Fast, Best and Economy choices | built | built | no | built | built | built |
 | [F079-03](079-routing-and-model-neutral-orchestration/F079-03-understanding-the-request.md) | Understanding the request | built | built | built | built | built | built |
 | [F079-04](079-routing-and-model-neutral-orchestration/F079-04-pick-a-model-yourself-and-locks.md) | Pick a model yourself, and locks | built | built | partly | built | partly | partly |
 | [F079-05](079-routing-and-model-neutral-orchestration/F079-05-project-default-model.md) | Project default model | built | built | built | no | built | no |

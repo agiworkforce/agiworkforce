@@ -8765,7 +8765,7 @@
  },
  {
   "page": "REF-product-requirements-sources",
-  "fact": "Model picker on mobile: Auto only, with Instant, Economy, Images, Files filters from the catalog; web and desktop keep Instant, Best, Economy.",
+  "fact": "Model picker on mobile: Auto only, with Instant, Economy, Images, Files filters from the catalog; web offers Auto and Fast with More models (D-2026-12-02-25).",
   "basis": "requirement",
   "evidence": [
    "docs/decisions/2026-11-12-founder-decisions.md D-2026-11-12-07"

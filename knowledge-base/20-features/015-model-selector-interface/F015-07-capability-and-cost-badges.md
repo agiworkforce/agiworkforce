@@ -16,7 +16,7 @@ revision: "f51d16e747"
 ---
 # F015-07 Capability and cost badges
 
-Shows what each model can do and how heavy it is. Web and Desktop list capabilities as filter chips and in a model detail card, with context and output limits and credit estimates there. Short-list rows show a price band and a high-usage hint. Mobile offers four filters; CLI, VS Code and Chrome show text details.
+Shows what each model can do and how heavy it is. Web and Desktop list capabilities as filter chips and in a model detail card, with context and output limits and credit estimates there. More models rows show a price band and a high-usage tag. Mobile offers four filters; CLI, VS Code and Chrome show text details.
 
 Area: [15. Model-selector interface](README.md). Requirement items: [S15.12](../../10-requirements/capabilities/015-model-selector-interface.md#s1512), [S15.13](../../10-requirements/capabilities/015-model-selector-interface.md#s1513), [S15.14](../../10-requirements/capabilities/015-model-selector-interface.md#s1514), [S15.15](../../10-requirements/capabilities/015-model-selector-interface.md#s1515), [S15.17](../../10-requirements/capabilities/015-model-selector-interface.md#s1517).
 
@@ -53,7 +53,7 @@ Where the two disagree on whether the feature exists on an app, the case is list
 
 **Use cases**
 
-- On Web, open the model menu, choose 'All models', press the 'Vision' filter chip, and see only models that read images.
+- On Web, open the model menu, choose 'More models', press the 'Vision' filter chip, and see only models that read images.
 - On Web, press the question-mark button beside a row to open the About card and read 'Context ceiling', 'Output ceiling' and 'Credits per 1M tokens'.
 - On the CLI, run /models to list models with T/V/R/P/A flags, context and output size.
 - A developer calls the public models endpoint to read context_window, max_output and capabilities.
@@ -62,8 +62,8 @@ Where the two disagree on whether the feature exists on an app, the case is list
 
 **Where to find it**
 
-- Web and Desktop (Desktop shows the hosted web app, AGENTS.md section 5): composer footer model button, then the 'All models' row opens the catalogue with the chip group 'Filter by capability' (apps/web/features/chat/components/Composer/ComposerFooter.tsx:1738; apps/web/features/chat/components/Composer/ModelCatalogue.tsx:677). Row button 'About <model name>' opens the About card (ModelCatalogue.tsx:601-608).
-- Web and Desktop short list: each row can show a price band and a tooltip 'consumes usage limits faster than other models' (ComposerFooter.tsx:697-701).
+- Web and Desktop (Desktop shows the hosted web app, AGENTS.md section 5): composer footer model button, then the 'More models' row opens the catalogue with the chip group 'Filter by capability' (apps/web/features/chat/components/Composer/ComposerFooter.tsx:1738; apps/web/features/chat/components/Composer/ModelCatalogue.tsx:677). Row button 'About <model name>' opens the About card (ModelCatalogue.tsx:601-608).
+- Web and Desktop More models rows can show a price band and a 'Higher usage' tag described as 'Can use plan limits faster than other models.' (ModelCatalogue.tsx).
 - Mobile: model sheet filter chips 'Instant', 'Economy', 'Images', 'Files' (apps/mobile/src/features/model-picker/modelFilters.ts:12-38; components/ModelFilterChips.tsx:34-63). Shown only when the sheet scope is not local (components/ModelPickerSheet.tsx:327,825).
 - CLI: /model picker row ends with a tier word and 'NNNK ctx' (apps/cli/src/tui/widgets/model_picker.rs:511-594,637-662); /models lists T V R P A flags with context and output (apps/cli/src/provider.rs:165-215); '/models <name>' prints Context window, Max output, Pricing, Tool use, Vision, Reasoning, Audio in/out, PDF (provider.rs:126-160; tui/tui_app.rs:5842-5846).
 - VS Code: 'Select Model' quick pick, command agi-workforce.selectModel; row description and detail lines (apps/extension-vscode/src/core/commandSetup.ts:1302; features/model-picker/modelConstants.ts:276-300).
@@ -79,14 +79,14 @@ Where the two disagree on whether the feature exists on an app, the case is list
 
 - Web catalogue: search field 'Search models'; developer rail; chip group 'Filter by capability' with Vision, Reasoning, Tools, Search, Code execution, Image out, Video out, Audio in, Audio out, plus 'Open weight' (ModelCatalogue.tsx:124-160,677-710).
 - Web row tags: 'New', 'Router', stage label, price band or 'Free', and lock tags (ModelCatalogue.tsx:520-583). No capability badge is drawn on the row.
-- Web short-list row: capability names are placed in a screen-reader-only description, not drawn (ComposerFooter.tsx:660,695); a test asserts this (apps/web/features/chat/components/Composer/__tests__/ComposerFooter.picker-parity.test.tsx:294).
+- Web: the picker's first level has no model rows, so it carries no capability badges (D-2026-12-02-25); the More models catalogue lists capabilities as filter chips.
 - Web About card facts: Family, Typical message, Credits per 1M tokens, Context ceiling, Output ceiling, Released; then 'Capabilities' chips or 'Text only', plus 'Open weight' (ModelCatalogue.tsx:233-340).
 - Mobile: four toggle chips with accessibility label '<name> models only' (ModelFilterChips.tsx:45).
 
 **Journey**
 
 1. Open the model menu from the composer.
-2. Web: choose 'All models' to open the catalogue. Mobile: the sheet opens with filter chips above the list. CLI: type /model. VS Code: run Select Model. Chrome: open the model menu and choose the capability dropdown.
+2. Web: choose 'More models' to open the catalogue. Mobile: the sheet opens with filter chips above the list. CLI: type /model. VS Code: run Select Model. Chrome: open the model menu and choose the capability dropdown.
 3. Press a capability filter (or read the row text).
 4. Optional on Web: press the question-mark button to read the About card with context, output and credit figures.
 5. Pick the model; the choice itself is covered by the explicit-selection feature, not here.
@@ -109,7 +109,7 @@ From reading the code. Not a test result.
 
 - Web and Desktop catalogue: 9 capability filter chips from catalogue data plus 'Open weight' (ModelCatalogue.tsx:124-160,697-709). The server projects capability flags per model (apps/web/lib/server/model-catalogue.ts, function projectCapabilities and the CatalogueEntry.capabilities field).
 - Web About card shows context and output limits, formatted as K or M (ModelCatalogue.tsx:183-190,233-262), and credit estimates for models that are not free (ModelCatalogue.tsx:233-262).
-- Web short list: price band mark and high-usage tooltip for models whose picker tier is 'premium' (ComposerFooter.tsx:307-309,697-701; packages/ai/routing/src/model-picker.ts:136).
+- Web More models catalogue: price band mark and the 'Higher usage' tag for models whose picker tier is 'premium' (ModelCatalogue.tsx; packages/ai/routing/src/model-picker.ts:136).
 - Public models endpoint publishes context_window, max_output, capabilities (image_input, audio_input, video_input, structured_output, function_calling, reasoning), deprecation_date and request_parameters (apps/web/app/api/llm/v1/models/route.ts:41-82,89-122).
 - Mobile filters Instant, Economy, Images, Files (modelFilters.ts:12-38).
 - CLI /models and '/models <name>' show tools, vision, reasoning, pdf, audio flags, context and output (provider.rs:126-215); the picker row shows a context column (model_picker.rs:637-662).
@@ -120,7 +120,7 @@ From reading the code. Not a test result.
 
 - Web/Desktop: the brief says input, output and tool badges appear on each row, but rows only carry capability names for screen readers; the visible form is the filter chips and the About card (ComposerFooter.tsx:695; ModelCatalogue.tsx:520-583).
 - Web catalogue has no chip for video input or document input, although the brief lists them; chips cover vision, audio in and out, image out, video out (ModelCatalogue.tsx:124-160).
-- Usage-rate hint exists only on short-list rows; catalogue rows and the About card do not carry it (ModelCatalogue.tsx has no usage-rate text).
+- The usage-rate hint is a tag on More models catalogue rows (ModelCatalogue.tsx); the About card does not carry it.
 - CLI picker rows show no input or tool badge; those appear only in /models (model_picker.rs:511-594 vs provider.rs:184-188). The brief's cite tui_app.rs:3454-3458 is not that code.
 - VS Code shows context and output size but no input, output or tool badge (modelConstants.ts:276-300).
 - Chrome has only the capability filter; no context or cost information was found in the picker code read (side_panel.ts:10967-11046).
@@ -148,9 +148,9 @@ From reading the code. Not a test result.
 
 **Acceptance criteria**
 
-1. On Web, 'All models' then pressing 'Vision' leaves only models whose catalogue capability imageInput is true; pressing it again clears the filter.
+1. On Web, 'More models' then pressing 'Vision' leaves only models whose catalogue capability imageInput is true; pressing it again clears the filter.
 2. On Web, the About card for a priced model shows 'Context ceiling' and 'Output ceiling' in K or M, and for a free-pool model shows 'Free, uses no credits' in place of credit figures.
-3. On Web, a short-list row of a top-tier model shows a tooltip saying it consumes usage limits faster; a mid-tier row shows none.
+3. On Web, a More models row of a top-tier model shows a 'Higher usage' tag described as using plan limits faster; a mid-tier row shows none.
 4. On Mobile, pressing 'Images' leaves only models with vision, and pressing 'Files' leaves models with document or pdf input; the chips do not appear in the local-only sheet.
 5. On the CLI, '/models <name>' prints Context window, Max output, Tool use, Vision and PDF values equal to the shared catalogue entry.
 6. The public models endpoint returns context_window greater than 0 for every model it lists, and omits models without a context size (route.ts:92-99).
@@ -173,7 +173,7 @@ From reading the code. Not a test result.
 | Kind | Name | Path | Role |
 |---|---|---|---|
 | component | ModelCatalogue | `apps/web/features/chat/components/Composer/ModelCatalogue.tsx` | Web and Desktop full catalogue: capability chips (124-160), rows (447-611), About card (233), list states (712-740). |
-| component | ComposerFooter (ModelRow, rowGuidance, tooltip) | `apps/web/features/chat/components/Composer/ComposerFooter.tsx` | Short-list rows, price band, high-usage tooltip (697-701), screen-reader capability text (695). |
+| component | ComposerFooter (ModelRow, rowGuidance, tooltip) | `apps/web/features/chat/components/Composer/ComposerFooter.tsx` | Catalogue rows: price band and the 'Higher usage' tag (ModelCatalogue.tsx). |
 | service | buildModelPickerShortList and capability helpers | `packages/ai/routing/src/model-picker.ts` | Shared capability keys (29-51), resolveModelCapabilityKeys (140), price band (136), guidance (151-164), short list (272). |
 | service | model-catalogue projection | `apps/web/lib/server/model-catalogue.ts` | Builds per-plan catalogue entries with capabilities, contextTokens, maxOutputTokens, priceBand. |
 | endpoint | GET /api/models/catalogue | `apps/web/app/api/models/catalogue/route.ts` | Serves the plan-aware catalogue to the Web picker (lines 71-115). |
@@ -253,19 +253,19 @@ What has actually been seen by a person is in the Status table above. This secti
 
 - **Web capability filter**
   1. Sign in on a paid plan.
-  2. Open the model menu, choose 'All models'.
+  2. Open the model menu, choose 'More models'.
   3. Press 'Vision', then 'Tools'.
   4. Press 'Vision' again.
   - Expected: List narrows to models with both flags, then to tool-capable models only; every visible row matches the catalogue flags.
 - **About card limits**
-  1. Open 'All models'.
+  1. Open 'More models'.
   2. Press the question-mark button on a priced model.
   3. Compare Context ceiling and Output ceiling with the catalogue entry.
   - Expected: Values match contextTokens and maxOutputTokens, formatted as K or M; free-pool models show 'Free, uses no credits'.
 - **High-usage hint**
-  1. Open the short list on a plan that admits a top-tier model.
+  1. Open More models on a plan that admits a top-tier model.
   2. Hover or focus its row.
-  - Expected: Tooltip says the model consumes usage limits faster; a mid-tier row shows no tooltip.
+  - Expected: The row shows a 'Higher usage' tag described as using plan limits faster; a mid-tier row shows none.
 - **Mobile filters**
   1. Open the picker in cloud scope on a paid plan.
   2. Press 'Images', then 'Files'.
@@ -292,13 +292,12 @@ What has actually been seen by a person is in the Status table above. This secti
 
 ## 10. Gaps and dependencies
 
-- **Short-list rows carry no visible capability badges; capabilities are screen-reader text only.** Affects: Web and Desktop users scanning the short list. Evidence: ComposerFooter.tsx:660,695; ComposerFooter.picker-parity.test.tsx:294. Work needed: Decide the visible form, draw the existing glyphs, update the test.
 - **No video-input or document-input chips, though the brief lists them.** Affects: Web and Desktop. Evidence: ModelCatalogue.tsx:124-160. Work needed: Add chips from catalogue modality data and extend the server capability projection if needed.
 - **Mobile has no output, tool, context or cost information.** Affects: Mobile. Evidence: ModelRow.tsx:1-392; modelFilters.ts:12-38. Work needed: Add a detail view or row text from shared metadata; add tests.
 - **CLI picker rows lack input and tool badges; only /models has them. Local rows have blank context.** Affects: CLI. Evidence: model_picker.rs:511-594; provider.rs:184-188; tui_app.rs:3384-3410. Work needed: Show flags in the picker detail line; fill context for discovered local models when the server reports it.
 - **VS Code lacks input, output and tool badges; the brief's cite for a usage hint points at the plan label, not a cost hint.** Affects: VS Code. Evidence: modelConstants.ts:112-123,276-300. Work needed: Add capability text to the description or detail line; add a test (no test found for the quick-pick text).
 - **Chrome shows only a capability filter, no context or cost.** Affects: Chrome. Evidence: side_panel.ts:11031,11285-11300. Work needed: Add context and cost text from the shared metadata.
-- **The usage-rate hint exists only on the Web short list.** Affects: Web catalogue, Mobile, CLI, VS Code, Chrome. Evidence: ComposerFooter.tsx:697-701; no equivalent found in the other files read. Work needed: Expose the shared tier function and show the hint in each picker.
+- **The usage-rate hint exists only on the Web More models catalogue.** Affects: Mobile, CLI, VS Code, Chrome. Evidence: ModelCatalogue.tsx (the Higher usage tag); no equivalent found in the other files read. Work needed: Expose the shared tier function and show the hint in each picker.
 - **Brief line cites for this feature are stale (for example tui_app.rs:3454-3458, modelConstants.ts:94).** Affects: Documentation readers. Evidence: Code read in this review. Work needed: Refresh the brief from current code.
 
 **Depends on**

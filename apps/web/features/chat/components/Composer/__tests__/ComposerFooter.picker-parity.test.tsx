@@ -14,7 +14,7 @@ import React from 'react';
 vi.mock('sonner', () => ({ toast: { error: vi.fn() } }));
 
 const registryFixtures = await vi.hoisted(async () => {
-  const { listCanonicalModels, getMinimumRequiredTier, getPickerModelTier, PLAN_LABEL } =
+  const { listCanonicalModels, getMinimumRequiredTier, PLAN_LABEL } =
     await import('@agiworkforce/types');
   const models = listCanonicalModels();
   const catalog = models.find((entry) => entry.capabilities.vision && entry.capabilities.tools);
@@ -25,32 +25,7 @@ const registryFixtures = await vi.hoisted(async () => {
     return minimumTier !== null && minimumTier !== 'basic';
   });
   if (!locked) throw new Error('catalog exposes no model gated above the entry plan');
-  const topPlan = models.find(
-    (entry) =>
-      entry.id !== locked.id && getMinimumRequiredTier(entry.id) === 'max' && !entry.newUntil,
-  );
-  if (!topPlan) throw new Error('catalog exposes no model gated to the top plan');
-  const newModel = models.find((entry) => entry.id !== locked.id && entry.newUntil);
-  if (!newModel?.newUntil) throw new Error('catalog marks no model as new');
-  const highUsage = models.find(
-    (entry) => entry.id !== locked.id && getPickerModelTier(entry.id) === 'premium',
-  );
-  if (!highUsage) throw new Error('catalog exposes no premium model');
   return {
-    highUsage: { id: highUsage.id, name: highUsage.name, provider: highUsage.provider },
-    newModel: {
-      id: newModel.id,
-      name: newModel.name,
-      provider: newModel.provider,
-      newUntil: newModel.newUntil,
-    },
-    topPlan: {
-      id: topPlan.id,
-      name: topPlan.name,
-      provider: topPlan.provider,
-      planLabel: PLAN_LABEL.max,
-    },
-    catalog: { id: catalog.id, name: catalog.name, provider: catalog.provider },
     locked: {
       id: locked.id,
       name: locked.name,
@@ -60,10 +35,10 @@ const registryFixtures = await vi.hoisted(async () => {
   };
 });
 
-const catalogFixture = registryFixtures.catalog;
 const lockedFixture = registryFixtures.locked;
 
 const sel = vi.hoisted(() => ({ id: 'fixture-primary-model' }));
+const routing = vi.hoisted(() => ({ profile: 'auto' }));
 
 const BASE_MODELS = vi.hoisted(() => [
   {
@@ -87,6 +62,13 @@ const BASE_MODELS = vi.hoisted(() => [
     providerKey: registryFixtures.locked.provider,
     description: 'Needs a bigger plan',
   },
+  {
+    id: 'auto',
+    name: 'Auto',
+    provider: 'Cloud',
+    providerKey: 'managed_cloud',
+    description: 'Picks a model for each message',
+  },
 ]);
 
 const COMING_SOON_MODEL = vi.hoisted(() => ({
@@ -104,6 +86,10 @@ vi.mock('@shared/stores/model-store', () => ({
   useModelStore: (selector: (s: Record<string, unknown>) => unknown) =>
     selector({
       selectedModelId: sel.id,
+      routingProfile: routing.profile,
+      setRoutingProfile: (profile: string) => {
+        routing.profile = profile;
+      },
       setSelectedModelId: (id: string) => {
         sel.id = id;
       },
@@ -224,7 +210,6 @@ vi.mock('zustand/middleware', async () => {
   return { ...actual, persist: (config: (set: unknown) => unknown) => config };
 });
 
-import { MODEL_PICKER_GUIDANCE } from '@agiworkforce/unified-chat/model-picker';
 import { ComposerFooter } from '../ComposerFooter';
 
 const EMPTY_FREE_CATALOGUE = {
@@ -250,165 +235,62 @@ const mountAndOpen = () => {
   return openPicker();
 };
 
-const modelRows = (dialog: HTMLElement) =>
-  within(dialog)
-    .getAllByRole('button')
-    .filter((button) => button.hasAttribute('aria-pressed'));
+const firstLevelRows = (dialog: HTMLElement) =>
+  Array.from(dialog.querySelectorAll<HTMLElement>('[data-picker-row]'));
 
-const allModelsRow = (dialog: HTMLElement) =>
-  within(dialog).getByRole('button', { name: /All models/ });
-
-const planPageLink = (dialog: HTMLElement) =>
-  within(dialog).getByRole('button', { name: 'What each plan includes' });
+const moreModelsRow = (dialog: HTMLElement) =>
+  within(dialog).getByRole('button', { name: /More models/ });
 
 describe('ComposerFooter · picker rows', () => {
   beforeEach(() => {
     sel.id = 'fixture-primary-model';
+    routing.profile = 'auto';
     useRoster(BASE_MODELS);
   });
 
-  it('renders every model as a fixed-height two-line row with the check on the selected one', () => {
+  it('opens on Auto, Fast and More models only, as fixed-height rows with the check on the chosen one', () => {
+    sel.id = 'auto';
     const dialog = mountAndOpen();
-    const rows = modelRows(dialog);
-    expect(rows.length).toBeGreaterThanOrEqual(2);
-    for (const row of rows) {
-      expect(row).toHaveAttribute('data-picker-row');
-      expect(row.className).toContain('h-12');
+    const rows = firstLevelRows(dialog);
+    expect(rows.map((row) => row.getAttribute('aria-label') ?? row.textContent)).toEqual([
+      'Auto',
+      'Fast',
+      'More models',
+    ]);
+    for (const row of rows) expect(row.className).toMatch(/\bh-12\b|min-h-12/);
+
+    const auto = within(dialog).getByRole('button', { name: 'Auto' });
+    expect(auto).toHaveAttribute('aria-pressed', 'true');
+    expect(auto.querySelector('svg.text-primary')).not.toBeNull();
+    const fast = within(dialog).getByRole('button', { name: 'Fast' });
+    expect(fast).toHaveAttribute('aria-pressed', 'false');
+    expect(fast.querySelector('svg.text-primary')).toBeNull();
+  });
+
+  it('gives Auto and Fast one short line each and shows no price, capability or group label', () => {
+    sel.id = 'auto';
+    const dialog = mountAndOpen();
+    expect(within(dialog).getByText('Picks a model for each message')).toBeInTheDocument();
+    expect(within(dialog).getByText('Quickest model on your plan')).toBeInTheDocument();
+    for (const absent of [
+      /^Recommended$/,
+      /^Automatic$/,
+      /^Favourites$/,
+      /Instant/,
+      /Economy/,
+      /Best/,
+    ]) {
+      expect(within(dialog).queryByText(absent)).not.toBeInTheDocument();
     }
-
-    const selected = within(dialog).getByRole('button', { name: 'Primary Fixture' });
-    expect(selected).toHaveAttribute('aria-pressed', 'true');
-    expect(within(selected).getByText('Primary Fixture')).toBeInTheDocument();
-    expect(
-      Object.values(MODEL_PICKER_GUIDANCE).some((phrase) => within(selected).queryByText(phrase)),
-    ).toBe(true);
-    expect(selected.querySelector('svg.text-primary')).not.toBeNull();
-
-    const other = within(dialog).getByRole('button', { name: 'Secondary Fixture' });
-    expect(other).toHaveAttribute('aria-pressed', 'false');
-    expect(other.querySelector('svg.text-primary')).toBeNull();
+    expect(dialog.querySelector('[aria-label^="Price band"]')).toBeNull();
+    expect(within(dialog).queryByRole('button', { name: 'Primary Fixture' })).toBeNull();
   });
 
-  it('gives a model with no catalog description the same profile phrase', () => {
+  it('opens the catalogue from More models and names the plan on a locked row there', () => {
     const dialog = mountAndOpen();
-    const row = within(dialog).getByRole('button', { name: 'Secondary Fixture' });
-    const guidance = row.querySelector('span.text-muted-foreground')?.textContent ?? '';
-    expect(Object.values(MODEL_PICKER_GUIDANCE)).toContain(guidance);
-  });
-
-  it('keeps catalog capabilities in the row description for screen readers only', () => {
-    useRoster([
-      ...BASE_MODELS,
-      {
-        id: catalogFixture.id,
-        name: catalogFixture.name,
-        provider: catalogFixture.provider,
-        providerKey: catalogFixture.provider,
-        description: 'catalog fixture',
-      },
-    ]);
-    const dialog = mountAndOpen();
-    const row = within(dialog).getByRole('button', {
-      name: (accessibleName) => accessibleName.startsWith(catalogFixture.name),
-    });
-    const descriptionId = row.getAttribute('aria-describedby');
-    expect(descriptionId).toBeTruthy();
-    const description = document.getElementById(descriptionId!)!;
-    expect(description.textContent).toMatch(/Vision/);
-    expect(description.textContent).toMatch(/Tools/);
-    expect(within(row).queryByText('Vision')).not.toBeInTheDocument();
-    expect(within(row).queryByText('Tools')).not.toBeInTheDocument();
-  });
-
-  it('shows higher usage in the two-line picker before selecting or hovering', () => {
-    const model = registryFixtures.highUsage;
-    useRoster([...BASE_MODELS, { ...model, providerKey: model.provider, description: '' }]);
-    const dialog = mountAndOpen();
-    const row = within(dialog).getByRole('button', {
-      name: (name) => name.startsWith(model.name),
-    });
-
-    expect(within(row).getByText('Higher usage')).toBeVisible();
-    expect(row).toHaveAccessibleDescription(/Can use plan limits faster than other models/);
-    expect(row).toHaveClass('h-12');
-    const current = within(dialog).getByRole('button', { name: 'Primary Fixture' });
-    expect(within(current).queryByText('Higher usage')).not.toBeInTheDocument();
-  });
-
-  it('marks a model the top plan unlocks with that plan and leaves others plain', () => {
-    const topPlan = registryFixtures.topPlan;
-    useRoster([
-      ...BASE_MODELS,
-      {
-        id: topPlan.id,
-        name: topPlan.name,
-        provider: topPlan.provider,
-        providerKey: topPlan.provider,
-        description: 'top plan fixture',
-      },
-    ]);
-    const dialog = mountAndOpen();
-    const row = within(dialog).getByRole('button', {
-      name: `${topPlan.name} - ${topPlan.planLabel}`,
-    });
-    expect(within(row).getByTestId('model-plan-badge')).toHaveTextContent(topPlan.planLabel);
-    const plain = within(dialog).getByRole('button', { name: 'Primary Fixture' });
-    expect(within(plain).queryByTestId('model-plan-badge')).toBeNull();
-  });
-
-  describe('new badge', () => {
-    const newModel = registryFixtures.newModel;
-    const rosterWithNewModel = [
-      ...BASE_MODELS,
-      {
-        id: newModel.id,
-        name: newModel.name,
-        provider: newModel.provider,
-        providerKey: newModel.provider,
-        description: 'new model fixture',
-      },
-    ];
-    const newModelRow = (dialog: HTMLElement) => {
-      const row = modelRows(dialog).find((button) =>
-        (button.getAttribute('aria-label') ?? '').startsWith(newModel.name),
-      );
-      if (!row) throw new Error(`no picker row for ${newModel.name}`);
-      return row;
-    };
-
-    afterEach(() => {
-      vi.useRealTimers();
-    });
-
-    it('marks a model the catalog lists as new through its last new day', () => {
-      vi.useFakeTimers({ toFake: ['Date'] });
-      vi.setSystemTime(new Date(`${newModel.newUntil}T23:00:00Z`));
-      useRoster(rosterWithNewModel);
-      const dialog = mountAndOpen();
-      const row = newModelRow(dialog);
-      expect(within(row).getByTestId('model-new-badge')).toHaveTextContent('New');
-      expect(row.getAttribute('aria-label')).toContain(' - New');
-      const plain = within(dialog).getByRole('button', { name: 'Primary Fixture' });
-      expect(within(plain).queryByTestId('model-new-badge')).toBeNull();
-    });
-
-    it('drops the badge the day after the catalog date', () => {
-      vi.useFakeTimers({ toFake: ['Date'] });
-      const dayAfter = new Date(`${newModel.newUntil}T00:00:00Z`);
-      dayAfter.setUTCDate(dayAfter.getUTCDate() + 1);
-      vi.setSystemTime(dayAfter);
-      useRoster(rosterWithNewModel);
-      const dialog = mountAndOpen();
-      expect(within(newModelRow(dialog)).queryByTestId('model-new-badge')).toBeNull();
-    });
-  });
-
-  it('opens the catalogue from All models and names the plan on a locked row there', () => {
-    const dialog = mountAndOpen();
-    const more = allModelsRow(dialog);
+    const more = moreModelsRow(dialog);
     expect(more).toHaveAttribute('data-picker-row');
     expect(more.className).toContain('h-12');
-    expect(more).toHaveTextContent(String(BASE_MODELS.length));
     expect(
       within(dialog).queryByRole('option', { name: new RegExp(lockedFixture.name) }),
     ).not.toBeInTheDocument();
@@ -438,42 +320,14 @@ describe('ComposerFooter · picker rows', () => {
 
     const search = within(dialog).getByRole('textbox', { name: 'Search models' });
     expect(search).toHaveValue('S');
-    expect(within(dialog).queryByRole('button', { name: /All models/ })).not.toBeInTheDocument();
-  });
-
-  it('puts one guidance phrase per routing profile on a row, not the catalog tagline', () => {
-    const dialog = mountAndOpen();
-    const phrases = new Set<string>(Object.values(MODEL_PICKER_GUIDANCE));
-    for (const row of modelRows(dialog)) {
-      const guidance = row.querySelector('span.text-muted-foreground')?.textContent ?? '';
-      expect(phrases.has(guidance)).toBe(true);
-    }
-    expect(within(dialog).queryByText('Balanced for everyday work')).not.toBeInTheDocument();
-  });
-
-  it('drops the capability glyph row from short list rows', () => {
-    useRoster([
-      ...BASE_MODELS,
-      {
-        id: catalogFixture.id,
-        name: catalogFixture.name,
-        provider: catalogFixture.provider,
-        providerKey: catalogFixture.provider,
-        description: 'catalog fixture',
-      },
-    ]);
-    const dialog = mountAndOpen();
-    const row = within(dialog).getByRole('button', {
-      name: (accessibleName) => accessibleName.startsWith(catalogFixture.name),
-    });
-    expect(within(row).queryByLabelText(/^Vision$/)).not.toBeInTheDocument();
-    expect(row.querySelector('[aria-label^="Price band"]')).not.toBeNull();
+    expect(within(dialog).queryByRole('button', { name: /More models/ })).not.toBeInTheDocument();
   });
 });
 
 describe('ComposerFooter · picker query reset', () => {
   beforeEach(() => {
     sel.id = 'fixture-primary-model';
+    routing.profile = 'auto';
     useRoster(BASE_MODELS);
   });
 
@@ -491,7 +345,7 @@ describe('ComposerFooter · picker query reset', () => {
 
     dialog = openPicker();
     expect(within(dialog).queryByRole('textbox')).not.toBeInTheDocument();
-    expect(allModelsRow(dialog)).toBeInTheDocument();
+    expect(moreModelsRow(dialog)).toBeInTheDocument();
   });
 });
 
@@ -504,24 +358,21 @@ describe('ComposerFooter · picker keyboard', () => {
 
   afterEach(() => vi.unstubAllGlobals());
 
-  it('focuses the first row on open, walks rows with the arrow keys, and closes on Escape', async () => {
+  it('focuses the first row on open, walks Auto, Fast and More models, and closes on Escape', async () => {
     const dialog = mountAndOpen();
-    const rows = modelRows(dialog);
+    const [auto, fast, more] = firstLevelRows(dialog);
 
-    const freeSection = within(dialog).getByRole('button', { name: 'Free models' });
-    await waitFor(() => expect(document.activeElement).toBe(freeSection));
+    await waitFor(() => expect(document.activeElement).toBe(auto));
     fireEvent.keyDown(document.activeElement!, { key: 'ArrowDown' });
-    expect(document.activeElement).toBe(rows[0]);
+    expect(document.activeElement).toBe(fast);
     fireEvent.keyDown(document.activeElement!, { key: 'ArrowDown' });
-    expect(document.activeElement).toBe(rows[1]);
-    fireEvent.keyDown(document.activeElement!, { key: 'ArrowDown' });
-    expect(document.activeElement).toBe(allModelsRow(dialog));
+    expect(document.activeElement).toBe(more);
     fireEvent.keyDown(document.activeElement!, { key: 'ArrowUp' });
-    expect(document.activeElement).toBe(rows[1]);
+    expect(document.activeElement).toBe(fast);
     fireEvent.keyDown(document.activeElement!, { key: 'End' });
-    expect(document.activeElement).toBe(planPageLink(dialog));
+    expect(document.activeElement).toBe(more);
     fireEvent.keyDown(document.activeElement!, { key: 'Home' });
-    expect(document.activeElement).toBe(freeSection);
+    expect(document.activeElement).toBe(auto);
 
     fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
     expect(screen.queryByRole('dialog', { name: 'Models' })).not.toBeInTheDocument();
@@ -531,7 +382,7 @@ describe('ComposerFooter · picker keyboard', () => {
   it('keeps a coming soon row non-selectable in the catalogue', () => {
     useRoster([BASE_MODELS[0]!, BASE_MODELS[1]!, COMING_SOON_MODEL, BASE_MODELS[2]!]);
     const dialog = mountAndOpen();
-    fireEvent.click(allModelsRow(dialog));
+    fireEvent.click(moreModelsRow(dialog));
     const comingSoon = within(dialog).getByRole('option', { name: /Coming Soon Fixture/ });
     expect(comingSoon).toBeDisabled();
     expect(comingSoon).toHaveTextContent('Coming soon');
@@ -576,6 +427,7 @@ describe('ComposerFooter · picker placement', () => {
 
   beforeEach(() => {
     sel.id = 'fixture-primary-model';
+    routing.profile = 'auto';
     useRoster(BASE_MODELS);
   });
 
@@ -613,13 +465,14 @@ describe('ComposerFooter · picker placement', () => {
 });
 
 // Regression for desktop VQ-3: the picker is capped at the room beside the
-// composer, so on a long list the chosen row and the way into All models both
+// composer, so on a long list the chosen row and the way into More models both
 // sat below an unmarked fold.
 describe('ComposerFooter · picker on a list taller than its room', () => {
   const original = HTMLElement.prototype.scrollIntoView;
 
   beforeEach(() => {
     sel.id = 'fixture-primary-model';
+    routing.profile = 'auto';
     useRoster(BASE_MODELS);
   });
 
@@ -627,12 +480,10 @@ describe('ComposerFooter · picker on a list taller than its room', () => {
     HTMLElement.prototype.scrollIntoView = original;
   });
 
-  it('keeps All models pinned outside the scrolling list', () => {
+  it('keeps More models pinned outside the scrolling list', () => {
     const dialog = mountAndOpen();
-    const row = allModelsRow(dialog);
-    const list = within(dialog)
-      .getByRole('button', { name: 'Primary Fixture' })
-      .closest('.overflow-y-auto');
+    const row = moreModelsRow(dialog);
+    const list = within(dialog).getByRole('button', { name: 'Auto' }).closest('.overflow-y-auto');
 
     expect(list).not.toBeNull();
     expect(list).not.toContainElement(row);
@@ -640,12 +491,13 @@ describe('ComposerFooter · picker on a list taller than its room', () => {
   });
 
   it('scrolls the chosen row into view when the picker opens', () => {
+    sel.id = 'auto';
     const scrollIntoView = vi.fn();
     HTMLElement.prototype.scrollIntoView = scrollIntoView;
 
     const dialog = mountAndOpen();
 
-    const selected = within(dialog).getByRole('button', { name: 'Primary Fixture' });
+    const selected = within(dialog).getByRole('button', { name: 'Auto' });
     expect(scrollIntoView).toHaveBeenCalledWith({ block: 'nearest' });
     expect(scrollIntoView.mock.contexts).toContain(selected);
   });

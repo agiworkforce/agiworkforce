@@ -1513,9 +1513,15 @@ function ApprovalModeControl({
           aria-busy={policy === null}
         >
           {planning ? (
-            <span>{CODE_COPY.planMode}</span>
+            <span className={styles['controlButtonModeText']}>
+              {`${CODE_COPY.approvalMode}: ${CODE_COPY.planMode}`}
+            </span>
           ) : (
-            policy && <span>{toolApprovalPolicyOption(policy).shortLabel}</span>
+            policy && (
+              <span className={styles['controlButtonModeText']}>
+                {`${CODE_COPY.approvalMode}: ${toolApprovalPolicyOption(policy).shortLabel}`}
+              </span>
+            )
           )}
           {saving || policy === null ? (
             <Spinner size="sm" aria-label={policy === null ? CODE_COPY.approvalMode : undefined} />

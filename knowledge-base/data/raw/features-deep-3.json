@@ -124633,7 +124633,7 @@
                 "CLI: --auto needs a session; with no valid sign-in the tier falls back to 'free' and a sign-in warning is printed (apps/cli/src/lib.rs:8004-8030)."
               ],
               "screens_and_controls": [
-                "Web: 'Auto' row plus separate rows for Instant, Best, Economy (see F079-02).",
+                "Web: 'Auto' and 'Fast' rows plus More models (see F079-02).",
                 "VS Code: 'Auto' row; locked rows grouped under a plan lock (modelConstants.ts:213-240).",
                 "CLI: --auto is mutually exclusive with --model and --provider (lib.rs:477, test lib.rs:10798-10805); /route prints 'Routing: <alias> is choosing the model for each message; now <model>' (agent/mod.rs:2276-2284)."
               ],
@@ -125231,7 +125231,9 @@
           {
             "id": "F079-02",
             "aliases": [
-              "Instant",
+              "Fast",
+              "Instant (the name before 2026-12-09)",
+              "More models",
               "Best",
               "Economy",
               "routing profile choice",
@@ -125239,7 +125241,7 @@
               "speed",
               "quality",
               "cost",
-              "Auto · Instant",
+              "Auto · Fast",
               "Auto · Best",
               "Auto · Economy",
               "Quick (Chrome)",
@@ -125250,9 +125252,9 @@
               "quality-first profile",
               "cost-first profile"
             ],
-            "summary": "Beside Auto, a paid person can bias routing toward speed (Instant), capability (Best) or low cost (Economy). The choice only narrows the cost band and ordering; it never lets a model past plan or workspace limits. Web, Desktop, VS Code, the CLI and the API have it; Chrome has a Quick toggle; Mobile removed it by decision.",
+            "summary": "Beside Auto, a paid person can choose Fast, which answers with the quickest model the plan includes. The Web picker offers only Auto, Fast and More models (D-2026-12-02-25); Best (capability) and Economy (low cost) are no longer picker rows, but a saved Best or Economy choice, a chat saved on its alias, and API callers still use them. The choice only narrows the cost band and ordering; it never lets a model past plan or workspace limits. Web, Desktop (the hosted web app), VS Code, the CLI and the API have it; Chrome has a Quick toggle; Mobile keeps its decision (Auto alone with filters) until its picker is rebuilt under PICKER-AUTO-FAST-OTHER-SURFACES-01.",
             "purpose": {
-              "what_it_does": "Sends a routing_profile of speed, quality or cost with the Auto request. The server swaps the Auto alias for the economy or premium alias and, for speed, asks the router to look at the fastest slots first. [inferred from request-processor.ts:3633-3637, 4769]",
+              "what_it_does": "Sends a routing_profile of speed (shown as Fast), quality (Best) or cost (Economy) with the Auto request. The server swaps the Auto alias for the economy or premium alias and, for speed, asks the router to look at the fastest slots first. [inferred from request-processor.ts:3633-3637, 4769]",
               "why_it_exists": "Some people want a faster answer, the strongest model, or the cheapest model for a turn without picking one model by name (brief S79.05, S79.06, S79.07).",
               "who_uses_it": "Paid-plan people on Web and Desktop, VS Code users, CLI users with a saved Cloud session, Chrome users who want quicker cheaper answers, API callers.",
               "problems_solved": [
@@ -125261,7 +125263,7 @@
                 "Needing the strongest model for one hard task without leaving Auto."
               ],
               "use_cases": [
-                "Choose Instant for summaries.",
+                "Choose Fast for summaries.",
                 "Choose Best before a hard design question.",
                 "Choose Economy for bulk low-stakes questions.",
                 "In the CLI run /route speed before a quick lookup."
@@ -125269,32 +125271,32 @@
             },
             "user_experience": {
               "where_to_find_it": [
-                "Web and Desktop: model picker, rows 'Instant', 'Best', 'Economy' directly under the 'Auto' row (ComposerFooter.tsx:1656-1680; labels in packages/contracts/types/src/routing-profile-choice.ts:11-33).",
-                "VS Code: quick pick rows 'Auto · Instant', 'Auto · Best', 'Auto · Economy' (modelConstants.ts:447-453).",
+                "Web and Desktop: model picker, first level of exactly 'Auto', 'Fast' and 'More models' (ComposerFooter.tsx; labels in packages/contracts/types/src/routing-profile-choice.ts). More models opens the full list, where models above the plan read 'Upgrade to use' with the plan's name.",
+                "VS Code: quick pick rows 'Auto · Fast', 'Auto · Best', 'Auto · Economy' (modelConstants.ts:447-453).",
                 "CLI: /route inside a session lists profiles 'Auto (auto)', speed, quality, cost and /route <profile> sets one (agent/mod.rs:2268-2350).",
                 "Chrome: model dropdown toggle 'Quick' with the text 'Answers faster on a cheaper route, good for summaries and quick lookups' (apps/extension/_locales/en/messages.json:580-583, 756-759; side_panel.ts:11308-11318).",
-                "Mobile: none; Instant and Economy are filters on the model list, not routing (docs/decisions/2026-11-12-founder-decisions.md D-2026-11-12-07)."
+                "Mobile: none yet; Instant and Economy are filters on the model list (its own labels), not routing (D-2026-11-12-07), until the Auto and Fast rebuild under PICKER-AUTO-FAST-OTHER-SURFACES-01."
               ],
               "prerequisites": [
-                "Web: a resolved paid plan; rows are hidden on Free or while the plan is unresolved (ComposerFooter.tsx:1048, 1656).",
+                "Web: a resolved paid plan for the Fast row; on Free the picker shows Auto and More models only, and while the plan is unresolved it shows a loading line (ComposerFooter.tsx).",
                 "CLI: Cloud (Managed) session, session saving on, and a plan that can run the alias (agent/mod.rs:2290-2306, 2356-2358).",
                 "Chrome: Auto selected and the account's allowed Auto modes include the economy alias (side_panel.ts:11308; managedModelPicker.ts:268-272).",
                 "VS Code: each row is plan locked separately by isAutoReachableForTier (modelConstants.ts:67-79)."
               ],
               "screens_and_controls": [
-                "Web: RoutingProfileRow buttons with label and description: Instant 'Answers fastest, on the quickest models your plan includes.', Best 'The most capable model your plan includes, for harder work.', Economy 'The lowest-cost model that can handle the task.' (routing-profile-choice.ts:19-33).",
-                "VS Code: quick pick rows with the same descriptions.",
+                "Web: an Auto row ('Picks a model for each message') and a Fast row ('Quickest model on your plan'), then a divider and More models; the row for a saved Best or Economy choice is the More models row, which names it (routing-profile-choice.ts).",
+                "VS Code: quick pick rows with the descriptions in routing-profile-choice.ts.",
                 "Chrome: a toggle row 'Quick' that is disabled when not eligible (side_panel.ts:11308-11318)."
               ],
               "journey": [
                 "Open the model picker.",
-                "Choose Instant, Best or Economy (or Quick in Chrome, or run /route in the CLI).",
+                "Choose Fast (or Quick in Chrome, or run /route in the CLI); choose More models for any other model.",
                 "Send a message.",
                 "The client sends routing_profile with the request; Auto then routes inside the chosen band.",
                 "The answer shows the model used."
               ],
               "feedback_and_outputs": [
-                "Selected row is marked in the picker; the profile is remembered in the browser (model-store.ts:376-385).",
+                "Selected row is marked in the picker; the profile is remembered in the browser (model-store.ts). A new chat opens on Auto until the person chooses, then on their last choice (use-new-chat-default-model.ts).",
                 "CLI /route answers 'Routing set to <label> (<id>): ...' or 'That routing profile cannot run on your plan: <error>' (agent/mod.rs:2331-2365).",
                 "Chrome Quick leaves the saved picker selection unchanged (docs/product/experience-contract.md:618)."
               ],
@@ -125305,7 +125307,7 @@
             },
             "current_implementation": {
               "working": [
-                "Contract: choices auto, speed, quality, cost with labels Auto, Instant, Best, Economy (packages/contracts/types/src/routing-profile-choice.ts:3-33).",
+                "Contract: choices auto, speed, quality, cost with labels Auto, Fast, Best, Economy (packages/contracts/types/src/routing-profile-choice.ts:3-33).",
                 "Mapping: speed and cost go to the economy alias, quality to the premium alias (routing-profile-choice.ts:42-54).",
                 "Server accepts routing_profile (request-processor.ts:714), swaps the alias only when the model is the default Auto alias (3633-3637), and for speed passes speedFirstSlots() as preferSlots (4769; packages/ai/routing/src/speed-first-slots.ts:1-20).",
                 "Web sends routing_profile only when it is not auto (apps/web/lib/hooks/useChatStream.ts:4646-4649).",
@@ -125321,8 +125323,8 @@
                 "Mobile request type has routing_profile (apps/mobile/services/streaming.ts:567) but no sender was found in apps/mobile; the decision says Mobile no longer sends one."
               ],
               "not_available": [
-                "Mobile: no Instant, Best or Economy routing (decision D-2026-11-12-07).",
-                "Free plan on Web: rows hidden (ComposerFooter.tsx:1656).",
+                "Mobile: no Fast routing choice yet (D-2026-11-12-07 stands until PICKER-AUTO-FAST-OTHER-SURFACES-01 is built).",
+                "Free plan on Web: no Fast row (Auto is already held to the economy profile there).",
                 "CLI without a saved Managed session: /route refuses (agent/mod.rs:2290-2306)."
               ]
             },
@@ -125341,8 +125343,8 @@
                   "source": "brief S79.07"
                 },
                 {
-                  "statement": "Web and desktop still offer Instant, Best and Economy under Auto; Mobile uses filters instead.",
-                  "source": "doc: docs/decisions/2026-11-12-founder-decisions.md (D-2026-11-12-07)"
+                  "statement": "Web offers Auto and Fast with More models under them (D-2026-12-02-25); the other apps follow under PICKER-AUTO-FAST-OTHER-SURFACES-01, and Mobile keeps D-2026-11-12-07 until then.",
+                  "source": "doc: docs/decisions/2026-12-02-founder-decisions.md (D-2026-12-02-25)"
                 },
                 {
                   "statement": "Chrome Quick is a per-turn Auto Economy override that keeps the saved selection and passes normal admission.",
@@ -125350,10 +125352,10 @@
                 }
               ],
               "acceptance_criteria": [
-                "On a paid Web plan, choosing Instant sends routing_profile 'speed' and the answering model is one of the faster slots the plan allows.",
+                "On a paid Web plan, choosing Fast sends routing_profile 'speed' and the answering model is one of the faster slots the plan allows.",
                 "Choosing Best on a plan whose ceiling is premium sends routing_profile 'quality' and uses the premium band.",
                 "Choosing Auto sends no routing_profile.",
-                "On Free, the three rows are not shown.",
+                "On Free, the picker shows Auto and More models only.",
                 "In the CLI, /route bogus answers 'Unknown routing profile' and lists auto, speed, quality, cost.",
                 "In Chrome, Quick on does not change the saved model selection.",
                 "No profile ever returns a model the workspace policy forbids."
@@ -125412,7 +125414,7 @@
                 "kind": "component",
                 "name": "VS Code AUTO_CHOICE_ROWS",
                 "path": "apps/extension-vscode/src/features/model-picker/modelConstants.ts",
-                "role": "Rows 'Auto · Instant/Best/Economy' and sentinel id auto-speed (439-463)."
+                "role": "Rows 'Auto · Fast/Best/Economy' and sentinel id auto-speed (439-463)."
               },
               {
                 "kind": "service",
@@ -125581,9 +125583,9 @@
               ],
               "scenarios": [
                 {
-                  "name": "Instant sends speed",
+                  "name": "Fast sends speed",
                   "steps": [
-                    "Paid Web account; open the picker; choose Instant.",
+                    "Paid Web account; open the picker; choose Fast.",
                     "Send a message with network inspector open."
                   ],
                   "expected": "Request body has routing_profile 'speed'; response x_agi_workforce.routing.slot is a fast slot."
@@ -125630,10 +125632,10 @@
             },
             "gaps": [
               {
-                "gap": "Mobile has no Instant, Best or Economy routing choice.",
+                "gap": "Mobile has no Fast routing choice yet.",
                 "affects": "Mobile",
-                "evidence": "decision D-2026-11-12-07; apps/mobile/services/streaming.ts:567 type only.",
-                "work_needed": "None required by decision; remove the unused request field to avoid a dead path."
+                "evidence": "decision D-2026-11-12-07 (Auto alone with filters) is kept until the mobile picker is rebuilt; apps/mobile/services/streaming.ts:567 carries the request field.",
+                "work_needed": "Build Auto and Fast with More models in the mobile picker under PICKER-AUTO-FAST-OTHER-SURFACES-01 (D-2026-12-02-25); keep the request field for it."
               },
               {
                 "gap": "Speed and Economy both use the economy band and differ only by slot order.",
@@ -125642,22 +125644,22 @@
                 "work_needed": "Confirm that is the intended difference, or give speed its own band."
               },
               {
-                "gap": "Best row on tiers whose ceiling is economy is not verified to be hidden or explained on Web.",
+                "gap": "A stored Best choice on a tier whose ceiling is economy is clamped silently by the router.",
                 "affects": "Web basic-plan users",
-                "evidence": "ComposerFooter.tsx:1656 shows rows for any paid plan; auto.ts:1198-1216 clamps silently.",
-                "work_needed": "Check the shortList.auto filter and add a lock or note."
+                "evidence": "auto.ts:1198-1216 clamps; the web picker no longer offers a Best row (D-2026-12-02-25), so only a stored choice or an API caller reaches it.",
+                "work_needed": "Name the clamp on the model button for a stored Best choice, or drop the stored choice on a plan that cannot use it."
               },
               {
-                "gap": "Name clash: the picker's Instant is not the named profile 'instant' in packages/ai/routing/src/profiles/index.ts.",
+                "gap": "Name clash: the picker's Fast is not the named profile 'instant' in packages/ai/routing/src/profiles/index.ts, and it sits beside the separate Fast mode pill, whose visible label now reads Fast mode.",
                 "affects": "Engineers and testers reading the code",
                 "evidence": "profiles/index.ts:48-62 versus routing-profile-choice.ts:19-23.",
                 "work_needed": "Rename one of them or document the difference."
               },
               {
-                "gap": "No Web test found for the profile rows.",
+                "gap": "No end-to-end check that Fast changes the answering model.",
                 "affects": "Web",
-                "evidence": "search for RoutingProfileRow in tests found none.",
-                "work_needed": "Add a component test that checks the request field."
+                "evidence": "ComposerFooter.picker-parity, auto-fast and WebChatPage.composer-public tests cover the rows and the request field, not the model that answers.",
+                "work_needed": "Add a live check that a Fast turn is answered by an economy-band model."
               }
             ],
             "depends_on": [

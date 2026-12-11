@@ -42,8 +42,19 @@ describe('ComposerApprovalModeControl', () => {
     render(<ComposerApprovalModeControl />);
 
     const button = await trigger();
-    expect(button).toHaveAccessibleName(`Tool approvals: ${option('autonomous').label}`);
-    expect(button).toHaveTextContent(option('autonomous').shortLabel);
+    expect(button).toHaveAccessibleName(
+      `Tool approvals: ${option('autonomous').shortLabel}, ${option('autonomous').label}`,
+    );
+    expect(button).toHaveTextContent(`Tool approvals: ${option('autonomous').shortLabel}`);
+  });
+
+  it("names what it governs, so it never reads as the model picker's Auto", async () => {
+    stored('autonomous', true);
+    render(<ComposerApprovalModeControl />);
+
+    const button = await trigger();
+    expect(button.textContent?.trim()).toBe('Tool approvals: Auto');
+    expect(button).toHaveAccessibleName(/^Tool approvals: Auto/);
   });
 
   it('falls back to asking and offers no Skip when the workspace forbids it', async () => {
