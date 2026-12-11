@@ -66,7 +66,7 @@ function absolute(metric: ProductMetricKey, numerator: number): ProductMetricVal
  * `provider_cost_events.occurred_at`, each within [from, to), where `from` and
  * `to` name the query parameters that bound the window.
  */
-function activityUserIds(from: string, to: string): string {
+export function activityUserIds(from: string, to: string): string {
   return `select user_id
       from public.product_analytics_events
      where user_id is not null
@@ -82,6 +82,18 @@ function activityUserIds(from: string, to: string): string {
       from public.provider_cost_events
      where user_id is not null
        and occurred_at >= ${from} and occurred_at < ${to}`;
+}
+
+/**
+ * The one definition of "holds a paid plan": the user id of every entitled, non-free subscription
+ * row, one per row. `statuses` names the query parameter that carries `ACTIVE_SUBSCRIPTION_STATUSES`
+ * (for example `$3::text[]`). Conversion counts these rows and the ads holdout's upgrade measure
+ * counts their owners, so both read it from here and neither restates the rule.
+ */
+export function paidSubscriptionUserIds(statuses: string): string {
+  return `select s.user_id
+      from public.subscriptions s
+     where s.status = any(${statuses}) and s.plan_tier <> 'free'`;
 }
 
 const ACTIVE_USERS_QUERY = `select count(distinct user_id) as users
@@ -161,9 +173,10 @@ const CONVERSION_QUERY = `with signups as (
   select
     (select count(*) from signups) as signups,
     (select count(*)
-       from public.subscriptions s
-       join signups g on g.id = s.user_id
-      where s.status = any($3::text[]) and s.plan_tier <> 'free') as converted`;
+       from (
+         ${paidSubscriptionUserIds('$3::text[]')}
+       ) paid
+       join signups g on g.id = paid.user_id) as converted`;
 
 const CHURN_QUERY = `select count(*) as churned
   from public.subscriptions

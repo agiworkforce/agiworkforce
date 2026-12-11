@@ -16,6 +16,7 @@ import {
 
 export { SELECTABLE_LANGUAGES, SUPPORTED_LANGUAGES };
 export const LANGUAGE_STORAGE_KEY = 'agiworkforce-language';
+const DIRECTION_RESTART_KEY = 'agiworkforce-direction-restart';
 export const DEVICE_LANGUAGE_PREFERENCE = 'device';
 
 export interface LanguageChangeResult {
@@ -93,11 +94,54 @@ export function isRtl(code: string = i18n.language): boolean {
   return Boolean(languageFor(code)?.rtl);
 }
 
+/**
+ * Whether the app must restart to take the direction `code` calls for. A
+ * direction is applied by forcing it and restarting, and the restart is
+ * requested once per direction: if the platform still reports the other one
+ * afterwards, restarting again would only repeat, and every restart keeps the
+ * app on its loading screen. The mark is cleared as soon as the two agree.
+ */
 export function applyLayoutDirection(code: string): boolean {
   const shouldUseRtl = isRtl(code);
-  if (I18nManager.isRTL === shouldUseRtl) return false;
+  if (I18nManager.isRTL === shouldUseRtl) {
+    forgetDirectionRestart();
+    return false;
+  }
   I18nManager.forceRTL(shouldUseRtl);
+  const target = shouldUseRtl ? 'rtl' : 'ltr';
+  if (readDirectionRestart() === target) {
+    console.warn(
+      `[i18n] The platform still reports the other direction after a restart to ${target}`,
+    );
+    return false;
+  }
+  rememberDirectionRestart(target);
   return true;
+}
+
+function readDirectionRestart(): string | null {
+  try {
+    const mark = mmkvStorage.getItem(DIRECTION_RESTART_KEY);
+    return typeof mark === 'string' ? mark : null;
+  } catch {
+    return null;
+  }
+}
+
+function rememberDirectionRestart(target: string): void {
+  try {
+    mmkvStorage.setItem(DIRECTION_RESTART_KEY, target);
+  } catch (err) {
+    console.warn('[i18n] The direction restart was not recorded:', err);
+  }
+}
+
+function forgetDirectionRestart(): void {
+  try {
+    if (readDirectionRestart() !== null) mmkvStorage.removeItem(DIRECTION_RESTART_KEY);
+  } catch {
+    // Nothing to clear when the store cannot be read.
+  }
 }
 
 export default i18n;

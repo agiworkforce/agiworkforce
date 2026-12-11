@@ -196,10 +196,19 @@ export interface OrganizationErasureReport {
   organizationRetained: boolean;
   blockedByLegalHold: boolean;
   blockedByBilling: boolean;
+  /** Set when the stored deletion schedule no longer matches the one the caller acted on. */
+  scheduleChanged?: true;
 }
 
 export interface EraseOrganizationDataOptions {
   retainOrganizationRow?: boolean;
+  /**
+   * The `deletion_scheduled_for` the caller selected this workspace by, as the database printed
+   * it (`::text`, so no precision is lost). Erasure re-reads the stored schedule before any
+   * destructive work and stands down unless it still equals this and is due. Omitting it skips
+   * the check, so a scheduled purge always passes it.
+   */
+  expectedDeletionScheduledFor?: string;
 }
 
 export async function eraseOrganizationMedia(
@@ -308,6 +317,31 @@ function heldReport(
   };
 }
 
+function scheduleChangedReport(organizationId: string): OrganizationErasureReport {
+  return {
+    organizationId,
+    mediaObjectsDeleted: 0,
+    mediaObjectsFailed: 0,
+    mediaRowsDeleted: 0,
+    backupObjectsDeleted: 0,
+    backupObjectsFailed: 0,
+    tables: {
+      organizations: {
+        deleted: false,
+        retainedForRetry: true,
+        error:
+          'The deletion schedule changed after this purge selected the workspace, so nothing was erased.',
+      },
+    },
+    anonymized: {},
+    complete: false,
+    organizationRetained: true,
+    blockedByLegalHold: false,
+    blockedByBilling: false,
+    scheduleChanged: true,
+  };
+}
+
 function billingRetainedReport(organizationId: string, error: string): OrganizationErasureReport {
   return {
     organizationId,
@@ -413,6 +447,31 @@ export async function eraseOrganizationData(
   options: EraseOrganizationDataOptions = {},
 ): Promise<OrganizationErasureReport> {
   const db = getNeonDb();
+
+  // Before the Stripe cancellation and every deletion, none of which can be taken back. Compared
+  // in SQL against the text the purge selected: a JavaScript Date keeps milliseconds and a stored
+  // deadline keeps microseconds, so comparing there would never match. A missing row answers no
+  // as well: nothing is left to erase. Inline, so the statement stays inside the function the
+  // database-isolation guard already scopes for `organizations`.
+  const scheduleStillDue =
+    options.expectedDeletionScheduledFor === undefined ||
+    (
+      await db.query<{ due: boolean }>(
+        `select (deletion_scheduled_for is not null
+                 and deletion_scheduled_for = $2::timestamptz
+                 and deletion_scheduled_for <= now()) as due
+           from public.organizations
+          where id = $1::uuid`,
+        [organizationId, options.expectedDeletionScheduledFor],
+      )
+    )[0]?.due === true;
+  if (!scheduleStillDue) {
+    logger.warn(
+      { organizationId },
+      'Organization erasure declined: the stored deletion schedule changed since it was selected',
+    );
+    return scheduleChangedReport(organizationId);
+  }
 
   const legalHold = await isOrganizationUnderActiveLegalHold(organizationId);
   if (legalHold.held) {

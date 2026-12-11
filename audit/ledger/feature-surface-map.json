@@ -1374,6 +1374,54 @@
       }
     },
     {
+      "id": "ads",
+      "label": "Sponsored cards",
+      "group": "core-consumer",
+      "featureId": null,
+      "ledgerItems": ["S107.18", "S107.19"],
+      "surfaces": {
+        "web": {
+          "reach": {
+            "via": "import",
+            "entry": "apps/web/features/ads/SponsoredSlot.tsx",
+            "mount": "apps/web/features/chat/components/messages/MessageBubble.tsx"
+          }
+        },
+        "desktop": {
+          "reach": {
+            "via": "import",
+            "entry": "apps/web/features/ads/SponsoredSlot.tsx",
+            "mount": "apps/web/features/chat/components/messages/MessageBubble.tsx"
+          }
+        },
+        "mobile": {
+          "absent": "Nothing under apps/mobile requests or renders a sponsored card, and ADS_SURFACES in packages/contracts/cloud-contracts/src/ads.ts allows only web and desktop, so the phone app never shows ads in this pilot."
+        },
+        "cli": {
+          "absent": "Nothing under apps/cli/src requests or prints a sponsored card, and ADS_SURFACES in packages/contracts/cloud-contracts/src/ads.ts allows only web and desktop, so the CLI never shows ads in this pilot."
+        },
+        "vscode": {
+          "absent": "Nothing under apps/extension-vscode/src requests or renders a sponsored card, and ADS_SURFACES in packages/contracts/cloud-contracts/src/ads.ts allows only web and desktop, so the editor extension never shows ads in this pilot."
+        },
+        "chrome": {
+          "absent": "Nothing under apps/extension/src requests or renders a sponsored card, and ADS_SURFACES in packages/contracts/cloud-contracts/src/ads.ts allows only web and desktop, so the browser extension never shows ads in this pilot."
+        },
+        "api": {
+          "absent": "The routes under apps/web/app/api/ads (decision, events, controls) and apps/web/app/api/admin/ads are the web client's and the operator console's own endpoints, and no chat or developer API response carries a card. ADS_SURFACES in packages/contracts/cloud-contracts/src/ads.ts allows only web and desktop, so API callers never receive ads in this pilot."
+        }
+      },
+      "ledgerDisagreements": {
+        "web": {
+          "kind": "ledger-has-no-support",
+          "reason": "The pilot is built and switched off. The flags ads.serving, ads.surface, ads.region and ads.provider.house are undefined in production and no holdout experiment is registered, so nothing is served and the ads routes answer not found. The ledger rows say the product runs no advertising, which stays true while the switches are off; revisit them at switch-on."
+        },
+        "desktop": {
+          "kind": "ledger-has-no-support",
+          "reason": "Desktop shows the hosted web app, so it inherits the web cell. The pilot is switched off, so nothing is served, and the ledger rows saying the product runs no advertising stay true until the switches open; revisit them at switch-on."
+        }
+      }
+    },
+    {
       "id": "fast-mode",
       "label": "Fast mode",
       "group": "advanced-ai",
@@ -2354,7 +2402,11 @@
           }
         },
         "mobile": {
-          "absent": "The capability table records canUsePlugins false for mobile and nothing under apps/mobile installs a plugin."
+          "reach": {
+            "via": "route",
+            "entry": "apps/mobile/app/(app)/plugins/index.tsx",
+            "mount": "apps/mobile/app/(app)/_layout.tsx"
+          }
         },
         "cli": {
           "reach": {
@@ -2378,10 +2430,6 @@
         }
       },
       "ledgerDisagreements": {
-        "mobile": {
-          "kind": "ledger-says-present",
-          "reason": "Unresolved: at least one mapped ledger criterion is done or partial on this surface, while this cell says the feature is absent. A code-reading pass has to decide which is stale; nothing was changed."
-        },
         "vscode": {
           "kind": "ledger-says-present",
           "reason": "Unresolved: at least one mapped ledger criterion is done or partial on this surface, while this cell says the feature is absent. A code-reading pass has to decide which is stale; nothing was changed."

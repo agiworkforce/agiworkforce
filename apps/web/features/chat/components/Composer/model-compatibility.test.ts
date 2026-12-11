@@ -1,9 +1,12 @@
 import { describe, it, expect } from 'vitest';
 import {
   getDefaultAutoRoutingProfile,
+  getModelMetadataById,
   getProviderOfferings,
+  getRoutingSlotModel,
   getSelectableModels,
   isAutoModeModelId,
+  planRoutingInputBudgets,
   providerOfferingDisplayName,
 } from '@agiworkforce/types';
 import {
@@ -191,5 +194,69 @@ describe('evaluateModelCompatibility on Auto', () => {
     const autoId = getDefaultAutoRoutingProfile().id;
     expect(isAutoModeModelId(autoId)).toBe(true);
     expect(evaluateModelCompatibility(autoId, request({ needsTools: true })).findings).toEqual([]);
+  });
+});
+
+describe('evaluateModelCompatibility on a plan whose chats differ by model', () => {
+  // The two models Auto uses on Free hold different amounts of chat.
+  const larger = getRoutingSlotModel('free_workhorse');
+  const smaller = getRoutingSlotModel('fast_anthropic');
+  const budgets = planRoutingInputBudgets('free')!;
+  const between = Math.floor((budgets[smaller]! + budgets[larger]!) / 2);
+  // About 3.5 characters a token; the assertions below check the estimate itself.
+  const history: ContextSizedMessage[] = [{ role: 'user', content: 'word '.repeat(between * 0.7) }];
+
+  it('sizes the test chat between the two Free budgets', () => {
+    const estimated = estimateConversationTokens(history, smaller);
+    expect(estimated).toBeGreaterThan(budgets[smaller]!);
+    expect(estimateConversationTokens(history, larger)).toBeLessThan(budgets[larger]!);
+  });
+
+  it('warns before a Free chat is moved to a model that would refuse it as full', () => {
+    const result = evaluateModelCompatibility(
+      smaller,
+      request({ messages: history, planTier: 'free' }),
+    );
+    const name = getModelMetadataById(smaller)!.name;
+    expect(result.findings).toEqual([
+      {
+        code: 'context_overflow',
+        message: `This chat is too long for ${name} on your plan. It would be full there.`,
+      },
+    ]);
+    expect(result.budgetTokens).toBe(budgets[smaller]);
+    expect(result.fullOnPlan).toBe(true);
+  });
+
+  it('finds nothing wrong with the same chat on the model that still holds it', () => {
+    const result = evaluateModelCompatibility(
+      larger,
+      request({ messages: history, planTier: 'free' }),
+    );
+    expect(result.findings).toEqual([]);
+    expect(result.fullOnPlan).toBeUndefined();
+  });
+
+  it('checks only the window until the plan is known', () => {
+    expect(evaluateModelCompatibility(smaller, request({ messages: history })).findings).toEqual(
+      [],
+    );
+    expect(
+      evaluateModelCompatibility(smaller, request({ messages: history, planTier: null })).findings,
+    ).toEqual([]);
+  });
+
+  it('does not bound a switch by the plan budget on a plan that summarises in place', () => {
+    // Basic summarises in place past its budget, so a chat that fits the model's own window
+    // switches without a warning, as it did before D-2026-12-07-01. Paid plans are unchanged.
+    const result = evaluateModelCompatibility(
+      smaller,
+      request({ messages: history, planTier: 'basic' }),
+    );
+    expect(result.findings).toEqual([]);
+    expect(result.fullOnPlan).toBeUndefined();
+    expect(result.budgetTokens).toBe(
+      evaluateModelCompatibility(smaller, request({ messages: history })).budgetTokens,
+    );
   });
 });

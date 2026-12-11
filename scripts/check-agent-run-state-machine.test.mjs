@@ -184,3 +184,48 @@ test('the repository itself satisfies the guard', () => {
   const { errors } = checkAgentRunStateMachine(REPO_ROOT);
   assert.deepEqual(errors, []);
 });
+
+test('an inert RUN_HAS_NOT_ENDED token does not guard a write (AUDIT-RUN-STATE-TOKEN-AS-PREDICATE-01)', () => {
+  const unguarded = SERVICE.replace(' and ${RUN_HAS_NOT_ENDED}', '');
+  for (const inert of [
+    " and 'RUN_HAS_NOT_ENDED' = 'RUN_HAS_NOT_ENDED'",
+    ' and RUN_HAS_NOT_ENDED',
+    ' /* ${RUN_HAS_NOT_ENDED} */',
+  ]) {
+    const service = SERVICE.replace(' and ${RUN_HAS_NOT_ENDED}', inert);
+    assert.deepEqual(
+      runStateWrites(service).map((write) => [write.target, write.guarded]),
+      [
+        ['paused', false],
+        ['completed', false],
+      ],
+      inert,
+    );
+    const { errors } = checkAgentRunStateMachine(fixture({ service }));
+    assert.ok(
+      errors.some((error) => /setting cloud_agent_runs\.state to paused/.test(error)),
+      inert,
+    );
+  }
+  assert.equal(runStateWrites(unguarded)[0].guarded, false);
+});
+
+test('the interpolation guards only when the constant is declared as the ended-run predicate', () => {
+  for (const declaration of [
+    "const RUN_HAS_NOT_ENDED = 'true';",
+    "// const RUN_HAS_NOT_ENDED = 'state <> all($3::text[])';",
+    "let RUN_HAS_NOT_ENDED = 'state <> all($3::text[])';",
+  ]) {
+    const service = SERVICE.replace(
+      "const RUN_HAS_NOT_ENDED = 'state <> all($3::text[])';",
+      declaration,
+    );
+    assert.equal(runStateWrites(service)[0].guarded, false, declaration);
+  }
+  const guardInSet = SERVICE.replace(
+    "set state = 'paused', updated_at = now()\n  where id = $1 and user_id = $2 and ${RUN_HAS_NOT_ENDED}",
+    "set state = 'paused', note = '${RUN_HAS_NOT_ENDED}'\n  where id = $1 and user_id = $2",
+  );
+  assert.equal(runStateWrites(guardInSet)[0].guarded, false);
+  assert.equal(runStateWrites(SERVICE)[0].guarded, true);
+});

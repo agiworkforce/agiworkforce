@@ -1,6 +1,8 @@
 import 'server-only';
 import { isPlatformLeverKey } from './platform-lever-key';
 
+import { ADS_STANDING_OVERRIDE_KEYS, adsFlagDefinition } from '@/lib/ads/flags';
+
 import { createError } from '@/lib/errors';
 import { recordAuditEvent } from '@/lib/security-audit';
 
@@ -345,6 +347,10 @@ const STANDING_OVERRIDE_DEFINITIONS: Readonly<Record<string, () => FlagDefinitio
   [STORE_TEST_PURCHASES_FLAG_KEY]: storeTestPurchasesDefinition,
   [BILLING_UPGRADES_OPEN_FLAG_KEY]: () => billingUpgradesOpenDefinition(false),
   [CLOUD_COMPUTER_FLAG_KEY]: cloudComputerFlagDefinition,
+  // The ads pilot: every switch opens for one test account while it stays closed for everyone.
+  ...Object.fromEntries(
+    ADS_STANDING_OVERRIDE_KEYS.map((key) => [key, () => adsFlagDefinition(key)]),
+  ),
 };
 
 export async function setFlagOverride(

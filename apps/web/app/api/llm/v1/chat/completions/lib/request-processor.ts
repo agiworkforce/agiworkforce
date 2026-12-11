@@ -45,6 +45,7 @@ import {
   ManagedCloudMessageMetadataSchema,
   WEB_DOMAIN_RULE_MESSAGE,
   type ContextWindowFullDetails,
+  type ContextWindowNotice,
 } from '@agiworkforce/cloud-contracts';
 import type {
   ChatContextBound,
@@ -55,11 +56,13 @@ import type {
   WorkspaceFeature,
 } from '@agiworkforce/types';
 import { managedChatIdempotencyPurpose } from '@agiworkforce/utils/managed-chat-idempotency';
+import { readGlobalPrivacyControlHeader } from '@/lib/consent-signals';
 import {
   BILLING_PERIOD_NOT_RENEWED_CODE,
   BILLING_PLAN_PRICING,
   CONTEXT_WINDOW_FULL_CODE,
   chatContextUpgradeAvailable,
+  planRoutingInputBudgets,
   EDIT_IMAGE_TOOL_NAME,
   GENERATE_IMAGE_TOOL_NAME,
   IMAGE_CARD_KIND,
@@ -2180,6 +2183,10 @@ export type ProcessedRequest = {
   /** The earlier conversations this turn's recall quoted, shown beside the answer. */
   pastChatSources?: readonly PastChatCitation[];
   memoryCitations?: readonly ManagedMemoryCitation[];
+  /** Account memory or recalled chats were put in the prompt, whether or not they were cited. */
+  memoryInContext?: boolean;
+  /** The request carried `Sec-GPC: 1`. */
+  globalPrivacyControl?: boolean;
   assistantMessageId?: string | undefined;
   assistantContinuationSeed?: string;
   assistantContentEditRevision?: string;
@@ -2373,6 +2380,8 @@ export type ProcessedRequest = {
   indicResult: ReturnType<typeof detectIndicScript>;
   freeTrial?: FreeTrialReservation;
   contextTrim?: ContextTrimResult | null;
+  /** The chat fits and has passed the share of its plan budget at which a new chat is offered. */
+  contextWindowNotice?: ContextWindowNotice;
   /**
    * The route already warm for this conversation's cache, if any. Set once
    * per turn from the affinity store and read back by the dispatch layer to
@@ -5552,6 +5561,7 @@ async function processAdmittedRequest(
     applyManagedMemoryContext(chatRequest, turnContext.memoryPrompt);
     dynamicSystemMessageRefs.set(chatRequest.messages[0] as object, 'memory');
   }
+  const memoryInContext = Boolean(turnContext?.memoryPrompt || turnContext?.pastChatPrompt);
 
   if (isFreePlanTier(subscription.plan_tier) && !freeTrialEnabled) {
     const recovery = quotaRecoveryFor('free_trial_model_only', subscription);
@@ -5839,11 +5849,15 @@ async function processAdmittedRequest(
       ).family
     : null;
 
+  const routeInputBudgets = planRoutingInputBudgets(subscription.plan_tier);
   const baseRouteUsage = {
     ...(routeBudgetRemainingCents !== undefined
       ? { budgetRemainingCents: routeBudgetRemainingCents }
       : {}),
     estimatedInputTokens: routeEstimatedInputTokens,
+    // On a plan that refuses a full chat each model holds a different amount,
+    // so Auto must not move a long chat to one that would refuse it as full.
+    ...(routeInputBudgets ? { inputBudgetTokensByModel: routeInputBudgets } : {}),
     ...(initialResponseBudget
       ? { estimatedOutputTokens: initialResponseBudget.outputTokenBudget }
       : {}),
@@ -8362,6 +8376,27 @@ async function processAdmittedRequest(
     }
     return messageTooLongResponse(contextTrim.limitedBy);
   }
+  const contextWindowNotice: ContextWindowNotice | undefined = contextTrim?.contextAlmostFull
+    ? {
+        stage: 'almost_full',
+        continue_with_summary: !conversationIsTemporary,
+        show_upgrade_cta: chatContextUpgradeAvailable(subscription.plan_tier),
+      }
+    : undefined;
+  if (contextWindowNotice) {
+    logger.info(
+      {
+        userId,
+        requestId,
+        model: chatRequest.model,
+        planTier: subscription.plan_tier,
+        estimatedTokensBefore: contextTrim?.estimatedTokensBefore,
+        budgetTokens: contextTrim?.budgetTokens,
+        limitedBy: contextTrim?.limitedBy,
+      },
+      'Turn admitted with a new chat offered: the chat is close to its plan context cap',
+    );
+  }
   if (turnTimeContext) {
     llmRequest.turnContext = { text: turnTimeContext, afterMessages: llmRequest.messages.length };
   }
@@ -8525,6 +8560,8 @@ async function processAdmittedRequest(
     ...(sentCitations.memoryCitations.length
       ? { memoryCitations: sentCitations.memoryCitations }
       : {}),
+    memoryInContext,
+    globalPrivacyControl: readGlobalPrivacyControlHeader(request.headers),
     assistantMessageId: chatRequest.assistant_message_id,
     ...(ownership.assistantContinuationSeed !== undefined
       ? { assistantContinuationSeed: ownership.assistantContinuationSeed }
@@ -8632,6 +8669,7 @@ async function processAdmittedRequest(
     indicResult,
     freeTrial,
     contextTrim,
+    ...(contextWindowNotice ? { contextWindowNotice } : {}),
     ...(routeAffinity ? { routeAffinity } : {}),
     llmRequest,
   };

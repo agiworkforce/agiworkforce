@@ -62,6 +62,9 @@ const TOUCH = `
      set last_authenticated_at = now(), updated_at = now()
    where provider = $1 and subject = $2`;
 
+const LOOKUP = `
+  select user_id from public.identities where provider = $1 and subject = $2 limit 1`;
+
 function cacheKey(provider: string, subject: string): string {
   return `${CACHE_KEY_PREFIX}:${provider}:${subject}`;
 }
@@ -210,4 +213,17 @@ export async function resolveAuthenticatedAccount(subject: string): Promise<Iden
   writeCache(provider, subject, { accountId, identityId });
 
   return { outcome: 'resolved', account: { accountId, identityId, provider, subject } };
+}
+
+/**
+ * The account a provider subject is already mapped to, or null. Read-only: unlike
+ * `resolveAuthenticatedAccount` it never links, touches or caches an identity, so a caller
+ * that only needs the account (a rate-limit bucket) causes no side effect.
+ */
+export async function readMappedAccountId(subject: string): Promise<string | null> {
+  const provider = getIdentityProvider().name;
+  const cached = await readCache(provider, subject);
+  if (cached) return cached.accountId;
+  const rows = await getNeonDb().query<{ user_id: string }>(LOOKUP, [provider, subject]);
+  return rows[0]?.user_id ?? null;
 }

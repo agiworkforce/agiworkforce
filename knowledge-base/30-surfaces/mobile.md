@@ -87,7 +87,7 @@ Labels in the tables below follow `knowledge-base/00-start/evidence-and-status.m
 | On iOS the app shows all third-party providers together with Sign in with Apple, or none (App Store rule 4.8)                                                              | code  | `src/features/auth/services/loginProviders.ts`                                          |
 | Email and code sign-in, provider-sharing consent and sign-out worked on a Free account on an iOS simulator against a local server                                           | executed | S3.01, S86.09; Apple, Google and passkey sign-in not exercised                       |
 | Every person without a confirmed age passes the age gate first, Local mode included. `isAgeGateConfirmed` is true for a confirmed device or a required status with an account confirmation | code  | `rootRouting.ts:36-40`; `ageGate.ts:122-125`; `__tests__/age-gate-guards-cloud-not-local.test.ts` (titled "Local Mode included") |
-| Cloud needs, in order, the age gate, accepted Terms, adult eligibility and a provider-sharing consent                                                                      | code  | `ageGate.ts`, `termsAcceptanceStore`, `adultEligibilityStore`, `services/providerConsent.ts` |
+| Cloud needs, in order, the age gate, accepted Terms, adult eligibility and a provider-sharing consent                                                                      | code  | `ageGate.ts`, `termsAcceptanceStore`, `adultEligibilityStore`, `apps/mobile/services/providerConsent.ts` |
 | A session that ends while Cloud was active owes a sign-in; optional biometric lock; a second account on one device                                                         | code  | `endedSession.ts`; `useBiometricGate`; accounts feature                                 |
 | 18+ on every surface, mobile included, with the decision held by the server and no birth date kept                                                                       | requirement | R-08, `docs/decisions/2026-11-28-recorded-founder-instructions.md:42`                   |
 
@@ -154,7 +154,7 @@ Commands come from `apps/mobile/README.md`, package.json and `docs/agent-context
 | Dev server            | `pnpm --filter @agiworkforce/mobile dev`                                                                         |
 | Run iOS or Android    | `pnpm --filter @agiworkforce/mobile ios` or `android`                                                            |
 | Typecheck, lint       | `pnpm --filter @agiworkforce/mobile typecheck`; `lint` (max-warnings 0)                                          |
-| Tests                 | `pnpm --filter @agiworkforce/mobile test`: Node script tests, then Jest in shards (`scripts/run-jest-shards.mjs`) |
+| Tests                 | `pnpm --filter @agiworkforce/mobile test`: Node script tests, then Jest in shards (`apps/mobile/scripts/run-jest-shards.mjs`) |
 | Detox smoke (iOS sim) | `pnpm --filter @agiworkforce/mobile test:e2e:ios:ci`                                                             |
 | EAS builds            | `build:dev`, `build:preview`, `build:prod`                                                                       |
 | Guards                | `check:expo-deps`, `check:tls-pins`; from the root `pnpm check:no-hex-mobile`, `pnpm check:mobile-hygiene`        |
@@ -192,7 +192,7 @@ Native on-device models need a development or release build; Expo Go cannot run 
 | Dispatch and Code companion | Routes exist (`app/(app)/companion`) but `dispatch` and `companion` are false, so pairing links and background tasks are compiled out                                                       | [code] `v1FeatureFlags.ts`; `app.config.js:31-32`                                           |
 | Present only here          | System-model on-device chat, Siri ask intent, share extension, widgets, biometric lock, notifications, voice, camera scan                                                                    | [code]                                                                                      |
 | Enterprise                 | SSO, workspace policy enforcement, model allow-list, audit log: unverified or absent                                                                                                          | [code] matrix                                                                               |
-| Sync                       | Cloud chats sync through `services/cloudSyncEngine.ts` and the shared sync package; Local chats stay on device unless a confirmed manual copy to Cloud is made                                | [code] MOBILE-LOCAL-CHATS-STORE-COPY-01                                                     |
+| Sync                       | Cloud chats sync through `apps/mobile/services/cloudSyncEngine.ts` and the shared sync package; Local chats stay on device unless a confirmed manual copy to Cloud is made                                | [code] MOBILE-LOCAL-CHATS-STORE-COPY-01                                                     |
 
 ## Known defects
 

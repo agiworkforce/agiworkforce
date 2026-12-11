@@ -1,3 +1,4 @@
+import * as path from 'node:path';
 import * as vscode from 'vscode';
 import type { ThreadSummary } from '@agiworkforce/types';
 import { t } from '../../l10n';
@@ -8,6 +9,7 @@ import {
 } from './conversationTreeProvider';
 import { formatSessionAge } from '../surfaces/sessionRows';
 import { isCloudThread } from './cloudSessions';
+import { modelDisplayLabel } from '../model-picker/modelConstants';
 
 export const SHOW_ARCHIVED_SESSIONS_COMMAND = 'agi-workforce.showArchivedSessions';
 
@@ -31,7 +33,7 @@ function reportFailures(failures: readonly SessionListingFailure[]): void {
   }
 }
 
-function sessionItem(thread: ThreadSummary): SessionPickItem {
+export function sessionItem(thread: ThreadSummary): SessionPickItem {
   const cloud = isCloudThread(thread);
   const updated = formatSessionAge(Date.parse(thread.updatedAt), Date.now());
   return {
@@ -41,7 +43,12 @@ function sessionItem(thread: ThreadSummary): SessionPickItem {
       : thread.pinned
         ? `${t('webview.sessionPinned')} · ${updated}`
         : updated,
-    detail: [thread.model, thread.cwd].filter((part) => part !== undefined).join(' · '),
+    detail: [
+      thread.model === undefined ? undefined : modelDisplayLabel(thread.model),
+      thread.cwd === undefined ? undefined : path.basename(thread.cwd),
+    ]
+      .filter((part) => part !== undefined && part !== '')
+      .join(' · '),
     threadId: thread.id,
   };
 }
@@ -161,7 +168,7 @@ export async function showArchivedSessions(provider: ConversationTreeProvider): 
   pick.items = threads.map((thread) => ({
     label: thread.title,
     description: formatSessionAge(Date.parse(thread.updatedAt), Date.now()),
-    ...(thread.cwd === undefined ? {} : { detail: thread.cwd }),
+    ...(thread.cwd === undefined ? {} : { detail: path.basename(thread.cwd) }),
     buttons: [restoreButton, deleteButton],
     thread,
   }));

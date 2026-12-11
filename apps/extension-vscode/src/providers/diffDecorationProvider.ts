@@ -424,8 +424,14 @@ export class DiffDecorationProvider implements vscode.Disposable {
     return [...this._activeDiffs.values()].filter((s) => s.batchId === batchId);
   }
 
+  /**
+   * A file's pending proposals, whether the file or its "proposed change" tab
+   * is the one in front: the tab is where the person is when they review.
+   */
   sessionsForUri(uri: vscode.Uri): DiffSession[] {
-    const uriStr = uri.toString();
+    const target = uri.scheme === PROPOSAL_SCHEME ? this._activeDiffs.get(uri.query)?.uri : uri;
+    if (target === undefined) return [];
+    const uriStr = target.toString();
     return [...this._activeDiffs.values()].filter((s) => s.uri.toString() === uriStr);
   }
 

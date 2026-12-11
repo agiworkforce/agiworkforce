@@ -113,6 +113,15 @@ fn forget_account_caches() {
     crate::claude_parity::connectors::forget_local_tool_policy();
 }
 
+/// What a renewed session of the same device session drops: everything the
+/// account cached except the plan this machine last read, which a held managed
+/// route is judged by if the server cannot be reached right after.
+fn forget_renewed_account_caches() {
+    tier_cache::expire_tier_cache();
+    clear_account_cache();
+    crate::claude_parity::connectors::forget_local_tool_policy();
+}
+
 fn forget_account_on_this_device() {
     forget_account_caches();
     if let Ok(config_dir) = crate::config::CliConfig::config_dir() {
@@ -196,7 +205,7 @@ async fn account_status_for(
     }
     if refresh {
         context.with_current(|| {
-            tier_cache::invalidate_tier_cache();
+            tier_cache::expire_tier_cache();
             clear_account_cache();
         });
     }
@@ -377,11 +386,16 @@ fn replace_grant(
 }
 
 fn persist_replacement(expected: &ManagedGrant, replacement: Option<AuthEntry>) -> Result<bool> {
+    let renewed = replacement.is_some();
     AuthStore::transaction_with_commit(
         |store| Ok(replace_grant(store, expected, replacement)),
         |changed| {
             if *changed {
-                forget_account_caches();
+                if renewed {
+                    forget_renewed_account_caches();
+                } else {
+                    forget_account_caches();
+                }
             }
         },
     )

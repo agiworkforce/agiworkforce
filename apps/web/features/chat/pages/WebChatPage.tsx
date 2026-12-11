@@ -455,6 +455,7 @@ import {
 } from '../lib/pendingEdit';
 import { runReplacingSend } from '../lib/replacingSend';
 import {
+  isBareChatLeftByRoute,
   isConversationListPending,
   isConversationRoutePending,
   isStaleActiveConversation,
@@ -1831,6 +1832,16 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
    * A's Stop button in B's composer.
    */
   const displayedConversationId = urlConversationId ?? bareChatSessionId;
+  const previousUrlConversationIdRef = useRef(urlConversationId);
+  useEffect(() => {
+    const previousUrlConversationId = previousUrlConversationIdRef.current;
+    previousUrlConversationIdRef.current = urlConversationId;
+    if (
+      isBareChatLeftByRoute({ previousUrlConversationId, urlConversationId, bareChatSessionId })
+    ) {
+      setBareChatSessionId(null);
+    }
+  }, [urlConversationId, bareChatSessionId]);
   const threadAgent = useAgentForThread(compact ? null : displayedConversationId);
   useEffect(() => {
     if (!threadAgent && agentPanelOpen) setAgentPanelOpen(false);
@@ -7310,9 +7321,10 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
       planTier={subscriptionTier}
       onUpgrade={() => handleOpenUpgradeDialog()}
       onOpenConversation={(conversationId) => router.push(conversationHref(conversationId))}
-      onStartTemporaryChat={(draft) => {
+      onStartNewChat={(draft) => {
+        const temporary = temporaryChatActive;
         handleNewChat();
-        useChatStore.getState().setPendingTemporaryChat(true);
+        if (temporary) useChatStore.getState().setPendingTemporaryChat(true);
         if (draft) setComposerPrefill(draft);
       }}
     />

@@ -434,6 +434,78 @@ describe('chat participant approval lifecycle', () => {
     },
   );
 
+  it('starts the text after a tool call on its own paragraph in the native Chat view', async () => {
+    const listeners = new Set<(event: LocalRuntimeEvent) => void>();
+    const runtime = {
+      startThread: vi.fn().mockResolvedValue(threadSummary()),
+      startTurn: vi.fn().mockResolvedValue({ id: 'turn-1' }),
+      interruptTurn: vi.fn().mockResolvedValue(undefined),
+      onEvent: vi.fn((listener: (event: LocalRuntimeEvent) => void) => {
+        listeners.add(listener);
+        return { dispose: () => listeners.delete(listener) };
+      }),
+    };
+    const pool = {
+      forWorkspace: vi.fn(() => runtime as unknown as LocalRuntimeClient),
+    } as unknown as LocalRuntimePool;
+    const context = new vscode.ExtensionContext();
+    const stream = {
+      progress: vi.fn(),
+      markdown: vi.fn(),
+      button: vi.fn(),
+    } as unknown as vscode.ChatResponseStream;
+    const handler = createChatHandler(context.secrets, undefined, context.globalState, pool);
+    const response = handler(
+      request(undefined, 'What is this project?'),
+      { history: [] } as vscode.ChatContext,
+      stream,
+      {
+        isCancellationRequested: false,
+        onCancellationRequested: vi.fn(() => ({ dispose: vi.fn() })),
+      } as unknown as vscode.CancellationToken,
+    );
+
+    await vi.waitFor(() => expect(runtime.startTurn).toHaveBeenCalledOnce());
+    for (const listener of listeners) {
+      listener({
+        type: 'output_delta',
+        threadId: 'thread-1',
+        turnId: 'turn-1',
+        delta: 'I will read the entry point.',
+      } as LocalRuntimeEvent);
+      listener({
+        type: 'tool_execution_start',
+        threadId: 'thread-1',
+        turnId: 'turn-1',
+        sequence: 0,
+        emittedAtMs: 1_784_335_200_000,
+        toolCallId: 'read-1',
+        name: 'read_file',
+        category: 'read',
+        summary: 'Reading a file',
+        input: {},
+      });
+      listener({
+        type: 'output_delta',
+        threadId: 'thread-1',
+        turnId: 'turn-1',
+        delta: 'This project is a task list.',
+      } as LocalRuntimeEvent);
+      listener({
+        type: 'turn_completed',
+        threadId: 'thread-1',
+        turnId: 'turn-1',
+        status: 'completed',
+        response: 'done',
+        inputTokens: 1,
+        outputTokens: 1,
+      });
+    }
+    await response;
+
+    expect(stream.markdown).toHaveBeenCalledWith('\n\nThis project is a task list.');
+  });
+
   it('renders update_plan events as a native Chat checklist', async () => {
     const listeners = new Set<(event: LocalRuntimeEvent) => void>();
     const runtime = {
