@@ -52,7 +52,12 @@ async function handleListApprovals(request: NextRequest, context: RouteContext) 
     const listed: CloudCodeAgentApprovalsReply = { approvals };
     return NextResponse.json(listed);
   } catch (error) {
-    if (error instanceof ManagedUsageRequestError) return managedUsageErrorResponse(error);
+    if (error instanceof ManagedUsageRequestError)
+      return managedUsageErrorResponse(error, {
+        db,
+        userId,
+        surface: authenticatedRequestSurface(request),
+      });
     rethrowRouteError(error);
   }
 }
@@ -132,7 +137,12 @@ async function handleDecideApproval(request: NextRequest, context: RouteContext)
     const decided: CloudCodeAgentTurnReply = result;
     return NextResponse.json(decided);
   } catch (error) {
-    if (error instanceof ManagedUsageRequestError) return managedUsageErrorResponse(error);
+    if (error instanceof ManagedUsageRequestError)
+      return managedUsageErrorResponse(error, {
+        db,
+        userId,
+        surface: authenticatedRequestSurface(request),
+      });
     rethrowRouteError(error);
   }
 }

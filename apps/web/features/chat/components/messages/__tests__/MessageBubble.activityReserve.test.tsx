@@ -30,6 +30,7 @@ function assistantTurn(entries: unknown[], isStreaming: boolean) {
     timestamp: new Date(STARTED),
     sessionId: 'conv-1',
     metadata: {
+      reasoningRequested: true,
       agentActivity: {
         schemaVersion: 1,
         sessionId: 'conv-1',

@@ -2776,12 +2776,11 @@
  },
  {
   "page": "SYS-agents-tools-and-automation",
-  "fact": "create_office_file produces docx, pptx, xlsx, pdf and csv on the server, can edit an attached docx or xlsx, with a 20 MiB generated file cap.",
+  "fact": "create_office_file produces docx, pptx, xlsx, pdf and csv on the server, can edit an attached docx or xlsx or one it made earlier in the chat, with a 20 MiB generated file cap.",
   "basis": "code",
   "evidence": [
-   "apps/web/lib/services/managed-office-file-service.ts:123-155",
-   "apps/web/lib/services/managed-office-file-service.ts:253",
-   "apps/web/lib/server/generated-file-persist.ts:17"
+   "apps/web/lib/services/managed-office-file-service.ts",
+   "apps/web/lib/server/generated-file-persist.ts"
   ]
  },
  {

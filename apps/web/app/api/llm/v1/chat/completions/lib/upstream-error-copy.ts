@@ -16,7 +16,7 @@ import { markProviderDegraded } from '@/lib/services/provider-availability-servi
 import { logger } from '@/lib/logger';
 import { PAID_UPGRADE_ACCESS_NOTE } from '@/lib/billing/paid-upgrade-copy';
 import { getRequestId, getTraceContext } from '@/lib/observability/trace-context';
-import { REASONING_BUDGET_EXHAUSTED_CODE } from './turn-completeness';
+import { isStructuredSafetyStop, REASONING_BUDGET_EXHAUSTED_CODE } from './turn-completeness';
 
 export interface UpstreamErrorShape {
   status: number;
@@ -256,14 +256,37 @@ const REJECTION_CATEGORIES: ReadonlySet<ClassifiedError['category']> = new Set([
 const MAX_LOGGED_PROVIDER_MESSAGE_CHARS = 2_000;
 const PRODUCTION_ENV = 'production';
 
+/** A request field path as a provider names it, such as `messages.0.content.1.image`. */
+const LOGGABLE_REQUEST_FIELD = /^[A-Za-z0-9_.[\]-]{1,120}$/;
+
+/**
+ * Why a rejection happened, in words this code chose rather than the
+ * provider's, so production can tell an unreadable picture from a bad
+ * parameter without logging the message, which can echo what the user sent.
+ * The provider's own error type (Anthropic's `error.type`) is read during
+ * classification and not carried on `ClassifiedError`, so it cannot be logged
+ * here.
+ */
+function rejectionReasonClass(classified: ClassifiedError): string {
+  if (rejectsUnreadableImage(classified)) return 'unreadable_image';
+  if (classified.requestField) return 'request_field';
+  return 'unclassified';
+}
+
 function logProviderRejection(classified: ClassifiedError, provider: string): void {
   if (!REJECTION_CATEGORIES.has(classified.category)) return;
+  const requestField =
+    classified.requestField && LOGGABLE_REQUEST_FIELD.test(classified.requestField)
+      ? classified.requestField
+      : undefined;
   logger.warn(
     {
       provider,
       category: classified.category,
       providerCode: classified.code,
       status: classified.status,
+      reasonClass: rejectionReasonClass(classified),
+      ...(requestField ? { requestField } : {}),
       requestId: correlationId(),
       ...(process.env['NODE_ENV'] === PRODUCTION_ENV
         ? {}
@@ -292,12 +315,57 @@ export function mapClassifiedUpstreamError(
   };
 }
 
+/**
+ * A provider refused a picture that the server's own decode accepted. It has
+ * its own code, apart from the server's `unreadable_attachment`, because the
+ * two heal differently: the server names the file it refused and leaves only
+ * that file out of later turns by itself, while a provider refusal names no
+ * file and the picture would go out again with every later request, so the
+ * chat history builders (web and mobile) leave the suspect pictures out of the
+ * replay. This sentence reaches every caller, a developer API caller who owns
+ * the messages array included, and no caller is named here, so it states the
+ * one move true for all of them: the next message goes without that image. The
+ * web transcript shows its own sentence for this code.
+ */
+export const PROVIDER_REFUSED_IMAGE_CODE = 'provider_refused_image';
+export const PROVIDER_UNREADABLE_IMAGE_MESSAGE =
+  'The model could not read an image in this conversation. Send a new message without that image.';
+
+const IMAGE_REJECTION_WORDING =
+  /\bimage\b[^.]*\b(?:could not be (?:processed|decoded|read)|cannot be (?:processed|decoded|read)|is not (?:a )?valid|invalid|corrupt\w*|unsupported)\b|\b(?:could not|cannot|unable to|failed to) (?:process|decode|read|parse)\b[^.]*\bimage\b|\b(?:invalid|unsupported|corrupt\w*) image\b|\bnot (?:appear to be )?a valid (?:png|jpe?g|gif|webp|image)\b/i;
+
+/**
+ * A provider that refuses one picture refuses the whole request, and the
+ * generic "rejected this request" copy sends the reader to Retry, which sends
+ * the same picture again. Only a refusal whose own wording names an image that
+ * could not be read is told apart; a size refusal is `media_too_large` before
+ * it gets here.
+ */
+function rejectsUnreadableImage(classified: ClassifiedError): boolean {
+  if (classified.category !== 'client_error' && classified.category !== 'invalid_input') {
+    return false;
+  }
+  // The pattern backtracks, so it reads a bounded prefix: a provider body can
+  // be megabytes, and the wording that names the image comes first.
+  return IMAGE_REJECTION_WORDING.test(
+    classified.message.slice(0, MAX_LOGGED_PROVIDER_MESSAGE_CHARS),
+  );
+}
+
 function upstreamCopy(
   classified: ClassifiedError,
   provider: string,
   context: UpstreamErrorContext | undefined,
   retryAfterSeconds: number | undefined,
 ): { status: number; type: string; code: string; message: string } {
+  if (rejectsUnreadableImage(classified)) {
+    return {
+      status: 400,
+      type: 'invalid_request_error',
+      code: PROVIDER_REFUSED_IMAGE_CODE,
+      message: PROVIDER_UNREADABLE_IMAGE_MESSAGE,
+    };
+  }
   const onAuto = isAutoModeModelId(context?.requestedModel);
   const onFreePlanModel = isFreePlanDefaultModel(context?.requestedModel);
   const providerLabel = getProviderDisplayLabel(provider);
@@ -375,13 +443,19 @@ function upstreamCopy(
           'The response hit the maximum output length for this model. Ask for a shorter answer, or split the request.',
       };
 
+    // A structured safety stop (a typed policy refusal) is a declined request:
+    // chat ends that turn as a declined answer, and a developer API caller gets
+    // this frame, so the sentence states the stop and offers no way around it.
+    // It carries `content_blocked`, so a stored row reads as declined. A `safety`
+    // reading inferred only from a message's words is not a structured stop:
+    // chat does see it as this error frame, with Retry, under `content_filter`,
+    // and no reader of stored history treats that code as declined.
     case 'safety':
       return {
         status: 400,
         type: 'content_filter',
-        code: 'content_filter',
-        message:
-          "The provider's safety system stopped this response. Rephrase the request, or try a different model.",
+        code: isStructuredSafetyStop(classified) ? 'content_blocked' : 'content_filter',
+        message: "The provider's safety system declined this request.",
       };
 
     // Same content-policy stop as `safety`, observed through a clean,
@@ -392,7 +466,7 @@ function upstreamCopy(
         type: 'content_filter',
         code: 'content_blocked',
         message:
-          'The model blocked this response before returning any content. Rephrase the request, or try a different model.',
+          "The provider's safety system declined this request before any answer was written.",
       };
 
     case 'empty_response':

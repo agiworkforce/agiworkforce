@@ -37,9 +37,9 @@ Thumbs.db
 .github
 
 # Documentation and Config (Not needed for deployment)
-README.md
+/README.md
 CONTRIBUTING.md
-LICENSE
+/LICENSE
 .editorconfig
 .prettierrc
 .prettierrc.cjs

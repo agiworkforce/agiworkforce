@@ -30,6 +30,13 @@ const mocks = vi.hoisted(() => ({
   getExecutor: vi.fn(),
   runCode: vi.fn(),
   dispose: vi.fn(async () => undefined),
+  surface: vi.fn((): 'web' | 'mobile' => 'web'),
+  entitlement: vi.fn(
+    async (): Promise<{ plan: string; subscription: Record<string, unknown> | null }> => ({
+      plan: 'pro',
+      subscription: null,
+    }),
+  ),
 }));
 
 vi.mock('server-only', () => ({}));
@@ -40,12 +47,13 @@ vi.mock('@/lib/server/rls-db', () => ({
   getUserScopedDb: async (request: Request) => {
     const { bindAuthenticatedSurface } =
       await import('@/app/api/llm/v1/chat/completions/lib/request-surface');
-    bindAuthenticatedSurface(request, 'web');
+    const surface = mocks.surface();
+    bindAuthenticatedSurface(request, surface);
     return {
       db: { query: (...args: unknown[]) => mocks.query(...args) },
       userId: 'user-1',
       organizationId: null,
-      surface: 'web',
+      surface,
     };
   },
 }));
@@ -141,7 +149,7 @@ vi.mock('@/lib/services/entitlement-resolution', () => ({
   isSeatBearingBillingPlan: vi.fn(),
   resolveEffectiveSubscription: vi.fn(),
   resolveEntitledPlanTier: vi.fn(),
-  resolveEntitlementBundle: async () => ({ plan: 'pro', subscription: null }),
+  resolveEntitlementBundle: () => mocks.entitlement(),
 }));
 vi.mock('@/lib/services/managed-compute-access', async () => {
   const { NextResponse } = await import('next/server');
@@ -306,7 +314,8 @@ describe('POST /api/chat/conversations/[id]/code-runs', () => {
     expect(mocks.runCode).not.toHaveBeenCalled();
   });
 
-  it('answers a budget refusal with its own status, code and the upgrade path', async () => {
+  it('answers a Free budget refusal with its own status, code and the upgrade path', async () => {
+    mocks.entitlement.mockResolvedValueOnce({ plan: 'free', subscription: null });
     const { ManagedUsageRequestError } =
       await import('@/lib/services/managed-usage-request-service');
     mocks.getExecutor.mockImplementationOnce(
@@ -405,5 +414,83 @@ describe('POST /api/chat/conversations/[id]/code-runs', () => {
 
     expect(response.status).toBe(503);
     expect(mocks.query).not.toHaveBeenCalled();
+  });
+
+  describe('a spent period refused at the sandbox reservation', () => {
+    async function refuseWithDeclinedReservation() {
+      const { ManagedUsageRequestError } =
+        await import('@/lib/services/managed-usage-request-service');
+      mocks.getExecutor.mockImplementationOnce(
+        async (
+          _scope: unknown,
+          onUnavailable: (
+            cause: string,
+            refusal?: InstanceType<typeof ManagedUsageRequestError>,
+          ) => void,
+        ) => {
+          onUnavailable(
+            'over-quota',
+            new ManagedUsageRequestError(
+              'Plan usage is used up. Wait for the reset.',
+              402,
+              'insufficient_credits',
+            ),
+          );
+          return null;
+        },
+      );
+      const response = await POST(request(), context);
+      return {
+        status: response.status,
+        error: ((await response.json()) as { error: Record<string, unknown> }).error,
+      };
+    }
+
+    it('offers a Team seat member no credits only its organization can buy', async () => {
+      mocks.entitlement.mockResolvedValueOnce({
+        plan: 'team',
+        subscription: {
+          plan_tier: 'team',
+          stripe_subscription_id: 'owner-stripe-sub',
+          seat_source: { organizationId: 'org-1', ownerUserId: 'owner-1' },
+        },
+      });
+
+      const { status, error } = await refuseWithDeclinedReservation();
+
+      expect(status).toBe(402);
+      expect(error['message']).toBe(
+        'Plan usage is used up. Wait for the reset or ask whoever manages your plan.',
+      );
+      expect(error['recovery']).toEqual({ action: 'view_usage', href: '/settings/usage' });
+      expect(mocks.runCode).not.toHaveBeenCalled();
+    });
+
+    it('offers the upgrade checkout would accept to a store-billed plan holding an access code', async () => {
+      mocks.entitlement.mockResolvedValueOnce({
+        plan: 'pro',
+        subscription: { plan_tier: 'pro', apple_original_transaction_id: 'apple-txn-1' },
+      });
+      mocks.query.mockImplementation(async (sql: string) =>
+        sql.includes('beta_redemptions') ? [{ granted: true }] : [{ id: CONVERSATION_ID }],
+      );
+
+      const { error } = await refuseWithDeclinedReservation();
+
+      expect(error['message']).toBe('Plan usage is used up. Upgrade or wait for the reset.');
+      expect(error['recovery']).toEqual({ action: 'upgrade', href: '/pricing' });
+    });
+
+    it('offers the mobile app no purchase, even where the account could buy one', async () => {
+      mocks.surface.mockReturnValueOnce('mobile');
+      mocks.entitlement.mockResolvedValueOnce({
+        plan: 'pro',
+        subscription: { plan_tier: 'pro', stripe_subscription_id: 'stripe-sub' },
+      });
+
+      const { error } = await refuseWithDeclinedReservation();
+
+      expect(error['message']).toBe('Plan usage is used up. Wait for the reset.');
+    });
   });
 });

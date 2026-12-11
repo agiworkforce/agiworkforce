@@ -1,4 +1,9 @@
-import { CONTEXT_WINDOW_FULL_CODE, isContextWindowFullCode } from '@agiworkforce/types';
+import {
+  CONTEXT_WINDOW_FULL_CODE,
+  isContextWindowFullCode,
+  isSafetyStopErrorCode,
+  SAFETY_DECLINED_ANSWER,
+} from '@agiworkforce/types';
 import { translateUi, translateUiPlural } from '@agiworkforce/ui/translate';
 import { FREE_QUOTA_EXHAUSTED_CODE } from '@/features/models/lib/free-quota-types';
 import {
@@ -31,6 +36,66 @@ export interface TurnMessage extends ContinuableMessageLike {
 export function isRefusalFinish(message: TurnMessage | undefined | null): boolean {
   const reason = (message?.metadata as { finishReason?: unknown } | undefined)?.finishReason;
   return reason === 'refusal' || reason === 'content_filter';
+}
+
+/**
+ * A turn the provider's safety layer blocked before any content, saved before
+ * the server ended such turns as a declined answer: an empty reply carrying a
+ * structured block code (`isSafetyStopErrorCode`, the same rule the history a
+ * later turn sends uses). It was never a failure, and resending it gets the
+ * same answer.
+ */
+export function isSafetyDeclinedTurn(message: TurnMessage | undefined | null): boolean {
+  if (message?.role !== 'assistant' || message.isStreaming) return false;
+  if (hasVisibleContent(message.content)) return false;
+  const metadata = message.metadata as
+    { streamError?: { code?: unknown }; errorCode?: unknown } | undefined;
+  return (
+    isSafetyStopErrorCode(metadata?.streamError?.code) || isSafetyStopErrorCode(metadata?.errorCode)
+  );
+}
+
+type SafetyDeclinedActivity =
+  { status?: unknown; entries?: unknown; taskState?: unknown; stopReason?: unknown } | undefined;
+
+function settledDeclinedActivity(activity: SafetyDeclinedActivity): SafetyDeclinedActivity {
+  if (!activity || typeof activity !== 'object') return activity;
+  const entries = Array.isArray(activity.entries)
+    ? activity.entries.filter((entry) => (entry as { kind?: unknown } | null)?.kind !== 'error')
+    : activity.entries;
+  return {
+    ...activity,
+    entries,
+    ...(activity.status === 'failed' ? { status: 'completed' } : {}),
+    ...(activity.taskState === 'failed' ? { taskState: 'ready_for_review' } : {}),
+    ...(activity.stopReason === 'refusal' ? { stopReason: 'end-turn' } : {}),
+  };
+}
+
+/**
+ * The same row as a server writes it now: the declined sentence in the
+ * assistant's voice, finished like any answer, with no failure on it. Applied
+ * where stored rows become transcript rows, so a chat saved before the change
+ * reloads exactly as a new one shows, with no "failed" and no Retry.
+ */
+export function presentSafetyDeclinedTurn<T extends TurnMessage>(message: T): T {
+  if (!isSafetyDeclinedTurn(message)) return message;
+  const metadata = { ...(message.metadata as Record<string, unknown> | undefined) };
+  delete metadata['streamError'];
+  delete metadata['errorCode'];
+  delete metadata['errorRequestId'];
+  metadata['truncated'] = false;
+  metadata['finishReason'] = 'stop';
+  if (metadata['agentActivity']) {
+    metadata['agentActivity'] = settledDeclinedActivity(
+      metadata['agentActivity'] as SafetyDeclinedActivity,
+    );
+  }
+  return {
+    ...message,
+    content: translateUi('errors', 'turn.safetyDeclined', SAFETY_DECLINED_ANSWER),
+    metadata,
+  } as T;
 }
 
 /**
@@ -80,6 +145,7 @@ export type IncompleteTurnCause =
   | 'contextFull'
   | 'outputLimit'
   | 'attachment'
+  | 'imageRefused'
   | 'toolCall'
   | 'contentFiltered'
   | 'planRestriction'
@@ -120,6 +186,7 @@ export const INCOMPLETE_TURN_CAUSE_BY_ERROR_CODE: Readonly<Record<string, Incomp
   max_output_tokens_exceeded: 'outputLimit',
   attachment_too_large: 'attachment',
   unsupported_attachment: 'attachment',
+  provider_refused_image: 'imageRefused',
   tool_call_invalid: 'toolCall',
   content_filter: 'contentFiltered',
   content_blocked: 'contentFiltered',
@@ -152,10 +219,11 @@ const INCOMPLETE_TURN_MESSAGE_BY_CAUSE: Readonly<Record<IncompleteTurnCause, str
     "The answer reached this model's maximum length and stopped there. Ask for a shorter answer, or split the request.",
   attachment:
     'This model could not read one of the attachments. Remove it, or choose a model that accepts that kind of file.',
+  imageRefused:
+    'The model could not read an image in this chat. Send a new message to continue without it.',
   toolCall:
     'The model produced a tool call this request could not accept. Retry, or turn off the tools this turn does not need.',
-  contentFiltered:
-    'The safety system stopped this response. Rephrase the request, or try a different model.',
+  contentFiltered: "The provider's safety system declined this request.",
   planRestriction:
     'The selected model is not part of your plan. Choose a model your plan includes.',
   workspacePolicy:

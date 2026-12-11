@@ -1,6 +1,6 @@
 {
- "built_on": "2026-12-10",
- "built_at_commit": "87718acdc6",
+ "built_on": "2026-12-11",
+ "built_at_commit": "5c000e7620",
  "content_read_on": "2026-11-24",
  "content_read_at_commit": "f51d16e747",
  "documents": [
@@ -5249,7 +5249,7 @@
    "type": "feature",
    "title": "Source link and type icon",
    "path": "20-features/036-sources-and-grounding-interface/F036-03-source-link-and-type-icon.md",
-   "words": 2369,
+   "words": 3049,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -19979,7 +19979,7 @@
    "type": "gap-list",
    "title": "Gaps: Sources and grounding interface",
    "path": "80-gaps/by-area/036-sources-and-grounding-interface.md",
-   "words": 3934,
+   "words": 3990,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"

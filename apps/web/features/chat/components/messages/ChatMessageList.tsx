@@ -38,6 +38,7 @@ import {
   formatUsageResetIn,
   getPlanMaxScheduledTasks,
   isFreeBillingPlanTier,
+  SAFETY_STOPPED_NOTE,
 } from '@agiworkforce/types';
 import { useBillingStore } from '@shared/stores/web-auth-store';
 import {
@@ -141,8 +142,9 @@ const STREAM_ERROR_REASON_BY_CAUSE: Readonly<Record<IncompleteTurnCause, string>
   contextFull: 'this chat is full.',
   outputLimit: "the answer reached this model's maximum length and stopped there.",
   attachment: 'this model could not read one of the attachments.',
+  imageRefused: 'the model could not read an image in this chat.',
   toolCall: 'the model produced a tool call this request could not accept.',
-  contentFiltered: 'the safety system stopped this response.',
+  contentFiltered: "the provider's safety system declined this request.",
   planRestriction: 'the selected model is not part of your plan.',
   workspacePolicy: 'your workspace administrator has turned this off for your account.',
   twoFactorRequired: 'your workspace requires two-factor authentication.',
@@ -206,6 +208,21 @@ const MODEL_SWITCH_WORTHY_STREAM_ERROR_CODES = new Set([
   'provider_billing_exhausted',
   'model_not_found',
 ]);
+
+/**
+ * A provider that refused a picture refuses the same request again, so Retry
+ * would fail the same way; the next message is sent without the picture
+ * (`refusedAttachmentsByMessage` in model-history.ts), which the reason says.
+ */
+function streamErrorRetriesTheSameWay(message: ChatMessage): boolean {
+  const code = streamErrorCode(message) ?? errorCodeOf(message);
+  return code !== undefined && INCOMPLETE_TURN_CAUSE_BY_ERROR_CODE[code] === 'imageRefused';
+}
+
+function errorCodeOf(message: ChatMessage): string | undefined {
+  const code = (message.metadata as { errorCode?: unknown } | undefined)?.errorCode;
+  return typeof code === 'string' ? code : undefined;
+}
 
 function streamErrorNeedsModelSwitch(message: ChatMessage): boolean {
   const code = streamErrorCode(message);
@@ -1581,12 +1598,10 @@ const ChatMessageListComponent = ({
   );
 
   /**
-   * Safety refusal notice (see isRefusalFinish): the provider declined to
-   * finish the response. Shown on the last assistant message once streaming
-   * has stopped; mutually exclusive with Continue and the stream-error
-   * notice. Unlike the stream-error notice it does not require onRegenerate
-   *, the honest "declined" state must render regardless; the Retry action
-   * inside it is conditional.
+   * Safety stop notice (see isRefusalFinish): the provider's safety layer
+   * stopped an answer part way. The part shown stays and one short line says it
+   * stopped; mutually exclusive with Continue and the stream-error notice. It
+   * offers no Retry, because a resend is stopped the same way; the appeal stays.
    */
   const showRefusalNotice = Boolean(
     !isGenerating &&
@@ -2137,14 +2152,16 @@ const ChatMessageListComponent = ({
               {SWITCH_MODEL_ACTION_LABEL}
             </button>
           )}
-        <button
-          type="button"
-          onClick={() => onRegenerate?.(lastMessage.id)}
-          className={TURN_NOTICE_LINK_CLASS}
-          aria-label={RETRY_ACTION_ARIA}
-        >
-          {RETRY_ACTION_LABEL}
-        </button>
+        {!streamErrorRetriesTheSameWay(lastMessage) && (
+          <button
+            type="button"
+            onClick={() => onRegenerate?.(lastMessage.id)}
+            className={TURN_NOTICE_LINK_CLASS}
+            aria-label={RETRY_ACTION_ARIA}
+          >
+            {RETRY_ACTION_LABEL}
+          </button>
+        )}
       </>
     );
   }, [
@@ -2294,7 +2311,7 @@ const ChatMessageListComponent = ({
           <div className="mx-auto w-full max-w-3xl px-gutter-compact pt-1">
             <TranscriptNotice
               icon={ShieldAlert}
-              message="The model declined to finish this response for safety reasons."
+              message={translateUi('errors', 'turn.safetyStopped', SAFETY_STOPPED_NOTE)}
               actionSlot={
                 <ComposerFeedbackDialog
                   variant="safety-appeal"
@@ -2307,16 +2324,6 @@ const ChatMessageListComponent = ({
                     )?.finishReason
                   }
                 />
-              }
-              action={
-                onRegenerate
-                  ? {
-                      label: 'Retry',
-                      ariaLabel: RETRY_ACTION_ARIA,
-                      icon: RefreshCw,
-                      onClick: () => onRegenerate(lastMessage.id),
-                    }
-                  : undefined
               }
             />
           </div>

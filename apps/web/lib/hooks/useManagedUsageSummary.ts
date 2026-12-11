@@ -3,8 +3,14 @@
 import { useCallback, useEffect, useState } from 'react';
 import { isBrowserUserActive, subscribeBrowserActivity } from '@agiworkforce/client-runtime';
 import { toUserMessage } from '@/lib/user-error-message';
-import type { ManagedUsageBucketReading, ManagedUsageSummaryResponse } from '@agiworkforce/types';
+import type {
+  ManagedUsageBucketReading,
+  ManagedUsageSummaryResponse,
+  UsageResetIn,
+} from '@agiworkforce/types';
 import {
+  describeUsageResetIn,
+  managedUsageBucketLabel,
   normalizeUsagePercentage,
   parseManagedUsageSummaryResponse,
   usageWindowsOfSummary,
@@ -204,4 +210,44 @@ export function readManagedUsageBuckets(
       resetAt: usage.usage_reset_at ?? null,
     },
   ];
+}
+
+export interface WorstUsageWindow {
+  bucket: ManagedUsageBucketReading['bucket'];
+  percentUsed: number;
+  resetAt: ManagedUsageBucketReading['resetAt'];
+}
+
+/** The plan window closest to its limit, so a single figure can say which window it is. */
+export function getWorstUsageWindow(
+  usage: ManagedUsageSummaryResponse | null,
+): WorstUsageWindow | null {
+  let worst: WorstUsageWindow | null = null;
+  for (const reading of readManagedUsageBuckets(usage)) {
+    const percentUsed = 100 - reading.percentRemaining;
+    if (worst === null || percentUsed > worst.percentUsed) {
+      worst = { bucket: reading.bucket, percentUsed, resetAt: reading.resetAt };
+    }
+  }
+  return worst;
+}
+
+/**
+ * The window, its English name and, when the API gives one, how long until it
+ * resets, as parts. The bucket and the reset travel as data so the sidebar
+ * words both in the reader's language; the English name is the fallback.
+ */
+export function describeUsageWindow(
+  window: WorstUsageWindow,
+  now: number = Date.now(),
+): {
+  bucket: WorstUsageWindow['bucket'];
+  windowLabel: string;
+  resetLabel: UsageResetIn | null;
+} {
+  return {
+    bucket: window.bucket,
+    windowLabel: managedUsageBucketLabel(window.bucket),
+    resetLabel: describeUsageResetIn(window.resetAt, now),
+  };
 }

@@ -653,7 +653,7 @@ export function localTurnFailureSentence(
     return "The answer reached this model's maximum length and stopped there. Ask for a shorter answer, or split the request.";
   }
   if (failure.code === 'refused_by_safety') {
-    return 'The safety system stopped this response. Rephrase the request and send it again.';
+    return "The provider's safety system declined this request.";
   }
   if (failure.code === 'network') {
     return 'This computer could not reach the network.';

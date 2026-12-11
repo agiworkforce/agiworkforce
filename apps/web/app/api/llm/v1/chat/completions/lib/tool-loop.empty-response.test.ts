@@ -1,6 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { listCanonicalModels } from '@agiworkforce/types';
-import { EmptyProviderResponseError } from '@agiworkforce/provider-runtime';
+import { listCanonicalModels, SAFETY_DECLINED_ANSWER } from '@agiworkforce/types';
+import {
+  EmptyProviderResponseError,
+  SAFETY_POLICY_REJECTION_CODE,
+} from '@agiworkforce/provider-runtime';
 
 const TRANSIENT_RETRY_MODEL = listCanonicalModels().find(
   (model) => model.transientSameRouteRetries === 1,
@@ -19,6 +22,12 @@ const mockBuildToolLoopStream = vi.fn();
 vi.mock('./tool-loop-anthropic', () => ({
   buildToolLoopStream: (...args: unknown[]) => mockBuildToolLoopStream(...args),
   buildServingRouteId: (...args: unknown[]) => args.join(':'),
+}));
+
+const mockRecordRouteOutcome = vi.hoisted(() => vi.fn(async () => undefined));
+vi.mock('@/lib/services/free-lane/runtime-state-service', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  recordRouteOutcome: mockRecordRouteOutcome,
 }));
 
 vi.mock('@/lib/e2b/runtime', () => ({
@@ -142,6 +151,17 @@ function answerText(output: string): string {
     .join('');
 }
 
+function lastFinishReason(output: string): string | undefined {
+  let reason: string | undefined;
+  for (const line of output.split('\n')) {
+    if (!line.startsWith('data: ') || line.includes('[DONE]')) continue;
+    const finish = (JSON.parse(line.slice(6)) as { choices?: Array<{ finish_reason?: unknown }> })
+      .choices?.[0]?.finish_reason;
+    if (typeof finish === 'string') reason = finish;
+  }
+  return reason;
+}
+
 function reasoningText(output: string): string {
   return wireDeltas(output)
     .map((delta) => (delta['x_agent_event'] as { event?: Record<string, unknown> })?.event)
@@ -182,14 +202,219 @@ describe('runToolLoop, a clean but empty provider step', () => {
     );
   });
 
-  it('classifies a content-filter stop with no content as content_blocked', async () => {
+  it('ends a content-filter stop with no content as a declined answer, not a failure', async () => {
     mockBuildToolLoopStream.mockResolvedValue(blockedStream());
+
+    const output = await drain(runToolLoop(makeProcessed(), { approvalMode: 'auto' }));
+
+    expect(answerText(output)).toBe(SAFETY_DECLINED_ANSWER);
+    expect(output).not.toContain('x_stream_error');
+    expect(output).not.toContain('"type":"error"');
+    expect(output).not.toContain('"state":"failed"');
+    expect(output).not.toMatch(/different model|Rephrase|failed/i);
+    expect(lastFinishReason(output)).toBe('stop');
+    expect(output).toContain('"reason":"refusal"');
+  });
+
+  // A continued leg follows text an earlier leg showed, so the block stops the
+  // answer instead of starting it with the sentence. It is still a block, and
+  // every settlement path reads the marker to release the hold when no usage
+  // was reported, never charging the reservation estimate for nothing.
+  it('ends a block on a resumed leg as stopped, and still tells the caller it was blocked', async () => {
+    mockBuildToolLoopStream.mockResolvedValue(blockedStream());
+    const onSafetyDeclined = vi.fn();
+
+    const output = await drain(
+      runToolLoop(makeProcessed(), {
+        approvalMode: 'auto',
+        invocationContinuation: true,
+        initialCompletedSteps: 1,
+        onSafetyDeclined,
+      }),
+    );
+
+    expect(output).not.toContain(SAFETY_DECLINED_ANSWER);
+    expect(lastFinishReason(output)).toBe('refusal');
+    expect(output).toContain('"reason":"refusal"');
+    expect(onSafetyDeclined).toHaveBeenCalledExactlyOnceWith({ sentenceShown: false });
+  });
+
+  it("ends a typed policy block on the person's Continue as stopped, and still tells the caller", async () => {
+    mockBuildToolLoopStream.mockRejectedValue(
+      Object.assign(new Error('Input data may contain inappropriate content.'), {
+        classification: {
+          category: 'safety',
+          code: SAFETY_POLICY_REJECTION_CODE,
+          retryable: false,
+          fallbackable: false,
+        },
+      }),
+    );
+    const onSafetyDeclined = vi.fn();
+    const continued = makeProcessed({
+      chatRequest: {
+        model: 'gemini-test',
+        stream: true,
+        messages: [
+          { role: 'user', content: 'summarise the repository' },
+          { role: 'assistant', content: 'The repository holds' },
+        ],
+      } as never,
+    });
+
+    const output = await drain(runToolLoop(continued, { approvalMode: 'auto', onSafetyDeclined }));
+
+    expect(output).not.toContain(SAFETY_DECLINED_ANSWER);
+    expect(output).not.toContain('x_stream_error');
+    expect(lastFinishReason(output)).toBe('refusal');
+    expect(onSafetyDeclined).toHaveBeenCalledExactlyOnceWith({ sentenceShown: false });
+  });
+
+  it('does not mark a block after this leg already showed text as declined', async () => {
+    mockBuildToolLoopStream.mockResolvedValue(
+      sseStream([
+        { choices: [{ index: 0, delta: { content: 'Here is the start of it.' } }] },
+        { choices: [{ index: 0, delta: {}, finish_reason: 'refusal' }] },
+      ]),
+    );
+    const onSafetyDeclined = vi.fn();
+
+    await drain(
+      runToolLoop(makeProcessed(), {
+        approvalMode: 'auto',
+        invocationContinuation: true,
+        initialCompletedSteps: 1,
+        onSafetyDeclined,
+      }),
+    );
+
+    expect(onSafetyDeclined).not.toHaveBeenCalled();
+  });
+
+  it('keeps a block an error on an unattended run (a schedule, an artifact page)', async () => {
+    mockBuildToolLoopStream.mockResolvedValue(blockedStream());
+    const onSafetyDeclined = vi.fn();
+
+    const output = await drain(
+      runToolLoop(makeProcessed(), { approvalMode: 'auto', unattended: true, onSafetyDeclined }),
+    );
+
+    expect(answerText(output)).toBe('');
+    expect(output).not.toContain(SAFETY_DECLINED_ANSWER);
+    expect(streamErrorFrom(output).code).toBe('content_blocked');
+    expect(output).toContain('"type":"error"');
+    expect(onSafetyDeclined).not.toHaveBeenCalled();
+  });
+
+  it('keeps a thrown typed policy block an error on an unattended run', async () => {
+    mockBuildToolLoopStream.mockRejectedValue(
+      Object.assign(new Error('Input data may contain inappropriate content.'), {
+        classification: {
+          category: 'safety',
+          code: SAFETY_POLICY_REJECTION_CODE,
+          retryable: false,
+          fallbackable: false,
+        },
+      }),
+    );
+
+    const output = await drain(
+      runToolLoop(makeProcessed(), { approvalMode: 'auto', unattended: true }),
+    );
+
+    expect(output).not.toContain(SAFETY_DECLINED_ANSWER);
+    expect(output).toContain('x_stream_error');
+  });
+
+  it('tells the caller the turn was declined, and writes no route outcome for it', async () => {
+    mockRecordRouteOutcome.mockClear();
+    mockBuildToolLoopStream.mockResolvedValue(answeredStream('An ordinary answer.'));
+    await drain(runToolLoop(makeProcessed(), { approvalMode: 'auto' }));
+    expect(mockRecordRouteOutcome).toHaveBeenCalled();
+
+    mockRecordRouteOutcome.mockClear();
+    mockBuildToolLoopStream.mockResolvedValue(blockedStream());
+    const onSafetyDeclined = vi.fn();
+    await drain(runToolLoop(makeProcessed(), { approvalMode: 'auto', onSafetyDeclined }));
+
+    expect(onSafetyDeclined).toHaveBeenCalledExactlyOnceWith({ sentenceShown: true });
+    expect(mockRecordRouteOutcome).not.toHaveBeenCalled();
+  });
+
+  it('keeps an answer the safety layer stopped part way and ends it on a refusal, not an error', async () => {
+    mockBuildToolLoopStream.mockResolvedValue(
+      sseStream([
+        { choices: [{ index: 0, delta: { content: 'Here is the start of it.' } }] },
+        { choices: [{ index: 0, delta: {}, finish_reason: 'refusal' }] },
+      ]),
+    );
+
+    const output = await drain(runToolLoop(makeProcessed(), { approvalMode: 'auto' }));
+
+    expect(answerText(output)).toBe('Here is the start of it.');
+    expect(output).not.toContain('x_stream_error');
+    expect(output).not.toContain('"state":"failed"');
+    expect(lastFinishReason(output)).toBe('refusal');
+    expect(output).toContain('"reason":"refusal"');
+  });
+
+  it("ends a provider's typed policy rejection before any content as the same declined answer", async () => {
+    mockBuildToolLoopStream.mockRejectedValue(
+      Object.assign(new Error('Input data may contain inappropriate content.'), {
+        classification: {
+          category: 'safety',
+          code: SAFETY_POLICY_REJECTION_CODE,
+          retryable: false,
+          fallbackable: false,
+        },
+      }),
+    );
+
+    const output = await drain(runToolLoop(makeProcessed(), { approvalMode: 'auto' }));
+
+    expect(answerText(output)).toBe(SAFETY_DECLINED_ANSWER);
+    expect(output).not.toContain('x_stream_error');
+    expect(output).not.toContain('"state":"failed"');
+  });
+
+  it('keeps an internal error that mentions safety an error the reader can retry', async () => {
+    mockBuildToolLoopStream.mockRejectedValue(
+      Object.assign(new Error('Internal error while running the safety classifier.'), {
+        status: 500,
+      }),
+    );
 
     const output = await drain(runToolLoop(makeProcessed(), { approvalMode: 'auto' }));
     const streamError = streamErrorFrom(output);
 
+    expect(answerText(output)).not.toContain(SAFETY_DECLINED_ANSWER);
+    expect(streamError.retryable).toBe(true);
+    expect(streamError.code).not.toMatch(/content_(?:filter|blocked)/u);
+    expect(streamError.message).not.toMatch(/safety|declined/iu);
+  });
+
+  it('keeps a message that only reads like a refusal an error, not a declined answer', async () => {
+    mockBuildToolLoopStream.mockRejectedValue(
+      new Error('The response was blocked by the provider safety system.'),
+    );
+
+    const output = await drain(runToolLoop(makeProcessed(), { approvalMode: 'auto' }));
+
+    expect(answerText(output)).not.toContain(SAFETY_DECLINED_ANSWER);
+    expect(output).toContain('x_stream_error');
+  });
+
+  it('keeps the contentless provider finish for a developer API caller, with no advice to switch models', async () => {
+    mockBuildToolLoopStream.mockResolvedValue(blockedStream());
+
+    const output = await drain(
+      runToolLoop(makeProcessed({ chatSurface: 'api' as never }), { approvalMode: 'auto' }),
+    );
+    const streamError = streamErrorFrom(output);
+
+    expect(answerText(output)).toBe('');
     expect(streamError.code).toBe('content_blocked');
-    expect(output).toContain('"reason":"refusal"');
+    expect(streamError.message).not.toMatch(/different model|Rephrase/i);
   });
 
   it('rotates an auto-routed request once when the first route answers with nothing', async () => {
@@ -224,7 +449,7 @@ describe('runToolLoop, a clean but empty provider step', () => {
     );
 
     expect(next).not.toHaveBeenCalled();
-    expect(streamErrorFrom(output).code).toBe('content_blocked');
+    expect(answerText(output)).toBe(SAFETY_DECLINED_ANSWER);
   });
 
   it('never rotates an exact model pin, even when it answers with nothing', async () => {

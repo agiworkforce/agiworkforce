@@ -815,7 +815,7 @@ describe('workspace console', () => {
       'title="Public sharing"',
       "? 'Members may publish a chat or an artifact to an anonymous public link.'",
       'title="Memory"',
-      "? 'Members may use account memory. Each member still controls their own memory in personal settings.'",
+      "? 'Members may use memory here. Each member turns it on for this workspace in their own settings.'",
       'title="Secrets typed into chat"',
       "label: 'Redact',",
       "hint: 'The secret is removed from the message before it is sent, and the member is told how many were removed.',",

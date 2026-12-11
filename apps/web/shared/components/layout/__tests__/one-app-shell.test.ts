@@ -67,9 +67,16 @@ describe('one application shell', () => {
       /className="relative flex min-h-0 min-w-0 flex-1 overflow-hidden"[^>]*>\s*<ProductNoticeHost \/>/,
     );
     for (const source of [appShell, chatShell]) {
-      expect(source).not.toMatch(
-        /className="fixed inset-x-0 top-0 bottom-\[var\(--agi-consent-inset,0px\)\][^"]*"\s*>\s*<ProductNoticeHost \/>/,
-      );
+      expect(source).not.toMatch(/className="fixed inset-0 [^"]*"\s*>\s*<ProductNoticeHost \/>/);
+    }
+  });
+
+  // D-2026-12-04-01: the cookie banner floats over the shells, so nothing in
+  // them moves while it is up or when it is answered.
+  it('fills the window under the cookie banner instead of ending above it', () => {
+    for (const source of [appShell, chatShell]) {
+      expect(source).toMatch(/className="fixed inset-0 flex overflow-hidden /);
+      expect(source).not.toContain('--agi-consent-inset');
     }
   });
 

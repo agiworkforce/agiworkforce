@@ -231,6 +231,8 @@ vi.mock('@agiworkforce/ui', async (importOriginal) => {
       onMoveToProject?: (id: string, projectId: string) => void;
       showUsageWidget?: boolean;
       budgetPercent?: number;
+      budgetWindowLabel?: string;
+      budgetWindow?: string;
       sessions?: unknown[];
       projects?: unknown[];
       navItems?: Array<{ id: string }>;
@@ -286,7 +288,12 @@ vi.mock('@agiworkforce/ui', async (importOriginal) => {
         <button type="button" onClick={() => props.onDelete?.('c1')}>
           Row delete
         </button>
-        <span data-testid="app-sidebar-usage" data-shown={String(props.showUsageWidget ?? false)}>
+        <span
+          data-testid="app-sidebar-usage"
+          data-shown={String(props.showUsageWidget ?? false)}
+          data-window={props.budgetWindowLabel ?? ''}
+          data-window-bucket={props.budgetWindow ?? ''}
+        >
           {props.budgetPercent ?? 0}
         </span>
         {props.footerSlot}
@@ -439,6 +446,8 @@ vi.mock('@/lib/hooks/useManagedUsageSummary', async (importOriginal) => ({
   ...(await importOriginal<UseManagedUsageSummaryModule>()),
   useManagedUsageSummary: () => ({ usage: shellState.usage }),
   getWorstUsagePercent: (usage: { percent: number } | null) => usage?.percent ?? 0,
+  getWorstUsageWindow: (usage: { percent: number } | null) =>
+    usage ? { bucket: 'session', percentUsed: usage.percent, resetAt: null } : null,
 }));
 
 const temporaryChatState = vi.hoisted(() => ({
@@ -1124,6 +1133,15 @@ describe('WebAppShell responsive navigation', () => {
     expect(screen.queryByRole('button', { name: 'Upgrade' })).toBeNull();
     expect(screen.getByText(getBillingPlanPricing('pro').label)).toBeInTheDocument();
     expect(screen.getByTestId('app-sidebar-usage')).toHaveAttribute('data-shown', 'true');
+    expect(screen.getByTestId('app-sidebar-usage')).toHaveAttribute(
+      'data-window',
+      'Current session',
+    );
+    // The bucket goes beside the English name so the sidebar words it in the reader's language.
+    expect(screen.getByTestId('app-sidebar-usage')).toHaveAttribute(
+      'data-window-bucket',
+      'session',
+    );
   });
 
   it('unknown plan (401 from /api/me): claims no tier and sells no upgrade', async () => {

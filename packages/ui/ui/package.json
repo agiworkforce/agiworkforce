@@ -19,6 +19,7 @@
     "./ime-composition": "./src/lib/ime-composition.ts",
     "./label": "./src/primitives/Label.tsx",
     "./search-shortcut": "./src/sidebar/searchShortcut.ts",
+    "./settings-nav": "./src/settings-nav.ts",
     "./sheet": "./src/primitives/Sheet.tsx",
     "./sonner": "./src/primitives/SonnerToaster.tsx",
     "./switch": "./src/primitives/Switch.tsx",

@@ -83,6 +83,8 @@ vi.mock('@/lib/hooks/useConversations', async () => {
 
 vi.mock('@/lib/hooks/useManagedUsageSummary', () => ({
   getWorstUsagePercent: () => 0,
+  getWorstUsageWindow: () => null,
+  describeUsageWindow: () => ({ windowLabel: undefined, resetLabel: null }),
   readManagedUsageBuckets: () => [],
   useManagedUsageSummary: () => ({ usage: null }),
 }));

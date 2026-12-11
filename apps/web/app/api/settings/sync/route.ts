@@ -10,6 +10,7 @@ import { getUserScopedDb } from '@/lib/server/rls-db';
 import { handleCorsPreflightRequest, withCorsRoute } from '@/lib/cors';
 import { touchesActiveOrganizationNamespace } from '@/lib/services/active-workspace-service';
 import { invalidateActiveOrganizationCache } from '@/lib/server/request-context-cache';
+import { capabilitiesWithoutMemorySwitches } from '@/lib/services/workspace-memory-switches';
 
 export const CLOUD_SAFE_SETTINGS_NAMESPACES: readonly string[] = [
   'appearance',
@@ -45,6 +46,11 @@ export function scrubSecrets(value: unknown): unknown {
  * Project a namespace-keyed settings doc down to the cloud-safe allowlist, then scrub
  * secret-looking keys from the survivors. The only function that decides what crosses
  * the device boundary.
+ *
+ * The five memory switches never cross it, in either direction. They belong to the
+ * personal account or to one workspace, and a client that pulled them in one scope
+ * and pushes them back after the active workspace changed would write consent into
+ * the other. Only the preferences route changes them, for the scope the request names.
  */
 export function filterCloudSafeSettings(
   settings: Record<string, unknown> | null | undefined,
@@ -53,7 +59,20 @@ export function filterCloudSafeSettings(
   const out: Record<string, unknown> = {};
   for (const ns of CLOUD_SAFE_SETTINGS_NAMESPACES) {
     if (Object.prototype.hasOwnProperty.call(settings, ns)) {
-      out[ns] = scrubSecrets(settings[ns]);
+      const scrubbed = scrubSecrets(settings[ns]);
+      if (
+        ns === 'capabilities' &&
+        scrubbed &&
+        typeof scrubbed === 'object' &&
+        !Array.isArray(scrubbed)
+      ) {
+        const withoutSwitches = capabilitiesWithoutMemorySwitches(
+          scrubbed as Record<string, unknown>,
+        );
+        if (withoutSwitches) out[ns] = withoutSwitches;
+        continue;
+      }
+      out[ns] = scrubbed;
     }
   }
   return out;
@@ -113,7 +132,7 @@ async function handlePost(request: NextRequest) {
       `
         with updated as (
           update user_settings
-             set settings = coalesce(user_settings.settings, '{}'::jsonb) || (
+             set settings = (coalesce(user_settings.settings, '{}'::jsonb) || (
                    select coalesce(
                      jsonb_object_agg(
                        incoming.key,
@@ -130,14 +149,16 @@ async function handlePost(request: NextRequest) {
                      '{}'::jsonb
                    )
                      from jsonb_each($2::jsonb) as incoming(key, value)
-                 ),
+                 )),
                  updated_at = now()
            where user_id = $1
              and user_settings.server_version = $3::bigint
           returning server_version
         ), inserted as (
           insert into user_settings (user_id, settings, updated_at)
-          select $1, $2::jsonb, now()
+          select $1,
+                 $2::jsonb,
+                 now()
            where $3::bigint = 0
           on conflict (user_id) do nothing
           returning server_version

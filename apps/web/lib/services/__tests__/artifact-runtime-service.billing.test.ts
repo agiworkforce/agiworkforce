@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { AGENT_EVENT_SCHEMA_VERSION } from '@agiworkforce/types';
 
 const mocks = vi.hoisted(() => ({
   reserve: vi.fn(),
@@ -116,6 +117,47 @@ describe('completeArtifactPrompt usage attribution', () => {
 
     expect(mocks.reserve).toHaveBeenCalledWith(
       expect.objectContaining({ userId: 'viewer-1', artifactSubject: owned }),
+    );
+  });
+});
+
+describe('a provider safety block in an artifact run', () => {
+  it('runs unattended and fails on the block, never returning the declined sentence', async () => {
+    mocks.reserve.mockResolvedValue({ userId: 'viewer-1', idempotencyKey: 'key-1' });
+    // What the loop emits for a block on an unattended run (tool-loop.empty-response.test.ts).
+    mocks.runToolLoop.mockImplementationOnce(async function* () {
+      yield new TextEncoder().encode(
+        `data: ${JSON.stringify({
+          choices: [
+            {
+              index: 0,
+              delta: {
+                x_agent_event: {
+                  schemaVersion: AGENT_EVENT_SCHEMA_VERSION,
+                  sessionId: 'artifact-session',
+                  turnId: 'artifact-turn',
+                  sequence: 0,
+                  emittedAtMs: 1,
+                  event: {
+                    type: 'error',
+                    message: "The provider's safety system declined this request.",
+                    code: 'content_blocked',
+                    retryable: false,
+                  },
+                },
+              },
+            },
+          ],
+        })}\n\n`,
+      );
+    });
+
+    const run = completeArtifactPrompt(input({ plan: CONNECTOR_PLAN }));
+
+    await expect(run).rejects.toThrow("The provider's safety system declined this request.");
+    expect(mocks.runToolLoop).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ unattended: true }),
     );
   });
 });

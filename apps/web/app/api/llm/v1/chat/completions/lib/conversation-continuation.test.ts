@@ -66,6 +66,20 @@ describe('resolveContinuedFrom', () => {
     expect(links.has('plain')).toBe(false);
   });
 
+  it('counts a continuation whose original was purged, by the summary it kept', async () => {
+    const reader = db([{ id: CONTINUATION, visible_id: null, visible_title: null }]);
+    const links = await resolveContinuedFrom(reader, {
+      userId: 'user-1',
+      conversationIds: [CONTINUATION],
+    });
+
+    const [sql] = reader.query.mock.calls[0] as unknown as [string];
+    expect(sql).toMatch(
+      /c\.continued_from_conversation_id is not null or nullif\(btrim\(c\.continuation_summary\), ''\) is not null/,
+    );
+    expect(links.get(CONTINUATION)).toEqual({ conversation_id: null, title: null });
+  });
+
   it('asks nothing for an empty page', async () => {
     const reader = db([]);
     await resolveContinuedFrom(reader, { userId: 'user-1', conversationIds: [] });
@@ -74,6 +88,31 @@ describe('resolveContinuedFrom', () => {
 });
 
 describe('readConversationContinuation', () => {
+  it('reads a chat with a summary but no link as continued from an earlier chat', async () => {
+    const reader = db([
+      {
+        continuation_summary: 'Lisbon in May.',
+        continued: true,
+        visible_id: null,
+        visible_title: null,
+      },
+    ]);
+    await expect(
+      readConversationContinuation(reader, {
+        conversationId: CONTINUATION,
+        userId: 'user-1',
+        organizationId: null,
+      }),
+    ).resolves.toEqual({
+      continued_from: { conversation_id: null, title: null },
+      continuation_summary: 'Lisbon in May.',
+    });
+    const [sql] = reader.query.mock.calls[0] as unknown as [string];
+    expect(sql).toMatch(
+      /\(c\.continued_from_conversation_id is not null or nullif\(btrim\(c\.continuation_summary\), ''\) is not null\) as continued/,
+    );
+  });
+
   it('returns the summary and a live link, null once the original is gone', async () => {
     await expect(
       readConversationContinuation(

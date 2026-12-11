@@ -52,7 +52,7 @@ The ownership step loads the conversation. It gets `is_temporary`, `project_id`,
 
 - For a temporary chat the policy is the disabled constant and nothing is read (request-processor.ts:4126-4131).
 - Otherwise two layers are read. The workspace layer is `organization_admin_policies.allow_memory`. The personal layer is `user_settings.settings.capabilities` (`readUserMemoryCapabilities`, managed-memory-context-service.ts:258).
-- Memory is on only if `capabilities.memory === true`. The default is off (use-capabilities-preferences.ts:62).
+- Memory is on only if the member's own switch is true: `capabilities.memory` in a personal account, and `workspace_memory[organizationId].memory` in a workspace, where each member's switches start off and consent given in a personal account does not carry (`readUserMemoryCapabilities`, docs/decisions/2026-12-09-workspace-memory-per-member.md). Only `/api/settings/preferences` shows and writes the switches, for the scope it resolves, through `workspace-memory-switches.ts`; `/api/settings/sync` drops all five in both directions, so no client can move consent between the two. The default is off (use-capabilities-preferences.ts:62).
 
 ### 4. `resolveInteractiveTurnContext` decides what to load
 
@@ -231,8 +231,8 @@ Implementation status (code present and wired) is separate from verification sta
 
 ### Switches, in order of authority
 
-1. **Workspace admin:** `allow_memory` off closes Memory and past chats. No policy row, or an unreadable row, means closed (managed-memory-context-service.ts:123-215). `allow_connector_context` and `allow_web_result_context` govern the other two classes.
-2. **User setting:** `capabilities.memory` (default off), `searchPastChats` (default off), `generateFromHistory` (default on once memory is on), `includeSensitiveTopics` (default off), `allowToolAssistedGeneration` (default off).
+1. **Workspace admin:** `allow_memory` off closes Memory and past chats. No policy row means the workspace is ungoverned and the member's own switch for that workspace alone decides, like ChatGPT Enterprise and Claude Enterprise; an unreadable row, or a workspace this handle cannot see, means closed (managed-memory-context-service.ts:123-235). `allow_connector_context` and `allow_web_result_context` govern the other two classes.
+2. **User setting:** `capabilities.memory` in a personal account, or the same five switches per workspace in `workspace_memory[organizationId]` (default off), `searchPastChats` (default off), `generateFromHistory` (default on once memory is on), `includeSensitiveTopics` (default off), `allowToolAssistedGeneration` (default off).
 3. **Per project:** `uses_global_memory` false means the project reads only its own memories (memoryScopePredicate, managed-memory-context-service.ts:1085). `uses_account_instructions` and `uses_account_style` false remove the account's custom instructions and style for chats in that project (user-identity.ts:213-247).
 4. **Per chat:** `memory_enabled=false`, `personalization=false`, or a temporary chat.
 

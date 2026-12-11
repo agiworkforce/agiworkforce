@@ -283,8 +283,9 @@
       "messageLength": "This message is too long for the selected model. Shorten it or send it in parts, or choose a model with a larger context window.",
       "outputLimit": "The answer reached this model's maximum length and stopped there. Ask for a shorter answer, or split the request.",
       "attachment": "This model could not read one of the attachments. Remove it, or choose a model that accepts that kind of file.",
+      "imageRefused": "The model could not read an image in this chat. Send a new message to continue without it.",
       "toolCall": "The model produced a tool call this request could not accept. Retry, or turn off the tools this turn does not need.",
-      "contentFiltered": "The safety system stopped this response. Rephrase the request, or try a different model.",
+      "contentFiltered": "The provider's safety system declined this request.",
       "planRestriction": "The selected model is not part of your plan. Choose a model your plan includes.",
       "workspacePolicy": "Your workspace administrator has turned this off for your account. Ask an administrator if you need it.",
       "twoFactorRequired": "Your workspace requires two-factor authentication. Turn it on in Settings, then retry.",
@@ -298,6 +299,8 @@
     },
     "rateLimitWait": "This model is receiving too many requests right now. Try again in {{wait}}, or switch to another model if your plan has one.",
     "incomplete": "This turn didn't complete. No response was received.",
+    "safetyDeclined": "I can't help with that request.",
+    "safetyStopped": "This answer was stopped here.",
     "reference": "{{text}} Reference: {{reference}}",
     "reason": {
       "connection": "the connection to the model was interrupted.",
@@ -310,7 +313,7 @@
       "outputLimit": "the answer reached this model's maximum length and stopped there.",
       "attachment": "this model could not read one of the attachments.",
       "toolCall": "the model produced a tool call this request could not accept.",
-      "contentFiltered": "the safety system stopped this response.",
+      "contentFiltered": "the provider's safety system declined this request.",
       "planRestriction": "the selected model is not part of your plan.",
       "workspacePolicy": "your workspace administrator has turned this off for your account.",
       "twoFactorRequired": "your workspace requires two-factor authentication.",
@@ -320,6 +323,7 @@
       "sharedFreeAllowance": "the free model has used up the allowance everyone on the Free plan shares, which is not a limit on your account.",
       "emptyResponse": "no response was returned.",
       "timeBudget": "this answer needed more time than one run allows and stopped before it was written.",
+      "imageRefused": "the model could not read an image in this chat.",
       "contextFull": "this chat is full."
     },
     "wait": {

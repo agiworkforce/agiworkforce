@@ -43,7 +43,7 @@
   "chatError.providerCouldNotAnswer": "{provider} は応答できませんでした。",
   "chatError.tooLong": "この会話は、モデルが一度に読み取れる長さを超えています。",
   "chatError.outputLimit": "応答がこのモデルの最大長に達したため、そこで停止しました。短い応答を求めるか、要求を分割してください。",
-  "chatError.safety": "安全システムによってこの応答が停止されました。要求を言い換えるか、別のモデルをお試しください。",
+  "chatError.safety": "プロバイダーの安全システムがこのリクエストを拒否しました。",
   "chatError.network": "このマシンからプロバイダーに接続できませんでした。",
   "chatError.toolDenied": "ツールの実行が許可されなかったため、ターンが停止しました。",
   "chatError.interrupted": "ターンは停止されました。",

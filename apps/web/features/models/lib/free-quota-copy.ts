@@ -147,7 +147,8 @@ function failureMessage(failure: FreeQuotaFailure, context: FreeQuotaFailureCont
     case 'provider_failed':
       return `${issuer} could not answer with ${modelName} just now, and no other model was used. Send your message again, or choose another free model.`;
     case 'blocked':
-      return `${issuer}'s safety system stopped ${modelName} from answering this message. Rephrase it, or choose another free model.`;
+      // A safety stop never moves to another model, so the sentence offers none.
+      return `${issuer}'s safety system declined this message for ${modelName}.`;
     case 'plan':
       return `${issuer} free models are part of the Free plan. Choose a model your plan includes.`;
     case 'unsupported_prompt':

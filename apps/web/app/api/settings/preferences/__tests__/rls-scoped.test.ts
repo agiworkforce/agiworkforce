@@ -113,8 +113,29 @@ describe('the capabilities namespace reports the workspace memory gate', () => {
 
     expect(await response.json()).toMatchObject({
       organizationMemoryAllowed: true,
-      settings: { memory: true },
+      settings: { memory: false },
     });
+  });
+
+  it('shows the memory switch the member turned on in that workspace', async () => {
+    h.resolveActiveOrganizationId.mockResolvedValue('org-1');
+    h.query.mockImplementation(async (sql: string) => {
+      if (sql.includes('organization_admin_policies')) return [{ allow_memory: true }];
+      if (sql.includes('from public.user_settings'))
+        return [
+          {
+            settings: {
+              capabilities: { memory: false },
+              workspace_memory: { 'org-1': { memory: true } },
+            },
+          },
+        ];
+      throw new Error(`Unexpected gate query: ${sql}`);
+    });
+
+    const response = await GET(capabilitiesRequest());
+
+    expect(await response.json()).toMatchObject({ settings: { memory: true } });
   });
 
   it('leaves every other namespace read free of the gate lookup', async () => {

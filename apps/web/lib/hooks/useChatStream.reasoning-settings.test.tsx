@@ -1,5 +1,6 @@
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { localModelId } from '@agiworkforce/local-runtime-contract';
 import { isModelLive, listCanonicalModels, type ModelMetadata } from '@agiworkforce/types';
 import { useChatStore } from '@shared/stores/web-chat-store';
 import { useThinkingStore } from '@shared/stores/thinking-store';
@@ -25,6 +26,27 @@ vi.mock('@/lib/client/csrf', () => ({
     'x-csrf-token': 'csrf-token',
   }),
 }));
+
+type LocalTurnModule = typeof import('@/features/chat/lib/local-turn');
+
+const localTurns = vi.hoisted(() => ({ stamps: [] as Array<boolean | undefined> }));
+
+vi.mock('@/features/chat/lib/local-turn', async (importOriginal) => {
+  const actual = await importOriginal<LocalTurnModule>();
+  return {
+    ...actual,
+    runLocalTurn: vi.fn(async () => {
+      const { useChatStore: store } = await import('@shared/stores/web-chat-store');
+      localTurns.stamps.push(
+        store
+          .getState()
+          .messages.filter((message) => message.role === 'assistant')
+          .at(-1)?.metadata?.reasoningRequested,
+      );
+      return { text: 'A local answer.', stopReason: 'stop', error: null };
+    }),
+  };
+});
 
 function modelFixture(predicate: (model: ModelMetadata) => boolean): ModelMetadata {
   const model = listCanonicalModels().find(
@@ -87,11 +109,18 @@ interface SentTurn {
 }
 
 const turns: SentTurn[] = [];
+const placeholderStamps: Array<boolean | undefined> = [];
+let resolvedModelHeader: string | undefined;
 
 function completedStream(): Response {
   return new Response(
     `data: ${JSON.stringify({ choices: [{ delta: { content: 'A completed answer.' }, finish_reason: 'stop' }] })}\n\ndata: [DONE]\n\n`,
-    { status: 200, headers: new Headers() },
+    {
+      status: 200,
+      headers: new Headers(
+        resolvedModelHeader ? { 'X-AGI-Resolved-Model': resolvedModelHeader } : undefined,
+      ),
+    },
   );
 }
 
@@ -123,6 +152,8 @@ beforeEach(() => {
   useChatStore.setState({ activeConversationId: CHAT_A, conversations: CONVERSATIONS });
   useThinkingStore.setState({ enabled: false, effort: 'medium', fast: false, byConversation: {} });
   turns.length = 0;
+  placeholderStamps.length = 0;
+  resolvedModelHeader = undefined;
   authMocks.getToken.mockResolvedValue('session-token');
   vi.stubGlobal(
     'fetch',
@@ -133,6 +164,12 @@ beforeEach(() => {
         throw new Error(`Unexpected request in reasoning test: ${path}`);
       }
       turns.push(turn);
+      placeholderStamps.push(
+        useChatStore
+          .getState()
+          .messages.filter((message) => message.role === 'assistant')
+          .at(-1)?.metadata?.reasoningRequested,
+      );
       return completedStream();
     }),
   );
@@ -413,5 +450,75 @@ describe('useChatStream reasoning preference precedence', () => {
       effort: OPTIONAL_REASONING_MODEL.reasoning?.defaultEffort,
     });
     expect(useThinkingStore.getState()).toMatchObject({ enabled: false, effort: 'none' });
+  });
+});
+
+describe('useChatStream reasoning stamp on the waiting assistant turn', () => {
+  it('records that a turn sent with reasoning Off did not ask the model to reason', async () => {
+    await send({ thinkingEnabled: false });
+    expect(placeholderStamps).toEqual([false]);
+  });
+
+  it('records that a turn sent with reasoning on asked the model to reason', async () => {
+    await send({ thinkingEnabled: true, thinkingEffort: 'high' });
+    expect(placeholderStamps).toEqual([true]);
+  });
+
+  it('records the effort the policy sends, not the stored preference', async () => {
+    useThinkingStore.setState({ enabled: true, effort: 'high', fast: false, byConversation: {} });
+    await send({ model: NON_REASONING_MODEL.id });
+    await send({ model: REQUIRED_REASONING_MODEL.id, thinkingEnabled: false });
+    expect(placeholderStamps).toEqual([false, true]);
+  });
+
+  it('stamps a regenerated answer from the preference of that send', async () => {
+    await send({ thinkingEnabled: false });
+    const question = useChatStore.getState().messages.find((message) => message.role === 'user')!;
+    await send({
+      thinkingEnabled: true,
+      thinkingEffort: 'high',
+      regenerateParentMessageId: question.id,
+    });
+    expect(placeholderStamps).toEqual([false, true]);
+  });
+
+  it('stamps a local-model turn as not reasoning, since its request carries no thinking switch', async () => {
+    useThinkingStore.setState({ enabled: true, effort: 'high', fast: false, byConversation: {} });
+    localTurns.stamps.length = 0;
+    const { result, unmount } = renderHook(() => useChatStream());
+    await act(async () => {
+      await result.current.sendMessage('Explain the result.', {
+        conversationId: CHAT_A,
+        model: localModelId('ollama', 'fixture-local-model'),
+        thinkingEnabled: true,
+        thinkingEffort: 'high',
+      });
+    });
+    unmount();
+
+    expect(turns).toHaveLength(0);
+    expect(localTurns.stamps).toEqual([false]);
+  });
+
+  it('restamps from the model the server resolved for an Auto pick', async () => {
+    resolvedModelHeader = REQUIRED_REASONING_MODEL.id;
+    await send({ model: 'auto', thinkingEnabled: false });
+    expect(placeholderStamps).toEqual([false]);
+    const answer = useChatStore
+      .getState()
+      .messages.filter((message) => message.role === 'assistant')
+      .at(-1);
+    expect(answer?.metadata?.reasoningRequested).toBe(true);
+  });
+
+  it('restamps a thinking-on Auto pick as not reasoning when the server resolves it to a model that cannot', async () => {
+    resolvedModelHeader = NON_REASONING_MODEL.id;
+    await send({ model: 'auto', thinkingEnabled: true, thinkingEffort: 'high' });
+    expect(placeholderStamps).toEqual([true]);
+    const answer = useChatStore
+      .getState()
+      .messages.filter((message) => message.role === 'assistant')
+      .at(-1);
+    expect(answer?.metadata?.reasoningRequested).toBe(false);
   });
 });

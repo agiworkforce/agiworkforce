@@ -21,8 +21,7 @@ vi.mock('@/lib/services/managed-office-file-service', async (importOriginal) => 
   return {
     ...actual,
     generateManagedOfficeFile: (...args: Parameters<typeof actual.generateManagedOfficeFile>) => {
-      mocks.generate(...args);
-      return actual.generateManagedOfficeFile(...args);
+      return mocks.generate(...args) ?? actual.generateManagedOfficeFile(...args);
     },
   };
 });
@@ -121,5 +120,29 @@ describe('a live voice file request on a plan held to text files', () => {
       expect.anything(),
       expect.objectContaining({ textFilesOnly: false }),
     );
+  });
+});
+
+describe('a live voice workbook whose formulas calculate on open', () => {
+  it('tells the model the same notice the chat tool result carries', async () => {
+    const notice = 'The workbook is ready. The formulas in C2 are kept as formulas.';
+    mocks.generate.mockReturnValueOnce(
+      Promise.resolve({
+        ok: true,
+        data: Buffer.from('xlsx'),
+        mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        filename: 'totals.xlsx',
+        verification: { recalculation: 'on_open' },
+        notice,
+      }),
+    );
+    mocks.persist.mockResolvedValue({
+      ok: true,
+      file: { file_name: 'totals.xlsx', uri: 'agi-file://totals', mime_type: 'x', byte_count: 4 },
+    });
+
+    const result = await createFile(false, { format: 'xlsx', filename: 'totals.xlsx' });
+
+    expect(JSON.parse(String((result as { output: unknown }).output))).toMatchObject({ notice });
   });
 });

@@ -84,7 +84,11 @@ import { CHATS_AND_TASKS_ROUTE } from '@/features/chat/components/ChatsAndTasksL
 import { isReleased, surfaceCta } from '@/lib/surface-status';
 import { useSettingsModal } from '@/features/settings/components/SettingsModalProvider';
 import { GlobalSearchDialog } from '@/features/chat/components/dialogs/GlobalSearchDialog';
-import { getWorstUsagePercent, useManagedUsageSummary } from '@/lib/hooks/useManagedUsageSummary';
+import {
+  describeUsageWindow,
+  getWorstUsageWindow,
+  useManagedUsageSummary,
+} from '@/lib/hooks/useManagedUsageSummary';
 import { AccountMenuItems } from '@shared/components/layout/AccountMenuItems';
 import { helpHrefForPath } from '@/lib/support/help-entry-points';
 import { useUpgradePlanFlow } from '@features/billing/hooks/useUpgradePlanFlow';
@@ -326,10 +330,12 @@ export function WebAppShell({
   const handleOpenUsage = useCallback(() => openShellSettings('usage'), [openShellSettings]);
 
   const { usage: managedUsageSummary } = useManagedUsageSummary();
-  const managedBudgetPercent = useMemo(
-    () => getWorstUsagePercent(managedUsageSummary),
-    [managedUsageSummary],
-  );
+  const managedBudget = useMemo(() => {
+    const worst = getWorstUsageWindow(managedUsageSummary);
+    return worst
+      ? { percent: worst.percentUsed, ...describeUsageWindow(worst) }
+      : { percent: 0, bucket: undefined, windowLabel: undefined, resetLabel: null };
+  }, [managedUsageSummary]);
   const handleSelectSession = useCallback(
     (id: string) => router.push(conversationHref(id)),
     [router],
@@ -604,7 +610,10 @@ export function WebAppShell({
     allChatsHref: CHATS_AND_TASKS_ROUTE,
     onOpenSearch: handleOpenSearch,
     showUsageWidget: currentTier !== undefined && !isFreeTier && managedUsageSummary !== null,
-    budgetPercent: managedBudgetPercent,
+    budgetPercent: managedBudget.percent,
+    budgetWindowLabel: managedBudget.windowLabel,
+    budgetWindow: managedBudget.bucket,
+    budgetResetLabel: managedBudget.resetLabel,
     onOpenUsage: handleOpenUsage,
     onSelect: handleSelectSession,
     onDelete: (id: string) => void handleDeleteSession(id),
@@ -625,11 +634,8 @@ export function WebAppShell({
     onProjectCreate: handleProjectCreate,
   };
 
-  // The shell ends where the consent banner begins rather than running under
-  // it: the banner is fixed and takes pointer events, so padding the scroll
-  // container would still leave whatever scrolls into that strip unreachable.
   return (
-    <div className="fixed inset-x-0 top-0 bottom-[var(--agi-consent-inset,0px)] flex overflow-hidden bg-[var(--chat-bg)] text-[var(--chat-text-primary)]">
+    <div className="fixed inset-0 flex overflow-hidden bg-[var(--chat-bg)] text-[var(--chat-text-primary)]">
       {/* Destructive-action confirm (delete conversation / delete project). */}
       {destructiveConfirmDialog}
       {upgradeDialogs}
