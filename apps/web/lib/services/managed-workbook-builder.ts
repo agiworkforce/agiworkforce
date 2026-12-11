@@ -6,6 +6,7 @@ import { barValueAxis, lineChartDomain } from '@agiworkforce/unified-chat/chart-
 import {
   columnIndex,
   columnLabel,
+  workbookEvaluationBudget,
   writtenCells,
   type ColumnFormat,
   type WrittenCell,
@@ -119,8 +120,8 @@ function cellXml(reference: string, cell: WrittenCell, styles: CellStyles): stri
   }
 }
 
-function sheetXml(sheet: WorkbookSheet, hasDrawing: boolean, styles: CellStyles): string {
-  const rows = writtenCells(sheet.rows, sheet.columnFormats)
+function sheetXml(written: WrittenCell[][], hasDrawing: boolean, styles: CellStyles): string {
+  const rows = written
     .map((cells, rowIndex) => {
       const rowNumber = rowIndex + 1;
       const body = cells
@@ -171,12 +172,12 @@ function plotXml(sheet: WorkbookSheet, chart: WorkbookChart): string {
  * starts at zero. Excel would otherwise keep a zero baseline under any line that spans more than
  * a sixth of its top value and flatten the trend.
  */
-function valueAxisMinimum(sheet: WorkbookSheet, chart: WorkbookChart): number | null {
+function valueAxisMinimum(written: WrittenCell[][], chart: WorkbookChart): number | null {
   if (chart.type === 'pie') return null;
   const column = columnIndex(chart.valueColumn);
-  const written = writtenCells(sheet.rows, sheet.columnFormats);
   const rows: Array<{ value: number }> = [];
-  for (let row = chart.firstRow; row <= chart.lastRow; row += 1) {
+  const lastRow = Math.min(chart.lastRow, written.length);
+  for (let row = chart.firstRow; row <= lastRow; row += 1) {
     const cell = written[row - 1]?.[column];
     if (cell?.kind === 'number') rows.push({ value: cell.value });
   }
@@ -185,8 +186,8 @@ function valueAxisMinimum(sheet: WorkbookSheet, chart: WorkbookChart): number | 
   return axis ? axis.domain[0] : null;
 }
 
-function chartXml(sheet: WorkbookSheet, chart: WorkbookChart): string {
-  const minimum = valueAxisMinimum(sheet, chart);
+function chartXml(sheet: WorkbookSheet, written: WrittenCell[][], chart: WorkbookChart): string {
+  const minimum = valueAxisMinimum(written, chart);
   const scaling = `<c:scaling><c:orientation val="minMax"/>${
     minimum === null ? '' : `<c:min val="${minimum}"/>`
   }</c:scaling>`;
@@ -293,8 +294,13 @@ export async function buildWorkbook(sheets: WorkbookSheet[]): Promise<Buffer> {
   );
 
   const styles = new CellStyles();
+  const budget = workbookEvaluationBudget();
   for (const [index, sheet] of sheets.entries()) {
-    zip.file(`xl/worksheets/sheet${index + 1}.xml`, sheetXml(sheet, Boolean(sheet.chart), styles));
+    const written = writtenCells(sheet.rows, sheet.columnFormats, budget);
+    zip.file(
+      `xl/worksheets/sheet${index + 1}.xml`,
+      sheetXml(written, Boolean(sheet.chart), styles),
+    );
     if (!sheet.chart) continue;
     zip.file(
       `xl/worksheets/_rels/sheet${index + 1}.xml.rels`,
@@ -305,7 +311,7 @@ export async function buildWorkbook(sheets: WorkbookSheet[]): Promise<Buffer> {
       `xl/drawings/_rels/drawing${index + 1}.xml.rels`,
       `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/chart" Target="../charts/chart${index + 1}.xml"/></Relationships>`,
     );
-    zip.file(`xl/charts/chart${index + 1}.xml`, chartXml(sheet, sheet.chart));
+    zip.file(`xl/charts/chart${index + 1}.xml`, chartXml(sheet, written, sheet.chart));
   }
 
   zip.file('xl/styles.xml', styles.xml());

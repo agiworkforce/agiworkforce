@@ -24,6 +24,7 @@ import DesktopPage from '../../desktop/page';
 import DownloadLoading from '../loading';
 import DownloadError from '../error';
 import { PRODUCT_NAMES } from '@agiworkforce/types';
+import { COMING_SOON_LABEL } from '@/lib/surface-status';
 
 const DESKTOP_RELEASE_PATH = '/api/releases/desktop-cloud/latest';
 const CHECKSUM_PATH = '/api/download/checksums';
@@ -200,6 +201,20 @@ describe('the Desktop installer section on /desktop', () => {
     expect(screen.getByText(/could not read this machine/i)).toBeInTheDocument();
   });
 
+  it('asks as a probe and reads the explicit no-release answer without a failing request', async () => {
+    fetchMock.mockImplementation(() => Promise.resolve(Response.json({ released: false })));
+    render(<DesktopDownloadAvailability />);
+
+    const status = await screen.findByRole('status', {
+      name: `${PRODUCT_NAMES.desktop} downloads unavailable`,
+    });
+    expect(status).toHaveTextContent(COMING_SOON_LABEL);
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    for (const [, init] of fetchMock.mock.calls) {
+      expect((init as RequestInit).headers).toEqual({ 'x-release-probe': '1' });
+    }
+  });
+
   it('shows an accessible empty state when no signed desktop release exists', async () => {
     respondWith(null, null);
     render(<DesktopDownloadAvailability />);
@@ -210,6 +225,7 @@ describe('the Desktop installer section on /desktop', () => {
     expect(status).toHaveTextContent(
       `No signed ${PRODUCT_NAMES.desktop} installer is available right now.`,
     );
+    expect(status).toHaveTextContent(COMING_SOON_LABEL);
     expect(
       screen.getByRole('region', { name: `${PRODUCT_NAMES.desktop} installer availability` }),
     ).not.toHaveTextContent(`${PRODUCT_NAMES.desktop} ships for macOS`);

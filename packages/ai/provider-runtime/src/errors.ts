@@ -505,6 +505,15 @@ const MODEL_STUDIO_CONTENT_INSPECTION_CODES: ReadonlySet<string> = new Set([
 ]);
 
 /**
+ * A safety stop read from the provider's own typed error code, as opposed to
+ * `safety_refusal`, which is inferred from the words of a message. A caller that
+ * ends a turn as declined acts only on a structured signal: this code, or a
+ * `content_blocked` finish. Words in a message can come from anything,
+ * including a server error that happens to mention a safety check.
+ */
+export const SAFETY_POLICY_REJECTION_CODE = 'safety_policy_rejection';
+
+/**
  * A discounted-capacity marketplace refuses a request whose required discount
  * has no qualifying supply (Cheaper Inference: HTTP 503 `min_discount_unavailable`)
  * rather than serving it at a higher price. The route has no capacity at the
@@ -1147,8 +1156,9 @@ function classifyWithExhaustionEvidence(
     };
   }
 
-  // Branch 12, safety / refusal.
-  if (matchesSafetyReason(message)) {
+  // Branch 12, safety / refusal, inferred from the words alone. A 5xx is the
+  // provider failing, never a policy decision, whatever its message mentions.
+  if (matchesSafetyReason(message) && !(typeof status === 'number' && status >= 500)) {
     return {
       category: 'safety',
       code: 'safety_refusal',
@@ -1256,7 +1266,7 @@ export function classifyModelStudioError(err: unknown): ClassifiedError {
   if (named(MODEL_STUDIO_CONTENT_INSPECTION_CODES)) {
     return {
       category: 'safety',
-      code: 'safety_refusal',
+      code: SAFETY_POLICY_REJECTION_CODE,
       retryable: false,
       fallbackable: true,
       ...withStatus,

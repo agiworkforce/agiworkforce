@@ -407,6 +407,11 @@ function decorateAssistantSurfaces(root: HTMLElement, onFollowUp?: (text: string
               ? 'Copy email'
               : 'Copy';
       const button = el('button', { type: 'button' }, label);
+      const status = el('span', { class: 'sp-copy-status', role: 'status' });
+      // A refused write (an unfocused side panel, a denied permission) says so, as the code block copy does.
+      const setFailed = (failed: boolean): void => {
+        status.textContent = failed ? t('spCopyFailed') : '';
+      };
       button.addEventListener('click', () => {
         const draft =
           kind === 'surface:writing'
@@ -414,9 +419,17 @@ function decorateAssistantSurfaces(root: HTMLElement, onFollowUp?: (text: string
             : null;
         const text =
           kind === 'surface:writing' ? (draft ? draft.innerText : '') : (code.textContent ?? '');
-        void navigator.clipboard?.writeText(text);
+        const write = navigator.clipboard?.writeText(text);
+        if (!write) {
+          setFailed(true);
+          return;
+        }
+        write.then(
+          () => setFailed(false),
+          () => setFailed(true),
+        );
       });
-      section.append(button);
+      section.append(button, status);
     }
     if (kind === 'surface:checklist') {
       const progress = section.querySelector<HTMLElement>('[data-lang="surface:progress"]');

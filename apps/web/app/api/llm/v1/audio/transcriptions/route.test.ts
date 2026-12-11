@@ -35,6 +35,16 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock('server-only', () => ({}));
+type AccountUsageRefusalModule = typeof import('@/lib/services/account-usage-refusal');
+// The account wording reads the subscription; its own tests cover it. Here the
+// ledger's refusal passes through, so no lookup reaches the network mock.
+const accountRefusal = vi.hoisted(() => ({
+  wording: vi.fn(async (error: unknown) => ({ error, recovery: null as unknown })),
+}));
+vi.mock('@/lib/services/account-usage-refusal', async (importOriginal) => ({
+  ...(await importOriginal<AccountUsageRefusalModule>()),
+  usageRefusalForAccount: accountRefusal.wording,
+}));
 vi.mock('@/lib/voice/free-voice-program', () => ({
   // The Free program's voice admission runs against Postgres in
   // free-usage-program.live.test.ts; these cases cover the allowance itself.
@@ -341,6 +351,28 @@ describe('POST /api/llm/v1/audio/transcriptions, managed usage accounting', () =
     const body = (await response.json()) as { error: { code: string; type: string } };
     expect(body.error.code).toBe('insufficient_credits');
     expect(body.error.type).toBe('insufficient_quota');
+  });
+
+  it('words a declined reservation for the account and carries its recovery', async () => {
+    const { ManagedUsageRequestError } =
+      await import('@/lib/services/managed-usage-request-service');
+    mocks.reserve.mockRejectedValue(
+      new ManagedUsageRequestError(
+        'Plan usage is used up. Wait for the reset.',
+        402,
+        'insufficient_credits',
+      ),
+    );
+    accountRefusal.wording.mockImplementationOnce(async () => ({
+      error: new ManagedUsageRequestError('Worded for this account.', 402, 'insufficient_credits'),
+      recovery: { action: 'top_up', href: '/settings/billing' },
+    }));
+
+    const response = await POST(transcriptionRequest());
+
+    const body = (await response.json()) as { error: { message: string; recovery: unknown } };
+    expect(body.error.message).toBe('Worded for this account.');
+    expect(body.error.recovery).toEqual({ action: 'top_up', href: '/settings/billing' });
   });
 
   it('bills and transcribes for a developer API key, not just a session', async () => {

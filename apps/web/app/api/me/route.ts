@@ -62,6 +62,7 @@ import {
   resolveSubscriptionBillingSource,
 } from '@/lib/server/subscription-billing-owner';
 import { getCapabilityLimitResets } from '@/lib/server/capability-limit-resets';
+import { planPeriodEndSeconds } from '@/lib/billing/plan-period-end';
 import { resolveCloudCodeExecutionPolicy } from '@/lib/server/code-execution-policy';
 import { getIdentityUser } from '@/lib/server/identity';
 import { isAcceptableAvatarUrl } from '@/lib/server/avatar-url';
@@ -306,9 +307,7 @@ async function handleGetMe(request: NextRequest) {
       tier: wirePlan.tier,
       display_name: getBillingPlanPricing(wirePlan.tier).label,
       status: subscription?.status || 'none',
-      current_period_end: subscription?.current_period_end
-        ? new Date(subscription.current_period_end).getTime() / 1000
-        : null,
+      current_period_end: planPeriodEndSeconds(subscription?.current_period_end),
       cancel_at_period_end: subscription?.cancel_at_period_end ?? false,
       effective_tier: wirePlanOf(effectiveTier).tier,
       ...seatTypeField(wirePlanOf(effectiveTier).seatType),

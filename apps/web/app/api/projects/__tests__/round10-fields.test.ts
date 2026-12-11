@@ -122,9 +122,17 @@ vi.mock('@/lib/server/project-knowledge-object-storage', async () => ({
   deleteProjectKnowledgeObject: vi.fn(async () => undefined),
 }));
 
-vi.mock('@/lib/services/subscription-service', () => ({
-  SubscriptionService: { getSubscription: mockGetSubscription },
-}));
+type SubscriptionServiceModule = typeof import('@/lib/services/subscription-service');
+vi.mock('@/lib/services/subscription-service', async (importOriginal) => {
+  const actual = await importOriginal<SubscriptionServiceModule>();
+  return {
+    ...actual,
+    SubscriptionService: {
+      getSubscription: mockGetSubscription,
+      resolvePeriod: actual.SubscriptionService.resolvePeriod,
+    },
+  };
+});
 vi.mock('@/lib/services/active-workspace-service', async () => ({
   ...(await vi.importActual<ActiveWorkspaceServiceModule>(
     '@/lib/services/active-workspace-service',

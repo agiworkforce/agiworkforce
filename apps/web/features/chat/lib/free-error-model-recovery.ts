@@ -1,5 +1,5 @@
 import type { ChatMessage } from '@agiworkforce/unified-chat';
-import { hasExplicitWebFetchIntent, hasExplicitWebSearchIntent } from '@agiworkforce/search';
+import { asksForWebSearch, hasExplicitWebFetchIntent } from '@agiworkforce/search';
 import { hasExplicitCodeExecutionIntent } from '@/lib/code-execution/explicit-execution-intent';
 import { evaluateModelCompatibility } from '../components/Composer/model-compatibility';
 
@@ -37,7 +37,8 @@ export function hasCompatibleFreeErrorRecoveryModel(
     replay?.officeCreationEnabled ||
     replay?.hasSkillInstruction ||
     replay?.workMode === 'agiwork' ||
-    hasExplicitWebSearchIntent(userMessage.content) ||
+    // A Free web turn is offered search only when the words ask for one.
+    asksForWebSearch(userMessage.content) ||
     hasExplicitWebFetchIntent(userMessage.content) ||
     hasExplicitCodeExecutionIntent(userMessage.content),
   );

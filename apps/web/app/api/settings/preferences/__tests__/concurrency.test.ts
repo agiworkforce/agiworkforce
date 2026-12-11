@@ -32,6 +32,12 @@ vi.mock('@/lib/server/request-context-cache', async (importOriginal) => ({
   invalidateActiveOrganizationCache: h.invalidateActiveOrganizationCache,
 }));
 
+// A personal account: the memory switches stay in `capabilities`, so a write needs no lookup.
+vi.mock('@/lib/services/active-workspace-service', async (importOriginal) => ({
+  ...(await importOriginal<ImportedModule5>()),
+  resolveActiveOrganizationId: vi.fn(async () => null),
+}));
+
 import { NextRequest } from 'next/server';
 import { GET, PUT } from '../route';
 
@@ -147,7 +153,19 @@ describe('preferences transaction SQL and modeled interleavings, not a PostgreSQ
         put({ namespace: 'capabilities', patch: { memory: false }, expectedVersion }),
       );
       expect(response.status).toBe(200);
-      expect(await response.json()).toEqual({ settings: stored, version: NEXT_VERSION });
+      expect(await response.json()).toEqual({
+        settings: {
+          ...stored,
+          capabilities: {
+            memory: false,
+            searchPastChats: true,
+            generateFromHistory: true,
+            allowToolAssistedGeneration: false,
+            includeSensitiveTopics: false,
+          },
+        },
+        version: NEXT_VERSION,
+      });
       expect(writtenDelta()).toEqual({ capabilities: { memory: false, searchPastChats: true } });
       expect(h.events).toEqual(['begin', 'lock', 'update', 'commit']);
       expect(h.query).not.toHaveBeenCalled();
@@ -390,3 +408,4 @@ type ImportedModule1 = typeof import('@/lib/rate-limit');
 type ImportedModule2 = typeof import('@/lib/csrf');
 type ImportedModule3 = typeof import('@/lib/logger');
 type ImportedModule4 = typeof import('@/lib/server/request-context-cache');
+type ImportedModule5 = typeof import('@/lib/services/active-workspace-service');

@@ -5,11 +5,12 @@ import { WebAppShell } from '@shared/components/layout/WebAppShell';
 import { ProductLinkUnavailable } from '@/features/notifications/components/ProductLinkUnavailable';
 import { getCurrentUserRlsDb } from '@/lib/server/rls-db';
 import { resolveProductLink } from '@/lib/services/product-link-resolver';
+import { appPageMetadata } from '@/features/chat/lib/conversation-document-title';
 
 export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
-  title: 'Opening link',
+  ...appPageMetadata('Opening link'),
   robots: { index: false, follow: false },
 };
 

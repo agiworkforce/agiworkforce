@@ -3,8 +3,12 @@ import {
   SETTINGS_NAV_GROUPS_WEB,
   SETTINGS_NAV_GROUP_CUSTOMIZE,
   SETTINGS_NAV_GROUP_DESKTOP_APP,
-} from '@agiworkforce/ui';
-import type { SettingsNavGroupResolved, SettingsNavItem, SettingsNavKey } from '@agiworkforce/ui';
+} from '@agiworkforce/ui/settings-nav';
+import type {
+  SettingsNavGroupResolved,
+  SettingsNavItem,
+  SettingsNavKey,
+} from '@agiworkforce/ui/settings-nav';
 import { featureDefinition, featureMaturityLabel } from '@agiworkforce/types';
 import { canonicalWebSettingsSection, isWebSettingsSection } from '../lib/web-settings-sections';
 

@@ -62,7 +62,7 @@ vi.mock('../lib/assistant-turn-persistence', async (importOriginal) => ({
 import { buildAdapterStreamResponse } from '../lib/stream-transform';
 import { persistAssistantTurn } from '../lib/assistant-turn-persistence';
 import type { ProcessedRequest } from '../lib/request-processor';
-import type { StreamChunk } from '@agiworkforce/types';
+import { SAFETY_DECLINED_ANSWER, type StreamChunk } from '@agiworkforce/types';
 import { parseInteractiveCardDelta } from '@agiworkforce/cloud-contracts';
 import {
   CLARIFY_TOOL_NAME,
@@ -163,15 +163,43 @@ describe('buildAdapterStreamResponse, a turn with nothing in it', () => {
     expect(body).toContain('"code":"empty_response"');
   });
 
-  it('shows and stores a refusal with no text as a refusal, not an empty reply', async () => {
-    const { body, persisted } = await run([{ type: 'stop', reason: 'refusal' }]);
+  it('shows and stores a refusal with no text as a declined answer, not a failure', async () => {
+    const { body, persisted, successfulTurns } = await run([{ type: 'stop', reason: 'refusal' }]);
 
     expect(persisted[0]).toMatchObject({
-      truncated: true,
-      content: '',
-      streamError: { code: 'content_blocked' },
+      truncated: false,
+      content: SAFETY_DECLINED_ANSWER,
+      finishReason: 'stop',
     });
+    expect(persisted[0]).not.toHaveProperty('streamError');
+    expect(body).toContain(JSON.stringify(SAFETY_DECLINED_ANSWER));
+    expect(body).not.toContain('x_stream_error');
+    // No auto-memory and no ad facts for a prompt the safety layer refused.
+    expect(successfulTurns).toBe(0);
+    expect(mockPersistAssistantTurn.mock.calls[0]?.[0]).not.toHaveProperty('recordAdTurnFacts');
+  });
+
+  it('keeps the contentless refusal a developer API caller asked the wire for', async () => {
+    const { body } = await run([{ type: 'stop', reason: 'refusal' }], {
+      ...makeProcessed(),
+      chatSurface: 'api',
+    } as ProcessedRequest);
+
+    expect(body).not.toContain(JSON.stringify(SAFETY_DECLINED_ANSWER));
     expect(body).toContain('"code":"content_blocked"');
+    expect(body).not.toMatch(/different model|Rephrase/i);
+  });
+
+  it('keeps a partial answer the safety layer stopped as a refusal finish, with no failure', async () => {
+    const { body, persisted } = await run([
+      { type: 'text-delta', delta: 'Part of it.' },
+      { type: 'stop', reason: 'refusal' },
+    ]);
+
+    expect(persisted[0]).toMatchObject({ truncated: false, content: 'Part of it.' });
+    expect(persisted[0]).not.toHaveProperty('streamError');
+    expect(body).not.toContain(JSON.stringify(SAFETY_DECLINED_ANSWER));
+    expect(body).not.toContain('x_stream_error');
   });
 
   it('stores the provider error a turn ended on when it produced nothing', async () => {

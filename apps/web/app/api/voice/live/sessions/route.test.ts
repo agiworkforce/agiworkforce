@@ -79,6 +79,16 @@ vi.mock('@/lib/server/provider-training-opt-out', async (importOriginal) => {
 });
 
 vi.mock('server-only', () => ({}));
+type AccountUsageRefusalModule = typeof import('@/lib/services/account-usage-refusal');
+// The account wording reads the subscription; its own tests cover it. Here the
+// ledger's refusal passes through, so no lookup reaches the network mock.
+const accountRefusal = vi.hoisted(() => ({
+  wording: vi.fn(async (error: unknown) => ({ error, recovery: null as unknown })),
+}));
+vi.mock('@/lib/services/account-usage-refusal', async (importOriginal) => ({
+  ...(await importOriginal<AccountUsageRefusalModule>()),
+  usageRefusalForAccount: accountRefusal.wording,
+}));
 vi.mock('@/lib/voice/free-voice-program', () => ({
   // The Free program's voice admission runs against Postgres in
   // free-usage-program.live.test.ts; these cases cover the allowance itself.
@@ -748,6 +758,30 @@ describe('POST /api/voice/live/sessions', () => {
     expect(body.error.code).toBe('rolling_five_hour_limit_reached');
     expect(body.error.resets_at).toBe(FIVE_HOUR_RESET);
     expect(mocks.fetch).not.toHaveBeenCalled();
+  });
+
+  it('words the spent-budget refusal for the account and carries its recovery', async () => {
+    mocks.reserve.mockRejectedValue(
+      new ManagedUsageRequestError(
+        '5-hour limit reached. Wait for the reset.',
+        429,
+        'rolling_five_hour_limit_reached',
+      ),
+    );
+    accountRefusal.wording.mockImplementationOnce(async () => ({
+      error: new ManagedUsageRequestError(
+        'Worded for this account.',
+        429,
+        'rolling_five_hour_limit_reached',
+      ),
+      recovery: { action: 'upgrade', href: '/pricing' },
+    }));
+
+    const response = await POST(request({ sdp: OFFER, conversationId: CONVERSATION_ID }));
+
+    const body = (await response.json()) as { error: { message: string; recovery: unknown } };
+    expect(body.error.message).toBe('Worded for this account.');
+    expect(body.error.recovery).toEqual({ action: 'upgrade', href: '/pricing' });
   });
 
   describe('the delegate picked in the voice model picker', () => {

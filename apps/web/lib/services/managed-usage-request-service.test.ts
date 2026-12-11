@@ -59,6 +59,11 @@ import {
   parseManagedUsageIdempotencyKey,
   reserveManagedUsageProviderStep,
   reserveManagedUsageRequest,
+  managedUsageRefusalFor,
+  modelExceedsRemainingUsageRefusal,
+  periodUsageExhaustedRefusal,
+  planUsageRecovery,
+  planUsageRefusalSubject,
   resolveManagedQuotaRecovery,
   usageCreditsEnabled,
 } from './managed-usage-request-service';
@@ -241,11 +246,42 @@ describe('managed usage request service', () => {
     expect(error).toMatchObject({ status, code });
   });
 
+  it('words a declined reservation without a purchase, which only a caller that knows the payer may add', async () => {
+    const db = fakeDb([
+      {
+        reservation_decision: 'declined',
+        request_status: 'declined',
+        lease_token: null,
+        estimated_cost_microusd: 70000,
+      },
+    ]);
+
+    const error = await reserveManagedUsageRequest({
+      db,
+      userId: 'seat_member_1',
+      idempotencyKey: 'external-client:turn_seat',
+      requestHash: 'c'.repeat(64),
+      provider: 'openai',
+      model: 'fixture-model',
+      estimatedCostCents: 7,
+      leaseToken: 'lease-3',
+      planTier: 'team',
+      isFlagship: false,
+    }).catch((caught) => caught);
+
+    expect(error).toMatchObject({ status: 402, code: 'insufficient_credits' });
+    expect(error.message).toBe('Plan usage is used up. Wait for the reset.');
+  });
+
   it.each([
-    ['session_limit', 'rolling_five_hour_limit_reached'],
-    ['weekly_limit', 'rolling_weekly_limit_reached'],
-    ['flagship_weekly_limit', 'flagship_weekly_limit_reached'],
-  ] as const)('maps %s to a fail-closed rolling-cap error', async (decision, code) => {
+    [
+      'session_limit',
+      'rolling_five_hour_limit_reached',
+      '5-hour limit reached. Wait for the reset.',
+    ],
+    ['weekly_limit', 'rolling_weekly_limit_reached', 'Weekly limit reached. Wait for the reset.'],
+    ['flagship_weekly_limit', 'flagship_weekly_limit_reached', null],
+  ] as const)('maps %s to a fail-closed rolling-cap error', async (decision, code, message) => {
     const db = fakeDb([
       {
         reservation_decision: decision,
@@ -270,6 +306,8 @@ describe('managed usage request service', () => {
 
     expect(error).toBeInstanceOf(ManagedUsageRequestError);
     expect(error).toMatchObject({ status: 429, code });
+    // The ledger knows nothing of who pays for the plan, so it offers no purchase.
+    if (message) expect(error.message).toBe(message);
   });
 
   it('reports a reservation that usage credits paid for once the plan window was full', async () => {
@@ -316,29 +354,19 @@ describe('managed usage request service', () => {
   const MANUALLY_BILLED = { plan_tier: 'max_15x', status: 'active' };
 
   it.each([
-    [
-      'stripe',
-      true,
-      0,
-      'Your 5-hour usage limit is reached and your usage credits do not cover this message. Buy more credits to keep going, or wait for the limit to reset.',
-    ],
-    [
-      'stripe',
-      false,
-      5_000_000,
-      'Your 5-hour usage limit is reached. Turn on usage credits in Settings > Billing to keep going with the credits you bought, or wait for the limit to reset.',
-    ],
+    ['stripe', true, 0, '5-hour limit reached. Add usage credits or wait for the reset.'],
+    ['stripe', false, 5_000_000, '5-hour limit reached. Turn on credits or wait for the reset.'],
     [
       'manual',
       true,
       0,
-      'Your 5-hour usage limit is reached and your usage credits do not cover this message. Wait for the limit to reset, or ask whoever manages your plan to add credits.',
+      '5-hour limit reached. Wait for the reset or ask whoever manages your plan.',
     ],
     [
       'manual',
       false,
       5_000_000,
-      'Your 5-hour usage limit is reached. Whoever manages your plan can turn on your usage credits; until then, wait for the limit to reset.',
+      '5-hour limit reached. Wait for the reset or ask whoever manages your plan.',
     ],
   ] as const)(
     'states what a %s-billed account can do with usage credits at a full 5-hour window (on: %s)',
@@ -469,15 +497,17 @@ describe('managed usage request service', () => {
   it.each([
     [
       'stripe',
-      'Your monthly usage limit is reached. Turn on usage credits in Settings > Billing to keep going with the credits you bought, or wait for the limit to reset.',
+      'Plan usage is used up. Turn on credits or wait for the reset.',
+      'Plan usage is used up. Turn on credits to keep going.',
     ],
     [
       'manual',
-      'Your monthly usage limit is reached. Whoever manages your plan can turn on your usage credits; until then, wait for the limit to reset.',
+      'Plan usage is used up. Wait for the reset or ask whoever manages your plan.',
+      'Plan usage is used up. Ask whoever manages your plan.',
     ],
   ] as const)(
     'refuses a %s-billed account past its monthly plan allowance without spending switched-off credits',
-    async (billing, message) => {
+    async (billing, message, besideReset) => {
       const db = {
         query: vi.fn(async (sql: string) =>
           sql.includes('subscription.overage_enabled')
@@ -515,6 +545,18 @@ describe('managed usage request service', () => {
       }).catch((caught) => caught);
 
       expect(error).toMatchObject({ status: 402, code: 'insufficient_credits', message });
+      // The owner words the same refusal for a surface that shows the reset
+      // time beside it, from what the ledger knew about the credits.
+      const subject = planUsageRefusalSubject({
+        subscription: {
+          plan_tier: 'max',
+          stripe_subscription_id: billing === 'stripe' ? 'sub_fixture' : null,
+        },
+        upgradesOpen: false,
+      });
+      expect(managedUsageRefusalFor(error, subject, { resetShown: true }).error.message).toBe(
+        besideReset,
+      );
     },
   );
 
@@ -1859,3 +1901,317 @@ describe('resolveManagedQuotaRecovery', () => {
 });
 
 type ImportedModule0 = typeof import('@/lib/services/usage-limit-promotion-service');
+
+describe('modelExceedsRemainingUsageRefusal', () => {
+  const base = {
+    billedByStripe: false,
+    seatHolder: false,
+    upgradesOpen: true,
+    modelLabel: 'Strong Model',
+    alternativeLabel: 'Light Model',
+  };
+
+  it('keeps the Stripe-billed individual plan offer of a switch and usage credits', () => {
+    const refusal = modelExceedsRemainingUsageRefusal({
+      ...base,
+      planTier: 'pro',
+      billedByStripe: true,
+    });
+    expect(refusal.recovery).toEqual({ action: 'top_up', href: TOP_UP_HREF });
+    expect(refusal.message).toBe(
+      'Your plan usage left cannot cover Strong Model. Switch to Light Model or add usage credits.',
+    );
+  });
+
+  it('offers an upgrade only while upgrades are open and a higher plan exists', () => {
+    const open = modelExceedsRemainingUsageRefusal({ ...base, planTier: 'basic' });
+    expect(open.recovery).toEqual({ action: 'upgrade', href: UPGRADE_HREF });
+    expect(open.message).toContain('Switch to Light Model or upgrade.');
+
+    const closed = modelExceedsRemainingUsageRefusal({
+      ...base,
+      planTier: 'basic',
+      upgradesOpen: false,
+    });
+    expect(closed.recovery).toEqual({ action: 'view_usage', href: USAGE_HREF });
+    expect(closed.message).not.toMatch(/upgrade/i);
+    expect(closed.message).toContain('Switch to Light Model.');
+  });
+
+  it('never offers an upgrade or credits on Enterprise, and names who manages the plan', () => {
+    const refusal = modelExceedsRemainingUsageRefusal({ ...base, planTier: 'enterprise' });
+    expect(refusal.recovery).toEqual({ action: 'contact_support', href: BLOCK_APPEAL_PATH });
+    expect(refusal.message).toBe(
+      'Your plan usage left cannot cover Strong Model. Switch to Light Model or ask whoever manages your plan.',
+    );
+  });
+
+  it.each(['team', 'team_premium'])(
+    'never offers a %s seat member the purchase its owner Stripe subscription would allow',
+    (planTier) => {
+      const refusal = modelExceedsRemainingUsageRefusal({
+        ...base,
+        planTier,
+        seatHolder: true,
+        billedByStripe: true,
+      });
+      expect(refusal.recovery).toEqual({ action: 'view_usage', href: USAGE_HREF });
+      expect(refusal.message).toContain('ask whoever manages your plan');
+      expect(refusal.message).not.toMatch(/add usage credits|upgrade/i);
+    },
+  );
+});
+
+describe('planUsageRecovery', () => {
+  it.each([
+    'rolling_weekly_limit_reached',
+    'rolling_five_hour_limit_reached',
+    'insufficient_credits',
+  ])('offers a Team seat member no purchase for %s, where its owner would get one', (code) => {
+    const subject = { planTier: 'team', billedByStripe: true, upgradesOpen: true };
+    expect(planUsageRecovery(code, { ...subject, seatHolder: false })?.action).toBe('top_up');
+    expect(planUsageRecovery(code, { ...subject, seatHolder: true })).toEqual({
+      action: 'view_usage',
+      href: USAGE_HREF,
+    });
+  });
+});
+
+describe('periodUsageExhaustedRefusal', () => {
+  const subject = { billedByStripe: false, seatHolder: false, upgradesOpen: true };
+
+  it('keeps credits for a Stripe-billed individual plan', () => {
+    const refusal = periodUsageExhaustedRefusal('monthly_limit_exceeded', {
+      ...subject,
+      planTier: 'max',
+      billedByStripe: true,
+    });
+    expect(refusal.recovery).toEqual({ action: 'top_up', href: TOP_UP_HREF });
+    expect(refusal.message).toBe('Plan usage is used up. Add usage credits or wait for the reset.');
+  });
+
+  it('names who manages an Enterprise plan and offers no purchase', () => {
+    const refusal = periodUsageExhaustedRefusal('monthly_limit_exceeded', {
+      ...subject,
+      planTier: 'enterprise',
+    });
+    expect(refusal.recovery).toEqual({ action: 'contact_support', href: BLOCK_APPEAL_PATH });
+    expect(refusal.message).toBe(
+      'Plan usage is used up. Wait for the reset or ask whoever manages your plan.',
+    );
+  });
+
+  it.each([
+    ['monthly_limit_exceeded', 'team'],
+    ['monthly_limit_exceeded', 'enterprise'],
+    ['insufficient_credits', 'team'],
+    ['insufficient_credits', 'team_premium'],
+  ])('keeps the %s refusal for a %s seat member to two short sentences', (code, planTier) => {
+    const refusal = periodUsageExhaustedRefusal(code, {
+      ...subject,
+      planTier,
+      seatHolder: true,
+      billedByStripe: true,
+    });
+    expect(refusal.message.split('. ')).toHaveLength(2);
+    expect(refusal.message.length).toBeLessThanOrEqual(110);
+    expect(refusal.message).not.toMatch(/add usage credits|upgrade|buy/i);
+  });
+
+  it('drops the upgrade while upgrades are closed', () => {
+    const refusal = periodUsageExhaustedRefusal('monthly_limit_exceeded', {
+      ...subject,
+      planTier: 'basic',
+      upgradesOpen: false,
+    });
+    expect(refusal.message).not.toMatch(/upgrade/i);
+    expect(refusal.recovery).toEqual({ action: 'view_usage', href: USAGE_HREF });
+  });
+});
+
+describe('managedUsageRefusalFor', () => {
+  const ledger = (message: string, status: number, code: string) => {
+    const error = new ManagedUsageRequestError(message, status, code);
+    error.limitContext = { resetsAt: '2026-08-01T00:00:00.000Z', alternativeModel: null };
+    return error;
+  };
+  const declined = () =>
+    ledger('Plan usage is used up. Wait for the reset.', 402, 'insufficient_credits');
+  const fiveHour = () =>
+    ledger('5-hour limit reached. Wait for the reset.', 429, 'rolling_five_hour_limit_reached');
+  const weekly = () =>
+    ledger('Weekly limit reached. Wait for the reset.', 429, 'rolling_weekly_limit_reached');
+  const teamSeat = planUsageRefusalSubject({
+    subscription: {
+      plan_tier: 'team',
+      stripe_subscription_id: 'owner-stripe-sub',
+      seat_source: { organizationId: 'org-1', ownerUserId: 'owner-1' },
+    },
+    upgradesOpen: true,
+  });
+  const stripePro = planUsageRefusalSubject({
+    subscription: { plan_tier: 'pro', stripe_subscription_id: 'stripe-sub' },
+    upgradesOpen: true,
+  });
+  const storePro = (upgradesOpen: boolean) =>
+    planUsageRefusalSubject({ subscription: { plan_tier: 'pro' }, upgradesOpen });
+
+  it('offers a Team seat member no purchase on a spent period, wherever the reset is not shown', () => {
+    const refusal = managedUsageRefusalFor(declined(), teamSeat, { resetShown: false });
+    expect(refusal.error.message).toBe(
+      'Plan usage is used up. Wait for the reset or ask whoever manages your plan.',
+    );
+    expect(refusal.recovery).toEqual({ action: 'view_usage', href: USAGE_HREF });
+    expect(refusal.error.limitContext?.resetsAt).toBe('2026-08-01T00:00:00.000Z');
+  });
+
+  it.each([
+    [fiveHour, '5-hour limit reached. Ask whoever manages your plan.'],
+    [weekly, 'Weekly limit reached. Ask whoever manages your plan.'],
+  ])('offers a Team seat member no upgrade on a rolling window', (error, message) => {
+    const refusal = managedUsageRefusalFor(error(), teamSeat, { resetShown: true });
+    expect(refusal.error.message).toBe(message);
+    expect(refusal.recovery).toEqual({ action: 'view_usage', href: USAGE_HREF });
+  });
+
+  it('names who manages an Enterprise plan on a rolling window and offers no purchase', () => {
+    const refusal = managedUsageRefusalFor(
+      weekly(),
+      planUsageRefusalSubject({ subscription: { plan_tier: 'enterprise' }, upgradesOpen: true }),
+      { resetShown: true },
+    );
+    expect(refusal.error.message).toBe('Weekly limit reached. Ask whoever manages your plan.');
+    expect(refusal.recovery).toEqual({ action: 'contact_support', href: BLOCK_APPEAL_PATH });
+  });
+
+  it('keeps the purchase an individual plan can make itself', () => {
+    const refusal = managedUsageRefusalFor(fiveHour(), stripePro, { resetShown: true });
+    expect(refusal.error.message).toBe('5-hour limit reached. Add usage credits to keep going.');
+    expect(refusal.recovery).toEqual({ action: 'top_up', href: TOP_UP_HREF });
+  });
+
+  it('offers an upgrade only while upgrades are open to the account', () => {
+    const open = managedUsageRefusalFor(declined(), storePro(true), { resetShown: true });
+    expect(open.error.message).toBe('Plan usage is used up. Upgrade to keep going.');
+    expect(open.recovery).toEqual({ action: 'upgrade', href: UPGRADE_HREF });
+
+    const closed = managedUsageRefusalFor(declined(), storePro(false), { resetShown: false });
+    expect(closed.error.message).toBe('Plan usage is used up. Wait for the reset.');
+    expect(closed.recovery).toEqual({ action: 'view_usage', href: USAGE_HREF });
+  });
+
+  const withCredits = (
+    error: ManagedUsageRequestError,
+    state: 'spent' | 'switched_off',
+    selfServe: boolean,
+  ) => {
+    error.usageCredits = { state, selfServe };
+    return error;
+  };
+  const creditsSpent = () => withCredits(declined(), 'spent', true);
+  const creditsOff = () => withCredits(fiveHour(), 'switched_off', true);
+  const creditsManaged = () => withCredits(weekly(), 'switched_off', false);
+
+  it('words a refusal for spent or switched-off usage credits as one short line', () => {
+    const spent = managedUsageRefusalFor(creditsSpent(), stripePro, { resetShown: true });
+    expect(spent.error.message).toBe('Plan usage is used up. Add usage credits to keep going.');
+    expect(spent.recovery).toEqual({ action: 'top_up', href: TOP_UP_HREF });
+
+    const off = managedUsageRefusalFor(creditsOff(), stripePro, { resetShown: true });
+    expect(off.error.message).toBe('5-hour limit reached. Turn on credits to keep going.');
+    expect(off.recovery).toEqual({ action: 'top_up', href: TOP_UP_HREF });
+
+    const waiting = managedUsageRefusalFor(creditsOff(), stripePro, { resetShown: false });
+    expect(waiting.error.message).toBe(
+      '5-hour limit reached. Turn on credits or wait for the reset.',
+    );
+  });
+
+  it.each([true, false])(
+    'gives a store-billed self-serve account the Billing recovery its words name (upgrades open: %s)',
+    (upgradesOpen) => {
+      const off = managedUsageRefusalFor(creditsOff(), storePro(upgradesOpen), {
+        resetShown: true,
+      });
+      expect(off.error.message).toBe('5-hour limit reached. Turn on credits to keep going.');
+      expect(off.recovery).toEqual({ action: 'top_up', href: TOP_UP_HREF });
+
+      const spent = managedUsageRefusalFor(creditsSpent(), storePro(upgradesOpen), {
+        resetShown: true,
+      });
+      expect(spent.error.message).toBe('Plan usage is used up. Add usage credits to keep going.');
+      expect(spent.recovery).toEqual({ action: 'top_up', href: TOP_UP_HREF });
+    },
+  );
+
+  it('offers no credits to a plan whose billing someone else manages', () => {
+    const seat = managedUsageRefusalFor(creditsOff(), teamSeat, { resetShown: true });
+    expect(seat.error.message).toBe('5-hour limit reached. Ask whoever manages your plan.');
+    expect(seat.recovery).toEqual({ action: 'view_usage', href: USAGE_HREF });
+
+    const managed = managedUsageRefusalFor(creditsManaged(), stripePro, { resetShown: false });
+    expect(managed.error.message).toBe(
+      'Weekly limit reached. Wait for the reset or ask whoever manages your plan.',
+    );
+    expect(managed.recovery).toEqual({ action: 'view_usage', href: USAGE_HREF });
+  });
+
+  it('words the refusal with no purchase at all for a surface that may sell nothing', () => {
+    const plain = managedUsageRefusalFor(declined(), storePro(true), {
+      resetShown: false,
+      purchaseOffered: false,
+    });
+    expect(plain.error.message).toBe('Plan usage is used up. Wait for the reset.');
+
+    for (const credits of [creditsSpent, creditsOff]) {
+      const reworded = managedUsageRefusalFor(credits(), stripePro, {
+        resetShown: false,
+        purchaseOffered: false,
+      });
+      expect(reworded.error.message).toMatch(/^[^.]+\. Wait for the reset\.$/);
+    }
+  });
+
+  it('leaves a refusal that is not about plan usage as it is, with no recovery', () => {
+    const conflict = new ManagedUsageRequestError(
+      'Used for another body.',
+      409,
+      'idempotency_conflict',
+    );
+    const refusal = managedUsageRefusalFor(conflict, teamSeat, { resetShown: false });
+    expect(refusal.error).toBe(conflict);
+    expect(refusal.recovery).toBeNull();
+  });
+
+  it('keeps a seat member on Billing, a recovery outside the chat, when the owner period lapsed', () => {
+    expect(planUsageRecovery(BILLING_PERIOD_NOT_RENEWED_CODE, teamSeat)).toEqual({
+      action: 'manage_billing',
+      href: TOP_UP_HREF,
+    });
+  });
+
+  // Principle 13 of the experience contract: a notice fits one line. The web
+  // composer shows the refusal with the longest reset label beside it.
+  const ONE_LINE_MAX_CHARS = 80;
+  const LONGEST_RESET_LABEL = ' Resets in 23 hr 59 min.';
+  const subjects = [
+    teamSeat,
+    stripePro,
+    storePro(true),
+    storePro(false),
+    planUsageRefusalSubject({ subscription: { plan_tier: 'enterprise' }, upgradesOpen: true }),
+  ];
+  it.each([declined, fiveHour, weekly, creditsSpent, creditsOff, creditsManaged])(
+    'fits every account on one line with its reset label',
+    (error) => {
+      for (const subject of subjects) {
+        const shown = managedUsageRefusalFor(error(), subject, { resetShown: true });
+        expect(`${shown.error.message}${LONGEST_RESET_LABEL}`.length).toBeLessThanOrEqual(
+          ONE_LINE_MAX_CHARS,
+        );
+        const alone = managedUsageRefusalFor(error(), subject, { resetShown: false });
+        expect(alone.error.message.length).toBeLessThanOrEqual(ONE_LINE_MAX_CHARS);
+      }
+    },
+  );
+});

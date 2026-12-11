@@ -73,9 +73,14 @@ vi.mock('@/lib/server/file-storage', async (importOriginal) => ({
 
 import { POST } from '@/app/api/uploads/chat-attachment/complete/route';
 
-const PNG_BYTES = new Uint8Array([
-  0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
-]);
+// A whole one-pixel PNG: the upload route decodes every image it is handed and
+// refuses one whose pixel data does not read, so a bare signature is not enough.
+const PNG_BYTES = new Uint8Array(
+  Buffer.from(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==',
+    'base64',
+  ),
+);
 const PNG_DIGEST = createHash('sha256').update(PNG_BYTES).digest('hex');
 const STORAGE_KEY = 'chat-attachments/user-abc/1700000000000_abcdefghijklm.png';
 const ORGANIZATION_ID = '11111111-1111-4111-8111-111111111111';

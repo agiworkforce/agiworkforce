@@ -74,6 +74,11 @@ export interface UseCapabilitiesPreferencesResult {
   settings: CapabilitiesSettings;
   loaded: boolean;
   organizationMemoryAllowed: boolean;
+  /**
+   * A workspace is selected, so the memory switches are this member's switches for that
+   * workspace, off until the member turns them on there.
+   */
+  inWorkspace: boolean;
   /** The switches the server says it applies; a switch it does not report stays hidden. */
   availableSwitches: readonly CapabilitySwitch[];
   saving: boolean;
@@ -347,6 +352,7 @@ export function useCapabilitiesPreferences(): UseCapabilitiesPreferencesResult {
       loadedOwner === owner && owner?.isCurrent() ? settings : DEFAULT_CAPABILITIES_SETTINGS,
     loaded: loadedOwner === owner && owner?.isCurrent() === true,
     organizationMemoryAllowed: policy?.current() === true && policy.allowed,
+    inWorkspace: organization !== MANAGED_CLOUD_PERSONAL_WORKSPACE_HEADER_VALUE,
     availableSwitches: policy?.current() === true ? policy.switches : NO_SWITCHES,
     saving: stateOwner === owner && saving,
     saveError: stateOwner === owner ? saveError : null,

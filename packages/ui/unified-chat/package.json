@@ -70,6 +70,7 @@
     "./activity-kinds": "./src/lib/activity-kinds.ts",
     "./connector-step-sentence": "./src/components/connector-step-sentence.ts",
     "./filename": "./src/lib/filename.ts",
+    "./clipboard": "./src/lib/clipboard.ts",
     "./answer-ui": "./src/lib/answer-ui.ts",
     "./mcp-app": "./src/lib/mcp-app.ts",
     "./artifact-edit-request": "./src/lib/artifact-edit-request.ts",

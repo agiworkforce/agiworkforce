@@ -20,6 +20,7 @@ import { CreditService } from '@/lib/services/credit-service';
 import {
   createManagedUsageErrorBody,
   fingerprintManagedUsageRequest,
+  type ManagedQuotaRecovery,
   type ManagedUsageRequestError,
 } from '@/lib/services/managed-usage-request-service';
 
@@ -182,10 +183,12 @@ export function voiceUsageErrorResponse(
   request: NextRequest,
   error: ManagedUsageRequestError,
   resets?: VoiceLimitResets,
+  recovery?: ManagedQuotaRecovery | null,
 ): NextResponse {
   const body = createManagedUsageErrorBody(
     error,
     error.status === 402 || error.status === 429 ? 'insufficient_quota' : 'invalid_request_error',
+    recovery,
   );
   const resetsAt = resets?.[error.code] ?? null;
   return NextResponse.json(resetsAt ? { error: { ...body.error, resets_at: resetsAt } } : body, {

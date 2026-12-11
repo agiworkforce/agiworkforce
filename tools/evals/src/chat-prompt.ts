@@ -34,6 +34,7 @@ import type { ChatTurnMemory, ChatTurnPlan, ChatTurnProject, EvalCase, EvalDatas
 export const CHAT_SYSTEM_PROMPT_ID = 'chat.system';
 
 const PROMPTS_DIR = fileURLToPath(new URL('../../../apps/web/lib/prompts/', import.meta.url));
+const PRODUCT_FACTS = `${PROMPTS_DIR}product-facts.eval.json`;
 const PRODUCT_CAPABILITIES = fileURLToPath(
   new URL('../datasets/fixtures/product-capabilities.json', import.meta.url),
 );
@@ -114,6 +115,7 @@ interface AssemblyModule {
       readonly productCapabilities?: readonly string[];
       readonly liveCards?: readonly string[];
       readonly planLockedFeatures?: readonly string[];
+      readonly productFacts?: Readonly<Record<string, unknown>>;
       readonly fileFormats?: string;
       readonly toolValues?: Readonly<Record<string, Readonly<Record<string, string>>>>;
       readonly servingModel?: ServingModelState | null;
@@ -289,6 +291,13 @@ export async function loadChatPromptRenderer(
     ChatTurnPlan,
     string
   >;
+  // The registry-derived product facts, kept equal to `productFactValues` by
+  // product-facts-eval-fixture.test.ts; each plan's connector access is read
+  // from its capability and plan-locked fixtures, as the chat route reads them.
+  const productFacts =
+    sections['product_facts_heading'] !== undefined
+      ? (JSON.parse(readFileSync(PRODUCT_FACTS, 'utf8')) as Record<string, unknown>)
+      : null;
   const servingModel = servingModelFor(modelKey, assembly.formatKnowledgeCutoff);
   const retentionDays = temporaryChatRetentionDays();
   const memoryTools = exportedToolNames(MEMORY_TOOLS_MODULE);
@@ -307,6 +316,18 @@ export async function loadChatPromptRenderer(
         productCapabilities,
         liveCards: WEB_LIVE_CARDS,
         planLockedFeatures: planLocked[plan],
+        ...(productFacts
+          ? {
+              productFacts: {
+                ...productFacts,
+                connectorAccess: productCapabilities.includes('canUseConnectors')
+                  ? 'granted'
+                  : planLocked[plan].includes('canUseConnectors')
+                    ? 'paid_plan'
+                    : 'unavailable',
+              },
+            }
+          : {}),
         fileFormats: fileFormats[plan],
         toolValues: assembly.toolPlaceholderValues(evalCase.tools),
         servingModel,

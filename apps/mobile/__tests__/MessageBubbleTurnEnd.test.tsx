@@ -207,6 +207,7 @@ jest.mock('@/src/features/chat/components/PerformanceChip', () => ({
 import { applyAgentActivityEvent, type AgentActivityState } from '@agiworkforce/client-runtime';
 import type { AgentEventEnvelope } from '@agiworkforce/types/protocol';
 import { AGENT_EVENT_SCHEMA_VERSION } from '@agiworkforce/cloud-contracts';
+import { SAFETY_STOPPED_NOTE } from '@agiworkforce/types';
 import { MessageBubble } from '@/src/features/chat/components/MessageBubble';
 import { useChatAppModeStore } from '@/src/features/chat/store/appModeStore';
 
@@ -826,5 +827,33 @@ describe('a turn stopped by the Free usage limit', () => {
     expect(screen.getByTestId('stream-failure-notice-text')).toBeOnTheScreen();
     expect(screen.getByText('Retry')).toBeOnTheScreen();
     expect(screen.getByTestId('stream-error-switch-model')).toBeOnTheScreen();
+  });
+});
+
+describe('an answer the provider safety layer stopped part way', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    useChatAppModeStore.setState({ appMode: 'cloud' });
+  });
+
+  it('keeps what was shown and says it stopped, with no Switch model', () => {
+    render(
+      <MessageBubble
+        message={{
+          id: 'answer-safety',
+          conversationId: 'conversation-1',
+          role: 'assistant',
+          content: 'Here is the start.',
+          createdAt: '2026-12-09T10:00:00.000Z',
+          metadata: { finishReason: 'refusal' },
+        }}
+        onRetryMessage={jest.fn()}
+        onSwitchModel={jest.fn()}
+      />,
+    );
+    expect(screen.getByText(SAFETY_STOPPED_NOTE)).toBeOnTheScreen();
+    expect(screen.queryByText('Switch model')).toBeNull();
+    expect(screen.queryByText(/different model|failed/i)).toBeNull();
+    expect(screen.getByText('Report')).toBeOnTheScreen();
   });
 });

@@ -1975,6 +1975,126 @@ const V31_SECTIONS: ChatSystemPromptSections = {
   ),
 };
 
+/**
+ * v32 is v31 (v26 with the phone's plan section named both ways) with the
+ * product's own facts. On production the chat gave steps
+ * for connecting Gmail, which is Coming soon for everyone, and blamed the
+ * user's plan, because v26's personal_data told it to send the user to
+ * Connectors or to their plan and nothing told it which apps exist. v32 drops
+ * that advice from personal_data and adds product facts whose values are read
+ * from the registries on every turn that asks about the product or the user's
+ * own data (`product-facts.ts`): the app names, the Settings sections the web
+ * app renders, which apps can be connected now and which are coming soon, and
+ * the plan names, with prices left to the pricing page. Only these framing
+ * sentences are versioned. Every other section renders as v31.
+ */
+const V32_SECTIONS: ChatSystemPromptSections = {
+  ...V31_SECTIONS,
+  personal_data: (V31_SECTIONS['personal_data'] ?? '').replace(
+    'and that they can connect one in Settings, under Connectors, or, when connecting apps is ' +
+      'not on their plan, that their plan does not include it;',
+    'and whether one can be connected, only as the product facts say;',
+  ),
+  product_facts_heading:
+    'Facts about this product, read from the product itself; they are current, so use them ' +
+    'over anything you remember about it:',
+  product_facts_apps: '- Its apps: {productNames}.',
+  product_facts_settings: '- Settings sections in the web app, by group: {settingsSections}.',
+  product_facts_connect_now:
+    '- Apps the user can connect now, in {connectorsPane}: {connectorsAvailable}.',
+  product_facts_connect_none: '- No app can be connected on this account here yet.',
+  product_facts_coming_soon:
+    '- Coming soon, so they cannot be connected yet: {connectorsComingSoon}. If the user asks ' +
+    'about one, say plainly that it is not available yet; give no steps for connecting it and ' +
+    'do not put it down to their plan.',
+  product_facts_plans:
+    '- Plans: {plans}. Prices are on the pricing page; never state or guess a price.',
+  product_facts_rule:
+    'If the user asks how to do something in this product and neither these facts nor the rest ' +
+    'of this prompt shows it, say you are not sure and point them to Help in Settings. Never ' +
+    'describe a screen, menu, flow or step you cannot see here.',
+};
+
+/**
+ * v33 is v32 with the review's corrections. A coming-soon app is never put down
+ * to the user's plan: the plan-locked connectors line and the not-on-plan setup
+ * line now say a paid plan adds only the apps the facts list as connectable.
+ * The apps line names only apps the release registry lists as available, with
+ * the rest on a coming-soon line. A plan-locked account sees the connectable
+ * apps as needing a paid plan, and a turn whose caller does not know the
+ * account's access gets no connect line at all. The coming-soon connectors line
+ * says it is about connecting an app's data in chat. The closing rule is scoped
+ * to this product and names no single help pane, since the phone calls it Help
+ * Center. Every other section renders as v32.
+ */
+const V33_SECTIONS: ChatSystemPromptSections = {
+  ...V32_SECTIONS,
+  'plan_locked.canUseConnectors':
+    'connecting apps, which a request to read or use their drive, mail, calendar or another ' +
+    'app needs. A paid plan adds only the apps the product facts list as connectable; an app ' +
+    'listed there as coming soon, or not listed, is not available on any plan yet, so never put ' +
+    'it down to their plan or offer an upgrade for it, and never promise a particular one',
+  connectors_not_on_plan:
+    '- Connecting apps is not on their plan; a paid plan adds the apps the product facts list as ' +
+    'connectable, never the ones coming soon. Do not bring it up unless asked.',
+  product_facts_apps: '- Its apps available now: {productNames}.',
+  product_facts_apps_coming_soon:
+    '- Its apps coming soon, not available yet: {productsComingSoon}. If the user asks about ' +
+    'one, say it is coming soon and give no steps for getting or using it.',
+  product_facts_connect_now:
+    '- Apps the user can connect now, in {connectorsPane}: {connectorsConnectable}.',
+  product_facts_connect_paid:
+    '- Apps a paid plan can connect, in {connectorsPane}: {connectorsConnectable}. Their plan ' +
+    'does not include connecting apps.',
+  product_facts_connect_none: '- Connecting apps is not available here.',
+  product_facts_coming_soon:
+    '- Coming soon as apps to connect in chat, so their data cannot be read here yet on any ' +
+    'plan: {connectorsComingSoon}. If the user asks about one, say plainly that it is not ' +
+    'available yet; give no steps for connecting it and do not put it down to their plan. This ' +
+    'is about connecting an app as a source of data, not about any separate app of ours.',
+  product_facts_rule:
+    'If the user asks how to do something in this product and neither these facts nor the rest ' +
+    'of this prompt shows it, say you are not sure and point them to the help pages in ' +
+    'Settings. Never describe a screen, menu, flow or step of this product that you cannot see ' +
+    'here.',
+};
+
+/**
+ * v34 is v33 with the second review's corrections. The plan-locked connectors
+ * line no longer says a paid plan unlocks mail, drive or calendar, whose apps
+ * are all coming soon, and sends a request to read them to what the facts say
+ * about the app that holds them. A plan-locked phone account is told which apps
+ * can be connected, with no plan named, so a released app is never called
+ * unavailable on every plan, and the phone's not-on-plan setup line names no
+ * paid plan. The facts name the product's own add-ons inside other products,
+ * such as its Slack app, apart from connecting that product as a source of
+ * data. The apps not publicly released are named as such, in words that hold
+ * for whoever reads them, so a tester already using one is helped with it
+ * rather than told it is unavailable, and every surface that shares a Settings
+ * guidance gets the same text. Every other section renders as v33.
+ */
+const V34_SECTIONS: ChatSystemPromptSections = {
+  ...V33_SECTIONS,
+  product_facts_apps_coming_soon:
+    '- Its apps not publicly released yet (coming soon): {productsComingSoon}. If the user ' +
+    'asks how to get one, say it is coming soon and give no steps for getting it. If the user ' +
+    'is already using one, for example as a tester, help them with it as usual.',
+  'plan_locked.canUseConnectors':
+    'connecting the apps the product facts list as connectable. An app they list as coming ' +
+    'soon is not available on any plan yet, so never put it down to their plan or offer an ' +
+    'upgrade for it. When the user asks you to read their mail, calendar or files, say what ' +
+    'the product facts say about the app that holds them, and never promise a particular one',
+  connectors_not_on_plan_mobile:
+    '- Connecting apps is not on their plan. Do not bring it up unless asked.',
+  product_facts_connect_paid_mobile:
+    '- Apps that can be connected, though their plan does not include connecting apps: ' +
+    '{connectorsConnectable}.',
+  product_facts_add_ons:
+    '- Its own add-ons inside other products, set up in Settings in the web app: ' +
+    '{productAddOns}. Each is separate from connecting that product as a source of data, so a ' +
+    'product coming soon to connect does not make its add-on unavailable.',
+};
+
 export const CHAT_SYSTEM_PROMPT_VERSIONS: readonly ChatSystemPromptVersion[] = [
   { version: 1, sections: V1_SECTIONS },
   { version: 2, sections: V2_SECTIONS },
@@ -2007,6 +2127,9 @@ export const CHAT_SYSTEM_PROMPT_VERSIONS: readonly ChatSystemPromptVersion[] = [
   { version: 29, sections: V29_SECTIONS },
   { version: 30, sections: V30_SECTIONS },
   { version: 31, sections: V31_SECTIONS },
+  { version: 32, sections: V32_SECTIONS },
+  { version: 33, sections: V33_SECTIONS },
+  { version: 34, sections: V34_SECTIONS },
 ];
 
 /** The version the chat route serves unless a variant or a rollout picks another. */

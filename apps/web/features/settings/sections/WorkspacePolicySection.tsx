@@ -307,7 +307,7 @@ export function WorkspacePolicySection() {
         <p style={{ margin: 'var(--space-2) 0 0', fontSize: 12, color: 'var(--text-3)' }}>
           {overview.configured
             ? 'These rules bind every member of this workspace. Personal accounts are unaffected.'
-            : 'No policy yet, so nothing is restricted. Your first save applies these values.'}
+            : 'No policy yet, so nothing is restricted. The values below match that; saving changes only what you change.'}
         </p>
       </header>
 
@@ -474,8 +474,8 @@ export function WorkspacePolicySection() {
         title="Memory"
         description={
           draft.allowMemory
-            ? 'Members may use account memory. Each member still controls their own memory in personal settings.'
-            : 'Off for every member, whatever their personal setting.'
+            ? 'Members may use memory here. Each member turns it on for this workspace in their own settings.'
+            : 'Off for every member of this workspace.'
         }
         control={
           <Toggle

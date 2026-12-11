@@ -4,7 +4,7 @@ title: What AGI remembers, and how to change it
 path: /features/memory
 category: chat
 tags: memory, remember, forget, persistent memory, past chats, memory settings, forget everything, import memory, project memory
-updated: 2026-10-15
+updated: 2026-12-09
 description: The memory switches in Settings, what memory is designed not to keep and how to clear it.
 scope: public
 ---
@@ -28,6 +28,13 @@ Settings, Memory includes these controls, each doing a different thing:
   `agi memory add`. Memories saved earlier stay until you delete them.
 - **Allow memory generation from tool-assisted chats**: whether memories may be
   created from chats that used tools, connectors, code or web search.
+
+## Memory in a workspace
+
+The memory switches are per workspace and start off in each one. What you set in
+your personal account does not carry into a workspace, and what you set in a
+workspace does not carry back. Turn them on in Settings, Memory while that
+workspace is active.
 
 ## What memory is designed not to keep
 

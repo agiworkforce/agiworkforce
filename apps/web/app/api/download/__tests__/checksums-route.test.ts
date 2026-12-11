@@ -118,6 +118,19 @@ describe('GET /api/download/checksums', () => {
     expect(response.status).toBe(404);
   });
 
+  it('answers a page probe with 200 and an explicit no-release state when nothing is published', async () => {
+    respond([ARM64_DMG, X64_DMG], null);
+
+    const response = await GET(
+      new NextRequest('https://agiworkforce.com/api/download/checksums', {
+        headers: { 'x-release-probe': '1' },
+      }),
+    );
+
+    expect(response.status).toBe(200);
+    await expect(response.json()).resolves.toEqual({ released: false });
+  });
+
   it('answers 404 rather than an empty list when the checksum file covers no installer', async () => {
     respond([ARM64_DMG, CHECKSUM_ASSET_NAME], `${ARM64_SHA}  notes.txt\n`);
 

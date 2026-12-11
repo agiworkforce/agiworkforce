@@ -209,6 +209,11 @@ vi.mock('@/lib/workflows/start-cloud-agent-workflow', async (importOriginal) => 
   startCloudAgentWorkflowExecution: workflowMocks.start,
   handOverStalledCloudAgentWorkflow: durable.handOver,
 }));
+const autoMemory = vi.hoisted(() => vi.fn(async () => undefined));
+vi.mock('@/lib/services/managed-auto-memory-service', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  recordManagedAutoMemoryTurn: autoMemory,
+}));
 vi.mock('@/lib/workflows/durable-initial-turns', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   areDurableInitialTurnsEnabled: () => true,
@@ -237,6 +242,9 @@ vi.mock('@/lib/services/cloud-agent-run-service', async (importOriginal) => ({
   ...(await importOriginal<ScanModule2>()),
   createCloudAgentRun: runServiceMocks.createRun,
   findActiveCloudAgentRunForConversation: runServiceMocks.findActive,
+  // The run row is a fixture, so a turn this file drains to its end moves no real row.
+  transitionCloudAgentRun: vi.fn(async () => undefined),
+  recordCloudAgentRunSettledUsage: vi.fn(async () => undefined),
 }));
 vi.mock('@/lib/user-connector-tools', async (importOriginal) => ({
   ...(await importOriginal<ScanModule3>()),
@@ -661,6 +669,34 @@ describe('falling back from a silent durable research run', () => {
     expect(durable.runResearchLoop).not.toHaveBeenCalled();
     await expectDetachedFromRun(response);
     expect(managedUsageMocks.finalize).not.toHaveBeenCalled();
+  });
+});
+
+describe('the request-scoped turn after a silent durable start', () => {
+  beforeEach(arrangeTurn);
+
+  async function settledTurn(declined: boolean) {
+    autoMemory.mockClear();
+    durable.runToolLoop.mockImplementationOnce(async function* (
+      _processed: unknown,
+      options: { onSafetyDeclined?: () => void },
+    ) {
+      if (declined) options.onSafetyDeclined?.();
+      yield new TextEncoder().encode('data: [DONE]\n\n');
+    } as never);
+    const response = await POST(agiWorkRequest(declined ? 'durable-declined' : 'durable-answer'));
+    await response.text();
+  }
+
+  it('starts no auto-memory call for a turn the provider blocked', async () => {
+    await settledTurn(true);
+    expect(durable.runToolLoop).toHaveBeenCalled();
+    expect(autoMemory).not.toHaveBeenCalled();
+  });
+
+  it('still records auto-memory for an ordinary turn', async () => {
+    await settledTurn(false);
+    expect(autoMemory).toHaveBeenCalledOnce();
   });
 });
 

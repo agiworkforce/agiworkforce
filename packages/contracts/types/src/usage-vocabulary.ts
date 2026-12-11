@@ -86,10 +86,20 @@ const MINUTE_MS = 60_000;
 const HOUR_MS = 60 * MINUTE_MS;
 const DAY_MS = 24 * HOUR_MS;
 
-export function formatUsageResetIn(
+/**
+ * How long until a window resets, as parts rather than words, so a surface can
+ * word it in the reader's language. `formatUsageResetIn` is the English wording.
+ */
+export type UsageResetIn =
+  | { unit: 'minutes'; minutes: number }
+  | { unit: 'hours'; hours: number }
+  | { unit: 'hoursMinutes'; hours: number; minutes: number }
+  | { unit: 'days'; days: number };
+
+export function describeUsageResetIn(
   resetAt: string | number | Date | null | undefined,
   now: number = Date.now(),
-): string | null {
+): UsageResetIn | null {
   if (resetAt === null || resetAt === undefined) return null;
 
   const target = resetAt instanceof Date ? resetAt.getTime() : new Date(resetAt).getTime();
@@ -99,8 +109,7 @@ export function formatUsageResetIn(
   if (remaining <= 0) return null;
 
   if (remaining < HOUR_MS) {
-    const minutes = Math.max(1, Math.round(remaining / MINUTE_MS));
-    return `Resets in ${minutes} min`;
+    return { unit: 'minutes', minutes: Math.max(1, Math.round(remaining / MINUTE_MS)) };
   }
   if (remaining < DAY_MS) {
     // Hours AND minutes, floored, not hours rounded.
@@ -114,11 +123,28 @@ export function formatUsageResetIn(
     const minutes = Math.floor((remaining % HOUR_MS) / MINUTE_MS);
     // Whole hours keep their existing wording so nothing that reads fine today
     // changes; minutes are added only when there are some to report.
-    if (minutes === 0) return `Resets in ${hours} ${hours === 1 ? 'hour' : 'hours'}`;
-    return `Resets in ${hours} hr ${minutes} min`;
+    if (minutes === 0) return { unit: 'hours', hours };
+    return { unit: 'hoursMinutes', hours, minutes };
   }
-  const days = Math.round(remaining / DAY_MS);
-  return `Resets in ${days} ${days === 1 ? 'day' : 'days'}`;
+  return { unit: 'days', days: Math.round(remaining / DAY_MS) };
+}
+
+export function formatUsageResetIn(
+  resetAt: string | number | Date | null | undefined,
+  now: number = Date.now(),
+): string | null {
+  const reset = describeUsageResetIn(resetAt, now);
+  if (reset === null) return null;
+  switch (reset.unit) {
+    case 'minutes':
+      return `Resets in ${reset.minutes} min`;
+    case 'hours':
+      return `Resets in ${reset.hours} ${reset.hours === 1 ? 'hour' : 'hours'}`;
+    case 'hoursMinutes':
+      return `Resets in ${reset.hours} hr ${reset.minutes} min`;
+    case 'days':
+      return `Resets in ${reset.days} ${reset.days === 1 ? 'day' : 'days'}`;
+  }
 }
 
 export function formatUsageRemaining(percentRemaining: number): string {

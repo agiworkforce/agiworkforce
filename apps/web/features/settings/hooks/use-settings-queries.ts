@@ -1981,9 +1981,10 @@ const ORG_POLICY_QUERY_KEY = ['settings', 'organization', 'policy'] as const;
  * include team administration, both are 403s and both are legitimate states
  * for a personal account, so neither is surfaced as an error.
  *
- * `configured: false` means no policy row exists. The `policy` field then holds
- * the values a first save WOULD write, not values in force: an unconfigured
- * workspace is ungoverned. The UI must keep that distinction visible.
+ * `configured: false` means no policy row exists and the workspace is
+ * ungoverned. The `policy` field then holds the unrestricted default, which is
+ * the behaviour already in force, so a first save changes only what the owner
+ * changed. The UI still says the workspace has no saved policy.
  */
 export function useWorkspacePolicy(): UseQueryResult<WorkspacePolicyOverview | null, Error> {
   return useQuery<WorkspacePolicyOverview | null, Error>({

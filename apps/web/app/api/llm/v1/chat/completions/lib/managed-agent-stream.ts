@@ -60,6 +60,8 @@ export function isManagedAgentTerminalEvent(value: Uint8Array): boolean {
 }
 
 const EMPTY_TURN_FAILURE_CODE = 'empty_response';
+/** The class a provider block was always settled under (`classifyEmptyTurn`). */
+const SAFETY_DECLINED_ERROR_CLASS = 'content_blocked';
 const EMPTY_TURN_FAILURE_MESSAGE =
   'The model returned no answer for this message. Try again, or choose another model.';
 
@@ -140,7 +142,16 @@ export interface ManagedAgentStreamInput {
     runId: string;
   };
   persistsRunContinuation?: boolean;
-  onTerminal?: (outcome: 'completed' | 'failed' | 'cancelled') => Promise<void>;
+  /**
+   * `safetyDeclined` marks a leg the provider's safety layer blocked before any
+   * content: the callback must start no follow-on model call (auto-memory) for it.
+   */
+  onTerminal?: (
+    outcome: 'completed' | 'failed' | 'cancelled',
+    details?: { readonly safetyDeclined: boolean },
+  ) => Promise<void>;
+  /** The tool loop marked this leg blocked before any text (`ToolLoopOptions.onSafetyDeclined`). */
+  safetyDeclined?: () => boolean;
   preserveAwaitingInputOnCancel?: () => boolean;
   getServingRequest?: () => ProcessedRequest;
   /**
@@ -165,6 +176,7 @@ export function buildManagedAgentStream(
   const encoder = new TextEncoder();
   let settled = false;
   let reportedFailure = false;
+  let declinedBeforeContent = false;
   let reportedFailureCode: string | undefined;
   let lastErrorEvent: { message: string; code?: string } | undefined;
   let lastStopReason: AgentEventStopReason | undefined;
@@ -229,9 +241,12 @@ export function buildManagedAgentStream(
     const content = await continuedRunContent(legContent);
     // A run that streamed no answer, no card and no artifact is recorded as
     // truncated, so a reload does not show a header and an action bar with
-    // nothing between them.
+    // nothing between them. A Continue blocked before its own text still
+    // leaves the saved answer on the row; any other empty Continue keeps its
+    // error cause, so a reload names it.
     const producedNothing = isEmptyTurnOutput({
-      text: content,
+      text:
+        (declinedBeforeContent ? (input.processed.assistantContinuationSeed ?? '') : '') + content,
       interactiveCards: interactiveCards.size,
       otherVisibleOutput: Boolean(
         sources || citations || codeExecutionResult || generatedFiles || researchReport,
@@ -261,8 +276,13 @@ export function buildManagedAgentStream(
     await persistAssistantTurn({
       processed: input.processed,
       userId: input.userId,
+      // A continuation leg always saves facts, so the merge moves the earlier
+      // leg's row towards ineligible; a first leg the safety layer stopped is
+      // no answer an ad may sit under.
       ...(continuationLeg ||
-      (outcome === 'completed' &&
+      (!declinedBeforeContent &&
+        lastStopReason !== 'refusal' &&
+        outcome === 'completed' &&
         (lastTaskState === 'ready_for_review' || lastTaskState === 'completed'))
         ? { recordAdTurnFacts: 'managed' as const, continuationLeg }
         : {}),
@@ -319,7 +339,9 @@ export function buildManagedAgentStream(
 
   const reportTerminal = async (outcome: 'completed' | 'failed' | 'cancelled') => {
     if (terminalReported) return;
-    await input.onTerminal?.(outcome);
+    await (declinedBeforeContent
+      ? input.onTerminal?.(outcome, { safetyDeclined: true })
+      : input.onTerminal?.(outcome));
     terminalReported = true;
   };
 
@@ -508,16 +530,32 @@ export function buildManagedAgentStream(
               await transitionJournal('ready_for_review');
             }
           }
-          await settle(
-            outcome === 'failed'
-              ? `${input.completionReason}_reported_failure`
-              : outcome === 'cancelled'
-                ? input.cancellationReason
-                : input.completionReason,
-            outcome,
-            reportedFailure ? { outcome: 'failed', errorClass: reportedFailureCode } : { outcome },
-          );
-          if (input.processed.managedUsage && outcome === 'completed') {
+          // The provider's safety layer blocked this leg before any content. A
+          // first leg's reply is the server's own declined sentence (wire
+          // `stop`, canonical `refusal`); a continued leg ends on the refusal
+          // finish under the text an earlier leg showed. Either way nothing the
+          // provider wrote was delivered, so the usage settles as a block always
+          // has: reported usage is billed and none releases the hold.
+          declinedBeforeContent = outcome === 'completed' && input.safetyDeclined?.() === true;
+          if (declinedBeforeContent) {
+            await settle(`${input.completionReason}_safety_declined`, 'failed', {
+              outcome: 'failed',
+              errorClass: SAFETY_DECLINED_ERROR_CLASS,
+            });
+          } else {
+            await settle(
+              outcome === 'failed'
+                ? `${input.completionReason}_reported_failure`
+                : outcome === 'cancelled'
+                  ? input.cancellationReason
+                  : input.completionReason,
+              outcome,
+              reportedFailure
+                ? { outcome: 'failed', errorClass: reportedFailureCode }
+                : { outcome },
+            );
+          }
+          if (input.processed.managedUsage && outcome === 'completed' && !declinedBeforeContent) {
             await markManagedUsageClientDelivered(input.processed.managedUsage).catch((error) => {
               logger.warn(
                 { error, requestId: input.processed.requestId },
