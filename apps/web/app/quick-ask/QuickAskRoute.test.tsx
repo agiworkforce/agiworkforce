@@ -34,11 +34,11 @@ vi.mock('@/lib/server/adult-eligibility', async (importOriginal) => ({
 }));
 vi.mock('@/features/chat/components/ChatStreamRuntimeProvider', () => ({
   useChatStreamRuntime: vi.fn(),
+  useOptionalChatStreamRuntime: vi.fn(() => null),
   ChatStreamRuntimeProvider: ({ children }: PropsWithChildren) => <>{children}</>,
 }));
 vi.mock('@/lib/server/conversation-title', () => ({
   conversationMetadata: vi.fn(),
-  readOwnConversationTitle: vi.fn(),
 }));
 vi.mock('@/features/chat/components/WebChatRoot', () => ({
   WebChatRoot: (props: { compact?: boolean }) => {

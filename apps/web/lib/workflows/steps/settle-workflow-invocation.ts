@@ -367,7 +367,17 @@ async function persistWorkflowAssistantTurn(
   usage: LegToolUsage,
   settlement: { state: AgentTaskState | null; note: string },
   research: PersistedTurnResearch | null,
+  safetyStop: {
+    readonly stopped: boolean;
+    readonly declined: boolean;
+    readonly sentenceShown: boolean;
+  } = {
+    stopped: false,
+    declined: false,
+    sentenceShown: true,
+  },
 ): Promise<void> {
+  const safetyStopped = safetyStop.stopped || safetyStop.declined;
   const processed = input.processed as ProcessedRequest;
   if (!canPersistAssistantTurn(processed)) return;
 
@@ -375,7 +385,15 @@ async function persistWorkflowAssistantTurn(
     userId: input.userId,
     runId: input.runId,
   });
-  const finishReason = await workflowFinishReason(db, input, outcome);
+  // The declined sentence ended on the wire as an answer ends (`stop`), which
+  // is what the inline and direct paths store; the journal's canonical stop is
+  // `refusal`, which would draw the "stopped" line under it on reload. A
+  // continued leg blocked before its own text showed no sentence: the earlier
+  // answer stays on screen and keeps the journal's `refusal`, and its line.
+  const finishReason =
+    safetyStop.declined && safetyStop.sentenceShown
+      ? 'stop'
+      : await workflowFinishReason(db, input, outcome);
   const generatedFiles = await readRunGeneratedFiles(db, input);
   const { streamEvidence, adEvidence } = await readRunStreamEvidence(
     db,
@@ -397,9 +415,11 @@ async function persistWorkflowAssistantTurn(
     settlement.state === 'ready_for_review' &&
     !continuationLeg &&
     !input.research;
+  // A continuation leg always saves facts (the merge moves the earlier row
+  // towards ineligible); a first leg the safety layer stopped saves none.
   const adFacts: DurableAdTurnFacts | undefined = continuationLeg
     ? (adEvidence ?? { path: 'durable', toolUsed: undefined, sourcesCited: undefined })
-    : plainFirstLeg
+    : plainFirstLeg && !safetyStopped
       ? adEvidence
       : undefined;
   await persistAssistantTurn({
@@ -548,12 +568,35 @@ async function settledResearch(
 }
 
 /** Exported for tests; not a Workflow step. `serving` is the route that answered, the opening one until failover rotates. */
+export interface WorkflowSafetyStop {
+  /**
+   * The provider's safety layer blocked the turn before any content and the
+   * tool loop ended it as the declined sentence (`ToolLoopOptions.onSafetyDeclined`).
+   * The person sees a finished answer, but the usage settles as a block always
+   * did: reported usage billed, none released, the attempt recorded under the
+   * block's error class, no ad facts and no auto-memory call.
+   */
+  readonly safetyDeclined?: boolean;
+  /**
+   * False when the declined leg continued an answer already shown (Continue, an
+   * approved step) and showed no sentence of its own. Absent means it was shown.
+   */
+  readonly declinedSentenceShown?: boolean;
+  /** The run ended on a safety stop, before or after some text: no ad facts. */
+  readonly safetyStopped?: boolean;
+}
+
+/** The class a provider block was always settled under (`classifyEmptyTurn`). */
+const SAFETY_DECLINED_ERROR_CLASS = 'content_blocked';
+
 export async function settleWorkflowInvocation(
   input: CloudAgentWorkflowInput,
   outcome: WorkflowTerminalOutcome,
   serving?: ProcessedRequest,
   errorClass?: string,
+  safetyStop: WorkflowSafetyStop = {},
 ): Promise<void> {
+  const declined = safetyStop.safetyDeclined === true && outcome === 'completed';
   const db = getNeonDb();
   const servingRequest = serving ?? (input.processed as ProcessedRequest);
   const billingLedgerKey = cloudAgentWorkflowBillingKey(input.billing);
@@ -567,9 +610,9 @@ export async function settleWorkflowInvocation(
     input.billing,
     input,
     servingRequest,
-    outcome,
+    declined ? 'failed' : outcome,
     usage,
-    errorClass,
+    declined ? SAFETY_DECLINED_ERROR_CLASS : errorClass,
   );
 
   await recordCloudAgentRunSettledUsage(db, {
@@ -600,14 +643,22 @@ export async function settleWorkflowInvocation(
     usage,
     settlement,
     research,
+    {
+      stopped: safetyStop.safetyStopped === true,
+      declined,
+      sentenceShown: safetyStop.declinedSentenceShown !== false,
+    },
   );
 
-  await recordManagedAutoMemoryTurn({
-    db,
-    userId: input.userId,
-    processed: input.processed as ProcessedRequest,
-    outcome: outcome === 'awaiting_input' || outcome === 'paused' ? 'cancelled' : outcome,
-  });
+  // A prompt the provider's safety layer refused starts no auto-memory call.
+  if (!declined) {
+    await recordManagedAutoMemoryTurn({
+      db,
+      userId: input.userId,
+      processed: input.processed as ProcessedRequest,
+      outcome: outcome === 'awaiting_input' || outcome === 'paused' ? 'cancelled' : outcome,
+    });
+  }
 
   if (input.predecessorApproval) {
     await completeCloudAgentApprovalCheckpoint(db, {

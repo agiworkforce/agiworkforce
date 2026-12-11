@@ -54,7 +54,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 - Admin turns Public sharing off before an audit; members get a refusal on new links.
 - Admin removes one member's access to a shared project.
 - Admin selects 'Stop sharing' on a project so everyone loses it.
-- Admin leaves Memory off for a regulated workspace.
+- Admin turns Memory off for a regulated workspace.
 
 ## 2. User experience
 
@@ -103,7 +103,7 @@ From reading the code. Not a test result.
 - Gate also checks the workspaces that stored the content, so choosing 'personal' does not skip it (managed-compute-gate.ts:437-460).
 - Fails closed with 503 when the policy cannot be read (managed-compute-gate.ts:466-490).
 - Only new publication is refused; existing links stay reachable (managed-compute-gate.ts doc comment above 466; evaluator.ts:386).
-- Memory: no policy row or unreadable row means memory is closed; workspace allow flag false returns the disabled memory policy (managed-memory-context-service.ts:92,115-160,250).
+- Memory: no policy row leaves memory open for the workspace and the member's own per-workspace switch decides, which starts off; an unreadable or invisible workspace means memory is closed; workspace allow flag false returns the disabled memory policy (managed-memory-context-service.ts:92,115-160,250).
 - Project sharing: share, set per-member access (read, write, none, inherit), and stop sharing; stop deletes the shared row so access ends on the server (shared/projects/[projectId]/route.ts:53,103,179; org-sharing-service.ts:382).
 - Rights: sharing.manage, or content.share on an owned project (org-sharing-service.ts:91-110).
 
@@ -114,7 +114,7 @@ From reading the code. Not a test result.
 
 **Present but disconnected or switched off**
 
-- Default memory for a workspace without a policy row is off (0164 migration allow_memory default false, 0164_memory_policy_and_context_compaction.sql:27); admins must opt in.
+- A workspace with no policy row leaves memory on for the workspace, an owner or admin can turn it off, and each member's own switch for that workspace starts off (managed-memory-context-service.ts; docs/decisions/2026-12-09-workspace-memory-per-member.md). The 0164 column default of false is never relied on, because every saved policy writes allow_memory.
 
 **Not available**
 
@@ -138,7 +138,7 @@ From reading the code. Not a test result.
 2. With Public sharing off, POST /api/artifacts/publish returns 403 and nothing is stored.
 3. A link created before the switch still opens after it.
 4. With Memory off, a member's chat turn receives no memory context even if their personal memory is on.
-5. With no policy row, memory is off for workspace members.
+5. With no policy row, workspace memory is allowed, and each member's own switch for that workspace starts off.
 6. 'Stop sharing' on a project removes it from the shared list and members lose access; an audit row project_unshared exists.
 7. A plain member cannot change per-member access on a project they do not own.
 
@@ -167,8 +167,8 @@ From reading the code. Not a test result.
 | endpoint | POST /api/share | `apps/web/app/api/share/route.ts` | Creates share links behind the gate |
 | endpoint | POST /api/artifacts/publish | `apps/web/app/api/artifacts/publish/route.ts` | Publishes artifacts behind the gate |
 | service | published-artifact-publication-policy | `apps/web/lib/services/published-artifact-publication-policy.ts` | Runs the gate, moderation and secret check before publish |
-| service | managed-memory-context-service | `apps/web/lib/services/managed-memory-context-service.ts` | Workspace memory policy read and closed default |
-| table | organization_admin_policies | `apps/web/db/neon/0140_external_sharing_policy.sql` | external_sharing_enabled (default true) and allow_memory (default false) |
+| service | managed-memory-context-service | `apps/web/lib/services/managed-memory-context-service.ts` | Workspace memory policy read: open when no policy is saved, closed when the user is not an active member or the read fails |
+| table | organization_admin_policies | `apps/web/db/neon/0140_external_sharing_policy.sql` | external_sharing_enabled (default true); allow_memory (default false) comes from `apps/web/db/neon/0164_memory_policy_and_context_compaction.sql` |
 | table | organization_shared_projects | `apps/web/lib/services/org-sharing-service.ts` | Rows removed by unshare |
 
 ## 6. Execution and data flow
@@ -178,7 +178,7 @@ From reading the code. Not a test result.
 | Admin flips a switch on Policy and saves; policy row is written with audit. | device and our servers | WorkspacePolicySection.tsx:457; organization/policy/route.ts:262-277 |
 | Member requests a share link or artifact publish; server resolves active and stored workspaces and evaluates external_sharing. | our servers | managed-compute-gate.ts:437-460 |
 | If off, 403 with code external_sharing_disabled and the reason; if the policy is unreadable, 503. | our servers | managed-compute-gate.ts:480-490 |
-| Chat turn loads memory policy; an organization without allow_memory gets the disabled policy and no memory is read. | our servers | managed-memory-context-service.ts:240-252 |
+| Chat turn loads memory policy; an organization that saved allow_memory off gets the disabled policy and no memory is read; one that never saved a policy leaves memory to the member. | our servers | managed-memory-context-service.ts:240-252 |
 | Admin chooses Stop sharing; server deletes the shared-project row and records an audit event. | our servers | shared/projects/[projectId]/route.ts:179-215, org-sharing-service.ts:382 |
 
 **Data**
@@ -226,7 +226,7 @@ What has actually been seen by a person is in the Status table above. This secti
 - `apps/web/app/api/artifacts/publish/route.test.ts`: Publish returns 403 when the sharing gate answers external_sharing_disabled (line 192)
 - `apps/web/lib/services/published-artifact-publication-policy.restore.test.ts`: Gate is called with the stored workspaces and its refusal is returned
 - `apps/web/lib/services/__tests__/organization-policy-evaluator.test.ts`: external_sharing decision (lines 358-397)
-- `apps/web/lib/services/__tests__/managed-memory-context-service.test.ts`: Disabled for organization without policy, closed on read error
+- `apps/web/lib/services/__tests__/managed-memory-context-service.test.ts`: leaves memory to the member when the workspace has never saved a policy, keeps memory off for a workspace whose owner saved it off, closed on read error
 - `apps/web/features/settings/sections/WorkspacePolicySection.test.tsx`: Turning workspace memory on and saving (line 150)
 - `apps/web/features/settings/sections/OrganizationSharingSection.test.tsx`: Sharing list, editor counts, view-only members
 - `apps/web/app/api/settings/organization/shared/__tests__/route.test.ts`: Shared overview, member read, roster privacy
@@ -245,7 +245,7 @@ What has actually been seen by a person is in the Status table above. This secti
   2. Publish an artifact.
   - Expected: 403 and no published artifact row.
 - **Memory off**
-  1. Leave Memory off, personal memory on.
+  1. As an admin, turn Memory off for the workspace (a fresh workspace leaves it on), with the member's own personal memory on.
   2. Ask a question that memory would answer.
   - Expected: No memory context used.
 - **Stop sharing**

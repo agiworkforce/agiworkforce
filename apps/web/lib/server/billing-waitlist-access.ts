@@ -4,6 +4,7 @@ import { NextResponse } from 'next/server';
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 import { isFreeOfChargePlanTier } from '@agiworkforce/types';
 import { readBillingUpgradesOpen } from '@/lib/feature-flags/billing-upgrade-gate';
+import { logger } from '@/lib/logger';
 import { getSubscriptionBillingOwnerPolicy } from '@/lib/server/subscription-billing-owner';
 import { WAITLIST_ACCESS_REQUIRED_CODE } from '@/lib/validations/upgrade-waitlist';
 export { WAITLIST_ACCESS_REQUIRED_CODE } from '@/lib/validations/upgrade-waitlist';
@@ -51,6 +52,21 @@ export async function hasBillingWaitlistAccess(
     [userId],
   );
   return row?.granted === true;
+}
+
+/**
+ * Whether a refusal may offer this account an upgrade: the same gate checkout
+ * applies, so a redeemed access code that checkout accepts also brings the
+ * offer back. A refusal must still be answered when the gate cannot be read,
+ * so it fails closed to no offer.
+ */
+export async function upgradeOfferOpenFor(db: DatabaseAdapter, userId: string): Promise<boolean> {
+  try {
+    return await hasBillingWaitlistAccess(db, userId);
+  } catch (error) {
+    logger.warn({ error, userId }, 'Upgrade access could not be read; the refusal offers none');
+    return false;
+  }
 }
 
 export function waitlistAccessRequiredResponse(): NextResponse {

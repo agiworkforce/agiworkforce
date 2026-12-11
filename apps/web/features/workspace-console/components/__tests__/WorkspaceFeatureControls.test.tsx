@@ -1,7 +1,9 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+  DEFAULT_ENTERPRISE_ADMIN_POLICY,
   DEFAULT_WORKSPACE_CONTROLS,
+  UNRESTRICTED_WORKSPACE_FEATURE_ACCESS,
   WORKSPACE_FEATURES,
   WORKSPACE_FEATURE_LABELS,
   REMOTE_CONTROL_COMING_SOON_LABEL,
@@ -159,6 +161,36 @@ describe('WorkspaceFeatureControls', () => {
     expect(featureHint('code', 'coming_soon')).toBe(
       'Cloud Code sessions, their agent, commands and notebooks.',
     );
+  });
+
+  it('words the Fast mode hint so it is true beside the switch in every state', () => {
+    const hint = featureHint('fast_mode');
+    expect(hint).toContain('Members can use it only while its switch is on.');
+    expect(hint).not.toMatch(/off until|on unless/i);
+
+    expect(UNRESTRICTED_WORKSPACE_FEATURE_ACCESS.fast_mode).toBe(true);
+    expect(DEFAULT_WORKSPACE_CONTROLS.featureAccess.fast_mode).toBe(false);
+    expect(DEFAULT_ENTERPRISE_ADMIN_POLICY.controls.featureAccess.fast_mode).toBe(true);
+  });
+
+  it('shows the same Fast mode hint beside an off switch (saved policy) and an on switch (never saved)', () => {
+    withPolicy(true, true, DEFAULT_WORKSPACE_CONTROLS);
+    const saved = render(<WorkspaceFeatureControls />);
+    expect(screen.getByRole('switch', { name: 'Allow Fast mode' })).not.toBeChecked();
+    expect(
+      screen.getByText(/Members can use it only while its switch is on\./),
+    ).toBeInTheDocument();
+    saved.unmount();
+
+    withPolicy(false, true, {
+      ...DEFAULT_WORKSPACE_CONTROLS,
+      featureAccess: UNRESTRICTED_WORKSPACE_FEATURE_ACCESS,
+    });
+    render(<WorkspaceFeatureControls />);
+    expect(screen.getByRole('switch', { name: 'Allow Fast mode' })).toBeChecked();
+    expect(
+      screen.getByText(/Members can use it only while its switch is on\./),
+    ).toBeInTheDocument();
   });
 
   it('saves Hooks, Event triggers and Projects as controls patches and leaves Remote Control as it was', () => {

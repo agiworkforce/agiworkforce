@@ -27037,7 +27037,11 @@
 {"from": "F036-03", "rel": "implemented_by", "to": "file:packages/ui/unified-chat/src/components/markdown/MarkdownContent.tsx", "evidence": ["packages/ui/unified-chat/src/components/markdown/MarkdownContent.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F036-03", "rel": "implemented_by", "to": "file:packages/ui/unified-chat/src/components/markdown/citationMarkers.ts", "evidence": ["packages/ui/unified-chat/src/components/markdown/citationMarkers.ts"], "basis": "code", "source": "feature page"}
 {"from": "F036-03", "rel": "implemented_by", "to": "file:apps/web/features/chat/components/research/ResearchPanel.tsx", "evidence": ["apps/web/features/chat/components/research/ResearchPanel.tsx"], "basis": "code", "source": "feature page"}
+{"from": "F036-03", "rel": "implemented_by", "to": "file:packages/ui/unified-chat/src/components/FaviconImage.tsx", "evidence": ["packages/ui/unified-chat/src/components/FaviconImage.tsx"], "basis": "code", "source": "feature page"}
+{"from": "F036-03", "rel": "implemented_by", "to": "file:apps/web/app/api/favicon/route.ts", "evidence": ["apps/web/app/api/favicon/route.ts"], "basis": "code", "source": "feature page"}
 {"from": "F036-03", "rel": "implemented_by", "to": "file:apps/mobile/src/features/chat/utils/sourceDisplay.ts", "evidence": ["apps/mobile/src/features/chat/utils/sourceDisplay.ts"], "basis": "code", "source": "feature page"}
+{"from": "F036-03", "rel": "implemented_by", "to": "file:apps/mobile/src/features/chat/components/SourceFavicon.tsx", "evidence": ["apps/mobile/src/features/chat/components/SourceFavicon.tsx"], "basis": "code", "source": "feature page"}
+{"from": "F036-03", "rel": "implemented_by", "to": "file:apps/mobile/src/features/chat/components/MarkdownInline.tsx", "evidence": ["apps/mobile/src/features/chat/components/MarkdownInline.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F036-03", "rel": "implemented_by", "to": "file:apps/mobile/src/features/chat/components/WebSearchResultCard.tsx", "evidence": ["apps/mobile/src/features/chat/components/WebSearchResultCard.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F036-03", "rel": "implemented_by", "to": "file:apps/mobile/src/features/chat/components/CollapsibleSources.tsx", "evidence": ["apps/mobile/src/features/chat/components/CollapsibleSources.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F036-03", "rel": "implemented_by", "to": "file:apps/extension/src/features/side-panel/sources.ts", "evidence": ["apps/extension/src/features/side-panel/sources.ts"], "basis": "code", "source": "feature page"}
@@ -27046,6 +27050,7 @@
 {"from": "F036-03", "rel": "implemented_by", "to": "file:apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts", "evidence": ["apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts"], "basis": "code", "source": "feature page"}
 {"from": "F036-03", "rel": "implemented_by", "to": "file:packages/ui/unified-chat/src/components/markdown/ProjectFileCitationChip.tsx", "evidence": ["packages/ui/unified-chat/src/components/markdown/ProjectFileCitationChip.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F036-03", "rel": "implemented_by", "to": "file:apps/web/features/chat/components/messages/CitationPastChats.tsx", "evidence": ["apps/web/features/chat/components/messages/CitationPastChats.tsx"], "basis": "code", "source": "feature page"}
+{"from": "F036-03", "rel": "implemented_by", "to": "file:packages/ui/unified-chat/src/components/SourceFaviconStack.tsx", "evidence": ["packages/ui/unified-chat/src/components/SourceFaviconStack.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F036-03", "rel": "tested_by", "to": "test:apps/mobile/__tests__/AssistantLinkOpening.test.tsx", "evidence": ["apps/mobile/__tests__/AssistantLinkOpening.test.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F036-03", "rel": "tested_by", "to": "test:apps/mobile/__tests__/InAppBrowserLinks.test.tsx", "evidence": ["apps/mobile/__tests__/InAppBrowserLinks.test.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F036-03", "rel": "tested_by", "to": "test:packages/ui/unified-chat/src/components/__tests__/MarkdownContent.links.test.tsx", "evidence": ["packages/ui/unified-chat/src/components/__tests__/MarkdownContent.links.test.tsx"], "basis": "code", "source": "feature page"}
@@ -27061,15 +27066,19 @@
 {"from": "F036-03", "rel": "depends_on", "to": "SYS-security-and-privacy", "evidence": [], "basis": "code", "source": "feature page"}
 {"from": "F036-03", "rel": "depends_on", "to": "SYS-execution-boundaries", "evidence": [], "basis": "code", "source": "feature page"}
 {"from": "F036-03", "rel": "depends_on", "to": "file:apps/mobile/src/features/chat/utils/sourceDisplay.ts", "evidence": [], "basis": "code", "source": "feature page"}
-{"from": "F036-03", "rel": "implemented_by", "to": "file:packages/ui/unified-chat/src/components/markdown/CitationChip.tsx", "evidence": ["CitationChip.tsx:40-72"], "basis": "code", "source": "feature page"}
-{"from": "F036-03", "rel": "implemented_by", "to": "file:apps/mobile/src/features/chat/utils/sourceDisplay.ts", "evidence": ["sourceDisplay.ts:20-33"], "basis": "code", "source": "feature page"}
+{"from": "F036-03", "rel": "depends_on", "to": "file:apps/mobile/src/features/chat/components/SourceFavicon.tsx", "evidence": [], "basis": "code", "source": "feature page"}
+{"from": "F036-03", "rel": "depends_on", "to": "file:apps/web/app/api/favicon/route.ts", "evidence": [], "basis": "code", "source": "feature page"}
+{"from": "F036-03", "rel": "implemented_by", "to": "file:packages/ui/unified-chat/src/components/markdown/CitationChip.tsx", "evidence": ["CitationChip.tsx:45-75"], "basis": "code", "source": "feature page"}
+{"from": "F036-03", "rel": "implemented_by", "to": "file:apps/mobile/src/features/chat/utils/sourceDisplay.ts", "evidence": ["sourceDisplay.ts:16-28"], "basis": "code", "source": "feature page"}
 {"from": "F036-03", "rel": "implemented_by", "to": "file:apps/cli/src/claude_parity.rs", "evidence": ["claude_parity.rs:1054"], "basis": "code", "source": "feature page"}
 {"from": "F036-03", "rel": "implemented_by", "to": "file:apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts", "evidence": ["webviewContent.ts:4755"], "basis": "code", "source": "feature page"}
+{"from": "F036-03", "rel": "implemented_by", "to": "file:apps/mobile/src/features/chat/components/SourceFavicon.tsx", "evidence": ["SourceFavicon.tsx:36-72"], "basis": "code", "source": "feature page"}
+{"from": "F036-03", "rel": "implemented_by", "to": "file:apps/web/app/api/favicon/route.ts", "evidence": ["route.ts:19-50"], "basis": "code", "source": "feature page"}
 {"from": "F036-03", "rel": "available_on", "to": "surface:cli", "evidence": ["claude_parity.rs:1054"], "basis": "code", "source": "feature page"}
 {"from": "F036-03", "rel": "available_on", "to": "surface:vscode", "evidence": ["webviewContent.ts:4755"], "basis": "code", "source": "feature page"}
 {"from": "F036-03", "rel": "available_on", "to": "surface:chrome", "evidence": ["sources.ts:136"], "basis": "code", "source": "feature page"}
 {"from": "F036-03", "rel": "depends_on", "to": "F036-01", "evidence": ["Chip carries the link"], "basis": "code", "source": "feature page"}
-{"from": "F036-03", "rel": "depends_on", "to": "SYS-security-and-privacy", "evidence": ["noopener, noreferrer, tracking removal (CitationChip.tsx:149; citationMarkers.ts stripTrackingParams)"], "basis": "code", "source": "feature page"}
+{"from": "F036-03", "rel": "depends_on", "to": "SYS-security-and-privacy", "evidence": ["noopener, noreferrer, tracking removal (CitationChip.tsx:274-276; citationMarkers.ts stripTrackingParams)"], "basis": "code", "source": "feature page"}
 {"from": "F036-03", "rel": "tested_by", "to": "test:apps/mobile/__tests__/InAppBrowserLinks.test.tsx", "evidence": ["file exists"], "basis": "code", "source": "feature page"}
 {"from": "F036-03", "rel": "uses_provider", "to": "provider:google", "evidence": ["Redirect hosts; folder name unverified"], "basis": "code", "source": "feature page"}
 {"from": "F036-04", "rel": "part_of", "to": "AREA-036", "evidence": [], "basis": "code", "source": "feature registry"}
@@ -80423,11 +80432,12 @@
 {"from": "F036-02", "rel": "blocked_by", "to": "GAP-F036-02-04", "evidence": ["AgentEventSource.ts:3"], "basis": "code", "source": "feature page (code reading)"}
 {"from": "F036-02", "rel": "blocked_by", "to": "GAP-F036-02-05", "evidence": ["citationPublisher.ts:32-36"], "basis": "code", "source": "feature page (code reading)"}
 {"from": "F036-03", "rel": "blocked_by", "to": "GAP-F036-03-NOTBUILT", "evidence": [], "basis": "code", "source": "capability ledger"}
-{"from": "F036-03", "rel": "blocked_by", "to": "GAP-F036-03-01", "evidence": ["WebSearchResultCard.tsx:62-76; sources.ts:26"], "basis": "code", "source": "feature page (code reading)"}
+{"from": "F036-03", "rel": "blocked_by", "to": "GAP-F036-03-01", "evidence": ["WebSearchResultCard.tsx:60-75; sources.ts:26"], "basis": "code", "source": "feature page (code reading)"}
 {"from": "F036-03", "rel": "blocked_by", "to": "GAP-F036-03-02", "evidence": ["claude_parity.rs:1058"], "basis": "code", "source": "feature page (code reading)"}
 {"from": "F036-03", "rel": "blocked_by", "to": "GAP-F036-03-03", "evidence": ["citationPublisher.ts header"], "basis": "code", "source": "feature page (code reading)"}
 {"from": "F036-03", "rel": "blocked_by", "to": "GAP-F036-03-04", "evidence": ["apps/cli/src/tui/tui_app.rs:4444 is about rewind, not links"], "basis": "code", "source": "feature page (code reading)"}
-{"from": "F036-03", "rel": "blocked_by", "to": "GAP-F036-03-05", "evidence": ["CitationChip.tsx:147"], "basis": "code", "source": "feature page (code reading)"}
+{"from": "F036-03", "rel": "blocked_by", "to": "GAP-F036-03-05", "evidence": ["CitationChip.tsx:274"], "basis": "code", "source": "feature page (code reading)"}
+{"from": "F036-03", "rel": "blocked_by", "to": "GAP-F036-03-06", "evidence": ["SourceFaviconStack.tsx:26-33"], "basis": "code", "source": "feature page (code reading)"}
 {"from": "F036-04", "rel": "blocked_by", "to": "GAP-F036-04-NOTBUILT", "evidence": [], "basis": "code", "source": "capability ledger"}
 {"from": "F036-04", "rel": "blocked_by", "to": "GAP-F036-04-01", "evidence": ["ProjectFileCitations.tsx; PastChatCitations.tsx"], "basis": "code", "source": "feature page (code reading)"}
 {"from": "F036-04", "rel": "blocked_by", "to": "GAP-F036-04-02", "evidence": ["no code found"], "basis": "code", "source": "feature page (code reading)"}

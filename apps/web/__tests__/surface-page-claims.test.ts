@@ -814,7 +814,7 @@ describe('/docs, the Chrome card names the route the panel actually answers on',
   it(`agrees with /chrome-extension, which was corrected to name ${CLOUD}`, () => {
     const chrome = collapsed('app/chrome-extension/page.tsx');
     expect(chrome).toMatch(new RegExp(`Chat answers come back from ${CLOUD}`, 'iu'));
-    expect(chrome).toMatch(/the Desktop bridge is an optional local handoff/iu);
+    expect(chrome).toMatch(/handing a page to Desktop is optional/iu);
   });
 
   it(`says the panel answers from ${CLOUD} and pairing is optional`, () => {

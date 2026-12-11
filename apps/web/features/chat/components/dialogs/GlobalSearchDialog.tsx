@@ -470,6 +470,7 @@ function GlobalSearchDialogImpl({ open, onOpenChange }: GlobalSearchDialogProps)
             // gone by the time Escape lands, and focus fell to <body>.
             event.preventDefault();
             searchInputRef.current?.focus();
+            searchInputRef.current?.select();
           }}
         >
           <DialogHeader className="border-b px-6 pb-4 pt-6">
@@ -653,19 +654,28 @@ function GlobalSearchDialogImpl({ open, onOpenChange }: GlobalSearchDialogProps)
 
           {stats && (
             <div className="border-b bg-muted/20 px-6 py-2 text-xs text-muted-foreground">
-              Found {stats.totalResults} results
+              Found {stats.totalResults} {stats.totalResults === 1 ? 'result' : 'results'}
               {canFilterConversations && (
                 <>
                   {' '}
                   ({stats.sessionMatches}{' '}
                   {stats.sessionMatches === 1 ? 'conversation' : 'conversations'}
-                  {stats.messageMatches > 0 ? `, ${stats.messageMatches} messages` : ''}
-                  {stats.projectMatches > 0 ? `, ${stats.projectMatches} projects` : ''}
-                  {stats.fileMatches > 0 ? `, ${stats.fileMatches} files` : ''}
+                  {stats.messageMatches > 0
+                    ? `, ${stats.messageMatches} ${stats.messageMatches === 1 ? 'message' : 'messages'}`
+                    : ''}
+                  {stats.projectMatches > 0
+                    ? `, ${stats.projectMatches} ${stats.projectMatches === 1 ? 'project' : 'projects'}`
+                    : ''}
+                  {stats.fileMatches > 0
+                    ? `, ${stats.fileMatches} ${stats.fileMatches === 1 ? 'file' : 'files'}`
+                    : ''}
                   {stats.documentMatches > 0
                     ? `, ${stats.documentMatches} project ${stats.documentMatches === 1 ? 'source' : 'sources'}`
                     : ''}
-                  {stats.scheduleMatches ? `, ${stats.scheduleMatches} schedules` : ''})
+                  {stats.scheduleMatches
+                    ? `, ${stats.scheduleMatches} ${stats.scheduleMatches === 1 ? 'schedule' : 'schedules'}`
+                    : ''}
+                  )
                 </>
               )}
             </div>

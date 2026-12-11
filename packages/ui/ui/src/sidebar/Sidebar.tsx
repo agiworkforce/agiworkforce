@@ -25,7 +25,7 @@ import {
   Upload,
 } from '@agiworkforce/icons';
 import { cn } from '../cn';
-import { useUiTranslation } from '../i18n';
+import { useUiTranslation, type UiTranslate, type UiTranslatePlural } from '../i18n';
 import { isApplePlatform } from '../platformKeys';
 import { Spinner } from '../primitives/Spinner';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '../primitives/Tooltip';
@@ -47,6 +47,55 @@ import type {
 
 /** The phone drawer both web hosts open the sidebar in. */
 export const MOBILE_NAV_DRAWER_WIDTH = 280;
+
+/** The plan windows the usage widget can name; the same four the managed usage vocabulary has. */
+export type SidebarBudgetWindow = 'session' | 'weekly' | 'weeklyFlagship' | 'period';
+
+const BUDGET_WINDOW_KEYS: Readonly<Record<SidebarBudgetWindow, string>> = {
+  session: 'sidebar.budgetWindowSession',
+  weekly: 'sidebar.budgetWindowWeekly',
+  weeklyFlagship: 'sidebar.budgetWindowWeeklyFlagship',
+  period: 'sidebar.budgetWindowPeriod',
+};
+
+/**
+ * How long until the plan window resets, as parts so the sidebar words it in
+ * the reader's language. The same shape as the managed usage vocabulary's
+ * `UsageResetIn`.
+ */
+export type SidebarBudgetReset =
+  | { unit: 'minutes'; minutes: number }
+  | { unit: 'hours'; hours: number }
+  | { unit: 'hoursMinutes'; hours: number; minutes: number }
+  | { unit: 'days'; days: number };
+
+function wordBudgetReset(
+  reset: SidebarBudgetReset,
+  t: UiTranslate,
+  plural: UiTranslatePlural,
+): string {
+  switch (reset.unit) {
+    case 'minutes':
+      return t('sidebar.budgetResetMinutes', 'Resets in {{minutes}} min', {
+        minutes: reset.minutes,
+      });
+    case 'hoursMinutes':
+      return t('sidebar.budgetResetHoursMinutes', 'Resets in {{hours}} hr {{minutes}} min', {
+        hours: reset.hours,
+        minutes: reset.minutes,
+      });
+    case 'hours':
+      return plural('sidebar.budgetResetHours', reset.hours, {
+        one: 'Resets in {{count}} hour',
+        other: 'Resets in {{count}} hours',
+      });
+    case 'days':
+      return plural('sidebar.budgetResetDays', reset.days, {
+        one: 'Resets in {{count}} day',
+        other: 'Resets in {{count}} days',
+      });
+  }
+}
 
 export interface SidebarProps extends SessionItemHandlers {
   sessions: SidebarSession[];
@@ -71,6 +120,15 @@ export interface SidebarProps extends SessionItemHandlers {
 
   mode?: SidebarMode;
   budgetPercent?: number;
+  /** Names the plan window the percentage belongs to, such as "Current session". */
+  budgetWindowLabel?: string | undefined;
+  /**
+   * Which plan window that is, so the name is shown in the reader's language. The
+   * label is the host's English wording and is used when this is absent.
+   */
+  budgetWindow?: SidebarBudgetWindow | undefined;
+  /** When that window resets, as parts; the sidebar words it, so it reads in the reader's language. */
+  budgetResetLabel?: SidebarBudgetReset | null | undefined;
   showUsageWidget?: boolean;
 
   onNewChat: () => void;
@@ -174,6 +232,9 @@ export function Sidebar(props: SidebarProps) {
     width = SIDEBAR_EXPANDED_WIDTH,
     isSimpleMode = false,
     budgetPercent = 0,
+    budgetWindowLabel,
+    budgetWindow,
+    budgetResetLabel,
     showUsageWidget = false,
     onNewChat,
     onOpenCode,
@@ -214,10 +275,26 @@ export function Sidebar(props: SidebarProps) {
     onMarkUnread,
   } = props;
 
-  const { t } = useUiTranslation('chat');
-  const usageLabel = t('sidebar.budgetUsed', '{{percent}}% of your usage limit used', {
-    percent: Math.round(budgetPercent),
-  });
+  const { t, plural } = useUiTranslation('chat');
+  const usagePercent = Math.round(budgetPercent);
+  const windowName = budgetWindowLabel
+    ? budgetWindow
+      ? t(BUDGET_WINDOW_KEYS[budgetWindow], budgetWindowLabel)
+      : budgetWindowLabel
+    : null;
+  const usageLabel = windowName
+    ? t('sidebar.budgetWindowUsed', '{{window}}: {{percent}}% used', {
+        window: windowName,
+        percent: usagePercent,
+      })
+    : t('sidebar.budgetUsed', '{{percent}}% of your usage limit used', { percent: usagePercent });
+  const resetPhrase = budgetResetLabel ? wordBudgetReset(budgetResetLabel, t, plural) : null;
+  const usageTooltip = resetPhrase
+    ? t('sidebar.budgetUsageWithReset', '{{usage}}. {{reset}}', {
+        usage: usageLabel,
+        reset: resetPhrase,
+      })
+    : usageLabel;
   const { t: tCommon } = useUiTranslation('common');
   const codeLabel = t('sidebar.codeAction', 'Code');
 
@@ -1227,8 +1304,8 @@ export function Sidebar(props: SidebarProps) {
             <button
               type="button"
               onClick={onOpenUsage}
-              title={usageLabel}
-              aria-label={usageLabel}
+              title={usageTooltip}
+              aria-label={usageTooltip}
               className={cn(
                 'group flex min-h-6 w-full flex-col gap-1 rounded-md px-1 py-1 text-start transition-colors hover:bg-accent pointer-coarse:min-h-11',
                 FOCUS_RING,

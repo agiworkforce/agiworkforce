@@ -1,8 +1,14 @@
 import type { AgentActivityReasoning } from '@agiworkforce/unified-chat';
+import {
+  isGenerationProgressEntry,
+  REASONING_PROGRESS_SUMMARY,
+  type AgentActivityState,
+} from '@agiworkforce/client-runtime';
 import { reasoningBlockSeconds } from '@agiworkforce/unified-chat/thinking-duration';
 import type { ThinkingSegmentLike } from './mergeThinkingSegments';
 
 interface ReasoningMetadata {
+  agentActivity?: AgentActivityState;
   thinkingSegments?: readonly ThinkingSegmentLike[];
   thinkingContent?: string;
   isThinkingStreaming?: boolean;
@@ -44,4 +50,19 @@ export function timelineReasoning(
       ...(durationSeconds === undefined ? {} : { durationSeconds }),
     };
   });
+}
+
+export function reasoningHasArrived(
+  messageId: string,
+  metadata: ReasoningMetadata | undefined,
+): boolean {
+  return (
+    timelineReasoning(messageId, metadata).length > 0 ||
+    metadata?.isThinkingStreaming === true ||
+    Boolean(metadata?.thinkingStartedAt) ||
+    (metadata?.agentActivity?.entries.some(
+      (entry) => isGenerationProgressEntry(entry) && entry.summary === REASONING_PROGRESS_SUMMARY,
+    ) ??
+      false)
+  );
 }

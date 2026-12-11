@@ -34,11 +34,17 @@ vi.mock('@/lib/api-auth', async (importOriginal) => ({
   assertAccountActive: mocks.assertAccountActive,
 }));
 
-vi.mock('@/lib/services/subscription-service', () => ({
-  SubscriptionService: {
-    getSubscription: mocks.getSubscription,
-  },
-}));
+type SubscriptionServiceModule = typeof import('@/lib/services/subscription-service');
+vi.mock('@/lib/services/subscription-service', async (importOriginal) => {
+  const actual = await importOriginal<SubscriptionServiceModule>();
+  return {
+    ...actual,
+    SubscriptionService: {
+      getSubscription: mocks.getSubscription,
+      resolvePeriod: actual.SubscriptionService.resolvePeriod,
+    },
+  };
+});
 
 vi.mock('@/lib/cors', () => ({
   handleCorsPreflightRequest: vi.fn(() => null),

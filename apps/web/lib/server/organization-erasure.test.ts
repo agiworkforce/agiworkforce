@@ -1060,6 +1060,43 @@ describe('eraseOrganizationData', () => {
     ).toBe(false);
   });
 
+  it('clears every member’s stored workspace memory switches before the organization row goes', async () => {
+    primeDb({ members: [{ user_id: 'user-1' }, { user_id: 'user-2' }] });
+
+    const report = await eraseOrganizationData('org-1');
+
+    expect(report.complete).toBe(true);
+    expect(report.tables['user_settings.workspace_memory']).toEqual({ deleted: true });
+    const statements = executedStatements();
+    const cleared = statements.findIndex((sql) => sql.includes('workspace_memory'));
+    const orgDelete = statements.findIndex((sql) =>
+      sql.includes('delete from public.organizations where id = $1'),
+    );
+    expect(cleared).toBeGreaterThanOrEqual(0);
+    expect(cleared).toBeLessThan(orgDelete);
+    expect(statements[cleared]).toMatch(
+      /where user_id in \(\s*select user_id from public\.organization_members where organization_id = \$1\s*\)/,
+    );
+    const call = mocks.execute.mock.calls.find(([sql]) => String(sql).includes('workspace_memory'));
+    expect(call?.[1]).toEqual(['org-1']);
+  });
+
+  it('keeps the organization row and retries when the switches cannot be cleared', async () => {
+    primeDb({ failStatementMatching: 'workspace_memory' });
+
+    const report = await eraseOrganizationData('org-1');
+
+    expect(report.tables['user_settings.workspace_memory']?.deleted).toBe(false);
+    expect(report.tables['user_settings.workspace_memory']?.error).toBeDefined();
+    expect(report.complete).toBe(false);
+    expect(report.organizationRetained).toBe(true);
+    expect(
+      executedStatements().some((sql) =>
+        sql.includes('delete from public.organizations where id = $1'),
+      ),
+    ).toBe(false);
+  });
+
   it('leaves a failing table retained for retry and keeps the organization row', async () => {
     primeDb({ failStatementMatching: 'delete from public.sso_connections' });
 

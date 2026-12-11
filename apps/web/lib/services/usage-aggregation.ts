@@ -37,11 +37,16 @@ export const UNSETTLED = `status = any (array['reserving', 'reserved', 'provider
  * Token counts live in the `usage` jsonb rather than in columns. Coalesced to
  * zero so a provider that reported no usage lowers nothing but the token count,
  * its cost still counts.
+ *
+ * Settlement writes them camelCase (`inputTokens`, `outputTokens`; the free
+ * trial path writes `promptTokens`, `completionTokens`), so those are read
+ * first. The snake_case spellings are older rows and provider-shaped payloads.
+ * Reading only the snake_case keys reported zero tokens for every settled turn.
  */
 export const TOKENS = `
-  coalesce((usage->>'input_tokens')::numeric, (usage->>'prompt_tokens')::numeric, 0)`;
+  coalesce((usage->>'inputTokens')::numeric, (usage->>'input_tokens')::numeric, (usage->>'promptTokens')::numeric, (usage->>'prompt_tokens')::numeric, 0)`;
 export const OUT_TOKENS = `
-  coalesce((usage->>'output_tokens')::numeric, (usage->>'completion_tokens')::numeric, 0)`;
+  coalesce((usage->>'outputTokens')::numeric, (usage->>'output_tokens')::numeric, (usage->>'completionTokens')::numeric, (usage->>'completion_tokens')::numeric, 0)`;
 
 export const COST_MICROUSD = `sum(coalesce(actual_cost_microusd, 0))::bigint`;
 

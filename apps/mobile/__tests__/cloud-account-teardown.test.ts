@@ -574,11 +574,12 @@ describe('clearLocalCloudAccountState', () => {
     expect(toCloudSettings(useCloudSettingsStore.getState())).not.toHaveProperty('capabilities');
     expect(useLocalSettingsStore.setState).not.toHaveBeenCalled();
 
+    // A pull never re-seeds consent: the Memory screen reads it for the scope that is active.
     applyCloudSettings({ capabilities: { memory: true, includeSensitiveTopics: true } });
     expect(useCloudSettingsStore.getState()).toMatchObject({
-      memoryEnabled: true,
-      includeSensitiveTopics: true,
-      memoryPolicyInitialized: true,
+      memoryEnabled: false,
+      includeSensitiveTopics: false,
+      memoryPolicyInitialized: false,
     });
   });
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { formatUsageResetIn } from '../usage-vocabulary';
+import { describeUsageResetIn, formatUsageResetIn } from '../usage-vocabulary';
 
 const MIN = 60_000;
 const HOUR = 60 * MIN;
@@ -62,5 +62,32 @@ describe('formatUsageResetIn', () => {
   it('accepts a Date and a timestamp, not only a string', () => {
     expect(formatUsageResetIn(new Date(NOW + 2 * HOUR), NOW)).toBe('Resets in 2 hours');
     expect(formatUsageResetIn(NOW + 2 * HOUR, NOW)).toBe('Resets in 2 hours');
+  });
+});
+
+// The sidebar words the reset in the reader's language from these parts, so
+// the parts must agree with the English wording the other surfaces show.
+describe('describeUsageResetIn', () => {
+  const at = (ms: number) => describeUsageResetIn(new Date(NOW + ms).toISOString(), NOW);
+
+  it('gives no parts when there is nothing to report', () => {
+    expect(describeUsageResetIn(null, NOW)).toBeNull();
+    expect(describeUsageResetIn('not a date', NOW)).toBeNull();
+    expect(at(0)).toBeNull();
+  });
+
+  it('gives the unit and its numbers for each range', () => {
+    expect(at(20 * MIN)).toEqual({ unit: 'minutes', minutes: 20 });
+    expect(at(3 * HOUR)).toEqual({ unit: 'hours', hours: 3 });
+    expect(at(3 * HOUR + 5 * MIN)).toEqual({ unit: 'hoursMinutes', hours: 3, minutes: 5 });
+    expect(at(3 * DAY)).toEqual({ unit: 'days', days: 3 });
+  });
+
+  it('floors hours and minutes the way the English wording does', () => {
+    expect(at(3 * HOUR + 54 * MIN + 59_000)).toEqual({
+      unit: 'hoursMinutes',
+      hours: 3,
+      minutes: 54,
+    });
   });
 });

@@ -226,6 +226,7 @@ import { ComposerFeedbackDialog } from '../Composer/ComposerFeedbackDialog';
 import { AGI_WORK_FEEDBACK_LABEL, DELIVERABLES_LABEL } from '../../lib/agi-work';
 import { DeliverableCard } from './DeliverableCard';
 import { AgentThreadCard } from '@agiworkforce/unified-chat';
+import { copyTextToClipboard } from '@agiworkforce/unified-chat/clipboard';
 import { readAgentThreadCard } from '@agiworkforce/cloud-contracts';
 import {
   useToolApprovalResolver,
@@ -247,7 +248,8 @@ import { hasVisibleContent } from '../../lib/continue-generation';
 import type { GeneratedDocument, PaywallRecoveryAction } from '../../types/message-metadata';
 import { ThinkingBlock } from '../ThinkingBlock';
 import { mergeAdjacentThinkingSegments } from '../../lib/mergeThinkingSegments';
-import { timelineReasoning } from '../../lib/timelineReasoning';
+import { reasoningHasArrived, timelineReasoning } from '../../lib/timelineReasoning';
+import { ResponseSkeleton } from './ResponseSkeleton';
 import {
   loadWorkbookSheets,
   pptxToSlidesMarkdown,
@@ -656,6 +658,8 @@ interface Message {
     isStreaming?: boolean;
     searchResults?: SearchResponse | SearchResult[];
     isSearching?: boolean;
+    /** True when this turn's request asked the model to reason (see useChatStream). */
+    reasoningRequested?: boolean;
     /** True when this turn's request had web search on (see useChatStream). */
     webSearchRequested?: boolean;
     /** True when the user's own words asked for a search (see useChatStream). */
@@ -2533,10 +2537,10 @@ const MessageBubbleComponent = function MessageBubble({
   ]);
 
   const handleCopy = useCallback(async () => {
-    await navigator.clipboard.writeText(
+    const copiedText = await copyTextToClipboard(
       isUser ? message.content : richBlocksAsPlainText(message.content),
     );
-    if (!copyFeedbackMounted.current) return;
+    if (!copiedText || !copyFeedbackMounted.current) return;
     setCopied(true);
     toast.success('Copied to clipboard');
     if (copyFeedbackTimer.current !== null) clearTimeout(copyFeedbackTimer.current);
@@ -2558,10 +2562,9 @@ const MessageBubbleComponent = function MessageBubble({
       }
       return;
     }
-    try {
-      await navigator.clipboard.writeText(text);
+    if (await copyTextToClipboard(text, { notify: false })) {
       toast.success('Copied to clipboard');
-    } catch {
+    } else {
       toast.error('This answer could not be shared');
     }
   }, [message.content]);
@@ -2638,8 +2641,13 @@ const MessageBubbleComponent = function MessageBubble({
       (entry) => isLocalPlaceholderActivityEntry(entry) || isGenerationProgressEntry(entry),
     ) &&
     !timelineReasoning(message.id, message.metadata).some((block) => block.content.trim());
-  const showWaitingLabel =
+  const waitingForFirstContent =
     (placeholderOnlyActivity || generationOnlyActivity) && !answerTextOnScreen;
+  const turnReasoning =
+    message.metadata?.reasoningRequested === true ||
+    reasoningHasArrived(message.id, message.metadata);
+  const showWaitingLabel = waitingForFirstContent && turnReasoning;
+  const showWaitingSkeleton = waitingForFirstContent && !turnReasoning && !media;
   const stopAnnouncedByList =
     isLatestTurn &&
     !message.isStreaming &&
@@ -2756,6 +2764,18 @@ const MessageBubbleComponent = function MessageBubble({
         ),
       ));
   const proseIsStreaming = Boolean(message.isStreaming) && !pausedForDecision;
+  const bareWaiting =
+    proseIsStreaming &&
+    !cleanedContent.trim() &&
+    !streamingBlock &&
+    !activityTimeline &&
+    !(placeholderOnlyActivity && !voiceModeActive) &&
+    // A tool card is its own step's progress indicator, same as the
+    // media cards below; "Thinking..." on top claims a second step.
+    toolTimeline.length === 0 &&
+    !message.metadata?.isExecutingCode &&
+    !message.metadata?.codeExecutionResult &&
+    !media;
   // Without thinking segments there is no per-step position to attach a card
   // to, but a tool that has not returned yet cannot have prose after it, so
   // every character we hold was authored before the card and the card follows.
@@ -2994,6 +3014,10 @@ const MessageBubbleComponent = function MessageBubble({
             />
           )}
 
+          {!isUser && showWaitingSkeleton && !voiceModeActive && (
+            <ResponseSkeleton className="mb-3" />
+          )}
+
           {!isUser && showWaitingLabel && !voiceModeActive && (
             <p
               aria-hidden="true"
@@ -3228,17 +3252,9 @@ const MessageBubbleComponent = function MessageBubble({
                   : undefined
               }
             >
-              {proseIsStreaming &&
-              !cleanedContent.trim() &&
-              !streamingBlock &&
-              !activityTimeline &&
-              !(placeholderOnlyActivity && !voiceModeActive) &&
-              // A tool card is its own step's progress indicator, same as the
-              // media cards below; "Thinking..." on top claims a second step.
-              toolTimeline.length === 0 &&
-              !message.metadata?.isExecutingCode &&
-              !message.metadata?.codeExecutionResult &&
-              !media ? (
+              {bareWaiting && !turnReasoning ? (
+                <ResponseSkeleton className="not-prose" />
+              ) : bareWaiting ? (
                 <p className="not-prose m-0 py-0.5 text-[length:var(--chat-type-body-size)] leading-[var(--chat-type-body-height)] text-muted-foreground">
                   <span className="chat-activity-shimmer">
                     <WaitingActivityLabel
@@ -4708,6 +4724,7 @@ function metadataEqual(prev: Message['metadata'], next: Message['metadata']): bo
     prev?.toolResult === next?.toolResult &&
     prev?.toolType === next?.toolType &&
     prev?.sendReplay === next?.sendReplay &&
+    prev?.reasoningRequested === next?.reasoningRequested &&
     prev?.mcpContext === next?.mcpContext &&
     prev?.metadataNotSaved === next?.metadataNotSaved &&
     prev?.contentSaveConflict === next?.contentSaveConflict &&

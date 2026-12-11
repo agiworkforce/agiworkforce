@@ -14,6 +14,7 @@ import {
   getProviderOfferings,
   getDefaultModelFor,
   AGENT_EVENT_SCHEMA_VERSION,
+  SAFETY_DECLINED_ANSWER,
   type AgentEventEnvelope,
 } from '@agiworkforce/types';
 import { EXPLICIT_ARTIFACT_DERIVATION_POLICY } from '@agiworkforce/artifacts';
@@ -1189,6 +1190,106 @@ describe('useChatStream', () => {
         .messages.find((message) => message.role === 'assistant');
       expect(assistant?.content).toBe('Verified once.');
       expect(assistant?.metadata?.agentActivity?.lastSequence).toBe(1);
+    });
+
+    it('keeps a canonical refusal stop as a refusal, so a safety-stopped answer says it stopped', async () => {
+      const base = {
+        schemaVersion: AGENT_EVENT_SCHEMA_VERSION,
+        sessionId: TEMP_CONVERSATION.id,
+        turnId: 'turn-safety-stopped',
+      };
+      mockSseStream([
+        {
+          choices: [
+            {
+              delta: {
+                content: 'Here is the start.',
+                x_agent_event: {
+                  ...base,
+                  sequence: 0,
+                  emittedAtMs: 1_000,
+                  event: { type: 'text-delta', delta: 'Here is the start.' },
+                },
+              },
+            },
+          ],
+        },
+        { choices: [{ delta: {}, finish_reason: 'refusal' }] },
+        {
+          choices: [
+            {
+              delta: {
+                x_agent_event: {
+                  ...base,
+                  sequence: 1,
+                  emittedAtMs: 1_100,
+                  event: { type: 'stop', reason: 'refusal' },
+                },
+              },
+            },
+          ],
+        },
+      ]);
+
+      const { result } = renderHook(() => useChatStream());
+      await act(async () => {
+        await result.current.sendMessage('write it', { conversationId: TEMP_CONVERSATION.id });
+      });
+
+      const assistant = useChatStore.getState().messages.find((m) => m.role === 'assistant');
+      expect(assistant?.content).toBe('Here is the start.');
+      expect(assistant?.metadata?.finishReason).toBe('refusal');
+      expect(assistant?.metadata?.streamError).toBeUndefined();
+    });
+
+    it('keeps the declined sentence a finished answer when its canonical stop is refusal', async () => {
+      const base = {
+        schemaVersion: AGENT_EVENT_SCHEMA_VERSION,
+        sessionId: TEMP_CONVERSATION.id,
+        turnId: 'turn-safety-declined',
+      };
+      mockSseStream([
+        {
+          choices: [
+            {
+              delta: {
+                content: SAFETY_DECLINED_ANSWER,
+                x_agent_event: {
+                  ...base,
+                  sequence: 0,
+                  emittedAtMs: 1_000,
+                  event: { type: 'text-delta', delta: SAFETY_DECLINED_ANSWER },
+                },
+              },
+            },
+          ],
+        },
+        { choices: [{ delta: {}, finish_reason: 'stop' }] },
+        {
+          choices: [
+            {
+              delta: {
+                x_agent_event: {
+                  ...base,
+                  sequence: 1,
+                  emittedAtMs: 1_100,
+                  event: { type: 'stop', reason: 'refusal' },
+                },
+              },
+            },
+          ],
+        },
+      ]);
+
+      const { result } = renderHook(() => useChatStream());
+      await act(async () => {
+        await result.current.sendMessage('write it', { conversationId: TEMP_CONVERSATION.id });
+      });
+
+      const assistant = useChatStore.getState().messages.find((m) => m.role === 'assistant');
+      expect(assistant?.content).toBe(SAFETY_DECLINED_ANSWER);
+      expect(assistant?.metadata?.finishReason).toBe('stop');
+      expect(assistant?.metadata?.streamError).toBeUndefined();
     });
 
     it('settles activity the stream never stopped, so a finished turn stops saying "Working"', async () => {
@@ -2495,6 +2596,7 @@ describe('useChatStream', () => {
       expect(assistant?.metadata?.agentActivity?.startedAtMs).toBe(
         Date.parse('2026-07-17T19:00:00.000Z'),
       );
+      expect(assistant?.metadata?.reasoningRequested).toBe(false);
     });
 
     it('keeps following a re-attached turn when the session refreshes mid-run', async () => {

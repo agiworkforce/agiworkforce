@@ -646,3 +646,37 @@ describe('rich inline blocks per surface', () => {
     );
   });
 });
+
+describe('product facts on a turn whose caller does not know the account', () => {
+  const gmail = {
+    userTexts: ['Can you read my Gmail and connect it here?'],
+    assistantTexts: [],
+    attachments: false,
+  };
+
+  it('claims nothing about connecting for a schedule or Slack reply, and still names Gmail as coming soon', () => {
+    const preamble = buildCapabilityPreamble({
+      tools: [],
+      surface: 'slack',
+      conversation: gmail,
+      promptSelection: { variants: { 'chat.system': 33 } },
+    });
+
+    expect(preamble).toMatch(/Coming soon as apps to connect in chat[^\n]*\bGmail\b/u);
+    expect(preamble).not.toContain('Connecting apps is not available here');
+    expect(preamble).not.toContain('No app can be connected');
+  });
+
+  it('tells a plan-locked account which apps a paid plan connects', () => {
+    const preamble = buildCapabilityPreamble({
+      tools: [],
+      surface: 'web',
+      conversation: gmail,
+      productCapabilities: [],
+      planLockedFeatures: ['canUseConnectors'],
+      promptSelection: { variants: { 'chat.system': 33 } },
+    });
+
+    expect(preamble).toContain('Apps a paid plan can connect');
+  });
+});

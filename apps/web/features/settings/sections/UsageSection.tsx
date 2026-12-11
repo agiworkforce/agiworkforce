@@ -1213,6 +1213,9 @@ export function UsageSection() {
   const contractPriced = usage ? isContractPricedPlan(usage.plan_tier) : false;
   const showSession = planWindows ? planWindows.includes('session') : true;
   const showFlagship = planWindows ? planWindows.includes('weeklyFlagship') : true;
+  // The server lists the windows a plan enforces; a quiet week reads 0% with no reset, which is
+  // an untouched limit, not an absent one.
+  const showWeekly = planWindows ? planWindows.includes('weekly') : true;
   const limits = useUsageResource(
     usage !== null && !contractPriced && !isFreePlan ? '/api/usage/limits' : null,
     parseAccountUsageLimitsResponse,
@@ -1230,6 +1233,47 @@ export function UsageSection() {
             ...(showFlagship ? [flagshipWeeklyUsedPercent] : []),
           ])
         ];
+
+  const windowBars = (
+    <>
+      {showSession && (
+        <UsageBar
+          unknown={usageUnknown}
+          label={managedUsageBucketLabel('session')}
+          percent={sessionUsedPercent}
+          detail={usageDetail(100 - sessionUsedPercent, usage?.session_reset_at ?? null, nowMs)}
+        />
+      )}
+      {showWeekly && (
+        <UsageBar
+          unknown={usageUnknown}
+          label={managedUsageBucketLabel('weekly')}
+          percent={weeklyUsedPercent}
+          detail={usageDetail(100 - weeklyUsedPercent, usage?.weekly_reset_at ?? null, nowMs)}
+        />
+      )}
+      {showFlagship && (
+        <UsageBar
+          unknown={usageUnknown}
+          label={managedUsageBucketLabel('weeklyFlagship')}
+          note={MANAGED_USAGE_BUCKET_COPY.weeklyFlagship.note}
+          percent={flagshipWeeklyUsedPercent}
+          detail={usageDetail(
+            100 - flagshipWeeklyUsedPercent,
+            usage?.flagship_weekly_reset_at ?? null,
+            nowMs,
+          )}
+        />
+      )}
+      <UsageBar
+        unknown={usageUnknown || periodLapsed}
+        {...(periodLapsed ? { unknownDetail: PERIOD_NOT_RENEWED_DETAIL } : {})}
+        label={managedUsageBucketLabel('period')}
+        percent={usedPercent}
+        detail={usageDetail(100 - usedPercent, usage?.usage_reset_at ?? null, nowMs)}
+      />
+    </>
+  );
 
   const lastUpdatedLabel = useMemo(() => {
     if (!lastUpdatedAt) return loading ? 'Loading…' : 'Never';
@@ -1307,6 +1351,7 @@ export function UsageSection() {
           ) : contractPriced ? (
             <div className="space-y-3 text-xs text-[var(--text-2)]">
               <p>Your usage allowances and billing are set by your workspace contract.</p>
+              {windowBars}
               <SettingsPageLink
                 href="/workspace/usage"
                 className="text-primary underline underline-offset-4"
@@ -1330,44 +1375,7 @@ export function UsageSection() {
                   {formatUpliftLine(uplift, formatAbsolute(uplift.ends_at))}
                 </p>
               ))}
-              {showSession && (
-                <UsageBar
-                  unknown={usageUnknown}
-                  label={managedUsageBucketLabel('session')}
-                  percent={sessionUsedPercent}
-                  detail={usageDetail(
-                    100 - sessionUsedPercent,
-                    usage?.session_reset_at ?? null,
-                    nowMs,
-                  )}
-                />
-              )}
-              <UsageBar
-                unknown={usageUnknown}
-                label={managedUsageBucketLabel('weekly')}
-                percent={weeklyUsedPercent}
-                detail={usageDetail(100 - weeklyUsedPercent, usage?.weekly_reset_at ?? null, nowMs)}
-              />
-              {showFlagship && (
-                <UsageBar
-                  unknown={usageUnknown}
-                  label={managedUsageBucketLabel('weeklyFlagship')}
-                  note={MANAGED_USAGE_BUCKET_COPY.weeklyFlagship.note}
-                  percent={flagshipWeeklyUsedPercent}
-                  detail={usageDetail(
-                    100 - flagshipWeeklyUsedPercent,
-                    usage?.flagship_weekly_reset_at ?? null,
-                    nowMs,
-                  )}
-                />
-              )}
-              <UsageBar
-                unknown={usageUnknown || periodLapsed}
-                {...(periodLapsed ? { unknownDetail: PERIOD_NOT_RENEWED_DETAIL } : {})}
-                label={managedUsageBucketLabel('period')}
-                percent={usedPercent}
-                detail={usageDetail(100 - usedPercent, usage?.usage_reset_at ?? null, nowMs)}
-              />
+              {windowBars}
               <RunningResponsesRow reading={limits.data?.responses ?? null} />
             </>
           )}
