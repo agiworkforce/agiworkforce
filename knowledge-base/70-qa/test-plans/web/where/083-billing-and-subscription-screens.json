@@ -659,8 +659,8 @@
     "text": "Credit history"
    },
    {
-    "file": "apps/web/features/settings/sections/BillingSection.tsx",
-    "text": "Top-up purchase"
+    "file": "apps/web/app/api/billing/credit-history/route.ts",
+    "text": "Credits purchased"
    }
   ],
   "needs": "a Free account shows the empty state; a paid or top-up account shows purchase rows",
@@ -669,7 +669,7 @@
   "steps": [
    "Sign in and open Settings, then the \"Billing\" tab.",
    "Scroll to the \"Credit history\" section.",
-   "Find rows labelled \"Top-up purchase\" for credit purchases.",
+   "Find rows labelled \"Credits purchased\" for credit purchases.",
    "Compare each purchase row with the credits bought and the date.",
    "If there are no purchases, the empty text should say \"No credit activity yet.\""
   ],

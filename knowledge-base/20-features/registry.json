@@ -21595,7 +21595,7 @@
    "status_unfinished_noted": [],
    "status_quotes": {
     "web": "Page-layout view (S27.30): no code found.",
-    "desktop": "Web (and the Electron window): side panel header button 'New from template'",
+    "desktop": "Web (and the Electron window): 'New from template' in the artifact list header and in the More menu while an artifact is open",
     "cli": "Templates on mobile, CLI, VS Code: none found.",
     "vscode": "Templates on mobile, CLI, VS Code: none found.",
     "chrome": "Chrome: unknown (brief says partial; nothing found)."
@@ -24279,7 +24279,7 @@
    ],
    "status_unfinished_noted": [],
    "status_quotes": {
-    "web": "Web templates: more menu item 'Save as template' (group Keep)",
+    "web": "Web templates: more menu item 'Save as template' (group Save)",
     "desktop": "Desktop Electron: hosted web app (doc: AGENTS.md section 5)",
     "mobile": "Templates and publish are not on mobile"
    },

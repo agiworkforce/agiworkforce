@@ -2,6 +2,7 @@
 
 import { useMemo } from 'react';
 import { useUserActivity, type UserActivity } from '@features/settings/hooks/use-settings-queries';
+import { formatSettingsDateTime } from '@features/settings/lib/format-date-time';
 
 const ACTIVITY_LIMIT = 50;
 const PANEL_TITLE = 'Recent activity';
@@ -47,12 +48,6 @@ const headingStyle: React.CSSProperties = {
   color: 'var(--text-1)',
   margin: '0 0 var(--space-3)',
 };
-
-function formatWhen(createdAt: string): string {
-  const at = new Date(createdAt);
-  if (Number.isNaN(at.getTime())) return '';
-  return at.toLocaleString();
-}
 
 /**
  * The account's own security activity, from the record the server already keeps.
@@ -150,7 +145,7 @@ export function RecentActivityPanel() {
                 ) : null}
               </div>
               <span style={{ fontSize: 12, color: 'var(--text-3)', whiteSpace: 'nowrap' }}>
-                {formatWhen(group.createdAt)}
+                {formatSettingsDateTime(group.createdAt) ?? ''}
               </span>
             </li>
           ))}

@@ -62,7 +62,7 @@ Where the two disagree on whether the feature exists on an app, the case is list
 
 **Where to find it**
 
-- Web viewer 'more' menu (accessible name 'More artifact actions'), group 'Keep': 'Rename', 'Duplicate', 'Start Work', 'Save to Library'; group 'Save to project' lists each project name (ArtifactPreview.tsx:2494-2559).
+- Web viewer 'more' menu (accessible name 'More artifact actions'), group 'Organize': 'Rename', 'Duplicate', 'Start Work'; group 'Save': 'Save to Library' and one 'Save to project: <project name>' per project (ArtifactPreview.tsx:2494-2559).
 - Web title: click the artifact title to rename inline (accessible name '<title>. Rename'; input 'Artifact name') (apps/web/features/chat/components/artifacts/ArtifactTitleField.tsx:10,72-97; ArtifactPreview.tsx:2633).
 - Web Library: item menu 'Actions for <file>' with 'Add to chat', 'Add to Work', 'Add to project', 'Open chat', 'Share link' (packages/ui/unified-chat/src/components/library/LibraryView.tsx:1776-1864).
 - Web gallery detail panel: 'Open chat' link when the artifact has a conversation id (apps/web/app/gallery/GalleryClient.tsx:931-946).
@@ -91,7 +91,7 @@ Where the two disagree on whether the feature exists on an app, the case is list
 1. Duplicate: open the more menu, choose 'Duplicate'. A copy named from the original opens selected; toast 'Duplicated. Edits here no longer touch the original.'
 2. Rename: click the title, type, press Enter. The title changes in the panel and wherever the store lists it; no new version is added.
 3. Save to Library: choose 'Save to Library'; toast 'Saved to your Library'. Find it in Library with the other files.
-4. Project: choose a project name under 'Save to project'; toast 'Saved to <project>'.
+4. Project: choose 'Save to project: <project name>' under 'Save'; toast 'Saved to <project>'.
 5. Continue elsewhere: from Library choose 'Add to chat' (opens a new chat with the file attached) or 'Open chat' (opens the source chat when known).
 6. Start Work: choose 'Start Work'; the composer of the current chat switches to Work with an objective drafted from the artifact (apps/web/features/work/launch.ts:66-73).
 
@@ -167,7 +167,7 @@ From reading the code. Not a test result.
 
 **Proposed improvements** (suggestions, not requirements)
 
-- [proposed] Rename the 'Save to project' group to match the brief wording or record the change as a decision.
+- [proposed] Rename the 'Save to project: <project name>' items to match the brief wording or record the change as a decision.
 - [proposed] Send conversationId when saving to the Library.
 - [proposed] Add a 'Continue in new chat' action that opens a new chat with the artifact attached.
 
@@ -175,7 +175,7 @@ From reading the code. Not a test result.
 
 | Kind | Name | Path | Role |
 |---|---|---|---|
-| component | ArtifactPreview more menu (Keep, Save to project) | `apps/web/features/chat/components/artifacts/ArtifactPreview.tsx` | Menu items Rename, Duplicate, Start Work, Save to Library, project items (:2490-2559). |
+| component | ArtifactPreview more menu (Organize, Save) | `apps/web/features/chat/components/artifacts/ArtifactPreview.tsx` | Menu items Rename, Duplicate, Start Work, Save to Library, project items (:2490-2559). |
 | component | ArtifactTitleField | `apps/web/features/chat/components/artifacts/ArtifactTitleField.tsx` | Inline rename input and button. |
 | store | artifacts-store (forkArtifact, renameArtifact) | `apps/web/features/chat/stores/artifacts-store.ts` | Fork (:929), rename (:955), local persistence key 'agi-artifacts-store' (:591) and cloud push (:1060-1100). |
 | service | project-knowledge-upload | `apps/web/features/projects/services/project-knowledge-upload.ts` | uploadProjectKnowledgeFile (:50). |
@@ -240,7 +240,7 @@ From reading the code. Not a test result.
 | Save to Library pending | Item label 'Saving…' and disabled. | ArtifactPreview.tsx:2540-2543 |
 | Save to Library error | Toast with server message or fallback. | ArtifactPreview.tsx:1456-1462 |
 | Too large | Validation error from server. | library/route.ts:262-264 |
-| No projects | 'Save to project' group absent. | ArtifactPreview.tsx:2549-2551 |
+| No projects | No 'Save to project: <project name>' items. | ArtifactPreview.tsx:2549-2551 |
 | Duplicate of an older version | Copies the version on screen, then resets the version view. | ArtifactPreview.tsx:2508-2516; artifacts-store.ts:924-928 |
 | Open chat with no known conversation | Link or item action hidden. | GalleryClient.tsx:931; LibraryView.tsx:1830 area (actions.onOpenConversation && item.conversation_id) |
 | Offline | Not handled in the code as a distinct state for these actions. | ArtifactPreview.tsx:1456-1462 |
