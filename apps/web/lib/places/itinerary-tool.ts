@@ -225,7 +225,7 @@ const TOO_LARGE_MESSAGE =
 const BOOKING_GUIDANCE =
   'If the user wants to book a stay, a flight, a table or a tour for this trip, use the tools ' +
   'of a travel or booking connector when this chat offers them. If none is offered, tell the ' +
-  'user they can connect one in Settings, under Connectors, and then book from this chat.';
+  'user they can connect one in their connector settings, and then book from this chat.';
 
 interface Lookup {
   query: string;

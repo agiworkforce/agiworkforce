@@ -653,7 +653,7 @@ async function handleCreateConnector(request: NextRequest) {
         { status: 501 },
       );
     }
-    const message = `Add ${byAccountUrl.name} in Settings, Connectors, Add custom connector, with your account's MCP server URL.`;
+    const message = `Add ${byAccountUrl.name} in Settings, Plugins, Add, Add custom connector, with your account's MCP server URL.`;
     return NextResponse.json(
       {
         error: message,

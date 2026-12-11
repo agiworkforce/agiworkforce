@@ -3,9 +3,9 @@ import { Suspense } from 'react';
 import { SettingsModalRedirect } from '@/features/settings/components/SettingsModalRedirect';
 import { buildMetadata } from '@/lib/seo/metadata';
 import { getRequestIdentity } from '@/lib/server/identity';
-import { getManagedSkillCatalog } from '@/lib/services/skill-catalog-service';
+import { getManagedSkillCatalog, managedSkillTitle } from '@/lib/services/skill-catalog-service';
 import { reportUnreadableIdentity } from '@/lib/server/unreadable-identity';
-import { publicSkillSummary } from './public-skill-summary';
+import { skillCard } from '@/features/skills/lib/public-skill-summary';
 import { SignedOutSkills, type PublicSkill } from './SignedOutSkills';
 
 export const metadata = buildMetadata({
@@ -30,7 +30,14 @@ async function loadPublicSkills(): Promise<PublicSkill[] | null> {
   try {
     const catalog = await getManagedSkillCatalog();
     return catalog
-      .map((skill) => ({ name: skill.name, description: publicSkillSummary(skill.description) }))
+      .map((skill) => {
+        const card = skillCard({
+          name: skill.name,
+          title: managedSkillTitle(skill),
+          description: skill.description,
+        });
+        return { name: card.title, description: card.summary };
+      })
       .sort((a, b) => a.name.localeCompare(b.name));
   } catch {
     return null;

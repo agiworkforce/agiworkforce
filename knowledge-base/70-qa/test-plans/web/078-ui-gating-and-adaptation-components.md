@@ -20,7 +20,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Where to find it:** no screen of its own. The resolver itself is packages/contracts/types/src/capability-handshake/evaluator.ts and packages/ui/unified-chat/src/lib/Capabilities.tsx; whether Skills is blocked for Free was not verified.
 - **Needs:** a Free account (if the plan blocks Skills)
 - **Steps:**
-  1. Open Settings and click Skills.
+  1. Open Settings and click Plugins, then the Skills filter.
   2. If the account's plan does not include Skills, read the notice title and text.
   3. Compare with Expected: one decision drives the Skills and Plugins panes and the notice explains the denial.
 
@@ -243,7 +243,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** When a feature needs a permission (microphone, site access, agent autonomy), the surface explains what it is for before or when asking.
 - **Code:** done. Evidence moved: apps/web/features/chat/hooks/use-dictation.ts:78 (quoted code not found in the file now)
-- **Where to find it:** not found in the code. Searched apps/web for microphone and permission copy (use-dictation.ts, VoiceSection.tsx, rg across features, lib and app); found only The microphone could not be started. Try again. and Settings > Voice > Dictation text Speak into the composer with the microphone button. No explanation before the browser prompt was found; the Tool approvals menu in ComposerPlusMenu.tsx was not read for it.
+- **Where to find it:** not found in the code. Searched apps/web for microphone and permission copy (use-dictation.ts, VoiceSection.tsx, rg across features, lib and app); found only The microphone could not be started. Try again. and Settings > Capabilities > Voice > Dictation text Speak into the composer with the microphone button. No explanation before the browser prompt was found; the Tool approvals menu in ComposerPlusMenu.tsx was not read for it.
 - **Needs:** a microphone
 
 ## S78.22 Use-another-model explanation.
@@ -262,7 +262,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** When work fits another device or app better, the surface offers an action that continues it there.
 - **Code:** done. Evidence present: apps/web/features/desktop-host/components/ContinueOnDesktop.tsx:19; apps/web/features/code/components/CodeRail.tsx:169; apps/web/features/code/components/CodeSessionMenu.tsx:95; packages/contracts/local-runtime/src/host-bridge.ts:10
-- **Where to find it:** Code (sidebar) > More > Work with local code; a cloud session row menu > Open in > Desktop app (labels found in the code)
+- **Where to find it:** Code (sidebar) > More > Work with local code; a cloud session row menu > Open in > Desktop app (some labels not found in the code; trust the screen)
 - **Needs:** a paired desktop app to see the continue action (without one, the download page)
 - **Steps:**
   1. Click Code in the app and click More.

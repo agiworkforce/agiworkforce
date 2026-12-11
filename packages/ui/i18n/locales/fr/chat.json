@@ -77,7 +77,7 @@
     "runtimeAllow": "Autoriser",
     "runtimeDecline": "Ne pas autoriser",
     "runtimeConnectorsLoading": "Vérification de vos applications connectées",
-    "runtimeConnectorNotConnected": "Non connectée. Connectez-la dans Paramètres, Connecteurs, pour utiliser cette partie de l'application.",
+    "runtimeConnectorNotConnected": "Non connectée. Connectez-la dans Paramètres, Plugins, Connecteurs, pour utiliser cette partie de l'application.",
     "runtimeToolNeedsApproval": "Demande une confirmation avant chaque utilisation, donc cette application ne peut pas l'utiliser.",
     "runtimeToolBlocked": "Bloquée dans vos paramètres.",
     "runtimeManageConnectors": "Applications connectées",

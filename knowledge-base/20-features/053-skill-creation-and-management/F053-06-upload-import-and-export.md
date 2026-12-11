@@ -61,7 +61,7 @@ Where the two disagree on whether the feature exists on an app, the case is list
 
 **Where to find it**
 
-- Web and Desktop: Settings > Skills header action 'Upload a skill' (A .zip, .skill or SKILL.md file.) (packages/ui/ui/src/directory/constants.ts:408-409; packages/ui/ui/src/directory/DirectoryPanel.tsx:478-483). Also 'Import a SKILL.md' inside the skill editor fills the form from the file in the browser (apps/web/features/skills/components/SkillEditorDialog.tsx:181-198).
+- Web and Desktop: Settings > Plugins > Skills header action 'Upload a skill' (A .zip, .skill or SKILL.md file.) (packages/ui/ui/src/directory/constants.ts:408-409; packages/ui/ui/src/directory/DirectoryPanel.tsx:478-483). Also 'Import a SKILL.md' inside the skill editor fills the form from the file in the browser (apps/web/features/skills/components/SkillEditorDialog.tsx:181-198).
 - Mobile: 'Import' button next to 'New skill' on the Skills screen (apps/mobile/src/features/skills/SkillsScreen.tsx:880-888).
 - CLI: '/skills import <path to SKILL.md or its folder>' (apps/cli/src/tui/tui_app.rs:6169-6182; apps/cli/src/repl/slash_commands.rs:217-230).
 - VS Code: Skills quick pick action 'Install a skill' (folder picker, button 'Install skill') (apps/extension-vscode/src/features/surfaces/capabilityManagement.ts:200-210, 245-247).

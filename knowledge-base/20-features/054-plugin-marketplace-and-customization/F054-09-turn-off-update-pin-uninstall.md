@@ -62,7 +62,7 @@ Where the two disagree on whether the feature exists on an app, the case is list
 
 **Where to find it**
 
-- Web: Settings > Customize > Plugins > installed plugin: 'Enabled' switch, 'Version' section with 'Update to <v>', 'Choose a version', 'Switch version', and 'Uninstall' (packages/ui/ui/src/directory/PluginDetailView.tsx:369-437,439-460,900-905; constants.ts:122,193,212-216,388).
+- Web: Settings > Plugins > installed plugin: 'Enabled' switch, 'Version' section with 'Update to <v>', 'Choose a version', 'Switch version', and 'Uninstall' (packages/ui/ui/src/directory/PluginDetailView.tsx:369-437,439-460,900-905; constants.ts:122,193,212-216,388).
 - Desktop (public Electron app): same hosted page; Tauri build opens the web page (apps/desktop/src/features/settings/cloud/CloudPluginsSection.tsx:7).
 - Mobile: plugin page: 'Turned on' switch, 'Version' card with 'Update to <v>', 'Choose a version to stay on', 'Switch version', 'Remove plugin' (apps/mobile/src/features/plugins/PluginDetailScreen.tsx:353,360,472-520).
 - CLI: agi plugin enable|disable|update|remove <name>; agi plugin install --ref <tag> (apps/cli/src/lib.rs:2017-2060, 7029-7060).

@@ -2,7 +2,7 @@
 id: "F017-04"
 type: "feature"
 title: "Follow-up suggestions"
-aliases: ["Follow-up suggestions", "Suggested follow-ups", "Related questions", "Show follow-up suggestions in chats", "S17.14"]
+aliases: ["Follow-up suggestions", "Suggested follow-ups", "Related questions", "Suggest follow-ups after web searches", "S17.14"]
 area: "17 Assistant-message components"
 available_on: ["web", "desktop", "mobile"]
 implementation: {web: "partial", desktop: "partial", mobile: "partial", cli: "missing", vscode: "n/a", chrome: "missing"}
@@ -59,7 +59,7 @@ Where the two disagree on whether the feature exists on an app, the case is list
 
 **Where to find it**
 
-- Web and Desktop: a row of pill buttons under the last answer, group label Follow-up suggestions (apps/web/features/chat/components/FollowUpSuggestions.tsx; ChatMessageList.tsx:2013-2028). Setting: General, Show follow-up suggestions in chats (apps/web/features/settings/sections/GeneralSection.tsx:626-638).
+- Web and Desktop: a row of pill buttons under the last answer, group label Follow-up suggestions (apps/web/features/chat/components/FollowUpSuggestions.tsx; ChatMessageList.tsx:2013-2028). Setting: General, Suggest follow-ups after web searches (apps/web/features/settings/sections/GeneralSection.tsx:626-638).
 - Mobile: list labelled Suggested follow-ups, each button labelled Ask: <text> (apps/mobile/src/features/chat/components/FollowUpSuggestions.tsx, near lines 128-140).
 - CLI, Chrome, VS Code: no follow-up chip row found.
 
@@ -87,7 +87,7 @@ Where the two disagree on whether the feature exists on an app, the case is list
 
 **Settings**
 
-- Web General setting Show follow-up suggestions in chats; stored in web-settings-store.ts:80,135 and synced by CloudSettingsSync.tsx.
+- Web General setting Suggest follow-ups after web searches; stored in web-settings-store.ts:80,135 and synced by CloudSettingsSync.tsx.
 - Mobile: no follow-up toggle found.
 
 ## 3. Current implementation
@@ -149,7 +149,7 @@ From reading the code. Not a test result.
 | component | FollowUpSuggestions (web) | `apps/web/features/chat/components/FollowUpSuggestions.tsx` | Pill row with keyword fallback. |
 | component | ChatMessageList follow-up gate | `apps/web/features/chat/components/messages/ChatMessageList.tsx` | Default constant (1104), conditions (1465-1474), mount (2013). |
 | store | web settings store | `apps/web/shared/stores/web-settings-store.ts` | followUpSuggestionsEnabled (default true). |
-| component | General settings row | `apps/web/features/settings/sections/GeneralSection.tsx` | Switch labelled Show follow-up suggestions in chats. |
+| component | General settings row | `apps/web/features/settings/sections/GeneralSection.tsx` | Switch labelled Suggest follow-ups after web searches. |
 | service | deriveFollowUps | `packages/ui/unified-chat/src/lib/follow-ups.ts` | Shared keyword fallback used by web and mobile. |
 | component | FollowUpSuggestions (mobile) | `apps/mobile/src/features/chat/components/FollowUpSuggestions.tsx` | Fetches, caches, falls back, dismisses. |
 | service | fetchFollowUpSuggestions | `apps/mobile/src/features/chat/services/followUps.ts` | POST to the same endpoint. |
@@ -223,7 +223,7 @@ What has actually been seen by a person is in the Status table above. This secti
   1. Reload the chat after pills appeared.
   - Expected: Same pills, no new server generation.
 - **Setting off**
-  1. Turn off Show follow-up suggestions in chats.
+  1. Turn off Suggest follow-ups after web searches.
   - Expected: No pills.
 - **Plain answer on web**
   1. Ask a question without search.

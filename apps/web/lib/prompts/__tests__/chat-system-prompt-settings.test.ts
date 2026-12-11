@@ -8,6 +8,7 @@ import {
 } from '@/app/api/llm/v1/chat/completions/lib/capability-preamble';
 import {
   HOSTED_SETTINGS_NAV_GROUPS,
+  WEB_SETTINGS_FOOTER_LINKS,
   WEB_SETTINGS_NAV_GROUPS,
 } from '@/features/settings/components/web-settings-navigation';
 
@@ -107,6 +108,46 @@ const KNOWN_GAPS: readonly {
   },
 ];
 
+/**
+ * A Settings name an already published prompt version still sends people to
+ * although the web rail has no entry of that name: Skills and Connectors are now
+ * kinds inside Plugins. A published version is never rewritten, so each named
+ * version stays here, tied to a row in audit/registers/known-flaws.md, until the
+ * pin moves past it. A version that is not listed is held to the rail, so a new
+ * version that still names Connectors or Skills fails the guard.
+ */
+const PROMPT_NAMES_WITHOUT_AN_ENTRY: readonly {
+  readonly flaw: string;
+  readonly versions: readonly number[];
+  readonly key: string;
+  readonly label: string;
+}[] = [
+  {
+    flaw: 'WEB-SETTINGS-PROMPT-NAMES-01',
+    versions: [26, 31],
+    key: 'settings_help_web',
+    label: 'Connectors',
+  },
+  {
+    flaw: 'WEB-SETTINGS-PROMPT-NAMES-01',
+    versions: [26, 31],
+    key: 'settings_help_web',
+    label: 'Skills',
+  },
+  {
+    flaw: 'WEB-SETTINGS-PROMPT-NAMES-01',
+    versions: [26, 31],
+    key: 'settings_help_account',
+    label: 'Connectors',
+  },
+];
+
+function namesNoEntry(version: number, key: string, label: string): boolean {
+  return PROMPT_NAMES_WITHOUT_AN_ENTRY.some(
+    (gap) => gap.key === key && gap.label === label && gap.versions.includes(version),
+  );
+}
+
 function knownGap(version: number, key: string, label: string): boolean {
   return KNOWN_GAPS.some(
     (gap) => gap.version === version && gap.key === key && gap.label === label,
@@ -130,10 +171,14 @@ interface MenuItem {
   readonly label: string;
 }
 
+/** What web Settings lists by name: the rail entries and the Help link under the rail. */
 function navItems(groups: typeof WEB_SETTINGS_NAV_GROUPS): MenuItem[] {
-  return groups.flatMap((group) =>
-    group.items.map((item) => ({ group: group.label, label: item.label })),
-  );
+  return [
+    ...groups.flatMap((group) =>
+      group.items.map((item) => ({ group: group.label, label: item.label })),
+    ),
+    ...WEB_SETTINGS_FOOTER_LINKS.map((link) => ({ group: undefined, label: link.label })),
+  ];
 }
 
 function sourceItems(file: string, pattern: RegExp): MenuItem[] {
@@ -255,11 +300,50 @@ describe('Settings sections the chat system prompt names', () => {
     (surface) => {
       const guidance = settingsGuidanceFor(surface);
       const menu = menuNamedBy(surface);
-      for (const key of [`settings_help_${guidance}`, `account_help_${guidance}`]) {
-        for (const label of SECTION_LABELS[key] ?? []) {
-          expect(MENU_LABELS[menu], `${surface} is sent to ${label} by ${key}`).toContain(label);
+      for (const version of SERVABLE_VERSIONS) {
+        const sections = chatSystemPromptSections(version);
+        for (const key of [`settings_help_${guidance}`, `account_help_${guidance}`]) {
+          const text = sections[key];
+          for (const label of SECTION_LABELS[key] ?? []) {
+            if (namesNoEntry(version, key, label)) continue;
+            // A version is held to the labels it names: one that names Plugins
+            // instead of Connectors is not asked for a Connectors entry.
+            if (text !== undefined && !new RegExp(`\\b${escapeRegExp(label)}\\b`, 'u').test(text)) {
+              continue;
+            }
+            expect(
+              MENU_LABELS[menu],
+              `v${version} sends ${surface} users to ${label} by ${key}`,
+            ).toContain(label);
+          }
         }
       }
+    },
+  );
+
+  it('holds a version that is not listed as exempt to the rail: v32 naming Connectors would fail', () => {
+    expect(namesNoEntry(26, 'settings_help_web', 'Connectors')).toBe(true);
+    expect(namesNoEntry(31, 'settings_help_web', 'Skills')).toBe(true);
+    expect(namesNoEntry(32, 'settings_help_web', 'Connectors')).toBe(false);
+    expect(namesNoEntry(26, 'settings_help_web', 'Plugins')).toBe(false);
+    expect(MENU_LABELS.web).not.toContain('Connectors');
+  });
+
+  it.each(
+    PROMPT_NAMES_WITHOUT_AN_ENTRY.flatMap((gap) =>
+      gap.versions.map((version) => ({ ...gap, version })),
+    ),
+  )(
+    '$flaw: v$version still names $label in $key, which web Settings has no entry for',
+    ({ key, label, version }) => {
+      expect(
+        SERVABLE_VERSIONS,
+        `v${version} is no longer served: take it out of the entry for ${label}`,
+      ).toContain(version);
+      expect(chatSystemPromptSections(version)[key]).toMatch(
+        new RegExp(`\\b${escapeRegExp(label)}\\b`, 'u'),
+      );
+      expect(MENU_LABELS.web, `${label} is an entry again: remove this entry`).not.toContain(label);
     },
   );
 

@@ -52,7 +52,7 @@ Where the two disagree on whether the feature exists on an app, the case is list
 
 **Use cases**
 
-- A person opens Settings > Skills on the web to see the built-in skills and searches for a PDF skill.
+- A person opens Settings > Plugins > Skills on the web to see the built-in skills and searches for a PDF skill.
 - A mobile user in Cloud mode opens Skills, searches 'report' and sees which matching skills are installed.
 - A developer runs /skills in the CLI to see the skills the agent will be offered.
 - A developer opens the Skills quick pick in VS Code to see which workspace skills are on.
@@ -101,7 +101,7 @@ Where the two disagree on whether the feature exists on an app, the case is list
 
 - Server environment setting AGI_USER_SKILL_AUTHORING: any value other than 0 leaves authoring on; it controls the canAuthorSkills flag in the list response (apps/web/lib/services/user-skill-authoring.ts:5-12, apps/web/.env.example:406-408).
 - Server setting SKILLS_LAYERS adds extra skill folders to the catalogue (apps/web/lib/services/skill-catalog-service.ts:168-236).
-- Workspace admin switch for the Skills feature (capability canUseSkills); when closed, Settings > Skills shows a notice instead of the list (apps/web/features/settings/components/WebSettingsModal.tsx:243-258).
+- Workspace admin switch for the Skills feature (capability canUseSkills); when closed, Settings > Plugins > Skills shows a notice instead of the list (apps/web/features/settings/components/WebSettingsModal.tsx:243-258).
 
 ## 3. Current implementation
 
@@ -146,7 +146,7 @@ From reading the code. Not a test result.
 
 **Acceptance criteria**
 
-1. Web Settings > Skills lists built-in skills each with name and description, and the status filter separates installed from not installed.
+1. Web Settings > Plugins > Skills lists built-in skills each with name and description, and the status filter separates installed from not installed.
 2. A skill the account switched off still appears in the whole catalogue but not in the default list or the composer picker (apps/web/app/api/skills/__tests__/skill-catalog-param.test.ts:204-216).
 3. A draft skill shows a draft label and has no Install action.
 4. Mobile in Cloud mode shows the list; in Local mode it shows the gate with no network request.
@@ -177,7 +177,7 @@ From reading the code. Not a test result.
 | service | skills-directory | `apps/web/features/directory/services/skills-directory.ts` | Fetches the catalogue and installed names; maps to entries, filters and manage rows (lines 141-282). |
 | hook | useDirectoryAdapter | `apps/web/features/directory/hooks/useDirectoryAdapter.ts` | Loads the skills section, handles retry and refresh events (lines 475-533). |
 | screen | Settings nav 'Skills' | `packages/ui/ui/src/settings-nav.ts` | Puts Skills in the Customize group (line 376). |
-| screen | Public /skills page | `apps/web/app/skills/page.tsx` | Redirects signed-in users to Settings > Skills, lists built-in skills for signed-out visitors (lines 20-49). |
+| screen | Public /skills page | `apps/web/app/skills/page.tsx` | Redirects signed-in users to Settings > Plugins > Skills, lists built-in skills for signed-out visitors (lines 20-49). |
 | config | skills-catalog-read rate limit | `apps/web/lib/rate-limit.ts` | 300 reads per minute for catalogue reads (lines 311-317). |
 | screen | SkillsScreen | `apps/mobile/src/features/skills/SkillsScreen.tsx` | Mobile list, search, gate, states and row actions. |
 | service | mobile skills service | `apps/mobile/src/features/skills/service.ts` | Calls /api/skills, ?catalog=all and /api/skills/installs (lines 17-18, 56-75). |
@@ -196,7 +196,7 @@ From reading the code. Not a test result.
 
 | Step | Runs on | Source |
 |---|---|---|
-| Web: opening Settings > Skills requests GET /api/skills?catalog=all and GET /api/skills/installs together, and shows a spinner meanwhile. | device | apps/web/features/directory/hooks/useDirectoryAdapter.ts:475-484; apps/web/features/directory/services/skills-directory.ts:269-282 |
+| Web: opening Settings > Plugins > Skills requests GET /api/skills?catalog=all and GET /api/skills/installs together, and shows a spinner meanwhile. | device | apps/web/features/directory/hooks/useDirectoryAdapter.ts:475-484; apps/web/features/directory/services/skills-directory.ts:269-282 |
 | The server applies a rate limit, finds the signed-in account, checks whether the workspace allows plugins, loads the bundled skill catalogue (cached 60 seconds) and reads the account's install overrides. | our servers | apps/web/app/api/skills/route.ts:141-153; apps/web/lib/services/skill-catalog-service.ts:52, 239-262 |
 | The server adds the account's personal skills, plugin-directory skills, each skill's origin and measured install totals, validates the answer against the shared schema and replies; a bad shape clears the catalogue cache. | our servers | apps/web/app/api/skills/route.ts:156-203 |
 | The client maps entries to cards with installed state, filters and sort, and renders the list. | device | apps/web/features/directory/services/skills-directory.ts:141-255 |
@@ -264,7 +264,7 @@ What has actually been seen by a person is in the Status table above. This secti
 - **Web default versus whole catalogue**
   1. Sign in on the web.
   2. Switch off a built-in skill from its detail view.
-  3. Open Settings > Skills and use the Status filter.
+  3. Open Settings > Plugins > Skills and use the Status filter.
   4. Open the composer slash menu.
   - Expected: The skill shows as not installed in the catalogue and is absent from the composer slash menu.
 - **Mobile Local mode gate**
@@ -282,7 +282,7 @@ What has actually been seen by a person is in the Status table above. This secti
   - Expected: The skill is gone from the list and present again after switching it back on.
 - **Workspace closes Skills**
   1. Have a workspace admin switch the Skills feature off.
-  2. Open Settings > Skills as a member.
+  2. Open Settings > Plugins > Skills as a member.
   - Expected: A notice replaces the list.
 
 **Where to look when it fails**

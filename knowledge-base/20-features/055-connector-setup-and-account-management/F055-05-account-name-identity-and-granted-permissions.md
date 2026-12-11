@@ -59,7 +59,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Where to find it**
 
-- Web and Desktop: Settings, Connectors, open a connected connector; sections 'Connected account' and 'Permissions granted' (useConnectorsSettingsAdapter.tsx:1170-1262).
+- Web and Desktop: Settings, Plugins, Connectors, open a connected connector; sections 'Connected account' and 'Permissions granted' (useConnectorsSettingsAdapter.tsx:1170-1262).
 - Mobile: Settings, Connectors, open a connected row; row 'Account' and section 'Granted access' (ConnectorAccountSummary.tsx; ConnectorDetailScreen.tsx:895-925).
 - VS Code: hover a connector in the Connectors tree; lines 'Can make changes', 'Can read only', 'Other access' (connectorPresentation.ts:50-70).
 - CLI: not shown (cloud/connectors.rs:176-215 prints name, state, health only).

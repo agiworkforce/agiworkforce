@@ -2502,7 +2502,7 @@
               "who_uses_it": "Prospective users and signed-in users creating artifacts.",
               "problems_solved": [
                 "See which skills ship with every account before signing in (apps/web/app/skills/SignedOutSkills.tsx:21-26)",
-                "Skill descriptions written for the model are shortened into one buyer-readable line (apps/web/app/skills/public-skill-summary.ts:24-35)",
+                "Skill descriptions written for the model are shortened into one buyer-readable line (apps/web/features/skills/lib/public-skill-summary.ts:24-35)",
                 "Start from an example without a blank page"
               ],
               "use_cases": [
@@ -2623,7 +2623,7 @@
               {
                 "kind": "service",
                 "name": "publicSkillSummary",
-                "path": "apps/web/app/skills/public-skill-summary.ts",
+                "path": "apps/web/features/skills/lib/public-skill-summary.ts",
                 "role": "Shortens skill descriptions to one line of at most 160 characters"
               },
               {
@@ -2836,7 +2836,7 @@
                   "covers": "Signed-out explanation in the first response, sign-up beside sign-in, built-in list, outage, empty list, signed-in redirect to the skills section, server component"
                 },
                 {
-                  "path": "apps/web/app/skills/__tests__/public-skill-summary.test.ts",
+                  "path": "apps/web/features/skills/lib/public-skill-summary.test.ts",
                   "covers": "Summary shortening (contents not opened)"
                 },
                 {
@@ -8362,7 +8362,7 @@
             "user_experience": {
               "where_to_find_it": [
                 "Web sign-in and sign-up screen: buttons Continue with <provider> above the email field (apps/web/features/auth/AuthProviderButtons.tsx:15-64; apps/web/features/auth/AuthEmailStep.tsx:98-106).",
-                "Web Settings, Security: section headed Sign-in methods with Connect, Disconnect and Remove (apps/web/features/settings/sections/SecuritySection.tsx:241-244; SignInMethodsPanel.tsx:513-532).",
+                "Web Settings, Account, Security: section headed Sign-in methods with Connect, Disconnect and Remove (apps/web/features/settings/sections/SecuritySection.tsx:241-244; SignInMethodsPanel.tsx:513-532).",
                 "Desktop: Continue in browser then the same web screen in the browser (apps/desktop/electron/browserSignIn.ts:44-47); Settings in the Desktop window is a web page the window policy allows [inferred from apps/desktop/electron/windowPolicy.ts:102-110].",
                 "Mobile sign-in screen: provider buttons labelled Continue with <provider>, Apple button on iOS (apps/mobile/src/features/auth/components/MobileSignIn.tsx:67-71, 325-362); Mobile Settings: Sign-in methods group listing linked methods and Add or remove a sign-in method (Web) (apps/mobile/src/features/settings/account-security/index.tsx:600-640).",
                 "CLI, VS Code, Chrome: the provider runs on the web page the app opens (doc: area brief)."
@@ -8945,7 +8945,7 @@
             },
             "user_experience": {
               "where_to_find_it": [
-                "Web Settings, Security: panel headed Passkeys with Add a passkey, Rename and Remove (apps/web/features/settings/components/Settings/PasskeysPanel.tsx:361-495; apps/web/features/settings/sections/SecuritySection.tsx:246).",
+                "Web Settings, Account, Security: panel headed Passkeys with Add a passkey, Rename and Remove (apps/web/features/settings/components/Settings/PasskeysPanel.tsx:361-495; apps/web/features/settings/sections/SecuritySection.tsx:246).",
                 "Web sign-in: button Sign in with a passkey or security key on the first screen, and Use a passkey or security key in the Try another way to sign in picker (apps/web/features/auth/AuthEmailStep.tsx:124; apps/web/features/auth/AuthMethodPicker.tsx:18, 67).",
                 "Mobile: Settings, Account security, row Passkeys and security keys; inside, Add a passkey or security key opens the web (apps/mobile/src/features/settings/account-security/PasskeysSection.tsx:25, 258-269).",
                 "Desktop: the Settings page is the web Security section shown in the Desktop window [inferred]; passkey enrolment there is unverified.",
@@ -9294,7 +9294,7 @@
                 {
                   "name": "Desktop",
                   "steps": [
-                    "Desktop, Settings, Security, Add a passkey."
+                    "Desktop, Settings, Account, Security, Add a passkey."
                   ],
                   "expected": "Unknown; record what happens (not verified in this repo)."
                 }
@@ -9471,7 +9471,7 @@
             },
             "user_experience": {
               "where_to_find_it": [
-                "Web: Settings > Security page (heading 'Security', 'Sign-in methods, two-factor, passkeys, password and sessions.') with an 'Authenticator app' card (apps/web/features/settings/sections/SecuritySection.tsx:231-250; TwoFactorEnrollment.tsx:485).",
+                "Web: Settings > Account > Security page (heading 'Security', 'Sign-in methods, two-factor, passkeys, password and sessions.') with an 'Authenticator app' card (apps/web/features/settings/sections/SecuritySection.tsx:231-250; TwoFactorEnrollment.tsx:485).",
                 "Desktop: the same Security page, because the public Desktop window shows the hosted web app (doc: AGENTS.md section 5).",
                 "Mobile: Settings account security, section titled 'Two-factor sign-in' (apps/mobile/src/features/settings/account-security/TwoFactorSection.tsx:245).",
                 "Recovery: web page /recover titled 'Recover your account' (apps/web/app/recover/page.tsx:25); mobile reset-password screen buttons 'Open Web Account' and 'Lost Your Email or Two-Factor Device?' (apps/mobile/app/(auth)/reset-password.tsx).",
@@ -19767,7 +19767,7 @@
                 "Signed-out /settings/connections: heading 'Your connections live in settings', button 'Sign in to see your connections', link 'Browse the MCP directory' (apps/web/app/settings/connections/page.tsx:17)."
               ],
               "journey": [
-                "Open Customize, Skills, Plugins or Connectors from settings, or follow a deep link.",
+                "Open Settings, then Plugins (web), and pick All, Connectors or Skills, or follow a deep link; Browse plugins opens the directory. Desktop's cloud settings modal still lists Customize with Skills, Connectors and Plugins.",
                 "Browse and search the directory.",
                 "Press install or Connect; a connector opens the provider's authorization and returns to the settings window.",
                 "After a GitHub connect, a toast reads 'GitHub connected.' or an error message.",
@@ -27961,8 +27961,8 @@
             },
             "user_experience": {
               "where_to_find_it": [
-                "Web: Settings > Appearance, rows 'Theme' (System, Light, Dark), 'Accent colour' (AGI amber, Green, Blue, Violet, Rose) and 'Contrast' (System, High) (apps/web/features/settings/sections/AppearanceSection.tsx:44,75-76; apps/web/shared/stores/web-settings-store.ts:13-19).",
-                "Desktop: the same hosted web Settings > Appearance, because the public desktop shows the hosted web app (doc: AGENTS.md section 5).",
+                "Web: Settings > General > Appearance, rows 'Theme' (System, Light, Dark), 'Accent colour' (AGI amber, Green, Blue, Violet, Rose) and 'Contrast' (System, High) (apps/web/features/settings/sections/AppearanceSection.tsx:44,75-76; apps/web/shared/stores/web-settings-store.ts:13-19).",
+                "Desktop: the same hosted web Settings > General > Appearance, because the public desktop shows the hosted web app (doc: AGENTS.md section 5).",
                 "Mobile: Settings > Appearance (System, Light, Dark) and Settings > Accent Color (Neutral, Blue, Cyan, Green, Lime, Yellow, Orange, Rose, Magenta, Violet) (apps/mobile/src/features/settings/index.tsx:673-683 region; apps/mobile/src/features/settings/appearance/index.tsx:14-18; apps/mobile/src/features/settings/accent-color/index.tsx:14-25).",
                 "CLI: type /theme for a picker or /theme <name> (apps/cli/src/tui/tui_app.rs:6372-6395); choices Auto, Dark, Light, Ansi, High Contrast Dark, High Contrast Light, Colorblind (apps/cli/src/tui/widgets/theme_picker.rs:1-20).",
                 "Chrome extension: Options page > Appearance > Theme (System, Light, Dark) (apps/extension/src/features/options/appearance-section.ts; apps/extension/src/features/appearance/themePreference.ts:5-9).",
@@ -28624,7 +28624,7 @@
             },
             "user_experience": {
               "where_to_find_it": [
-                "Web: Settings > Appearance > 'Chat font' (Default, Sans, Serif, Dyslexic friendly) and 'Chat text size' (Small, Default, Large) (apps/web/features/settings/sections/AppearanceSection.tsx:190-225 region, :215).",
+                "Web: Settings > General > Appearance > 'Chat font' (Default, Sans, Serif, Dyslexic friendly) and 'Chat text size' (Small, Default, Large) (apps/web/features/settings/sections/AppearanceSection.tsx:190-225 region, :215).",
                 "Desktop: the same hosted web page (doc: AGENTS.md section 5).",
                 "Mobile: the app follows the phone's text size (apps/mobile/src/shared/components/TextScaleBoundary.tsx); the code settings screen has 'Code font' and 'Transcript font' rows (apps/mobile/src/features/settings/code/index.tsx:203,216). Which menu row opens that screen is unknown.",
                 "CLI: no text-size control; the terminal's own font applies (none found in the code).",
@@ -29145,7 +29145,7 @@
             },
             "user_experience": {
               "where_to_find_it": [
-                "Web and desktop: any reply in chat; the only control is Settings > Appearance > 'Wrap long code lines' switch (AppearanceSection.tsx:235-240).",
+                "Web and desktop: any reply in chat; the only control is Settings > General > Appearance > 'Wrap long code lines' switch (AppearanceSection.tsx:235-240).",
                 "Mobile: replies in chat (apps/mobile/src/features/chat/components/MessageContentRenderer.tsx).",
                 "CLI: replies in the terminal (apps/cli/src/tui/markdown_renderer.rs).",
                 "VS Code: replies in the sidebar (webviewContent.ts:1412-1438).",
@@ -31417,7 +31417,7 @@
                 "A frozen spinner that looks like a hung screen (design intent: slow it instead). (globals.css:1929-1938)"
               ],
               "use_cases": [
-                "A Web user chooses Reduced in Settings, Appearance, Motion and the sidebar mark stops shining.",
+                "A Web user chooses Reduced in Settings, General, Appearance, Motion and the sidebar mark stops shining.",
                 "A phone user turns on Reduce Motion in iOS and the AGI mark stays still.",
                 "A CLI user sets ui.reduced_motion true and the spinner becomes a dot.",
                 "A screen-reader or script user runs the CLI with --plain and the spinner is a still dot."
@@ -31425,7 +31425,7 @@
             },
             "user_experience": {
               "where_to_find_it": [
-                "Web (and Desktop, which shows the hosted web app): Settings > Appearance > Motion, two buttons System and Reduced. (apps/web/features/settings/sections/AppearanceSection.tsx:116-145)",
+                "Web (and Desktop, which shows the hosted web app): Settings > General > Appearance > Motion, two buttons System and Reduced. (apps/web/features/settings/sections/AppearanceSection.tsx:116-145)",
                 "Mobile: no in-app control; follows the device setting. (apps/mobile/src/ui/theme/useReduceMotion.ts:60-85)",
                 "CLI: config key reduced-motion (also ui.reduced-motion, ui.reduced_motion), or plain output. (apps/cli/src/config.rs:1464-1465,1572-1577; apps/cli/src/lib.rs:5949-5950)",
                 "VS Code: follows the OS setting only. (webviewContent.ts:2774-2781)",
@@ -31784,7 +31784,7 @@
                 {
                   "name": "Web Reduced setting",
                   "steps": [
-                    "Open Web, Settings, Appearance.",
+                    "Open Web, Settings, General, Appearance.",
                     "Press Reduced under Motion.",
                     "Inspect the html element."
                   ],
@@ -31984,7 +31984,7 @@
             },
             "user_experience": {
               "where_to_find_it": [
-                "Web (and Desktop): Settings > Appearance > Theme, buttons System, Light, Dark (aria-labels 'System theme', 'Light theme', 'Dark theme'). (AppearanceSection.tsx:23-27,44-67)",
+                "Web (and Desktop): Settings > General > Appearance > Theme, buttons System, Light, Dark (aria-labels 'System theme', 'Light theme', 'Dark theme'). (AppearanceSection.tsx:23-27,44-67)",
                 "Web: also a theme action in the command palette. (CommandPalette.tsx:143-161 per brief; not opened)",
                 "Mobile: Settings > Appearance, rows System ('Match this device.'), Light ('Bright neutral interface.'), Dark ('Dark neutral interface.'). (apps/mobile/src/features/settings/appearance/index.tsx:13-17)",
                 "CLI: /theme opens a picker titled Theme; /theme <name> sets directly; list: Auto, Dark, Light, Ansi, High Contrast Dark, High Contrast Light, Colorblind. (apps/cli/src/tui/tui_app.rs:6371-6392; tui/widgets/theme_picker.rs:41-71)",
@@ -32556,7 +32556,7 @@
             },
             "user_experience": {
               "where_to_find_it": [
-                "Web (and Desktop): Settings > Appearance > Contrast, a dropdown with System and High; hint 'System follows your device setting.' (AppearanceSection.tsx:155-173)",
+                "Web (and Desktop): Settings > General > Appearance > Contrast, a dropdown with System and High; hint 'System follows your device setting.' (AppearanceSection.tsx:155-173)",
                 "Mobile: device accessibility setting (iOS darker system colours; Android high text contrast). No in-app toggle. (apps/mobile/src/ui/theme/useSystemHighContrast.ts:36-50)",
                 "Chrome: OS forced-colours. No in-app toggle. (apps/extension/src/tokens.ts:36-60)",
                 "CLI: /theme then High Contrast Dark or High Contrast Light. (theme_picker.rs:41-70)",
@@ -32569,7 +32569,7 @@
                 "Web: select labelled Contrast with options System and High."
               ],
               "journey": [
-                "Web: open Settings, Appearance, choose High under Contrast.",
+                "Web: open Settings, General, Appearance, choose High under Contrast.",
                 "Muted text and borders darken (or lighten in dark mode) and focus outlines thicken.",
                 "Choose System to follow the device again."
               ],
@@ -54847,7 +54847,7 @@
             },
             "user_experience": {
               "where_to_find_it": [
-                "Web and Electron Desktop: Settings, Connectors; and the directory panel with Connectors, Plugins and Skills sections (packages/ui/ui/src/directory/DirectoryPanel.tsx:394). Desktop shows the hosted web app per AGENTS.md section 5 [inferred for this feature].",
+                "Web and Electron Desktop: Settings, Plugins, Connectors; and the directory panel with Connectors, Plugins and Skills sections (packages/ui/ui/src/directory/DirectoryPanel.tsx:394). Desktop shows the hosted web app per AGENTS.md section 5 [inferred for this feature].",
                 "Retained Tauri desktop code has its own Connectors settings in DesktopCloudSettingsModal (apps/desktop/src/features/settings/DesktopCloudSettingsModal.tsx:731)",
                 "Mobile: Settings, Connectors screen (apps/mobile/src/features/settings/cloud-connectors/index.tsx:507)",
                 "CLI: `agi connectors` lists and disconnects; `agi plugin ...`; `/skills import <path>` in the terminal (apps/cli/src/lib.rs:1275, apps/cli/src/lib.rs:2017, apps/cli/src/tui/tui_app.rs:6169)",
@@ -60269,7 +60269,7 @@
             },
             "user_experience": {
               "where_to_find_it": [
-                "Web and Desktop: Settings, Appearance, row 'Chat text size' with options Small, Default, Large (apps/web/features/settings/sections/AppearanceSection.tsx:211-229).",
+                "Web and Desktop: Settings, General, Appearance, row 'Chat text size' with options Small, Default, Large (apps/web/features/settings/sections/AppearanceSection.tsx:211-229).",
                 "Browser zoom: browser feature; layout tiers in apps/web/shared/components/layout/app-shell-layout.ts:20-40.",
                 "Mobile: no in-app text size setting; follows the device Text Size (doc: docs/decisions/2026-11-13-founder-decisions.md:80-82).",
                 "VS Code: text follows the editor font size (webviewContent.ts:230-236).",
@@ -60739,7 +60739,7 @@
             },
             "user_experience": {
               "where_to_find_it": [
-                "Web and Desktop: Settings, Appearance, row 'Motion' with buttons 'System' and 'Reduced' and hint 'Less animation in replies and the interface. System follows your device.' (apps/web/features/settings/sections/AppearanceSection.tsx:115-140).",
+                "Web and Desktop: Settings, General, Appearance, row 'Motion' with buttons 'System' and 'Reduced' and hint 'Less animation in replies and the interface. System follows your device.' (apps/web/features/settings/sections/AppearanceSection.tsx:115-140).",
                 "Mobile: device Settings, Accessibility, Reduce Motion (no in-app control; doc: docs/decisions/2026-11-13-founder-decisions.md:80-82).",
                 "CLI: --plain flag, AGI_PLAIN, or ui.reduced_motion in config (apps/cli/src/lib.rs:439-440; apps/cli/src/config.rs:155).",
                 "VS Code and Chrome: OS setting only."
@@ -71413,7 +71413,7 @@
               "Up arrow recall",
               "Follow-up suggestions",
               "Related questions",
-              "Show follow-up suggestions in chats",
+              "Suggest follow-ups after web searches",
               "Suggested follow-ups"
             ],
             "summary": "CLI recalls earlier prompts with Up and Down and keeps them in history.txt. Suggestions are three follow-up questions shown after a reply: Web and Desktop show them after searched or research turns when the setting is on, Mobile shows them in Cloud chats, VS Code offers three fixed prompts in its native chat panel.",
@@ -71436,7 +71436,7 @@
               "where_to_find_it": [
                 "CLI: the TUI composer, keys Up and Down (apps/cli/src/tui/tui_app.rs:4184,4196); the line REPL also uses history.txt (apps/cli/src/repl/mod.rs:236).",
                 "Web and Desktop: pills under the last reply, group named 'Follow-up suggestions' with a 'Hide' button (apps/web/features/chat/components/FollowUpSuggestions.tsx).",
-                "Web and Desktop setting: 'Show follow-up suggestions in chats' (apps/web/features/settings/sections/GeneralSection.tsx:631).",
+                "Web and Desktop setting: 'Suggest follow-ups after web searches' (apps/web/features/settings/sections/GeneralSection.tsx:631).",
                 "Mobile: chips under the last Cloud answer (apps/mobile/app/(app)/chat/[id].tsx:2597).",
                 "VS Code: follow-up buttons in the native chat panel: Explain the selected code, Fix issues in the selection, Generate tests (apps/extension-vscode/src/features/chat-participant/chatParticipant.ts:685)."
               ],
@@ -71580,7 +71580,7 @@
                 "kind": "component",
                 "name": "FollowUpSuggestionsRow setting",
                 "path": "apps/web/features/settings/sections/GeneralSection.tsx",
-                "role": "The switch labelled 'Show follow-up suggestions in chats'."
+                "role": "The switch labelled 'Suggest follow-ups after web searches'."
               },
               {
                 "kind": "component",
@@ -94155,7 +94155,7 @@
               "Follow-up suggestions",
               "Suggested follow-ups",
               "Related questions",
-              "Show follow-up suggestions in chats",
+              "Suggest follow-ups after web searches",
               "S17.14"
             ],
             "summary": "After a finished answer the app can offer up to three short next questions. On web they are written by a model on our servers and saved on the message, but they show only for turns that searched, because a code default is off. Mobile shows them in Cloud chats. CLI has none.",
@@ -94175,7 +94175,7 @@
             },
             "user_experience": {
               "where_to_find_it": [
-                "Web and Desktop: a row of pill buttons under the last answer, group label Follow-up suggestions (apps/web/features/chat/components/FollowUpSuggestions.tsx; ChatMessageList.tsx:2013-2028). Setting: General, Show follow-up suggestions in chats (apps/web/features/settings/sections/GeneralSection.tsx:626-638).",
+                "Web and Desktop: a row of pill buttons under the last answer, group label Follow-up suggestions (apps/web/features/chat/components/FollowUpSuggestions.tsx; ChatMessageList.tsx:2013-2028). Setting: General, Suggest follow-ups after web searches (apps/web/features/settings/sections/GeneralSection.tsx:626-638).",
                 "Mobile: list labelled Suggested follow-ups, each button labelled Ask: <text> (apps/mobile/src/features/chat/components/FollowUpSuggestions.tsx, near lines 128-140).",
                 "CLI, Chrome, VS Code: no follow-up chip row found."
               ],
@@ -94198,7 +94198,7 @@
                 "On mobile, the same fallback applies once the fetch settles (mobile FollowUpSuggestions.tsx)."
               ],
               "settings": [
-                "Web General setting Show follow-up suggestions in chats; stored in web-settings-store.ts:80,135 and synced by CloudSettingsSync.tsx.",
+                "Web General setting Suggest follow-ups after web searches; stored in web-settings-store.ts:80,135 and synced by CloudSettingsSync.tsx.",
                 "Mobile: no follow-up toggle found."
               ]
             },
@@ -94288,7 +94288,7 @@
                 "kind": "component",
                 "name": "General settings row",
                 "path": "apps/web/features/settings/sections/GeneralSection.tsx",
-                "role": "Switch labelled Show follow-up suggestions in chats."
+                "role": "Switch labelled Suggest follow-ups after web searches."
               },
               {
                 "kind": "service",
@@ -94459,7 +94459,7 @@
                 {
                   "name": "Setting off",
                   "steps": [
-                    "Turn off Show follow-up suggestions in chats."
+                    "Turn off Suggest follow-ups after web searches."
                   ],
                   "expected": "No pills."
                 },
@@ -107686,7 +107686,7 @@
             "user_experience": {
               "where_to_find_it": [
                 "Web (and Desktop, which shows the hosted web chat per AGENTS.md section 5): the header bar of every fenced code block in an assistant message. Label text comes from the fence (packages/ui/unified-chat/src/components/markdown/CodeBlock.tsx:178).",
-                "Web theme choice: Settings, Appearance section, a code theme select listing GitHub, GitHub dimmed, GitHub high contrast, Catppuccin, Dracula soft, Everforest (apps/web/features/settings/sections/AppearanceSection.tsx:246-264; labels at packages/ui/unified-chat/src/components/markdown/shikiHighlighter.ts:58-73).",
+                "Web theme choice: Settings, General, Appearance section, a code theme select listing GitHub, GitHub dimmed, GitHub high contrast, Catppuccin, Dracula soft, Everforest (apps/web/features/settings/sections/AppearanceSection.tsx:246-264; labels at packages/ui/unified-chat/src/components/markdown/shikiHighlighter.ts:58-73).",
                 "Mobile: header row of the code card, language name in lower case or 'Plain text' (apps/mobile/src/features/chat/components/CodeCard.tsx:385).",
                 "CLI: header line '┌─ <language> ─' above the block, '┌─ code ─' when no language (apps/cli/src/tui/markdown_renderer.rs:185-193).",
                 "Chrome side panel: small bar above the block with the language and a copy button (apps/extension/src/features/side-panel/markdown.ts:314-347).",

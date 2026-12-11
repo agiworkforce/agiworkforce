@@ -29,7 +29,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** The user writes a prompt (instructions or a plain-language request) and a saved routine is created from it.
 - **Code:** done. Evidence present: apps/web/features/schedules/components/SchedulesPage.tsx:1016; apps/web/features/schedules/components/ScheduleForm.tsx:208; apps/web/features/schedules/components/SchedulesPage.tsx:511; apps/web/app/api/schedules/route.ts:128
-- **Where to find it:** Scheduled > New task (labels found in the code)
+- **Where to find it:** Scheduled > New task (some labels not found in the code; trust the screen)
 - **Needs:** a plan that can create schedules
 - **Steps:**
   1. Click Scheduled in the sidebar, then click New task.
@@ -53,7 +53,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** A routine has a user-set name and an optional description, both editable.
 - **Code:** done. Evidence present: apps/web/features/schedules/components/ScheduleForm.tsx:173; apps/web/features/schedules/components/ScheduleForm.tsx:189; apps/web/features/schedules/components/SchedulesPage.tsx:511; apps/web/app/api/schedules/route.ts:128
-- **Where to find it:** Scheduled > New task > Schedule Name and Description (edit later with Scheduled > routine card > Edit Schedule) (labels found in the code)
+- **Where to find it:** Scheduled > New task > Schedule Name and Description (edit later with Scheduled > routine card > Edit Schedule) (some labels not found in the code; trust the screen)
 - **Needs:** a plan that can create schedules
 - **Steps:**
   1. Click Scheduled, then New task.
@@ -65,7 +65,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** A multi-line editor to write and later edit the routine's instructions.
 - **Code:** done. Evidence present: apps/web/features/schedules/components/ScheduleForm.tsx:210; apps/web/features/schedules/components/ScheduleForm.tsx:215; apps/web/features/schedules/components/SchedulesPage.tsx:510; apps/web/app/api/schedules/[id]/route.ts:75
-- **Where to find it:** Scheduled > New task > Task Instructions (later: routine card > Edit Schedule > Task Instructions) (labels found in the code)
+- **Where to find it:** Scheduled > New task > Task Instructions (later: routine card > Edit Schedule > Task Instructions) (path not confirmed in the code; trust the screen)
 - **Needs:** a plan that can create schedules
 - **Steps:**
   1. Click Scheduled, then New task.
@@ -113,7 +113,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** A routine can be set to run once at a chosen future date and time.
 - **Code:** done. Evidence present: apps/web/features/schedules/components/ScheduleForm.tsx:306; apps/web/features/schedules/components/ScheduleForm.tsx:325; apps/web/lib/services/schedule-service.ts:798; apps/web/app/api/schedules/route.ts:128
-- **Where to find it:** Scheduled > New task > Frequency > One Time > Run At (labels found in the code)
+- **Where to find it:** Scheduled > New task > Frequency > One Time > Run At (some labels not found in the code; trust the screen)
 - **Steps:**
   1. Click Scheduled, then New task.
   2. Set Frequency to One Time.
@@ -124,7 +124,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** A routine can repeat on a cadence (daily/weekly/monthly or similar) and fires on each occurrence.
 - **Code:** done. Evidence present: apps/web/features/schedules/components/ScheduleForm.tsx:308; apps/web/lib/services/schedule-service.ts:807; apps/web/app/api/cron/run-schedules/route.ts:47
-- **Where to find it:** Scheduled > New task > Frequency > Daily, Weekly or Monthly (labels found in the code)
+- **Where to find it:** Scheduled > New task > Frequency > Daily, Weekly or Monthly (some labels not found in the code; trust the screen)
 - **Steps:**
   1. Click Scheduled, then New task.
   2. Set Frequency to Daily, then set Local Time.
@@ -135,7 +135,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** The user sets the time zone a routine's times are interpreted in.
 - **Code:** done. Evidence moved: apps/web/features/schedules/components/ScheduleForm.tsx:428 (quoted code not found in the file now); apps/web/lib/services/schedule-service.ts:716; apps/web/app/api/schedules/route.ts:128
-- **Where to find it:** Scheduled > New task > Time Zone (labels found in the code)
+- **Where to find it:** Scheduled > New task > Time Zone (path not confirmed in the code; trust the screen)
 - **Steps:**
   1. Click Scheduled, then New task.
   2. Click the Time Zone field and type a city or region in Search by city or region…
@@ -146,7 +146,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** Beyond simple daily/weekly, a routine accepts advanced recurrence (cron, intervals, iCalendar rules, run windows).
 - **Code:** done. Evidence present: apps/web/features/schedules/components/ScheduleForm.tsx:311; apps/web/features/schedules/components/ScheduleForm.tsx:312; apps/web/lib/services/schedule-service.ts:786; apps/web/app/api/schedules/route.ts:128
-- **Where to find it:** Scheduled > New task > Frequency > Interval, Custom Cron or Recurrence Rule (labels found in the code)
+- **Where to find it:** Scheduled > New task > Frequency > Interval, Custom Cron or Recurrence Rule (path not confirmed in the code; trust the screen)
 - **Steps:**
   1. Click Scheduled, then New task.
   2. Set Frequency to Interval and fill Repeat Every, or Custom Cron and fill Cron Expression, or Recurrence Rule and fill Recurrence Rule.
@@ -157,7 +157,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** A routine can be set to run when an external event happens (GitHub, Slack, Gmail, Calendar, webhook) and it runs when the event arrives.
 - **Code:** done. Evidence moved: apps/web/features/schedules/components/ScheduleForm.tsx:313; apps/web/features/schedules/components/ScheduleTriggersPanel.tsx:397; apps/web/lib/triggers/trigger-fire.ts:135 (quoted code not found in the file now); apps/web/lib/services/scheduled-agent-executor.ts:593 (quoted code not found in the file now)
-- **Where to find it:** Scheduled > New task > Frequency > When An Event Happens (labels found in the code)
+- **Where to find it:** Scheduled > New task > Frequency > When An Event Happens (some labels not found in the code; trust the screen)
 - **Needs:** a connected account for the chosen service (for example GitHub or Gmail) to test a real event
 - **Steps:**
   1. Click Scheduled, then New task.
@@ -261,7 +261,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** An existing routine's timing and settings can be edited and saved.
 - **Code:** done. Evidence present: apps/web/features/schedules/components/ScheduleCard.tsx:404; apps/web/features/schedules/components/SchedulesPage.tsx:510; apps/web/app/api/schedules/[id]/route.ts:75
-- **Where to find it:** Scheduled > routine card > Edit Schedule (labels found in the code)
+- **Where to find it:** Scheduled > routine card > Edit Schedule (path not confirmed in the code; trust the screen)
 - **Needs:** a saved routine
 - **Steps:**
   1. Click Scheduled and click the Edit Schedule icon on a routine card.
@@ -273,7 +273,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** A routine can be deleted, after a confirmation, and stops running.
 - **Code:** done. Evidence present: apps/web/features/schedules/components/ScheduleCard.tsx:500; apps/web/features/schedules/components/SchedulesPage.tsx:1402; apps/web/features/schedules/components/SchedulesPage.tsx:726; apps/web/app/api/schedules/[id]/route.ts:91
-- **Where to find it:** Scheduled > routine card menu > Delete (labels found in the code)
+- **Where to find it:** Scheduled > routine card menu > Delete (path not confirmed in the code; trust the screen)
 - **Needs:** a saved routine; the deletion is permanent
 - **Steps:**
   1. Click Scheduled and open the menu on a routine.
@@ -297,7 +297,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** Per routine, the user caps what it may spend (cost, credits, or number of runs).
 - **Code:** done. Evidence present: apps/web/features/schedules/components/ScheduleForm.tsx:763; apps/web/lib/services/schedule-service.ts:1585
-- **Where to find it:** Scheduled > New task > Maximum Runs and Credit Cap (labels found in the code)
+- **Where to find it:** Scheduled > New task > Maximum Runs and Credit Cap (path not confirmed in the code; trust the screen)
 - **Needs:** a plan that can create schedules
 - **Steps:**
   1. Click Scheduled, then New task.

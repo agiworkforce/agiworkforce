@@ -1196,7 +1196,7 @@
     "S3.11",
     "S3.12"
    ],
-   "description": "A passkey is a device-held login key. On Web a signed-in person can add, rename and remove passkeys in Settings, Security, and sign in with one from the first screen when the deployment turns it on. Mobile lists and removes passkeys but adds them on the web and has no passkey sign-in.",
+   "description": "A passkey is a device-held login key. On Web a signed-in person can add, rename and remove passkeys in Settings, Account, Security, and sign in with one from the first screen when the deployment turns it on. Mobile lists and removes passkeys but adds them on the web and has no passkey sign-in.",
    "area": "3",
    "area_title": "Authentication and onboarding screens",
    "implementation": {
@@ -9901,7 +9901,7 @@
     "Up arrow recall",
     "Follow-up suggestions",
     "Related questions",
-    "Show follow-up suggestions in chats",
+    "Suggest follow-ups after web searches",
     "Suggested follow-ups"
    ],
    "description": "CLI recalls earlier prompts with Up and Down and keeps them in history.txt. Suggestions are three follow-up questions shown after a reply: Web and Desktop show them after searched or research turns when the setting is on, Mobile shows them in Cloud chats, VS Code offers three fixed prompts in its native chat panel.",
@@ -12992,7 +12992,7 @@
     "Follow-up suggestions",
     "Suggested follow-ups",
     "Related questions",
-    "Show follow-up suggestions in chats",
+    "Suggest follow-ups after web searches",
     "S17.14"
    ],
    "description": "After a finished answer the app can offer up to three short next questions. On web they are written by a model on our servers and saved on the message, but they show only for turns that searched, because a code default is off. Mobile shows them in Cloud chats. CLI has none.",
@@ -63405,7 +63405,7 @@
     "S86.01",
     "S86.02"
    ],
-   "description": "Settings, Security on web (and desktop, which shows the web page) lists every way the account can sign in, lets the person remove one, and changes the password. Removal and some password changes need a fresh re-check. The phone lists methods and changes the password but sends add and remove to the web.",
+   "description": "Settings, Account, Security on web (and desktop, which shows the web page) lists every way the account can sign in, lets the person remove one, and changes the password. Removal and some password changes need a fresh re-check. The phone lists methods and changes the password but sends add and remove to the web.",
    "area": "86",
    "area_title": "Security and connected-access settings",
    "implementation": {

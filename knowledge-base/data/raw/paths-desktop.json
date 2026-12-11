@@ -215,9 +215,9 @@
           {
             "id": "S3.11",
             "reachable": "yes",
-            "where": "Settings > Security > Passkeys > Add a passkey",
+            "where": "Settings > Account > Security > Passkeys > Add a passkey",
             "steps": [
-              "Sign in, then open Settings and click Security.",
+              "Sign in, then open Settings and click Account, then scroll to Security.",
               "Scroll to the Passkeys section.",
               "Click Add a passkey and complete the system passkey prompt.",
               "Look for the new passkey in the list, with its own rename and remove controls.",
@@ -259,9 +259,9 @@
           {
             "id": "S3.13",
             "reachable": "yes",
-            "where": "Settings > Security > Authenticator app > Set up authenticator app",
+            "where": "Settings > Account > Security > Authenticator app > Set up authenticator app",
             "steps": [
-              "Open Settings, click Security, and find the Authenticator app block.",
+              "Open Settings, click Account, then scroll to Security, and find the Authenticator app block.",
               "Click Set up authenticator app.",
               "Add the shown key or QR code to an authenticator app on your phone, then type the six-digit code.",
               "Click Enable two-factor to confirm.",
@@ -310,7 +310,7 @@
           {
             "id": "S3.15",
             "reachable": "yes",
-            "where": "Settings > Security > Authenticator app > Set up authenticator app (codes appear after the code is accepted)",
+            "where": "Settings > Account > Security > Authenticator app > Set up authenticator app (codes appear after the code is accepted)",
             "steps": [
               "Finish the two-factor setup in S3.13 by entering a valid code.",
               "Read the Backup codes list that appears.",
@@ -361,9 +361,9 @@
           {
             "id": "S3.17",
             "reachable": "yes",
-            "where": "Settings > Security > Sign-in methods > Connect",
+            "where": "Settings > Account > Security > Sign-in methods > Connect",
             "steps": [
-              "Sign in, open Settings, and click Security.",
+              "Sign in, open Settings, and click Account, then scroll to Security.",
               "Find the Sign-in methods block.",
               "Click Connect on a provider such as Google, and finish the outside sign-in.",
               "Check that the row now shows the account and a Disconnect button.",
@@ -1420,10 +1420,10 @@
           {
             "id": "S4.35",
             "reachable": "yes",
-            "where": "Account menu > Settings > Customize > Skills",
+            "where": "Account menu > Settings > Plugins > Skills",
             "steps": [
               "Open the account menu and click Settings.",
-              "Under Customize, click Skills.",
+              "Click Plugins, then the Skills filter.",
               "Click New skill, fill in the editor, and click Create skill.",
               "Check the list for installed and available skills and their controls, then compare with Expected."
             ],
@@ -1447,9 +1447,9 @@
           {
             "id": "S4.36",
             "reachable": "yes",
-            "where": "Account menu > Settings > Customize > Plugins",
+            "where": "Account menu > Settings > Plugins",
             "steps": [
-              "Open the account menu, click Settings, then Customize > Plugins.",
+              "Open the account menu, click Settings, then Plugins.",
               "Compare the installed and available plugin lists.",
               "Click Install on an available plugin.",
               "Open a plugin's remove action and look for the Remove plugin? confirmation, then compare with Expected."
@@ -1474,9 +1474,9 @@
           {
             "id": "S4.37",
             "reachable": "yes",
-            "where": "Account menu > Settings > Customize > Connectors",
+            "where": "Account menu > Settings > Plugins > Connectors",
             "steps": [
-              "Open the account menu, click Settings, then Connectors under Customize.",
+              "Open the account menu, click Settings, then Plugins, then the Connectors filter.",
               "Look at the Connected tab and the list of services.",
               "Click Connect on one service, then Reconnect or Disconnect on a connected one (Disconnect asks to confirm).",
               "Compare with Expected: the list should update to the new state."
@@ -2902,7 +2902,7 @@
             "where": "Settings… > Appearance > Motion > Reduced (Settings… is in the app menu on the Mac)",
             "steps": [
               "Click the app menu, then Settings…, or press Command+,.",
-              "Click Appearance in the left list.",
+              "Click General in the left list and scroll to Appearance.",
               "Find the row labelled Motion and click Reduced.",
               "Look: the Motion row shows Reduced as pressed, and looping or moving animation in the chat and interface stops or becomes gentle. Click System to return."
             ],
@@ -2933,11 +2933,11 @@
             "where": "Settings… > Appearance > Theme > Light, Dark or System",
             "steps": [
               "Click the app menu, then Settings…, or press Command+,.",
-              "Click Appearance in the left list.",
+              "Click General in the left list and scroll to Appearance.",
               "In the row labelled Theme, click Light. Look: the window, chat and code blocks turn light.",
-              "Click Dark, then System. Look: the window follows the choice; with System, change the Mac's appearance in System Settings > Appearance and check the window changes too."
+              "Click Dark, then System. Look: the window follows the choice; with System, change the Mac's appearance in System Settings > General > Appearance and check the window changes too."
             ],
-            "needs": "none (for System: access to macOS System Settings > Appearance)",
+            "needs": "none (for System: access to macOS System Settings > General > Appearance)",
             "labels": [
               {
                 "text": "Settings…",
@@ -2964,7 +2964,7 @@
             "where": "Settings… > Appearance > Contrast > High",
             "steps": [
               "Click the app menu, then Settings…, or press Command+,.",
-              "Click Appearance in the left list.",
+              "Click General in the left list and scroll to Appearance.",
               "In the row labelled Contrast, open the drop-down and choose High.",
               "Look: text, borders and focus rings look stronger than before. Choose System to return."
             ],
@@ -4024,9 +4024,9 @@
           {
             "id": "S8.28",
             "reachable": "yes",
-            "where": "Settings > Appearance > Themes > Create Theme (the colour squares next to Background, Foreground and the other colour names in the Create Custom Theme dialog)",
+            "where": "Settings > General > Appearance > Themes > Create Theme (the colour squares next to Background, Foreground and the other colour names in the Create Custom Theme dialog)",
             "steps": [
-              "Open Settings and choose Appearance.",
+              "Open Settings and choose General, then scroll to Appearance.",
               "Scroll to the Themes heading and click Create Theme.",
               "In Create Custom Theme, click the small colour square next to Background.",
               "Look for a colour chooser that opens and changes the swatch and the hex text beside it."
@@ -4824,9 +4824,9 @@
           {
             "id": "S9.14",
             "reachable": "yes",
-            "where": "Settings > Skills (under the Customize group) > open a skill > \"Skill files\" tree",
+            "where": "Settings > Plugins > Skills (the Skills filter of the Plugins entry) > open a skill > \"Skill files\" tree",
             "steps": [
-              "Open Settings and click \"Skills\".",
+              "Open Settings and click Plugins, then the Skills filter.",
               "Open a skill that has folders.",
               "In the \"Skill files\" tree, click a folder row to expand it, then click again to collapse it.",
               "Look: the folder opens and closes and the file inside is reached, compared with Expected."
@@ -5215,9 +5215,9 @@
           {
             "id": "S9.31",
             "reachable": "yes",
-            "where": "Settings > Connectors > click a connector that uses sign-in > Permissions requested",
+            "where": "Settings > Plugins > Connectors > click a connector that uses sign-in > Permissions requested",
             "steps": [
-              "Open Settings, then click Connectors.",
+              "Open Settings, then click Plugins, then the Connectors filter.",
               "Click a connector that asks for sign-in permissions.",
               "Find the Permissions requested box and read each permission sentence with its Read or Write badge.",
               "Click Connect; the dialog Connect <name>? repeats the list with Deny and Allow buttons. Compare with Expected: what the connector may do and whether it is read or write."
@@ -5265,9 +5265,9 @@
           {
             "id": "S9.33",
             "reachable": "yes",
-            "where": "Settings > Connectors > click a connector",
+            "where": "Settings > Plugins > Connectors > click a connector",
             "steps": [
-              "Open Settings, click Connectors, then click a connector that is not connected.",
+              "Open Settings, click Plugins, then the Connectors filter, then click a connector that is not connected.",
               "Read the notice You're not connected to <name> yet. and the Connect button.",
               "Click Connect and finish the sign-in; the button should change to Connected.",
               "Open the remove control for a connected card (Disconnect) and check that the state returns to not connected. Compare with Expected."
@@ -5776,9 +5776,9 @@
           {
             "id": "S10.18",
             "reachable": "yes",
-            "where": "Settings > Connectors > (choose a service) > Connect",
+            "where": "Settings > Plugins > Connectors > (choose a service) > Connect",
             "steps": [
-              "Open Settings and then Connectors.",
+              "Open Settings and then Plugins, then the Connectors filter.",
               "Open a service and click \"Connect\" (or \"Add API key\" for key-based services).",
               "Complete the service's sign-in or key entry in the window or form that opens.",
               "Check the service now shows as connected; compare with Expected."
@@ -5799,9 +5799,9 @@
           {
             "id": "S10.19",
             "reachable": "yes",
-            "where": "Settings > Connectors > (service that needs reconnecting) > Reconnect",
+            "where": "Settings > Plugins > Connectors > (service that needs reconnecting) > Reconnect",
             "steps": [
-              "Open Settings and then Connectors.",
+              "Open Settings and then Plugins, then the Connectors filter.",
               "Find a service whose text says it needs reconnecting.",
               "Click \"Reconnect\" and complete the authorization again.",
               "Check the service is connected again and its settings are still there; compare with Expected."
@@ -5888,9 +5888,9 @@
           {
             "id": "S10.24",
             "reachable": "yes",
-            "where": "Settings > Skills > New skill > Import a SKILL.md",
+            "where": "Settings > Plugins > Skills > New skill > Import a SKILL.md",
             "steps": [
-              "Open Settings, then Skills.",
+              "Open Settings, then Plugins, then the Skills filter.",
               "Click the control that creates a new skill, which opens the \"New skill\" dialog.",
               "Click \"Import a SKILL.md\" and pick a SKILL.md file (.md or text).",
               "Check the name, description and instructions fields fill from the file; then click \"Create skill\" and compare with Expected."
@@ -6567,9 +6567,9 @@
           {
             "id": "S11.12",
             "reachable": "yes",
-            "where": "Settings > Appearance > Chat text size",
+            "where": "Settings > General > Appearance > Chat text size",
             "steps": [
-              "Open Settings and choose Appearance.",
+              "Open Settings and choose General, then scroll to Appearance.",
               "Set Chat text size to Large.",
               "Look at the chat text and check it grows without being cut off, compared with Expected."
             ],
@@ -6601,9 +6601,9 @@
           {
             "id": "S11.14",
             "reachable": "yes",
-            "where": "Settings > Appearance > Motion > Reduced",
+            "where": "Settings > General > Appearance > Motion > Reduced",
             "steps": [
-              "Open Settings and choose Appearance.",
+              "Open Settings and choose General, then scroll to Appearance.",
               "Under Motion, choose Reduced.",
               "Send a chat message and watch the reply animations and any looping indicators, compared with Expected."
             ],
@@ -7585,17 +7585,17 @@
           {
             "id": "S13.20",
             "reachable": "yes",
-            "where": "Settings > General > \"Show follow-up suggestions in chats\" switch; suggestions then appear under a chat reply",
+            "where": "Settings > General > \"Suggest follow-ups after web searches\" switch; suggestions then appear under a chat reply",
             "steps": [
               "Open Settings (command palette entry \"Settings\", shortcut Cmd+,) and open General.",
-              "Turn on the switch \"Show follow-up suggestions in chats\".",
+              "Turn on the switch \"Suggest follow-ups after web searches\".",
               "Go back to a chat, ask a question and wait for the reply to finish.",
               "Look under the reply for suggested follow-up questions; click one and check that it fills or sends the next message. Compare with Expected."
             ],
             "needs": "none",
             "labels": [
               {
-                "text": "Show follow-up suggestions in chats",
+                "text": "Suggest follow-ups after web searches",
                 "file": "apps/web/features/settings/sections/GeneralSection.tsx"
               },
               {
@@ -7943,7 +7943,7 @@
                 "file": "apps/web/features/chat/hooks/use-dictation.ts"
               }
             ],
-            "note": "The button is disabled when Settings > Voice > Dictation is off (VoiceSection in apps/web/features/settings/sections/VoiceSection.tsx). The stop behaviour was not traced."
+            "note": "The button is disabled when Settings > Capabilities > Voice > Dictation is off (VoiceSection in apps/web/features/settings/sections/VoiceSection.tsx). The stop behaviour was not traced."
           },
           {
             "id": "S13.37",
@@ -9853,16 +9853,16 @@
           {
             "id": "S17.14",
             "reachable": "yes",
-            "where": "Settings > General > \"Show follow-up suggestions in chats\" (switch on).",
+            "where": "Settings > General > \"Suggest follow-ups after web searches\" (switch on).",
             "steps": [
               "Open Settings and go to General.",
-              "Turn on \"Show follow-up suggestions in chats\".",
+              "Turn on \"Suggest follow-ups after web searches\".",
               "Send a question, wait for the answer, and check that suggested follow-up prompts appear below it and can be clicked."
             ],
             "needs": "a Free or paid account",
             "labels": [
               {
-                "text": "Show follow-up suggestions in chats",
+                "text": "Suggest follow-ups after web searches",
                 "file": "apps/web/features/settings/sections/GeneralSection.tsx"
               }
             ],
@@ -16533,12 +16533,12 @@
             "reachable": "yes",
             "where": "\"Research plan\" card > \"Add a source\" > \"Connected app\" > \"Choose an app\"",
             "steps": [
-              "In Settings, open \"Connectors\" and connect a work app.",
+              "In Settings, open Plugins, then the Connectors filter and connect a work app.",
               "Send a Deep Research question and wait for the plan card.",
               "In \"Add a source\", choose \"Connected app\", then pick the app in \"Choose an app\" and click \"Add\".",
               "Press \"Start research\" and check the app's name appears in the run's sources."
             ],
-            "needs": "a connected work app account (for example one connected under Settings > Connectors)",
+            "needs": "a connected work app account (for example one connected under Settings > Plugins > Connectors)",
             "labels": [
               {
                 "text": "Connected app",
@@ -18049,9 +18049,9 @@
           {
             "id": "S39.09",
             "reachable": "yes",
-            "where": "Settings > Reflect > Work in progress",
+            "where": "Settings > Wellbeing > Reflect > Work in progress",
             "steps": [
-              "Open Settings and choose Reflect.",
+              "Open Settings and choose Wellbeing, then scroll to Reflect and press Show Reflect.",
               "Wait for the recap to load, then scroll down.",
               "Look for a section titled Work in progress that lists chat titles with short descriptions.",
               "Compare: it should list the projects or ongoing work the assistant knows about."
@@ -19579,7 +19579,7 @@
           {
             "id": "S42.16",
             "reachable": "yes",
-            "where": "Settings > Time and focus > Quiet hours",
+            "where": "Settings > Wellbeing > Time and focus > Quiet hours",
             "steps": [
               "Open \"Settings\" from the account menu, then click \"Time and focus\".",
               "Turn on the \"Quiet hours\" switch, pick days, set the start and end times.",
@@ -19629,7 +19629,7 @@
           {
             "id": "S42.19",
             "reachable": "yes",
-            "where": "Settings > Reflect",
+            "where": "Settings > Wellbeing > Reflect",
             "steps": [
               "Open \"Settings\" from the account menu, then click \"Reflect\".",
               "Look at the heading \"Reflect\" and the activity chart below it.",
@@ -19656,7 +19656,7 @@
           {
             "id": "S42.21",
             "reachable": "yes",
-            "where": "Settings > Reflect > range \"Past year\"",
+            "where": "Settings > Wellbeing > Reflect > range \"Past year\"",
             "steps": [
               "Open \"Settings\" from the account menu, then click \"Reflect\".",
               "Open the \"Reflect range\" dropdown and choose \"Past year\".",
@@ -19679,7 +19679,7 @@
           {
             "id": "S42.22",
             "reachable": "yes",
-            "where": "Settings > Time and focus > Break reminder",
+            "where": "Settings > Wellbeing > Time and focus > Break reminder",
             "steps": [
               "Open \"Settings\" from the account menu, then click \"Time and focus\".",
               "Open the \"Break reminder\" dropdown and choose an interval such as \"30 minutes\".",
@@ -19702,7 +19702,7 @@
           {
             "id": "S42.23",
             "reachable": "yes",
-            "where": "Settings > Time and focus",
+            "where": "Settings > Wellbeing > Time and focus",
             "steps": [
               "Open \"Settings\" from the account menu, then click \"Time and focus\".",
               "Look for the \"Break reminder\" dropdown and the \"Quiet hours\" section with its switch.",
@@ -21516,7 +21516,7 @@
           {
             "id": "S49.03",
             "reachable": "yes",
-            "where": "Settings > Voice > Dictation language (dropdown; the Settings path to the Voice section was not traced)",
+            "where": "Settings > Capabilities > Voice > Dictation language (dropdown; the Settings path to the Voice section was not traced)",
             "steps": [
               "Open Settings and go to the Voice section.",
               "Turn on the Dictation switch, which enables the language dropdown.",
@@ -21798,9 +21798,9 @@
           {
             "id": "S53.01",
             "reachable": "yes",
-            "where": "Settings > Skills > Browse",
+            "where": "Settings > Plugins > Skills > Browse",
             "steps": [
-              "Sign in, open Settings, and click Skills under Customize.",
+              "Sign in, open Settings, and click Plugins, then the Skills filter.",
               "Click Browse at the top right of the Skills list.",
               "Scroll the catalogue and look for skills that are not installed yet.",
               "Click a skill name and check that its detail page opens, with an Install button if it is not installed.",
@@ -21817,14 +21817,14 @@
                 "file": "packages/ui/ui/src/settings-nav.ts"
               }
             ],
-            "note": "How Settings opens from the sidebar was not confirmed in the code; the Settings > Skills path is taken from the settings navigation."
+            "note": "How Settings opens from the sidebar was not confirmed in the code; the Settings > Plugins > Skills path is taken from the settings navigation."
           },
           {
             "id": "S53.02",
             "reachable": "yes",
-            "where": "Settings > Skills",
+            "where": "Settings > Plugins > Skills",
             "steps": [
-              "Open Settings and click Skills under Customize.",
+              "Open Settings and click Plugins, then the Skills filter.",
               "Look at the list: each row shows the skill name, its Author (You, AGI or Managed), Last updated, and a status.",
               "Compare with Expected: the list shows the skills installed or active for this account."
             ],
@@ -21844,9 +21844,9 @@
           {
             "id": "S53.03",
             "reachable": "yes",
-            "where": "Settings > Skills > Add > Create a skill",
+            "where": "Settings > Plugins > Skills > Add > Create a skill",
             "steps": [
-              "Open Settings, click Skills, then click Add.",
+              "Open Settings, click Plugins, then the Skills filter, then click Add.",
               "Click Create a skill.",
               "Type a Name, a Description and Instructions, then click Create skill.",
               "Look in the Skills list for the new skill with Author shown as You.",
@@ -21872,9 +21872,9 @@
           {
             "id": "S53.06",
             "reachable": "yes",
-            "where": "Settings > Skills > click a skill name",
+            "where": "Settings > Plugins > Skills > click a skill name",
             "steps": [
-              "Open Settings, click Skills.",
+              "Open Settings, click Plugins, then the Skills filter.",
               "Click any skill name in the list.",
               "Check that the detail page shows the description, the Source and access section, and a Skill files list.",
               "Click a file in Skill files and check that its contents show below.",
@@ -21896,9 +21896,9 @@
           {
             "id": "S53.07",
             "reachable": "yes",
-            "where": "Settings > Skills",
+            "where": "Settings > Plugins > Skills",
             "steps": [
-              "Open Settings, click Skills.",
+              "Open Settings, click Plugins, then the Skills filter.",
               "Read the name and any description shown on each row.",
               "Click a skill and check the Description field in the detail page.",
               "Compare with Expected: each skill shows its name and what it does."
@@ -21915,9 +21915,9 @@
           {
             "id": "S53.08",
             "reachable": "yes",
-            "where": "Settings > Skills > open an installed skill > Try in chat; or type / in the chat box",
+            "where": "Settings > Plugins > Skills > open an installed skill > Try in chat; or type / in the chat box",
             "steps": [
-              "Open Settings, click Skills, and open an installed skill.",
+              "Open Settings, click Plugins, then the Skills filter, and open an installed skill.",
               "Click Try in chat; the chat opens with that skill selected.",
               "Or in the chat box, type / and look for the Skills group listing skill names.",
               "Compare with Expected: the product shows how a skill is started (slash name, button or automatic matching)."
@@ -21938,9 +21938,9 @@
           {
             "id": "S53.09",
             "reachable": "yes",
-            "where": "Settings > Skills > Add > Create a skill (or open an existing skill and click its edit control)",
+            "where": "Settings > Plugins > Skills > Add > Create a skill (or open an existing skill and click its edit control)",
             "steps": [
-              "Open Settings, click Skills, click Add, then Create a skill.",
+              "Open Settings, click Plugins, then the Skills filter, click Add, then Create a skill.",
               "Find the Instructions field and type some text.",
               "Click Create skill and check the new skill appears in the list.",
               "Reopen an editable skill and change Instructions, then click Save changes.",
@@ -21962,9 +21962,9 @@
           {
             "id": "S53.10",
             "reachable": "yes",
-            "where": "Settings > Skills > open a skill > Skill files",
+            "where": "Settings > Plugins > Skills > open a skill > Skill files",
             "steps": [
-              "Open Settings, click Skills, and open a skill that has more than one file.",
+              "Open Settings, click Plugins, then the Skills filter, and open a skill that has more than one file.",
               "Look at the Skill files list on the left.",
               "Click a non-SKILL.md file and check that its contents appear.",
               "Compare with Expected: the skill's bundled reference files are visible. Whether the model reads them during a run is server-side and not checked here."
@@ -21983,7 +21983,7 @@
             "reachable": "not_from_ui",
             "where": "Skill files list in a skill's detail page (script files appear there); runs happen server-side",
             "steps": [
-              "Open a skill that bundles a script file in Settings > Skills.",
+              "Open a skill that bundles a script file in Settings > Plugins > Skills.",
               "Check that the script file appears in Skill files.",
               "Use the skill in chat and see whether the reply reflects the script's output."
             ],
@@ -21999,9 +21999,9 @@
           {
             "id": "S53.14",
             "reachable": "yes",
-            "where": "Settings > Skills > open a skill > Source and access > Needs tools",
+            "where": "Settings > Plugins > Skills > open a skill > Source and access > Needs tools",
             "steps": [
-              "Open Settings, click Skills, and open a skill.",
+              "Open Settings, click Plugins, then the Skills filter, and open a skill.",
               "Look under Source and access for the Needs tools row.",
               "Compare with Expected: the tools the skill needs are listed as names."
             ],
@@ -22017,9 +22017,9 @@
           {
             "id": "S53.15",
             "reachable": "yes",
-            "where": "Settings > Skills > open a skill > Source and access > Needs connectors",
+            "where": "Settings > Plugins > Skills > open a skill > Source and access > Needs connectors",
             "steps": [
-              "Open Settings, click Skills, and open a skill that needs a connector.",
+              "Open Settings, click Plugins, then the Skills filter, and open a skill that needs a connector.",
               "Look under Source and access at Needs connectors.",
               "Check each connector shows Connected, Not connected, or a Connect button.",
               "Click Connect if shown and check the state changes.",
@@ -22076,9 +22076,9 @@
           {
             "id": "S53.20",
             "reachable": "yes",
-            "where": "Settings > Skills > Browse > open an installed skill > Enable skill",
+            "where": "Settings > Plugins > Skills > Browse > open an installed skill > Enable skill",
             "steps": [
-              "Open Settings, click Skills, then click the skill (or Browse for a catalogue skill).",
+              "Open Settings, click Plugins, then the Skills filter, then click the skill (or Browse for a catalogue skill).",
               "Turn off the Enable skill switch.",
               "Check the skill stays in the list but no longer appears in the / menu in chat.",
               "Turn the switch on again and check it comes back.",
@@ -22096,9 +22096,9 @@
           {
             "id": "S53.21",
             "reachable": "yes",
-            "where": "Settings > Skills > Add > Upload a skill; or Settings > Skills > Add > Create a skill > Import a SKILL.md",
+            "where": "Settings > Plugins > Skills > Add > Upload a skill; or Settings > Plugins > Skills > Add > Create a skill > Import a SKILL.md",
             "steps": [
-              "Open Settings, click Skills, click Add, then Upload a skill.",
+              "Open Settings, click Plugins, then the Skills filter, click Add, then Upload a skill.",
               "Choose a .zip, .skill or SKILL.md file from your computer and click Upload.",
               "Check the skill appears in the Skills list.",
               "Use it in chat with / and check the reply follows it.",
@@ -22120,9 +22120,9 @@
           {
             "id": "S53.22",
             "reachable": "yes",
-            "where": "Settings > Skills > open a skill > click a file in Skill files > Download file",
+            "where": "Settings > Plugins > Skills > open a skill > click a file in Skill files > Download file",
             "steps": [
-              "Open Settings, click Skills, and open a skill.",
+              "Open Settings, click Plugins, then the Skills filter, and open a skill.",
               "Click a file in Skill files.",
               "Click Download file.",
               "Check that the file saves to your computer with its contents.",
@@ -22140,9 +22140,9 @@
           {
             "id": "S53.36",
             "reachable": "yes",
-            "where": "Settings > Skills > open a skill > Source and access",
+            "where": "Settings > Plugins > Skills > open a skill > Source and access",
             "steps": [
-              "Open Settings, click Skills, and open a skill.",
+              "Open Settings, click Plugins, then the Skills filter, and open a skill.",
               "Read the Source and access section.",
               "Check the Source, Added, Version, Needs tools, Needs connectors and Access rows.",
               "Compare with Expected: the skill's permissions and where it came from are summarised."
@@ -22169,12 +22169,12 @@
           {
             "id": "S54.01",
             "reachable": "yes",
-            "where": "Settings > Customize (group) > Skills, Connectors, Plugins",
+            "where": "Settings > Plugins (with its Skills and Connectors filters)",
             "steps": [
               "Open Settings from the account menu.",
               "Look for the group named Customize in the left list.",
-              "Open Skills, then Connectors, then Plugins: all three sit under that one group.",
-              "Compare: one Customize group gathers skills, connectors and plugins."
+              "Open Plugins and use its Skills and Connectors filters: all three kinds sit in that one list.",
+              "Compare: one Plugins entry gathers skills, connectors and plugins."
             ],
             "needs": "none",
             "labels": [
@@ -22196,9 +22196,9 @@
           {
             "id": "S54.02",
             "reachable": "yes",
-            "where": "Settings > Customize > Plugins",
+            "where": "Settings > Plugins",
             "steps": [
-              "Open Settings, then click Plugins under Customize.",
+              "Open Settings, then click Plugins.",
               "Look for the headings Installed and All plugins.",
               "Check that the list shows installed and available plugins."
             ],
@@ -22218,9 +22218,9 @@
           {
             "id": "S54.03",
             "reachable": "yes",
-            "where": "Settings > Customize > Skills",
+            "where": "Settings > Plugins > Skills",
             "steps": [
-              "Open Settings, then click Skills under Customize, right beside Plugins.",
+              "Open Settings, then click Plugins, then the Skills filter, right beside Plugins.",
               "Look for the headings Installed and All skills.",
               "Check that the Skills page opens next to the Plugins entry."
             ],
@@ -22240,11 +22240,11 @@
           {
             "id": "S54.04",
             "reachable": "yes",
-            "where": "Settings > Customize > Connectors",
+            "where": "Settings > Plugins > Connectors",
             "steps": [
-              "Open Settings, then click Connectors under Customize.",
+              "Open Settings, then click Plugins, then the Connectors filter.",
               "Look for the headings Connected and All connectors.",
-              "Check that the Connectors section sits in the same Customize group."
+              "Check that the Connectors filter sits in the same Plugins list."
             ],
             "needs": "none",
             "labels": [
@@ -22262,9 +22262,9 @@
           {
             "id": "S54.05",
             "reachable": "yes",
-            "where": "Settings > Customize > Plugins > Add marketplace > Browse AGI sources",
+            "where": "Settings > Plugins > Add marketplace > Browse AGI sources",
             "steps": [
-              "Open Settings > Customize > Plugins.",
+              "Open Settings > Plugins.",
               "Click Add marketplace.",
               "Click Browse AGI sources (text: Curated marketplaces of plugins from AGI and partners).",
               "Look for a list of marketplaces and install a plugin from one of them, to compare with Expected."
@@ -22311,9 +22311,9 @@
           {
             "id": "S54.07",
             "reachable": "yes",
-            "where": "Settings > Customize > Plugins > Add marketplace > Add from a repository",
+            "where": "Settings > Plugins > Add marketplace > Add from a repository",
             "steps": [
-              "Open Settings > Customize > Plugins and click Add marketplace.",
+              "Open Settings > Plugins and click Add marketplace.",
               "Click Add from a repository.",
               "Type a git repository url in Repository url, optionally a branch or tag, then click Sync marketplace.",
               "Look for the plugins listed under Plugins in this marketplace, then install one, to compare with Expected."
@@ -22338,9 +22338,9 @@
           {
             "id": "S54.08",
             "reachable": "yes",
-            "where": "Settings > Customize > Plugins",
+            "where": "Settings > Plugins",
             "steps": [
-              "Open Settings > Customize > Plugins.",
+              "Open Settings > Plugins.",
               "Click the search box (placeholder Search plugins) and type a plugin name.",
               "Click Filter by, then Sort by, and try a choice.",
               "Look for the list to narrow to matching plugins, to compare with Expected."
@@ -22365,9 +22365,9 @@
           {
             "id": "S54.09",
             "reachable": "yes",
-            "where": "Settings > Customize > Plugins > Filter by > Category",
+            "where": "Settings > Plugins > Filter by > Category",
             "steps": [
-              "Open Settings > Customize > Plugins.",
+              "Open Settings > Plugins.",
               "Click Filter by and look for the group Category.",
               "Pick a category and check that the list shows only plugins in it."
             ],
@@ -22387,9 +22387,9 @@
           {
             "id": "S54.12",
             "reachable": "yes",
-            "where": "Settings > Customize > Plugins > click a plugin > Publisher",
+            "where": "Settings > Plugins > click a plugin > Publisher",
             "steps": [
-              "Open Settings > Customize > Plugins and click a plugin.",
+              "Open Settings > Plugins and click a plugin.",
               "Scroll to the Publisher section.",
               "Check the publisher name, the link More from and the Website link."
             ],
@@ -22413,9 +22413,9 @@
           {
             "id": "S54.13",
             "reachable": "yes",
-            "where": "Settings > Customize > Plugins > click a plugin",
+            "where": "Settings > Plugins > click a plugin",
             "steps": [
-              "Open Settings > Customize > Plugins.",
+              "Open Settings > Plugins.",
               "Click a plugin card, or its More info link.",
               "Check the detail page: name, Install or Uninstall button, Plugin contents tabs."
             ],
@@ -22435,7 +22435,7 @@
           {
             "id": "S54.14",
             "reachable": "yes",
-            "where": "Settings > Customize > Plugins > click a plugin > Includes > Skills",
+            "where": "Settings > Plugins > click a plugin > Includes > Skills",
             "steps": [
               "Open a plugin's detail page.",
               "Look at the Includes section and its Skills tab under Plugin contents.",
@@ -22457,7 +22457,7 @@
           {
             "id": "S54.15",
             "reachable": "yes",
-            "where": "Settings > Customize > Plugins > click a plugin > Plugin contents > Connectors",
+            "where": "Settings > Plugins > click a plugin > Plugin contents > Connectors",
             "steps": [
               "Open a plugin's detail page that lists connectors.",
               "Click the Connectors tab under Plugin contents.",
@@ -22479,7 +22479,7 @@
           {
             "id": "S54.16",
             "reachable": "yes",
-            "where": "Settings > Customize > Plugins > click a plugin > Includes > Agents",
+            "where": "Settings > Plugins > click a plugin > Includes > Agents",
             "steps": [
               "Open a plugin's detail page that includes agents.",
               "Look at the Includes section for the Agents line.",
@@ -22501,7 +22501,7 @@
           {
             "id": "S54.17",
             "reachable": "yes",
-            "where": "Settings > Customize > Plugins > click a plugin > Includes > Commands",
+            "where": "Settings > Plugins > click a plugin > Includes > Commands",
             "steps": [
               "Open a plugin's detail page that includes commands.",
               "Look at the Includes section for the Commands line and its tab.",
@@ -22523,7 +22523,7 @@
           {
             "id": "S54.19",
             "reachable": "yes",
-            "where": "Settings > Customize > Plugins > click a plugin > Permissions",
+            "where": "Settings > Plugins > click a plugin > Permissions",
             "steps": [
               "Open a plugin's detail page before installing it.",
               "Read the Permissions section and its copy: What this plugin says it needs.",
@@ -22545,7 +22545,7 @@
           {
             "id": "S54.20",
             "reachable": "yes",
-            "where": "Settings > Customize > Plugins > click a plugin > Works with",
+            "where": "Settings > Plugins > click a plugin > Works with",
             "steps": [
               "Open a plugin's detail page.",
               "Look at the Works with line and the Desktop and CLI note.",
@@ -22567,7 +22567,7 @@
           {
             "id": "S54.21",
             "reachable": "yes",
-            "where": "Settings > Customize > Plugins > click a plugin > Install",
+            "where": "Settings > Plugins > click a plugin > Install",
             "steps": [
               "Open a plugin's detail page.",
               "Click Install.",
@@ -22590,7 +22590,7 @@
           {
             "id": "S54.22",
             "reachable": "yes",
-            "where": "Settings > Customize > Plugins > click an installed plugin",
+            "where": "Settings > Plugins > click an installed plugin",
             "steps": [
               "Open an installed plugin's detail page.",
               "Look at the Enabled switch and the per-skill Use switches.",
@@ -22612,7 +22612,7 @@
           {
             "id": "S54.23",
             "reachable": "yes",
-            "where": "Settings > Customize > Plugins > click an installed plugin > Plugin contents > Connectors > Connect",
+            "where": "Settings > Plugins > click an installed plugin > Plugin contents > Connectors > Connect",
             "steps": [
               "Open an installed plugin that bundles connectors.",
               "Click the Connectors tab under Plugin contents.",
@@ -22639,7 +22639,7 @@
           {
             "id": "S54.24",
             "reachable": "yes",
-            "where": "Settings > Customize > Plugins > click an installed plugin > Enabled",
+            "where": "Settings > Plugins > click an installed plugin > Enabled",
             "steps": [
               "Open an installed plugin's detail page.",
               "Turn the Enabled switch off.",
@@ -22662,7 +22662,7 @@
           {
             "id": "S54.25",
             "reachable": "yes",
-            "where": "Settings > Customize > Plugins > click an installed plugin > Update to",
+            "where": "Settings > Plugins > click an installed plugin > Update to",
             "steps": [
               "Open an installed plugin that has a newer version.",
               "Look for the Update available label and the Update to line in the version section.",
@@ -22689,7 +22689,7 @@
           {
             "id": "S54.26",
             "reachable": "yes",
-            "where": "Settings > Customize > Plugins > click an installed plugin > Choose a version",
+            "where": "Settings > Plugins > click an installed plugin > Choose a version",
             "steps": [
               "Open an installed plugin's detail page.",
               "Click Choose a version (or Switch version).",
@@ -22712,7 +22712,7 @@
           {
             "id": "S54.27",
             "reachable": "yes",
-            "where": "Settings > Customize > Plugins > click an installed plugin > Customize",
+            "where": "Settings > Plugins > click an installed plugin > Customize",
             "steps": [
               "Open an installed plugin's detail page.",
               "Click Customize (hint: Make your own copy of this plugin and edit its skills).",
@@ -22735,7 +22735,7 @@
           {
             "id": "S54.28",
             "reachable": "yes",
-            "where": "Settings > Customize > Plugins > click an installed plugin > Customize > Make my copy",
+            "where": "Settings > Plugins > click an installed plugin > Customize > Make my copy",
             "steps": [
               "Open an installed plugin's detail page.",
               "Click Customize, then Make my copy.",
@@ -22763,10 +22763,10 @@
           {
             "id": "S54.29",
             "reachable": "yes",
-            "where": "Settings > Customize > Plugins > Remove (beside an installed plugin) > Remove in the \"Remove plugin?\" box. A second route: open the plugin's detail and click Uninstall.",
+            "where": "Settings > Plugins > Remove (beside an installed plugin) > Remove in the \"Remove plugin?\" box. A second route: open the plugin's detail and click Uninstall.",
             "steps": [
               "Sign in and open Settings.",
-              "Under Customize, click Plugins.",
+              "Click Plugins.",
               "On a plugin that shows as installed, click Remove.",
               "In the \"Remove plugin?\" box, click Remove.",
               "Compare with Expected: the plugin leaves the installed list and its skills and commands stop working. Then open the plugin's detail and check that Uninstall is gone or changed."
@@ -22819,9 +22819,9 @@
           {
             "id": "S54.32",
             "reachable": "yes",
-            "where": "Settings > Customize > Plugins > click a plugin row > Security scan",
+            "where": "Settings > Plugins > click a plugin row > Security scan",
             "steps": [
-              "Open Settings, then Customize, then Plugins.",
+              "Open Settings, then Plugins.",
               "Click a plugin row to open its detail.",
               "Scroll to the section headed Security scan.",
               "Read the verdict line under the heading.",
@@ -22847,9 +22847,9 @@
           {
             "id": "S54.33",
             "reachable": "yes",
-            "where": "Settings > Customize > Plugins > open an installed plugin's detail > Not available on this surface",
+            "where": "Settings > Plugins > open an installed plugin's detail > Not available on this surface",
             "steps": [
-              "Open Settings, then Customize, then Plugins.",
+              "Open Settings, then Plugins.",
               "Open an installed plugin that the server no longer runs on this surface.",
               "Look for the row headed \"Not available on this surface\" with the hint \"Still installed, but the server no longer runs it here.\"",
               "Compare with Expected: the warning replaces the Enabled switch for that plugin."
@@ -22870,9 +22870,9 @@
           {
             "id": "S54.34",
             "reachable": "yes",
-            "where": "Settings > Customize > Plugins > open an installed plugin's detail > Reload skills or Connect",
+            "where": "Settings > Plugins > open an installed plugin's detail > Reload skills or Connect",
             "steps": [
-              "Open Settings, then Customize, then Plugins.",
+              "Open Settings, then Plugins.",
               "Open an installed plugin whose skill failed to load or whose connector is not connected.",
               "Look for the line \"These skills did not load:\" with the skill names and a Reload skills button, or the line \"Its skills need the connector\" with a Connect button.",
               "Click the button shown and compare with Expected: skills reload, or the connector's connect flow opens."
@@ -22901,14 +22901,14 @@
             "steps": [],
             "needs": "none",
             "labels": [],
-            "note": "No assistant was found. The only plugin-making flow is the \"Create a plugin\" form (packages/ui/ui/src/directory/constants.ts, opened from DirectoryPanel.tsx when the plugins section has createPlugin). apps/web/lib/services/user-skill-authoring.ts only holds an on/off switch (AGI_USER_SKILL_AUTHORING) and no assistant UI. I did not confirm the form is shown in Settings > Customize > Plugins."
+            "note": "No assistant was found. The only plugin-making flow is the \"Create a plugin\" form (packages/ui/ui/src/directory/constants.ts, opened from DirectoryPanel.tsx when the plugins section has createPlugin). apps/web/lib/services/user-skill-authoring.ts only holds an on/off switch (AGI_USER_SKILL_AUTHORING) and no assistant UI. I did not confirm the form is shown in Settings > Plugins."
           },
           {
             "id": "S54.36",
             "reachable": "yes",
-            "where": "Settings > Customize > Plugins > open a plugin you created > Submit to the directory > Submit for review",
+            "where": "Settings > Plugins > open a plugin you created > Submit to the directory > Submit for review",
             "steps": [
-              "Open Settings, then Customize, then Plugins.",
+              "Open Settings, then Plugins.",
               "Open a plugin you created (through Create a plugin).",
               "Click Submit to the directory.",
               "Click Submit for review in the confirmation.",
@@ -22972,10 +22972,10 @@
           {
             "id": "S55.01",
             "reachable": "yes",
-            "where": "Settings > Connectors > Add > Browse connectors",
+            "where": "Settings > Plugins > Connectors > Add > Browse connectors",
             "steps": [
               "Open Settings (Mac menu bar Settings… or Command+,).",
-              "Click Connectors in the Settings list.",
+              "Click Plugins in the Settings list, then the Connectors filter.",
               "Click Add, then click Browse connectors.",
               "Look for a catalogue of connector cards, each with its name and a state (Connected or Connect).",
               "Click one connector and check its Made by row for the publisher."
@@ -23000,9 +23000,9 @@
           {
             "id": "S55.02",
             "reachable": "yes",
-            "where": "Settings > Connectors > Search connectors…",
+            "where": "Settings > Plugins > Connectors > Search connectors…",
             "steps": [
-              "Open Settings and click Connectors.",
+              "Open Settings and click Plugins, then the Connectors filter.",
               "Click the search box at the top right of the connector list.",
               "Type part of a name, for example Gmail.",
               "Look for the list narrowing to matching rows, then clear the box to see all connectors again."
@@ -23023,9 +23023,9 @@
           {
             "id": "S55.03",
             "reachable": "yes",
-            "where": "Settings > Connectors > Browse connectors > Filter by > Category",
+            "where": "Settings > Plugins > Connectors > Browse connectors > Filter by > Category",
             "steps": [
-              "Open Settings, click Connectors, then Add and Browse connectors.",
+              "Open Settings, click Plugins, then the Connectors filter, then Add and Browse connectors.",
               "Click Filter by.",
               "Under Category, pick one (for example Productivity).",
               "Look for the list showing only connectors in that category, then click Clear filters to reset."
@@ -23050,9 +23050,9 @@
           {
             "id": "S55.04",
             "reachable": "yes",
-            "where": "Settings > Connectors > Browse connectors > click a connector name",
+            "where": "Settings > Plugins > Connectors > Browse connectors > click a connector name",
             "steps": [
-              "Open Settings, Connectors, then Add and Browse connectors.",
+              "Open Settings, Plugins, Connectors, then Add and Browse connectors.",
               "Click any connector name or card.",
               "Read the description and the Categories, Made by, Author and Sign-in rows (Sign-in shows Required or None).",
               "Check the Connector URL and More info links, the Tools list, and the note Only use connectors you trust.",
@@ -23078,7 +23078,7 @@
           {
             "id": "S55.05",
             "reachable": "yes",
-            "where": "Settings > Connectors > Browse connectors > click a connector > Tools",
+            "where": "Settings > Plugins > Connectors > Browse connectors > click a connector > Tools",
             "steps": [
               "Open a connector that is not connected yet.",
               "Find the Tools heading and read the list of tools.",
@@ -23101,9 +23101,9 @@
           {
             "id": "S55.06",
             "reachable": "yes",
-            "where": "Settings > Connectors > click a connector that is not connected yet",
+            "where": "Settings > Plugins > Connectors > click a connector that is not connected yet",
             "steps": [
-              "Open Settings and click Connectors.",
+              "Open Settings and click Plugins, then the Connectors filter.",
               "Click a connector that is not connected.",
               "Read the Before you connect box and the Permissions requested list, which shows a Read or Write badge for each permission.",
               "Click Connect and read the dialog titled Connect <name>? that lists the permissions.",
@@ -23125,9 +23125,9 @@
           {
             "id": "S55.07",
             "reachable": "yes",
-            "where": "Settings > Connectors > Connect",
+            "where": "Settings > Plugins > Connectors > Connect",
             "steps": [
-              "Open Settings and click Connectors.",
+              "Open Settings and click Plugins, then the Connectors filter.",
               "Click Connect on a connector row, or open the connector and click Connect.",
               "In the dialog titled Connect <name>? click Allow.",
               "Look for the connector to move to its connected state, or for the provider sign-in page to open."
@@ -23148,9 +23148,9 @@
           {
             "id": "S55.08",
             "reachable": "yes",
-            "where": "Settings > Connectors > Connect (an OAuth connector such as Google Drive)",
+            "where": "Settings > Plugins > Connectors > Connect (an OAuth connector such as Google Drive)",
             "steps": [
-              "Open Settings and click Connectors.",
+              "Open Settings and click Plugins, then the Connectors filter.",
               "Click Connect on an OAuth connector such as Google Drive.",
               "In the dialog click Allow.",
               "Look for the provider's own consent page to open; approve there.",
@@ -23172,9 +23172,9 @@
           {
             "id": "S55.09",
             "reachable": "yes",
-            "where": "Settings > Connectors > click a connector that uses an API key > Add API key",
+            "where": "Settings > Plugins > Connectors > click a connector that uses an API key > Add API key",
             "steps": [
-              "Open Settings, Connectors, then click the API key connector.",
+              "Open Settings, Plugins, Connectors, then click the API key connector.",
               "Click Add API key.",
               "Type a key into the API key field and click Test and save.",
               "Look for the message Connected. with the tool count, and for the key to be stored (the form says it is stored encrypted)."
@@ -23226,9 +23226,9 @@
           {
             "id": "S55.13",
             "reachable": "yes",
-            "where": "Settings > Connectors > Browse connectors > click a connected connector > Connected account",
+            "where": "Settings > Plugins > Connectors > Browse connectors > click a connected connector > Connected account",
             "steps": [
-              "Open Settings, Connectors, then Add and Browse connectors.",
+              "Open Settings, Plugins, Connectors, then Add and Browse connectors.",
               "Click a connector that is connected.",
               "Find the Connected account heading and the row under it.",
               "Look for the account name (email or login). If the provider sent no name, the text says The provider did not share the account name."
@@ -23249,7 +23249,7 @@
           {
             "id": "S55.14",
             "reachable": "yes",
-            "where": "Settings > Connectors > Browse connectors > click a connected connector > Connected account",
+            "where": "Settings > Plugins > Connectors > Browse connectors > click a connected connector > Connected account",
             "steps": [
               "Open a connected connector as in S55.13.",
               "Look at the Connected account row for the sign-in identity (email or login).",
@@ -23267,7 +23267,7 @@
           {
             "id": "S55.17",
             "reachable": "yes",
-            "where": "Settings > Connectors > Browse connectors > click a connected connector > Permissions granted",
+            "where": "Settings > Plugins > Connectors > Browse connectors > click a connected connector > Permissions granted",
             "steps": [
               "Open a connected connector as in S55.13.",
               "Find the Permissions granted list.",
@@ -23286,9 +23286,9 @@
           {
             "id": "S55.18",
             "reachable": "yes",
-            "where": "Settings > Connectors > Browse connectors > click a connector > Connector health",
+            "where": "Settings > Plugins > Connectors > Browse connectors > click a connector > Connector health",
             "steps": [
-              "Open Settings, Connectors, then Add and Browse connectors.",
+              "Open Settings, Plugins, Connectors, then Add and Browse connectors.",
               "Click a connector and scroll to the Connector health section.",
               "Read the state for the connector: Responding, Degraded, Not responding or Not called yet.",
               "Click Refresh and check the call counts. A connector that needs reconnecting shows a Reconnect button on its row instead."
@@ -23313,7 +23313,7 @@
           {
             "id": "S55.20",
             "reachable": "yes",
-            "where": "Settings > Connectors > click a connector whose grant has expired or was revoked (for example Google Drive) > Reconnect",
+            "where": "Settings > Plugins > Connectors > click a connector whose grant has expired or was revoked (for example Google Drive) > Reconnect",
             "steps": [
               "Open the connector whose connection needs reconnecting.",
               "Look for a Reconnect button beside Disconnect and the text that says it needs reconnecting; its settings are kept.",
@@ -23349,9 +23349,9 @@
           {
             "id": "S55.22",
             "reachable": "yes",
-            "where": "Settings > Connectors > click a connected connector > Disconnect",
+            "where": "Settings > Plugins > Connectors > click a connected connector > Disconnect",
             "steps": [
-              "Open Settings, click Connectors, then click a connected connector.",
+              "Open Settings, click Plugins, then the Connectors filter, then click a connected connector.",
               "Click Disconnect.",
               "In the dialog titled Disconnect <name>? read the warning and click Disconnect.",
               "Look for the connector to show Connect again and for the assistant to stop using it in a new chat."
@@ -23395,7 +23395,7 @@
           {
             "id": "S55.26",
             "reachable": "yes",
-            "where": "Settings > Connectors > click a connected connector > Tool permissions > Write and delete tools",
+            "where": "Settings > Plugins > Connectors > click a connected connector > Tool permissions > Write and delete tools",
             "steps": [
               "Open a connected connector and click Tool permissions.",
               "Find the Write and delete tools group.",
@@ -23422,7 +23422,7 @@
           {
             "id": "S55.27",
             "reachable": "yes",
-            "where": "Settings > Connectors > click a connected connector > Tool permissions",
+            "where": "Settings > Plugins > Connectors > click a connected connector > Tool permissions",
             "steps": [
               "Open a connected connector and click Tool permissions.",
               "Find a tool under Write and delete tools.",
@@ -23449,9 +23449,9 @@
           {
             "id": "S55.28",
             "reachable": "yes",
-            "where": "Settings > Connectors > click a connector that is not connected > Before you connect",
+            "where": "Settings > Plugins > Connectors > click a connector that is not connected > Before you connect",
             "steps": [
-              "Open Settings, click Connectors, then click a connector that is not connected.",
+              "Open Settings, click Plugins, then the Connectors filter, then click a connector that is not connected.",
               "Read the Before you connect box.",
               "Find What it fetches stays with the chat and read it.",
               "Compare with Expected: it says what is stored and for how long."
@@ -23513,9 +23513,9 @@
           {
             "id": "S56.01",
             "reachable": "yes",
-            "where": "Settings > Connectors > Gmail > Connect, then ask in the chat",
+            "where": "Settings > Plugins > Connectors > Gmail > Connect, then ask in the chat",
             "steps": [
-              "Press ⌘, to open Settings, then click Connectors.",
+              "Press ⌘, to open Settings, then click Plugins, then the Connectors filter.",
               "Click Connect on the Gmail card and sign in with Google.",
               "Go back to the chat and type: Find my emails from a sender you know.",
               "Compare the listed messages with the sender and subject shown in Gmail."
@@ -23540,7 +23540,7 @@
           {
             "id": "S56.02",
             "reachable": "yes",
-            "where": "Settings > Connectors > Gmail > Connect, then ask in the chat",
+            "where": "Settings > Plugins > Connectors > Gmail > Connect, then ask in the chat",
             "steps": [
               "Connect Gmail as in S56.01.",
               "Open a message in Gmail and note its subject and body.",
@@ -23567,7 +23567,7 @@
           {
             "id": "S56.03",
             "reachable": "yes",
-            "where": "Settings > Connectors > Gmail > Connect, then ask in the chat",
+            "where": "Settings > Plugins > Connectors > Gmail > Connect, then ask in the chat",
             "steps": [
               "Connect Gmail as in S56.01.",
               "In the chat type: Draft a reply to my latest email from that sender.",
@@ -23636,9 +23636,9 @@
           {
             "id": "S56.07",
             "reachable": "yes",
-            "where": "Settings > Connectors > Google Calendar > Connect, then ask in the chat",
+            "where": "Settings > Plugins > Connectors > Google Calendar > Connect, then ask in the chat",
             "steps": [
-              "Press ⌘, to open Settings, then click Connectors.",
+              "Press ⌘, to open Settings, then click Plugins, then the Connectors filter.",
               "Click Connect on the Google Calendar card and sign in with Google.",
               "In the chat type: What events do I have next week with the word review in the title?",
               "Compare the events listed with the Google Calendar view for next week."
@@ -23663,7 +23663,7 @@
           {
             "id": "S56.08",
             "reachable": "yes",
-            "where": "Settings > Connectors > Google Calendar > Connect, then ask in the chat",
+            "where": "Settings > Plugins > Connectors > Google Calendar > Connect, then ask in the chat",
             "steps": [
               "Connect Google Calendar as in S56.07.",
               "In the chat type: When am I free on a day next week between 2 and 5 pm?",
@@ -23690,7 +23690,7 @@
           {
             "id": "S56.09",
             "reachable": "yes",
-            "where": "Settings > Connectors > Google Calendar > Connect, then ask in the chat and approve",
+            "where": "Settings > Plugins > Connectors > Google Calendar > Connect, then ask in the chat and approve",
             "steps": [
               "Connect Google Calendar as in S56.07.",
               "In the chat type: Add a 30 minute meeting called Planning on a day next week at 3 pm.",
@@ -23713,7 +23713,7 @@
           {
             "id": "S56.10",
             "reachable": "yes",
-            "where": "Settings > Connectors > Google Calendar > Connect, then ask in the chat and approve",
+            "where": "Settings > Plugins > Connectors > Google Calendar > Connect, then ask in the chat and approve",
             "steps": [
               "Connect Google Calendar as in S56.07.",
               "In the chat type: Move my Planning meeting to 4 pm.",
@@ -23736,7 +23736,7 @@
           {
             "id": "S56.11",
             "reachable": "yes",
-            "where": "Settings > Connectors > Google Calendar > Connect, then ask in the chat and approve",
+            "where": "Settings > Plugins > Connectors > Google Calendar > Connect, then ask in the chat and approve",
             "steps": [
               "Connect Google Calendar as in S56.07.",
               "In the chat type: Invite a second address to the Planning meeting.",
@@ -23759,9 +23759,9 @@
           {
             "id": "S56.12",
             "reachable": "yes",
-            "where": "Settings > Connectors > Google Contacts > Connect, then ask in the chat",
+            "where": "Settings > Plugins > Connectors > Google Contacts > Connect, then ask in the chat",
             "steps": [
-              "Press ⌘, to open Settings, then click Connectors.",
+              "Press ⌘, to open Settings, then click Plugins, then the Connectors filter.",
               "Click Connect on the Google Contacts card and sign in with Google.",
               "In the chat type: What is the email address for a person in my contacts?",
               "Compare the address with the one shown in Google Contacts."
@@ -23786,9 +23786,9 @@
           {
             "id": "S56.13",
             "reachable": "yes",
-            "where": "Settings > Connectors > Google Drive > Connect, then ask in the chat",
+            "where": "Settings > Plugins > Connectors > Google Drive > Connect, then ask in the chat",
             "steps": [
-              "Press ⌘, to open Settings, then click Connectors.",
+              "Press ⌘, to open Settings, then click Plugins, then the Connectors filter.",
               "Click Connect on the Google Drive card and sign in with Google.",
               "In the chat type: Find my Drive files with a word from a file name you know.",
               "Compare the files listed with the results in Google Drive search."
@@ -23813,7 +23813,7 @@
           {
             "id": "S56.14",
             "reachable": "yes",
-            "where": "Settings > Connectors > Google Drive > Connect, then ask in the chat",
+            "where": "Settings > Plugins > Connectors > Google Drive > Connect, then ask in the chat",
             "steps": [
               "Connect Google Drive as in S56.13.",
               "In the chat type: Read the file named [a file name you know] from Google Drive and summarise it.",
@@ -23840,7 +23840,7 @@
           {
             "id": "S56.15",
             "reachable": "yes",
-            "where": "Settings > Connectors > Google Drive > Connect, then ask in the chat and approve",
+            "where": "Settings > Plugins > Connectors > Google Drive > Connect, then ask in the chat and approve",
             "steps": [
               "Connect Google Drive as in S56.13.",
               "In the chat type: Create a new Google Drive document called Test notes with one line of text.",
@@ -23863,7 +23863,7 @@
           {
             "id": "S56.16",
             "reachable": "yes",
-            "where": "Settings > Connectors > Google Drive > Connect, then ask in the chat and approve",
+            "where": "Settings > Plugins > Connectors > Google Drive > Connect, then ask in the chat and approve",
             "steps": [
               "Connect Google Drive as in S56.13.",
               "In the chat type: Add the line Reviewed at the end of the Test notes file in Google Drive.",
@@ -23895,7 +23895,7 @@
           {
             "id": "S56.18",
             "reachable": "yes",
-            "where": "Settings > Connectors > Google Drive > Connect (or Microsoft 365), then ask in the chat and approve",
+            "where": "Settings > Plugins > Connectors > Google Drive > Connect (or Microsoft 365), then ask in the chat and approve",
             "steps": [
               "Connect Google Drive or Microsoft 365 as in S56.13.",
               "In the chat type: Add a new paragraph Status done to the end of my document named [a document name you know].",
@@ -23922,7 +23922,7 @@
           {
             "id": "S56.19",
             "reachable": "yes",
-            "where": "Settings > Connectors > Google Drive > Connect (or Microsoft 365), then ask in the chat and approve",
+            "where": "Settings > Plugins > Connectors > Google Drive > Connect (or Microsoft 365), then ask in the chat and approve",
             "steps": [
               "Connect Google Drive or Microsoft 365 as in S56.13.",
               "In the chat type: In my spreadsheet named [a sheet name you know], set cell A1 to Total.",
@@ -23949,9 +23949,9 @@
           {
             "id": "S56.20",
             "reachable": "yes",
-            "where": "Settings > Connectors > Microsoft 365 > Connect, then ask in the chat and approve",
+            "where": "Settings > Plugins > Connectors > Microsoft 365 > Connect, then ask in the chat and approve",
             "steps": [
-              "Press ⌘, to open Settings, then click Connectors.",
+              "Press ⌘, to open Settings, then click Plugins, then the Connectors filter.",
               "Click Connect on the Microsoft 365 card and sign in.",
               "In the chat type: Add a slide titled Agenda to my presentation named [a deck name you know].",
               "On the approval card, click Allow once, then open the deck and check the new slide."
@@ -23976,9 +23976,9 @@
           {
             "id": "S56.21",
             "reachable": "yes",
-            "where": "Settings > Connectors > Slack > Connect, then ask in the chat",
+            "where": "Settings > Plugins > Connectors > Slack > Connect, then ask in the chat",
             "steps": [
-              "Press ⌘, to open Settings, then click Connectors.",
+              "Press ⌘, to open Settings, then click Plugins, then the Connectors filter.",
               "Click Connect on the Slack card and sign in to Slack.",
               "In the chat type: Search Slack for messages that mention a word you used recently.",
               "Compare the results with a Slack search for the same word."
@@ -24012,9 +24012,9 @@
           {
             "id": "S56.23",
             "reachable": "yes",
-            "where": "Settings > Connectors > Notion > Connect, then ask in the chat",
+            "where": "Settings > Plugins > Connectors > Notion > Connect, then ask in the chat",
             "steps": [
-              "Press ⌘, to open Settings, then click Connectors.",
+              "Press ⌘, to open Settings, then click Plugins, then the Connectors filter.",
               "Click Connect on the Notion card and sign in to Notion.",
               "In the chat type: Search Notion for a topic you have a page about.",
               "Compare the pages listed with the pages in Notion search."
@@ -24039,7 +24039,7 @@
           {
             "id": "S56.24",
             "reachable": "yes",
-            "where": "Settings > Connectors > Notion > Connect, then ask in the chat and approve",
+            "where": "Settings > Plugins > Connectors > Notion > Connect, then ask in the chat and approve",
             "steps": [
               "Connect Notion as in S56.23.",
               "In the chat type: Create a Notion page called Test page with one line of text Hello.",
@@ -24066,9 +24066,9 @@
           {
             "id": "S56.25",
             "reachable": "yes",
-            "where": "Settings > Connectors > Jira > Connect, then ask in the chat and approve",
+            "where": "Settings > Plugins > Connectors > Jira > Connect, then ask in the chat and approve",
             "steps": [
-              "Press ⌘, to open Settings, then click Connectors.",
+              "Press ⌘, to open Settings, then click Plugins, then the Connectors filter.",
               "Click Connect on the Jira card and sign in to Jira.",
               "In the chat type: Create an issue in my project called Test issue.",
               "On the approval card, click Allow once, then open Jira and check the new issue."
@@ -24093,7 +24093,7 @@
           {
             "id": "S56.26",
             "reachable": "yes",
-            "where": "Settings > Connectors > Jira > Connect, then ask in the chat and approve",
+            "where": "Settings > Plugins > Connectors > Jira > Connect, then ask in the chat and approve",
             "steps": [
               "Connect Jira as in S56.25.",
               "In the chat type: Change the status of the Test issue to Done.",
@@ -24130,9 +24130,9 @@
           {
             "id": "S56.27",
             "reachable": "yes",
-            "where": "Settings > Connectors > Add > Browse connectors > Asana > Connect",
+            "where": "Settings > Plugins > Connectors > Add > Browse connectors > Asana > Connect",
             "steps": [
-              "Open Settings and click Connectors.",
+              "Open Settings and click Plugins, then the Connectors filter.",
               "Click Add, then click Browse connectors.",
               "Click Asana, click Connect, and sign in to your Asana account.",
               "Start a new chat and type: show my Asana projects and the tasks on one board.",
@@ -24158,9 +24158,9 @@
           {
             "id": "S56.28",
             "reachable": "yes",
-            "where": "Settings > Connectors > Add > Browse connectors > HubSpot > Connect",
+            "where": "Settings > Plugins > Connectors > Add > Browse connectors > HubSpot > Connect",
             "steps": [
-              "Open Settings, click Connectors, click Add, then click Browse connectors.",
+              "Open Settings, click Plugins, then the Connectors filter, click Add, then click Browse connectors.",
               "Click HubSpot, then Connect, and sign in to your HubSpot account.",
               "Start a new chat and type: find the HubSpot contact named [a name you know] and give me their email and company.",
               "Compare with Expected: the chat returns the contact's details from HubSpot."
@@ -24185,7 +24185,7 @@
           {
             "id": "S56.29",
             "reachable": "yes",
-            "where": "Settings > Connectors > Add > Browse connectors > HubSpot > Connect",
+            "where": "Settings > Plugins > Connectors > Add > Browse connectors > HubSpot > Connect",
             "steps": [
               "Connect HubSpot as in S56.28.",
               "Start a new chat and type: change the stage of the deal [deal name] to Closed won.",
@@ -24208,9 +24208,9 @@
           {
             "id": "S56.30",
             "reachable": "yes",
-            "where": "Settings > Connectors > Add > Browse connectors > Intercom > Connect",
+            "where": "Settings > Plugins > Connectors > Add > Browse connectors > Intercom > Connect",
             "steps": [
-              "Open Settings, click Connectors, click Add, then click Browse connectors.",
+              "Open Settings, click Plugins, then the Connectors filter, click Add, then click Browse connectors.",
               "Click Intercom, then Connect, and sign in to your Intercom workspace.",
               "Start a new chat and type: find the open conversations about billing and summarise the newest one.",
               "Compare with Expected: the chat lists the matching conversations and summarises one."
@@ -24231,9 +24231,9 @@
           {
             "id": "S56.31",
             "reachable": "yes",
-            "where": "Settings > Connectors > Add > Browse connectors > GitHub MCP > Connect",
+            "where": "Settings > Plugins > Connectors > Add > Browse connectors > GitHub MCP > Connect",
             "steps": [
-              "Open Settings, click Connectors, click Add, then click Browse connectors.",
+              "Open Settings, click Plugins, then the Connectors filter, click Add, then click Browse connectors.",
               "Click GitHub MCP, then Connect, and sign in to GitHub.",
               "Start a new chat and type: search my repository [repo name] for the word retry.",
               "Compare with Expected: the chat lists matching code with file paths from the repository."
@@ -24254,9 +24254,9 @@
           {
             "id": "S56.32",
             "reachable": "yes",
-            "where": "Settings > Connectors > Add > Browse connectors > GitHub > Connect",
+            "where": "Settings > Plugins > Connectors > Add > Browse connectors > GitHub > Connect",
             "steps": [
-              "Open Settings, click Connectors, click Add, then click Browse connectors.",
+              "Open Settings, click Plugins, then the Connectors filter, click Add, then click Browse connectors.",
               "Find the GitHub entry, click it, then Connect, and sign in to GitHub.",
               "Start a new chat and type: review pull request #[number] in [repo] and list the main issues.",
               "Compare with Expected: the chat reads the pull request diff and summarises its issues.",
@@ -24278,7 +24278,7 @@
           {
             "id": "S56.33",
             "reachable": "yes",
-            "where": "Settings > Connectors > Add > Browse connectors > GitHub MCP > Connect",
+            "where": "Settings > Plugins > Connectors > Add > Browse connectors > GitHub MCP > Connect",
             "steps": [
               "Connect GitHub MCP as in S56.31.",
               "Start a new chat and type: what is the CI status of the latest run in [repo]? Show the failing build log if there is one.",
@@ -24300,9 +24300,9 @@
           {
             "id": "S56.34",
             "reachable": "yes",
-            "where": "Settings > Connectors > Add > Browse connectors > Figma > Connect",
+            "where": "Settings > Plugins > Connectors > Add > Browse connectors > Figma > Connect",
             "steps": [
-              "Open Settings, click Connectors, click Add, then click Browse connectors.",
+              "Open Settings, click Plugins, then the Connectors filter, click Add, then click Browse connectors.",
               "Click Figma, then Connect, and sign in to Figma.",
               "Start a new chat and paste a Figma file link, then type: describe the frames and components in this file.",
               "Compare with Expected: the chat lists the frames, components and file metadata."
@@ -24323,7 +24323,7 @@
           {
             "id": "S56.35",
             "reachable": "yes",
-            "where": "Settings > Connectors > Add > Browse connectors > Figma > Connect",
+            "where": "Settings > Plugins > Connectors > Add > Browse connectors > Figma > Connect",
             "steps": [
               "Connect Figma as in S56.34.",
               "Start a new chat, paste a Figma link to a frame, then type: give me the code context for this frame.",
@@ -24345,9 +24345,9 @@
           {
             "id": "S56.36",
             "reachable": "yes",
-            "where": "Settings > Connectors > Add > Browse connectors > Neon > Connect",
+            "where": "Settings > Plugins > Connectors > Add > Browse connectors > Neon > Connect",
             "steps": [
-              "Open Settings, click Connectors, click Add, then click Browse connectors.",
+              "Open Settings, click Plugins, then the Connectors filter, click Add, then click Browse connectors.",
               "Click Neon, then Connect, and sign in to Neon.",
               "Start a new chat and type: list my Neon projects, then run SELECT 1 on one of them.",
               "Compare with Expected: the chat lists the projects and shows the query result."
@@ -24368,9 +24368,9 @@
           {
             "id": "S56.37",
             "reachable": "yes",
-            "where": "Settings > Connectors > Add > Add custom connector",
+            "where": "Settings > Plugins > Connectors > Add > Add custom connector",
             "steps": [
-              "Open Settings, click Connectors, then click Add.",
+              "Open Settings, click Plugins, then the Connectors filter, then click Add.",
               "Click Add custom connector.",
               "Enter your Snowflake MCP server URL in the form, in the format https://<account>.snowflakecomputing.com/api/v2/databases/<database>/schemas/<schema>/mcp-servers/<server>, then sign in.",
               "Start a new chat and type: run a query on my warehouse for last month's total sales.",
@@ -24405,9 +24405,9 @@
           {
             "id": "S56.39",
             "reachable": "yes",
-            "where": "Settings > Connectors > Add > Browse connectors > Vercel > Connect",
+            "where": "Settings > Plugins > Connectors > Add > Browse connectors > Vercel > Connect",
             "steps": [
-              "Open Settings, click Connectors, click Add, then click Browse connectors.",
+              "Open Settings, click Plugins, then the Connectors filter, click Add, then click Browse connectors.",
               "Click Vercel, then Connect, and sign in to Vercel.",
               "Start a new chat and type: list my latest Vercel deployments and show the status of each.",
               "Compare with Expected: the chat lists deployments with their status and can show one deployment's details."
@@ -24464,9 +24464,9 @@
           {
             "id": "S56.46",
             "reachable": "unsure",
-            "where": "Settings > Connectors > Add > Browse connectors > HealthEx (beta)",
+            "where": "Settings > Plugins > Connectors > Add > Browse connectors > HealthEx (beta)",
             "steps": [
-              "Open Settings, click Connectors, click Add, then click Browse connectors.",
+              "Open Settings, click Plugins, then the Connectors filter, click Add, then click Browse connectors.",
               "Look for HealthEx (beta) in the list and open it.",
               "Compare with Expected: the entry should show a read-only health records connection, if it is shown at all."
             ],
@@ -24485,7 +24485,7 @@
             "where": "Finances (address /chat/finance) > Connect a bank account",
             "steps": [
               "Type /chat/finance in the browser address bar, since no sidebar entry for Finances was found.",
-              "Click Connect a bank account. It opens Settings > Connectors.",
+              "Click Connect a bank account. It opens Settings > Plugins > Connectors.",
               "Connect a US bank through the Plaid window and finish the sign-in.",
               "Look at Linked banks: the bank name appears with a Remove bank button. Compare balances and transactions with Expected."
             ],
@@ -24932,9 +24932,9 @@
           {
             "id": "S57.37",
             "reachable": "yes",
-            "where": "Settings > Connectors > [a connected connector] > \"Tool permissions\" > \"Recent calls\"",
+            "where": "Settings > Plugins > Connectors > [a connected connector] > \"Tool permissions\" > \"Recent calls\"",
             "steps": [
-              "Open Settings and click \"Connectors\".",
+              "Open Settings and click Plugins, then the Connectors filter.",
               "Open a connector that is already connected and has been used in a chat.",
               "Click \"Tool permissions\" in its details.",
               "Scroll to \"Recent calls\" and look at each entry's status (\"Worked\", \"Failed\" or \"Blocked here\") and its time; compare with Expected."
@@ -24965,9 +24965,9 @@
           {
             "id": "S58.01",
             "reachable": "yes",
-            "where": "Settings > Connectors (the list shows the section heading \"Your custom connectors\" and the Installed and Popular sections). Also: Workspace console > MCP servers, which lists \"Published MCP servers\".",
+            "where": "Settings > Plugins > Connectors (the list shows the section heading \"Your custom connectors\" and the Installed and Popular sections). Also: Workspace console > MCP servers, which lists \"Published MCP servers\".",
             "steps": [
-              "Sign in, open Settings, and click Connectors.",
+              "Sign in, open Settings, and click Plugins, then the Connectors filter.",
               "Look for the \"Your custom connectors\" section and the other connector sections in the list.",
               "Compare with Expected: the list shows the servers configured for the account.",
               "For a workspace view, open the workspace console, click MCP servers, and look at the \"Published MCP servers\" list."
@@ -24992,9 +24992,9 @@
           {
             "id": "S58.03",
             "reachable": "yes",
-            "where": "Settings > Connectors > Add > Add custom connector",
+            "where": "Settings > Plugins > Connectors > Add > Add custom connector",
             "steps": [
-              "Sign in, open Settings, and click Connectors.",
+              "Sign in, open Settings, and click Plugins, then the Connectors filter.",
               "Click Add, then click Add custom connector.",
               "Type the server address in the field labelled Connector URL, and fill the name if asked.",
               "Click Add.",
@@ -25020,9 +25020,9 @@
           {
             "id": "S58.06",
             "reachable": "yes",
-            "where": "Settings > Connectors > Add > Add custom connector (token or OAuth client fields); for an API-key connector, Settings > Connectors > [connector] > Test and save",
+            "where": "Settings > Plugins > Connectors > Add > Add custom connector (token or OAuth client fields); for an API-key connector, Settings > Plugins > Connectors > [connector] > Test and save",
             "steps": [
-              "Open Settings > Connectors and click Add > Add custom connector.",
+              "Open Settings > Plugins > Connectors and click Add > Add custom connector.",
               "Enter the server URL, then fill the token or the OAuth Client ID and Secret fields if the form shows them (Advanced settings in the desktop app).",
               "Click Test and save for an API-key connector, or follow the sign-in window for OAuth.",
               "Compare with Expected: the connector shows as connected, and the secret is not shown again in the form."
@@ -25043,9 +25043,9 @@
           {
             "id": "S58.07",
             "reachable": "yes",
-            "where": "Settings > Connectors > [connector] > Test and save",
+            "where": "Settings > Plugins > Connectors > [connector] > Test and save",
             "steps": [
-              "Open Settings > Connectors and click the connector you want to check.",
+              "Open Settings > Plugins > Connectors and click the connector you want to check.",
               "Enter its key or token and click Test and save.",
               "Wait while the button shows Testing the key.",
               "Compare with Expected: a success message starting with \"Connected.\" appears, or an error explains why the test failed."
@@ -25066,9 +25066,9 @@
           {
             "id": "S58.08",
             "reachable": "yes",
-            "where": "Settings > Connectors > [connected connector] > Tools",
+            "where": "Settings > Plugins > Connectors > [connected connector] > Tools",
             "steps": [
-              "Open Settings > Connectors and click a connector that is connected.",
+              "Open Settings > Plugins > Connectors and click a connector that is connected.",
               "Scroll to the capabilities panel and find the section titled Tools.",
               "Compare with Expected: the connector's tools are listed.",
               "If the list is empty, look for the discovery error text instead."
@@ -25085,9 +25085,9 @@
           {
             "id": "S58.09",
             "reachable": "yes",
-            "where": "Settings > Connectors > [connected connector] > Resources",
+            "where": "Settings > Plugins > Connectors > [connected connector] > Resources",
             "steps": [
-              "Open a connected connector in Settings > Connectors.",
+              "Open a connected connector in Settings > Plugins > Connectors.",
               "Scroll to the section titled Resources.",
               "Click a listed resource to look at it.",
               "Compare with Expected: the server's resources are listed and can be opened."
@@ -25104,7 +25104,7 @@
           {
             "id": "S58.10",
             "reachable": "yes",
-            "where": "Settings > Connectors > [connected connector] > Prompts",
+            "where": "Settings > Plugins > Connectors > [connected connector] > Prompts",
             "steps": [
               "Open a connected connector that offers prompts.",
               "Scroll to the section titled Prompts.",
@@ -25123,9 +25123,9 @@
           {
             "id": "S58.11",
             "reachable": "yes",
-            "where": "Settings > Connectors > [connected connector]",
+            "where": "Settings > Plugins > Connectors > [connected connector]",
             "steps": [
-              "Open a connected connector in Settings > Connectors.",
+              "Open a connected connector in Settings > Plugins > Connectors.",
               "Read the capability panel: the Protocol row shows the MCP version, and the panel lists Tools, Resources, Templates and Prompts.",
               "Compare with Expected: protocol, tools, resources and prompts are all visible.",
               "Extensions were not found as a section."
@@ -25146,9 +25146,9 @@
           {
             "id": "S58.12",
             "reachable": "yes",
-            "where": "Settings > Connectors > Connector health; and Settings > Connectors > [connector] > Tool permissions > Recent calls",
+            "where": "Settings > Plugins > Connectors > Connector health; and Settings > Plugins > Connectors > [connector] > Tool permissions > Recent calls",
             "steps": [
-              "Open Settings > Connectors and look at the Connector health section.",
+              "Open Settings > Plugins > Connectors and look at the Connector health section.",
               "Read each connector's state: Responding, Degraded, Not responding or Not called yet.",
               "Click a connector, then click Tool permissions, and scroll to Recent calls.",
               "Compare with Expected: the health state and the recent call list (or an empty message) are shown."
@@ -25344,9 +25344,9 @@
           {
             "id": "S58.28",
             "reachable": "yes",
-            "where": "Settings > Connectors > [connected connector] > the Protocol row in the capabilities panel",
+            "where": "Settings > Plugins > Connectors > [connected connector] > the Protocol row in the capabilities panel",
             "steps": [
-              "Open a connected connector in Settings > Connectors.",
+              "Open a connected connector in Settings > Plugins > Connectors.",
               "Read the Protocol row and the MCP version it shows.",
               "Look for any rejected tools with a reason in the capability panel.",
               "Compare with Expected: a version or partial compatibility problem is reported for the server."
@@ -25446,9 +25446,9 @@
           {
             "id": "S59.04",
             "reachable": "yes",
-            "where": "Settings > Connectors > (connector row) > Tool permissions > Allow, Ask or Deny for each tool or group",
+            "where": "Settings > Plugins > Connectors > (connector row) > Tool permissions > Allow, Ask or Deny for each tool or group",
             "steps": [
-              "Open Settings and choose Connectors.",
+              "Open Settings and choose Plugins, then the Connectors filter.",
               "Click the connector, then Tool permissions.",
               "Pick Allow, Ask or Deny for a tool or a group such as Read-only tools.",
               "Look: the choice shows as selected, and the next run of that tool follows it (runs without asking, asks each time, or never runs)."
@@ -25565,7 +25565,7 @@
             "steps": [],
             "needs": "a connected app with write tools",
             "labels": [],
-            "note": "No single read-only mode that refuses writes was found in the UI; the nearest control is Settings > Connectors > Tool permissions, where a whole write category can be set to Deny. Searched for read-only mode and read-only tools in ToolPermissionsPanel.tsx and tool-approval-policy.ts."
+            "note": "No single read-only mode that refuses writes was found in the UI; the nearest control is Settings > Plugins > Connectors > Tool permissions, where a whole write category can be set to Deny. Searched for read-only mode and read-only tools in ToolPermissionsPanel.tsx and tool-approval-policy.ts."
           },
           {
             "id": "S59.10",
@@ -25844,9 +25844,9 @@
           {
             "id": "S59.25",
             "reachable": "yes",
-            "where": "Settings > Connectors > (connector) > Tool permissions > Reset all to default; Desktop: Settings > Desktop app > General > Permissions > Remove or Ask again",
+            "where": "Settings > Plugins > Connectors > (connector) > Tool permissions > Reset all to default; Desktop: Settings > Desktop app > General > Permissions > Remove or Ask again",
             "steps": [
-              "Set a tool to Always run without asking under Settings > Connectors > Tool permissions.",
+              "Set a tool to Always run without asking under Settings > Plugins > Connectors > Tool permissions.",
               "Click Reset all to default and confirm.",
               "Trigger that tool again and look: it asks again.",
               "On the Desktop app, open Settings > Desktop app > General > Permissions, click Remove on a saved answer, and check it asks next time."
@@ -29106,9 +29106,9 @@
           {
             "id": "S67.21",
             "reachable": "yes",
-            "where": "Settings > Connectors > GitHub > Review pull requests",
+            "where": "Settings > Plugins > Connectors > GitHub > Review pull requests",
             "steps": [
-              "Open Settings and click Connectors.",
+              "Open Settings and click Plugins, then the Connectors filter.",
               "Find the GitHub connector and turn on Review pull requests.",
               "Open a pull request on that repository and wait for it to open.",
               "Check that AGI posts a review as a comment on the pull request."
@@ -30585,9 +30585,9 @@
           {
             "id": "S76.08",
             "reachable": "yes",
-            "where": "Settings > Voice > Dictation; then the composer microphone button Start voice input",
+            "where": "Settings > Capabilities > Voice > Dictation; then the composer microphone button Start voice input",
             "steps": [
-              "Open Settings and click Voice.",
+              "Open Settings and click Capabilities, then scroll to Voice.",
               "Turn on the Dictation switch and check Dictation language.",
               "Close Settings, click the microphone button labelled Start voice input in the composer, and speak.",
               "Compare: the spoken words should be added to the message text after transcription."
@@ -31425,7 +31425,7 @@
             "steps": [
               "In the Desktop app, open the composer plus menu and click Use the browser.",
               "Read the dialog text that says every action asks you first.",
-              "Open Settings > Voice and look at the Microphone choice.",
+              "Open Settings > Capabilities > Voice and look at the Microphone choice.",
               "Compare with Expected; no microphone permission explanation was found before the system prompt."
             ],
             "needs": "the Desktop app; a Chrome extension paired for the browser text; a microphone for the Voice settings",
@@ -34101,9 +34101,9 @@
           {
             "id": "S84.03",
             "reachable": "yes",
-            "where": "Settings > Appearance > Theme",
+            "where": "Settings > General > Appearance > Theme",
             "steps": [
-              "Open Settings and choose Appearance.",
+              "Open Settings and choose General, then scroll to Appearance.",
               "Find the row labelled Theme with three buttons: System, Light, Dark.",
               "Click Light, then Dark, then System.",
               "Look whether the colours of the whole app change each time and whether the choice is still selected after closing and reopening Settings."
@@ -34128,9 +34128,9 @@
           {
             "id": "S84.04",
             "reachable": "yes",
-            "where": "Settings > Appearance > Accent colour",
+            "where": "Settings > General > Appearance > Accent colour",
             "steps": [
-              "Open Settings and choose Appearance.",
+              "Open Settings and choose General, then scroll to Appearance.",
               "Find the row labelled Accent colour and its group of colour buttons.",
               "Click a different accent colour.",
               "Look whether buttons, links and highlights across the app take the new colour."
@@ -34147,9 +34147,9 @@
           {
             "id": "S84.05",
             "reachable": "yes",
-            "where": "Settings > Appearance > Chat text size",
+            "where": "Settings > General > Appearance > Chat text size",
             "steps": [
-              "Open Settings and choose Appearance.",
+              "Open Settings and choose General, then scroll to Appearance.",
               "Find the row labelled Chat text size and open its drop-down.",
               "Choose Large, then Small.",
               "Open a chat with several messages and look whether message text grows and shrinks."
@@ -34166,9 +34166,9 @@
           {
             "id": "S84.07",
             "reachable": "yes",
-            "where": "Settings > Appearance > Motion",
+            "where": "Settings > General > Appearance > Motion",
             "steps": [
-              "Open Settings and choose Appearance.",
+              "Open Settings and choose General, then scroll to Appearance.",
               "Find the row labelled Motion with two buttons: System and Reduced.",
               "Click Reduced.",
               "Trigger an animation in chat (for example send a message or open a menu) and look whether motion is reduced; then check that System follows the device reduce-motion setting."
@@ -34189,9 +34189,9 @@
           {
             "id": "S84.08",
             "reachable": "yes",
-            "where": "Settings > Appearance > Code theme",
+            "where": "Settings > General > Appearance > Code theme",
             "steps": [
-              "Open Settings and choose Appearance.",
+              "Open Settings and choose General, then scroll to Appearance.",
               "Find the row labelled Code theme and open its drop-down.",
               "Pick a different code theme.",
               "Open a chat that shows a code block and look whether its colours change."
@@ -34208,9 +34208,9 @@
           {
             "id": "S84.09",
             "reachable": "yes",
-            "where": "Settings > Appearance > Wrap long code lines",
+            "where": "Settings > General > Appearance > Wrap long code lines",
             "steps": [
-              "Open Settings and choose Appearance.",
+              "Open Settings and choose General, then scroll to Appearance.",
               "Find the row labelled Wrap long code lines and turn its switch on or off.",
               "Open a chat with a code block that has a very long line.",
               "Look whether the long line wraps onto the next line or runs off to the side."
@@ -34311,7 +34311,7 @@
           {
             "id": "S84.15",
             "reachable": "yes",
-            "where": "Settings > General > Keyboard shortcuts > View shortcuts, or Settings > Keyboard",
+            "where": "Settings > General > Keyboard shortcuts > View shortcuts, or Settings > General > Keyboard",
             "steps": [
               "Open Settings and choose General, then find the row labelled Keyboard shortcuts and click View shortcuts (or choose the Keyboard item in the settings list).",
               "Read the list of shortcuts and search with the field labelled Search shortcuts.",
@@ -34365,9 +34365,9 @@
           {
             "id": "S84.19",
             "reachable": "yes",
-            "where": "Settings > Time and focus > Quiet hours",
+            "where": "Settings > Wellbeing > Time and focus > Quiet hours",
             "steps": [
-              "Open Settings and choose Time and focus.",
+              "Open Settings and choose Wellbeing, then scroll to Time and focus.",
               "Find the row labelled Quiet hours and turn on its switch labelled Enable quiet hours.",
               "Set the start and end time using the fields labelled Quiet hours start and Quiet hours end.",
               "Read the note under the row (it says notifications are held, and approvals and failures still arrive) and compare with Expected."
@@ -34913,9 +34913,9 @@
           {
             "id": "S86.01",
             "reachable": "yes",
-            "where": "Settings > Security > Sign-in methods",
+            "where": "Settings > Account > Security > Sign-in methods",
             "steps": [
-              "Open Settings and choose Security.",
+              "Open Settings and choose Account, then scroll to Security.",
               "Find the Sign-in methods section.",
               "Check the Password row shows Set or Not set with a Change or Add button.",
               "Check the Passkeys row and the list of linked sign-in accounts, each with a Remove button.",
@@ -34937,9 +34937,9 @@
           {
             "id": "S86.02",
             "reachable": "yes",
-            "where": "Settings > Security > Sign-in methods > Password (Change or Add)",
+            "where": "Settings > Account > Security > Sign-in methods > Password (Change or Add)",
             "steps": [
-              "Open Settings > Security.",
+              "Open Settings > Account > Security.",
               "In Sign-in methods, click Change on the Password row (or Add if none is set).",
               "Look for the Current Password, New Password and Confirm Password fields and the Change Password button.",
               "Compare with Expected: a password can be changed with the current password.",
@@ -34961,9 +34961,9 @@
           {
             "id": "S86.03",
             "reachable": "yes",
-            "where": "Settings > Security > Passkeys",
+            "where": "Settings > Account > Security > Passkeys",
             "steps": [
-              "Open Settings > Security.",
+              "Open Settings > Account > Security.",
               "Find the Passkeys section (the Passkeys row in Sign-in methods lists the count).",
               "Click Add a passkey to add one, then check it appears in the list with its created and last-used dates.",
               "Click Rename on a passkey, change the name, and save.",
@@ -34989,9 +34989,9 @@
           {
             "id": "S86.04",
             "reachable": "yes",
-            "where": "Settings > Security > Authenticator app",
+            "where": "Settings > Account > Security > Authenticator app",
             "steps": [
-              "Open Settings > Security and find the Authenticator app section.",
+              "Open Settings > Account > Security and find the Authenticator app section.",
               "Click Enable two-factor and confirm the prompt.",
               "Enter the code from your authenticator app and check that two-factor shows On.",
               "Sign out and sign in again: a code from the authenticator app is asked for.",
@@ -35013,9 +35013,9 @@
           {
             "id": "S86.05",
             "reachable": "yes",
-            "where": "Settings > Security > Authenticator app > Replace backup codes or Generate new backup codes",
+            "where": "Settings > Account > Security > Authenticator app > Replace backup codes or Generate new backup codes",
             "steps": [
-              "Open Settings > Security > Authenticator app.",
+              "Open Settings > Account > Security > Authenticator app.",
               "Click Generate new backup codes (or Replace backup codes if codes exist) and confirm.",
               "Read the new codes shown, tick I have saved these backup codes somewhere safe, and continue.",
               "Compare with Expected: codes are shown once and the old codes stop working.",
@@ -35041,9 +35041,9 @@
           {
             "id": "S86.06",
             "reachable": "yes",
-            "where": "Settings > Security > Active sessions (opens Settings > Account session list)",
+            "where": "Settings > Account > Security > Active sessions (opens Settings > Account session list)",
             "steps": [
-              "Open Settings > Security and click the Active sessions row.",
+              "Open Settings > Account > Security and click the Active sessions row.",
               "On the Account page, read each session row: device, place and last active.",
               "Click Revoke on a session other than the current one and confirm Revoke session.",
               "Compare with Expected: the chosen session is ended and removed from the list."
@@ -35117,7 +35117,7 @@
             "reachable": "yes",
             "where": "Settings > Account > Active sessions row marked current > Log out",
             "steps": [
-              "Open Settings > Security and click Active sessions to reach the Account session list.",
+              "Open Settings > Account > Security and click Active sessions to reach the Account session list.",
               "Find the row marked as this device (current session).",
               "Click Log out on that row and confirm Log out this session?.",
               "Compare with Expected: this device or app is signed out."
@@ -35138,9 +35138,9 @@
           {
             "id": "S86.10",
             "reachable": "yes",
-            "where": "Settings > Security > Log out of all devices",
+            "where": "Settings > Account > Security > Log out of all devices",
             "steps": [
-              "Open Settings > Security.",
+              "Open Settings > Account > Security.",
               "Find the row Log out of all devices and click its Log out button.",
               "Read the prompt Log out of all devices? and click Log out everywhere.",
               "Compare with Expected: every browser and app is signed out, including this one.",
@@ -35186,9 +35186,9 @@
           {
             "id": "S86.12",
             "reachable": "yes",
-            "where": "Settings > Connectors",
+            "where": "Settings > Plugins > Connectors",
             "steps": [
-              "Open Settings > Connectors.",
+              "Open Settings > Plugins > Connectors.",
               "Read the list of connected accounts.",
               "Open a connected account and find its disconnect action.",
               "Click it and confirm; compare with Expected: the account is disconnected and no longer listed."
@@ -35205,9 +35205,9 @@
           {
             "id": "S86.13",
             "reachable": "yes",
-            "where": "Settings > Connectors > (a connected account) > Permissions granted",
+            "where": "Settings > Plugins > Connectors > (a connected account) > Permissions granted",
             "steps": [
-              "Open Settings > Connectors.",
+              "Open Settings > Plugins > Connectors.",
               "Open a connected account.",
               "Find the Permissions granted list.",
               "Compare with Expected: the granted permissions for that account are shown."
@@ -35393,9 +35393,9 @@
           {
             "id": "S86.26",
             "reachable": "yes",
-            "where": "Settings > Security > Advanced Account Security > Turn on Advanced Account Security",
+            "where": "Settings > Account > Security > Advanced Account Security > Turn on Advanced Account Security",
             "steps": [
-              "Open Settings > Security and find the Advanced Account Security section.",
+              "Open Settings > Account > Security and find the Advanced Account Security section.",
               "Click Turn on Advanced Account Security.",
               "Confirm with one of your passkeys or security keys when asked.",
               "Check the on state and the notice that a link turns it off within the undo window.",
@@ -37610,7 +37610,7 @@
             "where": "Settings > Slack app > Add to Slack, then in Slack open a direct message with the AGI app",
             "steps": [
               "Sign in and open Settings from the account menu.",
-              "Click 'Slack app' in the Customize group and click 'Add to Slack' under 'Slack workspaces you added' to add the app to a Slack workspace.",
+              "Click 'Slack app' in the Settings list and click 'Add to Slack' under 'Slack workspaces you added' to add the app to a Slack workspace.",
               "In Slack, open a direct message with the AGI app (first link your account by messaging the app, as 'Your Slack accounts' says) and send a question.",
               "Look for the assistant's reply in that same direct message and compare with Expected."
             ],
@@ -37842,9 +37842,9 @@
           {
             "id": "S108.02",
             "reachable": "yes",
-            "where": "Settings > Connectors > Bank accounts",
+            "where": "Settings > Plugins > Connectors > Bank accounts",
             "steps": [
-              "Open Settings and click Connectors in the list on the left.",
+              "Open Settings and click Plugins, then the Connectors filter in the list on the left.",
               "Find the card named Bank accounts.",
               "Look at its button: it reads Coming soon and does not start a link. Expected says the user links accounts, which cannot be done yet."
             ],
@@ -38190,7 +38190,7 @@
               "In a new chat, type 'Plan a day trip in Rome' and send.",
               "Wait for an itinerary card with numbered stops on a map and a route.",
               "Open a route link: the labels read Walking directions in Google Maps or Driving directions in Google Maps.",
-              "Compare with Expected: itinerary, places and routes. Reservations are not made here; the assistant only points to Settings, under Connectors, to connect a booking connector (Booking.com and Expedia show Coming soon)."
+              "Compare with Expected: itinerary, places and routes. Reservations are not made here; the assistant only points to their connector settings, to connect a booking connector (Booking.com and Expedia show Coming soon)."
             ],
             "needs": "none",
             "labels": [
@@ -38509,11 +38509,11 @@
           {
             "id": "S110.14",
             "reachable": "yes",
-            "where": "Chat > finish a task > under the reply click Save as skill, or on a plugin draft card click Save as a skill > Settings > Skills",
+            "where": "Chat > finish a task > under the reply click Save as skill, or on a plugin draft card click Save as a skill > Settings > Plugins > Skills",
             "steps": [
               "Finish a task in chat (for example a repeated process with clear steps).",
               "Under the final reply, click Save as skill (or on a draft card, click Save as a skill).",
-              "Open Settings and choose Skills.",
+              "Open Settings and choose Plugins, then the Skills filter.",
               "Find the new skill in the list and invoke it in a new chat to check that it runs."
             ],
             "needs": "none",
@@ -38997,7 +38997,7 @@
       "tokens": 83373,
       "toolCalls": 31,
       "durationMs": 122166,
-      "resultPreview": "{\"items\":[{\"id\":\"S8.28\",\"reachable\":\"yes\",\"where\":\"Settings > Appearance > Themes > Create Theme (the colour squares next to Background, Foreground and the other colour names in the Create Custom Theme dialog)\",\"steps\":[\"Open Settings and choose Appearance.\",\"Scroll to the Themes heading and click Create Theme.\",\"In Create Custom Theme, click the small colour square next to Background.\",\"Look for …"
+      "resultPreview": "{\"items\":[{\"id\":\"S8.28\",\"reachable\":\"yes\",\"where\":\"Settings > General > Appearance > Themes > Create Theme (the colour squares next to Background, Foreground and the other colour names in the Create Custom Theme dialog)\",\"steps\":[\"Open Settings and choose General, then scroll to Appearance.\",\"Scroll to the Themes heading and click Create Theme.\",\"In Create Custom Theme, click the small colour square next to Background.\",\"Look for …"
     },
     {
       "type": "workflow_agent",
@@ -40152,7 +40152,7 @@
       "tokens": 97442,
       "toolCalls": 32,
       "durationMs": 122343,
-      "resultPreview": "{\"items\":[{\"id\":\"S53.01\",\"reachable\":\"yes\",\"where\":\"Settings > Skills > Browse\",\"steps\":[\"Sign in, open Settings, and click Skills under Customize.\",\"Click Browse at the top right of the Skills list.\",\"Scroll the catalogue and look for skills that are not installed yet.\",\"Click a skill name and check that its detail page opens, with an Install button if it is not installed.\",\"Compare with Expected…"
+      "resultPreview": "{\"items\":[{\"id\":\"S53.01\",\"reachable\":\"yes\",\"where\":\"Settings > Plugins > Skills > Browse\",\"steps\":[\"Sign in, open Settings, and click Plugins, then the Skills filter.\",\"Click Browse at the top right of the Skills list.\",\"Scroll the catalogue and look for skills that are not installed yet.\",\"Click a skill name and check that its detail page opens, with an Install button if it is not installed.\",\"Compare with Expected…"
     },
     {
       "type": "workflow_agent",
@@ -40173,7 +40173,7 @@
       "tokens": 86294,
       "toolCalls": 16,
       "durationMs": 79100,
-      "resultPreview": "{\"items\":[{\"id\":\"S54.01\",\"reachable\":\"yes\",\"where\":\"Settings > Customize (group) > Skills, Connectors, Plugins\",\"steps\":[\"Open Settings from the account menu.\",\"Look for the group named Customize in the left list.\",\"Open Skills, then Connectors, then Plugins: all three sit under that one group.\",\"Compare: one Customize group gathers skills, connectors and plugins.\"],\"needs\":\"none\",\"labels\":[{\"text…"
+      "resultPreview": "{\"items\":[{\"id\":\"S54.01\",\"reachable\":\"yes\",\"where\":\"Settings > Plugins (with its Skills and Connectors filters)\",\"steps\":[\"Open Settings from the account menu.\",\"Look for the group named Customize in the left list.\",\"Open Plugins and use its Skills and Connectors filters: all three kinds sit in that one list.\",\"Compare: one Plugins entry gathers skills, connectors and plugins.\"],\"needs\":\"none\",\"labels\":[{\"text…"
     },
     {
       "type": "workflow_agent",
@@ -40194,7 +40194,7 @@
       "tokens": 88099,
       "toolCalls": 17,
       "durationMs": 84223,
-      "resultPreview": "{\"items\":[{\"id\":\"S54.29\",\"reachable\":\"yes\",\"where\":\"Settings > Customize > Plugins > Remove (beside an installed plugin) > Remove in the \\\"Remove plugin?\\\" box. A second route: open the plugin's detail and click Uninstall.\",\"steps\":[\"Sign in and open Settings.\",\"Under Customize, click Plugins.\",\"On a plugin that shows as installed, click Remove.\",\"In the \\\"Remove plugin?\\\" box, click Remove.\",\"Com…"
+      "resultPreview": "{\"items\":[{\"id\":\"S54.29\",\"reachable\":\"yes\",\"where\":\"Settings > Plugins > Remove (beside an installed plugin) > Remove in the \\\"Remove plugin?\\\" box. A second route: open the plugin's detail and click Uninstall.\",\"steps\":[\"Sign in and open Settings.\",\"Click Plugins.\",\"On a plugin that shows as installed, click Remove.\",\"In the \\\"Remove plugin?\\\" box, click Remove.\",\"Com…"
     },
     {
       "type": "workflow_agent",
@@ -40215,7 +40215,7 @@
       "tokens": 134730,
       "toolCalls": 46,
       "durationMs": 227158,
-      "resultPreview": "{\"items\":[{\"id\":\"S55.01\",\"reachable\":\"yes\",\"where\":\"Settings > Connectors > Add > Browse connectors\",\"steps\":[\"Open Settings (Mac menu bar Settings… or Command+,).\",\"Click Connectors in the Settings list.\",\"Click Add, then click Browse connectors.\",\"Look for a catalogue of connector cards, each with its name and a state (Connected or Connect).\",\"Click one connector and check its Made by row for th…"
+      "resultPreview": "{\"items\":[{\"id\":\"S55.01\",\"reachable\":\"yes\",\"where\":\"Settings > Plugins > Connectors > Add > Browse connectors\",\"steps\":[\"Open Settings (Mac menu bar Settings… or Command+,).\",\"Click Plugins in the Settings list, then the Connectors filter.\",\"Click Add, then click Browse connectors.\",\"Look for a catalogue of connector cards, each with its name and a state (Connected or Connect).\",\"Click one connector and check its Made by row for th…"
     },
     {
       "type": "workflow_agent",
@@ -40236,7 +40236,7 @@
       "tokens": 84154,
       "toolCalls": 22,
       "durationMs": 121136,
-      "resultPreview": "{\"items\":[{\"id\":\"S56.01\",\"reachable\":\"yes\",\"where\":\"Settings > Connectors > Gmail > Connect, then ask in the chat\",\"steps\":[\"Press ⌘, to open Settings, then click Connectors.\",\"Click Connect on the Gmail card and sign in with Google.\",\"Go back to the chat and type: Find my emails from a sender you know.\",\"Compare the listed messages with the sender and subject shown in Gmail.\"],\"needs\":\"an outside…"
+      "resultPreview": "{\"items\":[{\"id\":\"S56.01\",\"reachable\":\"yes\",\"where\":\"Settings > Plugins > Connectors > Gmail > Connect, then ask in the chat\",\"steps\":[\"Press ⌘, to open Settings, then click Plugins, then the Connectors filter.\",\"Click Connect on the Gmail card and sign in with Google.\",\"Go back to the chat and type: Find my emails from a sender you know.\",\"Compare the listed messages with the sender and subject shown in Gmail.\"],\"needs\":\"an outside…"
     },
     {
       "type": "workflow_agent",
@@ -40257,7 +40257,7 @@
       "tokens": 87620,
       "toolCalls": 16,
       "durationMs": 114121,
-      "resultPreview": "{\"items\":[{\"id\":\"S56.27\",\"reachable\":\"yes\",\"where\":\"Settings > Connectors > Add > Browse connectors > Asana > Connect\",\"steps\":[\"Open Settings and click Connectors.\",\"Click Add, then click Browse connectors.\",\"Click Asana, click Connect, and sign in to your Asana account.\",\"Start a new chat and type: show my Asana projects and the tasks on one board.\",\"Compare with Expected: the chat lists the pro…"
+      "resultPreview": "{\"items\":[{\"id\":\"S56.27\",\"reachable\":\"yes\",\"where\":\"Settings > Plugins > Connectors > Add > Browse connectors > Asana > Connect\",\"steps\":[\"Open Settings and click Plugins, then the Connectors filter.\",\"Click Add, then click Browse connectors.\",\"Click Asana, click Connect, and sign in to your Asana account.\",\"Start a new chat and type: show my Asana projects and the tasks on one board.\",\"Compare with Expected: the chat lists the pro…"
     },
     {
       "type": "workflow_agent",
@@ -40320,7 +40320,7 @@
       "tokens": 83319,
       "toolCalls": 17,
       "durationMs": 81022,
-      "resultPreview": "{\"items\":[{\"id\":\"S58.01\",\"reachable\":\"yes\",\"where\":\"Settings > Connectors (the list shows the section heading \\\"Your custom connectors\\\" and the Installed and Popular sections). Also: Workspace console > MCP servers, which lists \\\"Published MCP servers\\\".\",\"steps\":[\"Sign in, open Settings, and click Connectors.\",\"Look for the \\\"Your custom connectors\\\" section and the other connector sections in t…"
+      "resultPreview": "{\"items\":[{\"id\":\"S58.01\",\"reachable\":\"yes\",\"where\":\"Settings > Plugins > Connectors (the list shows the section heading \\\"Your custom connectors\\\" and the Installed and Popular sections). Also: Workspace console > MCP servers, which lists \\\"Published MCP servers\\\".\",\"steps\":[\"Sign in, open Settings, and click Plugins, then the Connectors filter.\",\"Look for the \\\"Your custom connectors\\\" section and the other connector sections in t…"
     },
     {
       "type": "workflow_agent",
@@ -40929,7 +40929,7 @@
       "tokens": 98364,
       "toolCalls": 23,
       "durationMs": 119763,
-      "resultPreview": "{\"items\":[{\"id\":\"S86.01\",\"reachable\":\"yes\",\"where\":\"Settings > Security > Sign-in methods\",\"steps\":[\"Open Settings and choose Security.\",\"Find the Sign-in methods section.\",\"Check the Password row shows Set or Not set with a Change or Add button.\",\"Check the Passkeys row and the list of linked sign-in accounts, each with a Remove button.\",\"Compare with Expected: every sign-in way is shown and can …"
+      "resultPreview": "{\"items\":[{\"id\":\"S86.01\",\"reachable\":\"yes\",\"where\":\"Settings > Account > Security > Sign-in methods\",\"steps\":[\"Open Settings and choose Account, then scroll to Security.\",\"Find the Sign-in methods section.\",\"Check the Password row shows Set or Not set with a Change or Add button.\",\"Check the Passkeys row and the list of linked sign-in accounts, each with a Remove button.\",\"Compare with Expected: every sign-in way is shown and can …"
     },
     {
       "type": "workflow_agent",
@@ -41055,7 +41055,7 @@
       "tokens": 67827,
       "toolCalls": 15,
       "durationMs": 51017,
-      "resultPreview": "{\"items\":[{\"id\":\"S106.13\",\"reachable\":\"yes\",\"where\":\"Settings > Slack app > Add to Slack, then in Slack open a direct message with the AGI app\",\"steps\":[\"Sign in and open Settings from the account menu.\",\"Click 'Slack app' in the Customize group and click 'Add to Slack' under 'Slack workspaces you added' to add the app to a Slack workspace.\",\"In Slack, open a direct message with the AGI app (first…"
+      "resultPreview": "{\"items\":[{\"id\":\"S106.13\",\"reachable\":\"yes\",\"where\":\"Settings > Slack app > Add to Slack, then in Slack open a direct message with the AGI app\",\"steps\":[\"Sign in and open Settings from the account menu.\",\"Click 'Slack app' in the Settings list and click 'Add to Slack' under 'Slack workspaces you added' to add the app to a Slack workspace.\",\"In Slack, open a direct message with the AGI app (first…"
     },
     {
       "type": "workflow_agent",

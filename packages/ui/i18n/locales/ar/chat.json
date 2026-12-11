@@ -77,7 +77,7 @@
     "runtimeAllow": "السماح",
     "runtimeDecline": "عدم السماح",
     "runtimeConnectorsLoading": "جارٍ التحقق من تطبيقاتك المتصلة",
-    "runtimeConnectorNotConnected": "غير متصل. اربطه من الإعدادات، الموصلات، لاستخدام هذا الجزء من التطبيق.",
+    "runtimeConnectorNotConnected": "غير متصل. اربطه من الإعدادات، الإضافات، الموصلات، لاستخدام هذا الجزء من التطبيق.",
     "runtimeToolNeedsApproval": "يطلب الإذن قبل كل استخدام، لذلك لا يمكن لهذا التطبيق استخدامه.",
     "runtimeToolBlocked": "محظور في إعداداتك.",
     "runtimeManageConnectors": "التطبيقات المتصلة",

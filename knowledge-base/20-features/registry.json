@@ -3915,7 +3915,7 @@
    ],
    "status_quotes": {
     "web": "Web light chat tokens: --chat-surface-base and --chat-surface-elevated are both #ffffff in light",
-    "desktop": "Desktop: the same hosted web Settings > Appearance",
+    "desktop": "Desktop: the same hosted web Settings > General > Appearance",
     "mobile": "Mobile Appearance has no Contrast control; high contrast follows the OS only",
     "cli": "No accent control on CLI, VS Code or Chrome",
     "vscode": "No accent control on CLI, VS Code or Chrome",
@@ -3940,7 +3940,7 @@
    ],
    "use": "Declares the sans, serif and monospace families once, one heading scale, a body size, a 12px floor for captions, a monospace size for code, and one line-height per text role.",
    "how_people_use_it": [
-    "Web: Settings > Appearance > Chat font (Default, Sans, Serif, Dyslexic friendly) and Chat text size (Small, Default, Large).",
+    "Web: Settings > General > Appearance > Chat font (Default, Sans, Serif, Dyslexic friendly) and Chat text size (Small, Default, Large).",
     "Mobile: no text-size or font control found in the Appearance screen (see things_that_look_wrong).",
     "VS Code and CLI: text size follows the host or terminal font; there is no AGI text-size control in those apps as far as the code I read shows."
    ],
@@ -4432,7 +4432,7 @@
    ],
    "use": "Named durations and easing curves for every animation, and a way to stop looping or travelling motion for people who asked for less.",
    "how_people_use_it": [
-    "Web: Settings > Appearance > Motion: System or Reduced (AppearanceSection.tsx:118-140).",
+    "Web: Settings > General > Appearance > Motion: System or Reduced (AppearanceSection.tsx:118-140).",
     "Mobile: follows the device setting only (no in-app control found).",
     "CLI: set ui.reduced_motion (config key reduced-motion, config.rs:1464-1465 and 1572-1577); plain (non-TTY) output also turns it on (tui_app.rs:7122-7124).",
     "VS Code and Chrome: follow the OS setting only."
@@ -4519,7 +4519,7 @@
    ],
    "use": "Lets the user pick light, dark or follow the device, and makes the whole surface follow, including code.",
    "how_people_use_it": [
-    "Web: Settings > Appearance > Theme, buttons System, Light, Dark (AppearanceSection.tsx:24-26, 44-67). Also the command palette theme action (CommandPalette.tsx:143-161).",
+    "Web: Settings > General > Appearance > Theme, buttons System, Light, Dark (AppearanceSection.tsx:24-26, 44-67). Also the command palette theme action (CommandPalette.tsx:143-161).",
     "Mobile: Settings > Appearance, rows System, Light, Dark (appearance/index.tsx:13-16).",
     "CLI: /theme or the theme picker (slash_commands.rs:575; tui_app.rs:6372); the theme list is Auto, Dark, Light, ANSI, High Contrast Dark, High Contrast Light, Colorblind (theme_picker.rs:41-58).",
     "Chrome: Options > Appearance, System, Light, Dark (themePreference.ts:3-12; options appearance-section.ts:76-78).",
@@ -4586,7 +4586,7 @@
    ],
    "status_quotes": {
     "web": "Web code-theme picker colours only dark mode; light mode uses a fixed high-contrast look.",
-    "desktop": "Web (and Desktop): Settings > Appearance > Theme",
+    "desktop": "Web (and Desktop): Settings > General > Appearance > Theme",
     "cli": "CLI persists the theme only per project"
    },
    "status_basis": "capability ledger as read on 2026-12-05, rolled up from its cells; where the feature page's reading of 2026-11-24 differs on whether the feature exists on an app, existence_resolution in catalog.json names the side the catalog follows and why"
@@ -4603,7 +4603,7 @@
    ],
    "use": "A stronger treatment of text, borders and focus for people who need it.",
    "how_people_use_it": [
-    "Web: Settings > Appearance > Contrast, System or High (AppearanceSection.tsx:152-170).",
+    "Web: Settings > General > Appearance > Contrast, System or High (AppearanceSection.tsx:152-170).",
     "Mobile and Chrome: follow the OS high-contrast setting (useSystemHighContrast.ts; Chrome forced-colors block in tokens.ts:36).",
     "CLI: pick High Contrast Dark or High Contrast Light as the theme.",
     "VS Code: follows the host high-contrast theme."
@@ -14114,7 +14114,7 @@
    "use": "After an answer, offers up to three short next questions the person can tap to send as the next message.",
    "how_people_use_it": [
     "Tap one of the suggested questions under the latest answer; it is sent as the next turn.",
-    "Turn the feature off or on in General settings under Show follow-up suggestions in chats."
+    "Turn the feature off or on in General settings under Suggest follow-ups after web searches."
    ],
    "how_it_should_work": [
     "After an answer, relevant follow-up prompts are offered and can be picked.",
@@ -33927,7 +33927,7 @@
    ],
    "use": "Shows the person a summary of how they used the product over a past period (30 days, 3 months, 6 months or a year): topics, daily activity and ongoing work. Periodic recaps are marked not applicable.",
    "how_people_use_it": [
-    "Web: Settings > Reflect, pick a range (past 30 days to past year).",
+    "Web: Settings > Wellbeing > Reflect, pick a range (past 30 days to past year).",
     "Mobile: Settings > Reflect, pick a range (30 days to 1 year).",
     "The page loads the summary when opened and can be refreshed."
    ],
@@ -33997,7 +33997,7 @@
    ],
    "use": "Reminds the person to take a break after a chosen amount of active use, and gives one page to hold break reminders and quiet hours.",
    "how_people_use_it": [
-    "Web: Settings > Time and focus. Pick a break reminder length from a list, set quiet hours, then save.",
+    "Web: Settings > Wellbeing > Time and focus. Pick a break reminder length from a list, set quiet hours, then save.",
     "Mobile: Settings > Notifications > Time focus, with a break-length menu.",
     "Desktop: cloud Time and focus section (apps/desktop/src/features/settings/cloud/CloudTimeFocusSection.tsx:160-167)."
    ],
@@ -39098,7 +39098,7 @@
    ],
    "use": "Sets the language the recognizer listens for, so speech in another language is transcribed correctly.",
    "how_people_use_it": [
-    "Web: Settings > Voice; the language follows the browser language by default.",
+    "Web: Settings > Capabilities > Voice; the language follows the browser language by default.",
     "Phone: Voice language screen; there are separate settings for the cloud and local chat modes.",
     "Command line: a language argument is checked against a supported list (apps/cli/src/voice.rs:88-96).",
     "Chrome extension: choice stored in the browser profile; VS Code: stored in editor settings."
@@ -42836,7 +42836,7 @@
    "status_unfinished_noted": [],
    "status_quotes": {
     "web": "but the web code can share a skill with a workspace and publish workspace plugins",
-    "desktop": "Web and Desktop: Settings, Skills, skill editor (edit mode) shows the section 'Share with your workspace' for workspace admins"
+    "desktop": "Web and Desktop: Settings, Plugins, Skills, skill editor (edit mode) shows the section 'Share with your workspace' for workspace admins"
    },
    "status_basis": "capability ledger as read on 2026-12-05, rolled up from its cells; where the feature page's reading of 2026-11-24 differs on whether the feature exists on an app, existence_resolution in catalog.json names the side the catalog follows and why"
   },
@@ -65272,7 +65272,7 @@
    ],
    "use": "Lets the person pick the colour used for selected controls and highlights.",
    "how_people_use_it": [
-    "Web or desktop: Settings, Appearance, then press a colour swatch under Accent colour.",
+    "Web or desktop: Settings, General, Appearance, then press a colour swatch under Accent colour.",
     "Mobile: Settings, then Accent Color, then tap a colour in the list."
    ],
    "how_it_should_work": [
@@ -65343,8 +65343,8 @@
    ],
    "use": "Lets the person make message text bigger or smaller and reduce animation. Density (compact or comfortable spacing) is listed in the brief but has no control anywhere.",
    "how_people_use_it": [
-    "Web or desktop: Settings, Appearance, then choose Small, Default or Large under Chat text size.",
-    "Web or desktop: Settings, Appearance, then choose System or Reduced under Motion.",
+    "Web or desktop: Settings, General, Appearance, then choose Small, Default or Large under Chat text size.",
+    "Web or desktop: Settings, General, Appearance, then choose System or Reduced under Motion.",
     "CLI: set the reduced-motion option in the config (ui.reduced-motion true or false), or run in plain mode."
    ],
    "how_it_should_work": [
@@ -65421,7 +65421,7 @@
    ],
    "use": "Lets the person pick the colour scheme for code blocks and choose whether long code lines wrap or scroll sideways.",
    "how_people_use_it": [
-    "Web or desktop: Settings, Appearance, then pick a theme under Code theme, or switch Wrap long code lines on or off."
+    "Web or desktop: Settings, General, Appearance, then pick a theme under Code theme, or switch Wrap long code lines on or off."
    ],
    "how_it_should_work": [
     "The code theme colours code blocks in dark mode. Light mode keeps high contrast (AppearanceSection.tsx:251-252).",
@@ -65793,7 +65793,7 @@
    "use": "Lets the person choose how each kind of notification reaches them, and set quiet hours when reminders are held. Timezone is not a choice the person can make.",
    "how_people_use_it": [
     "Web or desktop: Settings, Notifications. For each event, pick Off or one or more channels in its list.",
-    "Web or desktop: Settings, Time and focus. Turn on Enable quiet hours, pick days, set start and end times, then press Save changes.",
+    "Web or desktop: Settings, Wellbeing, Time and focus. Turn on Enable quiet hours, pick days, set start and end times, then press Save changes.",
     "Mobile: Settings, Notifications, then tap Quiet hours."
    ],
    "how_it_should_work": [
@@ -67096,7 +67096,7 @@
    ],
    "use": "Shows every way the account can be signed in to, lets the person remove one, and lets them change the password.",
    "how_people_use_it": [
-    "Web: open Settings, Security, then the Sign-in methods panel (SecuritySection.tsx:241-244). Remove a method with its button, then confirm.",
+    "Web: open Settings, Account, Security, then the Sign-in methods panel (SecuritySection.tsx:241-244). Remove a method with its button, then confirm.",
     "Web: Change password opens a form. Type the current password (if one is set) and the new one, at least 8 characters.",
     "Phone: Account security lists the methods. The row Add or remove a sign-in method opens the web Security page in the browser."
    ],
@@ -67176,7 +67176,7 @@
    ],
    "use": "A passkey lets the person sign in without a password, using the device's own unlock.",
    "how_people_use_it": [
-    "Web: Settings, Security, Passkeys panel (SecuritySection.tsx:246). Add a passkey, rename it or remove it.",
+    "Web: Settings, Account, Security, Passkeys panel (SecuritySection.tsx:246). Add a passkey, rename it or remove it.",
     "Phone: in cloud mode, the Account security screen shows a Passkeys section that opens a list of passkeys; changes ask for a re-check first (account-security/index.tsx:495-509, 637-650; PasskeysSection.tsx:143)."
    ],
    "how_it_should_work": [
@@ -67327,7 +67327,7 @@
    ],
    "use": "An optional stricter mode for people at higher risk. Sign-in needs a passkey or security key, and email recovery stops working.",
    "how_people_use_it": [
-    "Web: Settings, Security, Advanced Account Security panel (SecuritySection.tsx:248; panel in apps/web/features/account-security/components/AdvancedAccountSecurityPanel.tsx).",
+    "Web: Settings, Account, Security, Advanced Account Security panel (SecuritySection.tsx:248; panel in apps/web/features/account-security/components/AdvancedAccountSecurityPanel.tsx).",
     "Turn on: add at least two passkeys or security keys, save recovery keys, then enter a code emailed to the account address and confirm with a passkey.",
     "Turn off: confirm with a passkey. The emailed link to undo within 48 hours works without a passkey."
    ],
@@ -67412,7 +67412,7 @@
    ],
    "use": "Shows signed-in sessions with device, place and last activity, ends one, ends all, and signs out this device.",
    "how_people_use_it": [
-    "Web: Settings, Security or Account. Each session has an end button. The current session is listed first.",
+    "Web: Settings, Account, Security or Account. Each session has an end button. The current session is listed first.",
     "Web: Log out of all devices (SecuritySection.tsx:120-135), then Log out everywhere in the confirm dialog.",
     "Phone: Account security lists sessions; revoke one or all, with a confirm (account-security/index.tsx:315, 358). Profile has Log Out behind an Alert (profile/index.tsx:117-125).",
     "CLI and extensions: sign out of this device (see code in the notes below)."
@@ -74719,7 +74719,7 @@
    "status_differs": [],
    "status_unfinished_noted": [],
    "status_quotes": {
-    "web": "Web: Settings > Reflect; heading 'Reflect'",
+    "web": "Web: Settings > Wellbeing > Reflect; heading 'Reflect'",
     "desktop": "Desktop schedule form lacks the 'Recent chats' source",
     "mobile": "mobile has no source picker (only the daily brief template sets sources)",
     "cli": "Reflect: no CLI, VS Code or Chrome screen found.",

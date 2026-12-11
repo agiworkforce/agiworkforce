@@ -61,7 +61,7 @@ Where the two disagree on whether the feature exists on an app, the case is list
 
 **Where to find it**
 
-- Web and Desktop: Settings > Skills detail view ('Enable skill' switch or Install/Uninstall) and the manage view row switch (packages/ui/ui/src/directory/SkillDetailView.tsx:203-237; packages/ui/ui/src/directory/DirectoryPanel.tsx:496-512).
+- Web and Desktop: Settings > Plugins > Skills detail view ('Enable skill' switch or Install/Uninstall) and the manage view row switch (packages/ui/ui/src/directory/SkillDetailView.tsx:203-237; packages/ui/ui/src/directory/DirectoryPanel.tsx:496-512).
 - Mobile: Install or Uninstall button on each skill row, and the 'Turned on' switch in the detail screen (apps/mobile/src/features/skills/SkillsScreen.tsx:365-372; apps/mobile/src/features/skills/SkillDetailScreen.tsx:259-267).
 - CLI: /skills-toggle (apps/cli/src/tui/tui_app.rs:6540-6556).
 - VS Code: Skills quick pick, row action 'Turn off' or 'Turn on'; the settings panel lists skills with switches (apps/extension-vscode/src/features/surfaces/capabilityManagement.ts:276-283, 926-950).

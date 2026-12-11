@@ -3731,7 +3731,7 @@
 {"id": "file:apps/web/app/gallery/[templateId]/page.tsx", "type": "file", "title": "apps/web/app/gallery/[templateId]/page.tsx", "path": "apps/web/app/gallery/[templateId]/page.tsx"}
 {"id": "file:apps/web/app/skills/page.tsx", "type": "file", "title": "apps/web/app/skills/page.tsx", "path": "apps/web/app/skills/page.tsx"}
 {"id": "file:apps/web/app/skills/SignedOutSkills.tsx", "type": "file", "title": "apps/web/app/skills/SignedOutSkills.tsx", "path": "apps/web/app/skills/SignedOutSkills.tsx"}
-{"id": "file:apps/web/app/skills/public-skill-summary.ts", "type": "file", "title": "apps/web/app/skills/public-skill-summary.ts", "path": "apps/web/app/skills/public-skill-summary.ts"}
+{"id": "file:apps/web/features/skills/lib/public-skill-summary.ts", "type": "file", "title": "apps/web/features/skills/lib/public-skill-summary.ts", "path": "apps/web/features/skills/lib/public-skill-summary.ts"}
 {"id": "file:apps/web/lib/services/skill-catalog-service.ts", "type": "file", "title": "apps/web/lib/services/skill-catalog-service.ts", "path": "apps/web/lib/services/skill-catalog-service.ts"}
 {"id": "file:apps/web/features/settings/components/SettingsModalRedirect.tsx", "type": "file", "title": "apps/web/features/settings/components/SettingsModalRedirect.tsx", "path": "apps/web/features/settings/components/SettingsModalRedirect.tsx"}
 {"id": "file:apps/web/shared/components/marketing/SignedOutSurface.tsx", "type": "file", "title": "apps/web/shared/components/marketing/SignedOutSurface.tsx", "path": "apps/web/shared/components/marketing/SignedOutSurface.tsx"}
@@ -3745,7 +3745,7 @@
 {"id": "file:apps/web/app/skills/__tests__/SkillsSignedOut.test.tsx", "type": "file", "title": "apps/web/app/skills/__tests__/SkillsSignedOut.test.tsx", "path": "apps/web/app/skills/__tests__/SkillsSignedOut.test.tsx"}
 {"id": "file:apps/web/app/gallery/GalleryClient.test.tsx", "type": "file", "title": "apps/web/app/gallery/GalleryClient.test.tsx", "path": "apps/web/app/gallery/GalleryClient.test.tsx"}
 {"id": "test:apps/web/app/skills/__tests__/SkillsSignedOut.test.tsx", "type": "test", "title": "apps/web/app/skills/__tests__/SkillsSignedOut.test.tsx", "path": "apps/web/app/skills/__tests__/SkillsSignedOut.test.tsx"}
-{"id": "test:apps/web/app/skills/__tests__/public-skill-summary.test.ts", "type": "test", "title": "apps/web/app/skills/__tests__/public-skill-summary.test.ts", "path": "apps/web/app/skills/__tests__/public-skill-summary.test.ts"}
+{"id": "test:apps/web/features/skills/lib/public-skill-summary.test.ts", "type": "test", "title": "apps/web/features/skills/lib/public-skill-summary.test.ts", "path": "apps/web/features/skills/lib/public-skill-summary.test.ts"}
 {"id": "test:apps/web/app/skills/__tests__/skills-detail-route-orphan.test.ts", "type": "test", "title": "apps/web/app/skills/__tests__/skills-detail-route-orphan.test.ts", "path": "apps/web/app/skills/__tests__/skills-detail-route-orphan.test.ts"}
 {"id": "test:apps/web/app/gallery/GalleryClient.test.tsx", "type": "test", "title": "apps/web/app/gallery/GalleryClient.test.tsx", "path": "apps/web/app/gallery/GalleryClient.test.tsx"}
 {"id": "test:apps/web/app/gallery/[templateId]/TemplatePreview.test.tsx", "type": "test", "title": "apps/web/app/gallery/[templateId]/TemplatePreview.test.tsx", "path": "apps/web/app/gallery/[templateId]/TemplatePreview.test.tsx"}

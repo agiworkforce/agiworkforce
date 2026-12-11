@@ -52,7 +52,7 @@ Where the two disagree on whether the feature exists on an app, the case is list
 
 **Use cases**
 
-- Web user picks German in Settings > Voice and dictates in German.
+- Web user picks German in Settings > Capabilities > Voice and dictates in German.
 - Phone user in Cloud mode picks Spanish while Local mode stays Automatic.
 - CLI user runs with --voice-lang fr.
 - VS Code user picks the spoken language on the recorder page, which is remembered.
@@ -61,7 +61,7 @@ Where the two disagree on whether the feature exists on an app, the case is list
 
 **Where to find it**
 
-- Web and desktop: Settings > Voice > 'Dictation language' select (apps/web/features/settings/sections/VoiceSection.tsx:184-189).
+- Web and desktop: Settings > Capabilities > Voice > 'Dictation language' select (apps/web/features/settings/sections/VoiceSection.tsx:184-189).
 - Phone: Settings > Voice > 'Speech language' row (apps/mobile/src/features/settings/voice/index.tsx:236, 416); the picker offers 'Automatic' first then languages by English name (test:apps/mobile/__tests__/VoiceSettingsSpeechLanguage.test.tsx).
 - CLI: --voice-lang flag, default 'en' (apps/cli/src/lib.rs:354); /voice and /dictate accept a language (apps/cli/src/voice_languages.rs:32-44).
 - Chrome side panel: language choice stored in chrome.storage.sync under agi_dictation_language; the mic tooltip shows it (apps/extension/src/features/side-panel/dictation-language.ts:14; voice.ts:119). Where in the panel the choice is made was not located.
