@@ -223,4 +223,46 @@ describe('VS Code first-run onboarding', () => {
     expect(forward.defaultPrevented).toBe(true);
     expect(document.activeElement?.id).toBe('onboardingSkip');
   });
+
+  it('offers a sign-in on the first view and in the empty state once the account is signed out', () => {
+    const { postMessage } = executeOnboarding();
+    const prompts = Array.from(document.querySelectorAll<HTMLButtonElement>('.signin-prompt'));
+    expect(prompts).toHaveLength(2);
+    expect(prompts.every((prompt) => prompt.hidden)).toBe(true);
+
+    window.dispatchEvent(
+      new MessageEvent('message', {
+        data: { type: 'accountStatus', payload: { status: 'signed-out' } },
+      }),
+    );
+
+    expect(prompts.every((prompt) => !prompt.hidden)).toBe(true);
+    expect(prompts.map((prompt) => prompt.textContent)).toEqual([
+      'Sign in to AGI',
+      'Sign in to AGI',
+    ]);
+    prompts[0]?.click();
+    expect(postMessage).toHaveBeenCalledWith(
+      expect.objectContaining({ type: 'openSurface', payload: { surfaceId: 'signIn' } }),
+    );
+
+    window.dispatchEvent(
+      new MessageEvent('message', {
+        data: {
+          type: 'accountStatus',
+          payload: {
+            status: 'signed-in',
+            identity: {
+              displayName: 'Ada',
+              email: 'ada@example.com',
+              accountType: 'Personal account',
+              planName: 'Pro',
+              tier: 'pro',
+            },
+          },
+        },
+      }),
+    );
+    expect(prompts.every((prompt) => prompt.hidden)).toBe(true);
+  });
 });
