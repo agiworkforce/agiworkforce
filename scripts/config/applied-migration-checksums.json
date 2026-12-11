@@ -466,5 +466,6 @@
   "0465_desktop_sign_in_grant_origin_session_started_at.sql": "e0c79a75fa2275f79e43490b37d708802a2f0d0995b42e6e718f8d1857e94a9f",
   "0466_github_installation_authority_and_verified_snapshot.sql": "f2449d5558a55344f6299157b373b089e00ee926a548dca6dde5b2be6e218109",
   "0467_seat_purchase_below_seats_in_use.sql": "cc8480fc1b696c9998dc37b5a1e192da6ac276083b54ca49b925cf9707fdc1ba",
-  "0468_plugin_marketplace_install_pinned_commit.sql": "8cbc34b18c34c864f0c6b4ec358b8d25269c54355065710b3fcf299a818f93bb"
+  "0468_plugin_marketplace_install_pinned_commit.sql": "8cbc34b18c34c864f0c6b4ec358b8d25269c54355065710b3fcf299a818f93bb",
+  "0469_ads_pilot.sql": "9644df2c042dc052e42ac56acaa10a07e472e567f37eb49629bd6fcec50761b2"
 }

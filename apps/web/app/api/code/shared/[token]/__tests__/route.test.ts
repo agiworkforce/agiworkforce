@@ -46,6 +46,7 @@ vi.mock('@/lib/services/cloud-code-session-service', () => ({
   CloudCodeLimitError: class CloudCodeLimitError extends Error {},
   CloudCodeNotFoundError: class CloudCodeNotFoundError extends Error {},
   CloudCodeUnavailableError: class CloudCodeUnavailableError extends Error {},
+  CloudCodeGithubAccessError: class CloudCodeGithubAccessError extends Error {},
   CloudCodeValidationError: class CloudCodeValidationError extends Error {},
   agentStepLabel: vi.fn(),
   asCloudCodeSessionStatusFilter: vi.fn(),

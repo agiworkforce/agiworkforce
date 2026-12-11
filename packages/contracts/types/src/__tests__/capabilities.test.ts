@@ -186,6 +186,6 @@ describe('cross-surface capability discovery', () => {
   it('derives managed plugin availability from the synced-app runtime matrix', () => {
     expect(getSurfaceCapabilityAvailability('managed-plugins', 'web').available).toBe(true);
     expect(getSurfaceCapabilityAvailability('managed-plugins', 'desktop').available).toBe(true);
-    expect(getSurfaceCapabilityAvailability('managed-plugins', 'mobile').available).toBe(false);
+    expect(getSurfaceCapabilityAvailability('managed-plugins', 'mobile').available).toBe(true);
   });
 });
