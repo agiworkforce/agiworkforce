@@ -17,7 +17,9 @@ import { getUserScopedDb } from '@/lib/server/rls-db';
 import {
   isProductAnalyticsAllowed,
   recordProductAnalyticsEvents,
+  resolveProductAnalyticsSurface,
 } from '@/lib/server/product-analytics';
+import { deriveAdvisoryRequestDimensions } from '@/lib/server/request-context-dimensions';
 
 const IngestSchema = z.object({
   events: z.array(z.unknown()).min(1).max(PRODUCT_ANALYTICS_MAX_BATCH),
@@ -49,7 +51,11 @@ async function handlePost(request: NextRequest): Promise<NextResponse> {
     else rejected += 1;
   }
 
-  const accepted = await recordProductAnalyticsEvents({ userId, organizationId }, events);
+  const accepted = await recordProductAnalyticsEvents(
+    { userId, organizationId },
+    events,
+    deriveAdvisoryRequestDimensions(request.headers, resolveProductAnalyticsSurface(request)),
+  );
 
   return NextResponse.json({ accepted, rejected, consent: 'granted' });
 }

@@ -15,6 +15,8 @@ import {
 } from '@/lib/services/schedule-service';
 import { GOOGLE_USER_DATA_TRIGGER_SOURCES } from '@/lib/connectors/google-user-data';
 import { scheduledAgentExecutor } from '@/lib/services/scheduled-agent-executor';
+import { isFullSlackWorkspaceMember, isSlackTokenRevoked } from '@/lib/slack/slack-api';
+import { readSlackWorkspaceHolding } from '@/lib/slack/slack-installations';
 
 import { settleTriggerDelivery } from './trigger-ingest';
 import { mapTrigger, type TriggerRow } from './trigger-service';
@@ -22,6 +24,9 @@ import { isTriggerSource, type TriggerEvent } from './trigger-types';
 
 const RUN_TIMEOUT_MS = JOB_QUEUE_POLICIES['event-triggers'].leaseSeconds * 1_000 - 15_000;
 const MAX_EVENT_BLOCK_CHARS = 4_000;
+const MAX_SLACK_LINKS_CHECKED = 3;
+const SLACK_NOT_A_FULL_MEMBER =
+  'Not run: no Slack account you linked in that workspace is a full member of it, so its channel events are not delivered to you';
 
 interface FirePayload {
   triggerId: string;
@@ -74,6 +79,37 @@ export function promptWithEventContext(prompt: string, event: FirePayload['event
   ].join('\n');
 }
 
+// A linked owner who did not install the app receives public-channel events. Slack lets a
+// guest, a Slack Connect user or a deactivated account message the app and link, but not read
+// every public channel, so standing is read from Slack when the event fires rather than taken
+// from the link row, which also catches a later demotion.
+async function slackOwnerIsFullMember(
+  db: DatabaseAdapter,
+  teamId: string | null,
+  userId: string,
+): Promise<boolean> {
+  if (!teamId) return false;
+  const holding = await readSlackWorkspaceHolding(db, { teamId, userId });
+  if (!holding) return false;
+  if (holding.isInstaller) return true;
+  for (const slackUserId of holding.linkedSlackUserIds.slice(0, MAX_SLACK_LINKS_CHECKED)) {
+    try {
+      if (
+        await isFullSlackWorkspaceMember(holding.installation.botToken, {
+          userId: slackUserId,
+          teamId: holding.installation.teamId,
+        })
+      ) {
+        return true;
+      }
+    } catch (error) {
+      if (isSlackTokenRevoked(error)) return false;
+      throw error;
+    }
+  }
+  return false;
+}
+
 async function loadTrigger(db: DatabaseAdapter, triggerId: string, userId: string) {
   const [row] = await db.query<TriggerRow>(
     `select * from event_triggers where id = $1 and user_id = $2 limit 1`,
@@ -95,6 +131,23 @@ export async function fireEventTriggerJob(
     const detail = 'The trigger was disabled or deleted before the run started';
     await settleTriggerDelivery(db, payload.eventId, 'filtered', detail);
     return { skipped: 'trigger_unavailable' };
+  }
+
+  if (trigger.source === 'slack') {
+    let member: boolean;
+    try {
+      member = await slackOwnerIsFullMember(db, trigger.sourceAccount, userId);
+    } catch (error) {
+      const detail = `Slack could not confirm your membership of the workspace: ${
+        error instanceof Error ? error.message : String(error)
+      }`;
+      await settleTriggerDelivery(db, payload.eventId, isFinalAttempt ? 'dead' : 'failed', detail);
+      throw error;
+    }
+    if (!member) {
+      await settleTriggerDelivery(db, payload.eventId, 'filtered', SLACK_NOT_A_FULL_MEMBER);
+      return { skipped: 'slack_not_a_full_member' };
+    }
   }
 
   const scopedDb = createClaimedUserScopedDb(db, {

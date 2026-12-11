@@ -14,11 +14,14 @@ import { logger } from '@/lib/logger';
 import { createClaimedUserScopedDb } from '@/lib/server/claimed-user-scope-db';
 import { getNeonDb } from '@/lib/server/neon-db';
 
-import { pairedDevicesSignedIn } from './device-registry';
+import { identitySessionCheck, pairedDevicesSignedIn } from './device-registry';
 
 const WORKSPACE_SELECTOR_MAX_LENGTH = 100;
 const MAX_PAIRINGS_PER_CHECK = 100;
 const SERVER_ERROR_STATUS = 500;
+// Under the relay's deadline for the whole batch, so a slow provider leaves
+// only the pairings that needed it unknown, not every pairing in the batch.
+const SESSION_READ_TIMEOUT_MS = 3_000;
 
 /**
  * The workspace a pairing was created under, as the creating request selected
@@ -92,7 +95,8 @@ async function accountStanding(
 /**
  * Whether each live pairing may continue. The account, the workspace policy,
  * the plan and the switch are asked once per account and workspace in a batch;
- * the devices are asked per pairing. Anything that cannot be read is `unknown`,
+ * the devices are asked per pairing, and a device's identity session once per
+ * batch however many pairings name it. Anything that cannot be read is `unknown`,
  * which the relay holds rather than ends. No end-user request reaches this
  * check, so the workspace's rules on where a request comes from are not asked
  * again: they were judged on the requests that created and claimed the pairing.
@@ -103,6 +107,17 @@ export async function evaluatePairingStanding(
 ): Promise<PairingStandingResult[]> {
   const service = getNeonDb();
   const byAccount = new Map<string, Promise<PairingStanding>>();
+  const liveSession = identitySessionCheck();
+  const sessions = (userId: string, sessionId: string): Promise<boolean> =>
+    new Promise<boolean>((resolve, reject) => {
+      const timer = setTimeout(
+        () => reject(new Error('identity session read timed out')),
+        SESSION_READ_TIMEOUT_MS,
+      );
+      liveSession(userId, sessionId)
+        .then(resolve, reject)
+        .finally(() => clearTimeout(timer));
+    });
   return Promise.all(
     pairings.map(async (pairing): Promise<PairingStandingResult> => {
       const scoped = createClaimedUserScopedDb(service, {
@@ -126,7 +141,12 @@ export async function evaluatePairingStanding(
       const standing = await account;
       if (standing !== 'active') return { code: pairing.code, standing };
       try {
-        const signedIn = await pairedDevicesSignedIn(scoped, pairing.userId, pairing.deviceIds);
+        const signedIn = await pairedDevicesSignedIn(
+          scoped,
+          pairing.userId,
+          pairing.deviceIds,
+          sessions,
+        );
         return { code: pairing.code, standing: signedIn ? 'active' : 'ended' };
       } catch (error) {
         logger.error({ error }, '[pairing-standing] paired devices unreadable');

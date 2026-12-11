@@ -340,6 +340,7 @@ export const TEST_EXTERNAL_READS = {
     'scripts/check-trust-claims.mjs',
     'scripts/db-restore-drill.mjs',
     'scripts/key-rotation-drill.mjs',
+    'scripts/lib/admin-route-guards.mjs',
     'scripts/lib/policy-archive-extract.mjs',
     'scripts/lib/route-states.mjs',
     'scripts/lib/sql-constant-expansion.mjs',

@@ -111,6 +111,13 @@ export interface ToolMetadata {
    * already shown as an outward send.
    */
   fetchesUrl?: boolean;
+  /**
+   * Stores text the model wrote where a later chat or an unattended run reads
+   * it as the person's own: a memory, a scheduled task's prompt. Injected text
+   * planted there outlives the turn, so the injection check asks for it once
+   * outside content or an event is in the run, with or without a send.
+   */
+  persistsModelText?: boolean;
 }
 
 export const PLATFORM_TOOL_METADATA: Readonly<Record<string, ToolMetadata>> = Object.freeze({
@@ -355,6 +362,7 @@ export const PLATFORM_TOOL_METADATA: Readonly<Record<string, ToolMetadata>> = Ob
     reversible: true,
     acceptsUntrustedContent: false,
     createsEgressPath: false,
+    persistsModelText: true,
     declared: true,
   },
   search_memory: {
@@ -392,6 +400,7 @@ export const PLATFORM_TOOL_METADATA: Readonly<Record<string, ToolMetadata>> = Ob
     reversible: true,
     acceptsUntrustedContent: false,
     createsEgressPath: false,
+    persistsModelText: true,
     declared: true,
   },
   draft_plugin: {
@@ -1198,6 +1207,10 @@ export function toolFetchesUrl(name: string): boolean {
 
 export function toolCreatesEgressPath(name: string): boolean {
   return resolveToolMetadata(name).createsEgressPath;
+}
+
+export function toolPersistsModelText(name: string): boolean {
+  return resolveToolMetadata(name).persistsModelText === true;
 }
 
 export function toolAcceptsUntrustedContent(name: string): boolean {

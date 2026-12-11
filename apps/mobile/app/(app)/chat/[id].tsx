@@ -1367,7 +1367,7 @@ export default function ChatScreen() {
     inFlightTurn === 'running' ||
     (inFlightTurn === 'waiting' && !turnErrorShown) ||
     (inFlightTurn === 'stalled' && !stalledNoticeHidden);
-  const retiredNotice = retiredModelNotice(conversation?.model);
+  const retiredNotice = retiredModelNotice(conversation?.model, subscriptionTier);
   const retiredNoticeKey = `${id ?? ''}:${conversation?.model ?? ''}`;
   const [dismissedRetiredNotice, setDismissedRetiredNotice] = useState<string | null>(null);
   const showRetiredNotice = retiredNotice !== null && dismissedRetiredNotice !== retiredNoticeKey;

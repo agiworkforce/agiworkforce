@@ -45,6 +45,8 @@ const BROWSER_NOT_OPENED = 'Your browser could not be opened. Try again.';
 
 const INSTALL_STATUS_MESSAGE: Readonly<Record<SlackInstallStatus, string>> = {
   installed: 'AGI was added to Slack. Send it a message there to start.',
+  already_installed:
+    'AGI is already in this Slack workspace. The person who added it first still manages it, and your Slack account is linked.',
   denied: 'Slack did not add the app because the request was cancelled.',
   invalid_state:
     'That Slack install link expired or was opened in another browser. Start again from here.',
@@ -53,6 +55,11 @@ const INSTALL_STATUS_MESSAGE: Readonly<Record<SlackInstallStatus, string>> = {
     'Add AGI to one Slack workspace at a time. Organization-wide installs are not supported.',
   failed: 'Slack could not finish adding the app. Try again.',
 };
+
+const SLACK_LINKED_STATUSES: ReadonlySet<SlackInstallStatus> = new Set([
+  'installed',
+  'already_installed',
+]);
 
 type OverviewState =
   | { kind: 'loading' }
@@ -488,12 +495,13 @@ function SlackSettingsContent({ view }: { view: SlackSettingsView }) {
 
       {current() && installStatus ? (
         <p
-          role={installStatus === 'installed' ? 'status' : 'alert'}
+          role={SLACK_LINKED_STATUSES.has(installStatus) ? 'status' : 'alert'}
           style={{
             margin: 0,
             fontSize: 13,
-            color:
-              installStatus === 'installed' ? 'var(--text-2)' : 'var(--settings-destructive-text)',
+            color: SLACK_LINKED_STATUSES.has(installStatus)
+              ? 'var(--text-2)'
+              : 'var(--settings-destructive-text)',
           }}
         >
           {INSTALL_STATUS_MESSAGE[installStatus]}

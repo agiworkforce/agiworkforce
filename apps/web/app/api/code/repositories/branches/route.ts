@@ -10,7 +10,14 @@ import {
   assertRepositoryIsVerified,
   getInstallationAccessToken,
   listGitHubRepositoryBranches,
+  readPublicRepositoryToken,
 } from '@/lib/github-app';
+import {
+  GitHubInstallationAccessError,
+  describeGitHubInstallationRefusal,
+  githubAccessRefusalError,
+  isGitHubPermissionGap,
+} from '@/lib/github-installation-access';
 import { logger } from '@/lib/logger';
 import { withRateLimit } from '@/lib/rate-limit';
 import { getUserScopedDb } from '@/lib/server/rls-db';
@@ -85,22 +92,52 @@ async function handleList(request: NextRequest) {
     );
   }
 
+  const listing = {
+    perPage: BRANCHES_PER_PAGE,
+    maxPages: BRANCHES_MAX_PAGES,
+    maxItems: BRANCHES_MAX_ITEMS,
+  };
   try {
     const token = await getInstallationAccessToken(installationId, {
       repositories: [repository.name],
       permissions: { contents: 'read' },
     });
-    const listed = await listGitHubRepositoryBranches(token, repository.owner, repository.name, {
-      perPage: BRANCHES_PER_PAGE,
-      maxPages: BRANCHES_MAX_PAGES,
-      maxItems: BRANCHES_MAX_ITEMS,
-    });
-    return NextResponse.json(listed);
+    return NextResponse.json(
+      await listGitHubRepositoryBranches(token, repository.owner, repository.name, listing),
+    );
   } catch (error) {
     logger.warn(
       { err: error, installationId, repository: repository.fullName },
       '[github] branches could not be listed for a repository',
     );
+    if (error instanceof GitHubInstallationAccessError) {
+      // A public repository's branches are readable without Contents access, so
+      // a permission gap only matters for a private one.
+      if (isGitHubPermissionGap(error.kind)) {
+        const publicToken = await readPublicRepositoryToken(
+          installationId,
+          repository.owner,
+          repository.name,
+        );
+        if (publicToken) {
+          return NextResponse.json(
+            await listGitHubRepositoryBranches(
+              publicToken,
+              repository.owner,
+              repository.name,
+              listing,
+            ).catch(() => {
+              throw createError.serviceUnavailable(
+                'GitHub did not answer with the repository branches',
+              );
+            }),
+          );
+        }
+      }
+      throw githubAccessRefusalError(
+        describeGitHubInstallationRefusal(error, repository.name, 'read'),
+      );
+    }
     throw createError.serviceUnavailable('GitHub did not answer with the repository branches');
   }
 }

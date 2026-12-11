@@ -719,8 +719,11 @@
   },
   "contextWindowFull": {
     "full": "Этот чат заполнен.",
+    "almostFull": "Этот чат почти заполнен.",
     "summaryFailed": "Не удалось составить краткое содержание этого чата.",
-    "localOrOwnKey": "Заполнен. Пересказ невозможен."
+    "localOrOwnKey": "Заполнен. Пересказ невозможен.",
+    "newChatWithSummary": "Новый чат с пересказом",
+    "upgradeToContinue": "Улучшить тариф, чтобы продолжить здесь"
   },
   "continuedFrom": {
     "withTitle": "Продолжение чата {{title}}",

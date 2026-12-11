@@ -1014,7 +1014,10 @@ describe('chatStore, streaming state', () => {
         connectors: [],
       };
 
-      function seedResearchRun(phase: 'awaiting_approval' | 'interrupted'): {
+      function seedResearchRun(
+        phase: 'awaiting_approval' | 'interrupted',
+        runId?: string,
+      ): {
         bodies: Array<Parameters<typeof streamChat>[0]>;
       } {
         const bodies: Array<Parameters<typeof streamChat>[0]> = [];
@@ -1049,6 +1052,7 @@ describe('chatStore, streaming state', () => {
                     phase,
                     steps: [{ id: 's1', type: 'search', description: 'Look', status: 'pending' }],
                     questions: ['Which region?'],
+                    ...(runId ? { runId } : {}),
                     runConfig: {
                       sources: runSources,
                       deliverable: {
@@ -1096,6 +1100,40 @@ describe('chatStore, streaming state', () => {
 
         expect(bodies).toHaveLength(1);
         expect(bodies[0]?.research_resume?.guidance).toBe('Q: Which region?\nA: Europe');
+      });
+
+      it('sends the server run id with an approved plan so the run is counted once', async () => {
+        const { bodies } = seedResearchRun('awaiting_approval', 'research-run-1');
+
+        await act(async () => {
+          await getState().resumeResearch(CONV_ID, 'research-assistant', 'start', steps);
+        });
+
+        expect(bodies).toHaveLength(1);
+        expect(bodies[0]?.research_resume?.run_id).toBe('research-run-1');
+      });
+
+      it('sends the server run id when an interrupted run is retried', async () => {
+        const { bodies } = seedResearchRun('interrupted', 'research-run-2');
+
+        await act(async () => {
+          await getState().resumeResearch(CONV_ID, 'research-assistant', 'retry');
+        });
+
+        expect(bodies).toHaveLength(1);
+        expect(bodies[0]?.research_resume?.run_id).toBe('research-run-2');
+      });
+
+      it('sends no run id when the server never issued one', async () => {
+        const { bodies } = seedResearchRun('awaiting_approval');
+
+        await act(async () => {
+          await getState().resumeResearch(CONV_ID, 'research-assistant', 'start', steps);
+        });
+
+        expect(bodies).toHaveLength(1);
+        expect(bodies[0]?.research_resume).toBeDefined();
+        expect(bodies[0]?.research_resume).not.toHaveProperty('run_id');
       });
 
       it('sends no guidance when the questions were left blank', async () => {

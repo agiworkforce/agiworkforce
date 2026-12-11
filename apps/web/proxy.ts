@@ -77,6 +77,13 @@ function buildCspWithNonce(
     : 'upgrade-insecure-requests; block-all-mixed-content;';
   const sandboxOrigin = process.env['NEXT_PUBLIC_SANDBOX_ORIGIN']?.trim().replace(/\/+$/, '');
   const sandboxFrameSrc = sandboxOrigin ? ` ${sandboxOrigin}` : '';
+  // The renderer frame is a child of this page, so what this page's frame-src
+  // admits is also where artifact script can navigate that frame. Google Forms
+  // takes a whole response in a GET to docs.google.com, so with the renderer on
+  // its own origin the Drive picker's frame is admitted by path, not by host.
+  const driveFrameSrc = sandboxOrigin
+    ? 'https://docs.google.com/picker https://docs.google.com/picker/'
+    : 'https://docs.google.com';
   const storageUploadOrigins = objectStorageUploadOrigins(resolveObjectStorageConfig())
     .map((origin) => ` ${origin}`)
     .join('');
@@ -101,7 +108,7 @@ function buildCspWithNonce(
     font-src 'self' https://fonts.gstatic.com https://js.stripe.com data:;
     connect-src 'self'${storageUploadOrigins}${identityConnect}${plaidConnect}${sandboxSocket}${signalingSocketOrigin()}${sentryConnect} https://api.stripe.com https://vitals.vercel-insights.com https://www.google-analytics.com https://analytics.google.com https://region1.google-analytics.com ${POSTHOG_US_INGEST_ORIGIN};
     worker-src 'self' blob:;
-    frame-src 'self' https://js.stripe.com https://hooks.stripe.com https://challenges.cloudflare.com https://docs.google.com${sandboxFrameSrc}${plaidFrame};
+    frame-src 'self' https://js.stripe.com https://hooks.stripe.com https://challenges.cloudflare.com ${driveFrameSrc}${sandboxFrameSrc}${plaidFrame};
     frame-ancestors ${frameAncestors};
     form-action 'self';
     base-uri 'self';
@@ -394,7 +401,10 @@ export const proxy: NextMiddleware = async (request, event) => {
 // `/.well-known/workflow/` stays off this matcher. The local workflow world
 // fails when proxy reads the callback body, and the hosted queue callback
 // carries no inbound signature this app can check. Do not move those paths
-// onto the session matcher.
+// onto the session matcher. The routes run a posted payload with no check of
+// their own, so they are safe only while the host keeps queue consumers off the
+// public network, as Vercel does (WEB-WORKFLOW-CALLBACK-PLATFORM-TRUST-01); a
+// container deployment must refuse them before it serves one.
 export const config = {
   matcher: [
     '/((?!_next/static|_next/image|favicon.ico|\\.well-known/workflow/|api/stripe-webhook|api/media/video/openrouter-webhook|api/mobile/iap/apple-notifications|api/mobile/iap/google-notifications|api/llm/v1/audio|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)',

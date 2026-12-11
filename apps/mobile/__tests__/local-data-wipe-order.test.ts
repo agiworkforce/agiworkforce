@@ -71,7 +71,11 @@ jest.mock('expo-file-system/legacy', () => ({
   writeAsStringAsync: jest.fn(),
   EncodingType: { UTF8: 'utf8' },
 }));
-jest.mock('../services/dsarTemporaryFile', () => ({ withDsarTemporaryFile: jest.fn() }));
+const mockPurgeDsarTemporaryFiles = jest.fn();
+jest.mock('../services/dsarTemporaryFile', () => ({
+  withDsarTemporaryFile: jest.fn(),
+  purgeDsarTemporaryFiles: () => mockPurgeDsarTemporaryFiles(),
+}));
 const mockWithdrawSharing = jest.fn();
 jest.mock('../src/features/settings/cloud-privacy/CloudProviderSharingGroup', () => ({
   withdrawSharingWithProviders: (...args: unknown[]) => mockWithdrawSharing(...args),
@@ -274,6 +278,26 @@ describe('local wipe cleanup ordering', () => {
         'file:///documents/react-native-executorch/',
       ]),
     );
+  });
+
+  it('removes the retained data exports before it deletes any persistent data', async () => {
+    await wipeAllLocalData();
+
+    expect(mockPurgeDsarTemporaryFiles).toHaveBeenCalledTimes(1);
+    expect(mockPurgeDsarTemporaryFiles.mock.invocationCallOrder[0]).toBeGreaterThan(
+      mockClerkSignOut.mock.invocationCallOrder[0]!,
+    );
+    expect(mockPurgeDsarTemporaryFiles.mock.invocationCallOrder[0]).toBeLessThan(
+      mockExec.mock.invocationCallOrder[0]!,
+    );
+  });
+
+  it('removes the retained data exports even when persistent deletion fails', async () => {
+    mockExec.mockRejectedValueOnce(new Error('database unavailable'));
+
+    await expect(wipeAllLocalData()).rejects.toThrow('database unavailable');
+
+    expect(mockPurgeDsarTemporaryFiles).toHaveBeenCalledTimes(1);
   });
 
   it('removes the files kept for Local chats', async () => {

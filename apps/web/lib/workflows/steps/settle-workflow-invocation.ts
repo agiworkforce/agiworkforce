@@ -19,8 +19,10 @@ import { logger } from '@/lib/logger';
 
 import {
   canPersistAssistantTurn,
+  continuesSavedAnswer,
   persistAssistantTurn,
   type AssistantTurnSnapshot,
+  type DurableAdTurnFacts,
 } from '@/app/api/llm/v1/chat/completions/lib/assistant-turn-persistence';
 import { recordStoppedRunAssistantTurn } from '@/app/api/llm/v1/chat/completions/lib/stopped-run-turn';
 import {
@@ -39,6 +41,7 @@ import type { ProcessedRequest } from '@/app/api/llm/v1/chat/completions/lib/req
 import {
   getCloudAgentExecutionUsage,
   summarizeCloudAgentRunOutcome,
+  type CloudAgentExecutionUsage,
   type CloudAgentOperationOutcome,
 } from '@/lib/services/cloud-agent-execution-service';
 import {
@@ -242,13 +245,81 @@ const OPEN_ACTIVITY_CLOSE_STATUS: Readonly<
   paused: null,
 };
 
+/*
+ * What the run's journal shows about tools and sources, for the ads facts. Any
+ * tool event counts as use, a call the model only drafted (`tool-use-start`,
+ * `caller-tools-requested`) included, as do a provider-run tool, a changed or
+ * attached file and an approval, input or device request. The journal holds no
+ * event for a page fetch or code run the provider made inside its own turn, so
+ * the provider's billed count of one, from this leg's usage, counts too.
+ * Absence counts as "none" only when the journal holds the turn's normal
+ * closing stop, so a journal that was cut short reads as unknown.
+ */
+const AD_TOOL_EVENT_TYPES: ReadonlySet<string> = new Set([
+  'tool-use-start',
+  'caller-tools-requested',
+  'server-tool-use',
+  'server-tool-result',
+  'tool-execution-queued',
+  'tool-execution-start',
+  'tool-execution-end',
+  'command-started',
+  'file-changed',
+  'turn-diff',
+  'artifact-produced',
+  'approval-requested',
+  'input-requested',
+  'device-step-requested',
+]);
+const AD_NORMAL_STOP_REASONS: ReadonlySet<string> = new Set([
+  'end-turn',
+  'stop-sequence',
+  'max-tokens',
+]);
+
+type LegToolUsage = Pick<
+  CloudAgentExecutionUsage,
+  'inputTokens' | 'outputTokens' | 'webSearchRequests' | 'webFetchRequests' | 'hostedCodeExecution'
+>;
+
+function providerRanTool(usage: LegToolUsage): boolean {
+  return (
+    (usage.webSearchRequests ?? 0) > 0 ||
+    (usage.webFetchRequests ?? 0) > 0 ||
+    usage.hostedCodeExecution !== undefined
+  );
+}
+
+function adJournalEvidence(
+  envelopes: readonly AgentEventEnvelope[],
+  searchResultCount: number,
+  providerToolRan: boolean,
+): DurableAdTurnFacts {
+  const settled = envelopes.some(
+    ({ event }) => event.type === 'stop' && AD_NORMAL_STOP_REASONS.has(event.reason),
+  );
+  const toolRan =
+    providerToolRan || envelopes.some(({ event }) => AD_TOOL_EVENT_TYPES.has(event.type));
+  const sourced =
+    searchResultCount > 0 || envelopes.some(({ event }) => event.type === 'source-list');
+  return {
+    path: 'durable',
+    toolUsed: toolRan ? true : settled ? false : undefined,
+    sourcesCited: sourced ? true : settled ? false : undefined,
+  };
+}
+
 async function readRunStreamEvidence(
   db: ReturnType<typeof getNeonDb>,
   input: CloudAgentWorkflowInput,
   outcome: WorkflowTerminalOutcome,
   settlementState: AgentTaskState | null,
   answerText: string,
-): Promise<AssistantTurnSnapshot['streamEvidence']> {
+  providerToolRan: boolean,
+): Promise<{
+  streamEvidence: AssistantTurnSnapshot['streamEvidence'];
+  adEvidence: DurableAdTurnFacts | undefined;
+}> {
   try {
     const scopedDb = createClaimedUserScopedDb(db, {
       userId: input.userId,
@@ -263,7 +334,8 @@ async function readRunStreamEvidence(
       return envelope ? [envelope] : [];
     });
     const folded = foldTurnEvidence(envelopes);
-    if (!folded.agentActivity) return undefined;
+    const adEvidence = adJournalEvidence(envelopes, folded.searchResults.length, providerToolRan);
+    if (!folded.agentActivity) return { streamEvidence: undefined, adEvidence };
     const close = OPEN_ACTIVITY_CLOSE_STATUS[outcome];
     const agentActivity = close
       ? finishOpenTurnActivity(folded.agentActivity, {
@@ -272,15 +344,18 @@ async function readRunStreamEvidence(
         })
       : folded.agentActivity;
     return {
-      agentActivity,
-      searchResults: citedSourcesFirst(answerText, folded.searchResults),
+      streamEvidence: {
+        agentActivity,
+        searchResults: citedSourcesFirst(answerText, folded.searchResults),
+      },
+      adEvidence,
     };
   } catch (error) {
     logger.warn(
       { error, runId: input.runId },
       "The run's steps and sources could not be rebuilt; the turn is saved without them",
     );
-    return undefined;
+    return { streamEvidence: undefined, adEvidence: undefined };
   }
 }
 
@@ -289,7 +364,7 @@ async function persistWorkflowAssistantTurn(
   input: CloudAgentWorkflowInput,
   serving: ProcessedRequest,
   outcome: WorkflowTerminalOutcome,
-  usage: { inputTokens: number; outputTokens: number },
+  usage: LegToolUsage,
   settlement: { state: AgentTaskState | null; note: string },
   research: PersistedTurnResearch | null,
 ): Promise<void> {
@@ -302,16 +377,35 @@ async function persistWorkflowAssistantTurn(
   });
   const finishReason = await workflowFinishReason(db, input, outcome);
   const generatedFiles = await readRunGeneratedFiles(db, input);
-  const streamEvidence = await readRunStreamEvidence(
+  const { streamEvidence, adEvidence } = await readRunStreamEvidence(
     db,
     input,
     outcome,
     settlement.state,
     journal.text,
+    providerRanTool(usage),
   );
+  // The chat route's own first leg is recorded only when it finished whole. A
+  // continued or resumed leg is recorded on every save, however it ended, so
+  // the row an earlier leg left can only move towards ineligible.
+  const continuationLeg =
+    Boolean(input.continuation) ||
+    Boolean(input.predecessorApproval) ||
+    continuesSavedAnswer(processed);
+  const plainFirstLeg =
+    outcome === 'completed' &&
+    settlement.state === 'ready_for_review' &&
+    !continuationLeg &&
+    !input.research;
+  const adFacts: DurableAdTurnFacts | undefined = continuationLeg
+    ? (adEvidence ?? { path: 'durable', toolUsed: undefined, sourcesCited: undefined })
+    : plainFirstLeg
+      ? adEvidence
+      : undefined;
   await persistAssistantTurn({
     processed,
     userId: input.userId,
+    ...(adFacts ? { recordAdTurnFacts: adFacts, continuationLeg } : {}),
     snapshot: {
       content: `${journal.text}${settlement.note}`,
       model: serving.chatRequest.model,

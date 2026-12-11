@@ -437,7 +437,7 @@ describe('Stripe Refund Webhook Tests (charge.refunded)', () => {
       );
     });
 
-    it('should skip refund processing when no user found for customer', async () => {
+    it('should fail the event for a retry, revoking nothing, when no account is found for the customer', async () => {
       mockQuery.mockImplementation((sql: string) => {
         if (sql.includes('process_stripe_event_idempotent')) {
           return Promise.resolve([{ process_stripe_event_idempotent: true }]);
@@ -473,7 +473,8 @@ describe('Stripe Refund Webhook Tests (charge.refunded)', () => {
 
       const response = await POST(request);
 
-      expect(response.status).toBe(200);
+      // The mapping can land after the refund, so the event fails and Stripe redelivers it.
+      expect(response.status).toBe(500);
       expect(mockExecute).not.toHaveBeenCalledWith(
         expect.stringContaining('handle_refund'),
         expect.anything(),

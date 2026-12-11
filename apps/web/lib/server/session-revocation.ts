@@ -1,6 +1,10 @@
 import 'server-only';
 
-import type { IdentityProvider, IdentitySession } from '@agiworkforce/identity';
+import {
+  isIdentityRequestRejected,
+  type IdentityProvider,
+  type IdentitySession,
+} from '@agiworkforce/identity';
 
 import { assertActiveSessionPage } from '@/lib/server/active-session-page';
 import { logger } from '@/lib/logger';
@@ -20,7 +24,6 @@ const REVOKE_MAX_ATTEMPTS = 3;
 const REVOKE_BACKOFF_BASE_MS = 500;
 const REVOKE_BACKOFF_CEILING_MS = 30_000;
 const RATE_LIMITED_STATUS = 429;
-const ALREADY_GONE_STATUSES: ReadonlySet<number> = new Set([404]);
 
 export interface ActiveIdentitySessions {
   sessions: IdentitySession[];
@@ -72,9 +75,10 @@ function errorStatus(error: unknown): number | null {
   return typeof status === 'number' ? status : null;
 }
 
+// Only the adapter's typed finding counts: a numeric 400 or 404 on its own, or a message that says
+// "not found", does not prove the provider dropped the session, so those stay in `failed`.
 function isAlreadyGone(error: unknown): boolean {
-  const status = errorStatus(error);
-  return status !== null && ALREADY_GONE_STATUSES.has(status);
+  return isIdentityRequestRejected(error) && error.absent;
 }
 
 /**

@@ -1,0 +1,81 @@
+{
+  "label": "赞助",
+  "regionLabel": "由 {{advertiser}} 赞助",
+  "close": "关闭",
+  "cancel": "取消",
+  "menu": {
+    "label": "广告选项",
+    "hide": "隐藏广告",
+    "report": "举报广告",
+    "why": "为什么显示此广告",
+    "ask": "询问此广告",
+    "controls": "广告设置"
+  },
+  "hidden": {
+    "notice": "广告已隐藏。",
+    "undo": "撤销"
+  },
+  "report": {
+    "title": "你为什么要举报此广告？",
+    "thanks": "谢谢，我们会审核此广告。",
+    "reasons": {
+      "misleading": "具有误导性",
+      "offensive": "内容令人反感",
+      "irrelevant": "与我无关",
+      "sensitive_topic": "涉及敏感话题",
+      "repetitive": "看到的次数太多",
+      "other": "其他原因"
+    }
+  },
+  "why": {
+    "title": "为什么显示此广告",
+    "matched": "匹配的主题：{{topic}}",
+    "neverChangesAnswers": "广告绝不会改变你的回答。"
+  },
+  "topics": {
+    "software": "软件",
+    "developer_tools": "开发者工具",
+    "productivity": "效率",
+    "writing": "写作",
+    "learning": "学习",
+    "travel": "旅行",
+    "food_and_drink": "餐饮",
+    "home": "家居",
+    "electronics": "电子产品",
+    "entertainment": "娱乐"
+  },
+  "askDraft": "请详细介绍一下 {{advertiser}} 的“{{title}}”。",
+  "controls": {
+    "title": "广告设置",
+    "intro": "广告与你的回答相互独立，绝不会改变回答。",
+    "history": {
+      "title": "过去 30 天显示的广告",
+      "empty": "过去 30 天没有显示广告。"
+    },
+    "hiddenAds": {
+      "title": "已隐藏的广告",
+      "empty": "你还没有隐藏任何广告。",
+      "unhide": "取消隐藏",
+      "unhideLabel": "取消隐藏 {{title}}"
+    },
+    "topics": {
+      "title": "主题",
+      "description": "隐藏你不想看到广告的主题。",
+      "hide": "隐藏",
+      "show": "显示",
+      "hideLabel": "隐藏与 {{topic}} 相关的广告",
+      "showLabel": "显示与 {{topic}} 相关的广告",
+      "hiddenState": "已隐藏"
+    },
+    "delete": {
+      "action": "删除广告数据",
+      "confirmTitle": "删除你的广告数据？",
+      "confirmBody": "你的广告记录、已隐藏的广告和已隐藏的主题将被永久删除，且无法恢复。",
+      "confirmAction": "删除广告数据",
+      "done": "已删除你的广告数据。"
+    },
+    "loadError": "无法加载广告设置。",
+    "saveError": "无法保存更改。",
+    "deleteError": "无法删除你的广告数据。"
+  }
+}

@@ -29,7 +29,7 @@ Bash or WSL:
 curl -fsSL https://agiworkforce.com/install.sh | bash
 ```
 
-The same script is in this repository as [`install.sh`](install.sh). It checks
+The same script is in this repository as `install.sh`. It checks
 the signature of every download before it installs anything.
 
 ## Learn more

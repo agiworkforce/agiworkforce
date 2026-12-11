@@ -673,6 +673,63 @@ describe('useChatStream research retry request', () => {
     });
   });
 
+  it('sends back the run id the plan carried when the approval replaces that answer', async () => {
+    const runId = '11111111-1111-4111-8111-111111111111';
+    installFetch([
+      researchStatus('planning'),
+      {
+        choices: [
+          {
+            delta: {
+              x_research_plan: {
+                run_id: runId,
+                steps: [{ id: 'plan-1', type: 'search', description: 'alpha', status: 'pending' }],
+              },
+            },
+            index: 0,
+          },
+        ],
+      },
+      researchStatus('awaiting_approval'),
+    ]);
+    const { result } = renderHook(() => useChatStream());
+    await act(async () => {
+      await result.current.sendMessage('research the topic', { research: true });
+    });
+    const planned = assistantMessage();
+    expect(planned).toBeDefined();
+
+    installFetch([contentDelta('Report'), researchStatus('complete')]);
+    await act(async () => {
+      await result.current.sendMessage('research the topic', {
+        research: true,
+        researchResume: {
+          sources: [],
+          steps: [],
+          approvedSteps: [
+            { id: 'plan-1', type: 'search', description: 'alpha', status: 'pending' },
+          ],
+        },
+        replacesMessageIds: [planned!.id],
+      });
+    });
+
+    expect(completionBodies()[0]?.['research_resume']).toMatchObject({ run_id: runId });
+  });
+
+  it('sends a run id the caller names', async () => {
+    installFetch([contentDelta('Report'), researchStatus('complete')]);
+    const { result } = renderHook(() => useChatStream());
+    await act(async () => {
+      await result.current.sendMessage('research the topic', {
+        research: true,
+        researchResume: { sources: [], steps: [], runId: 'run-named' },
+      });
+    });
+
+    expect(completionBodies()[0]?.['research_resume']).toMatchObject({ run_id: 'run-named' });
+  });
+
   it('never attaches resume material to a non-research send', async () => {
     installFetch([contentDelta('plain answer')]);
 

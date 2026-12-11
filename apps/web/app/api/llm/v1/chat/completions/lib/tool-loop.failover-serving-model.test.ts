@@ -26,6 +26,7 @@ import {
 import { buildFailoverAttemptView } from './managed-failover';
 import type { ProcessedRequest } from './request-processor';
 import { runToolLoop, type ConnectorToolExecutor } from './tool-loop';
+import { TEST_KILL_SWITCH_SUBJECT } from './__fixtures__/kill-switch-subject';
 
 const IDENTITY_VERSION = 8;
 const FAILED_MODEL = getDefaultModelFor('pro', 'chat');
@@ -67,6 +68,7 @@ function systemPrompt(): string {
 
 function makeProcessed(): ProcessedRequest {
   return {
+    killSwitchSubject: TEST_KILL_SWITCH_SUBJECT,
     chatSurface: 'web',
     requestId: 'req-failover-serving-model',
     chatRequest: { model: FAILED_MODEL, messages: [], stream: true } as never,

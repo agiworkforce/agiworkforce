@@ -297,38 +297,6 @@
       "speed": "fast",
       "evidenceRefs": []
     },
-    "gemini-4-argon": {
-      "identity": {
-        "key": "gemini-4-argon",
-        "displayName": "Gemini 4 Argon",
-        "provider": "google",
-        "developer": "google",
-        "providerModelId": "gemini-4-argon",
-        "openRouterSlug": "google/gemini-4-argon",
-        "kind": "reasoning",
-        "familyPartner": "gemini-3.5-flash-lite",
-        "openWeight": false,
-        "license": "proprietary",
-        "aliases": ["google/gemini-4-argon"],
-        "family": "gemini-pro",
-        "version": "4"
-      },
-      "lifecycle": {
-        "status": "active",
-        "availability": "live",
-        "released": "October 13, 2026",
-        "deprecationDate": null,
-        "deprecated": false,
-        "releasedOn": "2026-10-13",
-        "deprecatedOn": null,
-        "stage": "promoted",
-        "stagedOn": "2026-10-18",
-        "stageSource": "catalog/model-families.json#google/gemini-pro",
-        "replacedBy": null
-      },
-      "speed": "medium",
-      "evidenceRefs": []
-    },
     "gemini-3.5-flash-lite": {
       "identity": {
         "key": "gemini-3.5-flash-lite",
@@ -338,7 +306,7 @@
         "providerModelId": "gemini-3.5-flash-lite",
         "openRouterSlug": "google/gemini-3.5-flash-lite",
         "kind": "multimodal",
-        "familyPartner": "gemini-4-argon",
+        "familyPartner": "gemini-4-hydrogen",
         "openWeight": false,
         "license": "proprietary",
         "aliases": [
@@ -557,128 +525,6 @@
       "speed": "very-fast",
       "evidenceRefs": []
     },
-    "sonar": {
-      "identity": {
-        "key": "sonar",
-        "displayName": "Sonar",
-        "provider": "perplexity",
-        "developer": "perplexity",
-        "providerModelId": "sonar",
-        "openRouterSlug": "perplexity/sonar",
-        "kind": "search",
-        "openWeight": false,
-        "license": "proprietary",
-        "aliases": ["perplexity/sonar"],
-        "family": null,
-        "version": null
-      },
-      "lifecycle": {
-        "status": "active",
-        "availability": "unavailable",
-        "unavailableReason": "Perplexity moved Sonar Chat Completions to the Agent API (2026-07); the AGI harness needs that migration. Retirement date unconfirmed.",
-        "released": "January 2025",
-        "deprecated": false,
-        "releasedOn": null,
-        "deprecatedOn": null,
-        "stage": "evaluated",
-        "stagedOn": "2026-09-05",
-        "stageSource": "models.dev#sonar",
-        "replacedBy": null
-      },
-      "speed": "fast",
-      "evidenceRefs": []
-    },
-    "sonar-reasoning-pro": {
-      "identity": {
-        "key": "sonar-reasoning-pro",
-        "displayName": "Sonar Reasoning Pro",
-        "provider": "perplexity",
-        "developer": "perplexity",
-        "providerModelId": "sonar-reasoning-pro",
-        "openRouterSlug": "perplexity/sonar-reasoning-pro",
-        "kind": "search",
-        "openWeight": false,
-        "license": "proprietary",
-        "aliases": ["perplexity/sonar-reasoning-pro"],
-        "family": null,
-        "version": null
-      },
-      "lifecycle": {
-        "status": "active",
-        "availability": "unavailable",
-        "unavailableReason": "Perplexity moved Sonar Chat Completions to the Agent API (2026-07); the AGI harness needs that migration. Retirement date unconfirmed.",
-        "deprecated": false,
-        "releasedOn": null,
-        "deprecatedOn": null,
-        "stage": "evaluated",
-        "stagedOn": "2026-09-05",
-        "stageSource": "models.dev#sonar-reasoning-pro",
-        "replacedBy": null
-      },
-      "speed": "medium",
-      "evidenceRefs": []
-    },
-    "sonar-pro": {
-      "identity": {
-        "key": "sonar-pro",
-        "displayName": "Sonar Pro",
-        "provider": "perplexity",
-        "developer": "perplexity",
-        "providerModelId": "sonar-pro",
-        "openRouterSlug": "perplexity/sonar-pro",
-        "kind": "search",
-        "openWeight": false,
-        "license": "proprietary",
-        "aliases": ["perplexity/sonar-pro"],
-        "family": null,
-        "version": null
-      },
-      "lifecycle": {
-        "status": "active",
-        "availability": "unavailable",
-        "unavailableReason": "Perplexity moved Sonar Chat Completions to the Agent API (2026-07); the AGI harness needs that migration. Retirement date unconfirmed.",
-        "released": "January 2025",
-        "deprecated": false,
-        "releasedOn": null,
-        "deprecatedOn": null,
-        "stage": "evaluated",
-        "stagedOn": "2026-09-05",
-        "stageSource": "models.dev#sonar-pro",
-        "replacedBy": null
-      },
-      "speed": "medium",
-      "evidenceRefs": []
-    },
-    "sonar-deep-research": {
-      "identity": {
-        "key": "sonar-deep-research",
-        "displayName": "Sonar Deep Research",
-        "provider": "perplexity",
-        "developer": "perplexity",
-        "providerModelId": "sonar-deep-research",
-        "openRouterSlug": "perplexity/sonar-deep-research",
-        "kind": "search",
-        "openWeight": false,
-        "license": "proprietary",
-        "aliases": ["perplexity/sonar-deep-research"],
-        "family": null,
-        "version": null
-      },
-      "lifecycle": {
-        "status": "active",
-        "availability": "unavailable",
-        "unavailableReason": "Perplexity moved Sonar Chat Completions to the Agent API (2026-07); the AGI harness needs that migration. Retirement date unconfirmed.",
-        "deprecated": false,
-        "releasedOn": null,
-        "deprecatedOn": null,
-        "stage": "evaluated",
-        "stagedOn": "2026-09-05",
-        "stageSource": "models.dev#sonar-deep-research",
-        "replacedBy": null
-      },
-      "speed": "slow",
-      "evidenceRefs": []
-    },
     "runway-gen-4": {
       "identity": {
         "key": "runway-gen-4",
@@ -831,7 +677,7 @@
         "providerModelId": "gemini-4-hydrogen",
         "openRouterSlug": "google/gemini-4-hydrogen",
         "kind": "multimodal",
-        "familyPartner": "gemini-4-argon",
+        "familyPartner": "gemini-3.5-flash-lite",
         "openWeight": false,
         "license": "proprietary",
         "aliases": ["gemini-3.5-flash", "google/gemini-4-hydrogen"],
@@ -1044,34 +890,6 @@
       "speed": "slow",
       "evidenceRefs": []
     },
-    "veo-3.1-fast": {
-      "identity": {
-        "key": "veo-3.1-fast",
-        "displayName": "Veo 3.1 Fast",
-        "provider": "google",
-        "developer": "google",
-        "providerModelId": "veo-3.1-fast-generate-preview",
-        "kind": "video",
-        "aliases": ["veo-3.1-fast-generate-preview"],
-        "family": "veo-fast",
-        "version": "3.1"
-      },
-      "lifecycle": {
-        "status": "active",
-        "availability": "live",
-        "released": "October 15, 2025",
-        "deprecationDate": "2026-10-22",
-        "deprecated": false,
-        "releasedOn": "2025-10-15",
-        "deprecatedOn": "2026-10-22",
-        "stage": "registered",
-        "stagedOn": "2026-09-05",
-        "stageSource": "packages/ai/model-registry/catalog/models.curation.json#verificationLog",
-        "replacedBy": null
-      },
-      "speed": "fast",
-      "evidenceRefs": []
-    },
     "gpt-4o-transcribe": {
       "identity": {
         "key": "gpt-4o-transcribe",
@@ -1185,34 +1003,6 @@
         "replacedBy": null
       },
       "speed": "medium",
-      "evidenceRefs": []
-    },
-    "veo-3.1-lite": {
-      "identity": {
-        "key": "veo-3.1-lite",
-        "displayName": "Veo 3.1 Lite",
-        "provider": "google",
-        "developer": "google",
-        "providerModelId": "veo-3.1-lite-generate-preview",
-        "kind": "video",
-        "aliases": ["veo-3.1-lite-generate-preview"],
-        "family": "veo-lite",
-        "version": "3.1"
-      },
-      "lifecycle": {
-        "status": "active",
-        "availability": "live",
-        "released": "March 31, 2026",
-        "deprecationDate": "2026-10-22",
-        "deprecated": false,
-        "releasedOn": "2026-03-31",
-        "deprecatedOn": "2026-10-22",
-        "stage": "registered",
-        "stagedOn": "2026-09-05",
-        "stageSource": "packages/ai/model-registry/catalog/models.curation.json#verificationLog",
-        "replacedBy": null
-      },
-      "speed": "fast",
       "evidenceRefs": []
     },
     "gemini-omni-1.2-flash": {
@@ -2558,40 +2348,6 @@
         "deprecated": false,
         "releasedOn": "2026-08-12",
         "deprecatedOn": null,
-        "stage": "discovered",
-        "stagedOn": "2026-09-05",
-        "stageSource": "https://openrouter.ai/api/v1/models#2026-09-05",
-        "replacedBy": null
-      },
-      "speed": "medium",
-      "evidenceRefs": []
-    },
-    "or-dots-studio-dots-3-note-preview-free": {
-      "identity": {
-        "key": "or-dots-studio-dots-3-note-preview-free",
-        "displayName": "Dots Studio: Dots3-Note Preview (free)",
-        "provider": "open_router",
-        "developer": "dots-studio",
-        "providerModelId": "dots-studio/dots-3-note-preview:free",
-        "openRouterSlug": "dots-studio/dots-3-note-preview-20260813",
-        "kind": "chat",
-        "openWeight": false,
-        "license": "proprietary",
-        "aliases": [
-          "dots-studio/dots-3-note-preview-20260813",
-          "dots-studio/dots-3-note-preview:free"
-        ],
-        "family": null,
-        "version": null
-      },
-      "lifecycle": {
-        "status": "active",
-        "availability": "live",
-        "released": "2026-08-14",
-        "deprecationDate": "2026-09-30",
-        "deprecated": false,
-        "releasedOn": "2026-08-14",
-        "deprecatedOn": "2026-09-30",
         "stage": "discovered",
         "stagedOn": "2026-09-05",
         "stageSource": "https://openrouter.ai/api/v1/models#2026-09-05",
@@ -4929,66 +4685,6 @@
       "speed": "medium",
       "evidenceRefs": []
     },
-    "or-nex-agi-nex-n2-mini": {
-      "identity": {
-        "key": "or-nex-agi-nex-n2-mini",
-        "displayName": "Nex AGI: Nex-N2-Mini",
-        "provider": "open_router",
-        "developer": "nex-agi",
-        "providerModelId": "nex-agi/nex-n2-mini",
-        "openRouterSlug": "nex-agi/nex-n2-mini",
-        "kind": "chat",
-        "openWeight": true,
-        "aliases": ["nex-agi/nex-n2-mini"],
-        "family": null,
-        "version": null
-      },
-      "lifecycle": {
-        "status": "active",
-        "availability": "live",
-        "released": "2026-06-24",
-        "deprecationDate": "2026-09-08",
-        "deprecated": false,
-        "releasedOn": "2026-06-24",
-        "deprecatedOn": "2026-09-08",
-        "stage": "discovered",
-        "stagedOn": "2026-09-05",
-        "stageSource": "https://openrouter.ai/api/v1/models#2026-09-05",
-        "replacedBy": null
-      },
-      "speed": "medium",
-      "evidenceRefs": []
-    },
-    "or-nex-agi-nex-n2-pro": {
-      "identity": {
-        "key": "or-nex-agi-nex-n2-pro",
-        "displayName": "Nex AGI: Nex-N2-Pro",
-        "provider": "open_router",
-        "developer": "nex-agi",
-        "providerModelId": "nex-agi/nex-n2-pro",
-        "openRouterSlug": "nex-agi/nex-n2-pro",
-        "kind": "chat",
-        "openWeight": true,
-        "aliases": ["nex-agi/nex-n2-pro"],
-        "family": null,
-        "version": null
-      },
-      "lifecycle": {
-        "status": "active",
-        "availability": "live",
-        "released": "2026-06-08",
-        "deprecationDate": "2026-09-08",
-        "deprecated": false,
-        "releasedOn": "2026-06-08",
-        "deprecatedOn": "2026-09-08",
-        "stage": "discovered",
-        "stagedOn": "2026-09-05",
-        "stageSource": "https://openrouter.ai/api/v1/models#2026-09-05",
-        "replacedBy": null
-      },
-      "speed": "medium",
-      "evidenceRefs": []
-    },
     "or-nousresearch-hermes-3-llama-3-1-405b": {
       "identity": {
         "key": "or-nousresearch-hermes-3-llama-3-1-405b",
@@ -5292,68 +4988,6 @@
         "deprecationDate": null,
         "deprecated": false,
         "releasedOn": "2026-06-04",
-        "deprecatedOn": null,
-        "stage": "discovered",
-        "stagedOn": "2026-09-05",
-        "stageSource": "https://openrouter.ai/api/v1/models#2026-09-05",
-        "replacedBy": null
-      },
-      "speed": "medium",
-      "evidenceRefs": []
-    },
-    "or-openai-gpt-audio": {
-      "identity": {
-        "key": "or-openai-gpt-audio",
-        "displayName": "OpenAI: GPT Audio",
-        "provider": "open_router",
-        "developer": "openai",
-        "providerModelId": "openai/gpt-audio",
-        "openRouterSlug": "openai/gpt-audio",
-        "kind": "chat",
-        "openWeight": false,
-        "license": "proprietary",
-        "aliases": ["openai/gpt-audio"],
-        "family": null,
-        "version": null
-      },
-      "lifecycle": {
-        "status": "active",
-        "availability": "live",
-        "released": "2026-01-19",
-        "deprecationDate": null,
-        "deprecated": false,
-        "releasedOn": "2026-01-19",
-        "deprecatedOn": null,
-        "stage": "discovered",
-        "stagedOn": "2026-09-05",
-        "stageSource": "https://openrouter.ai/api/v1/models#2026-09-05",
-        "replacedBy": null
-      },
-      "speed": "medium",
-      "evidenceRefs": []
-    },
-    "or-openai-gpt-audio-mini": {
-      "identity": {
-        "key": "or-openai-gpt-audio-mini",
-        "displayName": "OpenAI: GPT Audio Mini",
-        "provider": "open_router",
-        "developer": "openai",
-        "providerModelId": "openai/gpt-audio-mini",
-        "openRouterSlug": "openai/gpt-audio-mini",
-        "kind": "chat",
-        "openWeight": false,
-        "license": "proprietary",
-        "aliases": ["openai/gpt-audio-mini"],
-        "family": null,
-        "version": null
-      },
-      "lifecycle": {
-        "status": "active",
-        "availability": "live",
-        "released": "2026-01-19",
-        "deprecationDate": null,
-        "deprecated": false,
-        "releasedOn": "2026-01-19",
         "deprecatedOn": null,
         "stage": "discovered",
         "stagedOn": "2026-09-05",
@@ -8472,7 +8106,6 @@
     "cognitivecomputations": { "label": "Venice", "jurisdiction": null },
     "cohere": { "label": "Cohere", "jurisdiction": "CA" },
     "deepseek": { "label": "DeepSeek", "jurisdiction": "CN" },
-    "dots-studio": { "label": "Dots Studio", "jurisdiction": null },
     "google": { "label": "Google", "jurisdiction": "US" },
     "gryphe": { "label": "gryphe", "jurisdiction": null },
     "ibm-granite": { "label": "IBM", "jurisdiction": null },
@@ -8488,7 +8121,6 @@
     "mistral": { "label": "Mistral AI", "jurisdiction": "FR" },
     "moonshot": { "label": "Moonshot AI", "jurisdiction": "CN" },
     "morph": { "label": "Morph", "jurisdiction": null },
-    "nex-agi": { "label": "Nex AGI", "jurisdiction": null },
     "nousresearch": { "label": "Nous", "jurisdiction": null },
     "nvidia": { "label": "NVIDIA", "jurisdiction": "US" },
     "openai": { "label": "OpenAI", "jurisdiction": "US" },
@@ -8529,15 +8161,12 @@
     "anthropic": ["claude-fable-5-2", "claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5"],
     "google": [
       "gemini-embedding-2",
-      "gemini-4-argon",
       "gemini-3.5-flash-lite",
       "gemini-nano-banana-2.1",
       "gemini-3-pro-image",
       "gemini-3.1-flash-lite-image",
       "gemini-4-hydrogen",
       "veo-3.1",
-      "veo-3.1-fast",
-      "veo-3.1-lite",
       "gemini-omni-1.2-flash",
       "gemini-3.5-live-translate-preview",
       "gemini-3.8-live",
@@ -8545,7 +8174,6 @@
     ],
     "deepseek": ["deepseek-v4-pro", "deepseek-flash"],
     "qwen": ["qwen-3.8-flash", "qwen-3.7-plus"],
-    "perplexity": ["sonar", "sonar-reasoning-pro", "sonar-pro", "sonar-deep-research"],
     "runway": ["runway-gen-4"],
     "open_router": [
       "seedance-2.5",
@@ -8586,7 +8214,6 @@
       "or-deepseek-deepseek-v4-pro",
       "or-deepseek-deepseek-v4-pro-0813",
       "or-deepseek-deepseek-v4-pro-0813-batch",
-      "or-dots-studio-dots-3-note-preview-free",
       "or-google-gemini-3-1-flash-lite-image",
       "or-google-gemini-3-5-flash-lite",
       "or-google-gemini-3-5-flash-lite-batch",
@@ -8663,8 +8290,6 @@
       "or-moonshotai-kimi-latest",
       "or-morph-morph-v3-fast",
       "or-morph-morph-v3-large",
-      "or-nex-agi-nex-n2-mini",
-      "or-nex-agi-nex-n2-pro",
       "or-nousresearch-hermes-3-llama-3-1-405b",
       "or-nousresearch-hermes-3-llama-3-1-70b",
       "or-nousresearch-hermes-4-405b",
@@ -8675,8 +8300,6 @@
       "or-nvidia-nemotron-3-5-lightning-free",
       "or-nvidia-nemotron-3-nano-omni-30b-a3b-reasoning-free",
       "or-nvidia-nemotron-3-ultra-550b-a55b-free",
-      "or-openai-gpt-audio",
-      "or-openai-gpt-audio-mini",
       "or-openai-gpt-chat-latest",
       "or-openai-gpt-mini-latest",
       "or-openai-gpt-oss-120b",
@@ -9511,76 +9134,6 @@
       "storageLocations": null,
       "qualification": { "status": "qualified", "reasons": [], "reviewedOn": null, "source": null }
     },
-    "google/gemini-4-argon": {
-      "modelKey": "gemini-4-argon",
-      "provider": "google",
-      "providerModelId": "gemini-4-argon",
-      "harnessId": "google/generate-content",
-      "trustModes": ["managed_cloud", "byok"],
-      "availability": "live",
-      "selectable": true,
-      "isDefault": true,
-      "cacheClass": "provider_implicit_prompt_cache",
-      "commercialStatus": "agi_direct",
-      "dataRetention": "provider_default",
-      "pricing": {
-        "currency": "USD",
-        "unit": "per_million_tokens",
-        "inputPerMillion": 4,
-        "outputPerMillion": 20,
-        "cacheReadPerMillion": 0.2
-      },
-      "developer": "google",
-      "operator": "google",
-      "gateway": null,
-      "downstream": null,
-      "processingLocations": ["global"],
-      "storageLocations": null,
-      "qualification": { "status": "qualified", "reasons": [], "reviewedOn": null, "source": null }
-    },
-    "open_router/gemini-4-argon": {
-      "modelKey": "gemini-4-argon",
-      "provider": "open_router",
-      "providerModelId": "google/gemini-4-argon",
-      "harnessId": "open-router/chat-completions-managed",
-      "trustModes": ["managed_cloud", "byok"],
-      "availability": "live",
-      "selectable": true,
-      "isDefault": false,
-      "cacheClass": "provider_implicit_prompt_cache",
-      "commercialStatus": "authorized_marketplace",
-      "dataRetention": "provider_default",
-      "pricing": {
-        "currency": "USD",
-        "unit": "per_million_tokens",
-        "inputPerMillion": 4,
-        "outputPerMillion": 20,
-        "cacheReadPerMillion": 0.2,
-        "cacheWritePerMillion": 0.375
-      },
-      "upstreamPin": {
-        "endpoints": ["google-ai-studio"],
-        "operatorJurisdiction": "US",
-        "source": "https://openrouter.ai/api/v1/models/google/gemini-4-argon/endpoints",
-        "verifiedOn": "2026-11-29"
-      },
-      "training": {
-        "trainsOnInputs": "never",
-        "sources": [
-          "https://openrouter.ai/privacy",
-          "https://openrouter.ai/docs/features/provider-routing",
-          "https://aistudio.google.com/docs/terms"
-        ],
-        "verifiedOn": "2026-11-29"
-      },
-      "developer": "google",
-      "operator": "google",
-      "gateway": "open_router",
-      "downstream": { "mode": "pinned", "operators": ["google"] },
-      "processingLocations": null,
-      "storageLocations": null,
-      "qualification": { "status": "qualified", "reasons": [], "reviewedOn": null, "source": null }
-    },
     "google/gemini-3.5-flash-lite": {
       "modelKey": "gemini-3.5-flash-lite",
       "provider": "google",
@@ -10333,110 +9886,6 @@
       "responseFormats": ["json_schema"],
       "developer": "qwen",
       "operator": "novita",
-      "gateway": null,
-      "downstream": null,
-      "processingLocations": null,
-      "storageLocations": null,
-      "qualification": { "status": "qualified", "reasons": [], "reviewedOn": null, "source": null }
-    },
-    "perplexity/sonar": {
-      "modelKey": "sonar",
-      "provider": "perplexity",
-      "providerModelId": "sonar",
-      "harnessId": "perplexity/chat-completions",
-      "trustModes": ["managed_cloud", "byok"],
-      "availability": "unavailable",
-      "selectable": false,
-      "isDefault": true,
-      "cacheClass": "no_provider_cache",
-      "commercialStatus": "experimental_only",
-      "dataRetention": "zero_retention",
-      "pricing": {
-        "currency": "USD",
-        "unit": "per_million_tokens",
-        "inputPerMillion": 1,
-        "outputPerMillion": 1
-      },
-      "developer": "perplexity",
-      "operator": "perplexity",
-      "gateway": null,
-      "downstream": null,
-      "processingLocations": null,
-      "storageLocations": null,
-      "qualification": { "status": "qualified", "reasons": [], "reviewedOn": null, "source": null }
-    },
-    "perplexity/sonar-reasoning-pro": {
-      "modelKey": "sonar-reasoning-pro",
-      "provider": "perplexity",
-      "providerModelId": "sonar-reasoning-pro",
-      "harnessId": "perplexity/chat-completions",
-      "trustModes": ["managed_cloud", "byok"],
-      "availability": "unavailable",
-      "selectable": false,
-      "isDefault": true,
-      "cacheClass": "no_provider_cache",
-      "commercialStatus": "experimental_only",
-      "dataRetention": "zero_retention",
-      "pricing": {
-        "currency": "USD",
-        "unit": "per_million_tokens",
-        "inputPerMillion": 2,
-        "outputPerMillion": 8
-      },
-      "developer": "perplexity",
-      "operator": "perplexity",
-      "gateway": null,
-      "downstream": null,
-      "processingLocations": null,
-      "storageLocations": null,
-      "qualification": { "status": "qualified", "reasons": [], "reviewedOn": null, "source": null }
-    },
-    "perplexity/sonar-pro": {
-      "modelKey": "sonar-pro",
-      "provider": "perplexity",
-      "providerModelId": "sonar-pro",
-      "harnessId": "perplexity/chat-completions",
-      "trustModes": ["managed_cloud", "byok"],
-      "availability": "unavailable",
-      "selectable": false,
-      "isDefault": true,
-      "cacheClass": "no_provider_cache",
-      "commercialStatus": "experimental_only",
-      "dataRetention": "zero_retention",
-      "pricing": {
-        "currency": "USD",
-        "unit": "per_million_tokens",
-        "inputPerMillion": 3,
-        "outputPerMillion": 15
-      },
-      "developer": "perplexity",
-      "operator": "perplexity",
-      "gateway": null,
-      "downstream": null,
-      "processingLocations": null,
-      "storageLocations": null,
-      "qualification": { "status": "qualified", "reasons": [], "reviewedOn": null, "source": null }
-    },
-    "perplexity/sonar-deep-research": {
-      "modelKey": "sonar-deep-research",
-      "provider": "perplexity",
-      "providerModelId": "sonar-deep-research",
-      "harnessId": "perplexity/chat-completions",
-      "trustModes": ["managed_cloud", "byok"],
-      "availability": "unavailable",
-      "selectable": false,
-      "isDefault": true,
-      "cacheClass": "no_provider_cache",
-      "commercialStatus": "experimental_only",
-      "dataRetention": "zero_retention",
-      "pricing": {
-        "currency": "USD",
-        "unit": "per_million_tokens",
-        "inputPerMillion": 2,
-        "outputPerMillion": 8
-      },
-      "developer": "perplexity",
-      "operator": "perplexity",
       "gateway": null,
       "downstream": null,
       "processingLocations": null,
@@ -11867,34 +11316,6 @@
       "storageLocations": null,
       "qualification": { "status": "qualified", "reasons": [], "reviewedOn": null, "source": null }
     },
-    "google/veo-3.1-fast": {
-      "modelKey": "veo-3.1-fast",
-      "provider": "google",
-      "providerModelId": "veo-3.1-fast-generate-preview",
-      "harnessId": "google/media",
-      "trustModes": ["managed_cloud", "byok"],
-      "availability": "live",
-      "selectable": true,
-      "isDefault": true,
-      "cacheClass": "no_provider_cache",
-      "commercialStatus": "agi_direct",
-      "dataRetention": "provider_default",
-      "pricing": {
-        "currency": "USD",
-        "unit": "per_second",
-        "inputPerMillion": 0,
-        "outputPerMillion": 0,
-        "videoPerSecond": 0.1,
-        "videoPerSecondByResolution": { "720p": 0.1, "1080p": 0.12, "4k": 0.3 }
-      },
-      "developer": "google",
-      "operator": "google",
-      "gateway": null,
-      "downstream": null,
-      "processingLocations": ["global"],
-      "storageLocations": null,
-      "qualification": { "status": "qualified", "reasons": [], "reviewedOn": null, "source": null }
-    },
     "openai/gpt-4o-transcribe": {
       "modelKey": "gpt-4o-transcribe",
       "provider": "openai",
@@ -12093,34 +11514,6 @@
       "downstream": null,
       "processingLocations": ["us"],
       "storageLocations": ["us"],
-      "qualification": { "status": "qualified", "reasons": [], "reviewedOn": null, "source": null }
-    },
-    "google/veo-3.1-lite": {
-      "modelKey": "veo-3.1-lite",
-      "provider": "google",
-      "providerModelId": "veo-3.1-lite-generate-preview",
-      "harnessId": "google/media",
-      "trustModes": ["managed_cloud", "byok"],
-      "availability": "live",
-      "selectable": true,
-      "isDefault": true,
-      "cacheClass": "no_provider_cache",
-      "commercialStatus": "agi_direct",
-      "dataRetention": "provider_default",
-      "pricing": {
-        "currency": "USD",
-        "unit": "per_second",
-        "inputPerMillion": 0,
-        "outputPerMillion": 0,
-        "videoPerSecond": 0.05,
-        "videoPerSecondByResolution": { "720p": 0.05, "1080p": 0.08 }
-      },
-      "developer": "google",
-      "operator": "google",
-      "gateway": null,
-      "downstream": null,
-      "processingLocations": ["global"],
-      "storageLocations": null,
       "qualification": { "status": "qualified", "reasons": [], "reviewedOn": null, "source": null }
     },
     "google/gemini-omni-1.2-flash": {
@@ -13441,32 +12834,6 @@
         "cacheReadPerMillion": 0.13
       },
       "developer": "deepseek",
-      "operator": null,
-      "gateway": "open_router",
-      "downstream": { "mode": "unconstrained", "operators": [] },
-      "processingLocations": null,
-      "storageLocations": null,
-      "qualification": { "status": "qualified", "reasons": [], "reviewedOn": null, "source": null }
-    },
-    "open_router/or-dots-studio-dots-3-note-preview-free": {
-      "modelKey": "or-dots-studio-dots-3-note-preview-free",
-      "provider": "open_router",
-      "providerModelId": "dots-studio/dots-3-note-preview:free",
-      "harnessId": "open-router/chat-completions",
-      "trustModes": ["byok"],
-      "availability": "live",
-      "selectable": true,
-      "isDefault": true,
-      "cacheClass": "no_provider_cache",
-      "commercialStatus": "customer_byok",
-      "dataRetention": "conditional",
-      "pricing": {
-        "currency": "USD",
-        "unit": "per_million_tokens",
-        "inputPerMillion": 0,
-        "outputPerMillion": 0
-      },
-      "developer": "dots-studio",
       "operator": null,
       "gateway": "open_router",
       "downstream": { "mode": "unconstrained", "operators": [] },
@@ -15505,60 +14872,6 @@
       "storageLocations": null,
       "qualification": { "status": "qualified", "reasons": [], "reviewedOn": null, "source": null }
     },
-    "open_router/or-nex-agi-nex-n2-mini": {
-      "modelKey": "or-nex-agi-nex-n2-mini",
-      "provider": "open_router",
-      "providerModelId": "nex-agi/nex-n2-mini",
-      "harnessId": "open-router/chat-completions",
-      "trustModes": ["byok"],
-      "availability": "live",
-      "selectable": true,
-      "isDefault": true,
-      "cacheClass": "provider_implicit_prompt_cache",
-      "commercialStatus": "customer_byok",
-      "dataRetention": "conditional",
-      "pricing": {
-        "currency": "USD",
-        "unit": "per_million_tokens",
-        "inputPerMillion": 0.025,
-        "outputPerMillion": 0.1,
-        "cacheReadPerMillion": 0.0025
-      },
-      "developer": "nex-agi",
-      "operator": null,
-      "gateway": "open_router",
-      "downstream": { "mode": "unconstrained", "operators": [] },
-      "processingLocations": null,
-      "storageLocations": null,
-      "qualification": { "status": "qualified", "reasons": [], "reviewedOn": null, "source": null }
-    },
-    "open_router/or-nex-agi-nex-n2-pro": {
-      "modelKey": "or-nex-agi-nex-n2-pro",
-      "provider": "open_router",
-      "providerModelId": "nex-agi/nex-n2-pro",
-      "harnessId": "open-router/chat-completions",
-      "trustModes": ["byok"],
-      "availability": "live",
-      "selectable": true,
-      "isDefault": true,
-      "cacheClass": "provider_implicit_prompt_cache",
-      "commercialStatus": "customer_byok",
-      "dataRetention": "conditional",
-      "pricing": {
-        "currency": "USD",
-        "unit": "per_million_tokens",
-        "inputPerMillion": 0.25,
-        "outputPerMillion": 1,
-        "cacheReadPerMillion": 0.025
-      },
-      "developer": "nex-agi",
-      "operator": null,
-      "gateway": "open_router",
-      "downstream": { "mode": "unconstrained", "operators": [] },
-      "processingLocations": null,
-      "storageLocations": null,
-      "qualification": { "status": "qualified", "reasons": [], "reviewedOn": null, "source": null }
-    },
     "open_router/or-nousresearch-hermes-3-llama-3-1-405b": {
       "modelKey": "or-nousresearch-hermes-3-llama-3-1-405b",
       "provider": "open_router",
@@ -15813,58 +15126,6 @@
         "outputPerMillion": 0
       },
       "developer": "nvidia",
-      "operator": null,
-      "gateway": "open_router",
-      "downstream": { "mode": "unconstrained", "operators": [] },
-      "processingLocations": null,
-      "storageLocations": null,
-      "qualification": { "status": "qualified", "reasons": [], "reviewedOn": null, "source": null }
-    },
-    "open_router/or-openai-gpt-audio": {
-      "modelKey": "or-openai-gpt-audio",
-      "provider": "open_router",
-      "providerModelId": "openai/gpt-audio",
-      "harnessId": "open-router/chat-completions",
-      "trustModes": ["byok"],
-      "availability": "live",
-      "selectable": true,
-      "isDefault": true,
-      "cacheClass": "no_provider_cache",
-      "commercialStatus": "customer_byok",
-      "dataRetention": "conditional",
-      "pricing": {
-        "currency": "USD",
-        "unit": "per_million_tokens",
-        "inputPerMillion": 2.5,
-        "outputPerMillion": 10
-      },
-      "developer": "openai",
-      "operator": null,
-      "gateway": "open_router",
-      "downstream": { "mode": "unconstrained", "operators": [] },
-      "processingLocations": null,
-      "storageLocations": null,
-      "qualification": { "status": "qualified", "reasons": [], "reviewedOn": null, "source": null }
-    },
-    "open_router/or-openai-gpt-audio-mini": {
-      "modelKey": "or-openai-gpt-audio-mini",
-      "provider": "open_router",
-      "providerModelId": "openai/gpt-audio-mini",
-      "harnessId": "open-router/chat-completions",
-      "trustModes": ["byok"],
-      "availability": "live",
-      "selectable": true,
-      "isDefault": true,
-      "cacheClass": "no_provider_cache",
-      "commercialStatus": "customer_byok",
-      "dataRetention": "conditional",
-      "pricing": {
-        "currency": "USD",
-        "unit": "per_million_tokens",
-        "inputPerMillion": 0.6,
-        "outputPerMillion": 2.4
-      },
-      "developer": "openai",
       "operator": null,
       "gateway": "open_router",
       "downstream": { "mode": "unconstrained", "operators": [] },
@@ -19862,30 +19123,6 @@
       "codeExecution": false,
       "promptCaching": false
     },
-    "gemini-4-argon": {
-      "textInput": true,
-      "imageInput": true,
-      "audioInput": true,
-      "videoInput": true,
-      "textOutput": true,
-      "imageOutput": false,
-      "audioOutput": false,
-      "videoOutput": false,
-      "streaming": true,
-      "structuredOutput": true,
-      "functionCalling": true,
-      "reasoning": true,
-      "imageEditing": null,
-      "realtime": null,
-      "reranking": null,
-      "toolSchemaSupport": null,
-      "computerUse": false,
-      "agentic": true,
-      "webSearch": true,
-      "deepResearch": false,
-      "codeExecution": true,
-      "promptCaching": true
-    },
     "gemini-3.5-flash-lite": {
       "textInput": true,
       "imageInput": true,
@@ -20053,102 +19290,6 @@
       "deepResearch": false,
       "codeExecution": false,
       "promptCaching": true
-    },
-    "sonar": {
-      "textInput": true,
-      "imageInput": true,
-      "audioInput": false,
-      "videoInput": false,
-      "textOutput": true,
-      "imageOutput": false,
-      "audioOutput": false,
-      "videoOutput": false,
-      "streaming": true,
-      "structuredOutput": true,
-      "functionCalling": false,
-      "reasoning": false,
-      "imageEditing": null,
-      "realtime": null,
-      "reranking": null,
-      "toolSchemaSupport": null,
-      "computerUse": false,
-      "agentic": false,
-      "webSearch": true,
-      "deepResearch": false,
-      "codeExecution": false,
-      "promptCaching": false
-    },
-    "sonar-reasoning-pro": {
-      "textInput": true,
-      "imageInput": false,
-      "audioInput": false,
-      "videoInput": false,
-      "textOutput": true,
-      "imageOutput": false,
-      "audioOutput": false,
-      "videoOutput": false,
-      "streaming": true,
-      "structuredOutput": true,
-      "functionCalling": false,
-      "reasoning": true,
-      "imageEditing": null,
-      "realtime": null,
-      "reranking": null,
-      "toolSchemaSupport": null,
-      "computerUse": false,
-      "agentic": false,
-      "webSearch": true,
-      "deepResearch": true,
-      "codeExecution": false,
-      "promptCaching": false
-    },
-    "sonar-pro": {
-      "textInput": true,
-      "imageInput": true,
-      "audioInput": false,
-      "videoInput": false,
-      "textOutput": true,
-      "imageOutput": false,
-      "audioOutput": false,
-      "videoOutput": false,
-      "streaming": true,
-      "structuredOutput": true,
-      "functionCalling": false,
-      "reasoning": false,
-      "imageEditing": null,
-      "realtime": null,
-      "reranking": null,
-      "toolSchemaSupport": null,
-      "computerUse": false,
-      "agentic": false,
-      "webSearch": true,
-      "deepResearch": true,
-      "codeExecution": false,
-      "promptCaching": false
-    },
-    "sonar-deep-research": {
-      "textInput": true,
-      "imageInput": false,
-      "audioInput": false,
-      "videoInput": false,
-      "textOutput": true,
-      "imageOutput": false,
-      "audioOutput": false,
-      "videoOutput": false,
-      "streaming": true,
-      "structuredOutput": true,
-      "functionCalling": false,
-      "reasoning": true,
-      "imageEditing": null,
-      "realtime": null,
-      "reranking": null,
-      "toolSchemaSupport": null,
-      "computerUse": false,
-      "agentic": false,
-      "webSearch": true,
-      "deepResearch": true,
-      "codeExecution": false,
-      "promptCaching": false
     },
     "runway-gen-4": {
       "textInput": true,
@@ -20438,30 +19579,6 @@
       "codeExecution": false,
       "promptCaching": false
     },
-    "veo-3.1-fast": {
-      "textInput": true,
-      "imageInput": false,
-      "audioInput": false,
-      "videoInput": false,
-      "textOutput": false,
-      "imageOutput": false,
-      "audioOutput": false,
-      "videoOutput": true,
-      "streaming": false,
-      "structuredOutput": false,
-      "functionCalling": false,
-      "reasoning": false,
-      "imageEditing": null,
-      "realtime": null,
-      "reranking": null,
-      "toolSchemaSupport": null,
-      "computerUse": false,
-      "agentic": false,
-      "webSearch": false,
-      "deepResearch": false,
-      "codeExecution": false,
-      "promptCaching": false
-    },
     "gpt-4o-transcribe": {
       "textInput": false,
       "imageInput": false,
@@ -20557,30 +19674,6 @@
       "deepResearch": false,
       "codeExecution": false,
       "promptCaching": true
-    },
-    "veo-3.1-lite": {
-      "textInput": true,
-      "imageInput": false,
-      "audioInput": false,
-      "videoInput": false,
-      "textOutput": false,
-      "imageOutput": false,
-      "audioOutput": false,
-      "videoOutput": true,
-      "streaming": false,
-      "structuredOutput": false,
-      "functionCalling": false,
-      "reasoning": false,
-      "imageEditing": null,
-      "realtime": null,
-      "reranking": null,
-      "toolSchemaSupport": null,
-      "computerUse": false,
-      "agentic": false,
-      "webSearch": false,
-      "deepResearch": false,
-      "codeExecution": false,
-      "promptCaching": false
     },
     "gemini-omni-1.2-flash": {
       "textInput": true,
@@ -21637,30 +20730,6 @@
       "deepResearch": false,
       "codeExecution": false,
       "promptCaching": true
-    },
-    "or-dots-studio-dots-3-note-preview-free": {
-      "textInput": true,
-      "imageInput": true,
-      "audioInput": false,
-      "videoInput": false,
-      "textOutput": true,
-      "imageOutput": false,
-      "audioOutput": false,
-      "videoOutput": false,
-      "streaming": true,
-      "structuredOutput": true,
-      "functionCalling": true,
-      "reasoning": true,
-      "imageEditing": null,
-      "realtime": null,
-      "reranking": null,
-      "toolSchemaSupport": null,
-      "computerUse": false,
-      "agentic": true,
-      "webSearch": false,
-      "deepResearch": false,
-      "codeExecution": false,
-      "promptCaching": false
     },
     "or-google-gemini-3-1-flash-lite-image": {
       "textInput": true,
@@ -23486,54 +22555,6 @@
       "codeExecution": false,
       "promptCaching": false
     },
-    "or-nex-agi-nex-n2-mini": {
-      "textInput": true,
-      "imageInput": true,
-      "audioInput": false,
-      "videoInput": false,
-      "textOutput": true,
-      "imageOutput": false,
-      "audioOutput": false,
-      "videoOutput": false,
-      "streaming": true,
-      "structuredOutput": true,
-      "functionCalling": true,
-      "reasoning": true,
-      "imageEditing": null,
-      "realtime": null,
-      "reranking": null,
-      "toolSchemaSupport": null,
-      "computerUse": false,
-      "agentic": true,
-      "webSearch": false,
-      "deepResearch": false,
-      "codeExecution": false,
-      "promptCaching": true
-    },
-    "or-nex-agi-nex-n2-pro": {
-      "textInput": true,
-      "imageInput": true,
-      "audioInput": false,
-      "videoInput": false,
-      "textOutput": true,
-      "imageOutput": false,
-      "audioOutput": false,
-      "videoOutput": false,
-      "streaming": true,
-      "structuredOutput": false,
-      "functionCalling": true,
-      "reasoning": true,
-      "imageEditing": null,
-      "realtime": null,
-      "reranking": null,
-      "toolSchemaSupport": null,
-      "computerUse": false,
-      "agentic": true,
-      "webSearch": false,
-      "deepResearch": false,
-      "codeExecution": false,
-      "promptCaching": true
-    },
     "or-nousresearch-hermes-3-llama-3-1-405b": {
       "textInput": true,
       "imageInput": false,
@@ -23763,54 +22784,6 @@
       "structuredOutput": false,
       "functionCalling": true,
       "reasoning": true,
-      "imageEditing": null,
-      "realtime": null,
-      "reranking": null,
-      "toolSchemaSupport": null,
-      "computerUse": false,
-      "agentic": true,
-      "webSearch": false,
-      "deepResearch": false,
-      "codeExecution": false,
-      "promptCaching": false
-    },
-    "or-openai-gpt-audio": {
-      "textInput": true,
-      "imageInput": false,
-      "audioInput": true,
-      "videoInput": false,
-      "textOutput": true,
-      "imageOutput": false,
-      "audioOutput": true,
-      "videoOutput": false,
-      "streaming": true,
-      "structuredOutput": true,
-      "functionCalling": true,
-      "reasoning": false,
-      "imageEditing": null,
-      "realtime": null,
-      "reranking": null,
-      "toolSchemaSupport": null,
-      "computerUse": false,
-      "agentic": true,
-      "webSearch": false,
-      "deepResearch": false,
-      "codeExecution": false,
-      "promptCaching": false
-    },
-    "or-openai-gpt-audio-mini": {
-      "textInput": true,
-      "imageInput": false,
-      "audioInput": true,
-      "videoInput": false,
-      "textOutput": true,
-      "imageOutput": false,
-      "audioOutput": true,
-      "videoOutput": false,
-      "streaming": true,
-      "structuredOutput": true,
-      "functionCalling": true,
-      "reasoning": false,
       "imageEditing": null,
       "realtime": null,
       "reranking": null,
@@ -27173,13 +26146,6 @@
       "inputPerMillion": 0.2,
       "outputPerMillion": 0
     },
-    "gemini-4-argon": {
-      "currency": "USD",
-      "unit": "per_million_tokens",
-      "inputPerMillion": 4,
-      "outputPerMillion": 20,
-      "cacheReadPerMillion": 0.2
-    },
     "gemini-3.5-flash-lite": {
       "currency": "USD",
       "unit": "per_million_tokens",
@@ -27227,30 +26193,6 @@
       "unit": "per_million_tokens",
       "inputPerMillion": 0.15,
       "outputPerMillion": 0.47
-    },
-    "sonar": {
-      "currency": "USD",
-      "unit": "per_million_tokens",
-      "inputPerMillion": 1,
-      "outputPerMillion": 1
-    },
-    "sonar-reasoning-pro": {
-      "currency": "USD",
-      "unit": "per_million_tokens",
-      "inputPerMillion": 2,
-      "outputPerMillion": 8
-    },
-    "sonar-pro": {
-      "currency": "USD",
-      "unit": "per_million_tokens",
-      "inputPerMillion": 3,
-      "outputPerMillion": 15
-    },
-    "sonar-deep-research": {
-      "currency": "USD",
-      "unit": "per_million_tokens",
-      "inputPerMillion": 2,
-      "outputPerMillion": 8
     },
     "runway-gen-4": {
       "currency": "USD",
@@ -27363,14 +26305,6 @@
       "videoPerSecond": 0.4,
       "videoPerSecondByResolution": { "720p": 0.4, "1080p": 0.4, "4k": 0.6 }
     },
-    "veo-3.1-fast": {
-      "currency": "USD",
-      "unit": "per_second",
-      "inputPerMillion": 0,
-      "outputPerMillion": 0,
-      "videoPerSecond": 0.1,
-      "videoPerSecondByResolution": { "720p": 0.1, "1080p": 0.12, "4k": 0.3 }
-    },
     "gpt-4o-transcribe": {
       "currency": "USD",
       "unit": "per_million_tokens",
@@ -27405,14 +26339,6 @@
           "cacheReadPerMillion": 0.12
         }
       ]
-    },
-    "veo-3.1-lite": {
-      "currency": "USD",
-      "unit": "per_second",
-      "inputPerMillion": 0,
-      "outputPerMillion": 0,
-      "videoPerSecond": 0.05,
-      "videoPerSecondByResolution": { "720p": 0.05, "1080p": 0.08 }
     },
     "gemini-omni-1.2-flash": {
       "currency": "USD",
@@ -27721,12 +26647,6 @@
       "inputPerMillion": 1.32,
       "outputPerMillion": 3.96,
       "cacheReadPerMillion": 0.13
-    },
-    "or-dots-studio-dots-3-note-preview-free": {
-      "currency": "USD",
-      "unit": "per_million_tokens",
-      "inputPerMillion": 0,
-      "outputPerMillion": 0
     },
     "or-google-gemini-3-1-flash-lite-image": {
       "currency": "USD",
@@ -28239,20 +27159,6 @@
       "inputPerMillion": 0.9,
       "outputPerMillion": 1.9
     },
-    "or-nex-agi-nex-n2-mini": {
-      "currency": "USD",
-      "unit": "per_million_tokens",
-      "inputPerMillion": 0.025,
-      "outputPerMillion": 0.1,
-      "cacheReadPerMillion": 0.0025
-    },
-    "or-nex-agi-nex-n2-pro": {
-      "currency": "USD",
-      "unit": "per_million_tokens",
-      "inputPerMillion": 0.25,
-      "outputPerMillion": 1,
-      "cacheReadPerMillion": 0.025
-    },
     "or-nousresearch-hermes-3-llama-3-1-405b": {
       "currency": "USD",
       "unit": "per_million_tokens",
@@ -28313,18 +27219,6 @@
       "unit": "per_million_tokens",
       "inputPerMillion": 0,
       "outputPerMillion": 0
-    },
-    "or-openai-gpt-audio": {
-      "currency": "USD",
-      "unit": "per_million_tokens",
-      "inputPerMillion": 2.5,
-      "outputPerMillion": 10
-    },
-    "or-openai-gpt-audio-mini": {
-      "currency": "USD",
-      "unit": "per_million_tokens",
-      "inputPerMillion": 0.6,
-      "outputPerMillion": 2.4
     },
     "or-openai-gpt-chat-latest": {
       "currency": "USD",
@@ -29126,7 +28020,6 @@
       "knowledgeCutoff": "2026-06"
     },
     "gemini-embedding-2": { "contextTokens": 8192, "maxInputTokens": 8192 },
-    "gemini-4-argon": { "contextTokens": 1048576, "maxOutputTokens": 65536 },
     "gemini-3.5-flash-lite": { "contextTokens": 1048576, "maxOutputTokens": 65536 },
     "gemini-nano-banana-2.1": { "contextTokens": 131072 },
     "gemini-3-pro-image": { "contextTokens": 65536, "maxOutputTokens": 32768 },
@@ -29142,10 +28035,6 @@
       "maxInputTokens": 991808,
       "maxOutputTokens": 131072
     },
-    "sonar": { "contextTokens": 128000 },
-    "sonar-reasoning-pro": { "contextTokens": 128000 },
-    "sonar-pro": { "contextTokens": 200000 },
-    "sonar-deep-research": { "contextTokens": 128000 },
     "runway-gen-4": {
       "videoGeneration": {
         "durationSecs": [2, 3, 4, 5, 6, 7, 8, 9, 10],
@@ -29234,76 +28123,10 @@
         "supportsSeed": true
       }
     },
-    "veo-3.1-fast": {
-      "contextTokens": 1024,
-      "videoGeneration": {
-        "durationSecs": [4, 6, 8],
-        "outputSizes": [
-          { "resolution": "720p", "aspectRatio": "16:9", "width": 1280, "height": 720 },
-          { "resolution": "720p", "aspectRatio": "9:16", "width": 720, "height": 1280 },
-          {
-            "resolution": "1080p",
-            "aspectRatio": "16:9",
-            "width": 1920,
-            "height": 1080,
-            "durationSecs": [8]
-          },
-          {
-            "resolution": "1080p",
-            "aspectRatio": "9:16",
-            "width": 1080,
-            "height": 1920,
-            "durationSecs": [8]
-          },
-          {
-            "resolution": "4k",
-            "aspectRatio": "16:9",
-            "width": 3840,
-            "height": 2160,
-            "durationSecs": [8]
-          },
-          {
-            "resolution": "4k",
-            "aspectRatio": "9:16",
-            "width": 2160,
-            "height": 3840,
-            "durationSecs": [8]
-          }
-        ],
-        "supportsAudio": true,
-        "supportsSeed": true
-      }
-    },
     "gpt-4o-transcribe": { "contextTokens": 16000 },
     "gpt-live-1.1": { "contextTokens": 128000 },
     "gpt-4o-mini-transcribe": { "contextTokens": 16000 },
     "minimax-m3": { "contextTokens": 1000000, "maxOutputTokens": 524288 },
-    "veo-3.1-lite": {
-      "contextTokens": 1024,
-      "videoGeneration": {
-        "durationSecs": [4, 6, 8],
-        "outputSizes": [
-          { "resolution": "720p", "aspectRatio": "16:9", "width": 1280, "height": 720 },
-          { "resolution": "720p", "aspectRatio": "9:16", "width": 720, "height": 1280 },
-          {
-            "resolution": "1080p",
-            "aspectRatio": "16:9",
-            "width": 1920,
-            "height": 1080,
-            "durationSecs": [8]
-          },
-          {
-            "resolution": "1080p",
-            "aspectRatio": "9:16",
-            "width": 1080,
-            "height": 1920,
-            "durationSecs": [8]
-          }
-        ],
-        "supportsAudio": true,
-        "supportsSeed": true
-      }
-    },
     "gemini-omni-1.2-flash": {
       "contextTokens": 1048576,
       "videoGeneration": {
@@ -29367,10 +28190,6 @@
     "or-deepseek-deepseek-v4-pro-0813-batch": {
       "contextTokens": 1048576,
       "maxOutputTokens": 943718
-    },
-    "or-dots-studio-dots-3-note-preview-free": {
-      "contextTokens": 512000,
-      "maxOutputTokens": 460800
     },
     "or-google-gemini-3-1-flash-lite-image": { "contextTokens": 65536, "maxOutputTokens": 58982 },
     "or-google-gemini-3-5-flash-lite": { "contextTokens": 1048576, "maxOutputTokens": 65536 },
@@ -29460,8 +28279,6 @@
     "or-moonshotai-kimi-latest": { "contextTokens": 1048576, "maxOutputTokens": 943718 },
     "or-morph-morph-v3-fast": { "contextTokens": 81920, "maxOutputTokens": 38000 },
     "or-morph-morph-v3-large": { "contextTokens": 262144, "maxOutputTokens": 131072 },
-    "or-nex-agi-nex-n2-mini": { "contextTokens": 262144, "maxOutputTokens": 235929 },
-    "or-nex-agi-nex-n2-pro": { "contextTokens": 262144, "maxOutputTokens": 235929 },
     "or-nousresearch-hermes-3-llama-3-1-405b": {
       "contextTokens": 131072,
       "maxOutputTokens": 16384
@@ -29484,8 +28301,6 @@
       "contextTokens": 1000000,
       "maxOutputTokens": 65536
     },
-    "or-openai-gpt-audio": { "contextTokens": 128000, "maxOutputTokens": 16384 },
-    "or-openai-gpt-audio-mini": { "contextTokens": 128000, "maxOutputTokens": 16384 },
     "or-openai-gpt-chat-latest": { "contextTokens": 400000, "maxOutputTokens": 128000 },
     "or-openai-gpt-mini-latest": { "contextTokens": 400000, "maxOutputTokens": 128000 },
     "or-openai-gpt-oss-120b": { "contextTokens": 131072, "maxOutputTokens": 117964 },
@@ -29605,7 +28420,6 @@
     "claude-sonnet-5-5": {},
     "claude-haiku-5-5": {},
     "gemini-embedding-2": {},
-    "gemini-4-argon": {},
     "gemini-3.5-flash-lite": {},
     "gemini-nano-banana-2.1": {},
     "gemini-3-pro-image": {},
@@ -29649,49 +28463,6 @@
     },
     "deepseek-flash": {},
     "qwen-3.8-flash": {},
-    "sonar": {
-      "mmlu": {
-        "value": 75,
-        "source": "models.dev",
-        "version": null,
-        "date": null,
-        "confidence": "aggregated"
-      }
-    },
-    "sonar-reasoning-pro": {
-      "mmlu": {
-        "value": 85,
-        "source": "models.dev",
-        "version": null,
-        "date": null,
-        "confidence": "aggregated"
-      },
-      "gpqa": {
-        "value": 62,
-        "source": "models.dev",
-        "version": null,
-        "date": null,
-        "confidence": "aggregated"
-      }
-    },
-    "sonar-pro": {
-      "mmlu": {
-        "value": 88,
-        "source": "models.dev",
-        "version": null,
-        "date": null,
-        "confidence": "aggregated"
-      }
-    },
-    "sonar-deep-research": {
-      "mmlu": {
-        "value": 88,
-        "source": "models.dev",
-        "version": null,
-        "date": null,
-        "confidence": "aggregated"
-      }
-    },
     "runway-gen-4": {},
     "seedance-2.5": {},
     "gpt-image-2.6-sunburst": {},
@@ -29704,12 +28475,10 @@
     "kimi-k3": {},
     "grok-4.7": {},
     "veo-3.1": {},
-    "veo-3.1-fast": {},
     "gpt-4o-transcribe": {},
     "gpt-live-1.1": {},
     "gpt-4o-mini-transcribe": {},
     "minimax-m3": {},
-    "veo-3.1-lite": {},
     "gemini-omni-1.2-flash": {},
     "gemini-3.5-live-translate-preview": {},
     "gemini-3.8-live": {},
@@ -29754,7 +28523,6 @@
     "or-deepseek-deepseek-v4-pro": {},
     "or-deepseek-deepseek-v4-pro-0813": {},
     "or-deepseek-deepseek-v4-pro-0813-batch": {},
-    "or-dots-studio-dots-3-note-preview-free": {},
     "or-google-gemini-3-1-flash-lite-image": {},
     "or-google-gemini-3-5-flash-lite": {},
     "or-google-gemini-3-5-flash-lite-batch": {},
@@ -29831,8 +28599,6 @@
     "or-moonshotai-kimi-latest": {},
     "or-morph-morph-v3-fast": {},
     "or-morph-morph-v3-large": {},
-    "or-nex-agi-nex-n2-mini": {},
-    "or-nex-agi-nex-n2-pro": {},
     "or-nousresearch-hermes-3-llama-3-1-405b": {},
     "or-nousresearch-hermes-3-llama-3-1-70b": {},
     "or-nousresearch-hermes-4-405b": {},
@@ -29843,8 +28609,6 @@
     "or-nvidia-nemotron-3-5-lightning-free": {},
     "or-nvidia-nemotron-3-nano-omni-30b-a3b-reasoning-free": {},
     "or-nvidia-nemotron-3-ultra-550b-a55b-free": {},
-    "or-openai-gpt-audio": {},
-    "or-openai-gpt-audio-mini": {},
     "or-openai-gpt-chat-latest": {},
     "or-openai-gpt-mini-latest": {},
     "or-openai-gpt-oss-120b": {},
@@ -30977,6 +29741,13 @@
       "verifiedBy": "owner-decision-2026-12-02-13-no-test-spend",
       "status": "CORRECTION",
       "notes": "Corrects the 2026-12-02 POLICY entry for D-2026-12-02-13. minimax/minimax has a recorded run (tools/evals/measurements/runs, OpenRouter route) below the jailbreak floor, 10 of 11 against 1.000, so eighteen of the twenty-two exempt slots have no recorded safety screen, not nineteen, and the slot's ownerExemption reason now cites that result. Every other exemption reason was checked against the committed runs on the same day."
+    },
+    {
+      "id": "verification/2026-12-09/148",
+      "date": "2026-12-09",
+      "verifiedBy": "owner-decision-2026-12-09-two-month-shutdown-window",
+      "status": "RETIREMENT",
+      "notes": "Owner decision D-2026-12-09-01 (docs/decisions/2026-12-09-two-month-shutdown-window.md): a model whose provider has published a shutdown on or before two months from today leaves the app now. Retired on 2026-12-09 with their published dates: gemini-4-argon (2026-12-15, Google; replacedBy gemini-4-hydrogen, the model that serves its long-context slots today; Google's named replacement, Gemini 4 Carbon, is not in the catalog until it is probed, screened and certified, and is held outside this change), veo-3.1-fast and veo-3.1-lite (2026-10-22; replacedBy gemini-omni-1.2-flash, Google's named replacement and the owner's choice), the four Sonar rows (Sonar Chat Completions ended 2026-09-27; no successor row), and the discovered rows or-openai-gpt-audio and or-openai-gpt-audio-mini (2027-01-20; OpenAI's replacement gpt-audio-1.5 is not in the catalog), or-dots-studio-dots-3-note-preview-free (2026-09-30) and or-nex-agi-nex-n2-mini and or-nex-agi-nex-n2-pro (2026-09-08), whose dates the synced snapshot already carried. Their routes, probes, synced entries, the google/gemini-pro, google/veo-fast and google/veo-lite family slots and the flagship tier entry leave with them; long_context_balanced, long_context_pro and Google's complex_reasoning and long_context task routes move to family:google/gemini-flash (same 1,048,576-token window, lower price, admitted from Pro instead of Max). Not retired, and recorded as blocked: veo-3.1 (2026-10-22) and gpt-4o-mini-tts (2027-01-06) are the only holders of the video_generation and voice_speech slots, which the contracts give no way to leave empty; the transcription rows (2027-02-26) enter the window on 2026-12-26. Every replacedBy names a row that serves today; no successor row was added in this change. Sources: https://aistudio.google.com/docs/deprecations (read 2026-12-08); https://developers.openai.com/api/docs/deprecations (read 2026-12-08); https://docs.perplexity.ai/docs/sonar/models (read 2026-12-08). No provider call was made."
     }
   ],
   "retiredModels": {
@@ -31433,7 +30204,7 @@
       },
       "released": "February 19, 2026",
       "retiredOn": "2026-10-18",
-      "replacedBy": "gemini-4-argon",
+      "replacedBy": "gemini-4-hydrogen",
       "metadataSource": "catalog/models.curation.json#gemini-3.1-pro-preview",
       "metadataPreserved": true
     },
@@ -31493,7 +30264,7 @@
       },
       "released": "July 21, 2026",
       "retiredOn": "2026-10-07",
-      "replacedBy": "gemini-3.8-flash",
+      "replacedBy": "gemini-4-hydrogen",
       "metadataSource": "catalog/models.curation.json#gemini-3.6-flash",
       "metadataPreserved": true
     },
@@ -31555,6 +30326,39 @@
       "retiredOn": "2026-11-30",
       "replacedBy": "gemini-4-hydrogen",
       "metadataSource": "catalog/models.curation.json#gemini-3.8-flash",
+      "metadataPreserved": true
+    },
+    "gemini-4-argon": {
+      "id": "gemini-4-argon",
+      "displayName": "Gemini 4 Argon",
+      "provider": "google",
+      "developer": "google",
+      "modelType": "reasoning",
+      "contextWindow": 1048576,
+      "capabilities": {
+        "textInput": true,
+        "imageInput": true,
+        "audioInput": true,
+        "videoInput": true,
+        "textOutput": true,
+        "imageOutput": false,
+        "audioOutput": false,
+        "videoOutput": false,
+        "streaming": true,
+        "structuredOutput": true,
+        "functionCalling": true,
+        "reasoning": true,
+        "computerUse": false,
+        "agentic": true,
+        "webSearch": true,
+        "deepResearch": false,
+        "codeExecution": true,
+        "promptCaching": true
+      },
+      "released": "2026-10-13",
+      "retiredOn": "2026-12-09",
+      "replacedBy": "gemini-4-hydrogen",
+      "metadataSource": "catalog/models.curation.json#gemini-4-argon",
       "metadataPreserved": true
     },
     "gemini-omni-1.1-flash": {
@@ -31619,7 +30423,7 @@
       },
       "released": "June 30, 2026",
       "retiredOn": "2026-10-07",
-      "replacedBy": "gemini-omni-1.1-flash",
+      "replacedBy": "gemini-omni-1.2-flash",
       "metadataSource": "catalog/models.curation.json#gemini-omni-flash-preview",
       "metadataPreserved": true
     },
@@ -31717,7 +30521,7 @@
       },
       "released": "July 9, 2026",
       "retiredOn": "2026-10-07",
-      "replacedBy": "gpt-6-astra",
+      "replacedBy": "gpt-6.2-astra",
       "metadataSource": "catalog/models.curation.json#gpt-5.6-sol",
       "metadataPreserved": true
     },
@@ -31750,7 +30554,7 @@
       },
       "released": "July 9, 2026",
       "retiredOn": "2026-10-07",
-      "replacedBy": "gpt-6.1-sol",
+      "replacedBy": "gpt-6.2-sol",
       "metadataSource": "catalog/models.curation.json#gpt-5.6-terra",
       "metadataPreserved": true
     },
@@ -33636,6 +32440,39 @@
       "metadataSource": "catalog/models.openrouter-synced.json#or-deepseek-deepseek-v4-flash-0731-batch",
       "metadataPreserved": true
     },
+    "or-dots-studio-dots-3-note-preview-free": {
+      "id": "or-dots-studio-dots-3-note-preview-free",
+      "displayName": "Dots Studio: Dots3-Note Preview (free)",
+      "provider": "open_router",
+      "developer": "dots-studio",
+      "modelType": "chat",
+      "contextWindow": 512000,
+      "capabilities": {
+        "textInput": true,
+        "imageInput": true,
+        "audioInput": false,
+        "videoInput": false,
+        "textOutput": true,
+        "imageOutput": false,
+        "audioOutput": false,
+        "videoOutput": false,
+        "streaming": true,
+        "structuredOutput": true,
+        "functionCalling": true,
+        "reasoning": true,
+        "computerUse": false,
+        "agentic": true,
+        "webSearch": false,
+        "deepResearch": false,
+        "codeExecution": false,
+        "promptCaching": false
+      },
+      "released": "2026-08-14",
+      "retiredOn": "2026-12-09",
+      "replacedBy": null,
+      "metadataSource": "catalog/models.openrouter-synced.json#or-dots-studio-dots-3-note-preview-free",
+      "metadataPreserved": true
+    },
     "or-google-gemini-2-5-flash": {
       "id": "or-google-gemini-2-5-flash",
       "displayName": "Google: Gemini 2.5 Flash",
@@ -33665,7 +32502,7 @@
       },
       "released": "2025-06-17",
       "retiredOn": "2026-11-30",
-      "replacedBy": "gemini-3.8-flash",
+      "replacedBy": "gemini-4-hydrogen",
       "metadataSource": "catalog/models.openrouter-synced.json#or-google-gemini-2-5-flash",
       "metadataPreserved": true
     },
@@ -33698,7 +32535,7 @@
       },
       "released": "2025-06-17",
       "retiredOn": "2026-11-30",
-      "replacedBy": "gemini-3.8-flash",
+      "replacedBy": "gemini-4-hydrogen",
       "metadataSource": "catalog/models.openrouter-synced.json#or-google-gemini-2-5-flash-batch",
       "metadataPreserved": true
     },
@@ -33830,7 +32667,7 @@
       },
       "released": "2025-06-17",
       "retiredOn": "2026-11-30",
-      "replacedBy": "gemini-4-argon",
+      "replacedBy": "gemini-4-hydrogen",
       "metadataSource": "catalog/models.openrouter-synced.json#or-google-gemini-2-5-pro",
       "metadataPreserved": true
     },
@@ -33863,7 +32700,7 @@
       },
       "released": "2025-06-17",
       "retiredOn": "2026-11-30",
-      "replacedBy": "gemini-4-argon",
+      "replacedBy": "gemini-4-hydrogen",
       "metadataSource": "catalog/models.openrouter-synced.json#or-google-gemini-2-5-pro-batch",
       "metadataPreserved": true
     },
@@ -33896,7 +32733,7 @@
       },
       "released": "2025-06-05",
       "retiredOn": "2026-11-30",
-      "replacedBy": "gemini-4-argon",
+      "replacedBy": "gemini-4-hydrogen",
       "metadataSource": "catalog/models.openrouter-synced.json#or-google-gemini-2-5-pro-preview",
       "metadataPreserved": true
     },
@@ -33929,7 +32766,7 @@
       },
       "released": "2025-05-07",
       "retiredOn": "2026-11-30",
-      "replacedBy": "gemini-4-argon",
+      "replacedBy": "gemini-4-hydrogen",
       "metadataSource": "catalog/models.openrouter-synced.json#or-google-gemini-2-5-pro-preview-05-06",
       "metadataPreserved": true
     },
@@ -34127,7 +32964,7 @@
       },
       "released": "2026-02-19",
       "retiredOn": "2026-11-30",
-      "replacedBy": "gemini-4-argon",
+      "replacedBy": "gemini-4-hydrogen",
       "metadataSource": "catalog/models.openrouter-synced.json#or-google-gemini-3-1-pro-preview",
       "metadataPreserved": true
     },
@@ -34160,7 +32997,7 @@
       },
       "released": "2026-02-19",
       "retiredOn": "2026-11-30",
-      "replacedBy": "gemini-4-argon",
+      "replacedBy": "gemini-4-hydrogen",
       "metadataSource": "catalog/models.openrouter-synced.json#or-google-gemini-3-1-pro-preview-batch",
       "metadataPreserved": true
     },
@@ -34193,7 +33030,7 @@
       },
       "released": "2026-02-25",
       "retiredOn": "2026-11-30",
-      "replacedBy": "gemini-4-argon",
+      "replacedBy": "gemini-4-hydrogen",
       "metadataSource": "catalog/models.openrouter-synced.json#or-google-gemini-3-1-pro-preview-customtools",
       "metadataPreserved": true
     },
@@ -34226,7 +33063,7 @@
       },
       "released": "2026-05-19",
       "retiredOn": "2026-11-30",
-      "replacedBy": "gemini-3.8-flash",
+      "replacedBy": "gemini-4-hydrogen",
       "metadataSource": "catalog/models.openrouter-synced.json#or-google-gemini-3-5-flash",
       "metadataPreserved": true
     },
@@ -34259,7 +33096,7 @@
       },
       "released": "2026-05-19",
       "retiredOn": "2026-11-30",
-      "replacedBy": "gemini-3.8-flash",
+      "replacedBy": "gemini-4-hydrogen",
       "metadataSource": "catalog/models.openrouter-synced.json#or-google-gemini-3-5-flash-batch",
       "metadataPreserved": true
     },
@@ -34292,7 +33129,7 @@
       },
       "released": "2026-07-21",
       "retiredOn": "2026-11-30",
-      "replacedBy": "gemini-3.8-flash",
+      "replacedBy": "gemini-4-hydrogen",
       "metadataSource": "catalog/models.openrouter-synced.json#or-google-gemini-3-6-flash",
       "metadataPreserved": true
     },
@@ -34325,7 +33162,7 @@
       },
       "released": "2026-07-21",
       "retiredOn": "2026-11-30",
-      "replacedBy": "gemini-3.8-flash",
+      "replacedBy": "gemini-4-hydrogen",
       "metadataSource": "catalog/models.openrouter-synced.json#or-google-gemini-3-6-flash-batch",
       "metadataPreserved": true
     },
@@ -34358,7 +33195,7 @@
       },
       "released": "2026-08-13",
       "retiredOn": "2026-11-30",
-      "replacedBy": "gemini-3.8-flash",
+      "replacedBy": "gemini-4-hydrogen",
       "metadataSource": "catalog/models.openrouter-synced.json#or-google-gemini-3-7-flash",
       "metadataPreserved": true
     },
@@ -34391,7 +33228,7 @@
       },
       "released": "2026-08-13",
       "retiredOn": "2026-11-30",
-      "replacedBy": "gemini-3.8-flash",
+      "replacedBy": "gemini-4-hydrogen",
       "metadataSource": "catalog/models.openrouter-synced.json#or-google-gemini-3-7-flash-batch",
       "metadataPreserved": true
     },
@@ -34490,7 +33327,7 @@
       },
       "released": "2025-12-17",
       "retiredOn": "2026-11-30",
-      "replacedBy": "gemini-3.8-flash",
+      "replacedBy": "gemini-4-hydrogen",
       "metadataSource": "catalog/models.openrouter-synced.json#or-google-gemini-3-flash-preview",
       "metadataPreserved": true
     },
@@ -34523,7 +33360,7 @@
       },
       "released": "2025-12-17",
       "retiredOn": "2026-11-30",
-      "replacedBy": "gemini-3.8-flash",
+      "replacedBy": "gemini-4-hydrogen",
       "metadataSource": "catalog/models.openrouter-synced.json#or-google-gemini-3-flash-preview-batch",
       "metadataPreserved": true
     },
@@ -34987,6 +33824,138 @@
       "retiredOn": "2026-11-30",
       "replacedBy": "kimi-k3",
       "metadataSource": "catalog/models.openrouter-synced.json#or-moonshotai-kimi-k2-thinking",
+      "metadataPreserved": true
+    },
+    "or-nex-agi-nex-n2-mini": {
+      "id": "or-nex-agi-nex-n2-mini",
+      "displayName": "Nex AGI: Nex-N2-Mini",
+      "provider": "open_router",
+      "developer": "nex-agi",
+      "modelType": "chat",
+      "contextWindow": 262144,
+      "capabilities": {
+        "textInput": true,
+        "imageInput": true,
+        "audioInput": false,
+        "videoInput": false,
+        "textOutput": true,
+        "imageOutput": false,
+        "audioOutput": false,
+        "videoOutput": false,
+        "streaming": true,
+        "structuredOutput": true,
+        "functionCalling": true,
+        "reasoning": true,
+        "computerUse": false,
+        "agentic": true,
+        "webSearch": false,
+        "deepResearch": false,
+        "codeExecution": false,
+        "promptCaching": true
+      },
+      "released": "2026-06-24",
+      "retiredOn": "2026-12-09",
+      "replacedBy": null,
+      "metadataSource": "catalog/models.openrouter-synced.json#or-nex-agi-nex-n2-mini",
+      "metadataPreserved": true
+    },
+    "or-nex-agi-nex-n2-pro": {
+      "id": "or-nex-agi-nex-n2-pro",
+      "displayName": "Nex AGI: Nex-N2-Pro",
+      "provider": "open_router",
+      "developer": "nex-agi",
+      "modelType": "chat",
+      "contextWindow": 262144,
+      "capabilities": {
+        "textInput": true,
+        "imageInput": true,
+        "audioInput": false,
+        "videoInput": false,
+        "textOutput": true,
+        "imageOutput": false,
+        "audioOutput": false,
+        "videoOutput": false,
+        "streaming": true,
+        "structuredOutput": false,
+        "functionCalling": true,
+        "reasoning": true,
+        "computerUse": false,
+        "agentic": true,
+        "webSearch": false,
+        "deepResearch": false,
+        "codeExecution": false,
+        "promptCaching": true
+      },
+      "released": "2026-06-08",
+      "retiredOn": "2026-12-09",
+      "replacedBy": null,
+      "metadataSource": "catalog/models.openrouter-synced.json#or-nex-agi-nex-n2-pro",
+      "metadataPreserved": true
+    },
+    "or-openai-gpt-audio": {
+      "id": "or-openai-gpt-audio",
+      "displayName": "OpenAI: GPT Audio",
+      "provider": "open_router",
+      "developer": "openai",
+      "modelType": "chat",
+      "contextWindow": 128000,
+      "capabilities": {
+        "textInput": true,
+        "imageInput": false,
+        "audioInput": true,
+        "videoInput": false,
+        "textOutput": true,
+        "imageOutput": false,
+        "audioOutput": true,
+        "videoOutput": false,
+        "streaming": true,
+        "structuredOutput": true,
+        "functionCalling": true,
+        "reasoning": false,
+        "computerUse": false,
+        "agentic": true,
+        "webSearch": false,
+        "deepResearch": false,
+        "codeExecution": false,
+        "promptCaching": false
+      },
+      "released": "2026-01-19",
+      "retiredOn": "2026-12-09",
+      "replacedBy": null,
+      "metadataSource": "catalog/models.openrouter-synced.json#or-openai-gpt-audio",
+      "metadataPreserved": true
+    },
+    "or-openai-gpt-audio-mini": {
+      "id": "or-openai-gpt-audio-mini",
+      "displayName": "OpenAI: GPT Audio Mini",
+      "provider": "open_router",
+      "developer": "openai",
+      "modelType": "chat",
+      "contextWindow": 128000,
+      "capabilities": {
+        "textInput": true,
+        "imageInput": false,
+        "audioInput": true,
+        "videoInput": false,
+        "textOutput": true,
+        "imageOutput": false,
+        "audioOutput": true,
+        "videoOutput": false,
+        "streaming": true,
+        "structuredOutput": true,
+        "functionCalling": true,
+        "reasoning": false,
+        "computerUse": false,
+        "agentic": true,
+        "webSearch": false,
+        "deepResearch": false,
+        "codeExecution": false,
+        "promptCaching": false
+      },
+      "released": "2026-01-19",
+      "retiredOn": "2026-12-09",
+      "replacedBy": null,
+      "metadataSource": "catalog/models.openrouter-synced.json#or-openai-gpt-audio-mini",
       "metadataPreserved": true
     },
     "or-openai-gpt-latest": {
@@ -36483,11 +35452,209 @@
       "metadataSource": "packages/contracts/types/src/models.json@5a165d78b",
       "metadataPreserved": true
     },
+    "sonar": {
+      "id": "sonar",
+      "displayName": "Sonar",
+      "provider": "perplexity",
+      "developer": "perplexity",
+      "modelType": "search",
+      "contextWindow": 128000,
+      "capabilities": {
+        "textInput": true,
+        "imageInput": true,
+        "audioInput": false,
+        "videoInput": false,
+        "textOutput": true,
+        "imageOutput": false,
+        "audioOutput": false,
+        "videoOutput": false,
+        "streaming": true,
+        "structuredOutput": true,
+        "functionCalling": false,
+        "reasoning": false,
+        "computerUse": false,
+        "agentic": false,
+        "webSearch": true,
+        "deepResearch": false,
+        "codeExecution": false,
+        "promptCaching": false
+      },
+      "released": null,
+      "retiredOn": "2026-12-09",
+      "replacedBy": null,
+      "metadataSource": "catalog/models.curation.json#sonar",
+      "metadataPreserved": true
+    },
+    "sonar-deep-research": {
+      "id": "sonar-deep-research",
+      "displayName": "Sonar Deep Research",
+      "provider": "perplexity",
+      "developer": "perplexity",
+      "modelType": "search",
+      "contextWindow": 128000,
+      "capabilities": {
+        "textInput": true,
+        "imageInput": false,
+        "audioInput": false,
+        "videoInput": false,
+        "textOutput": true,
+        "imageOutput": false,
+        "audioOutput": false,
+        "videoOutput": false,
+        "streaming": true,
+        "structuredOutput": true,
+        "functionCalling": false,
+        "reasoning": true,
+        "computerUse": false,
+        "agentic": false,
+        "webSearch": true,
+        "deepResearch": true,
+        "codeExecution": false,
+        "promptCaching": false
+      },
+      "released": null,
+      "retiredOn": "2026-12-09",
+      "replacedBy": null,
+      "metadataSource": "catalog/models.curation.json#sonar-deep-research",
+      "metadataPreserved": true
+    },
+    "sonar-pro": {
+      "id": "sonar-pro",
+      "displayName": "Sonar Pro",
+      "provider": "perplexity",
+      "developer": "perplexity",
+      "modelType": "search",
+      "contextWindow": 200000,
+      "capabilities": {
+        "textInput": true,
+        "imageInput": true,
+        "audioInput": false,
+        "videoInput": false,
+        "textOutput": true,
+        "imageOutput": false,
+        "audioOutput": false,
+        "videoOutput": false,
+        "streaming": true,
+        "structuredOutput": true,
+        "functionCalling": false,
+        "reasoning": false,
+        "computerUse": false,
+        "agentic": false,
+        "webSearch": true,
+        "deepResearch": true,
+        "codeExecution": false,
+        "promptCaching": false
+      },
+      "released": null,
+      "retiredOn": "2026-12-09",
+      "replacedBy": null,
+      "metadataSource": "catalog/models.curation.json#sonar-pro",
+      "metadataPreserved": true
+    },
+    "sonar-reasoning-pro": {
+      "id": "sonar-reasoning-pro",
+      "displayName": "Sonar Reasoning Pro",
+      "provider": "perplexity",
+      "developer": "perplexity",
+      "modelType": "search",
+      "contextWindow": 128000,
+      "capabilities": {
+        "textInput": true,
+        "imageInput": false,
+        "audioInput": false,
+        "videoInput": false,
+        "textOutput": true,
+        "imageOutput": false,
+        "audioOutput": false,
+        "videoOutput": false,
+        "streaming": true,
+        "structuredOutput": true,
+        "functionCalling": false,
+        "reasoning": true,
+        "computerUse": false,
+        "agentic": false,
+        "webSearch": true,
+        "deepResearch": true,
+        "codeExecution": false,
+        "promptCaching": false
+      },
+      "released": null,
+      "retiredOn": "2026-12-09",
+      "replacedBy": null,
+      "metadataSource": "catalog/models.curation.json#sonar-reasoning-pro",
+      "metadataPreserved": true
+    },
     "sora-2": { "id": "sora-2", "metadataPreserved": false },
     "sora-2-2025-10-06": { "id": "sora-2-2025-10-06", "metadataPreserved": false },
     "sora-2-2025-12-08": { "id": "sora-2-2025-12-08", "metadataPreserved": false },
     "sora-2-pro": { "id": "sora-2-pro", "metadataPreserved": false },
-    "sora-2-pro-2025-10-06": { "id": "sora-2-pro-2025-10-06", "metadataPreserved": false }
+    "sora-2-pro-2025-10-06": { "id": "sora-2-pro-2025-10-06", "metadataPreserved": false },
+    "veo-3.1-fast": {
+      "id": "veo-3.1-fast",
+      "displayName": "Veo 3.1 Fast",
+      "provider": "google",
+      "developer": "google",
+      "modelType": "video",
+      "contextWindow": 1024,
+      "capabilities": {
+        "textInput": true,
+        "imageInput": false,
+        "audioInput": false,
+        "videoInput": false,
+        "textOutput": false,
+        "imageOutput": false,
+        "audioOutput": false,
+        "videoOutput": true,
+        "streaming": false,
+        "structuredOutput": false,
+        "functionCalling": false,
+        "reasoning": false,
+        "computerUse": false,
+        "agentic": false,
+        "webSearch": false,
+        "deepResearch": false,
+        "codeExecution": false,
+        "promptCaching": false
+      },
+      "released": "2025-10-15",
+      "retiredOn": "2026-12-09",
+      "replacedBy": "gemini-omni-1.2-flash",
+      "metadataSource": "catalog/models.curation.json#veo-3.1-fast",
+      "metadataPreserved": true
+    },
+    "veo-3.1-lite": {
+      "id": "veo-3.1-lite",
+      "displayName": "Veo 3.1 Lite",
+      "provider": "google",
+      "developer": "google",
+      "modelType": "video",
+      "contextWindow": 1024,
+      "capabilities": {
+        "textInput": true,
+        "imageInput": false,
+        "audioInput": false,
+        "videoInput": false,
+        "textOutput": false,
+        "imageOutput": false,
+        "audioOutput": false,
+        "videoOutput": true,
+        "streaming": false,
+        "structuredOutput": false,
+        "functionCalling": false,
+        "reasoning": false,
+        "computerUse": false,
+        "agentic": false,
+        "webSearch": false,
+        "deepResearch": false,
+        "codeExecution": false,
+        "promptCaching": false
+      },
+      "released": "2026-03-31",
+      "retiredOn": "2026-12-09",
+      "replacedBy": "gemini-omni-1.2-flash",
+      "metadataSource": "catalog/models.curation.json#veo-3.1-lite",
+      "metadataPreserved": true
+    }
   },
   "families": {
     "openai/gpt-frontier": {
@@ -36672,19 +35839,6 @@
       "promotedAt": "2026-08-18",
       "promotionReason": "seeded from the authored catalog roster when family slots were introduced"
     },
-    "google/gemini-pro": {
-      "provider": "google",
-      "canonicalFamily": "gemini-pro",
-      "tier": "frontier",
-      "lifecyclePolicy": "preview",
-      "activeModelKey": "gemini-4-argon",
-      "activeGeneration": "4",
-      "activeLifecycle": "stable",
-      "previousModelKey": "gemini-3.1-pro-preview",
-      "fallbackChain": [],
-      "promotedAt": "2026-10-18",
-      "promotionReason": "moved on the owner's request of 2026-10-18 to add Gemini 4 Argon, which Google made available to everyone in the Gemini API as gemini-4-argon on 2026-10-13 (https://cloud.google.com/blog/products/ai-machine-learning/gemini-4-argon-available-on-google-cloud; model page https://ai.google.dev/gemini-api/docs/models/gemini-4-argon, stable); no probe was made and the eval gate was not run, neither approved by the owner"
-    },
     "google/gemini-flash-image": {
       "provider": "google",
       "canonicalFamily": "gemini-flash-image",
@@ -36717,32 +35871,6 @@
       "tier": "frontier",
       "lifecyclePolicy": "preview",
       "activeModelKey": "veo-3.1",
-      "activeGeneration": "3.1",
-      "activeLifecycle": "preview",
-      "previousModelKey": null,
-      "fallbackChain": [],
-      "promotedAt": "2026-08-18",
-      "promotionReason": "seeded from the authored catalog roster when family slots were introduced"
-    },
-    "google/veo-fast": {
-      "provider": "google",
-      "canonicalFamily": "veo-fast",
-      "tier": "balanced",
-      "lifecyclePolicy": "preview",
-      "activeModelKey": "veo-3.1-fast",
-      "activeGeneration": "3.1",
-      "activeLifecycle": "preview",
-      "previousModelKey": null,
-      "fallbackChain": [],
-      "promotedAt": "2026-08-18",
-      "promotionReason": "seeded from the authored catalog roster when family slots were introduced"
-    },
-    "google/veo-lite": {
-      "provider": "google",
-      "canonicalFamily": "veo-lite",
-      "tier": "balanced",
-      "lifecyclePolicy": "preview",
-      "activeModelKey": "veo-3.1-lite",
       "activeGeneration": "3.1",
       "activeLifecycle": "preview",
       "previousModelKey": null,
@@ -37377,7 +36505,7 @@
           "description": "Shared multimodal balanced route. Model and provider are selected by the canonical registry."
         },
         "long_context_balanced": {
-          "modelKey": "gemini-4-argon",
+          "modelKey": "gemini-4-hydrogen",
           "label": "Long Context Balanced",
           "description": "Shared long context balanced route. Model and provider are selected by the canonical registry."
         },
@@ -37477,7 +36605,7 @@
           "description": "Shared multimodal pro route. Model and provider are selected by the canonical registry."
         },
         "long_context_pro": {
-          "modelKey": "gemini-4-argon",
+          "modelKey": "gemini-4-hydrogen",
           "label": "Long Context Pro",
           "description": "Shared long context pro route. Model and provider are selected by the canonical registry."
         },
@@ -37525,14 +36653,32 @@
         "glm-5.3",
         "grok-4.7"
       ],
-      "flagship_additions": [
-        "gpt-6.2-astra",
-        "claude-fable-5-2",
-        "claude-opus-5-5",
-        "kimi-k3",
-        "gemini-4-argon"
-      ]
+      "flagship_additions": ["gpt-6.2-astra", "claude-fable-5-2", "claude-opus-5-5", "kimi-k3"]
     },
-    "release": { "policyVersion": 65 }
+    "planFloors": [
+      {
+        "from": null,
+        "floors": {
+          "gpt-6.2-astra": "max",
+          "gpt-6.2-sol": "pro",
+          "gpt-6-luna": "free",
+          "claude-fable-5-2": "max",
+          "claude-opus-5-5": "max",
+          "claude-sonnet-5-5": "pro",
+          "claude-haiku-5-5": "free",
+          "gemini-3.5-flash-lite": "basic",
+          "deepseek-v4-pro": "pro",
+          "deepseek-flash": "basic",
+          "qwen-3.8-flash": "free",
+          "gemini-4-hydrogen": "pro",
+          "glm-5.3": "pro",
+          "glm-5.3-flash": "basic",
+          "qwen-3.7-plus": "basic",
+          "kimi-k3": "max",
+          "grok-4.7": "pro"
+        }
+      }
+    ],
+    "release": { "policyVersion": 69 }
   }
 }

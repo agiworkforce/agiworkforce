@@ -3,6 +3,9 @@ import { PRODUCT_NAMES } from '@agiworkforce/types';
 
 const WIDTHS = [1440, 390, 320] as const;
 const MIN_TARGET_PX = 44;
+// Chromium lays out in 1/64 px units, so a 44px box can measure 43.99997 after
+// transforms and device-pixel rounding; anything a full unit short still fails.
+const LAYOUT_UNIT_PX = 1 / 64;
 const MAC_HEADING = `${PRODUCT_NAMES.desktop} for Mac`;
 
 async function publishMacRelease(page: Page) {
@@ -118,6 +121,10 @@ test.describe('/download on a touch screen', () => {
     await page.goto('/download');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(MAC_HEADING);
 
+    // Measure the settled page: an entrance transform still running scales the box.
+    await page.evaluate(() =>
+      Promise.all(document.getAnimations().map((animation) => animation.finished)),
+    );
     const controls = page.locator('main').locator('a[href], button, summary, input');
     const count = await controls.count();
     expect(count).toBeGreaterThan(0);
@@ -128,7 +135,7 @@ test.describe('/download on a touch screen', () => {
       const box = await control.boundingBox();
       const name =
         (await control.textContent())?.trim() || (await control.getAttribute('aria-label'));
-      expect(box?.height ?? 0, String(name)).toBeGreaterThanOrEqual(MIN_TARGET_PX);
+      expect(box?.height ?? 0, String(name)).toBeGreaterThanOrEqual(MIN_TARGET_PX - LAYOUT_UNIT_PX);
     }
   });
 });

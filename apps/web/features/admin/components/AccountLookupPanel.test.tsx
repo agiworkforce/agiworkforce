@@ -1,6 +1,18 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 
+const stepUp = vi.hoisted(() => ({
+  withStepUp:
+    vi.fn<
+      (
+        send: (headers: Record<string, string>) => Promise<Response>,
+        resourceId?: string,
+      ) => Promise<Response>
+    >(),
+}));
+vi.mock('@/features/settings/hooks/useStepUp', () => ({
+  useStepUp: () => ({ withStepUp: stepUp.withStepUp, dialog: null }),
+}));
 vi.mock('@/lib/client/csrf', async (importOriginal) => ({
   ...(await importOriginal<CsrfModule>()),
   addCsrfHeaders: async (headers: Record<string, string>) => headers,
@@ -11,6 +23,13 @@ vi.mock('@/lib/identity/client', async (importOriginal) => ({
   useSession: () => ({ getToken: async () => 'session-token' }),
 }));
 
+import { StepUpCancelledError } from '@/features/auth/step-up-fetch';
+import { CAPABILITIES, ROLE_CAPABILITIES } from '../lib/staff-capabilities';
+import {
+  flagOverrideResource,
+  usageResetResource,
+  spendBankedResetResource,
+} from '../lib/step-up-resources';
 import AccountLookupPanel from './AccountLookupPanel';
 
 type CsrfModule = typeof import('@/lib/client/csrf');
@@ -29,12 +48,34 @@ const ACCOUNT = {
   periodEnd: '2026-12-01T00:00:00.000Z',
   bankedResets: 1,
   resets: [],
-  activity: [],
+  ledger: [
+    {
+      id: 'tx_2',
+      type: 'bonus',
+      credits: 20,
+      description: 'Outage goodwill',
+      source: null,
+      at: '2026-11-21T00:00:00.000Z',
+    },
+    {
+      id: 'tx_1',
+      type: 'reset',
+      credits: 400,
+      description: null,
+      source: 'operator_dashboard_reset',
+      at: '2026-11-20T00:00:00.000Z',
+    },
+  ],
   feedbackCount: 2,
   openTickets: 1,
   workspaces: [],
   upgradeAccessOverride: false,
 };
+
+const CEO_VIEWER = { role: 'platform_admin', capabilities: [...CAPABILITIES] };
+
+let viewer: { role: string; capabilities: string[] } = CEO_VIEWER;
+let account: Record<string, unknown> = ACCOUNT;
 
 type Call = [string, RequestInit | undefined];
 
@@ -53,12 +94,17 @@ function writes(): Array<{ url: string; method: string; body: Record<string, unk
 }
 
 beforeEach(() => {
+  stepUp.withStepUp.mockReset();
+  stepUp.withStepUp.mockImplementation(async (send) => send({}));
+  viewer = CEO_VIEWER;
+  account = ACCOUNT;
   vi.stubGlobal(
     'fetch',
     vi.fn(async (url: string) => {
       const body = url.startsWith('/api/operator?')
         ? {
-            account: ACCOUNT,
+            account,
+            viewer,
             resetPromotions: [
               {
                 id: 'goodwill',
@@ -172,11 +218,11 @@ describe('account actions in the founder console', () => {
       target: { value: 'Card testing' },
     });
     fireEvent.click(within(card).getByRole('button', { name: 'Suspend' }));
-    fireEvent.click(
-      within(await screen.findByRole('alertdialog')).getByRole('button', {
-        name: 'Suspend account',
-      }),
-    );
+    const dialog = await screen.findByRole('alertdialog');
+    // suspend leaves sign-in alone (only a ban reaches the identity provider), so the dialog must not promise a sign-out
+    expect(dialog.textContent).toMatch(/can still sign in/i);
+    expect(dialog.textContent).not.toMatch(/session ends|cannot sign in/i);
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Suspend account' }));
 
     await waitFor(() =>
       expect(writes()).toContainEqual({
@@ -226,5 +272,171 @@ describe('account actions in the founder console', () => {
     expect(within(card).getByRole('link', { name: 'Refund a payment' }).getAttribute('href')).toBe(
       '/admin/refunds?account=user_1',
     );
+  });
+});
+
+describe('step-up on usage and credit changes', () => {
+  const PROOF_HEADER = { 'x-step-up-token': 'proof-1' };
+
+  function sentWith(url: string, action: string): RequestInit | undefined {
+    return calls().find(
+      ([target, init]) =>
+        target === url && init?.method === 'POST' && String(init.body).includes(`"${action}"`),
+    )?.[1];
+  }
+
+  it.each([
+    ['Reset usage', 'Reset usage', 'reset-usage', usageResetResource('user_1')],
+    ['Use a banked reset', 'Use a reset', 'use-banked-reset', spendBankedResetResource('user_1')],
+  ])(
+    'asks for a proof bound to the account and the action before %s',
+    async (button, confirmLabel, action, resource) => {
+      stepUp.withStepUp.mockImplementation(async (send) => send(PROOF_HEADER));
+      const card = await openAccount();
+      fireEvent.click(within(card).getByRole('button', { name: button }));
+      fireEvent.click(
+        within(await screen.findByRole('alertdialog')).getByRole('button', { name: confirmLabel }),
+      );
+      await waitFor(() => expect(stepUp.withStepUp).toHaveBeenCalled());
+      expect(stepUp.withStepUp.mock.calls[0]?.[1]).toBe(resource);
+      const init = sentWith('/api/operator', action);
+      expect((init?.headers as Record<string, string>)['x-step-up-token']).toBe('proof-1');
+      expect((init?.headers as Record<string, string>)['Content-Type']).toBe('application/json');
+    },
+  );
+
+  it('asks for a proof before giving credits and before banking resets', async () => {
+    stepUp.withStepUp.mockImplementation(async (send) => send(PROOF_HEADER));
+    const card = await openAccount();
+    const creditsRow = within(card).getByRole('button', { name: 'Give credits' })
+      .parentElement as HTMLElement;
+    fireEvent.change(within(creditsRow).getByLabelText('Credits'), { target: { value: '5' } });
+    fireEvent.change(within(creditsRow).getByLabelText('Reason'), {
+      target: { value: 'Goodwill' },
+    });
+    fireEvent.click(within(creditsRow).getByRole('button', { name: 'Give credits' }));
+    fireEvent.click(
+      within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Give credits' }),
+    );
+    await waitFor(() => expect(sentWith('/api/operator', 'grant-credits')).toBeTruthy());
+    // Bound to the account and the exact amount, so it cannot be spent on another.
+    expect(stepUp.withStepUp.mock.calls.at(-1)?.[1]).toMatch(/^credit-grant\|user_1\|\d+$/);
+  });
+
+  it('asks for a proof naming the flag before changing the upgrade override', async () => {
+    stepUp.withStepUp.mockImplementation(async (send) => send(PROOF_HEADER));
+    const card = await openAccount();
+    fireEvent.click(within(card).getByRole('button', { name: 'Give upgrade access' }));
+    fireEvent.click(
+      within(await screen.findByRole('alertdialog')).getByRole('button', {
+        name: 'Give upgrade access',
+      }),
+    );
+    await waitFor(() => expect(stepUp.withStepUp).toHaveBeenCalled());
+    expect(stepUp.withStepUp.mock.calls[0]?.[1]).toBe(
+      flagOverrideResource('billing.upgrades_open', 'user', 'user_1'),
+    );
+  });
+
+  it('leaves the page as it was, with no failure, when the person dismisses the proof', async () => {
+    stepUp.withStepUp.mockRejectedValue(new StepUpCancelledError());
+    const card = await openAccount();
+    fireEvent.click(within(card).getByRole('button', { name: 'Reset usage' }));
+    fireEvent.click(
+      within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Reset usage' }),
+    );
+    expect(await screen.findByText(/Nothing was changed/)).toBeTruthy();
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('shows the server refusal when a limit stops the change', async () => {
+    stepUp.withStepUp.mockImplementation(async () => {
+      return {
+        ok: false,
+        status: 403,
+        json: async () => ({
+          error: { message: 'You have reached the daily limit for this action. It needs the CEO.' },
+        }),
+      } as unknown as Response;
+    });
+    const card = await openAccount();
+    fireEvent.click(within(card).getByRole('button', { name: 'Reset usage' }));
+    fireEvent.click(
+      within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Reset usage' }),
+    );
+    expect((await screen.findByRole('alert')).textContent).toMatch(/needs the CEO/);
+  });
+});
+
+describe('what each role is offered', () => {
+  function asRole(role: keyof typeof ROLE_CAPABILITIES, extra: Record<string, unknown>) {
+    viewer = { role, capabilities: [...ROLE_CAPABILITIES[role]] };
+    account = extra;
+  }
+
+  it('offers Support the resets and credits, and none of the CEO-only controls', async () => {
+    asRole('support', ACCOUNT);
+    const card = await openAccount();
+    expect(within(card).getByRole('button', { name: 'Reset usage' })).toBeTruthy();
+    expect(within(card).getByRole('button', { name: 'Give credits' })).toBeTruthy();
+    expect(within(card).queryByRole('button', { name: 'Suspend' })).toBeNull();
+    expect(within(card).queryByText('Support access')).toBeNull();
+    expect(within(card).queryByRole('link', { name: 'Refund a payment' })).toBeNull();
+    expect(within(card).queryByRole('button', { name: 'Give upgrade access' })).toBeNull();
+  });
+
+  it('shows Finance the grant and the ledger but no reset, and no profile fields it was not sent', async () => {
+    const {
+      id,
+      email,
+      planTier,
+      subscriptionStatus,
+      creditsAllocated,
+      creditsUsed,
+      periodEnd,
+      bankedResets,
+      resets,
+      ledger,
+      upgradeAccessOverride,
+    } = ACCOUNT;
+    asRole('finance', {
+      id,
+      email,
+      planTier,
+      subscriptionStatus,
+      creditsAllocated,
+      creditsUsed,
+      periodEnd,
+      bankedResets,
+      resets,
+      ledger,
+      upgradeAccessOverride,
+    });
+    const card = await openAccount();
+    expect(within(card).queryByRole('button', { name: 'Reset usage' })).toBeNull();
+    expect(within(card).queryByRole('button', { name: 'Use a banked reset' })).toBeNull();
+    expect(within(card).getByRole('button', { name: 'Give credits' })).toBeTruthy();
+    expect(within(card).queryByText('Open tickets')).toBeNull();
+    expect(within(card).queryByText('Joined')).toBeNull();
+    expect(within(card).getByRole('link', { name: 'Refund a payment' })).toBeTruthy();
+  });
+
+  it('offers nothing before the server has said who is looking', async () => {
+    viewer = { role: 'support', capabilities: [] };
+    const card = await openAccount();
+    expect(within(card).queryByRole('button', { name: 'Reset usage' })).toBeNull();
+    expect(within(card).queryByRole('button', { name: 'Give credits' })).toBeNull();
+  });
+});
+
+describe('the credit ledger', () => {
+  it('lists the account ledger newest first with each row labelled', async () => {
+    const card = await openAccount();
+    const ledger = within(card).getByRole('list', { name: 'Credit ledger' });
+    const rows = within(ledger).getAllByRole('listitem');
+    expect(rows).toHaveLength(2);
+    expect(rows[0]?.textContent).toContain('bonus');
+    expect(rows[0]?.textContent).toContain('Outage goodwill');
+    expect(rows[1]?.textContent).toContain('operator_dashboard_reset');
   });
 });

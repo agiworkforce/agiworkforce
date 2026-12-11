@@ -6,6 +6,7 @@ import {
   ignoreQueryMap,
   isIntentional,
   ratchetBaseline,
+  shutdownWindowDeclarationErrors,
   siteRouteResolver,
   validateAllowlist,
 } from './check-reference-integrity.mjs';
@@ -30,6 +31,20 @@ test('extracts line and block comments with 1-indexed line numbers', () => {
   assert.match(comments[0].text, /first/);
   assert.equal(comments[1].line, 3);
   assert.equal(comments[2].line, 4);
+});
+
+test('a block-comment opener inside a string or a regular expression starts no comment', () => {
+  const source = [
+    "requireIncludes('pkg/.ignore', '**/*.map');",
+    "requireIncludes('package.json', 'node scripts/not-a-comment.mjs');",
+    'const pattern = /\\/*x/;',
+    '// real comment',
+  ].join('\n');
+  const comments = extractComments(source, '.mjs');
+  assert.deepEqual(
+    comments.map((comment) => comment.line),
+    [4],
+  );
 });
 
 test('does not treat a URL scheme as a comment', () => {
@@ -236,4 +251,79 @@ test('resolves docs content links as site routes and still fails a page that doe
 test('leaves markdown outside the docs content directory to repository path resolution', () => {
   assert.equal(siteRouteResolver('docs/development/setup.md'), null);
   assert.equal(siteRouteResolver('apps/web/content/support/memory.md'), null);
+});
+
+test('a same-named file elsewhere does not stand in for a missing root path (AUDIT-REFERENCE-CANONICAL-SUFFIX-CREDIT-01)', () => {
+  const archive = buildPathIndex(['examples/archive/apps/mobile/src/guard_probe.ts', 'README.md']);
+  assert.equal(resolveReference('apps/mobile/src/guard_probe.ts', 'README.md', archive), false);
+  assert.equal(resolveReference('apps/mobile/src/guard_probe.ts', 'docs/x.md', archive), false);
+  assert.equal(
+    resolveReference('apps/mobile/src/guard_probe.ts', 'docs/x.md', archive, {
+      allowDirectory: true,
+    }),
+    false,
+  );
+  assert.equal(
+    resolveReference(
+      'scripts/sync.mjs',
+      'docs/x.md',
+      buildPathIndex(['packages/a/scripts/sync.mjs']),
+    ),
+    false,
+  );
+});
+
+test('a root path still resolves at the root or under a directory the citing file sits in', () => {
+  const archive = buildPathIndex(['examples/archive/apps/mobile/src/guard_probe.ts']);
+  assert.equal(
+    resolveReference('apps/mobile/src/guard_probe.ts', 'examples/archive/README.md', archive),
+    true,
+  );
+  assert.equal(
+    resolveReference('examples/archive/apps/mobile/src/guard_probe.ts', 'README.md', archive),
+    true,
+  );
+});
+
+test('a reference below every root gets no suffix credit from an unrelated file either', () => {
+  const nested = buildPathIndex([
+    'apps/web/lib/server/cron-auth.ts',
+    'apps/extension/native-host/install.sh',
+    'apps/web/public/install.sh',
+  ]);
+  assert.equal(resolveReference('lib/server/cron-auth.ts', 'docs/x.md', nested), false);
+  assert.equal(
+    resolveReference('install.sh', 'public-repos/agiworkforce/README.md', nested),
+    false,
+  );
+  assert.equal(resolveReference('lib/server/cron-auth.ts', 'apps/web/README.md', nested), true);
+});
+
+test('a shutdown-window exception must name an open register row and a model already in the window', () => {
+  const model = (deprecationDate) => ({
+    identity: { provider: 'example' },
+    lifecycle: { availability: 'live', deprecated: false, deprecationDate },
+  });
+  const errors = shutdownWindowDeclarationErrors({
+    registry: {
+      models: {
+        kept: model('2027-01-06'),
+        rowGone: model('2027-01-06'),
+        early: model('2027-06-01'),
+      },
+    },
+    exceptions: {
+      kept: { flaw: 'EXAMPLE-ROW-01', deadline: '2027-01-06' },
+      rowGone: { flaw: 'EXAMPLE-ROW-02', deadline: '2027-01-06' },
+      early: { flaw: 'EXAMPLE-ROW-01', deadline: '2027-06-01' },
+    },
+    registerText: '| EXAMPLE-ROW-01 | High | ... |',
+    today: '2026-12-09',
+  });
+  assert.equal(errors.length, 2);
+  assert.match(
+    errors[0],
+    /rowGone names EXAMPLE-ROW-02, which the known-flaws register no longer has/,
+  );
+  assert.match(errors[1], /early is declared before it enters the window/);
 });

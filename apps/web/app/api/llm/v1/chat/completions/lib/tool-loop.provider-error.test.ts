@@ -24,6 +24,7 @@ vi.mock('@/lib/services/managed-usage-request-service', async (importOriginal) =
 import { runToolLoop } from './tool-loop';
 import { mapClassifiedUpstreamError } from './upstream-error-copy';
 import type { ProcessedRequest } from './request-processor';
+import { TEST_KILL_SWITCH_SUBJECT } from './__fixtures__/kill-switch-subject';
 
 const UPSTREAM_REJECTION =
   'Google API API error (400): Invalid JSON payload received. Unknown name "propertyNames" at \'tools[0].function_declarations[4].parameters.properties[2].value.properties[1].value\'';
@@ -34,6 +35,7 @@ function providerRejection(status: number, message: string): Error & { status: n
 
 function makeProcessed(): ProcessedRequest {
   return {
+    killSwitchSubject: TEST_KILL_SWITCH_SUBJECT,
     chatSurface: 'web' as const,
     requestId: 'req-provider-error-1',
     chatRequest: { model: 'gemini-test', messages: [], stream: true } as never,

@@ -10,7 +10,10 @@ import {
   filterAndSortSessions,
   filtersAreDefault,
   formatTokenCount,
+  githubAccessAction,
   groupCodeSessions,
+  isGitHubAccessReason,
+  provisioningSteps,
   sessionTitleMatches,
 } from './code-surface';
 import type { CloudCodeSession } from '@agiworkforce/types';
@@ -141,5 +144,127 @@ describe('continueInVsCodeHref', () => {
   it('offers no link when the session has no repository or no branch', () => {
     expect(continueInVsCodeHref(session({ repositoryUrl: null }))).toBeNull();
     expect(continueInVsCodeHref(session({ workingBranch: null }))).toBeNull();
+  });
+});
+
+describe('provisioningSteps', () => {
+  const REPOSITORY = 'https://github.com/acme/widgets';
+  const base = (overrides: Partial<CloudCodeSession>): CloudCodeSession =>
+    ({
+      id: 's1',
+      title: 'Task',
+      repositoryUrl: null,
+      runtimeId: null,
+      state: 'ready',
+      workingBranch: null,
+      lastError: null,
+      ...overrides,
+    }) as CloudCodeSession;
+  const outcomes = (session: CloudCodeSession) =>
+    provisioningSteps(session).map((step) => `${step.state}:${step.label}`);
+
+  it('lists no agent step for a default session, which runs the built-in agent', () => {
+    expect(outcomes(base({}))).toEqual([
+      'done:Set up a cloud container',
+      'skipped:No repository was attached',
+    ]);
+  });
+
+  it('lists the chosen agent as started on a session that is running', () => {
+    expect(
+      outcomes(base({ repositoryUrl: REPOSITORY, runtimeId: 'tpl-codex', workingBranch: 'agi/x' })),
+    ).toEqual([
+      'done:Set up a cloud container',
+      'done:Cloned the repository',
+      'done:Started the coding agent',
+    ]);
+  });
+
+  it('says the clone did not finish when the session failed before its branch was cut', () => {
+    expect(
+      outcomes(base({ state: 'failed', repositoryUrl: REPOSITORY, runtimeId: 'tpl-codex' })),
+    ).toEqual([
+      'done:Set up a cloud container',
+      'failed:Could not clone the repository',
+      'skipped:The coding agent was not started',
+    ]);
+  });
+
+  it('keeps every step done for a failure after the branch was cut', () => {
+    expect(
+      outcomes(
+        base({
+          state: 'failed',
+          repositoryUrl: REPOSITORY,
+          workingBranch: 'agi/x',
+          lastError: 'The sandbox could not be attached',
+        }),
+      ),
+    ).toEqual(['done:Set up a cloud container', 'done:Cloned the repository']);
+  });
+
+  it('says the container did not start when no environment could be provisioned', () => {
+    expect(
+      outcomes(
+        base({
+          state: 'failed',
+          repositoryUrl: REPOSITORY,
+          lastError: 'Managed Code environment could not be provisioned',
+        }),
+      ),
+    ).toEqual([
+      'failed:Could not set up a cloud container',
+      'skipped:The repository was not cloned',
+    ]);
+  });
+});
+
+describe('githubAccessAction', () => {
+  it('opens the installation settings in a new tab for a permission refusal', () => {
+    expect(githubAccessAction('github_access_review_required')).toEqual({
+      label: 'Review GitHub access',
+      href: 'https://github.com/settings/installations',
+      newTab: true,
+    });
+  });
+
+  it('reconnects in place for a refused connection', () => {
+    expect(githubAccessAction('github_reconnect_required')).toEqual({
+      label: 'Reconnect GitHub',
+      href: '/api/github/install/start?returnPath=%2Fcode',
+      newTab: false,
+    });
+  });
+
+  it('offers nothing for any other reason', () => {
+    expect(githubAccessAction('validation_error')).toBeNull();
+    expect(githubAccessAction(undefined)).toBeNull();
+  });
+});
+
+describe('the access refusals that offer nothing to click', () => {
+  it('recognises every reason the server types, and none other', () => {
+    for (const reason of [
+      'github_reconnect_required',
+      'github_access_review_required',
+      'github_access_approval_required',
+      'github_app_access_unavailable',
+    ]) {
+      expect(isGitHubAccessReason(reason), reason).toBe(true);
+    }
+    expect(isGitHubAccessReason('validation_error')).toBe(false);
+    expect(isGitHubAccessReason(undefined)).toBe(false);
+  });
+
+  it('offers no action when the App itself lacks the access', () => {
+    expect(githubAccessAction('github_app_access_unavailable')).toBeNull();
+  });
+
+  it('sends an update waiting on the installation to GitHub in a new tab', () => {
+    expect(githubAccessAction('github_access_approval_required')).toEqual({
+      label: 'Approve updated access',
+      href: 'https://github.com/settings/installations',
+      newTab: true,
+    });
   });
 });

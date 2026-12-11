@@ -250,7 +250,7 @@ test('claiming revocation without a site that touches the share surface fails', 
   const root = fixture({}, { 'apps/web/lib/revoke.ts': 'export const sql = `select 1`;' });
   const { errors } = checkLifecycleSemantics(root);
   assert.ok(
-    errors.some((error) => error.includes('mentions none of')),
+    errors.some((error) => error.includes('changes none of')),
     errors.join('\n'),
   );
 });
@@ -786,3 +786,246 @@ for (const [name, overrides, files] of [
     );
   });
 }
+
+// AUDIT-LIFECYCLE-READ-MARKER-TEXT-CREDIT-01: a projected marker, SQL data and
+// a helper's name spelled as data filter nothing.
+test('a marker compared only in the select list or inside SQL data is not a filter', () => {
+  const read = (sql) =>
+    unrecordedIn({ 'apps/web/lib/services/thread.ts': `export const sql = \`${sql}\`;` });
+  assert.deepEqual(
+    read('select c.id, c.deleted_at is null as live from web_conversations c where c.user_id = $1'),
+    ['apps/web/lib/services/thread.ts'],
+  );
+  assert.deepEqual(
+    read("select c.id from web_conversations c where c.title = 'c.deleted_at is null'"),
+    ['apps/web/lib/services/thread.ts'],
+  );
+  assert.deepEqual(read("select id from web_conversations where title = 'deleted_at is null'"), [
+    'apps/web/lib/services/thread.ts',
+  ]);
+  assert.deepEqual(
+    read(
+      'select c.id, (select count(*) from web_messages m where m.deleted_at is null) from web_conversations c where c.user_id = $1',
+    ),
+    ['apps/web/lib/services/thread.ts'],
+  );
+  assert.deepEqual(
+    read(
+      'select c.id, (select c2.title from web_conversations c2 where c2.deleted_at is null limit 1) from web_conversations c where c.deleted_at is null',
+    ),
+    [],
+  );
+});
+
+test('a declared helper named in SQL data, not interpolated, stands in for nothing', () => {
+  const root = fixture(HELPER_CONTRACT, {
+    'apps/web/lib/p.ts': HELPER_MODULE,
+    'apps/web/lib/services/thread.ts':
+      "import { activePredicate } from '@/lib/p';\nexport const sql = `select id from web_conversations where title = 'activePredicate()'`;",
+  });
+  assert.deepEqual(
+    checkLifecycleSemantics(root).unrecorded.map((read) => read.file),
+    ['apps/web/lib/services/thread.ts'],
+  );
+});
+
+// AUDIT-LIFECYCLE-FRAGMENT-SCOPE-CREDIT-01: a fragment answers only where its
+// declaration is in scope, and every branch a statement can take is judged.
+test('a ternary is judged in every branch it can select', () => {
+  assert.deepEqual(
+    unrecordedIn({
+      'apps/web/lib/services/thread.ts':
+        "const active = 'deleted_at is null';\nexport const sql = `select id from web_conversations where ${true ? 'true' : active}`;",
+    }),
+    ['apps/web/lib/services/thread.ts'],
+  );
+  assert.deepEqual(
+    unrecordedIn({
+      'apps/web/lib/services/thread.ts':
+        "const active = 'deleted_at is null';\nexport function sql(mine) {\n  return `select id from web_conversations where ${mine ? `user_id = $1 and ${active}` : active}`;\n}",
+    }),
+    [],
+  );
+});
+
+test('a fragment declared in an unrelated scope does not filter the statement', () => {
+  const nested =
+    "function other() {\n  const active = 'deleted_at is null';\n  return active;\n}\n";
+  assert.deepEqual(
+    unrecordedIn({
+      'apps/web/lib/services/thread.ts': `${nested}export function read(active) {\n  return \`select id from web_conversations where \${active}\`;\n}`,
+    }),
+    ['apps/web/lib/services/thread.ts'],
+  );
+  assert.deepEqual(
+    unrecordedIn({
+      'apps/web/lib/services/thread.ts': `const active = 'true';\n${nested}export const sql = \`select id from web_conversations where \${active}\`;`,
+    }),
+    ['apps/web/lib/services/thread.ts'],
+  );
+  assert.deepEqual(
+    unrecordedIn({
+      'apps/web/lib/services/thread.ts': `${nested}const active = 'true';\nexport const sql = \`select id from web_conversations where \${active}\`;`,
+    }),
+    ['apps/web/lib/services/thread.ts'],
+  );
+  assert.deepEqual(
+    unrecordedIn({
+      'apps/web/lib/services/thread.ts': `const active = 'true';\nexport function read() {\n  const active = 'deleted_at is null';\n  return \`select id from web_conversations where \${active}\`;\n}`,
+    }),
+    [],
+  );
+});
+
+// AUDIT-LIFECYCLE-INERT-MUTATION-CREDIT-01: restore, purge, revocation and
+// erasure owners earn credit only from the SQL they execute.
+test('a restore owner must write the marker back, not merely name it', () => {
+  const failsWith = (source) =>
+    checkLifecycleSemantics(fixture({}, { 'apps/web/lib/restore.ts': source })).errors.some(
+      (error) => error.includes('never writes deleted_at back'),
+    );
+  assert.equal(failsWith("export const column = 'deleted_at';"), true);
+  assert.equal(
+    failsWith('// update web_conversations set deleted_at = null\nexport const x = 1;'),
+    true,
+  );
+  assert.equal(
+    failsWith(
+      'export const sql = `update web_conversations set deleted_at = now() where id = $1`;',
+    ),
+    true,
+  );
+  assert.equal(
+    failsWith(
+      'export const sql = `update web_conversations set title = $2 where id = $1 and deleted_at = null`;',
+    ),
+    true,
+  );
+  assert.equal(
+    failsWith(
+      'export const sql = `update web_conversations set deleted_at = case when $2::boolean then $3 else deleted_at end where id = $1`;',
+    ),
+    false,
+  );
+});
+
+test('a purge owner that only mentions the delete in a comment fails', () => {
+  const { errors } = checkLifecycleSemantics(
+    fixture(
+      {},
+      { 'apps/web/lib/purge.ts': '// delete from web_conversations\nexport const x = 1;' },
+    ),
+  );
+  assert.ok(
+    errors.some((error) => error.includes('never deletes from it')),
+    errors.join('\n'),
+  );
+});
+
+test('a revocation owner must change the share surface itself or through a writer it calls', () => {
+  const errorsFor = (files) =>
+    checkLifecycleSemantics(fixture({}, files)).errors.filter((error) =>
+      error.includes('changes none of'),
+    );
+  assert.equal(
+    errorsFor({ 'apps/web/lib/revoke.ts': "export const t = 'published_artifacts';" }).length,
+    1,
+  );
+  const writer = {
+    'apps/web/lib/unpublish.ts':
+      'export async function unpublish(db, id) {\n  await db.query(`delete from published_artifacts where conversation_id = $1`, [id]);\n}\n',
+  };
+  assert.deepEqual(
+    errorsFor({
+      ...writer,
+      'apps/web/lib/revoke.ts':
+        "import { unpublish } from '@/lib/unpublish';\nexport async function revoke(db, id) {\n  await unpublish(db, id);\n}\n",
+    }),
+    [],
+  );
+  assert.equal(
+    errorsFor({
+      ...writer,
+      'apps/web/lib/revoke.ts':
+        "import { unpublish } from '@/lib/unpublish';\nexport const writer = unpublish;\n",
+    }).length,
+    1,
+  );
+});
+
+test('an erasure owner earns no root from a table name it only spells or anonymizes', () => {
+  const stores = {
+    'derived-index': {
+      why: 'a copy made searchable',
+      namePattern: '(_index|retrieval_documents)$',
+      clearedBy: ['apps/web/lib/erase.ts'],
+    },
+    embeddings: {
+      why: 'the resource in a form a model can recall',
+      columnPattern: 'embedding',
+      clearedBy: ['apps/web/lib/erase.ts'],
+    },
+  };
+  const orphaned = (source) =>
+    checkLifecycleSemantics(
+      storeFixture(stores, { 'apps/web/lib/erase.ts': source }),
+    ).errors.filter((error) => error.includes('no erasure path reaches it'));
+  assert.equal(orphaned("export const table = 'retrieval_documents';").length, 2);
+  assert.equal(
+    orphaned(
+      "const ANONYMIZED = [{ table: 'retrieval_documents', column: 'user_id' }];\nexport async function erase(db, id) {\n  for (const { table, column } of ANONYMIZED) {\n    await db.execute(`update public.${table} set ${column} = null where ${column} = $1`, [id]);\n  }\n}\n",
+    ).length,
+    2,
+  );
+  assert.deepEqual(
+    orphaned(
+      "const SCOPED = [{ table: 'retrieval_documents', column: 'user_id' }];\nexport async function erase(db, id) {\n  for (const { table, column } of SCOPED) {\n    await db.execute(`delete from public.${table} where ${column} = $1`, [id]);\n  }\n}\n",
+    ),
+    [],
+  );
+  assert.deepEqual(
+    orphaned(
+      "async function wipe(db, table, id) {\n  await db.execute(`delete from public.${table} where user_id = $1`, [id]);\n}\nexport async function erase(db, id) {\n  await wipe(db, 'retrieval_documents', id);\n}\n",
+    ),
+    [],
+  );
+});
+
+test('a statement with more forms than the guard enumerates is judged on its own text', () => {
+  const branches = Array.from({ length: 9 }, (_, index) => `\${f${index} ? 'a' : 'b'}`).join(' ');
+  const wide = (where) =>
+    unrecordedIn({
+      'apps/web/lib/services/wide.ts': `const active = 'deleted_at is null';\nexport function sql(${Array.from({ length: 9 }, (_, index) => `f${index}`).join(', ')}) {\n  return \`select id from web_conversations where ${where} ${branches}\`;\n}`,
+    });
+  assert.deepEqual(wide('${active} and'), ['apps/web/lib/services/wide.ts']);
+  assert.deepEqual(wide('deleted_at is null and'), []);
+});
+
+test('a reassigned fragment is judged in every value it can hold', () => {
+  const read = (body) =>
+    unrecordedIn({
+      'apps/web/lib/services/thread.ts': `export function read(all) {\n${body}\n  return \`select id from web_conversations where \${where}\`;\n}`,
+    });
+  assert.deepEqual(read("  let where = 'deleted_at is null';\n  if (all) where = 'true';"), [
+    'apps/web/lib/services/thread.ts',
+  ]);
+  assert.deepEqual(
+    read(
+      "  let where = 'deleted_at is null';\n  if (all) where = 'user_id = $1 and deleted_at is null';",
+    ),
+    [],
+  );
+  assert.deepEqual(read("  let where = 'deleted_at is null';\n  if (all) where += ' or true';"), [
+    'apps/web/lib/services/thread.ts',
+  ]);
+});
+
+test('is distinct from inside a select list does not end the select list', () => {
+  assert.deepEqual(
+    unrecordedIn({
+      'apps/web/lib/services/thread.ts':
+        'export const sql = `select c.id, c.user_id is distinct from $2, c.deleted_at is null as live from web_conversations c where c.user_id = $1`;',
+    }),
+    ['apps/web/lib/services/thread.ts'],
+  );
+});

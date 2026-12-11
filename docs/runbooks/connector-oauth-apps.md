@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Founder
-Last updated: 2026-11-11
+Last updated: 2026-12-05
 
 What the owner registers with each vendor so that AGI Workforce connectors sign
 in the way Claude and ChatGPT connectors do. Most connectors need nothing from
@@ -308,6 +308,14 @@ messages and mentions in the thread as the app. Add to the app above:
    `groups:history`, `im:history`, `reactions:write` and `users:read`. Leave
    organization-wide installation off; the app is installed one workspace at a
    time.
+   Linking a person's own Slack account uses Sign in with Slack (`openid`) on
+   this same app; its callback `/api/slack/oauth/callback/link` is covered by
+   that redirect URL. Before relying on linking, confirm two things in the
+   Slack app settings, which the repository cannot show: that `openid` is
+   enabled, and that the registered redirect URL covers the `/link` subpath
+   (Slack requires an exact match for the install redirect, so check the
+   subpath is accepted rather than assume it). An account is linked only when
+   Slack returns the same team and user as the link request.
 3. Event Subscriptions: turn them on with the request URL
    `https://agiworkforce.com/api/webhooks/slack`, and subscribe to the bot
    events `app_mention`, `message.im`, `app_uninstalled` and

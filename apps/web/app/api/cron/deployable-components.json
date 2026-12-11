@@ -559,7 +559,7 @@
     {
       "name": "purge-temporary-chats",
       "role": "cleanup",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "produces": [],
       "consumes": [],
       "inFlightWork": {
@@ -567,6 +567,11 @@
         "recovery": "next-tick"
       },
       "changelog": [
+        {
+          "version": "1.1.0",
+          "date": "2026-12-08",
+          "change": "Also rolls up the ads pilot's daily totals and cohorts, then deletes ads facts, decisions and events older than 30 days, first, in its own failure handling and 30 second budget, with no ads switch gating it."
+        },
         {
           "version": "1.0.0",
           "date": "2026-09-17",

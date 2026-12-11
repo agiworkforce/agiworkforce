@@ -31,10 +31,12 @@ import {
   upsertOrganizationPolicy,
   type AdminPolicyInput,
 } from '@/lib/services/organization-policy-service';
-import type {
-  AdminPolicy,
-  InferenceRouteRestrictions,
-  WorkspaceControls,
+import {
+  AUTONOMOUS_TOOL_APPROVALS_ORGANIZATION_KEY,
+  organizationPermitsAutonomousToolApprovals,
+  type AdminPolicy,
+  type InferenceRouteRestrictions,
+  type WorkspaceControls,
 } from '@agiworkforce/types';
 import { ControlsPatchSchema } from './controls-schema';
 import { assertOwnerTurnsOnFastMode } from '@/lib/services/organization-membership-service';
@@ -58,6 +60,11 @@ const SecretHandlingSchema = z.enum(['warn', 'redact', 'block']);
 const MAX_IP_ALLOW_LIST_ENTRIES = 100;
 const CidrSchema = z.string().refine(isValidCidr, 'Invalid IP address or CIDR block');
 const IpAllowListSchema = z.array(CidrSchema).max(MAX_IP_ALLOW_LIST_ENTRIES);
+// The one metadata key an admin may write from here. Metadata also carries the controls and
+// secret-handling blocks, which have their own typed fields, so a free-form patch is refused.
+const MetadataPatchSchema = z
+  .object({ [AUTONOMOUS_TOOL_APPROVALS_ORGANIZATION_KEY]: z.boolean() })
+  .strict();
 const PolicyPatchSchema = z
   .object({
     defaultPrivacyMode: PrivacyModeSchema,
@@ -80,6 +87,7 @@ const PolicyPatchSchema = z
     allowProductAnalytics: z.boolean(),
     ipAllowList: IpAllowListSchema,
     controls: ControlsPatchSchema,
+    metadata: MetadataPatchSchema,
   })
   .partial()
   .refine((value) => Object.keys(value).length > 0, {
@@ -295,7 +303,7 @@ async function handlePatch(request: NextRequest): Promise<NextResponse | Respons
       parsed.data.allowProductAnalytics ?? current.policy.allowProductAnalytics,
     ipAllowList: parsed.data.ipAllowList ?? current.policy.ipAllowList,
     controls: mergeControls(current.policy.controls, parsed.data.controls),
-    metadata: current.policy.metadata ?? {},
+    metadata: { ...(current.policy.metadata ?? {}), ...parsed.data.metadata },
   };
 
   if (next.requireMfa && !current.policy.requireMfa && !authenticatorEnrollmentAvailable()) {
@@ -314,6 +322,14 @@ async function handlePatch(request: NextRequest): Promise<NextResponse | Respons
   const policy = await upsertOrganizationPolicy(db, membership.organizationId, next);
   invalidateIpAllowListCache(membership.organizationId);
   const changed = diffAdminPolicy(before, policy);
+  const autonomousApprovalsBefore = organizationPermitsAutonomousToolApprovals(before?.metadata);
+  const autonomousApprovalsAfter = organizationPermitsAutonomousToolApprovals(policy.metadata);
+  if (autonomousApprovalsBefore !== autonomousApprovalsAfter) {
+    changed[AUTONOMOUS_TOOL_APPROVALS_ORGANIZATION_KEY] = {
+      from: autonomousApprovalsBefore,
+      to: autonomousApprovalsAfter,
+    };
+  }
 
   await recordAuditEvent({
     userId,

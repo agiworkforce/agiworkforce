@@ -137,7 +137,9 @@ describe('POST /api/settings/organization/transfer-ownership', () => {
     mockQuery
       .mockResolvedValueOnce([])
       .mockResolvedValueOnce([member('current-owner', 'owner')])
-      .mockResolvedValueOnce([member('successor', 'admin')]);
+      .mockResolvedValueOnce([member('successor', 'admin')])
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([]);
 
     const response = await POST(transferRequest({ organizationId: ORG_A, toUserId: 'successor' }));
 
@@ -156,7 +158,9 @@ describe('POST /api/settings/organization/transfer-ownership', () => {
     mockQuery
       .mockResolvedValueOnce([])
       .mockResolvedValueOnce([member('current-owner', 'owner')])
-      .mockResolvedValueOnce([member('successor', 'member')]);
+      .mockResolvedValueOnce([member('successor', 'member')])
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([]);
 
     await POST(
       transferRequest({
@@ -234,7 +238,9 @@ describe('POST /api/settings/organization/transfer-ownership', () => {
     mockQuery
       .mockResolvedValueOnce([])
       .mockResolvedValueOnce([member('current-owner', 'owner')])
-      .mockResolvedValueOnce([member('successor', 'admin')]);
+      .mockResolvedValueOnce([member('successor', 'admin')])
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([]);
     mockExecute.mockRejectedValueOnce(
       new Error(`organization ${ORG_A} would be left without an owner`),
     );

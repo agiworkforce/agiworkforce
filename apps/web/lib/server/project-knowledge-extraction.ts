@@ -6,6 +6,7 @@ import {
   MAX_FILE_TEXT_CHARS,
 } from '@agiworkforce/types';
 import { matchDenylistedUpload } from '@/lib/moderation';
+import { extendUploadScan } from '@/lib/security/inline-upload-scan';
 import {
   scanUploadBytes,
   uploadRefusalMessage,
@@ -23,6 +24,7 @@ import {
 } from './pdf-attachment-content';
 import {
   getProjectKnowledgeObject,
+  isProjectKnowledgeUploadKey,
   type ProjectKnowledgeObject,
 } from './project-knowledge-object-storage';
 import {
@@ -288,7 +290,11 @@ export async function extractProjectKnowledgeFile(
 ): Promise<ProjectKnowledgeExtraction> {
   const objectKey = objectKeyFromStorageUri(input.storageUri);
   const expectedPrefix = `knowledge-files/projects/${input.projectId}/`;
-  if (!objectKey || !objectKey.startsWith(expectedPrefix)) {
+  if (
+    !objectKey ||
+    !objectKey.startsWith(expectedPrefix) ||
+    !isProjectKnowledgeUploadKey(objectKey)
+  ) {
     throw new ProjectKnowledgeExtractionError(
       'invalid_storage_uri',
       'The uploaded file location is invalid. Upload the file again.',
@@ -356,10 +362,14 @@ export async function extractProjectKnowledgeFile(
     );
   }
 
-  const scan = await scanUploadBytes(object.data, declaredMimeType, {
-    leadsObject: true,
-    filename: input.fileName,
-  });
+  const scan = await extendUploadScan(
+    await scanUploadBytes(object.data, declaredMimeType, {
+      leadsObject: true,
+      filename: input.fileName,
+    }),
+    object.data,
+    { fileName: input.fileName, mimeType: declaredMimeType },
+  );
   if (!scan.ok) {
     throw new ProjectKnowledgeExtractionError(
       'content_rejected',

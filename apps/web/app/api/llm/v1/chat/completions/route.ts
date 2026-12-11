@@ -17,6 +17,7 @@ import {
 import { addFallbackReasonHeader, addModelEscalationHeaders } from '@/lib/chat-fallback-reason';
 import { addAppliedEffortHeaders } from '@agiworkforce/types';
 import { addSecretRedactionNoticeHeader } from '@agiworkforce/cloud-contracts';
+import { addContextWindowNoticeHeader } from '@agiworkforce/cloud-contracts';
 import { addAttachmentTruncationHeader } from '@agiworkforce/cloud-contracts';
 import { addProjectSourcesHeader } from '@/lib/chat-project-sources';
 import { addRouteLaneHeader } from '@/lib/services/free-lane/plan';
@@ -32,7 +33,7 @@ import {
 import { resolveAuthenticatedSurface } from './lib/request-surface';
 import { connectorUnavailableOnSurface } from '@/lib/connectors/plaid-config';
 import { runAuthGate, type AuthGateSuccess } from './lib/auth-gate';
-import { withManagedTurnSlot } from './lib/turn-slot';
+import { managedTurnSlotExhaustedResponse, withManagedTurnSlot } from './lib/turn-slot';
 import { processRequest, type ProcessedRequest } from './lib/request-processor';
 import {
   applySecretHandlingToRequest,
@@ -257,6 +258,43 @@ function resolveAgentOriginSurface(surface: CloudChatSurface): CloudAgentOriginS
 
 const CONVERSATION_RUN_CONFLICT_STATUS = 409;
 
+const DURABLE_TURN_UNREACHABLE_STATUS = 503;
+
+/**
+ * The answer when a durable turn stayed silent and could not be told the turn
+ * is no longer its own (WEB-DURABLE-FALLBACK-ROUTE-UNTESTED-01). The turn may
+ * still be running there and settles its own reservation, so nothing is
+ * refunded and nothing runs here; the run headers let the reader follow it.
+ */
+function durableTurnUnreachableResponse(
+  request: NextRequest,
+  processed: ProcessedRequest,
+  run: CloudAgentRun,
+  workflow: { workflowRunId: string },
+): NextResponse {
+  logger.error(
+    { requestId: processed.requestId, runId: run.id, workflowRunId: workflow.workflowRunId },
+    'Durable turn stayed silent and kept the turn; not running it request-scoped',
+  );
+  const headers: Record<string, string> = {
+    ...getCorsHeaders(request),
+    ...getSecurityHeaders(),
+  };
+  addAgentRunHeaders(headers, run);
+  return NextResponse.json(
+    {
+      error: {
+        message:
+          'This reply is still being worked on but could not be shown here. Reload the chat in a moment to see it.',
+        type: 'server_error',
+        code: 'agent_turn_unreachable',
+        run_id: run.id,
+      },
+    },
+    { status: DURABLE_TURN_UNREACHABLE_STATUS, headers },
+  );
+}
+
 const REATTACHING_CHAT_SURFACES: ReadonlySet<string> = new Set(['web', 'mobile', 'desktop']);
 
 async function conversationRunConflictResponse(
@@ -286,11 +324,32 @@ async function conversationRunConflictResponse(
   );
 }
 
+async function concurrentTurnLimitResponse(
+  userId: string,
+  processed: ProcessedRequest,
+  turns: { limit: number; active: number },
+): Promise<NextResponse> {
+  await refundFailedReservation(
+    userId,
+    processed,
+    'request_failure',
+    'concurrent_turn_limit_reached',
+  );
+  return managedTurnSlotExhaustedResponse({
+    admitted: false,
+    limit: turns.limit,
+    active: turns.active,
+    slot: null,
+    denial: 'ceiling-reached',
+  });
+}
+
 async function beginCloudAgentRun(
   userId: string,
   processed: ProcessedRequest,
   workMode: CloudAgentWorkMode,
   db: DatabaseAdapter,
+  planTier: string | null | undefined,
 ): Promise<{ run: CloudAgentRun; db: DatabaseAdapter } | NextResponse> {
   try {
     // Concurrency guard: a conversation may have only one active (billable) run
@@ -321,9 +380,12 @@ async function beginCloudAgentRun(
       workMode,
       provider: processed.provider,
       model: processed.chatRequest.model,
+      planTier,
     });
     if (!admission.admitted) {
-      return await conversationRunConflictResponse(userId, processed, admission.activeRun);
+      return 'concurrentTurns' in admission
+        ? await concurrentTurnLimitResponse(userId, processed, admission.concurrentTurns)
+        : await conversationRunConflictResponse(userId, processed, admission.activeRun);
     }
     return { run: admission.run, db };
   } catch (error) {
@@ -546,7 +608,13 @@ async function dispatchChatCompletions(
     // `buildToolLoopStream` normalizes each provider's chunks onto the
     // OpenAI-compatible shape `collectTurn` reads.
     if (processed.researchMode && !processed.freeTrial) {
-      const startedRun = await beginCloudAgentRun(userId, processed, 'research', requestDb);
+      const startedRun = await beginCloudAgentRun(
+        userId,
+        processed,
+        'research',
+        requestDb,
+        subscription.plan_tier,
+      );
       if (startedRun instanceof NextResponse) return startedRun;
       const { run, db: runDb } = startedRun;
       const researchToolApprovalPolicy = turnToolApprovalPolicy(
@@ -659,6 +727,8 @@ async function dispatchChatCompletions(
           ) {
             // The durable research run could not be told to stop; follow it.
             live = await claimLiveDurableStream(workflow.readable);
+            // Still silent, and still its own: running it here would run it twice.
+            if (!live) return durableTurnUnreachableResponse(request, processed, run, workflow);
           }
           if (!live) throw new DurableStreamStalledError(false);
           const durableResearchHeaders: Record<string, string> = {
@@ -781,6 +851,7 @@ async function dispatchChatCompletions(
         requestedEffort: processed.chatRequest?.effort ?? processed.requestedEffort ?? null,
       });
       addSecretRedactionNoticeHeader(researchHeaders, processed);
+      addContextWindowNoticeHeader(researchHeaders, processed);
       addAttachmentTruncationHeader(researchHeaders, processed);
       addProjectSourcesHeader(researchHeaders, processed);
       addRouteLaneHeader(researchHeaders, processed);
@@ -907,7 +978,13 @@ async function dispatchChatCompletions(
 
     if (loopInputs.shouldRun || isAgiWorkTurn) {
       const startedRun = await timePhase(CHAT_TURN_PHASE.agentRunStart, () =>
-        beginCloudAgentRun(userId, processed, isAgiWorkTurn ? 'agiwork' : 'chat', requestDb),
+        beginCloudAgentRun(
+          userId,
+          processed,
+          isAgiWorkTurn ? 'agiwork' : 'chat',
+          requestDb,
+          subscription.plan_tier,
+        ),
       );
       if (startedRun instanceof NextResponse) return startedRun;
       const { run, db: runDb } = startedRun;
@@ -935,6 +1012,7 @@ async function dispatchChatCompletions(
           requestedEffort: processed.chatRequest?.effort ?? processed.requestedEffort ?? null,
         });
         addSecretRedactionNoticeHeader(headers, processed);
+        addContextWindowNoticeHeader(headers, processed);
         addAttachmentTruncationHeader(headers, processed);
         addProjectSourcesHeader(headers, processed);
         addRouteLaneHeader(headers, processed);
@@ -1005,6 +1083,9 @@ async function dispatchChatCompletions(
               // The durable step may still be running and cannot be told to
               // stop, so the turn is followed there rather than run twice.
               live = await claimLiveDurableStream(workflow.readable);
+              // Still silent, and still its own: the inline turn below would be
+              // the second run of it, so the reader is pointed at the run instead.
+              if (!live) return durableTurnUnreachableResponse(request, processed, run, workflow);
             }
           }
           if (!live) {
@@ -1155,7 +1236,7 @@ async function dispatchChatCompletions(
               checkpoint.toolSchemaState,
               processed.contextPolicySnapshot,
               processed.largeFileTurn,
-              processed.untrustedContextPresent,
+              checkpoint.turnTrust ?? processed.untrustedContextPresent,
             ),
             messages: checkpoint.messages,
             pendingToolCalls: checkpoint.pendingToolCalls,
@@ -1181,7 +1262,7 @@ async function dispatchChatCompletions(
               checkpoint.toolSchemaState,
               processed.contextPolicySnapshot,
               processed.largeFileTurn,
-              processed.untrustedContextPresent,
+              checkpoint.turnTrust ?? processed.untrustedContextPresent,
             ),
             messages: checkpoint.messages,
             pendingToolCalls: checkpoint.pendingToolCalls,
@@ -1211,7 +1292,7 @@ async function dispatchChatCompletions(
               checkpoint.toolSchemaState,
               processed.contextPolicySnapshot,
               processed.largeFileTurn,
-              processed.untrustedContextPresent,
+              checkpoint.turnTrust ?? processed.untrustedContextPresent,
             ),
             messages: checkpoint.messages,
             pendingToolCalls: checkpoint.pendingToolCalls,
@@ -1238,7 +1319,7 @@ async function dispatchChatCompletions(
               checkpoint.toolSchemaState,
               processed.contextPolicySnapshot,
               processed.largeFileTurn,
-              processed.untrustedContextPresent,
+              checkpoint.turnTrust ?? processed.untrustedContextPresent,
             ),
             messages: checkpoint.messages,
             pendingToolCalls: checkpoint.pendingToolCalls,
@@ -1381,7 +1462,10 @@ async function dispatchChatCompletions(
             userId,
             attemptProcessed.requestId,
             'streaming',
-            { isolatedCredential: servedOnIsolatedPromotionCredential(attemptProcessed) },
+            {
+              isolatedCredential: servedOnIsolatedPromotionCredential(attemptProcessed),
+              zeroDataRetentionOnly: attemptProcessed.zeroDataRetentionOnly,
+            },
           );
         }
 
@@ -1487,7 +1571,10 @@ async function dispatchChatCompletions(
           userId,
           attemptProcessed.requestId,
           'non-streaming',
-          { isolatedCredential: servedOnIsolatedPromotionCredential(attemptProcessed) },
+          {
+            isolatedCredential: servedOnIsolatedPromotionCredential(attemptProcessed),
+            zeroDataRetentionOnly: attemptProcessed.zeroDataRetentionOnly,
+          },
         );
       }
 

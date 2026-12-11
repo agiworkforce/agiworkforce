@@ -2,9 +2,11 @@ import 'server-only';
 
 import {
   cloudComputerDisposition,
+  webDomainAllowed,
   type CloudComputerActionClass,
   type CloudComputerDisposition,
   type CloudComputerRules,
+  type WebDomainRules,
 } from '@agiworkforce/cloud-contracts';
 import {
   DeviceStepRefused,
@@ -230,6 +232,10 @@ export function classifyCloudHostScreenStep(
         }
         // xdotool presses Return for a newline, which submits a form field.
         if (/[\r\n]/.test(text)) cls = stricter(cls, enterClass(focused), rules);
+        // A space typed on a control that takes no text presses it, as the key step's does.
+        if (!focused.editable && text.includes(' ')) {
+          cls = stricter(cls, activationClass(focused), rules);
+        }
       }
       return { actionClass: cls };
     }
@@ -299,6 +305,32 @@ function refusalMessage(
   return null;
 }
 
+const CONTROL_CHARACTER_MESSAGE =
+  'Typed text may not hold a tab or another control character: it moves focus or presses keys that were never checked, so this step was refused. Press those keys with the key step instead.';
+
+const CARRIAGE_RETURN = 0x0d;
+const LINE_FEED = 0x0a;
+const LAST_C0_CONTROL = 0x1f;
+const DELETE = 0x7f;
+
+// C0 controls and DEL other than carriage return and line feed. xdotool types
+// a tab as the Tab key, which moves focus to a control the step was not
+// classed against; the others press keys of their own.
+function holdsUncheckedControlCharacter(text: string): boolean {
+  for (let index = 0; index < text.length; index += 1) {
+    const code = text.charCodeAt(index);
+    if (code === CARRIAGE_RETURN || code === LINE_FEED) continue;
+    if (code <= LAST_C0_CONTROL || code === DELETE) return true;
+  }
+  return false;
+}
+
+const OUTSIDE_SITE_RULES_MESSAGE =
+  'The page in front is on a site the workspace does not allow, so this step was refused. Open an allowed site with the navigate step instead.';
+
+const UNREAD_UNDER_ALLOW_LIST_MESSAGE =
+  'The page in front could not be read, and the workspace allows only some sites, so this step was refused. Open an allowed site with the navigate step instead.';
+
 const BLOCKED_ADDRESS_MESSAGE =
   'That address is blocked on the cloud computer: local, private and cloud-metadata addresses, and sites the workspace does not allow, cannot be opened. The step did not run.';
 
@@ -365,6 +397,37 @@ function refused(message: string): CloudHostAssessment {
 }
 
 /**
+ * The refusals a step's own arguments settle, before the computer is woken or
+ * the page read. Typed text holding a tab is refused rather than asked about:
+ * an approval would be given for the focus before the tab, and the keys after
+ * it land on whatever the tab reaches, past any `never` rule for that control.
+ */
+function argumentRefusal(
+  step: DeviceStepRequest,
+  ctx: CloudHostSafetyContext,
+): CloudHostAssessment | null {
+  if (step.tool === 'device_browser_navigate') {
+    const refusal = cloudHostNavigateRefusal(step.url ?? '', ctx.siteRules);
+    return refusal ? refused(refusal) : null;
+  }
+  if (step.tool === 'device_type' && holdsUncheckedControlCharacter(step.text ?? '')) {
+    return refused(CONTROL_CHARACTER_MESSAGE);
+  }
+  return null;
+}
+
+/**
+ * Whether the workspace's site rules allow the page a screen step would act
+ * on. The navigate step is checked before it runs, but a link, a drag or a
+ * redirect from an allowed page reaches any site, so every screen step is
+ * checked against the page actually in front. Under an allow list a page with
+ * no site of its own is outside it.
+ */
+function pageOutsideSiteRules(facts: PageFacts, ctx: CloudHostSafetyContext): boolean {
+  return !webDomainAllowed(ctx.siteRules ?? null, facts.url);
+}
+
+/**
  * Assesses one step against a woken home. The executor calls this again just
  * before acting, so a page that changed after the gate decided (a later step
  * in the batch, or an approval answered hours later) is read afresh.
@@ -376,33 +439,41 @@ export async function assessCloudHostStepOn(
   ctx: CloudHostSafetyContext,
   inspect: typeof inspectCloudHostPage = inspectCloudHostPage,
 ): Promise<CloudHostAssessment> {
+  const refusal = argumentRefusal(step, ctx);
+  if (refusal) return refusal;
   if (step.tool === 'device_browser_navigate') {
-    const refusal = cloudHostNavigateRefusal(step.url ?? '', ctx.siteRules);
-    return refusal ? refused(refusal) : assessmentFor('browse', host, ctx, null, null);
+    return assessmentFor('browse', host, ctx, null, null);
   }
   const point =
     step.tool === 'device_click' || step.tool === 'device_drag'
       ? { x: step.x ?? 0, y: step.y ?? 0 }
       : null;
   const read = await inspect(sandbox, point);
-  if (!read.ok) return assessmentFor('unreadable', host, ctx, null, null);
+  if (!read.ok) {
+    // A page that cannot be read may be one outside an allow list.
+    return ctx.siteRules && ctx.siteRules.allow.length > 0
+      ? refused(UNREAD_UNDER_ALLOW_LIST_MESSAGE)
+      : assessmentFor('unreadable', host, ctx, null, null);
+  }
+  if (pageOutsideSiteRules(read.facts, ctx)) return refused(OUTSIDE_SITE_RULES_MESSAGE);
   const classified = classifyCloudHostScreenStep(step, read.facts, host.rules);
   const element = point ? read.facts.target : read.facts.focused;
   return assessmentFor(classified.actionClass, host, ctx, read.facts, element, classified.note);
 }
 
 export interface CloudHostSafetyDeps {
-  wake: (host: CloudHostDeclaration) => Promise<AgentHomeWake>;
+  wake: (host: CloudHostDeclaration, siteRules: WebDomainRules | null) => Promise<AgentHomeWake>;
   inspect: typeof inspectCloudHostPage;
 }
 
 const defaultDeps: CloudHostSafetyDeps = {
-  wake: (host) =>
+  wake: (host, siteRules) =>
     wakeAgentHome({
       userId: host.userId,
       agentId: host.agentId,
       planTier: host.planTier,
       conversationId: host.conversationId,
+      siteRules,
     }),
   inspect: inspectCloudHostPage,
 };
@@ -426,11 +497,12 @@ export async function assessCloudHostCall(
     if (error instanceof DeviceStepRefused) return refused(error.message);
     throw error;
   }
+  const refusal = argumentRefusal(step, ctx);
+  if (refusal) return refusal;
   if (step.tool === 'device_browser_navigate') {
-    const refusal = cloudHostNavigateRefusal(step.url ?? '', ctx.siteRules);
-    return refusal ? refused(refusal) : assessmentFor('browse', host, ctx, null, null);
+    return assessmentFor('browse', host, ctx, null, null);
   }
-  const woken = await deps.wake(host);
+  const woken = await deps.wake(host, ctx.siteRules ?? null);
   if (!woken.ok) return refused(woken.message);
   return assessCloudHostStepOn(woken.sandbox, host, step, ctx, deps.inspect);
 }

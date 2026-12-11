@@ -11,7 +11,7 @@ requirement_items: ["S71.32"]
 depends_on: ["surface:mobile", "mode:local", "mode:cloud", "SYS-security-and-privacy", "SYS-authentication-and-identity", "SYS-shared-ui-and-design", "store:secure-storage-biometric-flag", "file:apps/mobile/lib/biometricFlagStore.ts"]
 basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
-last_reviewed: "2026-11-24"
+last_reviewed: "2026-12-05"
 revision: "f51d16e747"
 ---
 # F071-12 App lock and privacy controls
@@ -37,7 +37,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 ## 1. Purpose and user value
 
-**What it does.** Locks the whole app behind the device unlock, covers the screen whenever the app is not in front (when App Lock is on), and lets the person review OS permissions (apps/mobile/src/features/auth/hooks/useBiometricGate.ts; apps/mobile/app/_layout.tsx:1020-1026; apps/mobile/src/features/settings/permissions/registry.ts).
+**What it does.** Locks the whole app behind the device unlock, covers the screen whenever the app is not in front (when App Lock is on), and lets the person review OS permissions (apps/mobile/src/features/auth/hooks/useBiometricGate.ts; apps/mobile/app/_layout.tsx:1081-1092, 1127-1133; apps/mobile/src/features/settings/permissions/registry.ts).
 
 **Why it exists.** The brief requires biometric app lock, a privacy cover on app switch and OS permission management (doc: knowledge-base/data/area-briefs/071-mobile-application.md S71.32).
 
@@ -45,15 +45,15 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Problems it solves**
 
-- Someone holding the unlocked phone cannot read chats.
+- Someone holding the unlocked phone cannot read chats, even by resetting the lock.
 - The app switcher snapshot does not show a conversation.
-- A person who cannot unlock can reset the lock.
+- A person who cannot unlock can reset the lock; with a device lock set, the reset erases Local data first.
 
 **Use cases**
 
 - Turn on App Lock in Settings.
 - Return from another app and unlock with Face ID.
-- Forgotten or broken biometrics: use 'Reset app lock and sign out'.
+- Device lock no longer works: use 'Can't unlock? Reset app lock'; it erases Local data unless the device has no lock.
 - Open Permissions and send the device to system settings to allow the camera.
 
 ## 2. User experience
@@ -71,7 +71,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 **Screens and controls**
 
 - Switch 'App Lock' with the platform wording, for example 'Require Face ID, Touch ID, or passcode to open AGI.' (apps/mobile/src/features/auth/services/appLockWording.ts:11-13).
-- Lock overlay: 'Locked', 'Authenticate to continue', 'Unlock', and 'Can't unlock? Reset app lock and sign out' (apps/mobile/src/features/auth/components/AppLockOverlay.tsx:42-75).
+- Lock overlay: 'Locked', 'Authenticate to continue', 'Unlock', and 'Can't unlock? Reset app lock' (apps/mobile/src/features/auth/components/AppLockOverlay.tsx:42-79).
 - Cover: a plain screen while the app is away (AppLockOverlay.tsx:31-38).
 - Permissions screen titled 'Permissions' with per-permission detail pages.
 
@@ -86,7 +86,8 @@ The first column was derived from this page's text by a second, cheaper pass and
 **What the person sees and gets**
 
 - Alerts 'Set up a device lock first', 'App lock was not turned on', 'Could not update lock' (safety-security/index.tsx:39-56, 69).
-- Reset alert 'Reset app lock and sign out?' with 'Reset and sign out' (apps/mobile/app/_layout.tsx:565-586).
+- Reset with a device lock set: alert 'Erase AGI data on this device?' with 'Erase and reset'; on failure 'Local data was not erased' (apps/mobile/app/_layout.tsx:617-658).
+- Reset on a device with no lock: alert 'Reset app lock and sign out?' with 'Reset and sign out' (apps/mobile/app/_layout.tsx:594-615).
 
 **Settings**
 
@@ -104,8 +105,10 @@ From reading the code. Not a test result.
 - A 1.5 second grace stops a prompt loop while the system unlock sheet is on screen (useBiometricGate.ts:15-19, 133-141).
 - A failed or errored check keeps the app locked (useBiometricGate.ts:93-96).
 - Without enrolled biometrics, authentication still runs with the device passcode fallback (useBiometricGate.ts:61-75).
-- The overlay is drawn in the root layout above the navigator, without unmounting it (apps/mobile/app/_layout.tsx:1020-1026).
-- Reset: from the overlay, clears auth session and the lock flag, keeping local chats (apps/mobile/app/_layout.tsx:565-586).
+- The overlay is drawn in the root layout above the navigator, without unmounting it (apps/mobile/app/_layout.tsx:1127-1133).
+- Reset reads the device lock level when tapped (apps/mobile/app/_layout.tsx:660-677).
+- With a device lock set, or an unreadable level, reset erases Local data, then clears the flag and restarts the app (apps/mobile/app/_layout.tsx:617-658).
+- With no device lock, reset signs out and clears the flag, keeping Local chats (apps/mobile/app/_layout.tsx:594-615).
 - One-time App Lock offer to eligible Cloud users, remembered with a 'prompted' flag (apps/mobile/src/features/auth/components/AppLockOffer.tsx:49-125; apps/mobile/lib/biometricFlagStore.ts).
 - Permissions screen and per-permission detail pages with OS status and a link to system settings (apps/mobile/src/features/settings/permissions/index.tsx:180; apps/mobile/src/features/settings/permissions/Detail.tsx:33).
 - Reduce sensitive content: forced on in minor mode and the switch is disabled (apps/mobile/src/features/settings/safety-security/index.tsx:46-65, 82-94).
@@ -137,13 +140,13 @@ From reading the code. Not a test result.
 2. With App Lock on, going to the app switcher shows the cover, not the chat.
 3. Returning after a real switch asks for the device unlock; a short peek under 1.5 seconds does not.
 4. Cancelling or failing the prompt leaves the lock screen.
-5. The reset control signs out and turns App Lock off, and local chats remain.
+5. With a device lock set, the reset erases Local data before App Lock turns off; with none, it signs out and Local chats remain.
 6. Permissions shows OS status for camera, photos and microphone and links to system settings.
 7. In minor mode, Reduce sensitive content is on and disabled.
 
 **Inferred requirements** (not stated anywhere; reasoned from the code or from competitor parity)
 
-- App Lock works in Local mode too because the gate lives in the root layout and uses no account [inferred from apps/mobile/app/_layout.tsx:1020-1026].
+- App Lock works in Local mode too because the gate lives in the root layout and uses no account [inferred from apps/mobile/app/_layout.tsx:1081-1092, 1127-1133].
 
 **Proposed improvements** (suggestions, not requirements)
 
@@ -159,7 +162,7 @@ From reading the code. Not a test result.
 | component | AppLockOverlay | `apps/mobile/src/features/auth/components/AppLockOverlay.tsx` | Locked screen and cover. |
 | component | AppLockOffer | `apps/mobile/src/features/auth/components/AppLockOffer.tsx` | One-time offer. |
 | service | appLockWording | `apps/mobile/src/features/auth/services/appLockWording.ts` | Platform wording. |
-| screen | Root layout | `apps/mobile/app/_layout.tsx` | Mounts gate, overlay and reset action (lines 565-586, 1020-1026). |
+| screen | Root layout | `apps/mobile/app/_layout.tsx` | Mounts gate, overlay and reset action (lines 594-677, 1081-1092, 1127-1133). |
 | screen | Safety & Security | `apps/mobile/src/features/settings/safety-security/index.tsx` | App Lock, Permissions and content filter rows. |
 | screen | Permissions list | `apps/mobile/src/features/settings/permissions/index.tsx` | Permission rows. |
 | screen | Permission detail | `apps/mobile/src/features/settings/permissions/Detail.tsx` | OS status and open system settings. |
@@ -167,6 +170,7 @@ From reading the code. Not a test result.
 | screen | Settings route | `apps/mobile/app/(app)/settings/safety-security.tsx` | Route file. |
 | store | Settings store | `apps/mobile/stores/settingsStore.ts` | reduceSensitiveContent. |
 | service | Auth session clear | `apps/mobile/src/features/auth` | clearAuthSession used by reset (imported in _layout.tsx). |
+| service | Local data wipe | `apps/mobile/services/dsarExport.ts` | wipeAllLocalData, used by the reset when a device lock is set. |
 | test | BiometricGate test | `apps/mobile/__tests__/BiometricGate.test.tsx` | Gate behaviour. |
 | test | RootLayoutAppLock test | `apps/mobile/__tests__/RootLayoutAppLock.test.tsx` | Overlay and reset. |
 
@@ -177,14 +181,14 @@ From reading the code. Not a test result.
 | Person flips App Lock; the app checks the enrolled security level and runs the device prompt. | device | apps/mobile/src/features/settings/safety-security/index.tsx:37-72 |
 | The flag is written to secure storage (this device only, when unlocked). | device | apps/mobile/lib/biometricFlagStore.ts (setEnabled) |
 | App state changes drive cover and lock; returning triggers authenticateAsync. | device | apps/mobile/src/features/auth/hooks/useBiometricGate.ts:119-165 |
-| App initialisation waits for unlock. | device | apps/mobile/app/_layout.tsx:604-609 |
-| Reset clears the cloud session and flag. | device and our servers | apps/mobile/app/_layout.tsx:565-586 (sign-out contact with the server not traced) |
+| App initialisation waits for unlock. | device | apps/mobile/app/_layout.tsx:717-721 |
+| Reset erases Local data (device lock set) or keeps it (no device lock), signs out and clears the flag. | device and our servers | apps/mobile/app/_layout.tsx:594-677 (sign-out contact with the server not traced) |
 
 **Data**
 
 | What | Stored in | Synced | Kept or deleted |
 |---|---|---|---|
-| App Lock flag and 'prompted' flag | Secure storage keys agi_biometric_lock_enabled_v1 and agi_biometric_lock_prompted_v1, this-device-only | No | Cleared by reset (clearBiometricFlag) |
+| App Lock flag and 'prompted' flag | Secure storage keys agi_biometric_lock_enabled_v1 and agi_biometric_lock_prompted_v1, this-device-only | No | Cleared by reset (clearBiometricFlag, or resetLocalInMemoryState after the wipe) |
 | Biometric data | Never read by the app; the OS holds it | No | n/a |
 
 **Models and providers.** No model or provider is involved.
@@ -250,8 +254,11 @@ What has actually been seen by a person is in the Status table above. This secti
   1. Return after more than a few seconds.
   2. Cancel the prompt.
   - Expected: Locked screen remains.
-- **Reset**
-  1. On the lock screen tap the reset link and confirm.
+- **Reset with a device lock**
+  1. On the lock screen tap the reset link and confirm 'Erase and reset'.
+  - Expected: Local data erased, signed out, App Lock off, the app restarts at setup.
+- **Reset with no device lock**
+  1. Remove the device passcode, then tap the reset link and confirm.
   - Expected: Signed out, App Lock off, local chats still there.
 - **Permissions**
   1. Open Permissions, tap Camera, deny in system settings.
@@ -259,7 +266,7 @@ What has actually been seen by a person is in the Status table above. This secti
 
 **Where to look when it fails**
 
-- Warnings '[biometric] Authentication error, staying locked:', '[biometricFlag] SecureStore read failed:', '[RootLayout] App lock reset failed:'.
+- Warnings '[biometric] Authentication error, staying locked:', '[biometricFlag] SecureStore read failed:', '[RootLayout] App lock reset failed:', '[RootLayout] App lock reset erase failed:'.
 - Secure storage keys named above.
 
 **Hands-on test plans**
@@ -289,5 +296,6 @@ What has actually been seen by a person is in the Status table above. This secti
 - Android recents screenshot behaviour.
 - Whether the offer wording and timing match product intent.
 - What the server does on sign-out during reset.
+- Whether a reset on the cold-launch lock screen, before Clerk has loaded, ends the Cloud session.
 - Whether iPad switcher peeks always report an inactive state.
 - Tests were not read line by line.

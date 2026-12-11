@@ -11,9 +11,11 @@ import {
   ORGANIZATION_ERASURE_PATH,
   REPO_ROOT,
   SUBJECT_COLUMN,
+  INVENTORIES,
   checkRetentionGraph,
   readDroppedTables,
   readGraph,
+  readInventory,
 } from './check-retention-graph.mjs';
 
 const GUARD = path.join(REPO_ROOT, 'scripts', 'check-retention-graph.mjs');
@@ -215,4 +217,65 @@ test('the subject-column test names people and not user agents', () => {
   for (const column of ['user_agent', 'repo_owner', 'email_template', 'owner_kind']) {
     assert.ok(!SUBJECT_COLUMN.test(column), `${column} should not name a subject`);
   }
+});
+
+const INTAKE = `create table if not exists public.invite_intake (
+  id uuid primary key default gen_random_uuid(),
+  invitee_email text not null,
+  created_at timestamptz not null default now()
+);
+`;
+
+const addRow = (row) => (source) =>
+  source.replace(
+    "  { table: 'search_history', column: 'user_id' },",
+    `  { table: 'search_history', column: 'user_id' },\n${row}`,
+  );
+
+test('an inventory row inside a comment names nothing (AUDIT-RETENTION-INVENTORY-COMMENT-CREDIT-01)', () => {
+  for (const row of [
+    "  // { table: 'invite_intake', column: 'invitee_email' },",
+    "  /* { table: 'invite_intake', column: 'invitee_email' }, */",
+    "  'table: \\'invite_intake\\', column: \\'invitee_email\\'',",
+  ]) {
+    const { failures } = run({ migration: INTAKE, account: addRow(row) });
+    assert.ok(
+      mentions(failures, 'invite_intake holds invitee_email and no erasure rule reaches it'),
+      `${row}\n${failures.join('\n')}`,
+    );
+  }
+  const real = run({
+    migration: INTAKE,
+    account: addRow("  { table: 'invite_intake', column: 'invitee_email' },"),
+  });
+  assert.ok(!mentions(real.failures, 'invite_intake'), real.failures.join('\n'));
+});
+
+test('a retained entry inside a comment does not excuse its table', () => {
+  const unretained = (source) =>
+    source
+      .replace(/  cloud_waitlist:\n    '[^']*',\n/, '')
+      .replace(
+        'export const UNDELETED_USER_TABLES: Readonly<Record<string, string>> = {\n',
+        "export const UNDELETED_USER_TABLES: Readonly<Record<string, string>> = {\n  // cloud_waitlist:\n  //   'Kept for the waitlist operator who has to answer the person later on.',\n",
+      );
+  const { failures } = run({ account: unretained });
+  assert.ok(mentions(failures, 'cloud_waitlist'), failures.join('\n'));
+});
+
+test('the inventory reader counts the real declaration, not same-named text elsewhere', () => {
+  const inventory = INVENTORIES.find((entry) => entry.name === 'EMAIL_SCOPED_USER_TABLES');
+  const declared = [
+    'export const EMAIL_SCOPED_USER_TABLES: ReadonlyArray<{ table: string; column: string }> = [',
+    "  { table: 'beta_applications', column: 'email' },",
+    "  // { table: 'invite_intake', column: 'invitee_email' },",
+    '];',
+  ].join('\n');
+  assert.deepEqual(readInventory(declared, inventory), [
+    { table: 'beta_applications', column: 'email' },
+  ]);
+  const commentedOut = `/*\n${declared}\n*/`;
+  assert.equal(readInventory(commentedOut, inventory), null);
+  const unexported = declared.replace('export const', 'const');
+  assert.equal(readInventory(unexported, inventory), null);
 });

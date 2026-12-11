@@ -480,27 +480,50 @@ function isAutoSelection(selection: string): boolean {
   return selection === 'auto' || selection.startsWith('auto-');
 }
 
+export type UnattendedRunFailureCode = 'invalid_request' | 'server_error' | 'cancelled';
+
+const UNATTENDED_INPUT_REQUIRED = {
+  code: 'invalid_request',
+  message: 'The scheduled AGI Cloud run requires input and cannot finish unattended.',
+} as const;
+
+/**
+ * States a scheduled or shortcut run can end in without doing its work.
+ * Reporting one as success marks the schedule finished, so each maps to an
+ * error: a final one for a run that waits on a person or was cancelled, a
+ * retryable one for a run that broke or stopped short.
+ */
+const UNATTENDED_UNFINISHED_TASK_STATES: Partial<
+  Record<AgentTaskState, { code: UnattendedRunFailureCode; message: string }>
+> = {
+  awaiting_input: UNATTENDED_INPUT_REQUIRED,
+  awaiting_approval: UNATTENDED_INPUT_REQUIRED,
+  paused: { code: 'invalid_request', message: 'The scheduled AGI Cloud run is paused.' },
+  failed: { code: 'server_error', message: 'The scheduled AGI Cloud run failed.' },
+  partial: {
+    code: 'server_error',
+    message: 'The scheduled AGI Cloud run finished only part of its work.',
+  },
+  timed_out: {
+    code: 'server_error',
+    message: 'The scheduled AGI Cloud run stopped when it ran out of time.',
+  },
+  cancelled: { code: 'cancelled', message: 'The scheduled AGI Cloud run was cancelled.' },
+};
+
+export function unattendedRunFailure(
+  taskState: AgentTaskState | undefined,
+): { code: UnattendedRunFailureCode; message: string } | undefined {
+  return taskState ? UNATTENDED_UNFINISHED_TASK_STATES[taskState] : undefined;
+}
+
 function adjudicateManagedChatCompletion(
   completionMode: ChromeManagedChatRequest['completionMode'],
   taskState: AgentTaskState | undefined,
   routing: ChromeManagedRoutingResult,
 ): ChromeManagedChatResult {
-  if (completionMode === 'unattended' && taskState === 'awaiting_input') {
-    return {
-      status: 'error',
-      code: 'invalid_request',
-      message: 'The scheduled AGI Cloud run requires input and cannot finish unattended.',
-      routing,
-    };
-  }
-  if (completionMode === 'unattended' && taskState === 'paused') {
-    return {
-      status: 'error',
-      code: 'invalid_request',
-      message: 'The scheduled AGI Cloud run is paused.',
-      routing,
-    };
-  }
+  const failure = completionMode === 'unattended' ? unattendedRunFailure(taskState) : undefined;
+  if (failure) return { status: 'error', ...failure, routing };
   return { status: 'success', routing };
 }
 

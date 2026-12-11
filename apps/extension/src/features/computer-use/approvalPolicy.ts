@@ -28,6 +28,15 @@ export interface ActionApprovalRequirement {
   readonly siteClass?: SensitiveSiteClass;
 }
 
+/** What a click or Enter on the target would open, download or submit, read before approval. */
+export interface ActionActivation {
+  readonly url: string | null;
+  readonly kind: 'navigation' | 'download' | 'none';
+  readonly method: string | null;
+  /** The activation submits a form, by its submit button or Enter in one of its fields. */
+  readonly submitsForm: boolean;
+}
+
 export interface ActionApprovalInput {
   readonly toolName: string;
   readonly args: Record<string, unknown>;
@@ -35,6 +44,10 @@ export interface ActionApprovalInput {
   readonly targetSignature?: string | null;
   readonly sourceSignature?: string | null;
   readonly destinationSignature?: string | null;
+  readonly tabPlan?: { readonly targetUrl: string } | null;
+  readonly historyTarget?: { readonly url: string } | null;
+  readonly navigationUrl?: string | null;
+  readonly activation?: ActionActivation | null;
 }
 
 const SENSITIVE_HOSTS: Readonly<Record<SensitiveSiteClass, readonly string[]>> = {
@@ -154,8 +167,55 @@ const PAGE_READING_TOOLS: ReadonlySet<string> = new Set([
   'discover_site_tools',
 ]);
 
-const PURCHASE_CONTROL_LABEL =
-  /\b(place (your |my )?order|buy (it )?now|complete (your |my )?(purchase|order|payment|checkout)|confirm (and pay|your order|order|purchase|payment)|pay now|submit (order|payment)|subscribe and pay|start (your |my )?(paid )?(subscription|membership)|send money|transfer (money|funds))\b|^\s*(pay|purchase|buy|donate)\b/i;
+// A control whose own words complete an order. English first, then the store
+// languages most checkout pages ship in. Latin-script phrases keep word
+// boundaries; CJK has none, so those phrases match anywhere in the label.
+// "Completing" phrases name the end of a checkout; "buying" phrases and a
+// leading pay or buy name the start of one, so a link, whose text is often a
+// product or a page name, is held only to the first kind.
+const PURCHASE_COMPLETING_LABEL =
+  /\b(place (your |my )?order|complete (your |my )?(purchase|order|payment|checkout|booking)|confirm (and pay|your order|order|purchase|payment|booking)|pay now|submit (order|payment)|subscribe and pay|start (your |my )?(paid )?(subscription|membership)|send money|transfer (money|funds)|authori[sz]e payment|approve payment)\b/i;
+
+const PURCHASE_BUYING_LABEL = /\b(order now|buy (it )?now)\b|^\s*(pay|purchase|buy|donate)\b/i;
+
+const PURCHASE_COMPLETING_INTERNATIONAL = new RegExp(
+  [
+    // Spanish
+    String.raw`\b(realizar (el |tu |mi )?(pedido|pago|compra)|hacer (el |tu |mi )?pedido|finalizar (la |tu |mi )?(compra|pedido)|completar (la |tu |mi )?(compra|pedido|pago)|confirmar (el |tu |mi |la )?(pedido|pago|compra)|enviar dinero|transferir dinero)\b`,
+    // French
+    String.raw`\b(passer (la |votre |ma )?commande|finaliser (la |votre |ma )?(commande|achat)|confirmer (la |votre |ma )?(commande|paiement|achat)|valider (la |votre |ma )?(commande|paiement|achat)|envoyer de l'argent)\b`,
+    // German
+    String.raw`\b((kostenpflichtig|zahlungspflichtig) bestellen|bestellung (abschlie(ß|ss)en|aufgeben|absenden)|kauf abschlie(ß|ss)en|zahlung best(ä|ae)tigen|geld senden)`,
+    // Italian
+    String.raw`\b(conferma (l'|il |la )?(ordine|pagamento|acquisto)|completa (l'|il |la )?(ordine|acquisto|pagamento)|effettua (l'|il )?(ordine|pagamento)|invia denaro)\b`,
+    // Portuguese
+    String.raw`\b(finalizar (a |o |minha |meu )?(compra|pedido)|fazer (o |meu )?pedido|confirmar (o |a |meu |minha )?(pedido|pagamento|compra)|enviar dinheiro)\b`,
+    // Dutch
+    String.raw`\b(bestelling (plaatsen|afronden|bevestigen)|bestellen en betalen|betaling bevestigen)\b`,
+    // Japanese, Chinese, Korean
+    '注文を確定|注文確定|購入を確定|お支払いを確定|支払いを確定|提交订单|提交訂單|确认支付|確認支付|确认订单|確認訂單|确认付款|確認付款|주문 완료',
+  ].join('|'),
+  'i',
+);
+
+const PURCHASE_BUYING_INTERNATIONAL = new RegExp(
+  [
+    String.raw`\b(pagar ahora|comprar ahora|pedir ahora|payer maintenant|acheter maintenant|commander maintenant|jetzt (kaufen|bezahlen|bestellen)|acquista ora|compra ora|paga ora|comprar agora|pagar agora|nu (kopen|betalen|bestellen))`,
+    '注文する|購入する|今すぐ購入|今すぐ支払|支払う|立即购买|立即購買|立即支付|去支付|立即付款|결제하기|주문하기|구매하기|바로 구매',
+  ].join('|'),
+  'i',
+);
+
+// What a store names its submit button in markup, not on screen: the control's
+// name attribute survives translation and a text-free icon button.
+const PURCHASE_CONTROL_NAME =
+  /\b(place order|place your order|complete (purchase|order|checkout)|confirm (order|purchase|payment)|buy now|pay now|submit (order|payment))(?![a-z])/i;
+
+const MAX_LINK_CONTROL_LABEL = 40;
+
+const CHECKOUT_PATH =
+  /\/(checkout|check-out|payment|payments|pay|purchase|billing|order[-_]?(review|confirm\w*|summary)|buy)(\/|$|\.|\?)/i;
+const CHECKOUT_HOST = /^(checkout|pay|payments|buy|secure-checkout)\./i;
 
 export const PURCHASE_REFUSAL =
   'Not done: this completes a purchase or payment, which the browser agent never does itself. Call ask_user_to_take_over so the user can check the amount and finish it.';
@@ -264,8 +324,58 @@ function isButtonLike(target: SignatureParts): boolean {
   return target.tag === 'input' && ['submit', 'button', 'image'].includes(target.type);
 }
 
+/** A link styled as a button submits an order as well as a real button does. */
+function isActivatable(target: SignatureParts): boolean {
+  return isButtonLike(target) || target.tag === 'a' || ['link', 'menuitem'].includes(target.role);
+}
+
 function completesPurchase(target: SignatureParts | null): boolean {
-  return target !== null && isButtonLike(target) && PURCHASE_CONTROL_LABEL.test(target.label);
+  if (target === null || !isActivatable(target)) return false;
+  const nameMatches = PURCHASE_CONTROL_NAME.test(targetLabel(target));
+  if (isButtonLike(target)) {
+    return (
+      nameMatches ||
+      PURCHASE_COMPLETING_LABEL.test(target.label) ||
+      PURCHASE_BUYING_LABEL.test(target.label) ||
+      PURCHASE_COMPLETING_INTERNATIONAL.test(target.label) ||
+      PURCHASE_BUYING_INTERNATIONAL.test(target.label)
+    );
+  }
+  // A link's text can be a whole product card, and "Buy iPhone" or "Pay bills"
+  // names a page, so a link is held only to the words that end a checkout.
+  const own = target.label.split('|')[0] ?? '';
+  if (own.length > MAX_LINK_CONTROL_LABEL) return false;
+  return (
+    nameMatches ||
+    PURCHASE_COMPLETING_LABEL.test(target.label) ||
+    PURCHASE_COMPLETING_INTERNATIONAL.test(target.label)
+  );
+}
+
+function isCheckoutPage(url: string | null | undefined): boolean {
+  const parsed = parseUrl(url);
+  if (!parsed || (parsed.protocol !== 'https:' && parsed.protocol !== 'http:')) return false;
+  return CHECKOUT_PATH.test(`${parsed.pathname}?`) || CHECKOUT_HOST.test(parsed.hostname);
+}
+
+/** A control the page marks as its form submit, whatever it is called. */
+function isSubmitControl(target: SignatureParts | null): boolean {
+  return (
+    target !== null &&
+    (target.type === 'submit' ||
+      (target.tag === 'input' && target.type === 'image') ||
+      target.role === 'submit')
+  );
+}
+
+function pressesSpace(input: ActionApprovalInput): boolean {
+  const key = input.args['key'];
+  return typeof key === 'string' && /^(space|spacebar| )$/i.test(key);
+}
+
+function pressesEnter(input: ActionApprovalInput): boolean {
+  const key = input.args['key'];
+  return typeof key === 'string' && /^(enter|return|numpadenter)$/i.test(key.trim());
 }
 
 function targetsFileInput(input: ActionApprovalInput, target: SignatureParts | null): boolean {
@@ -284,6 +394,90 @@ function targetLabel(target: SignatureParts): string {
   return `${target.name} ${target.label}`
     .replace(/([a-z])([A-Z])/g, '$1 $2')
     .replace(/[_-]+/g, ' ');
+}
+
+function isActivationControl(target: SignatureParts): boolean {
+  return (
+    isButtonLike(target) || target.tag === 'a' || target.tag === 'area' || target.role === 'link'
+  );
+}
+
+const SEARCH_FIELD_LABEL = /\bsearch\b/i;
+
+// A label only identifies a single-line input: a composer can sit in a
+// channel or thread whose name says search.
+function isSearchField(target: SignatureParts): boolean {
+  return (
+    target.type === 'search' ||
+    target.role === 'searchbox' ||
+    (target.tag === 'input' && SEARCH_FIELD_LABEL.test(targetLabel(target)))
+  );
+}
+
+const LINE_BREAK = /[\r\n]/;
+
+// Enter, or a line break typed into an editor, is how most composers send.
+// Only in a native text area is a line break plain text.
+function sendsByKeyboard(input: ActionApprovalInput, target: SignatureParts | null): boolean {
+  if (!target) return false;
+  const text = input.args['text'];
+  const breaksLine =
+    input.toolName === 'type' &&
+    typeof text === 'string' &&
+    LINE_BREAK.test(text) &&
+    target.tag !== 'textarea';
+  if (!breaksLine && !(input.toolName === 'press_key' && input.args['key'] === 'Enter'))
+    return false;
+  return !isActivationControl(target) && !isSearchField(target);
+}
+
+function destinationUrls(input: ActionApprovalInput): string[] {
+  const urls: Array<string | null | undefined> = [];
+  const requested = typeof input.args['url'] === 'string' ? input.args['url'] : null;
+  switch (input.toolName) {
+    case 'navigate':
+      urls.push(requested);
+      break;
+    case 'open_tab':
+      urls.push(input.tabPlan?.targetUrl ?? resolveAgainst(requested, input.pageUrl));
+      break;
+    case 'switch_tab':
+      urls.push(input.tabPlan?.targetUrl);
+      break;
+    case 'go_back':
+    case 'go_forward':
+      urls.push(input.historyTarget?.url);
+      break;
+    case 'reload':
+      urls.push(input.navigationUrl ?? input.pageUrl);
+      break;
+  }
+  return urls.filter((url): url is string => typeof url === 'string' && url.length > 0);
+}
+
+const ACTIVATING_KEYS: ReadonlySet<unknown> = new Set(['Enter', 'Space', ' ']);
+
+function activationUrl(input: ActionApprovalInput): string | null {
+  const activates =
+    input.toolName === 'click' ||
+    (input.toolName === 'press_key' && ACTIVATING_KEYS.has(input.args['key']));
+  return activates && input.activation?.kind === 'navigation' ? input.activation.url : null;
+}
+
+function resolveAgainst(url: string | null, base: string | null): string | null {
+  if (url === null) return null;
+  try {
+    return new URL(url, base ?? undefined).href;
+  } catch {
+    return url;
+  }
+}
+
+function destinationRequirement(url: string): ActionApprovalRequirement | null {
+  const siteClass = classifySensitiveSite(url);
+  if (siteClass) return { alwaysAsk: true, reason: 'sensitive_site', siteClass };
+  if (isAuthorizationRequest(url)) return { alwaysAsk: true, reason: 'authorization' };
+  return null;
 }
 
 function controlApprovalReason(target: SignatureParts): AlwaysAskReason | null {
@@ -350,6 +544,23 @@ export function pairedActionRefusal(input: {
   return null;
 }
 
+/**
+ * The bar for a page another app opens, switches to or moves a tab onto. The
+ * side panel would ask the person at every step on these sites; a paired app
+ * cannot be asked on their behalf, so the extension does not go there for it.
+ */
+export function pairedDestinationRefusal(url: string | null | undefined): string | null {
+  const requirement =
+    typeof url === 'string' && url.length > 0 ? destinationRequirement(url) : null;
+  if (!requirement) return null;
+  const parsed = parseUrl(url);
+  const site = parsed ? parsed.host : 'This address';
+  const kind = requirement.siteClass
+    ? SITE_CLASS_LABEL[requirement.siteClass]
+    : 'a page that grants another app access to an account';
+  return `Not done: ${site} is ${kind}, which the extension does not open or use for another app. Open it yourself in Chrome.`;
+}
+
 export function approvalRequirement(input: ActionApprovalInput): ActionApprovalRequirement {
   const { toolName } = input;
   if (!BROWSER_TOOL_DEFINITIONS.some((tool) => tool.function.name === toolName)) {
@@ -357,6 +568,10 @@ export function approvalRequirement(input: ActionApprovalInput): ActionApprovalR
   }
   if (toolName === 'download_file') return { alwaysAsk: true, reason: 'download' };
   if (toolName === 'upload_file') return { alwaysAsk: true, reason: 'upload' };
+  for (const destination of destinationUrls(input)) {
+    const requirement = destinationRequirement(destination);
+    if (requirement) return requirement;
+  }
   if (toolName === 'go_back' || toolName === 'go_forward')
     return { alwaysAsk: true, reason: 'history_navigation' };
   if (toolName === 'reload') return { alwaysAsk: true, reason: 'reload' };
@@ -389,23 +604,39 @@ export function approvalRequirement(input: ActionApprovalInput): ActionApprovalR
   if (acts && targets.some(completesPurchase)) {
     return { alwaysAsk: true, reason: 'purchase' };
   }
+  if (
+    (toolName === 'click' || (toolName === 'press_key' && pressesEnter(input))) &&
+    input.activation?.kind === 'download'
+  ) {
+    return { alwaysAsk: true, reason: 'download' };
+  }
+  // A checkout form also submits from a control named in no language the
+  // label check knows, or from Enter in any of its fields, so on a checkout
+  // page those go to the user instead of being inferred from words.
+  if (
+    acts &&
+    isCheckoutPage(input.pageUrl) &&
+    ((toolName === 'press_key' && pressesEnter(input)) ||
+      ((toolName === 'click' || (toolName === 'press_key' && pressesSpace(input))) &&
+        (input.activation?.submitsForm === true || targets.some(isSubmitControl))))
+  ) {
+    return { alwaysAsk: true, reason: 'payment' };
+  }
   if (acts) {
     for (const entry of targets) {
       const reason = entry && controlApprovalReason(entry);
       if (reason) return { alwaysAsk: true, reason };
     }
   }
+  const opened = activationUrl(input);
+  const openedRequirement = opened ? destinationRequirement(opened) : null;
+  if (openedRequirement) return openedRequirement;
+  if (sendsByKeyboard(input, target)) return { alwaysAsk: true, reason: 'publish' };
 
-  if (toolName === 'navigate') {
-    const destination = typeof input.args['url'] === 'string' ? input.args['url'] : null;
-    const destinationClass = classifySensitiveSite(destination);
-    if (destinationClass) {
-      return { alwaysAsk: true, reason: 'sensitive_site', siteClass: destinationClass };
-    }
-    if (isAuthorizationRequest(destination)) return { alwaysAsk: true, reason: 'authorization' };
-  }
-
-  if (READ_ONLY_TOOLS.has(toolName)) return ASK_NOT_REQUIRED;
+  // Console and network reads show tokens, cookies and response bodies, so on
+  // a sensitive site they ask like every other step. Handing the page to the
+  // user is the one tool that never needs a question.
+  if (toolName === 'ask_user_to_take_over') return ASK_NOT_REQUIRED;
 
   const siteClass = classifySensitiveSite(input.pageUrl);
   if (siteClass) return { alwaysAsk: true, reason: 'sensitive_site', siteClass };

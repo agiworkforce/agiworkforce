@@ -66,10 +66,21 @@ function policyRow(ipAllowList: string[]) {
   };
 }
 
-function answer(keys: unknown[], policies: unknown[] = []) {
-  mocks.query.mockImplementation(async (sql: string) =>
-    String(sql).includes('from public.organization_admin_policies') ? policies : keys,
-  );
+const LOCKDOWN_OVERRIDE = {
+  flag_name: 'tenant.lockdown',
+  user_id: null,
+  organization_id: ORG,
+  variant: 'off',
+  enabled: false,
+  expires_at: null,
+};
+
+function answer(keys: unknown[], policies: unknown[] = [], flagOverrides: unknown[] = []) {
+  mocks.query.mockImplementation(async (sql: string) => {
+    if (String(sql).includes('from public.organization_admin_policies')) return policies;
+    if (String(sql).includes('from public.feature_flags')) return flagOverrides;
+    return keys;
+  });
 }
 
 function request(token: string, clientIp?: string) {
@@ -147,6 +158,26 @@ describe('workspace API key authentication', () => {
     expect(mocks.getUserScopedDb).not.toHaveBeenCalled();
   });
 
+  it('refuses a valid key while the platform has its workspace locked down', async () => {
+    answer([keyRow()], [], [LOCKDOWN_OVERRIDE]);
+
+    await expect(
+      resolveComplianceCaller(request(KEY), 'audit.read', 'denied'),
+    ).rejects.toMatchObject({ statusCode: 403 });
+    const lockdownRead = mocks.query.mock.calls.find(([sql]) =>
+      String(sql).includes('from public.feature_flags'),
+    );
+    expect(lockdownRead?.[1]).toEqual(['', ORG, ['tenant.lockdown']]);
+  });
+
+  it('admits the same key once the workspace lockdown is lifted', async () => {
+    answer([keyRow()], [], []);
+
+    await expect(
+      resolveComplianceCaller(request(KEY), 'audit.read', 'denied'),
+    ).resolves.toMatchObject({ kind: 'service_principal', organizationId: ORG });
+  });
+
   it('refuses a key for a workspace that lost its team entitlement', async () => {
     answer([keyRow()]);
     mocks.getTeamAdminAccess.mockResolvedValue({ canManageTeam: false });
@@ -193,6 +224,7 @@ describe('workspace API key authentication', () => {
       if (String(sql).includes('from public.organization_admin_policies')) {
         throw new Error('database unavailable');
       }
+      if (String(sql).includes('from public.feature_flags')) return [];
       return [keyRow()];
     });
 

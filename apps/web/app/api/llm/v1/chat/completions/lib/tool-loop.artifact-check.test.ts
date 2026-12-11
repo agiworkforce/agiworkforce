@@ -42,6 +42,7 @@ import type { ToolLoopStepSink } from './tool-loop-anthropic';
 
 import { runToolLoop } from './tool-loop';
 import type { ProcessedRequest } from './request-processor';
+import { TEST_KILL_SWITCH_SUBJECT } from './__fixtures__/kill-switch-subject';
 
 function chunk(delta: Record<string, unknown>, finishReason: string | null = null): string {
   return `data: ${JSON.stringify({
@@ -80,6 +81,7 @@ function closedStream(lines: string[]): ReadableStream {
 
 function makeProcessed(): ProcessedRequest {
   return {
+    killSwitchSubject: TEST_KILL_SWITCH_SUBJECT,
     chatSurface: 'web' as const,
     requestId: 'req-artifact-check-1',
     chatRequest: { model: 'gpt-test', messages: [], stream: true } as never,

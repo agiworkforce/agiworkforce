@@ -17,6 +17,7 @@ import privacy_2026_11_11 from './privacy/2026-11-11.json';
 import privacy_2026_11_13 from './privacy/2026-11-13.json';
 import privacy_2026_11_16 from './privacy/2026-11-16.json';
 import privacy_2026_11_21 from './privacy/2026-11-21.json';
+import privacy_2026_12_04 from './privacy/2026-12-04.json';
 import acceptableUse_2026_08_05 from './acceptableUse/2026-08-05.json';
 import acceptableUse_2026_09_22 from './acceptableUse/2026-09-22.json';
 import acceptableUse_2026_09_27 from './acceptableUse/2026-09-27.json';
@@ -44,10 +45,12 @@ import security_2026_10_08 from './security/2026-10-08.json';
 import security_2026_11_10 from './security/2026-11-10.json';
 import security_2026_11_13 from './security/2026-11-13.json';
 import security_2026_11_21 from './security/2026-11-21.json';
+import security_2026_12_04 from './security/2026-12-04.json';
 import sla_2026_09_04 from './sla/2026-09-04.json';
 import refunds_2026_08_13 from './refunds/2026-08-13.json';
 import refunds_2026_09_27 from './refunds/2026-09-27.json';
 import refunds_2026_10_08 from './refunds/2026-10-08.json';
+import refunds_2026_12_04 from './refunds/2026-12-04.json';
 import referralTerms_2026_09_27 from './referralTerms/2026-09-27.json';
 import referralTerms_2026_10_08 from './referralTerms/2026-10-08.json';
 import accessibility_2026_08_05 from './accessibility/2026-08-05.json';
@@ -114,6 +117,7 @@ export const ARCHIVED_POLICY_TEXT = {
     '2026-11-13': privacy_2026_11_13,
     '2026-11-16': privacy_2026_11_16,
     '2026-11-21': privacy_2026_11_21,
+    '2026-12-04': privacy_2026_12_04,
   },
   acceptableUse: {
     '2026-08-05': acceptableUse_2026_08_05,
@@ -151,6 +155,7 @@ export const ARCHIVED_POLICY_TEXT = {
     '2026-11-10': security_2026_11_10,
     '2026-11-13': security_2026_11_13,
     '2026-11-21': security_2026_11_21,
+    '2026-12-04': security_2026_12_04,
   },
   sla: {
     '2026-09-04': sla_2026_09_04,
@@ -159,6 +164,7 @@ export const ARCHIVED_POLICY_TEXT = {
     '2026-08-13': refunds_2026_08_13,
     '2026-09-27': refunds_2026_09_27,
     '2026-10-08': refunds_2026_10_08,
+    '2026-12-04': refunds_2026_12_04,
   },
   referralTerms: {
     '2026-09-27': referralTerms_2026_09_27,

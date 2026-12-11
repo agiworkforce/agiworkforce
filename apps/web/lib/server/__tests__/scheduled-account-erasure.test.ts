@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { IdentityRequestRejectedError } from '@agiworkforce/identity';
 type ScanModule0 = typeof import('../request-context-cache');
 
 const mocks = vi.hoisted(() => ({
@@ -292,11 +293,10 @@ describe('eraseScheduledAccount', () => {
     expect(mocks.eraseProfileRow).not.toHaveBeenCalled();
   });
 
-  it.each([
-    Object.assign(new Error('User missing'), { status: 404 }),
-    { status: 404, message: 'User missing' },
-  ])('accepts a numeric missing-user response: %s', async (error) => {
-    mocks.deleteUser.mockRejectedValue(error);
+  it("accepts the adapter's typed finding that the provider holds no such user", async () => {
+    mocks.deleteUser.mockRejectedValue(
+      new IdentityRequestRejectedError('Resource not found', 'resource_not_found', true),
+    );
 
     await expect(eraseScheduledAccount('user-1')).resolves.toMatchObject({ status: 'purged' });
     expect(mocks.eraseProfileRow).toHaveBeenCalledWith('user-1');
@@ -304,6 +304,10 @@ describe('eraseScheduledAccount', () => {
 
   it.each([
     new Error('Provider configuration not found'),
+    Object.assign(new Error('User missing'), { status: 404 }),
+    { status: 404, message: 'User missing' },
+    new IdentityRequestRejectedError('Resource not found', 'resource_not_found'),
+    new IdentityRequestRejectedError('Invalid request', 'form_param_nil', false),
     new Error('Request failed with status 404'),
     Object.assign(new Error('Request 404 timed out'), { status: 503 }),
     Object.assign(new Error('Credential not found'), { status: 401 }),

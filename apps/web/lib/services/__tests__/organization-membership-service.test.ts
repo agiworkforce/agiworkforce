@@ -172,6 +172,8 @@ describe('leaveOrganization', () => {
       .mockResolvedValueOnce([])
       .mockResolvedValueOnce([member('owner')])
       .mockResolvedValueOnce([{ ...member('admin'), user_id: 'successor-user' }])
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([])
       .mockResolvedValueOnce([{ organization_id: ORG_A, role: 'admin' }]);
 
     await expect(
@@ -198,7 +200,7 @@ describe('leaveOrganization', () => {
     expect(h.execute.mock.calls[2]?.[1]).toEqual(['user-1', 'personal', ORG_A]);
   });
 
-  function queueOwnerLeaving(successorRows: unknown[]) {
+  function queueOwnerLeaving(successorRows: unknown[], successorOwnedRows: unknown[] = []) {
     const h = harness();
     h.query
       .mockResolvedValueOnce([])
@@ -206,6 +208,8 @@ describe('leaveOrganization', () => {
       .mockResolvedValueOnce([])
       .mockResolvedValueOnce([member('owner')])
       .mockResolvedValueOnce(successorRows)
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce(successorOwnedRows)
       .mockResolvedValueOnce([{ organization_id: ORG_A, role: 'admin' }]);
     return h;
   }
@@ -249,6 +253,30 @@ describe('leaveOrganization', () => {
     ).rejects.toMatchObject({ statusCode: 409, code: 'ORG_TRANSFER_ENTITLEMENT_REQUIRED' });
 
     expect(resolveUserPersonalPlanTier).toHaveBeenCalledWith(expect.anything(), 'successor-user');
+    expectNoOwnershipChange(h);
+  });
+
+  it('refuses a successor who already owns another workspace, under the successor owner lock', async () => {
+    const ORG_B = '22222222-2222-4222-8222-222222222222';
+    const h = queueOwnerLeaving(
+      [{ ...member('admin'), user_id: 'successor-user' }],
+      [{ organization_id: ORG_B }],
+    );
+
+    await expect(
+      leaveOrganization(h.db, {
+        userId: 'user-1',
+        organizationId: ORG_A,
+        successor: { userId: 'successor-user', organizationAccess: BILLED_ACCESS },
+      }),
+    ).rejects.toMatchObject({ statusCode: 409 });
+
+    const lock = h.query.mock.calls[5];
+    expect(String(lock?.[0])).toContain("'agi:organization-owner:'");
+    expect(lock?.[1]).toEqual(['successor-user']);
+    const ownership = h.query.mock.calls[6];
+    expect(String(ownership?.[0])).toMatch(/role = 'owner' and organization_id <> \$2/);
+    expect(ownership?.[1]).toEqual(['successor-user', ORG_A]);
     expectNoOwnershipChange(h);
   });
 

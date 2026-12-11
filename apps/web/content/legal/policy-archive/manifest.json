@@ -15,7 +15,9 @@
     "2026-11-21",
     "2026-11-30",
     "2026-12-02",
-    "2026-12-04"
+    "2026-12-04",
+    "2026-12-04",
+    "2026-12-06"
   ],
   "policies": {
     "terms": {
@@ -76,13 +78,19 @@
     "privacy": {
       "route": "/privacy",
       "slug": "privacy",
-      "current": "2026-12-04",
+      "current": "2026-12-08",
       "versions": [
+        {
+          "date": "2026-12-08",
+          "summary": "Product analytics events now also carry two coarse labels our server works out from each request: the kind of device (desktop, mobile or tablet) and the operating system family. No version number is kept and the raw user-agent is not stored with the event. They are used only to count how the product is used, and never decide what your plan includes, what you pay, your limits or any security check. A new purpose says the server may read the same two labels from a request, without storing them, to offer a new feature to some devices before others, on the basis of legitimate interests and whatever your analytics choice. The policy now states how long analytics events are kept: until they are older than a retention period we set, 180 days unless we set another and never more than about ten years.",
+          "status": "current",
+          "published": null
+        },
         {
           "date": "2026-12-04",
           "summary": "We correct which providers receive Cloud requests: DeepSeek, Moonshot and Zhipu models go through OpenRouter to named hosts, OpenRouter carries a request only on a route that names its hosts, and the Free plan default model goes to OpenAI; a Free account may also pick a model from Anthropic or Qwen, the Qwen model reached through OpenRouter in Alibaba Cloud's US East region; Alibaba Cloud Model Studio's own service receives nothing while its route is held under review, so no model on the free models list is served. We remove the description of Experiential Labs promotional routes, which no longer exist. Remote Control is not offered yet: pairing is refused and no pairing or relay data is collected; the pairing record and its retention are described as what would apply if it is offered.",
-          "status": "current",
-          "published": null
+          "status": "archived",
+          "published": true
         },
         {
           "date": "2026-11-21",
@@ -351,13 +359,19 @@
     "security": {
       "route": "/security",
       "slug": "security",
-      "current": "2026-12-04",
+      "current": "2026-12-08",
       "versions": [
+        {
+          "date": "2026-12-08",
+          "summary": "Describes who can reach our staff console. Besides the founder, a person needs a staff role the founder granted, a verified company email address and two-factor sign-in, all checked on every request; consequential changes need a fresh re-verification and are logged with who made them, what changed and when. A new row says staff dashboards show an account's details, plan, usage and billing, never the text of your conversations. The page used to say admin access came from an admin or owner role on the sign-in identity, which now applies only to your organisation's directory sync and workspace deletion pages.",
+          "status": "current",
+          "published": null
+        },
         {
           "date": "2026-12-04",
           "summary": "We correct what a customer-managed key protects: today it seals only the signing secret for the workspace audit stream, and chats, files and other stored data are not under it.",
-          "status": "current",
-          "published": null
+          "status": "archived",
+          "published": true
         },
         {
           "date": "2026-11-21",
@@ -413,13 +427,19 @@
     "refunds": {
       "route": "/refund-policy",
       "slug": "refund-policy",
-      "current": "2026-12-04",
+      "current": "2026-12-05",
       "versions": [
+        {
+          "date": "2026-12-05",
+          "summary": "A 7-day unused refund or a 14-day withdrawal is refunded as soon as you confirm only when our records settle the amount on their own. A Team plan payment, when other members have a seat on it this billing period, is decided by a person, because the plan's usage includes theirs, and it counts as unused only if none of them has used it either. For a 14-day withdrawal a person decides, whatever is owed is still refunded within 14 days of your request.",
+          "status": "current",
+          "published": null
+        },
         {
           "date": "2026-12-04",
           "summary": "We stop calling plan usage credits. A plan upgrade counts the usage you already had this period against the new plan's allowance, and a withdrawal within 14 days is prorated by the share of the period's plan usage you have not used, or by the credits you bought and have not spent. Checkout now asks you to confirm a wording that names plan usage and bought credits apart; consents you gave before keep the wording you confirmed.",
-          "status": "current",
-          "published": null
+          "status": "archived",
+          "published": true
         },
         {
           "date": "2026-10-08",
@@ -801,7 +821,7 @@
       "versions": [
         {
           "date": "2026-12-04",
-          "summary": "Adds a section on agent approvals: a chat with an agent runs at the stricter of the agent's approval level and your own, Allow for this task covers one tool until the task ends and is never offered for spending money, unrecoverable deletes or steps on your computer, an approval carries a fingerprint of the exact call and is refused if the waiting call differs, only the run's owner can answer an approval and text in content never counts as one, and the approval card shows the agent, the reason, every recipient, the whole message, any amount and when the request expires.",
+          "summary": "Adds a section on agent approvals: a chat with an agent runs at the stricter of the agent's approval level and your own, Allow for this task covers one tool until the task ends and is never offered for spending money, unrecoverable deletes or steps on your computer, an approval carries a fingerprint of the exact call and is refused if the waiting call differs, only the run's owner can answer an approval and text in content never counts as one, and the approval card shows the agent, the reason, every recipient, the whole message, any amount and when the request expires. Run actions without asking now still asks before sends and posts, changes in your connected apps, tools AGI does not know, spending money and deletes that cannot be recovered; it used to run everything on its own except spending money and permanent deletes. When untrusted content meets a private source and the call could move data out, AGI now asks even for a tool you saved as Always allow, and in a task an email or other outside event started, that event counts as untrusted content for sends, posts, changes in your apps and page fetches. A scheduled or triggered task that needs your answer now pauses and waits for you instead of being refused.",
           "status": "current",
           "published": null
         },

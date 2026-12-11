@@ -52,10 +52,29 @@ import { toStoredSubscriptionStatus } from './subscription-status';
 import { hasOpenDisputeHold } from './dispute-events';
 import { stripeIdOf } from './stripe-ref';
 import { subscriptionAccessRank } from '@/lib/services/subscription-access-policy';
+import { isUpgrade, TIER_ORDER } from '@/lib/server/stripe-plan-change';
 import {
   cancelDuplicateSubscription,
   duplicateCollectionSnapshot,
 } from './duplicate-subscription-settlement';
+
+/**
+ * Whether a change of plan carries the usage already spent into the new period.
+ * The owner chose one rule for every payment path: the new plan ranks strictly
+ * higher than a paid one, the same order the upgrade route charges by and the
+ * store paths carry by. An equal allowance is not an upgrade, so a sideways
+ * change at renewal resets usage like any other renewal. A tier the order does
+ * not rank is never an upgrade either way, so the carry cannot be asked to move
+ * usage onto a smaller allowance and fail the event.
+ */
+function isPaidPlanUpgrade(previousPlanTier: string, nextPlanTier: string): boolean {
+  return (
+    previousPlanTier in TIER_ORDER &&
+    nextPlanTier in TIER_ORDER &&
+    getPlanUsageBudgetCents(previousPlanTier, 'monthly') > 0 &&
+    isUpgrade(previousPlanTier, nextPlanTier)
+  );
+}
 
 async function claimStripeBillingOwnership(
   db: DatabaseAdapter,
@@ -189,11 +208,14 @@ async function settleDuplicateStripeSubscription(
   return true;
 }
 
-export async function ensureProfileExists(
-  db: DatabaseAdapter,
-  userId: string,
-  email?: string | null,
-): Promise<void> {
+/**
+ * Creates the profile row a subscription needs, with the id only. The Stripe
+ * customer's email is whatever the buyer typed or the identity provider held
+ * unverified, while `profiles.email` is read as a verified identity by SCIM
+ * linking, invitation acceptance and invited-artifact access, so it is written
+ * only from a verified identity-provider address (`backfillProfileFromUpstream`).
+ */
+export async function ensureProfileExists(db: DatabaseAdapter, userId: string): Promise<void> {
   const existing = await db
     .query<{ id: string }>('select id from profiles where id = $1 limit 1', [userId])
     .catch((fetchError: unknown) => {
@@ -204,10 +226,7 @@ export async function ensureProfileExists(
   if (existing.length === 0) {
     logger.info({ userId }, 'Creating missing profile for user in webhook');
     await db
-      .execute('insert into profiles (id, email) values ($1, $2) on conflict (id) do nothing', [
-        userId,
-        email ?? null,
-      ])
+      .execute('insert into profiles (id) values ($1) on conflict (id) do nothing', [userId])
       .catch((insertError: unknown) => {
         const pgCode = (insertError as { code?: string })?.code;
         if (pgCode !== '23505') {
@@ -501,19 +520,7 @@ export async function upsertSubscriptionFromSession(
     return;
   }
 
-  let customerEmail: string | null = null;
-  if (session.customer) {
-    try {
-      const customer = await stripe.customers.retrieve(session.customer as string);
-      if (typeof customer !== 'string' && !customer.deleted) {
-        customerEmail = customer.email || null;
-      }
-    } catch (error) {
-      logger.warn({ error, sessionId: session.id }, 'Could not fetch customer email');
-    }
-  }
-
-  await ensureProfileExists(db, resolvedUserId, customerEmail);
+  await ensureProfileExists(db, resolvedUserId);
 
   const stripeCustomerId = session.customer as string | null;
   if (stripeCustomerId) {
@@ -525,24 +532,6 @@ export async function upsertSubscriptionFromSession(
       { userId: resolvedUserId, customerId: stripeCustomerId },
       'Stored stripe_customer_id in profiles table (enables proper customer lookup)',
     );
-  }
-
-  if (customerEmail) {
-    const profileRows = await db.query<{ email: string | null }>(
-      'select email from profiles where id = $1 limit 1',
-      [resolvedUserId],
-    );
-
-    const storedProfile = profileRows[0];
-    if (storedProfile?.email && storedProfile.email !== customerEmail) {
-      logger.warn(
-        {
-          resolvedUserId,
-          sessionId: session.id,
-        },
-        'WARNING: Stripe customer email does not match Neon profile email - subscription will be created for the logged-in user but emails differ',
-      );
-    }
   }
 
   let stripePriceId: string | null = null;
@@ -1130,15 +1119,16 @@ export async function updateSubscriptionFromStripeSubscription(
         priceId: stripePriceId,
       });
 
-      const isPaidPlanUpgrade =
+      const carriesUsageIntoUpgrade =
         isNewPeriod &&
         !!existingSub.plan_tier &&
-        existingSub.plan_tier !== planTier &&
-        getPlanUsageBudgetCents(existingSub.plan_tier, 'monthly') > 0 &&
-        getPlanUsageBudgetCents(planTier, 'monthly') >=
-          getPlanUsageBudgetCents(existingSub.plan_tier, 'monthly');
+        isPaidPlanUpgrade(existingSub.plan_tier, planTier);
 
-      if (isPaidPlanUpgrade && updateData.current_period_start && updateData.current_period_end) {
+      if (
+        carriesUsageIntoUpgrade &&
+        updateData.current_period_start &&
+        updateData.current_period_end
+      ) {
         await SubscriptionService.carryCreditsForUpgradePeriod(
           resolvedUserId,
           existingSub.id,
@@ -1212,7 +1202,7 @@ export async function updateSubscriptionFromStripeSubscription(
         const pStart = updateData.current_period_start;
         const pEnd = updateData.current_period_end;
         try {
-          if (isPaidPlanUpgrade) {
+          if (carriesUsageIntoUpgrade) {
             logger.info(
               { userId: resolvedUserId, subscriptionId: updatedRow.id, planTier },
               'Usage carried into replacement upgrade period',
@@ -1326,18 +1316,7 @@ export async function updateSubscriptionFromStripeSubscription(
           }
         }
 
-        let customerEmailForProfile: string | null = null;
-        if (stripeCustomerId) {
-          try {
-            const customer = await stripe.customers.retrieve(stripeCustomerId);
-            if (typeof customer !== 'string' && !customer.deleted) {
-              customerEmailForProfile = customer.email || null;
-            }
-          } catch {
-            // ignore; profile created without email
-          }
-        }
-        await ensureProfileExists(db, resolvedUserId, customerEmailForProfile);
+        await ensureProfileExists(db, resolvedUserId);
 
         if (stripeCustomerId) {
           await db.execute('update profiles set stripe_customer_id = $1 where id = $2', [

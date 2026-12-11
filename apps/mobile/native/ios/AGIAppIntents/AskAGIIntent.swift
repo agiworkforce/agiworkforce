@@ -6,9 +6,12 @@ import Security
 struct AskAGIIntent: AppIntent {
     static var title: LocalizedStringResource = "Ask AGI Mobile"
     static var description = IntentDescription(
-        "Ask AGI Mobile a question and hear the answer without opening the app. Turn on Ask from Siri in the app first."
+        "Ask AGI Mobile a question and hear the answer without opening the app. Turn it on first in AGI Mobile, under Settings, Security and login."
     )
     static var openAppWhenRun: Bool = false
+    // The Ask token is readable after the first unlock, so without a policy a locked phone would
+    // answer in the account's name. Siri asks the person to unlock first.
+    static var authenticationPolicy: IntentAuthenticationPolicy { .requiresAuthentication }
 
     @Parameter(
         title: "Question",

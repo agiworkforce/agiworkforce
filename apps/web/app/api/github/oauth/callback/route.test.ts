@@ -73,6 +73,8 @@ import { GET } from './route';
 import { getClerkAuthUser } from '@/lib/api-auth';
 
 const OAUTH_STATE = 'b'.repeat(64);
+const STATE_COOKIE = '__Host-github_oauth_state';
+const PENDING_COOKIE = '__Host-github_pending_installation_id';
 
 function callbackRequest(query = `code=one-time-code&state=${OAUTH_STATE}`): NextRequest {
   return new NextRequest(`http://localhost:3000/api/github/oauth/callback?${query}`);
@@ -82,8 +84,8 @@ describe('GitHub OAuth callback ownership proof', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mocks.cookieValues.clear();
-    mocks.cookieValues.set('github_oauth_state', OAUTH_STATE);
-    mocks.cookieValues.set('github_pending_installation_id', '987654');
+    mocks.cookieValues.set(STATE_COOKIE, `${OAUTH_STATE}.user-1`);
+    mocks.cookieValues.set(PENDING_COOKIE, '987654.user-1');
     mocks.cookieGet.mockImplementation((name: string) => {
       const value = mocks.cookieValues.get(name);
       return value === undefined ? undefined : { value };
@@ -100,9 +102,36 @@ describe('GitHub OAuth callback ownership proof', () => {
       accountType: 'Organization',
       verifiedRepositories: ['verified-org/app'],
       writableRepositories: ['verified-org/app'],
+      installationAuthority: 'none',
     });
     mocks.query.mockResolvedValue([{ id: 'row-1' }]);
     mocks.appInstallOwner.mockResolvedValue(null);
+  });
+
+  it('ignores a state cookie without the host prefix, as a sibling subdomain could plant it', async () => {
+    mocks.cookieValues.clear();
+    mocks.cookieValues.set('github_oauth_state', OAUTH_STATE);
+    mocks.cookieValues.set('github_pending_installation_id', '987654');
+
+    const response = await GET(callbackRequest());
+
+    expect(response.headers.get('location')).toBe(
+      'http://localhost:3000/connectors?github=invalid_state',
+    );
+    expect(mocks.exchangeCode).not.toHaveBeenCalled();
+    expect(mocks.query).not.toHaveBeenCalled();
+  });
+
+  it('ignores a state cookie that another account started', async () => {
+    mocks.cookieValues.set(STATE_COOKIE, `${OAUTH_STATE}.attacker`);
+    mocks.cookieValues.set(PENDING_COOKIE, '987654.attacker');
+
+    const response = await GET(callbackRequest());
+
+    expect(response.headers.get('location')).toBe(
+      'http://localhost:3000/connectors?github=invalid_state',
+    );
+    expect(mocks.exchangeCode).not.toHaveBeenCalled();
   });
 
   it('rejects a state mismatch before exchanging the code', async () => {
@@ -116,7 +145,7 @@ describe('GitHub OAuth callback ownership proof', () => {
   });
 
   it('rejects a malformed state even when the cookie and query happen to match', async () => {
-    mocks.cookieValues.set('github_oauth_state', 'short-state');
+    mocks.cookieValues.set(STATE_COOKIE, 'short-state.user-1');
 
     const response = await GET(callbackRequest('code=one-time-code&state=short-state'));
 
@@ -180,6 +209,7 @@ describe('GitHub OAuth callback ownership proof', () => {
       'Organization',
       ['verified-org/app'],
       ['verified-org/app'],
+      'none',
     ]);
   });
 
@@ -201,7 +231,7 @@ describe('GitHub OAuth callback ownership proof', () => {
 
     const [sql, params] = mocks.query.mock.calls[0] as [string, unknown[]];
     expect(sql).toMatch(/writable_repositories = excluded\.writable_repositories/);
-    expect(params.at(-1)).toEqual(['verified-org/app']);
+    expect(params[5]).toEqual(['verified-org/app']);
   });
 
   it('consumes the OAuth state and pending id so a successful callback cannot replay', async () => {
@@ -212,8 +242,8 @@ describe('GitHub OAuth callback ownership proof', () => {
     expect(replayResponse.headers.get('location')).toContain('github=invalid_state');
     expect(mocks.exchangeCode).toHaveBeenCalledOnce();
     expect(mocks.query).toHaveBeenCalledOnce();
-    expect(mocks.cookieValues.has('github_oauth_state')).toBe(false);
-    expect(mocks.cookieValues.has('github_pending_installation_id')).toBe(false);
+    expect(mocks.cookieValues.has(STATE_COOKIE)).toBe(false);
+    expect(mocks.cookieValues.has(PENDING_COOKIE)).toBe(false);
   });
 
   it('handles a user-denied authorization without exchanging or persisting', async () => {
@@ -226,7 +256,7 @@ describe('GitHub OAuth callback ownership proof', () => {
     );
     expect(mocks.exchangeCode).not.toHaveBeenCalled();
     expect(mocks.query).not.toHaveBeenCalled();
-    expect(mocks.cookieValues.has('github_oauth_state')).toBe(false);
+    expect(mocks.cookieValues.has(STATE_COOKIE)).toBe(false);
   });
 
   it('fails closed when the one-time code exchange fails', async () => {
@@ -239,7 +269,7 @@ describe('GitHub OAuth callback ownership proof', () => {
     );
     expect(mocks.findInstallation).not.toHaveBeenCalled();
     expect(mocks.query).not.toHaveBeenCalled();
-    expect(mocks.cookieValues.has('github_oauth_state')).toBe(false);
+    expect(mocks.cookieValues.has(STATE_COOKIE)).toBe(false);
   });
 
   it('does not reassign an installation already verified for another AGI account', async () => {
@@ -272,6 +302,19 @@ describe('GitHub OAuth callback ownership proof', () => {
     expect(mocks.query).not.toHaveBeenCalled();
   });
 
+  it("another user's browser completing the callback records nothing on the starter's row", async () => {
+    mocks.appInstallOwner.mockResolvedValue('attacker');
+
+    const response = await GET(callbackRequest());
+
+    const location = new URL(response.headers.get('location') ?? '');
+    expect(location.searchParams.get('code')).toBe('one-time-code');
+    expect(getClerkAuthUser).not.toHaveBeenCalled();
+    expect(mocks.exchangeCode).not.toHaveBeenCalled();
+    expect(mocks.findInstallation).not.toHaveBeenCalled();
+    expect(mocks.query).not.toHaveBeenCalled();
+  });
+
   it('passes a denied app authorization back as denied without the code', async () => {
     mocks.appInstallOwner.mockResolvedValue('user-1');
 
@@ -280,5 +323,6 @@ describe('GitHub OAuth callback ownership proof', () => {
     const location = new URL(response.headers.get('location') ?? '');
     expect(location.searchParams.get('error')).toBe('denied');
     expect(location.searchParams.get('code')).toBeNull();
+    expect(mocks.exchangeCode).not.toHaveBeenCalled();
   });
 });

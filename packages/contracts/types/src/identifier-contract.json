@@ -87,6 +87,10 @@
   ],
   "mintedElsewhereKeys": [
     {
+      "table": "ad_turn_facts",
+      "mintedBy": "the assistant message's id, minted by crypto.randomUUID() in resolveClientMessageId in apps/web/lib/hooks/useChatStream.ts before the turn starts, sent as assistant_message_id, accepted by the request schema in apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts and carried to scheduleAdTurnFacts in assistant-turn-persistence.ts; the facts row is keyed on the message it describes"
+    },
+    {
       "table": "cloud_agent_run_budgets",
       "mintedBy": "cloud_agent_runs.id, one budget row per run"
     },

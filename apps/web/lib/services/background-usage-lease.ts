@@ -33,7 +33,9 @@ export interface BackgroundUsageLease {
    * Settles at zero for the account. `absorbed` is passed when the provider
    * already returned and billed the call but its answer cannot be used: the
    * account still pays nothing, and the provider spend is recorded as absorbed
-   * cost rather than lost.
+   * cost rather than lost. A call that fails after `providerStarted()` with no
+   * usage to report is still recorded, estimated at the call's admission figure,
+   * the estimate lease recovery books for a call in flight (0449).
    */
   failed(record: Record<string, unknown>, absorbed?: BackgroundUsageAbsorbed): Promise<void>;
 }
@@ -45,6 +47,9 @@ export interface BackgroundUsageAbsorbed {
   usage: TokenUsage;
   reason: string;
 }
+
+/** The reason a failed call's cost row carries when no usage came back to price it. */
+export const BACKGROUND_FAILURE_USAGE_UNKNOWN = 'provider_failed_usage_unknown';
 
 function absorbedMicrousd(absorbed: BackgroundUsageAbsorbed): number {
   return LLMCostCalculator.calculateCostMicrousd(
@@ -72,26 +77,36 @@ export async function reserveBackgroundUsage(input: {
   quotaFeature?: string;
   /** The chat or session the call served, carried onto its cost row. */
   attribution?: UsageAttribution;
+  /** The request's network (`clientNetworkIdentifier`), for the Free per-network cap. */
+  networkId?: string | null;
 }): Promise<BackgroundUsageLease> {
+  // The owner's rule (BILLING-BACKGROUND-FAILURE-COST-ROW-01): a call that
+  // fails after the provider started is never charged, and its provider cost is
+  // always recorded. With no usage back, that cost is the call's admission
+  // estimate, the same figure lease recovery books for a call in flight.
+  const admissionMicrousd = LLMCostCalculator.calculateCostMicrousd(
+    input.provider,
+    input.model,
+    {
+      promptTokens: input.estimatedPromptTokens,
+      completionTokens: input.maxOutputTokens,
+      totalTokens: input.estimatedPromptTokens + input.maxOutputTokens,
+    },
+    undefined,
+    input.routeId,
+  );
+  let providerStarted = false;
+
   if (isFreePlanTier(input.planTier)) {
     const begun = await beginFreeTrialRequest({
       userId: input.userId,
       requestId: input.idempotencyKey,
-      estimatedMicrousd: LLMCostCalculator.calculateCostMicrousd(
-        input.provider,
-        input.model,
-        {
-          promptTokens: input.estimatedPromptTokens,
-          completionTokens: input.maxOutputTokens,
-          totalTokens: input.estimatedPromptTokens + input.maxOutputTokens,
-        },
-        undefined,
-        input.routeId,
-      ),
+      estimatedMicrousd: admissionMicrousd,
       leaseSeconds: input.leaseSeconds,
       provider: input.provider,
       model: input.model,
       feature: 'background',
+      ...(input.networkId ? { networkId: input.networkId } : {}),
       // The Free reservation keeps a conversation as a uuid column.
       ...(input.attribution?.sessionId && UUID.test(input.attribution.sessionId)
         ? { conversationId: input.attribution.sessionId }
@@ -123,7 +138,10 @@ export async function reserveBackgroundUsage(input: {
     }
     const reservation = begun.reservation;
     return {
-      providerStarted: () => Promise.resolve(),
+      providerStarted: () => {
+        providerStarted = true;
+        return Promise.resolve();
+      },
       completed: async ({ provider, model, routeId, usage }) => {
         await settleFreeTrialRequest({
           reservation,
@@ -144,6 +162,17 @@ export async function reserveBackgroundUsage(input: {
         });
       },
       failed: async (_record, absorbed) => {
+        if (!absorbed && providerStarted) {
+          await settleFreeTrialRequest({
+            reservation,
+            outcome: 'failed',
+            provider: input.provider,
+            model: input.model,
+            usage: { promptTokens: 0, completionTokens: 0, totalTokens: 0 },
+            cost: { tokenMicrousd: 0, toolMicrousd: 0, absorbedMicrousd: admissionMicrousd },
+          });
+          return;
+        }
         if (!absorbed || absorbed.usage.totalTokens <= 0) {
           await settleFreeTrialRequest({ reservation, outcome: 'failed' });
           return;
@@ -181,7 +210,10 @@ export async function reserveBackgroundUsage(input: {
   });
   const attribution = input.attribution ? { attribution: input.attribution } : {};
   return {
-    providerStarted: () => markManagedUsageProviderStarted(reservation),
+    providerStarted: async () => {
+      await markManagedUsageProviderStarted(reservation);
+      providerStarted = true;
+    },
     completed: async ({ provider, model, routeId, usage, record }) => {
       await finalizeManagedUsageRequest({
         ...reservation,
@@ -209,7 +241,12 @@ export async function reserveBackgroundUsage(input: {
               absorbedProviderCostMicrousd: absorbedMicrousd(absorbed),
               absorbedReason: absorbed.reason,
             }
-          : {}),
+          : !absorbed && providerStarted
+            ? {
+                absorbedProviderCostMicrousd: admissionMicrousd,
+                absorbedReason: BACKGROUND_FAILURE_USAGE_UNKNOWN,
+              }
+            : {}),
       });
     },
   };

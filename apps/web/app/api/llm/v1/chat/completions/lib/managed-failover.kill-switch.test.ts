@@ -24,7 +24,10 @@ vi.mock('@/lib/server/neon-db', async (importOriginal) => ({
   ...(await importOriginal<NeonDbModule>()),
   getNeonDb: () => db,
 }));
-vi.mock('@/lib/model-tiers', () => ({ canAccessModel: () => true }));
+vi.mock('@/lib/model-tiers', async (importOriginal) => ({
+  ...(await importOriginal<ModelTiersModule>()),
+  canAccessModel: () => true,
+}));
 vi.mock('./request-processor', async (importOriginal) => ({
   ...(await importOriginal<ScanModule0>()),
   resolveRequestEffort: vi.fn(() => undefined),
@@ -37,6 +40,7 @@ import { modelKillSwitchKey } from '@/lib/feature-flags/kill-switches';
 import { createFailoverPlan } from './managed-failover';
 import type { FailoverRoute } from './failover-plan';
 import type { ProcessedRequest } from './request-processor';
+type ModelTiersModule = typeof import('@/lib/model-tiers');
 
 const NON_CHAT_TYPES: ReadonlySet<string> = new Set([
   'image',

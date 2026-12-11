@@ -108,6 +108,27 @@ describe('/api/custom-agents/[id]/share', () => {
     });
   });
 
+  it('GET also lists a grantee beyond the first page or gone from the workspace, so a save keeps them', async () => {
+    const BEYOND = 'user_beyond_the_page';
+    const GONE = 'user_who_left';
+    mocks.readAgentAccess.mockResolvedValue(new Set([TEAMMATE, BEYOND, GONE]));
+    mocks.serviceQuery.mockImplementation(async (sql: string) =>
+      sql.includes('from public.profiles')
+        ? [{ id: BEYOND, email: 'beyond@example.com', display_name: 'Beyond' }]
+        : [{ name: 'Acme' }],
+    );
+
+    const body = (await (await GET(agentRequest(PATH), agentContext())).json()) as {
+      members: Array<{ userId: string; name: string; hasAccess: boolean }>;
+    };
+
+    expect(body.members.map((member) => [member.userId, member.name, member.hasAccess])).toEqual([
+      [TEAMMATE, 'teammate@example.com', true],
+      [BEYOND, 'Beyond', true],
+      [GONE, GONE, true],
+    ]);
+  });
+
   it('GET answers a personal agent with no workspace and no people', async () => {
     mocks.requireOwnedAgent.mockResolvedValue(agentRow({ organization_id: null }));
     const response = await GET(agentRequest(PATH), agentContext());

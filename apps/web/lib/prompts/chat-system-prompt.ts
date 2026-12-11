@@ -1977,7 +1977,7 @@ const V31_SECTIONS: ChatSystemPromptSections = {
 
 /**
  * v32 is v31 with the phone's Settings named as it is grouped from 2026-12-04
- * (D-2026-12-04-01): Memory, Personalization, Connectors and Capabilities sit
+ * (D-2026-12-04-02): Memory, Personalization, Connectors and Capabilities sit
  * under Customize, Privacy under Data controls, Usage and the plan section
  * under Account, and Help Center in the menu behind the info button. An older
  * build still lists them on Settings itself, and the server cannot tell which

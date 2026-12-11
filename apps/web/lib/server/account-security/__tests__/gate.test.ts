@@ -92,7 +92,8 @@ vi.mock('@/lib/server/account-security/webauthn', async (importOriginal) => ({
   verifyAssertion: async ({ credentials }: { credentials: { id: string }[] }) =>
     state.attackerPasskeys && credentials[0] ? { credential: credentials[0], signCount: 1 } : null,
 }));
-vi.mock('@/lib/server/desktop-sign-in', () => ({
+vi.mock('@/lib/server/desktop-sign-in', async (importOriginal) => ({
+  ...(await importOriginal<DesktopSignInModule>()),
   DESKTOP_SIGN_IN_GRANT_TTL_SECONDS: vi.fn(),
   isDesktopSignInCode: vi.fn(),
   isDesktopSignInVerifier: vi.fn(),
@@ -269,6 +270,7 @@ import {
   prepareRecoveryKeys,
   type AccountSecurityCaller,
 } from '../service';
+type DesktopSignInModule = typeof import('@/lib/server/desktop-sign-in');
 
 function browserRequest(): NextRequest {
   return new NextRequest('https://agiworkforce.com/api/chat/conversations');

@@ -32,6 +32,7 @@ vi.mock('@/lib/observability/metrics', async (importOriginal) => ({
 
 import { runToolLoop, toolSpanStatus } from './tool-loop';
 import type { ProcessedRequest } from './request-processor';
+import { TEST_KILL_SWITCH_SUBJECT } from './__fixtures__/kill-switch-subject';
 
 const CONVERSATION_ID = 'conv-observability-1';
 const REQUEST_ID = 'req-observability-1';
@@ -82,6 +83,7 @@ function callerTool(name: string) {
 function makeProcessed(callerTools: unknown[]): ProcessedRequest {
   const messages = [{ role: 'user', content: 'Open the pricing page.' }];
   return {
+    killSwitchSubject: TEST_KILL_SWITCH_SUBJECT,
     chatSurface: 'chrome' as const,
     requestId: REQUEST_ID,
     chatRequest: { model: 'fixture-model', messages, stream: true, tools: callerTools },

@@ -1,5 +1,6 @@
 import { storage, whenMmkvReady } from '@/lib/mmkv';
 import { SET_ASIDE_MARKER } from '@/storage/unreadableFiles';
+import { clearRouteHandoffs } from '@/src/navigation/routeHandoff';
 
 const CLOUD_ACCOUNT_STORE_NAMES = [
   'chat-message-store-cloud',
@@ -272,6 +273,14 @@ function clearLocalCloudAccountStateNow({ keepUnsentWork }: ClearCloudAccountOpt
     const { useWaitlistStore } = require('@/src/features/waitlist/store');
     useWaitlistStore.getState().clear();
   });
+
+  runTeardownStep('retained data exports', () => {
+    const { purgeDsarTemporaryFiles } = require('@/services/dsarTemporaryFile');
+    // The teardown is synchronous, so the removal runs on its own and reports its own failure.
+    void purgeDsarTemporaryFiles().catch((error: unknown) => {
+      console.warn('[auth] Failed to clear Cloud retained data exports state:', error);
+    });
+  });
   /* eslint-enable @typescript-eslint/no-require-imports */
 }
 
@@ -286,6 +295,9 @@ function runNowAndOnceStorageIsReady(teardown: () => void): void {
 }
 
 export function clearLocalCloudAccountState(options: ClearCloudAccountOptions = {}): void {
+  // Held in memory only, so one clear is enough; the run repeated once storage
+  // is ready would drop a link the next account staged in between.
+  runTeardownStep('route handoffs', clearRouteHandoffs);
   runNowAndOnceStorageIsReady(() => clearLocalCloudAccountStateNow(options));
 }
 

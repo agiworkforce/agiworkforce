@@ -27,6 +27,7 @@ vi.mock('@/lib/services/managed-usage-request-service', async (importOriginal) =
 
 import { runToolLoop } from './tool-loop';
 import type { ProcessedRequest } from './request-processor';
+import { TEST_KILL_SWITCH_SUBJECT } from './__fixtures__/kill-switch-subject';
 
 const SETTLE_TICKS = 6;
 
@@ -73,6 +74,7 @@ async function settle(): Promise<void> {
 
 function makeProcessed(): ProcessedRequest {
   return {
+    killSwitchSubject: TEST_KILL_SWITCH_SUBJECT,
     chatSurface: 'web' as const,
     requestId: 'req-narration-1',
     chatRequest: { model: 'gpt-test', messages: [], stream: true } as never,

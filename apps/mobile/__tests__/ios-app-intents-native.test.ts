@@ -281,6 +281,40 @@ describe('native Shortcuts copy', () => {
     expect(readNative(relPath)).not.toMatch(/on[- ]device|offline AI|locally/i);
   });
 
+  // App Store Connect rejects an upload (ITMS-90626) whose App Intent titles,
+  // descriptions, parameters, summaries or phrases contain "Siri" or "Apple".
+  it.each(intentSources)('%s keeps Siri and Apple out of its intent metadata', (relPath) => {
+    const source = readNative(relPath).replace(/\/\/.*$/gm, '');
+    const metadata = [
+      ...source.matchAll(
+        /\b(?:title|description|shortTitle|displayName)\s*:\s*(?:LocalizedStringResource\s*=\s*)?"([^"]*)"/g,
+      ),
+      ...source.matchAll(/\b(?:title|description)\s*=\s*"([^"]*)"/g),
+      ...source.matchAll(/IntentDescription\(\s*"([^"]*)"/g),
+      ...source.matchAll(/Summary\(\s*"([^"]*)"/g),
+      ...source.matchAll(/IntentDialog\(\s*"([^"]*)"/g),
+      ...[...source.matchAll(/phrases:\s*\[([^\]]*)\]/g)].flatMap((block) => [
+        ...(block[1] ?? '').matchAll(/"([^"]*)"/g),
+      ]),
+    ].map((match) => match[1] ?? '');
+    expect(metadata.filter((text) => /\b(?:siri|apple)\b/i.test(text))).toEqual([]);
+  });
+
+  // MOBILE-SIRI-DEVICE-LOCK-ADMISSION-01: the one intent that answers without opening the app.
+  it('makes Ask AGI require an unlocked device and leaves no background intent without a policy', () => {
+    const ask = readNative('AGIAppIntents/AskAGIIntent.swift');
+    expect(ask).toMatch(
+      /static var authenticationPolicy: IntentAuthenticationPolicy \{ \.requiresAuthentication \}/,
+    );
+    for (const fileName of fs.readdirSync(path.join(nativeRoot, 'AGIAppIntents'))) {
+      if (!fileName.endsWith('Intent.swift')) continue;
+      const source = readNative(`AGIAppIntents/${fileName}`);
+      if (/static var openAppWhenRun: Bool = false/.test(source)) {
+        expect(source).toContain('static var authenticationPolicy: IntentAuthenticationPolicy');
+      }
+    }
+  });
+
   it('tells a Siri user which switch to turn on instead of asking a signed-in person to sign in', () => {
     const ask = readNative('AGIAppIntents/AskAGIIntent.swift');
     expect(ask).not.toContain('Open AGI Mobile to sign in.');

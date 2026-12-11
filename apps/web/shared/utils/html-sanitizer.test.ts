@@ -7,6 +7,7 @@ import {
   sanitizeHtmlForSandbox,
   buildSandboxSrcDoc,
   hasXSSRisk,
+  sanitizeNotebookOutputHTML,
 } from './html-sanitizer';
 
 function hasScript(html: string): boolean {
@@ -652,5 +653,75 @@ describe('buildSandboxSrcDoc, SSR safety (DOMPurify hooks API unavailable)', () 
     const out = buildSandboxSrcDoc('<body><button id="b">x</button><script>1</script></body>');
     expect(typeof out).toBe('string');
     expect(out.toLowerCase()).toContain('<script');
+  });
+});
+
+describe('sanitizeNotebookOutputHTML, a sandbox DataFrame repr reaches the page inert', () => {
+  it('strips scripts, event handlers and inline styles', () => {
+    const out = sanitizeNotebookOutputHTML(
+      '<table style="position:fixed"><tr><td onclick="steal()">1</td></tr></table><script>steal()</script>',
+    );
+    expect(hasScript(out)).toBe(false);
+    expect(hasEventHandler(out)).toBe(false);
+    expect(out).not.toMatch(/style\s*=/i);
+    expect(out).toContain('<td>1</td>');
+  });
+
+  it('keeps an inline image and drops a remote image source', () => {
+    const inline = 'data:image/png;base64,iVBORw0KGgo=';
+    const out = sanitizeNotebookOutputHTML(
+      `<img src="${inline}" alt="plot"><img src="https://collector.example/pixel.png" alt="beacon">`,
+    );
+    expect(out).toContain(`src="${inline}"`);
+    expect(out).not.toContain('collector.example');
+    expect(out).toContain('alt="beacon"');
+  });
+
+  it('drops a paint that fetches a remote resource and keeps a local gradient reference', () => {
+    const out = sanitizeNotebookOutputHTML(
+      '<svg><path fill="url(https://collector.example/p.svg#g)" stroke="url(#local)" d="M0 0"></path></svg>',
+    );
+    expect(out).not.toContain('collector.example');
+    expect(out).toContain('stroke="url(#local)"');
+  });
+
+  it('returns nothing for empty input', () => {
+    expect(sanitizeNotebookOutputHTML('')).toBe('');
+  });
+});
+
+describe('sanitizer, resource hints that no CSP directive governs', () => {
+  const rels = (html: string) =>
+    [...new DOMParser().parseFromString(html, 'text/html').querySelectorAll('link')].map((link) =>
+      link.getAttribute('rel'),
+    );
+
+  it('drops every link relation that is not a stylesheet or an icon', () => {
+    const hostile = [
+      '<link rel="dns-prefetch" href="//d4t4.attacker.example">',
+      '<link rel="preconnect" href="https://d4t4.attacker.example">',
+      '<link rel="prefetch" href="https://d4t4.attacker.example/x">',
+      '<link rel="prerender" href="https://d4t4.attacker.example/x">',
+      '<link rel="stylesheet dns-prefetch" href="https://cdn.jsdelivr.net/a.css">',
+      '<link rel="DNS-Prefetch" href="//d4t4.attacker.example">',
+      '<link href="//d4t4.attacker.example">',
+    ].join('');
+
+    expect(rels(sanitizeHtmlForSandbox(`${hostile}<p>kept</p>`))).toEqual([]);
+    expect(rels(buildSandboxSrcDoc(`${hostile}<p>kept</p>`))).toEqual([]);
+    expect(sanitizeHtmlForSandbox(`${hostile}<p>kept</p>`)).toContain('kept');
+  });
+
+  it('keeps the stylesheets and icons a page loads from the CDN hosts', () => {
+    const html =
+      '<link rel="stylesheet" href="https://cdn.jsdelivr.net/a.css"><link rel="icon" href="data:,"><p>x</p>';
+
+    expect(rels(sanitizeHtmlForSandbox(html))).toEqual(['stylesheet', 'icon']);
+  });
+
+  it('tells the artifact frame not to prefetch DNS', () => {
+    expect(buildSandboxSrcDoc('<p>x</p>')).toContain(
+      '<meta http-equiv="x-dns-prefetch-control" content="off">',
+    );
   });
 });

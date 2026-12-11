@@ -30,6 +30,7 @@ vi.mock('@/lib/e2b/runtime', async (importOriginal) => ({
 
 import { outputLimitRetryCeiling, runToolLoop } from './tool-loop';
 import type { ProcessedRequest } from './request-processor';
+import { TEST_KILL_SWITCH_SUBJECT } from './__fixtures__/kill-switch-subject';
 
 const alwaysReasoning: ModelMetadata = (() => {
   const model = listCanonicalModels().find(
@@ -52,6 +53,7 @@ const xhighCap = resolveTurnOutputTokens(
 
 function processedAtXhigh(): ProcessedRequest {
   return {
+    killSwitchSubject: TEST_KILL_SWITCH_SUBJECT,
     chatSurface: 'web' as const,
     requestId: 'req-reasoning-retry-1',
     chatRequest: { model: alwaysReasoning.id, messages: [], stream: true } as never,

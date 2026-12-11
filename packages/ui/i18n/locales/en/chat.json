@@ -575,8 +575,11 @@
   },
   "contextWindowFull": {
     "full": "This chat is full.",
+    "almostFull": "This chat is almost full.",
     "summaryFailed": "Couldn't summarize this chat.",
-    "localOrOwnKey": "Full. This chat can't be summarized."
+    "localOrOwnKey": "Full. This chat can't be summarized.",
+    "newChatWithSummary": "New chat with summary",
+    "upgradeToContinue": "Upgrade to continue here"
   },
   "continuedFrom": {
     "withTitle": "Continued from {{title}}",

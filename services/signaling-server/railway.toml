@@ -46,6 +46,10 @@ SIGNALING_WS_PATH = "/ws"
 # - SIGNALING_INTERNAL_SECRET (bearer secret for /pairings and for no-Origin clients)
 #
 # REQUIRED before the first production deploy:
+# - TRUST_PROXY and TRUSTED_PROXY_HOPS. The relay refuses to start in production until
+#   TRUST_PROXY is "true" or "false". Railway does not publish which header carries the
+#   client or how many hops write it, so measure both on the live service and declare them
+#   here; never guess a hop count, or every client shares one limit and blacklist entry.
 # - ALLOWED_ORIGINS (comma-separated list of the exact Origin headers the desktop and
 #   mobile clients send). It is deliberately not defaulted here: with an empty
 #   allow-list the server rejects every Origin-bearing WebSocket handshake

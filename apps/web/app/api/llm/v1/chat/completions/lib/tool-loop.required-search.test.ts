@@ -53,12 +53,20 @@ import { logger } from '@/lib/logger';
 import { REQUIRED_SEARCH_RETRY_DIRECTIVE } from '@/lib/web-search/required-search';
 import { WEB_SEARCH_TOOL, webSearchToolDef } from '@/lib/web-search/web-search-tool';
 import type { ProcessedRequest } from './request-processor';
+import { TEST_KILL_SWITCH_SUBJECT } from './__fixtures__/kill-switch-subject';
+
+// No operator switch is defined here; the store read is kept off the stubbed network.
+vi.mock('@/lib/feature-flags/capability-gate', async (importOriginal) => ({
+  ...(await importOriginal<CapabilityGateModule>()),
+  assertCapabilityAvailable: vi.fn(async () => undefined),
+}));
 import { ManagedUsageRequestError } from '@/lib/services/managed-usage-request-service';
 import { getDefaultModelFor, getModelMetadataById } from '@agiworkforce/types';
 import {
   DECLINED_WEB_SEARCH_ANSWER,
   WEB_SEARCH_NOT_PERFORMED_CODE,
 } from '@agiworkforce/cloud-contracts';
+type CapabilityGateModule = typeof import('@/lib/feature-flags/capability-gate');
 
 const FREE_PLAN_TIER = 'free';
 const freePlanModel = getModelMetadataById(getDefaultModelFor(FREE_PLAN_TIER, 'chat'));
@@ -156,6 +164,7 @@ function makeProcessed(overrides: {
       tools: [webSearchToolDef()],
       ...(overrides.toolChoice !== undefined ? { tool_choice: overrides.toolChoice } : {}),
     },
+    killSwitchSubject: TEST_KILL_SWITCH_SUBJECT,
   } as unknown as ProcessedRequest;
 }
 

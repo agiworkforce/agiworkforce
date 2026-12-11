@@ -11,7 +11,7 @@ import { formatCount, formatDateTime } from '../lib/operator-format';
 const ENDPOINT = '/api/admin/background-jobs';
 
 const CARD_CLASS = 'rounded-2xl border border-border bg-card p-5';
-const TABLE_WRAP_CLASS = 'overflow-x-auto rounded-2xl border border-border';
+const TABLE_WRAP_CLASS = 'max-w-full min-w-0 overflow-x-auto rounded-2xl border border-border';
 const ACTION_CLASS =
   'rounded-full border border-border px-3 py-1.5 text-sm font-medium transition-colors hover:border-foreground/40 disabled:opacity-50';
 

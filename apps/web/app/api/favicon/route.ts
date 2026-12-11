@@ -7,8 +7,7 @@ import { handleCorsPreflightRequest, withCorsRoute } from '@/lib/cors';
 import { withErrorHandler } from '@/lib/error-handler';
 import { clientIpRateLimitIdentifier, withRateLimit } from '@/lib/rate-limit';
 import { createError } from '@/lib/errors';
-import { getIconForUrl } from '@/lib/connectors/directory/icon-fetch';
-import { probeSiteFavicon } from '@/lib/connectors/directory/favicon-probe';
+import { probeSourceFavicon } from '@/lib/connectors/directory/favicon-probe';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -29,11 +28,17 @@ async function handleGet(request: NextRequest): Promise<NextResponse> {
     throw createError.validation('domain query parameter must be a hostname');
   }
 
-  const iconUrl = await probeSiteFavicon(`https://${domain}`);
-  if (!iconUrl) throw createError.notFound('No icon found for this site');
-
-  const icon = await getIconForUrl(iconUrl);
-  if (!icon) throw createError.notFound('Icon could not be fetched');
+  const admission: { refused: NextResponse | null } = { refused: null };
+  const icon = await probeSourceFavicon(`https://${domain}`, async () => {
+    admission.refused = await withRateLimit(
+      request,
+      'source-favicon-probe',
+      clientIpRateLimitIdentifier(request),
+    );
+    return admission.refused === null;
+  });
+  if (admission.refused) return admission.refused;
+  if (!icon) throw createError.notFound('No icon found for this site');
 
   return new NextResponse(Buffer.from(icon.base64, 'base64'), {
     status: 200,

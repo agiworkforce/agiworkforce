@@ -4,6 +4,16 @@ import path from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 
+import {
+  codeOnly,
+  parseSource,
+  propertyNameText,
+  topLevelDeclarations,
+  typescript,
+  unwrapExpression,
+  walkNodes,
+} from './lib/comment-scan.mjs';
+
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const rootIndex = process.argv.indexOf('--root');
 const scanRoot = rootIndex >= 0 ? path.resolve(process.argv[rootIndex + 1]) : repoRoot;
@@ -17,13 +27,17 @@ const OPERATIONS_TABLE = 'public.cloud_agent_execution_operations';
 // the process dies before the outcome is recorded.
 const EXECUTORS = ['executeCloudAgentOperation', 'claimCloudAgentExecutionOperation'];
 
-// What the claim path must keep doing: bound the replays, and park an unsafe
-// operation whose outcome nobody saw instead of running it again.
+const CLAIM_FUNCTION = 'claimCloudAgentExecutionOperation';
+
+// What the claim function must keep doing: bound the replays, and park an
+// unsafe operation whose outcome nobody saw instead of running it again. Each
+// is read from the claim function's own body, as code: a name it reads, or a
+// literal it compares or writes.
 const CLAIM_PATH_INVARIANTS = [
-  { pattern: /MAX_OPERATION_REPLAY_ATTEMPTS/, why: 'the replay attempt bound' },
-  { pattern: /OPERATION_REPLAY_LIMIT/, why: 'the replay limit refusal' },
-  { pattern: /'unsafe'/, why: 'the unsafe retry-safety branch' },
-  { pattern: /'outcome_unknown'/, why: 'the outcome-unknown parking state' },
+  { identifier: /^MAX_OPERATION_REPLAY_ATTEMPTS$/, why: 'the replay attempt bound' },
+  { identifier: /^OPERATION_REPLAY_LIMIT/, why: 'the replay limit refusal' },
+  { literal: /^unsafe$/, why: 'the unsafe retry-safety branch' },
+  { literal: /^outcome_unknown$|'outcome_unknown'/, why: 'the outcome-unknown parking state' },
 ];
 
 function sourceFiles() {
@@ -45,16 +59,46 @@ function sourceFiles() {
   return out.sort();
 }
 
-function callText(source, openIndex) {
-  let depth = 0;
-  for (let i = openIndex; i < source.length; i += 1) {
-    if (source[i] === '(') depth += 1;
-    else if (source[i] === ')') {
-      depth -= 1;
-      if (depth === 0) return source.slice(openIndex, i + 1);
+function calleeName(call) {
+  const ts = typescript();
+  const callee = call.expression;
+  if (ts.isIdentifier(callee)) return callee.text;
+  if (ts.isPropertyAccessExpression(callee)) return callee.name.text;
+  return null;
+}
+
+/** A direct `retrySafety` property of an object literal the call passes. */
+function statesRetrySafety(call) {
+  const ts = typescript();
+  return call.arguments.some((argument) => {
+    const value = unwrapExpression(argument);
+    return (
+      ts.isObjectLiteralExpression(value) &&
+      value.properties.some(
+        (property) =>
+          (ts.isPropertyAssignment(property) || ts.isShorthandPropertyAssignment(property)) &&
+          propertyNameText(property.name) === 'retrySafety',
+      )
+    );
+  });
+}
+
+/** Names the claim function reads and literals it writes, from its body alone. */
+function claimFunctionEvidence(sourceFile) {
+  const ts = typescript();
+  const declaration = topLevelDeclarations(sourceFile).get(CLAIM_FUNCTION);
+  if (!declaration || declaration.kind !== 'function' || !declaration.body) return null;
+  const identifiers = new Set();
+  const literals = new Set();
+  walkNodes(declaration.body, (node) => {
+    if (ts.isIdentifier(node)) identifiers.add(node.text);
+    else if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) {
+      literals.add(node.text);
+    } else if (ts.isTemplateHead(node) || ts.isTemplateMiddle(node) || ts.isTemplateTail(node)) {
+      literals.add(node.text);
     }
-  }
-  return source.slice(openIndex);
+  });
+  return { identifiers, literals };
 }
 
 const findings = [];
@@ -63,25 +107,37 @@ let claimPathSeen = false;
 
 for (const file of sourceFiles()) {
   const source = fs.readFileSync(path.join(scanRoot, file), 'utf8');
+  const relevant =
+    file === CLAIM_PATH ||
+    source.includes(OPERATIONS_TABLE) ||
+    EXECUTORS.some((name) => source.includes(name));
+  if (!relevant) continue;
+  const sourceFile = parseSource(source, file);
+  const ts = typescript();
 
-  for (const name of EXECUTORS) {
-    for (const match of source.matchAll(new RegExp(`\\b${name}\\s*(<[^(]*>)?\\s*\\(`, 'g'))) {
-      const openIndex = source.indexOf('(', (match.index ?? 0) + name.length);
-      if (openIndex < 0) continue;
-      const text = callText(source, openIndex);
-      // The declaration itself carries the parameter rather than an argument.
-      const before = source.slice(Math.max(0, (match.index ?? 0) - 40), match.index ?? 0);
-      if (/\b(function|const|let)\s*$/.test(before)) continue;
-      calls += 1;
-      if (/\bretrySafety\s*(:|,|\})/.test(text)) continue;
-      findings.push(`${file}: ${name} runs an external step without stating its retry safety`);
-    }
-  }
+  walkNodes(sourceFile, (node) => {
+    if (!ts.isCallExpression(node)) return;
+    const name = calleeName(node);
+    if (!EXECUTORS.includes(name)) return;
+    calls += 1;
+    if (statesRetrySafety(node)) return;
+    findings.push(`${file}: ${name} runs an external step without stating its retry safety`);
+  });
 
   if (file === CLAIM_PATH) {
     claimPathSeen = true;
+    const evidence = claimFunctionEvidence(sourceFile);
+    if (evidence === null) {
+      findings.push(
+        `${file}: declares no ${CLAIM_FUNCTION} function, so nothing bounds a replay or parks an unknown outcome`,
+      );
+      continue;
+    }
     for (const invariant of CLAIM_PATH_INVARIANTS) {
-      if (invariant.pattern.test(source)) continue;
+      const held = invariant.identifier
+        ? [...evidence.identifiers].some((name) => invariant.identifier.test(name))
+        : [...evidence.literals].some((text) => invariant.literal.test(text));
+      if (held) continue;
       findings.push(`${file}: lost ${invariant.why}, so an unknown outcome can be replayed`);
     }
     continue;
@@ -89,8 +145,9 @@ for (const file of sourceFiles()) {
 
   // Only the claim path may put an operation back into flight. Anywhere else,
   // a write of 'running' is a second worker starting a step nobody leased.
-  if (!source.includes(OPERATIONS_TABLE)) continue;
-  for (const sqlMatch of source.matchAll(/`([^`]*)`/g)) {
+  const code = codeOnly(sourceFile);
+  if (!code.includes(OPERATIONS_TABLE)) continue;
+  for (const sqlMatch of code.matchAll(/`([^`]*)`/g)) {
     const sql = sqlMatch[1];
     if (!sql.includes(OPERATIONS_TABLE)) continue;
     if (!/\bstatus\s*=\s*'running'/.test(sql)) continue;
