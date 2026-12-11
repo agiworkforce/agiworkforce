@@ -41,6 +41,16 @@ Web, Desktop, services, provider packages, and shared chat/runtime surfaces.
   upstream calls; it calls `resolveAutoRoute` for `selected` and shares its
   ranking helpers for `candidates`, so the preview can never name a different
   winner than the real decision would reach.
+  A task's preferred slots and the tier fallback slot are preferences: when the
+  account cannot use any of them, Auto walks the rest of the tier's ladder under
+  the same admission before returning `no_eligible_route`.
+- `src/unavailable-route-message.ts` - `describeUnavailableAutoRoute`, the
+  plain-words sentence a surface shows for an unavailable decision, and the
+  only copy of it (mobile uses it). It reads the decision's per-model
+  `refusals`: it names a capability when every refused model lacked one, and a
+  workspace policy only when it refused every route of a model that could
+  have answered.
+  `reasons` are diagnostics that name catalog ids; never show them to a person.
 - `src/classify.ts` - local task classifier and conversation-pivot logic.
 - `src/model-switch-cache.ts` - pure cache-reset warning policy for model changes.
 - `src/pricing.ts` - compatibility pricing and lifecycle helpers.

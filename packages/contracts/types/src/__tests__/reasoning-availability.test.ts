@@ -43,11 +43,11 @@ const anthropicMaxEffortModelId = requireCatalogValue(
   )?.id,
   'an Anthropic model with max reasoning effort',
 );
-const nonReasoningSearchModelId = requireCatalogValue(
+const nonReasoningModelId = requireCatalogValue(
   Object.values(modelsCatalog.models).find(
-    (model) => model.provider === 'perplexity' && !model.reasoning?.capable,
+    (model) => model.reasoning?.capable === false && model.reasoning.control === 'none',
   )?.id,
-  'a non-reasoning search model',
+  'a model with reasoning off',
 );
 
 describe('per-model reasoning capability', () => {
@@ -67,7 +67,7 @@ describe('per-model reasoning capability', () => {
   });
 
   it('hides effort for a non-reasoning model', () => {
-    const r = getModelReasoning(nonReasoningSearchModelId);
+    const r = getModelReasoning(nonReasoningModelId);
     expect(r.capable).toBe(false);
     expect(r.control).toBe('none');
   });

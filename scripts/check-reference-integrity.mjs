@@ -20,6 +20,10 @@ import {
 } from './lib/comment-scan.mjs';
 import { GIT_MAX_BUFFER } from './lib/git-output.mjs';
 import {
+  checkWindow,
+  readExceptions,
+} from '../packages/ai/model-registry/scripts/shutdown-window.mjs';
+import {
   DOCS_CONTENT_RELATIVE_DIR,
   docsManifestPaths,
   siteRouteResolves,
@@ -28,6 +32,23 @@ import {
 const WRITE_BASELINE = process.argv.includes('--write-baseline');
 const AS_JSON = process.argv.includes('--json');
 const ALLOWLIST_PATH = 'scripts/config/reference-integrity-allowlist.json';
+const SHUTDOWN_EXCEPTIONS_PATH =
+  'packages/ai/model-registry/catalog/shutdown-window-exceptions.json';
+const KNOWN_FLAWS_PATH = 'audit/registers/known-flaws.md';
+const MODEL_REGISTRY_PATH = 'packages/ai/model-registry/generated/registry.json';
+
+/**
+ * A shutdown-window exception references a known-flaws row. It fails here when
+ * that row is gone, when the model it names left the catalog or has no date,
+ * or when it was declared before its model entered the window: a guard reads
+ * the working tree, so a register edit needs no test lane to be checked.
+ * The deadline itself is the weekly job's and the package test's business.
+ */
+export function shutdownWindowDeclarationErrors({ registry, exceptions, registerText, today }) {
+  return checkWindow({ registry, exceptions, today, registerText }).stale.map(
+    ({ modelKey, why }) => `${SHUTDOWN_EXCEPTIONS_PATH}: ${modelKey} ${why}`,
+  );
+}
 
 function escapeRegExp(value) {
   return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -484,6 +505,14 @@ export function main() {
   const allowlist = loadAllowlist();
   const errors = [];
   validateAllowlist(allowlist, errors);
+  errors.push(
+    ...shutdownWindowDeclarationErrors({
+      registry: JSON.parse(readText(MODEL_REGISTRY_PATH)),
+      exceptions: readExceptions(),
+      registerText: readText(KNOWN_FLAWS_PATH),
+      today: new Date().toISOString().slice(0, 10),
+    }),
+  );
 
   const intentional = allowlist.intentional ?? [];
   const declared = new Set([
