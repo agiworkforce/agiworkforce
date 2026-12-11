@@ -38,6 +38,7 @@ function plainTurn(
     timestamp: new Date(STARTED),
     sessionId: 'conv-1',
     metadata: {
+      reasoningRequested: true,
       ...(reasoning
         ? { thinkingContent: reasoning, isThinkingStreaming: summary === 'Reasoning' && !content }
         : {}),

@@ -72,9 +72,18 @@ vi.mock('@/lib/server/neon-db', () => ({
     }),
   }),
 }));
-vi.mock('@/lib/services/subscription-service', () => ({
-  SubscriptionService: { getSubscription: mocks.getSubscription },
-}));
+type SubscriptionServiceModule = typeof import('@/lib/services/subscription-service');
+vi.mock('@/lib/services/subscription-service', async (importOriginal) => {
+  const actual = await importOriginal<SubscriptionServiceModule>();
+  // The seat path derives its period through resolvePeriod, so it keeps the real one.
+  return {
+    ...actual,
+    SubscriptionService: {
+      getSubscription: mocks.getSubscription,
+      resolvePeriod: actual.SubscriptionService.resolvePeriod,
+    },
+  };
+});
 vi.mock('@/lib/services/credit-service', () => ({
   CreditSettlementUnavailableError: vi.fn(),
   MICROUSD_PER_LEDGER_CENT: vi.fn(),

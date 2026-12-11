@@ -7,11 +7,12 @@ import {
 } from '@/features/admin/lib/platform-admin-access';
 import { SupportHandoffQueuePanel } from '@/features/support/components/SupportHandoffQueuePanel';
 import { getRequestIdentity } from '@/lib/server/identity';
+import { appPageMetadata } from '@/features/chat/lib/conversation-document-title';
 
 export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
-  title: 'Live support handoff',
+  ...appPageMetadata('Live support handoff'),
   description: 'Take a waiting visitor and answer them in the same conversation they started.',
   robots: { index: false, follow: false },
 };

@@ -20,7 +20,7 @@ What has been documented, read in the code, tested by a person, and what is stil
 | ...with a path whose labels are confirmed in the code | 5818 |
 | Built in the code (item x app) | 7215 |
 | ...seen working by a person | 149 |
-| Open gaps linked to an area | 8546 |
+| Open gaps linked to an area | 8547 |
 
 ## By area
 
@@ -60,7 +60,7 @@ What has been documented, read in the code, tested by a person, and what is stil
 | 33 | [Generated Sites and published applications](../20-features/033-generated-sites-and-published-applications/README.md) | 30 | 10 | yes | 10 | 50 | 31 | 50 | 0 | 92 |
 | 34 | [Search experiences](../20-features/034-search-experiences/README.md) | 32 | 9 | yes | 9 | 75 | 65 | 75 | 3 | 85 |
 | 35 | [Research workspace](../20-features/035-research-workspace/README.md) | 34 | 10 | yes | 10 | 72 | 69 | 72 | 0 | 94 |
-| 36 | [Sources and grounding interface](../20-features/036-sources-and-grounding-interface/README.md) | 25 | 11 | yes | 11 | 43 | 39 | 43 | 0 | 74 |
+| 36 | [Sources and grounding interface](../20-features/036-sources-and-grounding-interface/README.md) | 25 | 11 | yes | 11 | 43 | 39 | 43 | 0 | 75 |
 | 37 | [Notebook and knowledge-workspace product](../20-features/037-notebook-and-knowledge-workspace-product/README.md) | 39 | 12 | yes | 12 | 66 | 56 | 66 | 0 | 76 |
 | 38 | [Learning and study products](../20-features/038-learning-and-study-products/README.md) | 35 | 12 | yes | 12 | 9 | 9 | 9 | 3 | 67 |
 | 39 | [Memory product](../20-features/039-memory-product/README.md) | 32 | 12 | yes | 12 | 127 | 111 | 127 | 0 | 108 |
@@ -136,9 +136,9 @@ What has been documented, read in the code, tested by a person, and what is stil
 ## Checks on this knowledge base
 
 - Pages: 2081 (0 without a metadata header).
-- Links checked: 28013; broken: 0.
-- References to project files checked: 37291; not found: 187 ({'00-start': 11, '20-features': 96, '30-surfaces': 12, '40-systems': 46, '50-competitors': 14, '60-engineering': 1, '70-qa': 7}).
+- Links checked: 28014; broken: 0.
+- References to project files checked: 37296; not found: 187 ({'00-start': 11, '20-features': 96, '30-surfaces': 12, '40-systems': 46, '50-competitors': 14, '60-engineering': 1, '70-qa': 7}).
 - Duplicate identifiers: 0.
-- Relationship map: 24993 nodes, 87863 edges.
+- Relationship map: 24998 nodes, 87873 edges.
 
 Details: [checks.json](checks.json).

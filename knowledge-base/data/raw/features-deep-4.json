@@ -14475,7 +14475,7 @@
                 "Admin turns Public sharing off before an audit; members get a refusal on new links.",
                 "Admin removes one member's access to a shared project.",
                 "Admin selects 'Stop sharing' on a project so everyone loses it.",
-                "Admin leaves Memory off for a regulated workspace."
+                "Admin turns Memory off for a regulated workspace."
               ]
             },
             "user_experience": {
@@ -14515,7 +14515,7 @@
                 "Gate also checks the workspaces that stored the content, so choosing 'personal' does not skip it (managed-compute-gate.ts:437-460).",
                 "Fails closed with 503 when the policy cannot be read (managed-compute-gate.ts:466-490).",
                 "Only new publication is refused; existing links stay reachable (managed-compute-gate.ts doc comment above 466; evaluator.ts:386).",
-                "Memory: no policy row or unreadable row means memory is closed; workspace allow flag false returns the disabled memory policy (managed-memory-context-service.ts:92,115-160,250).",
+                "Memory: no policy row leaves memory open for the workspace and the member's own per-workspace switch decides, which starts off; an unreadable or invisible workspace means memory is closed; workspace allow flag false returns the disabled memory policy (managed-memory-context-service.ts:92,115-160,250).",
                 "Project sharing: share, set per-member access (read, write, none, inherit), and stop sharing; stop deletes the shared row so access ends on the server (shared/projects/[projectId]/route.ts:53,103,179; org-sharing-service.ts:382).",
                 "Rights: sharing.manage, or content.share on an owned project (org-sharing-service.ts:91-110)."
               ],
@@ -14524,7 +14524,7 @@
                 "Publishing and share links are one switch, so there is no way to allow one and block the other."
               ],
               "disconnected_or_disabled": [
-                "Default memory for a workspace without a policy row is off (0164 migration allow_memory default false, 0164_memory_policy_and_context_compaction.sql:27); admins must opt in."
+                "A workspace with no policy row leaves memory on for the workspace, an owner or admin can turn it off, and each member's own switch for that workspace starts off (managed-memory-context-service.ts; docs/decisions/2026-12-09-workspace-memory-per-member.md). The 0164 column default of false is never relied on, because every saved policy writes allow_memory."
               ],
               "not_available": [
                 "CLI: none found for sharing console, publishing gate or workspace memory policy.",
@@ -14560,7 +14560,7 @@
                 "With Public sharing off, POST /api/artifacts/publish returns 403 and nothing is stored.",
                 "A link created before the switch still opens after it.",
                 "With Memory off, a member's chat turn receives no memory context even if their personal memory is on.",
-                "With no policy row, memory is off for workspace members.",
+                "With no policy row, workspace memory is allowed, and each member's own switch for that workspace starts off.",
                 "'Stop sharing' on a project removes it from the shared list and members lose access; an audit row project_unshared exists.",
                 "A plain member cannot change per-member access on a project they do not own."
               ],
@@ -14649,13 +14649,13 @@
                 "kind": "service",
                 "name": "managed-memory-context-service",
                 "path": "apps/web/lib/services/managed-memory-context-service.ts",
-                "role": "Workspace memory policy read and closed default"
+                "role": "Workspace memory policy read: open when no policy is saved, closed when the user is not an active member or the read fails"
               },
               {
                 "kind": "table",
                 "name": "organization_admin_policies",
                 "path": "apps/web/db/neon/0140_external_sharing_policy.sql",
-                "role": "external_sharing_enabled (default true) and allow_memory (default false)"
+                "role": "external_sharing_enabled (default true); allow_memory (default false) comes from `apps/web/db/neon/0164_memory_policy_and_context_compaction.sql`"
               },
               {
                 "kind": "table",
@@ -14682,7 +14682,7 @@
                   "evidence": "managed-compute-gate.ts:480-490"
                 },
                 {
-                  "what_happens": "Chat turn loads memory policy; an organization without allow_memory gets the disabled policy and no memory is read.",
+                  "what_happens": "Chat turn loads memory policy; an organization that saved allow_memory off gets the disabled policy and no memory is read; one that never saved a policy leaves memory to the member.",
                   "runs_on": "our servers",
                   "evidence": "managed-memory-context-service.ts:240-252"
                 },
@@ -14781,7 +14781,7 @@
                 },
                 {
                   "path": "apps/web/lib/services/__tests__/managed-memory-context-service.test.ts",
-                  "covers": "Disabled for organization without policy, closed on read error"
+                  "covers": "leaves memory to the member when the workspace has never saved a policy, keeps memory off for a workspace whose owner saved it off, closed on read error"
                 },
                 {
                   "path": "apps/web/features/settings/sections/WorkspacePolicySection.test.tsx",
@@ -14822,7 +14822,7 @@
                 {
                   "name": "Memory off",
                   "steps": [
-                    "Leave Memory off, personal memory on.",
+                    "As an admin, turn Memory off for the workspace (a fresh workspace leaves it on), with the member's own personal memory on.",
                     "Ask a question that memory would answer."
                   ],
                   "expected": "No memory context used."
@@ -47832,7 +47832,7 @@
               },
               {
                 "state": "Workspace has no policy row or the read fails",
-                "behaviour": "Test says every class is closed; the loader code was not opened. unknown beyond the test.",
+                "behaviour": "A workspace with no policy row leaves every class open; a workspace this handle cannot see, or a failed read, closes every class (managed-memory-context-service.ts:190-235).",
                 "evidence": "apps/web/lib/services/__tests__/context-resolution-engine.test.ts:43"
               },
               {

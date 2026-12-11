@@ -41,6 +41,7 @@ export {
   MODEL_STUDIO_MODEL_ACCESS_DENIED_HINT,
   MODEL_STUDIO_MODEL_NOT_FOUND_HINT,
   MODEL_STUDIO_MODEL_RETIRED_HINT,
+  SAFETY_POLICY_REJECTION_CODE,
   type ClassifiedError,
   type ErrorCategory,
 } from './errors';

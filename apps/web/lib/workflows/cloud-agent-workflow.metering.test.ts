@@ -261,8 +261,11 @@ describe('durable invocation rebuilds the request on the side its reservation ca
     await expect(executeCloudAgentWorkflowInvocation(input)).rejects.toThrow(
       'The saved turn cannot be continued under the current context privacy policy. Start a new turn.',
     );
+    // The policy read names the member as well as the workspace: it requires an
+    // active membership in the same statement.
     expect(db.query).toHaveBeenCalledWith(expect.stringContaining('organization_admin_policies'), [
       organizationId,
+      'user-1',
     ]);
     expect(mocks.runToolLoop).not.toHaveBeenCalled();
     expect(mocks.executeOperation).not.toHaveBeenCalled();
@@ -476,5 +479,47 @@ describe('the free-tier output cap bites on a durable free turn', () => {
     // would be clamped to a free budget it never reserved.
     expect(processedHandedToLoop().freeTrial).toBeUndefined();
     expect(() => applyCapTo(processedHandedToLoop(), 4_096)).toThrow(/skip the cap entirely/);
+  });
+});
+
+describe('a durable turn the provider blocked before any content', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mocks.settle.mockResolvedValue(undefined);
+  });
+
+  it('settles the step with the declined marker the loop raised', async () => {
+    mocks.runToolLoop.mockImplementation(
+      (_processed: unknown, options: { onSafetyDeclined?: () => void }) =>
+        (async function* () {
+          // The loop raises the marker and then ends with no chunk.
+          options.onSafetyDeclined?.();
+          yield* [];
+        })(),
+    );
+
+    await executeCloudAgentWorkflowInvocation(makeInput(MANAGED_BILLING));
+
+    expect(mocks.settle).toHaveBeenCalledWith(
+      expect.anything(),
+      'completed',
+      expect.anything(),
+      undefined,
+      { safetyDeclined: true, safetyStopped: false },
+    );
+  });
+
+  it('settles an ordinary step with no declined marker', async () => {
+    mocks.runToolLoop.mockReturnValue((async function* () {})());
+
+    await executeCloudAgentWorkflowInvocation(makeInput(MANAGED_BILLING));
+
+    expect(mocks.settle).toHaveBeenCalledWith(
+      expect.anything(),
+      'completed',
+      expect.anything(),
+      undefined,
+      { safetyDeclined: false, safetyStopped: false },
+    );
   });
 });

@@ -89,9 +89,17 @@ vi.mock('@/lib/server/neon-db', () => {
   return { getNeonDb: vi.fn(() => db) };
 });
 
-vi.mock('@/lib/services/subscription-service', () => ({
-  SubscriptionService: { getSubscription: mockGetSubscription },
-}));
+type SubscriptionServiceModule = typeof import('@/lib/services/subscription-service');
+vi.mock('@/lib/services/subscription-service', async (importOriginal) => {
+  const actual = await importOriginal<SubscriptionServiceModule>();
+  return {
+    ...actual,
+    SubscriptionService: {
+      getSubscription: mockGetSubscription,
+      resolvePeriod: actual.SubscriptionService.resolvePeriod,
+    },
+  };
+});
 
 import { getNeonDb } from '@/lib/server/neon-db';
 import { GET } from '../route';
@@ -136,6 +144,20 @@ describe('GET /api/me, shared cloud contract', () => {
       email: 'contract@example.com',
     });
     mockNeonQuery.mockResolvedValue([{ routing_preferences: { us_only: false } }]);
+  });
+
+  it('sends no period end for a plan whose stored period was missing (read as the epoch)', async () => {
+    mockGetSubscription.mockResolvedValue({
+      plan_tier: 'pro',
+      status: 'active',
+      current_period_end: new Date(0),
+      stripe_subscription_id: 'sub_contract1',
+    });
+    const res = await GET(makeGetRequest());
+    expect(res.status).toBe(200);
+    const parsed = MeResponseSchema.safeParse(await res.json());
+    expect(parsed.success).toBe(true);
+    if (parsed.success) expect(parsed.data.plan.current_period_end).toBeNull();
   });
 
   it('response for a subscribed user parses against MeResponseSchema', async () => {

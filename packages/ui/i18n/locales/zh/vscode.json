@@ -43,7 +43,7 @@
   "chatError.providerCouldNotAnswer": "{provider} 无法回答。",
   "chatError.tooLong": "此对话超出了模型一次能读取的长度。",
   "chatError.outputLimit": "回答已达到此模型的最大长度，并在此处停止。请要求更短的回答，或拆分请求。",
-  "chatError.safety": "安全系统已停止此回复。请换种方式表述请求，或尝试其他模型。",
+  "chatError.safety": "提供方的安全系统拒绝了此请求。",
   "chatError.network": "此计算机无法连接到提供商。",
   "chatError.toolDenied": "由于某个工具未获准运行，本轮已停止。",
   "chatError.interrupted": "本轮已停止。",

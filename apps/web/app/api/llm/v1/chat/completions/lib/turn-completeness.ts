@@ -1,6 +1,10 @@
 import 'server-only';
 
-import { classifyError, type ClassifiedError } from '@agiworkforce/provider-runtime';
+import {
+  classifyError,
+  SAFETY_POLICY_REJECTION_CODE,
+  type ClassifiedError,
+} from '@agiworkforce/provider-runtime';
 
 /**
  * One definition of "the model produced nothing" and one of "the turn did not
@@ -16,6 +20,22 @@ export const REASONING_BUDGET_EXHAUSTED_CODE = 'reasoning_budget_exhausted';
 
 export function isBlockedFinishReason(finishReason: string | null): boolean {
   return finishReason !== null && BLOCKED_FINISH_REASONS.has(finishReason);
+}
+
+/**
+ * The provider's safety layer stopped the turn, read from a structured signal
+ * only: a blocked finish (`content_blocked`, from the finish or stop reason) or
+ * the provider's typed policy error code. A `safety` classification inferred
+ * from the words of a message is not one, because a server error that mentions
+ * a safety check would then read as a refusal and lose its Retry.
+ */
+export function isStructuredSafetyStop(
+  classified: Pick<ClassifiedError, 'category' | 'code'>,
+): boolean {
+  return (
+    classified.category === 'content_blocked' ||
+    (classified.category === 'safety' && classified.code === SAFETY_POLICY_REJECTION_CODE)
+  );
 }
 
 export function isCancelledFinishReason(finishReason: string | null): boolean {
@@ -107,7 +127,7 @@ export function classifyEmptyTurn(input: EmptyTurnClassificationInput): Classifi
       category: 'content_blocked',
       code: 'content_blocked',
       retryable: false,
-      fallbackable: true,
+      fallbackable: false,
       message: 'The model blocked this response before returning any content.',
     };
   }

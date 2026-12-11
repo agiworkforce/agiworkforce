@@ -46,7 +46,7 @@
   "chatError.providerCouldNotAnswer": "{provider} could not answer.",
   "chatError.tooLong": "This conversation is longer than the model can read at once.",
   "chatError.outputLimit": "The answer reached this model's maximum length and stopped there. Ask for a shorter answer, or split the request.",
-  "chatError.safety": "The safety system stopped this response. Rephrase the request, or try a different model.",
+  "chatError.safety": "The provider's safety system declined this request.",
   "chatError.network": "This machine could not reach the provider.",
   "chatError.toolDenied": "The turn stopped because a tool was not allowed to run.",
   "chatError.interrupted": "The turn was stopped.",

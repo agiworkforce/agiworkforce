@@ -1,6 +1,7 @@
 import { afterEach, describe, it, expect, vi, beforeEach } from 'vitest';
 import { NextRequest } from 'next/server';
-import { listCanonicalModels } from '@agiworkforce/types';
+import { listCanonicalModels, SAFETY_DECLINED_ANSWER } from '@agiworkforce/types';
+import { SAFETY_POLICY_REJECTION_CODE } from '@agiworkforce/provider-runtime';
 import { STABLE_TURN_TOOLS_ENV } from '../lib/stable-turn-tools';
 type ScanModule0 = typeof import('@/lib/server/terms');
 type ScanModule1 = typeof import('@/lib/server/neon-db');
@@ -610,6 +611,91 @@ describe('managed failover, streaming, on the inline path a turn without loop to
     expect(servedPolicy.buildUpstreamErrorResponse.mock.calls[0]?.[7]).toMatchObject({
       zeroDataRetentionOnly: true,
     });
+  });
+
+  // A typed policy refusal on the first chunk is the provider's block, not a
+  // failed route: the chat surface gets the declined sentence like every other
+  // hosted path, and the turn settles as a block with the hold released.
+  it('ends a typed policy block on the first chunk as the declined sentence, never an HTTP failure', async () => {
+    providerControl.anthropicChunks = [
+      {
+        type: 'error',
+        message: 'Input data may contain inappropriate content.',
+        retryable: false,
+        classification: {
+          category: 'safety',
+          code: SAFETY_POLICY_REJECTION_CODE,
+          retryable: false,
+          fallbackable: false,
+        },
+      },
+      { type: 'stop', reason: 'error' },
+    ];
+
+    const response = await POST(makeRequest('auto', true));
+    expect(response.status).toBe(200);
+    const body = await response.text();
+
+    expect(body).toContain(SAFETY_DECLINED_ANSWER);
+    expect(body).not.toContain('x_stream_error');
+    expect(body).not.toContain('inappropriate content');
+    expect(providerControl.openaiCalls).toBe(0);
+    expect(servedPolicy.buildUpstreamErrorResponse).not.toHaveBeenCalled();
+    expect(managedUsageMocks.reserve).toHaveBeenCalledTimes(1);
+    expect(managedUsageMocks.finalize).toHaveBeenCalledTimes(1);
+    expect(managedUsageMocks.finalize.mock.calls[0]![0]).toMatchObject({
+      outcome: 'failed',
+      actualCostMicrousd: 0,
+    });
+    expect(managedUsageMocks.delivered).not.toHaveBeenCalled();
+  });
+
+  it("ends the same block on the person's Continue on the refusal finish, with the hold released", async () => {
+    providerControl.anthropicChunks = [
+      {
+        type: 'error',
+        message: 'Input data may contain inappropriate content.',
+        retryable: false,
+        classification: {
+          category: 'safety',
+          code: SAFETY_POLICY_REJECTION_CODE,
+          retryable: false,
+          fallbackable: false,
+        },
+      },
+      { type: 'stop', reason: 'error' },
+    ];
+    const continued = new NextRequest('http://localhost/api/llm/v1/chat/completions', {
+      method: 'POST',
+      headers: {
+        Authorization: 'Bearer test-token',
+        'Content-Type': 'application/json',
+        'Idempotency-Key': 'test-managed-failover-continue',
+        'x-agi-surface': 'web',
+      },
+      body: JSON.stringify({
+        model: 'auto',
+        stream: true,
+        messages: [
+          { role: 'user', content: 'hi' },
+          { role: 'assistant', content: 'Hello, here is' },
+        ],
+      }),
+    });
+
+    const response = await POST(continued);
+    expect(response.status).toBe(200);
+    const body = await response.text();
+
+    expect(body).not.toContain(SAFETY_DECLINED_ANSWER);
+    expect(body).toContain('"finish_reason":"refusal"');
+    expect(servedPolicy.buildUpstreamErrorResponse).not.toHaveBeenCalled();
+    expect(managedUsageMocks.finalize).toHaveBeenCalledTimes(1);
+    expect(managedUsageMocks.finalize.mock.calls[0]![0]).toMatchObject({
+      outcome: 'failed',
+      actualCostMicrousd: 0,
+    });
+    expect(managedUsageMocks.delivered).not.toHaveBeenCalled();
   });
 
   it('never-mid-stream: once the primary delivered its first byte, a later failure keeps current behavior, no rotation, no second provider call', async () => {

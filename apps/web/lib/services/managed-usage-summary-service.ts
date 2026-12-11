@@ -89,6 +89,22 @@ export async function getManagedUsageSummary(
   const usageResetAt = freeUsage?.resetAt ?? toIsoTimestamp(periodEnd);
 
   const planBudget = getPlanUsageBudgetMicrousd(allowanceSubject);
+  if (balance?.account_id && creditsAllocated < planBudget) {
+    // The meter divides by the plan's allowance and admission by the period
+    // row. Purchases only add to the row, so a row below the allowance was
+    // written for another figure, and chat will refuse long before the meter
+    // fills.
+    logger.warn(
+      {
+        userId,
+        planTier,
+        accountId: balance.account_id,
+        allocatedMicrousd: creditsAllocated,
+        planBudgetMicrousd: planBudget,
+      },
+      'Period ledger allocation is below the plan allowance',
+    );
+  }
   const usagePercentage =
     freeUsage?.usagePercentage ?? toPublicUsagePercentage(planUsed, planBudget);
   const promotions = isFreePlan

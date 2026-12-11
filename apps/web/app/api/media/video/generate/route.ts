@@ -110,8 +110,10 @@ import {
   fingerprintManagedUsageRequest,
   parseManagedUsageIdempotencyKey,
   reserveManagedUsageRequest,
+  type ManagedQuotaRecovery,
   type ManagedUsageRequestReservation,
 } from '@/lib/services/managed-usage-request-service';
+import { usageRefusalForAccount } from '@/lib/services/account-usage-refusal';
 import { assertTierUnitAllowance } from '@/lib/services/tier-unit-quota-service';
 import {
   startVideoGenerationWorkflowExecution,
@@ -329,11 +331,13 @@ interface GoogleInteractionCreateResponse {
 function managedUsageErrorResponse(
   request: NextRequest,
   error: ManagedUsageRequestError,
+  recovery?: ManagedQuotaRecovery | null,
 ): NextResponse {
   return NextResponse.json(
     createManagedUsageErrorBody(
       error,
       error.status === 402 || error.status === 429 ? 'insufficient_quota' : 'invalid_request_error',
+      recovery,
     ),
     {
       status: error.status,
@@ -1343,7 +1347,12 @@ async function handleVideoGeneration(request: NextRequest): Promise<NextResponse
             503,
             'billing_unavailable',
           );
-    return managedUsageErrorResponse(request, managedError);
+    const refusal = await usageRefusalForAccount(managedError, {
+      db: scopedDb,
+      userId,
+      surface: authenticatedRequestSurface(request),
+    });
+    return managedUsageErrorResponse(request, refusal.error, refusal.recovery);
   }
   if (!isVideoStorageConfigured()) {
     throw createError.serviceUnavailable(
@@ -1585,7 +1594,15 @@ async function submitVideoCandidate(
             503,
             'billing_unavailable',
           );
-    return { kind: 'response', response: managedUsageErrorResponse(request, managedError) };
+    const refusal = await usageRefusalForAccount(managedError, {
+      db: scopedDb,
+      userId,
+      surface: authenticatedRequestSurface(request),
+    });
+    return {
+      kind: 'response',
+      response: managedUsageErrorResponse(request, refusal.error, refusal.recovery),
+    };
   }
 
   const settlePreJobFailure = async (reason: string): Promise<void> => {

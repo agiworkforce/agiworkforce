@@ -1139,7 +1139,7 @@ const CONSOLE_POLICY: ReadonlyArray<
   ],
   [
     'Memory',
-    'Members may use account memory. Each member still controls their own memory in personal settings.',
+    'Members may use memory here. Each member turns it on for this workspace in their own settings.',
     true,
   ],
   [

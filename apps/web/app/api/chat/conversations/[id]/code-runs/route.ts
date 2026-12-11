@@ -32,7 +32,8 @@ import { getUserScopedDb } from '@/lib/server/rls-db';
 import { resolveEntitlementBundle } from '@/lib/services/entitlement-resolution';
 import {
   createManagedUsageErrorBody,
-  resolveManagedQuotaRecovery,
+  accountRefusalSubject,
+  managedUsageRefusalFor,
   type ManagedUsageRequestError,
 } from '@/lib/services/managed-usage-request-service';
 import {
@@ -145,17 +146,23 @@ async function handleCodeRun(request: NextRequest, context: RouteContext) {
     budgetRefusal ??= refusal;
   });
   if (!executor && budgetRefusal) {
+    // Worded for this account by the one plan-usage owner: a seat member or
+    // contract customer is offered no purchase, and the mobile app, which
+    // shows this message as it is, is offered none at all (store rules). Run
+    // again shows only the message, with no reset time beside it.
+    const refusal = managedUsageRefusalFor(
+      budgetRefusal,
+      await accountRefusalSubject(budgetRefusal.code, {
+        db,
+        userId,
+        planTier: entitlement.plan,
+        subscription: entitlement.subscription,
+      }),
+      { resetShown: false, purchaseOffered: surface !== 'mobile' },
+    );
     return NextResponse.json(
-      createManagedUsageErrorBody(
-        budgetRefusal,
-        'insufficient_quota',
-        resolveManagedQuotaRecovery({
-          code: budgetRefusal.code,
-          planTier: entitlement.plan,
-          billedByStripe: Boolean(entitlement.subscription?.stripe_subscription_id),
-        }),
-      ),
-      { status: budgetRefusal.status },
+      createManagedUsageErrorBody(refusal.error, 'insufficient_quota', refusal.recovery),
+      { status: refusal.error.status },
     );
   }
   if (!executor) {

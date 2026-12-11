@@ -2,7 +2,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { DEFAULT_WORKSPACE_CONTROLS, type AdminPolicy } from '@agiworkforce/types';
+import {
+  DEFAULT_ENTERPRISE_ADMIN_POLICY,
+  DEFAULT_WORKSPACE_CONTROLS,
+  type AdminPolicy,
+} from '@agiworkforce/types';
 
 const { mockOverview, mockUpdate, mockTwoFactorStatus } = vi.hoisted(() => ({
   mockOverview: vi.fn(),
@@ -154,9 +158,7 @@ describe('WorkspacePolicySection security controls', () => {
 
     const toggle = screen.getByLabelText('Allow memory');
     expect(toggle).not.toBeChecked();
-    expect(
-      screen.getByText(/Off for every member, whatever their personal setting/i),
-    ).toBeInTheDocument();
+    expect(screen.getByText(/Off for every member of this workspace/i)).toBeInTheDocument();
 
     await user.click(toggle);
     await user.click(screen.getByRole('button', { name: /save policy/i }));
@@ -292,3 +294,87 @@ describe('WorkspacePolicySection security controls', () => {
 });
 
 type ImportedModule0 = typeof import('../hooks/use-mfa-readers');
+
+describe('WorkspacePolicySection with no saved policy', () => {
+  function unconfigured() {
+    return overview({
+      configured: false,
+      policy: {
+        ...DEFAULT_ENTERPRISE_ADMIN_POLICY,
+        organizationId: ORG,
+        updatedAt: new Date(0).toISOString(),
+      },
+    });
+  }
+
+  it('opens with every switch on, matching what is already in force', () => {
+    mockOverview.mockReturnValue(unconfigured());
+    renderSection();
+
+    expect(screen.getByText(/No policy yet, so nothing is restricted/i)).toBeInTheDocument();
+    expect(screen.getByLabelText('Allow Cloud compute')).toBeChecked();
+    expect(screen.getByLabelText('Allow memory')).toBeChecked();
+    expect(
+      screen.getByText(
+        'Members may use memory here. Each member turns it on for this workspace in their own settings.',
+      ),
+    ).toBeVisible();
+    expect(screen.queryByText(/personal settings/i)).toBeNull();
+    expect(screen.getByRole('checkbox', { name: /^Cloud/ })).toBeChecked();
+    expect(screen.getByRole('checkbox', { name: /^Your own keys/ })).toBeChecked();
+    expect(screen.getByRole('checkbox', { name: /^Local/ })).toBeChecked();
+    for (const surface of ['Web', 'Desktop', 'Mobile', 'CLI', 'VS Code', 'Chrome extension']) {
+      expect(screen.getByRole('checkbox', { name: surface })).toBeChecked();
+    }
+    expect((screen.getByLabelText('Default privacy mode') as HTMLSelectElement).value).toBe(
+      'managed',
+    );
+  });
+
+  it('applies exactly the defaults when nothing is changed, switching nothing off', async () => {
+    const user = userEvent.setup();
+    mockOverview.mockReturnValue(unconfigured());
+    renderSection();
+
+    await user.click(screen.getByRole('button', { name: /apply policy/i }));
+
+    expect(mockUpdate).toHaveBeenCalledTimes(1);
+    expect(mockUpdate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        defaultPrivacyMode: 'managed',
+        allowedPrivacyModes: ['local', 'byok', 'managed'],
+        allowManagedCompute: true,
+        chatSyncSurfaces: ['web', 'desktop', 'mobile'],
+        allowCliCloudSync: true,
+        allowVsCodeCloudSync: true,
+        allowChromeCloudSync: true,
+        allowMemory: true,
+        externalSharingEnabled: true,
+        auditExportEnabled: true,
+        retentionEnforced: false,
+        requireMfa: false,
+        zeroDataRetentionOnly: false,
+        monthlySpendCapCents: null,
+      }),
+    );
+  });
+
+  it('changes only the switch the owner turned off', async () => {
+    const user = userEvent.setup();
+    mockOverview.mockReturnValue(unconfigured());
+    renderSection();
+
+    await user.click(screen.getByLabelText('Allow memory'));
+    await user.click(screen.getByRole('button', { name: /apply policy/i }));
+
+    expect(mockUpdate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        allowMemory: false,
+        allowManagedCompute: true,
+        allowCliCloudSync: true,
+        allowVsCodeCloudSync: true,
+        allowChromeCloudSync: true,
+      }),
+    );
+  });
+});

@@ -26,6 +26,7 @@ import {
 } from './InlineToolCall';
 import { codeLanguageLabel } from './markdown/codeFileName';
 import { HighlightedCode } from './markdown/HighlightedCode';
+import { copyTextToClipboard } from '../lib/clipboard';
 import { cn } from '../lib/utils';
 import { humanizeToolErrorText } from '../lib/tool-failure';
 import './markdown/codeBlock.css';
@@ -180,7 +181,7 @@ function HighlightedCodeBlock({ language, code }: { language: string; code: stri
   const handleCopy = useCallback(
     async (e: React.MouseEvent) => {
       e.stopPropagation();
-      await navigator.clipboard.writeText(code);
+      if (!(await copyTextToClipboard(code))) return;
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     },
@@ -333,7 +334,7 @@ const ToolCallCardComponent = ({
     async (e: React.MouseEvent) => {
       e.stopPropagation();
       const text = JSON.stringify({ tool: name, args: args ?? commandText ?? {}, status }, null, 2);
-      await navigator.clipboard.writeText(text);
+      if (!(await copyTextToClipboard(text))) return;
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     },

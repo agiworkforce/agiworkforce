@@ -74,6 +74,12 @@ import { requireTeamAdminAccess } from '@/app/api/settings/team/team-admin-acces
 import { requireCsrfToken } from '@/lib/csrf';
 import { withRateLimit } from '@/lib/rate-limit';
 import { createError } from '@/lib/errors';
+import {
+  evaluateOrganizationPolicy,
+  type PolicyAsk,
+} from '@/lib/services/organization-policy-evaluator';
+import { readWorkspaceCodeControls } from '@/lib/services/organization-policy-service';
+import { WORKSPACE_FEATURES } from '@agiworkforce/types';
 import { MANAGED_CLOUD_ORGANIZATION_HEADER } from '@agiworkforce/cloud-contracts';
 import {
   clearIpAllowListCacheForTests,
@@ -160,14 +166,47 @@ describe('GET /api/settings/organization/policy', () => {
     });
   });
 
-  it('reports an unconfigured workspace as unconfigured rather than as governed defaults', async () => {
+  it('reports an unconfigured workspace as unconfigured, with a policy that restricts nothing', async () => {
     bindCaller({ policyRow: null });
 
     const body = await (await GET(request() as never)).json();
 
     expect(body.configured).toBe(false);
     expect(body.organizationId).toBe(ORG_ID);
-    expect(body.policy.allowManagedCompute).toBe(false);
+    expect(body.revision).toBe(0);
+    expect(body.policy).toMatchObject({
+      defaultPrivacyMode: 'managed',
+      allowedPrivacyModes: ['local', 'byok', 'managed'],
+      allowManagedCompute: true,
+      chatSyncSurfaces: ['web', 'desktop', 'mobile'],
+      allowCliCloudSync: true,
+      allowVsCodeCloudSync: true,
+      allowChromeCloudSync: true,
+      allowMemory: true,
+      externalSharingEnabled: true,
+      auditExportEnabled: true,
+      retentionEnforced: false,
+      requireMfa: false,
+    });
+  });
+
+  it('gives an unconfigured workspace the same answer the gate gives it for every ask', async () => {
+    bindCaller({ policyRow: null });
+    const { policy } = await (await GET(request() as never)).json();
+
+    for (const surface of ['web', 'desktop', 'mobile', 'cli', 'vscode', 'chrome'] as const) {
+      expect(
+        evaluateOrganizationPolicy(policy, { resource: 'managed_compute', surface }).allowed,
+      ).toBe(true);
+      expect(evaluateOrganizationPolicy(policy, { resource: 'chat_sync', surface }).allowed).toBe(
+        true,
+      );
+    }
+    for (const mode of ['local', 'byok', 'managed'] as const) {
+      expect(evaluateOrganizationPolicy(policy, { resource: 'privacy_mode', mode }).allowed).toBe(
+        true,
+      );
+    }
   });
 
   it('returns the saved policy when one exists', async () => {
@@ -351,6 +390,136 @@ describe('PATCH /api/settings/organization/policy', () => {
     expect(event.organizationId).toBe(ORG_ID);
     expect(event.detail.changedKeys).toEqual(['retentionDays']);
     expect(event.detail.status).toBe('updated');
+  });
+
+  it('changes only the one field on a first save, leaving every other value unrestricted', async () => {
+    bindCaller({ policyRow: null });
+
+    await PATCH(request({ retentionDays: 30 }) as never);
+
+    const params = upsertParams();
+    expect(params[1]).toBe('managed');
+    expect(params[2]).toEqual(['local', 'byok', 'managed']);
+    expect(params[3]).toBe(true);
+    expect(params[5]).toEqual(['web', 'desktop', 'mobile']);
+    expect(params.slice(6, 9)).toEqual([true, true, true]);
+    expect(params[10]).toBe(30);
+    expect(params[13]).toBe(true);
+  });
+
+  it('stores a policy that restricts nothing when the form is saved without a change', async () => {
+    bindCaller({ policyRow: null });
+    const { policy } = await (await GET(request() as never)).json();
+    const {
+      organizationId: _organizationId,
+      updatedAt: _updatedAt,
+      revision: _revision,
+      controls: _controls,
+      metadata: _metadata,
+      ...formFields
+    } = policy;
+
+    await PATCH(request(formFields) as never);
+
+    const params = upsertParams();
+    expect(params[1]).toBe('managed');
+    expect(params[2]).toEqual(['local', 'byok', 'managed']);
+    expect(params[3]).toBe(true);
+    expect(params[5]).toEqual(['web', 'desktop', 'mobile']);
+    expect(params.slice(6, 9)).toEqual([true, true, true]);
+    expect(params[11]).toBe(false);
+    expect(params[12]).toBe(true);
+    expect(params[13]).toBe(true);
+    const stored = JSON.parse(params[14] as string);
+    expect(stored).toMatchObject({
+      requireMfa: false,
+      zeroDataRetentionOnly: false,
+      monthlySpendCapCents: null,
+      ipAllowList: [],
+    });
+  });
+
+  it('answers the same for every control and field before and after a first save with no change', async () => {
+    bindCaller({ policyRow: null });
+    const before = await (await GET(request() as never)).json();
+    const { policy } = before;
+    const {
+      organizationId: _organizationId,
+      updatedAt: _updatedAt,
+      revision: _revision,
+      controls: _controls,
+      metadata: _metadata,
+      ...formFields
+    } = policy;
+
+    await PATCH(request(formFields) as never);
+    const params = upsertParams();
+    const storedMetadata = JSON.parse(params[14] as string) as Record<string, unknown>;
+    const savedRow = {
+      organization_id: ORG_ID,
+      default_privacy_mode: params[1],
+      allowed_privacy_modes: params[2],
+      allow_managed_compute: params[3],
+      require_local_to_byok_preview: params[4],
+      chat_sync_surfaces: params[5],
+      allow_cli_cloud_sync: params[6],
+      allow_vscode_cloud_sync: params[7],
+      allow_chrome_cloud_sync: params[8],
+      audit_export_enabled: params[9],
+      retention_days: params[10],
+      retention_enforced: params[11],
+      external_sharing_enabled: params[12],
+      allow_memory: params[13],
+      metadata: storedMetadata,
+      updated_at: '2026-12-09T00:00:00.000Z',
+    };
+
+    bindCaller({ policyRow: savedRow, revision: 1 });
+    const after = await (await GET(request() as never)).json();
+    expect(after.configured).toBe(true);
+
+    // Every top-level field, including the typed ones read out of metadata.
+    for (const key of Object.keys(policy)) {
+      if (['updatedAt', 'revision', 'metadata'].includes(key)) continue;
+      expect(after.policy[key], key).toEqual(policy[key]);
+    }
+    // Every control, one by one, so a new control cannot slip past a whole-object compare.
+    for (const key of Object.keys(policy.controls)) {
+      expect(after.policy.controls[key], `controls.${key}`).toEqual(policy.controls[key]);
+    }
+    for (const feature of WORKSPACE_FEATURES) {
+      expect(after.policy.controls.featureAccess[feature], feature).toBe(true);
+    }
+    expect(readWorkspaceCodeControls(after.policy.metadata)).toEqual(
+      readWorkspaceCodeControls(policy.metadata),
+    );
+
+    // And the decisions agree for every ask the evaluator answers.
+    const asks: PolicyAsk[] = [
+      ...(
+        ['web', 'desktop', 'mobile', 'cli', 'vscode', 'chrome', 'api', 'unknown'] as const
+      ).flatMap((surface) => [
+        { resource: 'managed_compute', surface } as const,
+        { resource: 'chat_sync', surface } as const,
+        { resource: 'workspace_access', surface } as const,
+      ]),
+      ...WORKSPACE_FEATURES.map(
+        (feature) => ({ resource: 'feature', feature, surface: 'web' }) as const,
+      ),
+      ...(['local', 'byok', 'managed'] as const).map(
+        (mode) => ({ resource: 'privacy_mode', mode }) as const,
+      ),
+      { resource: 'audit_export' },
+      { resource: 'external_sharing' },
+      { resource: 'mfa', mfaEnrolled: false },
+      { resource: 'spend_cap', monthToDateSpendCents: 1_000_000 },
+    ];
+    for (const ask of asks) {
+      const unsaved = evaluateOrganizationPolicy(policy, ask);
+      const saved = evaluateOrganizationPolicy(after.policy, ask);
+      expect({ ask, ...saved }, JSON.stringify(ask)).toEqual({ ask, ...unsaved });
+      expect(unsaved.allowed, JSON.stringify(ask)).toBe(true);
+    }
   });
 
   it('marks the first save as a creation', async () => {
