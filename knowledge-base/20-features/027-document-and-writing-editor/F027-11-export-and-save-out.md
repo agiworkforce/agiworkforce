@@ -61,7 +61,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 **Where to find it**
 
 - Web and the Electron window (hosted web app): header button 'Download artifact' (title 'Download', test id artifact-download); with more than one choice it opens a menu (apps/web/features/chat/components/artifacts/ArtifactPreview.tsx:2782-2830). For text documents the entries are 'Download as HTML', 'Download source (.<language>)', 'Download as Markdown', 'Download as Word (.docx)', 'Download as PDF'; decks have 'Download as PDF'; tables 'Download as CSV'; diagrams 'Download as SVG'; PDF, Word and images 'Download file' / 'Download image' (ArtifactPreview.tsx:2366-2425). The brief and first draft said the More menu; the code puts downloads in the Download button. A second dropdown with the same names exists at ArtifactPreview.tsx:3486-3508; which variant uses it: unknown.
-- Web More menu, group 'Keep' (only when connectors are released): 'Save to Google Docs', 'Save to Google Drive', 'Save to OneDrive' (ArtifactPreview.tsx:2448-2470).
+- Web More menu, group 'Save' (only when connectors are released): 'Save to Google Docs', 'Save to Google Drive', 'Save to OneDrive' (ArtifactPreview.tsx:2448-2470).
 - Mobile: Download action in the full-screen artifact; with several formats a sheet titled 'Download as' lists them (apps/mobile/src/features/chat/components/ArtifactExportSheet.tsx; ArtifactFullScreen.tsx:685-725).
 - CLI: 'agi artifacts show <id> --out <path>' (apps/cli/src/lib.rs:1372-1388).
 - VS Code: command 'Code: Save Artifact into Workspace' in the Artifacts view (apps/extension-vscode/package.json:713-714, 1198).

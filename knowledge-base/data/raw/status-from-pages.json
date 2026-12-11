@@ -5967,7 +5967,7 @@
             "app": "desktop",
             "table_says": "not built",
             "page_says": "partly built",
-            "quote": "Web (and the Electron window): side panel header button 'New from template'"
+            "quote": "Web (and the Electron window): 'New from template' in the artifact list header and in the More menu while an artifact is open"
           },
           {
             "app": "cli",
@@ -6789,7 +6789,7 @@
             "app": "Web",
             "table_says": "not built",
             "page_says": "built",
-            "quote": "Web templates: more menu item 'Save as template' (group Keep)"
+            "quote": "Web templates: more menu item 'Save as template' (group Save)"
           },
           {
             "app": "Desktop",

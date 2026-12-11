@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState, type RefObject } from 'react';
 import { FilePlus2, FileText, FolderCog, PenTool, Presentation } from 'lucide-react';
 import { LibraryManagerDialog } from '../library/LibraryDialogs';
 import { useStudioLibrary, type StudioLibraryItem } from '../library/studio-library-client';
@@ -47,9 +47,18 @@ function savedTemplate(item: StudioLibraryItem): ArtifactTemplate | null {
 export function NewArtifactMenu({
   conversationId,
   onRequestEdits,
+  open,
+  onOpenChange,
+  hideTrigger,
+  returnFocusRef,
 }: {
   conversationId: string | null;
   onRequestEdits?: (prompt: string) => boolean;
+  /** Set when a host item opens the menu, whose trigger is then not drawn. */
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  hideTrigger?: boolean;
+  returnFocusRef?: RefObject<HTMLElement | null>;
 }) {
   const create = useCreateFromTemplate(conversationId);
   const [briefOpen, setBriefOpen] = useState(false);
@@ -58,6 +67,25 @@ export function NewArtifactMenu({
   const savedTemplates = library.items
     .map(savedTemplate)
     .filter((template): template is ArtifactTemplate => template !== null);
+  // The host owns the open state, so a menu that unmounts while open (the viewer
+  // it sits in is replaced by a streaming artifact) closes it, rather than
+  // reopening and pulling focus when the viewer returns.
+  const reportOpen = useRef(onOpenChange);
+  const hostControlled = useRef(open !== undefined);
+  reportOpen.current = onOpenChange;
+  hostControlled.current = open !== undefined;
+  useEffect(
+    () => () => {
+      if (hostControlled.current) reportOpen.current?.(false);
+    },
+    [],
+  );
+  // A host item opens this menu without going through its trigger, so the
+  // saved templates load when it opens, whichever way it was opened.
+  const loadLibrary = library.load;
+  useEffect(() => {
+    if (open === true) void loadLibrary();
+  }, [open, loadLibrary]);
   if (!conversationId) return null;
   const toItem =
     (group: string) =>
@@ -102,8 +130,12 @@ export function NewArtifactMenu({
         testId="artifact-new-menu"
         align="end"
         compact
-        onOpenChange={(open) => {
-          if (open) void library.load();
+        {...(open !== undefined ? { open } : {})}
+        {...(hideTrigger ? { hideTrigger } : {})}
+        {...(returnFocusRef ? { returnFocusRef } : {})}
+        onOpenChange={(next) => {
+          if (next) void library.load();
+          onOpenChange?.(next);
         }}
       />
       <LibraryManagerDialog open={managerOpen} onOpenChange={setManagerOpen} />

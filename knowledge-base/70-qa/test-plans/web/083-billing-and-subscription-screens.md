@@ -364,6 +364,6 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Steps:**
   1. Sign in and open Settings, then the "Billing" tab.
   2. Scroll to the "Credit history" section.
-  3. Find rows labelled "Top-up purchase" for credit purchases.
+  3. Find rows labelled "Credits purchased" for credit purchases.
   4. Compare each purchase row with the credits bought and the date.
   5. If there are no purchases, the empty text should say "No credit activity yet."

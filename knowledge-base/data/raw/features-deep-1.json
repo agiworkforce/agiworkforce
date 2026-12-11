@@ -138245,7 +138245,7 @@
             },
             "user_experience": {
               "where_to_find_it": [
-                "Web viewer 'more' menu (accessible name 'More artifact actions'), group 'Keep': 'Rename', 'Duplicate', 'Start Work', 'Save to Library'; group 'Save to project' lists each project name (ArtifactPreview.tsx:2494-2559).",
+                "Web viewer 'more' menu (accessible name 'More artifact actions'), group 'Organize': 'Rename', 'Duplicate', 'Start Work'; group 'Save': 'Save to Library' and one 'Save to project: <project name>' per project (ArtifactPreview.tsx:2494-2559).",
                 "Web title: click the artifact title to rename inline (accessible name '<title>. Rename'; input 'Artifact name') (apps/web/features/chat/components/artifacts/ArtifactTitleField.tsx:10,72-97; ArtifactPreview.tsx:2633).",
                 "Web Library: item menu 'Actions for <file>' with 'Add to chat', 'Add to Work', 'Add to project', 'Open chat', 'Share link' (packages/ui/unified-chat/src/components/library/LibraryView.tsx:1776-1864).",
                 "Web gallery detail panel: 'Open chat' link when the artifact has a conversation id (apps/web/app/gallery/GalleryClient.tsx:931-946).",
@@ -138271,7 +138271,7 @@
                 "Duplicate: open the more menu, choose 'Duplicate'. A copy named from the original opens selected; toast 'Duplicated. Edits here no longer touch the original.'",
                 "Rename: click the title, type, press Enter. The title changes in the panel and wherever the store lists it; no new version is added.",
                 "Save to Library: choose 'Save to Library'; toast 'Saved to your Library'. Find it in Library with the other files.",
-                "Project: choose a project name under 'Save to project'; toast 'Saved to <project>'.",
+                "Project: choose 'Save to project: <project name>' under 'Save'; toast 'Saved to <project>'.",
                 "Continue elsewhere: from Library choose 'Add to chat' (opens a new chat with the file attached) or 'Open chat' (opens the source chat when known).",
                 "Start Work: choose 'Start Work'; the composer of the current chat switches to Work with an objective drafted from the artifact (apps/web/features/work/launch.ts:66-73)."
               ],
@@ -138356,7 +138356,7 @@
                 "Duplicate should be available wherever a stored artifact is editable (mobile). [inferred from brief]"
               ],
               "proposed": [
-                "[proposed] Rename the 'Save to project' group to match the brief wording or record the change as a decision.",
+                "[proposed] Rename the 'Save to project: <project name>' items to match the brief wording or record the change as a decision.",
                 "[proposed] Send conversationId when saving to the Library.",
                 "[proposed] Add a 'Continue in new chat' action that opens a new chat with the artifact attached."
               ]
@@ -138364,7 +138364,7 @@
             "implementation_map": [
               {
                 "kind": "component",
-                "name": "ArtifactPreview more menu (Keep, Save to project)",
+                "name": "ArtifactPreview more menu (Organize, Save)",
                 "path": "apps/web/features/chat/components/artifacts/ArtifactPreview.tsx",
                 "role": "Menu items Rename, Duplicate, Start Work, Save to Library, project items (:2490-2559)."
               },
@@ -138580,7 +138580,7 @@
               },
               {
                 "state": "No projects",
-                "behaviour": "'Save to project' group absent.",
+                "behaviour": "No 'Save to project: <project name>' items.",
                 "evidence": "ArtifactPreview.tsx:2549-2551"
               },
               {
@@ -144264,8 +144264,8 @@
             },
             "user_experience": {
               "where_to_find_it": [
-                "Web (and the Electron window): side panel header button 'New from template' (apps/web/features/chat/components/artifacts/templates/NewArtifactMenu.tsx:14, mounted at ArtifactsPanel.tsx:728). Menu groups: 'Documents', 'Presentations', 'Your templates', 'Saved' (item 'Templates and brands') and 'Designs' (item 'Design from a brief') (NewArtifactMenu.tsx:61-95).",
-                "Web More menu: 'Save as template' under the group 'Keep' (markdown documents and decks only) and, under the group 'Apply brand voice', one item per saved brand name (ArtifactPreview.tsx:2437-2495).",
+                "Web (and the Electron window): 'New from template' in the artifact list header and, while an artifact is open, an item in the More menu group 'All artifacts' (apps/web/features/chat/components/artifacts/templates/NewArtifactMenu.tsx:14, mounted at ArtifactsPanel.tsx:728). Menu groups: 'Documents', 'Presentations', 'Your templates', 'Saved' (item 'Templates and brands') and 'Designs' (item 'Design from a brief') (NewArtifactMenu.tsx:61-95).",
+                "Web More menu: 'Save as template' under the group 'Save' (markdown documents and decks only) and, under the group 'Edit', one item 'Apply brand voice: <brand name>' per saved brand name (ArtifactPreview.tsx:2437-2495).",
                 "Mobile, CLI, VS Code: none found. Chrome: unknown (brief says partial; nothing found). Tauri desktop: the 'New from template' menu is a web component; not found in the Tauri code searched."
               ],
               "prerequisites": [
@@ -144281,7 +144281,7 @@
               "journey": [
                 "1. Create: press 'New from template', pick an item; the new artifact opens in the panel.",
                 "2. Keep: choose 'Save as template' in More, name it, save; it appears under 'Your templates'.",
-                "3. Brand: open 'Templates and brands', save a brand; in a document More menu pick the brand name under 'Apply brand voice'.",
+                "3. Brand: open 'Templates and brands', save a brand; in a document More menu pick 'Apply brand voice: <brand name>'.",
                 "4. The brand request is sent to chat; the assistant's rewrite arrives as a new version."
               ],
               "feedback_and_outputs": [
@@ -144338,7 +144338,7 @@
                 "Choosing a template creates a new artifact in the open conversation and selects it; {{date}} is replaced.",
                 "The menu is hidden when there is no open conversation.",
                 "'Save as template' adds an entry under 'Your templates'.",
-                "A saved brand appears under 'Apply brand voice' for text documents on the latest version and sends a rewrite request using the brand voice.",
+                "A saved brand appears as 'Apply brand voice: <brand name>' for text documents on the latest version and sends a rewrite request using the brand voice.",
                 "Another account does not see the template (row-level security)."
               ],
               "inferred": [
@@ -144551,7 +144551,7 @@
                   "name": "Brand voice",
                   "steps": [
                     "Save a brand with a voice.",
-                    "Open a text document on its latest version, More then the brand name under 'Apply brand voice'."
+                    "Open a text document on its latest version, More then 'Apply brand voice: <brand name>'."
                   ],
                   "expected": "A chat message asking for a rewrite in that house style is sent; no change until the reply."
                 },
@@ -144710,7 +144710,7 @@
             "user_experience": {
               "where_to_find_it": [
                 "Web and the Electron window (hosted web app): header button 'Download artifact' (title 'Download', test id artifact-download); with more than one choice it opens a menu (apps/web/features/chat/components/artifacts/ArtifactPreview.tsx:2782-2830). For text documents the entries are 'Download as HTML', 'Download source (.<language>)', 'Download as Markdown', 'Download as Word (.docx)', 'Download as PDF'; decks have 'Download as PDF'; tables 'Download as CSV'; diagrams 'Download as SVG'; PDF, Word and images 'Download file' / 'Download image' (ArtifactPreview.tsx:2366-2425). The brief and first draft said the More menu; the code puts downloads in the Download button. A second dropdown with the same names exists at ArtifactPreview.tsx:3486-3508; which variant uses it: unknown.",
-                "Web More menu, group 'Keep' (only when connectors are released): 'Save to Google Docs', 'Save to Google Drive', 'Save to OneDrive' (ArtifactPreview.tsx:2448-2470).",
+                "Web More menu, group 'Save' (only when connectors are released): 'Save to Google Docs', 'Save to Google Drive', 'Save to OneDrive' (ArtifactPreview.tsx:2448-2470).",
                 "Mobile: Download action in the full-screen artifact; with several formats a sheet titled 'Download as' lists them (apps/mobile/src/features/chat/components/ArtifactExportSheet.tsx; ArtifactFullScreen.tsx:685-725).",
                 "CLI: 'agi artifacts show <id> --out <path>' (apps/cli/src/lib.rs:1372-1388).",
                 "VS Code: command 'Code: Save Artifact into Workspace' in the Artifacts view (apps/extension-vscode/package.json:713-714, 1198).",

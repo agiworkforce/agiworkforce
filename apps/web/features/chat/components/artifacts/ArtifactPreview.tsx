@@ -104,7 +104,12 @@ import {
 } from '@agiworkforce/unified-chat';
 import { appendFilenameExtension } from '@agiworkforce/unified-chat/filename';
 import { TypeIcon, artifactTypeDisplayLabel } from './ArtifactLabels';
-import { ArtifactMoreMenu, type ArtifactMenuItem } from './ArtifactMoreMenu';
+import {
+  ArtifactMoreMenu,
+  arrangeArtifactMenu,
+  type ArtifactMenuItem,
+  type ArtifactMenuSection,
+} from './ArtifactMoreMenu';
 import { ArtifactEditRequestLayer } from './ArtifactEditRequestLayer';
 import { ArtifactTitleField, RENAME_ARTIFACT_LABEL } from './ArtifactTitleField';
 import { PresentationWorkspace } from './presentation/PresentationWorkspace';
@@ -321,8 +326,11 @@ interface ArtifactPreviewProps {
   liveRuntime?: boolean;
   /** Host actions appended to the panel's More menu. */
   panelMenuItems?: readonly ArtifactMenuItem[];
-  /** A host control shown in the panel header beside More. */
-  headerAccessory?: ReactNode;
+  /**
+   * Menus a host item in More opens, anchored under the header's end. Their
+   * own trigger is not drawn: the header carries only what is about this artifact.
+   */
+  panelMenuAnchor?: ReactNode;
 }
 
 const OUTLINE_MIN_HEADINGS = 3;
@@ -576,6 +584,42 @@ const pendingVersionIndexByArtifactId = new Map<string, number>();
 const REQUEST_EDITS_LABEL = 'Request edits';
 const WIDE_HEADER_ONLY_CLASS = 'hidden @[26rem]:inline-flex';
 const NARROW_MENU_ONLY_CLASS = '@[26rem]:hidden';
+
+// What More offers about the open artifact, by section. The panel builds the
+// items in whatever order its conditions run; this is the order a person reads.
+const ARTIFACT_MENU_SECTIONS: readonly ArtifactMenuSection[] = [
+  {
+    group: 'Edit',
+    ids: [
+      'request-edits',
+      'undo-edit',
+      'redo-edit',
+      'edit-source',
+      'review-changes',
+      'show-changes',
+      'restore-version',
+      'design-brief',
+      'apply-brand-',
+    ],
+  },
+  {
+    group: 'View',
+    ids: ['comments', 'version-history', 'refresh', 'open-in-new-tab', 'fullscreen'],
+  },
+  { group: 'Share', ids: ['copy-contents', 'share', 'publish'] },
+  {
+    group: 'Save',
+    ids: [
+      'save-template',
+      'save-google-docs',
+      'save-drive',
+      'save-onedrive',
+      'save-to-library',
+      'save-to-project-',
+    ],
+  },
+  { group: 'Organize', ids: ['rename', 'duplicate', 'start-work'] },
+];
 const UNDO_EDIT_LABEL = 'Undo last change';
 const REDO_EDIT_LABEL = 'Redo change';
 
@@ -596,7 +640,7 @@ export function ArtifactPreview({
   liveRuntime = false,
   awaitingApproval = false,
   panelMenuItems = [],
-  headerAccessory,
+  panelMenuAnchor,
 }: ArtifactPreviewProps) {
   const [activeTab, setActiveTab] = useState<'preview' | 'code'>('preview');
   const live = useLiveArtifactRuntime(
@@ -2476,6 +2520,7 @@ export function ArtifactPreview({
       id: 'fullscreen',
       label: isFullscreen ? 'Exit full screen' : 'Full screen',
       icon: Maximize2,
+      className: NARROW_MENU_ONLY_CLASS,
       onSelect: handleFullscreen,
       testId: 'artifact-fullscreen-menu',
     });
@@ -2530,7 +2575,14 @@ export function ArtifactPreview({
         testId: 'artifact-publish',
       });
     }
-    if (canEditSource && (!showPreview || isMarkdownDoc) && !showChanges && sourceDraft === null) {
+    const headerEditShown = canEditSource && isMarkdownDoc && showPreview && sourceDraft === null;
+    if (
+      canEditSource &&
+      (!showPreview || isMarkdownDoc) &&
+      !showChanges &&
+      sourceDraft === null &&
+      !headerEditShown
+    ) {
       moreMenuItems.push({
         id: 'edit-source',
         label: 'Edit source',
@@ -2666,7 +2718,6 @@ export function ArtifactPreview({
         id: 'save-template',
         label: 'Save as template',
         icon: LayoutTemplate,
-        group: 'Keep',
         testId: 'artifact-save-template',
         onSelect: () => setTemplateDialogOpen(true),
       });
@@ -2676,7 +2727,6 @@ export function ArtifactPreview({
         id: 'save-google-docs',
         label: savingToGoogleDocs ? 'Saving to Google Docs…' : 'Save to Google Docs',
         icon: FileText,
-        group: 'Keep',
         disabled: savingToGoogleDocs,
         testId: 'artifact-save-google-docs',
         onSelect: () => void handleSaveToGoogleDocs(),
@@ -2689,7 +2739,6 @@ export function ArtifactPreview({
           id: `save-${destination}`,
           label: cloudSaving === destination ? `Saving to ${label}…` : `Save to ${label}`,
           icon: Cloud,
-          group: 'Keep',
           disabled: cloudSaving !== null,
           testId: `artifact-save-${destination}`,
           onSelect: () => void handleSaveToCloud(destination),
@@ -2700,9 +2749,9 @@ export function ArtifactPreview({
       savedBrands.forEach(({ id, name, brand }) =>
         moreMenuItems.push({
           id: `apply-brand-${id}`,
-          label: name,
+          label: `Apply brand voice: ${name}`,
+          wrap: true,
           icon: Palette,
-          group: 'Apply brand voice',
           testId: 'artifact-apply-brand',
           onSelect: () => {
             if (
@@ -2720,7 +2769,6 @@ export function ArtifactPreview({
           id: 'rename',
           label: RENAME_ARTIFACT_LABEL,
           icon: TextCursorInput,
-          group: 'Keep',
           testId: 'artifact-rename',
           onSelect: () => setRenaming(true),
         },
@@ -2728,7 +2776,6 @@ export function ArtifactPreview({
           id: 'duplicate',
           label: 'Duplicate',
           icon: GitFork,
-          group: 'Keep',
           ariaLabel: 'Duplicate this artifact',
           testId: 'artifact-fork',
           onSelect: () => {
@@ -2746,7 +2793,6 @@ export function ArtifactPreview({
           id: 'start-work',
           label: 'Start Work',
           icon: Sparkles,
-          group: 'Keep',
           ariaLabel: WORK_ENTRY_POINT_LABELS.artifact,
           testId: 'artifact-start-work',
           onSelect: () =>
@@ -2765,7 +2811,6 @@ export function ArtifactPreview({
         id: 'save-to-library',
         label: savingToLibrary ? 'Saving…' : 'Save to Library',
         icon: Library,
-        group: 'Keep',
         disabled: savingToLibrary,
         ariaLabel: 'Save to Library',
         testId: 'artifact-save-to-library',
@@ -2776,9 +2821,9 @@ export function ArtifactPreview({
       projectSave.projects.forEach((project) =>
         moreMenuItems.push({
           id: `save-to-project-${project.id}`,
-          label: project.name,
+          label: `Save to project: ${project.name}`,
+          wrap: true,
           icon: FolderPlus,
-          group: 'Save to project',
           disabled: savingProjectId !== null,
           testId: 'artifact-save-to-project',
           onSelect: () => void handleSaveToProject(project),
@@ -2810,7 +2855,7 @@ export function ArtifactPreview({
                 PDF/DOCX are single-view (their "source" is an opaque data URI),
                 so they get no toggle per the claude.ai artifact header. */}
             {hasSourceToggle && (
-              <div className="hidden shrink-0 items-center rounded-md border border-border/40 bg-muted/40 p-0.5 @[26rem]:flex">
+              <div className="flex shrink-0 items-center rounded-md border border-border/40 bg-muted/40 p-0.5">
                 <button
                   type="button"
                   onClick={() => {
@@ -2982,7 +3027,7 @@ export function ArtifactPreview({
                 </>
               )}
 
-            {canEditSource && isMarkdownDoc && showPreview && sourceDraft === null && (
+            {headerEditShown && (
               <Button
                 variant="ghost"
                 size="sm"
@@ -3059,32 +3104,18 @@ export function ArtifactPreview({
               <Maximize2 className="h-3.5 w-3.5" aria-hidden="true" />
             </Button>
 
-            {headerAccessory}
+            {panelMenuAnchor}
 
             <ArtifactMoreMenu
               items={[
-                ...(hasSourceToggle
-                  ? [
-                      {
-                        id: 'toggle-source',
-                        label: activeTab === 'code' ? 'Show preview' : 'Show source',
-                        icon: activeTab === 'code' ? Eye : Code,
-                        className: NARROW_MENU_ONLY_CLASS,
-                        onSelect: () => {
-                          setActiveTab(activeTab === 'code' ? 'preview' : 'code');
-                          setChangesShownFor(null);
-                        },
-                      },
-                    ]
-                  : []),
-                ...moreMenuItems,
-                ...panelMenuItems,
+                ...arrangeArtifactMenu(moreMenuItems, ARTIFACT_MENU_SECTIONS),
                 ...downloadItems.map((item) => ({
                   ...item,
                   id: `narrow-${item.id}`,
                   group: 'Download',
                   className: NARROW_MENU_ONLY_CLASS,
                 })),
+                ...panelMenuItems,
               ]}
             />
 

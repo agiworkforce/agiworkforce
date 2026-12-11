@@ -79,7 +79,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 - /billing/invoices table: Date, Invoice, Total, Status, Receipt with links 'View' and 'PDF' (apps/web/app/billing/invoices/InvoiceList.tsx:107-173).
 - Credit purchases table: Date, Credits, Paid, Status (Paid, Processing, Refunded, Partly refunded), Receipt link 'View receipt'; an 'Auto-reload' tag marks reload purchases (BillingPaymentHistory.tsx:21-26,108-166).
 - Refunds table: Requested, For, Amount, Status (Processing, Action needed, Refunded, Failed, Canceled), Receipt 'View' (BillingPaymentHistory.tsx:28-34,181-232).
-- Credit history table: Date, Description, Amount; types are purchases, refunds, bonuses, adjustments and usage debits (BillingSection.tsx:1246-1340).
+- Credit history table: Date, Description, Amount; each row carries one plain line from the server (for example Credits purchased, Bonus credits expired, Usage: <model>); only credits a person bought or was given are listed (BillingSection.tsx, credit-history/route.ts).
 - Refund form on /refund-policy: payment select, reason select, details box, confirm step (RefundRequestForm.tsx:252-301).
 
 **Journey**
@@ -113,7 +113,7 @@ From reading the code. Not a test result.
 
 - GET /api/billing/invoices returns up to 24 invoices with number, status, amount, hosted link, PDF link and line items (apps/web/lib/services/billing-invoice-service.ts:26-95).
 - GET /api/billing/receipts and GET /api/billing/refunds read credit purchases and refunds from the payment provider for the user's customer (apps/web/app/api/billing/receipts/route.ts:35-49; apps/web/app/api/billing/refunds/route.ts:35-49).
-- GET /api/billing/credit-history reads the credit_transactions table (types purchase, adjustment, refund, bonus, deduction), labels usage rows by model name, and hides allocation and reset rows (apps/web/app/api/billing/credit-history/route.ts:21-27,106-120).
+- GET /api/billing/credit-history reads the credit_transactions table (types purchase, adjustment, refund, bonus, deduction), gives every row a plain label and never the ledger description, lists adjustments only when they carry a bonus, purchased-credit or dispute marker, lists refunds only for top-ups, hides allocation, reset and plan-allowance rows, and lists a dispute at its purchased share (apps/web/app/api/billing/credit-history/route.ts).
 - Refund requests: GET and POST /api/billing/refund-requests with a charge id, reason and details, audit event 'refund_requested' (apps/web/app/api/billing/refund-requests/route.ts:30-36,124-134).
 - Web pages and the hosted app on Desktop show all of the above. Tests exist for the routes and pages (see verification).
 

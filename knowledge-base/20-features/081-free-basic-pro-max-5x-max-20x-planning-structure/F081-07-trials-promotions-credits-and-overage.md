@@ -304,7 +304,7 @@ What has actually been seen by a person is in the Status table above. This secti
   2. Choose 20 dollars
   3. Pay with a Stripe test card
   4. Return to Settings > Usage
-  - Expected: Purchased credits show 1000 more; plan and renewal date are unchanged; Credit history has a Top-up purchase row.
+  - Expected: Purchased credits show 1000 more; plan and renewal date are unchanged; Credit history has a Credits purchased row.
 - **Credits fund a turn past a limit**
   1. Use an account at its 5-hour limit with credits and overage on
   2. Send a message

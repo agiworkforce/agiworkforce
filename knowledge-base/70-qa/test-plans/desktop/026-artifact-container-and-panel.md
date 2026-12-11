@@ -288,12 +288,12 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** From the artifact viewer the user can attach the artifact to a chosen project, and it then shows up in that project.
 - **Code:** done. Evidence moved: apps/web/features/chat/components/artifacts/ArtifactPreview.tsx:1528 (quoted code not found in the file now); apps/web/features/chat/components/artifacts/ArtifactsPanel.tsx:358
-- **Where to find it:** Chat > open an artifact > More artifact actions > group "Save to project" > pick the project name (labels found in the code)
+- **Where to find it:** Chat > open an artifact > More artifact actions > heading "Save" > pick "Save to project: <project name>" (labels found in the code)
 - **Needs:** a paid account or a Free account with a project
 - **Steps:**
   1. Make sure you have at least one project (Chat > Projects).
   2. Open an artifact and click "More artifact actions".
-  3. Find the group "Save to project" and click a project name.
+  3. Find "Save to project: <project name>" under "Save" and click it.
   4. Compare: the artifact is added as a source of that project.
   5. Open that project and check the file is listed.
 

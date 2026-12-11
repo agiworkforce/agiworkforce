@@ -50,6 +50,19 @@ describe('VS Code device registry heartbeat', () => {
     });
   });
 
+  it('sends no operating system version for a Mac, whose os.release() is the Darwin kernel', () => {
+    const heartbeat = buildVscodeHeartbeat({
+      installId: 'a4d1b2c3-0000-4000-8000-000000000001',
+      hostname: 'laptop',
+      platform: 'darwin',
+      release: '24.6.0',
+      arch: 'arm64',
+      extensionVersion: '0.9.4',
+    });
+    expect(heartbeat).toMatchObject({ os: 'macos' });
+    expect(heartbeat).not.toHaveProperty('osVersion');
+  });
+
   it('posts with the account token and keeps one install id across beats', async () => {
     const fetchImpl = vi.fn(async () => new Response('{}', { status: 200 }));
     const ctx = context();

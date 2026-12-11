@@ -634,8 +634,8 @@
     "text": "Credit purchases"
    },
    {
-    "file": "apps/web/features/settings/sections/BillingSection.tsx",
-    "text": "Top-up purchase"
+    "file": "apps/web/app/api/billing/credit-history/route.ts",
+    "text": "Credits purchased"
    }
   ],
   "needs": "an account that has bought credits (a top-up). The Credit purchases section appears only when Stripe billing exists for the account.",
@@ -643,7 +643,7 @@
   "reachable": "yes",
   "steps": [
    "Sign in with an account that has bought credits (a top-up). Open Settings, then Billing.",
-   "Scroll to the Credit history card and read the rows; a credit purchase appears with the description Top-up purchase.",
+   "Scroll to the Credit history card and read the rows; a credit purchase appears with the description Credits purchased.",
    "Scroll further to the Credit purchases section and read each purchase row, including its receipt link.",
    "Compare with Expected: every credit purchase is listed, newest first. A Free account with no purchases sees No credit activity yet... or No credit purchases yet."
   ],

@@ -61,8 +61,8 @@ Where the two disagree on whether the feature exists on an app, the case is list
 
 **Where to find it**
 
-- Web (and the Electron window): side panel header button 'New from template' (apps/web/features/chat/components/artifacts/templates/NewArtifactMenu.tsx:14, mounted at ArtifactsPanel.tsx:728). Menu groups: 'Documents', 'Presentations', 'Your templates', 'Saved' (item 'Templates and brands') and 'Designs' (item 'Design from a brief') (NewArtifactMenu.tsx:61-95).
-- Web More menu: 'Save as template' under the group 'Keep' (markdown documents and decks only) and, under the group 'Apply brand voice', one item per saved brand name (ArtifactPreview.tsx:2437-2495).
+- Web (and the Electron window): 'New from template' in the artifact list header and, while an artifact is open, an item in the More menu group 'All artifacts' (apps/web/features/chat/components/artifacts/templates/NewArtifactMenu.tsx:14, mounted at ArtifactsPanel.tsx:728). Menu groups: 'Documents', 'Presentations', 'Your templates', 'Saved' (item 'Templates and brands') and 'Designs' (item 'Design from a brief') (NewArtifactMenu.tsx:61-95).
+- Web More menu: 'Save as template' under the group 'Save' (markdown documents and decks only) and, under the group 'Edit', one item 'Apply brand voice: <brand name>' per saved brand name (ArtifactPreview.tsx:2437-2495).
 - Mobile, CLI, VS Code: none found. Chrome: unknown (brief says partial; nothing found). Tauri desktop: the 'New from template' menu is a web component; not found in the Tauri code searched.
 
 **Before you start**
@@ -81,7 +81,7 @@ Where the two disagree on whether the feature exists on an app, the case is list
 
 1. 1. Create: press 'New from template', pick an item; the new artifact opens in the panel.
 2. 2. Keep: choose 'Save as template' in More, name it, save; it appears under 'Your templates'.
-3. 3. Brand: open 'Templates and brands', save a brand; in a document More menu pick the brand name under 'Apply brand voice'.
+3. 3. Brand: open 'Templates and brands', save a brand; in a document More menu pick 'Apply brand voice: <brand name>'.
 4. 4. The brand request is sent to chat; the assistant's rewrite arrives as a new version.
 
 **What the person sees and gets**
@@ -136,7 +136,7 @@ From reading the code. Not a test result.
 2. Choosing a template creates a new artifact in the open conversation and selects it; {{date}} is replaced.
 3. The menu is hidden when there is no open conversation.
 4. 'Save as template' adds an entry under 'Your templates'.
-5. A saved brand appears under 'Apply brand voice' for text documents on the latest version and sends a rewrite request using the brand voice.
+5. A saved brand appears as 'Apply brand voice: <brand name>' for text documents on the latest version and sends a rewrite request using the brand voice.
 6. Another account does not see the template (row-level security).
 
 **Inferred requirements** (not stated anywhere; reasoned from the code or from competitor parity)
@@ -233,7 +233,7 @@ What has actually been seen by a person is in the Status table above. This secti
   - Expected: The new template is listed under 'Your templates' and creates a copy.
 - **Brand voice**
   1. Save a brand with a voice.
-  2. Open a text document on its latest version, More then the brand name under 'Apply brand voice'.
+  2. Open a text document on its latest version, More then 'Apply brand voice: <brand name>'.
   - Expected: A chat message asking for a rewrite in that house style is sent; no change until the reply.
 - **No print control**
   1. Open any document and look through More and the header.

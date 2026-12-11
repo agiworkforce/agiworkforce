@@ -84,7 +84,7 @@ function params(deviceId: string) {
 }
 
 function legacyOnly(rows: unknown[]) {
-  return async (sql: string) => (sql.includes('device_registrations') ? [] : rows);
+  return async (sql: string) => (sql.includes('with live as') ? rows : []);
 }
 
 beforeEach(() => {
@@ -431,8 +431,53 @@ describe('the device registry', () => {
     });
     const registrySql = mockQuery.mock.calls
       .map((call) => call[0] as string)
-      .find((sql) => sql.includes('device_registrations'));
-    expect(registrySql).toContain('r.user_id = $1');
+      .find((sql) => sql.includes('select r.id::text as device_id, r.surface'));
+    expect(registrySql).toContain('from device_registrations r');
+    expect(registrySql).toContain('where r.user_id = $1');
+  });
+
+  it('marks only the device this request signed in through, and never exposes its session id', async () => {
+    mockQuery.mockImplementation(async (sql: string) =>
+      sql.includes('device_registrations')
+        ? [
+            registryRow({ identity_session_id: 'sess_current' }),
+            registryRow({
+              device_id: '44444444-3333-4444-8555-666666666666',
+              identity_session_id: 'sess_elsewhere',
+            }),
+            registryRow({
+              device_id: '55555555-3333-4444-8555-666666666666',
+              identity_session_id: null,
+            }),
+          ]
+        : [],
+    );
+
+    const response = await GET(req());
+    const body = (await response.json()) as { devices: Array<Record<string, unknown>> };
+
+    expect(body.devices.slice(0, 3).map((device) => device['isCurrent'])).toEqual([
+      true,
+      false,
+      false,
+    ]);
+    expect(JSON.stringify(body)).not.toContain('sess_');
+  });
+
+  it('lists a phone once: its push-token row is left out when the phone has a registration', async () => {
+    mockQuery.mockResolvedValue([]);
+
+    await GET(req());
+
+    const legacy = mockQuery.mock.calls
+      .map((call) => call[0] as string)
+      .find((sql) => sql.includes('from mobile_devices m'));
+    expect(legacy).toContain(
+      `not exists (
+       select 1 from device_registrations r
+        where r.user_id = $1 and r.surface = 'mobile' and r.install_id = m.id::text
+     )`,
+    );
   });
 
   it('revokes the credential family and identity session the device holds', async () => {

@@ -24,13 +24,17 @@ export interface VscodeHostFacts {
   extensionVersion: string;
 }
 
+// On macOS `os.release()` is the Darwin kernel version, which is not the
+// version of macOS, so a Mac reports none rather than a number that reads as one.
 export function buildVscodeHeartbeat(facts: VscodeHostFacts): DeviceHeartbeatRequest | null {
   const candidate = {
     surface: 'vscode',
     installId: facts.installId,
     ...(facts.hostname.trim() ? { name: facts.hostname.trim().slice(0, 120) } : {}),
     os: deviceOperatingSystem(facts.platform),
-    ...(facts.release ? { osVersion: facts.release.slice(0, 64) } : {}),
+    ...(facts.release && facts.platform !== 'darwin'
+      ? { osVersion: facts.release.slice(0, 64) }
+      : {}),
     architecture: deviceArchitecture(facts.arch),
     appVersion: facts.extensionVersion.slice(0, 64),
     capabilities: {

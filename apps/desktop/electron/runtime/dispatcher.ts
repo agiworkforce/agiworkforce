@@ -194,6 +194,7 @@ import {
   stepSignature,
 } from './computerUseLoop';
 import { deviceIdentity } from './deviceIdentity';
+import { registryOsVersion } from './registryOsVersion';
 import { RemoteControlRefused } from '@agiworkforce/utils/remote-control';
 import {
   remoteControlAvailable,
@@ -2289,7 +2290,7 @@ function describeDeviceForRegistry(): DeviceRegistryProfile {
     installId: identity.deviceId,
     name: identity.deviceName,
     platform: process.platform,
-    osVersion: os.release(),
+    osVersion: registryOsVersion(process.platform, os.release()),
     architecture: process.arch,
     appVersion: app.getVersion(),
     capabilities: {

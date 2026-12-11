@@ -1581,7 +1581,7 @@
         {
           "kind": "copy",
           "file": "apps/web/features/settings/sections/AccountSection.tsx",
-          "text": "an active legal hold requires us to keep is kept"
+          "text": "legal hold requires us to keep is kept"
         },
         {
           "kind": "test",

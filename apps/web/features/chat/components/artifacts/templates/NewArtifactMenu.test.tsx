@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { NewArtifactMenu } from './NewArtifactMenu';
 import { BUILT_IN_TEMPLATES, fillTemplate } from './artifact-templates';
@@ -49,5 +49,22 @@ describe('new artifact from a template', () => {
   it('is hidden with no conversation to hold the artifact', () => {
     render(<NewArtifactMenu conversationId={null} />);
     expect(screen.queryByTestId('artifact-new-menu')).not.toBeInTheDocument();
+  });
+
+  it('closes a host-opened menu when it unmounts, so it cannot reopen by itself', () => {
+    const onOpenChange = vi.fn();
+    const { unmount } = render(
+      <NewArtifactMenu
+        conversationId={CONVERSATION}
+        open
+        hideTrigger
+        onOpenChange={onOpenChange}
+      />,
+    );
+    expect(onOpenChange).not.toHaveBeenCalledWith(false);
+
+    unmount();
+
+    expect(onOpenChange).toHaveBeenCalledWith(false);
   });
 });

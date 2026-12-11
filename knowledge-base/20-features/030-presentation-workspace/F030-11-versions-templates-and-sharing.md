@@ -61,7 +61,7 @@ Where the two disagree on whether the feature exists on an app, the case is list
 **Where to find it**
 
 - Web versions: version chip with aria-label 'Version N of M. Show version history', 'Previous version', 'Next version', and 'Restore version N' (ArtifactPreview.tsx:2346,2652-2683).
-- Web templates: more menu item 'Save as template' (group Keep); menu 'New from template' with groups Presentations, Your templates, and item 'Templates and brands' (ArtifactPreview.tsx:2438-2446; apps/web/features/chat/components/artifacts/templates/NewArtifactMenu.tsx:14,73-92).
+- Web templates: more menu item 'Save as template' (group Save); menu 'New from template' with groups Presentations, Your templates, and item 'Templates and brands' (ArtifactPreview.tsx:2438-2446; apps/web/features/chat/components/artifacts/templates/NewArtifactMenu.tsx:14,73-92).
 - Web sharing: more menu item 'Publish' (ArtifactPreview.tsx:2305-2311); published page at /shared-artifact/{token} (apps/web/app/shared-artifact).
 - Mobile versions: ArtifactVersionHistorySheet from full-screen artifact (apps/mobile/src/features/chat/components/ArtifactFullScreen.tsx:116).
 - Desktop Electron: hosted web app (doc: AGENTS.md section 5); a desktop publish adapter exists (apps/desktop/src/features/artifacts/publishAdapter.ts). Chrome, VS Code, CLI: none found.

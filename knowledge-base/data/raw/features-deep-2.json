@@ -13243,7 +13243,7 @@
             "user_experience": {
               "where_to_find_it": [
                 "Web versions: version chip with aria-label 'Version N of M. Show version history', 'Previous version', 'Next version', and 'Restore version N' (ArtifactPreview.tsx:2346,2652-2683).",
-                "Web templates: more menu item 'Save as template' (group Keep); menu 'New from template' with groups Presentations, Your templates, and item 'Templates and brands' (ArtifactPreview.tsx:2438-2446; apps/web/features/chat/components/artifacts/templates/NewArtifactMenu.tsx:14,73-92).",
+                "Web templates: more menu item 'Save as template' (group Save); menu 'New from template' with groups Presentations, Your templates, and item 'Templates and brands' (ArtifactPreview.tsx:2438-2446; apps/web/features/chat/components/artifacts/templates/NewArtifactMenu.tsx:14,73-92).",
                 "Web sharing: more menu item 'Publish' (ArtifactPreview.tsx:2305-2311); published page at /shared-artifact/{token} (apps/web/app/shared-artifact).",
                 "Mobile versions: ArtifactVersionHistorySheet from full-screen artifact (apps/mobile/src/features/chat/components/ArtifactFullScreen.tsx:116).",
                 "Desktop Electron: hosted web app (doc: AGENTS.md section 5); a desktop publish adapter exists (apps/desktop/src/features/artifacts/publishAdapter.ts). Chrome, VS Code, CLI: none found."
@@ -21734,16 +21734,16 @@
               ],
               "use_cases": [
                 "Save a brand named after a company and apply it to a deck from the Theme menu.",
-                "Press a saved brand under Apply brand voice to rewrite a document in that tone.",
+                "Press 'Apply brand voice: <brand name>' to rewrite a document in that tone.",
                 "Save a finished deck as a template and start the next one from New from template.",
                 "Delete an old brand in Templates and brands."
               ]
             },
             "user_experience": {
               "where_to_find_it": [
-                "Web side panel header: New from template menu, item Templates and brands (templates/NewArtifactMenu.tsx:14,79).",
+                "Web artifact list header, or the New from template item in More while an artifact is open: New from template menu, item Templates and brands (templates/NewArtifactMenu.tsx:14,79).",
                 "Deck panel: Theme menu, New brand (ArtifactPreview.tsx:1963; LibraryDialogs.tsx:276).",
-                "Document more menu: group Apply brand voice listing saved brands (ArtifactPreview.tsx:2474-2490).",
+                "Document more menu: items 'Apply brand voice: <brand name>' under the group Edit, one per saved brand (ArtifactPreview.tsx:2474-2490).",
                 "Document or deck more menu: Save as template (ArtifactPreview.tsx:2440-2441).",
                 "Same menu entry New from template also holds Design from a brief (NewArtifactMenu.tsx:88).",
                 "Desktop window: inherits web [inferred from ARCHITECTURE.md:51]. Mobile, Chrome, VS Code, CLI: nothing found."
@@ -21761,7 +21761,7 @@
                 "Open a deck and its Theme menu, press New brand.",
                 "Fill the name, colours, fonts and voice; read the contrast note if shown.",
                 "Press Save brand; a toast says 'Saved the <name> brand' and the brand is applied to the deck.",
-                "Later, in a document, open the more menu and pick the brand under Apply brand voice.",
+                "Later, in a document, open the more menu and pick Apply brand voice: <brand name>.",
                 "The assistant receives a request to rewrite wording and tone; the new version appears when it answers."
               ],
               "feedback_and_outputs": [
@@ -22049,7 +22049,7 @@
                     "Open an HTML design.",
                     "Open the more menu."
                   ],
-                  "expected": "No Apply brand voice group and no brand control (documents the gap)."
+                  "expected": "No Apply brand voice items and no brand control (documents the gap)."
                 },
                 {
                   "name": "Cap",
@@ -27390,7 +27390,7 @@
             },
             "user_experience": {
               "where_to_find_it": [
-                "Web: artifact panel, More actions menu. Items 'Duplicate' (group 'Keep') and a download group (ArtifactPreview.tsx:2502-2516, 2381-2418). Duplicate shows only in the panel variant for an artifact held in the store, not on the inline card (ArtifactPreview.forkAndProjectSave.test.tsx:65).",
+                "Web: artifact panel, More actions menu. Items 'Duplicate' (group 'Organize') and a download group (ArtifactPreview.tsx:2502-2516, 2381-2418). Duplicate shows only in the panel variant for an artifact held in the store, not on the inline card (ArtifactPreview.forkAndProjectSave.test.tsx:65).",
                 "Web download labels: 'Download as HTML', 'Download source (.<language>)', 'Download as Markdown', 'Download as PDF', 'Download as Word (.docx)', 'Download as CSV', 'Download as SVG', 'Download file', 'Download image', 'Download generated file' (ArtifactPreview.tsx:2371-2418).",
                 "Web shared page: button 'Save a copy to my chats' (PublishedArtifactView.tsx:229-231).",
                 "Desktop: the public desktop shows the hosted web app, so the same menus apply (doc: AGENTS.md section 5).",

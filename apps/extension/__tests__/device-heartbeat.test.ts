@@ -54,9 +54,21 @@ describe('Chrome extension device registry heartbeat', () => {
       surface: 'chrome',
       os: 'windows',
       architecture: 'x64',
-      osVersion: '141.0.7390.54',
+      appVersion: '1.2.0 (Chrome 141.0.7390.54)',
       capabilities: { browser: true, computerUse: false, remoteControl: false },
     });
+  });
+
+  it('never fills the operating system version with the browser version', () => {
+    const heartbeat = buildChromeHeartbeat({
+      installId: 'b1c2d3e4-0000-4000-8000-000000000002',
+      os: 'mac',
+      arch: 'arm64',
+      extensionVersion: '1.2.0',
+      browserVersion: '158.0.0.0',
+    });
+    expect(heartbeat).not.toHaveProperty('osVersion');
+    expect(heartbeat?.appVersion).toBe('1.2.0 (Chrome 158.0.0.0)');
   });
 
   it('posts once per interval with the session token and a stable install id', async () => {
