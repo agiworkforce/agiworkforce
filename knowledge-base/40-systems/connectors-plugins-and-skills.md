@@ -182,7 +182,7 @@ The column and constraint details come from the migration files above; I did not
 
 ### Skills integrity
 
-- `skills-lock.json` (version 2, algorithm `agiskill-sha256-v1`) lists 113 skills: 64 `product` and 49 `developer`. [code] (skills-lock.json, counted)
+- `skills-lock.json` (version 2, algorithm `agiskill-sha256-v1`) lists 114 skills: 64 `product` and 50 `developer`. [code] (skills-lock.json, counted 2026-12-07)
 - Any edit to a skill fails CI until `node scripts/verify-skills-lock.mjs --regenerate` runs. [requirement] (CLAUDE.md)
 - `getManagedSkillDirectory` filters by audience, so only `product` skills reach customers. It caches the result. [code] (skill-catalog-service.ts:239-259)
 
@@ -313,7 +313,7 @@ Nothing here was run. These are the commands and checks to use (inventory in doc
 | The directory snapshot merges the official MCP registry crawl with first-party.json (32 entries) and vendor-directory.json (401 entries); hand-checked.json is empty. | read in the code | `apps/web/lib/connectors/directory/registry-client.ts:3`; `apps/web/lib/connectors/directory/sources/first-party.json`; `apps/web/lib/connectors/directory/sources/vendor-directory.json` |
 | Plugins install through three paths. Built-in packs go to plugin_installations. Directory and own-marketplace plugins go to plugin_marketplace_installations. | stated requirement | `docs/development/plugins-directory.md:152-160`; `docs/development/plugins-directory.md:297-312` |
 | A directory plugin is web-installable only if it ships a skill and declares no hooks, language server or stdio MCP server. | stated requirement | `docs/development/plugins-directory.md:41-60` |
-| skills-lock.json lists 113 skills (64 product, 49 developer). Only product skills reach customers through the managed skill catalog. | read in the code | `skills-lock.json`; `apps/web/lib/services/skill-catalog-service.ts:239-259` |
+| skills-lock.json lists 114 skills (64 product, 50 developer), counted 2026-12-07. Only product skills reach customers through the managed skill catalog. | read in the code | `skills-lock.json`; `apps/web/lib/services/skill-catalog-service.ts:239-259` |
 | Editing any skill file fails CI until the lock is regenerated with node scripts/verify-skills-lock.mjs --regenerate. Skills must not be installed with npx skills add. | stated requirement | `CLAUDE.md`; `skills-lock.json notes` |
 | The Rust MCP crate speaks protocol 2026-07-28 and four legacy versions, over stdio, SSE and HTTP. It is used by desktop (Tauri) and CLI. | read in the code | `crates/agiworkforce-mcp/src/protocol.rs:5-8`; `crates/agiworkforce-mcp/src/config.rs:23-51`; `apps/cli/Cargo.toml:44`; `apps/desktop/src-tauri/Cargo.toml:36` |
 | CLI MCP OAuth tokens go in the OS keyring; the old JSON file is read only for migration. Desktop encrypts them into its settings database. | read in the code | `apps/cli/src/mcp/oauth_store.rs:1-5`; `apps/desktop/src-tauri/src/core/mcp/oauth.rs:42-57` |
