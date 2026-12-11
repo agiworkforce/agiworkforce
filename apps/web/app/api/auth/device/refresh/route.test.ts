@@ -117,6 +117,20 @@ describe('POST /api/auth/device/refresh', () => {
     );
   });
 
+  it('tells a suspended account why and where to appeal, and issues nothing', async () => {
+    mocks.query.mockResolvedValueOnce([{ ...healthyRow(), owner_account_status: 'suspended' }]);
+
+    const response = await POST(request());
+
+    expect(response.status).toBe(403);
+    await expect(response.json()).resolves.toMatchObject({
+      error: 'account_unavailable',
+      reason: 'suspended',
+      recovery_url: expect.stringMatching(/\/appeal$/),
+    });
+    expect(mocks.issueDeveloperToken).not.toHaveBeenCalled();
+  });
+
   it('refuses to rotate a family that an unlink or sign-out has ended, and issues nothing', async () => {
     mocks.familyLock.mockResolvedValueOnce([
       { family_id: '22222222-2222-4222-8222-222222222222', revoked_at: new Date().toISOString() },
