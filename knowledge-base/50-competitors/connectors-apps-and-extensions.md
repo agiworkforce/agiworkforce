@@ -3,6 +3,7 @@ id: "COMP-connectors-apps-and-extensions"
 type: "competitor-trace"
 title: "Connectors, apps, plugins and skills"
 competitor_evidence_reviewed: "2026-11-22"
+claude_evidence_updated: "2026-12-07"
 basis: "official competitor pages saved 2026-11-22; AGI status from code inspection"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
@@ -13,7 +14,7 @@ Claude and ChatGPT both document a connector directory, custom MCP connectors, p
 
 **How the products divide this topic.** Claude (chat product, support.claude.com): connectors directory, custom remote MCP connectors, Google and Microsoft 365 connectors, interactive connectors, skills, plugins, org marketplaces. Claude Code (code.claude.com) is the separate coding tool: MCP via claude mcp add and .mcp.json with local, project and user scopes, /plugin, SKILL.md, managed MCP. It connects to the chat product by one-way sync of account skills, plugins and connectors (v2.1.273 and later, signed-in account only). ChatGPT (help.openai.com, chatgpt.com/pricing): apps now called plugins in Settings > Plugins, permission levels, custom MCP, skills, plugin directory, custom GPTs being retired (11 Dec 2026). Codex (learn.chatgpt.com) is the separate coding tool: skills in .agents/skills, app-server apps and marketplaces; it shares the plugin directory with ChatGPT. Plan limits: ChatGPT custom MCP with writes is web-only for Business and Enterprise/Edu; Pro is read/fetch only; Free and Go cannot create plugins or use plugin extensions; Claude Free gets one custom connector; skill sharing, org marketplaces and scanning are Team/Enterprise. ChatGPT skills plan scope differs between pricing page (all individual plans) and the skills help page (Business/Enterprise/Edu/Healthcare). Catalogue rows are from 2026-11-22 pages; review date 2026-11-22.
 
-Each capability below is traced: competitor evidence, AGI requirement, current implementation, gap, acceptance criteria, verification. Competitor behaviour comes only from the cited pages, reviewed 2026-11-22.
+Each capability below is traced: competitor evidence, AGI requirement, current implementation, gap, acceptance criteria, verification. Competitor behaviour comes only from the cited pages, reviewed 2026-11-22. Claude lines marked as read on the live page were added on 2026-12-07 from the official pages as they stood that day; every other line is as saved.
 
 | ID | Capability | Claude | ChatGPT | AGI today | Verified |
 |---|---|---|---|---|---|
@@ -59,6 +60,7 @@ A browsable list of outside apps a user can connect, with details, state and too
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/11176164-use-connectors-to-extend-claude-s-capabilities](https://support.claude.com/en/articles/11176164-use-connectors-to-extend-claude-s-capabilities): Browse connectors from the plus menu or Customize > Connectors; mobile install in beta Plans: All plans. Apps: web, desktop, ios, android.
+  - [https://claude.com/docs/connectors/getting-started](https://claude.com/docs/connectors/getting-started) (read on the live page 2026-12-07; not in the saved catalogue): Directory listings carry a Verified or Community label; on Team and Enterprise a connector not yet added shows Request, and Owners add it for the team. Plans: Team, Enterprise. Apps: claude.ai, Desktop.
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/20001256-plugins-in-chatgpt](https://help.openai.com/en/articles/20001256-plugins-in-chatgpt): Sidebar Plugins page with Popular, New and Noteworthy, Public, Your workspace, Personal, Installed views Plans: All plans. Apps: web, desktop, ios, android.
 
@@ -91,6 +93,7 @@ Which connectors a person can use depends on plan, release state and admin appro
 
 - **Claude: partly**
   - [https://support.claude.com/en/articles/10166901-use-google-workspace-connectors](https://support.claude.com/en/articles/10166901-use-google-workspace-connectors): All plans, but Team/Enterprise owner must enable first Plans: All plans; owner enables on Team/Enterprise. Apps: web, desktop.
+  - [https://support.claude.com/en/articles/15537633-auto-connect-your-organization-s-apps-to-claude](https://support.claude.com/en/articles/15537633-auto-connect-your-organization-s-apps-to-claude) (read on the live page 2026-12-07): Auto-connect lists 32 connectors (counted from the page's list; the page states no total), including Slack, Notion, Atlassian and Figma; an admin authorizes once and members connect on first login. Plans: Team, Enterprise.
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/20001497-troubleshooting-plugins-and-apps-in-chatgpt](https://help.openai.com/en/articles/20001497-troubleshooting-plugins-and-apps-in-chatgpt): Directory shows statuses like Not available on your plan, Admin approval required, Requires workspace setup, Desktop only (row oh06:44 in catalogue; page listed under help.openai.com plugins troubleshooting) Plans: Varies by plan, region, workspace. Apps: web, desktop.
 
@@ -123,6 +126,7 @@ A user authorizes a service with OAuth or a key and the assistant only reaches w
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/11176164-use-connectors-to-extend-claude-s-capabilities](https://support.claude.com/en/articles/11176164-use-connectors-to-extend-claude-s-capabilities): Connectors inherit the signed-in person's permissions Plans: All plans. Apps: web, desktop, ios, android.
+  - [https://claude.com/changelog](https://claude.com/changelog) (read on the live page 2026-12-07; not in the saved catalogue): On 2026-12-01 auto-connect became generally available: members with matching accounts connect to supported apps on first use, with no sign-in screen.
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/11487775-connected-apps-in-chatgpt](https://help.openai.com/en/articles/11487775-connected-apps-in-chatgpt): Install plugin or connect app through provider authorization flow in Settings > Plugins Plans: Varies by plan, region, workspace. Apps: web, desktop, ios, android.
 
@@ -248,6 +252,7 @@ A user or admin adds their own MCP server by URL and the assistant can use its t
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp](https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp): Customize > Connectors > Add > Custom; Free limited to one; reached from Anthropic cloud on port 443 Plans: All plans (Free: one). Apps: web, desktop, ios, android.
+  - [https://claude.com/changelog](https://claude.com/changelog) (read on the live page 2026-12-07; not in the saved catalogue): On 2026-11-24 MCP elicitation became generally available, letting a server ask for input by form or link, and an MCP tool call can start a background task in new chats and Claude Code on the web. Plans: Pro, Max, Ultra. Apps: claude.ai, Claude Code on the web.
 - **ChatGPT: partly**
   - [https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt](https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt): Plugins > Add custom MCP server; full write support web-only for Business and Enterprise/Edu; Pro read/fetch only; not on mobile Plans: Pro (read), Business, Enterprise, Edu. Apps: web.
 
@@ -404,6 +409,7 @@ Org admins allow or block connectors, set per-role tool permissions, and manage 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/13930458-set-up-role-based-permissions-on-enterprise-plans](https://support.claude.com/en/articles/13930458-set-up-role-based-permissions-on-enterprise-plans): Per-role tool permissions and individual or managed authorization per connector Plans: Enterprise. Apps: web.
   - [https://support.claude.com/en/articles/15537633-auto-connect-your-organization-s-apps-to-claude](https://support.claude.com/en/articles/15537633-auto-connect-your-organization-s-apps-to-claude): About 21 connectors provision through enterprise-managed auth Plans: Team, Enterprise. Apps: web.
+  - [https://claude.com/changelog](https://claude.com/changelog) (read on the live page 2026-12-07; not in the saved catalogue): On 2026-12-02 Owners on Team and Enterprise can restrict or block organization access from the Claude mobile apps. Plans: Team, Enterprise. Apps: ios, android.
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/11509118-admin-controls-security-and-compliance-for-plugins-and-apps](https://help.openai.com/en/articles/11509118-admin-controls-security-and-compliance-for-plugins-and-apps): Admins enable apps by role, choose allowed actions, refresh custom MCP tool lists Plans: Business, Enterprise, Edu. Apps: web.
 
@@ -590,6 +596,11 @@ Reusable instruction folders (SKILL.md with scripts and files) a user manages an
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/12512180-use-skills-in-claude](https://support.claude.com/en/articles/12512180-use-skills-in-claude): Customize > Skills: upload ZIP, toggles, download, delete with confirmation; needs code execution Plans: Free, Pro, Max, Ultra, Team, Enterprise. Apps: web, desktop.
+  - [https://claude.com/changelog](https://claude.com/changelog) (read on the live page 2026-12-07; not in the saved catalogue): On 2026-11-24 MCP servers can bring their own skills (beta); for Team and Enterprise members signing in with /login it stays off until an admin turns it on. Plans: Team, Enterprise. Apps: Claude Code.
+  - [https://support.claude.com/en/articles/12512176-what-are-skills](https://support.claude.com/en/articles/12512176-what-are-skills) (read on the live page 2026-12-07): Skills are available on Free, Pro, Max, Ultra, Team and Enterprise plans and need code execution on; also in Claude Code and, in beta, the API. Plans: Free, Pro, Max, Ultra, Team, Enterprise. Apps: claude.ai, Claude Code, API.
+  - [https://support.claude.com/en/articles/12512180-use-skills-in-claude](https://support.claude.com/en/articles/12512180-use-skills-in-claude) (read on the live page 2026-12-07): Skills are available on Free, Pro, Max, Ultra, Team and Enterprise; Code execution and file creation must be on, or skills appear greyed out. Plans: Free, Pro, Max, Ultra, Team, Enterprise. Apps: claude.ai, Desktop, Cowork, Microsoft 365 add-ins, Claude Code.
+  - [https://claude.com/docs/skills/overview](https://claude.com/docs/skills/overview) (read on the live page 2026-12-07; not in the saved catalogue): This page lists skills for Pro, Max, Ultra, Team and Enterprise plans, run in the code sandbox with code execution and file creation on; Free is not listed, unlike the help articles. Plans: Pro, Max, Ultra, Team, Enterprise. Apps: claude.ai, Desktop.
+  - [https://platform.claude.com/docs/en/agents-and-tools/agent-skills/overview](https://platform.claude.com/docs/en/agents-and-tools/agent-skills/overview) (read on the live page 2026-12-07; not in the saved catalogue): Custom skills on claude.ai are for Pro, Max, Ultra, Team and Enterprise with code execution on; API skills need the code execution tool, and this page calls the Skills API stable where the help article says beta. Plans: Pro, Max, Ultra, Team, Enterprise. Apps: claude.ai, API, Claude Code.
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/20001066-skills-in-chatgpt](https://help.openai.com/en/articles/20001066-skills-in-chatgpt): Plugins > Skills tab: Installed, Created by me, Shared with me; create by chat, editor or upload Plans: Business, Enterprise, Edu, Healthcare (pricing page says all individual plans). Apps: web.
   - [https://learn.chatgpt.com/docs/build-skills.md](https://learn.chatgpt.com/docs/build-skills.md): SKILL.md folders in desktop, CLI and IDE (Codex), open agent skills standard Apps: desktop, cli, ide.
@@ -717,6 +728,8 @@ Uploaded skills and plugins are scanned and blocked or flagged before they run.
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/15927065-get-started-with-skill-and-plugin-scanning](https://support.claude.com/en/articles/15927065-get-started-with-skill-and-plugin-scanning): Pass, warn or fail scan on upload in about 1-2 minutes; fail blocks Plans: Enterprise. Apps: web.
+  - [https://claude.com/docs/plugins/overview](https://claude.com/docs/plugins/overview) (read on the live page 2026-12-07; not in the saved catalogue): Directory plugins get automated validation, a security scan on every version and human review of new listings; plugins from a marketplace address or an upload get no such review. Plans: Pro, Max, Ultra, Team, Enterprise. Apps: claude.ai, Desktop, Cowork.
+  - [https://platform.claude.com/docs/en/agents-and-tools/agent-skills/overview](https://platform.claude.com/docs/en/agents-and-tools/agent-skills/overview) (read on the live page 2026-12-07; not in the saved catalogue): Enterprise skill content scanning covers custom skills uploaded in claude.ai and Cowork, not skills uploaded through the Skills API or Console. Plans: Enterprise. Apps: claude.ai, Cowork, API.
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/20001066-skills-in-chatgpt](https://help.openai.com/en/articles/20001066-skills-in-chatgpt): Uploads are scanned and may be marked Needs Review or Blocked Plans: Business, Enterprise, Edu, Healthcare. Apps: web.
 
@@ -747,6 +760,7 @@ A package that installs skills, connections, agents and commands together.
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/13837440-use-plugins-in-claude](https://support.claude.com/en/articles/13837440-use-plugins-in-claude): Plugins bundle skills, connectors and sub-agents; hooks and sub-agents run only in Cowork and Code Plans: Pro, Max, Ultra, Team, Enterprise. Apps: web, desktop, cli.
+  - [https://claude.com/docs/plugins/platform-support](https://claude.com/docs/plugins/platform-support) (read on the live page 2026-12-07; not in the saved catalogue): Skills load in chat, Cowork and Claude Code; agents and hooks load in Cowork and Claude Code and are ignored in chat except in the unified Claude experience; local MCP does not run in chat. Apps: claude.ai chat, Desktop, mobile, Cowork, Claude Code.
 - **ChatGPT: yes**
   - [https://learn.chatgpt.com/docs/plugins.md](https://learn.chatgpt.com/docs/plugins.md): One plugin directory serves Chat, Work and Codex; IDE extension does not support plugins Apps: web, desktop, ios, android, cli.
   - [https://chatgpt.com/pricing](https://chatgpt.com/pricing): Plugins can be used on every plan; creating and sharing not on Free Plans: Free, Go, Plus, Pro. Apps: web.
@@ -761,7 +775,7 @@ A package that installs skills, connections, agents and commands together.
 - Comparison list ids: CP193, DP91, VP56, X17
 - Code: `apps/web/features/plugins/server/directory/install.ts:155`; `apps/web/lib/services/plugin-lifecycle.ts`; `apps/cli/src/features/plugins/plugins.rs`; `apps/mobile/src/features/plugins/PluginsScreen.tsx:76`
 
-**Gap.** Conflict: surface-feature-matrix says mobile plugins absent (canUsePlugins false) while comparison cites mobile plugin screens. Chrome and VS Code install missing; many CLI author tools missing.
+**Gap.** Mobile has plugin screens reached from Customize, and the capability table sets canUsePlugins true for mobile; the surface-feature-matrix said absent until it was corrected on 2026-12-07. Not seen working on a device. Chrome and VS Code install missing; many CLI author tools missing.
 
 **Acceptance criteria**
 
@@ -780,6 +794,11 @@ Directories and private catalogues, from GitHub or other repositories, with org 
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/13837433-manage-plugins-for-your-organization](https://support.claude.com/en/articles/13837433-manage-plugins-for-your-organization): Owners create marketplaces, sync from GitHub or GitLab, upload ZIPs under 200 MB Plans: Team, Enterprise. Apps: web, desktop.
+  - [https://claude.com/changelog](https://claude.com/changelog) (read on the live page 2026-12-07; not in the saved catalogue): On 2026-11-30 the Plugins page began rolling out to Team plans, with Enterprise to follow. Plans: Team, Enterprise.
+  - [https://claude.com/docs/plugins/platform-support](https://claude.com/docs/plugins/platform-support) (read on the live page 2026-12-07; not in the saved catalogue): A marketplace a user adds in claude.ai can be a GitHub or GitHub Enterprise repository or a public GitLab or Bitbucket repository; Claude Code accepts any Git repository, URL or local path. Apps: claude.ai, Claude Code.
+  - [https://claude.com/docs/plugins/platform-support](https://claude.com/docs/plugins/platform-support) (read on the live page 2026-12-07; not in the saved catalogue): Chat and Cowork allow up to 25 self-added marketplaces per account in each organization; a plugin may hold up to 5,000 files and 200 MB, which is also the upload limit. Apps: claude.ai, Cowork.
+  - [https://claude.com/docs/plugins/admin](https://claude.com/docs/plugins/admin) (read on the live page 2026-12-07; not in the saved catalogue): Owners set each plugin to Not available, Available to install, Installed by default or Required; on Enterprise a group's own setting replaces the organization-wide one for that group. Plans: Team, Enterprise. Apps: claude.ai, Cowork, Claude Code sync.
+  - [https://claude.com/docs/plugins/admin](https://claude.com/docs/plugins/admin) (read on the live page 2026-12-07; not in the saved catalogue): One policy switch turns plugins and skills off for the whole organization; plugin hooks stop even for Required plugins, and Claude Desktop may remove synced copies and local edits. Plans: Team, Enterprise. Apps: claude.ai, Cowork, Claude Desktop Code tab, Claude Code.
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/20001504-importing-and-syncing-plugin-marketplaces-from-github](https://help.openai.com/en/articles/20001504-importing-and-syncing-plugin-marketplaces-from-github): Import marketplace catalogue from GitHub, daily sync, Sync now, last working version kept Plans: Business, Enterprise, Edu. Apps: web.
   - [https://help.openai.com/en/articles/11369540-using-codex-with-your-chatgpt-plan](https://help.openai.com/en/articles/11369540-using-codex-with-your-chatgpt-plan): Admins set plugins Available or Installed per role (catalogue row oh02:58) Plans: Business, Enterprise, Edu. Apps: web, desktop, ios, android.
@@ -844,6 +863,8 @@ In the terminal and editor, MCP servers, plugins and skills are added by file or
   - [https://code.claude.com/docs/en/mcp-quickstart.md](https://code.claude.com/docs/en/mcp-quickstart.md): MCP scopes local, project, user; project writes .mcp.json shared with the team Apps: cli.
   - [https://code.claude.com/docs/en/managed-mcp.md](https://code.claude.com/docs/en/managed-mcp.md): Managed settings supply org MCP servers users cannot remove Apps: cli.
   - [https://code.claude.com/docs/en/plugins/install.md](https://code.claude.com/docs/en/plugins/install.md): /plugin shows contents, scope and token cost before install Apps: cli.
+  - [https://code.claude.com/docs/en/mcp](https://code.claude.com/docs/en/mcp) (read on the live page 2026-12-07; not in the saved catalogue): Skills over MCP: a server can supply skills alongside tools, through claude.ai connectors, added servers or plugin servers; Skill(mcp__server__*) allow, ask or deny rules need v2.1.331 or later. Apps: Claude Code.
+  - [https://code.claude.com/docs/en/mcp](https://code.claude.com/docs/en/mcp) (read on the live page 2026-12-07; not in the saved catalogue): claude.ai connectors work in Claude Code but rank lowest in precedence; they can be disabled per project in /mcp or blocked by name or address pattern with deniedMcpServers. Apps: Claude Code.
 - **Codex: yes**
   - [https://learn.chatgpt.com/docs/app-server.md](https://learn.chatgpt.com/docs/app-server.md): Server status, OAuth login, plugin marketplaces and import of other agents' config Apps: cli, desktop, ide.
 
@@ -875,6 +896,9 @@ Skills and plugins made in the chat product appear in the coding tool under the 
 
 - **Claude and Claude Code: yes**
   - [https://support.claude.com/en/articles/12512180-use-skills-in-claude](https://support.claude.com/en/articles/12512180-use-skills-in-claude): Claude Code signed in with same account lists synced skills; one-way, about every 10 minutes Plans: Free, Pro, Max, Ultra, Team, Enterprise. Apps: cli.
+  - [https://support.claude.com/en/articles/13837440-use-plugins-in-claude](https://support.claude.com/en/articles/13837440-use-plugins-in-claude) (read on the live page 2026-12-07): Plugins added in chat or Desktop sync one way into Claude Code (v2.1.273 or later, same account); setting syncClaudeAiPlugins to false turns it off. Plans: Pro, Max, Ultra, Team, Enterprise. Apps: claude.ai, Desktop, Cowork, Claude Code.
+  - [https://code.claude.com/docs/en/plugins/install](https://code.claude.com/docs/en/plugins/install) (read on the live page 2026-12-07; not in the saved catalogue): Account plugins sync into terminal sessions as name@synced (v2.1.273 or later); command-line installs never go back to the account; claude.ai-listed marketplaces add with --claudeai. Apps: Claude Code.
+  - [https://support.claude.com/en/articles/12512180-use-skills-in-claude](https://support.claude.com/en/articles/12512180-use-skills-in-claude) (read on the live page 2026-12-07): claude.ai skills sync one way, read-only, into Claude Code v2.1.273 or later, checked about every 10 minutes; not for API-key or cloud-provider sign-in; syncClaudeAiSkills turns it off. Plans: Free, Pro, Max, Ultra, Team, Enterprise. Apps: Claude Code.
 - **ChatGPT and Codex: yes**
   - [https://learn.chatgpt.com/docs/plugins.md](https://learn.chatgpt.com/docs/plugins.md): One plugin directory serves ChatGPT Chat and Work and Codex Apps: web, desktop, ios, android, cli.
 
@@ -1099,3 +1123,6 @@ Decisions this topic needs from the owner. Nothing here has been decided.
 - Whether the CLI and VS Code reach the MCP module in the built product (matrix says unverified).
 - What each AGI plan's customMcpServers cap is, per tier name (values read but not mapped).
 - Local-mode behaviour of connectors on mobile and desktop was not checked in code.
+- Which plans get skills on Claude: on 2026-12-07 two help articles list Free, while the Claude docs skills overview and the platform docs list Pro and above. Both are cited under the skills capability; neither is taken as settled.
+- Whether Skills on the Claude API is beta or stable: the help article says beta and the platform docs say stable (both read 2026-12-07).
+- Claude pages not re-read on 2026-12-07 keep their 2026-11-22 reading: custom connector limits by plan, the skill scanning article, and the changelog entries of 2026-11-01 to 2026-11-23.

@@ -1389,6 +1389,180 @@ describe('CloudCodePage', () => {
     expect(vi.mocked(api.create)).toHaveBeenCalledBefore(vi.mocked(api.startAgentTurn));
   });
 
+  describe('a session create GitHub refuses', () => {
+    const ACCESS_MESSAGE =
+      "GitHub has not given AGI access to read HxF. Review the AGI app's access on GitHub.";
+
+    function refusingApi(code: string, message = ACCESS_MESSAGE) {
+      return createApi({
+        create: vi.fn(async () => {
+          throw new CloudCodeApiError(message, 422, code);
+        }),
+      });
+    }
+
+    async function send(user: ReturnType<typeof userEvent.setup>, text: string) {
+      const field = await enabledComposer();
+      await user.type(field, text);
+      await user.click(screen.getByRole('button', { name: 'Start the task' }));
+    }
+
+    it('says what to do on GitHub and links to the installation settings', async () => {
+      const user = userEvent.setup();
+      const api = refusingApi('github_access_review_required');
+      render(<CloudCodePage api={api} />);
+
+      await send(user, 'Fix the build');
+
+      expect(await screen.findByText(ACCESS_MESSAGE)).toBeInTheDocument();
+      const action = screen.getByRole('link', { name: 'Review GitHub access' });
+      expect(action).toHaveAttribute('href', 'https://github.com/settings/installations');
+      expect(action).toHaveAttribute('target', '_blank');
+      expect(action).toHaveAttribute('rel', expect.stringContaining('noopener'));
+      expect(screen.queryByRole('link', { name: 'Reconnect GitHub' })).not.toBeInTheDocument();
+      expect(await enabledComposer()).toHaveValue('Fix the build');
+    });
+
+    it('offers the reconnect action when GitHub no longer accepts the connection', async () => {
+      const user = userEvent.setup();
+      const message =
+        'GitHub no longer accepts the connection for HxF. Reconnect GitHub to continue.';
+      const api = refusingApi('github_reconnect_required', message);
+      render(<CloudCodePage api={api} />);
+
+      await send(user, 'Fix the build');
+
+      expect(await screen.findByText(message)).toBeInTheDocument();
+      expect(screen.getByRole('link', { name: 'Reconnect GitHub' })).toHaveAttribute(
+        'href',
+        '/api/github/install/start?returnPath=%2Fcode',
+      );
+    });
+
+    it('says private repositories are closed right now and offers no button when the App lacks access', async () => {
+      const user = userEvent.setup();
+      const message =
+        "AGI Code can't open private repositories right now. Public repositories work.";
+      const api = refusingApi('github_app_access_unavailable', message);
+      render(<CloudCodePage api={api} />);
+
+      await send(user, 'Fix the build');
+
+      expect(await screen.findByText(message)).toBeInTheDocument();
+      expect(
+        screen.queryByRole('link', {
+          name: /^(Review GitHub access|Reconnect GitHub|Approve updated access)$/,
+        }),
+      ).not.toBeInTheDocument();
+    });
+
+    it('offers approval of the updated access on GitHub when the installation has an update waiting', async () => {
+      const user = userEvent.setup();
+      const message = "Approve AGI's updated access on GitHub to let it read HxF.";
+      const api = refusingApi('github_access_approval_required', message);
+      render(<CloudCodePage api={api} />);
+
+      await send(user, 'Fix the build');
+
+      expect(await screen.findByText(message)).toBeInTheDocument();
+      expect(screen.getByRole('link', { name: 'Approve updated access' })).toHaveAttribute(
+        'href',
+        'https://github.com/settings/installations',
+      );
+    });
+
+    it('offers no GitHub action for a failure that is not about GitHub access', async () => {
+      const user = userEvent.setup();
+      const api = refusingApi('', 'Your plan allows 1 active Code session');
+      render(<CloudCodePage api={api} />);
+
+      await send(user, 'Fix the build');
+
+      expect(await screen.findByText('Your plan allows 1 active Code session')).toBeInTheDocument();
+      expect(screen.queryByRole('link', { name: 'Review GitHub access' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('link', { name: 'Reconnect GitHub' })).not.toBeInTheDocument();
+    });
+
+    it('sends the same request id when the same task is sent again', async () => {
+      const user = userEvent.setup();
+      const api = refusingApi('github_access_review_required');
+      render(<CloudCodePage api={api} />);
+
+      await send(user, 'Fix the build');
+      await screen.findByText(ACCESS_MESSAGE);
+      await user.click(screen.getByRole('button', { name: 'Start the task' }));
+      await waitFor(() => expect(api.create).toHaveBeenCalledTimes(2));
+
+      const [first, second] = vi.mocked(api.create).mock.calls.map(([input]) => input.requestId);
+      expect(second).toBe(first);
+    });
+
+    it('sends a new request id for a different task', async () => {
+      const user = userEvent.setup();
+      const api = refusingApi('github_access_review_required');
+      render(<CloudCodePage api={api} />);
+
+      await send(user, 'Fix the build');
+      await screen.findByText(ACCESS_MESSAGE);
+      await user.type(await enabledComposer(), ' and the lint');
+      await user.click(screen.getByRole('button', { name: 'Start the task' }));
+      await waitFor(() => expect(api.create).toHaveBeenCalledTimes(2));
+
+      const [first, second] = vi.mocked(api.create).mock.calls.map(([input]) => input.requestId);
+      expect(second).not.toBe(first);
+    });
+
+    it('sends a new request id after the server failed the session it opened', async () => {
+      const user = userEvent.setup();
+      const api = createApi({
+        create: vi.fn(async () => {
+          throw new CloudCodeApiError('Repository setup failed. Try again.', 503);
+        }),
+      });
+      render(<CloudCodePage api={api} />);
+
+      await send(user, 'Fix the build');
+      await screen.findByText('Repository setup failed. Try again.');
+      await user.click(screen.getByRole('button', { name: 'Start the task' }));
+      await waitFor(() => expect(api.create).toHaveBeenCalledTimes(2));
+
+      const [first, second] = vi.mocked(api.create).mock.calls.map(([input]) => input.requestId);
+      expect(second).not.toBe(first);
+    });
+
+    it('retries the create from the banner instead of reloading the list', async () => {
+      const user = userEvent.setup();
+      const api = refusingApi('github_access_review_required');
+      render(<CloudCodePage api={api} />);
+
+      await send(user, 'Fix the build');
+      const banner = (await screen.findByText(ACCESS_MESSAGE)).closest('[role="alert"]');
+      const listCalls = vi.mocked(api.list).mock.calls.length;
+      await user.click(within(banner as HTMLElement).getByRole('button', { name: 'Retry' }));
+
+      await waitFor(() => expect(api.create).toHaveBeenCalledTimes(2));
+      expect(vi.mocked(api.list).mock.calls.length).toBe(listCalls);
+    });
+
+    it('reloads the list from the banner when the failure was a list failure', async () => {
+      const user = userEvent.setup();
+      const api = createApi({
+        list: vi
+          .fn()
+          .mockRejectedValueOnce(new CloudCodeApiError('Could not load sessions', 500))
+          .mockResolvedValue({ availability, sessions: [], runtimes: [] }),
+      });
+      render(<CloudCodePage api={api} />);
+
+      const banner = (await screen.findByText('Could not load sessions')).closest('[role="alert"]');
+      const listCalls = vi.mocked(api.list).mock.calls.length;
+      await user.click(within(banner as HTMLElement).getByRole('button', { name: 'Retry' }));
+
+      await waitFor(() => expect(vi.mocked(api.list).mock.calls.length).toBeGreaterThan(listCalls));
+      expect(api.create).not.toHaveBeenCalled();
+    });
+  });
+
   it('sends on Enter and keeps Shift+Enter for a newline', async () => {
     const user = userEvent.setup();
     const api = createApi();
@@ -2719,15 +2893,18 @@ describe('CloudCodePage', () => {
     await user.click(await screen.findByRole('button', { name: 'Initialized session' }));
 
     expect(screen.getByText('No repository was attached')).toBeInTheDocument();
-    expect(screen.getByText('No coding agent was installed')).toBeInTheDocument();
+    expect(screen.queryByText(/coding agent/i)).not.toBeInTheDocument();
   });
 
-  it('reports a failed session in the initialized row instead of a clean checklist', async () => {
+  it('says the clone did not finish when a repository session failed before its branch was cut', async () => {
     const user = userEvent.setup();
     const failed: CloudCodeSession = {
       ...session,
       state: 'failed',
-      lastError: 'The sandbox could not be attached',
+      repositoryUrl: 'https://github.com/owner/repository',
+      runtimeId: 'tpl-codex',
+      workingBranch: null,
+      lastError: 'Repository setup failed. The repository could not be found.',
     };
     const api = createApi({
       list: vi.fn(async () => ({ availability, sessions: [failed], runtimes: [] })),
@@ -2738,6 +2915,34 @@ describe('CloudCodePage', () => {
     await openSession(user, `${failed.title} Needs attention`);
     await user.click(await screen.findByRole('button', { name: 'Provisioning did not finish' }));
 
+    expect(screen.getByText('Set up a cloud container')).toBeInTheDocument();
+    expect(screen.getByText('Could not clone the repository')).toBeInTheDocument();
+    expect(screen.queryByText('Cloned the repository')).not.toBeInTheDocument();
+    expect(screen.getByText('The coding agent was not started')).toBeInTheDocument();
+    expect(
+      screen.getByText('Repository setup failed. The repository could not be found.'),
+    ).toBeInTheDocument();
+  });
+
+  it('keeps the checklist complete for a session that failed after it was provisioned', async () => {
+    const user = userEvent.setup();
+    const failed: CloudCodeSession = {
+      ...session,
+      state: 'failed',
+      repositoryUrl: 'https://github.com/owner/repository',
+      workingBranch: 'agi/fix-1',
+      lastError: 'The sandbox could not be attached',
+    };
+    const api = createApi({
+      list: vi.fn(async () => ({ availability, sessions: [failed], runtimes: [] })),
+      get: vi.fn(async () => ({ session: failed, terminalEntries: [], turns: [] })),
+    });
+    render(<CloudCodePage api={api} />);
+
+    await openSession(user, `${failed.title} Needs attention`);
+    await user.click(await screen.findByRole('button', { name: 'Initialized session' }));
+
+    expect(screen.getByText('Cloned the repository')).toBeInTheDocument();
     expect(screen.getByText('The sandbox could not be attached')).toBeInTheDocument();
   });
 
@@ -4251,6 +4456,89 @@ describe('CloudCodePage', () => {
         'release',
       ),
     );
+  });
+
+  it('shows a GitHub access refusal in the branch list, with the action that fixes it', async () => {
+    const user = userEvent.setup();
+    const message =
+      "GitHub has not given AGI access to read public-one. Review the AGI app's access on GitHub.";
+    const api = createApi({
+      listRepositories: vi.fn(async () => repositoryPage),
+      listBranches: vi.fn(async () => {
+        throw new CloudCodeApiError(message, 422, 'github_access_review_required');
+      }),
+    });
+    render(<CloudCodePage api={api} />);
+
+    await user.click(await screen.findByRole('button', { name: 'Select repository' }));
+    await user.click(await screen.findByRole('button', { name: /owner\/public-one/ }));
+    await user.click(await screen.findByRole('button', { name: 'Change the branch' }));
+
+    // The popover says it in place and the banner says it before anything is sent.
+    expect(await screen.findAllByText(message)).toHaveLength(2);
+    const popoverAction = within(screen.getByRole('dialog')).getByRole('link', {
+      name: 'Review GitHub access',
+    });
+    expect(popoverAction).toHaveAttribute('href', 'https://github.com/settings/installations');
+    expect(screen.queryByText('Branches could not be loaded.')).not.toBeInTheDocument();
+  });
+
+  it('says GitHub will not let AGI read a chosen repository before anything is sent', async () => {
+    const user = userEvent.setup();
+    const message = "AGI Code can't open private repositories right now. Public repositories work.";
+    const api = createApi({
+      listRepositories: vi.fn(async () => repositoryPage),
+      listBranches: vi.fn(async () => {
+        throw new CloudCodeApiError(message, 422, 'github_app_access_unavailable');
+      }),
+    });
+    render(<CloudCodePage api={api} />);
+
+    await user.click(await screen.findByRole('button', { name: 'Select repository' }));
+    await user.click(await screen.findByRole('button', { name: /owner\/public-one/ }));
+
+    expect(await screen.findByText(message)).toBeInTheDocument();
+    expect(api.create).not.toHaveBeenCalled();
+  });
+
+  it('clears that notice once another repository is chosen', async () => {
+    const user = userEvent.setup();
+    const message = "AGI Code can't open private repositories right now. Public repositories work.";
+    const listBranches = vi.fn<CloudCodeApi['listBranches']>(async ({ fullName }) => {
+      if (fullName === 'owner/public-one') {
+        throw new CloudCodeApiError(message, 422, 'github_app_access_unavailable');
+      }
+      return { branches: [{ name: 'main', isProtected: false }], truncated: false };
+    });
+    const api = createApi({ listRepositories: vi.fn(async () => repositoryPage), listBranches });
+    render(<CloudCodePage api={api} />);
+
+    await user.click(await screen.findByRole('button', { name: 'Select repository' }));
+    await user.click(await screen.findByRole('button', { name: /owner\/public-one/ }));
+    expect(await screen.findByText(message)).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: CODE_COPY.repositoryChange }));
+    await user.click(await screen.findByRole('button', { name: /owner\/private-two/ }));
+
+    await waitFor(() => expect(screen.queryByText(message)).not.toBeInTheDocument());
+  });
+
+  it('keeps the generic message for a branch list that failed for another reason', async () => {
+    const user = userEvent.setup();
+    const api = createApi({
+      listRepositories: vi.fn(async () => repositoryPage),
+      listBranches: vi.fn(async () => {
+        throw new CloudCodeApiError('Service temporarily unavailable', 503);
+      }),
+    });
+    render(<CloudCodePage api={api} />);
+
+    await user.click(await screen.findByRole('button', { name: 'Select repository' }));
+    await user.click(await screen.findByRole('button', { name: /owner\/public-one/ }));
+    await user.click(await screen.findByRole('button', { name: 'Change the branch' }));
+
+    expect(await screen.findByText('Branches could not be loaded.')).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Review GitHub access' })).not.toBeInTheDocument();
   });
 
   it('does not choose a searched branch while an input method composes', async () => {
