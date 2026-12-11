@@ -1,6 +1,6 @@
 {
- "built_on": "2026-12-07",
- "built_at_commit": "0ddced40d0",
+ "built_on": "2026-12-09",
+ "built_at_commit": "0650242543",
  "content_read_on": "2026-11-24",
  "content_read_at_commit": "f51d16e747",
  "areas": [
@@ -181,10 +181,10 @@
    "area_page": true,
    "feature_pages_written": 12,
    "test_items": 136,
-   "test_items_with_confirmed_path": 129,
-   "cells_built_in_code": 136,
+   "test_items_with_confirmed_path": 127,
+   "cells_built_in_code": 134,
    "cells_seen_working": 6,
-   "open_gaps": 118
+   "open_gaps": 117
   },
   {
    "area": "16",
@@ -987,10 +987,10 @@
    "area_page": true,
    "feature_pages_written": 11,
    "test_items": 130,
-   "test_items_with_confirmed_path": 56,
-   "cells_built_in_code": 130,
+   "test_items_with_confirmed_path": 52,
+   "cells_built_in_code": 126,
    "cells_seen_working": 0,
-   "open_gaps": 95
+   "open_gaps": 96
   },
   {
    "area": "81",

@@ -1,6 +1,6 @@
 {
- "built_on": "2026-12-07",
- "built_at_commit": "0ddced40d0",
+ "built_on": "2026-12-09",
+ "built_at_commit": "0650242543",
  "content_read_on": "2026-11-24",
  "content_read_at_commit": "f51d16e747",
  "features": [
@@ -62080,21 +62080,21 @@
    "area": "79",
    "area_slug": "079-routing-and-model-neutral-orchestration",
    "area_title": "Routing and model-neutral orchestration",
-   "name": "Instant, Best and Economy choices",
-   "slug": "instant-best-and-economy-choices",
+   "name": "Fast, Best and Economy choices",
+   "slug": "fast-best-and-economy-choices",
    "items": [
     "S79.05",
     "S79.06",
     "S79.07"
    ],
-   "use": "Next to Auto, a person can bias routing toward speed (Instant), capability (Best) or low cost (Economy).",
+   "use": "Next to Auto, a person can choose Fast for the quickest model the plan includes; Best and Economy stay for stored choices and API callers.",
    "how_people_use_it": [
-    "Web: open the model picker, pick Auto, then choose Instant, Best or Economy (ComposerFooter.tsx around lines 1639-1680).",
-    "VS Code: pick a row named 'Auto \u00b7 Instant', 'Auto \u00b7 Best' or 'Auto \u00b7 Economy'.",
+    "Web: open the model picker and choose Auto or Fast; More models opens every other model (ComposerFooter.tsx).",
+    "VS Code: pick a row named 'Auto \u00b7 Fast', 'Auto \u00b7 Best' or 'Auto \u00b7 Economy'.",
     "CLI: the profile ids are auto, speed, quality, cost (apps/cli/src/routing/profile.rs:3)."
    ],
    "how_it_should_work": [
-    "Instant sends routing_profile 'speed'; the server then prefers the fastest slots (speedFirstSlots in speed-first-slots.ts) and the economy band.",
+    "Fast sends routing_profile 'speed'; the server then prefers the fastest slots (speedFirstSlots in speed-first-slots.ts) and the economy band.",
     "Best maps to the premium band; Economy maps to the economy band (PROFILE_BAND in routing-profile-choice.ts).",
     "The choice never lets a model past plan or policy limits.",
     "'Auto' sends no profile at all (useChatStream.ts:4646-4649)."
@@ -62103,7 +62103,7 @@
    "implementation": {
     "web": "built",
     "desktop": "built",
-    "mobile": "n/a",
+    "mobile": "missing",
     "cli": "built",
     "vscode": "built",
     "chrome": "built"
@@ -62130,7 +62130,7 @@
    "implementation_ledger": {
     "web": "built",
     "desktop": "built",
-    "mobile": "n/a",
+    "mobile": "missing",
     "cli": "built",
     "vscode": "built",
     "chrome": "built"
@@ -62138,7 +62138,7 @@
    "implementation_page": {
     "web": "built",
     "desktop": "built",
-    "mobile": "n/a",
+    "mobile": "missing",
     "cli": "built",
     "vscode": "built",
     "chrome": "built"
@@ -62146,7 +62146,7 @@
    "status_differs": [],
    "status_unfinished_noted": [],
    "status_quotes": {
-    "mobile": "Mobile: no Instant, Best or Economy routing (decision D-2026-11-12-07)."
+    "mobile": "Mobile: no Fast routing choice yet (D-2026-11-12-07 stands until PICKER-AUTO-FAST-OTHER-SURFACES-01 is built)."
    },
    "status_basis": "capability ledger as read on 2026-12-05, rolled up from its cells; where the feature page's reading of 2026-11-24 differs on whether the feature exists on an app, existence_resolution in catalog.json names the side the catalog follows and why"
   },

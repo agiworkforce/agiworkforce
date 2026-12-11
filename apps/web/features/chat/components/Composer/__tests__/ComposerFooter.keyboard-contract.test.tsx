@@ -17,6 +17,13 @@ const sel = vi.hoisted(() => ({ id: 'fixture-primary-model' }));
 
 const MODELS = vi.hoisted(() => [
   {
+    id: 'auto',
+    name: 'Auto',
+    provider: 'Cloud',
+    providerKey: 'managed_cloud',
+    description: 'Picks a model for each message',
+  },
+  {
     id: 'fixture-primary-model',
     name: 'Primary Fixture',
     provider: 'OpenAI',
@@ -167,7 +174,7 @@ const openPicker = () => {
 };
 
 const openCatalogue = (dialog: HTMLElement) => {
-  fireEvent.click(within(dialog).getByRole('button', { name: /All models/ }));
+  fireEvent.click(within(dialog).getByRole('button', { name: /More models/ }));
   return dialog;
 };
 
@@ -210,13 +217,9 @@ describe('ComposerFooter · picker keyboard contract', () => {
   it('short list: arrows walk the rows and Escape returns focus to the trigger', async () => {
     render(<ComposerFooter />);
     const dialog = openPicker();
-    const rows = within(dialog)
-      .getAllByRole('button')
-      .filter((button) => button.hasAttribute('aria-pressed'));
-    const freeSection = within(dialog).getByRole('button', { name: 'Free models' });
-    await waitFor(() => expect(document.activeElement).toBe(freeSection));
-    fireEvent.keyDown(document.activeElement!, { key: 'ArrowDown' });
-    expect(document.activeElement).toBe(rows[0]);
+    const rows = Array.from(dialog.querySelectorAll<HTMLElement>('[data-picker-row]'));
+    expect(rows.length).toBeGreaterThanOrEqual(2);
+    await waitFor(() => expect(document.activeElement).toBe(rows[0]));
     fireEvent.keyDown(document.activeElement!, { key: 'ArrowDown' });
     expect(document.activeElement).toBe(rows[1]);
 
@@ -242,7 +245,7 @@ describe('ComposerFooter · picker keyboard contract', () => {
     ).not.toBeInTheDocument();
     expect(
       within(screen.getByRole('dialog', { name: 'Models' })).getByRole('button', {
-        name: /All models/,
+        name: /More models/,
       }),
     ).toBeInTheDocument();
   });

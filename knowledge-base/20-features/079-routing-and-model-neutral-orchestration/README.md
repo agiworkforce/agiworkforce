@@ -18,7 +18,7 @@ This area decides which AI model answers each message. In Auto, the app picks a 
 | ID | Feature | Web | Desktop | Mobile | CLI | VS Code | Chrome |
 |---|---|---|---|---|---|---|---|
 | [F079-01](F079-01-auto-picks-the-model.md) | Auto picks the model | built | built | built | built | built | built |
-| [F079-02](F079-02-instant-best-and-economy-choices.md) | Instant, Best and Economy choices | built | built | n/a | built | built | built |
+| [F079-02](F079-02-fast-best-and-economy-choices.md) | Fast, Best and Economy choices | built | built | no | built | built | built |
 | [F079-03](F079-03-understanding-the-request.md) | Understanding the request | built | built | built | built | built | built |
 | [F079-04](F079-04-pick-a-model-yourself-and-locks.md) | Pick a model yourself, and locks | built | built | partly | built | partly | partly |
 | [F079-05](F079-05-project-default-model.md) | Project default model | built | built | built | no | built | no |
@@ -51,7 +51,7 @@ Requirement items for this area: [10-requirements/capabilities/079-routing-and-m
 | `packages/ai/routing/src/task-family.ts` | Groups a request into a task family from structural signals |
 | `packages/ai/routing/src/profiles/index.ts` | The four named profiles (Instant, High, Code, Research) and their weights |
 | `packages/ai/routing/src/routing-trace.ts` | Builds the per-decision trace and holds the policy version |
-| `packages/contracts/types/src/routing-profile-choice.ts` | The Auto, Instant, Best, Economy choices shared by apps |
+| `packages/contracts/types/src/routing-profile-choice.ts` | The Auto, Fast, Best, Economy choices shared by apps |
 | `apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts` | Server turn setup: classifies, gathers limits, routes, falls back, records the trace |
 | `apps/web/features/chat/components/Composer/ComposerFooter.tsx` | Web model picker and profile choice |
 | `packages/ui/unified-chat/src/lib/modelEscalation.ts` | Builds the 'Moved to' line shown on answers, shared by apps |
@@ -113,6 +113,6 @@ From reading only; not confirmed in the running app. Each line is also in the ga
 - I did not open VS Code's reachability and picker code in depth (apps/extension-vscode/src/features/model-picker/reachability.ts), so how its 'needs setup' section behaves in each privacy mode is not described.
 - I did not find where Mobile's privacy-first handling lives beyond the brief's references (apps/mobile/src/features/settings/capabilities/index.tsx:72, model-picker/service.ts:30).
 - I could not tell whether anything reads routing_decision_traces for a dashboard; the brief says not applicable, and I found only the writer and a rollout benchmarks reference in the migration header.
-- I did not trace how Chrome shows quota-aware selection, health fallback or the Instant, Best and Economy choices.
+- I did not trace how Chrome shows quota-aware selection, health fallback or the Fast, Best and Economy choices.
 - I did not verify the Free plan lane's exact behavior (AGI_FREE_LANE_MODE values) or the free-auto ranking in packages/ai/routing/src/free-auto.ts.
 - I did not check how the mobile Compare screen is reached, or whether it limits answers to two on purpose.

@@ -81386,7 +81386,7 @@
               "Select Model quick pick and model popover (VS Code)",
               "All models dropdown (Chrome)"
             ],
-            "summary": "Opens a list of models from the model label. Each row shows who makes the model and, on most apps, a short purpose line. Models of one line sit together. A search field narrows the list. Web and Desktop show a short list first and a full catalogue behind 'All models'.",
+            "summary": "Opens a list of models from the model label. Each row shows who makes the model and, on most apps, a short purpose line. Models of one line sit together. A search field narrows the list. Web and Desktop show Auto, Fast and More models first, and the full catalogue behind 'More models'.",
             "purpose": {
               "what_it_does": "Lets a person open the model list, see the provider mark or name beside each model, read a short purpose phrase where the app has one, and type to narrow the list.",
               "why_it_exists": "A catalogue with many models and providers is unusable without grouping, labels and search. The founder wants provider logos on rows (doc: docs/decisions/2026-11-12-founder-decisions.md, D-2026-11-12-06) and fewer descriptions on Mobile (D-2026-11-12-05).",
@@ -81398,7 +81398,7 @@
                 "Seeing at a glance what a model is for."
               ],
               "use_cases": [
-                "Web user types a letter with the short list open and lands in the catalogue filtered on it.",
+                "Web user types a letter with the picker open and lands in the catalogue filtered on it.",
                 "Mobile user opens the sheet and types a provider name.",
                 "CLI user presses / to refocus search, types, then moves with Up and Down.",
                 "Chrome user opens All models, searches, and filters by a capability."
@@ -81406,7 +81406,7 @@
             },
             "user_experience": {
               "where_to_find_it": [
-                "Web and Desktop: click the model trigger in the composer footer. The short list opens; the row 'All models' (with a count) opens the catalogue (apps/web/features/chat/components/Composer/ComposerFooter.tsx:1731-1750).",
+                "Web and Desktop: click the model trigger in the composer footer. The picker opens on Auto, Fast and More models; the row 'More models' opens the catalogue (apps/web/features/chat/components/Composer/ComposerFooter.tsx).",
                 "Mobile: tap the model button above the input; a bottom sheet opens with the search field 'Search models…' (apps/mobile/src/features/model-picker/components/ModelPickerSheet.tsx:791-819).",
                 "CLI: run /model (or /m); the overlay titled 'Models' opens (apps/cli/src/tui/tui_app.rs:5553-5560; apps/cli/src/tui/widgets/model_picker.rs:369-380).",
                 "VS Code: command 'Code: Select Model' opens a quick pick titled '<product>, Select Model' (apps/extension-vscode/package.json:187-190; apps/extension-vscode/src/core/commandSetup.ts:1321-1326); the sidebar pill opens a model popover (webviewContent.ts:3288).",
@@ -81418,7 +81418,7 @@
                 "CLI Cloud rows are listed for everyone but marked when the plan cannot use them (apps/cli/src/tui/widgets/model_picker.rs:196-214)."
               ],
               "screens_and_controls": [
-                "Web and Desktop short list: section labels 'Recommended' and 'Favourites', 'On this device' (local), 'All models' row (ComposerFooter.tsx:1693-1750).",
+                "Web and Desktop first level: the rows 'Auto', 'Fast' and 'More models' (D-2026-12-02-25). 'On this device' (local models) and the free models section sit under More models (ComposerFooter.tsx).",
                 "Web and Desktop catalogue: back button 'Back to the short list'; search field 'Search models'; left rail of developers with counts, plus 'Favourites' and 'Recent' rails; capability chips Vision, Reasoning, Tools, Search, Code execution and further image, video and audio chips; an 'Open weight' chip; a star control and an 'About <model>' button per row (apps/web/features/chat/components/Composer/ModelCatalogue.tsx:21-45, 585-608, 625-710).",
                 "Web and Desktop rows show a provider logo, the name, and the developer label under it (ModelCatalogue.tsx:507-518). Short-list rows show a one-line purpose phrase from the shared guidance map: 'For your hardest problems', 'For the most demanding work', 'For everyday work', 'For quick answers' (packages/ai/routing/src/model-picker.ts:55-60, 162-164).",
                 "Mobile: search field with a clear control, a filter chip row for cloud models, sections Recent, Favorites, On device, then lines of cloud models with a 'More <line> models' disclosure (ModelPickerSheet.tsx:893-966).",
@@ -81428,8 +81428,8 @@
               ],
               "journey": [
                 "Open the picker from the label.",
-                "Read the sections: Auto and routing profiles first (F015-04), then the current model, Recommended and Favourites on paid Web plans.",
-                "To search on Web, click 'All models' or just type a letter: the catalogue opens with the typed text in 'Search models'.",
+                "Read the rows: Auto and Fast first (F015-04); More models names the current model when it is not Auto or Fast.",
+                "To search on Web, click 'More models' or just type a letter: the catalogue opens with the typed text in 'Search models'.",
                 "Move with arrow keys (Web, CLI), swipe or scroll (Mobile).",
                 "Open 'About <model>' on Web for a card with facts and capabilities.",
                 "Choose a row (F015-05) or close with Escape, swipe down (Mobile) or the back control."
@@ -81437,7 +81437,7 @@
               "feedback_and_outputs": [
                 "Web short list while the plan is loading: 'Loading your plan's models…'; if it fails: 'Could not load your plan's models. Try again' (ComposerFooter.tsx:173-174).",
                 "Web catalogue: 'Loading models…', 'The model list could not be loaded.' with 'Try again', and 'No models match' for an empty result (ModelCatalogue.tsx:32-35, 713-736).",
-                "Web short-list search branch also shows 'No models match' (ComposerFooter.tsx:1601-1612).",
+                "Web catalogue search shows 'No models match' when nothing fits (ModelCatalogue.tsx).",
                 "Mobile: 'Loading models…', 'No models matching “<text>”', 'No models match these filters.', 'No models are available right now.' (ModelPickerSheet.tsx:879-884, 989, 1010-1012).",
                 "Chrome: 'no match' note from the localised key spModelsNoMatch (side_panel.ts:11343-11345).",
                 "CLI: no message; see gaps."
@@ -81529,7 +81529,7 @@
                 "kind": "component",
                 "name": "ComposerFooter picker",
                 "path": "apps/web/features/chat/components/Composer/ComposerFooter.tsx",
-                "role": "Short list, type-ahead (971-992), search branch (1260-1270, 1601-1612), All models row (1731-1750)."
+                "role": "First level (Auto, Fast, More models), type-ahead into the catalogue, the extras under More models."
               },
               {
                 "kind": "component",
@@ -81684,7 +81684,7 @@
             "access_and_usage": {
               "account": "Browsing needs no account. The catalogue endpoint serves signed-out visitors an anonymous plan view (apps/web/app/api/models/catalogue/route.ts: resolveViewer falls back to an anonymous tier).",
               "permissions": "Training opt-out hides models whose provider keeps inputs for training, except Auto (route.ts:80-90).",
-              "subscription": "Rows the plan cannot use are shown with the plan that unlocks them (see F015-05 for selection). Web Recommended, Favourites and Auto rows appear for paid plans only (ComposerFooter.tsx:1635, 1693, 1705).",
+              "subscription": "Rows the plan cannot use are shown with the plan that unlocks them (see F015-05 for selection). On Web the Fast row appears for paid plans only; Auto appears once the plan is known (ComposerFooter.tsx).",
               "limits_and_metering": "The catalogue endpoint is rate limited under the name model-catalog (route.ts:80-84 region). The per-row price band and credit estimates come from shared helpers (ModelCatalogue.tsx:14-17).",
               "flags": "CLI environment gate hides environment-bound models (model_picker.rs:41-44). Web promotion and event flags add a free tag (ModelCatalogue.tsx:555-563).",
               "model_compatibility": "Rows tagged Coming soon, Beta (environment), Temporarily unavailable or Not available in this app are disabled (ModelCatalogue.tsx:449-458).",
@@ -81732,7 +81732,7 @@
               "existing_tests": [
                 {
                   "path": "apps/web/features/chat/components/Composer/__tests__/ComposerFooter.picker-parity.test.tsx",
-                  "covers": "Row layout, new badge dates, plan label, All models opening, typed query opening the catalogue, one guidance phrase per profile."
+                  "covers": "Auto, Fast and More models as the only first-level rows, More models opening, typed query opening the catalogue."
                 },
                 {
                   "path": "apps/web/features/chat/components/Composer/__tests__/ComposerFooter.keyboard-contract.test.tsx",
@@ -81793,7 +81793,7 @@
                   "name": "Catalogue error retry (Web)",
                   "steps": [
                     "Block /api/models/catalogue in dev tools.",
-                    "Open All models.",
+                    "Open More models.",
                     "Unblock and press Try again."
                   ],
                   "expected": "Error text first, list after retry."
@@ -81939,7 +81939,7 @@
               {
                 "rel": "governed_by_subscription",
                 "to": "plan:free",
-                "evidence": "Free plan hides Recommended, Favourites, Auto and local section on Web (ComposerFooter.tsx:1635-1721)"
+                "evidence": "Free plan shows Auto and More models on Web, with no Fast row (ComposerFooter.tsx)"
               },
               {
                 "rel": "tested_by",
@@ -81953,7 +81953,7 @@
               }
             ],
             "unknowns": [
-              "Whether the Free-plan Web user can open the All models catalogue (the row is not plan-gated in the code read, but an effect closes the catalogue when the plan becomes Free).",
+              "Whether the Free-plan Web user can open the More models catalogue (the row is not plan-gated in the code read, but an effect closes the catalogue when the plan becomes Free).",
               "Exact labels of the image, video and audio capability chips on Web.",
               "Whether Chrome and VS Code show family grouping (Chrome keeps families together in the 'more' list only: managedModelPicker.ts:113-124).",
               "How the Tauri Desktop picker behaves."
@@ -81966,9 +81966,9 @@
               "Favorite models, Recently used models, Recommended models (brief S15.05, S15.06, S15.07)",
               "Favourites rail and Recent rail (Web catalogue)",
               "Recent and Favorites sections (Mobile)",
-              "Recommended section (Web, Chrome)"
+              "Recommended section (Chrome)"
             ],
-            "summary": "Lets a person star models, see recently used models, and see a short recommended list, so they need not search each time. Web and Mobile have favourites and recents; Web and Chrome have recommended. The CLI and VS Code have none of these.",
+            "summary": "Lets a person star models, see recently used models, and see a short recommended list, so they need not search each time. Web and Mobile have favourites and recents; Chrome has recommended (the web picker has none, D-2026-12-02-25). The CLI and VS Code have none of these.",
             "purpose": {
               "what_it_does": "Keeps starred models and the last used models close to the top of the picker and adds a short curated list of recommended models.",
               "why_it_exists": "Most people use a few models; a short top section avoids scanning a long catalogue. The founder decision keeps Recent and Favorites above provider rows on Mobile (doc: docs/decisions/2026-11-12-founder-decisions.md, D-2026-11-12-05).",
@@ -81979,7 +81979,7 @@
                 "Losing favourites when switching device."
               ],
               "use_cases": [
-                "Web user stars a model in the catalogue and finds it under Favourites in the short list.",
+                "Web user stars a model in More models and finds it again in the Favourites rail there.",
                 "Mobile user long-presses a row to favourite it and sees it under Favorites.",
                 "Chrome user reads the Recommended heading in the model menu.",
                 "Web user opens the Recent rail to return to last week's model."
@@ -81987,32 +81987,32 @@
             },
             "user_experience": {
               "where_to_find_it": [
-                "Web and Desktop: Settings are not needed. In the catalogue, each row has a star button 'Add <model> to favourites' or 'Remove <model> from favourites'; rails 'Favourites' and 'Recent' sit above the developer rails (apps/web/features/chat/components/Composer/ModelCatalogue.tsx:437-445, 585-600). In the short list the section labels are 'Recommended' and 'Favourites' (apps/web/features/chat/components/Composer/ComposerFooter.tsx:1693-1715).",
+                "Web and Desktop: Settings are not needed. In the catalogue, each row has a star button 'Add <model> to favourites' or 'Remove <model> from favourites'; rails 'Favourites' and 'Recent' sit above the developer rails (apps/web/features/chat/components/Composer/ModelCatalogue.tsx:437-445, 585-600). The first level of the picker has no such sections; it offers Auto, Fast and More models (apps/web/features/chat/components/Composer/ComposerFooter.tsx).",
                 "Mobile: long-press a model row to toggle a favourite (apps/mobile/src/features/model-picker/components/ModelRow.tsx:111-115, 168-169); sections 'Recent' and 'Favorites' in the sheet (apps/mobile/src/features/model-picker/components/ModelPickerSheet.tsx:923-929).",
                 "Chrome: the 'Recommended' heading in the model menu (apps/extension/src/side_panel.ts:11228-11233)."
               ],
               "prerequisites": [
-                "Web short list: paid plan for Recommended and Favourites (ComposerFooter.tsx:1693, 1705).",
+                "Web: the first level has no Recommended or Favourites list (D-2026-12-02-25); favourites and recents are rails in More models.",
                 "Favourites sync to the account only when signed in; on Web a failed save is undone with a message.",
                 "Mobile: favourites sync only in Cloud mode and when signed in (apps/mobile/src/features/model-picker/useFavouritesSync.ts:62-67)."
               ],
               "screens_and_controls": [
-                "Web star toggle with aria-pressed (ModelCatalogue.tsx:585-600).",
+                "Web star toggle with aria-pressed (ModelCatalogue.tsx:619-625).",
                 "Web rails: Favourites with a count, Recent with a count (ModelCatalogue.tsx:437-445).",
                 "Mobile star icon shown on a favourite row (ModelRow.tsx:287-289).",
-                "Web short list shows at most 3 favourites and 4 recommended rows (packages/ai/routing/src/model-picker.ts:26-27, 332-334, 363)."
+                "Web: More models lists every favourite and recent in its rails; the short-list caps of 3 favourites and 4 recommended rows (packages/ai/routing/src/model-picker.ts:26-27) are no longer shown on web."
               ],
               "journey": [
                 "Open the picker.",
-                "Web: open All models, press the star on a model.",
-                "Close and reopen: the model appears under Favourites in the short list, up to 3.",
+                "Web: open More models, press the star on a model.",
+                "Close and reopen: the model appears in the Favourites rail of More models.",
                 "Pick a model; it is added to recents and moves first in the Recent rail.",
                 "Mobile: long-press a row; a haptic tap fires and the row moves into Favorites."
               ],
               "feedback_and_outputs": [
                 "Web error toast 'Your favourite models could not be saved. Try again.' and the star reverts (apps/web/features/chat/lib/use-model-favourites.ts:10, 119-124).",
                 "Mobile star icon on favourite rows and the accessibility text ', favorite' (ModelRow.tsx:148).",
-                "Web favourites beyond three stay in the Favourites rail of the catalogue but do not show in the short list (packages/ai/routing/src/model-picker.ts:363-364)."
+                "Web shows every favourite in the Favourites rail of More models (ModelCatalogue.tsx)."
               ],
               "settings": [
                 "None found in the code for turning favourites off.",
@@ -82023,13 +82023,13 @@
               "working": [
                 "Web favourites: device copy in browser storage key agi-model-picker-favourites, loaded first, then replaced by the saved account copy unless the person edited meanwhile (use-model-favourites.ts:9, 96-108); saved with PUT /api/settings/preferences (lines 31-47).",
                 "Web recents: last 5 distinct models in the unified-chat store, saved in browser storage under chat-model-store; shown as the Recent rail (packages/ui/unified-chat/src/stores/modelStore.ts:183-187, 217-223; ModelCatalogue.tsx:384-385, 398-401).",
-                "Web recommended: curated ids from the registry first, then one model per family ranked by the router order, capped at 4, excluding shown favourites (packages/ai/routing/src/model-picker.ts:312-334).",
+                "Web recommended: not shown. The first level offers Auto, Fast and More models (D-2026-12-02-25); Chrome still builds its Recommended list from the shared short-list function (packages/ai/routing/src/model-picker.ts:312-334).",
                 "Mobile favourites and recents: persisted in MMKV; recents capped at 5 (store.ts:121-123); favourites toggled by long press; Cloud favourites synced to the account preferences (useFavouritesSync.ts:40-67; store.ts:240-257).",
                 "Mobile recents list only on-device models (ModelPickerSheet.tsx:396-404).",
                 "Chrome recommended list built from the shared short-list function (managedModelPicker.ts:199-247)."
               ],
               "incomplete": [
-                "Stored favourites have no cap; only the short list is capped at 3 (model-picker.ts:363-364) [inferred from the missing cap in use-model-favourites.ts:110-127].",
+                "Stored favourites have no cap; Chrome's short list is capped at 3 (model-picker.ts:363-364) [inferred from the missing cap in use-model-favourites.ts:110-127].",
                 "Web recents are not account-synced (browser storage only) [inferred from modelStore.ts:217-223].",
                 "The brief item for VS Code favourites says missing; the draft claim that the brief marks it done is wrong. No favourites code was found in apps/extension-vscode/src/features/model-picker."
               ],
@@ -82067,9 +82067,9 @@
                 }
               ],
               "acceptance_criteria": [
-                "On Web, starring a model adds it to the Favourites rail and the short-list Favourites section; reload keeps it.",
+                "On Web, starring a model adds it to the Favourites rail of More models; reload keeps it.",
                 "If the favourites save request fails, the star reverts and the toast appears.",
-                "Starring four models shows three in the short list and all four in the Favourites rail.",
+                "Starring four models shows all four in the Favourites rail of More models.",
                 "Picking six different models leaves five in the Recent rail, newest first.",
                 "On Mobile, a favourite made in Cloud mode appears on another surface after a sync.",
                 "On Mobile in Local mode, a favourite never leaves the device.",
@@ -82129,9 +82129,9 @@
               },
               {
                 "kind": "component",
-                "name": "ComposerFooter short list sections",
+                "name": "ComposerFooter first level",
                 "path": "apps/web/features/chat/components/Composer/ComposerFooter.tsx",
-                "role": "Renders Recommended and Favourites; records recents on commit (lines 1141-1168, 1693-1715)."
+                "role": "Renders the first level (Auto, Fast, More models) and records recents on commit."
               },
               {
                 "kind": "store",
@@ -82234,8 +82234,8 @@
             "access_and_usage": {
               "account": "Favourites work signed out on Web with the device copy; the account copy needs sign-in (the PUT fails otherwise and the star reverts) [inferred from use-model-favourites.ts:31-47].",
               "permissions": "Saving uses a CSRF token and same-origin cookies (use-model-favourites.ts:33-37).",
-              "subscription": "Web short-list Recommended and Favourites render only for paid plans (ComposerFooter.tsx:1693, 1705). A locked model can still be starred in the catalogue (ModelCatalogue.tsx:585-600).",
-              "limits_and_metering": "3 favourites and 4 recommended rows in the short list (model-picker.ts:26-27); 5 recents (modelStore.ts:185; store.ts:121-123). The preference route is rate limited (route.ts imports withRateLimit).",
+              "subscription": "Web has no short-list Recommended or Favourites (D-2026-12-02-25). A locked model can still be starred in the catalogue (ModelCatalogue.tsx:619-625).",
+              "limits_and_metering": "Chrome's short list shows 3 favourites and 4 recommended rows (model-picker.ts:26-27); 5 recents (modelStore.ts:185; store.ts:121-123). The preference route is rate limited (route.ts imports withRateLimit).",
               "flags": "none found in the code.",
               "model_compatibility": "Mobile drops favourites that are no longer selectable for the plan or mode (store.ts:363-364).",
               "provider_restrictions": "none found in the code.",
@@ -82259,8 +82259,8 @@
               },
               {
                 "state": "No favourites or recents yet",
-                "behaviour": "Web rails show 0 counts and an empty list; short-list sections are omitted. Mobile omits empty groups.",
-                "evidence": "ModelCatalogue.tsx:437-439; ComposerFooter.tsx:1705; ModelPickerSheet.tsx:115-118"
+                "behaviour": "Web rails show 0 counts and an empty list; the first level carries no favourites. Mobile omits empty groups.",
+                "evidence": "ModelCatalogue.tsx:437-439; ModelPickerSheet.tsx:115-118"
               },
               {
                 "state": "Offline (Mobile)",
@@ -82301,7 +82301,7 @@
                   "name": "Star and persist (Web)",
                   "steps": [
                     "Sign in on a paid plan.",
-                    "Open All models and star two models.",
+                    "Open More models and star two models.",
                     "Reload and open the picker."
                   ],
                   "expected": "Both appear under Favourites; the Favourites rail shows count 2."
@@ -82372,7 +82372,7 @@
               },
               {
                 "gap": "The three-favourite short-list cap hides the rest from the quick list.",
-                "affects": "Web and Desktop heavy users",
+                "affects": "Chrome heavy users",
                 "evidence": "model-picker.ts:363-364 (favouritesOverflow is computed)",
                 "work_needed": "Show an 'N more' hint using favouritesOverflow."
               }
@@ -82447,7 +82447,7 @@
               {
                 "rel": "governed_by_subscription",
                 "to": "plan:free",
-                "evidence": "Short-list Recommended and Favourites hidden on Free, ComposerFooter.tsx:1693, 1705"
+                "evidence": "Web has no short-list Recommended or Favourites (D-2026-12-02-25)"
               },
               {
                 "rel": "depends_on",
@@ -82468,7 +82468,6 @@
             "unknowns": [
               "Whether Desktop (Electron) uses the same browser storage as Web for favourites and recents (it loads the hosted web app, doc: AGENTS.md section 5).",
               "What happens on Web when a favourite model is retired.",
-              "Whether the Web Recommended list on the free plan is intentionally hidden or only an effect of the paid-plan gate.",
               "Whether VS Code has any favourites setting outside the model-picker folder."
             ]
           },
@@ -82541,7 +82540,7 @@
             "current_implementation": {
               "working": [
                 "Web: Auto is an id in the model list; the chosen routing profile is stored with the model store and defaults to auto (apps/web/shared/stores/model-store.ts:325-329, 364-366).",
-                "Web: new chats apply the saved default when it is on the plan, once, and not over a choice already made in that new chat (apps/web/features/chat/hooks/use-new-chat-default-model.ts:22-38).",
+                "Web: a new chat opens on the person's last choice (model and routing choice) when it is on the plan, else a running promotion, else the saved default, else Auto; a choice made in that chat is kept (apps/web/features/chat/hooks/use-new-chat-default-model.ts).",
                 "Web: the default is saved server side under the preference name default-model (default-model-preference.ts:92-102).",
                 "Web: a project can carry its own default model that applies on a new chat in that project (apps/web/features/chat/pages/WebChatPage.tsx:2127-2142).",
                 "Mobile: Auto rows exist; local scope offers them on every plan (ModelPickerSheet.tsx:316-326); new chats remember the last choice per mode, local and cloud (apps/mobile/src/features/model-picker/store.ts:107-119, 205-234).",
@@ -82720,7 +82719,7 @@
                   "evidence": "apps/web/features/chat/lib/default-model-preference.ts:92-102"
                 },
                 {
-                  "what_happens": "New chat: the hook reads the saved id, checks the plan, and sets the model store unless the person already changed it.",
+                  "what_happens": "New chat: the hook resolves the model and routing choice once (last choice, else a running promotion, else the saved default, else Auto) and keeps what the person then chooses in that chat.",
                   "runs_on": "device",
                   "evidence": "apps/web/features/chat/hooks/use-new-chat-default-model.ts:22-38"
                 },
@@ -82769,7 +82768,7 @@
               "subscription": "Web Auto row only on a paid plan (ComposerFooter.tsx:1635); profile access is capped by plan through the router (packages/ai/routing/src/model-picker.ts:302). Mobile Cloud Auto uses canAccessAutoRoutingProfileForTier (ModelPickerSheet.tsx:322-324). VS Code Auto is locked when unreachable (modelConstants.ts:213).",
               "limits_and_metering": "Metering for turns is outside this feature (SYS-subscriptions-entitlements-and-usage).",
               "flags": "none found in the code for the Auto row.",
-              "model_compatibility": "A saved default is skipped when the model is not on the plan (default-model-preference.ts:47-50; use-new-chat-default-model.ts:33).",
+              "model_compatibility": "A saved default is skipped when the model is not on the plan (default-model-preference.ts; use-new-chat-default-model.ts resolveNewChatModelId).",
               "provider_restrictions": "CLI --auto conflicts with --model and --provider (apps/cli/src/lib.rs:477).",
               "local_mode": "Mobile local picker offers Auto on every plan because on-device routing costs nothing (ModelPickerSheet.tsx:316-326). CLI Local and BYOK need an explicit model. Web Desktop: Auto is a cloud choice; a local model overrides the label (ComposerFooter.tsx:1459)."
             },
@@ -84065,7 +84064,7 @@
               "High usage-rate hint",
               "Input/output modality badges (brief S15.12-S15.15, S15.17)"
             ],
-            "summary": "Shows what each model can do and how heavy it is. Web and Desktop list capabilities as filter chips and in a model detail card, with context and output limits and credit estimates there. Short-list rows show a price band and a high-usage hint. Mobile offers four filters; CLI, VS Code and Chrome show text details.",
+            "summary": "Shows what each model can do and how heavy it is. Web and Desktop list capabilities as filter chips and in a model detail card, with context and output limits and credit estimates there. More models rows show a price band and a high-usage tag. Mobile offers four filters; CLI, VS Code and Chrome show text details.",
             "purpose": {
               "what_it_does": "Lets a person compare models before choosing one: which inputs and outputs a model handles, whether it can use tools, how much text it can hold, and how fast it uses up the plan allowance. The data comes from the shared model catalogue, never from a per-app list.",
               "why_it_exists": "A person should not pick a model that cannot read their image, cannot use tools, or burns their allowance quickly, and then find out after a failed or costly turn. The product contract says the selector shows 'Context/tool/multimodal support where useful' (doc: docs/product/experience-contract.md, section 7.3) and that unsupported capabilities are visible (doc: docs/product/requirements.md, M-MODEL-005).",
@@ -84077,7 +84076,7 @@
                 "Guessing which models are fast or heavy."
               ],
               "use_cases": [
-                "On Web, open the model menu, choose 'All models', press the 'Vision' filter chip, and see only models that read images.",
+                "On Web, open the model menu, choose 'More models', press the 'Vision' filter chip, and see only models that read images.",
                 "On Web, press the question-mark button beside a row to open the About card and read 'Context ceiling', 'Output ceiling' and 'Credits per 1M tokens'.",
                 "On the CLI, run /models to list models with T/V/R/P/A flags, context and output size.",
                 "A developer calls the public models endpoint to read context_window, max_output and capabilities."
@@ -84085,8 +84084,8 @@
             },
             "user_experience": {
               "where_to_find_it": [
-                "Web and Desktop (Desktop shows the hosted web app, AGENTS.md section 5): composer footer model button, then the 'All models' row opens the catalogue with the chip group 'Filter by capability' (apps/web/features/chat/components/Composer/ComposerFooter.tsx:1738; apps/web/features/chat/components/Composer/ModelCatalogue.tsx:677). Row button 'About <model name>' opens the About card (ModelCatalogue.tsx:601-608).",
-                "Web and Desktop short list: each row can show a price band and a tooltip 'consumes usage limits faster than other models' (ComposerFooter.tsx:697-701).",
+                "Web and Desktop (Desktop shows the hosted web app, AGENTS.md section 5): composer footer model button, then the 'More models' row opens the catalogue with the chip group 'Filter by capability' (apps/web/features/chat/components/Composer/ComposerFooter.tsx:1738; apps/web/features/chat/components/Composer/ModelCatalogue.tsx:677). Row button 'About <model name>' opens the About card (ModelCatalogue.tsx:601-608).",
+                "Web and Desktop More models rows can show a price band and a 'Higher usage' tag described as 'Can use plan limits faster than other models.' (ModelCatalogue.tsx).",
                 "Mobile: model sheet filter chips 'Instant', 'Economy', 'Images', 'Files' (apps/mobile/src/features/model-picker/modelFilters.ts:12-38; components/ModelFilterChips.tsx:34-63). Shown only when the sheet scope is not local (components/ModelPickerSheet.tsx:327,825).",
                 "CLI: /model picker row ends with a tier word and 'NNNK ctx' (apps/cli/src/tui/widgets/model_picker.rs:511-594,637-662); /models lists T V R P A flags with context and output (apps/cli/src/provider.rs:165-215); '/models <name>' prints Context window, Max output, Pricing, Tool use, Vision, Reasoning, Audio in/out, PDF (provider.rs:126-160; tui/tui_app.rs:5842-5846).",
                 "VS Code: 'Select Model' quick pick, command agi-workforce.selectModel; row description and detail lines (apps/extension-vscode/src/core/commandSetup.ts:1302; features/model-picker/modelConstants.ts:276-300).",
@@ -84100,13 +84099,13 @@
               "screens_and_controls": [
                 "Web catalogue: search field 'Search models'; developer rail; chip group 'Filter by capability' with Vision, Reasoning, Tools, Search, Code execution, Image out, Video out, Audio in, Audio out, plus 'Open weight' (ModelCatalogue.tsx:124-160,677-710).",
                 "Web row tags: 'New', 'Router', stage label, price band or 'Free', and lock tags (ModelCatalogue.tsx:520-583). No capability badge is drawn on the row.",
-                "Web short-list row: capability names are placed in a screen-reader-only description, not drawn (ComposerFooter.tsx:660,695); a test asserts this (apps/web/features/chat/components/Composer/__tests__/ComposerFooter.picker-parity.test.tsx:294).",
+                "Web: the picker's first level has no model rows, so it carries no capability badges (D-2026-12-02-25); the More models catalogue lists capabilities as filter chips.",
                 "Web About card facts: Family, Typical message, Credits per 1M tokens, Context ceiling, Output ceiling, Released; then 'Capabilities' chips or 'Text only', plus 'Open weight' (ModelCatalogue.tsx:233-340).",
                 "Mobile: four toggle chips with accessibility label '<name> models only' (ModelFilterChips.tsx:45)."
               ],
               "journey": [
                 "Open the model menu from the composer.",
-                "Web: choose 'All models' to open the catalogue. Mobile: the sheet opens with filter chips above the list. CLI: type /model. VS Code: run Select Model. Chrome: open the model menu and choose the capability dropdown.",
+                "Web: choose 'More models' to open the catalogue. Mobile: the sheet opens with filter chips above the list. CLI: type /model. VS Code: run Select Model. Chrome: open the model menu and choose the capability dropdown.",
                 "Press a capability filter (or read the row text).",
                 "Optional on Web: press the question-mark button to read the About card with context, output and credit figures.",
                 "Pick the model; the choice itself is covered by the explicit-selection feature, not here."
@@ -84124,7 +84123,7 @@
               "working": [
                 "Web and Desktop catalogue: 9 capability filter chips from catalogue data plus 'Open weight' (ModelCatalogue.tsx:124-160,697-709). The server projects capability flags per model (apps/web/lib/server/model-catalogue.ts, function projectCapabilities and the CatalogueEntry.capabilities field).",
                 "Web About card shows context and output limits, formatted as K or M (ModelCatalogue.tsx:183-190,233-262), and credit estimates for models that are not free (ModelCatalogue.tsx:233-262).",
-                "Web short list: price band mark and high-usage tooltip for models whose picker tier is 'premium' (ComposerFooter.tsx:307-309,697-701; packages/ai/routing/src/model-picker.ts:136).",
+                "Web More models catalogue: price band mark and the 'Higher usage' tag for models whose picker tier is 'premium' (ModelCatalogue.tsx; packages/ai/routing/src/model-picker.ts:136).",
                 "Public models endpoint publishes context_window, max_output, capabilities (image_input, audio_input, video_input, structured_output, function_calling, reasoning), deprecation_date and request_parameters (apps/web/app/api/llm/v1/models/route.ts:41-82,89-122).",
                 "Mobile filters Instant, Economy, Images, Files (modelFilters.ts:12-38).",
                 "CLI /models and '/models <name>' show tools, vision, reasoning, pdf, audio flags, context and output (provider.rs:126-215); the picker row shows a context column (model_picker.rs:637-662).",
@@ -84134,7 +84133,7 @@
               "incomplete": [
                 "Web/Desktop: the brief says input, output and tool badges appear on each row, but rows only carry capability names for screen readers; the visible form is the filter chips and the About card (ComposerFooter.tsx:695; ModelCatalogue.tsx:520-583).",
                 "Web catalogue has no chip for video input or document input, although the brief lists them; chips cover vision, audio in and out, image out, video out (ModelCatalogue.tsx:124-160).",
-                "Usage-rate hint exists only on short-list rows; catalogue rows and the About card do not carry it (ModelCatalogue.tsx has no usage-rate text).",
+                "The usage-rate hint is a tag on More models catalogue rows (ModelCatalogue.tsx); the About card does not carry it.",
                 "CLI picker rows show no input or tool badge; those appear only in /models (model_picker.rs:511-594 vs provider.rs:184-188). The brief's cite tui_app.rs:3454-3458 is not that code.",
                 "VS Code shows context and output size but no input, output or tool badge (modelConstants.ts:276-300).",
                 "Chrome has only the capability filter; no context or cost information was found in the picker code read (side_panel.ts:10967-11046)."
@@ -84179,9 +84178,9 @@
                 }
               ],
               "acceptance_criteria": [
-                "On Web, 'All models' then pressing 'Vision' leaves only models whose catalogue capability imageInput is true; pressing it again clears the filter.",
+                "On Web, 'More models' then pressing 'Vision' leaves only models whose catalogue capability imageInput is true; pressing it again clears the filter.",
                 "On Web, the About card for a priced model shows 'Context ceiling' and 'Output ceiling' in K or M, and for a free-pool model shows 'Free, uses no credits' in place of credit figures.",
-                "On Web, a short-list row of a top-tier model shows a tooltip saying it consumes usage limits faster; a mid-tier row shows none.",
+                "On Web, a More models row of a top-tier model shows a 'Higher usage' tag described as using plan limits faster; a mid-tier row shows none.",
                 "On Mobile, pressing 'Images' leaves only models with vision, and pressing 'Files' leaves models with document or pdf input; the chips do not appear in the local-only sheet.",
                 "On the CLI, '/models <name>' prints Context window, Max output, Tool use, Vision and PDF values equal to the shared catalogue entry.",
                 "The public models endpoint returns context_window greater than 0 for every model it lists, and omits models without a context size (route.ts:92-99).",
@@ -84209,7 +84208,7 @@
                 "kind": "component",
                 "name": "ComposerFooter (ModelRow, rowGuidance, tooltip)",
                 "path": "apps/web/features/chat/components/Composer/ComposerFooter.tsx",
-                "role": "Short-list rows, price band, high-usage tooltip (697-701), screen-reader capability text (695)."
+                "role": "Catalogue rows: price band and the 'Higher usage' tag (ModelCatalogue.tsx)."
               },
               {
                 "kind": "service",
@@ -84433,7 +84432,7 @@
                   "name": "Web capability filter",
                   "steps": [
                     "Sign in on a paid plan.",
-                    "Open the model menu, choose 'All models'.",
+                    "Open the model menu, choose 'More models'.",
                     "Press 'Vision', then 'Tools'.",
                     "Press 'Vision' again."
                   ],
@@ -84442,7 +84441,7 @@
                 {
                   "name": "About card limits",
                   "steps": [
-                    "Open 'All models'.",
+                    "Open 'More models'.",
                     "Press the question-mark button on a priced model.",
                     "Compare Context ceiling and Output ceiling with the catalogue entry."
                   ],
@@ -84451,10 +84450,10 @@
                 {
                   "name": "High-usage hint",
                   "steps": [
-                    "Open the short list on a plan that admits a top-tier model.",
+                    "Open More models on a plan that admits a top-tier model.",
                     "Hover or focus its row."
                   ],
-                  "expected": "Tooltip says the model consumes usage limits faster; a mid-tier row shows no tooltip."
+                  "expected": "The row shows a 'Higher usage' tag described as using plan limits faster; a mid-tier row shows none."
                 },
                 {
                   "name": "Mobile filters",
@@ -84480,12 +84479,6 @@
               ]
             },
             "gaps": [
-              {
-                "gap": "Short-list rows carry no visible capability badges; capabilities are screen-reader text only.",
-                "affects": "Web and Desktop users scanning the short list",
-                "evidence": "ComposerFooter.tsx:660,695; ComposerFooter.picker-parity.test.tsx:294",
-                "work_needed": "Decide the visible form, draw the existing glyphs, update the test."
-              },
               {
                 "gap": "No video-input or document-input chips, though the brief lists them.",
                 "affects": "Web and Desktop",
@@ -84517,9 +84510,9 @@
                 "work_needed": "Add context and cost text from the shared metadata."
               },
               {
-                "gap": "The usage-rate hint exists only on the Web short list.",
-                "affects": "Web catalogue, Mobile, CLI, VS Code, Chrome",
-                "evidence": "ComposerFooter.tsx:697-701; no equivalent found in the other files read",
+                "gap": "The usage-rate hint exists only on the Web More models catalogue.",
+                "affects": "Mobile, CLI, VS Code, Chrome",
+                "evidence": "ModelCatalogue.tsx (the Higher usage tag); no equivalent found in the other files read",
                 "work_needed": "Expose the shared tier function and show the hint in each picker."
               },
               {
@@ -84646,7 +84639,7 @@
                 "Choosing a model whose provider is down."
               ],
               "use_cases": [
-                "A Free user opens the Web menu and sees a locked row marked with the plan name and 'and above', and clicks it to reach the upgrade page.",
+                "A Free user opens More models, sees a locked row marked 'Upgrade to use' with the plan name, and clicks it to reach the upgrade flow.",
                 "A model retires in 12 days; its Web row says 'Leaving <date>' and Mobile says 'Retires <date>'.",
                 "A provider degrades; the Mobile row greys out with 'Unavailable' and the reason.",
                 "A CLI user on Free sees 'needs <plan>' beside a cloud model."
@@ -84654,7 +84647,7 @@
             },
             "user_experience": {
               "where_to_find_it": [
-                "Web and Desktop short list: lock badge text '<plan> and above' (ComposerFooter.tsx:214,637-641,780-790); catalogue: 'Upgrade to use · <plan>' (ModelCatalogue.tsx:574-579); footer link 'What each plan includes' (ComposerFooter.tsx:204,1789).",
+                "Web and Desktop: More models lists a model above the plan as 'Upgrade to use · <plan>' (ModelCatalogue.tsx); the first level has no lock badges or plan link (D-2026-12-02-25).",
                 "Web labels 'New', top-plan name, stage ('Preview', 'Experimental', 'Beta', 'Alpha'), 'Coming soon', 'Beta' for environment (ComposerFooter.tsx:676-690,730-790; packages/ai/routing/src/model-picker.ts:166-205).",
                 "Web 'Leaving <short date>' in the row text and 'Leaving on <full date>' in the accessibility label (ComposerFooter.tsx:323-355,346-353,684-691).",
                 "Mobile row badges 'Sign in', 'Upgrade' or 'Not included', lock icon, 'Unavailable', and a 'Retires <date>' line (apps/mobile/src/features/model-picker/components/ModelRow.tsx:241-285).",
@@ -84680,7 +84673,7 @@
                 "If a provider is down, pick another model; Mobile will not let you tap the row."
               ],
               "feedback_and_outputs": [
-                "Web short-list outage row shows 'Unavailable right now' and a tooltip with the provider reason (ComposerFooter.tsx:346-353,697-699).",
+                "Web: the Free fallback row shows 'Unavailable right now' and a tooltip with the provider reason; More models rows say 'Temporarily unavailable' (ComposerFooter.tsx; ModelCatalogue.tsx).",
                 "Mobile outage adds text 'Unavailable right now: <reason>' (ModelRow.tsx:295-305).",
                 "Mobile chat whose model was retired shows a notice naming the replacement or telling the user to pick another model (apps/mobile/src/features/model-picker/retirement.ts:30-39; app/(app)/chat/[id].tsx:1362)."
               ],
@@ -84690,10 +84683,10 @@
             },
             "current_implementation": {
               "working": [
-                "Web plan lock label from resolvePlanLockLabel, formatted '<plan> and above' (ComposerFooter.tsx:214,1212-1227; model-picker.ts:247-251).",
+                "Web plan lock label on More models rows: 'Upgrade to use · <plan>' (ModelCatalogue.tsx).",
                 "Web coming-soon and environment locks come from modelLock (apps/web/features/chat/lib/model-plan-admission.ts:32-51).",
                 "Web catalogue marks a model temporarily unavailable when every route is degraded and refuses the click (apps/web/lib/server/model-catalogue.ts toCatalogueEntry; ModelCatalogue.tsx:554-568; test ModelCatalogue.supply-and-event.test.tsx).",
-                "Web short-list provider outage text from GET /api/models (ComposerFooter.tsx:223-232).",
+                "Web provider outage text for the Free fallback row comes from GET /api/models (ComposerFooter.tsx).",
                 "Web deprecation window of 30 days (ComposerFooter.tsx:317-340); retired models are dropped by isCurrentModel (packages/contracts/types/src/model-catalog.ts:2009-2013).",
                 "Release stage label from model id or name words preview, exp, experimental, beta, alpha (model-picker.ts:166-205).",
                 "Mobile outage disables the row and shows a badge (ModelRow.tsx:79-80,270,295-305; providerAvailabilityStore.ts:20-60, 60 second cache).",
@@ -84704,7 +84697,7 @@
                 "Chrome lock label and pricing link; speed label (side_panel.ts:10967-11046)."
               ],
               "incomplete": [
-                "Web short list: a degraded provider's row shows text but is not disabled; only the catalogue row is refused (ComposerFooter.tsx:629-770 isHardDisabled covers env and coming soon only).",
+                "Web: a degraded provider's Free fallback row shows text but is not disabled; the More models catalogue row is refused (ComposerFooter.tsx; ModelCatalogue.tsx).",
                 "Web catalogue does not show the leaving date although the server sends deprecatedOn (apps/web/lib/server/model-catalogue.ts toCatalogueEntry; ModelCatalogue.tsx has no use of it).",
                 "Web has no per-row speed label; the closest text is a guidance line such as 'For quick answers' that comes from quality tier, not speed (model-picker.ts:151-164).",
                 "CLI 'speed' is the quality tier word, not the catalogue speed field (design_system.rs:361-385).",
@@ -84752,7 +84745,7 @@
                 }
               ],
               "acceptance_criteria": [
-                "On Free, a model the plan cannot run shows its unlocking plan on Web as '<plan> and above' and clicking it opens the upgrade flow.",
+                "On Free, a model the plan cannot run shows 'Upgrade to use · <plan>' under More models and clicking it opens the upgrade flow.",
                 "A coming-soon model is disabled on Web with the label 'Coming soon' and cannot be selected by keyboard Enter.",
                 "A model whose retirement date is 31 or more days away shows no leaving label; at 30 days or fewer it shows 'Leaving <date>' on Web and 'Retires <date>' on Mobile; after the date it is gone from the list.",
                 "When the degraded-provider signal is present, Mobile disables the row and shows 'Unavailable', and the Web catalogue marks it 'Temporarily unavailable' and refuses the click.",
@@ -84775,7 +84768,7 @@
                 "kind": "component",
                 "name": "ComposerFooter ModelRow and rowGuidance",
                 "path": "apps/web/features/chat/components/Composer/ComposerFooter.tsx",
-                "role": "Short-list lock, stage, New, top-plan, outage and deprecation labels (214,223,323,346,629)."
+                "role": "Catalogue lock, stage, New, plan and outage labels (ModelCatalogue.tsx); the first level shows the leaving-date notice."
               },
               {
                 "kind": "component",
@@ -84893,7 +84886,7 @@
                   "evidence": "ComposerFooter.tsx:922-928; apps/web/app/api/models/route.ts:127-185"
                 },
                 {
-                  "what_happens": "Browser computes locks for the short list from the known plan and the catalogue, then renders labels.",
+                  "what_happens": "Browser computes locks for the first level and More models from the known plan and the catalogue, then renders labels.",
                   "runs_on": "device",
                   "evidence": "ComposerFooter.tsx:1212-1272"
                 },
@@ -84947,7 +84940,7 @@
               },
               {
                 "state": "Outage",
-                "behaviour": "Web short list text only; Web catalogue and Mobile disable the row.",
+                "behaviour": "Web Free fallback row shows text only; the Web catalogue and Mobile disable the row.",
                 "evidence": "ComposerFooter.tsx:346-353; ModelCatalogue.tsx:554-568; ModelRow.tsx:80"
               },
               {
@@ -85023,7 +85016,7 @@
                     "Open the menu and find a locked model.",
                     "Click it."
                   ],
-                  "expected": "Row shows '<plan> and above'; click opens the upgrade flow; the model is not selected."
+                  "expected": "Row shows 'Upgrade to use · <plan>'; click opens the upgrade flow; the model is not selected."
                 },
                 {
                   "name": "Retirement window",
@@ -85037,9 +85030,9 @@
                   "name": "Provider outage",
                   "steps": [
                     "Make /api/models report a degraded provider.",
-                    "Open Mobile sheet; open Web short list and catalogue."
+                    "Open Mobile sheet; open Web More models."
                   ],
-                  "expected": "Mobile row disabled with 'Unavailable'; Web short list shows 'Unavailable right now'; Web catalogue row says 'Temporarily unavailable' and ignores clicks."
+                  "expected": "Mobile row disabled with 'Unavailable'; the Web catalogue row says 'Temporarily unavailable' and ignores clicks."
                 },
                 {
                   "name": "Instant filter",
@@ -85066,7 +85059,7 @@
             },
             "gaps": [
               {
-                "gap": "Web short-list rows of a degraded provider stay selectable.",
+                "gap": "Web fallback row of a degraded provider stays selectable.",
                 "affects": "Web and Desktop",
                 "evidence": "ComposerFooter.tsx:629-770 (isHardDisabled excludes outage)",
                 "work_needed": "Treat outage as a soft lock or add a confirmation; add a test."

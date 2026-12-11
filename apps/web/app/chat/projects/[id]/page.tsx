@@ -1,5 +1,6 @@
 'use client';
 
+import { useDefaultRoutingProfile } from '@features/chat/hooks/use-new-chat-default-model';
 import {
   useMenuKeyboard,
   confirmNavigation,
@@ -104,6 +105,7 @@ const MAX_CONVERSATIONS_WARN = 80;
 const HEALTH_RECORDS_HREF = '/settings/connections';
 
 export default function ProjectDetailPage() {
+  useDefaultRoutingProfile();
   const router = useRouter();
   const upgradeRouter = useGuardedRouter();
   const params = useParams<{ id: string }>();

@@ -65,13 +65,13 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** A speed-first routing profile can be applied that prefers the fastest eligible route.
 - **Code:** done. Evidence present: apps/extension-vscode/src/features/model-picker/modelConstants.ts:447; apps/extension-vscode/src/features/sidebar-webview/ChatStateManager.ts:5411
-- **Where to find it:** Model pill > Recommended > Auto · Instant (labels found in the code)
+- **Where to find it:** Model pill > Recommended > Auto · Fast (labels found in the code)
 - **Needs:** a signed-in AGI account
 - **Steps:**
   1. Click the model pill.
-  2. Under Recommended, choose Auto · Instant.
+  2. Under Recommended, choose Auto · Fast.
   3. Send a short question.
-  4. Check that the pill keeps Auto · Instant and the answer comes back quickly. Compare with Expected: the fastest eligible route is used.
+  4. Check that the pill keeps Auto · Fast and the answer comes back quickly. Compare with Expected: the fastest eligible route is used.
 
 ## S79.06 Quality-first profile.
 
@@ -101,7 +101,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** A privacy-first profile keeps requests on local models or zero-retention routes.
 - **Code:** done. Evidence present: apps/extension-vscode/src/features/model-picker/reachability.ts:6; apps/extension-vscode/src/features/model-picker/modelConstants.ts:286
-- **Where to find it:** not found in the code. No privacy-first profile is in the Auto rows (only Auto, Instant, Best, Economy). The nearest visible controls are the On this device group in the model pill and the trust-boundary warning in Code: Select Model. Searched the model-picker folder and the routing profile list for privacy.
+- **Where to find it:** not found in the code. No privacy-first profile is in the Auto rows (only Auto, Fast, Best, Economy). The nearest visible controls are the On this device group in the model pill and the trust-boundary warning in Code: Select Model. Searched the model-picker folder and the routing profile list for privacy.
 - **Needs:** a local model running in Ollama or LM Studio (for the nearest control)
 
 ## S79.09 Classification of task intent.

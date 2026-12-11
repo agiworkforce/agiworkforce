@@ -183,10 +183,10 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** The surface tells apart a feature that is unsupported here from one that is only temporarily unavailable.
 - **Code:** done. Evidence present: apps/web/features/chat/components/Composer/ModelCatalogue.tsx:41; apps/web/features/chat/components/Composer/ModelCatalogue.tsx:319; apps/web/app/api/llm/v1/models/route.ts:157
-- **Where to find it:** Composer bottom bar: model name button > Models > All models (labels found in the code)
+- **Where to find it:** Composer bottom bar: model name button > Models > More models (labels found in the code)
 - **Needs:** none (to see the unavailable state, a model that is temporarily down is needed)
 - **Steps:**
-  1. Open the model picker and click All models.
+  1. Open the model picker and click More models.
   2. Look for rows marked Temporarily unavailable.
   3. Look for rows marked Not available in this app.
   4. Compare with Expected: the two states read differently; a row can only show one.

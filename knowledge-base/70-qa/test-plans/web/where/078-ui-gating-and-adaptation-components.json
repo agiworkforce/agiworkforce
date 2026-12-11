@@ -331,7 +331,7 @@
   "labels": [
    {
     "file": "apps/web/features/chat/components/Composer/ComposerFooter.tsx",
-    "text": "All models"
+    "text": "More models"
    },
    {
     "file": "apps/web/features/chat/components/Composer/ModelCatalogue.tsx",
@@ -346,12 +346,12 @@
   "note": "Whether a model is temporarily down at a given time cannot be predicted from code.",
   "reachable": "yes",
   "steps": [
-   "Open the model picker and click All models.",
+   "Open the model picker and click More models.",
    "Look for rows marked Temporarily unavailable.",
    "Look for rows marked Not available in this app.",
    "Compare with Expected: the two states read differently; a row can only show one."
   ],
-  "where": "Composer bottom bar: model name button > Models > All models"
+  "where": "Composer bottom bar: model name button > Models > More models"
  },
  "S78.17": {
   "labels": [

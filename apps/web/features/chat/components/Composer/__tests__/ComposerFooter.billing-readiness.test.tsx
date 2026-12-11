@@ -210,10 +210,8 @@ function shortListUpgradeClaims(): string[] {
 }
 
 function premiumRowLabel(): string {
-  const shortListRow = screen.queryByRole('button', { name: /Premium Model/i });
-  if (shortListRow) return shortListRow.getAttribute('aria-label') ?? '';
-  const allModels = screen.queryByRole('button', { name: /All models/i });
-  if (allModels) fireEvent.click(allModels);
+  const moreModels = screen.queryByRole('button', { name: /More models/i });
+  if (moreModels) fireEvent.click(moreModels);
   const row = screen.queryByRole('option', { name: /Premium Model/i });
   return row?.getAttribute('aria-label') ?? '';
 }
@@ -254,7 +252,7 @@ describe('ComposerFooter · plan claims wait for billing readiness', () => {
     const picker = within(screen.getByTestId('popover-content'));
     expect(picker.getByText("Loading your plan's models…")).toBeVisible();
     expect(picker.queryByRole('button', { name: /Premium Model/ })).toBeNull();
-    for (const name of ['Auto', 'Auto: Instant', 'Auto: Best', 'Auto: Economy']) {
+    for (const name of ['Auto', 'Fast', 'Best', 'Economy']) {
       expect(picker.queryByRole('button', { name })).toBeNull();
     }
   });
@@ -268,7 +266,7 @@ describe('ComposerFooter · plan claims wait for billing readiness', () => {
     fireEvent.click(picker.getByRole('button', { name: /Could not load your plan's models/ }));
     expect(refreshUser).toHaveBeenCalledTimes(1);
     expect(picker.queryByRole('button', { name: /Premium Model/ })).toBeNull();
-    for (const name of ['Auto', 'Auto: Instant', 'Auto: Best', 'Auto: Economy']) {
+    for (const name of ['Auto', 'Fast', 'Best', 'Economy']) {
       expect(picker.queryByRole('button', { name })).toBeNull();
     }
   });
@@ -279,7 +277,7 @@ describe('ComposerFooter · plan claims wait for billing readiness', () => {
     render(<ComposerFooter />);
 
     const picker = within(screen.getByTestId('popover-content'));
-    expect(picker.getByRole('button', { name: 'Premium Model' })).toBeVisible();
+    expect(picker.getByRole('button', { name: /More models/ })).toBeVisible();
     expect(picker.queryByText("Loading your plan's models…")).toBeNull();
     expect(shortListUpgradeClaims()).toEqual([]);
   });
@@ -289,6 +287,7 @@ describe('ComposerFooter · plan claims wait for billing readiness', () => {
 
     render(<ComposerFooter />);
 
+    fireEvent.click(screen.getByRole('button', { name: /More models/ }));
     expect(screen.getByRole('button', { name: 'Free models' })).toHaveAttribute(
       'aria-expanded',
       'true',
@@ -304,6 +303,7 @@ describe('ComposerFooter · plan claims wait for billing readiness', () => {
 
     render(<ComposerFooter />);
 
+    fireEvent.click(screen.getByRole('button', { name: /More models/ }));
     expect(screen.getByRole('button', { name: 'Free models' })).toHaveAttribute(
       'aria-expanded',
       'true',

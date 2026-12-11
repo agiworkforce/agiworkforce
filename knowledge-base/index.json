@@ -1,6 +1,6 @@
 {
- "built_on": "2026-12-07",
- "built_at_commit": "0ddced40d0",
+ "built_on": "2026-12-09",
+ "built_at_commit": "0650242543",
  "content_read_on": "2026-11-24",
  "content_read_at_commit": "f51d16e747",
  "documents": [
@@ -189,7 +189,7 @@
    "type": "requirements",
    "title": "Requirement items: Model-selector interface",
    "path": "10-requirements/capabilities/015-model-selector-interface.md",
-   "words": 2103,
+   "words": 2099,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -809,7 +809,7 @@
    "type": "requirements",
    "title": "Requirement items: Routing and model-neutral orchestration",
    "path": "10-requirements/capabilities/079-routing-and-model-neutral-orchestration.md",
-   "words": 1637,
+   "words": 1631,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -1129,7 +1129,7 @@
    "type": "requirements",
    "title": "Established product requirements and decisions",
    "path": "10-requirements/established-requirements.md",
-   "words": 6516,
+   "words": 6525,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -2869,7 +2869,7 @@
    "type": "feature",
    "title": "Browse and search the model list",
    "path": "20-features/015-model-selector-interface/F015-02-browse-and-search-the-model-list.md",
-   "words": 3793,
+   "words": 3813,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -2879,7 +2879,7 @@
    "type": "feature",
    "title": "Favourites, recent models and recommended list",
    "path": "20-features/015-model-selector-interface/F015-03-favourites-recent-models-and-recommended-list.md",
-   "words": 2883,
+   "words": 2872,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -2889,7 +2889,7 @@
    "type": "feature",
    "title": "Auto and default for new chats",
    "path": "20-features/015-model-selector-interface/F015-04-auto-and-default-for-new-chats.md",
-   "words": 3283,
+   "words": 3308,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -2919,7 +2919,7 @@
    "type": "feature",
    "title": "Capability and cost badges",
    "path": "20-features/015-model-selector-interface/F015-07-capability-and-cost-badges.md",
-   "words": 3936,
+   "words": 3917,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -2929,7 +2929,7 @@
    "type": "feature",
    "title": "Speed, status and plan labels",
    "path": "20-features/015-model-selector-interface/F015-08-speed-status-and-plan-labels.md",
-   "words": 3614,
+   "words": 3630,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -10189,7 +10189,7 @@
    "type": "feature",
    "title": "Auto picks the model",
    "path": "20-features/079-routing-and-model-neutral-orchestration/F079-01-auto-picks-the-model.md",
-   "words": 4226,
+   "words": 4224,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -10197,9 +10197,9 @@
   {
    "id": "F079-02",
    "type": "feature",
-   "title": "Instant, Best and Economy choices",
-   "path": "20-features/079-routing-and-model-neutral-orchestration/F079-02-instant-best-and-economy-choices.md",
-   "words": 2807,
+   "title": "Fast, Best and Economy choices",
+   "path": "20-features/079-routing-and-model-neutral-orchestration/F079-02-fast-best-and-economy-choices.md",
+   "words": 3048,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -16659,7 +16659,7 @@
    "type": "test-plan",
    "title": "Desktop \u00b7 15. Model-selector interface",
    "path": "70-qa/test-plans/desktop/015-model-selector-interface.md",
-   "words": 4062,
+   "words": 4052,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -17199,7 +17199,7 @@
    "type": "test-plan",
    "title": "Desktop \u00b7 79. Routing and model-neutral orchestration",
    "path": "70-qa/test-plans/desktop/079-routing-and-model-neutral-orchestration.md",
-   "words": 2183,
+   "words": 2201,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -18949,7 +18949,7 @@
    "type": "test-plan",
    "title": "Web \u00b7 15. Model-selector interface",
    "path": "70-qa/test-plans/web/015-model-selector-interface.md",
-   "words": 4254,
+   "words": 4248,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -19469,7 +19469,7 @@
    "type": "test-plan",
    "title": "Web \u00b7 79. Routing and model-neutral orchestration",
    "path": "70-qa/test-plans/web/079-routing-and-model-neutral-orchestration.md",
-   "words": 2164,
+   "words": 2127,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -19769,7 +19769,7 @@
    "type": "gap-list",
    "title": "Gaps: Model-selector interface",
    "path": "80-gaps/by-area/015-model-selector-interface.md",
-   "words": 6879,
+   "words": 6819,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -20389,7 +20389,7 @@
    "type": "gap-list",
    "title": "Gaps: Routing and model-neutral orchestration",
    "path": "80-gaps/by-area/079-routing-and-model-neutral-orchestration.md",
-   "words": 5447,
+   "words": 5562,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"

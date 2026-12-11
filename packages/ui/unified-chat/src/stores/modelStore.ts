@@ -25,6 +25,7 @@ interface ModelState {
   completeModelCatalogLoad: (models: ModelInfo[], selectedModelId: string) => void;
   failModelCatalogLoad: (message: string, clearExisting: boolean) => void;
   selectModel: (id: string) => void;
+  recordRecentModel: (id: string) => void;
   toggleThinking: () => void;
   setThinking: (enabled: boolean) => void;
   getSelectedModel: () => ModelInfo | undefined;
@@ -185,6 +186,11 @@ export const useModelStore = create<ModelState>()(
           const recentIds = [id, ...state.recentModelIds.filter((r) => r !== id)].slice(0, 5);
           return { selectedModelId: id, recentModelIds: recentIds, lastRoutingDecision: null };
         }),
+
+      recordRecentModel: (id) =>
+        set((state) => ({
+          recentModelIds: [id, ...state.recentModelIds.filter((r) => r !== id)].slice(0, 5),
+        })),
 
       toggleThinking: () => set((state) => ({ thinkingEnabled: !state.thinkingEnabled })),
 

@@ -22,6 +22,7 @@ import {
 } from '@agiworkforce/ui';
 import {
   isRoutingProfileChoice,
+  PICKER_ROUTING_CHOICE_OPTIONS,
   ROUTING_PROFILE_CHOICE_OPTIONS,
   type RoutingProfileChoice,
 } from '@agiworkforce/types';
@@ -64,9 +65,20 @@ const REASONING_OPTIONS: readonly PickerOption[] = [
   },
 ];
 
-const INTELLIGENCE_OPTIONS: readonly PickerOption[] = ROUTING_PROFILE_CHOICE_OPTIONS.map(
-  (option) => ({ id: option.choice, label: option.label, hint: option.description }),
-);
+const toPickerOption = (option: (typeof ROUTING_PROFILE_CHOICE_OPTIONS)[number]): PickerOption => ({
+  id: option.choice,
+  label: option.label,
+  hint: option.description,
+});
+
+// The same two choices as the composer picker. A Best or Economy choice stored
+// before is shown as it is, so the label never says Auto while turns run on it.
+function intelligenceOptionsFor(choice: string): readonly PickerOption[] {
+  const offered = PICKER_ROUTING_CHOICE_OPTIONS.map(toPickerOption);
+  if (offered.some((option) => option.id === choice)) return offered;
+  const stored = ROUTING_PROFILE_CHOICE_OPTIONS.find((option) => option.choice === choice);
+  return stored ? [...offered, toPickerOption(stored)] : offered;
+}
 
 const PACE_OPTIONS: readonly PickerOption[] = [
   { id: '0.75', label: 'Slower', hint: '0.75x' },
@@ -369,7 +381,7 @@ export function VoiceSettingsModal({
               id="intelligence"
               label={LABEL.intelligence}
               icon={Sparkles}
-              options={INTELLIGENCE_OPTIONS}
+              options={intelligenceOptionsFor(chatIntelligence.choice)}
               selectedId={chatIntelligence.choice}
               open={openPicker === LABEL.intelligence}
               onOpenChange={(next) => setOpenPicker(next ? LABEL.intelligence : null)}

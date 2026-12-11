@@ -1,11 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { managedCloudPreferencesNamespacePath } from '@agiworkforce/cloud-contracts';
-import {
-  FAVOURITE_MODEL_IDS_KEY,
-  getModelMetadataById,
-  getModelsForTierAndSurface,
-  MODEL_PICKER_PREFERENCES_NAMESPACE,
-} from '@agiworkforce/types';
+import { getModelMetadataById, getModelsForTierAndSurface } from '@agiworkforce/types';
 import { isLocalDatabaseUrl } from '../scripts/dev-accounts/environment';
 import { settleConsent } from './lib/settle-consent';
 import { signInAsDevAccount } from './qa-capability-harness';
@@ -56,24 +50,18 @@ test('describes settings controls and shows the model usage warning on touch', a
   );
   if (!highUsageModel) throw new Error('The Max web roster has no usable premium model.');
 
-  // Recommendations change as models rotate. Load a favourite through the
-  // ordinary read API so the premium row is in the shortlist without a save.
-  const favouritesPath = managedCloudPreferencesNamespacePath(MODEL_PICKER_PREFERENCES_NAMESPACE);
-  await page.route(new URL(favouritesPath, application).href, (route) =>
-    route.request().method() === 'GET'
-      ? route.fulfill({ json: { settings: { [FAVOURITE_MODEL_IDS_KEY]: [highUsageModel.id] } } })
-      : route.abort(),
-  );
-
   await page.goto('/chat', { waitUntil: 'domcontentloaded' });
   expect(await page.evaluate(() => matchMedia('(pointer: coarse)').matches)).toBe(true);
   await page.locator('#model-selector').tap();
   const picker = page.getByRole('dialog', { name: 'Models', exact: true });
-  const row = picker.getByRole('button', {
-    disabled: false,
-    name: highUsageModel.name,
-  });
-  await expect(picker.getByText('Favourites', { exact: true })).toBeVisible();
+  await picker.getByRole('button', { name: /^More models/ }).tap();
+  await picker.getByRole('textbox', { name: 'Search models' }).fill(highUsageModel.name);
+  const row = picker
+    .getByRole('option', {
+      disabled: false,
+      name: new RegExp(`^${highUsageModel.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?:,|$)`),
+    })
+    .first();
   const warning = row.getByText('Higher usage', { exact: true });
   await expect(warning).toBeVisible();
   await expect(row).toHaveAccessibleDescription(/Can use plan limits faster than other models/);
@@ -81,7 +69,7 @@ test('describes settings controls and shows the model usage warning on touch', a
   expect(
     await warning.evaluate((element) => {
       const label = element.getBoundingClientRect();
-      const line = element.parentElement?.getBoundingClientRect();
+      const line = element.closest('[role="option"]')?.getBoundingClientRect();
       return Boolean(line && label.left >= line.left && label.right <= line.right);
     }),
   ).toBe(true);

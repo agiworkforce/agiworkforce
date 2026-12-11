@@ -108,7 +108,7 @@ From reading the code. Not a test result.
 **Working in the code**
 
 - Web: Auto is an id in the model list; the chosen routing profile is stored with the model store and defaults to auto (apps/web/shared/stores/model-store.ts:325-329, 364-366).
-- Web: new chats apply the saved default when it is on the plan, once, and not over a choice already made in that new chat (apps/web/features/chat/hooks/use-new-chat-default-model.ts:22-38).
+- Web: a new chat opens on the person's last choice (model and routing choice) when it is on the plan, else a running promotion, else the saved default, else Auto; a choice made in that chat is kept (apps/web/features/chat/hooks/use-new-chat-default-model.ts).
 - Web: the default is saved server side under the preference name default-model (default-model-preference.ts:92-102).
 - Web: a project can carry its own default model that applies on a new chat in that project (apps/web/features/chat/pages/WebChatPage.tsx:2127-2142).
 - Mobile: Auto rows exist; local scope offers them on every plan (ModelPickerSheet.tsx:316-326); new chats remember the last choice per mode, local and cloud (apps/mobile/src/features/model-picker/store.ts:107-119, 205-234).
@@ -190,7 +190,7 @@ From reading the code. Not a test result.
 | Web person picks Auto: routing profile and model id are written to the model store and browser storage. | device | ComposerFooter.tsx:1635-1654; apps/web/shared/stores/model-store.ts:364-366 |
 | On send, the request names the Auto model; the server classifies the task and chooses a route. | our servers | apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts:285-305 imports the routing helpers (classifyTaskFamily, routing trace); full route not traced |
 | Default save: the settings select calls savePreferenceNamespace for default-model with modelId. | device and our servers | apps/web/features/chat/lib/default-model-preference.ts:92-102 |
-| New chat: the hook reads the saved id, checks the plan, and sets the model store unless the person already changed it. | device | apps/web/features/chat/hooks/use-new-chat-default-model.ts:22-38 |
+| New chat: the hook resolves the model and routing choice once (last choice, else a running promotion, else the saved default, else Auto) and keeps what the person then chooses in that chat. | device | apps/web/features/chat/hooks/use-new-chat-default-model.ts:22-38 |
 | CLI --auto asks our servers for the plan tier with a 3 second limit, then resolves a managed route locally. | device and our servers | apps/cli/src/lib.rs:8004-8043 |
 | VS Code with no chat open updates the global setting through the editor configuration API. | device | apps/extension-vscode/src/features/sidebar-webview/ChatStateManager.ts:1199-1207 |
 
@@ -214,7 +214,7 @@ From reading the code. Not a test result.
 | Subscription | Web Auto row only on a paid plan (ComposerFooter.tsx:1635); profile access is capped by plan through the router (packages/ai/routing/src/model-picker.ts:302). Mobile Cloud Auto uses canAccessAutoRoutingProfileForTier (ModelPickerSheet.tsx:322-324). VS Code Auto is locked when unreachable (modelConstants.ts:213). |
 | Limits and metering | Metering for turns is outside this feature (SYS-subscriptions-entitlements-and-usage). |
 | Feature flags | none found in the code for the Auto row. |
-| Model compatibility | A saved default is skipped when the model is not on the plan (default-model-preference.ts:47-50; use-new-chat-default-model.ts:33). |
+| Model compatibility | A saved default is skipped when the model is not on the plan (default-model-preference.ts; use-new-chat-default-model.ts resolveNewChatModelId). |
 | Provider restrictions | CLI --auto conflicts with --model and --provider (apps/cli/src/lib.rs:477). |
 | Local mode | Mobile local picker offers Auto on every plan because on-device routing costs nothing (ModelPickerSheet.tsx:316-326). CLI Local and BYOK need an explicit model. Web Desktop: Auto is a cloud choice; a local model overrides the label (ComposerFooter.tsx:1459). |
 

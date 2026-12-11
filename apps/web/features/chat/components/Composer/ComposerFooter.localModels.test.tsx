@@ -109,6 +109,7 @@ async function openPicker() {
   const user = userEvent.setup();
   render(<ComposerFooter inline showModelSelector />);
   await user.click(screen.getByRole('button', { name: /, change model$/ }));
+  await user.click(screen.getByRole('button', { name: /More models/ }));
   return user;
 }
 

@@ -4,6 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FREE_MODEL_PROMOTION_PATH } from '@agiworkforce/cloud-contracts';
 import {
   getAllowedModelsForTier,
+  getAutoRoutingProfileTiers,
+  getDefaultAutoRoutingProfile,
   getMinimumRequiredTier,
   getRoutingSlotModel,
 } from '@agiworkforce/types';
@@ -286,11 +288,16 @@ import WebChatPage from '../WebChatPage';
 
 const workspaceFixture = createWebChatWorkspaceFixture();
 import { FREE_TRIAL_MODEL, FREE_TRIAL_MODELS } from '@/lib/free-trial-config';
+import {
+  recordPickedModel,
+  resetLastPickedModelForTest,
+} from '@features/chat/lib/last-picked-model';
 import { isSelectableModelId, useModelStore } from '@shared/stores/model-store';
 import { useBillingStore } from '@shared/stores/web-auth-store';
 import { useChatStore } from '@shared/stores/web-chat-store';
 
 const FAST_ANTHROPIC_MODEL = getRoutingSlotModel('fast_anthropic');
+const AUTO_MODEL = getDefaultAutoRoutingProfile().id;
 const PAID_ONLY_MODEL = getAllowedModelsForTier('pro_additions').find(isSelectableModelId);
 function stubFetch() {
   vi.stubGlobal(
@@ -309,6 +316,7 @@ function stubFetch() {
 describe('a Free account on the chat page once the free model promotion is over', () => {
   beforeEach(() => {
     useChatStore.getState().reset();
+    resetLastPickedModelForTest();
     mocks.composerOnSend = null;
     mocks.sendMessage.mockClear();
     useBillingStore.setState({
@@ -338,27 +346,107 @@ describe('a Free account on the chat page once the free model promotion is over'
     });
   });
 
-  it('drops a persisted selection of a model outside the Free plan back to the Free model and sends that', async () => {
+  it('opens on Auto when the last choice was a model outside the Free plan, and sends that', async () => {
     expect(PAID_ONLY_MODEL).toBeDefined();
     expect(getMinimumRequiredTier(PAID_ONLY_MODEL!)).not.toBe('free');
     expect(FREE_TRIAL_MODELS).not.toContain(PAID_ONLY_MODEL);
+    recordPickedModel(PAID_ONLY_MODEL!);
     useModelStore.getState().setSelectedModelId(PAID_ONLY_MODEL!);
 
     render(<WebChatPage />, { wrapper: workspaceFixture.wrapper });
     await waitFor(() => expect(mocks.composerOnSend).not.toBeNull());
-    await waitFor(() => expect(useModelStore.getState().selectedModelId).toBe(FREE_TRIAL_MODEL));
+    await waitFor(() => expect(useModelStore.getState().selectedModelId).toBe(AUTO_MODEL));
     act(() => {
       mocks.composerOnSend!('hello', undefined, undefined, { projectId: null });
     });
     await waitFor(() => expect(mocks.sendMessage).toHaveBeenCalledTimes(1));
     const [, options] = mocks.sendMessage.mock.calls[0]! as unknown as [string, { model?: string }];
 
-    expect(options.model).toBe(FREE_TRIAL_MODEL);
+    expect(options.model).toBe(AUTO_MODEL);
+  });
+
+  it('sends Auto, not a stored Fast, Best or Economy, because Free has no row for them', async () => {
+    // The person's last choice was Fast, so the new chat restores Fast; only the
+    // send clamps it, which is what this asserts.
+    useModelStore.getState().setRoutingProfile('speed');
+    try {
+      render(<WebChatPage />, { wrapper: workspaceFixture.wrapper });
+      await waitFor(() => expect(mocks.composerOnSend).not.toBeNull());
+      await waitFor(() => expect(useModelStore.getState().routingProfile).toBe('speed'));
+      act(() => {
+        mocks.composerOnSend!('hello', undefined, undefined, { projectId: null });
+      });
+      await waitFor(() => expect(mocks.sendMessage).toHaveBeenCalledTimes(1));
+      const [, options] = mocks.sendMessage.mock.calls[0]! as unknown as [
+        string,
+        { routingProfile?: string },
+      ];
+
+      expect(useModelStore.getState().routingProfile).toBe('speed');
+      expect(options.routingProfile).toBe('auto');
+    } finally {
+      useModelStore.setState({ routingProfile: 'auto' });
+    }
+  });
+
+  it('keeps Fast on the first chat of a paid account after its first message is saved', async () => {
+    useBillingStore.setState({
+      subscription: {
+        tier: 'pro' as never,
+        display_name: 'Premium',
+        status: 'active',
+        current_period_end: null,
+        plan_name: 'Premium',
+      },
+    });
+    const ECONOMY_ALIAS = getAutoRoutingProfileTiers().find(
+      (tier) => tier.profile === 'economy',
+    )!.id;
+    mocks.createConversation.mockImplementationOnce(async (...args: unknown[]) => {
+      const saved = {
+        id: '00000000-0000-4000-8000-000000000902',
+        title: 'New Chat',
+        model: args[1] as string,
+        createdAt: '2026-10-02T00:00:00.000Z',
+        updatedAt: '2026-10-02T00:00:00.000Z',
+        isTemporary: false,
+      };
+      useChatStore.getState().addConversation(saved as never);
+      return saved as never;
+    });
+    useModelStore.getState().setRoutingProfile('speed');
+    try {
+      render(<WebChatPage />, { wrapper: workspaceFixture.wrapper });
+      await waitFor(() => expect(mocks.composerOnSend).not.toBeNull());
+      await waitFor(() => expect(useModelStore.getState().routingProfile).toBe('speed'));
+
+      act(() => {
+        mocks.composerOnSend!('first', undefined, undefined, { projectId: null });
+      });
+      await waitFor(() => expect(mocks.createConversation).toHaveBeenCalledTimes(1));
+      await act(async () => {
+        await Promise.resolve();
+      });
+      expect(mocks.createConversation.mock.calls[0]?.[1]).toBe(ECONOMY_ALIAS);
+      expect(useModelStore.getState().routingProfile).toBe('speed');
+
+      act(() => {
+        mocks.composerOnSend!('second', undefined, undefined, { projectId: null });
+      });
+      await waitFor(() => expect(mocks.sendMessage).toHaveBeenCalledTimes(2));
+      const sent = mocks.sendMessage.mock.calls.map(
+        (call) => (call as unknown as [string, { routingProfile?: string }])[1].routingProfile,
+      );
+      expect(sent).toEqual(['speed', 'speed']);
+    } finally {
+      useModelStore.setState({ routingProfile: 'auto' });
+    }
   });
 
   it('keeps a persisted selection of the second Free model, the fast Anthropic one, and sends that', async () => {
     expect(FREE_TRIAL_MODELS).toContain(FAST_ANTHROPIC_MODEL);
     expect(FAST_ANTHROPIC_MODEL).not.toBe(FREE_TRIAL_MODEL);
+    recordPickedModel(FAST_ANTHROPIC_MODEL);
     useModelStore.getState().setSelectedModelId(FAST_ANTHROPIC_MODEL);
 
     render(<WebChatPage />, { wrapper: workspaceFixture.wrapper });

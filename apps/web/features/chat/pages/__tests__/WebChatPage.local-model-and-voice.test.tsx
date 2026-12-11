@@ -257,6 +257,7 @@ vi.mock('@shared/components/agi/SidebarWordmark', () => ({ SidebarWordmark: () =
 
 import WebChatPage from '../WebChatPage';
 import {
+  conversationModelForRoutingChoice,
   getAutoRoutingProfileTiers,
   getDefaultAutoRoutingProfile,
   getProviderOfferings,
@@ -270,6 +271,7 @@ import { useLocalModelSelection } from '@features/desktop-host';
 import promotionConfig from '@/config/free-model-promotion.json';
 import { FREE_TRIAL_MODEL } from '@/lib/free-trial-config';
 import { useChatStore } from '@shared/stores/web-chat-store';
+import { getLastPick } from '@features/chat/lib/last-picked-model';
 import { AVAILABLE_MODELS, useModelStore } from '@shared/stores/model-store';
 import { useBillingStore } from '@shared/stores/web-auth-store';
 import { getProviderModeForModel } from '@shared/lib/provider-mode-for-model';
@@ -541,20 +543,44 @@ describe('the chat intelligence control in voice settings', () => {
     await expectFreeChoiceKept(FREE_QUOTA_OFFERING!);
   });
 
-  it('sets the routing profile on Auto and leaves the chat model alone', async () => {
+  it('saves Fast with the chat as its model, then applies it, and leaves the picked model on Auto', async () => {
     signIn('pro');
     useModelStore.getState().setSelectedModelId(AUTO_MODEL_ID);
     await renderVoiceSurface();
 
     expect(chatIntelligence()?.choice).toBe('auto');
     act(() => {
-      chatIntelligence()?.onChange('quality');
+      chatIntelligence()?.onChange('speed');
     });
 
-    expect(useModelStore.getState().routingProfile).toBe('quality');
+    await waitFor(() =>
+      expect(mocks.updateConversation).toHaveBeenCalledWith(CONVERSATION_ID, {
+        model: conversationModelForRoutingChoice('speed'),
+      }),
+    );
+    await waitFor(() => expect(chatIntelligence()?.choice).toBe('speed'));
     expect(useModelStore.getState().selectedModelId).toBe(AUTO_MODEL_ID);
-    expect(mocks.updateConversation).not.toHaveBeenCalled();
+    expect(getLastPick()).toEqual({ modelId: AUTO_MODEL_ID, routingProfile: 'speed' });
+  });
+
+  it('saves a chat that was on Best as plain Auto when Auto is chosen in voice settings', async () => {
+    signIn('pro');
+    useModelStore.getState().setSelectedModelId(AUTO_MODEL_ID);
+    const best = conversationModelForRoutingChoice('quality');
+    useChatStore.getState().updateConversation(CONVERSATION_ID, { model: best });
+    await renderVoiceSurface();
     await waitFor(() => expect(chatIntelligence()?.choice).toBe('quality'));
+
+    act(() => {
+      chatIntelligence()?.onChange('auto');
+    });
+
+    await waitFor(() =>
+      expect(mocks.updateConversation).toHaveBeenCalledWith(CONVERSATION_ID, {
+        model: AUTO_MODEL_ID,
+      }),
+    );
+    await waitFor(() => expect(chatIntelligence()?.choice).toBe('auto'));
   });
 
   it('is not offered when the chat is pinned to one model', async () => {

@@ -16,6 +16,7 @@ import {
 import { useTTS } from '@/lib/hooks/useTTS';
 import { clampVoicePace, useVoiceSessionStore } from '@/features/chat/stores/voice-session-store';
 import { useModelStore, type AIModel } from '@shared/stores/model-store';
+import { recordPickedModel } from '@features/chat/lib/last-picked-model';
 import {
   isModelOnPlan,
   useDefaultModelPreference,
@@ -402,8 +403,13 @@ function DefaultModelRow() {
               return;
             }
             setLockedChoice(null);
+            const chosenId = event.target.value || null;
             void preference
-              .save(event.target.value || null)
+              .save(chosenId)
+              // The saved default and the person's last pick are one default for new chats.
+              .then(() => {
+                if (chosenId) recordPickedModel(chosenId);
+              })
               .catch((error: unknown) =>
                 toast.error(toUserMessage(error, 'Your default model was not saved. Try again.')),
               );

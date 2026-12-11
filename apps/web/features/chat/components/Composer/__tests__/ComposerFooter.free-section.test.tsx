@@ -140,12 +140,14 @@ function stubFreeCatalogue(quota: Promise<Response>) {
 const openPicker = () => {
   render(<ComposerFooter />);
   fireEvent.click(screen.getByRole('button', { name: /, change model$/ }));
-  return screen.getByRole('dialog', { name: 'Models' });
+  const dialog = screen.getByRole('dialog', { name: 'Models' });
+  fireEvent.click(within(dialog).getByRole('button', { name: /More models/ }));
+  return dialog;
 };
 
 async function walkTo(target: () => HTMLElement | null) {
-  for (let step = 0; step < 20 && document.activeElement !== target(); step += 1) {
-    fireEvent.keyDown(document.activeElement!, { key: 'ArrowDown' });
+  for (let step = 0; step < 60 && document.activeElement !== target(); step += 1) {
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Tab' });
   }
   await waitFor(() => expect(document.activeElement).toBe(target()));
 }
@@ -200,7 +202,7 @@ describe('ComposerFooter · free section', () => {
     expect(sel.id).toBe(UNAVAILABLE_KEY);
   });
 
-  it('lets arrow keys reach the selected unavailable model and Enter explain it', async () => {
+  it('lets Tab reach the selected unavailable model and Enter explain it', async () => {
     sel.id = UNAVAILABLE_KEY;
     const user = userEvent.setup();
     const dialog = openPicker();
@@ -217,11 +219,12 @@ describe('ComposerFooter · free section', () => {
     ).toHaveAttribute('role', 'status');
 
     fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
+    fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
     expect(screen.queryByRole('dialog', { name: 'Models' })).not.toBeInTheDocument();
     expect(document.activeElement).toBe(screen.getByRole('button', { name: /, change model$/ }));
   });
 
-  it('lets a paid account type in the free model search without opening the full catalogue', async () => {
+  it('keeps what a paid account types in the free model search out of the catalogue search', async () => {
     billing.tier = 'max_15x';
     const imageKeys = Object.entries(getProviderOfferings())
       .filter(
@@ -246,18 +249,16 @@ describe('ComposerFooter · free section', () => {
     const user = userEvent.setup();
     const dialog = openPicker();
     fireEvent.click(within(dialog).getByRole('button', { name: 'Free models' }));
-    fireEvent.click(await within(dialog).findByRole('button', { name: /More models/ }));
+    fireEvent.click(await within(dialog).findByRole('button', { name: /More free models/ }));
     const search = within(dialog).getByRole('searchbox', { name: 'Search free models' });
 
     await user.type(search, 'q');
 
     expect(search).toHaveValue('q');
-    expect(
-      within(dialog).queryByRole('textbox', { name: 'Search models' }),
-    ).not.toBeInTheDocument();
+    expect(within(dialog).getByRole('textbox', { name: 'Search models' })).toHaveValue('');
   });
 
-  it('opens the free section collapsed on a paid plan so Recommended stays in view', async () => {
+  it('opens the free section collapsed on a paid plan so the catalogue stays in view', async () => {
     billing.tier = 'team';
     const dialog = openPicker();
 
@@ -287,6 +288,6 @@ describe('ComposerFooter · free section', () => {
 
     expect(within(dialog).getByText('Checking free models…')).toBeInTheDocument();
     expect(within(dialog).getByRole('button', { name: /Free Router Fixture/ })).toBeInTheDocument();
-    expect(within(dialog).getByRole('button', { name: /All models/ })).toBeInTheDocument();
+    expect(within(dialog).getByRole('textbox', { name: 'Search models' })).toBeInTheDocument();
   });
 });

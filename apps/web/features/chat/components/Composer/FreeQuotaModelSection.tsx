@@ -434,7 +434,7 @@ export function FreeQuotaModelSection({
           {moreCount > 0 && (
             <>
               <Disclosure
-                label="More models"
+                label="More free models"
                 count={moreCount}
                 open={moreOpen}
                 controls={moreId}

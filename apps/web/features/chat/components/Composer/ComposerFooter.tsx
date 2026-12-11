@@ -80,7 +80,6 @@ import {
   describeEffortStop,
   effortDescriptionKey,
   effortLadderFor,
-  getPickerModelTier,
   evaluateModelEnvironment,
   featureDefinition,
   featureMaturityLabel,
@@ -98,7 +97,13 @@ import { getBestAutoModeForTier, getModelReasoning, isAutoModeModelId } from '@s
 import { environmentAvailability, modelLock } from '@features/chat/lib/model-plan-admission';
 import { useFreeModelPromotion } from '@features/chat/hooks/use-free-model-promotion';
 import { FREE_MODEL_PROMOTION_PICKER_LABEL } from '@features/chat/lib/free-model-promotion-copy';
-import { ROUTING_PROFILE_CHOICE_OPTIONS, type ModelReasoning } from '@agiworkforce/types';
+import {
+  PICKER_ROUTING_CHOICE_OPTIONS,
+  ROUTING_PROFILE_CHOICE_OPTIONS,
+  conversationModelForRoutingChoice,
+  type ModelReasoning,
+  type RoutingProfileChoice,
+} from '@agiworkforce/types';
 import { useThinkingStore } from '@shared/stores/thinking-store';
 import { useFastModeAvailability } from '@/features/chat/hooks/use-fast-mode-availability';
 import {
@@ -111,7 +116,9 @@ import { ProviderLogo } from './ProviderLogo';
 import { ModelCatalogue } from './ModelCatalogue';
 import { MODEL_MENU_WIDTH_CLASS } from './composer-menu';
 import { useModelCatalogue } from '@features/chat/lib/use-model-catalogue';
-import { openUpgrade } from '@shared/lib/app-commands';
+import { effectiveRoutingProfile } from '@features/chat/lib/effective-routing-profile';
+import { applyRoutingChoice } from '@features/chat/lib/routing-choice';
+import { recordPickedModel, selectWithoutPicking } from '@features/chat/lib/last-picked-model';
 import { useOverlayLayout } from '@features/chat/hooks/use-overlay-dialog';
 import { useModelFavourites } from '@features/chat/lib/use-model-favourites';
 import { useChatModelStore } from '@agiworkforce/unified-chat';
@@ -148,7 +155,6 @@ function ladderOffset(index: number, length: number): string {
 const EFFORT_OFF_LABEL = 'Off';
 const TOP_PLAN_BADGE_TIER = 'max';
 const FAST_MODE_LABEL = 'Fast mode';
-const FAST_PILL_LABEL = 'Fast';
 const FAST_PILL_CLASS =
   'flex min-h-7 shrink-0 items-center rounded-full border px-2.5 py-0.5 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-8 sm:text-sm pointer-coarse:min-h-11 @max-[32rem]:gap-0 @max-[32rem]:px-2 @max-[32rem]:pointer-coarse:min-w-11 @max-[32rem]:pointer-coarse:justify-center';
 const FAST_PILL_OFF_CLASS =
@@ -204,10 +210,10 @@ const LOCAL_GRANT_LABEL = 'Use models on this device';
 const LOCAL_GRANT_GUIDANCE = 'Asks once, then lists what Ollama and LM Studio have loaded';
 const LOCAL_EMPTY_TEXT = 'No models loaded on this device yet.';
 
-const PLAN_PAGE_LINK_TEXT = 'What each plan includes';
 const AUTO_GUIDANCE = 'Picks a model for each message';
+const MORE_MODELS_LABEL = 'More models';
+const FAST_OPTION = PICKER_ROUTING_CHOICE_OPTIONS.find((option) => option.choice === 'speed')!;
 const PICKER_TITLE = 'Models';
-const PICKER_QUERY_LABEL = 'Matching';
 const PICKER_COMPOSER_CARD_ID = 'chat-composer';
 const PICKER_COMPOSER_CARD_GAP_PX = 8;
 const PICKER_MAX_HEIGHT_PX = 544;
@@ -327,14 +333,6 @@ function showsThinkingSwitch(r: ModelReasoning): boolean {
   // effort_levels with a `none` mark encodes off in the slider itself.
   if (r.control === 'effort_levels' && (r.supportedEfforts ?? []).includes('none')) return false;
   return r.canDisableThinking ?? true;
-}
-
-/**
- * Drives the plan usage warning for the catalog's premium models.
- * Uses the catalog tier the picker's Pro badge uses, so the two cannot disagree.
- */
-function isHighUsageRateModel(model: AIModel): boolean {
-  return getPickerModelTier(model.id) === 'premium';
 }
 
 // ---------------------------------------------------------------------------
@@ -482,7 +480,7 @@ function RoutingProfileRow({
       ].join(' ')}
       onClick={onSelect}
       aria-pressed={isSelected}
-      aria-label={`Auto: ${label}`}
+      aria-label={label}
     >
       <ProviderLogo providerKey={MANAGED_CLOUD_PROVIDER_KEY} size={PICKER_ICON_SIZE} />
       <span className="min-w-0 flex-1">
@@ -721,17 +719,7 @@ function ModelRow({
     .filter(Boolean)
     .join(' - ');
   const descriptionId = useId();
-  const showUsageWarning = !degraded && !isHardDisabled && isHighUsageRateModel(model);
-  const description = [
-    marks.map((mark) => mark.label).join(', '),
-    showUsageWarning && 'Can use plan limits faster than other models.',
-  ]
-    .filter(Boolean)
-    .join('. ');
-  const usageLabel = showUsageWarning ? (
-    <span className="text-[var(--chat-warning-fg)]">Higher usage</span>
-  ) : null;
-  const hasPriorityGuidance = Boolean(deprecationWarning || promotionLabel);
+  const description = marks.map((mark) => mark.label).join(', ');
 
   const textBlock = (
     <span className="min-w-0 flex-1">
@@ -747,21 +735,7 @@ function ModelRow({
       >
         {model.name}
       </span>
-      <span className={PICKER_ROW_GUIDANCE_CLASS}>
-        {usageLabel && !hasPriorityGuidance && (
-          <>
-            {usageLabel}
-            {' · '}
-          </>
-        )}
-        {guidance}
-        {usageLabel && hasPriorityGuidance && (
-          <>
-            {' · '}
-            {usageLabel}
-          </>
-        )}
-      </span>
+      <span className={PICKER_ROW_GUIDANCE_CLASS}>{guidance}</span>
     </span>
   );
 
@@ -928,6 +902,7 @@ export function ComposerFooter({
   const [pendingSwitch, setPendingSwitch] = useState<{
     model: AIModel;
     findings: ModelCompatibilityFinding[];
+    choice?: RoutingProfileChoice;
   } | null>(null);
   const [providerAvailability, setProviderAvailability] = useState<
     Record<string, ProviderAvailability>
@@ -1063,7 +1038,6 @@ export function ComposerFooter({
   const selectedModelId = useModelStore((s) => s.selectedModelId);
   const setSelectedModelId = useModelStore((s) => s.setSelectedModelId);
   const routingProfile = useModelStore((s) => s.routingProfile);
-  const setRoutingProfile = useModelStore((s) => s.setRoutingProfile);
   const routingProfileLabel =
     isAutoModeModelId(selectedModelId) && routingProfile !== 'auto'
       ? ROUTING_PROFILE_CHOICE_OPTIONS.find((option) => option.choice === routingProfile)?.label
@@ -1106,6 +1080,11 @@ export function ComposerFooter({
   const promotedModelId = promotion?.modelId ?? null;
   const planResolved = knownTier !== null;
   const paidPlan = planResolved && !freePlan;
+  // Free has no Fast row, and Auto is already held to the economy profile there.
+  const shownRoutingProfile = effectiveRoutingProfile(routingProfile, {
+    known: planResolved,
+    free: freePlan,
+  });
   const planRequestFailed = useBillingStore((s) => s.error !== null);
   const reloadPlan = useBillingStore((s) => s.refreshUser);
 
@@ -1208,24 +1187,30 @@ export function ComposerFooter({
   );
 
   const recentModelIds = useChatModelStore((state) => state.recentModelIds);
-  const recordRecentModel = useChatModelStore((state) => state.selectModel);
+  const recordRecentModel = useChatModelStore((state) => state.recordRecentModel);
   const commitModel = useCallback(
-    async (id: string) => {
+    async (id: string, choice?: RoutingProfileChoice) => {
       closedBySelectionRef.current = true;
       closeModelPopover();
       recordRecentModel(id);
+      // A routing choice is saved with the chat as its model (Best is
+      // auto-premium, Fast auto-economy) and applied only once that is saved.
+      const savedId = choice ? conversationModelForRoutingChoice(choice) : id;
       if (!onModelChange) {
         setSelectedModelId(id);
+        if (choice) applyRoutingChoice(choice);
         return;
       }
       if (modelChangePending) return;
       setModelChangePending(true);
       try {
-        const saved = await onModelChange(id);
+        const saved = await onModelChange(savedId);
         if (!saved) {
           toast.error(
             'Could not save the model for this conversation. The previous model remains active.',
           );
+        } else if (choice) {
+          applyRoutingChoice(choice);
         }
       } catch {
         toast.error(
@@ -1239,28 +1224,40 @@ export function ComposerFooter({
   );
 
   const handleSelectModel = useCallback(
-    (model: AIModel) => {
+    (model: AIModel, choice?: RoutingProfileChoice) => {
       if (localSelection) {
-        leaveLocalModel(() => void commitModel(model.id));
+        leaveLocalModel(() => void commitModel(model.id, choice));
+        return;
+      }
+      // Auto and Fast change no model id, but they change the chat's saved model
+      // (Auto, Fast and Best are three different ids), so they are committed too.
+      const savedModelId = choice ? conversationModelForRoutingChoice(choice) : model.id;
+      const sameChatModel = conversationId ? conversationModelId === savedModelId : true;
+      if (model.id === selectedModelId && sameChatModel) {
+        if (choice) applyRoutingChoice(choice);
+        else recordPickedModel(model.id);
+        closedBySelectionRef.current = true;
+        closeModelPopover();
         return;
       }
       if (model.id === selectedModelId) {
-        closedBySelectionRef.current = true;
-        closeModelPopover();
+        void commitModel(model.id, choice);
         return;
       }
       const { findings } = evaluateModelCompatibility(model.id, compatibilityRequest);
       const blocking = findings.filter((finding) => finding.code !== 'unknown_model');
       if (blocking.length > 0) {
-        setPendingSwitch({ model, findings: blocking });
+        setPendingSwitch({ model, findings: blocking, ...(choice ? { choice } : {}) });
         return;
       }
-      void commitModel(model.id);
+      void commitModel(model.id, choice);
     },
     [
       selectedModelId,
       commitModel,
       closeModelPopover,
+      conversationId,
+      conversationModelId,
       localSelection,
       leaveLocalModel,
       compatibilityRequest,
@@ -1338,19 +1335,7 @@ export function ComposerFooter({
     ],
   );
 
-  const searchMatches = useMemo(() => {
-    const query = searchQuery.trim().toLowerCase();
-    if (!query) return null;
-    return AVAILABLE_MODELS.filter(
-      (model) =>
-        model.name.toLowerCase().includes(query) ||
-        model.provider.toLowerCase().includes(query) ||
-        model.description.toLowerCase().includes(query),
-    );
-  }, [searchQuery]);
-
   const freeDefaultModel = findSelectableModel(FREE_TRIAL_MODEL);
-  const promotedModel = freePlan && promotedModelId ? findSelectableModel(promotedModelId) : null;
 
   const triggerReceipt = localSelection
     ? `${localSelection.serverLabel} on this device · nothing leaves this Mac`
@@ -1379,6 +1364,57 @@ export function ComposerFooter({
       />
     );
   };
+
+  const selectedDeprecation = localSelection ? null : deprecationWarningFor(selectedModel);
+  const moreModelsSelection = localSelection
+    ? localSelection.name
+    : !isAutoModeModelId(selectedModelId)
+      ? selectedModel.name
+      : shownRoutingProfile === FAST_OPTION.choice
+        ? null
+        : paidPlan
+          ? (routingProfileLabel ?? null)
+          : null;
+
+  const moreModelsExtras = (
+    <div className="max-h-56 shrink-0 overflow-y-auto border-t border-[var(--chat-border)] p-1">
+      <FreeQuotaModelSection
+        sources={freeModelSources}
+        defaultExpanded={!paidPlan}
+        selectedId={selectedModelId}
+        fallback={
+          freeDefaultModel
+            ? { name: freeDefaultModel.name, row: renderModelRow(freeDefaultModel) }
+            : null
+        }
+        onSelect={(id) => {
+          const model = findSelectableModel(id);
+          if (model && !modelChangePending) handleSelectModel(model);
+        }}
+      />
+      {!freePlan && (
+        <LocalModelSection
+          state={localModels}
+          selectedId={localSelection?.id ?? null}
+          onSelect={handleSelectLocalModel}
+        />
+      )}
+      {!freePlan && localModels.available && (
+        <button
+          type="button"
+          {...{ [PICKER_ROW_ATTR]: '' }}
+          onClick={() => {
+            closeModelPopover();
+            openSettings(LOCAL_MODELS_SETTINGS_SECTION);
+          }}
+          className={`${PICKER_ROW_CLASS} h-9 w-full text-sm text-muted-foreground hover:bg-muted/60 hover:text-foreground focus-visible:bg-muted/60`}
+        >
+          <Settings className="h-4 w-4 shrink-0" aria-hidden="true" />
+          <span>{tModels('selector.manageLocalModels', 'Manage local models')}</span>
+        </button>
+      )}
+    </div>
+  );
 
   const selectedProviderKey = (lockModelSelector ? lockedDisplayModel : selectedModel).providerKey;
   const reasoning = reasoningFor(selectedModel);
@@ -1443,7 +1479,7 @@ export function ComposerFooter({
     // changed. (coming_soon models can never be selected in the first place, but
     // this also recovers if a live model is retired.)
     if (modelLock(selectedModel, tier, promotedModelId).locked) {
-      setSelectedModelId(getBestAutoModeForTier(tier));
+      selectWithoutPicking(() => setSelectedModelId(getBestAutoModeForTier(tier)));
     }
   }, [
     billingPolicyReady,
@@ -1562,7 +1598,9 @@ export function ComposerFooter({
             !lockModelSelector &&
             (() => {
               const triggerLabel =
-                localSelection?.name ?? routingProfileLabel ?? selectedModel.name;
+                localSelection?.name ??
+                (paidPlan ? routingProfileLabel : undefined) ??
+                selectedModel.name;
               const triggerBadge = localSelection
                 ? LOCAL_BADGE_LABEL
                 : freeQuotaSelection(selectedModelId)
@@ -1655,8 +1693,9 @@ export function ComposerFooter({
                           className="h-8 rounded-md bg-primary px-3 text-xs font-medium text-primary-foreground"
                           onClick={() => {
                             const target = pendingSwitch.model;
+                            const choice = pendingSwitch.choice;
                             setPendingSwitch(null);
-                            void commitModel(target.id);
+                            void commitModel(target.id, choice);
                           }}
                         >
                           Switch anyway
@@ -1672,175 +1711,86 @@ export function ComposerFooter({
                     </div>
                   )}
                   {catalogueOpen ? (
-                    <ModelCatalogue
-                      entries={catalogue.entries}
-                      developers={catalogue.developers}
-                      status={catalogue.status}
-                      onRetry={catalogue.retry}
-                      favouriteModelIds={favouriteModelIds}
-                      recentModelIds={recentModelIds}
-                      selectedModelId={selectedModelId}
-                      query={searchQuery}
-                      onQueryChange={setSearchQuery}
-                      onSelect={(modelId) => {
-                        const target = findSelectableModel(modelId);
-                        if (target) handleSelectModel(target);
-                      }}
-                      isSelectable={isSelectableModelId}
-                      onToggleFavourite={toggleFavourite}
-                      onUpgradeRequest={onUpgradeRequest}
-                      isEnvironmentLocked={(requiresEnvironment) => {
-                        const result = evaluateModelEnvironment(
-                          requiresEnvironment as ModelEnvironment,
-                          environmentAvailability(requiresEnvironment as ModelEnvironment),
-                        );
-                        return result.selectable
-                          ? { locked: false }
-                          : { locked: true, ...(result.reason ? { reason: result.reason } : {}) };
-                      }}
-                      onBack={closeCatalogue}
-                    />
+                    <>
+                      <ModelCatalogue
+                        entries={catalogue.entries}
+                        developers={catalogue.developers}
+                        status={catalogue.status}
+                        onRetry={catalogue.retry}
+                        favouriteModelIds={favouriteModelIds}
+                        recentModelIds={recentModelIds}
+                        selectedModelId={selectedModelId}
+                        query={searchQuery}
+                        onQueryChange={setSearchQuery}
+                        onSelect={(modelId) => {
+                          const target = findSelectableModel(modelId);
+                          if (target) handleSelectModel(target);
+                        }}
+                        isSelectable={isSelectableModelId}
+                        onToggleFavourite={toggleFavourite}
+                        onUpgradeRequest={onUpgradeRequest}
+                        isEnvironmentLocked={(requiresEnvironment) => {
+                          const result = evaluateModelEnvironment(
+                            requiresEnvironment as ModelEnvironment,
+                            environmentAvailability(requiresEnvironment as ModelEnvironment),
+                          );
+                          return result.selectable
+                            ? { locked: false }
+                            : { locked: true, ...(result.reason ? { reason: result.reason } : {}) };
+                        }}
+                        onBack={closeCatalogue}
+                      />
+                      {moreModelsExtras}
+                    </>
                   ) : (
                     <div ref={pickerListRef} className="min-h-0 flex-1 overflow-y-auto p-1">
-                      {searchMatches ? (
-                        <>
-                          <p className={PICKER_SECTION_LABEL_CLASS} role="status">
-                            {`${PICKER_QUERY_LABEL} ${searchQuery}`}
-                          </p>
-                          {searchMatches.length > 0 ? (
-                            searchMatches.map(renderModelRow)
-                          ) : (
-                            <p className="px-3 py-4 text-center text-xs text-muted-foreground">
-                              No models match
-                            </p>
-                          )}
-                        </>
-                      ) : (
-                        <>
-                          {promotedModel && renderModelRow(promotedModel)}
-                          <FreeQuotaModelSection
-                            sources={freeModelSources}
-                            defaultExpanded={!paidPlan}
-                            selectedId={selectedModelId}
-                            fallback={
-                              freeDefaultModel
-                                ? {
-                                    name: freeDefaultModel.name,
-                                    row: renderModelRow(freeDefaultModel),
-                                  }
-                                : null
-                            }
-                            onSelect={(id) => {
-                              const model = findSelectableModel(id);
-                              if (model && !modelChangePending) handleSelectModel(model);
-                            }}
-                          />
-
-                          {shortList.current &&
-                            shortList.current.id !== freeDefaultModel?.id &&
-                            shortList.current.id !== promotedModel?.id &&
-                            (() => {
-                              const model = AVAILABLE_MODELS.find(
-                                (candidate) => candidate.id === shortList.current?.id,
-                              );
-                              return model ? renderModelRow(model) : null;
-                            })()}
-
-                          {paidPlan && shortList.recommended.length > 0 && (
-                            <>
-                              <p className={PICKER_SECTION_LABEL_CLASS}>Recommended</p>
-                              {shortList.recommended.map((row) => {
-                                const model = AVAILABLE_MODELS.find(
-                                  (candidate) => candidate.id === row.id,
-                                );
-                                return model ? renderModelRow(model) : null;
-                              })}
-                            </>
-                          )}
-
-                          {paidPlan && shortList.favourites.length > 0 && (
-                            <>
-                              <p className={PICKER_SECTION_LABEL_CLASS}>Favourites</p>
-                              {shortList.favourites.map((row) => {
-                                const model = AVAILABLE_MODELS.find(
-                                  (candidate) => candidate.id === row.id,
-                                );
-                                return model ? renderModelRow(model) : null;
-                              })}
-                            </>
-                          )}
-
-                          {/* Design revision 3, R3-7: the automatic choices follow the
-                              models instead of leading the menu. */}
-                          {planResolved && shortList.auto && (
-                            <p className={PICKER_SECTION_LABEL_CLASS}>Automatic</p>
-                          )}
-                          {planResolved && shortList.auto && (
-                            <AutoRow
-                              auto={shortList.auto}
-                              isSelected={
-                                shortList.auto.id === selectedModelId && routingProfile === 'auto'
-                              }
-                              onSelect={
-                                modelChangePending
-                                  ? undefined
-                                  : () => {
-                                      const autoModel = AVAILABLE_MODELS.find(
-                                        (model) => model.id === shortList.auto?.id,
-                                      );
-                                      if (!autoModel) return;
-                                      setRoutingProfile('auto');
-                                      handleSelectModel(autoModel);
-                                    }
-                              }
-                            />
-                          )}
-
-                          {paidPlan &&
-                            shortList.auto &&
-                            ROUTING_PROFILE_CHOICE_OPTIONS.filter(
-                              (option) => option.choice !== 'auto',
-                            ).map((option) => (
-                              <RoutingProfileRow
-                                key={option.choice}
-                                label={option.label}
-                                description={option.description}
-                                isSelected={
-                                  shortList.auto?.id === selectedModelId &&
-                                  routingProfile === option.choice
+                      {planResolved && shortList.auto && (
+                        <AutoRow
+                          auto={{ ...shortList.auto, continuity: null }}
+                          isSelected={
+                            shortList.auto.id === selectedModelId && shownRoutingProfile === 'auto'
+                          }
+                          onSelect={
+                            modelChangePending
+                              ? undefined
+                              : () => {
+                                  const autoModel = AVAILABLE_MODELS.find(
+                                    (model) => model.id === shortList.auto?.id,
+                                  );
+                                  if (!autoModel) return;
+                                  handleSelectModel(autoModel, 'auto');
                                 }
-                                onSelect={
-                                  modelChangePending
-                                    ? undefined
-                                    : () => {
-                                        const autoModel = AVAILABLE_MODELS.find(
-                                          (model) => model.id === shortList.auto?.id,
-                                        );
-                                        if (!autoModel) return;
-                                        setRoutingProfile(option.choice);
-                                        handleSelectModel(autoModel);
-                                      }
+                          }
+                        />
+                      )}
+                      {paidPlan && shortList.auto && (
+                        <RoutingProfileRow
+                          label={FAST_OPTION.label}
+                          description={FAST_OPTION.description}
+                          isSelected={
+                            shortList.auto.id === selectedModelId &&
+                            shownRoutingProfile === FAST_OPTION.choice
+                          }
+                          onSelect={
+                            modelChangePending
+                              ? undefined
+                              : () => {
+                                  const autoModel = AVAILABLE_MODELS.find(
+                                    (model) => model.id === shortList.auto?.id,
+                                  );
+                                  if (!autoModel) return;
+                                  handleSelectModel(autoModel, FAST_OPTION.choice);
                                 }
-                              />
-                            ))}
-                          {!planResolved && (
-                            <UnresolvedPlanRow failed={planRequestFailed} onRetry={reloadPlan} />
-                          )}
-
-                          {!freePlan && (
-                            <LocalModelSection
-                              state={localModels}
-                              selectedId={localSelection?.id ?? null}
-                              onSelect={handleSelectLocalModel}
-                            />
-                          )}
-                        </>
+                          }
+                        />
+                      )}
+                      {!planResolved && (
+                        <UnresolvedPlanRow failed={planRequestFailed} onRetry={reloadPlan} />
                       )}
                     </div>
                   )}
-                  {/* Pinned below the scrolling list: the way into the full catalogue
-                      must stay on screen however long the short list is. */}
-                  {!catalogueOpen && !searchMatches && (
+                  {/* Pinned below the two choices: the way into every other model. */}
+                  {!catalogueOpen && (
                     <div className="shrink-0 border-t border-[var(--chat-border)] p-1">
                       <button
                         type="button"
@@ -1848,21 +1798,36 @@ export function ComposerFooter({
                         className={`${PICKER_ROW_CLASS} hover:bg-muted/60 focus-visible:bg-muted/60`}
                         onClick={() => setCatalogueOpen(true)}
                         aria-expanded={false}
+                        aria-label={
+                          moreModelsSelection
+                            ? `${MORE_MODELS_LABEL}, ${moreModelsSelection} selected`
+                            : MORE_MODELS_LABEL
+                        }
                       >
                         <span className="min-w-0 flex-1">
                           <span className={`${PICKER_ROW_NAME_CLASS} text-foreground`}>
-                            All models
+                            {MORE_MODELS_LABEL}
                           </span>
                         </span>
-                        <span className="shrink-0 text-xs text-muted-foreground">
-                          {catalogue.status === 'ready' ? catalogue.count : shortList.totalCount}
-                        </span>
+                        {moreModelsSelection && (
+                          <span className="max-w-[45%] shrink-0 truncate text-sm text-muted-foreground">
+                            {moreModelsSelection}
+                          </span>
+                        )}
                         <ChevronRight
                           className="h-4 w-4 shrink-0 text-muted-foreground"
                           aria-hidden="true"
                         />
                       </button>
                     </div>
+                  )}
+                  {!catalogueOpen && selectedDeprecation && (
+                    <p
+                      className="shrink-0 border-t border-[var(--chat-border)] px-3 py-1.5 text-sm text-muted-foreground"
+                      data-model-leaving=""
+                    >
+                      {`${selectedModel.name} leaves on ${selectedDeprecation.fullLabel}`}
+                    </p>
                   )}
                   {!catalogueOpen && !pendingSwitch && (
                     <ModelCompatibilityNotice
@@ -1874,37 +1839,6 @@ export function ComposerFooter({
                     <p className="shrink-0 border-t border-[var(--chat-border)] px-3 py-1.5 text-xs text-muted-foreground">
                       {CACHE_RESET_HINT_TEXT}
                     </p>
-                  )}
-                  {!catalogueOpen && !freePlan && localModels.available && (
-                    <div className="shrink-0 border-t border-[var(--chat-border)] p-1">
-                      <button
-                        type="button"
-                        {...{ [PICKER_ROW_ATTR]: '' }}
-                        onClick={() => {
-                          closeModelPopover();
-                          openSettings(LOCAL_MODELS_SETTINGS_SECTION);
-                        }}
-                        className={`${PICKER_ROW_CLASS} h-9 w-full text-sm text-muted-foreground hover:bg-muted/60 hover:text-foreground focus-visible:bg-muted/60`}
-                      >
-                        <Settings className="h-4 w-4 shrink-0" aria-hidden="true" />
-                        <span>{tModels('selector.manageLocalModels', 'Manage local models')}</span>
-                      </button>
-                    </div>
-                  )}
-                  {!catalogueOpen && !shortList.plan.admitsEveryModel && (
-                    <div className="shrink-0 border-t border-[var(--chat-border)] p-1">
-                      <button
-                        type="button"
-                        {...{ [PICKER_ROW_ATTR]: '' }}
-                        onClick={() => {
-                          setOpen(false);
-                          openUpgrade((href) => window.location.assign(href));
-                        }}
-                        className={`${PICKER_ROW_CLASS} h-9 w-full text-xs font-medium text-primary hover:bg-muted/60 focus-visible:bg-muted/60`}
-                      >
-                        {PLAN_PAGE_LINK_TEXT}
-                      </button>
-                    </div>
                   )}
                 </TooltipProvider>
               );
@@ -2205,7 +2139,7 @@ export function ComposerFooter({
                 )}
                 aria-hidden="true"
               />
-              <span className="@max-[32rem]:hidden">{FAST_PILL_LABEL}</span>
+              <span className="@max-[32rem]:hidden">{FAST_MODE_LABEL}</span>
             </button>
           )}
         </div>

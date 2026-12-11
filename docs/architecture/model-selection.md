@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Provider/platform
-Last updated: 2026-12-05
+Last updated: 2026-12-09
 
 What changes when a person changes the model, on each surface: provider and route, credentials,
 capabilities, context, conversation state, attachments, memory, tools, agents, usage and the Free
@@ -21,7 +21,10 @@ Line numbers were read at commit `5a92ab1ae6` on 2026-12-04 and rechecked on 202
 `WebChatPage.tsx` and `streaming.rs` sit below every line cited from them. Each claim carries
 its basis: **code** (file:line read for this page), **decision** (record id), **inferred** (reasoned from code, or a
 search that found nothing; not run) or **unknown** (not traced). No claim on this page was verified
-at runtime; no evidence record exists for the model-switch journey on any surface.
+at runtime; no evidence record exists for the model-switch journey on any surface. The picker
+paragraphs of 2026-12-09 (Choices under Auto, the web picker, what a new chat opens on, a chat's
+routing choice) cite files and symbols by name, read at the working tree of that day, so they do not
+drift with line numbers.
 
 ## Intended behaviour
 
@@ -61,31 +64,51 @@ All of this is catalog data in `packages/ai/model-registry/catalog/routing-polic
 - **Auto and its bands.** The aliases are Auto plus one per band (economy, balanced, premium,
   `profileOrder`), and `tierMaximumProfiles` caps the band per tier: economy for Free and Basic,
   balanced for Premium, premium for Max, Enterprise and BYOK.
-- **Choices under Auto.** `packages/contracts/types/src/routing-profile-choice.ts:13-46` defines
-  Auto, Instant (`speed`, the economy band), Best (`quality`, the premium band) and Economy
-  (`cost`, the economy band). The server maps the choice to its band alias
-  (`request-processor.ts:4682`) and, for Instant only, puts the fastest slots first
-  (`speedFirstSlots`, `packages/ai/routing/src/speed-first-slots.ts`; `request-processor.ts:5921`).
-  On Premium, Best asks for a band above the plan's cap, and the resolver clamps the requested
-  band to the tier's maximum (`clampProfile`, `auto.ts:787`, applied at `auto.ts:1544`), so Best
-  on Premium runs on the balanced band.
-- **The web picker today.** In order: the promoted model, the Free models section, the current
-  model when it is neither of those, recommended and favourite models on paid plans, then an
-  "Automatic" heading with Auto for every plan once the plan is known and the other three choices
-  on paid plans only, then models on the machine outside Free, and an "All models" row that opens
-  the full list (`apps/web/features/chat/components/Composer/ComposerFooter.tsx:1690-1830`). Whether
-  mobile, Chrome, VS Code or the CLI send a routing choice was not traced (**unknown**).
-- **Three meanings of "fast".** The Fast pill beside the picker asks a provider for its faster
+- **Choices under Auto.** `packages/contracts/types/src/routing-profile-choice.ts` defines Auto,
+  Fast (`speed`, the economy band), Best (`quality`, the premium band) and Economy (`cost`, the
+  economy band). The server maps the choice to its band alias (`request-processor.ts:4753`) and,
+  for Fast only, puts the fastest slots first (`speedFirstSlots`,
+  `packages/ai/routing/src/speed-first-slots.ts`). On Premium, Best asks for a band above the
+  plan's cap, and the resolver clamps the requested band to the tier's maximum (`clampProfile`,
+  `auto.ts:787`), so Best on Premium runs on the balanced band. A chat saved on a tier alias
+  (`auto-premium`, `auto-economy`) opens on Auto and restores its choice
+  (`routingProfileChoiceForAlias`).
+- **The web picker (D-2026-12-02-25).** The first level is exactly Auto, Fast and More models
+  (`apps/web/features/chat/components/Composer/ComposerFooter.tsx`). Fast is a paid-plan row;
+  Free shows Auto and More models. Best and Economy are no longer rows but stay valid for a stored
+  choice, a saved chat and API callers, and More models names a stored Best or Economy. More models
+  opens the catalogue (`ModelCatalogue.tsx`): models in the plan can be used, higher ones read
+  "Upgrade to use" with the plan's name and open the upgrade flow, which decides between purchase
+  and waitlist. The free models, local models and Manage local models sit under More models.
+  `effectiveRoutingProfile` gives the label and the send one value: Auto until a paid plan is known.
+- **What a new chat opens on.** `use-new-chat-default-model.ts` resolves it once: the person's last
+  choice (model and routing choice, recorded by the model store's setters through
+  `last-picked-model.ts` on any page), else a running promotion, else the default saved in settings,
+  else Auto. A model the app set for a chat, a project or a plan correction is never taken as a
+  choice. A project that names a default model decides the model; the routing choice is still the
+  last pick.
+- **A chat's routing choice.** It is saved with the chat in its existing `model` field, so it
+  follows the chat to every device and survives sign-out with no new column: Best is
+  `auto-premium`, Fast and Economy share the economy band and are `auto-economy`, Auto is `auto`
+  (`conversationModelForRoutingChoice`; read back by `routingProfileChoiceForAlias`, where
+  `auto-economy` reads as Fast, so a chat an API caller saved as Economy opens as Fast: same band,
+  only the slot order differs). Every path that creates a chat (the first message, voice, image,
+  video, retry) saves it through `savedModelForNewChat`, and picking Auto or Fast in a chat, in the
+  composer or in voice settings, saves the chat's model and then applies the choice
+  (`applyRoutingChoice`), so a failed save changes nothing. A chat with no saved model runs on Auto.
+  Voice settings offer the same two choices as the picker (`PICKER_ROUTING_CHOICE_OPTIONS`) and a
+  stored Best or Economy is shown as it is. The default for a new chat is the person's last choice
+  (`last-picked-model.ts`: this device, kept across tabs by the storage event and, like the model
+  store, erased on sign-out); saving a default in Settings writes that same default. Mobile, Chrome,
+  VS Code and the CLI follow under `PICKER-AUTO-FAST-OTHER-SURFACES-01`; mobile keeps
+  D-2026-11-12-07 until then.
+- **Three meanings of "fast".** The Fast mode pill beside the picker asks a provider for its faster
   serving tier on the picked model, on paid plans only and billed to usage credits
-  (`ComposerFooter.tsx:150-151`; `request-processor.ts:2490-2529`). D-2026-11-28-14 says Fast never
-  implies a provider's premium tier, so an explicit pill named Fast that requests one is an open
-  conflict with the record (gap 12); Instant is the `speed` routing choice above; and
+  (`FAST_MODE_LABEL` and the pill in `ComposerFooter.tsx`; `request-processor.ts:2490-2529`). D-2026-11-28-14 says Fast never
+  implies a provider's premium tier, so an explicit pill named Fast mode that requests one is an open
+  conflict with the record (gap 12); Fast, the picker's row, is the `speed` routing choice above; and
   `fast` is a family tier in `model-families.json`. The knowledge-base page also names an
   unrelated "Instant" routing profile (`packages/ai/routing/src/profiles/index.ts`).
-
-A picker reduced to Auto and Fast, with the full list behind a "More models" entry and limited by
-plan, was asked for by the founder on 2026-12-02. It has no decision record yet and no code
-(gap 12).
 
 ## Dependency diagram
 
@@ -129,9 +152,8 @@ flowchart TD
    plus the Auto profiles and grey coming-soon rows (`apps/web/shared/stores/model-store.ts:139-209`,
    list call at 148). It reads catalog tier access, not route admission (region, qualification,
    kill switches), so it can offer a model the server refuses (**inferred**; matches
-   `WEB-PICKER-OFFERS-UNSERVABLE-MODELS`). Locks come from `modelLock` and the shared short list in
-   `packages/ai/routing/src/model-picker.ts`
-   (`apps/web/features/chat/components/Composer/ComposerFooter.tsx:1263-1290`). **code**
+   `WEB-PICKER-OFFERS-UNSERVABLE-MODELS`). Locks come from `modelLock` (`apps/web/features/chat/lib/model-plan-admission.ts`) and the
+   More models catalogue (`apps/web/features/chat/components/Composer/ModelCatalogue.tsx`). **code**
 2. **Before the switch.** `evaluateModelCompatibility` checks history fit, images, tools and
    attachments against the target (`apps/web/features/chat/components/Composer/model-compatibility.ts:55-56,97`)
    and asks first when anything blocks (`ComposerFooter.tsx:1219-1243`); a warm prompt cache warning
@@ -316,9 +338,9 @@ page named at the top.
 10. **No analytics** records a model change or a refused pick (**inferred**).
 11. **The free-quota endpoint has no architecture page** beyond this section, and its assistant-row
     persistence was not located (**unknown**).
-12. **The Auto and Fast picker is neither recorded nor built.** The founder's 2026-12-02
-    instruction (Auto and Fast, "More models" for the rest, by plan, on all six apps) is not in
-    `docs/decisions/`, and the web picker still offers Auto, Instant, Best and Economy plus the
-    model short list. "Fast" already names the serving-speed pill, which requests a provider's
-    faster, costlier tier, while D-2026-11-28-14 says Fast never implies a provider's premium tier.
-    The record must settle which control keeps the word and whether the pill meets that decision.
+12. **The Fast mode pill and the picker's Fast.** The Auto and Fast picker is recorded
+    (D-2026-12-02-25) and built on web; mobile, Chrome, VS Code and the CLI follow under
+    `PICKER-AUTO-FAST-OTHER-SURFACES-01`. The pill, renamed Fast mode in the composer, still asks a
+    provider for its faster, costlier tier, while D-2026-11-28-14 says Fast never implies a
+    provider's premium tier. Whether the pill meets that decision is open question 27 in
+    `audit/decisions/open-questions.md`.

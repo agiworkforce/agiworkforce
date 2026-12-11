@@ -52,7 +52,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Use cases**
 
-- A Free user opens the Web menu and sees a locked row marked with the plan name and 'and above', and clicks it to reach the upgrade page.
+- A Free user opens More models, sees a locked row marked 'Upgrade to use' with the plan name, and clicks it to reach the upgrade flow.
 - A model retires in 12 days; its Web row says 'Leaving <date>' and Mobile says 'Retires <date>'.
 - A provider degrades; the Mobile row greys out with 'Unavailable' and the reason.
 - A CLI user on Free sees 'needs <plan>' beside a cloud model.
@@ -61,7 +61,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Where to find it**
 
-- Web and Desktop short list: lock badge text '<plan> and above' (ComposerFooter.tsx:214,637-641,780-790); catalogue: 'Upgrade to use · <plan>' (ModelCatalogue.tsx:574-579); footer link 'What each plan includes' (ComposerFooter.tsx:204,1789).
+- Web and Desktop: More models lists a model above the plan as 'Upgrade to use · <plan>' (ModelCatalogue.tsx); the first level has no lock badges or plan link (D-2026-12-02-25).
 - Web labels 'New', top-plan name, stage ('Preview', 'Experimental', 'Beta', 'Alpha'), 'Coming soon', 'Beta' for environment (ComposerFooter.tsx:676-690,730-790; packages/ai/routing/src/model-picker.ts:166-205).
 - Web 'Leaving <short date>' in the row text and 'Leaving on <full date>' in the accessibility label (ComposerFooter.tsx:323-355,346-353,684-691).
 - Mobile row badges 'Sign in', 'Upgrade' or 'Not included', lock icon, 'Unavailable', and a 'Retires <date>' line (apps/mobile/src/features/model-picker/components/ModelRow.tsx:241-285).
@@ -91,7 +91,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **What the person sees and gets**
 
-- Web short-list outage row shows 'Unavailable right now' and a tooltip with the provider reason (ComposerFooter.tsx:346-353,697-699).
+- Web: the Free fallback row shows 'Unavailable right now' and a tooltip with the provider reason; More models rows say 'Temporarily unavailable' (ComposerFooter.tsx; ModelCatalogue.tsx).
 - Mobile outage adds text 'Unavailable right now: <reason>' (ModelRow.tsx:295-305).
 - Mobile chat whose model was retired shows a notice naming the replacement or telling the user to pick another model (apps/mobile/src/features/model-picker/retirement.ts:30-39; app/(app)/chat/[id].tsx:1362).
 
@@ -105,10 +105,10 @@ From reading the code. Not a test result.
 
 **Working in the code**
 
-- Web plan lock label from resolvePlanLockLabel, formatted '<plan> and above' (ComposerFooter.tsx:214,1212-1227; model-picker.ts:247-251).
+- Web plan lock label on More models rows: 'Upgrade to use · <plan>' (ModelCatalogue.tsx).
 - Web coming-soon and environment locks come from modelLock (apps/web/features/chat/lib/model-plan-admission.ts:32-51).
 - Web catalogue marks a model temporarily unavailable when every route is degraded and refuses the click (apps/web/lib/server/model-catalogue.ts toCatalogueEntry; ModelCatalogue.tsx:554-568; test ModelCatalogue.supply-and-event.test.tsx).
-- Web short-list provider outage text from GET /api/models (ComposerFooter.tsx:223-232).
+- Web provider outage text for the Free fallback row comes from GET /api/models (ComposerFooter.tsx).
 - Web deprecation window of 30 days (ComposerFooter.tsx:317-340); retired models are dropped by isCurrentModel (packages/contracts/types/src/model-catalog.ts:2009-2013).
 - Release stage label from model id or name words preview, exp, experimental, beta, alpha (model-picker.ts:166-205).
 - Mobile outage disables the row and shows a badge (ModelRow.tsx:79-80,270,295-305; providerAvailabilityStore.ts:20-60, 60 second cache).
@@ -120,7 +120,7 @@ From reading the code. Not a test result.
 
 **Incomplete**
 
-- Web short list: a degraded provider's row shows text but is not disabled; only the catalogue row is refused (ComposerFooter.tsx:629-770 isHardDisabled covers env and coming soon only).
+- Web: a degraded provider's Free fallback row shows text but is not disabled; the More models catalogue row is refused (ComposerFooter.tsx; ModelCatalogue.tsx).
 - Web catalogue does not show the leaving date although the server sends deprecatedOn (apps/web/lib/server/model-catalogue.ts toCatalogueEntry; ModelCatalogue.tsx has no use of it).
 - Web has no per-row speed label; the closest text is a guidance line such as 'For quick answers' that comes from quality tier, not speed (model-picker.ts:151-164).
 - CLI 'speed' is the quality tier word, not the catalogue speed field (design_system.rs:361-385).
@@ -151,7 +151,7 @@ From reading the code. Not a test result.
 
 **Acceptance criteria**
 
-1. On Free, a model the plan cannot run shows its unlocking plan on Web as '<plan> and above' and clicking it opens the upgrade flow.
+1. On Free, a model the plan cannot run shows 'Upgrade to use · <plan>' under More models and clicking it opens the upgrade flow.
 2. A coming-soon model is disabled on Web with the label 'Coming soon' and cannot be selected by keyboard Enter.
 3. A model whose retirement date is 31 or more days away shows no leaving label; at 30 days or fewer it shows 'Leaving <date>' on Web and 'Retires <date>' on Mobile; after the date it is gone from the list.
 4. When the degraded-provider signal is present, Mobile disables the row and shows 'Unavailable', and the Web catalogue marks it 'Temporarily unavailable' and refuses the click.
@@ -174,7 +174,7 @@ From reading the code. Not a test result.
 
 | Kind | Name | Path | Role |
 |---|---|---|---|
-| component | ComposerFooter ModelRow and rowGuidance | `apps/web/features/chat/components/Composer/ComposerFooter.tsx` | Short-list lock, stage, New, top-plan, outage and deprecation labels (214,223,323,346,629). |
+| component | ComposerFooter ModelRow and rowGuidance | `apps/web/features/chat/components/Composer/ComposerFooter.tsx` | Catalogue lock, stage, New, plan and outage labels (ModelCatalogue.tsx); the first level shows the leaving-date notice. |
 | component | ModelCatalogue renderEntry | `apps/web/features/chat/components/Composer/ModelCatalogue.tsx` | Catalogue lock tags, disabled logic and aria labels (447-583). |
 | service | modelLock | `apps/web/features/chat/lib/model-plan-admission.ts` | Decides coming_soon, tier and env locks (32-51). |
 | service | resolvePlanLockLabel and release stages | `packages/ai/routing/src/model-picker.ts` | Plan label (247), stage words (166-205), lock overrides in buildModelPickerShortList (272-300). |
@@ -199,7 +199,7 @@ From reading the code. Not a test result.
 |---|---|---|
 | Server computes per-model admission, health and retirement date for the caller's plan. | our servers | apps/web/lib/server/model-catalogue.ts toCatalogueEntry; catalogue/route.ts:80-86 |
 | Web fetches /api/models when the menu opens to learn which providers are degraded. | device and our servers | ComposerFooter.tsx:922-928; apps/web/app/api/models/route.ts:127-185 |
-| Browser computes locks for the short list from the known plan and the catalogue, then renders labels. | device | ComposerFooter.tsx:1212-1272 |
+| Browser computes locks for the first level and More models from the known plan and the catalogue, then renders labels. | device | ComposerFooter.tsx:1212-1272 |
 | Mobile reads outages from /api/models (60 s cache) and plan locks from its tier store. | device and our servers | providerAvailabilityStore.ts:20-60; service.ts:177-218 |
 | CLI reads the cached tier from disk and decides locks without a network call. | device | model_picker.rs:116-125,206-214 |
 | Tap on a plan lock opens the upgrade or billing page. | outside service | ComposerFooter.tsx:1789 (openUpgrade); side_panel.ts:11041-11046 (opens pricing in a new tab) |
@@ -231,7 +231,7 @@ From reading the code. Not a test result.
 | State | Behaviour | Source |
 |---|---|---|
 | Plan unknown | Web shows a spinner row 'Loading your plan's models…', or a retry row 'Could not load your plan's models. Try again'. | ComposerFooter.tsx:475-495 |
-| Outage | Web short list text only; Web catalogue and Mobile disable the row. | ComposerFooter.tsx:346-353; ModelCatalogue.tsx:554-568; ModelRow.tsx:80 |
+| Outage | Web Free fallback row shows text only; the Web catalogue and Mobile disable the row. | ComposerFooter.tsx:346-353; ModelCatalogue.tsx:554-568; ModelRow.tsx:80 |
 | Retired model in an existing chat | Mobile shows a notice; Web drops retired models from the list and resets a no-longer-valid selection to Auto. | retirement.ts:30-39; ComposerFooter.tsx:1340-1360 |
 | Store purchases off | Mobile lock reads 'Not included' and tapping does nothing. | ModelRow.tsx:277-279; ModelPickerSheet.tsx:465-466 |
 | Accessibility | Web labels carry the lock and outage reason; Mobile accessibility label and hint name the state. | ComposerFooter.tsx:661-695; ModelRow.tsx:148-170 |
@@ -260,15 +260,15 @@ What has actually been seen by a person is in the Status table above. This secti
   1. Sign in on Free on Web.
   2. Open the menu and find a locked model.
   3. Click it.
-  - Expected: Row shows '<plan> and above'; click opens the upgrade flow; the model is not selected.
+  - Expected: Row shows 'Upgrade to use · <plan>'; click opens the upgrade flow; the model is not selected.
 - **Retirement window**
   1. Use a test catalogue with retirement 10 days ahead.
   2. Open Web menu; then Mobile sheet.
   - Expected: Web 'Leaving <date>'; Mobile 'Retires <date>'.
 - **Provider outage**
   1. Make /api/models report a degraded provider.
-  2. Open Mobile sheet; open Web short list and catalogue.
-  - Expected: Mobile row disabled with 'Unavailable'; Web short list shows 'Unavailable right now'; Web catalogue row says 'Temporarily unavailable' and ignores clicks.
+  2. Open Mobile sheet; open Web More models.
+  - Expected: Mobile row disabled with 'Unavailable'; the Web catalogue row says 'Temporarily unavailable' and ignores clicks.
 - **Instant filter**
   1. Open Mobile cloud picker.
   2. Press 'Instant'.
@@ -295,7 +295,7 @@ What has actually been seen by a person is in the Status table above. This secti
 
 ## 10. Gaps and dependencies
 
-- **Web short-list rows of a degraded provider stay selectable.** Affects: Web and Desktop. Evidence: ComposerFooter.tsx:629-770 (isHardDisabled excludes outage). Work needed: Treat outage as a soft lock or add a confirmation; add a test.
+- **Web fallback row of a degraded provider stays selectable.** Affects: Web and Desktop. Evidence: ComposerFooter.tsx:629-770 (isHardDisabled excludes outage). Work needed: Treat outage as a soft lock or add a confirmation; add a test.
 - **Web catalogue shows no leaving date although the data is present.** Affects: Web and Desktop. Evidence: apps/web/lib/server/model-catalogue.ts (deprecatedOn); ModelCatalogue.tsx. Work needed: Render 'Leaving <date>' in catalogue rows.
 - **No dedicated speed label on Web; CLI uses the quality tier as speed.** Affects: Web, Desktop, CLI. Evidence: model-picker.ts:151-164; design_system.rs:361-385. Work needed: Read the catalogue speed field like VS Code and Chrome do.
 - **Mobile lock names no plan and has no preview badge; with store purchases off the tap is a dead end.** Affects: Mobile. Evidence: ModelRow.tsx:271-285; ModelPickerSheet.tsx:465-466. Work needed: Add the plan name in text; add the stage label.

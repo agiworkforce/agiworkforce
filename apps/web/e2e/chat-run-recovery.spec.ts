@@ -329,17 +329,20 @@ test.describe('chat run recovery', () => {
     const currentModel = (
       await page.getByRole('button', { name: /change model/i }).textContent()
     )?.trim();
-    const modelRows = picker.locator('button[data-picker-row]').filter({
-      hasNot: page.getByRole('switch'),
+    await picker.getByRole('button', { name: /^More models/ }).click();
+    // The rows come from the catalogue request, so wait for them; skip rows that
+    // are disabled or ask for an upgrade, which do not switch the model.
+    const catalogue = picker.getByRole('listbox', { name: 'Models' });
+    const modelRows = catalogue.getByRole('option', { disabled: false }).filter({
+      hasNotText: /Upgrade to use/,
     });
+    await expect(modelRows.first()).toBeVisible({ timeout: 15_000 });
     const count = await modelRows.count();
     let clicked = false;
     for (let index = 0; index < count; index += 1) {
       const row = modelRows.nth(index);
       const label = ((await row.textContent()) ?? '').trim();
-      if (!label || label === 'Effort' || (currentModel && label.startsWith(currentModel))) {
-        continue;
-      }
+      if (!label || (currentModel && label.startsWith(currentModel))) continue;
       await row.click();
       clicked = true;
       break;

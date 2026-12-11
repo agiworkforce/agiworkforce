@@ -1631,6 +1631,13 @@ svg + .menuRowLabel {
   justify-content: space-between;
 }
 
+.controlButtonModeText {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .controlIconButton {
   display: grid;
   width: 32px;

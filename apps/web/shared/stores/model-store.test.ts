@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   CHAT_MODEL_TYPES,
+  getAutoRoutingProfileTiers,
+  getDefaultAutoRoutingProfile,
   getAutoRoutingProfiles,
   getModelsForTierAndSurface,
   isCurrentModel,
@@ -9,6 +11,7 @@ import {
 } from '@agiworkforce/types';
 import {
   AVAILABLE_MODELS,
+  describeModelSubstitution,
   findSelectableModel,
   isSelectableModelId,
   resolveSelectableModelId,
@@ -130,4 +133,16 @@ describe('web model selection trust boundary', () => {
     useModelStore.getState().setSelectedModel(liveManualModel!.id, 'fixture-provider');
     expect(useModelStore.getState().selectedProvider).toBe(liveManualModel!.providerKey);
   });
+});
+
+describe('a chat saved on a Best or Economy tier alias', () => {
+  it.each(['premium', 'economy'] as const)(
+    'opens on Auto with no substitution notice for the %s alias',
+    (profile) => {
+      const alias = getAutoRoutingProfileTiers().find((tier) => tier.profile === profile)!.id;
+
+      expect(resolveSelectableModelId(alias)).toBe(getDefaultAutoRoutingProfile().id);
+      expect(describeModelSubstitution(alias)).toBeNull();
+    },
+  );
 });

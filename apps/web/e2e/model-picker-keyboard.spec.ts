@@ -13,7 +13,7 @@ test.describe('model picker keyboard event order', () => {
     await page.locator('#model-selector').waitFor({ timeout: 30_000 });
   });
 
-  test('arrows walk the short list rather than the sidebar behind it', async ({ page }) => {
+  test('arrows walk the first level rather than the sidebar behind it', async ({ page }) => {
     await page.locator('#model-selector').click();
     const panel = page.getByRole('dialog', { name: 'Models' });
     await panel.waitFor();
@@ -27,11 +27,11 @@ test.describe('model picker keyboard event order', () => {
     expect(focusedInPanel).toBe(true);
   });
 
-  test('escape unwinds the catalogue first and the short list second', async ({ page }) => {
+  test('escape unwinds the catalogue first and the first level second', async ({ page }) => {
     await page.locator('#model-selector').click();
     const panel = page.getByRole('dialog', { name: 'Models' });
     await panel.waitFor();
-    await panel.getByRole('button', { name: /All models/ }).click();
+    await panel.getByRole('button', { name: /More models/ }).click();
     await panel.getByRole('textbox', { name: 'Search models' }).waitFor();
 
     await page.keyboard.press('Escape');
@@ -49,7 +49,7 @@ test.describe('model picker keyboard event order', () => {
     await page.locator('#model-selector').click();
     const panel = page.getByRole('dialog', { name: 'Models' });
     await panel.waitFor();
-    await panel.getByRole('button', { name: /All models/ }).click();
+    await panel.getByRole('button', { name: /More models/ }).click();
     await panel.getByRole('textbox', { name: 'Search models' }).waitFor();
 
     for (let press = 0; press < 6; press += 1) await page.keyboard.press('Tab');
@@ -64,7 +64,7 @@ test.describe('model picker keyboard event order', () => {
     ).toBe(true);
   });
 
-  test('typing on the short list opens the catalogue on that query', async ({ page }) => {
+  test('typing on the first level opens the catalogue on that query', async ({ page }) => {
     await page.locator('#model-selector').click();
     const panel = page.getByRole('dialog', { name: 'Models' });
     await panel.waitFor();

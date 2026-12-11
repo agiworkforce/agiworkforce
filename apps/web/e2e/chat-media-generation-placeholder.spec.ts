@@ -335,6 +335,9 @@ async function holdFreeMediaTurn(page: Page, turn: Turn, media: Buffer): Promise
 async function chooseFreeModel(page: Page, turn: Turn): Promise<void> {
   await page.locator('#model-selector').click();
   const panel = page.getByRole('dialog', { name: 'Models' });
+  await panel.getByRole('button', { name: /^More models/ }).click();
+  const freeToggle = panel.getByRole('button', { name: 'Free models', exact: true });
+  if ((await freeToggle.getAttribute('aria-expanded')) === 'false') await freeToggle.click();
   const category = panel.getByRole('combobox', { name: 'Free model category' });
   await expect(category).toBeVisible({ timeout: LOAD_TIMEOUT_MS });
   await category.selectOption(turn.categoryOption);

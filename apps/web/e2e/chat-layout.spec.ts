@@ -43,15 +43,14 @@ test.describe('chat surface layout', () => {
     expect(Math.abs(edges.composer!.right - edges.message!.right)).toBeLessThanOrEqual(1);
   });
 
-  // Expanding "All models" made the popover taller than the space above its
+  // Opening "More models" made the popover taller than the space above its
   // trigger, and it rendered 45px above the viewport with the search field
   // half cut off and no way to scroll it back.
   test('the model picker stays inside the viewport when its roster expands', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 600 });
     await page.goto('/chat');
     await page.getByRole('button', { name: 'Change model' }).click();
-    const allModels = page.getByRole('button', { name: /All models/ });
-    if (await allModels.count()) await allModels.first().click();
+    await page.getByRole('button', { name: /^More models/ }).click();
 
     const box = await page.evaluate(() => {
       const content = document.querySelector('[data-radix-popper-content-wrapper]')
@@ -102,7 +101,7 @@ test.describe('chat surface layout', () => {
     const reasoning = page.getByRole('button', { name: /^Reasoning effort:/ });
     await expect(model).toBeVisible();
     await model.click();
-    await page.getByRole('button', { name: /All models/ }).click();
+    await page.getByRole('button', { name: /More models/ }).click();
     await page.getByRole('textbox', { name: 'Search models' }).fill(candidate!.displayName);
     await page.getByRole('option', { name: candidate!.displayName, exact: true }).click();
     await expect(reasoning).toBeVisible();

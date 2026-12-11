@@ -1,6 +1,6 @@
 {
- "built_on": "2026-12-07",
- "built_at_commit": "0ddced40d0",
+ "built_on": "2026-12-09",
+ "built_at_commit": "0650242543",
  "content_read_on": "2026-11-24",
  "content_read_at_commit": "f51d16e747",
  "features": [
@@ -11238,7 +11238,7 @@
     "Select Model quick pick and model popover (VS Code)",
     "All models dropdown (Chrome)"
    ],
-   "description": "Opens a list of models from the model label. Each row shows who makes the model and, on most apps, a short purpose line. Models of one line sit together. A search field narrows the list. Web and Desktop show a short list first and a full catalogue behind 'All models'.",
+   "description": "Opens a list of models from the model label. Each row shows who makes the model and, on most apps, a short purpose line. Models of one line sit together. A search field narrows the list. Web and Desktop show Auto, Fast and More models first, and the full catalogue behind 'More models'.",
    "area": "15",
    "area_title": "Model-selector interface",
    "implementation": {
@@ -11305,9 +11305,9 @@
     "Favorite models, Recently used models, Recommended models (brief S15.05, S15.06, S15.07)",
     "Favourites rail and Recent rail (Web catalogue)",
     "Recent and Favorites sections (Mobile)",
-    "Recommended section (Web, Chrome)"
+    "Recommended section (Chrome)"
    ],
-   "description": "Lets a person star models, see recently used models, and see a short recommended list, so they need not search each time. Web and Mobile have favourites and recents; Web and Chrome have recommended. The CLI and VS Code have none of these.",
+   "description": "Lets a person star models, see recently used models, and see a short recommended list, so they need not search each time. Web and Mobile have favourites and recents; Chrome has recommended (the web picker has none, D-2026-12-02-25). The CLI and VS Code have none of these.",
    "area": "15",
    "area_title": "Model-selector interface",
    "implementation": {
@@ -11570,7 +11570,7 @@
     "High usage-rate hint",
     "Input/output modality badges (brief S15.12-S15.15, S15.17)"
    ],
-   "description": "Shows what each model can do and how heavy it is. Web and Desktop list capabilities as filter chips and in a model detail card, with context and output limits and credit estimates there. Short-list rows show a price band and a high-usage hint. Mobile offers four filters; CLI, VS Code and Chrome show text details.",
+   "description": "Shows what each model can do and how heavy it is. Web and Desktop list capabilities as filter chips and in a model detail card, with context and output limits and credit estimates there. More models rows show a price band and a high-usage tag. Mobile offers four filters; CLI, VS Code and Chrome show text details.",
    "area": "15",
    "area_title": "Model-selector interface",
    "implementation": {
@@ -58830,9 +58830,11 @@
   },
   {
    "id": "F079-02",
-   "name": "Instant, Best and Economy choices",
+   "name": "Fast, Best and Economy choices",
    "aliases": [
-    "Instant",
+    "Fast",
+    "Instant (the name before 2026-12-09)",
+    "More models",
     "Best",
     "Economy",
     "routing profile choice",
@@ -58840,7 +58842,7 @@
     "speed",
     "quality",
     "cost",
-    "Auto \u00b7 Instant",
+    "Auto \u00b7 Fast",
     "Auto \u00b7 Best",
     "Auto \u00b7 Economy",
     "Quick (Chrome)",
@@ -58851,13 +58853,13 @@
     "quality-first profile",
     "cost-first profile"
    ],
-   "description": "Beside Auto, a paid person can bias routing toward speed (Instant), capability (Best) or low cost (Economy). The choice only narrows the cost band and ordering; it never lets a model past plan or workspace limits. Web, Desktop, VS Code, the CLI and the API have it; Chrome has a Quick toggle; Mobile removed it by decision.",
+   "description": "Beside Auto, a paid person can choose Fast, which answers with the quickest model the plan includes. The Web picker offers only Auto, Fast and More models (D-2026-12-02-25); Best (capability) and Economy (low cost) are no longer picker rows, but a saved Best or Economy choice, a chat saved on its alias, and API callers still use them. The choice only narrows the cost band and ordering; it never lets a model past plan or workspace limits. Web, Desktop (the hosted web app), VS Code, the CLI and the API have it; Chrome has a Quick toggle; Mobile keeps its decision (Auto alone with filters) until its picker is rebuilt under PICKER-AUTO-FAST-OTHER-SURFACES-01.",
    "area": "79",
    "area_title": "Routing and model-neutral orchestration",
    "implementation": {
     "web": "built",
     "desktop": "built",
-    "mobile": "n/a",
+    "mobile": "missing",
     "cli": "built",
     "vscode": "built",
     "chrome": "built"
@@ -58866,7 +58868,7 @@
    "implementation_ledger_audit": {
     "web": "built",
     "desktop": "built",
-    "mobile": "n/a",
+    "mobile": "missing",
     "cli": "built",
     "vscode": "built",
     "chrome": "built"
@@ -58876,7 +58878,7 @@
    "implementation_page_reading": {
     "web": "built",
     "desktop": "built",
-    "mobile": "n/a",
+    "mobile": "missing",
     "cli": "built",
     "vscode": "built",
     "chrome": "built"
@@ -58901,7 +58903,7 @@
     "S79.06",
     "S79.07"
    ],
-   "page": "20-features/079-routing-and-model-neutral-orchestration/F079-02-instant-best-and-economy-choices.md",
+   "page": "20-features/079-routing-and-model-neutral-orchestration/F079-02-fast-best-and-economy-choices.md",
    "written": true
   },
   {

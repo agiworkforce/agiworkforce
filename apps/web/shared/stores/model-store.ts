@@ -1,6 +1,7 @@
 'use client';
 
 import { freeQuotaSelection } from '@features/chat/lib/free-quota-selection';
+import { noteModelChoice, noteRoutingChoice } from '@features/chat/lib/last-picked-model';
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import {
@@ -264,6 +265,9 @@ export function isSelectableModelId(modelId: string | null | undefined): boolean
  * the visual fallback.
  */
 export function resolveSelectableModelId(modelId: string | null | undefined): string {
+  // Best and Economy are Auto with a routing profile, so a chat saved on their
+  // tier alias opens on Auto, and its profile is restored by the caller.
+  if (isAutoModeModelId(modelId)) return DEFAULT_MODEL_ID;
   const canonicalModelId = modelId ? (normalizeModelId(modelId) ?? modelId) : DEFAULT_MODEL_ID;
   return isSelectableModelId(canonicalModelId) ? canonicalModelId : DEFAULT_MODEL_ID;
 }
@@ -284,7 +288,7 @@ export interface ModelSubstitution {
 export function describeModelSubstitution(
   modelId: string | null | undefined,
 ): ModelSubstitution | null {
-  if (!modelId) return null;
+  if (!modelId || isAutoModeModelId(modelId)) return null;
   const requestedId = normalizeModelId(modelId) ?? modelId;
   const resolvedId = resolveSelectableModelId(requestedId);
   if (resolvedId === requestedId) return null;
@@ -330,48 +334,59 @@ function persistedRoutingProfile(value: unknown): RoutingProfileChoice {
 
 export const useModelStore = create<ModelState>()(
   persist(
-    (set, get) => ({
-      ...applyModelSelection(DEFAULT_MODEL_ID),
-      routingProfile: DEFAULT_ROUTING_PROFILE,
-      availableModels: AVAILABLE_MODELS,
-      loading: false,
+    (set, get) => {
+      // A model chosen by id is the person's pick; Auto by its id is plain Auto.
+      const pickedModel = () => {
+        const id = get().selectedModelId;
+        if (noteModelChoice(id) && isAutoModeModelId(id)) set({ routingProfile: 'auto' });
+      };
+      return {
+        ...applyModelSelection(DEFAULT_MODEL_ID),
+        routingProfile: DEFAULT_ROUTING_PROFILE,
+        availableModels: AVAILABLE_MODELS,
+        loading: false,
 
-      setSelectedModelId: (id, routeId) => {
-        set((state) => ({
-          ...state,
-          ...applyModelSelection(id, null, routeId),
-        }));
-      },
+        setSelectedModelId: (id, routeId) => {
+          set((state) => ({
+            ...state,
+            ...applyModelSelection(id, null, routeId),
+          }));
+          pickedModel();
+        },
 
-      setSelectedModel: (id, provider) => {
-        set((state) => ({
-          ...state,
-          ...applyModelSelection(id, provider),
-        }));
-      },
+        setSelectedModel: (id, provider) => {
+          set((state) => ({
+            ...state,
+            ...applyModelSelection(id, provider),
+          }));
+          pickedModel();
+        },
 
-      selectModel: async (id, provider) => {
-        set((state) => ({
-          ...state,
-          ...applyModelSelection(id, provider),
-        }));
-      },
+        selectModel: async (id, provider) => {
+          set((state) => ({
+            ...state,
+            ...applyModelSelection(id, provider),
+          }));
+          pickedModel();
+        },
 
-      setSelectedProvider: (provider) => {
-        set({ selectedProvider: provider, selectedRouteId: null });
-      },
+        setSelectedProvider: (provider) => {
+          set({ selectedProvider: provider, selectedRouteId: null });
+        },
 
-      setRoutingProfile: (profile) => {
-        set({ routingProfile: profile });
-      },
+        setRoutingProfile: (profile) => {
+          set({ routingProfile: profile });
+          noteRoutingChoice(profile);
+        },
 
-      getSelectedModel: () => {
-        const { selectedModelId } = get();
-        return findSelectableModel(selectedModelId) ?? AVAILABLE_MODELS[0]!;
-      },
+        getSelectedModel: () => {
+          const { selectedModelId } = get();
+          return findSelectableModel(selectedModelId) ?? AVAILABLE_MODELS[0]!;
+        },
 
-      getAvailableModels: async () => AVAILABLE_MODELS,
-    }),
+        getAvailableModels: async () => AVAILABLE_MODELS,
+      };
+    },
     {
       name: 'agi-model-store',
       version: 6,

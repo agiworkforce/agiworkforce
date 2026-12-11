@@ -17,11 +17,11 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** The registry records text input per model and routing only admits models that accept text for every chat task, on each surface that sends chat.
 - **Code:** done. Evidence present: apps/web/features/chat/components/Composer/ModelCatalogue.tsx:310; packages/ai/routing/src/auto.ts:1406; packages/ai/model-registry/catalog/routing-policies.json:693
-- **Where to find it:** Model name button in the composer footer > All models > info button on a model row > Capabilities (labels found in the code)
+- **Where to find it:** Model name button in the composer footer > More models > info button on a model row > Capabilities (labels found in the code)
 - **Steps:**
   1. Sign in and look at the composer at the bottom of a chat.
   2. Click the model name button in the composer footer.
-  3. Click All models.
+  3. Click More models.
   4. Open the info button of a model row (its name is "About" followed by the model name).
   5. Read the Capabilities section. A model with no other capability shows "Text only". Compare with Expected: text input is recorded per model, and chat models accept text.
 
@@ -38,10 +38,10 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** The registry records image input per model; the product shows it and refuses or reroutes image turns to models that cannot read images.
 - **Code:** done. Evidence present: apps/web/features/chat/components/Composer/ModelCatalogue.tsx:129; apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts:5108; packages/ai/routing/src/auto.ts:1406
-- **Where to find it:** Model name button in the composer footer > All models > Vision chip under Filter by capability (labels found in the code)
+- **Where to find it:** Model name button in the composer footer > More models > Vision chip under Filter by capability (labels found in the code)
 - **Needs:** a photo file (PNG or JPEG) and a chat with a model that cannot read images
 - **Steps:**
-  1. Click the model name button in the composer footer, then click All models.
+  1. Click the model name button in the composer footer, then click More models.
   2. Click the Vision chip under Filter by capability. Each listed model should show Vision under Capabilities.
   3. Pick a model that does not show Vision, click the round + button at the left of the composer, and click Add photos & files.
   4. Choose a photo, type a question about it, and send.
@@ -76,9 +76,9 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** The registry records audio input per model and the product uses it to show or gate audio understanding.
 - **Code:** done. Evidence present: apps/web/features/chat/components/Composer/ModelCatalogue.tsx:153
-- **Where to find it:** Model name button in the composer footer > All models > Audio in chip (labels found in the code)
+- **Where to find it:** Model name button in the composer footer > More models > Audio in chip (labels found in the code)
 - **Steps:**
-  1. Click the model name button in the composer footer, then click All models.
+  1. Click the model name button in the composer footer, then click More models.
   2. Click the Audio in chip under Filter by capability.
   3. Open the info button of a listed model and read Capabilities. It should show Audio in.
   4. Compare with Expected: the list shows only models that accept audio input.
@@ -143,7 +143,7 @@ The line **Code** says what the code audit found and whether the code it pointed
   2. Click Create image.
   3. Type a picture prompt and send.
   4. Check that an image appears in the reply.
-  5. Open All models and click the Image out chip to see which models make images, then compare with Expected.
+  5. Open More models and click the Image out chip to see which models make images, then compare with Expected.
 
 ## S76.15 Image editing.
 
@@ -186,9 +186,9 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** The registry records tool calling per model; tool-dependent turns are refused or routed only to tool-capable models.
 - **Code:** done. Evidence present: apps/web/features/chat/components/Composer/ModelCatalogue.tsx:135; apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts:5406; packages/ai/routing/src/auto.ts:1406
-- **Where to find it:** Model name button in the composer footer > All models > Tools chip under Filter by capability (labels found in the code)
+- **Where to find it:** Model name button in the composer footer > More models > Tools chip under Filter by capability (labels found in the code)
 - **Steps:**
-  1. Click the model name button in the composer footer, then click All models.
+  1. Click the model name button in the composer footer, then click More models.
   2. Click the Tools chip under Filter by capability.
   3. Open the info button of a listed model and read Capabilities. It should show Tools.
   4. Compare with Expected: tool-dependent turns go only to tool-capable models. A model without tools shows the refusal "The selected model cannot load skills. Choose a tool-capable model." when a skill is used.
@@ -229,9 +229,9 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** The registry records each model context window; the product shows it and trims or refuses over-long requests accordingly.
 - **Code:** done. Evidence moved: apps/web/features/chat/components/Composer/ModelCatalogue.tsx:185 (quoted code not found in the file now); apps/web/app/api/llm/v1/chat/completions/lib/context-window.ts:330; packages/ai/routing/src/auto.ts:1417
-- **Where to find it:** Model name button in the composer footer > All models > info button on a model row > Context ceiling (labels found in the code)
+- **Where to find it:** Model name button in the composer footer > More models > info button on a model row > Context ceiling (labels found in the code)
 - **Steps:**
-  1. Click the model name button in the composer footer, then click All models.
+  1. Click the model name button in the composer footer, then click More models.
   2. Open the info button of a model row.
   3. Read the Context ceiling value (for example in K or M).
   4. Compare with Expected: the value shows the model's context window.
@@ -240,9 +240,9 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** The registry records each model output-token limit; requests are capped by it and it is shown.
 - **Code:** done. Evidence moved: apps/web/features/chat/components/Composer/ModelCatalogue.tsx:189 (quoted code not found in the file now); apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts:5874
-- **Where to find it:** Model name button in the composer footer > All models > info button on a model row > Output ceiling (labels found in the code)
+- **Where to find it:** Model name button in the composer footer > More models > info button on a model row > Output ceiling (labels found in the code)
 - **Steps:**
-  1. Click the model name button in the composer footer, then click All models.
+  1. Click the model name button in the composer footer, then click More models.
   2. Open the info button of a model row.
   3. Read the Output ceiling value.
   4. Compare with Expected: the value shows the model's output-token limit.
@@ -284,10 +284,10 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** The registry records lifecycle stage, deprecation and retirement, and pickers/routing exclude or label models accordingly.
 - **Code:** done. Evidence moved: apps/web/features/chat/components/Composer/ModelCatalogue.tsx:193 (quoted code not found in the file now); packages/ai/routing/src/auto.ts:1353
-- **Where to find it:** Model name button in the composer footer > All models, then look at row tags and the "Leaving" note (labels found in the code)
+- **Where to find it:** Model name button in the composer footer > More models, then look at row tags and the "Leaving" note (labels found in the code)
 - **Needs:** none (a model in its last 30 days before retirement may not exist)
 - **Steps:**
-  1. Click the model name button in the composer footer, then click All models.
+  1. Click the model name button in the composer footer, then click More models.
   2. Look at each row's tags for Preview, Experimental, Beta or Alpha, and for Coming soon.
   3. Look for grey text "Leaving <date>" under a row name. It appears only within 30 days before retirement.
   4. Try to pick a "Coming soon" model and check it does not start, as Expected says pickers exclude or label such models.

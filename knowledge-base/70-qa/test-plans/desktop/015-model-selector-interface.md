@@ -29,11 +29,11 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** Each model in the selector shows which provider or developer makes it.
 - **Code:** done. Evidence present: apps/web/features/chat/components/Composer/ModelCatalogue.tsx:517; apps/web/features/chat/components/Composer/ComposerFooter.tsx:1571; apps/web/features/chat/components/Composer/ComposerFooter.tsx:1171
-- **Where to find it:** New chat > composer model button > Models panel > All models > model developer rail (labels found in the code)
+- **Where to find it:** New chat > composer model button > Models panel > More models > model developer rail (labels found in the code)
 - **Needs:** a signed-in account
 - **Steps:**
   1. Open a new chat and tap the model button in the composer.
-  2. In the Models panel, tap All models.
+  2. In the Models panel, tap More models.
   3. Look at the row of developers under the search box, under the label Model developers.
   4. Open a model row and compare the provider shown with the developer rail.
 
@@ -41,10 +41,10 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** Models are grouped by family (e.g. all versions of one model line together) so related models sit side by side.
 - **Code:** done. Evidence moved: apps/web/features/chat/components/Composer/ModelCatalogue.tsx:80; apps/web/features/chat/components/Composer/ModelCatalogue.tsx:737 (quoted code not found in the file now); packages/ai/routing/src/model-picker.ts:232; packages/ai/routing/src/__tests__/model-picker.test.ts:41
-- **Where to find it:** New chat > composer model button > Models panel > All models > model developer rail, and the About card's Family line (labels found in the code)
+- **Where to find it:** New chat > composer model button > Models panel > More models > model developer rail, and the About card's Family line (labels found in the code)
 - **Needs:** a signed-in account
 - **Steps:**
-  1. Open the Models panel from the composer and tap All models.
+  1. Open the Models panel from the composer and tap More models.
   2. Look at the list: versions of one model line should sit together.
   3. Tap the About button on a model row and find the Family line in the card.
   4. Compare the family shown with the other versions listed next to it.
@@ -53,10 +53,10 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** The user can type to filter the model list by name.
 - **Code:** done. Evidence present: apps/web/features/chat/components/Composer/ModelCatalogue.tsx:640; apps/web/features/chat/components/Composer/ModelCatalogue.tsx:380; apps/web/features/chat/components/Composer/ComposerFooter.tsx:1571
-- **Where to find it:** New chat > composer model button > Models panel > All models > Search models box (labels found in the code)
+- **Where to find it:** New chat > composer model button > Models panel > More models > Search models box (labels found in the code)
 - **Needs:** a signed-in account
 - **Steps:**
-  1. Open the Models panel and tap All models.
+  1. Open the Models panel and tap More models.
   2. Tap the box with the placeholder Search models.
   3. Type part of a model name.
   4. Check that the list shrinks to matching models, and that No models match appears when nothing fits.
@@ -64,11 +64,11 @@ The line **Code** says what the code audit found and whether the code it pointed
 ## S15.05 Favorite models.
 
 - **Expected:** The user can mark models as favourites and see them together at the top.
-- **Code:** done. Evidence present: apps/web/features/chat/components/Composer/ModelCatalogue.tsx:587; apps/web/features/chat/components/Composer/ComposerFooter.tsx:1210
-- **Where to find it:** New chat > composer model button > Models panel > All models > star button on a model row, then the Favourites rail (labels found in the code)
+- **Code:** done. Evidence present: apps/web/features/chat/components/Composer/ModelCatalogue.tsx:619; apps/web/features/chat/components/Composer/ComposerFooter.tsx:1284
+- **Where to find it:** New chat > composer model button > Models panel > More models > star button on a model row, then the Favourites rail (labels found in the code)
 - **Needs:** a signed-in account
 - **Steps:**
-  1. Open the Models panel and tap All models.
+  1. Open the Models panel and tap More models.
   2. Tap the star button on a model row; its label changes to Remove <model> from favourites.
   3. Tap the Favourites rail entry.
   4. Check the starred model is listed on its own.
@@ -77,25 +77,20 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** The selector lists the models the user used most recently.
 - **Code:** done. Evidence present: apps/web/features/chat/components/Composer/ModelCatalogue.tsx:439; apps/web/features/chat/components/Composer/ComposerFooter.tsx:1146
-- **Where to find it:** New chat > composer model button > Models panel > All models > Recent rail (labels found in the code)
+- **Where to find it:** New chat > composer model button > Models panel > More models > Recent rail (labels found in the code)
 - **Needs:** a signed-in account with some past model use
 - **Steps:**
   1. Use two or three different models in chats.
-  2. Open the Models panel from the composer and tap All models.
+  2. Open the Models panel from the composer and tap More models.
   3. Tap the Recent rail entry.
   4. Check the models you used most recently appear there.
 
 ## S15.07 Recommended models.
 
 - **Expected:** The selector highlights a short list of recommended models for the user.
-- **Code:** done. Evidence present: apps/web/features/chat/components/Composer/ComposerFooter.tsx:1695; apps/web/features/chat/components/Composer/ComposerFooter.tsx:1231
-- **Where to find it:** New chat > composer model button > Models panel > section labelled Recommended (labels found in the code)
-- **Needs:** a paid account
-- **Steps:**
-  1. Sign in with a paid plan.
-  2. Open the Models panel from the composer.
-  3. Look for the section labelled Recommended above the rest of the list.
-  4. Compare the models listed there with what Expected says.
+- **Code:** not applicable on Desktop (it shows the hosted web app). D-2026-12-02-25: the first level is Auto, Fast and More models, so there is no Recommended list.
+- **Where to find it:** not found in the code. The web picker has no Recommended section: its first level is Auto, Fast and More models (D-2026-12-02-25). Chrome still lists Recommended.
+- **Needs:** none
 
 ## S15.08 Automatic-selection option.
 
@@ -119,17 +114,17 @@ The line **Code** says what the code audit found and whether the code it pointed
   1. Open Settings and tap General.
   2. Find the row labelled Default model.
   3. Open the select and choose a model; the hint under the row says New chats start with this model.
-  4. Open a new chat and check the composer shows the chosen model.
+  4. Open a new chat and check the composer shows the chosen model, until you choose another in the picker.
 
 ## S15.10 Explicit model selection.
 
 - **Expected:** The user can pick a specific model and the next message uses it.
 - **Code:** done. Evidence present: apps/web/features/chat/components/Composer/ComposerFooter.tsx:736; apps/web/features/chat/components/Composer/ComposerFooter.tsx:1171; apps/web/features/chat/components/Composer/ComposerFooter.tsx:1143; apps/web/features/chat/components/Composer/ChatComposerNew.tsx:6734
-- **Where to find it:** New chat > composer model button > Models panel > tap a model row (labels found in the code)
+- **Where to find it:** New chat > composer model button > More models > tap a model row (labels found in the code)
 - **Needs:** a signed-in account
 - **Steps:**
   1. Tap the model button in the composer.
-  2. In the Models panel, tap a model row.
+  2. Tap More models, then tap a model row.
   3. Check the composer model button now shows that model's name.
   4. Send a message and check the answer is labelled with that model.
 
@@ -137,11 +132,11 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** Each model in the selector has a short description of what it is good for.
 - **Code:** done. Evidence present: apps/web/features/chat/components/Composer/ComposerFooter.tsx:717; apps/web/features/chat/components/Composer/ComposerFooter.tsx:346
-- **Where to find it:** New chat > composer model button > Models panel > each model row's guidance line, and the About button on a row (labels found in the code)
+- **Where to find it:** New chat > composer model button > More models > each model row, and the About button on a row (labels found in the code)
 - **Needs:** a signed-in account
 - **Steps:**
-  1. Open the Models panel from the composer.
-  2. Read the one-line text under each model name.
+  1. Open More models from the composer.
+  2. Read the developer name under each model name.
   3. Tap the About button on a row to open its card.
   4. Compare the text with the short description in Expected.
 
@@ -149,10 +144,10 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** Models show which inputs they accept (e.g. images, audio) as badges.
 - **Code:** done. Evidence present: apps/web/features/chat/components/Composer/ModelCatalogue.tsx:129; apps/web/features/chat/components/Composer/ModelCatalogue.tsx:301; apps/web/features/chat/components/Composer/ModelCatalogue.tsx:380
-- **Where to find it:** New chat > composer model button > Models panel > All models > Filter by capability chips (Vision, Audio in) (labels found in the code)
+- **Where to find it:** New chat > composer model button > Models panel > More models > Filter by capability chips (Vision, Audio in) (labels found in the code)
 - **Needs:** a signed-in account
 - **Steps:**
-  1. Open the Models panel and tap All models.
+  1. Open the Models panel and tap More models.
   2. Look at the chips under the search box: Vision, Tools, Search and others.
   3. Tap Audio in or Vision to filter the list.
   4. Check the models shown accept that input.
@@ -161,10 +156,10 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** Models show which outputs they produce (e.g. image, video, audio) as badges.
 - **Code:** done. Evidence present: apps/web/features/chat/components/Composer/ModelCatalogue.tsx:144; apps/web/features/chat/components/Composer/ModelCatalogue.tsx:301; apps/web/features/chat/components/Composer/ModelCatalogue.tsx:380
-- **Where to find it:** New chat > composer model button > Models panel > All models > Filter by capability chips (Image out, Video out, Audio out) (labels found in the code)
+- **Where to find it:** New chat > composer model button > Models panel > More models > Filter by capability chips (Image out, Video out, Audio out) (labels found in the code)
 - **Needs:** a signed-in account
 - **Steps:**
-  1. Open the Models panel and tap All models.
+  1. Open the Models panel and tap More models.
   2. Tap the chip Image out.
   3. Check the models shown produce images.
   4. Repeat with Video out and Audio out and compare with Expected.
@@ -173,10 +168,10 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** Models show whether they can use tools.
 - **Code:** done. Evidence present: apps/web/features/chat/components/Composer/ModelCatalogue.tsx:135; apps/web/features/chat/components/Composer/ModelCatalogue.tsx:301; apps/web/features/chat/components/Composer/ModelCatalogue.tsx:380
-- **Where to find it:** New chat > composer model button > Models panel > All models > Tools chip (labels found in the code)
+- **Where to find it:** New chat > composer model button > Models panel > More models > Tools chip (labels found in the code)
 - **Needs:** a signed-in account
 - **Steps:**
-  1. Open the Models panel and tap All models.
+  1. Open the Models panel and tap More models.
   2. Tap the Tools chip under Filter by capability.
   3. Check that only models with tool support are listed.
   4. Compare with Expected.
@@ -185,10 +180,10 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** The selector shows how much context each model can hold.
 - **Code:** done. Evidence moved: apps/web/features/chat/components/Composer/ModelCatalogue.tsx:185 (quoted code not found in the file now); apps/web/features/chat/components/Composer/ModelCatalogue.tsx:114 (quoted code not found in the file now)
-- **Where to find it:** New chat > composer model button > Models panel > All models > About button on a model row > Context ceiling (labels found in the code)
+- **Where to find it:** New chat > composer model button > Models panel > More models > About button on a model row > Context ceiling (labels found in the code)
 - **Needs:** a signed-in account
 - **Steps:**
-  1. Open the Models panel and tap All models.
+  1. Open the Models panel and tap More models.
   2. Tap the About button on a model row.
   3. Find the line Context ceiling and the line Output ceiling in the card.
   4. Compare the numbers with the model's documented context size.
@@ -204,10 +199,10 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** The selector shows how much each model costs or how fast it uses up the allowance.
 - **Code:** done. Evidence present: apps/web/features/chat/components/Composer/ComposerFooter.tsx:759; apps/web/features/chat/components/Composer/ComposerFooter.tsx:307
-- **Where to find it:** New chat > composer model button > Models panel > All models > About button on a model row > Credits per 1M tokens and Typical message (labels found in the code)
+- **Where to find it:** New chat > composer model button > Models panel > More models > About button on a model row > Credits per 1M tokens and Typical message (labels found in the code)
 - **Needs:** a signed-in account
 - **Steps:**
-  1. Open the Models panel and tap All models.
+  1. Open the Models panel and tap More models.
   2. Tap the About button on a model row.
   3. Read the lines Typical message and Credits per 1M tokens.
   4. Compare the cost lines with the price band shown on the row.
@@ -216,13 +211,13 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** Models the user's plan cannot use are marked with the plan that unlocks them.
 - **Code:** done. Evidence present: apps/web/features/chat/components/Composer/ComposerFooter.tsx:805; apps/web/features/chat/components/Composer/ComposerFooter.tsx:671
-- **Where to find it:** New chat > composer model button > Models panel > a locked model row shows its plan and an Upgrade button (labels found in the code)
+- **Where to find it:** New chat > composer model button > More models > a model above the plan shows "Upgrade to use" with the plan name (labels found in the code)
 - **Needs:** a Free account
 - **Steps:**
   1. Sign in on a Free plan.
-  2. Open the Models panel from the composer.
-  3. Find a model row marked with a lock; its text shows the plan that unlocks it, and it has an Upgrade button.
-  4. Tap What each plan includes to see the plan list.
+  2. Open the model button in the composer and tap More models.
+  3. Find a model marked "Upgrade to use" with the plan that unlocks it.
+  4. Tap it: the upgrade flow opens and the model is not selected.
 
 ## S15.19 Preview or experimental badge.
 

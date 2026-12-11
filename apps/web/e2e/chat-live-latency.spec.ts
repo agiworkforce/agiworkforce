@@ -13,8 +13,8 @@ async function selectComposerModel(page: Page, modelName: string): Promise<void>
   const dialog = page.getByRole('dialog', { name: 'Models' });
   const target = dialog.getByRole('option', { name: modelName, exact: true });
   if (!(await target.isVisible({ timeout: 1500 }).catch(() => false))) {
-    const allModels = dialog.getByRole('button', { name: /All models/ });
-    if (await allModels.count()) await allModels.first().click();
+    const moreModels = dialog.getByRole('button', { name: /More models/ });
+    if (await moreModels.count()) await moreModels.first().click();
     await dialog.getByRole('textbox', { name: 'Search models' }).fill(modelName);
   }
   await expect(target).toBeVisible({ timeout: 10_000 });

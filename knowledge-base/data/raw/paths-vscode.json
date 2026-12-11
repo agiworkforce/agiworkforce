@@ -4964,7 +4964,7 @@
                 "file": "packages/contracts/types/src/routing-profile-choice.ts"
               }
             ],
-            "note": "The Auto list also has \"Instant\", \"Best\" and \"Economy\" variants shown as \"Auto · <name>\" rows."
+            "note": "The Auto list also has \"Fast\", \"Best\" and \"Economy\" variants shown as \"Auto · <name>\" rows."
           },
           {
             "id": "S15.09",
@@ -16314,17 +16314,17 @@
           {
             "id": "S79.05",
             "reachable": "yes",
-            "where": "Model pill > Recommended > Auto · Instant",
+            "where": "Model pill > Recommended > Auto · Fast",
             "steps": [
               "Click the model pill.",
-              "Under Recommended, choose Auto · Instant.",
+              "Under Recommended, choose Auto · Fast.",
               "Send a short question.",
-              "Check that the pill keeps Auto · Instant and the answer comes back quickly. Compare with Expected: the fastest eligible route is used."
+              "Check that the pill keeps Auto · Fast and the answer comes back quickly. Compare with Expected: the fastest eligible route is used."
             ],
             "needs": "a signed-in AGI account",
             "labels": [
               {
-                "text": "Instant",
+                "text": "Fast",
                 "file": "packages/contracts/types/src/routing-profile-choice.ts"
               },
               {
@@ -16332,7 +16332,7 @@
                 "file": "apps/extension-vscode/src/features/sidebar-webview/ChatStateManager.ts"
               }
             ],
-            "note": "The row is called Instant, and its description reads Answers fastest, on the quickest models your plan includes."
+            "note": "The row is called Fast, and its description reads Quickest model on your plan."
           },
           {
             "id": "S79.06",
@@ -16387,7 +16387,7 @@
             "steps": [],
             "needs": "a local model running in Ollama or LM Studio (for the nearest control)",
             "labels": [],
-            "note": "No privacy-first profile is in the Auto rows (only Auto, Instant, Best, Economy). The nearest visible controls are the On this device group in the model pill and the trust-boundary warning in Code: Select Model. Searched the model-picker folder and the routing profile list for privacy."
+            "note": "No privacy-first profile is in the Auto rows (only Auto, Fast, Best, Economy). The nearest visible controls are the On this device group in the model pill and the trust-boundary warning in Code: Select Model. Searched the model-picker folder and the routing profile list for privacy."
           },
           {
             "id": "S79.09",

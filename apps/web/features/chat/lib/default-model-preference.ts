@@ -14,6 +14,7 @@ import {
 } from '@/app/settings/_lib/preferences-client';
 import { FREE_TRIAL_MODELS } from '@/lib/free-trial-config';
 import { toUserMessage } from '@/lib/user-error-message';
+import { freeQuotaSelection } from '@features/chat/lib/free-quota-selection';
 import { modelLock } from '@features/chat/lib/model-plan-admission';
 import { isBillingPolicyReady } from '@shared/stores/billing-policy';
 import type { AIModel } from '@shared/stores/model-store';
@@ -48,12 +49,18 @@ export function useKnownPlanTier(): string | null {
   return ready ? tier : null;
 }
 
-export function isModelOnPlan(model: AIModel, tier: string): boolean {
-  if (modelLock(model, tier).locked) return false;
+export function isModelOnPlan(
+  model: AIModel,
+  tier: string,
+  promotedModelId: string | null = null,
+): boolean {
+  if (modelLock(model, tier, promotedModelId).locked) return false;
   return (
     !isFreeBillingPlanTier(tier) ||
     isAutoModeModelId(model.id) ||
-    FREE_TRIAL_MODELS.includes(model.id)
+    FREE_TRIAL_MODELS.includes(model.id) ||
+    Boolean(freeQuotaSelection(model.id)) ||
+    (promotedModelId !== null && model.id === promotedModelId)
   );
 }
 
