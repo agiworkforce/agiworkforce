@@ -4,6 +4,25 @@ vi.mock('server-only', () => ({}));
 vi.mock('@/lib/logger', () => ({
   logger: { info: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn() },
 }));
+// The member's stored memory switches are cleared on the service handle, never on the handle the
+// caller holds, so the statements the credential cases scan below are exactly the ones they were.
+const service = vi.hoisted(() => ({
+  statements: [] as Array<{ sql: string; params: unknown[] }>,
+  stillThere: false,
+  failing: false,
+}));
+type NeonDbModule = typeof import('@/lib/server/neon-db');
+vi.mock('@/lib/server/neon-db', async (importOriginal) => ({
+  ...(await importOriginal<NeonDbModule>()),
+  getNeonDb: () => ({
+    query: async (sql: string, params: unknown[] = []) => {
+      service.statements.push({ sql, params });
+      if (service.failing) throw new Error('settings table unavailable');
+      if (/^\s*select/i.test(sql) && service.stillThere) return [{ user_id: params[0] }];
+      return [];
+    },
+  }),
+}));
 
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 import { deprovisionMember } from '../deprovision-service';
@@ -811,5 +830,82 @@ describe('deprovisionMember', () => {
       expect(settled.apiKeysRevoked).toBe(1);
       expect(settled.errors.join(' ')).toMatch(/were not unshared/i);
     });
+  });
+});
+
+describe('the leaver’s stored memory switches for the workspace', () => {
+  beforeEach(() => {
+    service.statements.length = 0;
+    service.stillThere = false;
+    service.failing = false;
+  });
+
+  it('are deleted with the membership, for this member and this workspace only', async () => {
+    const db = dbStub();
+
+    const result = await deprovisionMember(db.db, identityStub().identity, {
+      userId: USER,
+      organizationId: ORG,
+    });
+
+    expect(result.errors).toEqual([]);
+    const update = service.statements.find((entry) => /^\s*update/i.test(entry.sql));
+    expect(update).toBeDefined();
+    expect(update?.sql).toMatch(/update public\.user_settings/);
+    expect(update?.sql).toMatch(/settings #- array\['workspace_memory', \$2::text\]/);
+    expect(update?.sql).toMatch(/where user_id = \$1/);
+    expect(update?.params).toEqual([USER, ORG]);
+  });
+
+  it('are deleted on the service handle, never on the handle the caller holds', async () => {
+    const db = dbStub();
+
+    await deprovisionMember(db.db, identityStub().identity, { userId: USER, organizationId: ORG });
+
+    expect(db.statements.filter((sql) => /workspace_memory/.test(sql))).toEqual([]);
+    expect(service.statements.some((entry) => /workspace_memory/.test(entry.sql))).toBe(true);
+  });
+
+  it('are reported, not hidden, when the record is still there after the delete', async () => {
+    service.stillThere = true;
+    const db = dbStub();
+
+    const result = await deprovisionMember(db.db, identityStub().identity, {
+      userId: USER,
+      organizationId: ORG,
+    });
+
+    expect(result.errors.join(' ')).toMatch(/Memory switches for this workspace were not cleared/);
+    expect(result.errors.join(' ')).toMatch(/still there/);
+    expect(result.apiKeysRevoked).toBe(1);
+  });
+
+  it('are reported when the delete fails, and the other revocations still run', async () => {
+    service.failing = true;
+    const db = dbStub();
+
+    const result = await deprovisionMember(db.db, identityStub().identity, {
+      userId: USER,
+      organizationId: ORG,
+    });
+
+    expect(result.errors.join(' ')).toMatch(/Memory switches for this workspace were not cleared/);
+    expect(result.apiKeysRevoked).toBe(1);
+    expect(result.deviceTokensRevoked).toBe(1);
+  });
+
+  it('are deleted on every path that ends a membership, because each one reaches deprovisionMember', async () => {
+    const { readFileSync } = await import('node:fs');
+    const { join } = await import('node:path');
+    const callers = [
+      'app/api/settings/organization/members/[userId]/route.ts',
+      'app/api/settings/organization/leave/route.ts',
+      'app/api/settings/team/[memberId]/route.ts',
+      'lib/server/scim/scim-provisioning-service.ts',
+      'lib/services/directory-sync-revocation.ts',
+    ];
+    for (const file of callers) {
+      expect(readFileSync(join(process.cwd(), file), 'utf8'), file).toMatch(/deprovisionMember/);
+    }
   });
 });

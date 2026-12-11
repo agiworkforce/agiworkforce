@@ -130,7 +130,7 @@ Client polling cadence: web video every 5 s for up to 5 min; mobile image every 
 | Free media offer | `apps/web/config/free-pools.json`, `apps/web/lib/server/{free-pools,free-quota-catalogue,free-quota-turn,free-media-offer-reader}.ts`, `apps/web/app/api/models/free-quota/**` | [code] |
 | Web media hook | `apps/web/lib/hooks/useMediaGeneration.ts`, `apps/web/features/media/services/media-api-service.ts` | [code] |
 | Web live voice client | `apps/web/features/chat/lib/live-voice-session.ts` | [code] |
-| Mobile voice | `apps/mobile/src/features/voice/**` (live: services/liveVoiceSession.ts (not found), `liveVoiceAuthority.ts`, `liveVoiceAvailability.ts`; dictation: services/voiceInput.ts (not found); read-aloud: services/voiceOutput.ts (not found), `tts.ts`, `serverSpeech.ts`) | [code] |
+| Mobile voice | `apps/mobile/src/features/voice/**` (live: `apps/mobile/src/features/voice/services/liveVoiceSession.ts`, `liveVoiceAuthority.ts`, `liveVoiceAvailability.ts`; dictation: `apps/mobile/src/features/voice/services/voiceInput.ts`; read-aloud: `apps/mobile/src/features/voice/services/voiceOutput.ts`, `tts.ts`, `serverSpeech.ts`) | [code] |
 | Mobile media | `apps/mobile/src/features/image/services/imagegen.ts`, `apps/mobile/src/features/video/services/videogen.ts`, `apps/mobile/lib/v1FeatureFlags.ts` | [code] |
 | Desktop | `apps/desktop/src/hooks/useVoiceTranscription.ts`, `apps/desktop/src/features/voice/*`, `apps/desktop/electron/voiceDictation.ts`, `apps/desktop/electron/dictationBar.ts`; internal Tauri `apps/desktop/src-tauri/src/sys/commands/voice.rs` | [code] |
 | CLI | `apps/cli/src/voice.rs`, `apps/cli/src/cloud/image.rs` | [code] |

@@ -10,6 +10,11 @@ import {
   fetchLatestDesktopRelease,
   resolveDesktopCloudReleaseRepository,
 } from '@/lib/releases/github-desktop-releases';
+import {
+  NO_RELEASE_BODY,
+  RELEASE_PROBE_HEADER,
+  isReleaseProbe,
+} from '@/lib/releases/release-probe';
 import { DESKTOP_UPDATE_VARY_HEADER, desktopUpdateHeld } from '@/lib/releases/desktop-update-hold';
 
 const UPDATES_HELD_MESSAGE = 'Updates for this version are paused while we look into a problem.';
@@ -52,6 +57,11 @@ async function handleGetLatestCloudDesktopRelease(request: NextRequest): Promise
     (asset) => asset.name.endsWith('.dmg') && /arm64|aarch64|x64|x86_64/i.test(asset.name),
   );
   if (!release || !macInstaller) {
+    if (isReleaseProbe(request)) {
+      return NextResponse.json(NO_RELEASE_BODY, {
+        headers: { 'Cache-Control': 'no-store', Vary: RELEASE_PROBE_HEADER },
+      });
+    }
     return NextResponse.json(
       { error: { code: 'NOT_FOUND', message: 'No cloud desktop release is published' } },
       { status: 404 },

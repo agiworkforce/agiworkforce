@@ -6,6 +6,7 @@ import type { IdentityProvider } from '@agiworkforce/identity';
 import { logger } from '@/lib/logger';
 import { invalidateActiveOrganizationCache } from '@/lib/server/request-context-cache';
 import { deprovisionMember } from '@/lib/services/deprovision-service';
+import { clearWorkspaceMemorySwitchesForMembers } from '@/lib/services/workspace-memory-switch-clears';
 
 /**
  * Deleting a `directory_sync_connections` row cascades the SCIM resources
@@ -133,6 +134,20 @@ export async function revokeDirectorySyncGrants(
         }`,
       );
     }
+  }
+
+  // Last, after every credential above has been revoked, so a slow or failing cleanup can never
+  // leave a removed member's sessions and keys live. The ceiling bounds the calls to the identity
+  // provider, not this: every removed member's stored memory switches for the workspace go in a
+  // few set-based statements, so a member added again starts with memory off.
+  try {
+    await clearWorkspaceMemorySwitchesForMembers(revokedUserIds, organizationId);
+  } catch (error) {
+    errors.push(
+      `Memory switches for this workspace were not cleared for ${revokedUserIds.length} member(s): ${
+        error instanceof Error ? error.message : String(error)
+      }`,
+    );
   }
 
   if (credentialsNotRevoked > 0) {

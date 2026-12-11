@@ -58,11 +58,20 @@ interface ContinuationLinkRow {
 }
 
 /**
+ * A chat is a continuation while it keeps its link or its summary. The link is
+ * set null when the original is purged (`on delete set null`), but the summary
+ * stays and still goes to the model on every turn.
+ */
+const CONTINUES_SQL = `(c.continued_from_conversation_id is not null or nullif(btrim(c.continuation_summary), '') is not null)`;
+
+/**
  * `continued_from` for each conversation that has one, resolved live in one
  * owner-scoped statement: an original that is deleted, or that this reader
  * cannot see, comes back with both fields null, never with a snapshot. A
- * conversation that continues nothing, or is itself deleted (a sync tombstone
- * needs no link), is absent from the map.
+ * continuation whose original was purged keeps its summary but not its link,
+ * and still counts, so the summary the model reads stays readable under its
+ * header. A conversation that continues nothing, or is itself deleted (a sync
+ * tombstone needs no link), is absent from the map.
  */
 export async function resolveContinuedFrom(
   db: Pick<DatabaseAdapter, 'query'>,
@@ -83,7 +92,7 @@ export async function resolveContinuedFrom(
       where c.id = any($1::uuid[])
         and c.user_id = $2
         and c.deleted_at is null
-        and c.continued_from_conversation_id is not null`,
+        and ${CONTINUES_SQL}`,
     [[...input.conversationIds], input.userId],
   );
   for (const row of rows) {
@@ -112,7 +121,7 @@ export async function readConversationContinuation(
     visible_title: string | null;
   }>(
     `select c.continuation_summary,
-            c.continued_from_conversation_id is not null as continued,
+            ${CONTINUES_SQL} as continued,
             o.id as visible_id,
             o.title as visible_title
        from web_conversations c

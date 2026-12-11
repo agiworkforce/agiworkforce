@@ -567,12 +567,13 @@ describe('readWorkspacePosture', () => {
     expect(posture.recommendations.map((r) => r.id)).toContain('sync-errors');
   });
 
-  it('says a workspace with no policy row is on the shipped default', async () => {
+  it('says a workspace with no policy row has nothing saved and restricts nothing', async () => {
     const h = harness({ policyRow: null });
     const posture = await readWorkspacePosture(h.db, ORG);
     const configured = signal(posture.groups, 'policy-configured');
 
-    expect(configured.value).toBe('Using shipped default');
+    expect(configured.value).toBe('Not saved yet');
+    expect(configured.detail).toContain('nothing is restricted');
     expect(configured.enforcement).toBe('unconfigured');
     expect(posture.recommendations.map((r) => r.id)).toContain('save-policy');
   });

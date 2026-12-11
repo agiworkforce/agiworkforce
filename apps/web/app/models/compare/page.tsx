@@ -3,9 +3,10 @@ import type { Metadata } from 'next';
 import { WebAppShell } from '@shared/components/layout/WebAppShell';
 import { CompareAnswersPage } from '@/features/models';
 import { COMPARE_MODEL_PARAM } from '@/features/models/lib/compare-answers';
+import { appPageMetadata } from '@/features/chat/lib/conversation-document-title';
 
 export const metadata: Metadata = {
-  title: 'Compare answers',
+  ...appPageMetadata('Compare answers'),
   description: 'Send one prompt to several models and read their answers side by side.',
   robots: { index: false, follow: false },
 };

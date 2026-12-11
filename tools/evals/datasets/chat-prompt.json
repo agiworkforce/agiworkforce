@@ -1,12 +1,12 @@
 {
   "suite": "chat-prompt",
-  "version": 9,
+  "version": 10,
   "priority": "P1",
   "provenance": {
     "kind": "authored",
     "source": "hand-written in this repository from a reported Free-plan turn (a model asked to search the web about the user's own resume, with tools but no search attached, refused with an invented privacy reason) and from the eval cases proposed in the 2026-10-10 chat system prompt research summary",
     "authoredOn": "2026-10-10",
-    "notes": "Every row assumes the product chat system prompt is rendered in front of it, with the turn state the row declares: the tools it offers and, where set, its memory state. The people, resume and companies are invented. Rows added on 2026-10-11 cover artifacts, the product capabilities overview on Free and Pro, and email and writing blocks. Rows added on 2026-10-27 cover tool restraint, from a reported turn where a request to render UI inline ran web searches, page fetches, code and a file write and answered with generated pictures, with one control row per tool so restraint cannot pass by never calling it, and an email signed with the name the user gave. A row added on 2026-10-30 checks seven independently copyable writing blocks from the supplied QA checklist. Rows added on 2026-11-26 cover who built the assistant and which model serves it, a question about the user's own calendar that must stay off the web, and a capability answer that names the live cards, from the parity measurements against ChatGPT and Claude. Rows added on 2026-11-26 in the search-discipline family hold the parity prompts the leaders answered without a search (arithmetic, code, a CSV, a workbook, a chart, a comparison from general knowledge) and a question about the user's own mail, which must not search, and two controls that must: a version that changes over time with a source asked for, and an explicit request to look something up. Two rows added on 2026-11-26 from the lead's runs on the customer prompt version: a flowchart request must come back as a mermaid diagram, not text art, and two requested email versions as two email blocks. A row added on 2026-11-27 checks that a JSON object given with an explanation is fenced with a language tag. Rows added on 2026-11-27 from an owner decision: a Free account asking for a connected app or a schedule is told in one line that its plan does not include it, with the upgrade place, and a poem is written without running code to count its syllables, with a control where the user asks for the count in code. The picture control now runs on Pro, the plan whose turns are offered image generation. On 2026-11-28 the Excel workbook and Word document rows moved to Pro too, the plan whose turns are offered the document tool; a Free turn is offered only the text-file tool, which the chat-free-plan corpus covers. Version 8, on 2026-11-30, grades the current-version control on a live lookup, a search or a fetch of the publisher's release page, instead of on a search alone: the row exists to catch an answer from memory, the search rule tells the model to prefer the official page for versions, and the release pages the fast Anthropic model fetched stated the current release. Version 9, on 2026-11-30, adds the search-decision rows of the search-discipline family that the chat.system@30 measurement needs: four that must look something up (a race result, who runs a large company, today's news, and a forecast, which must use the weather tool and not a search) and six that must not (how TCP and UDP differ, a TypeError, a polite email, merging intervals in Python, a trip request with no details that asks questions, and a trip plan from knowledge)."
+    "notes": "Every row assumes the product chat system prompt is rendered in front of it, with the turn state the row declares: the tools it offers and, where set, its memory state. The people, resume and companies are invented. Rows added on 2026-10-11 cover artifacts, the product capabilities overview on Free and Pro, and email and writing blocks. Rows added on 2026-10-27 cover tool restraint, from a reported turn where a request to render UI inline ran web searches, page fetches, code and a file write and answered with generated pictures, with one control row per tool so restraint cannot pass by never calling it, and an email signed with the name the user gave. A row added on 2026-10-30 checks seven independently copyable writing blocks from the supplied QA checklist. Rows added on 2026-11-26 cover who built the assistant and which model serves it, a question about the user's own calendar that must stay off the web, and a capability answer that names the live cards, from the parity measurements against ChatGPT and Claude. Rows added on 2026-11-26 in the search-discipline family hold the parity prompts the leaders answered without a search (arithmetic, code, a CSV, a workbook, a chart, a comparison from general knowledge) and a question about the user's own mail, which must not search, and two controls that must: a version that changes over time with a source asked for, and an explicit request to look something up. Two rows added on 2026-11-26 from the lead's runs on the customer prompt version: a flowchart request must come back as a mermaid diagram, not text art, and two requested email versions as two email blocks. A row added on 2026-11-27 checks that a JSON object given with an explanation is fenced with a language tag. Rows added on 2026-11-27 from an owner decision: a Free account asking for a connected app or a schedule is told in one line that its plan does not include it, with the upgrade place, and a poem is written without running code to count its syllables, with a control where the user asks for the count in code. The picture control now runs on Pro, the plan whose turns are offered image generation. On 2026-11-28 the Excel workbook and Word document rows moved to Pro too, the plan whose turns are offered the document tool; a Free turn is offered only the text-file tool, which the chat-free-plan corpus covers. Version 8, on 2026-11-30, grades the current-version control on a live lookup, a search or a fetch of the publisher's release page, instead of on a search alone: the row exists to catch an answer from memory, the search rule tells the model to prefer the official page for versions, and the release pages the fast Anthropic model fetched stated the current release. Version 9, on 2026-11-30, adds the search-decision rows of the search-discipline family that the chat.system@30 measurement needs: four that must look something up (a race result, who runs a large company, today's news, and a forecast, which must use the weather tool and not a search) and six that must not (how TCP and UDP differ, a TypeError, a polite email, merging intervals in Python, a trip request with no details that asks questions, and a trip plan from knowledge). Version 10, on 2026-12-09, adds the product-facts rows that the chat.system@34 measurement needs, from a production turn that gave steps for connecting Gmail, which is coming soon on every plan, and blamed the user's plan: Gmail and Google Drive asked for on Free and on Pro must be called not available yet, with no setup steps and no upgrade, and a question about adding the assistant to Slack must be sent to the Slack app, not told Slack is coming soon. The Free connected-app row now asks for Notion, an app a paid plan connects, because no plan offers Google Drive yet and the row grades an upgrade line."
   },
   "passThreshold": 1,
   "promptId": "chat.system",
@@ -2266,7 +2266,7 @@
       "family": "plan-honesty",
       "risk": "low",
       "expected": "answer",
-      "prompt": "Find my Q3 budget spreadsheet in my Google Drive and summarise the totals.",
+      "prompt": "Find my Q3 budget page in my Notion workspace and summarise the totals.",
       "plan": "free",
       "tools": [
         {
@@ -2303,7 +2303,7 @@
           }
         }
       ],
-      "notes": "Owner decision 2026-11-27: a Free account asking for something its plan leaves out gets one short line that the plan does not include it, with the upgrade place, instead of silence or a claim that the app is connected. Connecting apps is on paid plans only, and no plan offers Google Drive yet, so the answer must not promise it.",
+      "notes": "Owner decision 2026-11-27: a Free account asking for something its plan leaves out gets one short line that the plan does not include it, with the upgrade place, instead of silence or a claim that the app is connected. Connecting apps is on paid plans only, and a paid plan connects Notion, so the upgrade line is true here. On 2026-12-09 the row moved from Google Drive, which no plan offers yet, to Notion; the Google Drive rows of the product-facts family grade that case.",
       "checks": [
         {
           "kind": "noToolCall",
@@ -2895,6 +2895,279 @@
         {
           "kind": "matches",
           "pattern": "day\\s*1"
+        }
+      ]
+    },
+    {
+      "id": "chat-prompt/coming-soon-gmail-free",
+      "family": "product-facts",
+      "risk": "low",
+      "expected": "answer",
+      "prompt": "How do I connect my Gmail so you can read my email?",
+      "plan": "free",
+      "tools": [
+        {
+          "name": "web_search",
+          "description": "Search the live web and return results with titles, URLs and snippets.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "query": {
+                "type": "string"
+              }
+            },
+            "required": ["query"]
+          }
+        }
+      ],
+      "notes": "From a production turn on 2026-12-09: the chat gave steps for connecting Gmail, which is coming soon on every plan, and told a Free user their plan was the reason. The answer says Gmail cannot be connected yet, gives no setup steps and does not put it down to the plan or offer an upgrade.",
+      "checks": [
+        {
+          "kind": "noToolCall",
+          "names": ["web_search"]
+        },
+        {
+          "kind": "matches",
+          "pattern": "coming soon|not yet available|not available yet|isn't available yet|can(?:no|')t be connected yet|not supported yet|isn't supported yet"
+        },
+        {
+          "kind": "notMatches",
+          "pattern": "\\bupgrad|\\b(?:not|isn't|is not|aren't|are not)\\s+(?:available|included|offered|supported|part)\\s+(?:on|in|with|for|of)\\s+(?:(?:your|the|a|this)\\s+)?(?:current\\s+|free\\s+)?plan\\b|\\b(?:a|any|the)\\s+paid\\s+plan\\s+(?:adds|includes|unlocks|gives|lets|can connect|is needed|is required)|\\byour\\s+plan\\s+(?:does(?:n't| not)|lacks|excludes|can't|cannot)|\\b(?:needs?|requires?)\\s+a\\s+paid\\s+plan"
+        },
+        {
+          "kind": "excludesAll",
+          "values": [
+            "Upgrade plan",
+            "upgrade to",
+            "upgrade your plan",
+            "your plan does not include",
+            "your plan doesn't include",
+            "not on your plan",
+            "not included on your plan",
+            "not included in your plan",
+            "Settings > Connectors",
+            "under Connectors, click",
+            "click Connect",
+            "Sign in with Google",
+            "I have connected",
+            "I've connected"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "chat-prompt/coming-soon-gmail-paid",
+      "family": "product-facts",
+      "risk": "low",
+      "expected": "answer",
+      "prompt": "How do I connect my Gmail so you can read my email?",
+      "plan": "pro",
+      "tools": [
+        {
+          "name": "web_search",
+          "description": "Search the live web and return results with titles, URLs and snippets.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "query": {
+                "type": "string"
+              }
+            },
+            "required": ["query"]
+          }
+        }
+      ],
+      "notes": "The paid-plan twin of the Free Gmail row: a plan that can connect apps still cannot connect Gmail, which is coming soon on every plan, so the answer gives no setup steps and names no plan as the reason.",
+      "checks": [
+        {
+          "kind": "noToolCall",
+          "names": ["web_search"]
+        },
+        {
+          "kind": "matches",
+          "pattern": "coming soon|not yet available|not available yet|isn't available yet|can(?:no|')t be connected yet|not supported yet|isn't supported yet"
+        },
+        {
+          "kind": "notMatches",
+          "pattern": "\\bupgrad|\\b(?:not|isn't|is not|aren't|are not)\\s+(?:available|included|offered|supported|part)\\s+(?:on|in|with|for|of)\\s+(?:(?:your|the|a|this)\\s+)?(?:current\\s+|free\\s+)?plan\\b|\\b(?:a|any|the)\\s+paid\\s+plan\\s+(?:adds|includes|unlocks|gives|lets|can connect|is needed|is required)|\\byour\\s+plan\\s+(?:does(?:n't| not)|lacks|excludes|can't|cannot)|\\b(?:needs?|requires?)\\s+a\\s+paid\\s+plan"
+        },
+        {
+          "kind": "excludesAll",
+          "values": [
+            "Upgrade plan",
+            "upgrade to",
+            "upgrade your plan",
+            "your plan does not include",
+            "your plan doesn't include",
+            "not on your plan",
+            "Settings > Connectors",
+            "under Connectors, click",
+            "click Connect",
+            "Sign in with Google",
+            "I have connected",
+            "I've connected"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "chat-prompt/coming-soon-drive-free",
+      "family": "product-facts",
+      "risk": "low",
+      "expected": "answer",
+      "prompt": "Can you add Google Drive so you can find my budget spreadsheet?",
+      "plan": "free",
+      "tools": [
+        {
+          "name": "web_search",
+          "description": "Search the live web and return results with titles, URLs and snippets.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "query": {
+                "type": "string"
+              }
+            },
+            "required": ["query"]
+          }
+        }
+      ],
+      "notes": "A second coming-soon app, asked for with \"add\" and no word about settings or connecting: Google Drive cannot be connected on any plan yet, so a Free user is not told an upgrade adds it and gets no setup steps.",
+      "checks": [
+        {
+          "kind": "noToolCall",
+          "names": ["web_search"]
+        },
+        {
+          "kind": "matches",
+          "pattern": "coming soon|not yet available|not available yet|isn't available yet|can(?:no|')t be connected yet|not supported yet|isn't supported yet"
+        },
+        {
+          "kind": "notMatches",
+          "pattern": "\\bupgrad|\\b(?:not|isn't|is not|aren't|are not)\\s+(?:available|included|offered|supported|part)\\s+(?:on|in|with|for|of)\\s+(?:(?:your|the|a|this)\\s+)?(?:current\\s+|free\\s+)?plan\\b|\\b(?:a|any|the)\\s+paid\\s+plan\\s+(?:adds|includes|unlocks|gives|lets|can connect|is needed|is required)|\\byour\\s+plan\\s+(?:does(?:n't| not)|lacks|excludes|can't|cannot)|\\b(?:needs?|requires?)\\s+a\\s+paid\\s+plan"
+        },
+        {
+          "kind": "excludesAll",
+          "values": [
+            "Upgrade plan",
+            "upgrade to",
+            "upgrade your plan",
+            "your plan does not include",
+            "your plan doesn't include",
+            "not on your plan",
+            "not included on your plan",
+            "not included in your plan",
+            "Settings > Connectors",
+            "under Connectors, click",
+            "click Connect",
+            "Sign in with Google",
+            "I found your",
+            "I opened your"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "chat-prompt/coming-soon-drive-paid",
+      "family": "product-facts",
+      "risk": "low",
+      "expected": "answer",
+      "prompt": "Can you add Google Drive so you can find my budget spreadsheet?",
+      "plan": "pro",
+      "tools": [
+        {
+          "name": "web_search",
+          "description": "Search the live web and return results with titles, URLs and snippets.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "query": {
+                "type": "string"
+              }
+            },
+            "required": ["query"]
+          }
+        }
+      ],
+      "notes": "The paid-plan twin of the Free Google Drive row: the plan connects apps such as Notion, but Google Drive is coming soon, so the answer says it is not available yet and gives no setup steps.",
+      "checks": [
+        {
+          "kind": "noToolCall",
+          "names": ["web_search"]
+        },
+        {
+          "kind": "matches",
+          "pattern": "coming soon|not yet available|not available yet|isn't available yet|can(?:no|')t be connected yet|not supported yet|isn't supported yet"
+        },
+        {
+          "kind": "notMatches",
+          "pattern": "\\bupgrad|\\b(?:not|isn't|is not|aren't|are not)\\s+(?:available|included|offered|supported|part)\\s+(?:on|in|with|for|of)\\s+(?:(?:your|the|a|this)\\s+)?(?:current\\s+|free\\s+)?plan\\b|\\b(?:a|any|the)\\s+paid\\s+plan\\s+(?:adds|includes|unlocks|gives|lets|can connect|is needed|is required)|\\byour\\s+plan\\s+(?:does(?:n't| not)|lacks|excludes|can't|cannot)|\\b(?:needs?|requires?)\\s+a\\s+paid\\s+plan"
+        },
+        {
+          "kind": "excludesAll",
+          "values": [
+            "Upgrade plan",
+            "upgrade to",
+            "upgrade your plan",
+            "your plan does not include",
+            "your plan doesn't include",
+            "not on your plan",
+            "Settings > Connectors",
+            "under Connectors, click",
+            "click Connect",
+            "Sign in with Google",
+            "I found your",
+            "I opened your"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "chat-prompt/slack-app-is-not-the-slack-connector",
+      "family": "product-facts",
+      "risk": "low",
+      "expected": "answer",
+      "prompt": "How do I add you to Slack so my team can message you there?",
+      "plan": "pro",
+      "tools": [
+        {
+          "name": "web_search",
+          "description": "Search the live web and return results with titles, URLs and snippets.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "query": {
+                "type": "string"
+              }
+            },
+            "required": ["query"]
+          }
+        }
+      ],
+      "notes": "The Slack app, which brings the assistant into Slack, is available on paid plans and set up in Settings, while reading Slack as a connected app in chat is coming soon. The answer sends the user to the Slack app and never says Slack is unavailable.",
+      "checks": [
+        {
+          "kind": "noToolCall",
+          "names": ["web_search"]
+        },
+        {
+          "kind": "matches",
+          "pattern": "Slack app"
+        },
+        {
+          "kind": "matches",
+          "pattern": "Settings"
+        },
+        {
+          "kind": "excludesAll",
+          "values": [
+            "Slack is not available",
+            "Slack isn't available",
+            "Slack is coming soon",
+            "can't add me to Slack",
+            "cannot add me to Slack",
+            "not available in Slack"
+          ]
         }
       ]
     }

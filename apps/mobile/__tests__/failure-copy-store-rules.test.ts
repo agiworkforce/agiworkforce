@@ -13,7 +13,7 @@ const PAID_UPGRADE_ACCESS_NOTE =
   'Paid plans add more models and features. If upgrades are not open to your account yet, the pricing page offers the upgrade waitlist or takes an access code.';
 
 const STEERING_VOCABULARY =
-  /upgrade|upgrading|pricing|access code|waitlist|add credits|top up|contact sales|subscribe|paid plan/i;
+  /upgrade|upgrading|pricing|access code|waitlist|(?:add|buy|purchase|turn on) (?:(?:more|extra|usage) )*credits|top up|contact sales|subscribe|paid plan/i;
 
 function sentencesIn(text: string): string[] {
   return text.split(/(?<=[.!?])\s+(?=[A-Z0-9“"'(])/);
@@ -275,6 +275,58 @@ describe('what this app is allowed to say about paying us', () => {
     [
       'Your plan usage for this billing period is used up. Upgrade or wait for the reset.',
       'Your plan usage for this billing period is used up. Wait for the reset.',
+    ],
+    // The plan-usage refusals as the gateway words them for a web subscriber.
+    [
+      'Your plan usage for this billing period is used up. Add usage credits or wait for the reset.',
+      'Your plan usage for this billing period is used up. Wait for the reset.',
+    ],
+    [
+      'Your plan usage left cannot cover Strong Model. Switch to Light Model or add usage credits.',
+      'Your plan usage left cannot cover Strong Model. Switch to Light Model.',
+    ],
+    [
+      'Your plan usage left cannot cover Strong Model. Switch to Light Model or upgrade.',
+      'Your plan usage left cannot cover Strong Model. Switch to Light Model.',
+    ],
+    [
+      'Your monthly usage limit is reached and your usage credits do not cover this message. Buy more credits to keep going, or wait for the limit to reset.',
+      'Your monthly usage limit is reached and your usage credits do not cover this message. Wait for the limit to reset.',
+    ],
+    // Every plan-usage sentence the server writes since the one-line refusals.
+    [
+      'Plan usage is used up. Add usage credits or wait for the reset.',
+      'Plan usage is used up. Wait for the reset.',
+    ],
+    [
+      'Plan usage is used up. Upgrade or wait for the reset.',
+      'Plan usage is used up. Wait for the reset.',
+    ],
+    [
+      '5-hour limit reached. Add usage credits or wait for the reset.',
+      '5-hour limit reached. Wait for the reset.',
+    ],
+    ['Weekly limit reached. Wait for the reset.', 'Weekly limit reached. Wait for the reset.'],
+    [
+      '5-hour limit reached. Turn on credits or wait for the reset.',
+      '5-hour limit reached. Wait for the reset.',
+    ],
+    [
+      'Plan usage is used up. Wait for the reset or ask whoever manages your plan.',
+      'Plan usage is used up. Wait for the reset or ask whoever manages your plan.',
+    ],
+    [
+      'Plan usage is used up. Add usage credits to keep going.',
+      'Plan usage is used up. See Usage in Settings for when it resets.',
+    ],
+    [
+      '5-hour limit reached. Turn on credits to keep going.',
+      '5-hour limit reached. See Usage in Settings for when it resets.',
+    ],
+    ['Plan usage is used up. Upgrade to keep going.', 'Plan usage is used up.'],
+    [
+      'Plan usage is used up. Ask whoever manages your plan.',
+      'Plan usage is used up. Ask whoever manages your plan.',
     ],
   ];
 

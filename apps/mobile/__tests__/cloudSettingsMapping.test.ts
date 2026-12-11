@@ -20,7 +20,11 @@ jest.mock('@agiworkforce/utils', () => ({
   setUuidV7RandomSource: jest.fn(),
 }));
 
-import { applyCloudSettings, toCloudSettings } from '../services/cloudSettingsMapping';
+import {
+  applyCloudSettings,
+  toCloudSettings,
+  withoutMemorySwitches,
+} from '../services/cloudSettingsMapping';
 import { useCloudSettingsStore } from '../stores/settings/cloudSettingsStore';
 
 function projectionOf(speechLanguage: string) {
@@ -82,29 +86,62 @@ describe('cloudSettingsMapping, language namespace', () => {
   });
 });
 
-describe('cloudSettingsMapping, sensitive topics in memory', () => {
+describe('cloudSettingsMapping, memory switches stay out of settings sync', () => {
   beforeEach(() => {
     useCloudSettingsStore.setState({
       includeSensitiveTopics: false,
       memoryEnabled: true,
+      referencePastChats: true,
+      generateMemoryFromHistory: true,
       memoryPolicyInitialized: true,
     });
   });
 
-  it('mirrors the account choice a web edit writes', () => {
-    applyCloudSettings({ capabilities: { includeSensitiveTopics: true } });
-    expect(useCloudSettingsStore.getState().includeSensitiveTopics).toBe(true);
+  it('does not apply a pulled memory switch, which may belong to another scope', () => {
+    applyCloudSettings({
+      capabilities: {
+        memory: false,
+        searchPastChats: false,
+        generateFromHistory: false,
+        includeSensitiveTopics: true,
+      },
+    });
 
-    applyCloudSettings({ capabilities: { includeSensitiveTopics: false } });
-    expect(useCloudSettingsStore.getState().includeSensitiveTopics).toBe(false);
+    const state = useCloudSettingsStore.getState();
+    expect(state.memoryEnabled).toBe(true);
+    expect(state.referencePastChats).toBe(true);
+    expect(state.generateMemoryFromHistory).toBe(true);
+    expect(state.includeSensitiveTopics).toBe(false);
   });
 
-  it('never pushes the choice back, so a device that has not read it cannot clear it', () => {
-    useCloudSettingsStore.setState({ includeSensitiveTopics: true });
+  it('never sends a memory switch, whatever the store holds', () => {
+    useCloudSettingsStore.setState({ includeSensitiveTopics: true, memoryEnabled: false });
     const payload = toCloudSettings(useCloudSettingsStore.getState());
 
-    expect(payload.capabilities).toBeDefined();
-    expect(payload.capabilities).not.toHaveProperty('includeSensitiveTopics');
+    expect(payload).not.toHaveProperty('capabilities');
+  });
+
+  it('takes the five switches out of a snapshot and keeps the rest of capabilities', () => {
+    const snapshot = {
+      appearance: { theme: 'dark' },
+      capabilities: {
+        memory: true,
+        searchPastChats: true,
+        generateFromHistory: true,
+        allowToolAssistedGeneration: true,
+        includeSensitiveTopics: true,
+        cloudCodeExecution: false,
+      },
+    };
+
+    expect(withoutMemorySwitches(snapshot)).toEqual({
+      appearance: { theme: 'dark' },
+      capabilities: { cloudCodeExecution: false },
+    });
+    expect(withoutMemorySwitches({ capabilities: { memory: true } })).toEqual({});
+    expect(withoutMemorySwitches({ appearance: { theme: 'dark' } })).toEqual({
+      appearance: { theme: 'dark' },
+    });
   });
 });
 

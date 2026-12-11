@@ -220,7 +220,7 @@ async function geocode(
   if (setup.geocoder.kind === 'open-meteo') {
     return geocodeOpenMeteo(location, setup.geocoder, signal, fetchImpl);
   }
-  const found = await geocodePlaceName(location, signal, env);
+  const found = await geocodePlaceName(location, signal, env, fetchImpl);
   if (!found) return null;
   return {
     name: found.name,

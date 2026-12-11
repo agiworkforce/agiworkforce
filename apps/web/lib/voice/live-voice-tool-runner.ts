@@ -201,6 +201,8 @@ async function runOfficeFile(
     content: JSON.stringify({
       ok: true,
       verification: generated.verification,
+      // The same calculated-on-open notice the chat tool result carries.
+      ...(generated.notice ? { notice: generated.notice } : {}),
       file: {
         name: persisted.file.file_name,
         uri: persisted.file.uri,

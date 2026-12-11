@@ -19,6 +19,7 @@ import {
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { toUserMessage } from '../lib/network-error';
 import { sanitizeSvg } from '../lib/sanitize-svg';
+import { copyTextToClipboard } from '../lib/clipboard';
 import { cn } from '../lib/utils';
 import { ARTIFACT_SANDBOX_ATTR, buildSandboxedHtml } from '../lib/artifact-sandbox';
 import {
@@ -349,17 +350,13 @@ export function ArtifactRenderer({
 
   const handleCopy = async () => {
     if (!hasContent) return;
-    try {
-      await navigator.clipboard.writeText(artifact.content);
-      setCopied(true);
-      if (copyTimeoutRef.current) clearTimeout(copyTimeoutRef.current);
-      copyTimeoutRef.current = setTimeout(() => {
-        if (isMountedRef.current) setCopied(false);
-        copyTimeoutRef.current = null;
-      }, 2000);
-    } catch {
-      // clipboard write failed silently
-    }
+    if (!(await copyTextToClipboard(artifact.content))) return;
+    setCopied(true);
+    if (copyTimeoutRef.current) clearTimeout(copyTimeoutRef.current);
+    copyTimeoutRef.current = setTimeout(() => {
+      if (isMountedRef.current) setCopied(false);
+      copyTimeoutRef.current = null;
+    }, 2000);
   };
 
   // neutralization keys off the extension we are about to write, not the artifact
@@ -388,13 +385,9 @@ export function ArtifactRenderer({
   const supportsMarkdownExport = isTabularType(artifact.type);
 
   const handleCopyMarkdown = async () => {
-    try {
-      const data = parseTabular(artifact.content);
-      if (!data) return;
-      await navigator.clipboard.writeText(toMarkdownTable(data));
-    } catch {
-      // clipboard write failed silently
-    }
+    const data = parseTabular(artifact.content);
+    if (!data) return;
+    await copyTextToClipboard(toMarkdownTable(data));
   };
 
   const [exportMenuOpen, setExportMenuOpen] = useState(false);

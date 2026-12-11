@@ -1,5 +1,9 @@
 import { fireEvent, render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+const toastError = vi.hoisted(() => vi.fn());
+vi.mock('sonner', () => ({ toast: { error: toastError } }));
+
 import { SpreadsheetArtifact } from '../SpreadsheetArtifact';
 import type { Artifact } from '../../../lib/types';
 
@@ -101,5 +105,44 @@ describe('SpreadsheetArtifact keyboard selection', () => {
     expect(screen.getByTestId('spreadsheet-cell-address').textContent).toBe('B2');
 
     expect(selectedCell()?.textContent).toBe(byMouse);
+  });
+
+  describe('Ctrl+C on the selected cell', () => {
+    afterEach(() => {
+      toastError.mockClear();
+      Object.defineProperty(document, 'execCommand', { value: undefined, configurable: true });
+    });
+
+    function setClipboard(writeText: (text: string) => Promise<void>) {
+      Object.defineProperty(navigator, 'clipboard', {
+        value: { writeText },
+        configurable: true,
+      });
+    }
+
+    it('copies the cell and says so', async () => {
+      const writeText = vi.fn().mockResolvedValue(undefined);
+      setClipboard(writeText);
+      render(<SpreadsheetArtifact artifact={artifact} />);
+      fireEvent.keyDown(grid(), { key: 'ArrowDown' });
+
+      fireEvent.keyDown(grid(), { key: 'c', ctrlKey: true });
+
+      expect(await screen.findByText('Cell copied')).toBeTruthy();
+      expect(writeText).toHaveBeenCalledWith('north');
+      expect(toastError).not.toHaveBeenCalled();
+    });
+
+    it('tells the user when the browser refuses the write, instead of failing silently', async () => {
+      setClipboard(vi.fn().mockRejectedValue(new DOMException('denied', 'NotAllowedError')));
+      Object.defineProperty(document, 'execCommand', { value: () => false, configurable: true });
+      render(<SpreadsheetArtifact artifact={artifact} />);
+      fireEvent.keyDown(grid(), { key: 'ArrowDown' });
+
+      fireEvent.keyDown(grid(), { key: 'c', ctrlKey: true });
+
+      await vi.waitFor(() => expect(toastError).toHaveBeenCalledTimes(1));
+      expect(screen.queryByText('Cell copied')).toBeNull();
+    });
   });
 });

@@ -51,8 +51,10 @@ import {
   markManagedUsageProviderStarted,
   parseManagedUsageIdempotencyKey,
   reserveManagedUsageRequest,
+  type ManagedQuotaRecovery,
   type ManagedUsageRequestReservation,
 } from '@/lib/services/managed-usage-request-service';
+import { usageRefusalForAccount } from '@/lib/services/account-usage-refusal';
 import {
   TRANSCRIPTION_OPERATION,
   assertTierUnitAllowance,
@@ -281,11 +283,13 @@ function freeDictationBilledSeconds(
 function managedUsageErrorResponse(
   request: NextRequest,
   error: ManagedUsageRequestError,
+  recovery?: ManagedQuotaRecovery | null,
 ): NextResponse {
   return NextResponse.json(
     createManagedUsageErrorBody(
       error,
       error.status === 402 || error.status === 429 ? 'insufficient_quota' : 'invalid_request_error',
+      recovery,
     ),
     {
       status: error.status,
@@ -713,7 +717,8 @@ async function handleTranscriptions(request: NextRequest, admit?: TranscriptionA
     }
   } catch (error) {
     if (error instanceof ManagedUsageRequestError) {
-      return managedUsageErrorResponse(request, error);
+      const refusal = await usageRefusalForAccount(error, { db: scoped.db, userId, surface });
+      return managedUsageErrorResponse(request, refusal.error, refusal.recovery);
     }
     logger.error(
       { event: 'transcription_reservation_failed', error, userId, model: selectedModel.id },

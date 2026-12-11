@@ -183,8 +183,13 @@ describe('useChatStream, earlier tool calls reach the next turn', () => {
       }).map((message) => ({ ...message, id: `${message.id.slice(0, -1)}9` })),
     ]);
 
+    // The model is told the saved prefix was cut, so it never reads it as the whole result.
+    const cut = (text: string) =>
+      `${stored(text)}\n[Only the first ${PERSISTED_METADATA_MAX_TOOL_ARG_CHARS} characters of this ` +
+      'earlier result were kept in the conversation; the rest was not re-sent. That is not a sign ' +
+      'the call returned less.]';
     const results = live.filter((message) => message.role === 'tool');
-    expect(results.map((message) => message.content)).toEqual([stored(full), stored(failure)]);
+    expect(results.map((message) => message.content)).toEqual([cut(full), cut(failure)]);
     expect(JSON.stringify(reloaded.slice(0, -1))).toBe(JSON.stringify(live.slice(0, -1)));
   });
 });

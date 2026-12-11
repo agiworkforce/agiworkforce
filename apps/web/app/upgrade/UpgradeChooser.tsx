@@ -1,7 +1,12 @@
 'use client';
 
 import Link from 'next/link';
-import { isFreeBillingPlanTier, isMax15xPlanTier, upgradeOfferTier } from '@agiworkforce/types';
+import {
+  isFreeBillingPlanTier,
+  isMax15xPlanTier,
+  managedUsageBucketLabel,
+  upgradeOfferTier,
+} from '@agiworkforce/types';
 import { Badge, Progress, Spinner } from '@agiworkforce/ui';
 import { useBillingData } from '@features/billing/hooks/use-billing-queries';
 import { isBillingPolicyReady } from '@shared/stores/billing-policy';
@@ -85,6 +90,16 @@ export function UpgradeChooser() {
   const renewalDate = periodEndKind
     ? formatBillingDateFromSeconds(subscription?.current_period_end ?? null)
     : null;
+  // The allowance resets only on a period that is still running and will renew. A period that
+  // ended, ends with the plan, or ends a trial says what happens then in its own line below.
+  const periodResetSeconds = Date.parse(billing?.current_period_end ?? '') / 1000;
+  const periodResets =
+    periodEndKind !== 'ends' &&
+    periodEndKind !== 'lapsed' &&
+    periodEndKind !== 'trial' &&
+    Number.isFinite(periodResetSeconds) &&
+    periodResetSeconds * 1000 > Date.now();
+  const periodResetDate = periodResets ? formatBillingDateFromSeconds(periodResetSeconds) : null;
   const endingPaidPlan = periodEndKind === 'ends' && !isFreeBillingPlanTier(currentPlan);
 
   return (
@@ -129,7 +144,7 @@ export function UpgradeChooser() {
             {usedPercent !== null ? (
               <div className="mt-5">
                 <div className="flex items-baseline justify-between gap-4 text-sm">
-                  <span className="text-muted-foreground">Usage this period</span>
+                  <span className="text-muted-foreground">{managedUsageBucketLabel('period')}</span>
                   <span className="font-medium tabular-nums" data-testid="upgrade-usage-percent">
                     {usedPercent}%
                   </span>
@@ -137,8 +152,16 @@ export function UpgradeChooser() {
                 <Progress
                   value={usedPercent}
                   className="mt-2 h-1.5"
-                  aria-label={`${usedPercent}% of this period's usage used`}
+                  aria-label={`${usedPercent}% of this billing period's usage used`}
                 />
+                {periodResetDate ? (
+                  <p
+                    className="mt-2 text-xs text-muted-foreground"
+                    data-testid="upgrade-usage-reset"
+                  >
+                    Resets {periodResetDate}
+                  </p>
+                ) : null}
               </div>
             ) : null}
 

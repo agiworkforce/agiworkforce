@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { AUTH_LOGIN_PATH, AUTH_SIGNUP_PATH } from '@/features/auth/authRoutes';
 import { ChatStreamRuntimeProvider } from '@/features/chat/components/ChatStreamRuntimeProvider';
+import { APP_PAGE_TITLE_METADATA } from '@/features/chat/lib/conversation-document-title';
 import { GuestChat } from '@/features/chat/guest/GuestChat';
 import { getOrCreateAnonSession } from '@/lib/csrf';
 import { GUEST_CHAT_CONFIG } from '@/lib/guest-chat/config';
@@ -16,6 +17,8 @@ import ProductRuntimeProviders from '../ProductRuntimeProviders';
 import { refusedAccountScreen } from '@/features/auth/RefusedAccountScreen';
 
 export const dynamic = 'force-dynamic';
+
+export const metadata = APP_PAGE_TITLE_METADATA;
 
 const GUEST_CHAT_PAGE = '/chat';
 

@@ -1,0 +1,176 @@
+import 'server-only';
+
+import {
+  PRODUCT_NAMES,
+  SELF_SERVE_PAID_PLAN_TIERS,
+  SELECTIVELY_RELEASED_CONNECTOR_IDS,
+  connectorReleased,
+  connectorsReleased,
+  getBillingPlanPricing,
+  type ProductKey,
+} from '@agiworkforce/types';
+import type { SettingsNavGroupResolved } from '@agiworkforce/ui/settings-nav';
+
+import { WEB_SETTINGS_NAV_GROUPS } from '@/features/settings/components/web-settings-navigation';
+import { caseTokens } from '@/lib/connectors/directory/display-name';
+import firstPartyTargets from '@/lib/connectors/directory/sources/first-party.json';
+import {
+  SURFACE_STATUS,
+  isReleased,
+  type SurfaceId,
+  type SurfaceStatusMap,
+} from '@/lib/surface-status';
+
+import type {
+  ProductConnectorAccess,
+  ProductFactValues,
+  SettingsGuidance,
+} from './chat-system-prompt-assembly';
+
+export type { ProductConnectorAccess, ProductFactValues };
+
+interface FirstPartyTarget {
+  readonly connectorId: string;
+  readonly name: string;
+}
+
+export interface ProductFactSources {
+  readonly navGroups?: readonly SettingsNavGroupResolved[];
+  readonly connectors?: readonly FirstPartyTarget[];
+  readonly releasedConnectorIds?: readonly string[];
+  readonly isReleased?: (connectorId: string) => boolean;
+  readonly allReleased?: boolean;
+  readonly surfaceStatus?: SurfaceStatusMap;
+}
+
+export interface ProductFactInput {
+  readonly settingsGuidance: SettingsGuidance;
+  /**
+   * Whether this account may connect apps on this turn, as far as the caller
+   * knows: `unknown` when it passed no capability set (a schedule, a Slack
+   * reply), so no line claims what the account can or cannot connect.
+   */
+  readonly connectorAccess: ProductConnectorAccess;
+}
+
+/** Each app is the product name of one surface the release registry tracks. */
+const SURFACE_PRODUCT: Readonly<Record<SurfaceId, ProductKey>> = {
+  web: 'chat',
+  desktop: 'desktop',
+  cli: 'cli',
+  mobile: 'mobile',
+  vscode: 'code',
+  chrome: 'extension',
+};
+
+const CONNECTORS_NAV_KEY = 'connectors';
+const CONNECTORS_FALLBACK_NAV_KEY = 'plugins';
+/**
+ * Settings panes for the product's own add-ons inside other products, such as
+ * the Slack app. They share a name with a connector that may be coming soon,
+ * so the facts name them apart.
+ */
+const ADD_ON_NAV_KEYS: readonly string[] = ['slack'];
+
+function listed(names: readonly string[]): string {
+  return names.join(', ');
+}
+
+function settingsSectionsOf(groups: readonly SettingsNavGroupResolved[]): string {
+  return groups
+    .map((group) => `${group.label}: ${listed(group.items.map((item) => item.label))}`)
+    .join('; ');
+}
+
+function connectorsPaneOf(groups: readonly SettingsNavGroupResolved[]): string {
+  const items = groups.flatMap((group) => group.items);
+  const pane =
+    items.find((item) => item.key === CONNECTORS_NAV_KEY) ??
+    items.find((item) => item.key === CONNECTORS_FALLBACK_NAV_KEY);
+  return pane ? `Settings, under ${pane.label}` : 'Settings';
+}
+
+function addOnsOf(groups: readonly SettingsNavGroupResolved[]): string {
+  return listed(
+    groups
+      .flatMap((group) => group.items)
+      .filter((item) => ADD_ON_NAV_KEYS.includes(item.key))
+      .map((item) => item.label),
+  );
+}
+
+function uniqueSorted(names: readonly string[]): string[] {
+  return [...new Set(names)].sort((a, b) => a.localeCompare(b));
+}
+
+/**
+ * What the chat may say about this product, read from the registries that
+ * decide it, never written by hand: the apps released now and coming soon
+ * (`surface-status.ts`), the Settings sections the web app renders, which
+ * connectors can be connected now and which are coming soon, and the plan
+ * names. A renamed pane, a released connector or app, or a new plan changes
+ * these values without a prompt edit; only the framing sentences are
+ * versioned prompt text. Prices are left out on purpose: the pricing page owns
+ * them, and the phone gets no plan line at all (store rules).
+ */
+export function productFactValues(
+  input: ProductFactInput,
+  sources: ProductFactSources = {},
+): ProductFactValues {
+  const groups = sources.navGroups ?? WEB_SETTINGS_NAV_GROUPS;
+  const targets = sources.connectors ?? (firstPartyTargets as readonly FirstPartyTarget[]);
+  const isConnectorReleased = sources.isReleased ?? connectorReleased;
+  const allReleased = sources.allReleased ?? connectorsReleased();
+  const releasedIds = sources.releasedConnectorIds ?? SELECTIVELY_RELEASED_CONNECTOR_IDS;
+  const surfaceStatus = sources.surfaceStatus ?? SURFACE_STATUS;
+
+  const nameOf = (id: string): string =>
+    targets.find((target) => target.connectorId === id)?.name ?? caseTokens(id);
+  const connectable = allReleased
+    ? []
+    : uniqueSorted(
+        [...targets.map((target) => target.connectorId), ...releasedIds]
+          .filter((id) => isConnectorReleased(id))
+          .map(nameOf),
+      );
+  const comingSoon = uniqueSorted(
+    targets
+      .filter((target) => !isConnectorReleased(target.connectorId))
+      .map((target) => target.name),
+  );
+  const surfaces = Object.keys(SURFACE_PRODUCT) as SurfaceId[];
+  const appsNow = surfaces
+    .filter((surface) => isReleased(surface, surfaceStatus))
+    .map((surface) => PRODUCT_NAMES[SURFACE_PRODUCT[surface]]);
+  const appsComingSoon = surfaces
+    .filter((surface) => !isReleased(surface, surfaceStatus))
+    .map((surface) => PRODUCT_NAMES[SURFACE_PRODUCT[surface]]);
+  const addOns = addOnsOf(groups);
+  const plans = [
+    ...new Set(
+      ['free', ...SELF_SERVE_PAID_PLAN_TIERS].map((tier) => getBillingPlanPricing(tier).label),
+    ),
+  ];
+  const connectableLine = allReleased
+    ? `every app listed in ${connectorsPaneOf(groups)}`
+    : connectable.length > 0
+      ? listed(connectable)
+      : undefined;
+
+  return {
+    productNames: listed(appsNow),
+    ...(appsComingSoon.length > 0 ? { productsComingSoon: listed(appsComingSoon) } : {}),
+    // The phone app lays its Settings out differently, so it gets no web pane names.
+    ...(input.settingsGuidance === 'mobile'
+      ? {}
+      : { settingsSections: settingsSectionsOf(groups) }),
+    connectorsPane: connectorsPaneOf(groups),
+    connectorAccess: !connectableLine ? 'unavailable' : input.connectorAccess,
+    ...(connectableLine ? { connectorsConnectable: connectableLine } : {}),
+    ...(comingSoon.length > 0 ? { connectorsComingSoon: listed(comingSoon) } : {}),
+    connectorNames: uniqueSorted([...connectable, ...comingSoon]),
+    ...(addOns.length > 0 ? { productAddOns: addOns } : {}),
+    // The phone points to no plan, upgrade, price or purchase.
+    ...(input.settingsGuidance === 'mobile' ? {} : { plans: listed(plans) }),
+  };
+}

@@ -96,6 +96,7 @@ describe('checkpoint organization context policy authority', () => {
     });
     expect(query).toHaveBeenCalledWith(expect.stringContaining('organization_admin_policies'), [
       'org-1',
+      'user-1',
     ]);
   });
 });

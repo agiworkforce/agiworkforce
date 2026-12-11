@@ -32,6 +32,7 @@ import { UNKNOWN_SURFACE, workspaceKindFor } from '@/lib/observability/denials';
 import { recordDenial } from '@/lib/observability/metrics';
 import { withSpan } from '@/lib/observability/span';
 import { logger } from '@/lib/logger';
+import { WORKSPACE_MEMORY_SETTINGS_KEY } from '@/lib/services/workspace-memory-switches';
 import type { ChatCompletionRequest } from '@/app/api/llm/v1/chat/completions/lib/request-processor';
 
 export interface ManagedMemoryContextDb {
@@ -112,38 +113,58 @@ export type OrganizationMemoryPolicyRead =
   | { readonly readable: false };
 
 /**
- * Whether the caller's active organization has turned memory on for its
- * members. Absent a policy row, or one this read failed to reach, memory
- * stays off: D9 gates workspace memory closed until an owner or admin
- * explicitly enables it, and a read failure must not silently open that
- * gate for every member.
+ * Whether the caller's active organization allows memory for its members.
+ * A workspace that has never saved a policy restricts nothing, like every
+ * other policy reader, so
+ * an organization with no policy leaves the switch on for its owner or admin
+ * to turn off. The member's own switch still starts off in each workspace.
+ * A workspace this handle cannot see, or a read that failed, keeps memory
+ * off: a policy nobody could read must not silently open the gate for every
+ * member.
  */
 export async function loadOrganizationMemoryPolicy(
   db: ManagedMemoryContextDb,
   organizationId: string | null | undefined,
+  userId: string,
 ): Promise<OrganizationMemoryPolicy> {
-  const read = await readOrganizationMemoryPolicy(db, organizationId);
+  const read = await readOrganizationMemoryPolicy(db, organizationId, userId);
   return read.readable ? read.policy : CLOSED_ORGANIZATION_MEMORY_POLICY;
 }
 
+/**
+ * The workspace's memory policy as it binds `userId`. The same statement
+ * requires that user to be an active member, so every handle agrees: a member
+ * removed mid-run reads closed on the service handle, which sees every row,
+ * exactly as on a member's own handle, where row-level security hides the
+ * organization. An active member of an organization with no policy row reads
+ * open, and anything else that cannot be read closes.
+ */
 export async function readOrganizationMemoryPolicy(
   db: ManagedMemoryContextDb,
   organizationId: string | null | undefined,
+  userId: string,
 ): Promise<OrganizationMemoryPolicyRead> {
   if (!organizationId) return { readable: true, policy: UNGOVERNED_MEMORY_POLICY };
   try {
     const [row] = await db.query<{
-      allow_memory: boolean;
+      allow_memory: boolean | null;
       retention_days: number | null;
-      retention_enforced: boolean;
+      retention_enforced: boolean | null;
     }>(
-      `select allow_memory, retention_days, retention_enforced
-         from organization_admin_policies
-        where organization_id = $1
+      `select allow_memory, p.retention_days, p.retention_enforced
+         from organization_admin_policies p
+         right join public.organizations o on p.organization_id = o.id
+         join public.organization_members m
+           on m.organization_id = o.id and m.user_id = $2 and m.status = 'active'
+        where o.id = $1
         limit 1`,
-      [organizationId],
+      [organizationId, userId],
     );
+    // No row is a workspace this user is not an active member of: removed, left,
+    // or the workspace is gone. Only an active member of an organization with no
+    // policy joined to it is one that never saved a policy.
     if (!row) return { readable: true, policy: CLOSED_ORGANIZATION_MEMORY_POLICY };
+    if (row.allow_memory === null) return { readable: true, policy: UNGOVERNED_MEMORY_POLICY };
     return {
       readable: true,
       policy: {
@@ -167,20 +188,23 @@ export async function readOrganizationMemoryPolicy(
 export async function organizationAllowsMemory(
   db: ManagedMemoryContextDb,
   organizationId: string,
+  userId: string,
 ): Promise<boolean> {
-  return (await loadOrganizationMemoryPolicy(db, organizationId)).allowMemory;
+  return (await loadOrganizationMemoryPolicy(db, organizationId, userId)).allowMemory;
 }
 
 /**
  * The workspace's say over every context source class, read from the one policy
- * row that has gated Memory since 0164. A read failure closes every class for
- * the same reason it closes Memory: a policy nobody could read is not consent.
+ * row that has gated Memory since 0164. No row leaves every class open, like
+ * Memory. A read failure closes every class for the same reason it closes
+ * Memory: a policy nobody could read is not consent.
  */
 export async function loadOrganizationContextPolicy(
   db: ManagedMemoryContextDb,
   organizationId: string | null | undefined,
+  userId: string,
 ): Promise<OrganizationContextPolicy> {
-  const read = await readOrganizationContextPolicy(db, organizationId);
+  const read = await readOrganizationContextPolicy(db, organizationId, userId);
   return read.readable ? read.policy : CLOSED_ORGANIZATION_CONTEXT_POLICY;
 }
 
@@ -191,21 +215,30 @@ export type OrganizationContextPolicyRead =
 export async function readOrganizationContextPolicy(
   db: ManagedMemoryContextDb,
   organizationId: string | null | undefined,
+  userId: string,
 ): Promise<OrganizationContextPolicyRead> {
   if (!organizationId) return { readable: true, policy: OPEN_ORGANIZATION_CONTEXT_POLICY };
   try {
     const [row] = await db.query<{
-      allow_memory: boolean;
-      allow_connector_context: boolean;
-      allow_web_result_context: boolean;
+      allow_memory: boolean | null;
+      allow_connector_context: boolean | null;
+      allow_web_result_context: boolean | null;
     }>(
-      `select allow_memory, allow_connector_context, allow_web_result_context
-         from organization_admin_policies
-        where organization_id = $1
+      `select allow_memory, p.allow_connector_context, p.allow_web_result_context
+         from organization_admin_policies p
+         right join public.organizations o on p.organization_id = o.id
+         join public.organization_members m
+           on m.organization_id = o.id and m.user_id = $2 and m.status = 'active'
+        where o.id = $1
         limit 1`,
-      [organizationId],
+      [organizationId, userId],
     );
+    // See readOrganizationMemoryPolicy: no row is a workspace this user is not an
+    // active member of, which is closed; an active member of an organization with
+    // no policy joined to it never saved one, which is open.
     if (!row) return { readable: true, policy: CLOSED_ORGANIZATION_CONTEXT_POLICY };
+    if (row.allow_memory === null)
+      return { readable: true, policy: OPEN_ORGANIZATION_CONTEXT_POLICY };
     return {
       readable: true,
       policy: {
@@ -238,9 +271,10 @@ export function disabledPastChatToggles(
 export async function organizationMemoryGate(
   db: ManagedMemoryContextDb,
   organizationId: string | null | undefined,
+  userId: string,
 ): Promise<boolean> {
   if (!organizationId) return true;
-  return organizationAllowsMemory(db, organizationId);
+  return organizationAllowsMemory(db, organizationId, userId);
 }
 
 export async function loadManagedMemoryPolicy(
@@ -252,25 +286,34 @@ export async function loadManagedMemoryPolicy(
   },
 ): Promise<ManagedMemoryPolicy> {
   const organization =
-    params.organizationPolicy ?? (await loadOrganizationMemoryPolicy(db, params.organizationId));
+    params.organizationPolicy ??
+    (await loadOrganizationMemoryPolicy(db, params.organizationId, params.userId));
   if (!organization.allowMemory) return DISABLED_MANAGED_MEMORY_POLICY;
-  return readUserMemoryCapabilities(db, params.userId);
+  return readUserMemoryCapabilities(db, params.userId, params.organizationId);
 }
+
+export { WORKSPACE_MEMORY_SETTINGS_KEY };
 
 /**
  * The member's own switches, without re-reading the workspace policy a caller
- * may already hold. `loadMemoryWritePolicies` reads each of the two once.
+ * may already hold. `loadMemoryWritePolicies` reads each of the two once. In a
+ * workspace they are the member's switches for that workspace; a personal
+ * account reads `capabilities`.
  */
 export async function readUserMemoryCapabilities(
   db: ManagedMemoryContextDb,
   userId: string,
+  organizationId?: string | null,
 ): Promise<ManagedMemoryPolicy> {
   const [row] = await db.query<{ capabilities: unknown }>(
-    `select coalesce(settings -> 'capabilities', '{}'::jsonb) as capabilities
+    `select coalesce(
+              case when $2::text is null then settings -> 'capabilities'
+                   else settings -> '${WORKSPACE_MEMORY_SETTINGS_KEY}' -> $2::text end,
+              '{}'::jsonb) as capabilities
        from user_settings
       where user_id = $1
       limit 1`,
-    [userId],
+    [userId, organizationId ?? null],
   );
   const capabilities =
     row?.capabilities && typeof row.capabilities === 'object' && !Array.isArray(row.capabilities)
@@ -747,9 +790,12 @@ export async function loadMemoryWritePolicies(
   db: ManagedMemoryContextDb,
   params: { userId: string; organizationId?: string | null },
 ): Promise<MemoryWritePolicies> {
-  const organization = await loadOrganizationMemoryPolicy(db, params.organizationId);
+  const organization = await loadOrganizationMemoryPolicy(db, params.organizationId, params.userId);
   if (!organization.allowMemory) return { organization, user: DISABLED_MANAGED_MEMORY_POLICY };
-  return { organization, user: await readUserMemoryCapabilities(db, params.userId) };
+  return {
+    organization,
+    user: await readUserMemoryCapabilities(db, params.userId, params.organizationId),
+  };
 }
 
 /**

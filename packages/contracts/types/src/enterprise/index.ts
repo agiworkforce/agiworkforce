@@ -14,7 +14,11 @@
 
 import type { Provider } from '../provider';
 import type { PrivacyMode, SourceSurface, SyncedAppSurface } from '../suite-contracts';
-import { DEFAULT_WORKSPACE_CONTROLS, type WorkspaceControls } from './workspace-controls';
+import {
+  DEFAULT_WORKSPACE_CONTROLS,
+  UNRESTRICTED_WORKSPACE_FEATURE_ACCESS,
+  type WorkspaceControls,
+} from './workspace-controls';
 
 export * from './permissions';
 export * from './workspace-controls';
@@ -101,9 +105,9 @@ export interface AdminPolicy {
    * Whether members of this workspace may use managed account memory at all.
    *
    * False means no member gets memory regardless of their own per-user
-   * setting, matching how Claude Team/Enterprise and ChatGPT Enterprise gate
-   * memory behind an admin. Defaults false so no existing workspace gains
-   * memory when this ships; an owner or admin must turn it on.
+   * setting. A workspace that has never saved a policy has memory on, like
+   * Claude Enterprise and ChatGPT Enterprise, and an owner or admin can turn
+   * it off here.
    */
   allowMemory: boolean;
   secretHandling: SecretHandlingMode;
@@ -175,29 +179,47 @@ export interface EnterpriseAuditEvent {
   createdAt: string;
 }
 
+/**
+ * The policy of a workspace that has never saved one: it restricts nothing.
+ *
+ * A new workspace is open until an admin restricts it, and every server path
+ * agrees: no policy row means the gate answers `unscoped`, and memory, context
+ * and the other readers treat the absent row as ungoverned. Fast mode is on
+ * too, because it is in force with no row; a SAVED row that names no features
+ * still starts it off (`OPT_IN_WORKSPACE_FEATURES`), so an Owner has to turn it
+ * on again once it is switched off. See
+ * docs/decisions/2026-12-09-workspace-memory-per-member.md (D-2026-12-09-02). This object is what the admin form shows for that
+ * state, so a first save writes the behaviour already in force and changes only
+ * what the owner changed. A restrictive value here would silently switch off
+ * Cloud compute, three app surfaces or memory for a paying workspace on its
+ * first save.
+ */
 export const DEFAULT_ENTERPRISE_ADMIN_POLICY: Omit<AdminPolicy, 'organizationId' | 'updatedAt'> = {
-  defaultPrivacyMode: 'byok',
-  allowedPrivacyModes: ['local', 'byok'],
-  allowManagedCompute: false,
+  defaultPrivacyMode: 'managed',
+  allowedPrivacyModes: ['local', 'byok', 'managed'],
+  allowManagedCompute: true,
   requireLocalToByokPreview: true,
   chatSyncSurfaces: ['web', 'desktop', 'mobile'],
-  allowCliCloudSync: false,
-  allowVsCodeCloudSync: false,
-  allowChromeCloudSync: false,
+  allowCliCloudSync: true,
+  allowVsCodeCloudSync: true,
+  allowChromeCloudSync: true,
   auditExportEnabled: true,
   retentionDays: 365,
   // Off by default and never flipped by a migration: enabling retention starts
   // permanently deleting conversations, which only a workspace owner can decide.
   retentionEnforced: false,
   externalSharingEnabled: true,
-  allowMemory: false,
+  allowMemory: true,
   secretHandling: SECRET_HANDLING_MODE_DEFAULT.organization,
   requireMfa: false,
   monthlySpendCapCents: null,
   zeroDataRetentionOnly: false,
   allowProductAnalytics: true,
   ipAllowList: [],
-  controls: DEFAULT_WORKSPACE_CONTROLS,
+  controls: {
+    ...DEFAULT_WORKSPACE_CONTROLS,
+    featureAccess: UNRESTRICTED_WORKSPACE_FEATURE_ACCESS,
+  },
 };
 
 export const MANAGED_COMPUTE_MARGIN_POLICY = {

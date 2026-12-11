@@ -498,7 +498,7 @@ async function resolveScheduledContext(input: {
 }> {
   const { scope, task } = input;
   const [contextPolicy, memoryPolicy, projectScope, agentMemory] = await Promise.all([
-    loadOrganizationContextPolicy(scope.db, scope.organizationId),
+    loadOrganizationContextPolicy(scope.db, scope.organizationId, scope.userId),
     loadManagedMemoryPolicy(scope.db, {
       userId: scope.userId,
       organizationId: scope.organizationId,
