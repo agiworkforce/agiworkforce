@@ -16,7 +16,7 @@ revision: "f51d16e747"
 ---
 # F003-06 Passkey sign-in and passkey setup
 
-A passkey is a device-held login key. On Web a signed-in person can add, rename and remove passkeys in Settings, Security, and sign in with one from the first screen when the deployment turns it on. Mobile lists and removes passkeys but adds them on the web and has no passkey sign-in.
+A passkey is a device-held login key. On Web a signed-in person can add, rename and remove passkeys in Settings, Account, Security, and sign in with one from the first screen when the deployment turns it on. Mobile lists and removes passkeys but adds them on the web and has no passkey sign-in.
 
 Area: [3. Authentication and onboarding screens](README.md). Requirement items: [S3.11](../../10-requirements/capabilities/003-authentication-and-onboarding-screens.md#s311), [S3.12](../../10-requirements/capabilities/003-authentication-and-onboarding-screens.md#s312).
 
@@ -51,7 +51,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Use cases**
 
-- A user adds a passkey in Settings, Security, Passkeys.
+- A user adds a passkey in Settings, Account, Security, Passkeys.
 - A user presses Sign in with a passkey or security key on the first screen.
 - A user removes a lost-device passkey after confirming the warning.
 - A Mobile user views passkeys and removes one after a step-up check.
@@ -60,7 +60,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Where to find it**
 
-- Web Settings, Security: panel headed Passkeys with Add a passkey, Rename and Remove (apps/web/features/settings/components/Settings/PasskeysPanel.tsx:361-495; apps/web/features/settings/sections/SecuritySection.tsx:246).
+- Web Settings, Account, Security: panel headed Passkeys with Add a passkey, Rename and Remove (apps/web/features/settings/components/Settings/PasskeysPanel.tsx:361-495; apps/web/features/settings/sections/SecuritySection.tsx:246).
 - Web sign-in: button Sign in with a passkey or security key on the first screen, and Use a passkey or security key in the Try another way to sign in picker (apps/web/features/auth/AuthEmailStep.tsx:124; apps/web/features/auth/AuthMethodPicker.tsx:18, 67).
 - Mobile: Settings, Account security, row Passkeys and security keys; inside, Add a passkey or security key opens the web (apps/mobile/src/features/settings/account-security/PasskeysSection.tsx:25, 258-269).
 - Desktop: the Settings page is the web Security section shown in the Desktop window [inferred]; passkey enrolment there is unverified.
@@ -235,7 +235,7 @@ What has actually been seen by a person is in the Status table above. This secti
 **Test scenarios**
 
 - **Add and remove on Web**
-  1. Settings, Security, Passkeys, Add a passkey and finish the device prompt.
+  1. Settings, Account, Security, Passkeys, Add a passkey and finish the device prompt.
   2. Rename it.
   3. Press Remove and confirm.
   - Expected: Row appears, renames, then disappears after the warning dialog.
@@ -251,7 +251,7 @@ What has actually been seen by a person is in the Status table above. This secti
   2. Remove a passkey, confirm, pass the step-up.
   - Expected: Dialog first, then the passkey is gone from the list.
 - **Desktop**
-  1. Desktop, Settings, Security, Add a passkey.
+  1. Desktop, Settings, Account, Security, Add a passkey.
   - Expected: Unknown; record what happens (not verified in this repo).
 
 **Where to look when it fails**

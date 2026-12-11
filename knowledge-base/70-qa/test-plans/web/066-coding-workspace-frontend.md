@@ -60,7 +60,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Expected:** The user sees a list of their coding sessions and can open one.
 - **Code:** partial. Evidence present: apps/web/lib/e2b/gate.ts:16
 - **Known to be unfinished:** switch-on: set AGI_E2B_EXECUTION=1 and E2B_API_KEY in Vercel Production and redeploy (read by e2bProvisioningReady, apps/web/lib/e2b/gate.ts:16-30; the sandbox rate card is already priceable, compute-metering.ts:73; AGI_MANAGED_COMPUTE_PRIVATE_BETA is on when unset, do not set it to 0); then live-check the feature in /code
-- **Where to find it:** Code > left list "Cloud sessions" (sessions group) > click a session title (labels found in the code)
+- **Where to find it:** Code > left list "Cloud sessions" (sessions group) > click a session title (some labels not found in the code; trust the screen)
 - **Needs:** at least one earlier cloud session (empty state shows "No cloud sessions yet.")
 - **Steps:**
   1. Open Code.
@@ -193,7 +193,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** The coding surface shows how much plan usage or money the user has spent.
 - **Code:** done. Evidence present: apps/web/features/code/components/CodeComposer.tsx:1521; apps/web/lib/hooks/useManagedUsageSummary.ts:73
-- **Where to find it:** Code > composer "Usage" button > popover "Plan usage limits" ("Five hour limit", "Weekly, all models", "Weekly, top model"); also the Usage settings page (labels found in the code)
+- **Where to find it:** Code > composer "Usage" button > popover "Plan usage limits" ("Five hour limit", "Weekly, all models", "Weekly, top model"); also the Usage settings page (some labels not found in the code; trust the screen)
 - **Needs:** a signed-in account on a paid plan (the popover hides plan usage heading for free plans)
 - **Steps:**
   1. Open Code and find the "Usage" button in the composer.

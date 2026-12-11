@@ -90,6 +90,7 @@
     "notifications": "Уведомления",
     "reflect": "Reflect",
     "time-focus": "Время и фокус",
+    "wellbeing": "Благополучие",
     "help": "Справка",
     "skills": "Навыки",
     "connectors": "Коннекторы",
@@ -104,7 +105,12 @@
     "storage": "Хранилище",
     "groupSettings": "Настройки",
     "groupCustomize": "Настроить",
-    "groupDesktop": "Настольное приложение"
+    "groupDesktop": "Настольное приложение",
+    "groupAccount": "Аккаунт и оплата",
+    "groupAddons": "Рабочая область и дополнения"
+  },
+  "stacked": {
+    "show": "Показать: {{name}}"
   },
   "counts": {
     "customCommands_one": "{{count}} пользовательская команда",

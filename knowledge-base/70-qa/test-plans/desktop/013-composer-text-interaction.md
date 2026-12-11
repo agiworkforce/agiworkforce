@@ -209,12 +209,12 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** The product offers prompt suggestions (e.g. follow-up questions) that the user can pick to fill or send the next message.
 - **Code:** partial. Evidence present: apps/web/features/chat/components/messages/ChatMessageList.tsx:1093
-- **Known to be unfinished:** switch-on (deploy step 'follow-ups on'): change FOLLOW_UP_SUGGESTIONS_ENABLED_DEFAULT to true at apps/web/features/chat/components/messages/ChatMessageList.tsx:1048; generator and settings toggle are built
-- **Where to find it:** Settings > General > "Show follow-up suggestions in chats" switch; suggestions then appear under a chat reply (labels found in the code)
+- **Known to be unfinished:** switch-on (deploy step 'follow-ups on'): change FOLLOW_UP_SUGGESTIONS_ENABLED_DEFAULT to true at apps/web/features/chat/components/messages/ChatMessageList.tsx:1223 (a turn that searched the web shows follow-ups without it); generator and settings toggle are built
+- **Where to find it:** Settings > General > "Suggest follow-ups after web searches" switch; suggestions then appear under a chat reply (labels found in the code)
 - **Steps:**
   1. Open Settings (command palette entry "Settings", shortcut Cmd+,) and open General.
-  2. Turn on the switch "Show follow-up suggestions in chats".
-  3. Go back to a chat, ask a question and wait for the reply to finish.
+  2. Turn on the switch "Suggest follow-ups after web searches".
+  3. Go back to a chat, ask a question that needs a web search (for example today's headlines) and wait for the reply to finish.
   4. Look under the reply for suggested follow-up questions; click one and check that it fills or sends the next message. Compare with Expected.
 
 ## S13.21 Prompt-template insertion.
@@ -372,7 +372,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** A microphone control dictates speech into the composer text (without sending) for review.
 - **Code:** done. Evidence present: apps/web/features/chat/components/Composer/ChatComposerNew.tsx:6942; apps/web/features/chat/components/Composer/ChatComposerNew.tsx:2048; apps/web/features/chat/pages/WebChatPage.tsx:7670; apps/web/features/chat/components/WebChatRoot.tsx:25; apps/web/app/chat/page.tsx:16
-- **Where to find it:** Message box > microphone button labelled Start voice input (labels found in the code)
+- **Where to find it:** Message box > microphone button labelled Start voice input (some labels not found in the code; trust the screen)
 - **Needs:** a microphone
 - **Steps:**
   1. Click the microphone button beside the message box.

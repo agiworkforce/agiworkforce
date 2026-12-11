@@ -62,7 +62,7 @@ Where the two disagree on whether the feature exists on an app, the case is list
 
 **Where to find it**
 
-- Web: Settings > Customize > Plugins > a plugin > button 'Install' (becomes 'Installed') (packages/ui/ui/src/directory/PluginDetailView.tsx:1006-1015 via primaryLabel; constants.ts:120-122).
+- Web: Settings > Plugins > a plugin > button 'Install' (becomes 'Installed') (packages/ui/ui/src/directory/PluginDetailView.tsx:1006-1015 via primaryLabel; constants.ts:120-122).
 - Desktop (public Electron app): the same hosted web page; the retained Tauri build opens it in the browser through 'Manage plugins' (apps/desktop/src/features/settings/cloud/CloudPluginsSection.tsx:7,45).
 - Mobile: Customize > Plugins > plugin > 'Install' (apps/mobile/src/features/plugins/PluginDetailScreen.tsx:369).
 - CLI: agi plugin install <source>, agi plugin configure <name>, agi plugin login <name> (apps/cli/src/lib.rs:2017-2060).

@@ -136,7 +136,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** When creating a scheduled task, the user sets how it repeats (once, daily, weekly, monthly or a custom rule) and the schedule runs on that cadence.
 - **Code:** done. Evidence present: apps/web/features/schedules/components/ScheduleForm.tsx:312; apps/web/lib/services/schedule-service.ts:807; apps/web/features/schedules/components/SchedulesPage.tsx:278
-- **Where to find it:** Schedules page > new schedule form > Repeat Every (labels found in the code)
+- **Where to find it:** Schedules page > new schedule form > Repeat Every (path not confirmed in the code; trust the screen)
 - **Needs:** a signed-in account
 - **Steps:**
   1. Open the schedules page (the sidebar label was not confirmed) and start a new schedule.
@@ -337,10 +337,10 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** One view states in plain language what the assistant or a connected app is allowed to do (scopes, autonomy, allowed sites or tools).
 - **Code:** done. Evidence present: apps/web/features/connectors/components/ConnectorScopeList.tsx:49; apps/web/features/connectors/components/ConnectorScopeList.tsx:37; apps/web/features/connectors/components/ConnectorScopeList.tsx:74; apps/web/features/connectors/hooks/useConnectorsSettingsAdapter.tsx:1256
-- **Where to find it:** Settings > Connectors > select a connector > "Permissions requested" panel (labels found in the code)
+- **Where to find it:** Settings > Plugins > Connectors > select a connector > "Permissions requested" panel (labels found in the code)
 - **Needs:** a Free account or paid account; a connector that uses OAuth scopes (otherwise a short "This provider does not use OAuth scopes" message shows)
 - **Steps:**
-  1. Open Settings and click "Connectors".
+  1. Open Settings and click Plugins, then the Connectors filter.
   2. Click a connector that shows a permission list.
   3. Read the "Permissions requested" list: each scope has a sentence and a "Read" or "Write" badge.
   4. Read the "Before you connect" notice and the "Tool permissions" button for the allowed tools.
@@ -363,10 +363,10 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** Each integration shows a card with its connection state (connected, expired, not connected) and the action to connect or disconnect.
 - **Code:** done. Evidence moved: packages/ui/ui/src/directory/ConnectorDetailView.tsx (text found, layout changed); packages/ui/ui/src/directory/ConnectorDetailView.tsx:323; apps/web/features/connectors/hooks/useConnectorsSettingsAdapter.tsx:686 (quoted code not found in the file now); packages/ui/ui/src/settings-modal/SettingsModal.tsx:2250
-- **Where to find it:** Settings > Connectors > each connector card (status shown as "Connected", "Not connected" or "Reconnect") (labels found in the code)
+- **Where to find it:** Settings > Plugins > Connectors > each connector card (status shown as "Connected", "Not connected" or "Reconnect") (labels found in the code)
 - **Needs:** a paid account or a Free account; an outside account for a real connection (Google, GitHub or similar); an expired connection to see "Reconnect"
 - **Steps:**
-  1. Open Settings and click "Connectors".
+  1. Open Settings and click Plugins, then the Connectors filter.
   2. Use the tabs "All", "Connected" and "Not connected" to filter the list.
   3. Open a connector; the header button shows "Connected" when linked, or "Reconnect" when the grant needs reconnecting.
   4. For a connected connector, check the "Disconnect" action; for a not-connected one, check the connect action.

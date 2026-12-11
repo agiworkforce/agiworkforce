@@ -96,7 +96,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Expected:** The user can choose Auto so the product picks a model per message.
 - **Code:** done. Evidence present: apps/web/features/chat/components/Composer/ComposerFooter.tsx:1636; apps/web/features/chat/components/Composer/ComposerFooter.tsx:205; apps/web/features/chat/components/Composer/ComposerFooter.tsx:1171
 - **Earlier check in the running app:** UI_ONLY: E035 [UI_ONLY; labels and badges]: Picker shows OpenRouter Free Auto and free-pool models; unavailable routes disabled with explanation, available routes show quota expiration. No claim those routes generate successfully.
-- **Where to find it:** New chat > composer footer model button > first row "Auto" in the list (guidance text "Picks the best model for each message"). (labels found in the code)
+- **Where to find it:** New chat > composer footer model button > first row "Auto" in the list (guidance text "Picks the best model for each message"). (path not confirmed in the code; trust the screen)
 - **Steps:**
   1. Open the model list from the composer footer model button.
   2. Click the first row, the Auto row.
@@ -278,7 +278,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** The user can set a preferred response length (shorter or longer answers).
 - **Code:** done. Evidence present: apps/web/features/chat/components/Composer/StyleSelector.tsx:258; apps/web/features/chat/components/Composer/ChatComposerNew.tsx:3923; apps/web/features/chat/components/Composer/ComposerFooter.tsx:1433
-- **Where to find it:** New chat > composer footer "Style" button > "Response Length" row (Brief, Default, Thorough). Also Settings > Personalization > "Response length". (labels found in the code)
+- **Where to find it:** New chat > composer footer "Style" button > "Response Length" row (Brief, Default, Thorough). Also Settings > Personalization > "Response length". (path not confirmed in the code; trust the screen)
 - **Steps:**
   1. Click the "Style" button in the composer footer.
   2. Find the "Response Length" row.

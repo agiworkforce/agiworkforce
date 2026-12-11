@@ -61,7 +61,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Where to find it**
 
-- Web: Settings > Appearance > 'Chat font' (Default, Sans, Serif, Dyslexic friendly) and 'Chat text size' (Small, Default, Large) (apps/web/features/settings/sections/AppearanceSection.tsx:190-225 region, :215).
+- Web: Settings > General > Appearance > 'Chat font' (Default, Sans, Serif, Dyslexic friendly) and 'Chat text size' (Small, Default, Large) (apps/web/features/settings/sections/AppearanceSection.tsx:190-225 region, :215).
 - Desktop: the same hosted web page (doc: AGENTS.md section 5).
 - Mobile: the app follows the phone's text size (apps/mobile/src/shared/components/TextScaleBoundary.tsx); the code settings screen has 'Code font' and 'Transcript font' rows (apps/mobile/src/features/settings/code/index.tsx:203,216). Which menu row opens that screen is unknown.
 - CLI: no text-size control; the terminal's own font applies (none found in the code).

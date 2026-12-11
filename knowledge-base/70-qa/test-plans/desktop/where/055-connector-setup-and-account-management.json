@@ -19,12 +19,12 @@
   "reachable": "yes",
   "steps": [
    "Open Settings (Mac menu bar Settings\u2026 or Command+,).",
-   "Click Connectors in the Settings list.",
+   "Click Plugins in the Settings list, then the Connectors filter.",
    "Click Add, then click Browse connectors.",
    "Look for a catalogue of connector cards, each with its name and a state (Connected or Connect).",
    "Click one connector and check its Made by row for the publisher."
   ],
-  "where": "Settings > Connectors > Add > Browse connectors"
+  "where": "Settings > Plugins > Connectors > Add > Browse connectors"
  },
  "S55.02": {
   "labels": [
@@ -41,12 +41,12 @@
   "note": "The Settings table search matches name and description only; the Browse connectors search also matches publisher and category; neither matches tool names as Expected says.",
   "reachable": "yes",
   "steps": [
-   "Open Settings and click Connectors.",
+   "Open Settings and click Plugins, then the Connectors filter.",
    "Click the search box at the top right of the connector list.",
    "Type part of a name, for example Gmail.",
    "Look for the list narrowing to matching rows, then clear the box to see all connectors again."
   ],
-  "where": "Settings > Connectors > Search connectors\u2026"
+  "where": "Settings > Plugins > Connectors > Search connectors\u2026"
  },
  "S55.03": {
   "labels": [
@@ -67,12 +67,12 @@
   "note": "The Category group only appears when the catalogue has at least two categories.",
   "reachable": "yes",
   "steps": [
-   "Open Settings, click Connectors, then Add and Browse connectors.",
+   "Open Settings, click Plugins, then the Connectors filter, then Add and Browse connectors.",
    "Click Filter by.",
    "Under Category, pick one (for example Productivity).",
    "Look for the list showing only connectors in that category, then click Clear filters to reset."
   ],
-  "where": "Settings > Connectors > Browse connectors > Filter by > Category"
+  "where": "Settings > Plugins > Connectors > Browse connectors > Filter by > Category"
  },
  "S55.04": {
   "labels": [
@@ -93,13 +93,13 @@
   "note": "",
   "reachable": "yes",
   "steps": [
-   "Open Settings, Connectors, then Add and Browse connectors.",
+   "Open Settings, Plugins, Connectors, then Add and Browse connectors.",
    "Click any connector name or card.",
    "Read the description and the Categories, Made by, Author and Sign-in rows (Sign-in shows Required or None).",
    "Check the Connector URL and More info links, the Tools list, and the note Only use connectors you trust.",
    "Compare with Expected: description, publisher, sign-in requirement, tools and links should all be present."
   ],
-  "where": "Settings > Connectors > Browse connectors > click a connector name"
+  "where": "Settings > Plugins > Connectors > Browse connectors > click a connector name"
  },
  "S55.05": {
   "labels": [
@@ -121,7 +121,7 @@
    "Connect the connector, reopen it, and find the Live MCP capabilities section.",
    "Check that the tools, resources and prompts it lists match the list you saw before connecting."
   ],
-  "where": "Settings > Connectors > Browse connectors > click a connector > Tools"
+  "where": "Settings > Plugins > Connectors > Browse connectors > click a connector > Tools"
  },
  "S55.06": {
   "labels": [
@@ -138,13 +138,13 @@
   "note": "For connectors without a provider scope list, the text says the exact permissions are named on the provider's own consent screen.",
   "reachable": "yes",
   "steps": [
-   "Open Settings and click Connectors.",
+   "Open Settings and click Plugins, then the Connectors filter.",
    "Click a connector that is not connected.",
    "Read the Before you connect box and the Permissions requested list, which shows a Read or Write badge for each permission.",
    "Click Connect and read the dialog titled Connect <name>? that lists the permissions.",
    "Compare with Expected: the text should say in plain language what the connector can read and change."
   ],
-  "where": "Settings > Connectors > click a connector that is not connected yet"
+  "where": "Settings > Plugins > Connectors > click a connector that is not connected yet"
  },
  "S55.07": {
   "labels": [
@@ -161,12 +161,12 @@
   "note": "The consent dialog is opened from apps/web/features/connectors/lib/open-connector-authorization.ts before the authorization starts.",
   "reachable": "yes",
   "steps": [
-   "Open Settings and click Connectors.",
+   "Open Settings and click Plugins, then the Connectors filter.",
    "Click Connect on a connector row, or open the connector and click Connect.",
    "In the dialog titled Connect <name>? click Allow.",
    "Look for the connector to move to its connected state, or for the provider sign-in page to open."
   ],
-  "where": "Settings > Connectors > Connect"
+  "where": "Settings > Plugins > Connectors > Connect"
  },
  "S55.08": {
   "labels": [
@@ -183,13 +183,13 @@
   "note": "Only the code path was traced; the stored grant after the callback was not checked in the UI.",
   "reachable": "yes",
   "steps": [
-   "Open Settings and click Connectors.",
+   "Open Settings and click Plugins, then the Connectors filter.",
    "Click Connect on an OAuth connector such as Google Drive.",
    "In the dialog click Allow.",
    "Look for the provider's own consent page to open; approve there.",
    "Return to the app and look for the connector shown as connected."
   ],
-  "where": "Settings > Connectors > Connect (an OAuth connector such as Google Drive)"
+  "where": "Settings > Plugins > Connectors > Connect (an OAuth connector such as Google Drive)"
  },
  "S55.09": {
   "labels": [
@@ -210,12 +210,12 @@
   "note": "",
   "reachable": "yes",
   "steps": [
-   "Open Settings, Connectors, then click the API key connector.",
+   "Open Settings, Plugins, Connectors, then click the API key connector.",
    "Click Add API key.",
    "Type a key into the API key field and click Test and save.",
    "Look for the message Connected. with the tool count, and for the key to be stored (the form says it is stored encrypted)."
   ],
-  "where": "Settings > Connectors > click a connector that uses an API key > Add API key"
+  "where": "Settings > Plugins > Connectors > click a connector that uses an API key > Add API key"
  },
  "S55.11": {
   "labels": [
@@ -258,12 +258,12 @@
   "note": "",
   "reachable": "yes",
   "steps": [
-   "Open Settings, Connectors, then Add and Browse connectors.",
+   "Open Settings, Plugins, Connectors, then Add and Browse connectors.",
    "Click a connector that is connected.",
    "Find the Connected account heading and the row under it.",
    "Look for the account name (email or login). If the provider sent no name, the text says The provider did not share the account name."
   ],
-  "where": "Settings > Connectors > Browse connectors > click a connected connector > Connected account"
+  "where": "Settings > Plugins > Connectors > Browse connectors > click a connected connector > Connected account"
  },
  "S55.14": {
   "labels": [
@@ -280,7 +280,7 @@
    "Look at the Connected account row for the sign-in identity (email or login).",
    "Look for any domain or workspace name next to it."
   ],
-  "where": "Settings > Connectors > Browse connectors > click a connected connector > Connected account"
+  "where": "Settings > Plugins > Connectors > Browse connectors > click a connected connector > Connected account"
  },
  "S55.17": {
   "labels": [
@@ -298,7 +298,7 @@
    "Read each row and its Read or Write badge.",
    "Compare with the Permissions requested list shown before connecting (S55.06)."
   ],
-  "where": "Settings > Connectors > Browse connectors > click a connected connector > Permissions granted"
+  "where": "Settings > Plugins > Connectors > Browse connectors > click a connected connector > Permissions granted"
  },
  "S55.18": {
   "labels": [
@@ -319,12 +319,12 @@
   "note": "The health section reads call statistics from the last hour; it does not itself say needs reauthorization.",
   "reachable": "yes",
   "steps": [
-   "Open Settings, Connectors, then Add and Browse connectors.",
+   "Open Settings, Plugins, Connectors, then Add and Browse connectors.",
    "Click a connector and scroll to the Connector health section.",
    "Read the state for the connector: Responding, Degraded, Not responding or Not called yet.",
    "Click Refresh and check the call counts. A connector that needs reconnecting shows a Reconnect button on its row instead."
   ],
-  "where": "Settings > Connectors > Browse connectors > click a connector > Connector health"
+  "where": "Settings > Plugins > Connectors > Browse connectors > click a connector > Connector health"
  },
  "S55.20": {
   "labels": [
@@ -350,7 +350,7 @@
    "Click Reconnect and check that the provider's consent page opens again.",
    "Look for the connector to return to connected, with its tool permissions still set."
   ],
-  "where": "Settings > Connectors > click a connector whose grant has expired or was revoked (for example Google Drive) > Reconnect"
+  "where": "Settings > Plugins > Connectors > click a connector whose grant has expired or was revoked (for example Google Drive) > Reconnect"
  },
  "S55.21": {
   "labels": [],
@@ -371,12 +371,12 @@
   "note": "The dialog says you can connect it again later; the trust copy says Disconnect deletes its saved per-tool permissions.",
   "reachable": "yes",
   "steps": [
-   "Open Settings, click Connectors, then click a connected connector.",
+   "Open Settings, click Plugins, then the Connectors filter, then click a connected connector.",
    "Click Disconnect.",
    "In the dialog titled Disconnect <name>? read the warning and click Disconnect.",
    "Look for the connector to show Connect again and for the assistant to stop using it in a new chat."
   ],
-  "where": "Settings > Connectors > click a connected connector > Disconnect"
+  "where": "Settings > Plugins > Connectors > click a connected connector > Disconnect"
  },
  "S55.23": {
   "labels": [
@@ -427,7 +427,7 @@
    "Use the bulk control for that group to set Deny, or set Deny on each write tool.",
    "Look in a chat for the assistant to be unable to run those write tools."
   ],
-  "where": "Settings > Connectors > click a connected connector > Tool permissions > Write and delete tools"
+  "where": "Settings > Plugins > Connectors > click a connected connector > Tool permissions > Write and delete tools"
  },
  "S55.27": {
   "labels": [
@@ -453,7 +453,7 @@
    "Click Allow (Always run without asking), Ask (Needs approval each time) or Deny (Never run this tool).",
    "Look for the chosen option to be highlighted and saved, and for a chat to follow it."
   ],
-  "where": "Settings > Connectors > click a connected connector > Tool permissions"
+  "where": "Settings > Plugins > Connectors > click a connected connector > Tool permissions"
  },
  "S55.28": {
   "labels": [
@@ -470,12 +470,12 @@
   "note": "The copy says fetched data follows the chat's retention; no fixed number of days is shown.",
   "reachable": "yes",
   "steps": [
-   "Open Settings, click Connectors, then click a connector that is not connected.",
+   "Open Settings, click Plugins, then the Connectors filter, then click a connector that is not connected.",
    "Read the Before you connect box.",
    "Find What it fetches stays with the chat and read it.",
    "Compare with Expected: it says what is stored and for how long."
   ],
-  "where": "Settings > Connectors > click a connector that is not connected > Before you connect"
+  "where": "Settings > Plugins > Connectors > click a connector that is not connected > Before you connect"
  },
  "S55.29": {
   "labels": [],

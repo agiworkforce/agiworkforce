@@ -145,7 +145,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Expected:** A user exports a conversation from the chat header and the browser downloads it as Markdown, PDF, DOCX, HTML or JSON; files and artifacts download too.
 - **Code:** done. Evidence present: apps/web/features/chat/pages/WebChatPage.tsx:7408; apps/web/features/chat/pages/WebChatPage.tsx:7934; apps/web/features/chat/components/dialogs/EnhancedExportDialog.tsx:138
 - **Earlier check in the running app:** PASS: E041 [PASS; Rendered code label, copied code, and verified Markdown download]: Actual generated answer renders heading, bold/italic, lists, quote, inline/fenced code, table, link and math. Copied answer matched exact token and Copy code returned function. Markdown export downloaded to Downloads and inspected with all six messages, title, timestamps and formatting; browser download event missed this download (instrument gap). Strikethrough not tested.
-- **Where to find it:** Open a conversation > "Conversation options" menu > "Export…" > choose a format > Export (labels found in the code)
+- **Where to find it:** Open a conversation > "Conversation options" menu > "Export…" > choose a format > Export (some labels not found in the code; trust the screen)
 - **Needs:** a conversation with messages
 - **Steps:**
   1. Open a conversation with a few messages.

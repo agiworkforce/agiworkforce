@@ -33,7 +33,7 @@ Requirement items for this area: [10-requirements/capabilities/054-plugin-market
 
 ## How this area works in the code
 
-1. **Find the area in settings.** The Customize group in the settings navigation lists Skills, Connectors and Plugins. The chat customize route only redirects to the matching settings section. (`packages/ui/ui/src/settings-nav.ts:376-378`, `apps/web/app/chat/customize/page.tsx:5`)
+1. **Find the area in settings.** Web Settings has one Plugins entry (no Customize group) that lists connectors, skills and plugins together, with an All, Connectors, Skills filter and a Browse plugins directory. The old Skills and Connectors addresses open it on their kind, and the chat customize route redirects to them. Desktop's cloud settings modal still shows the Customize group. (`apps/web/features/settings/components/web-settings-navigation.ts`, `apps/web/features/directory/components/PluginsPane.tsx`, `apps/web/app/chat/customize/page.tsx:5`)
 2. **Load the directory and install state.** The directory hook loads the catalogue and the user's installs in one place. It keeps the plugin page state and the settings target. (`apps/web/features/directory/hooks/useDirectoryAdapter.ts:341`, `apps/web/features/directory/hooks/useDirectoryAdapter.ts:910`, `apps/web/features/directory/hooks/useDirectoryAdapter.ts:1013`)
 3. **Install request reaches the server.** The install route checks the request token, applies a rate limit, validates the plugin id, and then runs the workspace and dependency gates before it plans and writes the install. (`apps/web/app/api/plugins/installations/route.ts:45-80`)
 4. **Gates decide if the install is allowed.** The workspace feature check for plugins (and skills for authored plugins) runs first. Then each plugin is checked against the organization policy. (`apps/web/features/plugins/server/directory/install-gate.ts:12-49`, `apps/web/lib/services/connector-policy-gate.ts:217-223`)
@@ -48,7 +48,7 @@ Requirement items for this area: [10-requirements/capabilities/054-plugin-market
 
 | File | Role |
 |---|---|
-| `packages/ui/ui/src/settings-nav.ts` | Defines the Customize group and the Tools group where Skills, Connectors and Plugins appear. |
+| `packages/ui/ui/src/settings-nav.ts` | Defines the Customize group the desktop renderer still shows; web folds it into one Plugins entry in `web-settings-navigation.ts`. |
 | `packages/ui/ui/src/directory/PluginDetailView.tsx` | Plugin detail page: included items, permissions, scan, compatibility, enable switch, settings, install and update actions. |
 | `packages/ui/ui/src/directory/DirectoryPanel.tsx` | Directory list panel shared by web and desktop. |
 | `apps/web/features/directory/hooks/useDirectoryAdapter.ts` | Client hook that loads the catalogue and installs and runs install, enable, update, uninstall and settings actions. |
@@ -84,7 +84,7 @@ Plan gates, flags and settings that turn parts of this area on or off.
 - **Plugin dependency refusal**: Refuses install when a required plugin is blocked. (apps/web/app/api/plugins/installations/route.ts:57-67; install-gate.ts:pluginDependencyRefusal)
 - **Mobile skills feature flag**: When false, skill calls on mobile throw Skills are not available on Mobile. (apps/mobile/lib/v1FeatureFlags.ts:20 (set to true); checked in apps/mobile/src/features/skills/service.ts (assertSkillsAvailable))
 - **CLI plugins.require_signed setting**: When on, unsigned plugins are refused unless the user passes the unsafe flag. Trusted publishers list is also read here. (apps/cli/src/features/plugins/plugins.rs:273-278, 554, 570, 580; flags in apps/cli/src/lib.rs:2034 and :2383)
-- **Settings group placement**: Decides where Skills, Connectors and Plugins appear in the settings menu. (packages/ui/ui/src/settings-nav.ts:251-254 (Tools group), :376-378 (Customize group))
+- **Settings group placement**: Decides where Skills, Connectors and Plugins appear in the settings menu. (web: one Plugins entry from apps/web/features/settings/components/web-settings-navigation.ts; desktop renderer: packages/ui/ui/src/settings-nav.ts Customize group)
 
 ## Shared between apps
 

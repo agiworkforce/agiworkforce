@@ -61,7 +61,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 **Where to find it**
 
 - Web: Settings, Capabilities, section 'Tool approvals' with three radio options; above it Local access and below it Approval history (apps/web/features/settings/sections/CapabilitiesSection.tsx:213-219; apps/web/features/settings/components/ToolApprovalDefaultsPanel.tsx:92-153).
-- Web: Settings, Connectors, open a connector, 'Tool permissions' (apps/web/features/connectors/hooks/useConnectorsSettingsAdapter.tsx:95, 1245-1253). Each tool shows Allow, Ask or Deny; the draft names (Always allow, Needs approval, Blocked) are database values, not button labels (apps/web/features/connectors/components/ToolPermissionsPanel.tsx:64-92).
+- Web: Settings, Plugins, Connectors, open a connector, 'Tool permissions' (apps/web/features/connectors/hooks/useConnectorsSettingsAdapter.tsx:95, 1245-1253). Each tool shows Allow, Ask or Deny; the draft names (Always allow, Needs approval, Blocked) are database values, not button labels (apps/web/features/connectors/components/ToolPermissionsPanel.tsx:64-92).
 - Desktop: the same hosted web Settings; the Desktop runtime has its own permission decisions (see F086-11).
 - Phone: Settings, 'Action approvals' with the three options, 'Recommended' on the ask option, and an approval history (apps/mobile/app/(app)/settings/auto-approve.tsx:30-80).
 - CLI: during first-run setup 'Default permission mode' offers Default, Auto, Plan (apps/cli/src/onboarding.rs:737-772, 960-969); an organization policy can pin it.

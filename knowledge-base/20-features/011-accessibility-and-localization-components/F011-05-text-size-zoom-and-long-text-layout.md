@@ -60,7 +60,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Where to find it**
 
-- Web and Desktop: Settings, Appearance, row 'Chat text size' with options Small, Default, Large (apps/web/features/settings/sections/AppearanceSection.tsx:211-229).
+- Web and Desktop: Settings, General, Appearance, row 'Chat text size' with options Small, Default, Large (apps/web/features/settings/sections/AppearanceSection.tsx:211-229).
 - Browser zoom: browser feature; layout tiers in apps/web/shared/components/layout/app-shell-layout.ts:20-40.
 - Mobile: no in-app text size setting; follows the device Text Size (doc: docs/decisions/2026-11-13-founder-decisions.md:80-82).
 - VS Code: text follows the editor font size (webviewContent.ts:230-236).

@@ -2,7 +2,7 @@
 id: "F013-08"
 type: "feature"
 title: "Prompt history and prompt suggestions"
-aliases: ["Prompt history", "history.txt", "Up arrow recall", "Follow-up suggestions", "Related questions", "Show follow-up suggestions in chats", "Suggested follow-ups"]
+aliases: ["Prompt history", "history.txt", "Up arrow recall", "Follow-up suggestions", "Related questions", "Suggest follow-ups after web searches", "Suggested follow-ups"]
 area: "13 Composer text interaction"
 available_on: ["web", "desktop", "mobile", "cli", "vscode"]
 implementation: {web: "partial", desktop: "partial", mobile: "partial", cli: "partial", vscode: "built", chrome: "missing"}
@@ -62,7 +62,7 @@ Where the two disagree on whether the feature exists on an app, the case is list
 
 - CLI: the TUI composer, keys Up and Down (apps/cli/src/tui/tui_app.rs:4184,4196); the line REPL also uses history.txt (apps/cli/src/repl/mod.rs:236).
 - Web and Desktop: pills under the last reply, group named 'Follow-up suggestions' with a 'Hide' button (apps/web/features/chat/components/FollowUpSuggestions.tsx).
-- Web and Desktop setting: 'Show follow-up suggestions in chats' (apps/web/features/settings/sections/GeneralSection.tsx:631).
+- Web and Desktop setting: 'Suggest follow-ups after web searches' (apps/web/features/settings/sections/GeneralSection.tsx:631).
 - Mobile: chips under the last Cloud answer (apps/mobile/app/(app)/chat/[id].tsx:2597).
 - VS Code: follow-up buttons in the native chat panel: Explain the selected code, Fix issues in the selection, Generate tests (apps/extension-vscode/src/features/chat-participant/chatParticipant.ts:685).
 
@@ -165,7 +165,7 @@ From reading the code. Not a test result.
 | endpoint | POST follow-ups | `apps/web/app/api/chat/conversations/[id]/messages/[messageId]/follow-ups/route.ts` | Generate or return cached suggestions. |
 | service | generateFollowUpSuggestions | `apps/web/app/api/chat/conversations/[id]/messages/lib/generate-follow-ups.ts` | Utility route admission, usage reservation, sanitising. |
 | config | followUpSuggestionsEnabled | `apps/web/shared/stores/web-settings-store.ts` | Setting, default true. |
-| component | FollowUpSuggestionsRow setting | `apps/web/features/settings/sections/GeneralSection.tsx` | The switch labelled 'Show follow-up suggestions in chats'. |
+| component | FollowUpSuggestionsRow setting | `apps/web/features/settings/sections/GeneralSection.tsx` | The switch labelled 'Suggest follow-ups after web searches'. |
 | component | FollowUpSuggestions (mobile) | `apps/mobile/src/features/chat/components/FollowUpSuggestions.tsx` | Chips with cached, fetched and fallback sets. |
 | service | fetchFollowUpSuggestions | `apps/mobile/src/features/chat/services/followUps.ts` | Calls the follow-ups endpoint. |
 | other | followupProvider | `apps/extension-vscode/src/features/chat-participant/chatParticipant.ts` | Three fixed follow-ups. |

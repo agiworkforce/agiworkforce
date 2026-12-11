@@ -77,7 +77,7 @@
     "runtimeAllow": "Consenti",
     "runtimeDecline": "Non consentire",
     "runtimeConnectorsLoading": "Verifica delle app collegate",
-    "runtimeConnectorNotConnected": "Non collegata. Collegala in Impostazioni, Connettori, per usare questa parte dell'app.",
+    "runtimeConnectorNotConnected": "Non collegata. Collegala in Impostazioni, Plugin, Connettori, per usare questa parte dell'app.",
     "runtimeToolNeedsApproval": "Chiede conferma prima di ogni uso, quindi questa app non può usarla.",
     "runtimeToolBlocked": "Bloccata nelle tue impostazioni.",
     "runtimeManageConnectors": "App collegate",

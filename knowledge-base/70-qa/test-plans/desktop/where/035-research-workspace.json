@@ -167,11 +167,11 @@
     "text": "Connectors"
    }
   ],
-  "needs": "a connected work app account (for example one connected under Settings > Connectors)",
+  "needs": "a connected work app account (for example one connected under Settings > Plugins > Connectors)",
   "note": "The \"Connected app\" option appears only when at least one connector is connected and allowed; read permission is enforced server-side.",
   "reachable": "yes",
   "steps": [
-   "In Settings, open \"Connectors\" and connect a work app.",
+   "In Settings, open Plugins, then the Connectors filter and connect a work app.",
    "Send a Deep Research question and wait for the plan card.",
    "In \"Add a source\", choose \"Connected app\", then pick the app in \"Choose an app\" and click \"Add\".",
    "Press \"Start research\" and check the app's name appears in the run's sources."

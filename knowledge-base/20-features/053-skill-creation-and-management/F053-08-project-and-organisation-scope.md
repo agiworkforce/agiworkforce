@@ -63,7 +63,7 @@ Where the two disagree on whether the feature exists on an app, the case is list
 
 - CLI: folder .agiworkforce/skills in the project; prompt on terminal; '/skills-toggle' to turn skills off; project file .agiworkforce/disabled-skills.json (apps/cli/src/skills.rs:111-125; apps/cli/src/tui/tui_app.rs:4520).
 - VS Code: command-palette Skills manager; 'Create a skill' opens a quick pick titled '<product>, New skill' with 'Personal' and 'This project'; item '$(shield) Allow this folder’s project skills' (apps/extension-vscode/src/features/surfaces/skillAuthoring.ts:33-50; capabilityManagement.ts:250-254).
-- Web and Desktop: Settings, Skills, skill editor (edit mode) shows the section 'Share with your workspace' for workspace admins (apps/web/features/skills/components/SkillEditorDialog.tsx:264-304).
+- Web and Desktop: Settings, Plugins, Skills, skill editor (edit mode) shows the section 'Share with your workspace' for workspace admins (apps/web/features/skills/components/SkillEditorDialog.tsx:264-304).
 - Mobile, Chrome: no project or workspace scope control found.
 
 **Before you start**

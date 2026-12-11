@@ -60,7 +60,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Where to find it**
 
-- Web: 'Needs reconnecting' under 'Connected account' (ConnectorAccountSummary.tsx:30); notification titled 'Reconnect <name>' targeting Settings, Connectors (oauth-access.ts:39-54); outcome announcer action label 'Reconnect' (features/connectors/components/ConnectorOutcomeAnnouncer.tsx:33).
+- Web: 'Needs reconnecting' under 'Connected account' (ConnectorAccountSummary.tsx:30); notification titled 'Reconnect <name>' targeting Settings, Plugins, Connectors (oauth-access.ts:39-54); outcome announcer action label 'Reconnect' (features/connectors/components/ConnectorOutcomeAnnouncer.tsx:33).
 - CLI: 'agi connectors' shows 'needs reconnecting: open <url>' or 'connected since <date>, <health>' (apps/cli/src/cloud/connectors.rs:176-205).
 - Mobile: connect card in chat and connector detail screen (labels unknown).
 - Health data: GET /api/connectors/health (app/api/connectors/health/route.ts:17-32) and per-connector 'health' in GET /api/connectors (route.ts:333-360).

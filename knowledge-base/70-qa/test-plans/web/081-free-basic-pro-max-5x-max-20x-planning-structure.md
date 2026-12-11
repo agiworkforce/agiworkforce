@@ -173,7 +173,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** Plans carry caps specific to a model class (flagship models get their own weekly cap), shown to users and enforced on admission.
 - **Code:** done. Evidence moved: apps/web/features/settings/sections/UsageSection.tsx:1383; apps/web/lib/services/managed-usage-request-service.ts:454; apps/web/lib/server/managed-usage-policy.ts:16 (quoted code not found in the file now); apps/web/app/pricing/page.tsx:710 (quoted code not found in the file now)
-- **Where to find it:** Settings > Usage (flagship weekly bar) (labels found in the code)
+- **Where to find it:** Settings > Usage (flagship weekly bar) (some labels not found in the code; trust the screen)
 - **Needs:** a paid account, since the flagship bar shows only when the plan has one
 - **Steps:**
   1. Open Settings and click Usage

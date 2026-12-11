@@ -189,7 +189,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** A segmented control (a small set of mutually exclusive options shown as joined segments) is used in shipped UI.
 - **Code:** done. Evidence present: apps/web/features/code/CloudCodePage.module.css:82; apps/web/features/code/components/CodeRail.tsx:375; apps/web/app/chat/page.tsx:16
-- **Where to find it:** Code > top of the left rail: the two-part icon control (Code and Go to chat) (labels found in the code)
+- **Where to find it:** Code > top of the left rail: the two-part icon control (Code and Go to chat) (some labels not found in the code; trust the screen)
 - **Needs:** access to the Code area
 - **Steps:**
   1. Open the Code area from the app.
@@ -201,7 +201,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** A single-select menu (choose one value from a list) is used in shipped UI.
 - **Code:** done. Evidence present: apps/web/features/chat/components/dialogs/GlobalSearchDialog.tsx:561; apps/web/features/chat/components/dialogs/GlobalSearchDialog.tsx:563
-- **Where to find it:** Search (the search dialog) > filter toggle > Message Type (labels found in the code)
+- **Where to find it:** Search (the search dialog) > filter toggle > Message Type (some labels not found in the code; trust the screen)
 - **Needs:** a conversation with several messages from you and the assistant
 - **Steps:**
   1. Open the search dialog from the app.
@@ -248,7 +248,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** A numeric stepper (number field with increment/decrement) is used in shipped UI.
 - **Code:** done. Evidence present: apps/web/features/schedules/components/ScheduleForm.tsx:346; apps/web/features/schedules/components/ScheduleForm.tsx:352
-- **Where to find it:** Scheduled > New task > Repeat Every (labels found in the code)
+- **Where to find it:** Scheduled > New task > Repeat Every (some labels not found in the code; trust the screen)
 - **Steps:**
   1. Open Scheduled from the sidebar and click New task.
   2. Find the Repeat Every box with an interval recurrence.
@@ -284,7 +284,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** A time picker (native or custom time control) is used where a time is entered in shipped UI.
 - **Code:** done. Evidence present: apps/web/features/schedules/components/ScheduleForm.tsx:391; apps/web/features/schedules/components/ScheduleForm.tsx:394
-- **Where to find it:** Scheduled > New task > Local Time (labels found in the code)
+- **Where to find it:** Scheduled > New task > Local Time (some labels not found in the code; trust the screen)
 - **Steps:**
   1. Open Scheduled and click New task.
   2. Choose a recurrence of daily, weekly or monthly.
@@ -295,7 +295,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** A time zone picker (searchable list of zones, defaulting to the device zone) is used where schedules take a zone.
 - **Code:** done. Evidence present: apps/web/features/schedules/components/ScheduleForm.tsx:64; apps/web/features/schedules/components/ScheduleForm.tsx:122; apps/web/features/schedules/components/ScheduleForm.tsx:514; apps/web/features/schedules/components/ScheduleForm.tsx:523; apps/web/features/schedules/lib/schedule-form.ts:77
-- **Where to find it:** Scheduled > New task > Time Zone (labels found in the code)
+- **Where to find it:** Scheduled > New task > Time Zone (some labels not found in the code; trust the screen)
 - **Steps:**
   1. Open Scheduled and click New task.
   2. Check the Time Zone box already holds your device zone (the code uses the browser's zone, with UTC as fallback).

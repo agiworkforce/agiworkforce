@@ -46,7 +46,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 **Problems it solves**
 
 - See which skills ship with every account before signing in (apps/web/app/skills/SignedOutSkills.tsx:21-26)
-- Skill descriptions written for the model are shortened into one buyer-readable line (apps/web/app/skills/public-skill-summary.ts:24-35)
+- Skill descriptions written for the model are shortened into one buyer-readable line (apps/web/features/skills/lib/public-skill-summary.ts:24-35)
 - Start from an example without a blank page
 
 **Use cases**
@@ -158,7 +158,7 @@ From reading the code. Not a test result.
 |---|---|---|---|
 | screen | Skills page | `apps/web/app/skills/page.tsx` | Chooses between Settings redirect and public list |
 | component | SignedOutSkills | `apps/web/app/skills/SignedOutSkills.tsx` | Public skill list and sign-in surface |
-| service | publicSkillSummary | `apps/web/app/skills/public-skill-summary.ts` | Shortens skill descriptions to one line of at most 160 characters |
+| service | publicSkillSummary | `apps/web/features/skills/lib/public-skill-summary.ts` | Shortens skill descriptions to one line of at most 160 characters |
 | service | Managed skill catalogue | `apps/web/lib/services/skill-catalog-service.ts` | getManagedSkillCatalog returns executable, non-plugin skills |
 | component | SettingsModalRedirect | `apps/web/features/settings/components/SettingsModalRedirect.tsx` | Opens the skills section for signed-in accounts |
 | component | SignedOutSurface | `apps/web/shared/components/marketing/SignedOutSurface.tsx` | Shared signed-out layout with sign-in button |
@@ -230,7 +230,7 @@ What has actually been seen by a person is in the Status table above. This secti
 **Existing tests**
 
 - `apps/web/app/skills/__tests__/SkillsSignedOut.test.tsx`: Signed-out explanation in the first response, sign-up beside sign-in, built-in list, outage, empty list, signed-in redirect to the skills section, server component
-- `apps/web/app/skills/__tests__/public-skill-summary.test.ts`: Summary shortening (contents not opened)
+- `apps/web/features/skills/lib/public-skill-summary.test.ts`: Summary shortening (contents not opened)
 - `apps/web/app/skills/__tests__/skills-detail-route-orphan.test.ts`: No unlinked skills/[name] route; one skill source label projection
 - `apps/web/app/gallery/GalleryClient.test.tsx`: Filter menu and New artifact order, search, scopes, empty states, type and date filters, card thumbnails, Shared with you tab, retry and paging
 - `apps/web/app/gallery/[templateId]/TemplatePreview.test.tsx`: Both kinds of gallery example render

@@ -63,7 +63,7 @@ Where the two disagree on whether the feature exists on an app, the case is list
 
 **Where to find it**
 
-- Web: Settings > Customize > Plugins, then open a plugin (packages/ui/ui/src/settings-nav.ts:173,378; apps/web/app/chat/customize/page.tsx redirects section=plugins). Sections are headed 'Permissions' and 'Security scan' (packages/ui/ui/src/directory/constants.ts:200,203).
+- Web: Settings > Plugins, then open a plugin (packages/ui/ui/src/settings-nav.ts:173,378; apps/web/app/chat/customize/page.tsx redirects section=plugins). Sections are headed 'Permissions' and 'Security scan' (packages/ui/ui/src/directory/constants.ts:200,203).
 - Desktop (public Electron app): the same hosted web app; the retained Tauri build only shows a 'Manage plugins' button that opens the web page (apps/desktop/src/features/settings/cloud/CloudPluginsSection.tsx:7, doc: AGENTS.md section 5).
 - Mobile: Customize > Plugins > plugin page; cards 'Permissions' and 'Security scan' (apps/mobile/src/features/customize/CustomizeScreen.tsx:44; apps/mobile/src/features/plugins/PluginDetailScreen.tsx:453,459).
 - CLI: agi plugin install / info; warnings and refusals print in the terminal (apps/cli/src/lib.rs:2017; apps/cli/src/features/plugins/plugins.rs:380).

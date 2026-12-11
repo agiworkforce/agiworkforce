@@ -441,7 +441,7 @@
   "steps": [
    "In the Desktop app, open the composer plus menu and click Use the browser.",
    "Read the dialog text that says every action asks you first.",
-   "Open Settings > Voice and look at the Microphone choice.",
+   "Open Settings > Capabilities > Voice and look at the Microphone choice.",
    "Compare with Expected; no microphone permission explanation was found before the system prompt."
   ],
   "where": "Composer > plus menu > Use the browser (Desktop app)"

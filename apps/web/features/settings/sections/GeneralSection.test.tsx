@@ -150,7 +150,7 @@ describe('GeneralSection switches', () => {
   it('draws the follow-up suggestions switch as the shared switch, whose off state keeps a visible edge', () => {
     render(<GeneralSection />);
 
-    const control = screen.getByRole('switch', { name: 'Show follow-up suggestions in chats' });
+    const control = screen.getByRole('switch', { name: 'Suggest follow-ups after web searches' });
     expect(control).toHaveAttribute('data-state');
     expect(control.className).toContain(
       'data-[state=unchecked]:border-[color:var(--switch-off-edge)]',

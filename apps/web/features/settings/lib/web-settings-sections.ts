@@ -36,11 +36,63 @@ export const WEB_SETTINGS_CONTENT_SECTIONS = [
   'keyboard',
   'reflect',
   'time-focus',
+  'wellbeing',
   'slack',
   'help',
 ] as const satisfies readonly SettingsNavKey[];
 
-export type WebSettingsPane = (typeof WEB_SETTINGS_CONTENT_SECTIONS)[number];
+/**
+ * Sections that no longer have a rail entry or a pane of their own: the entry
+ * that holds them stacks their section under its own, so each is an address
+ * that opens that entry at the section's heading.
+ */
+const WEB_SETTINGS_MERGED_ADDRESS_KEYS = [
+  'appearance',
+  'keyboard',
+  'referrals',
+  'reflect',
+  'safety',
+  'security',
+  'time-focus',
+  'voice',
+] as const satisfies readonly SettingsNavKey[];
+
+export type WebSettingsMergedAddress = (typeof WEB_SETTINGS_MERGED_ADDRESS_KEYS)[number];
+
+/** The panes the web modal renders: every section it can open, less the ones stacked into another. */
+export type WebSettingsPane = Exclude<
+  (typeof WEB_SETTINGS_CONTENT_SECTIONS)[number],
+  WebSettingsMergedAddress
+>;
+
+/** Old section address to the entry that holds it now. */
+export const WEB_SETTINGS_MERGED_ADDRESSES: Readonly<
+  Record<WebSettingsMergedAddress, WebSettingsPane>
+> = {
+  security: 'account',
+  referrals: 'billing',
+  appearance: 'general',
+  keyboard: 'general',
+  voice: 'capabilities',
+  safety: 'privacy',
+  reflect: 'wellbeing',
+  'time-focus': 'wellbeing',
+};
+
+/**
+ * What each stacked entry holds, in the order its sections are stacked: the
+ * entry's own section first, then the sections folded into it.
+ */
+export const WEB_SETTINGS_STACKED_SECTIONS: Readonly<
+  Partial<Record<WebSettingsPane, readonly (WebSettingsPane | WebSettingsMergedAddress)[]>>
+> = {
+  account: ['account', 'security'],
+  billing: ['billing', 'referrals'],
+  general: ['general', 'appearance', 'keyboard'],
+  capabilities: ['capabilities', 'voice'],
+  privacy: ['privacy', 'safety'],
+  wellbeing: ['time-focus', 'reflect'],
+};
 
 /**
  * Sections that were folded into another pane. Their addresses keep working,
@@ -64,19 +116,65 @@ export const WEB_SETTINGS_TASK_SECTIONS = {
 type WebSettingsTaskSection = keyof typeof WEB_SETTINGS_TASK_SECTIONS;
 
 /** A section a link may address: a pane, or an alias that opens one. */
-export type WebSettingsContentSection = WebSettingsPane | WebSettingsSectionAlias;
+export type WebSettingsContentSection =
+  WebSettingsPane | WebSettingsSectionAlias | WebSettingsMergedAddress;
 
 export const LOCAL_MODELS_SETTINGS_SECTION: WebSettingsContentSection = 'capabilities';
 
 /**
- * Sections the shared SettingsModal shell renders itself from the adapter,
- * with no entry in `sectionContent`.
+ * Sections whose pane the web modal builds itself, outside the shared shell's
+ * `sectionContent` map. `skills` and `connectors` are addresses of the one
+ * Plugins pane, each opening it on its own kind.
  */
 export const WEB_SETTINGS_BUILT_IN_SECTIONS = [
   'connectors',
   'skills',
   'plugins',
 ] as const satisfies readonly SettingsNavKey[];
+
+export const PLUGINS_PANE_SECTION = 'plugins';
+
+export type PluginsFilter = 'all' | 'connectors' | 'skills';
+
+const PLUGINS_PANE_FILTERS: Readonly<Record<string, PluginsFilter>> = {
+  plugins: 'all',
+  connectors: 'connectors',
+  skills: 'skills',
+};
+
+function isMergedAddress(section: string): section is WebSettingsMergedAddress {
+  return Object.hasOwn(WEB_SETTINGS_MERGED_ADDRESSES, section);
+}
+
+/**
+ * The pane a section address opens. Skills and Connectors have no rail entry of
+ * their own any more, so both address the Plugins pane; a section stacked into
+ * another entry opens that entry.
+ */
+export function webSettingsPaneFor(section: string): string {
+  if (Object.hasOwn(PLUGINS_PANE_FILTERS, section)) return PLUGINS_PANE_SECTION;
+  if (isMergedAddress(section)) return WEB_SETTINGS_MERGED_ADDRESSES[section];
+  return canonicalWebSettingsSection(section);
+}
+
+/** The stacked section an address scrolls to inside its pane, or null for the top of the pane. */
+export function webSettingsAnchorFor(section: string): string | null {
+  return isMergedAddress(section) ? section : null;
+}
+
+/**
+ * Whether opening `target` from `current` stays inside the pane already on
+ * screen. A link that only scrolls to a section of the open pane loses nothing,
+ * so it must not ask to discard the pane's unsaved edits.
+ */
+export function isSamePane(current: string, target: string): boolean {
+  return webSettingsPaneFor(current) === webSettingsPaneFor(target);
+}
+
+/** The kind the Plugins pane opens on for a section address, or null for any other pane. */
+export function pluginsFilterFor(section: string): PluginsFilter | null {
+  return Object.hasOwn(PLUGINS_PANE_FILTERS, section) ? PLUGINS_PANE_FILTERS[section]! : null;
+}
 
 /**
  * Sections that exist only when the page is running inside the desktop shell.

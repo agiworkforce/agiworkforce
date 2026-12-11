@@ -166,10 +166,10 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Code:** partial. Evidence present: apps/web/lib/connectors/mcp-endpoints.ts:183
 - **Known to be unfinished:** owner: create the Google Calendar OAuth client and add the google-calendar entry with its client pair to CONNECTOR_OAUTH_PROVIDERS_JSON in Vercel; tools are declared in lib/connectors/directory/sources/first-party.json; Outlook calendar needs the Microsoft OAuth app credentials (microsoft-graph.ts:360 is wired)
 - **Needs:** production-state
-- **Where to find it:** Settings > Connectors > Google Calendar (connect it), then chat: ask what is on my calendar today. (labels found in the code)
+- **Where to find it:** Settings > Plugins > Connectors > Google Calendar (connect it), then chat: ask what is on my calendar today. (labels found in the code)
 - **Needs:** an outside account (Google)
 - **Steps:**
-  1. Open Settings and click Connectors.
+  1. Open Settings and click Plugins, then the Connectors filter.
   2. Find Google Calendar and connect it with your account.
   3. Back in a chat, type: what is on my calendar today?
   4. Press Send and look for a tool row that reads the calendar, then check the reply lists the events.
@@ -178,10 +178,10 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** The assistant can call a messaging tool to read or send messages on a connected service (e.g. Slack) after approval.
 - **Code:** done. Evidence present: apps/web/features/chat/components/messages/ToolTimeline.tsx:490; apps/web/lib/connectors/mcp-endpoints.ts:165; apps/web/app/api/llm/v1/chat/completions/route.ts:847
-- **Where to find it:** Settings > Connectors > Slack (connect it), then chat: ask the assistant to send a message to a channel and approve it when asked. (labels found in the code)
+- **Where to find it:** Settings > Plugins > Connectors > Slack (connect it), then chat: ask the assistant to send a message to a channel and approve it when asked. (labels found in the code)
 - **Needs:** an outside account (Slack)
 - **Steps:**
-  1. Open Settings, click Connectors, and connect Slack.
+  1. Open Settings, click Plugins, then the Connectors filter, and connect Slack.
   2. Back in a chat, type: send 'hello from QA' to a Slack channel you own.
   3. Press Send and wait for the approval card.
   4. Approve it and check that the tool row shows completed and the message arrives in Slack.
@@ -235,10 +235,10 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** Each tool carries a readable description and typed parameter schema that the model uses and the user can inspect.
 - **Code:** done. Evidence present: apps/web/features/connectors/components/ConnectorCapabilitiesPanel.tsx:270; apps/web/app/api/connectors/[connectorId]/capabilities/route.ts:90
-- **Where to find it:** Settings > Connectors > [a connected connector] > capabilities panel > click a name under Tools. (labels found in the code)
+- **Where to find it:** Settings > Plugins > Connectors > [a connected connector] > capabilities panel > click a name under Tools. (labels found in the code)
 - **Needs:** a connected app (Connectors)
 - **Steps:**
-  1. Open Settings and click Connectors.
+  1. Open Settings and click Plugins, then the Connectors filter.
   2. Open a connector that is connected.
   3. In the panel with the heading Tools, click a tool name.
   4. Check the description and the parameter list (name, type, required or optional) under the tool, then click Close.
@@ -303,10 +303,10 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** After tool calls run, the user can later review a record of which tool ran, with what input, and its outcome.
 - **Code:** done. Evidence present: apps/web/features/connectors/components/ToolPermissionsPanel.tsx:377; apps/web/app/api/connectors/calls/route.ts:34; packages/ui/unified-chat/src/components/ToolCallCard.tsx:461
-- **Where to find it:** Settings > Connectors > [a connected connector] > Tool permissions > Recent calls (labels found in the code)
+- **Where to find it:** Settings > Plugins > Connectors > [a connected connector] > Tool permissions > Recent calls (labels found in the code)
 - **Needs:** a connected connector that the assistant has already called
 - **Steps:**
-  1. Open Settings and choose Connectors.
+  1. Open Settings and choose Plugins, then the Connectors filter.
   2. Click a connected connector, then click "Tool permissions".
   3. Scroll to the "Recent calls" section.
   4. Read the rows: each shows an outcome word such as "Worked", "Failed" or "Blocked here".

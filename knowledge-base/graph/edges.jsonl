@@ -3747,7 +3747,7 @@
 {"from": "F002-06", "rel": "implemented_by", "to": "file:apps/web/app/sitemap-page/page.tsx", "evidence": ["apps/web/app/sitemap-page/page.tsx"], "basis": "code", "source": "capability ledger"}
 {"from": "F002-06", "rel": "implemented_by", "to": "file:apps/web/app/skills/page.tsx", "evidence": ["apps/web/app/skills/page.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F002-06", "rel": "implemented_by", "to": "file:apps/web/app/skills/SignedOutSkills.tsx", "evidence": ["apps/web/app/skills/SignedOutSkills.tsx"], "basis": "code", "source": "feature page"}
-{"from": "F002-06", "rel": "implemented_by", "to": "file:apps/web/app/skills/public-skill-summary.ts", "evidence": ["apps/web/app/skills/public-skill-summary.ts"], "basis": "code", "source": "feature page"}
+{"from": "F002-06", "rel": "implemented_by", "to": "file:apps/web/features/skills/lib/public-skill-summary.ts", "evidence": ["apps/web/features/skills/lib/public-skill-summary.ts"], "basis": "code", "source": "feature page"}
 {"from": "F002-06", "rel": "implemented_by", "to": "file:apps/web/lib/services/skill-catalog-service.ts", "evidence": ["apps/web/lib/services/skill-catalog-service.ts"], "basis": "code", "source": "feature page"}
 {"from": "F002-06", "rel": "implemented_by", "to": "file:apps/web/features/settings/components/SettingsModalRedirect.tsx", "evidence": ["apps/web/features/settings/components/SettingsModalRedirect.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F002-06", "rel": "implemented_by", "to": "file:apps/web/shared/components/marketing/SignedOutSurface.tsx", "evidence": ["apps/web/shared/components/marketing/SignedOutSurface.tsx"], "basis": "code", "source": "feature page"}
@@ -3764,7 +3764,7 @@
 {"from": "F002-06", "rel": "implemented_by", "to": "file:apps/web/app/skills/__tests__/SkillsSignedOut.test.tsx", "evidence": ["apps/web/app/skills/__tests__/SkillsSignedOut.test.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F002-06", "rel": "implemented_by", "to": "file:apps/web/app/gallery/GalleryClient.test.tsx", "evidence": ["apps/web/app/gallery/GalleryClient.test.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F002-06", "rel": "tested_by", "to": "test:apps/web/app/skills/__tests__/SkillsSignedOut.test.tsx", "evidence": ["apps/web/app/skills/__tests__/SkillsSignedOut.test.tsx"], "basis": "code", "source": "feature page"}
-{"from": "F002-06", "rel": "tested_by", "to": "test:apps/web/app/skills/__tests__/public-skill-summary.test.ts", "evidence": ["apps/web/app/skills/__tests__/public-skill-summary.test.ts"], "basis": "code", "source": "feature page"}
+{"from": "F002-06", "rel": "tested_by", "to": "test:apps/web/features/skills/lib/public-skill-summary.test.ts", "evidence": ["apps/web/features/skills/lib/public-skill-summary.test.ts"], "basis": "code", "source": "feature page"}
 {"from": "F002-06", "rel": "tested_by", "to": "test:apps/web/app/skills/__tests__/skills-detail-route-orphan.test.ts", "evidence": ["apps/web/app/skills/__tests__/skills-detail-route-orphan.test.ts"], "basis": "code", "source": "feature page"}
 {"from": "F002-06", "rel": "tested_by", "to": "test:apps/web/app/gallery/GalleryClient.test.tsx", "evidence": ["apps/web/app/gallery/GalleryClient.test.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F002-06", "rel": "tested_by", "to": "test:apps/web/app/gallery/[templateId]/TemplatePreview.test.tsx", "evidence": ["apps/web/app/gallery/[templateId]/TemplatePreview.test.tsx"], "basis": "code", "source": "feature page"}

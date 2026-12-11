@@ -81,7 +81,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Journey**
 
-1. Open Customize, Skills, Plugins or Connectors from settings, or follow a deep link.
+1. Open Settings, then Plugins (web), and pick All, Connectors or Skills, or follow a deep link; Browse plugins opens the directory. Desktop's cloud settings modal still lists Customize with Skills, Connectors and Plugins.
 2. Browse and search the directory.
 3. Press install or Connect; a connector opens the provider's authorization and returns to the settings window.
 4. After a GitHub connect, a toast reads 'GitHub connected.' or an error message.

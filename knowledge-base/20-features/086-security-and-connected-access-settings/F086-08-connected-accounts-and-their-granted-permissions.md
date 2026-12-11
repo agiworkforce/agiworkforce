@@ -61,7 +61,7 @@ Where the two disagree on whether the feature exists on an app, the case is list
 
 **Where to find it**
 
-- Web: Settings, Connectors; open a connector to see 'Permissions granted' and a 'Tool permissions' button (apps/web/features/connectors/hooks/useConnectorsSettingsAdapter.tsx:1236-1253; apps/web/features/connectors/components/ConnectorScopeList.tsx:85-110).
+- Web: Settings, Plugins, Connectors; open a connector to see 'Permissions granted' and a 'Tool permissions' button (apps/web/features/connectors/hooks/useConnectorsSettingsAdapter.tsx:1236-1253; apps/web/features/connectors/components/ConnectorScopeList.tsx:85-110).
 - Desktop: the same hosted web Connectors screen; the internal Tauri desktop modal also renders a GrantedPermissions list (apps/desktop/src/features/settings/DesktopCloudSettingsModal.tsx:878-890) but Tauri is retained internal code (doc: AGENTS.md section 5).
 - Phone: Settings connectors, open a connector; rows 'Connected', 'Granted access' and a 'Disconnect' button (apps/mobile/src/features/settings/cloud-connectors/ConnectorDetailScreen.tsx:895-925, 1177-1203).
 - CLI: 'agi connectors' lists; 'agi connectors disconnect <connector>' removes (apps/cli/src/lib.rs:1028, 1275-1279, 7377-7410).

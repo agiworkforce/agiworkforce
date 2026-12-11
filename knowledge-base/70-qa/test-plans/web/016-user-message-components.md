@@ -54,7 +54,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** A sent user message shows chips for the non-file context it carried (quoted text, connector/MCP resources, page, editor selection, @mentions).
 - **Code:** done. Evidence present: apps/web/features/chat/components/messages/MessageBubble.tsx:3132; apps/web/features/chat/components/messages/MessageContextChips.tsx:17; apps/web/lib/hooks/useChatStream.ts:4228; apps/web/features/chat/lib/mcp-context-summary.ts:11
-- **Where to find it:** Composer > Connectors, pick a prompt or a resource, then send. Or type / and pick a skill, then send (labels found in the code)
+- **Where to find it:** Composer > Connectors, pick a prompt or a resource, then send. Or type / and pick a skill, then send (some labels not found in the code; trust the screen)
 - **Needs:** a connected connector with a prompt or resource, or an available skill
 - **Steps:**
   1. Open the composer's Connectors menu and choose a prompt or resource from a connected connector.
@@ -112,7 +112,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** A sent user message can be re-sent unchanged from the message itself to get a fresh reply.
 - **Code:** done. Evidence present: apps/web/features/chat/components/messages/MessageBubble.tsx:3708; apps/web/features/chat/components/messages/MessageBubble.tsx:3717; apps/web/features/chat/pages/WebChatPage.tsx:5778; apps/web/features/chat/components/messages/ChatMessageList.tsx:1116
-- **Where to find it:** Hover your message > Retry this message (labels found in the code)
+- **Where to find it:** Hover your message > Retry this message (path not confirmed in the code; trust the screen)
 - **Needs:** a sent message; the button is disabled while a reply is still streaming
 - **Steps:**
   1. Send a message and wait for the reply to finish.

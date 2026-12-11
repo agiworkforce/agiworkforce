@@ -14,11 +14,11 @@
   "note": "The resolver itself is packages/contracts/types/src/capability-handshake/evaluator.ts and packages/ui/unified-chat/src/lib/Capabilities.tsx; whether Skills is blocked for Free was not verified.",
   "reachable": "not_from_ui",
   "steps": [
-   "Open Settings and click Skills.",
+   "Open Settings and click Plugins, then the Skills filter.",
    "If the account's plan does not include Skills, read the notice title and text.",
    "Compare with Expected: one decision drives the Skills and Plugins panes and the notice explains the denial."
   ],
-  "where": "Settings > Skills: a plan that is denied Skills shows the notice there"
+  "where": "Settings > Plugins > Skills: a plan that is denied Skills shows the notice there"
  },
  "S78.02": {
   "labels": [
@@ -452,7 +452,7 @@
  "S78.21": {
   "labels": [],
   "needs": "a microphone",
-  "note": "Searched apps/web for microphone and permission copy (use-dictation.ts, VoiceSection.tsx, rg across features, lib and app); found only The microphone could not be started. Try again. and Settings > Voice > Dictation text Speak into the composer with the microphone button. No explanation before the browser prompt was found; the Tool approvals menu in ComposerPlusMenu.tsx was not read for it.",
+  "note": "Searched apps/web for microphone and permission copy (use-dictation.ts, VoiceSection.tsx, rg across features, lib and app); found only The microphone could not be started. Try again. and Settings > Capabilities > Voice > Dictation text Speak into the composer with the microphone button. No explanation before the browser prompt was found; the Tool approvals menu in ComposerPlusMenu.tsx was not read for it.",
   "reachable": "unsure",
   "steps": [],
   "where": ""

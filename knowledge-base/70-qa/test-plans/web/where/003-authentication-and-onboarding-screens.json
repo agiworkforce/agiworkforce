@@ -226,12 +226,12 @@
   "reachable": "yes",
   "steps": [
    "Sign in, then open Settings.",
-   "Click \"Security\" in the Settings list.",
+   "Click Account in the Settings list, then scroll to Security.",
    "Find the \"Passkeys\" heading and click \"Add a passkey\".",
    "Complete the device or browser passkey prompt.",
    "Look for the new passkey listed; click \"Rename\" or \"Remove\" on it to check those controls."
   ],
-  "where": "Settings > Security > \"Passkeys\" > \"Add a passkey\""
+  "where": "Settings > Account > Security > \"Passkeys\" > \"Add a passkey\""
  },
  "S3.12": {
   "labels": [
@@ -274,13 +274,13 @@
   "note": "The confirm dialog says the change may also sign out sessions and revoke linked access.",
   "reachable": "yes",
   "steps": [
-   "Open Settings, click \"Security\", find \"Authenticator app\".",
+   "Open Settings, click Account, then scroll to Security, find \"Authenticator app\".",
    "Click \"Set up authenticator app\" (or \"Enable two-factor\" in the confirm step).",
    "Scan the QR code with an authenticator app, or use \"Copy key\".",
    "Type the 6-digit code in \"Enter the 6-digit code from the app\" and click \"Verify and enable\".",
    "Look for \"Two-factor authentication is now enabled on your account.\" Then sign out and check that sign-in asks for a code."
   ],
-  "where": "Settings > Security > \"Authenticator app\" > \"Set up authenticator app\""
+  "where": "Settings > Account > Security > \"Authenticator app\" > \"Set up authenticator app\""
  },
  "S3.14": {
   "labels": [
@@ -328,13 +328,13 @@
   "note": "Print uses the browser print path; the code shows a fallback message if printing fails.",
   "reachable": "yes",
   "steps": [
-   "Open Settings, click \"Security\", find \"Authenticator app\".",
+   "Open Settings, click Account, then scroll to Security, find \"Authenticator app\".",
    "Click \"Generate new backup codes\" and confirm in \"Replace your backup codes?\".",
    "Look for the \"Save your backup codes\" section with the codes.",
    "Click \"Copy codes\", \"Download codes\" and \"Print codes\" one at a time and check each result.",
    "Look that the codes are shown only once in this view."
   ],
-  "where": "Settings > Security > \"Authenticator app\" > \"Generate new backup codes\" (also shown during \"Set up authenticator app\")"
+  "where": "Settings > Account > Security > \"Authenticator app\" > \"Generate new backup codes\" (also shown during \"Set up authenticator app\")"
  },
  "S3.16": {
   "labels": [
@@ -382,13 +382,13 @@
   "note": "",
   "reachable": "yes",
   "steps": [
-   "Sign in, open Settings, click \"Security\".",
+   "Sign in, open Settings, click Account, then scroll to Security.",
    "Find the \"Sign-in methods\" heading.",
    "Click \"Connect\" next to Google (or GitHub) and finish the provider sign-in.",
    "Look for the row to say \"Connected as\" with your provider email.",
    "Click \"Disconnect\" to see the removal step; do not confirm unless the test needs it."
   ],
-  "where": "Settings > Security > \"Sign-in methods\" > \"Connect\" next to Google or GitHub"
+  "where": "Settings > Account > Security > \"Sign-in methods\" > \"Connect\" next to Google or GitHub"
  },
  "S3.18": {
   "labels": [
@@ -553,16 +553,16 @@
    }
   ],
   "needs": "a saved work role and an outside account for the connector",
-  "note": "Suggestions are not shown during onboarding itself; they show in Settings > Connectors and only when a work role is set.",
+  "note": "Suggestions are not shown during onboarding itself; they show in Settings > Plugins > Connectors and only when a work role is set.",
   "reachable": "yes",
   "steps": [
-   "Open Settings and click \"Connectors\".",
+   "Open Settings and click Plugins, then the Connectors filter.",
    "Look for the \"Suggested for\" heading with connector buttons.",
    "Click one suggested connector.",
    "Click its connect action and follow the guided flow.",
    "Look for the connector shown as connected."
   ],
-  "where": "Settings > \"Connectors\" > \"Suggested for\" row (appears only when a work role is saved)"
+  "where": "Settings > Plugins > Connectors > Suggested for row (appears only when a work role is saved)"
  },
  "S3.32": {
   "labels": [

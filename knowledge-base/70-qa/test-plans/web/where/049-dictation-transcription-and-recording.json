@@ -59,13 +59,13 @@
   "note": "The code does not show how the Settings window is opened from the app; the path above starts at the Settings screen.",
   "reachable": "yes",
   "steps": [
-   "Open Settings and click \"Voice\".",
+   "Open Settings and click Capabilities, then scroll to Voice.",
    "Make sure the \"Dictation\" switch is on.",
    "Open the \"Dictation language\" dropdown and choose a different language.",
    "Close Settings, click \"Start voice input\", and speak in the chosen language.",
    "Check that the transcript comes back in that language, as in Expected."
   ],
-  "where": "Settings > Voice > \"Dictation language\" (dropdown under the Dictation switch)"
+  "where": "Settings > Capabilities > Voice > \"Dictation language\" (dropdown under the Dictation switch)"
  },
  "S49.05": {
   "labels": [

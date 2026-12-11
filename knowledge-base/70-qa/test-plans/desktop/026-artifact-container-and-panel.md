@@ -373,7 +373,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** While an artifact's runtime or libraries load, the viewer shows a loading state, and a failed load is reported.
 - **Code:** done. Evidence present: infrastructure/sandbox/index.html:700; infrastructure/sandbox/index.html:920
-- **Where to find it:** Open a React artifact in the artifact viewer. While the runtime loads, the preview shows the text Loading React… and a spinner with the label Loading the preview. (labels found in the code)
+- **Where to find it:** Open a React artifact in the artifact viewer. While the runtime loads, the preview shows the text Loading React… and a spinner with the label Loading the preview. (some labels not found in the code; trust the screen)
 - **Needs:** a React artifact; a network blocker or an offline setting to see a failed load
 - **Steps:**
   1. Ask the chat for a React component artifact.

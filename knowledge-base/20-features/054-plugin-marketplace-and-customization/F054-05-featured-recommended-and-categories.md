@@ -60,7 +60,7 @@ Where the two disagree on whether the feature exists on an app, the case is list
 
 **Where to find it**
 
-- Web and Desktop: top of Settings, Customize, Plugins when not searching; heading from DIRECTORY_POPULAR_HEADINGS (packages/ui/ui/src/directory/DirectoryPanel.tsx:970-973). Exact heading text not read (unknown).
+- Web and Desktop: top of Settings, Plugins when not searching; heading from DIRECTORY_POPULAR_HEADINGS (packages/ui/ui/src/directory/DirectoryPanel.tsx:970-973). Exact heading text not read (unknown).
 - Mobile: Customize, Plugins; sections 'Popular' ('Verified plugins people install most') and 'Recommended for you' ('They use connectors you already connected') (apps/mobile/src/features/plugins/PluginsScreen.tsx:786-808).
 - CLI: 'agi marketplace recommend' (alias 'suggest') (apps/cli/src/lib.rs:2358-2362).
 - VS Code and Chrome: not available.

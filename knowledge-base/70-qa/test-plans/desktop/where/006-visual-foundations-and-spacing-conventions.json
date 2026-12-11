@@ -441,7 +441,7 @@
   "reachable": "yes",
   "steps": [
    "Click the app menu, then Settings\u2026, or press Command+,.",
-   "Click Appearance in the left list.",
+   "Click General in the left list and scroll to Appearance.",
    "Find the row labelled Motion and click Reduced.",
    "Look: the Motion row shows Reduced as pressed, and looping or moving animation in the chat and interface stops or becomes gentle. Click System to return."
   ],
@@ -466,14 +466,14 @@
     "text": "Light"
    }
   ],
-  "needs": "none (for System: access to macOS System Settings > Appearance)",
+  "needs": "none (for System: access to macOS System Settings > General > Appearance)",
   "note": "The Electron side follows the choice through nativeTheme.themeSource (apps/desktop/electron/main.ts). Code-block colour is a separate control (Code theme, applies in dark mode), so check the code block with Dark.",
   "reachable": "yes",
   "steps": [
    "Click the app menu, then Settings\u2026, or press Command+,.",
-   "Click Appearance in the left list.",
+   "Click General in the left list and scroll to Appearance.",
    "In the row labelled Theme, click Light. Look: the window, chat and code blocks turn light.",
-   "Click Dark, then System. Look: the window follows the choice; with System, change the Mac's appearance in System Settings > Appearance and check the window changes too."
+   "Click Dark, then System. Look: the window follows the choice; with System, change the Mac's appearance in System Settings > General > Appearance and check the window changes too."
   ],
   "where": "Settings\u2026 > Appearance > Theme > Light, Dark or System"
  },
@@ -501,7 +501,7 @@
   "reachable": "yes",
   "steps": [
    "Click the app menu, then Settings\u2026, or press Command+,.",
-   "Click Appearance in the left list.",
+   "Click General in the left list and scroll to Appearance.",
    "In the row labelled Contrast, open the drop-down and choose High.",
    "Look: text, borders and focus rings look stronger than before. Choose System to return."
   ],

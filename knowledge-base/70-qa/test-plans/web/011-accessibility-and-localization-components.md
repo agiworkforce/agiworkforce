@@ -139,10 +139,10 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** Text scales with the user's text-size setting (browser, OS or app) up to at least 200% without being cut off.
 - **Code:** done. Evidence moved: apps/web/features/settings/sections/GeneralSection.tsx:1186 (quoted code not found in the file now); apps/web/shared/components/AppearancePreferences.tsx:20
-- **Where to find it:** Settings > Appearance > Chat text size (choose Small, Default or Large) (labels found in the code)
+- **Where to find it:** Settings > General > Appearance > Chat text size (choose Small, Default or Large) (labels found in the code)
 - **Needs:** a signed-in account
 - **Steps:**
-  1. Click Account menu > Settings, then Appearance.
+  1. Click Account menu > Settings, then General, then scroll to Appearance.
   2. Find Chat text size and choose Large.
   3. Go back to a chat and check the text is bigger and not cut off; then try a larger text size in the browser (Cmd+Plus) and check again.
 
@@ -161,10 +161,10 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** With the OS or app reduced-motion preference on, looping and travelling animation stops or is replaced.
 - **Code:** done. Evidence moved: apps/web/app/globals.css:1928; apps/web/shared/components/AppearancePreferences.tsx:51; apps/web/features/settings/sections/GeneralSection.tsx:1091 (quoted code not found in the file now)
-- **Where to find it:** Settings > Appearance > Motion > Reduced (labels found in the code)
+- **Where to find it:** Settings > General > Appearance > Motion > Reduced (labels found in the code)
 - **Needs:** a signed-in account
 - **Steps:**
-  1. Click Account menu > Settings, then Appearance.
+  1. Click Account menu > Settings, then General, then scroll to Appearance.
   2. Under Motion, click Reduced.
   3. Open a chat that is loading or streaming and check the looping and moving animations stop or are replaced; then click System to go back.
 
@@ -194,7 +194,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** A chart comes with a text description (title, what is plotted, key values) that assistive tech can read.
 - **Code:** done. Evidence moved: packages/ui/unified-chat/src/components/artifact-components/ChartArtifact.tsx:134; packages/ui/unified-chat/src/components/artifact-components/chart-spec.ts:130 (quoted code not found in the file now); packages/ui/unified-chat/src/components/artifact-components/__tests__/ChartArtifact.test.tsx:35
-- **Where to find it:** Chat > ask AGI for a chart > the chart card > View chart data (labels found in the code)
+- **Where to find it:** Chat > ask AGI for a chart > the chart card > View chart data (path not confirmed in the code; trust the screen)
 - **Needs:** a signed-in account; AGI must produce a chart
 - **Steps:**
   1. Open a chat and ask AGI to make a chart from some numbers.

@@ -597,13 +597,13 @@
   "note": "The \"Before you connect\" notice and the scope list show in different states (not connected versus connected); the code does not confirm which connector state shows which panel on one screen. Autonomy and allowed sites were not confirmed as shown in this view.",
   "reachable": "yes",
   "steps": [
-   "Open Settings and click \"Connectors\".",
+   "Open Settings and click Plugins, then the Connectors filter.",
    "Click a connector that shows a permission list.",
    "Read the \"Permissions requested\" list: each scope has a sentence and a \"Read\" or \"Write\" badge.",
    "Read the \"Before you connect\" notice and the \"Tool permissions\" button for the allowed tools.",
    "Compare with Expected: plain-language view of what the connector may do."
   ],
-  "where": "Settings > Connectors > select a connector > \"Permissions requested\" panel"
+  "where": "Settings > Plugins > Connectors > select a connector > \"Permissions requested\" panel"
  },
  "S9.32": {
   "labels": [
@@ -643,13 +643,13 @@
   "note": "No visible word \"Expired\" was found for connector cards; the expired state is shown as a \"Connection issue\" warning with a Reconnect button (SettingsModal.tsx).",
   "reachable": "yes",
   "steps": [
-   "Open Settings and click \"Connectors\".",
+   "Open Settings and click Plugins, then the Connectors filter.",
    "Use the tabs \"All\", \"Connected\" and \"Not connected\" to filter the list.",
    "Open a connector; the header button shows \"Connected\" when linked, or \"Reconnect\" when the grant needs reconnecting.",
    "For a connected connector, check the \"Disconnect\" action; for a not-connected one, check the connect action.",
    "Compare with Expected: state shown on each card, and the connect or disconnect action."
   ],
-  "where": "Settings > Connectors > each connector card (status shown as \"Connected\", \"Not connected\" or \"Reconnect\")"
+  "where": "Settings > Plugins > Connectors > each connector card (status shown as \"Connected\", \"Not connected\" or \"Reconnect\")"
  },
  "S9.34": {
   "labels": [

@@ -54,7 +54,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 - A new user opens a friend's /r/<code> link, signs up, starts the paid plan with a 7-day trial, pays, and both receive bonus credits.
 - An existing subscriber upgrades a plan, types a promotion code, sees the discounted preview and confirms.
-- A person opens Settings, Referrals, copies the invite link or shares it.
+- A person opens Settings, Billing, Referrals, copies the invite link or shares it.
 - A platform admin saves a time-boxed limit-reset promotion with a cost ceiling.
 
 ## 2. User experience
@@ -85,7 +85,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Journey**
 
-1. Referrer opens Settings, Referrals. The page reads GET /api/referrals; if no code exists it creates one with POST /api/referrals/code and a CSRF header (apps/web/features/settings/sections/ReferralsSection.tsx:97-125).
+1. Referrer opens Settings, Billing, presses 'Show Referrals' (or opens /settings/referrals, which opens it). The section reads GET /api/referrals; if no code exists it creates one with POST /api/referrals/code and a CSRF header (apps/web/features/settings/sections/ReferralsSection.tsx:97-125).
 2. Referrer copies or shares the /r/<code> link.
 3. Friend opens the link; the server stores an httpOnly cookie agi_referral for 30 days and redirects to /r/welcome (apps/web/app/r/[code]/route.ts:10-33).
 4. Friend signs up; on /api/me or /api/terms/accept the cookie is read and the friend is attached to the code, then the cookie is cleared (apps/web/lib/services/referral-attribution.ts:13-50; apps/web/app/api/me/route.ts:142; apps/web/app/api/terms/accept/route.ts:185).
@@ -270,7 +270,7 @@ What has actually been seen by a person is in the Status table above. This secti
 **Test scenarios**
 
 - **Referral end to end**
-  1. Open Settings, Referrals on a signed-in account and copy the link.
+  1. Open Settings, Billing, Referrals on a signed-in account and copy the link.
   2. In a clean browser open the link, sign up with a new real email.
   3. Start the Pro plan and pay the first invoice in the test Stripe account.
   4. Run the reward cron after the hold date.

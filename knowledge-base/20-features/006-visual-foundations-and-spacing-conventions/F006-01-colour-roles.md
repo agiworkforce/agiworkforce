@@ -52,7 +52,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Use cases**
 
-- A person on web switches Theme from System to Dark in Settings > Appearance and the page repaints at once.
+- A person on web switches Theme from System to Dark in Settings > General > Appearance and the page repaints at once.
 - A person on mobile picks Violet in Settings > Accent Color.
 - A CLI user runs /theme high-contrast-dark on a dim terminal.
 - A Chrome extension user forces Light in Options > Appearance while the OS is dark.
@@ -61,8 +61,8 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Where to find it**
 
-- Web: Settings > Appearance, rows 'Theme' (System, Light, Dark), 'Accent colour' (AGI amber, Green, Blue, Violet, Rose) and 'Contrast' (System, High) (apps/web/features/settings/sections/AppearanceSection.tsx:44,75-76; apps/web/shared/stores/web-settings-store.ts:13-19).
-- Desktop: the same hosted web Settings > Appearance, because the public desktop shows the hosted web app (doc: AGENTS.md section 5).
+- Web: Settings > General > Appearance, rows 'Theme' (System, Light, Dark), 'Accent colour' (AGI amber, Green, Blue, Violet, Rose) and 'Contrast' (System, High) (apps/web/features/settings/sections/AppearanceSection.tsx:44,75-76; apps/web/shared/stores/web-settings-store.ts:13-19).
+- Desktop: the same hosted web Settings > General > Appearance, because the public desktop shows the hosted web app (doc: AGENTS.md section 5).
 - Mobile: Settings > Appearance (System, Light, Dark) and Settings > Accent Color (Neutral, Blue, Cyan, Green, Lime, Yellow, Orange, Rose, Magenta, Violet) (apps/mobile/src/features/settings/index.tsx:673-683 region; apps/mobile/src/features/settings/appearance/index.tsx:14-18; apps/mobile/src/features/settings/accent-color/index.tsx:14-25).
 - CLI: type /theme for a picker or /theme <name> (apps/cli/src/tui/tui_app.rs:6372-6395); choices Auto, Dark, Light, Ansi, High Contrast Dark, High Contrast Light, Colorblind (apps/cli/src/tui/widgets/theme_picker.rs:1-20).
 - Chrome extension: Options page > Appearance > Theme (System, Light, Dark) (apps/extension/src/features/options/appearance-section.ts; apps/extension/src/features/appearance/themePreference.ts:5-9).
@@ -203,7 +203,7 @@ From reading the code. Not a test result.
 
 | Step | Runs on | Source |
 |---|---|---|
-| Person picks a theme in web Settings > Appearance; next-themes sets the class on the page and stores the key 'theme'. | device | apps/web/features/settings/sections/AppearanceSection.tsx:53; apps/web/shared/components/ThemeProvider.tsx; ThemeConstants.ts:3 |
+| Person picks a theme in web Settings > General > Appearance; next-themes sets the class on the page and stores the key 'theme'. | device | apps/web/features/settings/sections/AppearanceSection.tsx:53; apps/web/shared/components/ThemeProvider.tsx; ThemeConstants.ts:3 |
 | The .dark block swaps every semantic role at once. | device | packages/ui/design-tokens/src/foundation.css:433 |
 | When signed in, CloudSettingsSync sends the appearance namespace after a short delay via PUT /api/settings/preferences, stored in user_settings. | our servers | apps/web/features/settings/components/CloudSettingsSync.tsx:260,301; apps/web/app/api/settings/preferences/route.ts:253,107,124 |
 | On desktop the page's theme attribute is observed and sent over IPC; the main process sets the native theme and saves it. | device | apps/desktop/electron/preload.ts:218-235; apps/desktop/electron/main.ts:613-619 |
@@ -268,7 +268,7 @@ What has actually been seen by a person is in the Status table above. This secti
 **Test scenarios**
 
 - **Web theme persists**
-  1. Open web Settings > Appearance
+  1. Open web Settings > General > Appearance
   2. Choose Light
   3. Reload the page
   - Expected: Page is light before and after reload; Light button shows pressed

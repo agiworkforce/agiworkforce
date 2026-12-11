@@ -420,12 +420,12 @@
   "note": "The GitHub card name is taken from the connector data and was not checked on screen. The review is posted by the GitHub webhook route at apps/web/app/api/github/webhook/route.ts.",
   "reachable": "yes",
   "steps": [
-   "Open Settings and click Connectors.",
+   "Open Settings and click Plugins, then the Connectors filter.",
    "Find the GitHub connector and turn on Review pull requests.",
    "Open a pull request on that repository and wait for it to open.",
    "Check that AGI posts a review as a comment on the pull request."
   ],
-  "where": "Settings > Connectors > GitHub > Review pull requests"
+  "where": "Settings > Plugins > Connectors > GitHub > Review pull requests"
  },
  "S67.22": {
   "labels": [

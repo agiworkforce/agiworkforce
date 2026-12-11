@@ -22,7 +22,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Needs:** A Slack workspace where you can add apps, and a Slack account you can message; the owner must first complete the Slack app setup from the plan's 'Known to be unfinished' note
 - **Steps:**
   1. Sign in and open Settings from the account menu.
-  2. Click 'Slack app' in the Customize group and click 'Add to Slack' under 'Slack workspaces you added' to add the app to a Slack workspace.
+  2. Click 'Slack app' in the Settings list and click 'Add to Slack' under 'Slack workspaces you added' to add the app to a Slack workspace.
   3. In Slack, open a direct message with the AGI app (first link your account by messaging the app, as 'Your Slack accounts' says) and send a question.
   4. Look for the assistant's reply in that same direct message and compare with Expected.
 

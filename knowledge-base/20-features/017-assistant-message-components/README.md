@@ -66,7 +66,7 @@ Requirement items for this area: [10-requirements/capabilities/017-assistant-mes
 - Response ratings (good or bad) tied to a message, stored with feedback_context set to response_rating: public.feedback table (apps/web/app/api/feedback/route.ts:37-44)
 - Reports of an answer sent to trust and safety: Sent to /api/content-report (MessageBubble.tsx:1174); the server side was not opened, so the storage is unknown.
 - Quota usage for follow-up generation: A background usage lease reserved by reserveBackgroundUsage with the feature name follow_up_suggestions (generate-follow-ups.ts:160-180, 230).
-- Web settings toggle for follow-up suggestions (Show follow-up suggestions in chats), synced to the account: Web settings store (apps/web/shared/stores/web-settings-store.ts:80, 135) and CloudSettingsSync.tsx:75-289. Whether the local store is persisted in the browser was not checked.
+- Web settings toggle for follow-up suggestions (Suggest follow-ups after web searches), synced to the account: Web settings store (apps/web/shared/stores/web-settings-store.ts:80, 135) and CloudSettingsSync.tsx:75-289. Whether the local store is persisted in the browser was not checked.
 - Copy, read aloud, share, regenerate and continue hold no stored data of their own. Read aloud fetches speech audio at request time and plays it in the browser.: Not stored; the speech route is apps/web/lib/hooks/useTTS.ts:10.
 - Answer text, activity, sources and attempts (variants) of each turn: The conversation message store on the server; the exact table and write path were not traced in this pass.
 

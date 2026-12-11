@@ -454,12 +454,12 @@
   "note": "The Settings panel with this tab is the desktop Local-mode SettingsPanel; the Cloud mode uses the shared SettingsModal, which I did not trace. A second colour input exists on the project page (aria-label 'Custom colour', no visible text) at apps/web/app/chat/projects/[id]/page.tsx.",
   "reachable": "yes",
   "steps": [
-   "Open Settings and choose Appearance.",
+   "Open Settings and choose General, then scroll to Appearance.",
    "Scroll to the Themes heading and click Create Theme.",
    "In Create Custom Theme, click the small colour square next to Background.",
    "Look for a colour chooser that opens and changes the swatch and the hex text beside it."
   ],
-  "where": "Settings > Appearance > Themes > Create Theme (the colour squares next to Background, Foreground and the other colour names in the Create Custom Theme dialog)"
+  "where": "Settings > General > Appearance > Themes > Create Theme (the colour squares next to Background, Foreground and the other colour names in the Create Custom Theme dialog)"
  },
  "S8.29": {
   "labels": [

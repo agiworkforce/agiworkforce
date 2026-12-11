@@ -80,6 +80,10 @@ Evidence levels used below follow AGENTS.md section 13: implemented, statically 
 
 No `README` exists in apps/web. `apps/web/AGENTS.md` and `CLAUDE.md` are written by `next dev` and are committed. [requirement] (AGENTS.md section 5)
 
+## Settings: where skills and connectors live
+
+Web Settings has one Plugins entry, not a Customize group. It lists connectors, skills and plugins that bundle them in one list (Needs attention, Active, Not active) with an All, Connectors, Skills filter, an Add menu and a Browse plugins directory. The old Skills and Connectors addresses (`/settings/skills`, `/settings/connectors`, `#settings/customize-*`, `/skills`, `/connectors`) open it on their kind. The modal is up to 1024 px wide. [code] (apps/web/features/settings/components/web-settings-navigation.ts, apps/web/features/directory/components/PluginsPane.tsx; decision `docs/decisions/2026-12-09-one-plugins-entry-and-wider-settings.md`) The rail itself is twelve entries in three groups (Account, Billing, Usage; General, Personalization, Capabilities, Notifications, Privacy, Wellbeing; Workspace, Plugins, Slack app), each named for assistive technology and not printed, with Help as a link under it. Merged entries stack their former sections under headings in one pane (Account holds Security, Billing holds Referrals, General holds Appearance and Keyboard, Capabilities holds Voice, Privacy holds Safety, Wellbeing holds Time and focus and Reflect), and every old address opens the entry at that section. [code] (apps/web/features/settings/components/web-settings-navigation.ts, StackedSettingsPane.tsx; decision D-2026-12-09-14) The desktop renderer's cloud settings modal, mobile's Customize hub and the VS Code settings tabs keep their own arrangements.
+
 ## Sign-in
 
 **Provider.** Clerk, accessed only through the identity port so the provider can be swapped by environment plus one adapter. [code] (apps/web/lib/server/identity.ts; packages/platform/identity/src/factory.ts)

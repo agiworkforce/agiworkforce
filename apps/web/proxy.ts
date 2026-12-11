@@ -233,9 +233,13 @@ const isIdentitySessionRoute = identityMiddleware.createRouteMatcher([
   // and the signed-in settings section, from the session on the request.
   // Without this the read fails on every request and a signed-in account is
   // served the signed-out page. Exact paths: nothing beneath them reads
-  // identity, and /connectors/mcp-directory stays a plain public page.
+  // identity. The public MCP directory is the one page beneath /connectors that
+  // does, to offer a signed-in visitor their connectors instead of a sign-in;
+  // it stays public, since it is absent from `isProtectedAppRoute`.
   '/apps',
   '/connectors',
+  '/connectors/mcp-directory',
+  '/connectors/mcp-directory/(.*)',
   '/skills',
   AGI_WORK_PATH,
   AGI_CODE_PATH,

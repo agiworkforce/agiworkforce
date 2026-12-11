@@ -17,7 +17,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** Assistant text separated by blank lines renders as distinct paragraphs with spacing.
 - **Code:** done. Evidence present: apps/web/features/chat/components/messages/MessageBubble.tsx:2895; packages/ui/unified-chat/src/components/markdown/MarkdownContent.tsx:392
-- **Where to find it:** Chat > type "Write two short paragraphs about the sea" in the box that shows "How can I help you today?" > send (labels found in the code)
+- **Where to find it:** Chat > type "Write two short paragraphs about the sea" in the box that shows "How can I help you today?" > send (path not confirmed in the code; trust the screen)
 - **Steps:**
   1. Sign in and open Chat.
   2. Click the box that shows "How can I help you today?", type "Write two short paragraphs about the sea", and send.
@@ -304,7 +304,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** Printing or exporting an answer/conversation keeps the rendered formatting (headings, lists, tables, code, math).
 - **Code:** done. Evidence moved: packages/ui/unified-chat/src/components/markdown/markdownDocument.ts:295 (quoted code not found in the file now); apps/web/features/chat/services/export-pdf.ts:379; apps/web/features/chat/services/export-pdf.ts:295; apps/web/features/chat/services/export-docx.ts:84
-- **Where to find it:** Open a conversation > click the "Conversation options" button > Print (prints the whole transcript, expanded). Or "Conversation options" > Export… > Export Chat History > choose PDF or Word Document > Export. (labels found in the code)
+- **Where to find it:** Open a conversation > click the "Conversation options" button > Print (prints the whole transcript, expanded). Or "Conversation options" > Export… > Export Chat History > choose PDF or Word Document > Export. (some labels not found in the code; trust the screen)
 - **Needs:** a conversation with formatted answers (headings, lists, a table, code, math)
 - **Steps:**
   1. Open a conversation that has headings, a list, a table and a code block in an answer.

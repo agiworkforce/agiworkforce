@@ -73,7 +73,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** Plan entitlements are checked for each gated feature and model, in the UI and again on the server, for every route that runs a model.
 - **Code:** done. Evidence present: apps/web/app/api/code/sessions/[sessionId]/agent/route.ts:164
-- **Where to find it:** Sidebar > Code (the Code page) (labels found in the code)
+- **Where to find it:** Sidebar > Code (the Code page) (some labels not found in the code; trust the screen)
 - **Needs:** a Free account and a paid account
 - **Steps:**
   1. Sign in with a Free account and click Code in the sidebar.
@@ -156,7 +156,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** The surface detects whether a required device (paired desktop, phone) is available and says so before the user relies on it.
 - **Code:** done. Evidence present: apps/web/features/desktop-host/components/ContinueOnDesktop.tsx:30; apps/web/features/desktop-host/components/BrowserToolsDialog.tsx:315
-- **Where to find it:** Code page > the Code more menu > Work with local code (Desktop app) (labels found in the code)
+- **Where to find it:** Code page > the Code more menu > Work with local code (Desktop app) (some labels not found in the code; trust the screen)
 - **Needs:** a Desktop app signed in to the same account (to see online or offline status)
 - **Steps:**
   1. Sign in on the web app and click Code in the sidebar.
@@ -245,7 +245,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Steps:**
   1. In the Desktop app, open the composer plus menu and click Use the browser.
   2. Read the dialog text that says every action asks you first.
-  3. Open Settings > Voice and look at the Microphone choice.
+  3. Open Settings > Capabilities > Voice and look at the Microphone choice.
   4. Compare with Expected; no microphone permission explanation was found before the system prompt.
 
 ## S78.22 Use-another-model explanation.
@@ -264,7 +264,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** When work fits another device or app better, the surface offers an action that continues it there.
 - **Code:** done. Evidence present: apps/web/features/desktop-host/lib/deep-links.ts:45; packages/contracts/local-runtime/src/host-bridge.ts:10
-- **Where to find it:** Code page > Work with local code (Desktop app) (labels found in the code)
+- **Where to find it:** Code page > Work with local code (Desktop app) (some labels not found in the code; trust the screen)
 - **Needs:** a Desktop app signed in to the same account
 - **Steps:**
   1. Sign in on the web app and open Code.

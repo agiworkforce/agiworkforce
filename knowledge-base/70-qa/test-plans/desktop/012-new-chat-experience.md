@@ -17,7 +17,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** Opening a new chat shows an empty conversation area (no prior messages) with a ready composer.
 - **Code:** done. Evidence present: apps/web/features/chat/pages/WebChatPage.tsx:7635; apps/web/features/chat/pages/WebChatPage.tsx:6651; apps/web/features/chat/components/WebChatRoot.tsx:25; apps/web/app/chat/page.tsx:16
-- **Where to find it:** Sign in, then the first screen is the New chat screen (New chat) (labels found in the code)
+- **Where to find it:** Sign in, then the first screen is the New chat screen (New chat) (some labels not found in the code; trust the screen)
 - **Needs:** a signed-in account
 - **Steps:**
   1. Sign in to the desktop app with any account.

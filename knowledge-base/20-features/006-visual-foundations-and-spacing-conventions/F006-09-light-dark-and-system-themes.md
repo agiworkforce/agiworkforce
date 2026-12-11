@@ -60,7 +60,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Where to find it**
 
-- Web (and Desktop): Settings > Appearance > Theme, buttons System, Light, Dark (aria-labels 'System theme', 'Light theme', 'Dark theme'). (AppearanceSection.tsx:23-27,44-67)
+- Web (and Desktop): Settings > General > Appearance > Theme, buttons System, Light, Dark (aria-labels 'System theme', 'Light theme', 'Dark theme'). (AppearanceSection.tsx:23-27,44-67)
 - Web: also a theme action in the command palette. (CommandPalette.tsx:143-161 per brief; not opened)
 - Mobile: Settings > Appearance, rows System ('Match this device.'), Light ('Bright neutral interface.'), Dark ('Dark neutral interface.'). (apps/mobile/src/features/settings/appearance/index.tsx:13-17)
 - CLI: /theme opens a picker titled Theme; /theme <name> sets directly; list: Auto, Dark, Light, Ansi, High Contrast Dark, High Contrast Light, Colorblind. (apps/cli/src/tui/tui_app.rs:6371-6392; tui/widgets/theme_picker.rs:41-71)

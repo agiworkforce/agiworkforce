@@ -61,7 +61,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** Charts in answers render interactively (hover/tap values, legend).
 - **Code:** done. Evidence moved: apps/web/features/chat/components/artifacts/ArtifactPreview.tsx:1979; packages/ui/unified-chat/src/components/artifact-components/ChartCanvas.tsx:59 (quoted code not found in the file now)
-- **Where to find it:** Ask the assistant for a chart; the chart appears in the answer, and "Open artifact" opens it in the Artifacts panel (labels found in the code)
+- **Where to find it:** Ask the assistant for a chart; the chart appears in the answer, and "Open artifact" opens it in the Artifacts panel (some labels not found in the code; trust the screen)
 - **Needs:** a Free or paid account; a prompt that makes the assistant create a chart
 - **Steps:**
   1. Type "Make a bar chart of <numbers you choose>" and send.
@@ -73,7 +73,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** The data behind a chart can be inspected (values on hover, source table/JSON view or download).
 - **Code:** done. Evidence present: packages/ui/unified-chat/src/components/artifact-components/ChartArtifact.tsx:251; packages/ui/unified-chat/src/components/artifact-components/ChartCanvas.tsx:255
-- **Where to find it:** In a chart artifact, click "View chart data" under the chart to see the table of values; use "Download" to save the chart as PNG (labels found in the code)
+- **Where to find it:** In a chart artifact, click "View chart data" under the chart to see the table of values; use "Download" to save the chart as PNG (some labels not found in the code; trust the screen)
 - **Needs:** a Free or paid account; a chart with more than a few points (for the truncation note)
 - **Steps:**
   1. Open a chart artifact (see S22.08).

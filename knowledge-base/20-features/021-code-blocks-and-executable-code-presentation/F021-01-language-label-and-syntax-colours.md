@@ -62,7 +62,7 @@ Where the two disagree on whether the feature exists on an app, the case is list
 **Where to find it**
 
 - Web (and Desktop, which shows the hosted web chat per AGENTS.md section 5): the header bar of every fenced code block in an assistant message. Label text comes from the fence (packages/ui/unified-chat/src/components/markdown/CodeBlock.tsx:178).
-- Web theme choice: Settings, Appearance section, a code theme select listing GitHub, GitHub dimmed, GitHub high contrast, Catppuccin, Dracula soft, Everforest (apps/web/features/settings/sections/AppearanceSection.tsx:246-264; labels at packages/ui/unified-chat/src/components/markdown/shikiHighlighter.ts:58-73).
+- Web theme choice: Settings, General, Appearance section, a code theme select listing GitHub, GitHub dimmed, GitHub high contrast, Catppuccin, Dracula soft, Everforest (apps/web/features/settings/sections/AppearanceSection.tsx:246-264; labels at packages/ui/unified-chat/src/components/markdown/shikiHighlighter.ts:58-73).
 - Mobile: header row of the code card, language name in lower case or 'Plain text' (apps/mobile/src/features/chat/components/CodeCard.tsx:385).
 - CLI: header line '┌─ <language> ─' above the block, '┌─ code ─' when no language (apps/cli/src/tui/markdown_renderer.rs:185-193).
 - Chrome side panel: small bar above the block with the language and a copy button (apps/extension/src/features/side-panel/markdown.ts:314-347).

@@ -17,7 +17,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** The user can open a dedicated entry to describe and start an agentic work task (not a plain chat turn) and it starts a real agent run.
 - **Code:** done. Evidence present: apps/web/features/chat/components/Composer/ChatComposerNew.tsx:6173; apps/web/features/chat/components/Composer/ChatComposerNew.tsx:1066; apps/web/features/chat/components/Composer/ChatComposerNew.tsx:3937; apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts:1463
-- **Where to find it:** Chat composer > Chat | Work switch > Work (Work tools palette appears under the Add attachments and tools button) (labels found in the code)
+- **Where to find it:** Chat composer > Chat | Work switch > Work (Work tools palette appears under the Add attachments and tools button) (some labels not found in the code; trust the screen)
 - **Needs:** a paid account (Pro or above), a project to select
 - **Steps:**
   1. Sign in on a paid plan (Free trial is excluded) and open a chat with a project selected so the project picker shows.
@@ -312,7 +312,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** The user can share a task (its plan, steps and results) with someone else.
 - **Code:** done. Evidence present: packages/ui/unified-chat/src/components/tasks/TaskDetailPanel.tsx:804; apps/web/features/tasks/components/TasksPage.tsx:40
-- **Where to find it:** Work history (route /tasks, also reached from the command palette action or the "Work history" link on the home screen) > open a finished task in the list > open the details panel > expand the details disclosure > Share task (labels found in the code)
+- **Where to find it:** Work history (route /tasks, also reached from the command palette action or the "Work history" link on the home screen) > open a finished task in the list > open the details panel > expand the details disclosure > Share task (some labels not found in the code; trust the screen)
 - **Needs:** a Free or paid account with at least one finished work task that has a source chat
 - **Steps:**
   1. Sign in and open Work history from the home screen link "Work history" or the command palette.

@@ -219,7 +219,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** Opening one routine/schedule shows its configuration (prompt, cadence, next run) and its run history.
 - **Code:** done. Evidence present: apps/web/features/schedules/components/ScheduleCard.tsx:395; apps/web/features/schedules/components/SchedulesPage.tsx:554; apps/web/features/schedules/components/ScheduleRunHistory.tsx:178
-- **Where to find it:** Sidebar > Scheduled > a schedule card > Run History (labels found in the code)
+- **Where to find it:** Sidebar > Scheduled > a schedule card > Run History (some labels not found in the code; trust the screen)
 - **Needs:** a schedule that has run at least once
 - **Steps:**
   1. Click "Scheduled" in the sidebar.
@@ -243,7 +243,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** A coding-session workspace shows the session transcript, file changes/diffs and a composer to steer the next turn.
 - **Code:** done. Evidence moved: apps/web/app/code/[sessionId]/page.tsx:16; apps/web/features/code/CloudCodePage.tsx:2646; apps/web/features/code/CloudCodePage.tsx:2886; apps/web/features/code/services/cloud-code-api.ts:364 (quoted code not found in the file now)
-- **Where to find it:** Sidebar > Code > Cloud sessions > a session (labels found in the code)
+- **Where to find it:** Sidebar > Code > Cloud sessions > a session (some labels not found in the code; trust the screen)
 - **Needs:** a Code session that has run
 - **Steps:**
   1. Click "Code" in the sidebar switch and open a session in the "Cloud sessions" list.
@@ -371,11 +371,11 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** A skills manager lists installed and available skills and lets the user install, enable/disable, author and remove them.
 - **Code:** done. Evidence present: apps/web/app/skills/page.tsx:44; apps/web/features/directory/hooks/useDirectoryAdapter.ts:1407; apps/web/features/directory/hooks/useDirectoryAdapter.ts:1508
-- **Where to find it:** Account menu > Settings > Customize > Skills (labels found in the code)
+- **Where to find it:** Account menu > Settings > Plugins > Skills (labels found in the code)
 - **Needs:** a signed-in account; skills may be limited by plan
 - **Steps:**
   1. Open the account menu and click Settings.
-  2. Under Customize, click Skills.
+  2. Click Plugins, then the Skills filter.
   3. Click New skill, fill in the editor, and click Create skill.
   4. Check the list for installed and available skills and their controls, then compare with Expected.
 
@@ -383,10 +383,10 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** A plugins manager lists installed and available plugins and lets the user install, configure, update and remove them.
 - **Code:** done. Evidence present: apps/web/app/chat/customize/page.tsx:5; apps/web/features/directory/hooks/useDirectoryAdapter.ts:1509; apps/web/features/directory/services/plugins-directory.ts:1433
-- **Where to find it:** Account menu > Settings > Customize > Plugins (labels found in the code)
+- **Where to find it:** Account menu > Settings > Plugins (labels found in the code)
 - **Needs:** a signed-in account
 - **Steps:**
-  1. Open the account menu, click Settings, then Customize > Plugins.
+  1. Open the account menu, click Settings, then Plugins.
   2. Compare the installed and available plugin lists.
   3. Click Install on an available plugin.
   4. Open a plugin's remove action and look for the Remove plugin? confirmation, then compare with Expected.
@@ -395,10 +395,10 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** A connected-accounts destination lists the third-party services the user has connected and lets them connect, reconnect and disconnect each.
 - **Code:** done. Evidence moved: apps/web/app/settings/connections/page.tsx:13; apps/web/features/connectors/hooks/useConnectorsSettingsAdapter.tsx:998; apps/web/features/connectors/hooks/useConnectorsSettingsAdapter.tsx:686 (quoted code not found in the file now)
-- **Where to find it:** Account menu > Settings > Customize > Connectors (labels found in the code)
+- **Where to find it:** Account menu > Settings > Plugins > Connectors (labels found in the code)
 - **Needs:** an outside account for the service to connect
 - **Steps:**
-  1. Open the account menu, click Settings, then Connectors under Customize.
+  1. Open the account menu, click Settings, then Plugins, then the Connectors filter.
   2. Look at the Connected tab and the list of services.
   3. Click Connect on one service, then Reconnect or Disconnect on a connected one (Disconnect asks to confirm).
   4. Compare with Expected: the list should update to the new state.

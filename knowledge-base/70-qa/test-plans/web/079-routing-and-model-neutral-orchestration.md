@@ -17,7 +17,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** Auto picks a model per request from the registry for the task, plan and constraints.
 - **Code:** done. Evidence moved: apps/web/features/chat/components/Composer/ComposerFooter.tsx:278 (quoted code not found in the file now); packages/ai/routing/src/auto.ts:1406; packages/ai/routing/src/auto.ts:1425
-- **Where to find it:** Composer model button (the selected model name, e.g. under the message box) > top row "Auto" (labels found in the code)
+- **Where to find it:** Composer model button (the selected model name, e.g. under the message box) > top row "Auto" (some labels not found in the code; trust the screen)
 - **Needs:** a paid account (Free accounts see "Auto (free) · community models, capacity varies" instead)
 - **Steps:**
   1. Sign in with a paid account.
@@ -65,7 +65,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** A speed-first routing profile can be applied that prefers the fastest eligible route.
 - **Code:** done. Evidence present: apps/web/features/chat/components/Composer/ComposerFooter.tsx:1661; apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts:4769; apps/web/lib/hooks/useChatStream.ts:4646
-- **Where to find it:** Composer model button > "Instant" row (under "Auto") (labels found in the code)
+- **Where to find it:** Composer model button > "Instant" row (under "Auto") (some labels not found in the code; trust the screen)
 - **Needs:** a paid account
 - **Steps:**
   1. Sign in with a paid account.
@@ -77,7 +77,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** A quality-first routing profile can be applied that prefers the most capable eligible route.
 - **Code:** done. Evidence present: apps/web/features/chat/components/Composer/ComposerFooter.tsx:1661; apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts:3635
-- **Where to find it:** Composer model button > "Best" row (under "Auto") (labels found in the code)
+- **Where to find it:** Composer model button > "Best" row (under "Auto") (some labels not found in the code; trust the screen)
 - **Needs:** a paid account
 - **Steps:**
   1. Sign in with a paid account.
@@ -89,7 +89,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** A cost-first routing profile can be applied that prefers the cheapest eligible route.
 - **Code:** done. Evidence present: apps/web/features/chat/components/Composer/ComposerFooter.tsx:1661; apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts:3635
-- **Where to find it:** Composer model button > "Economy" row (under "Auto") (labels found in the code)
+- **Where to find it:** Composer model button > "Economy" row (under "Auto") (some labels not found in the code; trust the screen)
 - **Needs:** a paid account
 - **Steps:**
   1. Sign in with a paid account.

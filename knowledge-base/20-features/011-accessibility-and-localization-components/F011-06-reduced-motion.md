@@ -60,7 +60,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Where to find it**
 
-- Web and Desktop: Settings, Appearance, row 'Motion' with buttons 'System' and 'Reduced' and hint 'Less animation in replies and the interface. System follows your device.' (apps/web/features/settings/sections/AppearanceSection.tsx:115-140).
+- Web and Desktop: Settings, General, Appearance, row 'Motion' with buttons 'System' and 'Reduced' and hint 'Less animation in replies and the interface. System follows your device.' (apps/web/features/settings/sections/AppearanceSection.tsx:115-140).
 - Mobile: device Settings, Accessibility, Reduce Motion (no in-app control; doc: docs/decisions/2026-11-13-founder-decisions.md:80-82).
 - CLI: --plain flag, AGI_PLAIN, or ui.reduced_motion in config (apps/cli/src/lib.rs:439-440; apps/cli/src/config.rs:155).
 - VS Code and Chrome: OS setting only.

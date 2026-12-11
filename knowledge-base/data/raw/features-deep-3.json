@@ -54,7 +54,7 @@
             "user_experience": {
               "where_to_find_it": [
                 "Web: Settings modal, Connectors section (apps/web/features/settings/components/WebSettingsModal.tsx:226-233,332); also the page /connectors (apps/web/app/connectors/page.tsx) and the public page /connectors/mcp-directory (apps/web/app/connectors/mcp-directory/page.tsx).",
-                "Desktop (Electron): the same hosted web Settings, Connectors section (doc: AGENTS.md section 5). A separate Tauri desktop gallery exists in apps/desktop/src/features/connectors/ConnectorGallery.tsx but AGENTS.md says Tauri is retained internal code, so it is not the public Desktop.",
+                "Desktop (Electron): the same hosted web Settings, Plugins, Connectors section (doc: AGENTS.md section 5). A separate Tauri desktop gallery exists in apps/desktop/src/features/connectors/ConnectorGallery.tsx but AGENTS.md says Tauri is retained internal code, so it is not the public Desktop.",
                 "Mobile: Settings, Connectors screen titled Connectors (apps/mobile/src/features/settings/cloud-connectors/index.tsx:832; routes apps/mobile/app/(app)/connectors/index.tsx).",
                 "CLI: no catalogue. agi connectors lists connected connectors and the ids 'Available to connect' (apps/cli/src/cloud/connectors.rs:176-215; apps/cli/src/lib.rs:1029-1032).",
                 "VS Code: tree view of connected connectors only, no catalogue (apps/extension-vscode/src/features/connectors/connectorsTree.ts). Chrome: not covered."
@@ -426,7 +426,7 @@
                 {
                   "name": "Search by tool name",
                   "steps": [
-                    "Sign in on Web, open Settings, Connectors.",
+                    "Sign in on Web, open Settings, Plugins, Connectors.",
                     "Type a tool name of a listed connector.",
                     "Wait 250 ms."
                   ],
@@ -622,7 +622,7 @@
             },
             "user_experience": {
               "where_to_find_it": [
-                "Web and Desktop (Electron): Settings, Connectors, then open a card (ConnectorDetailView.tsx; routed through SettingsModal.tsx:1967).",
+                "Web and Desktop (Electron): Settings, Plugins, Connectors, then open a card (ConnectorDetailView.tsx; routed through SettingsModal.tsx:1967).",
                 "Mobile: Settings, Connectors, then a row opens apps/mobile/app/(app)/connectors/[id].tsx (ConnectorDetailScreen.tsx).",
                 "CLI: no detail page for cloud connectors; for registered MCP servers the REPL has /mcp info <server> and /mcp tools (apps/cli/src/repl/registry.rs:1603,1686-1700).",
                 "VS Code: tooltip on a tree item (connectorPresentation.ts:62-70).",
@@ -1122,7 +1122,7 @@
             },
             "user_experience": {
               "where_to_find_it": [
-                "Web and Desktop: Settings, Connectors, open connector, press Connect or Add API key (packages/ui/ui/src/directory/constants.ts:123,364).",
+                "Web and Desktop: Settings, Plugins, Connectors, open connector, press Connect or Add API key (packages/ui/ui/src/directory/constants.ts:123,364).",
                 "Mobile: Settings, Connectors, open connector, button 'Connect' (shows 'Connecting...' while working) (ConnectorDetailScreen.tsx:1250-1280).",
                 "CLI: `agi mcp add <name> --url <URL> --header \"Name: value\"` registers a remote MCP server with a key header; `agi mcp login <name>` runs OAuth; the CLI cloud list only prints a browser link to connect (apps/cli/src/lib.rs:2126-2160,5359-5367; apps/cli/src/cloud/connectors.rs:169-176,205-210).",
                 "VS Code: Manage Connectors opens the web app; connecting happens in the browser (connectorPresentation.ts:68-69).",
@@ -2233,7 +2233,7 @@
             },
             "user_experience": {
               "where_to_find_it": [
-                "Web and Desktop: Settings, Connectors, open a connected connector; sections 'Connected account' and 'Permissions granted' (useConnectorsSettingsAdapter.tsx:1170-1262).",
+                "Web and Desktop: Settings, Plugins, Connectors, open a connected connector; sections 'Connected account' and 'Permissions granted' (useConnectorsSettingsAdapter.tsx:1170-1262).",
                 "Mobile: Settings, Connectors, open a connected row; row 'Account' and section 'Granted access' (ConnectorAccountSummary.tsx; ConnectorDetailScreen.tsx:895-925).",
                 "VS Code: hover a connector in the Connectors tree; lines 'Can make changes', 'Can read only', 'Other access' (connectorPresentation.ts:50-70).",
                 "CLI: not shown (cloud/connectors.rs:176-215 prints name, state, health only).",
@@ -2729,7 +2729,7 @@
             },
             "user_experience": {
               "where_to_find_it": [
-                "Web and Desktop: Settings, Connectors; row button 'Reconnect' (packages/ui/ui/src/settings-modal/SettingsModal.tsx:232-244); detail primary button 'Reconnect' (ConnectorDetailView.tsx:304-307); panel 'Connector health' with Refresh (ConnectorHealthDashboard.tsx:20-27).",
+                "Web and Desktop: Settings, Plugins, Connectors; row button 'Reconnect' (packages/ui/ui/src/settings-modal/SettingsModal.tsx:232-244); detail primary button 'Reconnect' (ConnectorDetailView.tsx:304-307); panel 'Connector health' with Refresh (ConnectorHealthDashboard.tsx:20-27).",
                 "Mobile: connector detail, card 'Connection health' with 'Check again', banner 'Not responding', button 'Reauthorize' (ConnectorTrustSections.tsx; ConnectorDetailScreen.tsx:808-995).",
                 "CLI: `agi connectors` prints state per connector (cloud/connectors.rs:176-215); REPL `/mcp info <server>` reports responding or not responding (registry.rs:1686-1710).",
                 "VS Code: tree item description 'Connected', 'Needs reauthorization' or 'Not responding'; command Code: Refresh Connectors (connectorPresentation.ts:8-26; package.json:728-731).",
@@ -3371,7 +3371,7 @@
             },
             "user_experience": {
               "where_to_find_it": [
-                "Web and Desktop (Electron, hosted web): Settings, Connectors, open a connected connector, button 'Disconnect' (packages/ui/ui/src/directory/ConnectorDetailView.tsx:323, packages/ui/ui/src/directory/constants.ts:288).",
+                "Web and Desktop (Electron, hosted web): Settings, Plugins, Connectors, open a connected connector, button 'Disconnect' (packages/ui/ui/src/directory/ConnectorDetailView.tsx:323, packages/ui/ui/src/directory/constants.ts:288).",
                 "Mobile: Connectors, open a connected connector, bottom button 'Disconnect' (apps/mobile/src/features/settings/cloud-connectors/ConnectorDetailScreen.tsx:1177-1203).",
                 "CLI: 'agi connectors disconnect <connector>' (apps/cli/src/lib.rs:7392) for account connectors, and 'agi mcp logout <name>' / 'agi mcp remove <name>' for local MCP servers (apps/cli/src/lib.rs:5368, 5384).",
                 "VS Code and Chrome: not available. The brief marks them n/a."
@@ -3813,7 +3813,7 @@
                 {
                   "name": "Confirmation on web",
                   "steps": [
-                    "Press Disconnect in Settings, Connectors on web and Desktop (Electron)."
+                    "Press Disconnect in Settings, Plugins, Connectors on web and Desktop (Electron)."
                   ],
                   "expected": "Required: a dialog naming what stops working. Current code sends the request at once, so this scenario is expected to fail until fixed."
                 },
@@ -4015,7 +4015,7 @@
             },
             "user_experience": {
               "where_to_find_it": [
-                "Web and Desktop (hosted web): Settings, Connectors, open a connected connector, button 'Tool permissions' ('Choose when the assistant may use each of this connector's tools.') (apps/web/features/connectors/hooks/useConnectorsSettingsAdapter.tsx:96, 1242-1250). Opens a dialog titled '<name> - Tool Permissions'.",
+                "Web and Desktop (hosted web): Settings, Plugins, Connectors, open a connected connector, button 'Tool permissions' ('Choose when the assistant may use each of this connector's tools.') (apps/web/features/connectors/hooks/useConnectorsSettingsAdapter.tsx:96, 1242-1250). Opens a dialog titled '<name> - Tool Permissions'.",
                 "Mobile: connector detail screen, section 'Tool permissions' ('Unset tools follow your Action approvals setting.') (apps/mobile/src/features/settings/cloud-connectors/ConnectorDetailScreen.tsx:1024).",
                 "CLI: 'agi mcp allow|ask|block|unset <server> [tool]' for local MCP servers (apps/cli/src/lib.rs:5320-5357).",
                 "Account default: Settings, 'Tool approvals' (apps/web/features/settings/components/ToolApprovalDefaultsPanel.tsx:104).",
@@ -5702,7 +5702,7 @@
             "user_experience": {
               "where_to_find_it": [
                 "CLI: 'agi mcp add <name> --url <url>' for a remote server; 'allowLocalNetwork' in a stdio server entry (apps/cli/src/lib.rs:2128-2160, apps/cli/src/mcp/mod.rs:141-150).",
-                "Web and Desktop (hosted web): Settings, Connectors, 'Add custom connector' refuses private addresses (apps/web/lib/mcp-url-validation.ts:5-26).",
+                "Web and Desktop (hosted web): Settings, Plugins, Connectors, 'Add custom connector' refuses private addresses (apps/web/lib/mcp-url-validation.ts:5-26).",
                 "Mobile and Chrome: no private-network control found.",
                 "VS Code: not marked."
               ],
@@ -16863,7 +16863,7 @@
             },
             "user_experience": {
               "where_to_find_it": [
-                "Web and Desktop: Settings, Connectors section (apps/web/app/connectors/page.tsx:25-27 opens settings section connectors); signed-out page headline 'Connectors bring your own tools into a thread' (page.tsx:30-33). Connector detail shows 'Coming soon' for unreleased connectors (apps/web/features/connectors/lib/connector-release-lock.ts:22-47).",
+                "Web and Desktop: Settings, Plugins, Connectors section (apps/web/app/connectors/page.tsx:25-27 opens settings section connectors); signed-out page headline 'Connectors bring your own tools into a thread' (page.tsx:30-33). Connector detail shows 'Coming soon' for unreleased connectors (apps/web/features/connectors/lib/connector-release-lock.ts:22-47).",
                 "Per-connector tool permissions dialog titled '<connector> - ...' with levels, plus a 'Recent calls' list (apps/web/features/connectors/components/ToolPermissionsPanel.tsx:262-290; apps/web/features/connectors/components/ConnectorCallLog.tsx:36).",
                 "Mobile and Chrome: connector tools arrive through the same hosted route; mobile card file apps/mobile/src/features/chat/components/ToolCallTimeline.tsx.",
                 "CLI and VS Code: hosted connector approvals are relayed to the terminal or editor in Cloud mode (apps/cli/src/models/managed_approvals.rs:126-143)."
@@ -20633,7 +20633,7 @@
             },
             "user_experience": {
               "where_to_find_it": [
-                "Web: Settings > Connectors: a 'Connector health' dashboard, the capabilities panel with 'Retry discovery', and 'Recent calls' under Tool permissions (apps/web/features/connectors/components/ConnectorHealthDashboard.tsx:19; apps/web/features/connectors/components/ConnectorCallLog.tsx:31; apps/web/features/connectors/components/ToolPermissionsPanel.tsx:377).",
+                "Web: Settings > Plugins > Connectors: a 'Connector health' dashboard, the capabilities panel with 'Retry discovery', and 'Recent calls' under Tool permissions (apps/web/features/connectors/components/ConnectorHealthDashboard.tsx:19; apps/web/features/connectors/components/ConnectorCallLog.tsx:31; apps/web/features/connectors/components/ToolPermissionsPanel.tsx:377).",
                 "Mobile: connector detail screen: 'Recent calls' and a health card (apps/mobile/src/features/settings/cloud-connectors/ConnectorCallLog.tsx:59; apps/mobile/src/features/settings/cloud-connectors/ConnectorDetailScreen.tsx:1160-1175).",
                 "Tauri desktop: Settings > Connectors > ConnectorHealthDashboard and the local server logs (apps/desktop/src/features/settings/tabs/Connectors/index.tsx:25-30; apps/desktop/src-tauri/src/sys/commands/mcp.rs:1502,1511).",
                 "CLI: /mcp info <server> and /mcp logs <server>; agi mcp get connects and reports (apps/cli/src/repl/registry.rs:1687-1760).",
@@ -21622,7 +21622,7 @@
             },
             "user_experience": {
               "where_to_find_it": [
-                "Web: Settings > Connectors > a connected connector: panel groups 'Resources', 'Templates', 'Prompts' and a separate resource list with heading 'From <connector>' (apps/web/features/connectors/components/ConnectorCapabilitiesPanel.tsx:290-345; apps/web/features/chat/components/mcp/McpResourceList.tsx:112-200). Desktop (public) shows the hosted web screen.",
+                "Web: Settings > Plugins > Connectors > a connected connector: panel groups 'Resources', 'Templates', 'Prompts' and a separate resource list with heading 'From <connector>' (apps/web/features/connectors/components/ConnectorCapabilitiesPanel.tsx:290-345; apps/web/features/chat/components/mcp/McpResourceList.tsx:112-200). Desktop (public) shows the hosted web screen.",
                 "Tauri desktop: no resources or prompts view found (search of apps/desktop/src/features/mcp).",
                 "CLI: terminal interface slash commands '/mcp:<server>:<prompt>' (apps/cli/src/tui/tui_app.rs:4265-4300).",
                 "VS Code: server row action 'Show tools' opens a list with Tools, Prompts and Resources sections, read only (apps/extension-vscode/src/features/surfaces/capabilityManagement.ts:670-718).",
@@ -25266,7 +25266,7 @@
             },
             "user_experience": {
               "where_to_find_it": [
-                "Web chat card (reviewed connector tools): 'Allow once', 'Allow for this chat', 'Always allow', 'Deny', note 'Conversation approvals last until you delete this chat or reset the tool in Settings, Connectors for this workspace.' (ToolApprovalCard.tsx:43, tool-approval-presentation.ts:25-33).",
+                "Web chat card (reviewed connector tools): 'Allow once', 'Allow for this chat', 'Always allow', 'Deny', note 'Conversation approvals last until you delete this chat or reset the tool in Settings, Plugins, Connectors for this workspace.' (ToolApprovalCard.tsx:43, tool-approval-presentation.ts:25-33).",
                 "Web plain card: 'Allow for this chat' is remembered only in the open page (apps/web/features/chat/stores/chat-tool-allowance-store.ts:10; apps/web/app/features/tools/page.tsx:149).",
                 "Web connectors: a dialog titled '<Connector> - ...' with 'Read-only tools' and 'Write and delete tools' groups and per-tool Allow / Ask / Deny buttons, a Reset action (apps/web/features/connectors/components/ToolPermissionsPanel.tsx:56-57, :66, :246).",
                 "Web settings: 'Tool approvals' section and 'Approval history' panel, empty text 'No tool approvals yet.' (apps/web/features/settings/components/ToolApprovalDefaultsPanel.tsx:104, apps/web/features/settings/components/ApprovalHistoryPanel.tsx:36, :64).",
@@ -144628,7 +144628,7 @@
             },
             "user_experience": {
               "where_to_find_it": [
-                "Web and Desktop: Settings, Appearance, row 'Theme' with three buttons System, Light, Dark (apps/web/features/settings/sections/AppearanceSection.tsx:23-27, 44-73). Desktop shows the same hosted page (doc: AGENTS.md section 5).",
+                "Web and Desktop: Settings, General, Appearance, row 'Theme' with three buttons System, Light, Dark (apps/web/features/settings/sections/AppearanceSection.tsx:23-27, 44-73). Desktop shows the same hosted page (doc: AGENTS.md section 5).",
                 "Mobile: Settings, group 'Device', row 'Appearance', screen 'Appearance' with System, Light, Dark (apps/mobile/src/features/settings/index.tsx:670-676; apps/mobile/src/features/settings/appearance/index.tsx:13-17).",
                 "CLI: type /theme with no argument to open the picker, or /theme <name> (apps/cli/src/repl/slash_commands.rs:575-598, 793-799). Names: auto, dark, light, ansi, high-contrast-dark, high-contrast-light, colorblind (apps/cli/src/tui/widgets/theme_picker.rs:51-59). Also 'theme' as a config key (apps/cli/src/config.rs:1562-1570).",
                 "Chrome: extension Options page, section 'Appearance', row 'Theme' with System, Light, Dark (apps/extension/src/features/options/appearance-section.ts:36-70; apps/extension/src/features/appearance/themePreference.ts:5-9).",
@@ -145281,7 +145281,7 @@
             },
             "user_experience": {
               "where_to_find_it": [
-                "Web and Desktop: Settings, Appearance, row 'Accent colour' with round swatches (apps/web/features/settings/sections/AppearanceSection.tsx:87-114).",
+                "Web and Desktop: Settings, General, Appearance, row 'Accent colour' with round swatches (apps/web/features/settings/sections/AppearanceSection.tsx:87-114).",
                 "Mobile: Settings, group 'Device', row 'Accent Color', screen 'Accent Color' (apps/mobile/src/features/settings/index.tsx:678-684; apps/mobile/src/features/settings/accent-color/index.tsx:39).",
                 "CLI, VS Code, Chrome: none."
               ],
@@ -145775,7 +145775,7 @@
             },
             "user_experience": {
               "where_to_find_it": [
-                "Web and Desktop: Settings, Appearance, row 'Chat text size' (a drop-down with Small, Default, Large) and row 'Motion' (buttons System, Reduced) (apps/web/features/settings/sections/AppearanceSection.tsx:116-150, 210-228).",
+                "Web and Desktop: Settings, General, Appearance, row 'Chat text size' (a drop-down with Small, Default, Large) and row 'Motion' (buttons System, Reduced) (apps/web/features/settings/sections/AppearanceSection.tsx:116-150, 210-228).",
                 "CLI: config key reduced-motion or ui.reduced-motion (apps/cli/src/config.rs:1572-1578), or plain mode (flag --plain or environment AGI_PLAIN, apps/cli/src/output.rs:30-52).",
                 "Chrome: no control; the pages follow the device preference (apps/extension/src/side_panel.ts:4622; apps/extension/src/options.ts:246, 1214-1218).",
                 "Mobile: no control. The decision says text size and reduced motion follow the device (doc: docs/decisions/2026-11-13-founder-decisions.md D-2026-11-13-04; docs/decisions/2026-09-27-founder-decisions.md S84.05, S84.07).",
@@ -146264,7 +146264,7 @@
             },
             "user_experience": {
               "where_to_find_it": [
-                "Web and Desktop: Settings, Appearance, row 'Wrap long code lines' (a switch) and row 'Code theme' (a drop-down) (apps/web/features/settings/sections/AppearanceSection.tsx:230-270)."
+                "Web and Desktop: Settings, General, Appearance, row 'Wrap long code lines' (a switch) and row 'Code theme' (a drop-down) (apps/web/features/settings/sections/AppearanceSection.tsx:230-270)."
               ],
               "prerequisites": [
                 "None. Account sync needs sign-in."
@@ -149000,7 +149000,7 @@
             "user_experience": {
               "where_to_find_it": [
                 "Web and Desktop (hosted): Settings, Notifications (apps/web/features/settings/sections/NotificationsSection.tsx; nav label in packages/ui/ui/src/settings-nav.ts:348).",
-                "Web and Desktop (hosted): Settings, Time and focus (TimeFocusSection.tsx:156; nav label settings-nav.ts:369).",
+                "Web and Desktop (hosted): Settings, Wellbeing, Time and focus (TimeFocusSection.tsx:156; nav label settings-nav.ts:369).",
                 "Desktop Electron also: Settings, Desktop app, General, 'Agent notifications' rows (DesktopSettingsSection.tsx:470-525).",
                 "Mobile: Settings, Notifications (apps/mobile/src/features/settings/screenTitles.ts:4), rows 'Recent notifications', 'Device Permission', 'Notification Types', and 'Quiet hours' (index.tsx:643-662), which opens 'Time and focus' (screenTitles.ts:7).",
                 "Desktop Tauri (retained internal): Settings, Notifications tab with 'Do not disturb' fields (NotificationsSettings.tsx; notification_center.rs:156-160).",

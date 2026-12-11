@@ -50,31 +50,52 @@ test.describe('settings search', () => {
     await signIn(page);
   });
 
-  test('"font" finds Appearance and a click lands on the Chat font control', async ({ page }) => {
-    test.setTimeout(120_000);
-
-    const { dialog, pane } = await openSettings(page, PRIVACY_PATH);
-    const appearance = await searchFor(dialog, 'font', 'Appearance');
-
-    await appearance.click();
-
-    await expect(appearance).toHaveAttribute('aria-current', 'page');
-    await expectRevealed(pane.getByRole('combobox', { name: 'Chat font', exact: true }));
-  });
-
-  test('"text size" finds Appearance and the keyboard lands on the Chat text size control', async ({
+  test('"font" finds General, which holds Appearance, and a click lands on the Chat font control', async ({
     page,
   }) => {
     test.setTimeout(120_000);
 
     const { dialog, pane } = await openSettings(page, PRIVACY_PATH);
-    const appearance = await searchFor(dialog, 'text size', 'Appearance');
+    const generalEntry = await searchFor(dialog, 'font', 'General');
+
+    await generalEntry.click();
+
+    await expect(generalEntry).toHaveAttribute('aria-current', 'page');
+    await expectRevealed(pane.getByRole('combobox', { name: 'Chat font', exact: true }));
+  });
+
+  test('"security" finds Account, which holds Security, and a click lands on its heading in view', async ({
+    page,
+  }) => {
+    test.setTimeout(120_000);
+
+    const { dialog, pane } = await openSettings(page, PRIVACY_PATH);
+    const accountEntry = await searchFor(dialog, 'security', 'Account');
+
+    await accountEntry.click();
+
+    // Account loads above Security for a moment longer, and the pane must keep the
+    // heading in view as it grows rather than send the person back to the top.
+    await expectRevealed(pane.getByRole('heading', { name: 'Security', level: 2 }));
+    await page.waitForTimeout(3_000);
+    await expect(pane.getByRole('heading', { name: 'Security', level: 2 })).toBeInViewport({
+      ratio: 1,
+    });
+  });
+
+  test('"text size" finds General and the keyboard lands on the Chat text size control', async ({
+    page,
+  }) => {
+    test.setTimeout(120_000);
+
+    const { dialog, pane } = await openSettings(page, PRIVACY_PATH);
+    const generalEntry = await searchFor(dialog, 'text size', 'General');
 
     await page.keyboard.press('Tab');
-    await expect(appearance).toBeFocused();
+    await expect(generalEntry).toBeFocused();
     await page.keyboard.press('Enter');
 
-    await expect(appearance).toHaveAttribute('aria-current', 'page');
+    await expect(generalEntry).toHaveAttribute('aria-current', 'page');
     await expectRevealed(pane.getByRole('combobox', { name: 'Chat text size', exact: true }));
   });
 
@@ -108,11 +129,11 @@ test.describe('settings search', () => {
     await quietHours.click();
     await expect(quietHours).toBeChecked({ checked: !stored });
 
-    const appearance = await searchFor(dialog, 'font', 'Appearance');
+    const generalEntry = await searchFor(dialog, 'font', 'General');
     const prompt = page.getByRole('alertdialog');
     const chatFont = pane.getByRole('combobox', { name: 'Chat font', exact: true });
 
-    await appearance.click();
+    await generalEntry.click();
     await expect(prompt).toBeVisible();
     await prompt.getByRole('button', { name: 'Keep editing' }).click();
     await expect(prompt).toBeHidden();
@@ -120,20 +141,38 @@ test.describe('settings search', () => {
 
     await expect(quietHours).toBeChecked({ checked: !stored });
     await expect(chatFont).toHaveCount(0);
-    await expect(appearance).toBeFocused();
+    await expect(generalEntry).toBeFocused();
 
-    await appearance.click();
+    await generalEntry.click();
     await expect(prompt).toBeVisible();
     await prompt.getByRole('button', { name: 'Discard' }).click();
     await expect(prompt).toBeHidden();
     await afterPromptHandsFocusBack(page);
 
-    await expect(appearance).toHaveAttribute('aria-current', 'page');
+    await expect(generalEntry).toHaveAttribute('aria-current', 'page');
     await expectRevealed(chatFont);
 
     await dialog.getByRole('searchbox', { name: 'Search settings' }).fill('');
-    await dialog.getByRole('button', { name: 'Time and focus', exact: true }).click();
+    await dialog.getByRole('button', { name: 'Wellbeing', exact: true }).click();
     await expect(quietHours).toBeEnabled({ timeout: 20_000 });
     await expect(quietHours).toBeChecked({ checked: stored });
+  });
+});
+
+test.describe('an old address that names a stacked section', () => {
+  test.beforeEach(async ({ page }) => {
+    await signIn(page);
+  });
+
+  test('/settings/security opens Account with the Security heading in view once Account has loaded', async ({
+    page,
+  }) => {
+    test.setTimeout(120_000);
+
+    const { pane } = await openSettings(page, '/settings/security');
+    const heading = pane.getByRole('heading', { name: 'Security', level: 2 });
+    await expect(heading).toBeInViewport({ ratio: 1 });
+    await page.waitForLoadState('networkidle');
+    await expect(heading).toBeInViewport({ ratio: 1 });
   });
 });

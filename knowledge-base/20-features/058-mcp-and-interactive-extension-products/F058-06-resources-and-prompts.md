@@ -60,7 +60,7 @@ Where the two disagree on whether the feature exists on an app, the case is list
 
 **Where to find it**
 
-- Web: Settings > Connectors > a connected connector: panel groups 'Resources', 'Templates', 'Prompts' and a separate resource list with heading 'From <connector>' (apps/web/features/connectors/components/ConnectorCapabilitiesPanel.tsx:290-345; apps/web/features/chat/components/mcp/McpResourceList.tsx:112-200). Desktop (public) shows the hosted web screen.
+- Web: Settings > Plugins > Connectors > a connected connector: panel groups 'Resources', 'Templates', 'Prompts' and a separate resource list with heading 'From <connector>' (apps/web/features/connectors/components/ConnectorCapabilitiesPanel.tsx:290-345; apps/web/features/chat/components/mcp/McpResourceList.tsx:112-200). Desktop (public) shows the hosted web screen.
 - Tauri desktop: no resources or prompts view found (search of apps/desktop/src/features/mcp).
 - CLI: terminal interface slash commands '/mcp:<server>:<prompt>' (apps/cli/src/tui/tui_app.rs:4265-4300).
 - VS Code: server row action 'Show tools' opens a list with Tools, Prompts and Resources sections, read only (apps/extension-vscode/src/features/surfaces/capabilityManagement.ts:670-718).

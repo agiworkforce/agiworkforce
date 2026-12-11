@@ -51,7 +51,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** The Pro plan has a defined, priced bundle (capabilities and limits) shown on pricing and in-app and enforced from the catalog.
 - **Code:** done. Evidence moved: apps/web/app/pricing/page.tsx:793 (quoted code not found in the file now); packages/contracts/types/src/billing-catalog.ts:191; packages/contracts/types/src/billing-catalog.ts:343; apps/web/features/chat/components/dialogs/UpgradePlanDialog.tsx:92 (quoted code not found in the file now); apps/web/app/api/media/image/generate/route.ts:224 (quoted code not found in the file now)
-- **Where to find it:** Pricing page > Premium card (monthly $20) (labels found in the code)
+- **Where to find it:** Pricing page > Premium card (monthly $20) (some labels not found in the code; trust the screen)
 - **Needs:** none to read; a Premium account to test enforcement
 - **Steps:**
   1. Open the Pricing page at /pricing.
@@ -145,7 +145,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** Each plan has its own limit on simultaneous responses, stated to users and enforced per turn.
 - **Code:** done. Evidence moved: apps/web/app/pricing/page.tsx:1258 (quoted code not found in the file now); apps/web/lib/rate-limit.ts:1372; apps/web/app/api/llm/v1/chat/completions/lib/turn-slot.ts:39
-- **Where to find it:** Pricing page card line ("chats at once") and sending chats at the same time (labels found in the code)
+- **Where to find it:** Pricing page card line ("chats at once") and sending chats at the same time (some labels not found in the code; trust the screen)
 - **Needs:** a Basic account and three chats
 - **Steps:**
   1. Open the Pricing page at /pricing and read the "chats at once" line on the Basic and Premium cards.
@@ -170,7 +170,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** Plans carry caps specific to a model class (flagship models get their own weekly cap), shown to users and enforced on admission.
 - **Code:** done. Evidence present: apps/web/features/settings/sections/UsageSection.tsx:1383; apps/web/lib/services/managed-usage-request-service.ts:454
-- **Where to find it:** Settings > Usage > Plan usage limits > Most capable models (labels found in the code)
+- **Where to find it:** Settings > Usage > Plan usage limits > Most capable models (some labels not found in the code; trust the screen)
 - **Needs:** a paid account (the bar appears only when the plan has a flagship weekly cap)
 - **Steps:**
   1. Sign in with a paid account and open Settings > Usage.

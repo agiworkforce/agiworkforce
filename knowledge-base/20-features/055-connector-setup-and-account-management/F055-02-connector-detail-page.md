@@ -60,7 +60,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Where to find it**
 
-- Web and Desktop (Electron): Settings, Connectors, then open a card (ConnectorDetailView.tsx; routed through SettingsModal.tsx:1967).
+- Web and Desktop (Electron): Settings, Plugins, Connectors, then open a card (ConnectorDetailView.tsx; routed through SettingsModal.tsx:1967).
 - Mobile: Settings, Connectors, then a row opens apps/mobile/app/(app)/connectors/[id].tsx (ConnectorDetailScreen.tsx).
 - CLI: no detail page for cloud connectors; for registered MCP servers the REPL has /mcp info <server> and /mcp tools (apps/cli/src/repl/registry.rs:1603,1686-1700).
 - VS Code: tooltip on a tree item (connectorPresentation.ts:62-70).

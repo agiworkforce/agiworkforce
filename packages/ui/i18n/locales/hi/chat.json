@@ -77,7 +77,7 @@
     "runtimeAllow": "अनुमति दें",
     "runtimeDecline": "अनुमति न दें",
     "runtimeConnectorsLoading": "आपके कनेक्टेड ऐप्स जाँचे जा रहे हैं",
-    "runtimeConnectorNotConnected": "कनेक्ट नहीं है। ऐप के इस हिस्से का उपयोग करने के लिए इसे सेटिंग्स, कनेक्टर्स में कनेक्ट करें।",
+    "runtimeConnectorNotConnected": "कनेक्ट नहीं है। ऐप के इस हिस्से का उपयोग करने के लिए इसे सेटिंग्स, प्लगइन, कनेक्टर में कनेक्ट करें।",
     "runtimeToolNeedsApproval": "हर उपयोग से पहले पूछता है, इसलिए यह ऐप इसका उपयोग नहीं कर सकता।",
     "runtimeToolBlocked": "आपकी सेटिंग्स में ब्लॉक है।",
     "runtimeManageConnectors": "कनेक्टेड ऐप्स",

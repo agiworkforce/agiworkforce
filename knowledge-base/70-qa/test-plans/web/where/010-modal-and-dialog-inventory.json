@@ -376,13 +376,13 @@
   "note": "The Connect label constant was found; I did not confirm which element renders it on the connector card.",
   "reachable": "yes",
   "steps": [
-   "Open Settings and click Connectors.",
+   "Open Settings and click Plugins, then the Connectors filter.",
    "Click a service that is not connected yet.",
    "Click Connect.",
    "Complete the sign-in page of the service in the browser.",
    "Return to the app and check the service shows as connected."
   ],
-  "where": "Settings > Connectors > pick a service > Connect"
+  "where": "Settings > Plugins > Connectors > pick a service > Connect"
  },
  "S10.19": {
   "labels": [],
@@ -480,13 +480,13 @@
   "note": "",
   "reachable": "yes",
   "steps": [
-   "Open Settings and click Skills.",
+   "Open Settings and click Plugins, then the Skills filter.",
    "Click New skill.",
    "Click Import a SKILL.md and choose a SKILL.md file.",
    "Check that Name, Description and Instructions fill in.",
    "Click Create skill and check the skill is in the list."
   ],
-  "where": "Settings > Skills > New skill > Import a SKILL.md"
+  "where": "Settings > Plugins > Skills > New skill > Import a SKILL.md"
  },
  "S10.25": {
   "labels": [
@@ -503,13 +503,13 @@
   "note": "The Edit control was found in SettingsModal.tsx; the dialog title Edit skill is in SkillEditorDialog.tsx.",
   "reachable": "yes",
   "steps": [
-   "Open Settings and click Skills.",
+   "Open Settings and click Plugins, then the Skills filter.",
    "Click Edit on a skill you made.",
    "In the Edit skill dialog, change Name, Description or Instructions.",
    "Click Save changes.",
    "Reopen the skill and check the new values stay."
   ],
-  "where": "Settings > Skills > pick a skill > Edit"
+  "where": "Settings > Plugins > Skills > pick a skill > Edit"
  },
  "S10.26": {
   "labels": [
@@ -656,12 +656,12 @@
   "note": "The dialog is opened by the step-up hook used by the security panel (apps/web/features/account-security/components/AdvancedAccountSecurityPanel.tsx); the exact action in that panel that triggers it was not identified.",
   "reachable": "yes",
   "steps": [
-   "Open Settings, then Security",
+   "Open Settings, then Account, then scroll to Security",
    "Start a sensitive action in the advanced account security panel",
    "When asked, read the dialog titled 'Confirm it is you'",
    "Choose a sign-in method (code, passkey or password) and check that the action only continues after the check passes"
   ],
-  "where": "Settings > Security > (a sensitive action in the advanced account security panel)"
+  "where": "Settings > Account > Security > (a sensitive action in the advanced account security panel)"
  },
  "S10.34": {
   "labels": [],

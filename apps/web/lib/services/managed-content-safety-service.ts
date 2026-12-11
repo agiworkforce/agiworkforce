@@ -16,7 +16,7 @@ const SafetyDocumentSchema = z
   .passthrough();
 
 export const REDUCED_SENSITIVE_CONTENT_WEB_REFUSAL =
-  'This content is unavailable while Reduce sensitive content is on. You can change this in Settings > Safety.';
+  'This content is unavailable while Reduce sensitive content is on. You can change this in Settings > Privacy > Safety.';
 
 export class ManagedContentSafetyPolicyError extends Error {
   constructor(message = 'Managed content safety preferences are unavailable') {

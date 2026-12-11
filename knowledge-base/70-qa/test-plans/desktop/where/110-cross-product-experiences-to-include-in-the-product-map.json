@@ -151,10 +151,10 @@
   "steps": [
    "Finish a task in chat (for example a repeated process with clear steps).",
    "Under the final reply, click Save as skill (or on a draft card, click Save as a skill).",
-   "Open Settings and choose Skills.",
+   "Open Settings and choose Plugins, then the Skills filter.",
    "Find the new skill in the list and invoke it in a new chat to check that it runs."
   ],
-  "where": "Chat > finish a task > under the reply click Save as skill, or on a plugin draft card click Save as a skill > Settings > Skills"
+  "where": "Chat > finish a task > under the reply click Save as skill, or on a plugin draft card click Save as a skill > Settings > Plugins > Skills"
  },
  "S110.18": {
   "labels": [

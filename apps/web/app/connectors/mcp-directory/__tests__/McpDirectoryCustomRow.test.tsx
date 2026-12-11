@@ -16,6 +16,7 @@ vi.mock('../directory-public', async (importOriginal) => ({
   ...(await importOriginal<DirectoryPublicModule>()),
   CONNECTORS_RELEASED: true,
 }));
+vi.mock('../directory-visitor', () => ({ isDirectoryVisitorSignedIn: async () => false }));
 vi.mock('@shared/components/layout/Header', () => ({ Header: () => null }));
 vi.mock('@/features/marketing/components/system/MarketingFooter', () => ({
   MarketingFooter: () => null,

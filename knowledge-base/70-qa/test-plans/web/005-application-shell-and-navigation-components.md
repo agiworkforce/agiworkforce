@@ -77,7 +77,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** A persistent New chat action starts a fresh conversation from anywhere in the shell.
 - **Code:** done. Evidence present: packages/ui/ui/src/sidebar/Sidebar.tsx:601; apps/web/features/chat/pages/WebChatPage.tsx:7155
-- **Where to find it:** Sidebar > New Chat button (also the New chat icon in the collapsed rail). (labels found in the code)
+- **Where to find it:** Sidebar > New Chat button (also the New chat icon in the collapsed rail). (path not confirmed in the code; trust the screen)
 - **Steps:**
   1. Sign in and open any existing chat.
   2. Click New Chat at the top of the sidebar.
@@ -273,7 +273,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Where to find it:** Account menu (bottom of sidebar) > Get help > Keyboard shortcuts. Or press / on the keyboard. (labels found in the code)
 - **Steps:**
   1. Sign in and click your account row at the bottom of the sidebar.
-  2. Hover or click Get help, then click Keyboard shortcuts.
+  2. Hover or click Get help, then click General, then scroll to Keyboard shortcuts.
   3. Look for a dialog titled Keyboard Shortcuts listing grouped shortcuts.
   4. Press Escape to close it and compare with Expected.
 
@@ -392,7 +392,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** Routes show a loading state while resolving and a clear not-found/unavailable screen for missing or forbidden resources.
 - **Code:** done. Evidence present: apps/web/app/chat/loading.tsx:4; apps/web/app/chat/not-found.tsx:1; apps/web/features/notifications/components/ProductLinkUnavailable.tsx:18
-- **Where to find it:** Address bar: go to /open/chat/<id> with an id that does not exist > "This chat isn’t available" with a "Back to chats" button. The loading state shows "Loading chat" while /chat resolves. (labels found in the code)
+- **Where to find it:** Address bar: go to /open/chat/<id> with an id that does not exist > "This chat isn’t available" with a "Back to chats" button. The loading state shows "Loading chat" while /chat resolves. (some labels not found in the code; trust the screen)
 - **Needs:** a signed-in account (any Free account works)
 - **Steps:**
   1. Sign in, then type the address of a non-existent chat link in the address bar: /open/chat/does-not-exist-1.

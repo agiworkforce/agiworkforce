@@ -72,7 +72,7 @@ Where the two disagree on whether the feature exists on an app, the case is list
 - Microphone permission. Web asks the browser (apps/web/features/chat/stores/voice-input-store.ts:278-287). Phone asks for microphone and speech access (apps/mobile/src/features/voice/services/voiceInput.ts:100-110 area).
 - Web, desktop, VS Code, CLI managed backend: signed in to an AGI account. Web refuses with 'Sign in again to use voice input. Your recording was not saved.' on 401 or 403 (apps/web/features/chat/stores/voice-input-store.ts:153-160).
 - Web: a cloud destination. Dictation is refused when a Local model or a direct own-key model is selected, with 'Cloud dictation is unavailable for this destination. Type instead.' (apps/web/features/chat/components/Composer/ChatComposerNew.tsx:2055-2060; apps/web/features/chat/hooks/use-dictation.ts:146-160).
-- Web: Settings > Voice 'Dictation' switch on (default on) (apps/web/features/settings/sections/VoiceSection.tsx:113; apps/web/shared/stores/web-settings-store.ts:129).
+- Web: Settings > Capabilities > Voice 'Dictation' switch on (default on) (apps/web/features/settings/sections/VoiceSection.tsx:113; apps/web/shared/stores/web-settings-store.ts:129).
 - Phone: the Voice setting on, and on Android a version where the on-device recognizer is guaranteed (API 33 or later) (apps/mobile/src/features/voice/services/voiceInput.ts:291-293).
 - VS Code: trusted workspace, not a remote window, a cloud (managed) session or an Auto draft, and not a local model (apps/extension-vscode/src/features/sidebar-webview/ChatStateManager.ts:5710-5722).
 

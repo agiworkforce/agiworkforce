@@ -17,10 +17,10 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** The user can see every way they can sign in (password, passkeys, social/SSO identities) and add or remove methods.
 - **Code:** done. Evidence moved: apps/web/features/settings/sections/SecuritySection.tsx:126 (quoted code not found in the file now); apps/web/features/settings/components/Settings/SignInMethodsPanel.tsx:216 (quoted code not found in the file now); apps/web/features/settings/components/Settings/SignInMethodsPanel.tsx:584; apps/web/features/settings/components/Settings/SignInMethodsPanel.tsx:283 (quoted code not found in the file now); apps/web/lib/identity/client.ts:309 (quoted code not found in the file now); apps/web/app/api/settings/identities/route.ts:42
-- **Where to find it:** Settings > Security > Sign-in methods (labels found in the code)
+- **Where to find it:** Settings > Account > Security > Sign-in methods (labels found in the code)
 - **Needs:** none (linked social accounts need the outside account, e.g. Google)
 - **Steps:**
-  1. Open Settings and choose Security.
+  1. Open Settings and choose Account, then scroll to Security.
   2. Find the Sign-in methods section.
   3. Check the Password row shows Set or Not set with a Change or Add button.
   4. Check the Passkeys row and the list of linked sign-in accounts, each with a Remove button.
@@ -31,10 +31,10 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Expected:** The user can change their password (with the current password or a recent re-authentication) and reset a forgotten one.
 - **Code:** done. Evidence moved: apps/web/app/api/settings/password/route.ts:56; apps/web/app/api/settings/password/route.ts:66 (quoted code not found in the file now)
 - **Needs:** external-service
-- **Where to find it:** Settings > Security > Sign-in methods > Password (Change or Add) (labels found in the code)
+- **Where to find it:** Settings > Account > Security > Sign-in methods > Password (Change or Add) (some labels not found in the code; trust the screen)
 - **Needs:** an outside email account to receive the reset link
 - **Steps:**
-  1. Open Settings > Security.
+  1. Open Settings > Account > Security.
   2. In Sign-in methods, click Change on the Password row (or Add if none is set).
   3. Look for the Current Password, New Password and Confirm Password fields and the Change Password button.
   4. Compare with Expected: a password can be changed with the current password.
@@ -45,10 +45,10 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Expected:** The user can add, see, rename and remove passkeys for their account.
 - **Code:** done. Evidence moved: apps/web/features/settings/components/Settings/PasskeysPanel.tsx:46 (quoted code not found in the file now); apps/web/features/settings/components/Settings/PasskeysPanel.tsx:475; apps/web/lib/identity/client.ts:178 (quoted code not found in the file now)
 - **Needs:** electron-build
-- **Where to find it:** Settings > Security > Passkeys (labels found in the code)
+- **Where to find it:** Settings > Account > Security > Passkeys (labels found in the code)
 - **Needs:** a Desktop app build (per plan); a device that can make a passkey
 - **Steps:**
-  1. Open Settings > Security.
+  1. Open Settings > Account > Security.
   2. Find the Passkeys section (the Passkeys row in Sign-in methods lists the count).
   3. Click Add a passkey to add one, then check it appears in the list with its created and last-used dates.
   4. Click Rename on a passkey, change the name, and save.
@@ -58,10 +58,10 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** The user can turn on a second factor that is then required when signing in, and turn it off.
 - **Code:** done. Evidence moved: apps/web/app/api/settings/2fa/verify/route.ts:26 (quoted code not found in the file now); apps/web/lib/mfa-policy-gate.ts:79
-- **Where to find it:** Settings > Security > Authenticator app (labels found in the code)
+- **Where to find it:** Settings > Account > Security > Authenticator app (labels found in the code)
 - **Needs:** an authenticator app on a phone
 - **Steps:**
-  1. Open Settings > Security and find the Authenticator app section.
+  1. Open Settings > Account > Security and find the Authenticator app section.
   2. Click Enable two-factor and confirm the prompt.
   3. Enter the code from your authenticator app and check that two-factor shows On.
   4. Sign out and sign in again: a code from the authenticator app is asked for.
@@ -71,10 +71,10 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** The user can view, download and regenerate recovery codes that let them back into the account if the second factor is lost.
 - **Code:** done. Evidence moved: apps/web/app/api/settings/2fa/backup-codes/route.ts:42 (quoted code not found in the file now)
-- **Where to find it:** Settings > Security > Authenticator app > Replace backup codes or Generate new backup codes (labels found in the code)
+- **Where to find it:** Settings > Account > Security > Authenticator app > Replace backup codes or Generate new backup codes (labels found in the code)
 - **Needs:** an authenticator app with two-factor already on
 - **Steps:**
-  1. Open Settings > Security > Authenticator app.
+  1. Open Settings > Account > Security > Authenticator app.
   2. Click Generate new backup codes (or Replace backup codes if codes exist) and confirm.
   3. Read the new codes shown, tick I have saved these backup codes somewhere safe, and continue.
   4. Compare with Expected: codes are shown once and the old codes stop working.
@@ -84,10 +84,10 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** The user can see their signed-in sessions (device, place, last active) and end any of them.
 - **Code:** done. Evidence present: apps/web/features/settings/sections/AccountSection.tsx:321; apps/web/features/settings/sections/AccountSection.tsx:342
-- **Where to find it:** Settings > Security > Active sessions (opens Settings > Account session list) (labels found in the code)
+- **Where to find it:** Settings > Account > Security > Active sessions (opens Settings > Account session list) (labels found in the code)
 - **Needs:** a second signed-in device or browser to end a session
 - **Steps:**
-  1. Open Settings > Security and click the Active sessions row.
+  1. Open Settings > Account > Security and click the Active sessions row.
   2. On the Account page, read each session row: device, place and last active.
   3. Click Revoke on a session other than the current one and confirm Revoke session.
   4. Compare with Expected: the chosen session is ended and removed from the list.
@@ -123,7 +123,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Code:** done. Evidence present: apps/web/features/settings/sections/AccountSection.tsx:321; apps/web/features/settings/sections/AccountSection.tsx:342
 - **Where to find it:** Settings > Account > Active sessions row marked current > Log out (labels found in the code)
 - **Steps:**
-  1. Open Settings > Security and click Active sessions to reach the Account session list.
+  1. Open Settings > Account > Security and click Active sessions to reach the Account session list.
   2. Find the row marked as this device (current session).
   3. Click Log out on that row and confirm Log out this session?.
   4. Compare with Expected: this device or app is signed out.
@@ -132,10 +132,10 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** One action signs the account out everywhere: every browser, app and device credential.
 - **Code:** done. Evidence moved: apps/web/features/settings/sections/AccountSection.tsx:380 (quoted code not found in the file now); apps/web/features/settings/sections/AccountSection.tsx:270 (quoted code not found in the file now); apps/web/app/api/settings/sessions/route.ts:209
-- **Where to find it:** Settings > Security > Log out of all devices (labels found in the code)
+- **Where to find it:** Settings > Account > Security > Log out of all devices (labels found in the code)
 - **Needs:** a second signed-in device or browser to confirm it ends
 - **Steps:**
-  1. Open Settings > Security.
+  1. Open Settings > Account > Security.
   2. Find the row Log out of all devices and click its Log out button.
   3. Read the prompt Log out of all devices? and click Log out everywhere.
   4. Compare with Expected: every browser and app is signed out, including this one.
@@ -158,10 +158,10 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** The user can see third-party accounts connected to AGI (connectors) and disconnect them.
 - **Code:** done. Evidence present: apps/web/features/connectors/hooks/useConnectorsSettingsAdapter.tsx:1264; apps/web/features/connectors/hooks/useConnectorsSettingsAdapter.tsx:998
-- **Where to find it:** Settings > Connectors (labels found in the code)
+- **Where to find it:** Settings > Plugins > Connectors (labels found in the code)
 - **Needs:** a connector already connected (e.g. GitHub or Slack)
 - **Steps:**
-  1. Open Settings > Connectors.
+  1. Open Settings > Plugins > Connectors.
   2. Read the list of connected accounts.
   3. Open a connected account and find its disconnect action.
   4. Click it and confirm; compare with Expected: the account is disconnected and no longer listed.
@@ -170,10 +170,10 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** For each connected account the user can see which permissions (scopes) were actually granted.
 - **Code:** done. Evidence present: apps/web/app/api/connectors/route.ts:285; apps/desktop/src/features/settings/DesktopCloudSettingsModal.tsx:891
-- **Where to find it:** Settings > Connectors > (a connected account) > Permissions granted (labels found in the code)
+- **Where to find it:** Settings > Plugins > Connectors > (a connected account) > Permissions granted (labels found in the code)
 - **Needs:** a connected account
 - **Steps:**
-  1. Open Settings > Connectors.
+  1. Open Settings > Plugins > Connectors.
   2. Open a connected account.
   3. Find the Permissions granted list.
   4. Compare with Expected: the granted permissions for that account are shown.
@@ -266,10 +266,10 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** The user can turn on a hardened mode that tightens account and agent security beyond defaults.
 - **Code:** done. Evidence present: apps/web/lib/support/tickets/recovery.ts:51; apps/web/lib/support/tickets/recovery.ts:122; apps/web/content/support/account-security.md:67; apps/web/lib/server/account-security/undo.ts:28
-- **Where to find it:** Settings > Security > Advanced Account Security > Turn on Advanced Account Security (labels found in the code)
+- **Where to find it:** Settings > Account > Security > Advanced Account Security > Turn on Advanced Account Security (labels found in the code)
 - **Needs:** a passkey or security key; an email address
 - **Steps:**
-  1. Open Settings > Security and find the Advanced Account Security section.
+  1. Open Settings > Account > Security and find the Advanced Account Security section.
   2. Click Turn on Advanced Account Security.
   3. Confirm with one of your passkeys or security keys when asked.
   4. Check the on state and the notice that a link turns it off within the undo window.

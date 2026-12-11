@@ -700,7 +700,9 @@ export function MemoryScenePreview({
               <div className="agi-scene-settings-groups">
                 {WEB_SETTINGS_NAV_GROUPS.map((group, index) => (
                   <div key={group.label ?? index} className="agi-scene-settings-group">
-                    <span className="agi-scene-settings-group-label">{group.label}</span>
+                    {group.label && !group.labelHidden ? (
+                      <span className="agi-scene-settings-group-label">{group.label}</span>
+                    ) : null}
                     {group.items.map(({ key, label, icon: Icon }) => (
                       <span
                         key={key}

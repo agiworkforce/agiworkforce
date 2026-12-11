@@ -44,12 +44,12 @@
   "note": "packages/ui/ui/src/settings-nav.ts labels the same appearance key Personalization, while web-settings-navigation.ts labels it Appearance; the tester should use the label on screen.",
   "reachable": "yes",
   "steps": [
-   "Open Settings and choose Appearance.",
+   "Open Settings and choose General, then scroll to Appearance.",
    "Find the row labelled Theme with three buttons: System, Light, Dark.",
    "Click Light, then Dark, then System.",
    "Look whether the colours of the whole app change each time and whether the choice is still selected after closing and reopening Settings."
   ],
-  "where": "Settings > Appearance > Theme"
+  "where": "Settings > General > Appearance > Theme"
  },
  "S84.04": {
   "labels": [
@@ -62,12 +62,12 @@
   "note": "The accent row is rendered without a visible condition in this file; whether it is hidden on some plans or surfaces was not checked.",
   "reachable": "yes",
   "steps": [
-   "Open Settings and choose Appearance.",
+   "Open Settings and choose General, then scroll to Appearance.",
    "Find the row labelled Accent colour and its group of colour buttons.",
    "Click a different accent colour.",
    "Look whether buttons, links and highlights across the app take the new colour."
   ],
-  "where": "Settings > Appearance > Accent colour"
+  "where": "Settings > General > Appearance > Accent colour"
  },
  "S84.05": {
   "labels": [
@@ -80,12 +80,12 @@
   "note": "Options are Small, Default and Large.",
   "reachable": "yes",
   "steps": [
-   "Open Settings and choose Appearance.",
+   "Open Settings and choose General, then scroll to Appearance.",
    "Find the row labelled Chat text size and open its drop-down.",
    "Choose Large, then Small.",
    "Open a chat with several messages and look whether message text grows and shrinks."
   ],
-  "where": "Settings > Appearance > Chat text size"
+  "where": "Settings > General > Appearance > Chat text size"
  },
  "S84.07": {
   "labels": [
@@ -102,12 +102,12 @@
   "note": "System follows the operating-system preference; the exact OS setting was not traced.",
   "reachable": "yes",
   "steps": [
-   "Open Settings and choose Appearance.",
+   "Open Settings and choose General, then scroll to Appearance.",
    "Find the row labelled Motion with two buttons: System and Reduced.",
    "Click Reduced.",
    "Trigger an animation in chat (for example send a message or open a menu) and look whether motion is reduced; then check that System follows the device reduce-motion setting."
   ],
-  "where": "Settings > Appearance > Motion"
+  "where": "Settings > General > Appearance > Motion"
  },
  "S84.08": {
   "labels": [
@@ -120,12 +120,12 @@
   "note": "",
   "reachable": "yes",
   "steps": [
-   "Open Settings and choose Appearance.",
+   "Open Settings and choose General, then scroll to Appearance.",
    "Find the row labelled Code theme and open its drop-down.",
    "Pick a different code theme.",
    "Open a chat that shows a code block and look whether its colours change."
   ],
-  "where": "Settings > Appearance > Code theme"
+  "where": "Settings > General > Appearance > Code theme"
  },
  "S84.09": {
   "labels": [
@@ -138,12 +138,12 @@
   "note": "",
   "reachable": "yes",
   "steps": [
-   "Open Settings and choose Appearance.",
+   "Open Settings and choose General, then scroll to Appearance.",
    "Find the row labelled Wrap long code lines and turn its switch on or off.",
    "Open a chat with a code block that has a very long line.",
    "Look whether the long line wraps onto the next line or runs off to the side."
   ],
-  "where": "Settings > Appearance > Wrap long code lines"
+  "where": "Settings > General > Appearance > Wrap long code lines"
  },
  "S84.10": {
   "labels": [
@@ -249,7 +249,7 @@
    "Click the control labelled Change keys for a rebindable shortcut and press a new key combination.",
    "Turn off a shortcut with its on/off switch and look whether the list updates and the key stops working."
   ],
-  "where": "Settings > General > Keyboard shortcuts > View shortcuts, or Settings > Keyboard"
+  "where": "Settings > General > Keyboard shortcuts > View shortcuts, or Settings > General > Keyboard"
  },
  "S84.18": {
   "labels": [
@@ -292,12 +292,12 @@
   "note": "Whether notifications are actually held during the window needs a real notification to check; that was not traced.",
   "reachable": "yes",
   "steps": [
-   "Open Settings and choose Time and focus.",
+   "Open Settings and choose Wellbeing, then scroll to Time and focus.",
    "Find the row labelled Quiet hours and turn on its switch labelled Enable quiet hours.",
    "Set the start and end time using the fields labelled Quiet hours start and Quiet hours end.",
    "Read the note under the row (it says notifications are held, and approvals and failures still arrive) and compare with Expected."
   ],
-  "where": "Settings > Time and focus > Quiet hours"
+  "where": "Settings > Wellbeing > Time and focus > Quiet hours"
  },
  "S84.21": {
   "labels": [

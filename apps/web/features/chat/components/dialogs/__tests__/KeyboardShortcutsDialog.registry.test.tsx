@@ -73,4 +73,15 @@ describe('KeyboardShortcutsDialog reads the shared registry', () => {
       else expect(toggle).toBeNull();
     }
   });
+
+  it('lists the command palette chord, which sits outside the registry, with nothing to rebind or turn off', () => {
+    render(
+      <KeyboardShortcutsDialog open onOpenChange={() => {}} shortcuts={KEYBOARD_SHORTCUT_DOCS} />,
+    );
+    const everywhere = screen.getByRole('region', { name: 'Everywhere' });
+    expect(within(everywhere).getByText('Open command palette')).toBeInTheDocument();
+    expect(within(everywhere).getByText('K')).toBeInTheDocument();
+    expect(within(everywhere).queryAllByRole('button')).toHaveLength(0);
+    expect(within(everywhere).queryAllByRole('switch')).toHaveLength(0);
+  });
 });

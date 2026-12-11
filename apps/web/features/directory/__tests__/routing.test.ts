@@ -8,6 +8,8 @@ import {
 import {
   buildSettingsBrowseHash,
   buildSettingsCustomConnectorHash,
+  buildSettingsDirectoryHash,
+  buildSettingsPluginCatalogHash,
   buildSettingsHash,
   parseSettingsDirectoryHash,
   parseSettingsHash,
@@ -23,7 +25,13 @@ describe('every settings pane owns a hash', () => {
   it.each(EVERY_WEB_SECTION)('builds and parses the %s hash', (section) => {
     const hash = buildSettingsHash(section);
     expect(hash, `${section} has no hash slug`).not.toBeNull();
-    expect(parseSettingsHash(hash!)).toEqual({ section, entryId: null, custom: false });
+    expect(parseSettingsHash(hash!)).toEqual({
+      section,
+      entryId: null,
+      custom: false,
+      directory: false,
+      catalog: false,
+    });
   });
 
   it('names a slug for every section the web modal renders and no others', () => {
@@ -66,11 +74,15 @@ describe('parseSettingsHash', () => {
       section: 'billing',
       entryId: null,
       custom: false,
+      directory: false,
+      catalog: false,
     });
     expect(parseSettingsHash('#settings/time-focus')).toEqual({
       section: 'time-focus',
       entryId: null,
       custom: false,
+      directory: false,
+      catalog: false,
     });
   });
 
@@ -79,7 +91,46 @@ describe('parseSettingsHash', () => {
       section: 'connectors',
       entryId: 'io.github/slack',
       custom: false,
+      directory: true,
+      catalog: false,
     });
+  });
+});
+
+describe('the directory view owns a hash under each customize section', () => {
+  it('builds and reads the directory hash for each kind', () => {
+    expect(buildSettingsDirectoryHash('plugins')).toBe('#settings/customize-plugins/directory');
+    expect(parseSettingsHash(buildSettingsDirectoryHash('skills'))).toEqual({
+      section: 'skills',
+      entryId: null,
+      custom: false,
+      directory: true,
+      catalog: false,
+    });
+    expect(parseSettingsHash(buildSettingsDirectoryHash('connectors'))?.directory).toBe(true);
+  });
+
+  it('leaves the section hash on the list of what the account has', () => {
+    expect(parseSettingsHash('#settings/customize-skills')?.directory).toBe(false);
+  });
+});
+
+describe('the plugins catalogue owns a hash of its own', () => {
+  it('writes and reads it apart from the overview', () => {
+    expect(buildSettingsPluginCatalogHash()).toBe('#settings/customize-plugins/directory/plugins');
+    expect(parseSettingsHash(buildSettingsPluginCatalogHash())).toMatchObject({
+      section: 'plugins',
+      directory: true,
+      catalog: true,
+    });
+    expect(parseSettingsHash(buildSettingsDirectoryHash('plugins'))).toMatchObject({
+      directory: true,
+      catalog: false,
+    });
+  });
+
+  it('is only the plugins section that has one', () => {
+    expect(parseSettingsHash('#settings/customize-skills/directory/plugins')?.catalog).toBe(false);
   });
 });
 
@@ -93,6 +144,8 @@ describe('the custom connector form owns a hash', () => {
       section: 'connectors',
       entryId: null,
       custom: true,
+      directory: false,
+      catalog: false,
     });
   });
 
@@ -136,6 +189,8 @@ describe('parseSettingsDirectoryHash', () => {
       section: 'personalization',
       entryId: null,
       custom: false,
+      directory: false,
+      catalog: false,
     });
     expect(buildSettingsHash('personalization')).toBe('#settings/personalization');
   });

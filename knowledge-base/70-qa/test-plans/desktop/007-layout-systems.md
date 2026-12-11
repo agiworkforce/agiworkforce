@@ -17,7 +17,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** An empty new chat shows its start view (greeting, prompt entry or suggestions) centred in the available area rather than an empty transcript.
 - **Code:** done. Evidence moved: apps/web/features/chat/pages/WebChatPage.tsx:7637; apps/web/features/chat/pages/WebChatPage.tsx:5653 (quoted code not found in the file now); apps/web/app/chat/page.tsx:16
-- **Where to find it:** Open a new chat (first screen after sign-in) > centre of the window shows the greeting 'Good morning' (or afternoon/evening) and the message box (labels found in the code)
+- **Where to find it:** Open a new chat (first screen after sign-in) > centre of the window shows the greeting 'Good morning' (or afternoon/evening) and the message box (some labels not found in the code; trust the screen)
 - **Needs:** a signed-in account
 - **Steps:**
   1. Sign in and open a new, empty chat.
@@ -71,7 +71,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** A coding session shows the conversation alongside the code workspace (changes, diffs, terminal or editor) in one view.
 - **Code:** done. Evidence present: apps/web/features/code/CloudCodePage.tsx:2646; apps/web/features/code/CloudCodePage.tsx:2886; apps/web/features/chat/pages/WebChatPage.tsx:7140
-- **Where to find it:** Top toggle 'Code' (the code surface) > open a coding session > chat with the code workspace (changes, terminal) (labels found in the code)
+- **Where to find it:** Top toggle 'Code' (the code surface) > open a coding session > chat with the code workspace (changes, terminal) (some labels not found in the code; trust the screen)
 - **Needs:** a coding session that has changes or a terminal
 - **Steps:**
   1. Open a coding session from the 'Code' view.

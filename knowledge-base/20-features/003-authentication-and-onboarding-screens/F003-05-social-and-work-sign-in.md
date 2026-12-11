@@ -62,7 +62,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 **Where to find it**
 
 - Web sign-in and sign-up screen: buttons Continue with <provider> above the email field (apps/web/features/auth/AuthProviderButtons.tsx:15-64; apps/web/features/auth/AuthEmailStep.tsx:98-106).
-- Web Settings, Security: section headed Sign-in methods with Connect, Disconnect and Remove (apps/web/features/settings/sections/SecuritySection.tsx:241-244; SignInMethodsPanel.tsx:513-532).
+- Web Settings, Account, Security: section headed Sign-in methods with Connect, Disconnect and Remove (apps/web/features/settings/sections/SecuritySection.tsx:241-244; SignInMethodsPanel.tsx:513-532).
 - Desktop: Continue in browser then the same web screen in the browser (apps/desktop/electron/browserSignIn.ts:44-47); Settings in the Desktop window is a web page the window policy allows [inferred from apps/desktop/electron/windowPolicy.ts:102-110].
 - Mobile sign-in screen: provider buttons labelled Continue with <provider>, Apple button on iOS (apps/mobile/src/features/auth/components/MobileSignIn.tsx:67-71, 325-362); Mobile Settings: Sign-in methods group listing linked methods and Add or remove a sign-in method (Web) (apps/mobile/src/features/settings/account-security/index.tsx:600-640).
 - CLI, VS Code, Chrome: the provider runs on the web page the app opens (doc: area brief).

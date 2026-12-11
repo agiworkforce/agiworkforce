@@ -59,7 +59,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 **Where to find it**
 
 - CLI: 'agi mcp add <name> --url <url>' for a remote server; 'allowLocalNetwork' in a stdio server entry (apps/cli/src/lib.rs:2128-2160, apps/cli/src/mcp/mod.rs:141-150).
-- Web and Desktop (hosted web): Settings, Connectors, 'Add custom connector' refuses private addresses (apps/web/lib/mcp-url-validation.ts:5-26).
+- Web and Desktop (hosted web): Settings, Plugins, Connectors, 'Add custom connector' refuses private addresses (apps/web/lib/mcp-url-validation.ts:5-26).
 - Mobile and Chrome: no private-network control found.
 - VS Code: not marked.
 

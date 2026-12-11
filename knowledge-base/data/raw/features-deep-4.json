@@ -3450,7 +3450,7 @@
             },
             "user_experience": {
               "where_to_find_it": [
-                "Web and Desktop: Settings, Security, panel 'Sign-in methods' (apps/web/features/settings/sections/SecuritySection.tsx:241-244). The Password editor is inside the two-factor panel below it (SecuritySection.tsx:264-275).",
+                "Web and Desktop: Settings, Account, Security, panel 'Sign-in methods' (apps/web/features/settings/sections/SecuritySection.tsx:241-244). The Password editor is inside the two-factor panel below it (SecuritySection.tsx:264-275).",
                 "Mobile (Cloud mode): Settings, Account security. Rows 'Sign-in methods', 'Add or remove a sign-in method' (value 'Web') and 'Change password' or 'Set a password' (apps/mobile/src/features/settings/account-security/index.tsx:629-650 region).",
                 "CLI, VS Code, Chrome: no settings screen for this was found in the code opened."
               ],
@@ -4003,7 +4003,7 @@
             },
             "user_experience": {
               "where_to_find_it": [
-                "Web and Desktop: Settings, Security, panel 'Passkeys' (apps/web/features/settings/sections/SecuritySection.tsx:246).",
+                "Web and Desktop: Settings, Account, Security, panel 'Passkeys' (apps/web/features/settings/sections/SecuritySection.tsx:246).",
                 "Mobile (Cloud mode only): Account security, row 'Passkeys and security keys' opening a page of the same title (account-security/PasskeysSection.tsx:25, index.tsx:637-650)."
               ],
               "prerequisites": [
@@ -4450,7 +4450,7 @@
             },
             "user_experience": {
               "where_to_find_it": [
-                "Web and Desktop: Settings, Security, two-factor panel (apps/web/features/settings/sections/SecuritySection.tsx:250; TwoFactorEnrollment.tsx).",
+                "Web and Desktop: Settings, Account, Security, two-factor panel (apps/web/features/settings/sections/SecuritySection.tsx:250; TwoFactorEnrollment.tsx).",
                 "Mobile (Cloud mode): Account security, group 'Two-factor sign-in' with rows 'Authenticator app', 'Set up authenticator app', 'Backup codes', 'Generate new backup codes', 'Turn off two-factor' (TwoFactorSection.tsx:236-280)."
               ],
               "prerequisites": [
@@ -4989,7 +4989,7 @@
             },
             "user_experience": {
               "where_to_find_it": [
-                "Web and Desktop: Settings, Security, panel 'Advanced Account Security' (apps/web/features/settings/sections/SecuritySection.tsx:248; AdvancedAccountSecurityPanel.tsx).",
+                "Web and Desktop: Settings, Account, Security, panel 'Advanced Account Security' (apps/web/features/settings/sections/SecuritySection.tsx:248; AdvancedAccountSecurityPanel.tsx).",
                 "Mobile: Account security, row 'Advanced Account Security', which only opens the web Security page (account-security/index.tsx:592-598).",
                 "Verification page for sessions that must prove themselves: AccountSecurityVerify.tsx (route path from ACCOUNT_SECURITY_VERIFY_PAGE_PATH, value not read).",
                 "Undo from email: AccountSecurityUndo.tsx."
@@ -5572,7 +5572,7 @@
             },
             "user_experience": {
               "where_to_find_it": [
-                "Web and Desktop: Settings, Account, section 'Active sessions' (apps/web/features/settings/sections/AccountSection.tsx:632); Settings, Security, panel 'Sessions' with rows 'Active sessions' and 'Log out of all devices' (SecuritySection.tsx:83-168).",
+                "Web and Desktop: Settings, Account, section 'Active sessions' (apps/web/features/settings/sections/AccountSection.tsx:632); Settings, Account, Security, panel 'Sessions' with rows 'Active sessions' and 'Log out of all devices' (SecuritySection.tsx:83-168).",
                 "Mobile: Account security, 'Sessions' group with 'Session timeout', device rows, and 'Log out of all devices'; Profile has 'Log Out' (account-security/index.tsx:358-380; apps/mobile/app/(app)/profile/index.tsx:117-125).",
                 "CLI: command 'agi logout' (apps/cli/src/lib.rs:993-1000, 7274-7296).",
                 "VS Code: command 'agi-workforce.signOut' and menu item 'Sign out of AGI Cloud' (extension-vscode/src/core/commandSetup.ts:1243, 2389).",
@@ -7401,7 +7401,7 @@
             },
             "user_experience": {
               "where_to_find_it": [
-                "Web: Settings, Connectors; open a connector to see 'Permissions granted' and a 'Tool permissions' button (apps/web/features/connectors/hooks/useConnectorsSettingsAdapter.tsx:1236-1253; apps/web/features/connectors/components/ConnectorScopeList.tsx:85-110).",
+                "Web: Settings, Plugins, Connectors; open a connector to see 'Permissions granted' and a 'Tool permissions' button (apps/web/features/connectors/hooks/useConnectorsSettingsAdapter.tsx:1236-1253; apps/web/features/connectors/components/ConnectorScopeList.tsx:85-110).",
                 "Desktop: the same hosted web Connectors screen; the internal Tauri desktop modal also renders a GrantedPermissions list (apps/desktop/src/features/settings/DesktopCloudSettingsModal.tsx:878-890) but Tauri is retained internal code (doc: AGENTS.md section 5).",
                 "Phone: Settings connectors, open a connector; rows 'Connected', 'Granted access' and a 'Disconnect' button (apps/mobile/src/features/settings/cloud-connectors/ConnectorDetailScreen.tsx:895-925, 1177-1203).",
                 "CLI: 'agi connectors' lists; 'agi connectors disconnect <connector>' removes (apps/cli/src/lib.rs:1028, 1275-1279, 7377-7410).",
@@ -8556,7 +8556,7 @@
             "user_experience": {
               "where_to_find_it": [
                 "Web: Settings, Capabilities, section 'Tool approvals' with three radio options; above it Local access and below it Approval history (apps/web/features/settings/sections/CapabilitiesSection.tsx:213-219; apps/web/features/settings/components/ToolApprovalDefaultsPanel.tsx:92-153).",
-                "Web: Settings, Connectors, open a connector, 'Tool permissions' (apps/web/features/connectors/hooks/useConnectorsSettingsAdapter.tsx:95, 1245-1253). Each tool shows Allow, Ask or Deny; the draft names (Always allow, Needs approval, Blocked) are database values, not button labels (apps/web/features/connectors/components/ToolPermissionsPanel.tsx:64-92).",
+                "Web: Settings, Plugins, Connectors, open a connector, 'Tool permissions' (apps/web/features/connectors/hooks/useConnectorsSettingsAdapter.tsx:95, 1245-1253). Each tool shows Allow, Ask or Deny; the draft names (Always allow, Needs approval, Blocked) are database values, not button labels (apps/web/features/connectors/components/ToolPermissionsPanel.tsx:64-92).",
                 "Desktop: the same hosted web Settings; the Desktop runtime has its own permission decisions (see F086-11).",
                 "Phone: Settings, 'Action approvals' with the three options, 'Recommended' on the ask option, and an approval history (apps/mobile/app/(app)/settings/auto-approve.tsx:30-80).",
                 "CLI: during first-run setup 'Default permission mode' offers Default, Auto, Plan (apps/cli/src/onboarding.rs:737-772, 960-969); an organization policy can pin it.",
@@ -24226,7 +24226,7 @@
             },
             "user_experience": {
               "where_to_find_it": [
-                "Web: Settings, Security section has the rows 'Active sessions' (links to Account) and 'Log out of all devices' (apps/web/features/settings/sections/SecuritySection.tsx).",
+                "Web: Settings, Account, Security section has the rows 'Active sessions' (links to Account) and 'Log out of all devices' (apps/web/features/settings/sections/SecuritySection.tsx).",
                 "Web: Settings, Account shows the session list; the Linked devices panel has buttons 'Rename' and 'Unlink' (apps/web/features/settings/components/LinkedDevicesPanel.tsx:321-356).",
                 "Desktop: Settings, Account tab, 'Active sessions' with 'Log out of all devices' (apps/desktop/src/features/settings/tabs/Account/CloudAccountControls.tsx:164-178).",
                 "Mobile: Account security screen, section 'Sessions' with 'Session timeout' and 'Log out of all devices' (apps/mobile/src/features/settings/account-security/index.tsx:679-754).",
@@ -57959,7 +57959,7 @@
             },
             "user_experience": {
               "where_to_find_it": [
-                "Web: Settings > Reflect; heading 'Reflect', range selector aria-label 'Reflect range', 'Refresh' button (apps/web/features/settings/sections/ReflectSection.tsx:76-120; apps/web/features/settings/components/WebSettingsModal.tsx:298).",
+                "Web: Settings > Wellbeing > Reflect; heading 'Reflect', range selector aria-label 'Reflect range', 'Refresh' button (apps/web/features/settings/sections/ReflectSection.tsx:76-120; apps/web/features/settings/components/WebSettingsModal.tsx:298).",
                 "Desktop: Cloud account settings > Reflect (apps/desktop/src/features/settings/DesktopCloudSettingsModal.tsx:1241; apps/desktop/src/features/settings/cloud/CloudReflectSection.tsx:86).",
                 "Mobile: Settings > Reflect, Cloud mode and signed in (apps/mobile/src/features/settings/index.tsx:838-844; apps/mobile/app/(app)/settings/reflect.tsx:136).",
                 "Schedules (web): the schedule form has a block 'What Each Run Can Use' with a 'Sources' group (apps/web/features/schedules/components/ScheduleAccessFields.tsx:97-104; ScheduleForm.tsx:731).",
@@ -71033,7 +71033,7 @@
             },
             "user_experience": {
               "where_to_find_it": [
-                "Web: 'Needs reconnecting' under 'Connected account' (ConnectorAccountSummary.tsx:30); notification titled 'Reconnect <name>' targeting Settings, Connectors (oauth-access.ts:39-54); outcome announcer action label 'Reconnect' (features/connectors/components/ConnectorOutcomeAnnouncer.tsx:33).",
+                "Web: 'Needs reconnecting' under 'Connected account' (ConnectorAccountSummary.tsx:30); notification titled 'Reconnect <name>' targeting Settings, Plugins, Connectors (oauth-access.ts:39-54); outcome announcer action label 'Reconnect' (features/connectors/components/ConnectorOutcomeAnnouncer.tsx:33).",
                 "CLI: 'agi connectors' shows 'needs reconnecting: open <url>' or 'connected since <date>, <health>' (apps/cli/src/cloud/connectors.rs:176-205).",
                 "Mobile: connect card in chat and connector detail screen (labels unknown).",
                 "Health data: GET /api/connectors/health (app/api/connectors/health/route.ts:17-32) and per-connector 'health' in GET /api/connectors (route.ts:333-360)."
@@ -72148,7 +72148,7 @@
             },
             "user_experience": {
               "where_to_find_it": [
-                "Web: Settings, Connectors, add by URL or from the directory; public /connectors/mcp-directory page 'Browse the MCP directory' (app/connectors/page.tsx:33; app/connectors/mcp-directory).",
+                "Web: Settings, Plugins, Connectors, add by URL or from the directory; public /connectors/mcp-directory page 'Browse the MCP directory' (app/connectors/page.tsx:33; app/connectors/mcp-directory).",
                 "Web chat: card titled '<tool name> interactive result', text 'Loading MCP App…', buttons 'Allow once' and 'Deny' (McpAppCard.tsx:147-236, 440).",
                 "Mobile: plain result text; messages 'This MCP App result expired or is unavailable.' and 'The tool returned no text to show.' (apps/mobile/src/features/chat/components/cards/McpAppCard.tsx:12-13).",
                 "CLI: 'agi mcp add/list/remove' style commands (apps/cli/src/lib.rs:5112-5388) [command names not fully read].",
@@ -141553,7 +141553,7 @@
             "user_experience": {
               "where_to_find_it": [
                 "Web and desktop (the desktop window shows the hosted web app, AGENTS.md section 5): the three-dots menu on an assistant message has 'Save as skill' and 'Run this on a schedule' (apps/web/features/chat/components/messages/MessageBubble.tsx:4050-4060). The draft card appears under the assistant reply (MessageBubble.tsx:2956).",
-                "Web and desktop: saved skills open at Settings > Skills; a saved plugin opens at Settings > Plugins through the Open link on the card (PluginDraftCard.tsx:64-68).",
+                "Web and desktop: saved skills open at Settings > Plugins > Skills; a saved plugin opens at Settings > Plugins through the Open link on the card (PluginDraftCard.tsx:64-68).",
                 "CLI: slash commands /save-skill, /create-skill, /save-routine, /schedule (alias /routines) (apps/cli/src/claude_parity.rs:319-322; crates/agiworkforce-command-registry/src/lib.rs:512-531).",
                 "Mobile, VS Code, Chrome: not found. No draft tool, menu item or slash command was found in apps/mobile/src, apps/extension-vscode/src or apps/extension/src (search returned nothing)."
               ],

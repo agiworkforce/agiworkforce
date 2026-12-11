@@ -1223,7 +1223,7 @@ async function executeCustomConnectorTool(
       }
       return {
         handled: true,
-        content: `${row.name} rejected the saved credential (HTTP ${challenge.status}). Ask the user to update this connector's token in Settings > Connectors, then try again.`,
+        content: `${row.name} rejected the saved credential (HTTP ${challenge.status}). Ask the user to update this connector's token in their connector settings, then try again.`,
         isError: true,
       };
     }

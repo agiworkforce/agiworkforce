@@ -1,4 +1,5 @@
 import type { ManagedSkillSummary } from '@agiworkforce/cloud-contracts';
+import { matchesDirectorySearch, sortDirectoryEntries } from '@agiworkforce/ui';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import {
@@ -59,11 +60,12 @@ describe('skill entry editability', () => {
 });
 
 describe('toSkillEntry', () => {
-  it('renders a bundled skill as a slash name under the AGI source', () => {
+  it('renders a bundled skill under its readable name under the AGI source', () => {
     const entry = toSkillEntry(skill(), new Set(['canvas-design']));
     expect(entry).toMatchObject({
       id: 'canvas-design',
-      slashName: true,
+      name: 'Canvas design',
+      slashName: false,
       publisher: 'Made by AGI',
       sourceId: 'agi',
       installed: true,
@@ -94,6 +96,121 @@ describe('toSkillEntry', () => {
   it('never invents an updated date', () => {
     const entry = toSkillEntry(skill(), new Set());
     expect(entry.updatedAt).toBeUndefined();
+  });
+});
+
+describe('skill title and summary', () => {
+  const MODEL_FACING =
+    'When the user wants to plan, design, or implement an A/B test or experiment. Use when they mention variants.';
+
+  it('names a titled skill by its title and describes it in one line for a person', () => {
+    const entry = toSkillEntry(
+      skill({ name: 'ab-testing', title: 'A/B testing', description: MODEL_FACING }),
+      new Set(),
+    );
+    expect(entry.id).toBe('ab-testing');
+    expect(entry.name).toBe('A/B testing');
+    expect(entry.slashName).toBe(false);
+    expect(entry.description).toBe(
+      'Helps you plan, design, or implement an A/B test or experiment.',
+    );
+    expect(entry.description).not.toMatch(/^When the user/);
+  });
+
+  it('reads a title from the slug for a skill whose text has none, and still summarises it', () => {
+    const entry = toSkillEntry(
+      skill({ name: 'customer-escalation', description: MODEL_FACING }),
+      new Set(),
+    );
+    expect(entry.id).toBe('customer-escalation');
+    expect(entry.name).toBe('Customer escalation');
+    expect(entry.slashName).toBe(false);
+    expect(entry.description).not.toMatch(/^When the user/);
+  });
+
+  it('reads the title after a double hyphen in the heading', () => {
+    const entry = toSkillEntry(
+      skill({ name: 'triage-nda', title: '/triage-nda -- NDA Pre-Screening' }),
+      new Set(),
+    );
+    expect(entry.name).toBe('NDA Pre-Screening');
+    expect(entry.slashName).toBe(false);
+  });
+
+  it('is found by the title, by the command name, and by the summary', () => {
+    const entry = toSkillEntry(
+      skill({
+        name: 'review-contract',
+        title: '/review-contract -- Contract Review',
+        description: 'When the user wants a contract checked.',
+      }),
+      new Set(),
+    );
+    for (const query of ['contract review', 'review-contract', 'contract checked']) {
+      expect(matchesDirectorySearch(entry, query), query).toBe(true);
+    }
+  });
+
+  it('keeps the whole description searchable though the card shows one sentence', () => {
+    const entry = toSkillEntry(
+      skill({
+        name: 'ab-testing',
+        title: 'A/B testing',
+        description:
+          'Plan an experiment. Covers split tests, hypotheses and sample size. Use when the user asks for a split test.',
+      }),
+      new Set(),
+    );
+    expect(entry.description).not.toContain('sample size');
+    expect(matchesDirectorySearch(entry, 'sample size')).toBe(true);
+    expect(matchesDirectorySearch(entry, 'hypotheses')).toBe(true);
+  });
+
+  it('names the detail header with the title and summary too', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({
+        ok: true,
+        json: () => Promise.resolve({ files: [], file: { content: '' }, body: '' }),
+      }),
+    );
+    const detail = await fetchSkillDetail(
+      'ab-testing',
+      [
+        skill({
+          name: 'ab-testing',
+          title: 'A/B testing',
+          description: 'When the user wants to plan an A/B test.',
+        }),
+      ],
+      new Set(),
+    );
+    expect(detail).toMatchObject({
+      id: 'ab-testing',
+      name: 'A/B testing',
+      description: 'Helps you plan an A/B test.',
+    });
+  });
+
+  it('sorts titled and untitled skills together by the title a person reads', () => {
+    const names = sortDirectoryEntries(
+      [
+        toSkillEntry(skill({ name: 'ticket-triage' }), new Set()),
+        toSkillEntry(skill({ name: 'ab-testing', title: 'A/B testing' }), new Set()),
+        toSkillEntry(skill({ name: 'customer-escalation' }), new Set()),
+        toSkillEntry(
+          skill({ name: 'review-contract', title: '/review-contract -- Contract Review' }),
+          new Set(),
+        ),
+      ],
+      'name',
+    ).map((entry) => entry.name);
+    expect(names).toEqual([
+      'A/B testing',
+      'Contract Review',
+      'Customer escalation',
+      'Ticket triage',
+    ]);
   });
 });
 

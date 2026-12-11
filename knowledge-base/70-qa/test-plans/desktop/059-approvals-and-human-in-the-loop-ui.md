@@ -53,10 +53,10 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** The user can set allow/ask/deny per connected app (and per tool within it), and the runtime enforces it.
 - **Code:** done. Evidence present: apps/web/features/connectors/components/ToolPermissionsPanel.tsx:76; apps/web/app/api/llm/v1/chat/completions/lib/tool-call-gate.ts:71
-- **Where to find it:** Settings > Connectors > (connector row) > Tool permissions > Allow, Ask or Deny for each tool or group (labels found in the code)
+- **Where to find it:** Settings > Plugins > Connectors > (connector row) > Tool permissions > Allow, Ask or Deny for each tool or group (labels found in the code)
 - **Needs:** a connected app with tools
 - **Steps:**
-  1. Open Settings and choose Connectors.
+  1. Open Settings and choose Plugins, then the Connectors filter.
   2. Click the connector, then Tool permissions.
   3. Pick Allow, Ask or Deny for a tool or a group such as Read-only tools.
   4. Look: the choice shows as selected, and the next run of that tool follows it (runs without asking, asks each time, or never runs).
@@ -114,7 +114,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** The user can switch the agent into a read-only mode in which write, send and execute tools are refused.
 - **Code:** done. Evidence present: apps/web/app/api/llm/v1/chat/completions/lib/connector-tool-permissions.ts:82; apps/web/app/api/connectors/permissions/route.ts:80; apps/web/features/connectors/components/ToolPermissionsPanel.tsx:179; apps/web/public/openapi.json:5618
-- **Where to find it:** not found in the code. No single read-only mode that refuses writes was found in the UI; the nearest control is Settings > Connectors > Tool permissions, where a whole write category can be set to Deny. Searched for read-only mode and read-only tools in ToolPermissionsPanel.tsx and tool-approval-policy.ts.
+- **Where to find it:** not found in the code. No single read-only mode that refuses writes was found in the UI; the nearest control is Settings > Plugins > Connectors > Tool permissions, where a whole write category can be set to Deny. Searched for read-only mode and read-only tools in ToolPermissionsPanel.tsx and tool-approval-policy.ts.
 - **Needs:** a connected app with write tools
 
 ## S59.10 Ask-before-writing mode.
@@ -281,10 +281,10 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** The user can revoke a saved "always allow" (or folder/site grant) so the action asks again.
 - **Code:** done. Evidence present: apps/desktop/electron/runtime/dispatcher.ts:2316; apps/web/features/connectors/components/ToolPermissionsPanel.tsx:52
-- **Where to find it:** Settings > Connectors > (connector) > Tool permissions > Reset all to default; Desktop: Settings > Desktop app > General > Permissions > Remove or Ask again (labels found in the code)
+- **Where to find it:** Settings > Plugins > Connectors > (connector) > Tool permissions > Reset all to default; Desktop: Settings > Desktop app > General > Permissions > Remove or Ask again (labels found in the code)
 - **Needs:** a saved always-allow permission
 - **Steps:**
-  1. Set a tool to Always run without asking under Settings > Connectors > Tool permissions.
+  1. Set a tool to Always run without asking under Settings > Plugins > Connectors > Tool permissions.
   2. Click Reset all to default and confirm.
   3. Trigger that tool again and look: it asks again.
   4. On the Desktop app, open Settings > Desktop app > General > Permissions, click Remove on a saved answer, and check it asks next time.

@@ -61,7 +61,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 **Where to find it**
 
 - Web and desktop (the desktop window shows the hosted web app, AGENTS.md section 5): the three-dots menu on an assistant message has 'Save as skill' and 'Run this on a schedule' (apps/web/features/chat/components/messages/MessageBubble.tsx:4050-4060). The draft card appears under the assistant reply (MessageBubble.tsx:2956).
-- Web and desktop: saved skills open at Settings > Skills; a saved plugin opens at Settings > Plugins through the Open link on the card (PluginDraftCard.tsx:64-68).
+- Web and desktop: saved skills open at Settings > Plugins > Skills; a saved plugin opens at Settings > Plugins through the Open link on the card (PluginDraftCard.tsx:64-68).
 - CLI: slash commands /save-skill, /create-skill, /save-routine, /schedule (alias /routines) (apps/cli/src/claude_parity.rs:319-322; crates/agiworkforce-command-registry/src/lib.rs:512-531).
 - Mobile, VS Code, Chrome: not found. No draft tool, menu item or slash command was found in apps/mobile/src, apps/extension-vscode/src or apps/extension/src (search returned nothing).
 
@@ -146,7 +146,7 @@ From reading the code. Not a test result.
 **Acceptance criteria**
 
 1. On web, with skill authoring on, an answer's menu shows 'Save as skill'; choosing it makes a draft card with a 'Save plugin' button and, for one skill, a 'Save as a skill' button.
-2. Pressing 'Save as a skill' creates the skill, shows 'Saved as a skill. It is on in your chats.', and the skill is listed in Settings > Skills.
+2. Pressing 'Save as a skill' creates the skill, shows 'Saved as a skill. It is on in your chats.', and the skill is listed in Settings > Plugins > Skills.
 3. Before any button is pressed, no skill or plugin exists for that draft.
 4. With AGI_USER_SKILL_AUTHORING=0 the menu item and the card are not offered and POST /api/skills is refused with 'Skill authoring is not available.'.
 5. In a temporary chat the 'Save as skill' menu item is absent.
@@ -161,7 +161,7 @@ From reading the code. Not a test result.
 
 **Proposed improvements** (suggestions, not requirements)
 
-- [proposed] Show the saved skill's name in the card and link to it in Settings > Skills (the card already links by name for skills).
+- [proposed] Show the saved skill's name in the card and link to it in Settings > Plugins > Skills (the card already links by name for skills).
 - [proposed] Let the draft card also save a routine, so web matches the CLI's one-step routine creation.
 - [proposed] Add a draft-card equivalent on mobile, VS Code and Chrome, or record a decision that they stay out, as the VS Code and Chrome decisions record other omissions (doc: docs/decisions/2026-09-27-founder-decisions.md:362, 391).
 
@@ -264,12 +264,12 @@ What has actually been seen by a person is in the Status table above. This secti
   2. Finish a short task.
   3. Menu > Save as skill.
   4. Press Save as a skill on the card.
-  5. Open Settings > Skills.
+  5. Open Settings > Plugins > Skills.
   - Expected: The skill is listed and the card says it is on in your chats.
 - **Nothing saved without a press**
   1. Request a draft.
   2. Leave the card unsaved.
-  3. Check Settings > Skills.
+  3. Check Settings > Plugins > Skills.
   - Expected: No new skill exists and the card says 'Not saved yet.'
 - **Authoring switched off**
   1. Run the server with AGI_USER_SKILL_AUTHORING=0.

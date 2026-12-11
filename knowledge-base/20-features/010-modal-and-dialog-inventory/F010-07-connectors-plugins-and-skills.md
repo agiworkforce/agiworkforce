@@ -61,7 +61,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Where to find it**
 
-- Web and Electron Desktop: Settings, Connectors; and the directory panel with Connectors, Plugins and Skills sections (packages/ui/ui/src/directory/DirectoryPanel.tsx:394). Desktop shows the hosted web app per AGENTS.md section 5 [inferred for this feature].
+- Web and Electron Desktop: Settings, Plugins, Connectors; and the directory panel with Connectors, Plugins and Skills sections (packages/ui/ui/src/directory/DirectoryPanel.tsx:394). Desktop shows the hosted web app per AGENTS.md section 5 [inferred for this feature].
 - Retained Tauri desktop code has its own Connectors settings in DesktopCloudSettingsModal (apps/desktop/src/features/settings/DesktopCloudSettingsModal.tsx:731)
 - Mobile: Settings, Connectors screen (apps/mobile/src/features/settings/cloud-connectors/index.tsx:507)
 - CLI: `agi connectors` lists and disconnects; `agi plugin ...`; `/skills import <path>` in the terminal (apps/cli/src/lib.rs:1275, apps/cli/src/lib.rs:2017, apps/cli/src/tui/tui_app.rs:6169)

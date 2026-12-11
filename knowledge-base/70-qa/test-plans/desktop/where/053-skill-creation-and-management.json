@@ -11,16 +11,16 @@
    }
   ],
   "needs": "none",
-  "note": "How Settings opens from the sidebar was not confirmed in the code; the Settings > Skills path is taken from the settings navigation.",
+  "note": "How Settings opens from the sidebar was not confirmed in the code; the Settings > Plugins > Skills path is taken from the settings navigation.",
   "reachable": "yes",
   "steps": [
-   "Sign in, open Settings, and click Skills under Customize.",
+   "Sign in, open Settings, and click Plugins, then the Skills filter.",
    "Click Browse at the top right of the Skills list.",
    "Scroll the catalogue and look for skills that are not installed yet.",
    "Click a skill name and check that its detail page opens, with an Install button if it is not installed.",
    "Compare with Expected: you can browse uninstalled skills and open any of them."
   ],
-  "where": "Settings > Skills > Browse"
+  "where": "Settings > Plugins > Skills > Browse"
  },
  "S53.02": {
   "labels": [
@@ -37,11 +37,11 @@
   "note": "The manage list is built from the directory adapter; the exact row layout was not rendered in the code read.",
   "reachable": "yes",
   "steps": [
-   "Open Settings and click Skills under Customize.",
+   "Open Settings and click Plugins, then the Skills filter.",
    "Look at the list: each row shows the skill name, its Author (You, AGI or Managed), Last updated, and a status.",
    "Compare with Expected: the list shows the skills installed or active for this account."
   ],
-  "where": "Settings > Skills"
+  "where": "Settings > Plugins > Skills"
  },
  "S53.03": {
   "labels": [
@@ -62,13 +62,13 @@
   "note": "The Create action only appears when the account can author skills (onCreateSkill is capability-gated); the empty state says No skills of your own yet.",
   "reachable": "yes",
   "steps": [
-   "Open Settings, click Skills, then click Add.",
+   "Open Settings, click Plugins, then the Skills filter, then click Add.",
    "Click Create a skill.",
    "Type a Name, a Description and Instructions, then click Create skill.",
    "Look in the Skills list for the new skill with Author shown as You.",
    "Compare with Expected: the skill belongs only to this account and appears as personal."
   ],
-  "where": "Settings > Skills > Add > Create a skill"
+  "where": "Settings > Plugins > Skills > Add > Create a skill"
  },
  "S53.06": {
   "labels": [
@@ -85,13 +85,13 @@
   "note": "",
   "reachable": "yes",
   "steps": [
-   "Open Settings, click Skills.",
+   "Open Settings, click Plugins, then the Skills filter.",
    "Click any skill name in the list.",
    "Check that the detail page shows the description, the Source and access section, and a Skill files list.",
    "Click a file in Skill files and check that its contents show below.",
    "Compare with Expected: description, instructions and files are visible."
   ],
-  "where": "Settings > Skills > click a skill name"
+  "where": "Settings > Plugins > Skills > click a skill name"
  },
  "S53.07": {
   "labels": [
@@ -104,12 +104,12 @@
   "note": "The row description is set by the directory adapter; the exact row text was not checked against a rendered screen.",
   "reachable": "yes",
   "steps": [
-   "Open Settings, click Skills.",
+   "Open Settings, click Plugins, then the Skills filter.",
    "Read the name and any description shown on each row.",
    "Click a skill and check the Description field in the detail page.",
    "Compare with Expected: each skill shows its name and what it does."
   ],
-  "where": "Settings > Skills"
+  "where": "Settings > Plugins > Skills"
  },
  "S53.08": {
   "labels": [
@@ -126,12 +126,12 @@
   "note": "The line Use one in chat with / or @ is in the fallback SkillsPanel in SettingsModal.tsx; the code read did not confirm the web app shows it.",
   "reachable": "yes",
   "steps": [
-   "Open Settings, click Skills, and open an installed skill.",
+   "Open Settings, click Plugins, then the Skills filter, and open an installed skill.",
    "Click Try in chat; the chat opens with that skill selected.",
    "Or in the chat box, type / and look for the Skills group listing skill names.",
    "Compare with Expected: the product shows how a skill is started (slash name, button or automatic matching)."
   ],
-  "where": "Settings > Skills > open an installed skill > Try in chat; or type / in the chat box"
+  "where": "Settings > Plugins > Skills > open an installed skill > Try in chat; or type / in the chat box"
  },
  "S53.09": {
   "labels": [
@@ -148,13 +148,13 @@
   "note": "The edit control's exact label on the row was not confirmed in the code read.",
   "reachable": "yes",
   "steps": [
-   "Open Settings, click Skills, click Add, then Create a skill.",
+   "Open Settings, click Plugins, then the Skills filter, click Add, then Create a skill.",
    "Find the Instructions field and type some text.",
    "Click Create skill and check the new skill appears in the list.",
    "Reopen an editable skill and change Instructions, then click Save changes.",
    "Compare with Expected: the instructions can be written and edited in the product."
   ],
-  "where": "Settings > Skills > Add > Create a skill (or open an existing skill and click its edit control)"
+  "where": "Settings > Plugins > Skills > Add > Create a skill (or open an existing skill and click its edit control)"
  },
  "S53.10": {
   "labels": [
@@ -167,12 +167,12 @@
   "note": "Only the viewing of bundled files is reachable from UI; reading them during a run is not visible from the UI.",
   "reachable": "yes",
   "steps": [
-   "Open Settings, click Skills, and open a skill that has more than one file.",
+   "Open Settings, click Plugins, then the Skills filter, and open a skill that has more than one file.",
    "Look at the Skill files list on the left.",
    "Click a non-SKILL.md file and check that its contents appear.",
    "Compare with Expected: the skill's bundled reference files are visible. Whether the model reads them during a run is server-side and not checked here."
   ],
-  "where": "Settings > Skills > open a skill > Skill files"
+  "where": "Settings > Plugins > Skills > open a skill > Skill files"
  },
  "S53.11": {
   "labels": [
@@ -185,7 +185,7 @@
   "note": "Script execution is in apps/web/lib/e2b/skill-staging.ts and the tool loop; the UI only shows the files.",
   "reachable": "not_from_ui",
   "steps": [
-   "Open a skill that bundles a script file in Settings > Skills.",
+   "Open a skill that bundles a script file in Settings > Plugins > Skills.",
    "Check that the script file appears in Skill files.",
    "Use the skill in chat and see whether the reply reflects the script's output."
   ],
@@ -202,11 +202,11 @@
   "note": "The row only shows the requirement; enforcement is in the server skill route, which the code read did not run.",
   "reachable": "yes",
   "steps": [
-   "Open Settings, click Skills, and open a skill.",
+   "Open Settings, click Plugins, then the Skills filter, and open a skill.",
    "Look under Source and access for the Needs tools row.",
    "Compare with Expected: the tools the skill needs are listed as names."
   ],
-  "where": "Settings > Skills > open a skill > Source and access > Needs tools"
+  "where": "Settings > Plugins > Skills > open a skill > Source and access > Needs tools"
  },
  "S53.15": {
   "labels": [
@@ -223,13 +223,13 @@
   "note": "",
   "reachable": "yes",
   "steps": [
-   "Open Settings, click Skills, and open a skill that needs a connector.",
+   "Open Settings, click Plugins, then the Skills filter, and open a skill that needs a connector.",
    "Look under Source and access at Needs connectors.",
    "Check each connector shows Connected, Not connected, or a Connect button.",
    "Click Connect if shown and check the state changes.",
    "Compare with Expected: the required connections are shown."
   ],
-  "where": "Settings > Skills > open a skill > Source and access > Needs connectors"
+  "where": "Settings > Plugins > Skills > open a skill > Source and access > Needs connectors"
  },
  "S53.17": {
   "labels": [
@@ -275,13 +275,13 @@
   "note": "The switch is not shown for skills you created (editable skills get Delete instead), so personal skills can only be deleted, not switched off.",
   "reachable": "yes",
   "steps": [
-   "Open Settings, click Skills, then click the skill (or Browse for a catalogue skill).",
+   "Open Settings, click Plugins, then the Skills filter, then click the skill (or Browse for a catalogue skill).",
    "Turn off the Enable skill switch.",
    "Check the skill stays in the list but no longer appears in the / menu in chat.",
    "Turn the switch on again and check it comes back.",
    "Compare with Expected: the skill is turned off and on without being deleted."
   ],
-  "where": "Settings > Skills > Browse > open an installed skill > Enable skill"
+  "where": "Settings > Plugins > Skills > Browse > open an installed skill > Enable skill"
  },
  "S53.21": {
   "labels": [
@@ -298,13 +298,13 @@
   "note": "",
   "reachable": "yes",
   "steps": [
-   "Open Settings, click Skills, click Add, then Upload a skill.",
+   "Open Settings, click Plugins, then the Skills filter, click Add, then Upload a skill.",
    "Choose a .zip, .skill or SKILL.md file from your computer and click Upload.",
    "Check the skill appears in the Skills list.",
    "Use it in chat with / and check the reply follows it.",
    "Compare with Expected: the uploaded skill can be used."
   ],
-  "where": "Settings > Skills > Add > Upload a skill; or Settings > Skills > Add > Create a skill > Import a SKILL.md"
+  "where": "Settings > Plugins > Skills > Add > Upload a skill; or Settings > Plugins > Skills > Add > Create a skill > Import a SKILL.md"
  },
  "S53.22": {
   "labels": [
@@ -317,13 +317,13 @@
   "note": "Download is per file; no whole-skill export was found in the code read.",
   "reachable": "yes",
   "steps": [
-   "Open Settings, click Skills, and open a skill.",
+   "Open Settings, click Plugins, then the Skills filter, and open a skill.",
    "Click a file in Skill files.",
    "Click Download file.",
    "Check that the file saves to your computer with its contents.",
    "Compare with Expected: the skill's files can be downloaded."
   ],
-  "where": "Settings > Skills > open a skill > click a file in Skill files > Download file"
+  "where": "Settings > Plugins > Skills > open a skill > click a file in Skill files > Download file"
  },
  "S53.36": {
   "labels": [
@@ -336,11 +336,11 @@
   "note": "",
   "reachable": "yes",
   "steps": [
-   "Open Settings, click Skills, and open a skill.",
+   "Open Settings, click Plugins, then the Skills filter, and open a skill.",
    "Read the Source and access section.",
    "Check the Source, Added, Version, Needs tools, Needs connectors and Access rows.",
    "Compare with Expected: the skill's permissions and where it came from are summarised."
   ],
-  "where": "Settings > Skills > open a skill > Source and access"
+  "where": "Settings > Plugins > Skills > open a skill > Source and access"
  }
 }

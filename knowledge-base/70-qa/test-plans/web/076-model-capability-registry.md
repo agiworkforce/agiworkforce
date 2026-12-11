@@ -217,7 +217,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** The registry records per-model reasoning-effort levels and each surface offers and sends only those levels.
 - **Code:** done. Evidence present: apps/web/features/chat/components/Composer/ComposerFooter.tsx:1313; apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts:1826
-- **Where to find it:** Model name button in the composer footer > Reasoning effort panel (labels found in the code)
+- **Where to find it:** Model name button in the composer footer > Reasoning effort panel (some labels not found in the code; trust the screen)
 - **Needs:** a paid account to see levels marked "not included"
 - **Steps:**
   1. Click the model name button in the composer footer.

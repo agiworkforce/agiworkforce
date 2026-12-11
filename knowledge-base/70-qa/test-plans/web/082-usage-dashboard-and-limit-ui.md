@@ -56,7 +56,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Expected:** Users can see usage broken down by model (at least the flagship-model cap and per-model spend).
 - **Code:** done. Evidence moved: apps/web/features/settings/sections/UsageSection.tsx:1140; apps/web/features/settings/sections/UsageSection.tsx:1383; apps/web/features/settings/sections/UsageSection.tsx:216 (quoted code not found in the file now); apps/web/lib/services/account-usage-history-service.ts:104 (quoted code not found in the file now)
 - **Earlier check in the running app:** BLOCKED: E009 [BLOCKED; account limitation]: Usage view opens but only offers paid-plan waitlist text; no usage meter, breakdown or report is available in this Free account.
-- **Where to find it:** Settings > Usage > Where your usage went > By model (labels found in the code)
+- **Where to find it:** Settings > Usage > Where your usage went > By model (some labels not found in the code; trust the screen)
 - **Needs:** a paid account (the history card is hidden on Free)
 - **Steps:**
   1. Open Settings and click Usage.
@@ -202,7 +202,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** Users can see when each kind of credit expires (plan allowance reset, purchased balance lifetime, bonus lapse).
 - **Code:** done. Evidence present: apps/web/features/settings/sections/UsageSection.tsx:370; apps/web/features/settings/sections/UsageSection.tsx:388; apps/web/lib/services/managed-usage-summary-service.ts:202
-- **Where to find it:** Settings > Usage > Credit balances (Next expiry and Purchased credits don't expire) and the reset lines (labels found in the code)
+- **Where to find it:** Settings > Usage > Credit balances (Next expiry and Purchased credits don't expire) and the reset lines (some labels not found in the code; trust the screen)
 - **Needs:** a paid account, and a bonus credit to see an expiry date
 - **Steps:**
   1. Open Settings and click Usage.
@@ -263,7 +263,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** Before or while a task runs, the user sees an estimate of what it will cost.
 - **Code:** done. Evidence present: apps/web/features/chat/components/Composer/ChatComposerNew.tsx:6705; apps/web/features/chat/components/research/ResearchActivity.tsx:396
-- **Where to find it:** Chat composer > + menu > Deep Research (estimate appears in the research activity) (labels found in the code)
+- **Where to find it:** Chat composer > + menu > Deep Research (estimate appears in the research activity) (some labels not found in the code; trust the screen)
 - **Needs:** a paid account (estimate shown for Deep Research); for video, switch to video mode to see the video cost estimate
 - **Steps:**
   1. Open a new chat and click the + button in the composer.
@@ -287,7 +287,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** Users are warned before they hit a usage limit.
 - **Code:** done. Evidence present: apps/web/features/chat/pages/WebChatPage.tsx:1847
-- **Where to find it:** Sidebar footer usage bar (above the mode pill) (labels found in the code)
+- **Where to find it:** Sidebar footer usage bar (above the mode pill) (path not confirmed in the code; trust the screen)
 - **Needs:** a paid account near a limit (the widget is hidden on Free)
 - **Steps:**
   1. Look at the bottom of the sidebar for the thin usage bar.
@@ -299,7 +299,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** When a limit is reached the user sees a clear blocked state explaining which limit and what they can do.
 - **Code:** done. Evidence moved: apps/web/features/chat/components/InlinePaywallCard.tsx:386 (quoted code not found in the file now); apps/web/lib/services/managed-usage-request-service.ts:424
-- **Where to find it:** Chat composer, the banner above the text box after a limit is reached (labels found in the code)
+- **Where to find it:** Chat composer, the banner above the text box after a limit is reached (some labels not found in the code; trust the screen)
 - **Needs:** an account at a usage or free limit
 - **Steps:**
   1. Open a chat and send messages until a limit is reached, or use an account already at its limit.

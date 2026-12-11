@@ -639,10 +639,10 @@ function FollowUpSuggestionsRow() {
   const setEnabled = useSettingsStore((state) => state.setFollowUpSuggestionsEnabled);
 
   return (
-    <SettingsPreferenceRow label="Show follow-up suggestions in chats">
+    <SettingsPreferenceRow label="Suggest follow-ups after web searches">
       <Switch
         checked={enabled}
-        aria-label="Show follow-up suggestions in chats"
+        aria-label="Suggest follow-ups after web searches"
         onCheckedChange={setEnabled}
       />
     </SettingsPreferenceRow>

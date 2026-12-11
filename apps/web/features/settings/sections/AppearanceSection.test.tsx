@@ -144,7 +144,7 @@ describe('AppearanceSection page', () => {
 
     expect(screen.queryByRole('textbox', { name: 'Full name' })).toBeNull();
     expect(
-      screen.queryByRole('switch', { name: 'Show follow-up suggestions in chats' }),
+      screen.queryByRole('switch', { name: 'Suggest follow-ups after web searches' }),
     ).toBeNull();
     expect(screen.queryByRole('combobox', { name: 'Reasoning effort' })).toBeNull();
   });

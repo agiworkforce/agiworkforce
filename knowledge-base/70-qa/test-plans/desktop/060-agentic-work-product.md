@@ -296,7 +296,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** The user can share a task (its plan, steps and results) with someone else.
 - **Code:** done. Evidence present: apps/web/features/tasks/components/TasksPage.tsx:40; packages/ui/unified-chat/src/components/tasks/TaskDetailPanel.tsx:804; packages/contracts/types/src/product-routes.ts:28
-- **Where to find it:** Web only: Work history > open a finished task > "Share task" (opens "Share conversation"). On the desktop Work page the button is not passed in, so it does not appear there. (labels found in the code)
+- **Where to find it:** Web only: Work history > open a finished task > "Share task" (opens "Share conversation"). On the desktop Work page the button is not passed in, so it does not appear there. (some labels not found in the code; trust the screen)
 - **Needs:** a signed-in web account with a finished task that has a source conversation
 - **Steps:**
   1. On the web app, open "Work history" and click a finished task row (not one that is still running).

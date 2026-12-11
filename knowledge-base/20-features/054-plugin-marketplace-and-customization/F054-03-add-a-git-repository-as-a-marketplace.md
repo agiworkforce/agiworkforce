@@ -61,7 +61,7 @@ Where the two disagree on whether the feature exists on an app, the case is list
 
 **Where to find it**
 
-- Web and Desktop: Settings, Customize, Plugins, 'Add marketplace' action; dialog title 'Add marketplace' with 'Add from a repository', fields 'Repository url' and 'Branch or tag (optional)', button 'Sync marketplace' (packages/ui/ui/src/directory/constants.ts:226-236). Added sources become tabs next to Marketplace, removable and refreshable (apps/web/features/directory/services/plugins-directory.ts:1108-1124).
+- Web and Desktop: Settings, Plugins, 'Add marketplace' action; dialog title 'Add marketplace' with 'Add from a repository', fields 'Repository url' and 'Branch or tag (optional)', button 'Sync marketplace' (packages/ui/ui/src/directory/constants.ts:226-236). Added sources become tabs next to Marketplace, removable and refreshable (apps/web/features/directory/services/plugins-directory.ts:1108-1124).
 - CLI: 'agi marketplace add <owner/repo or URL> [--ref <tag>] [--name <name>]', 'agi marketplace sources', 'agi marketplace remove <id>' (apps/cli/src/lib.rs:2340-2362).
 - VS Code: 'Code: Browse AGI Cloud Marketplace', then 'Manage marketplace sources', then 'Add GitHub source' (apps/extension-vscode/src/features/surfaces/accountMarketplaceSources.ts:115).
 - Mobile: Plugins screen title menu, then 'Sources' shows sources; the 'Add a marketplace' form exists but is hidden because FEATURES.pluginMarketplaceAdmin is false (apps/mobile/src/features/plugins/PluginSourcesScreen.tsx:267; apps/mobile/lib/v1FeatureFlags.ts:32).

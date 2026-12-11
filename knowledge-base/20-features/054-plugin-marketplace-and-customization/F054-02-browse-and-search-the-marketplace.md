@@ -61,7 +61,7 @@ Where the two disagree on whether the feature exists on an app, the case is list
 
 **Where to find it**
 
-- Web and Desktop: Settings, Customize, Plugins (packages/ui/ui/src/settings-nav.ts:378). Search box placeholder 'Search plugins' (packages/ui/ui/src/directory/constants.ts:58-62).
+- Web and Desktop: Settings, Plugins (packages/ui/ui/src/settings-nav.ts:378). Search box placeholder 'Search plugins' (packages/ui/ui/src/directory/constants.ts:58-62).
 - Mobile: Customize, Plugins; bottom search bar 'Search plugins' (apps/mobile/src/features/plugins/PluginsScreen.tsx:845-851).
 - CLI: 'agi marketplace browse', 'agi marketplace search <query>', 'agi marketplace show <plugin>@<marketplace>' (apps/cli/src/lib.rs:2340-2380, 7552-7632).
 - VS Code: 'Code: Browse AGI Cloud Marketplace' with a search box 'Search plugins by name, description, or source' (apps/extension-vscode/src/features/surfaces/accountMarketplace.ts:104).

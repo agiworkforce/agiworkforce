@@ -286,12 +286,12 @@
   "note": "The plan says the Google Calendar OAuth client is not yet set in production, so connecting may fail; Outlook calendar needs Microsoft app credentials too.",
   "reachable": "yes",
   "steps": [
-   "Open Settings and click Connectors.",
+   "Open Settings and click Plugins, then the Connectors filter.",
    "Find Google Calendar and connect it with your account.",
    "Back in a chat, type: what is on my calendar today?",
    "Press Send and look for a tool row that reads the calendar, then check the reply lists the events."
   ],
-  "where": "Settings > Connectors > Google Calendar (connect it), then chat: ask what is on my calendar today."
+  "where": "Settings > Plugins > Connectors > Google Calendar (connect it), then chat: ask what is on my calendar today."
  },
  "S57.23": {
   "labels": [
@@ -304,12 +304,12 @@
   "note": "Use a test channel only, because the send is real.",
   "reachable": "yes",
   "steps": [
-   "Open Settings, click Connectors, and connect Slack.",
+   "Open Settings, click Plugins, then the Connectors filter, and connect Slack.",
    "Back in a chat, type: send 'hello from QA' to a Slack channel you own.",
    "Press Send and wait for the approval card.",
    "Approve it and check that the tool row shows completed and the message arrives in Slack."
   ],
-  "where": "Settings > Connectors > Slack (connect it), then chat: ask the assistant to send a message to a channel and approve it when asked."
+  "where": "Settings > Plugins > Connectors > Slack (connect it), then chat: ask the assistant to send a message to a channel and approve it when asked."
  },
  "S57.24": {
   "labels": [
@@ -421,12 +421,12 @@
   "note": "The panel appears only for connectors that expose live tools.",
   "reachable": "yes",
   "steps": [
-   "Open Settings and click Connectors.",
+   "Open Settings and click Plugins, then the Connectors filter.",
    "Open a connector that is connected.",
    "In the panel with the heading Tools, click a tool name.",
    "Check the description and the parameter list (name, type, required or optional) under the tool, then click Close."
   ],
-  "where": "Settings > Connectors > [a connected connector] > capabilities panel > click a name under Tools."
+  "where": "Settings > Plugins > Connectors > [a connected connector] > capabilities panel > click a name under Tools."
  },
  "S57.31": {
   "labels": [
@@ -552,12 +552,12 @@
   "note": "The receipt covers connectors only, not built-in tools such as search or file tools, and it does not record the input arguments or the result, which differs from Expected.",
   "reachable": "yes",
   "steps": [
-   "Open Settings and choose Connectors.",
+   "Open Settings and choose Plugins, then the Connectors filter.",
    "Click a connected connector, then click \"Tool permissions\".",
    "Scroll to the \"Recent calls\" section.",
    "Read the rows: each shows an outcome word such as \"Worked\", \"Failed\" or \"Blocked here\".",
    "Compare with Expected. The section text says \"Arguments and results are never recorded\", so the input part of Expected is not met by this screen."
   ],
-  "where": "Settings > Connectors > [a connected connector] > Tool permissions > Recent calls"
+  "where": "Settings > Plugins > Connectors > [a connected connector] > Tool permissions > Recent calls"
  }
 }

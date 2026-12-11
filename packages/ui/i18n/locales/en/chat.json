@@ -77,7 +77,7 @@
     "runtimeAllow": "Allow",
     "runtimeDecline": "Don't allow",
     "runtimeConnectorsLoading": "Checking your connected apps",
-    "runtimeConnectorNotConnected": "Not connected. Connect it in Settings, Connectors, to use this part of the app.",
+    "runtimeConnectorNotConnected": "Not connected. Connect it in Settings, Plugins, Connectors, to use this part of the app.",
     "runtimeToolNeedsApproval": "Asks before each use, so this app cannot use it.",
     "runtimeToolBlocked": "Blocked in your settings.",
     "runtimeManageConnectors": "Connected apps",

@@ -61,7 +61,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Where to find it**
 
-- Web and desktop: any reply in chat; the only control is Settings > Appearance > 'Wrap long code lines' switch (AppearanceSection.tsx:235-240).
+- Web and desktop: any reply in chat; the only control is Settings > General > Appearance > 'Wrap long code lines' switch (AppearanceSection.tsx:235-240).
 - Mobile: replies in chat (apps/mobile/src/features/chat/components/MessageContentRenderer.tsx).
 - CLI: replies in the terminal (apps/cli/src/tui/markdown_renderer.rs).
 - VS Code: replies in the sidebar (webviewContent.ts:1412-1438).

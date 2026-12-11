@@ -17,10 +17,10 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** The user can see a list of the MCP servers configured for their account or workspace.
 - **Code:** done. Evidence moved: packages/ui/ui/src/directory/DirectoryPanel.tsx:955; apps/web/features/connectors/hooks/useConnectorsSettingsAdapter.tsx:343 (quoted code not found in the file now); apps/web/app/api/connectors/custom/route.ts:68
-- **Where to find it:** Settings > Connectors (tabs All, Connected, Not connected) (labels found in the code)
+- **Where to find it:** Settings > Plugins > Connectors (tabs All, Connected, Not connected) (labels found in the code)
 - **Needs:** a Free account or a paid account
 - **Steps:**
-  1. Sign in, open Settings, then open Connectors.
+  1. Sign in, open Settings, then open Plugins, then the Connectors filter.
   2. Look at the connector list. Check the Connected tab.
   3. Compare with Expected: the connectors configured for the account appear in the list, and the Connected tab shows the ones linked to it.
 
@@ -28,10 +28,10 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** The user can add a remote MCP server by URL (with optional credentials) and it becomes available to the assistant.
 - **Code:** done. Evidence moved: packages/ui/ui/src/settings-modal/SettingsModal.tsx:600; apps/web/features/connectors/hooks/useConnectorsSettingsAdapter.tsx:1062; apps/web/app/api/connectors/custom/route.ts:108 (quoted code not found in the file now)
-- **Where to find it:** Settings > Connectors > Add > Add custom connector (labels found in the code)
+- **Where to find it:** Settings > Plugins > Connectors > Add > Add custom connector (labels found in the code)
 - **Needs:** a remote MCP server URL
 - **Steps:**
-  1. Open Settings, then Connectors.
+  1. Open Settings, then Plugins, then the Connectors filter.
   2. Click Add, then Add custom connector.
   3. Type a name in My connector and a remote MCP server URL in Remote MCP server URL, then click Add connector.
   4. Look for the new server in the Connectors list, and ask the assistant to use one of its tools.
@@ -40,7 +40,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** The user can supply credentials (token or OAuth sign-in) for an MCP server and they are stored securely.
 - **Code:** done. Evidence moved: packages/ui/ui/src/settings-modal/SettingsModal.tsx:836; packages/ui/ui/src/settings-modal/SettingsModal.tsx:854; apps/web/app/api/connectors/custom/route.ts:186 (quoted code not found in the file now); apps/web/app/api/connectors/oauth/start/route.ts:211; apps/web/lib/connectors/mcp-discovery.ts:188; apps/web/lib/user-connector-tools.ts:1040; apps/web/features/connectors/hooks/useConnectorsSettingsAdapter.tsx:805 (quoted code not found in the file now)
-- **Where to find it:** Settings > Connectors > Add > Add custom connector > Advanced settings (labels found in the code)
+- **Where to find it:** Settings > Plugins > Connectors > Add > Add custom connector > Advanced settings (labels found in the code)
 - **Needs:** a remote MCP server that uses a token or OAuth
 - **Steps:**
   1. Open Add custom connector as in S58.03.
@@ -59,10 +59,10 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** Connecting an MCP server discovers its tools and the user can see them.
 - **Code:** done. Evidence moved: apps/web/features/connectors/components/ConnectorCapabilitiesPanel.tsx (text found, layout changed); apps/web/features/connectors/hooks/useConnectorsSettingsAdapter.tsx:786 (quoted code not found in the file now); apps/web/app/api/connectors/[connectorId]/capabilities/route.ts:31 (quoted code not found in the file now)
-- **Where to find it:** Settings > Connectors > [a connected connector] > Tools (labels found in the code)
+- **Where to find it:** Settings > Plugins > Connectors > [a connected connector] > Tools (labels found in the code)
 - **Needs:** a connected MCP server
 - **Steps:**
-  1. Open Settings, then Connectors, then Connected.
+  1. Open Settings, then Plugins, then the Connectors filter, then Connected.
   2. Click a connected connector.
   3. Look for the Tools group with its list of tool names.
   4. Compare with Expected: connecting shows the tools the server offers.
@@ -71,7 +71,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** The product discovers an MCP server's resources and lets the user browse or attach them.
 - **Code:** done. Evidence moved: apps/web/features/connectors/components/ConnectorCapabilitiesPanel.tsx:227; apps/web/features/connectors/components/ConnectorCapabilitiesPanel.tsx:233; apps/web/features/connectors/hooks/useConnectorsSettingsAdapter.tsx:786 (quoted code not found in the file now); apps/web/app/api/connectors/[connectorId]/capabilities/route.ts:31 (quoted code not found in the file now)
-- **Where to find it:** Settings > Connectors > [a connected connector] > Resources (labels found in the code)
+- **Where to find it:** Settings > Plugins > Connectors > [a connected connector] > Resources (labels found in the code)
 - **Needs:** a connected MCP server that offers resources
 - **Steps:**
   1. Open a connected connector as in S58.08.
@@ -82,7 +82,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** Where a server offers prompts, the product lists them and lets the user run one.
 - **Code:** done. Evidence moved: apps/web/features/connectors/components/ConnectorCapabilitiesPanel.tsx:251; apps/web/features/connectors/components/ConnectorCapabilitiesPanel.tsx:345; apps/web/features/connectors/hooks/useConnectorsSettingsAdapter.tsx:786 (quoted code not found in the file now); apps/web/app/api/connectors/[connectorId]/capabilities/route.ts:31 (quoted code not found in the file now)
-- **Where to find it:** Settings > Connectors > [a connected connector] > Prompts (labels found in the code)
+- **Where to find it:** Settings > Plugins > Connectors > [a connected connector] > Prompts (labels found in the code)
 - **Needs:** a connected MCP server that offers prompts
 - **Steps:**
   1. Open a connected connector as in S58.08.
@@ -93,7 +93,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** The user can inspect a server's capabilities (protocol, tools, resources, prompts, extensions).
 - **Code:** done. Evidence moved: apps/web/features/connectors/components/ConnectorCapabilitiesPanel.tsx:114 (quoted code not found in the file now); apps/web/app/api/connectors/[connectorId]/capabilities/route.ts:83; apps/web/features/connectors/hooks/useConnectorsSettingsAdapter.tsx:786 (quoted code not found in the file now)
-- **Where to find it:** Settings > Connectors > [a connected connector] > Compatibility (labels found in the code)
+- **Where to find it:** Settings > Plugins > Connectors > [a connected connector] > Compatibility (labels found in the code)
 - **Needs:** a connected MCP server
 - **Steps:**
   1. Open a connected connector as in S58.08.
@@ -104,7 +104,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** Each server shows its health and the user can read recent logs or call history.
 - **Code:** done. Evidence present: apps/web/features/connectors/hooks/useConnectorsSettingsAdapter.tsx:1259; apps/web/features/connectors/components/ToolPermissionsPanel.tsx:377; apps/web/app/api/connectors/calls/route.ts:26
-- **Where to find it:** Settings > Connectors > [a connected connector] > Recent calls (labels found in the code)
+- **Where to find it:** Settings > Plugins > Connectors > [a connected connector] > Recent calls (labels found in the code)
 - **Needs:** a connected MCP server that has been used
 - **Steps:**
   1. Open a connected connector as in S58.08.
@@ -195,7 +195,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** The product reports protocol/schema version mismatches or partial compatibility for a server.
 - **Code:** done. Evidence moved: apps/web/features/connectors/components/ConnectorCapabilitiesPanel.tsx:114 (quoted code not found in the file now); apps/web/features/connectors/components/ConnectorCapabilitiesPanel.tsx:365; apps/web/app/api/connectors/[connectorId]/capabilities/route.ts:117
-- **Where to find it:** Settings > Connectors > [a connected connector] > Compatibility (labels found in the code)
+- **Where to find it:** Settings > Plugins > Connectors > [a connected connector] > Compatibility (labels found in the code)
 - **Needs:** a connected MCP server with a partial or older protocol
 - **Steps:**
   1. Open a connected connector as in S58.08.

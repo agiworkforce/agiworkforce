@@ -115,11 +115,11 @@
   "note": "The section appears only when there are ongoing-work items, so it may be absent for a new account.",
   "reachable": "yes",
   "steps": [
-   "Open Settings, then click Reflect.",
+   "Open Settings, then click Wellbeing, then scroll to Reflect and press Show Reflect.",
    "Look for the section headed \"Work in progress\".",
    "Compare the listed items with the projects or work you are pursuing in your chats."
   ],
-  "where": "Settings > Reflect > Work in progress"
+  "where": "Settings > Wellbeing > Reflect > Work in progress"
  },
  "S39.10": {
   "labels": [

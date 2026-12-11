@@ -32902,7 +32902,7 @@
             "user_experience": {
               "where_to_find_it": [
                 "Web and Desktop (hosted web app): chips in a group labelled 'Follow-up suggestions' under the last assistant answer, with a 'Hide' button (apps/web/features/chat/components/FollowUpSuggestions.tsx:111,148).",
-                "Web and Desktop setting: Settings, General, switch 'Show follow-up suggestions in chats' (apps/web/features/settings/sections/GeneralSection.tsx:631).",
+                "Web and Desktop setting: Settings, General, switch 'Suggest follow-ups after web searches' (apps/web/features/settings/sections/GeneralSection.tsx:631).",
                 "Mobile: a group labelled 'Suggested follow-ups' under the last answer, each chip labelled 'Ask: <text>', plus a 'Hide' button (apps/mobile/src/features/chat/components/FollowUpSuggestions.tsx:130,141,150). No settings switch was found on Mobile.",
                 "Web and Mobile clarify card: inside the assistant message; buttons 'Send answers' and 'I'll just type it', text box placeholder 'Something else…' (apps/web/features/chat/components/messages/cards/ClarifyCard.tsx:188,209,217; apps/mobile/src/features/chat/components/ClarifyCard.tsx:70,303).",
                 "Chrome side panel clarify card: same wording through localized strings 'Send answers', 'I'll just type it', 'Something else…' (apps/extension/_locales/en/messages.json:2104-2121).",
@@ -32911,7 +32911,7 @@
               ],
               "prerequisites": [
                 "Signed in to the Cloud (managed) route: the follow-up route and the clarify tool both live behind the managed chat service (apps/web/app/api/chat/conversations/[id]/messages/[messageId]/follow-ups/route.ts:25; apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts:1269).",
-                "Web and Desktop: setting 'Show follow-up suggestions in chats' on (default on) (apps/web/shared/stores/web-settings-store.ts:135).",
+                "Web and Desktop: setting 'Suggest follow-ups after web searches' on (default on) (apps/web/shared/stores/web-settings-store.ts:135).",
                 "Mobile: conversation in Cloud mode and not temporary (apps/mobile/app/(app)/chat/[id].tsx:1366).",
                 "Clarify card: the chosen model must support tools, the reply must stream, and the message must pass the short-message test (apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts:1276-1291)."
               ],
@@ -33074,7 +33074,7 @@
                 "kind": "screen",
                 "name": "GeneralSection setting row",
                 "path": "apps/web/features/settings/sections/GeneralSection.tsx",
-                "role": "The 'Show follow-up suggestions in chats' switch (line 626-638)."
+                "role": "The 'Suggest follow-ups after web searches' switch (line 626-638)."
               },
               {
                 "kind": "component",
@@ -33411,7 +33411,7 @@
                 {
                   "name": "Setting off",
                   "steps": [
-                    "Turn off 'Show follow-up suggestions in chats'.",
+                    "Turn off 'Suggest follow-ups after web searches'.",
                     "Repeat the searched question."
                   ],
                   "expected": "No chips; no request to the follow-ups route."
@@ -59539,7 +59539,7 @@
             "user_experience": {
               "where_to_find_it": [
                 "Web: Settings, Memory section, card titled \"What AGI knows about you\" (apps/web/features/settings/components/MemorySummaryCard.tsx:153; hosted at apps/web/features/settings/sections/MemorySection.tsx:493).",
-                "Web: Settings, Reflect section, heading \"Work in progress\" (apps/web/features/settings/sections/ReflectSection.tsx:296; the section is registered in apps/web/features/settings/components/WebSettingsModal.tsx:298).",
+                "Web: Settings, Wellbeing, Reflect section, heading \"Work in progress\" (apps/web/features/settings/sections/ReflectSection.tsx:296; the section is registered in apps/web/features/settings/components/WebSettingsModal.tsx:298).",
                 "Mobile: Settings, Reflect row, screen with heading \"Work in progress\" (apps/mobile/app/(app)/settings/reflect.tsx:498; row at apps/mobile/src/features/settings/index.tsx:838).",
                 "Mobile: Settings, Memory, row \"Memory summary\" (apps/mobile/app/(app)/settings/memory.tsx:558), screen title \"Memory summary\" (apps/mobile/app/(app)/settings/memory-summary.tsx:44).",
                 "Desktop (Tauri code in apps/desktop/src): Settings, Reflect tab renders the recap but no ongoing-work list was found in it (apps/desktop/src/features/settings/DesktopCloudSettingsModal.tsx:1241; apps/desktop/src/features/settings/cloud/CloudReflectSection.tsx has no ongoingWork reference). The Electron desktop shows the hosted web app (doc: AGENTS.md section 5), so it gets the web screens [inferred].",
@@ -77829,7 +77829,7 @@
             },
             "user_experience": {
               "where_to_find_it": [
-                "Web: Settings, Reflect pane, heading 'Reflect' (apps/web/features/settings/sections/ReflectSection.tsx:89; apps/web/features/settings/components/WebSettingsModal.tsx:298).",
+                "Web: Settings, Wellbeing, Reflect pane, heading 'Reflect' (apps/web/features/settings/sections/ReflectSection.tsx:89; apps/web/features/settings/components/WebSettingsModal.tsx:298).",
                 "Mobile: Settings, row 'Reflect', screen titled 'Reflect' (apps/mobile/src/features/settings/index.tsx:839; apps/mobile/app/(app)/settings/reflect.tsx:136).",
                 "Desktop internal Tauri build: cloud Settings, reflect section (apps/desktop/src/features/settings/DesktopCloudSettingsModal.tsx:141,1239); the public Desktop shows the hosted web app (doc: AGENTS.md section 5) so the web pane applies there [inferred].",
                 "CLI, VS Code, Chrome: not available."
@@ -112858,7 +112858,7 @@
                 "Microphone permission. Web asks the browser (apps/web/features/chat/stores/voice-input-store.ts:278-287). Phone asks for microphone and speech access (apps/mobile/src/features/voice/services/voiceInput.ts:100-110 area).",
                 "Web, desktop, VS Code, CLI managed backend: signed in to an AGI account. Web refuses with 'Sign in again to use voice input. Your recording was not saved.' on 401 or 403 (apps/web/features/chat/stores/voice-input-store.ts:153-160).",
                 "Web: a cloud destination. Dictation is refused when a Local model or a direct own-key model is selected, with 'Cloud dictation is unavailable for this destination. Type instead.' (apps/web/features/chat/components/Composer/ChatComposerNew.tsx:2055-2060; apps/web/features/chat/hooks/use-dictation.ts:146-160).",
-                "Web: Settings > Voice 'Dictation' switch on (default on) (apps/web/features/settings/sections/VoiceSection.tsx:113; apps/web/shared/stores/web-settings-store.ts:129).",
+                "Web: Settings > Capabilities > Voice 'Dictation' switch on (default on) (apps/web/features/settings/sections/VoiceSection.tsx:113; apps/web/shared/stores/web-settings-store.ts:129).",
                 "Phone: the Voice setting on, and on Android a version where the on-device recognizer is guaranteed (API 33 or later) (apps/mobile/src/features/voice/services/voiceInput.ts:291-293).",
                 "VS Code: trusted workspace, not a remote window, a cloud (managed) session or an Auto draft, and not a local model (apps/extension-vscode/src/features/sidebar-webview/ChatStateManager.ts:5710-5722)."
               ],
@@ -113586,7 +113586,7 @@
                 "On phone, a failed recognizer mid-capture when the language model is not installed."
               ],
               "use_cases": [
-                "Web user picks German in Settings > Voice and dictates in German.",
+                "Web user picks German in Settings > Capabilities > Voice and dictates in German.",
                 "Phone user in Cloud mode picks Spanish while Local mode stays Automatic.",
                 "CLI user runs with --voice-lang fr.",
                 "VS Code user picks the spoken language on the recorder page, which is remembered."
@@ -113594,7 +113594,7 @@
             },
             "user_experience": {
               "where_to_find_it": [
-                "Web and desktop: Settings > Voice > 'Dictation language' select (apps/web/features/settings/sections/VoiceSection.tsx:184-189).",
+                "Web and desktop: Settings > Capabilities > Voice > 'Dictation language' select (apps/web/features/settings/sections/VoiceSection.tsx:184-189).",
                 "Phone: Settings > Voice > 'Speech language' row (apps/mobile/src/features/settings/voice/index.tsx:236, 416); the picker offers 'Automatic' first then languages by English name (test:apps/mobile/__tests__/VoiceSettingsSpeechLanguage.test.tsx).",
                 "CLI: --voice-lang flag, default 'en' (apps/cli/src/lib.rs:354); /voice and /dictate accept a language (apps/cli/src/voice_languages.rs:32-44).",
                 "Chrome side panel: language choice stored in chrome.storage.sync under agi_dictation_language; the mic tooltip shows it (apps/extension/src/features/side-panel/dictation-language.ts:14; voice.ts:119). Where in the panel the choice is made was not located.",
@@ -115076,7 +115076,7 @@
                 "Live transcript text and status label; error states with plain messages from describeLiveSessionFailure (route.ts:92)."
               ],
               "settings": [
-                "Web Settings > Voice: voice carousel, live voice language picker and reasoning level (VoiceSection.tsx:93-100 area).",
+                "Web Settings > Capabilities > Voice: voice carousel, live voice language picker and reasoning level (VoiceSection.tsx:93-100 area).",
                 "Phone Settings > Voice for voice mode and audio route."
               ]
             },
@@ -133400,7 +133400,7 @@
               "settings": [
                 "Server environment setting AGI_USER_SKILL_AUTHORING: any value other than 0 leaves authoring on; it controls the canAuthorSkills flag in the list response (apps/web/lib/services/user-skill-authoring.ts:5-12, apps/web/.env.example:406-408).",
                 "Server setting SKILLS_LAYERS adds extra skill folders to the catalogue (apps/web/lib/services/skill-catalog-service.ts:168-236).",
-                "Workspace admin switch for the Skills feature (capability canUseSkills); when closed, Settings > Skills shows a notice instead of the list (apps/web/features/settings/components/WebSettingsModal.tsx:243-258)."
+                "Workspace admin switch for the Skills feature (capability canUseSkills); when closed, Settings > Plugins > Skills shows a notice instead of the list (apps/web/features/settings/components/WebSettingsModal.tsx:243-258)."
               ]
             },
             "current_implementation": {
@@ -133455,7 +133455,7 @@
                 }
               ],
               "acceptance_criteria": [
-                "Web Settings > Skills lists built-in skills each with name and description, and the status filter separates installed from not installed.",
+                "Web Settings > Plugins > Skills lists built-in skills each with name and description, and the status filter separates installed from not installed.",
                 "A skill the account switched off still appears in the whole catalogue but not in the default list or the composer picker (apps/web/app/api/skills/__tests__/skill-catalog-param.test.ts:204-216).",
                 "A draft skill shows a draft label and has no Install action.",
                 "Mobile in Cloud mode shows the list; in Local mode it shows the gate with no network request.",
@@ -133615,7 +133615,7 @@
             "execution_and_data_flow": {
               "steps": [
                 {
-                  "what_happens": "Web: opening Settings > Skills requests GET /api/skills?catalog=all and GET /api/skills/installs together, and shows a spinner meanwhile.",
+                  "what_happens": "Web: opening Settings > Plugins > Skills requests GET /api/skills?catalog=all and GET /api/skills/installs together, and shows a spinner meanwhile.",
                   "runs_on": "device",
                   "evidence": "apps/web/features/directory/hooks/useDirectoryAdapter.ts:475-484; apps/web/features/directory/services/skills-directory.ts:269-282"
                 },
@@ -135174,7 +135174,7 @@
             },
             "user_experience": {
               "where_to_find_it": [
-                "Web and Desktop: Settings > Skills detail view ('Enable skill' switch or Install/Uninstall) and the manage view row switch (packages/ui/ui/src/directory/SkillDetailView.tsx:203-237; packages/ui/ui/src/directory/DirectoryPanel.tsx:496-512).",
+                "Web and Desktop: Settings > Plugins > Skills detail view ('Enable skill' switch or Install/Uninstall) and the manage view row switch (packages/ui/ui/src/directory/SkillDetailView.tsx:203-237; packages/ui/ui/src/directory/DirectoryPanel.tsx:496-512).",
                 "Mobile: Install or Uninstall button on each skill row, and the 'Turned on' switch in the detail screen (apps/mobile/src/features/skills/SkillsScreen.tsx:365-372; apps/mobile/src/features/skills/SkillDetailScreen.tsx:259-267).",
                 "CLI: /skills-toggle (apps/cli/src/tui/tui_app.rs:6540-6556).",
                 "VS Code: Skills quick pick, row action 'Turn off' or 'Turn on'; the settings panel lists skills with switches (apps/extension-vscode/src/features/surfaces/capabilityManagement.ts:276-283, 926-950).",
@@ -135725,7 +135725,7 @@
             },
             "user_experience": {
               "where_to_find_it": [
-                "Web and Desktop: Settings > Skills; header actions 'Create with AGI' ('Describe it in a chat and get a draft.') and 'Create a skill' ('Write the instructions yourself.') or the label 'New skill' (apps/web/features/directory/hooks/useDirectoryAdapter.ts:250-255; apps/web/features/skills/hooks/useSkillsSettingsAdapter.tsx:17, 232-236).",
+                "Web and Desktop: Settings > Plugins > Skills; header actions 'Create with AGI' ('Describe it in a chat and get a draft.') and 'Create a skill' ('Write the instructions yourself.') or the label 'New skill' (apps/web/features/directory/hooks/useDirectoryAdapter.ts:250-255; apps/web/features/skills/hooks/useSkillsSettingsAdapter.tsx:17, 232-236).",
                 "Web edit: open an own skill and use its settings action; delete: 'Delete skill' at the bottom of the detail (packages/ui/ui/src/directory/SkillDetailView.tsx:289-312).",
                 "Mobile: 'New skill' on the Skills screen (apps/mobile/src/features/skills/SkillsScreen.tsx:873-879); 'Edit instructions', 'Delete skill', 'Use as a template' on the detail screen (apps/mobile/src/features/skills/SkillDetailScreen.tsx:378-398).",
                 "CLI: files in ~/.agiworkforce/skills or the project's .agiworkforce/skills; /create-skill and /save-skill ask the model to write a project skill file (apps/cli/src/claude_parity.rs:319-320, 879-898).",
@@ -136325,7 +136325,7 @@
             },
             "user_experience": {
               "where_to_find_it": [
-                "Web and Desktop: Settings > Skills header action 'Upload a skill' (A .zip, .skill or SKILL.md file.) (packages/ui/ui/src/directory/constants.ts:408-409; packages/ui/ui/src/directory/DirectoryPanel.tsx:478-483). Also 'Import a SKILL.md' inside the skill editor fills the form from the file in the browser (apps/web/features/skills/components/SkillEditorDialog.tsx:181-198).",
+                "Web and Desktop: Settings > Plugins > Skills header action 'Upload a skill' (A .zip, .skill or SKILL.md file.) (packages/ui/ui/src/directory/constants.ts:408-409; packages/ui/ui/src/directory/DirectoryPanel.tsx:478-483). Also 'Import a SKILL.md' inside the skill editor fills the form from the file in the browser (apps/web/features/skills/components/SkillEditorDialog.tsx:181-198).",
                 "Mobile: 'Import' button next to 'New skill' on the Skills screen (apps/mobile/src/features/skills/SkillsScreen.tsx:880-888).",
                 "CLI: '/skills import <path to SKILL.md or its folder>' (apps/cli/src/tui/tui_app.rs:6169-6182; apps/cli/src/repl/slash_commands.rs:217-230).",
                 "VS Code: Skills quick pick action 'Install a skill' (folder picker, button 'Install skill') (apps/extension-vscode/src/features/surfaces/capabilityManagement.ts:200-210, 245-247).",
@@ -136963,7 +136963,7 @@
             },
             "user_experience": {
               "where_to_find_it": [
-                "Web and Desktop (hosted web app): Settings, Skills directory, button 'Upload a skill' (accepts .zip, .skill or SKILL.md) (packages/ui/ui/src/directory/constants.ts:408-415); the skill detail view shows a file tree and a file viewer with a 'Download file' button for non-text files (packages/ui/ui/src/directory/SkillFileViewer.tsx:180-195, packages/ui/ui/src/directory/constants.ts:251).",
+                "Web and Desktop (hosted web app): Settings, Plugins, Skills directory, button 'Upload a skill' (accepts .zip, .skill or SKILL.md) (packages/ui/ui/src/directory/constants.ts:408-415); the skill detail view shows a file tree and a file viewer with a 'Download file' button for non-text files (packages/ui/ui/src/directory/SkillFileViewer.tsx:180-195, packages/ui/ui/src/directory/constants.ts:251).",
                 "Mobile: skill detail screen, section 'Files' with the text 'The instructions and the reference files and scripts bundled with them.'; tapping a text file previews it (apps/mobile/src/features/skills/SkillDetailScreen.tsx:317-360).",
                 "CLI: skill folder under ~/.agiworkforce/skills/<name>/ or <project>/.agiworkforce/skills/<name>/; commands '/skills import <path to SKILL.md or its folder>' and '/skills remove <name>' (apps/cli/src/tui/tui_app.rs:6169-6186).",
                 "VS Code: command-palette skill manager 'Skills' with items 'Create a skill' and 'Install a skill' ('Copy a skill folder, the one that holds SKILL.md, into your skills') (apps/extension-vscode/src/features/surfaces/capabilityManagement.ts:220-247).",
@@ -137611,7 +137611,7 @@
               "where_to_find_it": [
                 "CLI: folder .agiworkforce/skills in the project; prompt on terminal; '/skills-toggle' to turn skills off; project file .agiworkforce/disabled-skills.json (apps/cli/src/skills.rs:111-125; apps/cli/src/tui/tui_app.rs:4520).",
                 "VS Code: command-palette Skills manager; 'Create a skill' opens a quick pick titled '<product>, New skill' with 'Personal' and 'This project'; item '$(shield) Allow this folder’s project skills' (apps/extension-vscode/src/features/surfaces/skillAuthoring.ts:33-50; capabilityManagement.ts:250-254).",
-                "Web and Desktop: Settings, Skills, skill editor (edit mode) shows the section 'Share with your workspace' for workspace admins (apps/web/features/skills/components/SkillEditorDialog.tsx:264-304).",
+                "Web and Desktop: Settings, Plugins, Skills, skill editor (edit mode) shows the section 'Share with your workspace' for workspace admins (apps/web/features/skills/components/SkillEditorDialog.tsx:264-304).",
                 "Mobile, Chrome: no project or workspace scope control found."
               ],
               "prerequisites": [
@@ -140457,7 +140457,7 @@
             },
             "user_experience": {
               "where_to_find_it": [
-                "Web and Desktop: Settings, Customize, Plugins (packages/ui/ui/src/settings-nav.ts:378). Search box placeholder 'Search plugins' (packages/ui/ui/src/directory/constants.ts:58-62).",
+                "Web and Desktop: Settings, Plugins (packages/ui/ui/src/settings-nav.ts:378). Search box placeholder 'Search plugins' (packages/ui/ui/src/directory/constants.ts:58-62).",
                 "Mobile: Customize, Plugins; bottom search bar 'Search plugins' (apps/mobile/src/features/plugins/PluginsScreen.tsx:845-851).",
                 "CLI: 'agi marketplace browse', 'agi marketplace search <query>', 'agi marketplace show <plugin>@<marketplace>' (apps/cli/src/lib.rs:2340-2380, 7552-7632).",
                 "VS Code: 'Code: Browse AGI Cloud Marketplace' with a search box 'Search plugins by name, description, or source' (apps/extension-vscode/src/features/surfaces/accountMarketplace.ts:104).",
@@ -141077,7 +141077,7 @@
             },
             "user_experience": {
               "where_to_find_it": [
-                "Web and Desktop: Settings, Customize, Plugins, 'Add marketplace' action; dialog title 'Add marketplace' with 'Add from a repository', fields 'Repository url' and 'Branch or tag (optional)', button 'Sync marketplace' (packages/ui/ui/src/directory/constants.ts:226-236). Added sources become tabs next to Marketplace, removable and refreshable (apps/web/features/directory/services/plugins-directory.ts:1108-1124).",
+                "Web and Desktop: Settings, Plugins, 'Add marketplace' action; dialog title 'Add marketplace' with 'Add from a repository', fields 'Repository url' and 'Branch or tag (optional)', button 'Sync marketplace' (packages/ui/ui/src/directory/constants.ts:226-236). Added sources become tabs next to Marketplace, removable and refreshable (apps/web/features/directory/services/plugins-directory.ts:1108-1124).",
                 "CLI: 'agi marketplace add <owner/repo or URL> [--ref <tag>] [--name <name>]', 'agi marketplace sources', 'agi marketplace remove <id>' (apps/cli/src/lib.rs:2340-2362).",
                 "VS Code: 'Code: Browse AGI Cloud Marketplace', then 'Manage marketplace sources', then 'Add GitHub source' (apps/extension-vscode/src/features/surfaces/accountMarketplaceSources.ts:115).",
                 "Mobile: Plugins screen title menu, then 'Sources' shows sources; the 'Add a marketplace' form exists but is hidden because FEATURES.pluginMarketplaceAdmin is false (apps/mobile/src/features/plugins/PluginSourcesScreen.tsx:267; apps/mobile/lib/v1FeatureFlags.ts:32).",
@@ -141671,7 +141671,7 @@
             "user_experience": {
               "where_to_find_it": [
                 "Admin: web route /workspace/plugins, nav label 'Plugins' with hint 'Plugins this workspace publishes, and who gets them' (apps/web/app/workspace/plugins/page.tsx:10-17; apps/web/features/workspace-console/components/WorkspaceConsoleNav.tsx:108-110). Page title 'Plugins', description 'Choose whether each plugin is required, installed, available or hidden.'",
-                "Member (web and Desktop): Settings, Customize, Plugins, group 'From <workspace name>' (apps/web/features/directory/constants.ts:35-43).",
+                "Member (web and Desktop): Settings, Plugins, group 'From <workspace name>' (apps/web/features/directory/constants.ts:35-43).",
                 "Member (mobile): Plugins, then 'Sources', section 'From <workspace>' with the preference and version (apps/mobile/src/features/plugins/PluginSourcesScreen.tsx:215-262).",
                 "CLI, VS Code, Chrome: not available."
               ],
@@ -142250,7 +142250,7 @@
             },
             "user_experience": {
               "where_to_find_it": [
-                "Web and Desktop: top of Settings, Customize, Plugins when not searching; heading from DIRECTORY_POPULAR_HEADINGS (packages/ui/ui/src/directory/DirectoryPanel.tsx:970-973). Exact heading text not read (unknown).",
+                "Web and Desktop: top of Settings, Plugins when not searching; heading from DIRECTORY_POPULAR_HEADINGS (packages/ui/ui/src/directory/DirectoryPanel.tsx:970-973). Exact heading text not read (unknown).",
                 "Mobile: Customize, Plugins; sections 'Popular' ('Verified plugins people install most') and 'Recommended for you' ('They use connectors you already connected') (apps/mobile/src/features/plugins/PluginsScreen.tsx:786-808).",
                 "CLI: 'agi marketplace recommend' (alias 'suggest') (apps/cli/src/lib.rs:2358-2362).",
                 "VS Code and Chrome: not available."
@@ -143393,7 +143393,7 @@
             },
             "user_experience": {
               "where_to_find_it": [
-                "Web: Settings > Customize > Plugins, then open a plugin (packages/ui/ui/src/settings-nav.ts:173,378; apps/web/app/chat/customize/page.tsx redirects section=plugins). Sections are headed 'Permissions' and 'Security scan' (packages/ui/ui/src/directory/constants.ts:200,203).",
+                "Web: Settings > Plugins, then open a plugin (packages/ui/ui/src/settings-nav.ts:173,378; apps/web/app/chat/customize/page.tsx redirects section=plugins). Sections are headed 'Permissions' and 'Security scan' (packages/ui/ui/src/directory/constants.ts:200,203).",
                 "Desktop (public Electron app): the same hosted web app; the retained Tauri build only shows a 'Manage plugins' button that opens the web page (apps/desktop/src/features/settings/cloud/CloudPluginsSection.tsx:7, doc: AGENTS.md section 5).",
                 "Mobile: Customize > Plugins > plugin page; cards 'Permissions' and 'Security scan' (apps/mobile/src/features/customize/CustomizeScreen.tsx:44; apps/mobile/src/features/plugins/PluginDetailScreen.tsx:453,459).",
                 "CLI: agi plugin install / info; warnings and refusals print in the terminal (apps/cli/src/lib.rs:2017; apps/cli/src/features/plugins/plugins.rs:380).",
@@ -144027,7 +144027,7 @@
             },
             "user_experience": {
               "where_to_find_it": [
-                "Web: Settings > Customize > Plugins > a plugin > button 'Install' (becomes 'Installed') (packages/ui/ui/src/directory/PluginDetailView.tsx:1006-1015 via primaryLabel; constants.ts:120-122).",
+                "Web: Settings > Plugins > a plugin > button 'Install' (becomes 'Installed') (packages/ui/ui/src/directory/PluginDetailView.tsx:1006-1015 via primaryLabel; constants.ts:120-122).",
                 "Desktop (public Electron app): the same hosted web page; the retained Tauri build opens it in the browser through 'Manage plugins' (apps/desktop/src/features/settings/cloud/CloudPluginsSection.tsx:7,45).",
                 "Mobile: Customize > Plugins > plugin > 'Install' (apps/mobile/src/features/plugins/PluginDetailScreen.tsx:369).",
                 "CLI: agi plugin install <source>, agi plugin configure <name>, agi plugin login <name> (apps/cli/src/lib.rs:2017-2060).",
@@ -144676,7 +144676,7 @@
             },
             "user_experience": {
               "where_to_find_it": [
-                "Web: Settings > Customize > Plugins > installed plugin: 'Enabled' switch, 'Version' section with 'Update to <v>', 'Choose a version', 'Switch version', and 'Uninstall' (packages/ui/ui/src/directory/PluginDetailView.tsx:369-437,439-460,900-905; constants.ts:122,193,212-216,388).",
+                "Web: Settings > Plugins > installed plugin: 'Enabled' switch, 'Version' section with 'Update to <v>', 'Choose a version', 'Switch version', and 'Uninstall' (packages/ui/ui/src/directory/PluginDetailView.tsx:369-437,439-460,900-905; constants.ts:122,193,212-216,388).",
                 "Desktop (public Electron app): same hosted page; Tauri build opens the web page (apps/desktop/src/features/settings/cloud/CloudPluginsSection.tsx:7).",
                 "Mobile: plugin page: 'Turned on' switch, 'Version' card with 'Update to <v>', 'Choose a version to stay on', 'Switch version', 'Remove plugin' (apps/mobile/src/features/plugins/PluginDetailScreen.tsx:353,360,472-520).",
                 "CLI: agi plugin enable|disable|update|remove <name>; agi plugin install --ref <tag> (apps/cli/src/lib.rs:2017-2060, 7029-7060).",
@@ -145328,7 +145328,7 @@
             },
             "user_experience": {
               "where_to_find_it": [
-                "Web: Settings > Customize > Plugins > installed plugin > button 'Customize' with hint 'Make your own copy of this plugin and edit its skills.' (packages/ui/ui/src/directory/PluginDetailView.tsx:911-940; constants.ts:454-455).",
+                "Web: Settings > Plugins > installed plugin > button 'Customize' with hint 'Make your own copy of this plugin and edit its skills.' (packages/ui/ui/src/directory/PluginDetailView.tsx:911-940; constants.ts:454-455).",
                 "Web: authored plugins show 'Edit plugin'; creation form titled 'Create a plugin' (constants.ts:429,449).",
                 "Web chat: a card with 'Save plugin' and 'Save as a skill' buttons after a build request (apps/web/features/chat/components/PluginDraftCard.tsx:29-30).",
                 "Desktop (public Electron app): the hosted web app; the draft card is offered on the 'web' and 'desktop' chat surfaces (apps/web/lib/server/tools/plugin-draft-tool.ts:43).",
