@@ -115,6 +115,9 @@ export interface InProcessRelay {
 }
 
 export const RELAY_DEFAULTS: Readonly<Record<string, string | undefined>> = {
+  TRUST_PROXY: undefined,
+  WS_MAX_CONNECTIONS: undefined,
+  WS_REGISTER_DEADLINE_MS: undefined,
   WS_CONNECTION_LIMIT: undefined,
   WS_MESSAGE_LIMIT: undefined,
   WS_PARTICIPANT_MESSAGES_PER_SECOND: undefined,

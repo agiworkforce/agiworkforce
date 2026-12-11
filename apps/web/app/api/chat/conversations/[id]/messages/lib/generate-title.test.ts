@@ -573,10 +573,15 @@ describe('free accounts on the Free usage windows', () => {
     await new Promise((resolve) => setImmediate(resolve));
 
     expect(settleFreeTrialRequestMock).toHaveBeenCalledTimes(1);
-    expect(settleFreeTrialRequestMock).toHaveBeenCalledWith({
-      reservation: FREE_RESERVATION,
-      outcome: 'failed',
-    });
+    // The call is charged nothing; its admission estimate is booked as absorbed cost
+    // because the provider had started and reported no usage.
+    expect(settleFreeTrialRequestMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        reservation: FREE_RESERVATION,
+        outcome: 'failed',
+        cost: { tokenMicrousd: 0, toolMicrousd: 0, absorbedMicrousd: expect.any(Number) },
+      }),
+    );
     expect(db.executed).toHaveLength(0);
   });
 });

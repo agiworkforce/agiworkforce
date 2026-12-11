@@ -1,6 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('server-only', () => ({}));
+// These cases exercise plan, role and connection behaviour, so single sign-on is released here;
+// route.coming-soon.test.ts covers the shipped Coming soon state.
+type TypesOriginalModule = typeof import('@agiworkforce/types');
+vi.mock('@agiworkforce/types', async (importOriginal) => ({
+  ...(await importOriginal<TypesOriginalModule>()),
+  enterpriseSsoReleased: () => true,
+}));
 
 const { mockQuery, mockExecute, mockGetSubscription, mockGetClerkAuthUser } = vi.hoisted(() => ({
   mockQuery: vi.fn(),

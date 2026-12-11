@@ -1,5 +1,5 @@
 {
- "built_on": "2026-12-05",
+ "built_on": "2026-12-10",
  "evidence_reviewed": "2026-11-22",
  "capabilities": [
   {
@@ -8496,6 +8496,7 @@
    "verification": "seen failing by a person",
    "urls": [
     "https://support.claude.com/en/articles/11176164-use-connectors-to-extend-claude-s-capabilities",
+    "https://claude.com/docs/connectors/getting-started",
     "https://help.openai.com/en/articles/20001256-plugins-in-chatgpt"
    ]
   },
@@ -8519,6 +8520,7 @@
    "verification": "seen working by a person",
    "urls": [
     "https://support.claude.com/en/articles/10166901-use-google-workspace-connectors",
+    "https://support.claude.com/en/articles/15537633-auto-connect-your-organization-s-apps-to-claude",
     "https://help.openai.com/en/articles/20001497-troubleshooting-plugins-and-apps-in-chatgpt"
    ]
   },
@@ -8555,6 +8557,7 @@
    "verification": "not verified",
    "urls": [
     "https://support.claude.com/en/articles/11176164-use-connectors-to-extend-claude-s-capabilities",
+    "https://claude.com/changelog",
     "https://help.openai.com/en/articles/11487775-connected-apps-in-chatgpt"
    ]
   },
@@ -8676,6 +8679,7 @@
    "verification": "not verified",
    "urls": [
     "https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp",
+    "https://claude.com/changelog",
     "https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt"
    ]
   },
@@ -8811,6 +8815,7 @@
    "urls": [
     "https://support.claude.com/en/articles/13930458-set-up-role-based-permissions-on-enterprise-plans",
     "https://support.claude.com/en/articles/15537633-auto-connect-your-organization-s-apps-to-claude",
+    "https://claude.com/changelog",
     "https://help.openai.com/en/articles/11509118-admin-controls-security-and-compliance-for-plugins-and-apps"
    ]
   },
@@ -8985,6 +8990,11 @@
    "verification": "not verified",
    "urls": [
     "https://support.claude.com/en/articles/12512180-use-skills-in-claude",
+    "https://claude.com/changelog",
+    "https://support.claude.com/en/articles/12512176-what-are-skills",
+    "https://support.claude.com/en/articles/12512180-use-skills-in-claude",
+    "https://claude.com/docs/skills/overview",
+    "https://platform.claude.com/docs/en/agents-and-tools/agent-skills/overview",
     "https://help.openai.com/en/articles/20001066-skills-in-chatgpt",
     "https://learn.chatgpt.com/docs/build-skills.md"
    ]
@@ -9089,6 +9099,8 @@
    "verification": "not verified",
    "urls": [
     "https://support.claude.com/en/articles/15927065-get-started-with-skill-and-plugin-scanning",
+    "https://claude.com/docs/plugins/overview",
+    "https://platform.claude.com/docs/en/agents-and-tools/agent-skills/overview",
     "https://help.openai.com/en/articles/20001066-skills-in-chatgpt"
    ]
   },
@@ -9129,10 +9141,11 @@
     "VP56",
     "X17"
    ],
-   "gap": "Conflict: surface-feature-matrix says mobile plugins absent (canUsePlugins false) while comparison cites mobile plugin screens. Chrome and VS Code install missing; many CLI author tools missing.",
+   "gap": "Mobile has plugin screens reached from Customize, and the capability table sets canUsePlugins true for mobile; the surface-feature-matrix said absent until it was corrected on 2026-12-07. Not seen working on a device. Chrome and VS Code install missing; many CLI author tools missing.",
    "verification": "not verified",
    "urls": [
     "https://support.claude.com/en/articles/13837440-use-plugins-in-claude",
+    "https://claude.com/docs/plugins/platform-support",
     "https://learn.chatgpt.com/docs/plugins.md",
     "https://chatgpt.com/pricing"
    ]
@@ -9166,6 +9179,11 @@
    "verification": "not verified",
    "urls": [
     "https://support.claude.com/en/articles/13837433-manage-plugins-for-your-organization",
+    "https://claude.com/changelog",
+    "https://claude.com/docs/plugins/platform-support",
+    "https://claude.com/docs/plugins/platform-support",
+    "https://claude.com/docs/plugins/admin",
+    "https://claude.com/docs/plugins/admin",
     "https://help.openai.com/en/articles/20001504-importing-and-syncing-plugin-marketplaces-from-github",
     "https://help.openai.com/en/articles/11369540-using-codex-with-your-chatgpt-plan"
    ]
@@ -9229,6 +9247,8 @@
     "https://code.claude.com/docs/en/mcp-quickstart.md",
     "https://code.claude.com/docs/en/managed-mcp.md",
     "https://code.claude.com/docs/en/plugins/install.md",
+    "https://code.claude.com/docs/en/mcp",
+    "https://code.claude.com/docs/en/mcp",
     "https://learn.chatgpt.com/docs/app-server.md"
    ]
   },
@@ -9251,6 +9271,9 @@
    "gap": "Account connectors inside CLI partial; disable switch missing.",
    "verification": "not verified",
    "urls": [
+    "https://support.claude.com/en/articles/12512180-use-skills-in-claude",
+    "https://support.claude.com/en/articles/13837440-use-plugins-in-claude",
+    "https://code.claude.com/docs/en/plugins/install",
     "https://support.claude.com/en/articles/12512180-use-skills-in-claude",
     "https://learn.chatgpt.com/docs/plugins.md"
    ]

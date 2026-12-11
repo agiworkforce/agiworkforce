@@ -118,10 +118,67 @@ pub fn scratch_path(scratch: &tempfile::TempDir) -> PathBuf {
 
 /// A program rewritten to run under the sandbox. `scratch` is removed when
 /// this is dropped, so the caller keeps it for as long as the program runs.
+/// `held` names folders the launcher binds through descriptors; the caller
+/// hands them to the command it spawns with [`HeldFolders::pass_to`].
 pub struct SandboxedProgram {
     pub program: String,
     pub args: Vec<String>,
     pub scratch: Option<tempfile::TempDir>,
+    pub held: HeldFolders,
+}
+
+/// Folders a bubblewrap launch binds writable over themselves through
+/// descriptors this process holds open
+/// (`agiworkforce_sandbox_policy::wrap::bubblewrap_prefix_holding`), so a
+/// sandboxed program that swaps one for a link before the launch is given
+/// nothing new. Every file this process opens is closed on exec, so the
+/// launcher inherits these only through [`HeldFolders::pass_to`], and no
+/// other program started meanwhile inherits them. Bubblewrap closes each
+/// once it is bound, before the program it starts runs.
+#[derive(Debug, Default)]
+pub struct HeldFolders {
+    #[cfg(unix)]
+    descriptors: Vec<std::os::fd::OwnedFd>,
+}
+
+impl HeldFolders {
+    #[cfg(unix)]
+    fn holding(descriptors: Vec<std::os::fd::OwnedFd>) -> Self {
+        Self { descriptors }
+    }
+
+    /// Lets the program `command` starts, the launcher, inherit these
+    /// descriptors, and no other: close-on-exec is cleared on each in the
+    /// child process alone, between fork and exec. They move into the hook
+    /// `command` keeps, so they stay open until it is dropped after its spawn
+    /// returned, whoever spawns it.
+    #[allow(unsafe_code)]
+    pub fn pass_to(self, command: &mut std::process::Command) {
+        #[cfg(unix)]
+        if !self.descriptors.is_empty() {
+            use std::os::fd::AsRawFd;
+            use std::os::unix::process::CommandExt;
+            let descriptors = self.descriptors;
+            // The hook runs between fork and exec, where only
+            // async-signal-safe calls are allowed: `fcntl` is, and nothing
+            // here allocates.
+            unsafe {
+                command.pre_exec(move || {
+                    for fd in descriptors.iter().map(AsRawFd::as_raw_fd) {
+                        let flags = libc::fcntl(fd, libc::F_GETFD);
+                        if flags < 0
+                            || libc::fcntl(fd, libc::F_SETFD, flags & !libc::FD_CLOEXEC) < 0
+                        {
+                            return Err(std::io::Error::last_os_error());
+                        }
+                    }
+                    Ok(())
+                });
+            }
+        }
+        #[cfg(not(unix))]
+        let _ = command;
+    }
 }
 
 /// A shell the host runs outside any sandbox, by absolute path. A bare `sh`
@@ -404,6 +461,10 @@ pub fn credential_locations() -> Vec<PathBuf> {
 /// with [`credential_locations`] as `unreadable`: it could otherwise send a
 /// key or a token out. A server that needs one of them runs outside the
 /// sandbox, which the user chooses per server.
+///
+/// On Linux the folders bubblewrap pins are bound through descriptors in
+/// [`SandboxedProgram::held`], which the caller hands to the command it
+/// spawns with [`HeldFolders::pass_to`], or the launch fails.
 #[allow(clippy::too_many_arguments)]
 pub fn full_read_sandbox_program_guarding(
     program: &str,
@@ -429,7 +490,7 @@ pub fn full_read_sandbox_program_guarding(
     agiworkforce_worktree::add_sandbox_writable_roots(
         std::iter::once(workspace_dir.to_path_buf()).chain(extra_writable_roots.iter().cloned()),
     );
-    let Some((backend, _)) = detect_sandbox_backend() else {
+    let Some((backend, launcher)) = detect_sandbox_backend() else {
         if cfg!(target_os = "macos") || cfg!(target_os = "linux") {
             return Err(
                 "The OS sandbox is required but sandbox-exec (macOS) or bwrap (Linux) is not \
@@ -464,6 +525,30 @@ pub fn full_read_sandbox_program_guarding(
         ))
         .collect();
     let (program, args) = with_cache_env(program, args, &cache_base, &writable, caller_value);
+    #[cfg(unix)]
+    if backend == SandboxBackend::LinuxBubblewrap {
+        let prefix = agiworkforce_sandbox_policy::full_read::full_read_bubblewrap_holding(
+            &spec,
+            protected_paths,
+            unreadable,
+        )?;
+        refuse_unheld_pins(&prefix, UnheldCause::on_this_host())?;
+        let launcher = launcher
+            .to_str()
+            .ok_or_else(|| format!("bwrap path is not valid UTF-8: {launcher:?}"))?
+            .to_string();
+        let mut wrapped = prefix.args;
+        wrapped.push(program);
+        wrapped.extend(args);
+        return Ok(Some(SandboxedProgram {
+            program: launcher,
+            args: wrapped,
+            scratch,
+            held: HeldFolders::holding(prefix.descriptors),
+        }));
+    }
+    #[cfg(not(unix))]
+    let _ = &launcher;
     let wrapped = agiworkforce_sandbox_policy::full_read_program_guarding(
         backend,
         &spec,
@@ -478,7 +563,97 @@ pub fn full_read_sandbox_program_guarding(
         program: wrapped.command,
         args: wrapped.args,
         scratch,
+        held: HeldFolders::default(),
     }))
+}
+
+/// Why a bubblewrap launch left a pin out.
+#[cfg(unix)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum UnheldCause {
+    /// The bubblewrap installed has no `--bind-fd` (before 0.10.0).
+    NoBindFd,
+    /// The folder changed while the launch was being built. Only a
+    /// bubblewrap that holds folders, which runs on Linux alone, says so.
+    #[cfg_attr(not(target_os = "linux"), allow(dead_code))]
+    Changed,
+}
+
+#[cfg(unix)]
+impl UnheldCause {
+    fn on_this_host() -> Self {
+        #[cfg(target_os = "linux")]
+        if agiworkforce_sandbox_policy::host_path::bubblewrap_binds_descriptors() {
+            return Self::Changed;
+        }
+        Self::NoBindFd
+    }
+
+    fn explanation(self) -> &'static str {
+        match self {
+            Self::NoBindFd => {
+                "the bubblewrap installed is older than 0.10.0 and cannot bind a folder this app \
+                 holds open. Install bubblewrap 0.10.0 or newer, which adds --bind-fd"
+            }
+            Self::Changed => "it changed while the sandbox was being prepared. Try again",
+        }
+    }
+}
+
+/// Refuses a bubblewrap launch that left a pin out, and reports the rest
+/// once. A folder that holds a submodule or a linked worktree is never bound
+/// by path: a sandbox already running on the same root, in which it is no
+/// mount point, could swap it for a link before bubblewrap resolves the
+/// path, and the link's target would be bound writable. Shared parents such
+/// as `.claude` take that risk on a bubblewrap before 0.10.0, bound by path
+/// and named once, so the sandbox keeps working there. The same rule as the
+/// CLI's.
+#[cfg(unix)]
+fn refuse_unheld_pins(
+    prefix: &agiworkforce_sandbox_policy::wrap::HeldBubblewrapPrefix,
+    cause: UnheldCause,
+) -> Result<(), String> {
+    if !prefix.unheld.is_empty() {
+        let named: Vec<String> = prefix
+            .unheld
+            .checkouts
+            .iter()
+            .chain(&prefix.unheld.shared_parents)
+            .map(|folder| folder.display().to_string())
+            .collect();
+        return Err(format!(
+            "The sandbox refused to start: it cannot hold {} in place, so a sandboxed program \
+             could replace it with a folder whose settings git or another tool would run outside \
+             the sandbox. This happened because {}",
+            named.join(", "),
+            cause.explanation()
+        ));
+    }
+    warn_bound_by_path_once(&prefix.bound_by_path);
+    warn_unprotected_once(&prefix.unprotected);
+    Ok(())
+}
+
+/// Shared folders an older bubblewrap binds by path, each named once.
+#[cfg(unix)]
+static REPORTED_BOUND_BY_PATH: std::sync::LazyLock<std::sync::Mutex<HashSet<PathBuf>>> =
+    std::sync::LazyLock::new(|| std::sync::Mutex::new(HashSet::new()));
+
+#[cfg(unix)]
+fn warn_bound_by_path_once(folders: &[PathBuf]) {
+    let Ok(mut reported) = REPORTED_BOUND_BY_PATH.lock() else {
+        return;
+    };
+    let new: Vec<&PathBuf> = folders
+        .iter()
+        .filter(|folder| reported.insert((*folder).clone()))
+        .collect();
+    if !new.is_empty() {
+        tracing::warn!(
+            paths = ?new,
+            "This bubblewrap is older than 0.10.0, so these shared folders, such as .claude and .config, are read-only to sandboxed programs; install bubblewrap 0.10.0 or newer for full protection"
+        );
+    }
 }
 
 /// Protected paths already reported this launch. Every sandboxed launch
@@ -579,6 +754,66 @@ pub fn mcp_server_sandbox_program(
         SandboxCaches::Shared,
         caller_value,
     )
+}
+
+/// A sandboxed stdio MCP server, made afresh for each start: the first and
+/// every restart the engine makes after the server stopped. Each start gets
+/// its own launch from [`mcp_server_sandbox_program`], with its folders
+/// pinned through descriptors handed to that start alone, so a server that
+/// swapped a pinned folder before it stopped gains nothing when it restarts.
+/// `scratch` keeps the running start's private folder until the next start
+/// replaces it, or the server is dropped.
+pub struct SandboxedMcpServer {
+    pub prepare: agiworkforce_mcp::PrepareStdioLaunch,
+    pub scratch: std::sync::Arc<std::sync::Mutex<Option<tempfile::TempDir>>>,
+}
+
+/// [`SandboxedMcpServer`] for `program args`, or `None` where this host has
+/// no sandbox (Windows). The first launch is made now, so a server that may
+/// not run sandboxed is refused before the engine starts it; a restart that
+/// cannot be sandboxed any longer does not start.
+pub fn mcp_server_sandbox_launches(
+    program: String,
+    args: Vec<String>,
+    allow_local_network: bool,
+    environment: std::collections::HashMap<String, String>,
+) -> Result<Option<SandboxedMcpServer>, String> {
+    let Some(first) = mcp_server_sandbox_program(&program, &args, allow_local_network, &|name| {
+        environment.get(name).cloned()
+    })?
+    else {
+        return Ok(None);
+    };
+    let first = std::sync::Mutex::new(Some(first));
+    let scratch = std::sync::Arc::new(std::sync::Mutex::new(None));
+    let kept = std::sync::Arc::clone(&scratch);
+    let prepare: agiworkforce_mcp::PrepareStdioLaunch = std::sync::Arc::new(move || {
+        let taken = first
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .take();
+        let SandboxedProgram {
+            program,
+            args,
+            scratch,
+            held,
+        } = match taken {
+            Some(first) => first,
+            None => mcp_server_sandbox_program(&program, &args, allow_local_network, &|name| {
+                environment.get(name).cloned()
+            })?
+            .ok_or_else(|| "the OS sandbox is no longer available".to_string())?,
+        };
+        *kept
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner) = scratch;
+        Ok(agiworkforce_mcp::StdioLaunch {
+            command: program,
+            args,
+            configure: Some(Box::new(move |command| held.pass_to(command))),
+        })
+    });
+    Ok(Some(SandboxedMcpServer { prepare, scratch }))
 }
 
 /// The opt-out covers the exact command the user saw, and the content of
@@ -787,6 +1022,8 @@ pub fn set_server_unsandboxed(
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[cfg(unix)]
+    use std::collections::HashMap;
 
     #[test]
     fn hooks_are_sandboxed_unless_the_variable_turns_it_off() {
@@ -991,7 +1228,7 @@ mod tests {
         );
         let spec = agiworkforce_sandbox_policy::FullReadSpec {
             workspace_dir: &workspace,
-            extra_writable_roots: &[docs.clone()],
+            extra_writable_roots: std::slice::from_ref(&docs),
             network_policy: NetworkPolicy::Deny,
         };
         assert!(
@@ -1337,5 +1574,257 @@ mod tests {
         }
         assert_eq!(host_shell("/opt/custom/sh"), "/opt/custom/sh");
         assert_eq!(host_shell("python3"), "python3");
+    }
+
+    /// Whether the shell `command` starts reaches each of `fds`, as `1` for
+    /// open and `0` for closed.
+    #[cfg(unix)]
+    async fn shell_sees(command: &mut tokio::process::Command, fds: &[i32]) -> String {
+        let probe: Vec<String> = fds
+            .iter()
+            .map(|fd| format!("if [ -e /dev/fd/{fd} ]; then printf 1; else printf 0; fi"))
+            .collect();
+        let output = command
+            .arg("-c")
+            .arg(probe.join("; "))
+            .output()
+            .await
+            .expect("run sh");
+        String::from_utf8_lossy(&output.stdout).into_owned()
+    }
+
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn held_folders_reach_the_launcher_alone() {
+        use std::os::fd::{AsRawFd, OwnedFd};
+        let folder = tempfile::tempdir().unwrap();
+        let held_file = std::fs::File::open(folder.path()).unwrap();
+        let other = std::fs::File::open(folder.path()).unwrap();
+        let held_fd = held_file.as_raw_fd();
+        let fds = [held_fd, other.as_raw_fd()];
+        let held = HeldFolders {
+            descriptors: vec![OwnedFd::from(held_file)],
+        };
+
+        let mut launcher = tokio::process::Command::new("/bin/sh");
+        held.pass_to(launcher.as_std_mut());
+        assert_eq!(
+            shell_sees(&mut launcher, &fds).await,
+            "10",
+            "the launcher gets the held folder and nothing else this process opened"
+        );
+        assert_eq!(
+            shell_sees(&mut tokio::process::Command::new("/bin/sh"), &fds).await,
+            "00",
+            "another program started meanwhile inherits no held folder"
+        );
+    }
+
+    #[cfg(target_os = "linux")]
+    #[tokio::test]
+    async fn a_sandboxed_program_inherits_no_held_folder() {
+        if !agiworkforce_sandbox_policy::host_path::bubblewrap_binds_descriptors() {
+            return;
+        }
+        let workspace = tempfile::tempdir().unwrap();
+        let workspace = workspace.path().canonicalize().unwrap();
+        std::fs::create_dir(workspace.join(".claude")).unwrap();
+        let launch = full_read_sandbox_program_guarding(
+            "/bin/sh",
+            &[
+                "-c".to_string(),
+                "for fd in /proc/$$/fd/*; do readlink \"$fd\" || true; done".to_string(),
+            ],
+            &workspace,
+            &[],
+            &[],
+            &[],
+            NetworkPolicy::Deny,
+            SandboxCaches::Private,
+            &|_| None,
+        )
+        .expect("launch")
+        .expect("bubblewrap is installed");
+        assert!(
+            !launch.held.descriptors.is_empty(),
+            "a shared parent at the top of the workspace is pinned through a descriptor"
+        );
+        let mut command = tokio::process::Command::new(&launch.program);
+        command.args(&launch.args);
+        launch.held.pass_to(command.as_std_mut());
+        let output = command.output().await.expect("run bwrap");
+        assert!(
+            output.status.success(),
+            "{}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        let open = String::from_utf8_lossy(&output.stdout);
+        // Its standard output is the pipe this test reads, so a listing that
+        // names no pipe never read the program's own descriptors.
+        assert!(
+            open.lines().any(|target| target.starts_with("pipe:")),
+            "the listing read the program's own descriptors: {open}"
+        );
+        assert!(
+            open.lines().all(|target| !target.contains(".claude")),
+            "the sandboxed program holds a pinned folder open: {open}"
+        );
+    }
+
+    /// The private folder the running start of `server` keeps.
+    #[cfg(unix)]
+    fn running_scratch(server: &SandboxedMcpServer) -> Option<PathBuf> {
+        server
+            .scratch
+            .lock()
+            .unwrap()
+            .as_ref()
+            .map(|dir| dir.path().to_path_buf())
+    }
+
+    /// Starts `launch` as the MCP engine does, its setup run on the command.
+    #[cfg(unix)]
+    fn run_launch(launch: agiworkforce_mcp::StdioLaunch) -> std::process::Output {
+        let mut command = std::process::Command::new(&launch.command);
+        command.args(&launch.args);
+        if let Some(configure) = launch.configure {
+            configure(&mut command);
+        }
+        command.output().expect("start the server")
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn each_mcp_server_start_is_prepared_afresh_and_starts() {
+        let _env = crate::sys::utils::APP_DATA_DIR_ENV_LOCK
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        let Some(server) = mcp_server_sandbox_launches(
+            "/usr/bin/true".to_string(),
+            Vec::new(),
+            false,
+            HashMap::new(),
+        )
+        .expect("sandbox") else {
+            return;
+        };
+        let first = (server.prepare)().expect("first start");
+        let first_scratch = running_scratch(&server);
+        assert!(run_launch(first).status.success());
+        let restart = (server.prepare)().expect("restart");
+        let restart_scratch = running_scratch(&server);
+        assert!(run_launch(restart).status.success());
+        if let (Some(first), Some(restart)) = (&first_scratch, &restart_scratch) {
+            assert_ne!(first, restart, "a restart gets a folder of its own");
+            assert!(!first.exists(), "the stopped start's folder is removed");
+        }
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn every_start_of_an_mcp_server_holds_its_pins_and_the_server_inherits_none() {
+        if !agiworkforce_sandbox_policy::host_path::bubblewrap_binds_descriptors() {
+            return;
+        }
+        let _env = crate::sys::utils::APP_DATA_DIR_ENV_LOCK
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        let project = tempfile::tempdir().unwrap();
+        let project = project.path().canonicalize().unwrap();
+        std::fs::create_dir(project.join(".claude")).unwrap();
+        // Every start reads the active project again, as the app's own
+        // restarts do, so it stays set until the last start has been prepared.
+        struct RestoreProjectFolder(Option<std::ffi::OsString>);
+        impl Drop for RestoreProjectFolder {
+            fn drop(&mut self) {
+                let name = crate::core::mcp::config::PROJECT_FOLDER_ENV_VAR;
+                match self.0.take() {
+                    Some(value) => std::env::set_var(name, value),
+                    None => std::env::remove_var(name),
+                }
+            }
+        }
+        let _restore = RestoreProjectFolder(std::env::var_os(
+            crate::core::mcp::config::PROJECT_FOLDER_ENV_VAR,
+        ));
+        std::env::set_var(crate::core::mcp::config::PROJECT_FOLDER_ENV_VAR, &project);
+        let server = mcp_server_sandbox_launches(
+            "/bin/sh".to_string(),
+            vec![
+                "-c".to_string(),
+                "for fd in /proc/$$/fd/*; do readlink \"$fd\" || true; done".to_string(),
+            ],
+            false,
+            HashMap::new(),
+        );
+        let server = server.expect("sandbox").expect("bubblewrap is installed");
+        for start in ["first start", "restart"] {
+            let launch = (server.prepare)().expect(start);
+            assert!(
+                launch.args.iter().any(|arg| arg == "--bind-fd"),
+                "{start} pins the project's shared parent: {:?}",
+                launch.args
+            );
+            let output = run_launch(launch);
+            assert!(
+                output.status.success(),
+                "{start}: {}",
+                String::from_utf8_lossy(&output.stderr)
+            );
+            let open = String::from_utf8_lossy(&output.stdout);
+            assert!(
+                open.lines().any(|target| target.starts_with("pipe:")),
+                "{start}: the listing read the server's own descriptors: {open}"
+            );
+            assert!(
+                open.lines().all(|target| !target.contains(".claude")),
+                "{start}: the server holds a pinned folder open: {open}"
+            );
+        }
+    }
+
+    #[cfg(unix)]
+    fn prefix_leaving_out(
+        unheld: agiworkforce_sandbox_policy::wrap::UnheldPins,
+        bound_by_path: Vec<PathBuf>,
+    ) -> agiworkforce_sandbox_policy::wrap::HeldBubblewrapPrefix {
+        agiworkforce_sandbox_policy::wrap::HeldBubblewrapPrefix {
+            args: Vec::new(),
+            descriptors: Vec::new(),
+            unprotected: Vec::new(),
+            unheld,
+            bound_by_path,
+        }
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_launch_that_cannot_hold_a_checkout_folder_is_refused_naming_it_and_the_fix() {
+        let checkout = PathBuf::from("/work/project/libs/sm");
+        let prefix = prefix_leaving_out(
+            agiworkforce_sandbox_policy::wrap::UnheldPins {
+                checkouts: vec![checkout.clone()],
+                shared_parents: Vec::new(),
+            },
+            Vec::new(),
+        );
+        let error = refuse_unheld_pins(&prefix, UnheldCause::NoBindFd).unwrap_err();
+        assert!(error.contains(&checkout.display().to_string()), "{error}");
+        assert!(error.contains("0.10.0"), "{error}");
+        let error = refuse_unheld_pins(&prefix, UnheldCause::Changed).unwrap_err();
+        assert!(
+            error.contains("changed while the sandbox was being prepared"),
+            "{error}"
+        );
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_shared_folder_an_older_bubblewrap_binds_by_path_still_launches() {
+        let prefix = prefix_leaving_out(
+            Default::default(),
+            vec![PathBuf::from("/work/project/.claude")],
+        );
+        refuse_unheld_pins(&prefix, UnheldCause::NoBindFd).expect("launches, with a warning");
     }
 }

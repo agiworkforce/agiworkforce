@@ -84,7 +84,9 @@ beforeEach(() => {
   mockQuery
     .mockResolvedValueOnce([])
     .mockResolvedValueOnce([member('current-owner', 'owner')])
-    .mockResolvedValueOnce([member('successor', 'admin')]);
+    .mockResolvedValueOnce([member('successor', 'admin')])
+    .mockResolvedValueOnce([])
+    .mockResolvedValueOnce([]);
   mockTransaction.mockImplementation(async (callback: (tx: unknown) => Promise<unknown>) =>
     callback({
       query: (...args: unknown[]) => mockQuery(...args),

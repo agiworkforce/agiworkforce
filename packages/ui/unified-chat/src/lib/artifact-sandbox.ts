@@ -1,10 +1,16 @@
-import { ARTIFACT_CSP_CONTENT, stripTrailingSlashes } from '@agiworkforce/types';
+import {
+  ARTIFACT_CSP_CONTENT,
+  ARTIFACT_WEBRTC_GUARD_SCRIPT,
+  stripTrailingSlashes,
+} from '@agiworkforce/types';
 
 export const ARTIFACT_SANDBOX_ATTR = 'allow-scripts allow-modals';
 
 export { ARTIFACT_CSP_CONTENT };
 
 const CSP_META = `<meta http-equiv="Content-Security-Policy" content="${ARTIFACT_CSP_CONTENT}">`;
+
+const DOCUMENT_GUARDS = `${CSP_META}${ARTIFACT_WEBRTC_GUARD_SCRIPT}`;
 
 const BASE_STYLES =
   `<style>` +
@@ -55,8 +61,8 @@ export function insertAfterOpeningTag(
   return tag ? `${html.slice(0, tag.end)}${insertion}${html.slice(tag.end)}` : null;
 }
 
-// The policy opens the document rather than following the first `<head>`-shaped
-// text: that text may sit in a comment or a script string, where a policy meta
+// The policy and the WebRTC guard open the document rather than following the
+// first `<head>`-shaped text: that text may sit in a comment or a script string, where a policy meta
 // is inert. A leading meta makes the parser open <head> around it, and the
 // artifact's own <html> and <head> tags then merge into those elements. Complete
 // comments and the doctype stay ahead of it, because a meta before the doctype
@@ -104,14 +110,14 @@ export function buildSandboxedHtml(content: string): string {
   const isFullDocument = /<html[\s>]/i.test(content) || /<!doctype/i.test(content);
 
   if (isFullDocument) {
-    return prependHeadContent(stripCspMetaTags(content), CSP_META);
+    return prependHeadContent(stripCspMetaTags(content), DOCUMENT_GUARDS);
   }
 
   return (
     `<!DOCTYPE html><html lang="en"><head>` +
     `<meta charset="UTF-8">` +
     `<meta name="viewport" content="width=device-width, initial-scale=1.0">` +
-    `${CSP_META}${BASE_STYLES}` +
+    `${DOCUMENT_GUARDS}${BASE_STYLES}` +
     `</head><body>${content}</body></html>`
   );
 }

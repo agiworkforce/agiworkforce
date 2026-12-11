@@ -8,11 +8,14 @@ import { withRateLimit } from '@/lib/rate-limit';
 import { getUserScopedDb } from '@/lib/server/rls-db';
 import {
   GitHubAuthorizationRevokedError,
-  assertRepositoryIsVerified,
-  getInstallationAccessToken,
   listGitHubIssues,
   postIssueComment,
 } from '@/lib/github-app';
+import {
+  GitHubWriteAccessError,
+  resolveRepositoryToken,
+  type GitHubRepositoryAct,
+} from '@/lib/github-write-access';
 import { getUserGithubInstallations } from '@/lib/user-connector-tools';
 import { buildIssueContextBlock } from '../webhook/pr-diff-prompt';
 
@@ -28,33 +31,36 @@ interface Repository {
 }
 
 /**
- * The installation that can reach this repository AND that the signed-in
- * account proved it can reach. An installation grants more than its linking
- * account can see, so the verified set is the authorization, not the id.
+ * The installation that can reach this repository, on the signed-in account's
+ * own standing there: reading needs the repository in the set the account
+ * proved it can see, commenting (which posts as the App) needs it in the set
+ * the account can push to. The token is narrowed to this repository and act.
  */
-async function resolveRepository(userId: string, owner: string, repo: string): Promise<Repository> {
+async function resolveRepository(
+  userId: string,
+  owner: string,
+  repo: string,
+  act: GitHubRepositoryAct,
+): Promise<Repository> {
   if (!REPOSITORY_SEGMENT.test(owner) || !REPOSITORY_SEGMENT.test(repo)) {
     throw createError.validation('owner and repo must be GitHub name segments');
   }
-  const fullName = `${owner}/${repo}`;
-  const installations = await getUserGithubInstallations(userId);
-  for (const installation of installations) {
-    try {
-      assertRepositoryIsVerified(
-        installation.installationId,
-        installation.verifiedRepositories,
-        fullName,
-      );
-    } catch {
-      continue;
-    }
-    return {
+  let resolved: Awaited<ReturnType<typeof resolveRepositoryToken>>;
+  try {
+    resolved = await resolveRepositoryToken(
+      await getUserGithubInstallations(userId),
       owner,
       repo,
-      token: await getInstallationAccessToken(installation.installationId),
-    };
+      act,
+    );
+  } catch (error) {
+    if (error instanceof GitHubWriteAccessError) throw createError.forbidden(error.message);
+    throw error;
   }
-  throw createError.notFound('No connected GitHub installation proved access to that repository');
+  if (!resolved) {
+    throw createError.notFound('No connected GitHub installation proved access to that repository');
+  }
+  return { owner, repo, token: resolved.token };
 }
 
 function reauthorizationResponse(error: GitHubAuthorizationRevokedError): NextResponse {
@@ -76,7 +82,12 @@ async function handleList(request: NextRequest) {
   if (limited) return limited;
 
   const query = request.nextUrl.searchParams;
-  const target = await resolveRepository(userId, query.get('owner') ?? '', query.get('repo') ?? '');
+  const target = await resolveRepository(
+    userId,
+    query.get('owner') ?? '',
+    query.get('repo') ?? '',
+    'read',
+  );
   const stateParam = query.get('state');
   const state = stateParam === 'closed' || stateParam === 'all' ? stateParam : 'open';
 
@@ -132,6 +143,7 @@ async function handleComment(request: NextRequest) {
     userId,
     typeof input['owner'] === 'string' ? input['owner'] : '',
     typeof input['repo'] === 'string' ? input['repo'] : '',
+    'comment',
   );
   try {
     await postIssueComment(target.token, target.owner, target.repo, issueNumber, comment);

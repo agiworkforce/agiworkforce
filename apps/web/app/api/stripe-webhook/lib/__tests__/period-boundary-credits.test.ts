@@ -70,14 +70,17 @@ function subscriptionEvent(periodStart: number): Stripe.Subscription {
  * webhook fixture wrote `.toISOString()` there, which is why a comparison that
  * is always true against real data looked correct in tests for so long.
  */
-function dbWithStoredPeriodStart(periodStartSeconds: number): DatabaseAdapter {
+function dbWithStoredPeriodStart(
+  periodStartSeconds: number,
+  storedPlanTier = 'pro',
+): DatabaseAdapter {
   const rowsFor = (sql: string): unknown[] => {
     if (sql.includes('select id, user_id, plan_tier')) {
       return [
         {
           id: 'row_1',
           user_id: 'user_123',
-          plan_tier: 'pro',
+          plan_tier: storedPlanTier,
           status: 'active',
           current_period_start: new Date(periodStartSeconds * 1000),
           last_stripe_event_at: null,
@@ -116,6 +119,52 @@ describe('credit handling across the billing period boundary', () => {
       subscriptionEvent(PERIOD_END),
     );
 
+    expect(subscriptionServiceMocks.resetCreditsForNewPeriod).toHaveBeenCalled();
+  });
+
+  // BILLING-UPGRADE-RULE-DIVERGES-01: the owner chose the higher plan rank on
+  // every payment path. Team and Pro hold the same monthly allowance, so the
+  // old budget rule read a sideways change at renewal as an upgrade and carried
+  // the spent usage into the new period instead of resetting it.
+  it('resets usage when a new period starts on a plan of no higher rank with the same allowance', async () => {
+    await updateSubscriptionFromStripeSubscription(
+      dbWithStoredPeriodStart(PERIOD_START, 'team'),
+      {} as Stripe,
+      subscriptionEvent(PERIOD_END),
+    );
+
+    expect(subscriptionServiceMocks.carryCreditsForUpgradePeriod).not.toHaveBeenCalled();
+    expect(subscriptionServiceMocks.resetCreditsForNewPeriod).toHaveBeenCalled();
+  });
+
+  it('carries usage when a new period starts on a higher-ranked paid plan', async () => {
+    await updateSubscriptionFromStripeSubscription(
+      dbWithStoredPeriodStart(PERIOD_START, 'basic'),
+      {} as Stripe,
+      subscriptionEvent(PERIOD_END),
+    );
+
+    expect(subscriptionServiceMocks.carryCreditsForUpgradePeriod).toHaveBeenCalledWith(
+      'user_123',
+      'row_1',
+      'basic',
+      'pro',
+      expect.any(Date),
+      expect.any(Date),
+      expect.anything(),
+      expect.anything(),
+    );
+    expect(subscriptionServiceMocks.resetCreditsForNewPeriod).not.toHaveBeenCalled();
+  });
+
+  it('resets usage rather than carry it when the previous tier has no rank', async () => {
+    await updateSubscriptionFromStripeSubscription(
+      dbWithStoredPeriodStart(PERIOD_START, 'team_premium'),
+      {} as Stripe,
+      subscriptionEvent(PERIOD_END),
+    );
+
+    expect(subscriptionServiceMocks.carryCreditsForUpgradePeriod).not.toHaveBeenCalled();
     expect(subscriptionServiceMocks.resetCreditsForNewPeriod).toHaveBeenCalled();
   });
 });

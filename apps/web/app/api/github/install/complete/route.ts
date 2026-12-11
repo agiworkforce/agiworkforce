@@ -10,8 +10,11 @@ import { getClerkAuthUser } from '@/lib/api-auth';
 import { requireCsrfToken } from '@/lib/csrf';
 import { createError } from '@/lib/errors';
 import { withErrorHandler } from '@/lib/error-handler';
-import { exchangeGitHubOAuthCode, findGitHubInstallationForUser } from '@/lib/github-app';
-import { consumeAppInstall, linkVerifiedGitHubInstallation } from '@/lib/github-install-app-return';
+import {
+  consumeAppInstall,
+  linkVerifiedGitHubInstallation,
+  verifyAppInstall,
+} from '@/lib/github-install-app-return';
 import { logger } from '@/lib/logger';
 import { withRateLimit } from '@/lib/rate-limit';
 import { recordAuditEvent } from '@/lib/security-audit';
@@ -39,26 +42,29 @@ async function handlePost(request: NextRequest): Promise<NextResponse> {
   }
   const { state, code, error } = parsed.data;
 
+  if (code && !error) {
+    try {
+      const callbackUrl = new URL('/api/github/oauth/callback', request.url).toString();
+      await verifyAppInstall(userId, state, code, callbackUrl);
+    } catch (caught) {
+      logger.error({ error: caught, userId }, 'GitHub app install proof failed at completion');
+      return respond('failed');
+    }
+  }
+
   const consumed = await consumeAppInstall(userId, state);
   if (consumed === null) {
     logger.warn('[github-install] app completion rejected: no open app install for this state');
     return respond('invalid_state');
   }
-  const { installationId, codeVerifier } = consumed;
   if (error) return respond('denied');
-  if (!code) return respond('failed');
+  const { verified } = consumed;
+  if (!verified) {
+    logger.warn({ userId }, 'GitHub app install completed without a recorded ownership proof');
+    return respond('ownership_failed');
+  }
 
   try {
-    const callbackUrl = new URL('/api/github/oauth/callback', request.url).toString();
-    const userAccessToken = await exchangeGitHubOAuthCode(code, callbackUrl, codeVerifier);
-    const verified = await findGitHubInstallationForUser(userAccessToken, installationId);
-    if (!verified) {
-      logger.warn(
-        { userId, installationId },
-        'GitHub installation ownership verification failed for an app install',
-      );
-      return respond('ownership_failed');
-    }
     const linked = await linkVerifiedGitHubInstallation(userId, verified);
     if (!linked) return respond('already_linked');
     await recordAuditEvent({
@@ -76,7 +82,10 @@ async function handlePost(request: NextRequest): Promise<NextResponse> {
     });
     return respond('connected');
   } catch (caught) {
-    logger.error({ error: caught, userId, installationId }, 'GitHub app install completion failed');
+    logger.error(
+      { error: caught, userId, installationId: verified.installationId },
+      'GitHub app install completion failed',
+    );
     return respond('failed');
   }
 }

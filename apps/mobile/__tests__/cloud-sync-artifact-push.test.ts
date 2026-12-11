@@ -27,7 +27,12 @@ import { useChatAppModeStore } from '../src/features/chat/store/appModeStore';
 import { useChatCloudMessageStore } from '../stores/chat/chatCloudMessageStore';
 import { useCloudSyncStateStore } from '../stores/chat/cloudSyncStateStore';
 import { useArtifactStore } from '../src/features/artifacts/store';
-import { ARTIFACT_PUSH_BATCH_MAX, syncNow } from '../services/cloudSyncEngine';
+import {
+  ARTIFACT_PUSH_BATCH_MAX,
+  __resetCloudSyncQuarantineForTests,
+  syncNow,
+} from '../services/cloudSyncEngine';
+import { ApiHttpError } from '../services/apiErrors';
 import {
   __resetCloudAccountSessionForTests,
   activateCloudAccount,
@@ -133,6 +138,7 @@ function chatSyncBodies(): SyncPushBody[] {
 
 beforeEach(() => {
   jest.clearAllMocks();
+  __resetCloudSyncQuarantineForTests();
   __resetCloudAccountSessionForTests();
   activateCloudAccount(OWNER);
   useCloudSyncStateStore.getState().reset();
@@ -154,6 +160,25 @@ beforeEach(() => {
 });
 
 describe('pushing an edited Cloud artifact', () => {
+  // MOB-SYNC-PUSH-HEAD-OF-LINE-01
+  it('keeps reporting a refused artifact without resending it, and still pulls', async () => {
+    seedEditedArtifact();
+    mockPost.mockRejectedValue(new ApiHttpError('Invalid sync payload', 400));
+
+    await syncNow();
+    const postsAfterFirstCycle = chatSyncBodies().length;
+    await syncNow();
+
+    expect(postsAfterFirstCycle).toBe(1);
+    expect(chatSyncBodies()).toHaveLength(1);
+    expect(
+      mockGet.mock.calls.filter(([path]) => String(path).startsWith('/api/chat/sync')),
+    ).toHaveLength(2);
+    expect(Object.keys(useArtifactStore.getState().pendingCloudPushes)).toEqual([ARTIFACT_ID]);
+    expect(useCloudSyncStateStore.getState().status).toBe('error');
+    expect(useCloudSyncStateStore.getState().lastError).toContain('Invalid sync payload');
+  });
+
   it('sends the edit even when no chat or message changed, and settles it on the server version', async () => {
     seedEditedArtifact();
     mockPost.mockImplementation((async (_path: string, body: SyncPushBody) =>

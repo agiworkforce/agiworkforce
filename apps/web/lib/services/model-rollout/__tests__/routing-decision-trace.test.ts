@@ -1,8 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+type ImportedModuleType0 = typeof import('@/lib/logger');
 
 vi.mock('server-only', () => ({}));
 
-vi.mock('@/lib/logger', () => ({
+vi.mock('@/lib/logger', async (importOriginal) => ({
+  ...(await importOriginal<ImportedModuleType0>()),
   logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },
 }));
 
@@ -11,6 +13,7 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock('@/lib/server/neon-db', () => ({
+  getStripeWebhookDb: vi.fn(),
   getNeonDb: () => ({ execute: (sql: string, params?: unknown[]) => mocks.execute(sql, params) }),
 }));
 
@@ -22,7 +25,7 @@ import {
 } from '../routing-decision-trace-service';
 
 const TRACE = {
-  schemaVersion: 4,
+  schemaVersion: 5,
   policyVersion: 17,
   requestId: 'request-1',
   selection: 'auto',
@@ -50,6 +53,7 @@ const TRACE = {
     unfundedRouteCount: 0,
     policyExcludedRouteCount: 0,
     preferredRouteId: null,
+    operatorRouteId: null,
     currentModelKey: null,
     budgetConstrained: false,
     workspaceModelPolicy: false,

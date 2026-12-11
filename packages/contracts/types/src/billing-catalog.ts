@@ -565,12 +565,25 @@ export interface BillingPlanChatContext {
   /** A token cap, or `'model-window'` when the model's own window is the only bound. */
   maxInputTokens: number | 'model-window';
   /**
+   * The cap on a model that has a long-context price step, in place of
+   * `maxInputTokens`: the chat follows the step (the resolver keeps it below),
+   * and this is the most it may reach. Absent, `maxInputTokens` bounds every
+   * model alike.
+   */
+  priceStepMaxInputTokens?: number;
+  /**
    * `'stay-below'` keeps input under every long-context price threshold of the
    * model; `'metered'` lets the plan's usage pay the higher rate.
    */
   longContextPricing: 'stay-below' | 'metered';
   /** `'new-chat'` refuses a full chat and offers a new one; `'compact'` summarises in place. */
   whenFull: 'new-chat' | 'compact';
+  /**
+   * On a `'new-chat'` plan, the share of the effective budget at which the
+   * chat starts offering a new chat while it still takes messages. Absent, the
+   * offer appears only when the chat is full.
+   */
+  offerNewChatAtShare?: number;
 }
 
 export interface BillingPlanProductLimits {
@@ -603,19 +616,26 @@ export interface BillingPlanProductLimits {
 
 const ATTACHMENTS_PER_MESSAGE = 20;
 
-// E38 (docs/decisions/2026-12-04-engineering-decisions.md) and
-// docs/specs/plan-context-window/spec.md R1. Free's 32,000 is provisional
-// until the spec's fixed-overhead measurement passes.
-const FREE_CHAT_CONTEXT: BillingPlanChatContext = {
-  maxInputTokens: 32_000,
-  longContextPricing: 'stay-below',
-  whenFull: 'new-chat',
-};
+const BASIC_CHAT_CONTEXT_MAX_INPUT_TOKENS = 128_000;
 
 const BASIC_CHAT_CONTEXT: BillingPlanChatContext = {
-  maxInputTokens: 128_000,
+  maxInputTokens: BASIC_CHAT_CONTEXT_MAX_INPUT_TOKENS,
   longContextPricing: 'stay-below',
   whenFull: 'compact',
+};
+
+// E38 and D-2026-12-07-01 (docs/decisions/) and docs/specs/plan-context-window/spec.md R1.
+// On a model with a long-context price step a Free chat follows the step, held
+// to Basic's cap so Free never holds a longer chat than a paid plan; a model
+// with no step keeps the flat 32,000, which is provisional until the spec's
+// fixed-overhead measurement passes. From 80% of the budget the chat offers a
+// new chat while it still takes messages.
+const FREE_CHAT_CONTEXT: BillingPlanChatContext = {
+  maxInputTokens: 32_000,
+  priceStepMaxInputTokens: BASIC_CHAT_CONTEXT_MAX_INPUT_TOKENS,
+  longContextPricing: 'stay-below',
+  whenFull: 'new-chat',
+  offerNewChatAtShare: 0.8,
 };
 
 const PREMIUM_CHAT_CONTEXT: BillingPlanChatContext = {
@@ -1253,15 +1273,26 @@ export function getPlanChatContext(plan: string | null | undefined): BillingPlan
  * card may offer Upgrade. Team and Enterprise have no self-serve step up.
  */
 export function chatContextUpgradeAvailable(plan: string | null | undefined): boolean {
-  const current = getPlanChatContext(plan).maxInputTokens;
+  const current = largestPlanChatContextCap(getPlanChatContext(plan));
   if (current === 'model-window') return false;
   const next = getNextUpgradeTier(plan);
   if (next === null) return false;
   const ladder = SELF_SERVE_INDIVIDUAL_UPGRADE_LADDER as readonly BillingPlanTier[];
   return ladder.slice(ladder.indexOf(next)).some((tier) => {
-    const cap = BILLING_PLAN_PRODUCT_LIMITS[tier].chatContext.maxInputTokens;
+    const cap = largestPlanChatContextCap(BILLING_PLAN_PRODUCT_LIMITS[tier].chatContext);
     return cap === 'model-window' || cap > current;
   });
+}
+
+/**
+ * The most a chat on this plan may hold on any model: the flat cap, or the cap
+ * on a model with a long-context price step when that is higher.
+ */
+export function largestPlanChatContextCap(
+  chatContext: BillingPlanChatContext,
+): number | 'model-window' {
+  if (chatContext.maxInputTokens === 'model-window') return 'model-window';
+  return Math.max(chatContext.maxInputTokens, chatContext.priceStepMaxInputTokens ?? 0);
 }
 
 /**

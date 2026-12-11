@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback, useMemo } from 'react';
 import { View, Alert } from 'react-native';
 import { PressableBox } from '@/components/ui/PressableBox';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useRouter, useLocalSearchParams } from 'expo-router';
+import { useRouter } from 'expo-router';
 import { ArrowLeft, RefreshCw, HelpCircle } from 'lucide-react-native';
 import { Text } from '@/components/ui/Text';
 import { QRScanner } from '@/src/features/companion/components/QRScanner';
@@ -33,6 +33,7 @@ import { ApprovalModal, useApprovalModal } from '@/src/shared/components/Approva
 import { canUseBillingPlanCapability } from '@agiworkforce/types';
 import { useTierStore } from '@/src/features/billing/store';
 import { useConnectionStore } from '@/stores/connectionStore';
+import { subscribeRouteHandoffs, takeRouteHandoff } from '@/src/navigation/routeHandoff';
 import { useAgentStore } from '@/stores/agentStore';
 import {
   startHealthChecks,
@@ -54,7 +55,6 @@ export default function CompanionScreen() {
   const { colors, isDark } = useTheme();
   const pageBackground = isDark ? colors.background : colors.surfaceBase;
   const router = useRouter();
-  const { pairingCode: deepLinkCode } = useLocalSearchParams<{ pairingCode?: string }>();
   const [showScanner, setShowScanner] = useState(false);
   const [showSetupAgain, setShowSetupAgain] = useState(false);
   const [showDemo, setShowDemo] = useState(false);
@@ -105,11 +105,15 @@ export default function CompanionScreen() {
     !canUseBillingPlanCapability(tier, 'remote_control');
 
   useEffect(() => {
-    if (!FEATURES.companion || !FEATURES.dispatch || planLacksRemoteControl) return;
-    if (deepLinkCode && status === 'disconnected') {
-      connect(deepLinkCode);
-    }
-  }, [deepLinkCode, status, connect, planLacksRemoteControl]);
+    const connectFromLink = () => {
+      const code = takeRouteHandoff('companion-pairing-code');
+      if (!code || !FEATURES.companion || !FEATURES.dispatch || planLacksRemoteControl) return;
+      if (useConnectionStore.getState().status !== 'disconnected') return;
+      connect(code);
+    };
+    connectFromLink();
+    return subscribeRouteHandoffs(connectFromLink);
+  }, [connect, planLacksRemoteControl]);
 
   useEffect(() => {
     if (!FEATURES.companion || !FEATURES.dispatch) return;

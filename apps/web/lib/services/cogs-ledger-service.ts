@@ -101,7 +101,7 @@ export type CogsReconciliationStatus = (typeof COGS_RECONCILIATION_STATUSES)[num
  * query does not scan jsonb. Every field is optional: a caller that cannot
  * attribute one leaves the column null rather than writing a guess.
  */
-export interface CostEventAttribution extends UsageAttribution {
+export interface CostEventAttribution extends Omit<UsageAttribution, 'surface'> {
   /** Canonical customer charge in microUSD. Falls back to `resolveRetailCostCents` when omitted. */
   customerCanonicalMicrousd?: number | null;
   /** The same charge in cents, for callers that only hold cents. */

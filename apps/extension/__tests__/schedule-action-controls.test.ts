@@ -1,6 +1,9 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { ManagedCloudScheduleTaskSchema } from '@agiworkforce/cloud-contracts';
+import {
+  ManagedCloudScheduleRunSchema,
+  ManagedCloudScheduleTaskSchema,
+} from '@agiworkforce/cloud-contracts';
 import catalog from '../_locales/en/messages.json';
 import { buildSchedulesSection } from '../src/features/side-panel/schedulesSection';
 
@@ -80,4 +83,85 @@ describe('native schedule lifecycle actions', () => {
       section.setActive(false);
     },
   );
+});
+
+describe('approving a paused scheduled run', () => {
+  const HASH = 'a'.repeat(64);
+  const waitingRun = ManagedCloudScheduleRunSchema.parse({
+    id: 'run-1',
+    taskId: 'schedule-1',
+    status: 'awaiting_approval',
+    triggerSource: 'schedule',
+    scheduledFor: null,
+    startedAt: '2026-12-01T09:00:00.000Z',
+    completedAt: null,
+    durationMs: null,
+    result: null,
+    error: null,
+    idempotencyKey: 'key-1',
+    leaseExpiresAt: null,
+    attemptCount: 1,
+    pendingApproval: {
+      requestedAt: '2026-12-01T09:00:00.000Z',
+      expiresAt: '2099-12-01T09:00:00.000Z',
+      toolCalls: [
+        {
+          id: 'call-1',
+          name: 'send_email',
+          summary: 'Send the digest',
+          input: null,
+          actionHash: HASH,
+        },
+      ],
+    },
+  });
+
+  async function openApproval() {
+    const task = ManagedCloudScheduleTaskSchema.parse({
+      ...base,
+      status: 'paused',
+      pausedReason: 'approval_required',
+    });
+    const resolveApproval = vi.fn(async () => ({ status: 'success' as const, run: waitingRun }));
+    const section = buildSchedulesSection({
+      listSchedules: async () => ({ status: 'success', schedules: [task] }),
+      readApproval: async () => ({ status: 'success', run: waitingRun }),
+      resolveApproval: resolveApproval as never,
+    });
+    document.body.appendChild(section.sectionEl);
+    section.setActive(true);
+    await vi.waitFor(() =>
+      expect(section.sectionEl.querySelector('.sp-schedule-approval')).not.toBeNull(),
+    );
+    const press = (label: string) =>
+      Array.from(
+        section.sectionEl.querySelectorAll<HTMLButtonElement>('.sp-schedule-approval button'),
+      )
+        .find((button) => button.textContent === label)!
+        .click();
+    return { section, resolveApproval, press };
+  }
+
+  it('sends the action hash the run showed', async () => {
+    const { section, resolveApproval, press } = await openApproval();
+    press('Approve');
+    await vi.waitFor(() => expect(resolveApproval).toHaveBeenCalled());
+    expect(resolveApproval).toHaveBeenCalledWith('schedule-1', 'run-1', {
+      decision: 'approved',
+      toolCallIds: ['call-1'],
+      actionHashes: { 'call-1': HASH },
+    });
+    section.setActive(false);
+  });
+
+  it('sends no hash with a denial', async () => {
+    const { section, resolveApproval, press } = await openApproval();
+    press('Deny');
+    await vi.waitFor(() => expect(resolveApproval).toHaveBeenCalled());
+    expect(resolveApproval).toHaveBeenCalledWith('schedule-1', 'run-1', {
+      decision: 'rejected',
+      toolCallIds: ['call-1'],
+    });
+    section.setActive(false);
+  });
 });

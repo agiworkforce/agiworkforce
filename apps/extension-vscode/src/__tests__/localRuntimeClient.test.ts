@@ -407,6 +407,25 @@ describe('LocalRuntimeClient', () => {
     await client.dispose();
   });
 
+  it('points the CLI at the service the editor is configured for, not the inherited one', async () => {
+    const runtime = fakeRuntime();
+    const client = new LocalRuntimeClient({
+      workspaceTrusted: () => true,
+      cliPath: '/usr/local/bin/agi',
+      cwd: '/workspace',
+      clientVersion: '0.3.0',
+      serviceOrigin: () => 'http://localhost:3000',
+      spawn: runtime.spawn,
+    });
+
+    await client.initialize();
+
+    const options = vi.mocked(runtime.spawn).mock.calls[0]?.[2] as { env: NodeJS.ProcessEnv };
+    expect(options.env['AGIWORKFORCE_API_BASE']).toBe('http://localhost:3000');
+    expect(options.env['AGI_AUTH_BASE']).toBe('http://localhost:3000/api');
+    await client.dispose();
+  });
+
   it('refuses an unresolved CLI instead of spawning a bare name', async () => {
     const runtime = fakeRuntime();
     const client = new LocalRuntimeClient({

@@ -19,11 +19,25 @@ vi.mock('./tool-loop-anthropic', () => ({
   buildServingRouteId: (...args: unknown[]) => args.join(':'),
 }));
 
-vi.mock('@/lib/services/workspace-plugin-access', async () => {
+const pluginAccess = vi.hoisted(() => ({
+  resolvePluginUse: vi.fn(
+    async (_db: unknown, scope: { userId: string; organizationId: string | null }) => ({
+      ...scope,
+      pluginsAllowed: true,
+      decide: () => ({ allowed: true, code: 'ungoverned', reason: '' }),
+      permits: () => true,
+    }),
+  ),
+}));
+vi.mock('@/lib/services/workspace-plugin-access', async (importOriginal) => {
   const { listEnabledPluginIds } = await import('@/lib/services/plugin-installation-service');
   return {
-    workspaceAllowsPlugins: vi.fn(async () => true),
-    listPermittedPluginIds: listEnabledPluginIds,
+    ...(await importOriginal<WorkspacePluginAccessModule>()),
+    resolvePluginUse: pluginAccess.resolvePluginUse,
+    listPermittedPluginIds: (
+      db: Parameters<typeof listEnabledPluginIds>[0],
+      use: { userId: string },
+    ) => listEnabledPluginIds(db, use.userId),
   };
 });
 vi.mock('@/lib/e2b/runtime', () => ({
@@ -68,6 +82,8 @@ vi.mock('@/lib/server/neon-db', () => {
 import { resetManagedSkillCatalogCacheForTests } from '@/lib/services/skill-catalog-service';
 import { resolveToolRetrySafety, runToolLoop } from './tool-loop';
 import type { ProcessedRequest } from './request-processor';
+import { TEST_KILL_SWITCH_SUBJECT } from './__fixtures__/kill-switch-subject';
+type WorkspacePluginAccessModule = typeof import('@/lib/services/workspace-plugin-access');
 
 function sseStream(events: unknown[]): ReadableStream<Uint8Array> {
   const encoder = new TextEncoder();
@@ -130,6 +146,7 @@ function makeSkill(root: string): Skill {
 function makeProcessed(root: string, offerSkill = true): ProcessedRequest {
   const skill = makeSkill(root);
   return {
+    killSwitchSubject: TEST_KILL_SWITCH_SUBJECT,
     chatSurface: 'web' as const,
     requestId: 'req-skill',
     chatRequest: {
@@ -379,12 +396,39 @@ describe('managed Cloud Skill tool loop', () => {
 
     expect(directorySkills.findInstalledDirectorySkillWithFiles).toHaveBeenCalledWith(
       expect.anything(),
-      'caller-1',
+      expect.objectContaining({ userId: 'caller-1' }),
       'session-report',
     );
     expect(output).toContain('"status":"completed"');
     expect(output).toContain('Summarise tokens, cache hits and subagents.');
     expect(output).toContain('Report ready.');
+  });
+
+  it("reads the plugin switch of the turn's own workspace and loads no directory skill when it is off", async () => {
+    const workspaceId = '44444444-4444-4444-8444-444444444444';
+    pluginAccess.resolvePluginUse.mockImplementationOnce(async (_db, scope) => ({
+      ...scope,
+      pluginsAllowed: false,
+      decide: () => ({ allowed: true, code: 'ungoverned', reason: '' }),
+      permits: () => true,
+    }));
+    provider.stream
+      .mockResolvedValueOnce(toolCallStream('session-report'))
+      .mockResolvedValueOnce(finalAnswerStream('That skill is unavailable.'));
+
+    const output = await collect(
+      runToolLoop(
+        { ...makeProcessed(root), organizationId: workspaceId },
+        { approvalMode: 'auto', userId: 'caller-1' },
+      ),
+    );
+
+    expect(pluginAccess.resolvePluginUse).toHaveBeenCalledWith(expect.anything(), {
+      userId: 'caller-1',
+      organizationId: workspaceId,
+    });
+    expect(directorySkills.findInstalledDirectorySkillWithFiles).not.toHaveBeenCalled();
+    expect(output).toContain('Unknown skill: session-report');
   });
 
   it('still fails a name that matches neither the managed catalog nor the caller skills', async () => {

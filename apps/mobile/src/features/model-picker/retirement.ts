@@ -1,8 +1,5 @@
-import {
-  getModelMetadataById,
-  getRetiredModelMetadataById,
-  type ModelMetadata,
-} from '@agiworkforce/types';
+import { describeRetiredModel, type ModelMetadata } from '@agiworkforce/types';
+import { canAccessCloudModelForTier } from '@/src/features/model-picker/service';
 
 const RETIREMENT_WARNING_DAYS = 30;
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -27,13 +24,14 @@ export function upcomingRetirementLabel(
   return `Retires ${formatDay(retiresAt)}`;
 }
 
-export function retiredModelNotice(modelId: string | null | undefined): string | null {
-  const retired = getRetiredModelMetadataById(modelId);
-  if (!retired) return null;
-  const replacement = retired.replacedBy
-    ? (getModelMetadataById(retired.replacedBy)?.name ?? null)
-    : null;
-  return replacement
-    ? `${retired.name}, which this chat used, has been retired. ${replacement} replaces it.`
-    : `${retired.name}, which this chat used, has been retired. Pick another model to keep chatting.`;
+/** The shared one-line notice, naming the successor only when this plan can pick it. */
+export function retiredModelNotice(
+  modelId: string | null | undefined,
+  subscriptionTier: string | null | undefined,
+): string | null {
+  return (
+    describeRetiredModel(modelId, (successorId) =>
+      canAccessCloudModelForTier(successorId, subscriptionTier ?? 'free'),
+    )?.text ?? null
+  );
 }

@@ -18,13 +18,34 @@ import {
   githubConnectReturnPath,
 } from '@/lib/github-connect-return';
 import {
+  GITHUB_OAUTH_STATE_COOKIE,
+  GITHUB_PENDING_INSTALLATION_COOKIE,
   appInstallOwner,
   appInstallReturnUrl,
   linkVerifiedGitHubInstallation,
 } from '@/lib/github-install-app-return';
+import { clearHostStateCookie, readHostStateCookie } from '@/lib/security/host-state-cookie';
 
-const OAUTH_COOKIE_PATH = '/api/github/oauth/callback';
 const GITHUB_STATE_PATTERN = /^[a-f0-9]{64}$/i;
+const MAX_OAUTH_CODE_LENGTH = 512;
+
+/**
+ * The phone's leg of an app install. Nothing is exchanged or recorded here:
+ * anyone can be sent this URL, so the code goes back to the app in the browser
+ * that authorized, and only the account that started the install can redeem
+ * it, under its own session, at /pending or /complete.
+ */
+function finishAppInstall(request: NextRequest, appState: string): NextResponse {
+  const params = new URL(request.url).searchParams;
+  const code = params.get('code');
+  return NextResponse.redirect(
+    appInstallReturnUrl({
+      state: appState,
+      code: code && code.length <= MAX_OAUTH_CODE_LENGTH ? code : null,
+      error: params.get('error') ? 'denied' : null,
+    }),
+  );
+}
 
 async function handleGet(request: NextRequest): Promise<NextResponse> {
   const rateLimitResponse = await withRateLimit(request, 'default');
@@ -32,15 +53,7 @@ async function handleGet(request: NextRequest): Promise<NextResponse> {
 
   const appState = new URL(request.url).searchParams.get('state');
   if (appState && GITHUB_STATE_PATTERN.test(appState) && (await appInstallOwner(appState))) {
-    const params = new URL(request.url).searchParams;
-    const code = params.get('code');
-    return NextResponse.redirect(
-      appInstallReturnUrl({
-        state: appState,
-        code: code && code.length <= 512 ? code : null,
-        error: params.get('error') ? 'denied' : null,
-      }),
-    );
+    return finishAppInstall(request, appState);
   }
 
   let userId: string;
@@ -60,8 +73,10 @@ async function handleGet(request: NextRequest): Promise<NextResponse> {
   const code = requestUrl.searchParams.get('code');
   const oauthError = requestUrl.searchParams.get('error');
   const cookieStore = await cookies();
-  const storedState = cookieStore.get('github_oauth_state')?.value;
-  const pendingInstallationId = Number(cookieStore.get('github_pending_installation_id')?.value);
+  const storedState = readHostStateCookie(cookieStore, GITHUB_OAUTH_STATE_COOKIE, userId);
+  const pendingInstallationId = Number(
+    readHostStateCookie(cookieStore, GITHUB_PENDING_INSTALLATION_COOKIE, userId),
+  );
   const finish = (status: string): NextResponse => {
     const returnPath = githubConnectReturnPath(
       cookieStore.get(GITHUB_CONNECT_RETURN_COOKIE)?.value,
@@ -103,14 +118,8 @@ async function handleGet(request: NextRequest): Promise<NextResponse> {
     return finish('invalid_state');
   }
 
-  for (const name of ['github_oauth_state', 'github_pending_installation_id']) {
-    cookieStore.set({
-      name,
-      value: '',
-      maxAge: 0,
-      path: OAUTH_COOKIE_PATH,
-    });
-  }
+  clearHostStateCookie(cookieStore, GITHUB_OAUTH_STATE_COOKIE);
+  clearHostStateCookie(cookieStore, GITHUB_PENDING_INSTALLATION_COOKIE);
 
   if (!isGitHubInstallationLinkingAvailable()) {
     return finish('ownership_proof_required');

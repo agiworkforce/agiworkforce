@@ -1,7 +1,7 @@
 import i18next from 'i18next';
 
 export type UiNamespace =
-  'common' | 'chat' | 'settings' | 'auth' | 'errors' | 'models' | 'pricing' | 'v3';
+  'common' | 'chat' | 'settings' | 'auth' | 'errors' | 'models' | 'pricing' | 'v3' | 'ads';
 
 export interface PluralCopy {
   one: string;

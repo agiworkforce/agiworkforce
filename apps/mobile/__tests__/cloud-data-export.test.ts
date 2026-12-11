@@ -35,6 +35,8 @@ jest.mock('../lib/mmkv', () => ({
   },
 }));
 
+import { Platform } from 'react-native';
+import { DSAR_EXPORT_RETENTION_MS } from '../services/dsarTemporaryFile';
 import {
   CloudExportSharingUnavailableError,
   PartialCloudDataExportError,
@@ -97,6 +99,29 @@ describe('Cloud account data export', () => {
     expect(mockDeleteAsync).toHaveBeenCalledWith('file:///cache/dsar_exports/cloud-export-id/', {
       idempotent: true,
     });
+  });
+
+  // MOB-DSAR-EXPORT-DELETED-ON-SHARE-01
+  it('leaves the shared JSON file for the picked Android app to read, and removes it later', async () => {
+    jest.useFakeTimers();
+    const realOS = Platform.OS;
+    Platform.OS = 'android';
+    try {
+      const account = captureCloudAccountEpoch();
+      if (!account) throw new Error('Expected an active test account');
+
+      await exportCloudUserData(account);
+
+      expect(mockShareAsync).toHaveBeenCalledTimes(1);
+      expect(mockDeleteAsync).not.toHaveBeenCalled();
+      await jest.advanceTimersByTimeAsync(DSAR_EXPORT_RETENTION_MS);
+      expect(mockDeleteAsync).toHaveBeenCalledWith('file:///cache/dsar_exports/cloud-export-id/', {
+        idempotent: true,
+      });
+    } finally {
+      Platform.OS = realOS;
+      jest.useRealTimers();
+    }
   });
 
   it('does not write account A data after the active account changes', async () => {

@@ -52,6 +52,7 @@ import { storage, initMmkvEncryption } from '@/lib/mmkv';
 import { clearBiometricFlag, hydrateBiometricFlag } from '@/lib/biometricFlagStore';
 import { useBiometricGate } from '@/src/features/auth/hooks/useBiometricGate';
 import { AppLockOverlay } from '@/src/features/auth/components/AppLockOverlay';
+import { stageRouteHandoff } from '@/src/navigation/routeHandoff';
 import { AccountSecurityVerificationPrompt } from '@/src/features/auth/components/AccountSecurityVerificationPrompt';
 import { SecureStorageUnavailable } from '@/src/features/auth/components/SecureStorageUnavailable';
 import { ThemeVars, useTheme } from '@/src/ui/theme';
@@ -590,7 +591,7 @@ export default function RootLayout() {
     });
   }, []);
 
-  const resetAppLock = useCallback(() => {
+  const resetAppLockKeepingLocalData = useCallback(() => {
     Alert.alert(
       'Reset app lock and sign out?',
       'This turns off App Lock and signs you out; local chats stay on this device.',
@@ -612,6 +613,68 @@ export default function RootLayout() {
       ],
     );
   }, []);
+
+  const appLockEraseRunning = useRef(false);
+  const eraseLocalDataToResetAppLock = useCallback(() => {
+    const erase = () => {
+      if (appLockEraseRunning.current) return;
+      appLockEraseRunning.current = true;
+      let lockMayBeOff = false;
+      const restartAfterErase = () =>
+        restartStartup('Open the app fresh after App Lock reset erased local data');
+      void (async () => {
+        const [{ wipeAllLocalData }, { resetLocalInMemoryState }] = await Promise.all([
+          import('@/services/dsarExport'),
+          import('@/src/features/settings/data-controls/localDataSnapshot'),
+        ]);
+        // resetLocalInMemoryState clears the App Lock flag, so the lock opens
+        // only after the persistent wipe has finished.
+        await wipeAllLocalData({
+          afterPersistentWipe: async () => {
+            lockMayBeOff = true;
+            await resetLocalInMemoryState();
+          },
+        });
+      })().then(restartAfterErase, (err: unknown) => {
+        console.warn('[RootLayout] App lock reset erase failed:', err);
+        // Once the flag may be cleared, only a fresh start reads the lock
+        // state that was actually stored.
+        if (lockMayBeOff) {
+          restartAfterErase();
+          return;
+        }
+        appLockEraseRunning.current = false;
+        Alert.alert('Local data was not erased', 'App Lock is still on. Try again.');
+      });
+    };
+    Alert.alert(
+      'Erase AGI data on this device?',
+      'Local chats, memory, settings and downloaded models are deleted and you are signed out. Cloud chats stay in your account.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        { text: 'Erase and reset', style: 'destructive', onPress: erase },
+      ],
+    );
+  }, [restartStartup]);
+
+  // Unlock already accepts the device passcode, so whoever reaches this reset
+  // while the device has a lock is someone who cannot pass it. Turning App Lock
+  // off for them must not leave the Local data it protects readable.
+  const resetAppLock = useCallback(() => {
+    void (async () => {
+      try {
+        const LocalAuthentication = await import('expo-local-authentication');
+        const level = await LocalAuthentication.getEnrolledLevelAsync();
+        if (level === LocalAuthentication.SecurityLevel.NONE) {
+          resetAppLockKeepingLocalData();
+          return;
+        }
+      } catch (err) {
+        console.warn('[RootLayout] Device lock level unreadable, reset erases:', err);
+      }
+      eraseLocalDataToResetAppLock();
+    })();
+  }, [eraseLocalDataToResetAppLock, resetAppLockKeepingLocalData]);
 
   const openSecureStorage = useCallback(() => {
     setStartupTimedOut(false);
@@ -641,6 +704,15 @@ export default function RootLayout() {
       console.warn('[RootLayout] biometric flag hydrate failed:', err);
     });
   }, [openSecureStorage]);
+
+  useEffect(() => {
+    // A restart loses the timer that removes a shared export, so nothing can still be retained.
+    void import('@/services/dsarTemporaryFile')
+      .then(({ purgeDsarTemporaryFiles }) => purgeDsarTemporaryFiles())
+      .catch((err) => {
+        console.warn('[RootLayout] Leftover data export cleanup failed:', err);
+      });
+  }, []);
 
   useEffect(() => {
     if (!isUnlocked) return;
@@ -848,7 +920,8 @@ export default function RootLayout() {
       if (!PAIRING_CODE_RE.test(code)) {
         return;
       }
-      router.push({ pathname: '/(app)/companion' as const, params: { pairingCode: code } });
+      stageRouteHandoff('companion-pairing-code', code);
+      router.push({ pathname: '/(app)/companion' as const });
     }
   }, [linkArrival, isClerkSignedIn, isInitialized, router]);
 

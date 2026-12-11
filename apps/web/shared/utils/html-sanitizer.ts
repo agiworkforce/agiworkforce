@@ -70,6 +70,26 @@ const DEFAULT_ALLOWED_ATTRS = [
   'points',
 ];
 
+const FORBIDDEN_MARKUP_TAGS = [
+  'script',
+  'iframe',
+  'frame',
+  'frameset',
+  'object',
+  'embed',
+  'applet',
+  'base',
+  'meta',
+  'link',
+  'style', // Can contain CSS expressions for XSS
+  'math', // MathML can execute scripts
+  'xmp',
+  'plaintext',
+  'listing',
+  'noscript',
+  'template', // Can be used for DOM manipulation attacks
+];
+
 export function sanitizeHTML(html: string, level: SanitizeLevel = 'standard'): string {
   if (!html || typeof html !== 'string') {
     return '';
@@ -178,29 +198,53 @@ export function sanitizeHTML(html: string, level: SanitizeLevel = 'standard'): s
     RETURN_DOM: false,
     RETURN_DOM_FRAGMENT: false,
     WHOLE_DOCUMENT: false,
-    FORBID_TAGS: [
-      'script',
-      'iframe',
-      'frame',
-      'frameset',
-      'object',
-      'embed',
-      'applet',
-      'base',
-      'meta',
-      'link',
-      'style', // Can contain CSS expressions for XSS
-      'math', // MathML can execute scripts
-      'xmp',
-      'plaintext',
-      'listing',
-      'noscript',
-      'template', // Can be used for DOM manipulation attacks
-      ...(config.FORBID_TAGS || []),
-    ],
+    FORBID_TAGS: [...FORBIDDEN_MARKUP_TAGS, ...(config.FORBID_TAGS || [])],
   });
 
   return sanitized as string;
+}
+
+const NOTEBOOK_OUTPUT_ATTRS = DEFAULT_ALLOWED_ATTRS.filter((attr) => attr !== 'style');
+const INLINE_IMAGE_SOURCE = /^data:image\//i;
+const PAINT_URL_REFERENCE = /url\(/i;
+const LOCAL_PAINT_REFERENCE = /^\s*url\(\s*['"]?#/i;
+const PAINT_ATTRS = ['fill', 'stroke'] as const;
+
+/**
+ * Notebook output is written by code in the sandbox, whose network the session
+ * may have closed. Rendered here it loads in the viewer's browser, so it keeps
+ * nothing that fetches: no style attribute, no image that is not inline data,
+ * and no paint server outside the output itself.
+ */
+export function sanitizeNotebookOutputHTML(html: string): string {
+  if (!html || typeof html !== 'string' || typeof document === 'undefined') return '';
+  const fragment = DOMPurify.sanitize(html, {
+    ALLOWED_TAGS: DEFAULT_ALLOWED_TAGS,
+    ALLOWED_ATTR: NOTEBOOK_OUTPUT_ATTRS,
+    ALLOW_DATA_ATTR: false,
+    SANITIZE_NAMED_PROPS: true,
+    SANITIZE_DOM: true,
+    KEEP_CONTENT: true,
+    WHOLE_DOCUMENT: false,
+    FORBID_TAGS: [...FORBIDDEN_MARKUP_TAGS],
+    RETURN_DOM_FRAGMENT: true,
+  });
+  for (const image of Array.from(fragment.querySelectorAll('img'))) {
+    if (!INLINE_IMAGE_SOURCE.test(image.getAttribute('src')?.trim() ?? '')) {
+      image.removeAttribute('src');
+    }
+  }
+  for (const element of Array.from(fragment.querySelectorAll('[fill], [stroke]'))) {
+    for (const attr of PAINT_ATTRS) {
+      const value = element.getAttribute(attr);
+      if (value && PAINT_URL_REFERENCE.test(value) && !LOCAL_PAINT_REFERENCE.test(value)) {
+        element.removeAttribute(attr);
+      }
+    }
+  }
+  const container = document.createElement('div');
+  container.appendChild(fragment);
+  return container.innerHTML;
 }
 
 const FORBIDDEN_SANDBOX_VALUES = new Set([
@@ -320,6 +364,21 @@ const SANDBOX_ADD_ATTR = [
 ];
 
 /**
+ * A `<link>` is kept for the stylesheets and icons a page loads from the CDN
+ * hosts the policy admits. Every other relation is a resource hint
+ * (`dns-prefetch`, `preconnect`, `prefetch`, `prerender`), and no CSP fetch
+ * directive governs the lookup or connection one starts, so a hostname chosen
+ * by an injected model output could carry conversation text to a name server
+ * the author controls. A link with no relation does nothing and is dropped too.
+ */
+const ALLOWED_LINK_RELATIONS: ReadonlySet<string> = new Set(['stylesheet', 'icon', 'shortcut']);
+
+function linkRelIsAllowed(rel: string | null): boolean {
+  const tokens = (rel ?? '').toLowerCase().split(/\s+/).filter(Boolean);
+  return tokens.length > 0 && tokens.every((token) => ALLOWED_LINK_RELATIONS.has(token));
+}
+
+/**
  * Run DOMPurify in sandbox mode with hooks installed atomically.
  *
  * @param html      Input HTML.
@@ -343,6 +402,10 @@ function runSandboxDOMPurify(html: string, wholeDoc: boolean): string {
   const elHookName = 'afterSanitizeAttributes';
   const iframeHook = (...args: unknown[]) => {
     const node = args[0] as Element | undefined;
+    if (node?.tagName?.toLowerCase() === 'link') {
+      if (!linkRelIsAllowed(node.getAttribute('rel'))) node.remove();
+      return;
+    }
     if (!node || node.tagName?.toLowerCase() !== 'iframe') return;
     const s = node.getAttribute('sandbox');
     if (s === null) {
@@ -434,6 +497,7 @@ export function buildSandboxSrcDoc(html: string): string {
   <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="x-dns-prefetch-control" content="off">
     ${SANDBOX_CSP_META}
     <style>
       body {

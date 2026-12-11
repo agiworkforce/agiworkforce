@@ -26,14 +26,14 @@ The counts below are Web-only and dated 2026-11-28. Newer results for all six ap
 
 | Status                | Rows | Meaning                                                                                   |
 | --------------------- | ---- | ----------------------------------------------------------------------------------------- |
-| `verified`            | 480  | Seen working. 133 passed on 2026-11-28 (rechecks E to K, 44 of them new `R28:` rows) and 91 on 2026-11-27, read against `16bb58ce3b` |
+| `verified`            | 483  | Seen working. 133 passed on 2026-11-28 (rechecks E to K, 44 of them new `R28:` rows) and 91 on 2026-11-27, read against `16bb58ce3b`. Three more closed on 2026-12-04 against `e41c8a720b`: G78 and G116 from CI on main (tests and guards, not the browser) and G110 from the env files |
 | `not_fixed`           | 14   | Seen failing and not fixed, not reproduced and left open, or (B128, B133) waiting for a prompt version that is not released |
 | `environment_blocked` | 47   | Cannot be checked on the local kit (human check at sign-up, no GitHub App, no real inbox, fake microphone) |
 | `needs_setup`         | 43   | Needs an account, plan or usage level the test browser did not have, or was never retested |
-| `owner_decision`      | 27   | The code is as designed or the answer is a product choice for the owner                   |
+| `owner_decision`      | 23   | The code is as designed or the answer is a product choice for the owner                   |
 | `failed_recheck`      | 14   | Fixed in code, then failed or only partly passed when rechecked on 2026-11-27 or 2026-11-28 |
 | `parity`              | 10   | A difference from the leaders that is a design choice, not a defect                       |
-| `fixed_unverified`    | 2    | Fixed; the lead's own test run is still to come (two rows)                                |
+| `fixed_unverified`    | 3    | Decided and in the code, not yet seen in the browser: G8, G96 and G122, the move of customers off chat prompt version 6 |
 
 Regenerate with `node knowledge-base/70-qa/tools/stale-verifications.mjs --counts`. Rows that were `cannot_tell` in the reconciliation (33) were placed by their evidence text and say so in `limits`.
 
@@ -65,4 +65,4 @@ From the runs of 2026-11-24 on an older base: Desktop 0 of 14 basics, Mobile 0 o
 
 - Three decisions: [rules.md](rules.md), last section.
 - Open product choices: [10-requirements/open-product-choices.md](../../10-requirements/open-product-choices.md).
-- The 27 `owner_decision` rows in `verifications.csv`.
+- The 23 `owner_decision` rows in `verifications.csv`.

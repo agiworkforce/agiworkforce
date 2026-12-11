@@ -1,6 +1,10 @@
+import { readFileSync, readdirSync } from 'node:fs';
+import { join, relative, sep } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { ErrorEvent } from '@sentry/nextjs';
+
+import { PATH_TOKEN_ROUTES, redactPathTokens } from '@/lib/observability/redact';
 
 import type { SpanJSON, TransactionEvent } from '../sentry-shared';
 import {
@@ -874,5 +878,218 @@ describe('sentry-shared free-text content', () => {
     } as unknown as ErrorEvent);
 
     expect(event?.tags).toEqual({ route: '/chat', reporter: '[redacted]', upstream: '[redacted]' });
+  });
+});
+
+const APP_DIR = join(__dirname, '../../app');
+const NEXT_CONFIG = join(__dirname, '../../next.config.ts');
+
+// A param is a bearer credential when the handler grants access on the path
+// value alone. Every other param below is an identifier that its handler
+// checks against the signed-in caller, the workspace, a signature or a
+// pairing key, or names public content. A new param name fails the census
+// until it is put in one of the two lists.
+const BEARER_PATH_PARAMS = new Set(['token', 'code']);
+const IDENTIFIER_PATH_PARAMS = new Set([
+  'agentId',
+  'arch',
+  'artifactId',
+  'caseId',
+  'commentId',
+  'connectorId',
+  'credentialId',
+  'date',
+  'deliveryId',
+  'deviceId',
+  'deviceType',
+  'endpointId',
+  'entryId',
+  'environmentId',
+  'exportId',
+  'fileId',
+  'findingId',
+  'grantId',
+  'groupId',
+  'holdId',
+  'id',
+  'installationId',
+  'intakeId',
+  'invitationId',
+  'itemId',
+  'key',
+  'keyId',
+  'linkId',
+  'memberId',
+  'messageId',
+  'name',
+  'overrideId',
+  'page',
+  'path',
+  'payloadId',
+  'plan',
+  'platform',
+  'pluginId',
+  'policy',
+  'projectId',
+  'promptId',
+  'providerId',
+  'requestId',
+  'resultId',
+  'role',
+  'roleId',
+  'runId',
+  'section',
+  'sessionId',
+  'sharedSessionId',
+  'slug',
+  'steerId',
+  'target',
+  'templateId',
+  'ticketId',
+  'tokenId',
+  'toolCallId',
+  'triggerId',
+  'uploadId',
+  'userId',
+  'version',
+  'x',
+  'y',
+  'z',
+]);
+
+const ROUTE_FILES = new Set(['page.tsx', 'page.ts', 'route.ts', 'route.tsx']);
+
+function paramName(segment: string): string | null {
+  const match = /^\[{1,2}(?:\.\.\.)?([^\]]+)\]{1,2}$/u.exec(segment);
+  return match?.[1] ?? null;
+}
+
+function urlSegments(dir: string): string[] {
+  return relative(APP_DIR, dir)
+    .split(sep)
+    .filter((segment) => segment && !/^\(.*\)$/u.test(segment) && !segment.startsWith('@'));
+}
+
+function walkRouteDirs(dir: string, out: { dir: string; isRoute: boolean }[] = []) {
+  const entries = readdirSync(dir, { withFileTypes: true });
+  out.push({
+    dir,
+    isRoute: entries.some((entry) => entry.isFile() && ROUTE_FILES.has(entry.name)),
+  });
+  for (const entry of entries) {
+    if (!entry.isDirectory() || entry.name.startsWith('_')) continue;
+    walkRouteDirs(join(dir, entry.name), out);
+  }
+  return out;
+}
+
+const ROUTE_DIRS = walkRouteDirs(APP_DIR);
+
+function samplePath(segments: readonly string[], marker: string): string {
+  return `/${segments
+    .map((segment) => {
+      const name = paramName(segment);
+      if (name === null) return segment;
+      if (BEARER_PATH_PARAMS.has(name)) return marker;
+      return segment.includes('...') ? 'part-a/part-b' : `${name}-1`;
+    })
+    .join('/')}`;
+}
+
+function bearerSamples(): { route: string; path: string; marker: string }[] {
+  const samples: { route: string; path: string; marker: string }[] = [];
+  for (const { dir, isRoute } of ROUTE_DIRS) {
+    const segments = urlSegments(dir);
+    const names = segments.map(paramName).filter((name): name is string => name !== null);
+    if (!isRoute || !names.some((name) => BEARER_PATH_PARAMS.has(name))) continue;
+    const marker = `Tk${samples.length}x9QbZ2w`;
+    samples.push({ route: `/${segments.join('/')}`, path: samplePath(segments, marker), marker });
+  }
+  const config = readFileSync(NEXT_CONFIG, 'utf8');
+  for (const [, source] of config.matchAll(/source:\s*'([^']+)'/gu)) {
+    const segments = source!.split('/').slice(1);
+    const params = segments.filter((segment) => segment.startsWith(':'));
+    if (!params.some((segment) => BEARER_PATH_PARAMS.has(segment.slice(1).replace(/\W.*$/u, '')))) {
+      continue;
+    }
+    const marker = `Rd${samples.length}x9QbZ2w`;
+    const path = `/${segments
+      .map((segment) => (segment.startsWith(':') ? `[${segment.slice(1)}]` : segment))
+      .map((segment) =>
+        paramName(segment)
+          ? BEARER_PATH_PARAMS.has(paramName(segment)!)
+            ? marker
+            : 'value-1'
+          : segment,
+      )
+      .join('/')}`;
+    samples.push({ route: source!, path, marker });
+  }
+  return samples;
+}
+
+describe('path tokens in reports and logs', () => {
+  it('classifies every dynamic route param under app as a bearer credential or an identifier', () => {
+    const unclassified = new Set<string>();
+    for (const { dir } of ROUTE_DIRS) {
+      for (const segment of urlSegments(dir)) {
+        const name = paramName(segment);
+        if (name && !BEARER_PATH_PARAMS.has(name) && !IDENTIFIER_PATH_PARAMS.has(name)) {
+          unclassified.add(`${name} (${relative(APP_DIR, dir)})`);
+        }
+      }
+    }
+    expect([...unclassified]).toEqual([]);
+  });
+
+  it('finds the token-bearing routes it is meant to guard', () => {
+    const routes = bearerSamples().map((sample) => sample.route);
+    expect(routes).toEqual(
+      expect.arrayContaining([
+        '/api/share/[token]',
+        '/share/[token]',
+        '/pair/[code]',
+        '/api/artifacts/publish/[token]/versions',
+        '/sites/:token',
+      ]),
+    );
+  });
+
+  it('redacts the token of every token-bearing route in the path, the url, the tag and the span', () => {
+    const leaks: string[] = [];
+    for (const { route, path, marker } of bearerSamples()) {
+      const event = scrubEvent({
+        transaction: `GET ${path}`,
+        request: { url: `https://app.example.com${path}?x=1` },
+        tags: { 'http.route': path },
+      } as unknown as ErrorEvent)!;
+      const span = scrubSpan({
+        description: `GET ${path}`,
+        data: { 'url.full': `https://app.example.com${path}`, 'url.path': path },
+      } as unknown as SpanJSON);
+      const outputs = [redactPathTokens(path), JSON.stringify(event), JSON.stringify(span)];
+      if (outputs.some((output) => output.includes(marker))) leaks.push(route);
+      if (!redactPathTokens(path).includes('[redacted]')) leaks.push(`${route} (no placeholder)`);
+    }
+    expect(leaks).toEqual([]);
+  });
+
+  it('keeps every redacted route in the static table that the browser bundle reads', () => {
+    for (const route of PATH_TOKEN_ROUTES) {
+      expect(redactPathTokens(route.replace(/\[[^\]]+\]/gu, 'Zz7secret'))).not.toContain(
+        'Zz7secret',
+      );
+    }
+  });
+
+  it('leaves identifiers, static siblings and route templates alone, and is idempotent', () => {
+    expect(redactPathTokens('/share/schedules/Zz7secret')).toBe('/share/schedules/[redacted]');
+    expect(redactPathTokens('/api/projects/project-1')).toBe('/api/projects/project-1');
+    expect(redactPathTokens('/rr/value')).toBe('/rr/value');
+    expect(redactPathTokens('/docs/r/value')).toBe('/docs/r/value');
+    expect(redactPathTokens('GET /api/share/[token]')).toBe('GET /api/share/[token]');
+    const once = redactPathTokens('https://app.example.com/api/share/Zz7secret/viewers');
+    expect(once).toBe('https://app.example.com/api/share/[redacted]/viewers');
+    expect(redactPathTokens(once)).toBe(once);
   });
 });

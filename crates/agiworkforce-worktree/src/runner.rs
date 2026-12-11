@@ -44,6 +44,12 @@ pub trait CommandRunner: Send + Sync {
     fn trusts_repository_config(&self) -> bool {
         false
     }
+
+    /// Whether every command this runner runs names its git directory, so
+    /// git never discovers a repository on its own.
+    fn pins_git_dir(&self) -> bool {
+        false
+    }
 }
 
 /// `inner`, for a repository whose folder the user trusts: the host read its
@@ -73,6 +79,10 @@ impl CommandRunner for TrustedConfigRunner<'_> {
 
     fn trusts_repository_config(&self) -> bool {
         true
+    }
+
+    fn pins_git_dir(&self) -> bool {
+        self.0.pins_git_dir()
     }
 }
 
@@ -188,5 +198,9 @@ impl CommandRunner for PinnedRunner<'_> {
 
     fn trusts_repository_config(&self) -> bool {
         self.trusted
+    }
+
+    fn pins_git_dir(&self) -> bool {
+        true
     }
 }

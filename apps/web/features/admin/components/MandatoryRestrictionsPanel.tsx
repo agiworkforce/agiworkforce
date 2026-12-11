@@ -10,7 +10,10 @@ import type { MandatorySubjectKind } from '@/lib/feature-flags/mandatory-restric
 import { restrictionLiftConfirmation } from '../lib/operator-actions';
 import { formatDateTime } from '../lib/operator-format';
 import { ACTION_CLASS, DESTRUCTIVE_CLASS } from '../lib/operator-styles';
-import { adminMutate } from './admin-mutate';
+import { isStepUpCancelled } from '@/features/auth/step-up-fetch';
+import { useStepUp } from '@/features/settings/hooks/useStepUp';
+import { mandatoryRestrictionResource } from '../lib/step-up-resources';
+import { sendWithStepUp } from './staff-admin-request';
 
 const ENDPOINT = OPERATOR_MANDATORY_RESTRICTIONS_PATH;
 const CARD_CLASS = 'rounded-2xl border border-border bg-card p-5';
@@ -50,6 +53,7 @@ export default function MandatoryRestrictionsPanel() {
   const [reason, setReason] = useState('');
   const [liftTyped, setLiftTyped] = useState<Record<string, string>>({});
   const { confirm, dialog } = useConfirmAction();
+  const { withStepUp, dialog: stepUpDialog } = useStepUp();
 
   const load = useCallback(async () => {
     try {
@@ -75,7 +79,7 @@ export default function MandatoryRestrictionsPanel() {
       setNotice(done);
       await load();
     } catch (e) {
-      setError(toUserMessage(e, failed));
+      if (!isStepUpCancelled(e)) setError(toUserMessage(e, failed));
     } finally {
       setBusy(false);
     }
@@ -90,7 +94,14 @@ export default function MandatoryRestrictionsPanel() {
       onConfirm: () =>
         run(
           async () => {
-            await adminMutate(ENDPOINT, 'POST', { kind, id: id.trim(), reason: reason.trim() });
+            await sendWithStepUp(
+              withStepUp,
+              ENDPOINT,
+              'POST',
+              { kind, id: id.trim(), reason: reason.trim() },
+              mandatoryRestrictionResource(kind, id.trim()),
+              'The restriction was not imposed.',
+            );
             setId('');
             setReason('');
           },
@@ -109,12 +120,19 @@ export default function MandatoryRestrictionsPanel() {
       onConfirm: () =>
         run(
           () =>
-            adminMutate(ENDPOINT, 'DELETE', {
-              kind: subject.kind,
-              id: subject.id,
-              reason: `Lifted from the founder console: ${subject.reason}`.slice(0, 500),
-              confirm: (liftTyped[key] ?? '').trim(),
-            }),
+            sendWithStepUp(
+              withStepUp,
+              ENDPOINT,
+              'DELETE',
+              {
+                kind: subject.kind,
+                id: subject.id,
+                reason: `Lifted from the founder console: ${subject.reason}`.slice(0, 500),
+                confirm: (liftTyped[key] ?? '').trim(),
+              },
+              mandatoryRestrictionResource(subject.kind, subject.id),
+              'The restriction was not lifted.',
+            ),
           `${subject.kind} ${subject.id} is no longer restricted by an operator.`,
           'The restriction was not lifted.',
         ),
@@ -131,6 +149,7 @@ export default function MandatoryRestrictionsPanel() {
         </p>
       </div>
       {dialog}
+      {stepUpDialog}
       {error ? (
         <p role="alert" className="text-sm text-danger">
           {error}

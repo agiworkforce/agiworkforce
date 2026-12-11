@@ -12,6 +12,7 @@ import {
   readDelegationTerminalEvents,
   readHandledEvents,
   readDisposingEndings,
+  repliesPendingMute,
 } from './check-voice-session-parity.mjs';
 
 const roots = [];
@@ -56,6 +57,10 @@ ${pendingMute ? '      this.pendingMuted = muted;' : '      return;'}
       return;
     }
     this.sendMuteState(muted);
+  }
+
+  private sendMuteState(muted: boolean): void {
+    this.send({ type: muted ? 'session.input_audio.mute' : 'session.input_audio.unmute' });
   }
 
 ${close}
@@ -201,4 +206,77 @@ test('the checked-in implementations name the same non-empty protocol', () => {
   assert.ok(events.includes('session.started') && events.includes('session.closed'));
   assert.deepEqual(events, readHandledEvents(mobile));
   assert.deepEqual(readDelegationTerminalEvents(web), readDelegationTerminalEvents(mobile));
+});
+
+// AUDIT-VOICE-PARITY-INERT-PROOF-CREDIT-01: a proof that is only a comment is no proof.
+test('disposal and a pending mute that exist only in comments are refused', () => {
+  const source = sessionSource({ events: EVENTS, terminal: TERMINAL })
+    .replace(
+      'this.closing = true;\n    this.dispose();',
+      'this.closing = true;\n    /* this.dispose(); */',
+    )
+    .replace(
+      "case 'session.closed': {\n        this.dispose();",
+      "case 'session.closed': {\n        // this.dispose();",
+    )
+    .replace('      this.pendingMuted = muted;', '      // this.pendingMuted = muted;')
+    .replace(
+      '        const pendingMuted = this.pendingMuted;\n        if (pendingMuted !== null) this.sendMuteState(pendingMuted);',
+      '        // const pendingMuted = this.pendingMuted; this.sendMuteState(pendingMuted);',
+    );
+  assert.deepEqual(readDisposingEndings(source), ['fail']);
+  assert.equal(repliesPendingMute(source), false);
+  assert.equal(repliesPendingMute(sessionSource({ events: EVENTS, terminal: TERMINAL })), true);
+});
+
+// AUDIT-VOICE-CLOSED-DISPOSE-BRANCH-CREDIT-01: a later case's dispose is not session.closed's.
+test('session.closed does not borrow the disposal of a later case', () => {
+  const source = sessionSource({ events: EVENTS, terminal: TERMINAL })
+    .replace("case 'session.closed': {\n        this.dispose();", "case 'session.closed': {")
+    .replace(
+      '      default:\n        return;',
+      "      case 'session.usage.updated': {\n        this.dispose();\n        return;\n      }\n      default:\n        return;",
+    );
+  assert.equal(readDisposingEndings(source).includes('session.closed'), false);
+  const stacked = sessionSource({ events: EVENTS, terminal: TERMINAL }).replace(
+    "case 'session.closed': {",
+    "case 'session.closed':\n      case 'session.ended': {",
+  );
+  assert.ok(readDisposingEndings(stacked).includes('session.closed'));
+  const root = makeRoot({}, {});
+  const mobile = path.join(root, MOBILE_SESSION_PATH);
+  writeFileSync(mobile, source);
+  const failures = checkVoiceSessionParity(root);
+  assert.ok(
+    failures.includes('mobile: session.closed ends the session without disposing it'),
+    failures.join('; '),
+  );
+});
+
+// AUDIT-VOICE-PENDING-MUTE-REPLAY-CREDIT-01: the name alone is not a replay.
+test('a session.started branch that never sends the stored mute is refused', () => {
+  const unrelated = sessionSource({ events: EVENTS, terminal: TERMINAL }).replace(
+    '        const pendingMuted = this.pendingMuted;\n        if (pendingMuted !== null) this.sendMuteState(pendingMuted);',
+    '        let pendingMuted = null;\n        if (pendingMuted !== null) this.sendMuteState(pendingMuted);',
+  );
+  assert.equal(repliesPendingMute(unrelated), false);
+  const readNotSent = sessionSource({ events: EVENTS, terminal: TERMINAL }).replace(
+    '        if (pendingMuted !== null) this.sendMuteState(pendingMuted);',
+    '        this.lastMuted = pendingMuted;',
+  );
+  assert.equal(repliesPendingMute(readNotSent), false);
+  const direct = sessionSource({ events: EVENTS, terminal: TERMINAL }).replace(
+    '        const pendingMuted = this.pendingMuted;\n        if (pendingMuted !== null) this.sendMuteState(pendingMuted);',
+    '        if (this.pendingMuted !== null) this.sendMuteState(this.pendingMuted);',
+  );
+  assert.equal(repliesPendingMute(direct), true);
+  const failures = checkVoiceSessionParity(makeRoot({}, {}));
+  assert.deepEqual(failures, []);
+  const root = makeRoot({}, {});
+  writeFileSync(path.join(root, WEB_SESSION_PATH), unrelated);
+  assert.ok(
+    checkVoiceSessionParity(root).includes(
+      'web: a mute chosen before the session starts is dropped',
+    ),
+  );
 });

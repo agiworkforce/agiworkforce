@@ -20,10 +20,8 @@ import {
   managedConversationGrantScope,
   toolApprovalReviewWire,
 } from '@/app/api/llm/v1/chat/completions/lib/connector-tool-session-grants';
-import {
-  collectContextUrls,
-  resolveToolCallGate,
-} from '@/app/api/llm/v1/chat/completions/lib/tool-call-gate';
+import { resolveToolCallGate } from '@/app/api/llm/v1/chat/completions/lib/tool-call-gate';
+import { capturePersonShownUrls } from '@/app/api/llm/v1/chat/completions/lib/turn-trust-context';
 import { loadToolApprovalPolicy } from '@/app/api/llm/v1/chat/completions/lib/tool-approval-policy';
 import {
   applyToolResultSecretPolicy,
@@ -31,6 +29,7 @@ import {
   executeOfferedToolCall,
   loadMcpToolDefs,
   recordToolCallAudit,
+  switchedOffToolResult,
 } from '@/app/api/llm/v1/chat/completions/lib/tool-loop';
 import {
   isDestructiveToolMetadata,
@@ -51,6 +50,7 @@ import {
   isExecutionTool,
   executionToolArgumentProblem,
 } from '@/lib/e2b/execution-tools';
+import type { FlagSubject } from '@/lib/feature-flags/evaluate-flags';
 import { logger } from '@/lib/logger';
 import { executeWebMcpTool, parseQualifiedToolName } from '@/lib/mcp-tool-executor';
 import { persistGeneratedFileBytes } from '@/lib/server/generated-file-persist';
@@ -98,7 +98,11 @@ export interface LiveVoiceToolCallInput {
   conversationId: string;
   modelId: string;
   offeredTools: readonly string[];
+  /** The caller's plan allows only text files, as `liveVoiceTextFilesOnly` decides. */
+  textFilesOnly: boolean;
   call: LiveVoiceToolCallRequest;
+  /** Who the operator switches are read for: the request this call came in on. */
+  killSwitchSubject: FlagSubject;
   signal?: AbortSignal;
 }
 
@@ -140,6 +144,12 @@ function errorText(error: unknown): string {
 }
 
 async function runUrlFetch(input: LiveVoiceToolCallInput, args: Record<string, unknown>) {
+  const switchedOff = await switchedOffToolResult(
+    input.killSwitchSubject,
+    'canUseWebSearch',
+    'Web search',
+  );
+  if (switchedOff) return { content: switchedOff.content, isError: true };
   const outcome = await executeUrlFetch(args, {
     domainPolicy: await readWorkspaceWebDomainPolicy(input.db, input.organizationId),
     ...(input.signal ? { signal: input.signal } : {}),
@@ -157,8 +167,16 @@ async function runOfficeFile(
   input: LiveVoiceToolCallInput,
   args: Record<string, unknown>,
 ): Promise<ToolRunResult> {
-  const generated = await generateManagedOfficeFile(args);
-  if (!generated.ok) return { content: generated.message, isError: true };
+  const generated = await generateManagedOfficeFile(args, {
+    textFilesOnly: input.textFilesOnly,
+    ...(input.signal ? { signal: input.signal } : {}),
+  });
+  if (!generated.ok) {
+    return {
+      content: generated.message,
+      isError: generated.code !== 'office_format_needs_paid_plan',
+    };
+  }
   const persisted = await persistGeneratedFileBytes({
     userId: input.userId,
     organizationId: input.organizationId,
@@ -285,6 +303,7 @@ async function runSandboxTool(
     requestId: `voice:${input.conversationId}`,
     planTier: null,
     surface: VOICE_TOOL_SURFACE,
+    killSwitchSubject: input.killSwitchSubject,
     ...(input.signal ? { signal: input.signal } : {}),
   });
   const files = (result.generatedFiles ?? []).map((file) => ({
@@ -342,18 +361,25 @@ async function conversationIsTemporary(input: LiveVoiceToolCallInput): Promise<b
   return conversation ? conversation.is_temporary !== false : null;
 }
 
+// Only what the person said counts as shown, read by the same rule as chat: a
+// URL in a tool result, an event block or fenced outside text was written by
+// someone else.
 async function knownTranscriptUrls(input: LiveVoiceToolCallInput): Promise<Set<string>> {
-  const rows = await input.db.query<{ content: string | null }>(
-    `select content
+  const rows = await input.db.query<{ role: string; content: string | null }>(
+    `select role, content
        from web_messages
       where conversation_id = $1::uuid
-        and role in ('user', 'tool')
+        and role = 'user'
         and deleted_at is null
       order by created_at desc, id desc
       limit $2`,
     [input.conversationId, MAX_CONTEXT_URL_TURNS],
   );
-  return collectContextUrls(rows.flatMap((row) => (row.content ? [row.content] : [])));
+  return new Set(
+    capturePersonShownUrls(
+      rows.flatMap((row) => (row.content ? [{ role: row.role, content: row.content }] : [])),
+    ),
+  );
 }
 
 async function auditCall(

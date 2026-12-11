@@ -434,6 +434,78 @@ describe('chat participant approval lifecycle', () => {
     },
   );
 
+  it('starts the text after a tool call on its own paragraph in the native Chat view', async () => {
+    const listeners = new Set<(event: LocalRuntimeEvent) => void>();
+    const runtime = {
+      startThread: vi.fn().mockResolvedValue(threadSummary()),
+      startTurn: vi.fn().mockResolvedValue({ id: 'turn-1' }),
+      interruptTurn: vi.fn().mockResolvedValue(undefined),
+      onEvent: vi.fn((listener: (event: LocalRuntimeEvent) => void) => {
+        listeners.add(listener);
+        return { dispose: () => listeners.delete(listener) };
+      }),
+    };
+    const pool = {
+      forWorkspace: vi.fn(() => runtime as unknown as LocalRuntimeClient),
+    } as unknown as LocalRuntimePool;
+    const context = new vscode.ExtensionContext();
+    const stream = {
+      progress: vi.fn(),
+      markdown: vi.fn(),
+      button: vi.fn(),
+    } as unknown as vscode.ChatResponseStream;
+    const handler = createChatHandler(context.secrets, undefined, context.globalState, pool);
+    const response = handler(
+      request(undefined, 'What is this project?'),
+      { history: [] } as vscode.ChatContext,
+      stream,
+      {
+        isCancellationRequested: false,
+        onCancellationRequested: vi.fn(() => ({ dispose: vi.fn() })),
+      } as unknown as vscode.CancellationToken,
+    );
+
+    await vi.waitFor(() => expect(runtime.startTurn).toHaveBeenCalledOnce());
+    for (const listener of listeners) {
+      listener({
+        type: 'output_delta',
+        threadId: 'thread-1',
+        turnId: 'turn-1',
+        delta: 'I will read the entry point.',
+      } as LocalRuntimeEvent);
+      listener({
+        type: 'tool_execution_start',
+        threadId: 'thread-1',
+        turnId: 'turn-1',
+        sequence: 0,
+        emittedAtMs: 1_784_335_200_000,
+        toolCallId: 'read-1',
+        name: 'read_file',
+        category: 'read',
+        summary: 'Reading a file',
+        input: {},
+      });
+      listener({
+        type: 'output_delta',
+        threadId: 'thread-1',
+        turnId: 'turn-1',
+        delta: 'This project is a task list.',
+      } as LocalRuntimeEvent);
+      listener({
+        type: 'turn_completed',
+        threadId: 'thread-1',
+        turnId: 'turn-1',
+        status: 'completed',
+        response: 'done',
+        inputTokens: 1,
+        outputTokens: 1,
+      });
+    }
+    await response;
+
+    expect(stream.markdown).toHaveBeenCalledWith('\n\nThis project is a task list.');
+  });
+
   it('renders update_plan events as a native Chat checklist', async () => {
     const listeners = new Set<(event: LocalRuntimeEvent) => void>();
     const runtime = {
@@ -872,9 +944,14 @@ describe('chat participant approval lifecycle', () => {
   });
 
   it('interrupts and settles when the runtime rejects an approval response', async () => {
+    contextFixture = await workspaceFileFixture(['src/context.ts']);
+    const contextFile = path.join(contextFixture.root, 'src/context.ts');
+    setContextPanelInstance({
+      getContextFiles: () => [contextFile],
+    } as ContextPanelProvider);
     const listeners = new Set<(event: LocalRuntimeEvent) => void>();
     const runtime = {
-      startThread: vi.fn().mockResolvedValue(threadSummary()),
+      startThread: vi.fn().mockResolvedValue(threadSummary({ cwd: contextFixture.root })),
       startTurn: vi.fn().mockResolvedValue({ id: 'turn-1' }),
       respondToApproval: vi.fn().mockRejectedValue(new Error('approval channel closed')),
       interruptTurn: vi.fn().mockResolvedValue(undefined),
@@ -914,7 +991,7 @@ describe('chat participant approval lifecycle', () => {
       expect.objectContaining({
         agentMode: 'auto',
         reasoningEffort: 'medium',
-        contextFiles: ['/workspace/src/context.ts'],
+        contextFiles: [contextFile],
       }),
     );
     for (const listener of listeners) {
@@ -1719,7 +1796,9 @@ describe('chat participant automatic editor context', () => {
     } as unknown as vscode.TextEditor;
   }
 
-  async function turnInputFor(root: string): Promise<{ input: string; shown: string }> {
+  async function turnInputFor(
+    root: string,
+  ): Promise<{ input: string; shown: string; contextFiles: unknown }> {
     const listeners = new Set<(event: LocalRuntimeEvent) => void>();
     const runtime = {
       startThread: vi.fn().mockResolvedValue(threadSummary({ cwd: root })),
@@ -1758,10 +1837,13 @@ describe('chat participant automatic editor context', () => {
       });
     }
     await response;
-    const call = runtime.startTurn.mock.calls[0] as unknown as [{ input: unknown[] }];
+    const call = runtime.startTurn.mock.calls[0] as unknown as [
+      { input: unknown[]; contextFiles?: unknown },
+    ];
     return {
       input: JSON.stringify(call[0].input),
       shown: markdown.mock.calls.map(([text]) => String(text)).join('\n'),
+      contextFiles: call[0].contextFiles,
     };
   }
 
@@ -1810,6 +1892,16 @@ describe('chat participant automatic editor context', () => {
 
     expect(input).not.toContain(SECRET);
     expect(input).not.toContain('<untrusted_editor_context>');
+  });
+
+  it('an open credential tab is not sent as a context file', async () => {
+    const root = contextFixture!.root;
+    const tabs = ['.env', 'src/app.ts', 'local.settings.json'].map((file) => path.join(root, file));
+    setContextPanelInstance({ getContextFiles: () => tabs } as unknown as ContextPanelProvider);
+
+    const { contextFiles } = await turnInputFor(root);
+
+    expect(contextFiles).toEqual([path.join(root, 'src/app.ts')]);
   });
 
   it('still attaches an ordinary open file', async () => {

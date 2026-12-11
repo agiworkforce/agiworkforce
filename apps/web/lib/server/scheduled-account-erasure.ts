@@ -1,6 +1,6 @@
 import 'server-only';
 
-import { subjectIsStoredUserId } from '@agiworkforce/identity';
+import { isIdentityRequestRejected, subjectIsStoredUserId } from '@agiworkforce/identity';
 
 import { logger } from '@/lib/logger';
 
@@ -76,14 +76,9 @@ async function deleteProviderSubject(
     return { ok: true };
   } catch (deleteError) {
     const message = deleteError instanceof Error ? deleteError.message : String(deleteError);
-    if (
-      typeof deleteError === 'object' &&
-      deleteError !== null &&
-      'status' in deleteError &&
-      deleteError.status === 404
-    ) {
-      return { ok: true };
-    }
+    // Absence is the adapter's typed finding, not an HTTP status or message text: a 503 that
+    // mentions a 404 request id, or a missing configuration, must keep the profile for a retry.
+    if (isIdentityRequestRejected(deleteError) && deleteError.absent) return { ok: true };
     return { ok: false, error: message };
   }
 }

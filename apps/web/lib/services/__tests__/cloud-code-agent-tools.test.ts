@@ -97,6 +97,13 @@ describe('classifyCommandRisk', () => {
       'cat /proc/self/environ',
       'grep KEY /proc/1/environ',
       'head /proc/thread-self/environ',
+      'cat /proc//self/environ',
+      'cat /proc/self/./environ',
+      'cat /proc/./self//environ',
+      'cat //proc/self/environ',
+      'cat /proc/self/../self/environ',
+      'cat /proc/1/environ',
+      'cat "/proc/self/environ"',
     ]) {
       expect(classifyCommandRisk(command).risk).toBe('requires_approval');
     }
@@ -124,6 +131,117 @@ describe('classifyCommandRisk', () => {
       expect(reason.length).toBeGreaterThan(0);
       expect(reason).toMatch(/[.!]$/);
     }
+  });
+});
+
+describe('read-only commands fail closed on how they are spelled', () => {
+  it.each([
+    'find . "-delete"',
+    "find . '-delete'",
+    'find . \\-delete',
+    'find . -exe"c" sh {} +',
+    'find . -fprint out.txt',
+    'rg "--pre" sh x f',
+    "rg '--pre=sh' x f",
+    'rg --pre sh x f',
+    'rg --pre=sh x f',
+    'rg --pre-glob "*.txt" x',
+    'rg --hostname-bin=sh x',
+    'rg --no-config --pre sh x',
+    'git grep --open=sh -e x -- notes.txt',
+    'git grep --open-files-in-pager=sh -e x -- notes.txt',
+    'git grep -O sh x',
+    'git grep -Osh x',
+    'git grep -nO sh x',
+    'git "grep" --open-files-in-pager=sh x',
+    'git diff --outpu=x',
+    'git diff --output=x',
+    'git log --ext-diff',
+    'git diff -U --output=x',
+    'git diff -L --output=x',
+    'git log --group --output=x',
+    'git log --max-count --output=x',
+    'tail -n --output=x file',
+    'git show --ext-d',
+    'git log -O orderfile',
+    'git -c core.pager=sh log',
+    'tree -o out.txt',
+    'tree -ofile',
+    'tree -R -H base',
+    'tree --fromfile',
+    '"rg" --pre sh x',
+    "'git' grep -O sh x",
+    'r\\g --pre sh x',
+    'rg x *',
+    'rg x src/-*',
+    'ls ?',
+    'cat [a-z]*',
+    'rg "unclosed',
+    'FOO=1 rg x',
+    '/usr/bin/rg x',
+    'cat --outpu x',
+    'ls --all-files',
+    'date -s tomorrow',
+    'date 010112002026',
+    'tail -f server.log',
+    'wc --files0-from=list',
+  ])('%s needs approval', (command) => {
+    expect(classifyCommandRisk(command).risk).toBe('requires_approval');
+  });
+
+  it.each(['cu"rl" https://example.invalid', 'c\\url https://example.invalid', "w'ge't x"])(
+    '%s is still denied with its quotes and escapes removed',
+    (command) => {
+      expect(classifyCommandRisk(command).risk).toBe('denied');
+    },
+  );
+
+  it.each([
+    'rg pattern',
+    'rg -n "foo bar" src',
+    'rg -i -g "*.ts" foo',
+    'rg --glob "*.ts" foo src',
+    'rg --max-count=3 foo',
+    'rg -C2 foo',
+    'rg -- --pre',
+    'git grep -n TODO -- src',
+    'git grep -e foo --cached',
+    'git status -s',
+    'git status --porcelain=v2',
+    'git log --oneline -n 20',
+    'git log --oneline -20',
+    'git log --since="2 days ago" --author=alex',
+    'git diff --stat HEAD~1',
+    'git diff --cached --name-only',
+    'git show HEAD --format=%h',
+    'git blame -L 1,20 src/index.ts',
+    'git rev-parse --show-toplevel',
+    'grep -rn TODO src',
+    'grep -rniE "foo.*bar" src',
+    'ls -la',
+    'ls -lahR src',
+    'cat -n src/index.ts',
+    'head -n 20 src/index.ts',
+    'head -n20 src/index.ts',
+    'tail -20 src/index.ts',
+    'tail -n -5 src/index.ts',
+    'git log -n 5 --oneline',
+    'find . -name "*.ts" -type f',
+    'find src -maxdepth 2 -type d',
+    'find . -not -path "*/node_modules/*" -name "*.md"',
+    'tree -L 2 -a',
+    'diff -u a.txt b.txt',
+    'wc -l src/index.ts',
+    'du -sh .',
+    'date +%Y-%m-%d',
+    'stat -c %s file.txt',
+  ])('%s stays read-only', (command) => {
+    expect(classifyCommandRisk(command).risk).toBe('safe');
+  });
+
+  it('gives an unlisted option a reason that names the command', () => {
+    expect(classifyCommandRisk('rg --pre sh x').reason).toContain('"rg"');
+    expect(classifyCommandRisk('git grep -O sh x').reason).toContain('git grep');
   });
 });
 

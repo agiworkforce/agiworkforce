@@ -33,6 +33,7 @@ const OPEN_LABEL = 'Open';
 const SAVE_FAILED_COPY = 'This draft could not be saved. Try again.';
 const SAVED_PLUGIN_COPY = 'Saved as a plugin. Its skills are on in your chats.';
 const SAVED_SKILL_COPY = 'Saved as a skill. It is on in your chats.';
+const INSTRUCTIONS_LABEL = 'Instructions for';
 const NOT_SAVED_COPY = 'Not saved yet. Nothing changes until you save it.';
 const LOADING_DRAFT_LABEL = 'Loading the draft';
 const DRAFT_UNAVAILABLE_COPY = 'This draft could not be loaded. Ask for it again to see it.';
@@ -108,6 +109,13 @@ function PluginDraftCardImpl({ draft, className }: { draft: PluginDraft; classNa
               <li key={skill.name} className="min-w-0">
                 <span className="font-mono text-xs text-foreground">/{skill.name}</span>
                 <span className="block text-xs text-muted-foreground">{skill.description}</span>
+                <pre
+                  tabIndex={0}
+                  aria-label={`${INSTRUCTIONS_LABEL} /${skill.name}`}
+                  className="mt-1 max-h-40 overflow-auto whitespace-pre-wrap break-words rounded-md border border-border bg-background p-2 font-mono text-xs text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  {skill.body}
+                </pre>
               </li>
             ))}
           </ul>

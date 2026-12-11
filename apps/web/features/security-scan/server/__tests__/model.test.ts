@@ -25,7 +25,9 @@ vi.mock('@/lib/server/managed-cloud-routing/admission', async (importOriginal) =
   ...(await importOriginal<AdmissionModule>()),
   admitManagedCloudRoute: mocks.admit,
 }));
-vi.mock('@/lib/services/background-usage-lease', () => ({
+type BackgroundUsageLeaseOriginalModule = typeof import('@/lib/services/background-usage-lease');
+vi.mock('@/lib/services/background-usage-lease', async (importOriginal) => ({
+  ...(await importOriginal<BackgroundUsageLeaseOriginalModule>()),
   reserveBackgroundUsage: mocks.reserve,
 }));
 vi.mock('@/lib/services/managed-usage-request-service', async (importOriginal) => ({

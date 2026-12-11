@@ -1,24 +1,58 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+type ImportedModuleType2 = typeof import('@/lib/logger');
+type ImportedModuleType0 = typeof import('@/lib/api-auth');
+type ImportedModuleType1 = typeof import('@/lib/server/staff-access');
 
 const mocks = vi.hoisted(() => ({
-  requirePlatformAdmin: vi.fn(),
   withRateLimit: vi.fn(),
   readProductMetrics: vi.fn(),
 }));
 
 vi.mock('server-only', () => ({}));
-vi.mock('@/lib/auth-guards', () => ({ requirePlatformAdmin: mocks.requirePlatformAdmin }));
-vi.mock('@/lib/rate-limit', () => ({ withRateLimit: mocks.withRateLimit }));
+vi.mock('@/lib/api-auth', async (importOriginal) => ({
+  ...(await importOriginal<ImportedModuleType0>()),
+  getClerkAuthUser: vi.fn(),
+  assertAccountActive: vi.fn(),
+}));
+vi.mock('@/lib/server/staff-access', async (importOriginal) => ({
+  ...(await importOriginal<ImportedModuleType1>()),
+  resolveStaffContext: vi.fn(),
+}));
+vi.mock('@/lib/rate-limit', () => ({
+  REDIS_OUTAGE_POLICY_ENV: vi.fn(),
+  acquireManagedTurnSlot: vi.fn(),
+  checkRateLimit: vi.fn(),
+  clientIpRateLimitIdentifier: vi.fn(),
+  getClientIpForRateLimit: vi.fn(),
+  isSharedStoreQuotaExhausted: vi.fn(),
+  rateLimitConfigs: vi.fn(),
+  readManagedTurnSlots: vi.fn(),
+  resolveRedisOutagePolicy: vi.fn(),
+  resolveTierRateLimit: vi.fn(),
+  withRateLimitHandler: vi.fn(),
+  withRateLimit: mocks.withRateLimit,
+}));
 vi.mock('@/features/admin/services/product-metrics', () => ({
+  DEFAULT_PRODUCT_ANALYTICS_RETENTION_DAYS: vi.fn(),
+  PRODUCT_ANALYTICS_RETENTION_ENV: vi.fn(),
+  activityUserIds: vi.fn(),
+  qualityMetrics: vi.fn(),
+  readActiveAccounts: vi.fn(),
+  readPaidPlanMix: vi.fn(),
+  resolveProductAnalyticsRetentionDays: vi.fn(),
+  retentionBounds: vi.fn(),
+  rollUpProductMetrics: vi.fn(),
   readProductMetrics: mocks.readProductMetrics,
 }));
-vi.mock('@/lib/logger', () => ({
+vi.mock('@/lib/logger', async (importOriginal) => ({
+  ...(await importOriginal<ImportedModuleType2>()),
   logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },
 }));
 
 import { NextRequest } from 'next/server';
 
-import { createError } from '@/lib/errors';
+import { getClerkAuthUser } from '@/lib/api-auth';
+import { ACTOR_NAMES, actAs, capabilityOf, expectCapabilityGate } from '../__tests__/staff-actors';
 import { GET } from './route';
 
 const ROUTE = '/api/admin/product-metrics';
@@ -30,7 +64,7 @@ function request(query = ''): NextRequest {
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.withRateLimit.mockResolvedValue(null);
-  mocks.requirePlatformAdmin.mockResolvedValue({ userId: 'user_admin' });
+  actAs('ceo');
   mocks.readProductMetrics.mockResolvedValue({ from: '', to: '', metrics: [] });
 });
 
@@ -40,7 +74,7 @@ describe(`GET ${ROUTE}`, () => {
    * console must not confirm its own existence to a customer.
    */
   it('refuses a customer and never measures anything', async () => {
-    mocks.requirePlatformAdmin.mockRejectedValue(createError.notFound('Not found.'));
+    actAs('nobody');
 
     const response = await GET(request());
 
@@ -54,7 +88,7 @@ describe(`GET ${ROUTE}`, () => {
     const response = await GET(request());
 
     expect(response.status).toBe(429);
-    expect(mocks.requirePlatformAdmin).not.toHaveBeenCalled();
+    expect(getClerkAuthUser).not.toHaveBeenCalled();
   });
 
   it('measures the requested window', async () => {
@@ -77,5 +111,17 @@ describe(`GET ${ROUTE}`, () => {
     const response = await GET(request());
 
     expect(response.headers.get('Cache-Control')).toBe('private, no-store');
+  });
+});
+
+describe('GET /api/admin/product-metrics staff access', () => {
+  it('opens for the CEO and the Analyst, and 404s for everyone else', async () => {
+    await expectCapabilityGate(capabilityOf('GET', 'admin/product-metrics'), () => GET(request()));
+  });
+
+  it('answers 404 to an account with no role', async () => {
+    actAs('nobody');
+    expect((await GET(request())).status).toBe(404);
+    expect(ACTOR_NAMES).toContain('nobody');
   });
 });

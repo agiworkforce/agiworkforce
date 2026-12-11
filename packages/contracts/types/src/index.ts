@@ -22,6 +22,7 @@ export * from './connector-vocabulary';
 
 export * from './connector-release';
 export * from './remote-control-release';
+export * from './sso-release';
 
 export * from './message-block-kinds';
 
@@ -97,6 +98,7 @@ export {
 } from './agent';
 
 export * from './chat';
+export * from './media-type';
 
 export * from './pairing';
 

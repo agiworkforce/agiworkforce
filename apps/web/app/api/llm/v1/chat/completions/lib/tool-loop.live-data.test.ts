@@ -90,6 +90,7 @@ import { createWeatherToolDefinition } from '@/lib/services/weather-tool-service
 import { createCurrencyToolDefinition } from '@/lib/services/currency-tool-service';
 import { createTimeToolDefinition } from '@/lib/services/time-tool-service';
 import { createStockQuoteToolDefinition } from '@/lib/services/stock-quote/stock-quote-tool-service';
+import { TEST_KILL_SWITCH_SUBJECT } from './__fixtures__/kill-switch-subject';
 
 const TOOLS = [
   { name: 'get_weather', definition: createWeatherToolDefinition(), kind: 'answer-ui.v1' },
@@ -147,6 +148,7 @@ function makeProcessed(
   supported: string[] | undefined,
 ): ProcessedRequest {
   return {
+    killSwitchSubject: TEST_KILL_SWITCH_SUBJECT,
     chatSurface: surface,
     requestId: `fixture-${tool.name}`,
     chatRequest: {

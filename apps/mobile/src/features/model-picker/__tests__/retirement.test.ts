@@ -35,9 +35,9 @@ describe('model retirement on mobile', () => {
     expect(retiredId).toBeDefined();
     const name = getRetiredModelMetadataById(retiredId)!.name;
 
-    expect(retiredModelNotice(retiredId)).toContain(
+    expect(retiredModelNotice(retiredId, 'max')).toContain(
       `${name}, which this chat used, has been retired.`,
     );
-    expect(retiredModelNotice(undefined)).toBeNull();
+    expect(retiredModelNotice(undefined, 'max')).toBeNull();
   });
 });
