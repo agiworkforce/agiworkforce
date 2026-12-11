@@ -36,6 +36,7 @@ export const CLI_CAPABILITY_METHODS = {
   accountStatus: 'accountStatus',
   accountLogin: 'startAccountLogin',
   accountLoginWait: 'waitForAccountLogin',
+  accountLoginCancel: 'cancelAccountLogin',
   accountLogout: 'accountLogout',
   savedPermissions: 'listSavedPermissions',
   savedPermissionsRemove: 'removeSavedPermission',
@@ -68,6 +69,7 @@ export type CliFamily = keyof Pick<
   | 'commands'
   | 'settings'
   | 'account'
+  | 'accountLoginCancel'
   | 'installs'
   | 'mcpTools'
   | 'savedPermissions'
@@ -113,6 +115,7 @@ const CLI_CAPABILITY_FAMILIES: Record<CliCapability, CliFamily> = {
   accountStatus: 'account',
   accountLogin: 'account',
   accountLoginWait: 'account',
+  accountLoginCancel: 'accountLoginCancel',
   accountLogout: 'account',
   savedPermissions: 'savedPermissions',
   savedPermissionsRemove: 'savedPermissions',
@@ -134,6 +137,7 @@ const CLI_CAPABILITY_FAMILIES: Record<CliCapability, CliFamily> = {
 };
 
 const CLI_FAMILY_LABELS: Record<CliFamily, string> = {
+  accountLoginCancel: 'sign-in cancellation',
   skills: 'skills',
   plugins: 'plugins',
   mcp: 'MCP servers',
@@ -373,6 +377,10 @@ export class CliCapabilityAdapter {
       status: 'ok',
       value: { loginId, verificationUrl, ...(userCode === undefined ? {} : { userCode }) },
     };
+  }
+
+  async cancelLogin(loginId: string): Promise<CliCapabilityResult<void>> {
+    return this.call<void>('accountLoginCancel', loginId);
   }
 
   async logout(): Promise<CliCapabilityResult<void>> {

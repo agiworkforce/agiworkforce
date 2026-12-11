@@ -1,9 +1,11 @@
 import * as vscode from 'vscode';
 import {
+  canBeginExplicitCliSignIn,
   canBeginSharedAccountSignIn,
   forgetSharedCredentialRefusal,
   getAccountToken,
   getCloudWebOrigin,
+  liftSharedAccountDisable,
 } from '../../utils/api';
 import { signInToAgiCloud, tryOpenDeviceAuthorizationUrl } from '../account-auth/deviceAuth';
 import { offerDeviceCodeActions } from '../account-auth/deviceCodeActions';
@@ -45,15 +47,67 @@ function isTrustedVerificationUrl(value: string): boolean {
   }
 }
 
+/**
+ * The editor and the agent are one sign-in. The CLI holds the credential the
+ * agent runs on, so the sign-in goes through the CLI and the editor adopts it.
+ * Only when the CLI cannot start a login does the editor sign in on its own, and
+ * then "Signed in." is claimed only if the agent can run too.
+ */
 export async function signIn(
   secrets: vscode.SecretStorage,
   adapter: CliCapabilityAdapter,
 ): Promise<boolean> {
-  if (!(await canBeginSharedAccountSignIn(secrets))) return signInToAgiCloud(secrets);
+  if (!(await canBeginExplicitCliSignIn(secrets))) return signInEditorOnly(secrets, adapter);
+  const outcome = await signInThroughCli(secrets, adapter);
+  return outcome === 'unavailable' ? signInEditorOnly(secrets, adapter) : outcome;
+}
+
+/**
+ * The CLI words a locked keychain for someone running it headless, with an
+ * environment variable to set. In the editor the next step is to unlock it.
+ */
+export function plainSignInFailure(reason: string): string {
+  return /keyring/iu.test(reason)
+    ? "AGI could not save your sign-in to this computer's secure storage. Unlock your keychain or password manager, then sign in again."
+    : reason;
+}
+
+const CLI_SIGNED_OUT_NOTICE =
+  'Signed in to AGI Cloud, but the AGI CLI on this computer is still signed out, so the agent cannot run yet.';
+const CLI_UNREACHABLE_NOTICE =
+  'Signed in to AGI Cloud, but the AGI CLI could not be reached, so the agent cannot run yet.';
+const SIGN_IN_AGENT_ACTION = 'Sign in the agent';
+
+async function signInEditorOnly(
+  secrets: vscode.SecretStorage,
+  adapter: CliCapabilityAdapter,
+): Promise<boolean> {
+  if (!(await signInToAgiCloud(secrets))) return false;
+  const cli = await adapter.accountStatus();
+  if (cli.status === 'ok' && cli.value.signedIn) {
+    vscode.window.showInformationMessage('Signed in.');
+    return true;
+  }
+  if (cli.status === 'ok') {
+    void vscode.window
+      .showWarningMessage(CLI_SIGNED_OUT_NOTICE, SIGN_IN_AGENT_ACTION)
+      .then(async (action) => {
+        if (action === SIGN_IN_AGENT_ACTION) await signInThroughCli(secrets, adapter);
+      });
+  } else {
+    void vscode.window.showWarningMessage(CLI_UNREACHABLE_NOTICE);
+  }
+  return true;
+}
+
+async function signInThroughCli(
+  secrets: vscode.SecretStorage,
+  adapter: CliCapabilityAdapter,
+): Promise<boolean | 'unavailable'> {
   const challenge = await adapter.login();
-  if (challenge.status !== 'ok') return signInToAgiCloud(secrets);
+  if (challenge.status !== 'ok') return 'unavailable';
   const { loginId, verificationUrl, userCode } = challenge.value;
-  if (!isTrustedVerificationUrl(verificationUrl)) return signInToAgiCloud(secrets);
+  if (!isTrustedVerificationUrl(verificationUrl)) return 'unavailable';
   const instruction =
     userCode === undefined
       ? `Finish signing in at ${verificationUrl}.`
@@ -84,24 +138,37 @@ export async function signIn(
           cancelToken.onCancellationRequested(() => resolve(undefined));
         }),
       ]);
-      if (grant === undefined) return false;
+      if (grant === undefined) {
+        // The wait is still pending in the CLI; end it so a later approval of the
+        // code signs nothing in, and say so, since the code notification stays.
+        const cancelled = await adapter.cancelLogin(loginId);
+        vscode.window.showInformationMessage(
+          cancelled.status === 'ok'
+            ? 'Sign-in cancelled. The code no longer signs you in.'
+            : 'Sign-in cancelled.',
+        );
+        return false;
+      }
       if (grant.status !== 'ok') {
-        vscode.window.showErrorMessage(grant.reason);
+        vscode.window.showErrorMessage(plainSignInFailure(grant.reason));
         return false;
       }
       if (grant.value.outcome === 'completed') {
+        await liftSharedAccountDisable(secrets);
         forgetSharedCredentialRefusal();
         if (!(await getAccountToken(secrets))) {
           const action = await vscode.window.showWarningMessage(
             'The CLI signed in, but the editor could not confirm that session.',
             'Sign in to the editor',
           );
-          return action === 'Sign in to the editor' ? signInToAgiCloud(secrets) : false;
+          return action === 'Sign in to the editor' ? signInEditorOnly(secrets, adapter) : false;
         }
         vscode.window.showInformationMessage('Signed in.');
         return true;
       }
-      vscode.window.showWarningMessage(grant.value.message ?? 'Sign-in expired. Start again.');
+      vscode.window.showWarningMessage(
+        plainSignInFailure(grant.value.message ?? 'Sign-in expired. Start again.'),
+      );
       return false;
     },
   );

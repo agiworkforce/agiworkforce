@@ -1,6 +1,6 @@
 {
  "built_on": "2026-12-10",
- "built_at_commit": "67a88ff4ad",
+ "built_at_commit": "15445c1a97",
  "content_read_on": "2026-11-24",
  "content_read_at_commit": "f51d16e747",
  "documents": [
@@ -7349,7 +7349,7 @@
    "type": "feature",
    "title": "Using a skill in chat (manual and automatic)",
    "path": "20-features/053-skill-creation-and-management/F053-03-using-a-skill-in-chat-manual-and-automatic.md",
-   "words": 3585,
+   "words": 3690,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -7449,7 +7449,7 @@
    "type": "area",
    "title": "Skill creation and management",
    "path": "20-features/053-skill-creation-and-management/README.md",
-   "words": 2060,
+   "words": 2131,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -7459,7 +7459,7 @@
    "type": "feature",
    "title": "Customize area and tabs",
    "path": "20-features/054-plugin-marketplace-and-customization/F054-01-customize-area-and-tabs.md",
-   "words": 3718,
+   "words": 3768,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -13939,7 +13939,7 @@
    "type": "system",
    "title": "Connectors, plugins, skills and MCP",
    "path": "40-systems/connectors-plugins-and-skills.md",
-   "words": 5065,
+   "words": 5068,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -14159,7 +14159,7 @@
    "type": "competitor-trace",
    "title": "Connectors, apps, plugins and skills",
    "path": "50-competitors/connectors-apps-and-extensions.md",
-   "words": 9997,
+   "words": 11207,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -20159,7 +20159,7 @@
    "type": "gap-list",
    "title": "Gaps: Plugin marketplace and customization",
    "path": "80-gaps/by-area/054-plugin-marketplace-and-customization.md",
-   "words": 5752,
+   "words": 5815,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -20569,7 +20569,7 @@
    "type": "gap-list",
    "title": "Gaps: Integration and extensibility components",
    "path": "80-gaps/by-area/098-integration-and-extensibility-components.md",
-   "words": 6143,
+   "words": 6156,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
