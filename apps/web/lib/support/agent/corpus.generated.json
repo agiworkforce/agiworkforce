@@ -2094,7 +2094,7 @@
           "ordinal": 4,
           "heading": "A model that was retired",
           "headingPath": "Pick a model, and control how hard it thinks › A model that was retired",
-          "text": "If a conversation was saved with a model that no longer exists, the chat says so\nin place: that model is no longer available, new messages will use the named\nreplacement, and you can pick a different one."
+          "text": "If a conversation was saved with a model that has been retired, the chat says so\nin place, new messages use Auto, and the notice names the successor and offers to\nswitch to it only when your plan can use it."
         },
         {
           "id": "models-and-reasoning#5",
