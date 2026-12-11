@@ -95,6 +95,18 @@ pub enum LlmError {
         recovery_href: Option<String>,
         retry_after: Option<u64>,
     },
+    /// The managed gateway refused the request because the account itself may
+    /// not be used (locked, mid-recovery, suspended or deleted). Every model on
+    /// the route gets the same answer, so it is neither retried nor rotated.
+    /// `reason` and `recovery_path` are the gateway's own statements, absent
+    /// when it sent none; `recovery_path` is already checked to be same-origin.
+    #[error("[{provider}] {message}")]
+    AccountUnavailable {
+        provider: String,
+        reason: Option<String>,
+        message: String,
+        recovery_path: Option<String>,
+    },
     /// The stream produced no data within the idle window.
     ///
     /// The Display text intentionally reproduces the CLI's historical message
@@ -123,6 +135,7 @@ impl LlmError {
             LlmError::ContextOverflow { .. } => "context_overflow",
             LlmError::Paywall { .. } => "paywall",
             LlmError::UsageLimit { .. } => "usage_limit",
+            LlmError::AccountUnavailable { .. } => "account_unavailable",
             LlmError::IdleTimeout { .. } => "idle_timeout",
             LlmError::Read { .. } => "read",
             LlmError::StreamError { .. } => "stream_error",
@@ -253,6 +266,58 @@ pub fn parse_plan_refusal_body(body: &str) -> Option<PaywallNotice> {
         required_tier,
         reason,
     })
+}
+
+/// A managed 403 that refuses the account rather than the request, parsed from
+/// `{"error":{"code":"ACCOUNT_UNAVAILABLE","message":"...","details":{"reason":"suspended","recoveryPath":"/appeal"}}}`.
+/// The chat gateway sends the code in lower case, the API routes in upper case.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AccountRefusalNotice {
+    pub reason: Option<String>,
+    pub message: String,
+    pub recovery_path: Option<String>,
+}
+
+/// Only a path on our own origin: a protocol-relative `//host` or `/\host` is
+/// another site.
+pub fn same_origin_path(value: &str) -> Option<&str> {
+    (value.starts_with('/') && !value.starts_with("//") && !value.starts_with("/\\"))
+        .then_some(value)
+}
+
+/// Read the account refusal out of a parsed error body. `None` for any other
+/// body, and for a refusal with no sentence, so the caller keeps its generic
+/// handling.
+pub fn parse_account_refusal_value(body: &serde_json::Value) -> Option<AccountRefusalNotice> {
+    let error = body.get("error")?;
+    let code = error.get("code")?.as_str()?;
+    if !code.eq_ignore_ascii_case("ACCOUNT_UNAVAILABLE") {
+        return None;
+    }
+    let message = error
+        .get("message")
+        .and_then(serde_json::Value::as_str)
+        .map(str::trim)
+        .filter(|message| !message.is_empty())?
+        .to_string();
+    let details = error.get("details");
+    let detail = |key: &str| {
+        details
+            .and_then(|details| details.get(key))
+            .and_then(serde_json::Value::as_str)
+    };
+    Some(AccountRefusalNotice {
+        reason: detail("reason").map(str::to_string),
+        message,
+        recovery_path: detail("recoveryPath")
+            .and_then(same_origin_path)
+            .map(str::to_string),
+    })
+}
+
+/// [`parse_account_refusal_value`] for a response body still as text.
+pub fn parse_account_refusal_body(body: &str) -> Option<AccountRefusalNotice> {
+    parse_account_refusal_value(&serde_json::from_str(body.trim()).ok()?)
 }
 
 pub const MANAGED_USAGE_LIMIT_CODES: [&str; 12] = [
@@ -468,6 +533,20 @@ pub fn classify_error_response(
         };
     }
 
+    // Ahead of the overflow sniff: a refusal sentence is prose the account
+    // owner reads, and it must never be mistaken for a request-size failure.
+    if status == 403
+        && provider == "managed_cloud"
+        && let Some(refusal) = parse_account_refusal_body(body)
+    {
+        return LlmError::AccountUnavailable {
+            provider: provider.to_string(),
+            reason: refusal.reason,
+            message: refusal.message,
+            recovery_path: refusal.recovery_path,
+        };
+    }
+
     if looks_like_context_overflow(body) {
         return LlmError::ContextOverflow {
             model: model.to_string(),
@@ -568,6 +647,77 @@ mod tests {
             "{error}"
         );
         assert!(!error.is_retryable());
+    }
+
+    const SUSPENDED_BODY: &str = r#"{"error":{"code":"ACCOUNT_UNAVAILABLE","message":"Your account has been suspended.","details":{"reason":"suspended","recoveryPath":"/appeal"}}}"#;
+
+    #[test]
+    fn a_managed_account_refusal_keeps_its_reason_and_recovery_path() {
+        let error =
+            classify_error_response("managed_cloud", "owned-model", 403, None, SUSPENDED_BODY);
+        assert!(
+            matches!(
+                &error,
+                LlmError::AccountUnavailable { reason, message, recovery_path, .. }
+                    if reason.as_deref() == Some("suspended")
+                        && message == "Your account has been suspended."
+                        && recovery_path.as_deref() == Some("/appeal")
+            ),
+            "{error}"
+        );
+        assert_eq!(error.kind(), "account_unavailable");
+        assert!(!error.is_retryable());
+    }
+
+    #[test]
+    fn the_gateway_spells_the_refusal_code_in_lower_case() {
+        let body = r#"{"error":{"code":"account_unavailable","message":"This account has been deleted.","details":{"reason":"deleted"}}}"#;
+        let error = classify_error_response("managed_cloud", "owned-model", 403, None, body);
+        assert!(
+            matches!(
+                &error,
+                LlmError::AccountUnavailable { reason, recovery_path: None, .. }
+                    if reason.as_deref() == Some("deleted")
+            ),
+            "{error}"
+        );
+    }
+
+    #[test]
+    fn a_recovery_path_on_another_origin_is_dropped() {
+        for hostile in [
+            "//evil.example/appeal",
+            "/\\evil.example",
+            "https://evil.example",
+            "appeal",
+        ] {
+            let body = serde_json::json!({"error": {"code": "ACCOUNT_UNAVAILABLE", "message": "No.", "details": {"reason": "suspended", "recoveryPath": hostile}}});
+            let notice = parse_account_refusal_value(&body).expect("a refusal with a sentence");
+            assert_eq!(notice.recovery_path, None, "{hostile}");
+        }
+    }
+
+    #[test]
+    fn an_account_refusal_needs_a_sentence_a_managed_403_and_the_code() {
+        let silent = r#"{"error":{"code":"ACCOUNT_UNAVAILABLE","message":"  ","details":{"reason":"locked"}}}"#;
+        assert!(parse_account_refusal_body(silent).is_none());
+        assert!(matches!(
+            classify_error_response("managed_cloud", "owned-model", 403, None, silent),
+            LlmError::Api { status: 403, .. }
+        ));
+        // Another provider's 403 never reads as the AGI account refusal.
+        assert!(matches!(
+            classify_error_response("anthropic", "owned-model", 403, None, SUSPENDED_BODY),
+            LlmError::Auth { .. }
+        ));
+        // A 401 is a credential problem, not an account standing.
+        assert!(matches!(
+            classify_error_response("managed_cloud", "owned-model", 401, None, SUSPENDED_BODY),
+            LlmError::Auth { .. }
+        ));
+        let other = r#"{"error":{"code":"FORBIDDEN","message":"Nope."}}"#;
+        assert!(parse_account_refusal_body(other).is_none());
+        assert!(parse_account_refusal_body("not json").is_none());
     }
 
     #[test]

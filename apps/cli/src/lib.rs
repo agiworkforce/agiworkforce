@@ -10,6 +10,7 @@
 pub const PRODUCT_NAME: &str = "AGI CLI";
 
 // Active modules, core CLI functionality
+pub mod account_refusal;
 pub mod agent;
 pub mod agent_events;
 pub mod agents;
@@ -8164,6 +8165,11 @@ async fn run_cli(mut cli: Cli) -> Result<()> {
         )
         .await
         .unwrap_or_default();
+        if let Some(refusal) = tier_resolution.account_unavailable.clone() {
+            // Auto routing is a managed route, and the account cannot use one:
+            // stop with the notice rather than route a turn into the refusal.
+            return Err(errors::CliError::account_unavailable(refusal).into());
+        }
         if tier_resolution.needs_reauth && jwt.is_some() {
             eprintln!(
                 "{}",

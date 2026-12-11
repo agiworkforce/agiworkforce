@@ -358,6 +358,11 @@ impl UsageFetchError {
 /// The `{ error: { code, message } }` body every API error carries. An empty or
 /// unparseable body just means there is no detail to add.
 fn entitlement_detail(body: &str) -> Option<String> {
+    // A refused account reads with its heading and the page that resolves it,
+    // not as the bare sentence a missing scope would also send.
+    if let Some(refusal) = crate::account_refusal::AccountRefusal::from_api_body(body) {
+        return Some(refusal.render());
+    }
     let parsed: serde_json::Value = serde_json::from_str(body).ok()?;
     let message = parsed.get("error")?.get("message")?.as_str()?.trim();
     (!message.is_empty()).then(|| message.to_string())
@@ -1645,6 +1650,18 @@ mod tests {
             assert_eq!(unavailable_lines(&message).len(), 2);
         }
         assert!(!tier_cache::status_invalidates_tier(500));
+    }
+
+    #[test]
+    fn a_suspended_account_reads_its_heading_and_page_not_a_bare_sentence() {
+        let body = r#"{"error":{"code":"ACCOUNT_UNAVAILABLE","message":"Your account has been suspended.","details":{"reason":"suspended","recoveryPath":"/appeal"}}}"#;
+        let shown = UsageFetchError::EntitlementChanged {
+            status: 403,
+            detail: entitlement_detail(body),
+        }
+        .to_string();
+        assert!(shown.starts_with("This account is suspended\nYour account has been suspended.\nAppeal this suspension: "), "{shown}");
+        assert!(!shown.contains("agi login"), "{shown}");
     }
 
     /// A revoked account and a missing scope both answer 403, so the server's

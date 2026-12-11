@@ -163,10 +163,7 @@ pub async fn submit(client: &CloudClient, body: &serde_json::Value) -> Result<Pu
         });
     }
     if !reply.is_success() {
-        return Err(CloudError::Api {
-            status: reply.status,
-            message: crate::schedules::api_error_message(&reply.body),
-        });
+        return Err(CloudError::from_reply(reply.status, &reply.body));
     }
     serde_json::from_str(&reply.body).map_err(|error| CloudError::Decode(error.to_string()))
 }

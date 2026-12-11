@@ -365,6 +365,19 @@ fn map_llm_error(err: LlmError) -> anyhow::Error {
             retry_after,
             ..
         } => CliError::usage_limit(code, message, recovery_href, retry_after).into(),
+        LlmError::AccountUnavailable {
+            reason,
+            message,
+            recovery_path,
+            ..
+        } => CliError::account_unavailable(crate::account_refusal::AccountRefusal::from_notice(
+            agiworkforce_llm::AccountRefusalNotice {
+                reason,
+                message,
+                recovery_path,
+            },
+        ))
+        .into(),
         LlmError::UnsupportedInput { provider, message } => CliError::stream_failure(
             provider,
             message,
@@ -1104,15 +1117,23 @@ fn renews_session_before_turn(provider: &Provider) -> bool {
 }
 
 /// Renew an expiring managed session before anything reads the plan or sends
-/// with its credential.
-pub(crate) async fn renew_managed_session_before_turn(provider: &Provider) {
+/// with its credential. A server that refuses the account itself ends the turn
+/// here: sending on the stale credential would be answered as a session that
+/// ended, which a new sign-in cannot fix.
+pub(crate) async fn renew_managed_session_before_turn(provider: &Provider) -> Result<(), CliError> {
+    use crate::app_server::account::RenewalStop;
     // Nothing to renew without a stored credential, and renewing takes the
     // device-session lock.
     if !renews_session_before_turn(provider) || crate::tier_cache::load_jwt().is_none() {
-        return;
+        return Ok(());
     }
-    if let Some(reason) = crate::app_server::account::renew_managed_session_if_expiring().await {
-        tracing::debug!("[streaming] session renewal before the turn: {reason}");
+    match crate::app_server::account::renew_managed_session_if_expiring_checked().await {
+        Some(RenewalStop::Account(refusal)) => Err(CliError::account_unavailable(refusal)),
+        Some(RenewalStop::Other(reason)) => {
+            tracing::debug!("[streaming] session renewal before the turn: {reason}");
+            Ok(())
+        }
+        None => Ok(()),
     }
 }
 
@@ -1138,7 +1159,7 @@ pub async fn stream_completion(
     let client = client_for_provider(provider)?.clone();
     let temperature = config.default.temperature;
 
-    renew_managed_session_before_turn(provider).await;
+    renew_managed_session_before_turn(provider).await?;
 
     let api_key = resolve_key(config, provider).map_err(|error| {
         match super::provider_dispatch::resolve_turn_route(
@@ -2255,6 +2276,7 @@ mod tests {
     /// is asked.
     struct DeviceDeployment {
         me_answer: Arc<Mutex<MeAnswer>>,
+        suspended: Arc<std::sync::atomic::AtomicBool>,
         refresh_hits: Arc<AtomicUsize>,
         me_hits: Arc<AtomicUsize>,
         chat_hits: Arc<AtomicUsize>,
@@ -2270,6 +2292,7 @@ mod tests {
 
             let (stale, renewed) = (session_token("stale"), session_token("renewed"));
             let me_answer = Arc::new(Mutex::new(plan));
+            let suspended = Arc::new(std::sync::atomic::AtomicBool::new(false));
             let (refresh_hits, me_hits, chat_hits) = (
                 Arc::new(AtomicUsize::new(0)),
                 Arc::new(AtomicUsize::new(0)),
@@ -2278,6 +2301,7 @@ mod tests {
             let router = {
                 let (stale, renewed) = (stale.clone(), renewed.clone());
                 let answer = Arc::clone(&me_answer);
+                let suspended = Arc::clone(&suspended);
                 let (refresh, me, chat) = (
                     Arc::clone(&refresh_hits),
                     Arc::clone(&me_hits),
@@ -2287,9 +2311,26 @@ mod tests {
                     move |uri: axum::http::Uri, headers: axum::http::HeaderMap| {
                         let (stale, renewed) = (stale.clone(), renewed.clone());
                         let answer = Arc::clone(&answer);
+                        let suspended = Arc::clone(&suspended);
                         let (refresh, me, chat) =
                             (Arc::clone(&refresh), Arc::clone(&me), Arc::clone(&chat));
                         async move {
+                            // The refusal each route of the real deployment sends
+                            // for a suspended account: the device routes carry an
+                            // absolute address, the API and gateway a path.
+                            let standing = suspended.load(Ordering::SeqCst);
+                            let origin = std::env::var("AGIWORKFORCE_API_BASE").unwrap_or_default();
+                            let api_refusal = |code: &str| {
+                                (
+                                    axum::http::StatusCode::FORBIDDEN,
+                                    Json(serde_json::json!({"error": {
+                                        "code": code,
+                                        "message": "Your account has been suspended.",
+                                        "details": {"reason": "suspended", "recoveryPath": "/appeal"},
+                                    }})),
+                                )
+                                    .into_response()
+                            };
                             let bearer = headers
                                 .get("authorization")
                                 .and_then(|value| value.to_str().ok())
@@ -2299,6 +2340,17 @@ mod tests {
                             match uri.path() {
                                 "/api/auth/device/refresh" => {
                                     refresh.fetch_add(1, Ordering::SeqCst);
+                                    if standing {
+                                        return (
+                                            axum::http::StatusCode::FORBIDDEN,
+                                            Json(serde_json::json!({
+                                                "error": "account_unavailable",
+                                                "error_description": "Your account has been suspended.",
+                                                "recovery_url": format!("{origin}/appeal"),
+                                            })),
+                                        )
+                                            .into_response();
+                                    }
                                     Json(serde_json::json!({
                                         "access_token": renewed,
                                         "refresh_token": "refresh-renewed",
@@ -2313,6 +2365,7 @@ mod tests {
                                         _ if bearer == stale => {
                                             axum::http::StatusCode::UNAUTHORIZED.into_response()
                                         }
+                                        _ if standing => api_refusal("ACCOUNT_UNAVAILABLE"),
                                         MeAnswer::Rejecting => {
                                             axum::http::StatusCode::UNAUTHORIZED.into_response()
                                         }
@@ -2328,6 +2381,9 @@ mod tests {
                                 }
                                 path if path.ends_with("/chat/completions") => {
                                     chat.fetch_add(1, Ordering::SeqCst);
+                                    if standing {
+                                        return api_refusal("account_unavailable");
+                                    }
                                     axum::http::StatusCode::BAD_REQUEST.into_response()
                                 }
                                 _ => axum::http::StatusCode::NOT_FOUND.into_response(),
@@ -2355,12 +2411,19 @@ mod tests {
             .expect("store the lapsed session");
             Self {
                 me_answer,
+                suspended,
                 refresh_hits,
                 me_hits,
                 chat_hits,
                 renewed,
                 server,
             }
+        }
+
+        /// The account is suspended from now on: every route refuses it.
+        fn suspend(&self) {
+            self.suspended
+                .store(true, std::sync::atomic::Ordering::SeqCst);
         }
 
         fn answer(&self, answer: MeAnswer) {
@@ -2479,6 +2542,96 @@ mod tests {
         assert_eq!(deployment.chat_requests(), 0);
 
         deployment.server.abort();
+    }
+
+    /// A suspended account is told what happened and where to appeal wherever
+    /// the CLI meets the refusal on a turn: at the renewal that precedes it,
+    /// at the plan read, and at the chat request itself. None of them sends the
+    /// reader to a sign-in, retries, or lets a request on a stale credential
+    /// leave; and the renewal's credential is kept, since the account may be
+    /// restored.
+    #[tokio::test]
+    async fn a_suspended_account_stops_every_managed_call_with_its_notice() {
+        use crate::models::ManagedRouteOrigin::{Chosen, Resumed};
+
+        if crate::tier_cache::test_fixture::rerun_in_isolated_home(
+            "models::streaming::tests::a_suspended_account_stops_every_managed_call_with_its_notice",
+        ) {
+            return;
+        }
+
+        let deployment = DeviceDeployment::start(MeAnswer::Plan("pro"), 7 * 24 * 3600).await;
+        let notice = |error: &anyhow::Error, heading: &str, action: &str| {
+            let shown = crate::errors::terminal_text(error);
+            let cli = cli_error(error);
+            assert!(matches!(cli, CliError::AccountUnavailable(_)), "{shown}");
+            assert!(!cli.is_retryable(), "{shown}");
+            let mut lines = shown.lines();
+            assert_eq!(lines.next(), Some(heading), "{shown}");
+            assert_eq!(
+                lines.next(),
+                Some("Your account has been suspended."),
+                "{shown}"
+            );
+            let page = lines.next().unwrap_or_default();
+            assert!(page.starts_with(&format!("{action}: ")), "{shown}");
+            assert!(page.ends_with("/appeal"), "{shown}");
+            assert!(!shown.contains("agi login"), "{shown}");
+            assert!(!shown.contains("session ended"), "{shown}");
+            page.to_string()
+        };
+        // The device routes name no reason, so the renewal's heading is the
+        // unrecognised one; the API and gateway routes name it.
+        let (device_heading, device_action) =
+            ("This account can\u{2019}t be used right now", "Get help");
+        let (api_heading, api_action) = ("This account is suspended", "Appeal this suspension");
+
+        // Lapsed token, refresh refused for the account: the check that runs
+        // before a turn names the account, and nothing reaches the chat route.
+        deployment.suspend();
+        let ended = can_start(Resumed)
+            .await
+            .expect_err("a suspended account cannot start a turn");
+        let page = notice(&ended, device_heading, device_action);
+        assert_eq!(
+            page,
+            format!(
+                "{device_action}: {}/appeal",
+                std::env::var("AGIWORKFORCE_API_BASE").unwrap()
+            ),
+            "the page is the deployment's own"
+        );
+        assert_eq!(deployment.refreshes(), 1);
+        assert_eq!(deployment.chat_requests(), 0);
+        assert!(
+            crate::tier_cache::load_jwt().is_some(),
+            "the device credential is kept: the account may be restored"
+        );
+
+        // A send does the same, and never sends the request.
+        let sent = managed_send_as(Chosen, &economy_model())
+            .await
+            .expect("a send to a suspended account fails");
+        notice(&sent, device_heading, device_action);
+        assert_eq!(deployment.chat_requests(), 0);
+        deployment.server.abort();
+
+        // A credential the server still honours reaches the chat route, and its
+        // 403 is read as the account's standing, not as a failure to retry.
+        crate::tier_cache::forget_process_tier_read();
+        crate::tier_cache::invalidate_tier_cache();
+        let live = DeviceDeployment::start(MeAnswer::Plan("pro"), 7 * 24 * 3600).await;
+        can_start(Resumed)
+            .await
+            .expect("an active account renews and starts");
+        assert_eq!(live.chat_requests(), 0);
+        live.suspend();
+        let refused = managed_send_as(Chosen, &economy_model())
+            .await
+            .expect("a send to a suspended account fails");
+        notice(&refused, api_heading, api_action);
+        assert_eq!(live.chat_requests(), 1, "the chat route said so once");
+        live.server.abort();
     }
 
     /// A renewal changes the credential, not the account: the plan this
@@ -3179,6 +3332,35 @@ mod tests {
             .contains("This credential is not bound to an AGI client."));
         assert!(!failure.retryable);
         assert_eq!(failure.provider.as_deref(), Some("managed_cloud"));
+    }
+
+    /// The chat gateway's 403 for a refused account reaches the terminal with
+    /// the heading, the server's sentence and the page, whichever way the
+    /// gateway spells the code, and the turn is not a failure to retry.
+    #[test]
+    fn a_refused_account_reaches_the_terminal_with_its_heading_and_page() {
+        for code in ["account_unavailable", "ACCOUNT_UNAVAILABLE"] {
+            let body = format!(
+                r#"{{"error":{{"code":"{code}","message":"Your account has been suspended.","details":{{"reason":"suspended","recoveryPath":"/appeal"}}}}}}"#
+            );
+            let error = map_llm_error(agiworkforce_llm::classify_error_response(
+                "managed_cloud",
+                "owned-model",
+                403,
+                None,
+                &body,
+            ));
+            let cli = error.downcast_ref::<CliError>().expect("CLI error");
+            assert!(matches!(cli, CliError::AccountUnavailable(_)), "{cli}");
+            assert!(!cli.is_retryable());
+            let shown = crate::errors::terminal_text(&error);
+            assert!(shown.starts_with("This account is suspended\nYour account has been suspended.\nAppeal this suspension: "), "{shown}");
+            assert!(shown.contains("/appeal"), "{shown}");
+            assert!(!shown.contains("HTTP 403"), "{shown}");
+            assert!(!shown.contains("[managed_cloud]"), "{shown}");
+            assert!(!shown.contains("agi login"), "{shown}");
+            assert_eq!(cli.turn_failure().provider, None);
+        }
     }
 
     #[test]

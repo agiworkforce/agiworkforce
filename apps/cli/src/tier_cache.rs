@@ -710,6 +710,11 @@ pub struct TierResolution {
     /// The server stated a plan key the catalog does not name. Managed paths
     /// refuse with it; nothing reads the account as Free.
     pub unrecognised_plan: Option<UnrecognisedPlan>,
+    /// The server answered 403 because the account itself is locked,
+    /// mid-recovery, suspended or deleted. That is not a plan that could not be
+    /// read and not a session that ended: signing in again reaches the same
+    /// refusal.
+    pub account_unavailable: Option<crate::account_refusal::AccountRefusal>,
 }
 
 /// The resolved tier (from cache or network).
@@ -951,6 +956,15 @@ async fn fetch_user_tier_for(context: &ManagedRequestContext) -> TierResolution 
                 }
             })
             .unwrap_or_default(),
+        Ok(Err(FetchError::AccountUnavailable(refusal))) => context
+            .with_current_token(|| {
+                invalidate_tier_cache();
+                TierResolution {
+                    account_unavailable: Some(refusal),
+                    ..TierResolution::default()
+                }
+            })
+            .unwrap_or_default(),
         Ok(Err(FetchError::Other(error))) => {
             tracing::debug!("[tier_cache] tier fetch failed: {error}");
             TierResolution::default()
@@ -979,6 +993,9 @@ pub(crate) struct PlanRead {
     /// plan this build cannot judge, not a plan it could not read, so the
     /// server judges the request.
     pub(crate) unrecognised_plan: bool,
+    /// The server refused the account itself, so a send is not waiting on a
+    /// connection or on a new sign-in: neither changes the refusal.
+    pub(crate) account_unavailable: Option<crate::account_refusal::AccountRefusal>,
 }
 
 impl From<TierResolution> for PlanRead {
@@ -987,6 +1004,7 @@ impl From<TierResolution> for PlanRead {
             tier: resolution.cached.map(|cached| cached.tier),
             needs_reauth: resolution.needs_reauth,
             unrecognised_plan: resolution.unrecognised_plan.is_some(),
+            account_unavailable: resolution.account_unavailable,
         }
     }
 }
@@ -1117,6 +1135,7 @@ pub(crate) async fn reread_tier_before_refusal() -> Option<PlanRead> {
 #[derive(Debug)]
 enum FetchError {
     Unauthorized,
+    AccountUnavailable(crate::account_refusal::AccountRefusal),
     Other(anyhow::Error),
 }
 
@@ -1142,6 +1161,18 @@ async fn fetch_tier_from_api(url: &str, jwt: &str) -> Result<MeApiResponse, Fetc
 
     if resp.status().as_u16() == 401 {
         return Err(FetchError::Unauthorized);
+    }
+
+    if resp.status().as_u16() == 403 {
+        let refusal = resp
+            .text()
+            .await
+            .ok()
+            .and_then(|body| crate::account_refusal::AccountRefusal::from_api_body(&body));
+        return Err(match refusal {
+            Some(refusal) => FetchError::AccountUnavailable(refusal),
+            None => FetchError::Other(anyhow::anyhow!("tier API returned HTTP 403")),
+        });
     }
 
     if !resp.status().is_success() {
@@ -1792,6 +1823,45 @@ mod tests {
             owner: cache_owner(base, jwt.as_deref()),
             jwt,
             base: base.to_string(),
+        }
+    }
+
+    /// A suspended account answers the plan read with the 403 refusal. That is
+    /// the account's standing, not a plan that could not be read and not a
+    /// session that ended, so it keeps its heading and page.
+    #[tokio::test]
+    async fn a_plan_read_refused_for_the_account_keeps_the_refusal() {
+        use axum::{http::StatusCode, response::IntoResponse, routing::get, Json, Router};
+
+        let router = Router::new().route(
+            "/api/me",
+            get(|| async {
+                (
+                    StatusCode::FORBIDDEN,
+                    Json(serde_json::json!({"error": {
+                        "code": "ACCOUNT_UNAVAILABLE",
+                        "message": "Your account has been suspended.",
+                        "details": {"reason": "suspended", "recoveryPath": "/appeal"},
+                    }})),
+                )
+                    .into_response()
+            }),
+        );
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+            .await
+            .expect("bind the plan fixture");
+        let address = listener.local_addr().expect("fixture address");
+        let server = tokio::spawn(async move {
+            axum::serve(listener, router).await.expect("serve fixture");
+        });
+        let refused = fetch_tier_from_api(&format!("http://{address}/api/me"), "jwt").await;
+        server.abort();
+        match refused {
+            Err(FetchError::AccountUnavailable(refusal)) => {
+                assert_eq!(refusal.title(), "This account is suspended");
+                assert!(refusal.recovery_url().ends_with("/appeal"));
+            }
+            other => panic!("expected the account refusal, got {other:?}"),
         }
     }
 

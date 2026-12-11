@@ -59,7 +59,9 @@ pub enum DeviceCodePoll {
     Pending,
     SlowDown,
     TermsRequired(String),
-    AccountUnavailable(String),
+    /// The account is locked, mid-recovery, suspended or deleted. Waiting
+    /// longer or signing in again reaches the same refusal, so the caller stops.
+    AccountUnavailable(crate::account_refusal::AccountRefusal),
     Denied,
     Expired,
 }
@@ -192,11 +194,10 @@ fn refused_poll(status: reqwest::StatusCode, body: &serde_json::Value) -> Device
         (_, "terms_acceptance_required") => DeviceCodePoll::TermsRequired(
             server_sentence(body, "acceptance_url").unwrap_or_default(),
         ),
-        (_, "account_unavailable") => DeviceCodePoll::AccountUnavailable(
-            server_sentence(body, "error_description")
-                .filter(|value| !value.trim().is_empty())
-                .unwrap_or_else(|| "This AGI account cannot sign in right now.".to_string()),
-        ),
+        (_, "account_unavailable") => {
+            crate::account_refusal::AccountRefusal::from_device_value(body)
+                .map_or(DeviceCodePoll::Pending, DeviceCodePoll::AccountUnavailable)
+        }
         (_, "access_denied") => DeviceCodePoll::Denied,
         (_, "expired_token") | (_, "invalid_grant") => DeviceCodePoll::Expired,
         _ => DeviceCodePoll::Pending,
@@ -206,6 +207,9 @@ fn refused_poll(status: reqwest::StatusCode, body: &serde_json::Value) -> Device
 pub enum DeviceSessionRenewal {
     Renewed(crate::auth::AuthEntry),
     Refused(Option<String>),
+    /// The account is locked, mid-recovery, suspended or deleted: the refresh
+    /// credential is intact, and nothing a device does changes the refusal.
+    AccountUnavailable(crate::account_refusal::AccountRefusal),
     /// The refresh credential is gone for good (invalid_grant): revoked on the
     /// web, replaced, or ended by a security change. Kept, it would fail every
     /// call while the account still looked signed in.
@@ -266,6 +270,9 @@ fn renewal_refusal(status: reqwest::StatusCode, body: &serde_json::Value) -> Dev
         && body.get("error").and_then(|value| value.as_str()) == Some("invalid_grant")
     {
         return DeviceSessionRenewal::Revoked;
+    }
+    if let Some(refusal) = crate::account_refusal::AccountRefusal::from_device_value(body) {
+        return DeviceSessionRenewal::AccountUnavailable(refusal);
     }
     DeviceSessionRenewal::Refused(server_sentence(body, "error_description"))
 }
@@ -369,8 +376,45 @@ mod renewal_refusal_tests {
             &serde_json::json!({ "error": "account_unavailable", "error_description": HOSTILE }),
         );
         match refused {
-            DeviceSessionRenewal::Refused(Some(reason)) => assert_clean(&reason),
-            _ => panic!("expected a refusal sentence"),
+            DeviceSessionRenewal::AccountUnavailable(refusal) => assert_clean(refusal.sentence()),
+            _ => panic!("expected the account refusal"),
+        }
+    }
+
+    #[test]
+    fn a_suspended_account_is_refused_with_its_page_not_as_a_terms_gate() {
+        let suspended = serde_json::json!({
+            "error": "account_unavailable",
+            "error_description": "Your account has been suspended.",
+            "recovery_url": "http://localhost:3100/appeal",
+        });
+        for status in [StatusCode::FORBIDDEN, StatusCode::BAD_REQUEST] {
+            match renewal_refusal(status, &suspended) {
+                DeviceSessionRenewal::AccountUnavailable(refusal) => {
+                    assert!(refusal.render().contains("http://localhost:3100/appeal"));
+                    assert!(refusal
+                        .render()
+                        .contains("Your account has been suspended."));
+                }
+                _ => panic!("expected the account refusal at {status}"),
+            }
+        }
+    }
+
+    #[test]
+    fn a_device_poll_that_meets_a_suspension_stops_the_wait_with_the_page() {
+        match super::refused_poll(
+            StatusCode::FORBIDDEN,
+            &serde_json::json!({
+                "error": "account_unavailable",
+                "error_description": "Your account has been suspended.",
+                "recovery_url": "https://agiworkforce.com/appeal",
+            }),
+        ) {
+            super::DeviceCodePoll::AccountUnavailable(refusal) => {
+                assert!(refusal.render().contains("https://agiworkforce.com/appeal"));
+            }
+            _ => panic!("expected the account refusal"),
         }
     }
 
@@ -380,7 +424,7 @@ mod renewal_refusal_tests {
             StatusCode::FORBIDDEN,
             &serde_json::json!({ "error": "account_unavailable", "error_description": HOSTILE }),
         ) {
-            super::DeviceCodePoll::AccountUnavailable(reason) => assert_clean(&reason),
+            super::DeviceCodePoll::AccountUnavailable(refusal) => assert_clean(refusal.sentence()),
             _ => panic!("expected the account refusal"),
         }
         match super::refused_poll(
@@ -531,7 +575,9 @@ pub async fn device_code_login(api_base: &str) -> Result<crate::auth::AuthEntry>
                     }
                 }
             }
-            DeviceCodePoll::AccountUnavailable(reason) => anyhow::bail!(reason),
+            DeviceCodePoll::AccountUnavailable(refusal) => {
+                return Err(crate::errors::CliError::account_unavailable(refusal).into())
+            }
             DeviceCodePoll::Denied => {
                 anyhow::bail!(sign_in_retry("The sign-in was denied in the browser."))
             }
