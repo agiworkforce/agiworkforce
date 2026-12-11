@@ -46,7 +46,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Where to find it:** Workspace console > Records > Audit > "Create key" (creates a service principal with the first workspace API key); list and disable under Workspace console > Identity > "Service principals" (labels found in the code)
 - **Needs:** a workspace admin account on a workspace that allows workspace API keys (Team or Enterprise)
 - **Steps:**
-  1. Sign in as a workspace admin and open the workspace console (Settings > Workspace > "Workspace administration").
+  1. Sign in as a workspace admin and open the workspace console (Settings > Account > Workspace > "Workspace administration").
   2. Open Records > Audit and find the "Workspace API keys" card.
   3. Enter a name, choose scopes, then click "Create key"; copy the key shown once.
   4. Open Identity and find the "Service principals" list; check the new principal and its permissions.
@@ -106,10 +106,10 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** An owner can set a spend cap that the API enforces.
 - **Code:** done. Evidence moved: apps/web/features/workspace-console/components/WorkspaceUsageAnalytics.tsx:377; apps/web/features/workspace-console/components/WorkspaceSpendLimit.tsx:60 (quoted code not found in the file now); apps/web/app/api/settings/organization/spend-limit/route.ts:183
-- **Where to find it:** Settings > Workspace > "Workspace administration" > Usage > "Monthly spend limit" (labels found in the code)
+- **Where to find it:** Settings > Account > Workspace > "Workspace administration" > Usage > "Monthly spend limit" (labels found in the code)
 - **Needs:** a workspace owner account on a workspace
 - **Steps:**
-  1. Open Settings, choose the "Workspace" pane and click "Workspace administration".
+  1. Open Settings, choose the Account > "Workspace" pane and click "Workspace administration".
   2. Open Records > Usage and scroll to "Monthly spend limit".
   3. Enter a cap, choose "Notify" or "Block" under "Spend limit enforcement", then click "Set limit".
   4. Read the usage meter ("% of the monthly limit used") and check the cap shows.

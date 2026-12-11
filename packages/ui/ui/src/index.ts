@@ -242,6 +242,11 @@ export {
   isSettingsNavKey,
   SETTINGS_NAV_GROUPS,
   SETTINGS_NAV_GROUPS_WEB,
+  SETTINGS_NAV_GROUPS_WEB_RAIL,
+  SETTINGS_NAV_GROUP_ID_ACCOUNT,
+  SETTINGS_NAV_GROUP_ID_CUSTOMIZE,
+  SETTINGS_NAV_GROUP_ID_HELP,
+  SETTINGS_NAV_GROUP_ID_PREFERENCES,
   SETTINGS_NAV_GROUP_CUSTOMIZE,
   SETTINGS_NAV_GROUP_DESKTOP,
   SETTINGS_NAV_GROUP_DESKTOP_APP,
@@ -251,6 +256,7 @@ export {
   type SettingsNavGroup,
   type SettingsNavGroupResolved,
   type SettingsNavItem,
+  type SettingsNavPart,
   type SettingsNavKey,
 } from './settings-nav';
 export {

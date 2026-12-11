@@ -1975,6 +1975,39 @@ const V31_SECTIONS: ChatSystemPromptSections = {
   ),
 };
 
+/**
+ * v32 is v31 with the phone's Settings named as it is grouped from 2026-12-04
+ * (D-2026-12-04-02): Memory, Personalization, Connectors and Capabilities sit
+ * under Customize, Privacy under Data controls, Usage and the plan section
+ * under Account, and Help Center in the menu behind the info button. An older
+ * build still lists them on Settings itself, and the server cannot tell which
+ * build is asking, so both lines name the parent and say that search finds
+ * each by name. Every turn that is not on the phone renders as v26.
+ */
+const V32_SECTIONS: ChatSystemPromptSections = {
+  ...V31_SECTIONS,
+  settings_help_mobile:
+    'You cannot change settings, connect apps or install anything yourself. Tell the user where ' +
+    'to do it in Settings. Under Customize: Memory for memory and past-chat search; ' +
+    'Personalization for their name, custom instructions and response style; Connectors for ' +
+    'connected apps; and Capabilities for code execution and tool approvals. Under Data ' +
+    'controls: Privacy for data and training controls. In an older app version these are rows ' +
+    'of Settings itself, and the search field at the top of Settings finds each by name. They ' +
+    'pick the model with the model picker, turn on features such as Deep Research or running ' +
+    'code for a message from the composer where their plan includes them, and can use a ' +
+    'temporary chat to keep a conversation out of their history and memory.',
+  account_help_mobile: (V31_SECTIONS['account_help_mobile'] ?? '').replace(
+    'point them to Usage in Settings, or to the Settings section that shows their plan, listed ' +
+      'as Plan or Subscription depending on the app version; for other questions about using ' +
+      'AGI Workforce, point them to Help Center in Settings.',
+    'point them to Account in Settings, which holds Usage and the section that shows their ' +
+      'plan, listed as Plan or Subscription depending on the app version; in an older app ' +
+      'version these are rows of Settings itself. For other questions about using AGI ' +
+      'Workforce, point them to Help Center, in the menu behind the info button at the top of ' +
+      'Settings or, in an older app version, a row of Settings.',
+  ),
+};
+
 export const CHAT_SYSTEM_PROMPT_VERSIONS: readonly ChatSystemPromptVersion[] = [
   { version: 1, sections: V1_SECTIONS },
   { version: 2, sections: V2_SECTIONS },
@@ -2007,6 +2040,7 @@ export const CHAT_SYSTEM_PROMPT_VERSIONS: readonly ChatSystemPromptVersion[] = [
   { version: 29, sections: V29_SECTIONS },
   { version: 30, sections: V30_SECTIONS },
   { version: 31, sections: V31_SECTIONS },
+  { version: 32, sections: V32_SECTIONS },
 ];
 
 /** The version the chat route serves unless a variant or a rollout picks another. */

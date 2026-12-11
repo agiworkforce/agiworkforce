@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "release": {
-    "policyVersion": 68,
+    "policyVersion": 69,
     "records": [
       {
         "version": 1,
@@ -631,6 +631,14 @@
           "verdict": "held",
           "measuredOn": "2026-12-08"
         }
+      },
+      {
+        "version": 69,
+        "artifact": "prompt",
+        "id": "chat.system@32",
+        "channel": "internal",
+        "effectiveOn": "2026-12-04",
+        "reason": "chat.system@31 with only the phone's two Settings lines changed: from D-2026-12-04-02 AGI Mobile groups Settings into a short list, so Memory, Personalization, Connectors and Capabilities sit under Customize, Privacy under Data controls, Usage and the plan section under Account, and Help Center in the menu behind the info button. An older build still lists them on Settings itself and the server cannot tell which build is asking, so both lines name the parent, say an older version lists them on Settings, and say Settings search finds each by name. A turn with web or account Settings guidance, the only guidance the eval harness renders (tools/evals/src/chat-prompt.ts), renders byte-identical to chat.system@26, which a deterministic test checks. It enters on internal and takes no customer traffic until a canary advance carries an eval quality signal"
       }
     ]
   },

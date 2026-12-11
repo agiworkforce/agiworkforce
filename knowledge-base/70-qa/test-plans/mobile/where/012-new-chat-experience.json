@@ -44,7 +44,7 @@
    "Open the drawer and tap New chat.",
    "Look at the greeting at the top of the new chat, which should read with your name, for example Good morning, <name>."
   ],
-  "where": "Drawer > Settings > Personalization > Nickname (type your name), then Drawer > New chat"
+  "where": "Drawer > Settings > Customize > Personalization > Nickname (type your name), then Drawer > New chat"
  },
  "S12.03": {
   "labels": [
@@ -66,7 +66,7 @@
    "Open the drawer and tap New chat.",
    "Look at the greeting: it should be a plain time-of-day phrase such as Good morning with no name and no personal details."
   ],
-  "where": "Drawer > Settings > Personalization > Nickname (clear the field), then Drawer > New chat"
+  "where": "Drawer > Settings > Customize > Personalization > Nickname (clear the field), then Drawer > New chat"
  },
  "S12.05": {
   "labels": [],

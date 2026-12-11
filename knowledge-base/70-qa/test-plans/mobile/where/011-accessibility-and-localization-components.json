@@ -35,11 +35,11 @@
   "steps": [
    "Open Settings from the side menu.",
    "Turn on VoiceOver and use the heading navigation (VO + Command + H) to move between section titles.",
-   "Confirm the section names Device, Assistant, Cloud and Support are reached as headings.",
-   "Open a settings page such as Settings > Device > General and check its page title is a heading.",
+   "Confirm the Settings title at the top is reached as a heading (the home list has no section titles now).",
+   "Open a settings page such as Settings > General and check its page title is a heading.",
    "Compare with Expected: each screen has a top heading and sections are headings."
   ],
-  "where": "Settings > Device (section title), then the other section titles Assistant, Cloud, Support"
+  "where": "Settings (the title at the top), then a page title such as General"
  },
  "S11.05": {
   "labels": [
@@ -60,14 +60,14 @@
   "note": "The walkthrough is a modal with accessibilityViewIsModal; the code shows Dismiss and Skip buttons, and onRequestClose is wired to skip, so Escape should be the same as Skip.",
   "reachable": "yes",
   "steps": [
-   "Open Settings, go to the Remote control section and tap Connections.",
+   "Open Settings, tap AGI Code, then tap Remote control.",
    "Tap \"Open Remote\" (or \"Pair a computer\" if not paired).",
    "On the Remote screen, tap the help icon labelled \"Show companion walkthrough\".",
    "Check that the walkthrough opens as a full-screen dialog with focus inside it; press Tab (or swipe with VoiceOver) and confirm focus stays inside.",
    "Press Escape (or use the \"Skip walkthrough\" button) and confirm the dialog closes.",
    "Compare with Expected: focus moves into the dialog, stays there, and Escape closes it."
   ],
-  "where": "Settings > Cloud > Remote control > Connections (row \"Open Remote\" or \"Pair a computer\"), then the Remote screen, then the help button \"Show companion walkthrough\""
+  "where": "Settings > AGI Code > Remote control (row \"Open Remote\" or \"Pair a computer\"), then the Remote screen, then the help button \"Show companion walkthrough\""
  },
  "S11.06": {
   "labels": [],
@@ -135,12 +135,12 @@
   "reachable": "yes",
   "steps": [
    "Change the device text size to a larger setting (the system Text Size or Larger Text option).",
-   "Reopen the app and go to Settings > Device > Appearance.",
+   "Reopen the app and go to Settings > General > Appearance.",
    "Check that the row labels and values wrap or stay on one line, with values capped at about 200%.",
    "Open the chat list (Chats) and check the header title and subtitle are still readable.",
    "Compare with Expected: text grows up to about 200% and nothing is cut off."
   ],
-  "where": "Settings > Device > Appearance (the text size comes from the device's own text-size setting, not an in-app control)"
+  "where": "Settings > General > Appearance (the text size comes from the device's own text-size setting, not an in-app control)"
  },
  "S11.14": {
   "labels": [],
@@ -174,13 +174,13 @@
   "note": "Live voice is also available inside a chat through the chat voice composer, but I did not confirm the button that starts it.",
   "reachable": "yes",
   "steps": [
-   "Open Settings > Device > Voice.",
+   "Open Settings > Voice.",
    "Tap \"Open Voice Companion\" (this row appears only when the on-device recognizer is available).",
    "Start a voice conversation and speak.",
    "Tap the captions button (labelled \"Show captions\" or \"Hide captions\") in the voice bar.",
    "Compare with Expected: spoken words appear as live captions while the conversation runs."
   ],
-  "where": "Settings > Device > Voice > \"Open Voice Companion\", then the live voice bar button \"Show captions\" / \"Hide captions\""
+  "where": "Settings > Voice > \"Open Voice Companion\", then the live voice bar button \"Show captions\" / \"Hide captions\""
  },
  "S11.16": {
   "labels": [
@@ -193,13 +193,13 @@
   "note": "The code shows the transcript while captions are on, but I did not confirm that the voice turns are saved into the chat history.",
   "reachable": "yes",
   "steps": [
-   "Open Settings > Device > Voice and tap \"Open Voice Companion\".",
+   "Open Settings > Voice and tap \"Open Voice Companion\".",
    "Turn captions on (\"Show captions\") and have a short spoken exchange.",
    "Read the transcript area (testID live-voice-transcript) that lists each turn.",
    "Go back to the chat that the voice session came from and look for the conversation text.",
    "Compare with Expected: a readable text transcript is kept with the chat."
   ],
-  "where": "Settings > Device > Voice > \"Open Voice Companion\", then the live transcript shown under the voice bar when captions are on"
+  "where": "Settings > Voice > \"Open Voice Companion\", then the live transcript shown under the voice bar when captions are on"
  },
  "S11.19": {
   "labels": [
@@ -212,13 +212,13 @@
   "note": "The code applies the right-to-left layout through applyLayoutDirection; I did not confirm which languages are offered or whether a restart is needed.",
   "reachable": "yes",
   "steps": [
-   "Open Settings > Device > General.",
+   "Open Settings > General.",
    "Tap \"App language\" and choose a right-to-left language.",
    "Go back and look at the app layout: menus, rows and text should mirror (text aligned to the right, start and end swapped).",
    "If the layout does not change, check whether the app asks you to restart it.",
    "Compare with Expected: the whole layout mirrors correctly."
   ],
-  "where": "Settings > Device > General > \"App language\""
+  "where": "Settings > General > \"App language\""
  },
  "S11.20": {
   "labels": [],
@@ -263,13 +263,13 @@
   "note": "Dates are formatted with the device locale in cloud-usage; the context-window number is formatted by Intl in plans.",
   "reachable": "yes",
   "steps": [
-   "Open Settings and go to the Cloud section, then tap Usage.",
+   "Open Settings, tap Account, then tap Usage.",
    "Look at any date shown, such as \"Expires ...\" or \"Next expiry ...\".",
    "Look at the numbers, such as counts with thousands separators.",
    "Change the device region or language in the device settings, reopen the screen and compare the date and number format.",
    "Compare with Expected: dates and numbers follow the user's locale."
   ],
-  "where": "Settings > Cloud > Usage"
+  "where": "Settings > Account > Usage"
  },
  "S11.23": {
   "labels": [
@@ -286,12 +286,12 @@
   "note": "Price text comes from the store (nativeIap.priceFor) and is not formatted in the app; the sandbox store may not show prices on a Mac.",
   "reachable": "yes",
   "steps": [
-   "Open Settings and go to the Account section, then tap Subscription.",
-   "Look at the \"Current Plan\" section and any plan button showing a price, such as \"Upgrade \u00b7 price\".",
+   "Open Settings, tap Account, then tap Plan.",
+   "Look at the \"Current Plan\" section and any plan button showing a price, such as \"Upgrade · price\".",
    "Compare the currency symbol and number format with the device region.",
    "Compare with Expected: the price shows the right currency symbol and number format."
   ],
-  "where": "Settings > Account > Subscription"
+  "where": "Settings > Account > Plan"
  },
  "S11.24": {
   "labels": [
@@ -308,12 +308,12 @@
   "note": "Other plural strings are in app/(app)/settings/memory-import.tsx, app/(app)/scan.tsx and ArtifactChangesView.tsx, but their entry screens were not traced.",
   "reachable": "yes",
   "steps": [
-   "Open Settings, go to the Cloud section and tap Reflect.",
+   "Open Settings, tap Customize, then tap Reflect.",
    "Look at the ongoing-work lines that show a follow-up count.",
    "Find a line with exactly one follow-up and one with more than one.",
    "Compare with Expected: \"1 follow-up\" and \"2 follow-ups\" follow the language's plural rules."
   ],
-  "where": "Settings > Cloud > Reflect (the follow-up count line in the recap)"
+  "where": "Settings > Customize > Reflect (the follow-up count line in the recap)"
  },
  "S11.27": {
   "labels": [],

@@ -97,10 +97,10 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** Workspace administrators' policies (feature switches, model policy, retention) restrict what members can use on every surface.
 - **Code:** done. Evidence present: apps/web/features/settings/sections/WorkspacePolicySection.tsx:668; apps/web/app/api/llm/v1/chat/completions/route.ts:433; apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts:3718
-- **Where to find it:** Settings > Workspace > Workspace administration > Policy (labels found in the code)
+- **Where to find it:** Settings > Account > Workspace > Workspace administration > Policy (labels found in the code)
 - **Needs:** an admin account in a workspace and a second account in the same workspace
 - **Steps:**
-  1. Sign in as a workspace owner or admin and open Settings, then Workspace.
+  1. Sign in as a workspace owner or admin and open Settings, then Account > Workspace.
   2. Click Workspace administration, then Policy.
   3. Change a setting such as Zero data retention only and save.
   4. Sign in as a member of the same workspace and check the restricted choice is limited, as Expected says.
@@ -109,11 +109,11 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** Controls restricted to workspace roles (owner/admin) are withheld from other members and refused server-side.
 - **Code:** done. Evidence present: apps/web/features/settings/sections/TeamSection.tsx:428; apps/web/app/api/settings/team/route.ts:162
-- **Where to find it:** Settings > Workspace (labels found in the code)
+- **Where to find it:** Settings > Account > Workspace (labels found in the code)
 - **Needs:** an admin account and a member account in the same workspace
 - **Steps:**
-  1. Sign in as an owner or admin and open Settings, then Workspace; note the Transfer ownership button.
-  2. Sign in as a plain member of the same workspace and open Settings, then Workspace.
+  1. Sign in as an owner or admin and open Settings, then Account > Workspace; note the Transfer ownership button.
+  2. Sign in as a plain member of the same workspace and open Settings, then Account > Workspace.
   3. Check that owner and admin controls (such as Transfer ownership) are not shown.
   4. Compare with Expected; the server refusal cannot be seen from the screen.
 
@@ -245,7 +245,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Steps:**
   1. In the Desktop app, open the composer plus menu and click Use the browser.
   2. Read the dialog text that says every action asks you first.
-  3. Open Settings > Voice and look at the Microphone choice.
+  3. Open Settings > General > Voice and look at the Microphone choice.
   4. Compare with Expected; no microphone permission explanation was found before the system prompt.
 
 ## S78.22 Use-another-model explanation.

@@ -143,9 +143,9 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** Settings let the user view and customise (disable or rebind) keyboard shortcuts.
 - **Code:** done. Evidence present: apps/desktop/electron/settingsStore.ts:37; apps/desktop/electron/appMenu.ts:183
-- **Where to find it:** Settings > General > Keyboard shortcuts > View shortcuts, or Settings > Keyboard (labels found in the code)
+- **Where to find it:** Settings > General > Keyboard shortcuts > View shortcuts, or Settings > General > Keyboard (a part of the General page) (labels found in the code)
 - **Steps:**
-  1. Open Settings and choose General, then find the row labelled Keyboard shortcuts and click View shortcuts (or choose the Keyboard item in the settings list).
+  1. Open Settings and choose General, then find the row labelled Keyboard shortcuts and click View shortcuts (or scroll to the Keyboard part of the General page).
   2. Read the list of shortcuts and search with the field labelled Search shortcuts.
   3. Click the control labelled Change keys for a rebindable shortcut and press a new key combination.
   4. Turn off a shortcut with its on/off switch and look whether the list updates and the key stops working.
@@ -166,9 +166,9 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** The user can set quiet hours during which notifications are held.
 - **Code:** done. Evidence present: apps/web/features/settings/sections/TimeFocusSection.tsx:89; apps/web/features/settings/sections/TimeFocusSection.tsx:92
-- **Where to find it:** Settings > Time and focus > Quiet hours (labels found in the code)
+- **Where to find it:** Settings > Wellbeing > Time and focus > Quiet hours (labels found in the code)
 - **Steps:**
-  1. Open Settings and choose Time and focus.
+  1. Open Settings and choose Wellbeing. Time and focus is the first part of the page.
   2. Find the row labelled Quiet hours and turn on its switch labelled Enable quiet hours.
   3. Set the start and end time using the fields labelled Quiet hours start and Quiet hours end.
   4. Read the note under the row (it says notifications are held, and approvals and failures still arrive) and compare with Expected.

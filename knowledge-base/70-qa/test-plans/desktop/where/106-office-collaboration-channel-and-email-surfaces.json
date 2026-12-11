@@ -15,11 +15,11 @@
   "reachable": "yes",
   "steps": [
    "Sign in and open Settings from the account menu.",
-   "Click 'Slack app' in the Customize group and click 'Add to Slack' under 'Slack workspaces you added' to add the app to a Slack workspace.",
+   "Click Connectors > Slack app and click 'Add to Slack' under 'Slack workspaces you added' to add the app to a Slack workspace.",
    "In Slack, open a direct message with the AGI app (first link your account by messaging the app, as 'Your Slack accounts' says) and send a question.",
    "Look for the assistant's reply in that same direct message and compare with Expected."
   ],
-  "where": "Settings > Slack app > Add to Slack, then in Slack open a direct message with the AGI app"
+  "where": "Settings > Connectors > Slack app > Add to Slack, then in Slack open a direct message with the AGI app"
  },
  "S106.14": {
   "labels": [
@@ -36,12 +36,12 @@
   "note": "The channel policy control is rendered by apps/web/features/slack/components/SlackChannelPolicies.tsx with aria-label 'What AGI may do in'; the visible label text was not confirmed, and the owner's Slack app setup is listed as unfinished in the plan.",
   "reachable": "yes",
   "steps": [
-   "Open Settings, click 'Slack app', and make sure the workspace is listed under 'Slack workspaces you added' (click 'Add to Slack' if not).",
+   "Open Settings, click Connectors > 'Slack app', and make sure the workspace is listed under 'Slack workspaces you added' (click 'Add to Slack' if not).",
    "In Slack, type /invite with the AGI app's name in a channel.",
    "Under the workspace, check the per-channel control labelled 'What AGI may do in' that channel and leave it on a mode that answers.",
    "In that channel, post a message for the agent and watch for the agent's reply or report in the channel. Compare with Expected."
   ],
-  "where": "Settings > Slack app > Slack workspaces you added, then /invite the app to a Slack channel"
+  "where": "Settings > Connectors > Slack app > Slack workspaces you added, then /invite the app to a Slack channel"
  },
  "S106.16": {
   "labels": [
@@ -60,10 +60,10 @@
   "steps": [
    "In a channel where the AGI app has been invited, type a message that mentions the app and asks for a task.",
    "Wait for the reply in the channel thread and check whether it includes a task link in its footer.",
-   "If the task needs a tool, open Settings > Slack app and look under 'Waiting for your approval' for the pending item.",
+   "If the task needs a tool, open Settings > Connectors > Slack app and look under 'Waiting for your approval' for the pending item.",
    "Compare the task created with Expected: the mention should become a task the agent runs."
   ],
-  "where": "In Slack, a channel where the AGI app is invited: @mention the app with a request; then Settings > Slack app > Waiting for your approval if a step needs approval"
+  "where": "In Slack, a channel where the AGI app is invited: @mention the app with a request; then Settings > Connectors > Slack app > Waiting for your approval if a step needs approval"
  },
  "S106.21": {
   "labels": [
@@ -78,9 +78,9 @@
   "steps": [
    "After the app has replied in a channel, look at the sender name and avatar on that reply in Slack.",
    "Confirm the sender is the AGI app's bot user and not your own Slack name.",
-   "Open Settings > Slack app and compare with the list under 'Your Slack accounts' to see which human accounts AGI answers as."
+   "Open Settings > Connectors > Slack app and compare with the list under 'Your Slack accounts' to see which human accounts AGI answers as."
   ],
-  "where": "In Slack, the sender name on the app's replies in a channel or direct message; the linked accounts are listed under 'Your Slack accounts' in Settings > Slack app"
+  "where": "In Slack, the sender name on the app's replies in a channel or direct message; the linked accounts are listed under 'Your Slack accounts' in Settings > Connectors > Slack app"
  },
  "S106.24": {
   "labels": [

@@ -42,7 +42,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Code:** done. Evidence moved: apps/mobile/components/ui/text.tsx:11 (quoted code not found in the file now); apps/web/shared/components/__tests__/theme-contrast.test.ts:1928
 - **Where to find it:** no screen of its own. The 4.5:1 contrast claim needs a contrast meter; the tester can only judge visibly.
 - **Steps:**
-  1. Open Settings > Device > Appearance.
+  1. Open Settings > General > Appearance.
   2. Tap Dark.
   3. Read the bold option names and the grey description lines.
   4. Compare how readable the grey text is with Expected.
@@ -53,7 +53,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Code:** done. Evidence moved: apps/mobile/src/ui/theme/tokens.ts:16 (quoted code not found in the file now); apps/mobile/src/features/onboarding/components/FirstRunDisclosureModal.tsx:199
 - **Where to find it:** no screen of its own.
 - **Steps:**
-  1. Open Settings > Device > Appearance.
+  1. Open Settings > General > Appearance.
   2. Look at the thin lines between the System, Light and Dark rows.
   3. Switch Light and Dark and compare the line strength.
   4. Compare the lines with Expected (subtle, not heavy).
@@ -62,7 +62,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** Accent and selection colours have separate fill, text and on-fill roles that each meet contrast on the backgrounds they are drawn on.
 - **Code:** done. Evidence moved: apps/mobile/src/ui/theme/tokens.ts:229 (quoted code not found in the file now)
-- **Where to find it:** Settings > Device > Accent Color, then pick a colour swatch (labels found in the code)
+- **Where to find it:** Settings > General > Accent color, then pick a colour swatch (labels found in the code)
 - **Steps:**
   1. Sign in and open the side menu, then tap Settings.
   2. Open Device > Accent Color.
@@ -87,7 +87,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Code:** done. Evidence moved: apps/mobile/tailwind.config.js:36; apps/mobile/app/_layout.tsx:197 (quoted code not found in the file now)
 - **Where to find it:** no screen of its own. The font declarations are in apps/mobile/tailwind.config.js and apps/mobile/app/_layout.tsx; the editorial face was not confirmed in any screen.
 - **Steps:**
-  1. Open Settings > Device > Appearance and read the Theme heading and option names.
+  1. Open Settings > General > Appearance and read the Theme heading and option names.
   2. Open a chat and read the reply text.
   3. Compare the font look with Expected (one sans, one editorial, one monospace).
 
@@ -97,7 +97,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Code:** done. Evidence present: apps/mobile/src/ui/theme/tokens.ts:77; eslint.config.mjs:80
 - **Where to find it:** no screen of its own.
 - **Steps:**
-  1. Open Settings > Device > Appearance.
+  1. Open Settings > General > Appearance.
   2. Compare the size and weight of the screen title with the Theme heading.
   3. Open another settings screen, such as Accent Color, and compare the title style.
   4. Check the headings match across screens.
@@ -109,7 +109,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Where to find it:** no screen of its own. No in-app text-size setting was found; the code reads the device font scale (apps/mobile/src/shared/components/TextScaleBoundary.tsx).
 - **Needs:** a phone where you can change text size
 - **Steps:**
-  1. Open Settings > Device > Appearance and read the description lines.
+  1. Open Settings > General > Appearance and read the description lines.
   2. Change the phone's text size in the phone's own settings.
   3. Reopen the app and compare the body text size.
 
@@ -119,7 +119,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Code:** done. Evidence moved: apps/mobile/src/ui/theme/tokens.ts:77; apps/mobile/__tests__/mobile-shell-chrome.test.ts:13 (quoted code not found in the file now)
 - **Where to find it:** no screen of its own.
 - **Steps:**
-  1. Open Settings > Device > Appearance.
+  1. Open Settings > General > Appearance.
   2. Read the grey line under Light: Bright neutral interface.
   3. Compare its size with the bold option name above it.
   4. Check it is at least as large as 12 px and easy to read.
@@ -259,11 +259,11 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** Menu items share one defined item height/padding across menus.
 - **Code:** done. Evidence present: apps/mobile/src/features/settings/appearance/index.tsx:49; apps/mobile/app/_layout.tsx:1003
-- **Where to find it:** Settings > Device: each menu row, and the Appearance options (labels found in the code)
+- **Where to find it:** Settings > General: each row, and the Appearance options (labels found in the code)
 - **Steps:**
   1. Sign in and open the side menu, then tap Settings.
-  2. Look at the rows under Device (Appearance, Accent Color, General).
-  3. Open Device > Appearance and look at its option rows.
+  2. Look at the rows on the home list (General, Notifications, Voice) and, under General, Appearance and Accent color.
+  3. Open General > Appearance and look at its option rows.
   4. Compare the row heights with Expected (one row height across menus).
 
 ## S6.23 Dialog padding.
@@ -294,7 +294,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** Icons come from one family with a fixed grid and stroke width, sized from a small set.
 - **Code:** done. Evidence present: apps/mobile/src/features/settings/appearance/index.tsx:39; apps/mobile/app/_layout.tsx:1003
-- **Where to find it:** Settings > Device > Appearance: the icons beside System, Light and Dark (labels found in the code)
+- **Where to find it:** Settings > General > Appearance: the icons beside System, Light and Dark (labels found in the code)
 - **Steps:**
   1. Sign in and open the side menu, then tap Settings.
   2. Open Device > Appearance.
@@ -363,11 +363,11 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** The user can use light, dark, or follow-the-system appearance, and the whole surface (including code) follows it.
 - **Code:** done. Evidence present: apps/mobile/src/features/settings/appearance/index.tsx:44; apps/mobile/src/ui/theme/tokens.ts:39
-- **Where to find it:** Drawer > Settings > Device > Appearance, then choose System, Light or Dark. (labels found in the code)
+- **Where to find it:** Drawer > Settings > General > Appearance, then choose System, Light or Dark. (labels found in the code)
 - **Needs:** a Mac or phone where the system light or dark setting can be changed
 - **Steps:**
   1. Sign in and tap Open menu to open the side drawer, then tap Settings.
-  2. Under the Device group, tap Appearance.
+  2. Tap General, then tap Appearance.
   3. Tap Dark and look at the whole app, including code blocks in a chat, for a dark background.
   4. Tap Light, then System, and check the app follows the device's light or dark setting.
 
@@ -386,9 +386,9 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** Interactive controls show distinct selected, focused, hovered, pressed and disabled states.
 - **Code:** done. Evidence gone: apps/mobile/src/features/settings/appearance/index.tsx:46; apps/mobile/components/ui/pressable-box.tsx:42 (file no longer exists); apps/mobile/app/_layout.tsx:1003
-- **Where to find it:** Drawer > Settings > Device > Appearance (selected row shows a check mark; pressing a row shows a pressed state). (labels found in the code)
+- **Where to find it:** Drawer > Settings > General > Appearance (selected row shows a check mark; pressing a row shows a pressed state). (labels found in the code)
 - **Steps:**
-  1. Sign in, tap Open menu, then Settings, then Appearance.
+  1. Sign in, tap Open menu, then Settings, then General, then Appearance.
   2. Press and hold the System row and check it shows a pressed state.
   3. Release and check the row you picked now shows a check mark and is marked selected.
   4. Look for a disabled state on a greyed-out control elsewhere, and compare with the pressed and selected states in apps/mobile/components/ui/PressableBox.tsx.
@@ -397,10 +397,10 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** The surface ships its brand mark and application icons at the sizes the platform needs.
 - **Code:** done. Evidence present: apps/mobile/app.config.js:159; apps/mobile/app.config.js:296; apps/mobile/components/ui/AgiMark.tsx:128; apps/mobile/app/_layout.tsx:1003
-- **Where to find it:** Drawer > Settings > About for the brand mark. The app icon is on the phone's home screen. (labels found in the code)
+- **Where to find it:** Drawer > Settings > info button > About for the brand mark. The app icon is on the phone's home screen. (labels found in the code)
 - **Needs:** a phone or simulator with the app installed
 - **Steps:**
-  1. Sign in, tap Open menu, then Settings, then About.
+  1. Sign in, tap Open menu, then Settings, tap the info button (top right), then About.
   2. Look at the brand symbol at the top of the About screen (apps/mobile/app/(app)/about.tsx).
   3. Close AGI Mobile and look at its icon on the home screen.
   4. Compare with the icon files named in apps/mobile/app.config.js (icon ./assets/icon.png and the Android adaptive icon).

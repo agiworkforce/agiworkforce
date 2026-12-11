@@ -19,7 +19,7 @@
    "Tap Light, then Dark.",
    "Compare page background with the panel and card backgrounds in each theme with Expected."
   ],
-  "where": "Settings > Device > Appearance: switch between Light and Dark; page and panel backgrounds change"
+  "where": "Settings > General > Appearance: switch between Light and Dark; page and panel backgrounds change"
  },
  "S6.02": {
   "labels": [
@@ -50,12 +50,12 @@
   "note": "The 4.5:1 contrast claim needs a contrast meter; the tester can only judge visibly.",
   "reachable": "not_from_ui",
   "steps": [
-   "Open Settings > Device > Appearance.",
+   "Open Settings > General > Appearance.",
    "Tap Dark.",
    "Read the bold option names and the grey description lines.",
    "Compare how readable the grey text is with Expected."
   ],
-  "where": "Any screen text: Settings > Device > Appearance, then Dark, then compare primary and muted text"
+  "where": "Any screen text: Settings > General > Appearance, then Dark, then compare primary and muted text"
  },
  "S6.04": {
   "labels": [
@@ -68,12 +68,12 @@
   "note": "",
   "reachable": "not_from_ui",
   "steps": [
-   "Open Settings > Device > Appearance.",
+   "Open Settings > General > Appearance.",
    "Look at the thin lines between the System, Light and Dark rows.",
    "Switch Light and Dark and compare the line strength.",
    "Compare the lines with Expected (subtle, not heavy)."
   ],
-  "where": "Divider lines between rows: Settings > Device > Appearance"
+  "where": "Divider lines between rows: Settings > General > Appearance"
  },
  "S6.05": {
   "labels": [
@@ -95,7 +95,7 @@
    "Tap a colour such as Blue or Rose.",
    "Check that the selected accent shows on the selected mark and on buttons, and that its text is readable."
   ],
-  "where": "Settings > Device > Accent Color, then pick a colour swatch"
+  "where": "Settings > General > Accent color, then pick a colour swatch"
  },
  "S6.06": {
   "labels": [
@@ -125,7 +125,7 @@
   "note": "The font declarations are in apps/mobile/tailwind.config.js and apps/mobile/app/_layout.tsx; the editorial face was not confirmed in any screen.",
   "reachable": "not_from_ui",
   "steps": [
-   "Open Settings > Device > Appearance and read the Theme heading and option names.",
+   "Open Settings > General > Appearance and read the Theme heading and option names.",
    "Open a chat and read the reply text.",
    "Compare the font look with Expected (one sans, one editorial, one monospace)."
   ],
@@ -142,7 +142,7 @@
   "note": "",
   "reachable": "not_from_ui",
   "steps": [
-   "Open Settings > Device > Appearance.",
+   "Open Settings > General > Appearance.",
    "Compare the size and weight of the screen title with the Theme heading.",
    "Open another settings screen, such as Accent Color, and compare the title style.",
    "Check the headings match across screens."
@@ -155,7 +155,7 @@
   "note": "No in-app text-size setting was found; the code reads the device font scale (apps/mobile/src/shared/components/TextScaleBoundary.tsx).",
   "reachable": "not_from_ui",
   "steps": [
-   "Open Settings > Device > Appearance and read the description lines.",
+   "Open Settings > General > Appearance and read the description lines.",
    "Change the phone's text size in the phone's own settings.",
    "Reopen the app and compare the body text size."
   ],
@@ -172,7 +172,7 @@
   "note": "",
   "reachable": "not_from_ui",
   "steps": [
-   "Open Settings > Device > Appearance.",
+   "Open Settings > General > Appearance.",
    "Read the grey line under Light: Bright neutral interface.",
    "Compare its size with the bold option name above it.",
    "Check it is at least as large as 12 px and easy to read."
@@ -362,11 +362,11 @@
   "reachable": "yes",
   "steps": [
    "Sign in and open the side menu, then tap Settings.",
-   "Look at the rows under Device (Appearance, Accent Color, General).",
-   "Open Device > Appearance and look at its option rows.",
+   "Look at the rows on the home list (General, Notifications, Voice) and, under General, Appearance and Accent color.",
+   "Open General > Appearance and look at its option rows.",
    "Compare the row heights with Expected (one row height across menus)."
   ],
-  "where": "Settings > Device: each menu row, and the Appearance options"
+  "where": "Settings > General: each row, and the Appearance options"
  },
  "S6.23": {
   "labels": [
@@ -424,7 +424,7 @@
    "Look at the icons on the left of the System, Light and Dark rows.",
    "Check the icons look like one family with the same stroke weight and size."
   ],
-  "where": "Settings > Device > Appearance: the icons beside System, Light and Dark"
+  "where": "Settings > General > Appearance: the icons beside System, Light and Dark"
  },
  "S6.26": {
   "labels": [],
@@ -515,11 +515,11 @@
   "reachable": "yes",
   "steps": [
    "Sign in and tap Open menu to open the side drawer, then tap Settings.",
-   "Under the Device group, tap Appearance.",
+   "Tap General, then tap Appearance.",
    "Tap Dark and look at the whole app, including code blocks in a chat, for a dark background.",
    "Tap Light, then System, and check the app follows the device's light or dark setting."
   ],
-  "where": "Drawer > Settings > Device > Appearance, then choose System, Light or Dark."
+  "where": "Drawer > Settings > General > Appearance, then choose System, Light or Dark."
  },
  "S6.33": {
   "labels": [],
@@ -548,12 +548,12 @@
   "note": "Focus and hover states are not verified in the code on this screen; the disabled example was not located. The plan's pressable-box.tsx path is now PressableBox.tsx.",
   "reachable": "yes",
   "steps": [
-   "Sign in, tap Open menu, then Settings, then Appearance.",
+   "Sign in, tap Open menu, then Settings, then General, then Appearance.",
    "Press and hold the System row and check it shows a pressed state.",
    "Release and check the row you picked now shows a check mark and is marked selected.",
    "Look for a disabled state on a greyed-out control elsewhere, and compare with the pressed and selected states in apps/mobile/components/ui/PressableBox.tsx."
   ],
-  "where": "Drawer > Settings > Device > Appearance (selected row shows a check mark; pressing a row shows a pressed state)."
+  "where": "Drawer > Settings > General > Appearance (selected row shows a check mark; pressing a row shows a pressed state)."
  },
  "S6.35": {
   "labels": [
@@ -566,11 +566,11 @@
   "note": "Icon sizes per platform are set in app.config.js and cannot be checked from inside the app; the brand mark also appears on the sign-in screen (apps/mobile/app/(auth)/login.tsx).",
   "reachable": "yes",
   "steps": [
-   "Sign in, tap Open menu, then Settings, then About.",
+   "Sign in, tap Open menu, then Settings, tap the info button (top right), then About.",
    "Look at the brand symbol at the top of the About screen (apps/mobile/app/(app)/about.tsx).",
    "Close AGI Mobile and look at its icon on the home screen.",
    "Compare with the icon files named in apps/mobile/app.config.js (icon ./assets/icon.png and the Android adaptive icon)."
   ],
-  "where": "Drawer > Settings > About for the brand mark. The app icon is on the phone's home screen."
+  "where": "Drawer > Settings > info button > About for the brand mark. The app icon is on the phone's home screen."
  }
 }

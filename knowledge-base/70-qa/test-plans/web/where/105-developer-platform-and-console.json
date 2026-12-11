@@ -72,7 +72,7 @@
   "note": "No separate create-principal control was found; principals are created implicitly by the first workspace API key. Identity is in the console nav, which I did not confirm as a grouped heading.",
   "reachable": "yes",
   "steps": [
-   "Sign in as a workspace admin and open the workspace console (Settings > Workspace > \"Workspace administration\").",
+   "Sign in as a workspace admin and open the workspace console (Settings > Account > Workspace > \"Workspace administration\").",
    "Open Records > Audit and find the \"Workspace API keys\" card.",
    "Enter a name, choose scopes, then click \"Create key\"; copy the key shown once.",
    "Open Identity and find the \"Service principals\" list; check the new principal and its permissions.",
@@ -201,13 +201,13 @@
   "note": "Enforcement by the API is not visible from the UI. The owner-only check was not confirmed in this component. A personal \"Monthly spend limit\" also exists in Settings > Usage (apps/web/features/settings/sections/UsageSection.tsx).",
   "reachable": "yes",
   "steps": [
-   "Open Settings, choose the \"Workspace\" pane and click \"Workspace administration\".",
+   "Open Settings, choose the Account > \"Workspace\" pane and click \"Workspace administration\".",
    "Open Records > Usage and scroll to \"Monthly spend limit\".",
    "Enter a cap, choose \"Notify\" or \"Block\" under \"Spend limit enforcement\", then click \"Set limit\".",
    "Read the usage meter (\"% of the monthly limit used\") and check the cap shows.",
    "Optionally click \"Remove limit\" and confirm, then check the message says spending is no longer capped. Compare with Expected (an owner's spend cap the API enforces)."
   ],
-  "where": "Settings > Workspace > \"Workspace administration\" > Usage > \"Monthly spend limit\""
+  "where": "Settings > Account > Workspace > \"Workspace administration\" > Usage > \"Monthly spend limit\""
  },
  "S105.21": {
   "labels": [

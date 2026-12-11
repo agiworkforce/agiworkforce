@@ -66,9 +66,9 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Where to find it:** no screen of its own.
 - **Needs:** a Free or paid account
 - **Steps:**
-  1. Open Settings > Memory and note the count shown under the list.
+  1. Open Settings > Customize > Memory and note the count shown under the list.
   2. Turn on temporary chat, send a message that states a personal fact, and wait for the reply.
-  3. Go back to Settings > Memory and compare the count with the one you noted.
+  3. Go back to Settings > Customize > Memory and compare the count with the one you noted.
   4. Open "Memory summary" and check that the new fact is not listed.
 
 ## S41.06 Custom-instruction choice.
@@ -87,11 +87,11 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** The product explains what happens to files attached in a temporary chat and for how long they are kept.
 - **Code:** done. Evidence moved: apps/mobile/src/features/chat/components/TemporaryChatBanner.tsx:9 (quoted code not found in the file now); apps/mobile/src/features/chat/upload/uploadAttachment.ts:86; apps/mobile/src/features/chat/components/ChatInput.tsx:499 (quoted code not found in the file now)
-- **Where to find it:** Settings > Privacy > Chat privacy (footnote under the retention group); temporary-chat banner in a chat thread (labels found in the code)
+- **Where to find it:** Settings > Data controls > Privacy > Chat privacy (footnote under the retention group); temporary-chat banner in a chat thread (labels found in the code)
 - **Needs:** a file to upload; a Free or paid account
 - **Steps:**
   1. Turn on temporary chat, open a chat thread and read the banner text.
-  2. Go to Settings > Privacy > Chat privacy.
+  2. Go to Settings > Data controls > Privacy > Chat privacy.
   3. Read the footnote under the group with "Shared links" and "Archived chats" (Cloud mode) and "Delete all chats".
   4. Attach a file in a temporary chat and compare what the app says about how long it is kept with Expected.
 
@@ -105,16 +105,16 @@ The line **Code** says what the code audit found and whether the code it pointed
   1. Open the side menu from the top left of the chat screen, or open Settings.
   2. Tap the "Local" segment of the Local / Cloud control.
   3. Start a new chat, send a message, and check that it is kept on this device.
-  4. Open Settings > Privacy and read "Local chats stay on this device unless you sync them." and compare with Expected.
+  4. Open Settings > Data controls > Privacy and read "Local chats stay on this device unless you sync them." and compare with Expected.
 
 ## S41.16 Local-only Memory.
 
 - **Expected:** The user can keep memory only on the device, never stored in the account.
 - **Code:** done. Evidence moved: apps/mobile/app/(app)/settings/memory-summary.tsx:44 (quoted code not found in the file now); apps/mobile/storage/memory.ts:39; apps/mobile/src/features/chat/store/appModeStore.ts:62; apps/mobile/src/features/memory/services/consolidation.ts:73
-- **Where to find it:** Settings > Memory > Local segment (Local / Cloud) > Memory summary, which says "Stored on this device only." (labels found in the code)
+- **Where to find it:** Settings > Customize > Memory > Local segment (Local / Cloud) > Memory summary, which says "Stored on this device only." (labels found in the code)
 - **Steps:**
   1. Switch to Local mode with the Local / Cloud control.
-  2. Open Settings > Memory.
+  2. Open Settings > Customize > Memory.
   3. Read the scope line under the list; expect "Stored on this device only."
   4. Open "Memory summary" and read the info card: "On-device memory".
 
@@ -134,23 +134,23 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** History, model training and data retention each have their own clearly separate control or statement.
 - **Code:** done. Evidence present: apps/mobile/src/features/settings/cloud-privacy/index.tsx:32; apps/mobile/src/features/settings/cloud-privacy/index.tsx:43
-- **Where to find it:** Settings > Privacy: "Model training", "Telemetry off by default", "Data retention" card; "Chat privacy" > "Temporary Chat" and "Delete all chats" (labels found in the code)
+- **Where to find it:** Settings > Data controls > Privacy: "Model training", "Telemetry off by default", "Data retention" card; "Chat privacy" > "Temporary Chat" and "Delete all chats" (labels found in the code)
 - **Needs:** a signed-in account in Cloud mode for the training controls; "Data retention" card only in Cloud mode
 - **Steps:**
-  1. Open Settings > Privacy and read the three cards under "Our approach to privacy".
-  2. Open Settings > Privacy > Chat privacy and see "Temporary Chat" as its own switch.
-  3. Back on Settings > Privacy, scroll to "AGI Cloud privacy controls" in Cloud mode.
+  1. Open Settings > Data controls > Privacy and read the three cards under "Our approach to privacy".
+  2. Open Settings > Data controls > Privacy > Chat privacy and see "Temporary Chat" as its own switch.
+  3. Back on Settings > Data controls > Privacy, scroll to "AGI Cloud privacy controls" in Cloud mode.
   4. Check that training choices ("Use my chats", "Use my voice") are listed apart from history and retention, and compare with Expected.
 
 ## S41.19 Privacy-setting education.
 
 - **Expected:** The product explains, in context, what each privacy setting does.
 - **Code:** done. Evidence moved: apps/mobile/src/features/settings/cloud-privacy/index.tsx:38 (quoted code not found in the file now); apps/mobile/src/features/settings/index.tsx:572 (quoted code not found in the file now); apps/mobile/src/features/chat/utils/conversationMode.ts:37
-- **Where to find it:** Settings > Privacy: each card under "Our approach to privacy" has its own explanation line; "Chat privacy" > "Temporary Chat" footnote (labels found in the code)
+- **Where to find it:** Settings > Data controls > Privacy: each card under "Our approach to privacy" has its own explanation line; "Chat privacy" > "Temporary Chat" footnote (labels found in the code)
 - **Needs:** none for the Privacy cards; a signed-in Cloud account for the personalization switch
 - **Steps:**
-  1. Open Settings > Privacy and read the body text under "Model training", "Telemetry off by default" and "Data retention".
-  2. Open Settings > Privacy > Chat privacy and read the footnote under "Temporary Chat".
+  1. Open Settings > Data controls > Privacy and read the body text under "Model training", "Telemetry off by default" and "Data retention".
+  2. Open Settings > Data controls > Privacy > Chat privacy and read the footnote under "Temporary Chat".
   3. Turn on temporary chat, open a chat thread and read the "Personalized" hint.
   4. Compare each explanation with what the switch or setting does, against Expected.
 
@@ -158,9 +158,9 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** For each feature the product says where the data is processed (on device, AGI cloud, a named provider).
 - **Code:** done. Evidence moved: apps/mobile/src/features/settings/cloud-privacy/index.tsx:33 (quoted code not found in the file now); apps/mobile/src/features/settings/cloud-privacy/index.tsx:123 (quoted code not found in the file now)
-- **Where to find it:** Settings > Privacy > "Data use & access" > scroll to "Where each feature processes your data" (labels found in the code)
+- **Where to find it:** Settings > Data controls > Privacy > "Data use & access" > scroll to "Where each feature processes your data" (labels found in the code)
 - **Steps:**
-  1. Open Settings > Privacy and tap "Data use & access".
+  1. Open Settings > Data controls > Privacy and tap "Data use & access".
   2. Scroll to "Where each feature processes your data".
   3. Read each feature row, starting with "Chat in Local Mode" and "Chat in AGI Cloud".
   4. Compare the listed place (on this device, AGI Cloud, or the named provider) with Expected.

@@ -45,7 +45,7 @@ async function alertOnSelfEscalation(db: DatabaseAdapter, grant: RefusedRoleGran
     `Member: ${grant.granterUserId}`,
     `Permissions refused: ${grant.escalatedPermissions.join(', ')}`,
     '',
-    'The grant was refused. Review this member in Settings › Workspace › Roles.',
+    'The grant was refused. Review this member in Settings › Account › Workspace › Roles.',
   ];
   const text = lines.join('\n');
   const result = await sendSupportEmail({

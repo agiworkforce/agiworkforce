@@ -145,10 +145,10 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** The app registers for push, the server stores the token and sends pushes for agent, research and schedule events.
 - **Code:** done. Evidence moved: apps/mobile/services/notifications.ts:257; apps/mobile/app/_layout.tsx:370 (quoted code not found in the file now)
-- **Where to find it:** Settings > Device > Notifications (path not confirmed in the code; trust the screen)
+- **Where to find it:** Settings > Notifications (path not confirmed in the code; trust the screen)
 - **Needs:** a real iPhone; an AGI Cloud account; a running agent task for the push test
 - **Steps:**
-  1. Tap Settings, then find the "Device" section and tap "Notifications".
+  1. Tap Settings, then tap "Notifications".
   2. Read the status card at the top: "Turn on notifications", "Your device is delivering notifications" or "Your device is blocking notifications".
   3. If the card says "Turn on notifications", tap it or the allow control and accept the iOS prompt.
   4. Look: the card changes to "Your device is delivering notifications" and the list below shows which alerts AGI sends.
@@ -255,10 +255,10 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** The user can see how much data is stored on the device and delete models, cache or all local data.
 - **Code:** done. Evidence moved: apps/mobile/app/(app)/settings/storage.tsx:298; apps/mobile/app/(app)/settings/storage.tsx:528; apps/mobile/app/(app)/settings/storage.tsx:112 (quoted code not found in the file now)
-- **Where to find it:** Settings > Device > Storage (path not confirmed in the code; trust the screen)
+- **Where to find it:** Settings > Storage (path not confirmed in the code; trust the screen)
 - **Needs:** a downloaded model (for the model delete step, see S71.30); a test account for the delete-all step
 - **Steps:**
-  1. Tap Settings, go to the "Device" section, tap "Storage".
+  1. Tap Settings, tap "Storage".
   2. Look at "Downloaded models (estimated)", "Cache" and "Free space" figures.
   3. Tap "Clear cache" and confirm. Look: the cache figure drops and conversations and models stay.
   4. If a downloaded model is listed, tap "Delete <model name>" and confirm. Look: the model is removed from the list.
@@ -282,10 +282,10 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Expected:** The user can buy a plan or credits through the App Store / Google Play and restore purchases.
 - **Code:** partial. Evidence present: apps/mobile/lib/v1FeatureFlags.ts:6; apps/web/lib/server/mobile-iap-catalog.ts:54
 - **Known to be unfinished:** switch-on (owner): set FEATURES.billing true in apps/mobile/lib/v1FeatureFlags.ts and MOBILE_IAP_ENABLED on the server, with the App Store and Play products live; purchase, receipt, confirmation and restore code is built
-- **Where to find it:** Settings > Account > Subscription > "Restore purchases" (path not confirmed in the code; trust the screen)
+- **Where to find it:** Settings > Account > Plan > "Restore purchases" (path not confirmed in the code; trust the screen)
 - **Needs:** a signed-in AGI Cloud account; an App Store or Google Play test account for a real restore
 - **Steps:**
-  1. Tap Settings, go to the "Account" section, tap "Subscription".
+  1. Tap Settings, tap "Account", tap "Plan".
   2. Look: if the store is not live you will see "Purchases are not available right now".
   3. Tap "Restore purchases". Look: a message appears such as "No purchases to restore" or "Restore purchases needs the store".
   4. Compare with Expected: buying a plan or credits is not switched on in v1, so the buy path cannot be tested yet.
@@ -294,10 +294,10 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** Mobile-only privacy controls exist: biometric app lock, privacy cover on app switch, and OS permission management.
 - **Code:** done. Evidence present: apps/mobile/src/features/settings/safety-security/index.tsx:104; apps/mobile/src/features/settings/safety-security/index.tsx:44; apps/mobile/app/_layout.tsx:985
-- **Where to find it:** Settings > Device > Safety & Security > "App Lock" and "Permissions" (path not confirmed in the code; trust the screen)
+- **Where to find it:** Settings > Safety > "App Lock", and Settings > General > Permissions (path not confirmed in the code; trust the screen)
 - **Needs:** a device with Face ID or Touch ID set up (not checked on the Simulator)
 - **Steps:**
-  1. Tap Settings, go to the "Device" section, tap "Safety & Security".
+  1. Tap Settings, tap "Safety".
   2. Under "Device boundary", turn on the "App Lock" switch and follow the device prompt.
   3. Close the app and open it again. Look: an app lock screen asks you to unlock before the chat shows.
   4. Tap "Permissions" and look at the list of phone permissions (camera, microphone, photos, notifications).

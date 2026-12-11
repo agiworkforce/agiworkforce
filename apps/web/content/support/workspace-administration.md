@@ -41,7 +41,7 @@ settings. Its sections are:
 
 ## Creating a workspace
 
-Settings, Workspace is where a workspace is created: give it a name, and a slug
+Settings, Account, Workspace is where a workspace is created: give it a name, and a slug
 made of lowercase letters, numbers and hyphens.
 
 {{#purchase}}
@@ -70,7 +70,7 @@ A workspace that is created opens straight away, and the app reloads inside it.
 
 The account menu lists **Personal**, marked "Only you", and under
 **Enterprise** every workspace you belong to, each with your role in it.
-Settings, Workspace offers the same choice as a picker. Only a workspace you are
+Settings, Account, Workspace offers the same choice as a picker. Only a workspace you are
 a member of can be selected; the server refuses any other.
 
 Switching reloads the app inside the chosen workspace, and work in progress does
@@ -84,7 +84,7 @@ without a word.
 
 ## Leaving a workspace
 
-Settings, Workspace, **Workspace membership** is where you leave. A member
+Settings, Account, Workspace, **Workspace membership** is where you leave. A member
 chooses **Leave workspace** and confirms, and the change is immediate: your seat
 becomes available, the device tokens and API keys issued in that workspace are
 revoked, and any connector you shared with the workspace is unshared. Device
@@ -99,7 +99,7 @@ has to be deleted instead.
 
 ## Deleting a workspace
 
-Only the owner can delete a workspace. Settings, Workspace, **Delete this
+Only the owner can delete a workspace. Settings, Account, Workspace, **Delete this
 workspace** opens the deletion page, where you confirm by typing the
 workspace's name or its slug. A confirmation that matches neither schedules
 nothing.

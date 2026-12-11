@@ -19,13 +19,13 @@
   "reachable": "yes",
   "steps": [
    "Sign in as an owner or admin of a Team or Enterprise workspace.",
-   "Open Settings, then the Workspace tab, then click Workspace administration.",
+   "Open Settings, then the Account > Workspace tab, then click Workspace administration.",
    "The page opens on Overview. Read the workspace name shown as the large heading.",
    "Read the line under it that gives the time of the live read and the count of items needing attention.",
    "Scroll the signal cards: Identity, Provisioning, Access (Members, Pending invitations, Seats), AI controls, Data, Residency and keys, Audit, Usage and spend.",
    "Compare with Expected: name, members/seats and security posture should match the live workspace."
   ],
-  "where": "Settings > Workspace > Workspace administration > Overview"
+  "where": "Settings > Account > Workspace > Workspace administration > Overview"
  },
  "S87.02": {
   "labels": [
@@ -43,12 +43,12 @@
   "reachable": "yes",
   "steps": [
    "Sign in as an owner or admin.",
-   "Open Settings > Workspace, then click Workspace administration.",
+   "Open Settings > Account > Workspace, then click Workspace administration.",
    "Click Members in the left menu.",
    "Find the card titled Members and read each row: the name, the email under it, and the role.",
    "Compare with Expected: every workspace member should appear with name, email and role."
   ],
-  "where": "Settings > Workspace > Workspace administration > Members"
+  "where": "Settings > Account > Workspace > Workspace administration > Members"
  },
  "S87.03": {
   "labels": [
@@ -75,7 +75,7 @@
    "Find Pending invitations. Click New link to renew one, or Revoke to cancel one, and confirm the dialog.",
    "Open the invitation link as the invitee (the Accept invitation button) and check the invitee joins with the chosen role."
   ],
-  "where": "Settings > Workspace > Workspace administration > Members > Invite teammate"
+  "where": "Settings > Account > Workspace > Workspace administration > Members > Invite teammate"
  },
  "S87.04": {
   "labels": [
@@ -102,7 +102,7 @@
    "Tick roles for a group and click Save group.",
    "Compare with Expected: groups show members, and roles on a group are saved. A synced group says it is managed by its source and is read-only for its name and members."
   ],
-  "where": "Settings > Workspace > Workspace administration > Roles > Groups"
+  "where": "Settings > Account > Workspace > Workspace administration > Roles > Groups"
  },
  "S87.05": {
   "labels": [
@@ -129,7 +129,7 @@
    "Go to Members, open a member's role select, choose another role, then click Change role in the confirm dialog.",
    "Compare with Expected: the member's role changes. Then sign in as that member and check that the server now allows or refuses the matching actions."
   ],
-  "where": "Settings > Workspace > Workspace administration > Roles"
+  "where": "Settings > Account > Workspace > Workspace administration > Roles"
  },
  "S87.06": {
   "labels": [
@@ -156,7 +156,7 @@
    "In Additional roles, tick the custom role for a member, then click Save roles.",
    "Compare with Expected: the role appears with its permissions. Sign in as the member and check the permission takes effect."
   ],
-  "where": "Settings > Workspace > Workspace administration > Roles > New role"
+  "where": "Settings > Account > Workspace > Workspace administration > Roles > New role"
  },
  "S87.07": {
   "labels": [
@@ -183,7 +183,7 @@
    "Click Change seats (or Review contract for contract-priced workspaces) to see how seats are added.",
    "Compare with Expected: the three numbers match the seats and members, and seats change as members come and go."
   ],
-  "where": "Settings > Workspace > Workspace administration > Members > Seats & billing"
+  "where": "Settings > Account > Workspace > Workspace administration > Members > Seats & billing"
  },
  "S87.08": {
   "labels": [
@@ -210,7 +210,7 @@
    "Read the Ownership transferred message that follows.",
    "Compare with Expected: the new owner holds the owner role and the old owner gets the chosen role. Check the change from the other account."
   ],
-  "where": "Settings > Workspace > Workspace administration > Members > Workspace ownership"
+  "where": "Settings > Account > Workspace > Workspace administration > Members > Workspace ownership"
  },
  "S87.09": {
   "labels": [
@@ -680,13 +680,13 @@
   "note": "The refusal rule runs on the server (apps/web/lib/ip-allow-list-gate.ts), so the screen only shows the list; how the first screen opens Settings was not traced.",
   "reachable": "yes",
   "steps": [
-   "Sign in as an owner or admin. Open Settings, then the Workspace pane, then click Workspace administration.",
+   "Sign in as an owner or admin. Open Settings, then the Account > Workspace pane, then click Workspace administration.",
    "Under Controls, click Policy.",
    "Scroll to the row IP allow list. Click the field Add an IP address or CIDR block, type a test range you can reach (for example 203.0.113.0/24) and press Enter. A range that leaves out your own address can lock you out.",
    "Look at the text under IP allow list: it should say Members may only sign in to this workspace from one of these addresses or blocks.",
    "Compare with Expected. A sign-in from an address outside the list should be refused, which needs a second network to check."
   ],
-  "where": "Settings > Workspace > Workspace administration > Controls > Policy, then the row IP allow list"
+  "where": "Settings > Account > Workspace > Workspace administration > Controls > Policy, then the row IP allow list"
  },
  "S87.28": {
   "labels": [
@@ -713,7 +713,7 @@
    "Look at the table columns When, Actor, Action, Resource, Surface and Outcome. Only matching rows should stay and the count line should change.",
    "Compare with Expected: filters should work on live data."
   ],
-  "where": "Settings > Workspace > Workspace administration > Records > Audit, then the card Audit trail"
+  "where": "Settings > Account > Workspace > Workspace administration > Records > Audit, then the card Audit trail"
  },
  "S87.29": {
   "labels": [
@@ -740,7 +740,7 @@
    "Open the file. Each line should be one audit event.",
    "Compare with Expected: the export should be recorded. Check the Audit trail for a new event. The SIEM streaming card on the same page needs an HTTPS endpoint to test."
   ],
-  "where": "Settings > Workspace > Workspace administration > Records > Audit, button Export JSONL (switch: Controls > Policy, row Audit export)"
+  "where": "Settings > Account > Workspace > Workspace administration > Records > Audit, button Export JSONL (switch: Controls > Policy, row Audit export)"
  },
  "S87.30": {
   "labels": [
@@ -767,7 +767,7 @@
    "Click Export daily CSV and open the downloaded file.",
    "Compare with Expected. The page says only settled Cloud usage is counted; Local and BYOK activity is not included."
   ],
-  "where": "Settings > Workspace > Workspace administration > Records > Usage"
+  "where": "Settings > Account > Workspace > Workspace administration > Records > Usage"
  },
  "S87.33": {
   "labels": [
@@ -794,7 +794,7 @@
    "Click Set limit (or Update limit if a limit exists).",
    "Compare with Expected: the limit should show against spend. With Block, a managed turn past the cap should be refused, which needs spend close to the cap to test."
   ],
-  "where": "Settings > Workspace > Workspace administration > Records > Usage, then scroll to the card Monthly spend limit"
+  "where": "Settings > Account > Workspace > Workspace administration > Records > Usage, then scroll to the card Monthly spend limit"
  },
  "S87.34": {
   "labels": [
@@ -820,7 +820,7 @@
    "Read the card Manage billing. It says payment, invoices and plan changes are in billing settings. Click Billing settings to go there.",
    "Compare with Expected. The page shows plan and seats, and a contract panel for contract-priced plans; payment, invoices and plan changes are not made on this page."
   ],
-  "where": "Settings > Workspace > Workspace administration > Records > Billing"
+  "where": "Settings > Account > Workspace > Workspace administration > Records > Billing"
  },
  "S87.36": {
   "labels": [
@@ -847,7 +847,7 @@
    "Open the file and check it holds conversations, messages, files or artifacts in a machine-readable format.",
    "Compare with Expected. Export is offered per legal hold only; a whole-workspace export was not found."
   ],
-  "where": "Settings > Workspace > Workspace administration > Records > Data, then the card Legal holds, then Export records on a hold row"
+  "where": "Settings > Account > Workspace > Workspace administration > Records > Data, then the card Legal holds, then Export records on a hold row"
  },
  "S87.37": {
   "labels": [
@@ -874,7 +874,7 @@
    "Click Release hold, read the confirmation, then choose Keep hold to cancel or Release hold to confirm.",
    "Compare with Expected: a released hold shows Released. Look at the Retention sweeps card to check that held records were not deleted while the hold was active."
   ],
-  "where": "Settings > Workspace > Workspace administration > Records > Data, then the card Legal holds"
+  "where": "Settings > Account > Workspace > Workspace administration > Records > Data, then the card Legal holds"
  },
  "S87.39": {
   "labels": [
@@ -901,7 +901,7 @@
    "Click Explain.",
    "Compare with Expected. The result starts with Allowed. or Refused. and lists the allowed countries and surfaces, with the reason when refused."
   ],
-  "where": "Settings > Workspace > Workspace administration > Controls > Policy, then scroll to Explain a member&rsquo;s policy"
+  "where": "Settings > Account > Workspace > Workspace administration > Controls > Policy, then scroll to Explain a member&rsquo;s policy"
  },
  "S87.40": {
   "labels": [
@@ -928,6 +928,6 @@
    "Find the key in the list. It shows its scopes, Last used and Expires.",
    "Click Revoke, read the confirmation, and confirm. Compare with Expected: the key should show scopes and an expiry, and after Revoke it should show Revoked."
   ],
-  "where": "Settings > Workspace > Workspace administration > Records > Audit, then the card Workspace API keys"
+  "where": "Settings > Account > Workspace > Workspace administration > Records > Audit, then the card Workspace API keys"
  }
 }

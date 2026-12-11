@@ -456,10 +456,10 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** A workspace administration destination lets an admin manage members, roles, invitations, policies and workspace settings.
 - **Code:** done. Evidence present: apps/web/features/settings/components/WebSettingsModal.tsx:272; apps/web/features/workspace-console/components/WorkspaceConsoleNav.tsx:54; apps/web/app/workspace/people/page.tsx:17; apps/web/features/settings/sections/TeamSection.tsx:636
-- **Where to find it:** Account menu > Settings > Workspace (then the workspace console: Members, Roles, Policy) (labels found in the code)
+- **Where to find it:** Account menu > Settings > Account > Workspace (then the workspace console: Members, Roles, Policy) (labels found in the code)
 - **Needs:** an admin or owner account; a second account to invite
 - **Steps:**
-  1. Open the account menu, click Settings, then Workspace.
+  1. Open the account menu, click Settings, then Account > Workspace.
   2. Follow the link to the workspace console and look at Overview, Members, Roles, Identity and Policy.
   3. On Members or Roles, check invitations and seats, and invite a second account.
   4. Compare with Expected: an admin can manage members, roles, invitations and policy.

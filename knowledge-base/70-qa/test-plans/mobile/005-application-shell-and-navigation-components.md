@@ -41,7 +41,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** From the shell, the user can see the active workspace and switch between personal and team workspaces.
 - **Code:** done. Evidence gone: apps/mobile/src/features/drawer/components/DrawerContent.tsx:737 (quoted code not found in the file now); apps/mobile/src/features/team/useWorkspaceSwitcher.ts:12 (file no longer exists); apps/mobile/src/features/team/switchWorkspace.ts:5
-- **Where to find it:** Settings > 'Workspace' > 'Personal' row and any team rows (not in the drawer) (labels found in the code)
+- **Where to find it:** Settings > Account > Workspace > 'Personal' row and any team rows (not in the drawer) (labels found in the code)
 - **Needs:** a Cloud account; a team workspace in the same account to see a second row
 - **Steps:**
   1. Open the drawer with 'Open navigation drawer' and tap 'Settings'.
@@ -246,7 +246,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Code:** done. Evidence present: apps/mobile/src/shared/hooks/useGoBack.ts:6; apps/mobile/app/_layout.tsx:944
 - **Where to find it:** 'Go back' button on screens that have one (for example the Notifications screen); Android hardware back button (labels found in the code)
 - **Steps:**
-  1. Open Settings, then open a sub-page such as Workspace.
+  1. Open Settings, then open a sub-page such as Account > Workspace.
   2. Tap the back control at the top left (labelled 'Go back' on screens that set it) or swipe from the left edge on iPhone.
   3. Look at the screen: it should return to the previous screen.
   4. Look for a forward control: none was found in the code read.
@@ -267,11 +267,11 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** A user/profile menu shows who is signed in and offers account actions (settings, plan, sign out).
 - **Code:** done. Evidence moved: apps/mobile/src/features/drawer/components/DrawerContent.tsx:406 (quoted code not found in the file now); apps/mobile/app/(app)/profile/index.tsx:1
-- **Where to find it:** Open navigation drawer > 'Settings' > the profile header at the top > 'Profile' screen (labels found in the code)
+- **Where to find it:** Open navigation drawer > 'Settings' > Account (Profile in Local mode) > the name card > 'Profile' screen (labels found in the code)
 - **Needs:** a signed-in account
 - **Steps:**
   1. Tap the button labelled 'Open navigation drawer', then tap 'Settings'.
-  2. Tap your profile header at the top of Settings.
+  2. Tap Account at the top of Settings (Profile in Local mode), then in Cloud tap the name card.
   3. Look at the 'Profile' screen: 'Chats' and 'Messages' counts and the AGI Cloud section with 'Subscription' and 'Log Out'.
   4. Tap 'Log Out' and check the confirmation text, then dismiss it without confirming. Compare with Expected.
 
@@ -279,9 +279,9 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** A help menu gathers help centre, support contact, feedback and shortcuts in one place.
 - **Code:** done. Evidence present: apps/mobile/app/(app)/about.tsx:275
-- **Where to find it:** Settings > 'About' > 'Support' section ('Help Center', 'Service Status', 'Report App Issue') (labels found in the code)
+- **Where to find it:** Settings > info button > About > Support section ('Help Center', 'Service Status', 'Report App Issue') (labels found in the code)
 - **Steps:**
-  1. Open the drawer, tap 'Settings', then 'About'.
+  1. Open the drawer, tap 'Settings', tap the info button (top right), then 'About'.
   2. Look at the 'Support' section.
   3. Tap 'Report App Issue' to check that the feedback form opens, then go back.
   4. Compare with Expected: help centre, support contact, feedback and shortcuts are in one place.

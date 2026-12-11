@@ -230,10 +230,10 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** The user can bring memories or history over from another assistant (ChatGPT, Claude, Gemini) through a guided import flow.
 - **Code:** done. Evidence moved: apps/mobile/app/(app)/settings/memory-import.tsx:116 (quoted code not found in the file now); apps/mobile/src/features/memory/services/memoryImport.ts:58 (quoted code not found in the file now)
-- **Where to find it:** Settings > Memory > Import memories icon (top right of the Memory screen) (labels found in the code)
+- **Where to find it:** Settings > Customize > Memory > Import memories icon (top right of the Memory screen) (labels found in the code)
 - **Needs:** a text or JSON export from another assistant, or pasted text
 - **Steps:**
-  1. Open Settings and tap Memory. Memory must be turned on for the import icon to show.
+  1. Open Settings, tap Customize, then tap Memory. Memory must be turned on for the import icon to show.
   2. Tap the import icon at the top right of the Memory screen.
   3. Pick a source (ChatGPT, Claude, Gemini, Copilot or Other), then paste memories or tap Choose a text or JSON file.
   4. Tap Preview, then the import button, and look for the Added memories message and Done. Compare with Expected.
@@ -242,7 +242,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** A phone can be paired with the desktop app by QR or short code, and the pairing is bound to the signed-in account.
 - **Code:** done. Evidence present: apps/mobile/services/manualPairing.ts:165; apps/mobile/lib/dispatchHmac.ts:306; apps/mobile/stores/connectionStore.ts:233; apps/mobile/__tests__/connection-control-session.test.ts:188
-- **Where to find it:** not found in the code. The pairing screen sits under Settings > Remote control > Connections, but FEATURES.companion is false (apps/mobile/lib/v1FeatureFlags.ts:16), so the row is hidden and the Remote screen shows FeatureUnavailable (apps/mobile/app/(app)/companion/index.tsx:183); the pairing screen cannot be reached in this build.
+- **Where to find it:** not found in the code. The pairing screen sits under Settings > AGI Code > Remote control, but FEATURES.companion is false (apps/mobile/lib/v1FeatureFlags.ts:16), so the row is hidden and the Remote screen shows FeatureUnavailable (apps/mobile/app/(app)/companion/index.tsx:183); the pairing screen cannot be reached in this build.
 - **Needs:** a desktop app signed in to Managed Cloud, and a phone
 
 ## S3.32 Optional notification setup.
@@ -274,11 +274,11 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** Without an account the user can try the product (guest/local use), and later sign up with their guest work carried over or still available.
 - **Code:** done. Evidence moved: apps/mobile/app/(auth)/login.tsx:158 (quoted code not found in the file now); apps/mobile/src/features/settings/data-controls/localCloudSyncService.ts:28 (quoted code not found in the file now)
-- **Where to find it:** First launch > Continue without downloading > chat in Local mode; later Settings > Data Controls > Sync to AGI Cloud > Sync Local Chats to Cloud (labels found in the code)
+- **Where to find it:** First launch > Continue without downloading > chat in Local mode; later Settings > Data controls > Sync to AGI Cloud > Sync Local Chats to Cloud (labels found in the code)
 - **Needs:** a fresh install for the guest step; a Cloud account for the sync step
 - **Steps:**
   1. On a fresh install, skip sign-in at the device step with Continue without downloading, then send a message in Local mode.
   2. Check that the chat works without an account, and that local chats stay on the device.
-  3. Later, sign in (S3.01), then open Settings and tap Data Controls.
+  3. Later, sign in (S3.01), then open Settings and tap Data controls.
   4. Under Sync to AGI Cloud, tap Sync Local Chats to Cloud, read the summary, and confirm.
   5. Compare with Expected: the chosen chat text is copied and the local originals stay on the device.

@@ -31,7 +31,7 @@ export const MINOR_SAFE_REFUSAL =
 /** Refusal shown when an adult has opted in to the stricter safety preference. */
 export const REDUCED_SENSITIVE_CONTENT_REFUSAL =
   'This content is unavailable while Reduce sensitive content is on. ' +
-  'You can change this in Settings > Safety & Security.';
+  'You can change this in Settings > Safety.';
 
 // The self-harm refusal stays two short lines so the alert fits at the largest text size.
 export const SELF_HARM_HELPLINE =

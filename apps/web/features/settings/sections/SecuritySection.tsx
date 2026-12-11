@@ -37,6 +37,7 @@ import { SettingsSectionLink } from '@features/settings/components/SettingsSecti
 import { toUserMessage } from '@/lib/user-error-message';
 import { useEmbeddedSignInPath } from '@shared/components/layout/EmbeddedPage';
 import { readApiError } from './AccountSection';
+import { SettingsSectionTitle } from '../components/SettingsPart';
 
 const sessionRowStyle = {
   display: 'flex',
@@ -251,7 +252,7 @@ export function SecuritySection({
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-5)' }}>
       <div>
-        <h1
+        <SettingsSectionTitle
           style={{
             fontFamily: 'var(--sans)',
             fontSize: 24,
@@ -261,7 +262,7 @@ export function SecuritySection({
           }}
         >
           Security
-        </h1>
+        </SettingsSectionTitle>
         <p style={{ fontSize: 12, color: 'var(--text-3)', margin: 0 }}>
           Sign-in methods, two-factor, passkeys, password and sessions.
         </p>

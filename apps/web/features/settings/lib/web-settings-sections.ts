@@ -19,8 +19,6 @@ export const WEB_SETTINGS_CONTENT_SECTIONS = [
   'general',
   'appearance',
   'account',
-  'team',
-  'security',
   'safety',
   'privacy',
   'archived',
@@ -28,27 +26,53 @@ export const WEB_SETTINGS_CONTENT_SECTIONS = [
   'shared-links',
   'billing',
   'usage',
-  'referrals',
   'capabilities',
   'personalization',
   'notifications',
-  'voice',
-  'keyboard',
-  'reflect',
-  'time-focus',
-  'slack',
+  'wellbeing',
   'help',
 ] as const satisfies readonly SettingsNavKey[];
 
 export type WebSettingsPane = (typeof WEB_SETTINGS_CONTENT_SECTIONS)[number];
 
 /**
- * Sections that were folded into another pane. Their addresses keep working,
- * so a saved `/settings/memory` link opens the pane that now holds Memory.
+ * Sections the shared SettingsModal shell renders itself from the adapter,
+ * with no entry in `sectionContent`.
+ */
+export const WEB_SETTINGS_BUILT_IN_SECTIONS = [
+  'connectors',
+  'skills',
+  'plugins',
+] as const satisfies readonly SettingsNavKey[];
+
+export type WebSettingsBuiltInSection = (typeof WEB_SETTINGS_BUILT_IN_SECTIONS)[number];
+
+/**
+ * Sections that are a part of another pane's page. Their addresses keep
+ * working: `/settings/security` opens Account scrolled to its Security part,
+ * and settings search still finds each by its old label.
+ */
+export const WEB_SETTINGS_PARTS = {
+  security: 'account',
+  team: 'account',
+  referrals: 'account',
+  reflect: 'wellbeing',
+  'time-focus': 'wellbeing',
+  slack: 'connectors',
+  voice: 'general',
+  keyboard: 'general',
+} as const satisfies Partial<Record<SettingsNavKey, WebSettingsPane | WebSettingsBuiltInSection>>;
+
+export type WebSettingsPart = keyof typeof WEB_SETTINGS_PARTS;
+
+/**
+ * Sections that were folded into another pane. A saved `/settings/memory`
+ * link opens the pane that now holds Memory.
  */
 export const WEB_SETTINGS_SECTION_ALIASES = {
   memory: 'personalization',
-} as const satisfies Partial<Record<SettingsNavKey, WebSettingsPane>>;
+  ...WEB_SETTINGS_PARTS,
+} as const satisfies Partial<Record<SettingsNavKey, WebSettingsPane | WebSettingsBuiltInSection>>;
 
 type WebSettingsSectionAlias = keyof typeof WEB_SETTINGS_SECTION_ALIASES;
 
@@ -67,16 +91,6 @@ type WebSettingsTaskSection = keyof typeof WEB_SETTINGS_TASK_SECTIONS;
 export type WebSettingsContentSection = WebSettingsPane | WebSettingsSectionAlias;
 
 export const LOCAL_MODELS_SETTINGS_SECTION: WebSettingsContentSection = 'capabilities';
-
-/**
- * Sections the shared SettingsModal shell renders itself from the adapter,
- * with no entry in `sectionContent`.
- */
-export const WEB_SETTINGS_BUILT_IN_SECTIONS = [
-  'connectors',
-  'skills',
-  'plugins',
-] as const satisfies readonly SettingsNavKey[];
 
 /**
  * Sections that exist only when the page is running inside the desktop shell.
@@ -101,7 +115,7 @@ const WEB_SETTINGS_SECTION_SET: ReadonlySet<string> = new Set<string>([
   ...WEB_SETTINGS_BUILT_IN_SECTIONS,
 ]);
 
-function aliasTarget(value: string): WebSettingsPane | undefined {
+function aliasTarget(value: string): WebSettingsPane | WebSettingsBuiltInSection | undefined {
   if (Object.hasOwn(WEB_SETTINGS_SECTION_ALIASES, value)) {
     return WEB_SETTINGS_SECTION_ALIASES[value as WebSettingsSectionAlias];
   }
@@ -110,9 +124,24 @@ function aliasTarget(value: string): WebSettingsPane | undefined {
     : undefined;
 }
 
+/** Whether a section name addresses a part of another pane's page. */
+export function isWebSettingsPart(value: string): value is WebSettingsPart {
+  return Object.hasOwn(WEB_SETTINGS_PARTS, value);
+}
+
 /** The pane a section name opens on web: an alias's target, otherwise itself. */
 export function canonicalWebSettingsSection(value: string): string {
   return aliasTarget(value) ?? value;
+}
+
+/**
+ * The part a `#settings/<part>` hash names. The shared hash parser answers
+ * with the pane an alias opens, which drops the part, so the part is read from
+ * the same segment here.
+ */
+export function webSettingsPartFromHash(hash: string): WebSettingsPart | null {
+  const [prefix, slug] = (hash.startsWith('#') ? hash.slice(1) : hash).split('/');
+  return prefix === 'settings' && slug && isWebSettingsPart(slug) ? slug : null;
 }
 
 const WEB_SETTINGS_HOSTED_SECTION_SET: ReadonlySet<string> = new Set<string>(
@@ -135,6 +164,7 @@ export const WEB_SETTINGS_FALLBACK_SECTION = 'general';
  * is no section anywhere answers null and opens nothing.
  */
 export function resolveWebSettingsSection(value: string, hosted = false): string | null {
+  if (isWebSettingsPart(value)) return value;
   const canonical = canonicalWebSettingsSection(value);
   if (WEB_SETTINGS_SECTION_SET.has(canonical)) return canonical;
   if (!WEB_SETTINGS_HOSTED_SECTION_SET.has(value)) return null;
@@ -145,4 +175,11 @@ export const SETTINGS_DEEP_LINK_QUERY_KEY = 'settings';
 
 export function settingsSectionPath(section: WebSettingsContentSection): string {
   return `/settings/${section}`;
+}
+
+const SETTINGS_PART_ID_PREFIX = 'settings-part-';
+
+/** The element id of a part's block in its pane, where a link scrolls to. */
+export function settingsPartId(part: WebSettingsPart): string {
+  return `${SETTINGS_PART_ID_PREFIX}${part}`;
 }

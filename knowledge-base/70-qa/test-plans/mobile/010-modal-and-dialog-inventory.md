@@ -46,8 +46,8 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Steps:**
   1. Open a Cloud chat that is not temporary.
   2. Tap the "Conversation menu" button and tap "Archive".
-  3. Note that no confirmation appears first; a message appears: "Chat archived. Find it in Settings, Archived chats." with an "Undo" button.
-  4. Go to Settings > Archived Chats and check the chat is there, compared with Expected.
+  3. Note that no confirmation appears first; a message appears: "Chat archived. Find it in Settings, Data controls, Archived chats." with an "Undo" button.
+  4. Go to Settings > Data controls > Archived chats and check the chat is there, compared with Expected.
 
 ## S10.06 Delete confirmation.
 
@@ -127,10 +127,10 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** For a shared link the user can see its access (who, expiry) and change or revoke it.
 - **Code:** done. Evidence moved: apps/mobile/app/(app)/settings/shared-links.tsx:51 (quoted code not found in the file now); apps/mobile/app/(app)/settings/shared-links.tsx:96 (quoted code not found in the file now); apps/mobile/src/features/settings/index.tsx:448 (quoted code not found in the file now)
-- **Where to find it:** Settings > Privacy > Chat privacy > Shared links (labels found in the code)
+- **Where to find it:** Settings > Data controls > Privacy > Chat privacy > Shared links (labels found in the code)
 - **Needs:** a Cloud account with at least one shared link
 - **Steps:**
-  1. Open Settings, then Privacy, then Chat privacy, then Shared links.
+  1. Open Settings, then Data controls, then Privacy, then Chat privacy, then Shared links.
   2. Read each row for its title and "Expires" date, or "This link has expired".
   3. Tap "Revoke" on a row and read "Revoke this link?".
   4. Tap "Revoke" to confirm and compare with Expected.
@@ -139,10 +139,10 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** An invite dialog takes an email and role, sends the invitation, and lists pending invites to revoke or renew.
 - **Code:** done. Evidence present: apps/mobile/src/features/team/WorkspaceAdministration.tsx:112
-- **Where to find it:** Settings > Workspace > Invite by email (labels found in the code)
+- **Where to find it:** Settings > Account > Workspace > Invite by email (labels found in the code)
 - **Needs:** a Cloud workspace where the account can manage the team, and a second email address
 - **Steps:**
-  1. Open Settings, then Workspace.
+  1. Open Settings, then Account, then Workspace.
   2. Scroll to the administration section and tap "Invite by email".
   3. Type an address in "Email address", pick a role (Member, Admin or Viewer), and tap "Send invitation".
   4. Look at the pending invitations list; tap an invitation and choose "Resend invitation" or "Revoke invitation", and compare with Expected.
@@ -151,10 +151,10 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** A role dialog changes a member's role after confirmation, and the server enforces the new role.
 - **Code:** done. Evidence present: apps/mobile/src/features/team/RolePickerModal.tsx:46; apps/mobile/app/(app)/settings/workspace.tsx:233
-- **Where to find it:** Settings > Workspace > Change role for <member name> > Change role (labels found in the code)
+- **Where to find it:** Settings > Account > Workspace > Change role for <member name> > Change role (labels found in the code)
 - **Needs:** a Cloud workspace, an admin account, and a second member in the same workspace
 - **Steps:**
-  1. Open Settings, then Workspace, as an admin of the workspace.
+  1. Open Settings, then Account, then Workspace, as an admin of the workspace.
   2. On a member who is not you, tap "Change role".
   3. In the sheet "Role for <name>", pick a role and tap "Save role".
   4. Look at the member's role in the list, and compare with Expected.
@@ -175,10 +175,10 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** A connect dialog starts the service's real authorization (OAuth or key) and ends with the account connected.
 - **Code:** done. Evidence moved: apps/mobile/src/features/settings/cloud-connectors/index.tsx:517 (quoted code not found in the file now); apps/mobile/src/features/settings/cloud-connectors/index.tsx:676 (quoted code not found in the file now); apps/mobile/services/connectors.ts:149; packages/client/client-runtime/src/connectors/runtime.ts:264 (quoted code not found in the file now)
-- **Where to find it:** Settings > Connectors > (choose a connector) > Connect (labels found in the code)
+- **Where to find it:** Settings > Customize > Connectors > (choose a connector) > Connect (labels found in the code)
 - **Needs:** a Cloud account and an account on the outside service
 - **Steps:**
-  1. Open Settings, then Connectors.
+  1. Open Settings, then Customize, then Connectors.
   2. Tap a connector that is not connected yet.
   3. Tap "Connect <name>"; for an OAuth service the browser opens the service's sign-in page, and for a key service the "Connect {connectorName}" sheet asks for the key.
   4. Finish the authorization and return to the app, then look for the card showing "Connected", and compare with Expected.
@@ -187,10 +187,10 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** An expired connection offers a reconnect dialog that re-runs authorization and keeps its settings.
 - **Code:** done. Evidence moved: apps/mobile/src/features/settings/cloud-connectors/index.tsx:430 (quoted code not found in the file now); apps/mobile/src/features/settings/cloud-connectors/ConnectorDetailScreen.tsx:626
-- **Where to find it:** Settings > Connectors > (connector showing "Authorization expired") > Reauthorize (labels found in the code)
+- **Where to find it:** Settings > Customize > Connectors > (connector showing "Authorization expired") > Reauthorize (labels found in the code)
 - **Needs:** a connection whose authorization has expired (hard to set up)
 - **Steps:**
-  1. Open Settings, then Connectors, then the connector that shows "Authorization expired".
+  1. Open Settings, then Customize, then Connectors, then the connector that shows "Authorization expired".
   2. Tap "Reauthorize" and complete the authorization in the browser.
   3. Return to the app and look for the connector showing as connected again, and compare with Expected.
 
@@ -229,10 +229,10 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Expected:** From where the limit is hit, a purchase dialog lets the user buy extra credits and completes payment.
 - **Code:** partial. Evidence moved: apps/mobile/src/features/settings/cloud-billing/index.tsx:147 (quoted code not found in the file now); apps/web/lib/server/mobile-iap-catalog.ts:54; apps/web/app/api/mobile/iap/catalog/route.ts:83 (quoted code not found in the file now)
 - **Known to be unfinished:** Owner and switch-on: waitlist hold plus MOBILE_IAP_ENABLED and store products.
-- **Where to find it:** Settings > Subscription > Usage top-ups (labels found in the code)
+- **Where to find it:** Settings > Account > Plan > Usage top-ups (labels found in the code)
 - **Needs:** a Cloud account; the purchase needs store products and in-app purchases switched on by the owner
 - **Steps:**
-  1. Open Settings, then Subscription.
+  1. Open Settings, then Account, then Plan.
   2. Look for the "Usage top-ups" section: "Credits add to your plan and don't expire."
   3. Tap a credit amount to start a purchase, then compare with Expected.
 
@@ -241,10 +241,10 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Expected:** An upgrade dialog compares plans (price, limits, features) before the user picks one.
 - **Code:** partial. Evidence present: apps/mobile/src/features/settings/cloud-billing/index.tsx:685; apps/web/lib/server/mobile-iap-catalog.ts:54
 - **Known to be unfinished:** Owner: plan prices and pick action depend on FEATURES.billing and the native product list (waitlist hold).
-- **Where to find it:** Settings > Subscription > Compare plans (or Upgrade, then Subscription) (labels found in the code)
+- **Where to find it:** Settings > Account > Plan > Compare plans (or Upgrade, then Plan) (labels found in the code)
 - **Needs:** a Cloud account
 - **Steps:**
-  1. Open Upgrade from the side drawer, or open Settings, then Subscription.
+  1. Open Upgrade from the side drawer, or open Settings, then Account, then Plan.
   2. Tap "Compare plans" to see the plan list with prices and features.
   3. Tap "Upgrade plan" or "Choose plan" if shown, and compare with Expected.
   4. If the row shows "Unavailable in the app", plan changes are not available in the app.
@@ -254,10 +254,10 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Expected:** A cancel dialog lets the user cancel their subscription, says when access ends, and confirms.
 - **Code:** partial. Evidence present: apps/mobile/src/features/settings/cloud-billing/index.tsx:301; apps/mobile/src/features/settings/cloud-billing/index.tsx:324
 - **Known to be unfinished:** D-2026-09-28-27: cancellation links out to the store or web billing.
-- **Where to find it:** Settings > Subscription > Manage billing (labels found in the code)
+- **Where to find it:** Settings > Account > Plan > Manage billing (labels found in the code)
 - **Needs:** a paid Cloud account
 - **Steps:**
-  1. Open Settings, then Subscription.
+  1. Open Settings, then Account, then Plan.
   2. Look at the "Access ends" or "Renews" row, and check the date shown.
   3. Tap "Manage billing"; the web billing page opens in the browser (for a store subscription, a "Subscription managed elsewhere" dialog appears first).
   4. Compare with Expected: cancellation is done on that page or in the store, not in the app.
@@ -267,10 +267,10 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Expected:** A payment-method dialog lets the user add or replace the card on file.
 - **Code:** partial. Evidence present: apps/mobile/src/features/settings/cloud-billing/index.tsx:324; apps/mobile/lib/v1FeatureFlags.ts:6
 - **Known to be unfinished:** D-2026-09-28-27: card and payment method link out to web billing.
-- **Where to find it:** Settings > Subscription > Manage billing (labels found in the code)
+- **Where to find it:** Settings > Account > Plan > Manage billing (labels found in the code)
 - **Needs:** a paid Cloud account
 - **Steps:**
-  1. Open Settings, then Subscription.
+  1. Open Settings, then Account, then Plan.
   2. Tap "Manage billing".
   3. Look at the web billing page in the browser for the card on file, and compare with Expected.
 
@@ -278,7 +278,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** Before a sensitive account action, a dialog asks the user to prove it is them (code or passkey) and only then proceeds.
 - **Code:** done. Evidence present: apps/mobile/src/features/settings/cloud-account/index.tsx:532
-- **Where to find it:** Settings > Account > Email > Delete Account (labels found in the code)
+- **Where to find it:** Settings > Account > Account details > Delete Account (labels found in the code)
 - **Needs:** a Cloud account and the way to confirm it is you
 - **Steps:**
   1. Open Settings, then Account, then Email.
@@ -333,10 +333,10 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** Leaving an editor with unsaved edits warns the user and lets them keep editing or discard.
 - **Code:** done. Evidence moved: apps/mobile/src/shared/hooks/useUnsavedChangesGuard.ts:24; apps/mobile/src/features/schedules/components/ScheduleForm.tsx:76 (quoted code not found in the file now); apps/mobile/src/features/settings/components/AddMemorySheet.tsx:63
-- **Where to find it:** Settings > Assistant > Memory > add or edit memory sheet, then close it with unsaved text (labels found in the code)
+- **Where to find it:** Settings > Customize > Memory > add or edit memory sheet, then close it with unsaved text (labels found in the code)
 - **Needs:** a Free account or a Cloud account
 - **Steps:**
-  1. Open the Settings screen and go to the Assistant section, then tap Memory.
+  1. Open the Settings screen, tap Customize, then tap Memory.
   2. Tap the control that adds or edits a memory (the exact button label was not found in the code).
   3. Type some text into the memory field without saving.
   4. Close the sheet without saving, then compare with Expected: a "Discard changes?" alert should appear with "Discard" and "Keep Editing".
@@ -371,9 +371,9 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** A feedback dialog, reachable product-wide, sends the user's message to the team's feedback store.
 - **Code:** done. Evidence moved: apps/mobile/src/features/settings/index.tsx:599 (quoted code not found in the file now); apps/mobile/src/features/feedback/index.tsx:34; apps/mobile/src/features/feedback/index.tsx:50 (quoted code not found in the file now)
-- **Where to find it:** Settings > Support > Report App Issue (labels found in the code)
+- **Where to find it:** Settings > info button > Report App Issue (labels found in the code)
 - **Steps:**
-  1. Open Settings and go to the Support section, then tap Report App Issue.
+  1. Open Settings, tap the info button (top right), then tap Report App Issue.
   2. Choose General Feedback (or the bug option) and type a message.
   3. Tap Submit Feedback (or Email Feedback when the app sends by email).
   4. Compare with Expected: the "Thank You!" alert should appear with "Your feedback has been submitted.".
@@ -382,9 +382,9 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** Before diagnostics or crash reports leave the device, the user is told what is included and chooses (or sets a preference that is honoured).
 - **Code:** done. Evidence present: apps/mobile/src/features/settings/index.tsx:598
-- **Where to find it:** Settings > Support > Export Diagnostics > Share diagnostics? > Continue (labels found in the code)
+- **Where to find it:** Settings > info button > Export diagnostics > Share diagnostics? > Continue (labels found in the code)
 - **Steps:**
-  1. Open Settings, go to the Support section, and tap Export Diagnostics.
+  1. Open Settings, tap the info button (top right), and tap Export diagnostics.
   2. Read the alert "Share diagnostics?" and its text.
   3. Tap Continue to share, or Cancel to stop.
   4. Compare with Expected: the consent text should say what is sent, and nothing should be shared after Cancel.
@@ -393,10 +393,10 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** A data-export dialog requests a copy of the account's data and delivers it as a download.
 - **Code:** done. Evidence moved: apps/mobile/src/features/settings/cloud-account/index.tsx:916; apps/mobile/src/features/settings/cloud-account/index.tsx:510; apps/mobile/services/cloudDataExport.ts:28 (quoted code not found in the file now)
-- **Where to find it:** Settings > Account > Email > Export Cloud Data (labels found in the code)
+- **Where to find it:** Settings > Account > Account details > Export Cloud Data (labels found in the code)
 - **Needs:** a signed-in AGI Cloud account
 - **Steps:**
-  1. Sign in to an AGI Cloud account, open Settings, and go to the Account section.
+  1. Sign in to an AGI Cloud account, open Settings, and tap Account.
   2. Tap the Email row to open the cloud account screen.
   3. Tap Export Cloud Data and wait for the share sheet.
   4. Compare with Expected: the export should be delivered as a file to share or save. The code does not show a confirmation step first.
@@ -405,10 +405,10 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** An account-deletion dialog explains what is deleted and requires explicit confirmation before deleting the account.
 - **Code:** done. Evidence moved: apps/mobile/src/features/settings/cloud-account/index.tsx:182 (quoted code not found in the file now); apps/mobile/src/features/settings/cloud-account/index.tsx:1003
-- **Where to find it:** Settings > Account > Email > Delete Account > Delete Account (labels found in the code)
+- **Where to find it:** Settings > Account > Account details > Delete Account > Delete Account (labels found in the code)
 - **Needs:** a throwaway signed-in AGI Cloud account (not a real one)
 - **Steps:**
-  1. Sign in to an AGI Cloud account, open Settings, tap the Email row in the Account section.
+  1. Sign in to an AGI Cloud account, open Settings, tap Account, then tap the Email row.
   2. Scroll to Delete Account and tap it.
   3. Read the "Delete Account" dialog text: it schedules deletion, names what is deleted, and says erasure cannot be undone once it begins.
   4. Tap Delete Account to confirm, or Cancel to stop. Compare with Expected: the dialog should explain what is deleted and require this confirmation.

@@ -541,9 +541,9 @@
    "Sign in as the account that would own the Team workspace. Open Settings, then Billing, then click Compare plans.",
    "On the Team card, change the number in the Seats box (minimum 2) and read the total line that shows Seats: N and the monthly total.",
    "Click Get Team. If upgrades are on the waitlist, the button reads Join the Team waitlist, or Enter access code if you already joined.",
-   "Compare with Expected: the seat count is chosen before purchase, and checkout or the waitlist/access-code message appears. For adding seats later, use Settings > Workspace > Seats & billing > Change seats and check the Seats box is pre-filled with the current licensed count."
+   "Compare with Expected: the seat count is chosen before purchase, and checkout or the waitlist/access-code message appears. For adding seats later, use Settings > Account > Workspace > Seats & billing > Change seats and check the Seats box is pre-filled with the current licensed count."
   ],
-  "where": "Settings > Billing > Compare plans (opens /pricing) > Team card > Seats box > Get Team. A team owner whose plan already bills per seat sees Update seats instead. Adding seats later: Settings > Workspace > Seats & billing > Change seats (opens /pricing with the seat count)."
+  "where": "Settings > Billing > Compare plans (opens /pricing) > Team card > Seats box > Get Team. A team owner whose plan already bills per seat sees Update seats instead. Adding seats later: Settings > Account > Workspace > Seats & billing > Change seats (opens /pricing with the seat count)."
  },
  "S83.29": {
   "labels": [
@@ -564,12 +564,12 @@
   "note": "The seat dropdown is only shown to admins on seat-billed workspaces (TeamSection.tsx, around line 1325). Invitations also reserve a seat (the note Active members and pending invitations each reserve one seat). How a person reaches the Workspace console from the first screen was not traced.",
   "reachable": "yes",
   "steps": [
-   "Sign in as the workspace owner or an admin. Open Settings, then Workspace.",
+   "Sign in as the workspace owner or an admin. Open Settings, then Account > Workspace.",
    "Find the card titled Seats & billing and read the Licensed, In use and Available figures.",
    "On a member row, open the seat dropdown (it reads Standard seat or Premium seat) and pick the other seat type.",
    "Confirm the dialog that appears, then compare the In use count and the Premium seats assigned count with Expected: admins can assign seats and see seats used against licensed."
   ],
-  "where": "Settings > Workspace > Seats & billing (figures Licensed, In use, Available, and Premium seats if the workspace bills seats). On each member row, the Seat type dropdown. Workspace console: Workspace > Billing shows Seats used as X of Y."
+  "where": "Settings > Account > Workspace > Seats & billing (figures Licensed, In use, Available, and Premium seats if the workspace bills seats). On each member row, the Seat type dropdown. Workspace console: Workspace > Billing shows Seats used as X of Y."
  },
  "S83.30": {
   "labels": [
@@ -590,12 +590,12 @@
   "note": "Review contract shows only when the workspace is contract-priced; otherwise the button reads Change seats. The Billing contact and Procurement contact row labels are in WorkspaceEnterpriseContract.tsx.",
   "reachable": "yes",
   "steps": [
-   "Sign in as an owner or admin of a workspace that has an enterprise contract on record. Open Settings, then Workspace.",
+   "Sign in as an owner or admin of a workspace that has an enterprise contract on record. Open Settings, then Account > Workspace.",
    "In the Seats & billing card, click Review contract.",
    "On the billing page, scroll to the Enterprise contract card and find the Contacts section.",
    "Read the Billing contact and Procurement contact rows and compare with Expected: each shows a name and email, or Not on record. The card is read only."
   ],
-  "where": "Settings > Workspace > Seats & billing > Review contract (opens Workspace > Billing) > Enterprise contract > Contacts. Rows: Billing contact and Procurement contact."
+  "where": "Settings > Account > Workspace > Seats & billing > Review contract (opens Workspace > Billing) > Enterprise contract > Contacts. Rows: Billing contact and Procurement contact."
  },
  "S83.31": {
   "labels": [
@@ -616,12 +616,12 @@
   "note": "Offline payment reporting (bank transfer with a remittance reference) exists only as the POST API route apps/web/app/api/settings/organization/billing-contract/route.ts; no button or form for it was found in apps/web or packages/ui, so a person cannot reach it from the UI. Purchase-order buying has no screen either. Only the display of PO and terms is reachable.",
   "reachable": "yes",
   "steps": [
-   "Sign in as an owner or admin of a contract-priced workspace. Open Settings, then Workspace, then click Review contract.",
+   "Sign in as an owner or admin of a contract-priced workspace. Open Settings, then Account > Workspace, then click Review contract.",
    "In the Enterprise contract card, read the Payment terms row (Net N, Due on receipt, or As stated on each invoice).",
    "Read the Purchase order row (a PO number or Not on record).",
    "Scroll to the Invoices section and read the Invoice, Period, Due, Status and Amount columns, then check the Links column; compare with Expected: PO numbers and invoice terms are shown. Buying by purchase order or reporting a bank transfer has no control on any screen."
   ],
-  "where": "Settings > Workspace > Seats & billing > Review contract > Enterprise contract card (rows Payment terms and Purchase order) and the Invoices table in the same page."
+  "where": "Settings > Account > Workspace > Seats & billing > Review contract > Enterprise contract card (rows Payment terms and Purchase order) and the Invoices table in the same page."
  },
  "S83.32": {
   "labels": [

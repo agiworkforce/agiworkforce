@@ -898,12 +898,12 @@
   "note": "Non-admin users may see a different view; not checked.",
   "reachable": "yes",
   "steps": [
-   "Open the account menu, click Settings, then Workspace.",
+   "Open the account menu, click Settings, then Account > Workspace.",
    "Follow the link to the workspace console and look at Overview, Members, Roles, Identity and Policy.",
    "On Members or Roles, check invitations and seats, and invite a second account.",
    "Compare with Expected: an admin can manage members, roles, invitations and policy."
   ],
-  "where": "Account menu > Settings > Workspace (then the workspace console: Members, Roles, Policy)"
+  "where": "Account menu > Settings > Account > Workspace (then the workspace console: Members, Roles, Policy)"
  },
  "S4.43": {
   "labels": [],

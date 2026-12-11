@@ -17,7 +17,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** When the target computer is offline the product says so and waits or stops clearly.
 - **Code:** done. Evidence moved: apps/mobile/src/features/companion/components/StatusBanners.tsx:42 (quoted code not found in the file now)
-- **Where to find it:** Settings > Remote control > Connections (the computer status shows at the top of that screen; the status line reads "Offline" and the banner reads "Desktop unreachable") (labels found in the code)
+- **Where to find it:** Settings > AGI Code > Remote control (the computer status shows at the top of that screen; the status line reads "Offline" and the banner reads "Desktop unreachable") (labels found in the code)
 - **Needs:** a computer already paired with AGI Desktop, and access to that computer to stop it
 - **Steps:**
   1. Sign in, open the side menu and tap Settings.
@@ -30,7 +30,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Expected:** From another device the user directs work on their own permitted computer.
 - **Code:** partial. Evidence present: services/signaling-server/src/control-payload.ts:1
 - **Known to be unfinished:** live check: phone Dispatch to Electron after the signaling server redeploy (dispatch.task.* and dispatch.task.reply in the relay allowlist).
-- **Where to find it:** Settings > Remote control > Connections, then the "Start on Desktop" card on the Remote screen (open once a computer is connected) (labels found in the code)
+- **Where to find it:** Settings > AGI Code > Remote control, then the "Start on Desktop" card on the Remote screen (open once a computer is connected) (labels found in the code)
 - **Needs:** a paid account that includes remote control (the app checks the remote_control plan capability), a computer paired with AGI Desktop that you own, and that computer turned on and connected
 - **Steps:**
   1. Sign in, open the side menu and tap Settings.

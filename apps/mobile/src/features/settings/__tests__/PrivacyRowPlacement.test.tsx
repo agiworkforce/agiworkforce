@@ -113,7 +113,7 @@ function rowLabels(getAllByRole: (role: string) => { props: { accessibilityLabel
   return getAllByRole('button').map((button) => button.props.accessibilityLabel);
 }
 
-describe('the Privacy row in Settings', () => {
+describe('Privacy on the Settings home', () => {
   beforeEach(() => {
     mockPush.mockClear();
     mockAuth.isClerkLoaded = true;
@@ -121,31 +121,33 @@ describe('the Privacy row in Settings', () => {
     mockMode.appMode = 'local';
   });
 
-  it('is there in Local Mode without an account and opens the page without a sign-in step', () => {
+  it('is no row of its own in Local or in Cloud, since Data controls holds it', () => {
+    for (const mode of ['local', 'cloud'] as const) {
+      mockMode.appMode = mode;
+      const { getAllByRole, unmount } = render(<SettingsTabScreen />);
+
+      expect(rowLabels(getAllByRole)).not.toContain('Privacy');
+      unmount();
+    }
+  });
+
+  it('is found by search in Local without an account and opens without a sign-in step', () => {
     const { getByLabelText } = render(<SettingsTabScreen />);
 
-    fireEvent.press(getByLabelText('Privacy'));
+    fireEvent.changeText(getByLabelText('Search settings'), 'privacy');
+    fireEvent.press(getByLabelText('Privacy. Data controls'));
 
     expect(mockPush).toHaveBeenCalledTimes(1);
     expect(mockPush).toHaveBeenCalledWith(PRIVACY_ROUTE);
   });
 
-  it('sits in Assistant straight after Data Controls, not among the Cloud rows', () => {
-    const { getAllByRole } = render(<SettingsTabScreen />);
-    const labels = rowLabels(getAllByRole);
-
-    expect(labels.indexOf('Privacy')).toBe(labels.indexOf('Data Controls') + 1);
-    expect(labels).not.toContain('Reflect');
-  });
-
-  it('opens straight to the page in Cloud Mode as well, signed in or not', () => {
+  it('is found by search in Cloud as well, signed in or not', () => {
     mockMode.appMode = 'cloud';
-    const { getByLabelText, getAllByRole } = render(<SettingsTabScreen />);
-    const labels = rowLabels(getAllByRole);
+    const { getByLabelText } = render(<SettingsTabScreen />);
 
-    expect(labels.indexOf('Privacy')).toBe(labels.indexOf('Data Controls') + 1);
-    expect(labels.filter((label) => label === 'Privacy')).toHaveLength(1);
-    fireEvent.press(getByLabelText('Privacy'));
+    fireEvent.changeText(getByLabelText('Search settings'), 'privacy');
+    fireEvent.press(getByLabelText('Privacy. Data controls'));
+
     expect(mockPush).toHaveBeenCalledWith(PRIVACY_ROUTE);
   });
 });

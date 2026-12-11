@@ -39,7 +39,7 @@
    "Check the fallback: an artifact with no name shows the kind name, for example 'Web page' or 'Diagram'.",
    "Compare with Expected: title shown on card and viewer, with a fallback."
   ],
-  "where": "Chat > tap an artifact card > read the title at the top of the viewer (it reads 'title \u00b7 TYPE')"
+  "where": "Chat > tap an artifact card > read the title at the top of the viewer (it reads 'title · TYPE')"
  },
  "S26.03": {
   "labels": [
@@ -67,7 +67,7 @@
   "labels": [
    {
     "file": "apps/mobile/src/features/chat/components/StreamingArtifactCard.tsx",
-    "text": "Writing\u2026"
+    "text": "Writing…"
    },
    {
     "file": "apps/mobile/src/features/chat/components/StreamingArtifactCard.tsx",
@@ -83,12 +83,12 @@
   "reachable": "yes",
   "steps": [
    "Send a request that asks for a long artifact.",
-   "While the reply is still writing, look at the card for 'Writing\u2026' under its title.",
+   "While the reply is still writing, look at the card for 'Writing…' under its title.",
    "Stop the reply before it finishes, if the app offers a stop control.",
    "Look at the card for 'Stopped' (title becomes 'Stopped artifact').",
    "Compare with Expected: being written, finished, stopped or failed each shown."
   ],
-  "where": "Chat > send a request that makes an artifact > while the reply is still writing, the card shows 'Writing\u2026'; a stopped or failed write shows 'Stopped' or 'Failed' on the card"
+  "where": "Chat > send a request that makes an artifact > while the reply is still writing, the card shows 'Writing…'; a stopped or failed write shows 'Stopped' or 'Failed' on the card"
  },
  "S26.05": {
   "labels": [
@@ -395,7 +395,7 @@
    },
    {
     "file": "apps/mobile/src/features/chat/components/StreamingArtifactCard.tsx",
-    "text": "Writing\u2026"
+    "text": "Writing…"
    }
   ],
   "needs": "a reply that writes an artifact slowly enough to watch",
@@ -403,11 +403,11 @@
   "reachable": "yes",
   "steps": [
    "Send a request that asks for a long artifact such as a code file.",
-   "While the card shows 'Writing\u2026', tap the card.",
+   "While the card shows 'Writing…', tap the card.",
    "Watch the viewer as the content grows.",
    "Compare with Expected: the artifact view updates live while the reply writes."
   ],
-  "where": "Chat > send a request for an artifact > while the reply is writing, tap the card titled 'Generating artifact' (it shows 'Writing\u2026')"
+  "where": "Chat > send a request for an artifact > while the reply is writing, tap the card titled 'Generating artifact' (it shows 'Writing…')"
  },
  "S26.40": {
   "labels": [

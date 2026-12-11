@@ -17,6 +17,7 @@ import {
 } from '@/app/settings/_lib/preferences-client';
 import { toUserMessage } from '@/lib/user-error-message';
 import { SaveStatusLine } from '../components/SaveStatusLine';
+import { SettingsSectionTitle } from '../components/SettingsPart';
 
 interface StatusMessage {
   text: string;
@@ -144,7 +145,7 @@ export function TimeFocusSection() {
     <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-5)' }}>
       {discardDialog}
       <header>
-        <h1
+        <SettingsSectionTitle
           style={{
             fontFamily: 'var(--sans)',
             fontSize: 24,
@@ -154,7 +155,7 @@ export function TimeFocusSection() {
           }}
         >
           Time and focus
-        </h1>
+        </SettingsSectionTitle>
         <p style={{ fontSize: 12, color: 'var(--text-3)', margin: 0 }}>
           Optional boundaries you choose for yourself. Reminders never lock you out of AGI.
         </p>

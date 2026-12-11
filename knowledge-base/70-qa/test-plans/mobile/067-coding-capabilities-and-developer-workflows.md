@@ -349,10 +349,10 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** The agent uses skills and plugins defined in the project and the user can see or toggle them.
 - **Code:** done. Evidence moved: apps/mobile/src/features/companion/components/CodeSessionsCard.tsx:57 (quoted code not found in the file now); packages/platform/utils/src/remoteControl/codeRemoteController.ts:651; packages/platform/utils/src/remoteControl/codeRemoteController.ts:700; apps/mobile/src/features/companion/components/CodeSessionView.tsx:493 (quoted code not found in the file now); apps/mobile/src/features/companion/components/CodeSessionView.tsx:377 (quoted code not found in the file now)
-- **Where to find it:** Settings > Cloud > Customize > Skills (or Plugins) (labels found in the code)
+- **Where to find it:** Settings > Customize > Skills (or Plugins) (labels found in the code)
 - **Needs:** a signed-in AGI Cloud account; the Customize row only appears when the skills feature is switched on
 - **Steps:**
-  1. Open Settings and find the Cloud section.
+  1. Open Settings and tap Customize.
   2. Tap Customize, then tap Skills (or Plugins).
   3. Find a skill and tap Install or Uninstall to change whether it is added.
   4. Look at the added or not-added state shown on the skill row and detail screen, and compare with Expected: the user can see and toggle skills.

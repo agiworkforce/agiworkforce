@@ -137,10 +137,29 @@ describe('customize plugins row', () => {
     expect(order.indexOf('discover-section')).toBeLessThan(order.indexOf('Plugins'));
   });
 
-  it('does not ask the server in Local mode', () => {
-    useChatAppModeStore.setState({ appMode: 'local' });
+  it('shows the personal settings first, then the Cloud sections, with Reflect in Cloud', () => {
+    mockInstallations.mockResolvedValue([]);
     const { getByLabelText } = render(<CustomizeScreen />);
-    expect(getByLabelText('Plugins')).toBeTruthy();
+
+    for (const label of ['Personalization', 'Memory', 'Capabilities', 'Reflect', 'Plugins']) {
+      expect(getByLabelText(label)).toBeTruthy();
+    }
+    expect(getByLabelText('Skills')).toBeTruthy();
+    expect(getByLabelText('Connectors')).toBeTruthy();
+  });
+
+  it('is reachable in Local mode with only what works without an account', () => {
+    useChatAppModeStore.setState({ appMode: 'local' });
+    const { getByLabelText, queryByLabelText, queryByText } = render(<CustomizeScreen />);
+
+    for (const label of ['Personalization', 'Memory', 'Capabilities']) {
+      expect(getByLabelText(label)).toBeTruthy();
+    }
+    for (const label of ['Reflect', 'Plugins', 'Skills', 'Connectors', 'Agents']) {
+      expect(queryByLabelText(label)).toBeNull();
+    }
+    expect(queryByText('discover-section')).toBeNull();
+    expect(queryByLabelText('Search Customize')).toBeNull();
     expect(mockInstallations).not.toHaveBeenCalled();
   });
 });

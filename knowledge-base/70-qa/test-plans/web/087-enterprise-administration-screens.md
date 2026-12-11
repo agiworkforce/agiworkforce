@@ -17,11 +17,11 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** An administrator opens an organization overview that summarises the workspace (name, plan, members/seats, security posture) from live data.
 - **Code:** done. Evidence present: apps/web/app/workspace/page.tsx:10; apps/web/features/workspace-console/components/WorkspaceConsoleNav.tsx:44; apps/web/features/workspace-console/components/WorkspacePostureOverview.tsx:227; apps/web/app/api/settings/organization/posture/route.ts:50; apps/web/features/settings/sections/TeamSection.tsx:811
-- **Where to find it:** Settings > Workspace > Workspace administration > Overview (labels found in the code)
+- **Where to find it:** Settings > Account > Workspace > Workspace administration > Overview (labels found in the code)
 - **Needs:** an owner or admin account on a Team or Enterprise workspace
 - **Steps:**
   1. Sign in as an owner or admin of a Team or Enterprise workspace.
-  2. Open Settings, then the Workspace tab, then click Workspace administration.
+  2. Open Settings, then the Account > Workspace tab, then click Workspace administration.
   3. The page opens on Overview. Read the workspace name shown as the large heading.
   4. Read the line under it that gives the time of the live read and the count of items needing attention.
   5. Scroll the signal cards: Identity, Provisioning, Access (Members, Pending invitations, Seats), AI controls, Data, Residency and keys, Audit, Usage and spend.
@@ -31,11 +31,11 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** An administrator can list the workspace members with name, email and role.
 - **Code:** done. Evidence present: apps/web/features/settings/sections/TeamSection.tsx:1222; apps/web/app/workspace/people/page.tsx:17; apps/web/app/api/settings/team/route.ts:68
-- **Where to find it:** Settings > Workspace > Workspace administration > Members (labels found in the code)
+- **Where to find it:** Settings > Account > Workspace > Workspace administration > Members (labels found in the code)
 - **Needs:** an owner or admin account on a Team or Enterprise workspace
 - **Steps:**
   1. Sign in as an owner or admin.
-  2. Open Settings > Workspace, then click Workspace administration.
+  2. Open Settings > Account > Workspace, then click Workspace administration.
   3. Click Members in the left menu.
   4. Find the card titled Members and read each row: the name, the email under it, and the role.
   5. Compare with Expected: every workspace member should appear with name, email and role.
@@ -44,7 +44,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** An administrator can invite people by email with a role, see pending invitations, renew and revoke them, and the invitee can accept.
 - **Code:** done. Evidence present: apps/web/features/settings/sections/TeamSection.tsx:976; apps/web/features/settings/sections/TeamSection.tsx:1119; apps/web/app/api/settings/team/invitations/route.ts:92; apps/web/app/api/settings/team/invitations/[invitationId]/route.ts:130
-- **Where to find it:** Settings > Workspace > Workspace administration > Members > Invite teammate (labels found in the code)
+- **Where to find it:** Settings > Account > Workspace > Workspace administration > Members > Invite teammate (labels found in the code)
 - **Needs:** an owner or admin account, and a second account with the invited email address
 - **Steps:**
   1. Sign in as an owner or admin, open Members, and find the Invite teammate card.
@@ -57,7 +57,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** An administrator can see workspace groups with their members, create or sync groups, and grant roles or permissions to a group.
 - **Code:** done. Evidence present: apps/web/features/workspace-console/components/WorkspaceRoles.tsx:787; apps/web/features/workspace-console/components/WorkspaceRoles.tsx:687; apps/web/features/workspace-console/components/WorkspaceRoles.tsx:584; apps/web/lib/services/organization-role-service.ts:546; apps/web/lib/services/organization-role-service.ts:621; apps/web/lib/services/organization-policy-override-service.ts:76; apps/web/db/neon/0314_workspace_managed_groups.sql:141
-- **Where to find it:** Settings > Workspace > Workspace administration > Roles > Groups (labels found in the code)
+- **Where to find it:** Settings > Account > Workspace > Workspace administration > Roles > Groups (labels found in the code)
 - **Needs:** an owner or admin account; a directory-synced group for the synced case
 - **Steps:**
   1. Sign in as an owner or admin, then click Roles in Workspace administration.
@@ -70,7 +70,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** An administrator sees the workspace roles with their permissions and can change a member's role, enforced by the server.
 - **Code:** done. Evidence moved: apps/web/features/workspace-console/components/WorkspaceRoles.tsx:239; apps/web/features/settings/sections/TeamSection.tsx:1651; apps/web/app/api/settings/team/[memberId]/route.ts:22; apps/web/app/api/settings/team/[memberId]/route.ts:236 (quoted code not found in the file now)
-- **Where to find it:** Settings > Workspace > Workspace administration > Roles (labels found in the code)
+- **Where to find it:** Settings > Account > Workspace > Workspace administration > Roles (labels found in the code)
 - **Needs:** an owner or admin account and a second member account
 - **Steps:**
   1. Sign in as an owner or admin, then click Roles.
@@ -83,7 +83,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** An administrator can create, edit and delete a custom role from a permission set and assign it to members or groups, and the permissions take effect.
 - **Code:** done. Evidence moved: apps/web/features/workspace-console/components/WorkspaceRoles.tsx:324; apps/web/features/workspace-console/components/WorkspaceRoles.tsx:41 (quoted code not found in the file now); apps/web/features/workspace-console/components/WorkspaceRoles.tsx:484; apps/web/app/api/settings/organization/roles/route.ts:86
-- **Where to find it:** Settings > Workspace > Workspace administration > Roles > New role (labels found in the code)
+- **Where to find it:** Settings > Account > Workspace > Workspace administration > Roles > New role (labels found in the code)
 - **Needs:** an owner or admin account and a second member account
 - **Steps:**
   1. Sign in as an owner or admin, then click Roles.
@@ -96,7 +96,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** An administrator sees licensed, used and available seats, members consume and release seats, and seats can be added.
 - **Code:** done. Evidence present: apps/web/features/settings/sections/TeamSection.tsx:866; apps/web/features/settings/sections/TeamSection.tsx:945; apps/web/features/settings/sections/TeamSection.tsx:1044; apps/web/app/api/settings/team/invitations/route.ts:83
-- **Where to find it:** Settings > Workspace > Workspace administration > Members > Seats & billing (labels found in the code)
+- **Where to find it:** Settings > Account > Workspace > Workspace administration > Members > Seats & billing (labels found in the code)
 - **Needs:** an owner or admin account on a paid Team or Enterprise workspace
 - **Steps:**
   1. Sign in as an owner or admin, then click Members.
@@ -109,7 +109,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** The owner can hand ownership to another member after confirmation, with the server moving the owner role atomically.
 - **Code:** done. Evidence present: apps/web/features/settings/sections/TeamSection.tsx:1407; apps/web/features/settings/sections/TeamSection.tsx:1495; apps/web/app/api/settings/organization/transfer-ownership/route.ts:43
-- **Where to find it:** Settings > Workspace > Workspace administration > Members > Workspace ownership (labels found in the code)
+- **Where to find it:** Settings > Account > Workspace > Workspace administration > Members > Workspace ownership (labels found in the code)
 - **Needs:** the owner account and a second member account
 - **Steps:**
   1. Sign in as the current owner and open Members.
@@ -343,10 +343,10 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** An administrator restricts workspace access to listed IP ranges, and requests from other networks are refused.
 - **Code:** done. Evidence moved: apps/web/features/settings/sections/WorkspacePolicySection.tsx:677; apps/web/features/settings/sections/WorkspacePolicySection.tsx:681 (quoted code not found in the file now); apps/web/lib/ip-allow-list-gate.ts:56; apps/web/lib/api-auth.ts:476
-- **Where to find it:** Settings > Workspace > Workspace administration > Controls > Policy, then the row IP allow list (labels found in the code)
+- **Where to find it:** Settings > Account > Workspace > Workspace administration > Controls > Policy, then the row IP allow list (labels found in the code)
 - **Needs:** an owner or admin account (the console is limited to owners and admins); a second network to test a refused sign-in
 - **Steps:**
-  1. Sign in as an owner or admin. Open Settings, then the Workspace pane, then click Workspace administration.
+  1. Sign in as an owner or admin. Open Settings, then the Account > Workspace pane, then click Workspace administration.
   2. Under Controls, click Policy.
   3. Scroll to the row IP allow list. Click the field Add an IP address or CIDR block, type a test range you can reach (for example 203.0.113.0/24) and press Enter. A range that leaves out your own address can lock you out.
   4. Look at the text under IP allow list: it should say Members may only sign in to this workspace from one of these addresses or blocks.
@@ -356,7 +356,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** An administrator browses the workspace audit trail with filters (action, outcome, severity, time range) from live data.
 - **Code:** done. Evidence present: apps/web/app/workspace/audit/page.tsx:21; apps/web/features/settings/sections/WorkspaceAuditSection.tsx:167; apps/web/app/api/settings/organization/audit/route.ts:53
-- **Where to find it:** Settings > Workspace > Workspace administration > Records > Audit, then the card Audit trail (labels found in the code)
+- **Where to find it:** Settings > Account > Workspace > Workspace administration > Records > Audit, then the card Audit trail (labels found in the code)
 - **Needs:** an owner or admin account; some audit events already in the workspace
 - **Steps:**
   1. Open Records > Audit. Find the card titled Audit trail.
@@ -369,7 +369,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** An administrator exports the audit trail for a range (and can stream it to a SIEM), with the export itself recorded.
 - **Code:** done. Evidence present: apps/web/features/settings/sections/WorkspaceAuditSection.tsx:153; apps/web/features/settings/sections/WorkspacePolicySection.tsx:508; apps/web/app/api/settings/organization/audit/export/route.ts:69; apps/web/app/workspace/audit/page.tsx:22; vercel.json:146; apps/web/lib/services/audit-streaming-service.ts:40; apps/web/lib/services/__tests__/audit-streaming-service.test.ts:398; apps/web/app/api/cron/drain-audit-streams/route.test.ts:56
-- **Where to find it:** Settings > Workspace > Workspace administration > Records > Audit, button Export JSONL (switch: Controls > Policy, row Audit export) (labels found in the code)
+- **Where to find it:** Settings > Account > Workspace > Workspace administration > Records > Audit, button Export JSONL (switch: Controls > Policy, row Audit export) (labels found in the code)
 - **Needs:** an owner or admin account; a browser that saves downloads
 - **Steps:**
   1. Open Controls > Policy and find the row Audit export. Check that the switch Allow audit export is on.
@@ -382,7 +382,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** An administrator sees workspace usage and spend broken down by member, model, product area and provider over a period, and can export it.
 - **Code:** done. Evidence moved: apps/web/app/workspace/usage/page.tsx:17; apps/web/features/workspace-console/components/WorkspaceUsageAnalytics.tsx:349; apps/web/features/workspace-console/components/WorkspaceUsageAnalytics.tsx:276; apps/web/app/api/settings/organization/usage-analytics/route.ts:39 (quoted code not found in the file now); apps/web/lib/services/organization-usage-service.ts:119
-- **Where to find it:** Settings > Workspace > Workspace administration > Records > Usage (labels found in the code)
+- **Where to find it:** Settings > Account > Workspace > Workspace administration > Records > Usage (labels found in the code)
 - **Needs:** an owner or admin account; some Cloud usage in the chosen period
 - **Steps:**
   1. Open Records > Usage. Click 7 days, 30 days or 90 days at the top to change the period.
@@ -395,7 +395,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** An administrator sets a monthly workspace budget with an alert threshold, sees spend against it, and managed usage is refused once it is exhausted (when enforced).
 - **Code:** done. Evidence moved: apps/web/features/workspace-console/components/WorkspaceUsageAnalytics.tsx:377; apps/web/features/workspace-console/components/WorkspaceSpendLimit.tsx:62 (quoted code not found in the file now); apps/web/features/workspace-console/components/WorkspaceSpendLimit.tsx:190; apps/web/app/api/settings/organization/spend-limit/route.ts:81 (quoted code not found in the file now); apps/web/lib/services/managed-compute-access.ts:112 (quoted code not found in the file now)
-- **Where to find it:** Settings > Workspace > Workspace administration > Records > Usage, then scroll to the card Monthly spend limit (labels found in the code)
+- **Where to find it:** Settings > Account > Workspace > Workspace administration > Records > Usage, then scroll to the card Monthly spend limit (labels found in the code)
 - **Needs:** an owner or admin account; managed usage near the cap to see a refusal
 - **Steps:**
   1. Open Records > Usage and scroll to the bottom card Monthly spend limit.
@@ -408,7 +408,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** An administrator manages the workspace plan, seats, payment method, invoices and (for enterprise) contract terms from the console.
 - **Code:** done. Evidence moved: apps/web/app/workspace/billing/page.tsx:17; apps/web/features/workspace-console/components/WorkspaceBillingSummary.tsx:139; apps/web/features/workspace-console/components/WorkspaceBillingSummary.tsx:156 (quoted code not found in the file now); apps/web/app/api/settings/organization/billing-contract/route.ts:122; apps/web/lib/services/enterprise-contracts/agreement-store.ts:30
-- **Where to find it:** Settings > Workspace > Workspace administration > Records > Billing (labels found in the code)
+- **Where to find it:** Settings > Account > Workspace > Workspace administration > Records > Billing (labels found in the code)
 - **Needs:** an owner or admin account; a contract-priced plan to see the contract panel
 - **Steps:**
   1. Open Records > Billing.
@@ -420,7 +420,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** An administrator exports workspace content (conversations, messages, files, artifacts) in a machine-readable format for compliance review, with the export recorded.
 - **Code:** done. Evidence present: apps/web/features/workspace-console/components/WorkspaceDataControls.tsx:153; apps/web/app/api/settings/organization/legal-holds/[holdId]/export/route.ts:111; apps/web/lib/services/ediscovery-export-service.ts:58
-- **Where to find it:** Settings > Workspace > Workspace administration > Records > Data, then the card Legal holds, then Export records on a hold row (labels found in the code)
+- **Where to find it:** Settings > Account > Workspace > Workspace administration > Records > Data, then the card Legal holds, then Export records on a hold row (labels found in the code)
 - **Needs:** an owner or admin account; an existing legal hold
 - **Steps:**
   1. Open Records > Data and find the card Legal holds.
@@ -433,7 +433,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** Where offered, an administrator places a legal hold on the workspace or named members, sees active and released holds, releases them after confirmation, and held data survives retention and deletion.
 - **Code:** done. Evidence present: apps/web/app/workspace/data/page.tsx:22; apps/web/features/workspace-console/components/WorkspaceDataControls.tsx:326; apps/web/features/workspace-console/components/WorkspaceDataControls.tsx:383; apps/web/features/workspace-console/components/WorkspaceDataControls.tsx:248; apps/web/app/api/settings/organization/legal-holds/route.ts:138
-- **Where to find it:** Settings > Workspace > Workspace administration > Records > Data, then the card Legal holds (labels found in the code)
+- **Where to find it:** Settings > Account > Workspace > Workspace administration > Records > Data, then the card Legal holds (labels found in the code)
 - **Needs:** an owner or admin account (placing and releasing is limited to owners and admins); a member account for the member scope
 - **Steps:**
   1. Open Records > Data and find the card Legal holds.
@@ -446,7 +446,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** An administrator can see the effective policy for a member or request and why an action was allowed or refused.
 - **Code:** done. Evidence present: apps/web/features/workspace-console/components/WorkspaceFeatureControls.tsx:564; apps/web/features/workspace-console/components/WorkspacePolicyDiagnostics.tsx:233; apps/web/features/workspace-console/components/WorkspacePolicyDiagnostics.tsx:217; apps/web/app/api/settings/organization/policy/diagnose/route.ts:67; apps/web/lib/services/organization-policy-gate.ts:382
-- **Where to find it:** Settings > Workspace > Workspace administration > Controls > Policy, then scroll to Explain a member&rsquo;s policy (labels found in the code)
+- **Where to find it:** Settings > Account > Workspace > Workspace administration > Controls > Policy, then scroll to Explain a member&rsquo;s policy (labels found in the code)
 - **Needs:** an owner or admin account; a member with at least one restriction to see a refusal
 - **Steps:**
   1. Open Controls > Policy and scroll past the policy sections to Explain a member&rsquo;s policy.
@@ -459,7 +459,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** An administrator issues scoped, expiring API keys that let automations perform administrative tasks through a documented API, and can revoke them.
 - **Code:** done. Evidence present: apps/web/app/workspace/audit/page.tsx:23; apps/web/features/workspace-console/components/WorkspaceApiKeys.tsx:207; apps/web/features/workspace-console/components/WorkspaceApiKeys.tsx:323; apps/web/app/api/settings/organization/admin-api-keys/route.ts:106
-- **Where to find it:** Settings > Workspace > Workspace administration > Records > Audit, then the card Workspace API keys (labels found in the code)
+- **Where to find it:** Settings > Account > Workspace > Workspace administration > Records > Audit, then the card Workspace API keys (labels found in the code)
 - **Needs:** an owner or admin account; an integration to try the key (optional)
 - **Steps:**
   1. Open Records > Audit and scroll to Workspace API keys.

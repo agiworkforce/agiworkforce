@@ -99,6 +99,7 @@ jest.mock('../services/authSession', () => ({
 }));
 
 import SettingsTabScreen from '../app/(app)/settings/index';
+import AccountScreen from '../app/(app)/settings/account';
 import ProfileScreen from '../app/(app)/profile';
 import { useAuthStore } from '../src/features/auth/store';
 import { useChatAppModeStore } from '../src/features/chat/store/appModeStore';
@@ -161,10 +162,10 @@ describe('PAR-M43, profile photo', () => {
 
   afterEach(() => jest.restoreAllMocks());
 
-  it('renders the Clerk photo in the settings header when the account has one', () => {
+  it('renders the Clerk photo on the Account page when the account has one', () => {
     signInWithPhoto('https://img.clerk.example/ada.jpg');
 
-    const { getByTestId } = render(<SettingsTabScreen />);
+    const { getByTestId } = render(<AccountScreen />);
 
     expect(getByTestId('settings-profile-avatar').props.source).toEqual({
       uri: 'https://img.clerk.example/ada.jpg',
@@ -174,7 +175,7 @@ describe('PAR-M43, profile photo', () => {
   it('falls back to the initial when the account has no photo', () => {
     signInWithPhoto(null);
 
-    const { getByTestId } = render(<SettingsTabScreen />);
+    const { getByTestId } = render(<AccountScreen />);
 
     const avatar = within(getByTestId('settings-profile-avatar'));
     expect(avatar.getByText('A')).toBeTruthy();
@@ -190,10 +191,10 @@ describe('PAR-M43, profile photo', () => {
     });
   });
 
-  it('drops the decorative trailing glyph from the settings header', () => {
+  it('drops the decorative trailing glyph from the Account header', () => {
     signInWithPhoto(null);
 
-    const { getByLabelText } = render(<SettingsTabScreen />);
+    const { getByLabelText } = render(<AccountScreen />);
 
     const header = within(getByLabelText('Edit profile'));
     expect(header.queryByTestId('icon-UserRound')).toBeNull();
@@ -207,7 +208,7 @@ describe('PAR-M43, profile photo', () => {
       assets: [{ uri: 'file:///tmp/pick.jpg', base64: 'QUJD', mimeType: 'image/png' }],
     });
 
-    const { getByLabelText } = render(<SettingsTabScreen />);
+    const { getByLabelText } = render(<AccountScreen />);
 
     await act(async () => {
       fireEvent.press(getByLabelText('Change profile photo'));
@@ -234,7 +235,7 @@ describe('PAR-M43, profile photo', () => {
     jest.spyOn(api, 'patch').mockRejectedValueOnce(new Error('unavailable'));
     const alert = jest.spyOn(Alert, 'alert').mockImplementation();
 
-    const { getByLabelText } = render(<SettingsTabScreen />);
+    const { getByLabelText } = render(<AccountScreen />);
     await act(async () => fireEvent.press(getByLabelText('Change profile photo')));
 
     expect(mockSetProfileImage).toHaveBeenCalledTimes(1);
@@ -256,7 +257,7 @@ describe('PAR-M43, profile photo', () => {
       return { id: 'img_2', publicUrl: 'https://img.clerk.example/previous.jpg' };
     });
 
-    const { getByLabelText } = render(<SettingsTabScreen />);
+    const { getByLabelText } = render(<AccountScreen />);
     await act(async () => fireEvent.press(getByLabelText('Change profile photo')));
 
     expect(api.patch).not.toHaveBeenCalled();
@@ -266,7 +267,7 @@ describe('PAR-M43, profile photo', () => {
     signInWithPhoto(null);
     mockLaunchImageLibraryAsync.mockResolvedValue({ canceled: true, assets: null });
 
-    const { getByLabelText } = render(<SettingsTabScreen />);
+    const { getByLabelText } = render(<AccountScreen />);
 
     await act(async () => {
       fireEvent.press(getByLabelText('Change profile photo'));
@@ -282,7 +283,7 @@ describe('PAR-M43, profile photo', () => {
       assets: [{ uri: 'file:///tmp/pick.svg', base64: 'QUJD', mimeType: 'image/svg+xml' }],
     });
 
-    const { getByLabelText } = render(<SettingsTabScreen />);
+    const { getByLabelText } = render(<AccountScreen />);
     await act(async () => fireEvent.press(getByLabelText('Change profile photo')));
 
     expect(mockSetProfileImage).not.toHaveBeenCalled();
@@ -302,7 +303,7 @@ describe('PAR-M43, profile photo', () => {
       ],
     });
 
-    const { getByLabelText } = render(<SettingsTabScreen />);
+    const { getByLabelText } = render(<AccountScreen />);
     await act(async () => fireEvent.press(getByLabelText('Change profile photo')));
 
     expect(mockSetProfileImage).not.toHaveBeenCalled();
@@ -313,7 +314,7 @@ describe('PAR-M43, profile photo', () => {
     useAuthStore.setState({ isClerkSignedIn: true });
     mockClerkState.user = { imageUrl: null, setProfileImage: mockSetProfileImage };
 
-    const { queryByLabelText, getByTestId } = render(<SettingsTabScreen />);
+    const { queryByLabelText, getByTestId } = render(<AccountScreen />);
 
     expect(queryByLabelText('Change profile photo')).toBeNull();
     expect(getByTestId('settings-profile-avatar')).toBeTruthy();
@@ -324,7 +325,7 @@ describe('PAR-M43, profile photo', () => {
     useAuthStore.setState({ isClerkSignedIn: false });
     mockClerkState.user = null;
 
-    const { queryByLabelText } = render(<SettingsTabScreen />);
+    const { queryByLabelText } = render(<AccountScreen />);
 
     expect(queryByLabelText('Change profile photo')).toBeNull();
   });
@@ -346,7 +347,7 @@ describe('PAR-M44, Log Out placement', () => {
     useTierStore.setState({ tier: 'free', billingTier: 'free', billingStatus: 'none' } as never);
   });
 
-  it('is the last row on the screen, after the Support section', () => {
+  it('is the last row on the screen, after Data controls', () => {
     const { getAllByRole } = render(<SettingsTabScreen />);
 
     const labels = getAllByRole('button')
@@ -354,8 +355,7 @@ describe('PAR-M44, Log Out placement', () => {
       .filter((label): label is string => typeof label === 'string');
 
     expect(labels[labels.length - 1]).toBe('Log Out');
-    expect(labels.indexOf('Log Out')).toBeGreaterThan(labels.indexOf('About. v2.1.0'));
-    expect(labels.indexOf('Log Out')).toBeGreaterThan(labels.indexOf('Connectors. Cloud'));
+    expect(labels.indexOf('Log Out')).toBeGreaterThan(labels.indexOf('Data controls'));
   });
 
   it('renders no chevron on the danger row', () => {
@@ -364,8 +364,8 @@ describe('PAR-M44, Log Out placement', () => {
     const logout = within(getByLabelText('Log Out'));
     expect(logout.queryByTestId('icon-ChevronRight')).toBeNull();
     expect(logout.getByTestId('icon-LogOut')).toBeTruthy();
-    const about = within(getByLabelText('About. v2.1.0'));
-    expect(about.getByTestId('icon-ChevronRight')).toBeTruthy();
+    const storage = within(getByLabelText('Storage'));
+    expect(storage.getByTestId('icon-ChevronRight')).toBeTruthy();
   });
 
   it('stays put through the Clerk loading window instead of flickering', () => {

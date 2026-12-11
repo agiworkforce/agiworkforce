@@ -40,8 +40,9 @@ is only stored.
 
 ## Report from other apps
 
-- **AGI Mobile:** open Settings, then **Report App Issue**. In Local mode it
-  opens your email app instead.
+- **AGI Mobile:** open Settings, tap the info button at the top, then
+  **Report App Issue**. In an older app version it is a row of Settings. In
+  Local mode it opens your email app instead.
 - **AGI CLI:** type `/bug` followed by a description, or `/feedback` for
   anything else.
 - **VS Code extension:** run **Code: Help** from the Command Palette and choose **Send feedback**. Use

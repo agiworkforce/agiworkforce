@@ -72,7 +72,7 @@ const ACCOUNT_UNAVAILABLE =
   'The AGI account linked to this Slack account cannot be used right now, so I cannot answer.';
 const WORKSPACE_LEFT =
   'The AGI account linked to this Slack account is no longer a member of the workspace ' +
-  'it was linked in. Disconnect it in Settings → Slack, then send me a message to link it again.';
+  'it was linked in. Disconnect it in Settings → Connectors → Slack app, then send me a message to link it again.';
 
 interface Destination {
   botToken: string;

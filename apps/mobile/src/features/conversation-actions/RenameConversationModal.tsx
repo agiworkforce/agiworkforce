@@ -166,7 +166,7 @@ function ActionMenuSheetBody({
             testID={`conversation-action-${action.key}`}
             onPress={() => select(action)}
             accessibilityRole="button"
-            accessibilityLabel={action.label}
+            accessibilityLabel={action.detail ? `${action.label}. ${action.detail}` : action.label}
             accessibilityState={action.selected ? { selected: true } : undefined}
             style={{
               minHeight: 52,
@@ -189,6 +189,14 @@ function ActionMenuSheetBody({
             >
               {action.label}
             </Text>
+            {action.detail ? (
+              <Text
+                numberOfLines={1}
+                style={{ fontSize: typeScale.footnote, color: colors.textMuted }}
+              >
+                {action.detail}
+              </Text>
+            ) : null}
             {action.selected ? <Check size={18} color={colors.textPrimary} /> : null}
           </PressableBox>
         ))}

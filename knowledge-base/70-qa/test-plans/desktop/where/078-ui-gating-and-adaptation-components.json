@@ -167,12 +167,12 @@
   "note": "The console page is also at /workspace/policy.",
   "reachable": "yes",
   "steps": [
-   "Sign in as a workspace owner or admin and open Settings, then Workspace.",
+   "Sign in as a workspace owner or admin and open Settings, then Account > Workspace.",
    "Click Workspace administration, then Policy.",
    "Change a setting such as Zero data retention only and save.",
    "Sign in as a member of the same workspace and check the restricted choice is limited, as Expected says."
   ],
-  "where": "Settings > Workspace > Workspace administration > Policy"
+  "where": "Settings > Account > Workspace > Workspace administration > Policy"
  },
  "S78.10": {
   "labels": [
@@ -193,12 +193,12 @@
   "note": "",
   "reachable": "yes",
   "steps": [
-   "Sign in as an owner or admin and open Settings, then Workspace; note the Transfer ownership button.",
-   "Sign in as a plain member of the same workspace and open Settings, then Workspace.",
+   "Sign in as an owner or admin and open Settings, then Account > Workspace; note the Transfer ownership button.",
+   "Sign in as a plain member of the same workspace and open Settings, then Account > Workspace.",
    "Check that owner and admin controls (such as Transfer ownership) are not shown.",
    "Compare with Expected; the server refusal cannot be seen from the screen."
   ],
-  "where": "Settings > Workspace"
+  "where": "Settings > Account > Workspace"
  },
  "S78.11": {
   "labels": [
@@ -441,7 +441,7 @@
   "steps": [
    "In the Desktop app, open the composer plus menu and click Use the browser.",
    "Read the dialog text that says every action asks you first.",
-   "Open Settings > Voice and look at the Microphone choice.",
+   "Open Settings > General > Voice and look at the Microphone choice.",
    "Compare with Expected; no microphone permission explanation was found before the system prompt."
   ],
   "where": "Composer > plus menu > Use the browser (Desktop app)"

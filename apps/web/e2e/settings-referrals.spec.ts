@@ -11,7 +11,7 @@ async function openReferrals(page: Page): Promise<{ dialog: Locator; inviteLink:
   const dialog = page.getByRole('dialog');
   await expect(dialog).toBeVisible({ timeout: 15_000 });
   await expect(page).toHaveURL(/\/chat/);
-  await expect(dialog.getByRole('button', { name: 'Referrals', exact: true })).toHaveAttribute(
+  await expect(dialog.getByRole('button', { name: 'Account', exact: true })).toHaveAttribute(
     'aria-current',
     'page',
   );
@@ -40,7 +40,7 @@ test.describe('settings referrals', () => {
     expect(body.code).toMatch(/^[0-9A-HJKMNP-TV-Z]{8}$/);
     expect(body.link).toBe(await inviteLink.inputValue());
 
-    await expect(dialog.getByRole('heading', { name: 'Referrals', level: 1 })).toBeVisible();
+    await expect(dialog.getByRole('heading', { name: 'Referrals', level: 2 })).toBeVisible();
     await expect(dialog.getByRole('heading', { name: 'Your progress' })).toBeVisible();
     for (const label of ['Friends joined', 'Subscribed', 'Credits earned', 'Bonus credits left']) {
       await expect(dialog.getByText(label, { exact: true })).toBeVisible();

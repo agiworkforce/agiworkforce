@@ -1,9 +1,10 @@
 'use client';
 
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { useUserActivity, type UserActivity } from '@features/settings/hooks/use-settings-queries';
 
 const ACTIVITY_LIMIT = 50;
+const VISIBLE_GROUPS = 5;
 const PANEL_TITLE = 'Recent activity';
 const PANEL_EXPLANATION =
   'Recent account events, newest first. Revoke a session above if something looks unfamiliar.';
@@ -63,6 +64,8 @@ function formatWhen(createdAt: string): string {
 export function RecentActivityPanel() {
   const { data, isPending, error, refetch } = useUserActivity(ACTIVITY_LIMIT);
   const groups = useMemo(() => groupConsecutiveActivity(data ?? []), [data]);
+  const [showAll, setShowAll] = useState(false);
+  const shown = showAll ? groups : groups.slice(0, VISIBLE_GROUPS);
 
   return (
     <div data-testid="recent-activity-panel">
@@ -120,7 +123,7 @@ export function RecentActivityPanel() {
         </p>
       ) : (
         <ul style={{ listStyle: 'none', margin: 0, padding: 0 }}>
-          {groups.map((group) => (
+          {shown.map((group) => (
             <li
               key={group.id}
               className="grid grid-cols-1 items-start gap-1 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-baseline sm:gap-4"
@@ -156,6 +159,26 @@ export function RecentActivityPanel() {
           ))}
         </ul>
       )}
+      {groups.length > VISIBLE_GROUPS ? (
+        <button
+          type="button"
+          aria-expanded={showAll}
+          onClick={() => setShowAll((value) => !value)}
+          style={{
+            minHeight: 32,
+            marginTop: 'var(--space-2)',
+            padding: '0 var(--space-3)',
+            fontSize: 13,
+            color: 'var(--text-1)',
+            background: 'transparent',
+            border: '1px solid var(--settings-border)',
+            borderRadius: 'var(--radius-md)',
+            cursor: 'pointer',
+          }}
+        >
+          {showAll ? 'Show fewer' : `Show all ${groups.length}`}
+        </button>
+      ) : null}
     </div>
   );
 }

@@ -84,12 +84,12 @@
   "note": "The holding of push notifications and nudges happens on the server (apps/web/lib/services/quiet-hours-service.ts). The app shows no visible sign of the hold, so only the setting and the on-screen alert can be checked from the UI.",
   "reachable": "yes",
   "steps": [
-   "Open Settings, tap Time and focus.",
+   "Open Settings, tap General, then tap Time and focus.",
    "Turn on Enable quiet hours, then set the Days, Start time and End time so the current time falls inside the window.",
    "Return to the app or switch away and back during that window.",
    "Look for the alert 'Quiet hours are active' with the text 'This is a reminder, not a lock.' Compare with Expected: quiet hours are active on the device."
   ],
-  "where": "Side menu > Settings > Time and focus > Quiet hours > Enable quiet hours"
+  "where": "Side menu > Settings > General > Time and focus > Quiet hours > Enable quiet hours"
  },
  "S42.17": {
   "labels": [
@@ -132,12 +132,12 @@
   "note": "Reflect needs a signed-in cloud account and may show a memory-required message; the exact wording was not checked.",
   "reachable": "yes",
   "steps": [
-   "Open Settings and tap Reflect. Sign in if asked.",
-   "Wait for 'Building your recap\u2026' to finish.",
+   "Open Settings, tap Customize, then tap Reflect. Sign in if asked.",
+   "Wait for 'Building your recap…' to finish.",
    "Read the headline, the period label and the stats (Conversations, Active days, Most active day, Peak start time).",
    "Compare with Expected: a reflection on how the user uses the product is shown."
   ],
-  "where": "Side menu > Settings > Reflect (shows the page titled Reflect, with range choices 30 days, 3 months, 6 months, 1 year)"
+  "where": "Side menu > Settings > Customize > Reflect (shows the page titled Reflect, with range choices 30 days, 3 months, 6 months, 1 year)"
  },
  "S42.21": {
   "labels": [
@@ -154,12 +154,12 @@
   "note": "No screen or label named 'Annual recap' exists. The past-year recap is the 1 year range on Reflect, and the 365-day option is labelled '1 year'.",
   "reachable": "yes",
   "steps": [
-   "Open Settings and tap Reflect.",
+   "Open Settings, tap Customize, then tap Reflect.",
    "Tap the range choice 1 year (accessibility label 'Show the past 1 year').",
    "Wait for the recap to load and read its period label, headline and stats.",
    "Compare with Expected: a recap of the past year is shown."
   ],
-  "where": "Side menu > Settings > Reflect > 1 year"
+  "where": "Side menu > Settings > Customize > Reflect > 1 year"
  },
  "S42.22": {
   "labels": [
@@ -176,12 +176,12 @@
   "note": "The reminder counts active app time. The menu choices are Off, 30 minutes, 1 hour, 2 hours and 4 hours.",
   "reachable": "yes",
   "steps": [
-   "Open Settings, tap Time and focus, then tap the Break reminders row.",
+   "Open Settings, tap General, tap Time and focus, then tap the Break reminders row.",
    "Choose a time, such as 30 minutes, from the menu. The row then reads 'After 30 min'.",
    "Keep using the app until about that much time has passed in one day.",
    "Look for the alert 'Time for a break?' with 'You have spent about 30 minutes in AGI today.' Compare with Expected."
   ],
-  "where": "Side menu > Settings > Time and focus > Break reminders"
+  "where": "Side menu > Settings > General > Time and focus > Break reminders"
  },
  "S42.23": {
   "labels": [
@@ -202,12 +202,12 @@
   "note": "The same page can also be reached from Settings > Notifications > Quiet hours (the row reads 'Quiet hours. On' or 'Off').",
   "reachable": "yes",
   "steps": [
-   "Open the side menu, tap Settings, then tap Time and focus.",
+   "Open the side menu, tap Settings, then tap General, then tap Time and focus.",
    "Look for the section Break reminders with its row, and the section Quiet hours with Enable quiet hours.",
    "Change one value, go back, and open the page again.",
    "Compare with Expected: the page holds break reminders and quiet hours, and the change is kept."
   ],
-  "where": "Side menu > Settings > Time and focus"
+  "where": "Side menu > Settings > General > Time and focus"
  },
  "S42.25": {
   "labels": [

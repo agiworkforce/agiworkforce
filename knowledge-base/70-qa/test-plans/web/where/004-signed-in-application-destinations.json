@@ -592,10 +592,10 @@
   "steps": [
    "Click your account at the bottom of the left rail.",
    "Click Settings.",
-   "Under Customize, click Skills.",
+   "Click Skills.",
    "Compare with Expected: installed and available skills are listed, with controls to install, enable or disable, author and remove."
   ],
-  "where": "Account menu > Settings > Customize > Skills"
+  "where": "Account menu > Settings > Skills"
  },
  "S4.36": {
   "labels": [
@@ -614,10 +614,10 @@
   "steps": [
    "Click your account at the bottom of the left rail.",
    "Click Settings.",
-   "Under Customize, click Plugins.",
+   "Click Plugins.",
    "Compare with Expected: installed and available plugins are listed, with install, configure, update and remove controls."
   ],
-  "where": "Account menu > Settings > Customize > Plugins"
+  "where": "Account menu > Settings > Plugins"
  },
  "S4.37": {
   "labels": [
@@ -636,10 +636,10 @@
   "steps": [
    "Click your account at the bottom of the left rail.",
    "Click Settings.",
-   "Under Customize, click Connectors.",
+   "Click Connectors.",
    "Compare with Expected: connected services are listed, with connect, reconnect and disconnect actions."
   ],
-  "where": "Account menu > Settings > Customize > Connectors"
+  "where": "Account menu > Settings > Connectors"
  },
  "S4.38": {
   "labels": [
@@ -753,11 +753,11 @@
   "reachable": "yes",
   "steps": [
    "Click your account at the bottom of the left rail.",
-   "Click Settings, then Workspace.",
+   "Click Settings, then Account > Workspace.",
    "Compare with Expected: members, roles, invitations and policies are shown for an admin.",
    "A Free account is blocked and sees a plan notice."
   ],
-  "where": "Settings > Workspace"
+  "where": "Settings > Account > Workspace"
  },
  "S4.43": {
   "labels": [],

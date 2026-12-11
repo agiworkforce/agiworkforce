@@ -34,6 +34,22 @@ const MOBILE_SCREEN_TITLES_FILE = path.join(
   'settings',
   'screenTitles.ts',
 );
+const MOBILE_INFO_MENU_FILE = path.join(
+  APPS_DIR,
+  'mobile',
+  'src',
+  'features',
+  'settings',
+  'settingsInfoMenu.ts',
+);
+const MOBILE_DESTINATIONS_FILE = path.join(
+  APPS_DIR,
+  'mobile',
+  'src',
+  'features',
+  'search',
+  'mobileDestinations.ts',
+);
 const EXTENSION_OPTIONS_FILE = path.join(
   APPS_DIR,
   'extension',
@@ -62,6 +78,7 @@ function mobileScreenTitles(file: string): ReadonlyMap<string, readonly string[]
 }
 
 const MOBILE_SCREEN_TITLES = mobileScreenTitles(MOBILE_SCREEN_TITLES_FILE);
+const MOBILE_INFO_MENU_LABELS = mobileScreenTitles(MOBILE_INFO_MENU_FILE);
 
 function mobileTitles(name: string): readonly string[] {
   return MOBILE_SCREEN_TITLES.get(name) ?? [];
@@ -82,16 +99,30 @@ const SECTION_LABELS: Readonly<Record<string, readonly string[]>> = {
   account_help_web: ['Usage', 'Billing', 'Help'],
   settings_help_account: ['Personalization', 'General', 'Connectors', 'Privacy'],
   account_help_account: ['Usage', 'Billing', 'Help'],
-  settings_help_mobile: ['Memory', 'Personalization', 'Connectors', 'Capabilities', 'Privacy'],
-  account_help_mobile: ['Usage', ...mobileTitles('SUBSCRIPTION_SCREEN_TITLE'), 'Help Center'],
+  settings_help_mobile: [
+    'Customize',
+    'Memory',
+    'Personalization',
+    'Connectors',
+    'Capabilities',
+    'Data controls',
+    'Privacy',
+  ],
+  account_help_mobile: [
+    'Account',
+    'Usage',
+    ...mobileTitles('SUBSCRIPTION_SCREEN_TITLE'),
+    'Help Center',
+  ],
 };
 
 /**
  * A label a served version does not name yet, each an open row in
  * audit/registers/known-flaws.md. chat.system@26 is pinned and was published
- * before the phone titled its plan section Plan, and a published version is
- * never rewritten; the gap closes when the pin moves to a version that names
- * both titles, and this entry must go with it.
+ * before the phone titled its plan section Plan and before its Settings were
+ * grouped under Customize, Data controls and Account, and a published version
+ * is never rewritten; each gap closes when the pin moves to a version that
+ * names the label, and its entry must go with it.
  */
 const KNOWN_GAPS: readonly {
   readonly flaw: string;
@@ -104,6 +135,24 @@ const KNOWN_GAPS: readonly {
     version: 26,
     key: 'account_help_mobile',
     label: 'Plan',
+  },
+  {
+    flaw: 'WEB-CHAT-PROMPT-MOBILE-SETTINGS-GROUPS-01',
+    version: 26,
+    key: 'settings_help_mobile',
+    label: 'Customize',
+  },
+  {
+    flaw: 'WEB-CHAT-PROMPT-MOBILE-SETTINGS-GROUPS-01',
+    version: 26,
+    key: 'settings_help_mobile',
+    label: 'Data controls',
+  },
+  {
+    flaw: 'WEB-CHAT-PROMPT-MOBILE-SETTINGS-GROUPS-01',
+    version: 26,
+    key: 'account_help_mobile',
+    label: 'Account',
   },
 ];
 
@@ -143,17 +192,53 @@ function sourceItems(file: string, pattern: RegExp): MenuItem[] {
   }));
 }
 
+function resolvedItems(file: string, pattern: RegExp): MenuItem[] {
+  return sourceItems(file, pattern).flatMap((item) => {
+    const titles = mobileTitles(item.label);
+    const fallback = MOBILE_INFO_MENU_LABELS.get(item.label) ?? [];
+    const resolved = titles.length > 0 ? titles : fallback.length > 0 ? fallback : [item.label];
+    return resolved.map((label) => ({ group: undefined, label }));
+  });
+}
+
+/** The rows of the phone's Settings home and of the info menu in its header. */
 function mobileItems(file: string): MenuItem[] {
   return [
     ...sourceItems(file, /\blabel:\s*'([^']+)'/gu),
-    ...sourceItems(file, /\blabel:\s*([A-Z][A-Z0-9_]*_SCREEN_TITLE)\b/gu).flatMap((item) => {
-      const titles = mobileTitles(item.label);
-      return (titles.length > 0 ? titles : [item.label]).map((label) => ({
-        group: undefined,
-        label,
-      }));
-    }),
+    ...resolvedItems(file, /\blabel:\s*([A-Z][A-Z0-9_]*_(?:SCREEN_TITLE|LABEL))\b/gu),
   ];
+}
+
+/**
+ * Each Settings page `mobileDestinations.ts` lists, keyed by title, with the
+ * home row that holds it ('Settings' for a row of the home itself).
+ */
+function mobileHolders(file: string): ReadonlyMap<string, string> {
+  const entry =
+    /\btitle:\s*(?:'([^']+)'|([A-Z][A-Z0-9_]*)),\s*section:\s*'Settings',(?:(?!\broute:)[\s\S])*?\bsettingsSection:\s*'([^']+)'/gu;
+  const holders = new Map<string, string>();
+  for (const match of readFileSync(file, 'utf8').matchAll(entry)) {
+    const titles = match[1] ? [match[1]] : mobileTitles(match[2] ?? '');
+    for (const title of titles) holders.set(title, match[3] ?? '');
+  }
+  return holders;
+}
+
+const MOBILE_HOLDERS = mobileHolders(MOBILE_DESTINATIONS_FILE);
+
+/**
+ * A page one level below the phone's Settings home counts as held only when
+ * the same prompt line also names the home row that holds it, so the user is
+ * told which row to open: "Under Customize: Memory ...".
+ */
+function heldOneLevelDown(label: string, lineLabels: readonly string[]): boolean {
+  const holder = MOBILE_HOLDERS.get(label);
+  return (
+    holder !== undefined &&
+    holder !== 'Settings' &&
+    MENU_LABELS.mobile.includes(holder) &&
+    lineLabels.includes(holder)
+  );
 }
 
 function extensionItems(file: string, messagesFile: string): MenuItem[] {
@@ -184,7 +269,7 @@ const MENU_LABELS: Readonly<Record<SettingsMenu, readonly string[]>> = {
 const KNOWN_LABEL: Readonly<Record<SettingsMenu, string>> = {
   web: 'Personalization',
   desktop: 'Personalization',
-  mobile: 'Memory',
+  mobile: 'Customize',
   chrome: 'Permissions',
 };
 
@@ -209,6 +294,13 @@ function menuNamedBy(surface: PreambleSurface): SettingsMenu {
 describe('Settings sections the chat system prompt names', () => {
   it.each(Object.keys(MENU_LABELS) as SettingsMenu[])('reads the %s Settings menu', (menu) => {
     expect(MENU_LABELS[menu]).toContain(KNOWN_LABEL[menu]);
+  });
+
+  it('reads which phone Settings row holds each page', () => {
+    expect(MOBILE_HOLDERS.get('Memory')).toBe('Customize');
+    expect(MOBILE_HOLDERS.get('Privacy')).toBe('Data controls');
+    expect(MOBILE_HOLDERS.get('Usage')).toBe('Account');
+    expect(MOBILE_HOLDERS.get('Personalization')).toBe('Customize');
   });
 
   it('reads every title the phone Settings screens export', () => {
@@ -256,7 +348,9 @@ describe('Settings sections the chat system prompt names', () => {
       const guidance = settingsGuidanceFor(surface);
       const menu = menuNamedBy(surface);
       for (const key of [`settings_help_${guidance}`, `account_help_${guidance}`]) {
-        for (const label of SECTION_LABELS[key] ?? []) {
+        const lineLabels = SECTION_LABELS[key] ?? [];
+        for (const label of lineLabels) {
+          if (menu === 'mobile' && heldOneLevelDown(label, lineLabels)) continue;
           expect(MENU_LABELS[menu], `${surface} is sent to ${label} by ${key}`).toContain(label);
         }
       }

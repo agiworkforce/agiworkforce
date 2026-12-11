@@ -71,13 +71,13 @@
   "note": "The service principals panel has no create button; a principal is created with the first workspace API key. Principals can be disabled or enabled but not revoked there; revoke is on workspace keys.",
   "reachable": "yes",
   "steps": [
-   "Open Settings, click Workspace, then Workspace administration.",
+   "Open Settings, click Account > Workspace, then Workspace administration.",
    "Click Audit, scroll to Workspace API keys, type a name, pick an expiry, tick at least one scope and click Create key. Copy the key shown.",
    "Click Identity and scroll to Service principals. Find the principal the key created.",
    "Click Disable on a principal and check it now says Disabled and its button reads Enable.",
    "Back on Audit, click Revoke on a workspace key, confirm Revoke key, and check the key shows Revoked."
   ],
-  "where": "Settings > Workspace > Workspace administration > Audit (Workspace API keys) and Identity (Service principals)"
+  "where": "Settings > Account > Workspace > Workspace administration > Audit (Workspace API keys) and Identity (Service principals)"
  },
  "S105.04": {
   "labels": [
@@ -199,12 +199,12 @@
   "note": "The enforcement choices are Off, Notify and Block. Whether the API refuses calls at the cap was not checked here.",
   "reachable": "yes",
   "steps": [
-   "Open Settings, click Workspace, then Workspace administration, then Usage.",
+   "Open Settings, click Account > Workspace, then Workspace administration, then Usage.",
    "Scroll to Monthly spend limit. Type an amount, set Spend limit enforcement to Block, and click Set limit.",
    "Check the card shows the cap you set and the enforcement choice.",
    "For a personal cap, open Settings > Usage and find Monthly spend limit; set and check it the same way."
   ],
-  "where": "Settings > Workspace > Workspace administration > Usage (Monthly spend limit); personal cap at Settings > Usage > Monthly spend limit"
+  "where": "Settings > Account > Workspace > Workspace administration > Usage (Monthly spend limit); personal cap at Settings > Usage > Monthly spend limit"
  },
  "S105.21": {
   "labels": [

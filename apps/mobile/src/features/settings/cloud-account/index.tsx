@@ -37,7 +37,7 @@ import {
   CloudAccountRequired,
   SettingsScreenShell,
 } from '@/src/features/settings/Common';
-import { ACCOUNT_SCREEN_TITLE } from '@/src/features/settings/screenTitles';
+import { ACCOUNT_DETAILS_SCREEN_TITLE } from '@/src/features/settings/screenTitles';
 import { beginCloudPostAuthIntentForDestination } from '@/src/features/auth/services/postAuthIntent';
 import { useAuthStore } from '@/src/features/auth/store';
 import { forgetRememberedAccount } from '@/src/features/auth/services/rememberedAccount';
@@ -108,7 +108,7 @@ export default function CloudAccountScreen() {
 
   if (!isClerkLoaded || !isClerkSignedIn) {
     return (
-      <SettingsScreenShell title={ACCOUNT_SCREEN_TITLE}>
+      <SettingsScreenShell title={ACCOUNT_DETAILS_SCREEN_TITLE}>
         <CloudAccountRequired
           isLoading={!isClerkLoaded}
           onSignIn={() =>
@@ -701,7 +701,7 @@ function SignedInCloudAccount() {
   ]);
 
   return (
-    <SettingsScreenShell title={ACCOUNT_SCREEN_TITLE}>
+    <SettingsScreenShell title={ACCOUNT_DETAILS_SCREEN_TITLE}>
       {stepUpModal}
       <View
         style={{

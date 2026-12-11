@@ -49,6 +49,7 @@ describe('post-auth Cloud intent', () => {
   });
 
   it.each([
+    ['/(app)/settings/account', 'cloud-settings-account'],
     ['/(app)/settings/cloud-account', 'cloud-account'],
     ['/(app)/settings/account-security', 'cloud-account-security'],
     ['/(app)/settings/cloud-billing', 'cloud-billing'],

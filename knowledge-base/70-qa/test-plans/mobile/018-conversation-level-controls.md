@@ -52,13 +52,13 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** A conversation can be archived (hidden, kept) and later restored.
 - **Code:** done. Evidence present: apps/mobile/services/cloudSyncEngine.ts:128
-- **Where to find it:** Open a chat > Conversation menu > Archive; restore at Settings > Privacy > Archived chats (labels found in the code)
+- **Where to find it:** Open a chat > Conversation menu > Archive; restore at Settings > Data controls > Archived chats (labels found in the code)
 - **Needs:** a signed-in account with a Cloud chat
 - **Steps:**
   1. Open a Cloud chat (archive is offered only for Cloud chats, not Local ones).
   2. Tap Conversation menu and tap Archive.
-  3. Read the message 'Chat archived. Find it in Settings, Archived chats.' and check the chat is gone from See all chats.
-  4. Open Open menu > Settings > Privacy > Archived chats.
+  3. Read the message 'Chat archived. Find it in Settings, Data controls, Archived chats.' and check the chat is gone from See all chats.
+  4. Open Open menu > Settings > Data controls > Archived chats.
   5. Tap Restore on the chat and check it comes back to See all chats.
 
 ## S18.05 Delete.
@@ -164,10 +164,10 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** The user can see and revoke links they have shared.
 - **Code:** done. Evidence moved: apps/mobile/app/(app)/settings/shared-links.tsx:48 (quoted code not found in the file now); apps/mobile/app/(app)/settings/shared-links.tsx:92 (quoted code not found in the file now); apps/mobile/src/features/shared-links/service.ts:43 (quoted code not found in the file now); apps/mobile/src/features/settings/index.tsx:443 (quoted code not found in the file now)
-- **Where to find it:** Open menu > Settings > Privacy > Shared links (labels found in the code)
+- **Where to find it:** Open menu > Settings > Data controls > Shared links (labels found in the code)
 - **Needs:** a Cloud account with at least one shared link
 - **Steps:**
-  1. Tap Open menu, then Settings, then Privacy.
+  1. Tap Open menu, then Settings, then Data controls, then Privacy.
   2. Tap Shared links.
   3. Find a link you created (S18.19), tap Revoke, and read Revoke this link?.
   4. Tap Revoke again to confirm and check the link leaves the list.

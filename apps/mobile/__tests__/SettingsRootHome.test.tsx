@@ -88,6 +88,11 @@ jest.mock('../services/authSession', () => ({
   getCurrentUserId: jest.fn(async () => null),
 }));
 
+jest.mock('../src/features/settings/diagnostics', () => ({
+  confirmMobileDiagnosticsShare: jest.fn(async () => false),
+  shareMobileDiagnostics: jest.fn(async () => 'Diagnostics summary'),
+}));
+
 jest.mock('../src/features/auth/services/ageGate', () => ({
   ...jest.requireActual('../src/features/auth/services/ageGate'),
   ageGateStatus: () => mockAgeStatus,
@@ -97,6 +102,7 @@ import {
   AccessibilityInfo,
   Alert,
   Dimensions,
+  Modal,
   Platform,
   ScrollView,
   StyleSheet,
@@ -111,6 +117,17 @@ import { useChatAppModeStore } from '../src/features/chat/store/appModeStore';
 import { useAuthStore } from '../src/features/auth/store';
 import { useWaitlistStore } from '../src/features/waitlist/store';
 import { SUBSCRIPTION_SCREEN_TITLE } from '../src/features/settings/screenTitles';
+import { FEEDBACK_SCREEN_TITLE } from '../src/features/feedback/presentation';
+import * as diagnostics from '../src/features/settings/diagnostics';
+
+function chooseInfoMenuItem(screen: ReturnType<typeof render>, key: string) {
+  fireEvent.press(screen.getByLabelText('Help and information'));
+  const menu = screen
+    .UNSAFE_getAllByType(Modal)
+    .find((modal) => modal.props.visible && modal.props.onDismiss);
+  fireEvent.press(screen.getByTestId(`conversation-action-${key}`));
+  act(() => menu?.props.onDismiss());
+}
 
 function signInToCloud() {
   useChatAppModeStore.setState({ appMode: 'cloud' });
@@ -126,30 +143,80 @@ describe('Settings home header', () => {
     useAuthStore.setState({ isClerkLoaded: true, isClerkSignedIn: false });
   });
 
-  it('puts Close on the left, the title in the middle and About AGI on the right', () => {
+  it('puts Close on the left, the title in the middle and the help menu on the right', () => {
     const { toJSON } = render(<SettingsTabScreen />);
     const tree = JSON.stringify(toJSON());
 
     const close = tree.indexOf('"accessibilityLabel":"Close settings"');
     const title = tree.indexOf('"accessibilityRole":"header"');
-    const about = tree.indexOf('"accessibilityLabel":"About AGI"');
+    const info = tree.indexOf('"accessibilityLabel":"Help and information"');
     expect(close).toBeGreaterThan(-1);
     expect(title).toBeGreaterThan(close);
-    expect(about).toBeGreaterThan(title);
+    expect(info).toBeGreaterThan(title);
   });
 
-  it('opens About from the info button without any account or network', () => {
-    const { getByLabelText } = render(<SettingsTabScreen />);
+  it('opens a menu from the info button instead of the About page', () => {
+    const screen = render(<SettingsTabScreen />);
 
-    fireEvent.press(getByLabelText('About AGI'));
+    fireEvent.press(screen.getByLabelText('Help and information'));
+
+    expect(mockPush).not.toHaveBeenCalled();
+    const items = screen
+      .getAllByTestId(/^conversation-action-(?!cancel)/)
+      .map((node) => node.props.accessibilityLabel);
+    expect(items).toEqual([
+      'Help Center',
+      'Privacy Center',
+      'Terms of Service',
+      'Privacy Policy',
+      FEEDBACK_SCREEN_TITLE,
+      'Export diagnostics',
+      'About. v2.1.0',
+    ]);
+  });
+
+  it('shows the version beside About and opens the About page without any account or network', () => {
+    const screen = render(<SettingsTabScreen />);
+
+    chooseInfoMenuItem(screen, 'about');
 
     expect(mockPush).toHaveBeenCalledWith('/(app)/about');
   });
 
-  it('draws Close and About AGI as the same 44 point circles', () => {
+  it('opens the in-app Privacy page from Privacy Center and Report a problem with a way back', () => {
+    const screen = render(<SettingsTabScreen />);
+
+    chooseInfoMenuItem(screen, 'privacy-center');
+    expect(mockPush).toHaveBeenLastCalledWith('/(app)/settings/cloud-privacy');
+
+    chooseInfoMenuItem(screen, 'report-problem');
+    expect(mockPush).toHaveBeenLastCalledWith({
+      pathname: '/(app)/feedback',
+      params: { returnTo: '/(app)/settings' },
+    });
+  });
+
+  it('keeps the confirm step before Export diagnostics shares anything', async () => {
+    const screen = render(<SettingsTabScreen />);
+
+    chooseInfoMenuItem(screen, 'export-diagnostics');
+    await waitFor(() => expect(diagnostics.confirmMobileDiagnosticsShare).toHaveBeenCalledTimes(1));
+    expect(diagnostics.shareMobileDiagnostics).not.toHaveBeenCalled();
+
+    jest.mocked(diagnostics.confirmMobileDiagnosticsShare).mockResolvedValueOnce(true);
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+    chooseInfoMenuItem(screen, 'export-diagnostics');
+    await waitFor(() => expect(diagnostics.shareMobileDiagnostics).toHaveBeenCalledTimes(1));
+    await waitFor(() =>
+      expect(alert).toHaveBeenCalledWith('Diagnostics exported', 'Diagnostics summary'),
+    );
+    alert.mockRestore();
+  });
+
+  it('draws Close and the help menu button as the same 44 point circles', () => {
     const { getByLabelText } = render(<SettingsTabScreen />);
 
-    for (const label of ['Close settings', 'About AGI']) {
+    for (const label of ['Close settings', 'Help and information']) {
       expect(getByLabelText(label)).toHaveStyle({ width: 44, height: 44, borderRadius: 22 });
     }
   });
@@ -164,36 +231,15 @@ describe('Settings home header', () => {
   });
 });
 
-describe('Settings home Age', () => {
+describe('Settings home Parental Controls', () => {
   beforeEach(() => {
     jest.clearAllMocks();
-    mockAgeStatus = 'required';
+    mockAgeStatus = 'confirmed';
     useChatAppModeStore.setState({ appMode: 'local' });
     useAuthStore.setState({ isClerkLoaded: true, isClerkSignedIn: false });
   });
 
-  it('puts Age after Subscription in the Cloud Account section and opens the screen titled Age', () => {
-    mockAgeStatus = 'confirmed';
-    signInToCloud();
-    const { getByLabelText, getAllByTestId } = render(<SettingsTabScreen />);
-
-    const order = getAllByTestId(/^settings-row-label-account-/).map((node) => node.props.testID);
-    expect(order.indexOf('settings-row-label-account-age')).toBe(
-      order.indexOf('settings-row-label-account-subscription') + 1,
-    );
-    fireEvent.press(getByLabelText('Age. 18 or older'));
-
-    expect(mockPush).toHaveBeenCalledWith('/(app)/settings/age');
-  });
-
-  it('says Not set while the person still has to be asked', () => {
-    signInToCloud();
-    const { getByLabelText } = render(<SettingsTabScreen />);
-    expect(getByLabelText('Age. Not set')).toBeTruthy();
-  });
-
   it('has no Parental Controls row in Local or Cloud', () => {
-    mockAgeStatus = 'confirmed';
     const local = render(<SettingsTabScreen />);
     expect(local.queryByText('Parental Controls')).toBeNull();
     local.unmount();
@@ -263,17 +309,17 @@ describe('Settings home rows at large text sizes', () => {
   it('keeps the row name on one line beside its value at the default size', () => {
     const screen = renderAt(1);
 
-    const label = screen.getByTestId('settings-row-label-account-security');
+    const label = screen.getByTestId('settings-row-label-security-login');
     expect(label.props.numberOfLines).toBe(1);
     expect(label.props.maxFontSizeMultiplier).toBeUndefined();
-    expect(screen.queryByTestId('settings-row-text-account-security')).toBeNull();
+    expect(screen.queryByTestId('settings-row-text-security-login')).toBeNull();
     expect(chevronsIn(screen.getByLabelText('Security and login. Sign in'))).toHaveLength(1);
   });
 
   it('puts the value under a whole row name at the largest size and keeps the chevron', () => {
     const screen = renderAt(LARGEST_IOS_TEXT_SCALE);
 
-    for (const key of ['account-security', 'device-integrations', 'personalization']) {
+    for (const key of ['security-login', 'customize', 'storage']) {
       const label = screen.getByTestId(`settings-row-label-${key}`);
       expect(label.props.numberOfLines).toBeUndefined();
       expect(label.props.maxFontSizeMultiplier).toBe(ROW_LABEL_TEXT_SCALE_LIMIT);
@@ -281,10 +327,10 @@ describe('Settings home rows at large text sizes', () => {
         within(screen.getByTestId(`settings-row-text-${key}`)).getByTestId(label.props.testID),
       ).toBe(label);
     }
-    const detail = screen.getByTestId('settings-row-detail-account-security');
+    const detail = screen.getByTestId('settings-row-detail-security-login');
     expect(within(detail).getByText('Sign in')).toBeTruthy();
     expect(chevronsIn(screen.getByLabelText('Security and login. Sign in'))).toHaveLength(1);
-    expect(chevronsIn(screen.getByLabelText('Device Integrations'))).toHaveLength(1);
+    expect(chevronsIn(screen.getByLabelText('Storage'))).toHaveLength(1);
   });
 });
 
@@ -311,34 +357,35 @@ describe('Settings home search', () => {
     search(screen, 'voice');
 
     expect(screen.getAllByLabelText(/^Voice\. /)).toHaveLength(1);
-    expect(screen.getByLabelText('Voice. Device')).toBeTruthy();
-    expect(screen.getByLabelText('Voice language. Device')).toBeTruthy();
-    expect(screen.queryByText('Support')).toBeNull();
+    expect(screen.getByLabelText('Voice. Settings')).toBeTruthy();
+    expect(screen.getByLabelText('Voice language. Settings')).toBeTruthy();
+    expect(screen.queryByText('Storage')).toBeNull();
   });
 
   it('opens the page a result names', () => {
     const screen = render(<SettingsTabScreen />);
 
     search(screen, 'dark mode');
-    fireEvent.press(screen.getByLabelText('Appearance. Device'));
+    fireEvent.press(screen.getByLabelText('Appearance. General'));
 
     expect(mockPush).toHaveBeenCalledWith('/(app)/settings/appearance');
   });
 
   it.each([
-    ['dictation', 'Voice. Device'],
-    ['read aloud', 'Voice. Device'],
-    ['haptics', 'General. Device'],
-    ['theme', 'Appearance. Device'],
-    ['memory', 'Memory. Assistant'],
-    ['delete account', 'Data controls. Assistant'],
+    ['dictation', 'Voice. Settings'],
+    ['read aloud', 'Voice. Settings'],
+    ['haptics', 'General. Settings'],
+    ['theme', 'Appearance. General'],
+    ['memory', 'Memory. Customize'],
+    ['delete account', 'Data controls. Settings'],
     ['age', 'Age. Account'],
-    ['permissions', 'Permissions. Device'],
-    ['safety', 'Safety & Security. Device'],
-    ['accent', 'Accent Color. Device'],
-    ['quick access', 'Quick Access. Device'],
-    ['help center', 'Help Center. Support'],
-    ['export diagnostics', 'Export Diagnostics. Support'],
+    ['permissions', 'Permissions. General'],
+    ['safety', 'Safety. Settings'],
+    ['safety & security', 'Safety. Settings'],
+    ['accent', 'Accent color. General'],
+    ['quick access', 'Quick Access. General'],
+    ['help center', 'Help Center. Help'],
+    ['export diagnostics', 'Export diagnostics. Help'],
   ])('finds the page for "%s"', (query, label) => {
     const screen = render(<SettingsTabScreen />);
 
@@ -366,7 +413,7 @@ describe('Settings home search', () => {
         .getAllByTestId(/^settings-row-label-/)
         .filter((node) => node.props.testID !== 'settings-row-label-logout')
         .map((node) => String(node.props.children));
-      expect(labels.length).toBeGreaterThan(10);
+      expect(labels.length).toBeGreaterThanOrEqual(9);
       for (const label of labels) {
         search(screen, label);
         expect({ mode, label, found: screen.queryByText(/^No settings match/) === null }).toEqual({
@@ -385,9 +432,10 @@ describe('Settings home search', () => {
     signInToCloud();
     const screen = render(<SettingsTabScreen />);
 
-    // The page was titled "Email" before mobile/VQ-9; a search for the old word still finds it.
+    // The page was titled "Email" before mobile/VQ-9; a search for the old word still finds it
+    // under Account, where it now sits as Account details.
     search(screen, 'email');
-    fireEvent.press(screen.getByLabelText('Account. Account'));
+    fireEvent.press(screen.getByLabelText('Account details. Account'));
 
     expect(mockPush).toHaveBeenCalledWith('/(app)/settings/cloud-account');
   });
@@ -399,7 +447,7 @@ describe('Settings home search', () => {
     search(screen, 'security');
 
     expect(screen.getAllByLabelText(/^Security and login\./)).toHaveLength(1);
-    expect(screen.getAllByLabelText(/^Safety & Security\./)).toHaveLength(1);
+    expect(screen.getAllByLabelText(/^Safety\./)).toHaveLength(1);
   });
 
   it('never offers Log Out as a search result', () => {
@@ -421,10 +469,13 @@ describe('Settings home search', () => {
       .map((node) => node.props.accessibilityLabel as string | undefined)
       .filter(
         (label): label is string =>
-          label !== undefined && (label.endsWith('. Device') || label.endsWith('. Account')),
+          label !== undefined &&
+          (label.endsWith('. Settings') ||
+            label.endsWith('. General') ||
+            label.endsWith('. Account')),
       );
     expect(labels[0]).toBe('Age. Account');
-    expect(labels).toContain('General. Device');
+    expect(labels).toContain('General. Settings');
   });
 
   it('says Checking on a Cloud result while the sign-in state loads', () => {
@@ -434,7 +485,7 @@ describe('Settings home search', () => {
 
     search(screen, 'password');
 
-    expect(screen.getByLabelText('Security and login. Account. Checking…')).toBeTruthy();
+    expect(screen.getByLabelText('Security and login. Settings. Checking…')).toBeTruthy();
   });
 
   it('keeps the field and its text usable at the largest text sizes', () => {
@@ -471,17 +522,17 @@ describe('Settings home search', () => {
     search(screen, '  zzqx ');
 
     expect(screen.getByText('No settings match "zzqx"')).toBeTruthy();
-    expect(screen.queryByText('Device')).toBeNull();
+    expect(screen.queryByText('General')).toBeNull();
   });
 
   it('restores the normal list when the field is cleared', () => {
     const screen = render(<SettingsTabScreen />);
     search(screen, 'voice');
-    expect(screen.queryByText('Support')).toBeNull();
+    expect(screen.queryByText('Notifications')).toBeNull();
 
     fireEvent.press(screen.getByLabelText('Clear settings search'));
 
-    expect(screen.getByText('Support')).toBeTruthy();
+    expect(screen.getByText('Notifications')).toBeTruthy();
     expect(screen.getByLabelText('Search settings').props.value).toBe('');
     expect(screen.queryByLabelText('Clear settings search')).toBeNull();
   });
@@ -500,7 +551,7 @@ describe('Settings home search', () => {
     const screen = render(<SettingsTabScreen />);
 
     search(screen, 'password');
-    fireEvent.press(screen.getByLabelText('Security and login. Account. Sign in'));
+    fireEvent.press(screen.getByLabelText('Security and login. Settings. Sign in'));
 
     expect(mockPush).toHaveBeenCalledWith({
       pathname: '/(auth)/login',
@@ -513,7 +564,7 @@ describe('Settings home search', () => {
     const screen = render(<SettingsTabScreen />);
 
     search(screen, 'password');
-    fireEvent.press(screen.getByLabelText('Security and login. Account'));
+    fireEvent.press(screen.getByLabelText('Security and login. Settings'));
 
     expect(mockPush).toHaveBeenCalledWith('/(app)/settings/account-security');
   });
@@ -542,25 +593,32 @@ describe('Settings home Help Center', () => {
     mockApiUrl = 'https://agiworkforce.com';
   });
 
-  it('opens help on the web origin the app is configured for, marked as the phone app', async () => {
-    mockApiUrl = 'https://staging.agiworkforce.com';
-    const screen = render(<SettingsTabScreen />);
+  it.each([
+    ['help-center', '/help'],
+    ['terms-of-service', '/terms'],
+    ['privacy-policy', '/privacy'],
+  ])(
+    'opens %s on the web origin the app is configured for, marked as the phone app',
+    async (key, path) => {
+      mockApiUrl = 'https://staging.agiworkforce.com';
+      const screen = render(<SettingsTabScreen />);
 
-    fireEvent.press(screen.getByText('Help Center'));
+      chooseInfoMenuItem(screen, key);
 
-    await waitFor(() => expect(mockOpenBrowserAsync).toHaveBeenCalledTimes(1));
-    const opened = new URL(String(mockOpenBrowserAsync.mock.calls[0]?.[0]));
-    expect(opened.origin).toBe('https://staging.agiworkforce.com');
-    expect(opened.pathname).toBe('/help');
-    expect(opened.searchParams.getAll(EMBEDDED_PAGE_PARAM)).toEqual([EMBEDDED_PAGE_PARAM_VALUE]);
-  });
+      await waitFor(() => expect(mockOpenBrowserAsync).toHaveBeenCalledTimes(1));
+      const opened = new URL(String(mockOpenBrowserAsync.mock.calls[0]?.[0]));
+      expect(opened.origin).toBe('https://staging.agiworkforce.com');
+      expect(opened.pathname).toBe(path);
+      expect(opened.searchParams.getAll(EMBEDDED_PAGE_PARAM)).toEqual([EMBEDDED_PAGE_PARAM_VALUE]);
+    },
+  );
 
   it('says the link could not open when the origin is not one the app may open', async () => {
     mockApiUrl = 'http://localhost:3000';
     const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
     const screen = render(<SettingsTabScreen />);
 
-    fireEvent.press(screen.getByText('Help Center'));
+    chooseInfoMenuItem(screen, 'help-center');
 
     await waitFor(() =>
       expect(alert).toHaveBeenCalledWith(
@@ -572,6 +630,15 @@ describe('Settings home Help Center', () => {
     );
     expect(mockOpenBrowserAsync).not.toHaveBeenCalled();
     alert.mockRestore();
+  });
+
+  it('finds Help Center in search and opens it the same way', async () => {
+    const screen = render(<SettingsTabScreen />);
+    fireEvent.changeText(screen.getByLabelText('Search settings'), 'help center');
+
+    fireEvent.press(screen.getByLabelText('Help Center. Help'));
+
+    await waitFor(() => expect(mockOpenBrowserAsync).toHaveBeenCalledTimes(1));
   });
 });
 
