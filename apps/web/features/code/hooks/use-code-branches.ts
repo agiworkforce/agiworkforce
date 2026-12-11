@@ -1,13 +1,24 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import type { CloudCodeApi, CloudCodeBranch } from '@agiworkforce/cloud-contracts';
+import {
+  CloudCodeApiError,
+  type CloudCodeApi,
+  type CloudCodeBranch,
+} from '@agiworkforce/cloud-contracts';
+import { toUserMessage } from '@/lib/user-error-message';
+import { CODE_COPY, isGitHubAccessReason } from '../code-surface';
 
 export type CodeBranchState =
   | { status: 'idle' }
   | { status: 'loading' }
   | { status: 'ready'; branches: CloudCodeBranch[]; truncated: boolean }
-  | { status: 'error' };
+  | { status: 'error' }
+  /**
+   * GitHub has not given AGI access to this repository. The message is the
+   * server's one-line sentence and `reason` selects the action that fixes it.
+   */
+  | { status: 'access'; message: string; reason: string };
 
 const FIRST_TOKEN = 0;
 const NEXT_TOKEN = 1;
@@ -42,6 +53,14 @@ export function useCodeBranches(
       .catch((error: unknown) => {
         if (cancelled) return;
         if (error instanceof DOMException && error.name === 'AbortError') return;
+        if (error instanceof CloudCodeApiError && error.code && isGitHubAccessReason(error.code)) {
+          setState({
+            status: 'access',
+            message: toUserMessage(error, CODE_COPY.branchLoadFailed),
+            reason: error.code,
+          });
+          return;
+        }
         setState({ status: 'error' });
       });
 

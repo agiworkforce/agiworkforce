@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi, afterEach } from 'vitest';
 import * as vscode from 'vscode';
+import { developerAccessPlanLabel } from '../features/account-auth/planLabel';
+import { getModelMetrics } from '../features/model-picker/modelMetrics';
 import * as fs from 'node:fs/promises';
 import * as os from 'node:os';
 import * as path from 'node:path';
@@ -68,6 +70,8 @@ function completeTurnFor(harness: { emit(event: LocalRuntimeEvent): void }): Pro
   });
   return Promise.resolve();
 }
+
+const PLAN_REFUSAL_HEADLINE = `This model needs ${developerAccessPlanLabel()} or above. Upgrade, or use your own key or a local model.`;
 
 function threadSummary(overrides: Partial<ThreadSummary> = {}): ThreadSummary {
   return {
@@ -672,6 +676,45 @@ describe('ChatStateManager local turn lifecycle', () => {
     },
   );
 
+  it('turns the runtime stopped marker into a stopped flag instead of showing it as assistant text', async () => {
+    const harness = makeHarness({
+      resolvedConversation: {
+        thread: threadSummary({ id: 'cut-1', title: 'Cut off' }),
+        messages: [
+          { role: 'user', text: 'Explain the repo' },
+          { role: 'assistant', text: 'It is a task list.\n\n[stopped]' },
+          { role: 'user', text: 'Run the tests' },
+          { role: 'assistant', text: '[stopped]' },
+        ],
+        transcriptTruncated: false,
+      },
+    });
+
+    await expect(harness.manager.resumeConversation('cut-1')).resolves.toBe(true);
+
+    expect(harness.posted).toContainEqual(
+      expect.objectContaining({
+        type: 'conversationLoaded',
+        payload: expect.objectContaining({
+          messages: [
+            { role: 'user', text: 'Explain the repo' },
+            { role: 'assistant', text: 'It is a task list.', stopped: true },
+            { role: 'user', text: 'Run the tests' },
+            { role: 'assistant', text: '', stopped: true },
+          ],
+        }),
+      }),
+    );
+  });
+
+  it('retries a stopped turn through the shared retry command', async () => {
+    const harness = makeHarness();
+
+    await harness.manager.handleMessage({ type: 'retryStoppedTurn' });
+
+    expect(vscode.commands.executeCommand).toHaveBeenCalledWith('agi-workforce.retryLastMessage');
+  });
+
   it('reopens the conversation a surface held before the window reloaded', async () => {
     const harness = makeHarness({
       resolvedConversation: {
@@ -795,6 +838,74 @@ describe('ChatStateManager local turn lifecycle', () => {
     expect(showDiff).toHaveBeenCalledWith(editor, '', 'const a = 1;', expect.anything(), {
       filePath: expect.any(String),
     });
+    expect(posted).toContainEqual(expect.objectContaining({ type: 'diffProposed' }));
+  });
+
+  it('applies a partial code block where it belongs instead of over the whole selection', async () => {
+    const lines = [
+      'class TaskList {',
+      '  #tasks = [];',
+      '',
+      '  count() {',
+      '    return this.#tasks.length;',
+      '  }',
+      '}',
+    ];
+    const textOf = (range: vscode.Range): string => {
+      const start = range.start as vscode.Position;
+      const end = range.end as vscode.Position;
+      return lines
+        .slice(start.line, end.line + 1)
+        .map((line, index, picked) =>
+          index === picked.length - 1 ? line.slice(0, end.character) : line,
+        )
+        .join('\n');
+    };
+    const editor = {
+      document: {
+        uri: vscode.Uri.file('/workspace/src/tasks.ts'),
+        languageId: 'typescript',
+        isUntitled: false,
+        getText: (range?: vscode.Range) => (range === undefined ? lines.join('\n') : textOf(range)),
+        lineCount: lines.length,
+        lineAt: (line: number) => ({ text: lines[line] ?? '' }),
+      },
+      selection: new vscode.Selection(0, 0, 6, 1),
+      setDecorations: vi.fn(),
+    } as unknown as vscode.TextEditor;
+    vscode.window.activeTextEditor = editor;
+    const showDiff = vi.fn(() => ({ id: 'diff-1' }));
+    const context = new vscode.ExtensionContext();
+    const posted: ExtToWebviewMessage[] = [];
+    const manager = new ChatStateManager(
+      context.secrets,
+      context,
+      (message) => posted.push(message),
+      undefined,
+      context.workspaceState,
+      undefined,
+      { showDiff } as unknown as DiffDecorationProvider,
+    );
+    try {
+      await manager.handleMessage({
+        type: 'proposeDiff',
+        payload: { code: 'count() { return 0; }', language: 'typescript' },
+      });
+    } finally {
+      vscode.window.activeTextEditor = undefined;
+    }
+
+    expect(showDiff).toHaveBeenCalledTimes(1);
+    const [, originalText, newText, range] = showDiff.mock.calls[0] as unknown as [
+      unknown,
+      string,
+      string,
+      vscode.Range,
+    ];
+    expect(originalText).toBe('  count() {\n    return this.#tasks.length;\n  }');
+    expect(newText).toBe('  count() { return 0; }');
+    expect((range.start as vscode.Position).line).toBe(3);
+    expect((range.end as vscode.Position).line).toBe(5);
     expect(posted).toContainEqual(expect.objectContaining({ type: 'diffProposed' }));
   });
 
@@ -2163,6 +2274,80 @@ describe('ChatStateManager local turn lifecycle', () => {
     expect(dones[0]).toEqual({ type: 'done', payload: { stopped: true } });
   });
 
+  it('starts the text after a tool call on its own paragraph instead of running it on', async () => {
+    const harness = makeHarness();
+    const send = harness.manager.handleMessage({
+      type: 'sendMessage',
+      payload: { text: 'What is this project?' },
+    });
+    await vi.waitFor(() => expect(harness.runtime.startTurn).toHaveBeenCalledOnce());
+    harness.emit({
+      type: 'output_delta',
+      threadId: 'thread-1',
+      turnId: 'turn-1',
+      delta: 'I will read the main entry point.',
+    });
+    harness.emit({
+      type: 'tool_execution_start',
+      threadId: 'thread-1',
+      turnId: 'turn-1',
+      toolCallId: 'tool-1',
+      name: 'read_file',
+      category: 'read',
+      summary: 'Read a file',
+      input: {},
+    } as LocalRuntimeEvent);
+    harness.emit({
+      type: 'output_delta',
+      threadId: 'thread-1',
+      turnId: 'turn-1',
+      delta: 'This project is a task list.',
+    });
+    harness.emit({
+      type: 'turn_interrupted',
+      threadId: 'thread-1',
+      turnId: 'turn-1',
+    } as LocalRuntimeEvent);
+    await send;
+
+    const answer = harness.posted
+      .filter((message) => message.type === 'token')
+      .map((message) => (message as { payload: { text: string } }).payload.text)
+      .join('');
+    expect(answer).toBe('I will read the main entry point.\n\nThis project is a task list.');
+  });
+
+  it('counts a completed CLI turn in the model dashboard', async () => {
+    getModelMetrics().reset();
+    const harness = makeHarness();
+    const send = harness.manager.handleMessage({
+      type: 'sendMessage',
+      payload: { text: 'Explain this' },
+    });
+    await vi.waitFor(() => expect(harness.runtime.startTurn).toHaveBeenCalledOnce());
+    harness.emit({
+      type: 'turn_model',
+      threadId: 'thread-1',
+      turnId: 'turn-1',
+      model: 'fixture-served-model',
+    } as LocalRuntimeEvent);
+    harness.emit({
+      type: 'turn_completed',
+      threadId: 'thread-1',
+      turnId: 'turn-1',
+      status: 'completed',
+      response: 'done',
+      inputTokens: 1,
+      outputTokens: 1,
+    });
+    await send;
+
+    expect(getModelMetrics().getEntries()).toEqual([
+      expect.objectContaining({ model: 'fixture-served-model', requestCount: 1 }),
+    ]);
+    getModelMetrics().reset();
+  });
+
   it('drops text the CLI flushes after the user stopped the turn', async () => {
     const harness = makeHarness();
     const send = harness.manager.handleMessage({
@@ -3520,7 +3705,7 @@ describe('ChatStateManager local turn lifecycle', () => {
       type: 'error',
       payload: {
         category: 'subscription',
-        headline: 'This model is not available for your current plan or provider setup.',
+        headline: PLAN_REFUSAL_HEADLINE,
         retryable: false,
         action: { kind: 'upgrade-plan', label: 'Upgrade your plan' },
       },
@@ -3551,7 +3736,7 @@ describe('ChatStateManager local turn lifecycle', () => {
       type: 'error',
       payload: {
         category: 'subscription',
-        headline: 'This model is not available for your current plan or provider setup.',
+        headline: PLAN_REFUSAL_HEADLINE,
         retryable: false,
         action: { kind: 'upgrade-plan', label: 'Upgrade your plan' },
         refusedSend: { clientMessageId: expect.any(String), text: 'Bypass the picker' },
@@ -3623,7 +3808,7 @@ describe('ChatStateManager local turn lifecycle', () => {
         type: 'error',
         payload: {
           category: 'subscription',
-          headline: 'This model is not available for your current plan or provider setup.',
+          headline: PLAN_REFUSAL_HEADLINE,
           retryable: false,
           action: { kind: 'upgrade-plan', label: 'Upgrade your plan' },
           refusedSend: { clientMessageId: 'msg-managed-only', text: 'Managed only' },
@@ -4732,7 +4917,7 @@ describe('ChatStateManager local turn lifecycle', () => {
     await send;
 
     expect(harness.runtime.startTurn).not.toHaveBeenCalled();
-    expect(harness.posted).toContainEqual({ type: 'done' });
+    expect(harness.posted).toContainEqual({ type: 'done', payload: { stopped: true } });
   });
 
   it('drops unseen pending attachments when a chat surface closes', async () => {
@@ -6546,7 +6731,7 @@ describe('ChatStateManager error classification', () => {
       type: 'error',
       payload: {
         category: 'subscription',
-        headline: 'This model is not available for your current plan or provider setup.',
+        headline: PLAN_REFUSAL_HEADLINE,
         retryable: false,
         action: { kind: 'upgrade-plan', label: 'Upgrade your plan' },
         refusedSend: { clientMessageId: expect.any(String), text: 'Bypass the picker' },

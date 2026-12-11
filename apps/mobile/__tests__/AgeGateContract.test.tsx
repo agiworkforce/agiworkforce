@@ -4,6 +4,7 @@ import { ScrollView, StyleSheet } from 'react-native';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { ACCOUNT_AGE_REQUIREMENT_NOTICE, ACCOUNT_MINIMUM_AGE } from '@agiworkforce/types';
 import {
+  AGE_GATE_SESSION_RESTORE_MAX_MS,
   clearAgeGate,
   confirmAgeGate,
   isAgeGateConfirmed,
@@ -18,6 +19,8 @@ import {
 } from '@/src/features/auth/services/postAuthIntent';
 
 const mockStore = new Map<string, string>();
+// The key the Cloud account record uses; a device that never signed in has none.
+const CLOUD_OWNER_KEY = 'cloud-cache-owner-id';
 
 jest.mock('@/lib/mmkv', () => ({
   ...jest.requireActual('@/lib/mmkv'),
@@ -193,6 +196,7 @@ describe('the age screen', () => {
     mockSignedIn = false;
     mockClerkLoaded = true;
     mockClerkUserId = null;
+    mockStore.delete(CLOUD_OWNER_KEY);
     useAdultEligibilityStore.getState().reset();
     mockSearchParams = {};
     mockTimeZone = DEFAULT_TIME_ZONE;
@@ -209,6 +213,7 @@ describe('the age screen', () => {
   });
 
   it('waits for the restored account and uses its confirmed age without asking again', () => {
+    mockStore.set(CLOUD_OWNER_KEY, 'returning-user');
     mockClerkLoaded = false;
     const page = render(<AgeGateScreen />);
     expect(screen.queryByTestId('age-gate-input')).toBeNull();
@@ -225,6 +230,37 @@ describe('the age screen', () => {
     expect(screen.queryByTestId('age-gate-input')).toBeNull();
     expect(mockReplace).toHaveBeenCalledWith('/');
     expect(isAgeGateConfirmed()).toBe(false);
+  });
+
+  it('asks at once on a device that never had an account, however slowly Clerk answers', () => {
+    mockClerkLoaded = false;
+    render(<AgeGateScreen />);
+
+    expect(screen.getByTestId('age-gate-input')).toBeTruthy();
+    expect(screen.queryByRole('progressbar')).toBeNull();
+  });
+
+  it('stops waiting for a restorable account once Clerk has had its window', () => {
+    jest.useFakeTimers();
+    try {
+      mockStore.set(CLOUD_OWNER_KEY, 'returning-user');
+      mockClerkLoaded = false;
+      render(<AgeGateScreen />);
+      expect(screen.queryByTestId('age-gate-input')).toBeNull();
+      expect(screen.getByRole('progressbar')).toBeTruthy();
+
+      act(() => {
+        jest.advanceTimersByTime(AGE_GATE_SESSION_RESTORE_MAX_MS - 1);
+      });
+      expect(screen.queryByTestId('age-gate-input')).toBeNull();
+
+      act(() => {
+        jest.advanceTimersByTime(1);
+      });
+      expect(screen.getByTestId('age-gate-input')).toBeTruthy();
+    } finally {
+      jest.useRealTimers();
+    }
   });
 
   it('does not offer a different account’s age result to the active person', () => {
