@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import * as vscode from 'vscode';
 import { Config } from '../platform/config';
+import manifest from '../../package.json';
 
 type InspectedValues = {
   defaultValue?: unknown;
@@ -214,5 +215,19 @@ describe('user-owned execution-boundary configuration', () => {
     expect(snapshot.workspaceOverrides).toEqual(['memory.enabled', 'editorContext.autoAttach']);
     expect(snapshot.values.autoApplyFixes).toBe(false);
     expect(snapshot.values['memory.enabled']).toBe(false);
+  });
+});
+
+describe('the endpoint the agent signs in to', () => {
+  it('is read only from local user settings, so a remote or dev-container settings file cannot redirect it', () => {
+    const configuration = manifest.contributes.configuration as unknown as
+      | { properties: Record<string, { scope?: string }> }
+      | Array<{ properties: Record<string, { scope?: string }> }>;
+    const sections = Array.isArray(configuration) ? configuration : [configuration];
+    const endpoint = sections
+      .map((section) => section.properties['agiWorkforce.apiEndpoint'])
+      .find((property) => property !== undefined);
+
+    expect(endpoint?.scope).toBe('application');
   });
 });

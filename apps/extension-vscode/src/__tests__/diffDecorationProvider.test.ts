@@ -54,6 +54,23 @@ describe('DiffDecorationProvider', () => {
     expect(decoratedLines(setDecorations)).toEqual([40]);
   });
 
+  it("finds a file's proposals from the proposed-change tab, so Reject All works from either side", () => {
+    const { editor } = editorFixture(['const a = 1;', 'const b = 2;']);
+    const provider = new DiffDecorationProvider();
+    const session = provider.showDiff(
+      editor,
+      'const b = 2;',
+      'const b = 3;',
+      new vscode.Range(1, 0, 1, 12),
+    );
+    const proposal = editor.document.uri.with({ scheme: 'agi-diff-proposal', query: session.id });
+
+    expect(provider.sessionsForUri(proposal).map((found) => found.id)).toEqual([session.id]);
+    expect(provider.sessionsForUri(editor.document.uri).map((found) => found.id)).toEqual([
+      session.id,
+    ]);
+  });
+
   it('opens a diff whose right side holds the proposed code', async () => {
     const lines = ['const a = 1;', 'const b = 2;', 'const c = 3;'];
     const { editor, document } = editorFixture(lines);
