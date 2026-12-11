@@ -30,6 +30,7 @@ vi.mock('@/lib/server/adult-eligibility', async (importOriginal) => ({
 }));
 vi.mock('@/features/chat/components/ChatStreamRuntimeProvider', () => ({
   useChatStreamRuntime: vi.fn(),
+  useOptionalChatStreamRuntime: vi.fn(() => null),
   ChatStreamRuntimeProvider: ({ children }: PropsWithChildren) => <>{children}</>,
 }));
 vi.mock('@/lib/server/conversation-title', () => ({
