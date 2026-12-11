@@ -10,6 +10,7 @@ import { eraseBackupCopies } from '@/lib/server/object-backup-erasure';
 import { chatFileTableOutcome, eraseChatFiles } from '@/lib/server/chat-file-intake/erasure';
 import { invalidateActiveOrganizationCache } from '@/lib/server/request-context-cache';
 import { countActiveLegalHolds } from '@/lib/services/legal-hold-gate';
+import { clearWorkspaceMemorySwitchesForOrganization } from '@/lib/services/workspace-memory-switch-clears';
 import {
   mcpAuthorizationContext,
   purgeMcpResponseCachePartitions,
@@ -533,6 +534,23 @@ export async function eraseOrganizationData(
       };
       logger.error({ organizationId, table, error }, 'Organization erasure failed for table');
     }
+  }
+
+  // Each member's stored memory switches for this workspace live in their own
+  // settings document, not in an organization-scoped table, so the loop above
+  // cannot reach them. They go while the membership rows still name the members.
+  try {
+    await clearWorkspaceMemorySwitchesForOrganization(db, organizationId);
+    tables['user_settings.workspace_memory'] = { deleted: true };
+  } catch (error) {
+    tables['user_settings.workspace_memory'] = {
+      deleted: false,
+      error: error instanceof Error ? error.message : String(error),
+    };
+    logger.error(
+      { organizationId, error },
+      'Organization erasure failed to clear the members’ workspace memory switches',
+    );
   }
 
   for (const { table, column } of ORGANIZATION_ANONYMIZED_COLUMNS) {

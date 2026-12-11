@@ -332,6 +332,7 @@ export async function geocodePlaceName(
   query: string,
   signal: AbortSignal,
   env: EnvironmentSource = process.env,
+  fetchImpl: typeof fetch = fetch,
 ): Promise<GeocodedPlaceName | null> {
   const endpoint = geocoderEndpoint(env);
   if (!endpoint) return null;
@@ -340,7 +341,7 @@ export async function geocodePlaceName(
   url.searchParams.set('format', 'jsonv2');
   url.searchParams.set('limit', '5');
   url.searchParams.set('addressdetails', '1');
-  const response = await fetch(url, {
+  const response = await fetchImpl(url, {
     signal,
     headers: { 'User-Agent': outboundUserAgent(), Accept: 'application/json' },
     next: { revalidate: 86_400 },

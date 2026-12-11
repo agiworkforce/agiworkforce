@@ -32,6 +32,7 @@ import {
   isStreamEnvelope,
   messageKindForAgentEvent,
   readUsageLimitStop,
+  SAFETY_DECLINED_ANSWER,
   TERMINAL_AGENT_TASK_STATES,
   USAGE_LIMIT_STOP_DELTA_KEY,
   type InteractiveCard,
@@ -99,6 +100,7 @@ import {
   managedMemoryLocalTurnContext,
   resolveThinkingSendPolicy,
   resolveModelEffort,
+  turnRequestsReasoning,
   WEB_SEARCH_CITATION_DELTA_KEY,
   WEB_SEARCH_CITATION_KIND,
   AGI_WORK_MODE,
@@ -1612,6 +1614,11 @@ export async function reattachRunningTurn(
         isStreaming: true,
         ...(resolveAssistantParentId(conversationId, parent.id) ? { parentId: parent.id } : {}),
         metadata: {
+          reasoningRequested: turnRequestsReasoning({
+            modelId: run.model,
+            requestedThinking: parent.metadata?.sendReplay?.thinkingEnabled,
+            requestedEffort: parent.metadata?.sendReplay?.thinkingEffort,
+          }),
           agentActivity: startAgentActivityLocally({
             sessionId: conversationId,
             turnId: run.assistantMessageId,
@@ -1902,6 +1909,9 @@ function beginEmptyTurnRetry(
       content: '',
       isStreaming: true,
       metadata: {
+        ...(currentMetadata?.reasoningRequested === undefined
+          ? {}
+          : { reasoningRequested: currentMetadata.reasoningRequested }),
         ...(currentMetadata?.webSearchRequested ? { webSearchRequested: true } : {}),
         ...(currentMetadata?.webSearchAskedInText ? { webSearchAskedInText: true } : {}),
         ...(currentMetadata?.sourceListAskedInText ? { sourceListAskedInText: true } : {}),
@@ -2242,6 +2252,7 @@ async function consumeAssistantStream(ctx: ConsumeStreamContext): Promise<Stream
   // once, up front, because buildAssistantMetadata rebuilds metadata from scratch
   // and would otherwise drop it on the final persist.
   const webSearchRequestedForTurn = liveMessageMetadata?.webSearchRequested === true;
+  const reasoningRequestedForTurn = liveMessageMetadata?.reasoningRequested;
   const webSearchAskedInTextForTurn = liveMessageMetadata?.webSearchAskedInText === true;
   const sourceListAskedInTextForTurn = liveMessageMetadata?.sourceListAskedInText === true;
   const interactiveCardsResumed = seedMetadata?.interactiveCardsResumed;
@@ -2961,6 +2972,9 @@ async function consumeAssistantStream(ctx: ConsumeStreamContext): Promise<Stream
     if (citationsForTurn.length > 0) {
       metadata.citations = citationsForTurn;
     }
+    if (reasoningRequestedForTurn !== undefined) {
+      metadata.reasoningRequested = reasoningRequestedForTurn;
+    }
     if (webSearchRequestedForTurn) {
       metadata.webSearchRequested = true;
     }
@@ -3329,6 +3343,13 @@ async function consumeAssistantStream(ctx: ConsumeStreamContext): Promise<Stream
     return settledOutcome();
   };
 
+  // A block before any content ends as the server's declined sentence, a finished
+  // answer: the wire finish says `stop`, or, on a replay that carries canonical
+  // events only, the text is that sentence and nothing else. Its canonical
+  // `refusal` stop must not draw the "stopped" line under it.
+  const declinedBeforeContent = (): boolean =>
+    finishReason === 'stop' || fullAssistantContent.trim() === SAFETY_DECLINED_ANSWER;
+
   const recordAgentEventOutcome = (event: AgentEvent) => {
     const kind = messageKindForAgentEvent(event.type);
     if (kind === 'error' && event.type === 'error' && !streamErrorInfo) {
@@ -3342,7 +3363,11 @@ async function consumeAssistantStream(ctx: ConsumeStreamContext): Promise<Stream
             ? 'stopped'
             : event.reason === 'error'
               ? 'error'
-              : 'stop';
+              : event.reason === 'refusal'
+                ? declinedBeforeContent()
+                  ? 'stop'
+                  : 'refusal'
+                : 'stop';
     }
     return kind;
   };
@@ -4844,6 +4869,15 @@ export function useChatStream(
         ...(assistantParentId ? { parentId: assistantParentId } : {}),
         metadata: {
           artifactDerivation: EXPLICIT_ARTIFACT_DERIVATION_POLICY,
+          // A local model's request carries no thinking switch, so it asks for
+          // none; reasoning it streams anyway still shows once it arrives.
+          reasoningRequested:
+            !localModel &&
+            turnRequestsReasoning({
+              modelId: model,
+              requestedThinking,
+              requestedEffort,
+            }),
           ...(options.webSearch ? { webSearchRequested: true } : {}),
           ...(webSearchAskedInText(content) ? { webSearchAskedInText: true } : {}),
           ...(asksForSourceList(content) ? { sourceListAskedInText: true } : {}),
@@ -5198,7 +5232,21 @@ export function useChatStream(
 
           const resolvedModel = response.headers.get('X-AGI-Resolved-Model')?.trim() || model;
           if (resolvedModel !== model) {
-            updateMessage(assistantMessageId, { model: resolvedModel }, conversationId);
+            updateMessage(
+              assistantMessageId,
+              {
+                model: resolvedModel,
+                metadata: {
+                  ...findConversationMessage(conversationId, assistantMessageId)?.metadata,
+                  reasoningRequested: turnRequestsReasoning({
+                    modelId: resolvedModel,
+                    requestedThinking,
+                    requestedEffort,
+                  }),
+                },
+              },
+              conversationId,
+            );
           }
 
           if (!response.ok) {

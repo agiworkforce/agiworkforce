@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import type { ChatMessage } from '@agiworkforce/unified-chat';
+import { SAFETY_STOPPED_NOTE } from '@agiworkforce/types';
 import { ChatMessageList } from '../ChatMessageList';
 
 const MESSAGE_COLUMN_CLASSES = ['mx-auto', 'w-full', 'max-w-3xl', 'px-gutter-compact'];
@@ -70,10 +71,10 @@ describe('transcript notices share the message column', () => {
     expectMessageColumn(wrapperOf(/Response stopped\./i));
   });
 
-  it('aligns the safety refusal notice to the message column', () => {
+  it('aligns the safety stop notice to the message column', () => {
     renderTranscript(turn({ finishReason: 'refusal' }, ''));
 
-    expectMessageColumn(wrapperOf(/declined to finish this response/i));
+    expectMessageColumn(wrapperOf(SAFETY_STOPPED_NOTE));
   });
 
   it('starts the pending reply in the message column as an inline status, not a full-bleed bar', () => {
@@ -110,6 +111,21 @@ describe('transcript notices share the message column', () => {
     expect(retry.classList.contains('pointer-coarse:min-h-11')).toBe(true);
     expect(retry.classList.contains('pointer-coarse:min-w-11')).toBe(true);
     expect(retry.classList.contains('min-h-6')).toBe(true);
+  });
+});
+
+describe('a turn a provider ended because it refused a picture', () => {
+  it('names the picture and offers no Retry that would be refused the same way', () => {
+    renderTranscript(
+      turn({ finishReason: 'error', streamError: { code: 'provider_refused_image' } }, ''),
+    );
+
+    expect(
+      screen.getAllByText(/the model could not read an image in this chat\./, {
+        ignore: '[role="status"], .sr-only',
+      }).length,
+    ).toBeGreaterThan(0);
+    expect(screen.queryByRole('button', { name: 'Retry this response' })).toBeNull();
   });
 });
 

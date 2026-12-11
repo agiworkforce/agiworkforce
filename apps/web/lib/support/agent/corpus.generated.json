@@ -2,7 +2,7 @@
   "version": 1,
   "generatedBy": "scripts/build-support-corpus.mjs",
   "documentCount": 51,
-  "chunkCount": 298,
+  "chunkCount": 299,
   "documents": [
     {
       "id": "account-security",
@@ -1910,7 +1910,7 @@
         "project memory"
       ],
       "description": "The memory switches in Settings, what memory is designed not to keep and how to clear it.",
-      "updated": "2026-10-15",
+      "updated": "2026-12-09",
       "source": "content/support/memory.md",
       "onPhone": true,
       "chunks": [
@@ -1924,34 +1924,41 @@
         {
           "id": "memory#1",
           "ordinal": 1,
+          "heading": "Memory in a workspace",
+          "headingPath": "What AGI remembers, and how to change it › Memory in a workspace",
+          "text": "The memory switches are per workspace and start off in each one. What you set in\nyour personal account does not carry into a workspace, and what you set in a\nworkspace does not carry back. Turn them on in Settings, Memory while that\nworkspace is active."
+        },
+        {
+          "id": "memory#2",
+          "ordinal": 2,
           "heading": "What memory is designed not to keep",
           "headingPath": "What AGI remembers, and how to change it › What memory is designed not to keep",
           "text": "AGI is designed not to save some details, even if you ask, and refuses them\nwhen it recognises them: passwords, keys and tokens, payment card and bank\naccount details, government ID numbers, biometric identifiers, street addresses\nand map coordinates, criminal history and immigration status."
         },
         {
-          "id": "memory#2",
-          "ordinal": 2,
+          "id": "memory#3",
+          "ordinal": 3,
           "heading": "Clearing memory",
           "headingPath": "What AGI remembers, and how to change it › Clearing memory",
           "text": "In Settings, Memory, choose **Clear all memories**, then confirm\n**Forget everything**. This acts on remembered facts in the current personal\nor workspace scope."
         },
         {
-          "id": "memory#3",
-          "ordinal": 3,
+          "id": "memory#4",
+          "ordinal": 4,
           "heading": "Memory inside a project",
           "headingPath": "What AGI remembers, and how to change it › Memory inside a project",
           "text": "For a project you own, the memory switch controls which remembered facts are\neligible. With \"Use memories from outside this project\" on, account-wide facts and this\nproject's facts can be included when memory is enabled for the chat. With it\noff, only this project's remembered facts are eligible. Search past chats has\nits own setting and follows the project's memory scope. Account instructions\nand style have separate project switches. Not every saved fact or passage is\nincluded in every reply."
         },
         {
-          "id": "memory#4",
-          "ordinal": 4,
+          "id": "memory#5",
+          "ordinal": 5,
           "heading": "When memory is unavailable in a chat",
           "headingPath": "What AGI remembers, and how to change it › When memory is unavailable in a chat",
           "text": "If Memory is unavailable in the composer, open Settings, Memory and check\n**Persistent memory**. The composer can also show the unavailable state while\nsettings are loading or after a settings-load error. Retry loading settings\nif a load error appears."
         },
         {
-          "id": "memory#5",
-          "ordinal": 5,
+          "id": "memory#6",
+          "ordinal": 6,
           "heading": "Temporary chats",
           "headingPath": "What AGI remembers, and how to change it › Temporary chats",
           "text": "A temporary chat neither reads memory nor writes to it. That is part of what\nmakes it temporary; see the temporary chats article."
@@ -3431,7 +3438,7 @@
         "override"
       ],
       "description": "What a workspace policy controls, including exceptions, retention, spend and audit.",
-      "updated": "2026-11-11",
+      "updated": "2026-12-09",
       "source": "content/support/workspace-policy.md",
       "onPhone": true,
       "chunks": [
@@ -3440,7 +3447,7 @@
           "ordinal": 0,
           "heading": "What policy controls",
           "headingPath": "Workspace policy: features, models and exceptions › What policy controls",
-          "text": "A workspace policy narrows what its members can do. Four things can be set:\n\n- **Feature access**: each of Work, Code, Research, Skills, Plugins, Hooks,\n  Browser, Computer use, Remote Control, Schedules, Event triggers, Projects,\n  Connected apps in artifacts and Fast mode can be switched for the workspace.\n  All are on by default except Fast mode, which stays off until an administrator\n  turns it on.\n- **Default model**: the model members start on.\n- **Highest reasoning level**: a ceiling on how hard a model may think, chosen\n  from none, minimal, low, medium, high, xhigh and max. Left unset, there is no\n  reasoning limit.\n- **Where work may run**: the countries and the surfaces the workspace permits.\n\nModel policy and connector policy have their own pages: which models and\nproviders are permitted, and which integrations are."
+          "text": "A workspace policy narrows what its members can do. Four things can be set:\n\n- **Feature access**: each of Work, Code, Research, Skills, Plugins, Hooks,\n  Browser, Computer use, Remote Control, Schedules, Event triggers, Projects,\n  Connected apps in artifacts and Fast mode can be switched for the workspace.\n  All are on by default, Fast mode included, until a policy turns one off.\n- **Default model**: the model members start on.\n- **Highest reasoning level**: a ceiling on how hard a model may think, chosen\n  from none, minimal, low, medium, high, xhigh and max. Left unset, there is no\n  reasoning limit.\n- **Where work may run**: the countries and the surfaces the workspace permits.\n\nModel policy and connector policy have their own pages: which models and\nproviders are permitted, and which integrations are."
         },
         {
           "id": "workspace-policy#1",

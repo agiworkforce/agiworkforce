@@ -21,6 +21,7 @@ import {
   billingUpgradesForcedOpen,
   billingUpgradesOpenFor,
   hasBillingWaitlistAccess,
+  upgradeOfferOpenFor,
 } from '../billing-waitlist-access';
 
 function db(granted: boolean) {
@@ -157,5 +158,20 @@ describe('paid upgrade access', () => {
 
     expect(billingUpgradesForcedOpen()).toBe(false);
     await expect(hasBillingWaitlistAccess(db(false), 'user-1')).resolves.toBe(false);
+  });
+
+  it('opens a refusal upgrade offer exactly where checkout would admit the account', async () => {
+    await expect(upgradeOfferOpenFor(db(true), 'user-1')).resolves.toBe(true);
+    await expect(upgradeOfferOpenFor(db(false), 'user-1')).resolves.toBe(false);
+  });
+
+  it('offers no upgrade when the access record cannot be read, and still answers', async () => {
+    const broken = {
+      query: vi.fn(async () => {
+        throw new Error('connection reset');
+      }),
+    } as unknown as Parameters<typeof upgradeOfferOpenFor>[0];
+
+    await expect(upgradeOfferOpenFor(broken, 'user-1')).resolves.toBe(false);
   });
 });

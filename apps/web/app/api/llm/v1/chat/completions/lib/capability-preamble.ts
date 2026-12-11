@@ -14,6 +14,7 @@ import {
   type RoutingProfileChoice,
 } from '@agiworkforce/types';
 import { SYSTEM_PROMPT_CACHE_BOUNDARY } from '@agiworkforce/provider-protocol';
+import { productFactValues, type ProductConnectorAccess } from '@/lib/prompts/product-facts';
 
 import {
   CHAT_SYSTEM_PROMPT_ID,
@@ -321,6 +322,20 @@ export function capabilityPreambleStamp(options: ResolvePromptOptions = {}): str
 
 type CarriedTurnState = Pick<ChatTurnState, 'servingModel' | 'setup' | 'settingsGuidance'>;
 
+/**
+ * What the facts may say about connecting apps. A caller that passed no
+ * capability set (a schedule, a Slack reply) gets no claim either way, so a
+ * paid account is never told it cannot connect apps.
+ */
+function productConnectorAccess(
+  input: Pick<CapabilityPreambleInput, 'productCapabilities' | 'planLockedFeatures'>,
+): ProductConnectorAccess {
+  if (!input.productCapabilities) return 'unknown';
+  if (input.productCapabilities.includes('canUseConnectors')) return 'granted';
+  if (input.planLockedFeatures?.includes('canUseConnectors')) return 'paid_plan';
+  return 'unavailable';
+}
+
 function buildPublishedCapabilityPreamble(
   input: CapabilityPreambleInput,
   carried: CarriedTurnState,
@@ -360,6 +375,15 @@ function buildPublishedCapabilityPreamble(
       ...(input.sourceLinks ? { sourceLinks: true } : {}),
       ...(input.writingCards ? { writingCards: true } : {}),
       ...(input.artifactApps ? { artifactApps: true } : {}),
+      // Read only for a version that has the lines to render them into.
+      ...(sections['product_facts_heading'] !== undefined
+        ? {
+            productFacts: productFactValues({
+              settingsGuidance: carried.settingsGuidance ?? 'account',
+              connectorAccess: productConnectorAccess(input),
+            }),
+          }
+        : {}),
       ...carried,
     },
     {
@@ -539,6 +563,11 @@ export interface TextOnlyPreambleInput {
   timeZone?: string;
   now?: Date;
   setup?: TextOnlyChatSetup;
+  /**
+   * The conversation so far. Absent, a version that attaches sections by need
+   * sends them all, the product facts included, on every turn.
+   */
+  conversation?: ChatTurnConversation;
 }
 
 export function buildTextOnlyPreamble(input: TextOnlyPreambleInput): string {
@@ -553,6 +582,7 @@ export function buildTextOnlyPreamble(input: TextOnlyPreambleInput): string {
           ...(input.now ? { now: input.now } : {}),
           ...(input.artifacts ? { artifacts: true } : {}),
           ...(input.writingCards ? { writingCards: true } : {}),
+          ...(input.conversation ? { conversation: input.conversation } : {}),
           artifactRuntime: false,
           memory: input.setup?.personalContext === 'read_only' ? 'on' : 'off',
         },

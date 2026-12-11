@@ -4,6 +4,7 @@ import { cache } from 'react';
 
 import { AdsControls } from '@/features/ads/AdsControls';
 import { resolveAdsControlsAccess } from '@/features/ads/controls-access';
+import { appPageMetadata } from '@/features/chat/lib/conversation-document-title';
 
 export const dynamic = 'force-dynamic';
 
@@ -12,7 +13,7 @@ const adsControlsAccess = cache(resolveAdsControlsAccess);
 /** The title names the page only for a person who can open it; a not-found answer keeps the site title. */
 export async function generateMetadata(): Promise<Metadata> {
   const robots = { index: false, follow: false };
-  return (await adsControlsAccess()) ? { title: 'Ads controls', robots } : { robots };
+  return (await adsControlsAccess()) ? { ...appPageMetadata('Ads controls'), robots } : { robots };
 }
 
 /**

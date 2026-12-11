@@ -414,6 +414,7 @@ describe('a cancel reaches the provider call, not only the failover plan', () =>
           cancelRequested ? 'cancelled' : 'completed',
           expect.any(Object),
           undefined,
+          { safetyDeclined: false, safetyStopped: false },
         );
       } finally {
         releaseProvider();

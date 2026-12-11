@@ -507,12 +507,12 @@ export async function readWorkspacePosture(
         {
           id: 'policy-configured',
           label: 'Workspace policy',
-          value: configured ? 'Saved' : 'Using shipped default',
+          value: configured ? 'Saved' : 'Not saved yet',
           state: configured ? 'ok' : 'attention',
           enforcement: configured ? 'enforced' : 'unconfigured',
           detail: configured
             ? 'Workspace-specific rules are active for managed cloud work.'
-            : 'This workspace is using the default rules. Review and save workspace rules to make its requirements explicit.',
+            : 'No policy has been saved, so nothing is restricted. Save workspace rules to make its requirements explicit.',
           href: '/workspace/policy',
         },
         configured
@@ -1105,7 +1105,7 @@ function buildRecommendations(input: {
     out.push({
       id: 'save-policy',
       title: 'Save a workspace policy',
-      body: 'Until an owner saves one, this workspace inherits the shipped default. Saving makes the decision yours and records it in the audit trail.',
+      body: 'Until an owner saves one, nothing is restricted. Saving makes the decision yours and records it in the audit trail.',
       href: '/workspace/policy',
       cta: 'Review policy',
     });

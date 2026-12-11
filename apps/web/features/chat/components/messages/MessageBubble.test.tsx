@@ -12,6 +12,7 @@ import {
   getProviderOfferings,
   isExecutableImageModel,
   isModelLive,
+  turnRequestsReasoning,
 } from '@agiworkforce/types';
 import {
   MessageBubble,
@@ -53,7 +54,17 @@ function freeOfferingKey(protocol: string): string {
 }
 const FREE_VIDEO_KEY = freeOfferingKey('video-async');
 const FREE_IMAGE_KEY = freeOfferingKey('image-sync');
-const FREE_CHAT_KEY = freeOfferingKey('chat');
+// A free-quota chat offering whose route turns reasoning on, so a pending turn
+// on it really did ask the model to think.
+const FREE_THINKING_CHAT_KEY = Object.entries(getProviderOfferings()).find(
+  ([, offering]) =>
+    offering.identityStatus === 'exact' &&
+    offering.quotaProbeProtocol === 'chat' &&
+    offering.quotaThinkingRequired === true,
+)?.[0];
+if (!FREE_THINKING_CHAT_KEY) {
+  throw new Error('The catalog must expose a free chat offering that reasons');
+}
 
 // Inline stub for the dynamically-imported markdown renderer so tests don't
 // depend on next/dynamic async resolution. importOriginal preserves every
@@ -731,8 +742,15 @@ describe('MessageBubble', () => {
             content: '',
             isStreaming: true,
             timestamp: new Date(),
-            model: FREE_CHAT_KEY,
-            metadata: { model: FREE_CHAT_KEY, requestedModel: FREE_CHAT_KEY },
+            model: FREE_THINKING_CHAT_KEY,
+            metadata: {
+              model: FREE_THINKING_CHAT_KEY,
+              requestedModel: FREE_THINKING_CHAT_KEY,
+              reasoningRequested: turnRequestsReasoning({
+                modelId: FREE_THINKING_CHAT_KEY,
+                requestedThinking: false,
+              }),
+            },
           })}
         />,
       );
@@ -751,8 +769,15 @@ describe('MessageBubble', () => {
             content: '',
             isStreaming: true,
             timestamp: new Date(Date.now() - 95_000),
-            model: FREE_CHAT_KEY,
-            metadata: { model: FREE_CHAT_KEY, requestedModel: FREE_CHAT_KEY },
+            model: FREE_THINKING_CHAT_KEY,
+            metadata: {
+              model: FREE_THINKING_CHAT_KEY,
+              requestedModel: FREE_THINKING_CHAT_KEY,
+              reasoningRequested: turnRequestsReasoning({
+                modelId: FREE_THINKING_CHAT_KEY,
+                requestedThinking: false,
+              }),
+            },
           })}
         />,
       );
@@ -1083,7 +1108,12 @@ describe('MessageBubble', () => {
 
   describe('streaming state', () => {
     it('shows generation progress when streaming with empty content', () => {
-      const msg = makeMessage({ isStreaming: true, content: '', timestamp: new Date() });
+      const msg = makeMessage({
+        isStreaming: true,
+        content: '',
+        timestamp: new Date(),
+        metadata: { reasoningRequested: true },
+      });
       render(<MessageBubble message={msg} />);
       expect(screen.getByText('Thinking')).toHaveClass('chat-activity-shimmer');
       expect(screen.queryByText('Generating response…')).toBeNull();
@@ -1156,6 +1186,25 @@ describe('MessageBubble', () => {
       await waitFor(() => {
         expect(navigator.clipboard.writeText).toHaveBeenCalledWith('copy me');
       });
+    });
+
+    it('handles a refused clipboard write without an uncaught rejection or a copied tick', async () => {
+      const writeText = vi.fn().mockRejectedValue(new DOMException('denied', 'NotAllowedError'));
+      Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+      const unhandled = vi.fn();
+      process.on('unhandledRejection', unhandled);
+      try {
+        render(<MessageBubble message={makeMessage({ content: 'copy me' })} />);
+        fireEvent.click(screen.getByLabelText('Copy message'));
+
+        await waitFor(() => expect(writeText).toHaveBeenCalledWith('copy me'));
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        expect(unhandled).not.toHaveBeenCalled();
+        expect(screen.queryByLabelText('Message copied')).toBeNull();
+        expect(screen.getByLabelText('Copy message')).toBeInTheDocument();
+      } finally {
+        process.off('unhandledRejection', unhandled);
+      }
     });
 
     it('shows "Message copied" aria-label after copy', async () => {

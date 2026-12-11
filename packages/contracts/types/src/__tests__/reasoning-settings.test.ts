@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { listCanonicalModels, type ModelMetadata } from '../model-catalog';
-import { resolveThinkingSendPolicy } from '../reasoning-settings';
+import { getProviderOfferings, listCanonicalModels, type ModelMetadata } from '../model-catalog';
+import {
+  resolveThinkingSendPolicy,
+  showsThinkingSwitch,
+  turnRequestsReasoning,
+} from '../reasoning-settings';
 
 function fixture(predicate: (model: ModelMetadata) => boolean): ModelMetadata {
   const model = listCanonicalModels().find(predicate);
@@ -113,5 +117,100 @@ describe('effective reasoning settings', () => {
         }
       }
     }
+  });
+});
+
+describe('whether a turn requests reasoning', () => {
+  const switched = fixture(
+    (model) =>
+      model.capabilities.thinking !== false &&
+      model.reasoning !== undefined &&
+      showsThinkingSwitch(model.reasoning),
+  );
+  const nonReasoning = fixture((model) => model.capabilities.thinking === false);
+
+  it('is false whenever Off is requested on a model that can be switched off', () => {
+    for (const model of [disableable, switched, nonReasoning]) {
+      expect(
+        turnRequestsReasoning({
+          modelId: model.id,
+          requestedThinking: false,
+          requestedEffort: 'high',
+        }),
+        model.id,
+      ).toBe(false);
+    }
+  });
+
+  it('is true for a switched model once thinking is on', () => {
+    expect(turnRequestsReasoning({ modelId: switched.id, requestedThinking: true })).toBe(true);
+  });
+
+  it('follows the picked stop on a model whose ladder carries Off', () => {
+    expect(
+      turnRequestsReasoning({
+        modelId: disableable.id,
+        requestedThinking: true,
+        requestedEffort: 'high',
+      }),
+    ).toBe(true);
+    expect(
+      turnRequestsReasoning({
+        modelId: disableable.id,
+        requestedThinking: true,
+        requestedEffort: 'none',
+      }),
+    ).toBe(false);
+  });
+
+  it('is true on a model that always reasons, whatever was requested', () => {
+    expect(turnRequestsReasoning({ modelId: required.id, requestedThinking: false })).toBe(true);
+  });
+
+  it('is false for a model that cannot reason, whatever was requested', () => {
+    expect(
+      turnRequestsReasoning({
+        modelId: nonReasoning.id,
+        requestedThinking: true,
+        requestedEffort: 'max',
+      }),
+    ).toBe(false);
+  });
+
+  it('trusts the request for a model the catalog does not know', () => {
+    expect(turnRequestsReasoning({ modelId: 'not-a-model', requestedThinking: true })).toBe(true);
+    expect(turnRequestsReasoning({ modelId: 'not-a-model', requestedThinking: false })).toBe(false);
+    expect(turnRequestsReasoning({ modelId: 'not-a-model', requestedThinking: undefined })).toBe(
+      false,
+    );
+  });
+
+  it('is never true for an Off request except on a model that always reasons', () => {
+    for (const model of listCanonicalModels()) {
+      const reasons = turnRequestsReasoning({ modelId: model.id, requestedThinking: false });
+      const alwaysOn = resolveThinkingSendPolicy({
+        modelId: model.id,
+        requestedThinking: false,
+      }).alwaysOn;
+      expect(reasons, model.id).toBe(alwaysOn);
+    }
+  });
+
+  const chatOfferings = Object.entries(getProviderOfferings()).filter(
+    ([, offering]) => offering.quotaProbeProtocol === 'chat',
+  );
+  const plainOffering = chatOfferings.find(([, offering]) => !offering.quotaThinkingRequired);
+  const thinkingOffering = chatOfferings.find(([, offering]) => offering.quotaThinkingRequired);
+
+  it('follows a free-quota offering, not the thinking switch its route ignores', () => {
+    if (!plainOffering || !thinkingOffering) {
+      throw new Error('The catalog has no free-quota chat offering for this contract.');
+    }
+    expect(turnRequestsReasoning({ modelId: plainOffering[0], requestedThinking: true })).toBe(
+      false,
+    );
+    expect(turnRequestsReasoning({ modelId: thinkingOffering[0], requestedThinking: false })).toBe(
+      true,
+    );
   });
 });

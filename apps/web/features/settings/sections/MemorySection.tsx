@@ -35,6 +35,7 @@ const CLEAR_FAILED_MESSAGE =
   'The deletion could not be confirmed. Check your saved memories before trying again.';
 const CONTROL_HEIGHT = 32;
 const EXPORT_FAILED_MESSAGE = 'Your memories could not be exported. Try again.';
+const WORKSPACE_MEMBER_MEMORY_OFF_HINT = 'Memory in this workspace is off until you turn it on.';
 const WORKSPACE_MEMORY_OFF_NOTICE =
   'Your workspace has memory off. An owner or admin can turn it on in Workspace → Policy.';
 
@@ -165,6 +166,7 @@ function OwnedMemorySection({
     settings,
     loaded,
     organizationMemoryAllowed,
+    inWorkspace,
     saveError,
     retrySave,
     loadError,
@@ -172,6 +174,7 @@ function OwnedMemorySection({
   } = capabilities;
   const togglesDisabled = !loaded || loadError !== null || !organizationMemoryAllowed;
   const needsMemory = !togglesDisabled && !settings.memory;
+  const workspaceMemoryOff = inWorkspace && needsMemory;
   const dependentHint = (id: string): MemoryRowHint | undefined =>
     needsMemory ? { id, text: NEEDS_PERSISTENT_MEMORY_HINT } : undefined;
   const snapshot = useCloudMemorySnapshot(controller);
@@ -318,10 +321,14 @@ function OwnedMemorySection({
             'Allow the assistant to remember details across conversations',
             <Switch
               aria-label="Persistent memory"
+              aria-describedby={workspaceMemoryOff ? 'memory-hint-workspace-off' : undefined}
               checked={settings.memory}
               disabled={togglesDisabled}
               onCheckedChange={(value) => setBoolean('memory', value)}
             />,
+            workspaceMemoryOff
+              ? { id: 'memory-hint-workspace-off', text: WORKSPACE_MEMBER_MEMORY_OFF_HINT }
+              : undefined,
           )}
         </ul>
 

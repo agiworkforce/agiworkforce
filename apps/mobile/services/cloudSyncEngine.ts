@@ -31,7 +31,12 @@ import { useProjectSyncStateStore } from '@/stores/projects/projectSyncStateStor
 import { confirmPendingProjectOnlyMemory } from '@/src/features/projects/service';
 import { useCloudSettingsStore } from '@/stores/settings/cloudSettingsStore';
 import { useSettingsSyncStateStore } from '@/stores/settings/settingsSyncStateStore';
-import { toCloudSettings, applyCloudSettings, type CloudSettings } from './cloudSettingsMapping';
+import {
+  toCloudSettings,
+  applyCloudSettings,
+  withoutMemorySwitches,
+  type CloudSettings,
+} from './cloudSettingsMapping';
 import type { ChatMessage, PendingToolInput } from '@/types/chat';
 import {
   assertCloudAccountEpochCurrent,
@@ -1111,9 +1116,10 @@ async function pushSettings(account: CloudAccountEpoch): Promise<CloudSettings> 
 
   if (!shouldPushSettings(settingsUpdatedAt, currentJson, lastPushedSnapshot)) return current;
 
-  const outgoing = mergeCloudSafeSettings(
-    parseSettingsSnapshot(serverSnapshot),
-    current as CloudSafeSettings,
+  // The snapshot of what the server last held may carry memory switches from an earlier version
+  // or another scope; they are never sent back.
+  const outgoing = withoutMemorySwitches(
+    mergeCloudSafeSettings(parseSettingsSnapshot(serverSnapshot), current as CloudSafeSettings),
   );
 
   const raw = await api.post<unknown>(
@@ -1146,7 +1152,9 @@ async function pullSettings(
   assertCloudAccountEpochCurrent(account);
   const res = SettingsSyncPullResponseSchema.parse(raw);
 
-  const pulledSettings = res.settings;
+  // What a pull says about the memory switches is the personal account's or a workspace's, which
+  // this snapshot cannot tell apart, so it is never applied or kept.
+  const pulledSettings = withoutMemorySwitches(res.settings);
   const advancedCursor = selectNextCursor(cursor, res.cursor);
 
   if (shouldApplyPulledSettings(advancedCursor, cursor, Object.keys(pulledSettings).length)) {

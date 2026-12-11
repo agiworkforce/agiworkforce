@@ -34,16 +34,24 @@ export interface CreditBalance {
   last_daily_reset_at?: string;
 }
 
+/**
+ * Whether the period ledger can hold `amountMicrousd`. The period balance is
+ * the only ledger figure admission reads. The `daily_*` columns are not a
+ * window: no plan has a daily allowance (`dailyCredits` is 0 for every plan),
+ * the managed reservation has not read them since 0066, so a comparison
+ * against them here only refused any single message above 30% of the period
+ * allocation. The SQL still counts and enforces them in one place:
+ * `deduct_credits_microusd` (0182), which `enqueue_credit_settlement_microusd`
+ * takes for a settlement with no managed-usage type (a late settlement after
+ * lease recovery, a deferred search charge). Such a charge above that daily
+ * figure is refused and absorbed (BILLING-DAILY-CHECK-SQL-RETIRED-01).
+ */
 export function creditBalanceHasAvailableMicrousd(
   balance: CreditBalance | null,
   amountMicrousd: number,
 ): boolean {
   if (!balance?.account_id || amountMicrousd < 0) return false;
-  if (balance.credits_remaining_microusd < amountMicrousd) return false;
-  return (
-    balance.daily_remaining_microusd === undefined ||
-    balance.daily_remaining_microusd >= amountMicrousd
-  );
+  return balance.credits_remaining_microusd >= amountMicrousd;
 }
 
 /**
@@ -244,22 +252,13 @@ export class CreditService {
     if (balanceSnapshot !== undefined) {
       return creditBalanceHasAvailableMicrousd(balanceSnapshot, amountMicrousd);
     }
+    // Not check_credits_available_microusd: that function still compares the
+    // retired daily columns, so the two paths would answer differently.
     try {
-      const [row] = await db.query<{ check_credits_available: boolean }>(
-        'select check_credits_available_microusd($1, $2) as check_credits_available',
-        [userId, Math.round(amountMicrousd)],
-      );
-      return row?.check_credits_available === true;
+      return creditBalanceHasAvailableMicrousd(await this.getBalance(db, userId), amountMicrousd);
     } catch (error) {
-      logger.error(
-        { error, userId, amountMicrousd },
-        'RPC check_credits_available_microusd failed, trying fallback',
-      );
-      try {
-        return creditBalanceHasAvailableMicrousd(await this.getBalance(db, userId), amountMicrousd);
-      } catch {
-        return false;
-      }
+      logger.error({ error, userId, amountMicrousd }, 'Credit availability could not be read');
+      return false;
     }
   }
 

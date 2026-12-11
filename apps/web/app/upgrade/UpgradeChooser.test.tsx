@@ -1,6 +1,6 @@
 import { render, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { PRODUCT_NAMES } from '@agiworkforce/types';
+import { PRODUCT_NAMES, managedUsageBucketLabel } from '@agiworkforce/types';
 import { formatBillingDateFromSeconds } from '@features/billing/lib/billing-format';
 
 const billingState = vi.hoisted(() => ({
@@ -85,7 +85,7 @@ describe('UpgradeChooser usage meter', () => {
     billingState.plan = 'free';
     render(<UpgradeChooser />);
 
-    expect(screen.queryByText('Usage this period')).toBeNull();
+    expect(screen.queryByText(managedUsageBucketLabel('period'))).toBeNull();
     expect(screen.queryByTestId('upgrade-usage-percent')).toBeNull();
   });
 
@@ -94,6 +94,45 @@ describe('UpgradeChooser usage meter', () => {
     render(<UpgradeChooser />);
 
     expect(screen.getByTestId('upgrade-usage-percent').textContent).toBe('12%');
+    expect(screen.getByText(managedUsageBucketLabel('period'))).toBeTruthy();
+  });
+
+  const DAY_MS = 24 * 60 * 60 * 1000;
+
+  it('names the window and says when the billing period resets', () => {
+    billingState.plan = 'basic';
+    const resetAt = Math.floor((Date.now() + 5 * DAY_MS) / 1000);
+    billingState.usagePeriodEnd = new Date(resetAt * 1000).toISOString();
+    render(<UpgradeChooser />);
+
+    expect(screen.getByTestId('upgrade-usage-reset').textContent).toBe(
+      `Resets ${formatBillingDateFromSeconds(resetAt)}`,
+    );
+  });
+
+  it('says no reset for a period that has already ended', () => {
+    billingState.plan = 'basic';
+    billingState.usagePeriodEnd = new Date(Date.now() - 8 * DAY_MS).toISOString();
+    render(<UpgradeChooser />);
+
+    expect(screen.getByTestId('upgrade-usage-percent').textContent).toBe('12%');
+    expect(screen.queryByTestId('upgrade-usage-reset')).toBeNull();
+  });
+
+  it('says no reset for a plan that ends with its period', () => {
+    billingState.plan = 'basic';
+    const endsAt = Math.floor((Date.now() + 5 * DAY_MS) / 1000);
+    billingState.usagePeriodEnd = new Date(endsAt * 1000).toISOString();
+    billingState.subscription = {
+      subscription_source: 'stripe',
+      status: 'active',
+      current_period_end: endsAt,
+      cancel_at_period_end: true,
+    };
+    render(<UpgradeChooser />);
+
+    expect(screen.queryByTestId('upgrade-usage-reset')).toBeNull();
+    expect(screen.getByTestId('upgrade-renewal').textContent).toContain('Access ends');
   });
 });
 

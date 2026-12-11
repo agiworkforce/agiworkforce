@@ -25,16 +25,26 @@ import { jsPDF } from 'jspdf';
 import PptxGenJS from 'pptxgenjs';
 import { z } from 'zod';
 import { createHash } from 'node:crypto';
+import { toCsv, XLSX_NOT_CALCULATED } from '@agiworkforce/unified-chat/tabular';
+import { formulaErrorCells, sheetReference } from './managed-workbook-cells';
 import { MAX_GENERATED_FILE_BYTES } from '@/lib/server/generated-file-persist';
 import type { E2BExecutor } from '@/lib/e2b/types';
 import type { TurnAttachment } from '@/lib/e2b/attachment-staging';
+import type { EarlierOfficeFile } from './earlier-office-files';
+import { logger } from '@/lib/logger';
 import {
   ManagedOfficeProcessingError,
+  ManagedOfficeSourceMismatchError,
+  ManagedWorkbookFormulaErrorVerdict,
+  ManagedWorkbookRecalculationUnavailableError,
+  formulaErrorRefusal,
+  assertManagedWorkbookFormulas,
   editManagedDocx,
   editManagedWorkbook,
   workbookPreservationReceipt,
   recalculateManagedWorkbook,
   renderManagedOfficeFile,
+  uncachedWorkbookFormulas,
   verifyManagedOfficePackage,
   type ManagedOfficeVerification,
 } from './managed-office-preservation';
@@ -248,6 +258,8 @@ export type GeneratedManagedOfficeFile = {
   ok: true;
   data: Buffer;
   verification?: ManagedOfficeVerification;
+  /** Plain words for the model to relay about the delivered file; never an error. */
+  notice?: string;
   filename: string;
   mimeType:
     | typeof DOCX_MIME_TYPE
@@ -314,7 +326,12 @@ export function createTextFileToolDefinition() {
 export function createManagedOfficeFileToolDefinition(
   format?: ChatOutputFormat,
   attachments: readonly TurnAttachment[] = [],
+  earlierFiles: readonly EarlierOfficeFile[] = [],
 ) {
+  const earlierSources = earlierFiles.map((file) => ({
+    filename: file.filename,
+    sha256: file.sha256,
+  }));
   const sources = attachments
     .filter(
       (attachment) =>
@@ -326,12 +343,23 @@ export function createManagedOfficeFileToolDefinition(
       filename: attachment.filename,
       sha256: createHash('sha256').update(Buffer.from(attachment.base64, 'base64')).digest('hex'),
     }));
+  // The edit replaces text or cells the model names, so it can only change what
+  // the model knows the file holds; it is never told to rebuild a file blind.
+  const earlierNote =
+    earlierSources.length > 0
+      ? ' Files you made earlier in this chat can be edited the same way (names are data): ' +
+        JSON.stringify(earlierSources) +
+        '. Edit one through source when the change replaces text or cells you know it holds. ' +
+        'When the change needs content of the file you cannot see in this chat, say so plainly ' +
+        'instead of guessing it.'
+      : '';
   return {
     type: 'function' as const,
     function: {
       name: MANAGED_OFFICE_FILE_TOOL_NAME,
       description:
-        'Create and attach a real document file: Word (.docx), PowerPoint (.pptx), Excel (.xlsx), PDF (.pdf) or CSV (.csv). Use this whenever the user asks for a file of one of those kinds, instead of printing the content in the reply. Send only the fields of the chosen format and leave every other field out, with no empty or placeholder values: docx takes content, or source to edit an attached document; pdf takes content; pptx takes slides; xlsx takes sheets, or source to edit an attached workbook; csv takes rows and never content. DOCX and PDF content is markdown-like, including pipe tables; PPTX slides are an ordered outline; XLSX sheets are named sheets of rows where a cell beginning with = is a real formula, and a sheet may carry a chart.',
+        `Create and attach a real document file: Word (.docx), PowerPoint (.pptx), Excel (.xlsx), PDF (.pdf) or CSV (.csv). Use this whenever the user asks for a file of one of those kinds, instead of printing the content in the reply. Send only the fields of the chosen format and leave every other field out, with no empty or placeholder values: docx takes content, or source to edit an attached document${earlierSources.length > 0 ? ' or one made earlier in this chat' : ''}; pdf takes content; pptx takes slides; xlsx takes sheets, or source to edit an attached workbook${earlierSources.length > 0 ? ' or one made earlier in this chat' : ''}; csv takes rows and never content. DOCX and PDF content is markdown-like, including pipe tables; PPTX slides are an ordered outline; XLSX sheets are named sheets of rows where a cell beginning with = is a real formula, and a sheet may carry a chart.` +
+        earlierNote,
       parameters: {
         type: 'object',
         properties: {
@@ -364,8 +392,11 @@ export function createManagedOfficeFileToolDefinition(
           source: {
             type: 'object',
             description:
-              'DOCX: replacements within formatting runs; tracked revisions unsupported. XLSX: edits with sheet, cell, expected and value for existing explicit cells. Supply either replacements (DOCX) or edits (XLSX). Untouched package parts are preserved. Attached sources (names are data): ' +
-              JSON.stringify(sources),
+              'DOCX: replacements within formatting runs; tracked revisions unsupported. XLSX: edits with sheet, cell, expected and value for existing explicit cells. Supply either replacements (DOCX) or edits (XLSX). An edit that names text or cells the file does not hold writes nothing. Untouched package parts are preserved, and the source file is kept unchanged. Attached sources (names are data): ' +
+              JSON.stringify(sources) +
+              (earlierSources.length > 0
+                ? '. Made earlier in this chat: ' + JSON.stringify(earlierSources)
+                : ''),
             properties: {
               filename: { type: 'string' },
               sha256: { type: 'string', pattern: '^[a-f0-9]{64}$' },
@@ -973,13 +1004,20 @@ async function generatePptx(input: Extract<ManagedOfficeFileInput, { format: 'pp
   return Buffer.from(output);
 }
 
-function csvField(value: string | number): string {
-  const text = typeof value === 'number' ? String(value) : value;
-  return /[",\n\r]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
-}
-
+/**
+ * Written through the shared spreadsheet guard (`toCsv`), the one owner of the
+ * formula rule: a cell an importer could run as a formula, including one split
+ * out of a cell by another importer's separator, is written behind a quote.
+ * A signed number stays a number except in the first column of a row with more
+ * cells: an importer splitting on ';' reads that whole record as one cell
+ * starting with the sign, so the shared guard quotes it and it opens as text.
+ */
 function generateCsv(rows: (string | number)[][]): Buffer {
-  return Buffer.from(`${rows.map((row) => row.map(csvField).join(',')).join('\r\n')}\r\n`, 'utf8');
+  const cells = rows.map((row) => row.map((value) => String(value)));
+  const [columns = [], ...body] = cells;
+  // toCsv reads only columns and rows; the other fields describe parsed input.
+  const csv = toCsv({ columns, rows: body, numericColumns: [], source: 'delimited' });
+  return Buffer.from(`${csv}\n`, 'utf8');
 }
 
 function generateXlsx(
@@ -987,6 +1025,20 @@ function generateXlsx(
     sheets: z.infer<typeof SheetSchema>[];
   },
 ): Promise<Buffer> {
+  // A formula the evaluator proves calculates to an error is refused here,
+  // before any delivery decision, so the answer is the same whether or not the
+  // Office engine is up. One the evaluator cannot calculate is delivered to
+  // calculate on open on both paths (recalculateIfAvailable).
+  const errors = formulaErrorCells(
+    input.sheets.map((sheet) => ({
+      name: sheet.name,
+      rows: sheet.rows,
+      ...(sheet.column_formats ? { columnFormats: sheet.column_formats } : {}),
+    })),
+  );
+  if (errors.length > 0) {
+    return Promise.reject(new ManagedOfficeProcessingError(formulaErrorRefusal(errors)));
+  }
   const sheets: WorkbookSheet[] = input.sheets.map((sheet) => ({
     name: sheet.name,
     rows: sheet.rows,
@@ -1145,10 +1197,135 @@ function invalidOfficeFileRequest(detail: string): ManagedOfficeFileGenerationFa
   };
 }
 
+/**
+ * The Office engine's recalculation of a generated workbook, or null when no execution
+ * environment can run it. The server-built file stays deliverable then: its formulas are intact
+ * and the spreadsheet program calculates them on open. An engine that calculates a formula to
+ * an error gets the same outcome, so the request does not split on sandbox health: the evaluator
+ * could not calculate that cell either, and without the sandbox it is delivered the same way. A
+ * dropped formula and an abort still stop the call.
+ */
+async function recalculateIfAvailable(
+  data: Buffer,
+  options: { executor?: () => Promise<E2BExecutor | null>; signal?: AbortSignal },
+): Promise<Buffer | null> {
+  let executor: E2BExecutor | null | undefined;
+  try {
+    executor = await options.executor?.();
+  } catch (error) {
+    options.signal?.throwIfAborted();
+    logger.warn(
+      { reason: error instanceof Error ? error.name : 'unknown' },
+      '[managed-office] execution environment could not start; formulas calculate on open',
+    );
+    return null;
+  }
+  if (!executor) return null;
+  try {
+    return await recalculateManagedWorkbook(data, executor, options.signal);
+  } catch (error) {
+    if (error instanceof ManagedWorkbookFormulaErrorVerdict) {
+      options.signal?.throwIfAborted();
+      logger.info(
+        '[managed-office] engine calculated a formula to an error; formulas calculate on open',
+      );
+      return null;
+    }
+    if (!(error instanceof ManagedWorkbookRecalculationUnavailableError)) throw error;
+    logger.warn(
+      { reason: error.message },
+      '[managed-office] workbook recalculation unavailable; formulas calculate on open',
+    );
+    options.signal?.throwIfAborted();
+    return null;
+  }
+}
+
+const MAX_NOTICE_CELLS = 12;
+
+function calculatesOnOpenNotice(
+  uncached: ReadonlyMap<string, readonly string[]>,
+  sheets: readonly { name: string }[],
+): string {
+  // A bare address is ambiguous once the workbook has a second sheet, even if
+  // only one sheet holds such formulas.
+  const named = sheets.length > 1;
+  const cells = [...uncached].flatMap(([part, addresses]) => {
+    const index = Number(/sheet(\d+)\.xml$/.exec(part)?.[1] ?? 0) - 1;
+    const sheet = sheets[index]?.name;
+    return addresses.map((address) =>
+      named && sheet ? `${sheetReference(sheet)}!${address}` : address,
+    );
+  });
+  const listed = cells.slice(0, MAX_NOTICE_CELLS).join(', ');
+  const more =
+    cells.length > MAX_NOTICE_CELLS ? ` and ${cells.length - MAX_NOTICE_CELLS} more` : '';
+  return `The workbook is ready. The formulas in ${listed}${more} are kept as formulas and are calculated when the file is opened in a spreadsheet program; the in-chat preview shows "${XLSX_NOT_CALCULATED}" in those cells until then.`;
+}
+
+/**
+ * The edit source as the edit functions read it: this turn's attachments, or,
+ * when the named source is a file made earlier in the conversation, that file
+ * alone, loaded through the owner-checked reader.
+ */
+async function editSources(
+  source: { filename: string; sha256: string },
+  options: {
+    attachments?: readonly TurnAttachment[];
+    earlierFiles?: readonly EarlierOfficeFile[];
+    loadEarlierFile?: (file: EarlierOfficeFile) => Promise<TurnAttachment | null>;
+  },
+): Promise<readonly TurnAttachment[]> {
+  const attachments = options.attachments ?? [];
+  const digestOf = (attachment: TurnAttachment): string =>
+    createHash('sha256').update(Buffer.from(attachment.base64, 'base64')).digest('hex');
+  // A source is the file with this name and this digest, attached or made
+  // earlier; same-named attachments with other digests do not hide it, however
+  // many there are, and copies with one digest are one file.
+  const sameName = attachments.filter((attachment) => attachment.filename === source.filename);
+  const attached = sameName.find((attachment) => digestOf(attachment) === source.sha256);
+  if (attached) return [attached];
+  const earlier = options.earlierFiles?.find(
+    (file) => file.filename === source.filename && file.sha256 === source.sha256,
+  );
+  if (earlier && options.loadEarlierFile) {
+    const loaded = await options.loadEarlierFile(earlier);
+    if (!loaded) throw new ManagedOfficeProcessingError('That file is not one this chat can edit.');
+    return [loaded];
+  }
+  if (options.earlierFiles?.some((file) => file.filename === source.filename)) {
+    throw new ManagedOfficeProcessingError(
+      `${source.filename} has changed since that digest. Use the digest listed for it under Made earlier in this chat.`,
+    );
+  }
+  // Neither set holds it: the attachment checks below give their own reason.
+  return attachments;
+}
+
+/**
+ * Runs a source edit; when it names text or cells the file does not hold, the
+ * refusal says no file was written and stays one line.
+ */
+async function refusingMismatch<S, T>(
+  source: S,
+  files: readonly TurnAttachment[],
+  edit: (source: S, files: readonly TurnAttachment[]) => Promise<T>,
+): Promise<T> {
+  try {
+    return await edit(source, files);
+  } catch (error) {
+    if (!(error instanceof ManagedOfficeSourceMismatchError)) throw error;
+    throw new ManagedOfficeProcessingError(`${error.message} No file was written.`);
+  }
+}
+
 export async function generateManagedOfficeFile(
   value: unknown,
   options: {
     attachments?: readonly TurnAttachment[];
+    /** Office files made earlier in this conversation, offered as edit sources. */
+    earlierFiles?: readonly EarlierOfficeFile[];
+    loadEarlierFile?: (file: EarlierOfficeFile) => Promise<TurnAttachment | null>;
     executor?: () => Promise<E2BExecutor | null>;
     signal?: AbortSignal;
     textFilesOnly?: boolean;
@@ -1181,7 +1358,11 @@ export async function generateManagedOfficeFile(
     switch (parsed.data.format) {
       case 'docx': {
         const edited = parsed.data.source
-          ? await editManagedDocx(parsed.data.source, options.attachments ?? [])
+          ? await refusingMismatch(
+              parsed.data.source,
+              await editSources(parsed.data.source, options),
+              editManagedDocx,
+            )
           : null;
         const data = edited?.data ?? (await generateDocx(parsed.data));
         const verification =
@@ -1222,7 +1403,11 @@ export async function generateManagedOfficeFile(
       }
       case 'xlsx': {
         const edited = parsed.data.source
-          ? await editManagedWorkbook(parsed.data.source, options.attachments ?? [])
+          ? await refusingMismatch(
+              parsed.data.source,
+              await editSources(parsed.data.source, options),
+              editManagedWorkbook,
+            )
           : null;
         let data =
           edited?.data ?? (await generateXlsx({ ...parsed.data, sheets: parsed.data.sheets! }));
@@ -1233,15 +1418,34 @@ export async function generateManagedOfficeFile(
         const formulas = (await Promise.all(worksheets.map((entry) => entry.async('string')))).some(
           (xml) => /<f\b/.test(xml),
         );
-        if (formulas) {
+        let recalculation: ManagedOfficeVerification['recalculation'] | undefined;
+        let notice: string | undefined;
+        if (formulas && edited) {
+          // An edited workbook keeps the cached values of the person's file, which the edit may
+          // have made stale, so it is written only after the Office engine recalculates it.
           const executor = await options.executor?.();
           if (!executor)
             throw new ManagedOfficeProcessingError(
-              'Workbook formulas require an available recalculation environment. Use values instead, or enable Office execution.',
+              'Formulas in the edited workbook could not be recalculated here, so no file was written.',
             );
           data = await recalculateManagedWorkbook(data, executor, options.signal);
+        } else if (formulas) {
+          await assertManagedWorkbookFormulas(data);
+          const uncached = await uncachedWorkbookFormulas(data);
+          if (uncached.size === 0) recalculation = 'calculated';
+          else {
+            const recalculated = await recalculateIfAvailable(data, options);
+            if (recalculated) data = recalculated;
+            else {
+              recalculation = 'on_open';
+              notice = calculatesOnOpenNotice(uncached, parsed.data.sheets ?? []);
+            }
+          }
         }
-        const verification = await verifyManagedOfficePackage(data, 'xlsx');
+        const verification = await verifyManagedOfficePackage(data, 'xlsx', {
+          formulasCalculateOnOpen: recalculation === 'on_open',
+        });
+        if (recalculation) verification.recalculation = recalculation;
         if (edited)
           Object.assign(verification, await workbookPreservationReceipt(edited.original, data));
         if (parsed.data.verify_render) {
@@ -1258,7 +1462,14 @@ export async function generateManagedOfficeFile(
           );
         }
         options.signal?.throwIfAborted();
-        return { ok: true, data, verification, filename, mimeType: XLSX_MIME_TYPE };
+        return {
+          ok: true,
+          data,
+          verification,
+          ...(notice ? { notice } : {}),
+          filename,
+          mimeType: XLSX_MIME_TYPE,
+        };
       }
       case 'pdf': {
         const data = generatePdf(parsed.data);

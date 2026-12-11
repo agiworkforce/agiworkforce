@@ -43,7 +43,7 @@
   "chatError.providerCouldNotAnswer": "{provider}에서 응답하지 못했습니다.",
   "chatError.tooLong": "이 대화는 모델이 한 번에 읽을 수 있는 길이를 초과합니다.",
   "chatError.outputLimit": "응답이 이 모델의 최대 길이에 도달하여 거기서 중단되었습니다. 더 짧은 응답을 요청하거나 요청을 나누세요.",
-  "chatError.safety": "안전 시스템이 이 응답을 중단했습니다. 요청을 다르게 표현하거나 다른 모델을 사용해 보세요.",
+  "chatError.safety": "제공업체의 안전 시스템이 이 요청을 거부했습니다.",
   "chatError.network": "이 컴퓨터에서 공급자에 연결하지 못했습니다.",
   "chatError.toolDenied": "도구 실행이 허용되지 않아 턴이 중지되었습니다.",
   "chatError.interrupted": "턴이 중지되었습니다.",

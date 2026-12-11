@@ -393,7 +393,7 @@ const ToolResultSchema = z
     content: z.string(),
     isError: z.boolean(),
     retainedReference: z.string().uuid().optional(),
-    searchOutcome: z.literal('no_results').optional(),
+    searchOutcome: z.enum(['no_results', 'allowance_spent']).optional(),
     unavailable: z.boolean().optional(),
     unavailableFamily: z.literal('execution').optional(),
     interactiveCard: z
@@ -693,6 +693,11 @@ async function runCloudAgentWorkflowInvocation(
   let inputCheckpointSaved = false;
   let pauseCheckpointSaved = false;
   let reportedFailure = false;
+  // Set by the tool loop where it ends a provider block as the declined sentence.
+  let safetyDeclined = false;
+  // False only when the blocked leg continued an answer already on screen.
+  let declinedSentenceShown = true;
+  let lastStopReason: string | undefined;
   let reportedFailureCode: string | undefined;
   let lastTaskState: AgentTaskState | undefined;
   const cancellation = new AbortController();
@@ -768,6 +773,10 @@ async function runCloudAgentWorkflowInvocation(
   const generator =
     researchGenerator ??
     runToolLoop(processed, {
+      onSafetyDeclined: (details) => {
+        safetyDeclined = true;
+        declinedSentenceShown = details?.sentenceShown !== false;
+      },
       mcpTools: input.mcpTools,
       approvalMode: input.approvalMode,
       toolApprovalPolicy: input.toolApprovalPolicy,
@@ -1029,6 +1038,9 @@ async function runCloudAgentWorkflowInvocation(
           if (projected.envelope.event.type === 'task-state-changed') {
             lastTaskState = projected.envelope.event.state;
           }
+          if (projected.envelope.event.type === 'stop') {
+            lastStopReason = projected.envelope.event.reason;
+          }
           if (
             research &&
             projected.envelope.event.type === 'stop' &&
@@ -1075,6 +1087,10 @@ async function runCloudAgentWorkflowInvocation(
         : reportedFailure || lastTaskState === 'failed'
           ? 'failed'
           : 'completed';
-  await settleWorkflowInvocation(input, outcome, serving, reportedFailureCode);
+  await settleWorkflowInvocation(input, outcome, serving, reportedFailureCode, {
+    safetyDeclined: outcome === 'completed' && safetyDeclined,
+    ...(declinedSentenceShown ? {} : { declinedSentenceShown: false }),
+    safetyStopped: lastStopReason === 'refusal',
+  });
   return { kind: 'terminal', outcome };
 }

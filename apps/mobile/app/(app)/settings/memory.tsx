@@ -49,6 +49,7 @@ import { useCloudSettingsStore } from '@/stores/settings/cloudSettingsStore';
 import { useCloudMemoryStore } from '@/stores/memory/cloudMemoryStore';
 import { useMemorySyncStateStore } from '@/stores/memory/memorySyncStateStore';
 import { fetchPreferenceNamespace, patchPreferenceNamespace } from '@/services/preferences';
+import { applyAccountMemorySwitches } from '@/src/features/memory/services/accountMemorySwitches';
 import { useThemeColors, type ColorScheme, elevation, zIndex, motion } from '@/src/ui/theme';
 import { typeScale } from '@/src/ui/theme/tokens';
 import { fetchWorkspaceOverview } from '@/src/features/team/service';
@@ -181,19 +182,7 @@ export default function MemoryScreen() {
     let cancelled = false;
     fetchPreferenceNamespace(CAPABILITIES_NAMESPACE)
       .then((settings) => {
-        if (cancelled) return;
-        const stored = settings as Partial<Record<AccountMemoryCapability, unknown>>;
-        const cloud = useCloudSettingsStore.getState();
-        if (typeof stored.memory === 'boolean') cloud.setMemoryEnabled(stored.memory);
-        else if (!cloud.memoryPolicyInitialized)
-          useCloudSettingsStore.setState({ memoryEnabled: false });
-        if (typeof stored.searchPastChats === 'boolean') {
-          cloud.setReferencePastChats(stored.searchPastChats);
-        }
-        if (typeof stored.generateFromHistory === 'boolean') {
-          cloud.setGenerateMemoryFromHistory(stored.generateFromHistory);
-        }
-        cloud.setIncludeSensitiveTopics(stored.includeSensitiveTopics === true);
+        if (!cancelled) applyAccountMemorySwitches(settings);
       })
       .catch(() => undefined);
     return () => {

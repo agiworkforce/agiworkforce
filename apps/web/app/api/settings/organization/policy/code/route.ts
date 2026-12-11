@@ -21,7 +21,6 @@ import { requireTeamAdminAccess } from '@/app/api/settings/team/team-admin-acces
 import {
   getEffectiveOrganizationPolicy,
   readLayeredOrganizationPolicy,
-  readOrganizationPolicy,
   readWorkspaceCodeControls,
   upsertOrganizationPolicy,
   withWorkspaceCodeControls,
@@ -188,15 +187,8 @@ async function handlePatch(request: NextRequest): Promise<NextResponse | Respons
     throw createError.validation('Invalid Code controls', parsed.error.issues);
   }
 
-  // Without an existing row, writing these would also materialize the table's
-  // restrictive column defaults for every other control. See upsertOrganizationPolicy.
-  const before = await readOrganizationPolicy(db, membership.organizationId);
-  if (!before) {
-    throw createError.validation(
-      'Save the workspace policy before setting Code connections, so this change does not also apply the restrictive defaults for every other control.',
-    );
-  }
-
+  // With no row the effective policy restricts nothing, so a first save here writes the
+  // Code controls on top of what is already in force and changes nothing else.
   const current = await getEffectiveOrganizationPolicy(db, membership.organizationId);
   const previous = readWorkspaceCodeControls(current.policy.metadata);
   const next = mergeCodeControls(previous, parsed.data);
@@ -221,7 +213,7 @@ async function handlePatch(request: NextRequest): Promise<NextResponse | Respons
       resourceType: 'organization_code_controls',
       resourceId: membership.organizationId,
       role: membership.role,
-      status: 'updated',
+      status: current.configured ? 'updated' : 'created',
       changedKeys,
       ...(turnedOff.length > 0 ? { reason: `off: ${turnedOff.join(', ')}` } : {}),
     },

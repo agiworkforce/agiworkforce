@@ -33,6 +33,7 @@ import { GeneratedFileLinksContext } from './markdown/generatedFileLinks';
 import { AgentActivityTimeline, hasCanonicalToolActivity } from './AgentActivityTimeline';
 import { MessageLimitCard, readMessagePaywall } from './MessageLimitCard';
 import { artifactDownloadFile } from '../lib/artifact-download';
+import { copyTextToClipboard } from '../lib/clipboard';
 import { getStreamErrorNotice } from '../lib/continue-generation';
 import { useHostBridge } from '../lib/hostBridge';
 import { getModelPresentationLabel } from '../lib/modelInfo';
@@ -136,12 +137,9 @@ function CodeBlock({ code, language }: CodeBlockProps) {
   const [copied, setCopied] = useState(false);
 
   async function handleCopy() {
-    try {
-      await navigator.clipboard.writeText(code);
+    if (await copyTextToClipboard(code)) {
       setCopied(true);
       setTimeout(() => setCopied(false), 1500);
-    } catch {
-      // clipboard write failed silently
     }
   }
 
@@ -730,12 +728,9 @@ export function MessageBubble({
       : (message.error ?? getStreamErrorNotice(message));
 
   async function handleCopy() {
-    try {
-      await navigator.clipboard.writeText(message.content);
+    if (await copyTextToClipboard(message.content)) {
       setCopied(true);
       setTimeout(() => setCopied(false), 1500);
-    } catch {
-      return;
     }
   }
 

@@ -7,11 +7,12 @@ import {
   isPlatformAdmin,
 } from '@/features/admin/lib/platform-admin-access';
 import { getRequestIdentity } from '@/lib/server/identity';
+import { appPageMetadata } from '@/features/chat/lib/conversation-document-title';
 
 export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
-  title: 'Releases',
+  ...appPageMetadata('Releases'),
   description: 'What production is serving, and every promotion, rollback and drill recorded.',
 };
 

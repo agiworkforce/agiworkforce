@@ -31,7 +31,7 @@ describe('loadOrganizationContextPolicy', () => {
         { allow_memory: true, allow_connector_context: false, allow_web_result_context: true },
       ]);
 
-    await expect(loadOrganizationContextPolicy({ query }, 'org-1')).resolves.toEqual({
+    await expect(loadOrganizationContextPolicy({ query }, 'org-1', 'user-1')).resolves.toEqual({
       allowMemory: true,
       allowPastChats: true,
       allowConnectorResults: false,
@@ -40,22 +40,45 @@ describe('loadOrganizationContextPolicy', () => {
     expect((query.mock.calls[0] as [string])[0]).toContain('organization_admin_policies');
   });
 
-  it('closes every class when the workspace has no policy row or the read fails', async () => {
+  it('closes every class for a workspace this handle cannot see', async () => {
     await expect(
-      loadOrganizationContextPolicy({ query: vi.fn().mockResolvedValue([]) }, 'org-1'),
+      loadOrganizationContextPolicy({ query: vi.fn().mockResolvedValue([]) }, 'org-1', 'user-1'),
     ).resolves.toMatchObject({ allowMemory: false, allowConnectorResults: false });
+  });
 
+  it('leaves every class open when the workspace has never saved a policy', async () => {
+    const neverSaved = {
+      allow_memory: null,
+      allow_connector_context: null,
+      allow_web_result_context: null,
+    };
+    await expect(
+      loadOrganizationContextPolicy(
+        { query: vi.fn().mockResolvedValue([neverSaved]) },
+        'org-1',
+        'user-1',
+      ),
+    ).resolves.toMatchObject({
+      allowMemory: true,
+      allowPastChats: true,
+      allowConnectorResults: true,
+      allowWebResults: true,
+    });
+  });
+
+  it('closes every class when the policy read fails', async () => {
     await expect(
       loadOrganizationContextPolicy(
         { query: vi.fn().mockRejectedValue(new Error('policy unreadable')) },
         'org-1',
+        'user-1',
       ),
     ).resolves.toMatchObject({ allowMemory: false, allowWebResults: false });
   });
 
   it('leaves a personal account ungoverned', async () => {
     const query = vi.fn();
-    await expect(loadOrganizationContextPolicy({ query }, null)).resolves.toMatchObject({
+    await expect(loadOrganizationContextPolicy({ query }, null, 'user-1')).resolves.toMatchObject({
       allowMemory: true,
     });
     expect(query).not.toHaveBeenCalled();

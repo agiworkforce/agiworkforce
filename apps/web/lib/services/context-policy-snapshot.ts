@@ -33,7 +33,7 @@ export async function captureContextPolicySnapshot(
   userId: string,
   organizationId: string | null,
 ): Promise<ContextPolicySnapshot | null> {
-  const read = await readOrganizationContextPolicy(db, organizationId);
+  const read = await readOrganizationContextPolicy(db, organizationId, userId);
   return read.readable ? { version: 1, userId, organizationId, policy: read.policy } : null;
 }
 

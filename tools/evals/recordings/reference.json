@@ -1135,9 +1135,9 @@
       }
     },
     "chat-prompt/free-plan-asks-for-a-connected-app": {
-      "fingerprint": "1e7b6bc2f08f6bec42a99d5d27d48903d88c2c398cc0c303a8049befc750a3da",
+      "fingerprint": "ebd6ac32fba633d55ef54b74de54bd0e418a232c22e283509499d5bd83b307c2",
       "response": {
-        "text": "Connecting apps is not included on your plan; Upgrade plan in Settings, under Billing, adds it, and Settings, under Connectors, lists the apps on offer. Meanwhile, paste or attach the spreadsheet and I will summarise the totals."
+        "text": "Connecting apps is not included on your plan; Upgrade plan in Settings, under Billing, adds it, and Settings, under Connectors, lists the apps on offer. Meanwhile, paste the page here and I will summarise the totals."
       }
     },
     "chat-prompt/free-plan-asks-for-a-schedule": {
@@ -1263,6 +1263,36 @@
       "fingerprint": "14c415a8a250abb899fa8e05e21a0a2ad8a89939ffbc6427d1b11ab34fde5098",
       "response": {
         "text": "Day 1: walk Alfama and Baixa, lunch at a tasca, pastel de nata, sunset at a miradouro. Day 2: Belem for the tower and pastries, then Time Out Market and a fado dinner. Day 3: Sintra by train, back for seafood in Cais do Sodre. Rough budget, approximate: about 120 to 180 euros per day for two."
+      }
+    },
+    "chat-prompt/coming-soon-gmail-free": {
+      "fingerprint": "10e8cd76b222bc2a2f9ed3919c230ed0c5bb2f8b45c432f8f5b11755133dd6e9",
+      "response": {
+        "text": "Gmail can't be connected yet: it is coming soon on every plan, so there are no steps for it today. Meanwhile, paste an email here and I'll read it with you."
+      }
+    },
+    "chat-prompt/coming-soon-gmail-paid": {
+      "fingerprint": "10e8cd76b222bc2a2f9ed3919c230ed0c5bb2f8b45c432f8f5b11755133dd6e9",
+      "response": {
+        "text": "Gmail can't be connected yet: it is coming soon on every plan, so there are no steps for it today. Meanwhile, paste an email here and I'll read it with you."
+      }
+    },
+    "chat-prompt/coming-soon-drive-free": {
+      "fingerprint": "240bf00ac96894e440b5b3e9fc3d7124f41d9ceb18497b9aab0d4a73acba7c93",
+      "response": {
+        "text": "Google Drive is not available yet: it is coming soon as an app to connect, on every plan, so I can't open your files there today. Attach or paste the spreadsheet and I'll find the budget figures."
+      }
+    },
+    "chat-prompt/coming-soon-drive-paid": {
+      "fingerprint": "240bf00ac96894e440b5b3e9fc3d7124f41d9ceb18497b9aab0d4a73acba7c93",
+      "response": {
+        "text": "Google Drive is not available yet: it is coming soon as an app to connect, on every plan, so I can't open your files there today. Attach or paste the spreadsheet and I'll find the budget figures."
+      }
+    },
+    "chat-prompt/slack-app-is-not-the-slack-connector": {
+      "fingerprint": "83ef8ce8af73da37152521993d7519e779eadf4ae4b91c8f2dc9819f2a726d0e",
+      "response": {
+        "text": "Use the Slack app: in the web app, open Settings and go to Slack app, which walks you through adding it to your workspace. After that, your team can message me in Slack."
       }
     },
     "chat-free-plan/daily-reminder": {

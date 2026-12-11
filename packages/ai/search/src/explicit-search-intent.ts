@@ -388,6 +388,40 @@ export function hasExplicitWebSearchIntent(text: string): boolean {
   return detectExplicitWebSearchIntent(text) !== null;
 }
 
+/** Asks for news in so many words; a bare time word or "latest" alone does not. */
+const NEWS_REQUEST_PHRASES: readonly string[] = [
+  'latest news',
+  'latest on',
+  "what's the latest",
+  'what’s the latest',
+  'what is the latest',
+  'breaking news',
+  'recent news',
+  'current news',
+  'in the news',
+  "today's news",
+  'today’s news',
+  'news today',
+];
+const NEWS_REQUEST_PATTERN = buildPhrasePattern(NEWS_REQUEST_PHRASES);
+
+/**
+ * Did the person ask for a web search in so many words: a search verb ("search
+ * the web", "look it up"), a request for sources, or a request for news ("latest
+ * news on")? A time word alone never counts, so a riddle, a date question or an
+ * ordinary message that mentions "today" is not a search request. Hosts key the
+ * Free send gate and the "Answered without a web search." notice on this, on
+ * every surface; the server's own search routing reads the wider intent.
+ */
+export function asksForWebSearch(text: string): boolean {
+  if (!text) return false;
+  const request = webSearchRequestText(text);
+  if (!request || hasExplicitWebSearchOptOut(request)) return false;
+  return (
+    asksForWebLookup(request) || asksForWebSources(request) || NEWS_REQUEST_PATTERN.test(request)
+  );
+}
+
 export function hasExplicitWebFetchIntent(text: string): boolean {
   return (
     HTTP_URL_PATTERN.test(text) &&

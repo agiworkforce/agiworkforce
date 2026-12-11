@@ -1,6 +1,10 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { z } from 'zod';
-import { GATEWAY_BACKED_HARNESS_IDS, REGISTRY_HARNESS_IDS } from '@agiworkforce/types';
+import {
+  GATEWAY_BACKED_HARNESS_IDS,
+  REGISTRY_HARNESS_IDS,
+  SAFETY_DECLINED_ANSWER,
+} from '@agiworkforce/types';
 type ScanModule0 = typeof import('@/lib/services/cloud-agent-execution-service');
 type ScanModule1 = typeof import('@/lib/services/managed-usage-request-service');
 
@@ -421,7 +425,10 @@ describe('runToolLoop, a gateway that refuses a pinned model before it says anyt
     );
 
     expect(mockBuildToolLoopStream).toHaveBeenCalledTimes(1);
-    expect(output).toContain('content_blocked');
+    // Declined in the assistant's voice on the route it reached, never shopped
+    // around for a provider that accepts it.
+    expect(output).toContain(SAFETY_DECLINED_ANSWER);
+    expect(output).not.toContain('"state":"failed"');
   });
 });
 

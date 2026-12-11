@@ -3,6 +3,7 @@ import { PressableBox } from '@/components/ui/PressableBox';
 import {
   placeWebImageRows,
   readConnectorConnectRequest,
+  SAFETY_STOPPED_NOTE,
   type ConnectorConnectRequest,
 } from '@agiworkforce/types';
 import { ConnectorConnectCard } from './ConnectorConnectCard';
@@ -2968,10 +2969,7 @@ export const MessageBubble = memo(function MessageBubble({
             {refusedAnswer ? (
               <TurnNotice
                 icon={ShieldAlert}
-                message="The model declined to finish this response for safety reasons. Rephrase your message, or try a different model."
-                actionLabel={onSwitchModel ? 'Switch model' : undefined}
-                actionAccessibilityLabel="Switch model"
-                onAction={onSwitchModel ? switchModelFromBanner : undefined}
+                message={SAFETY_STOPPED_NOTE}
                 secondaryLabel="Report"
                 secondaryAccessibilityLabel="Report this refusal as incorrect"
                 onSecondary={() =>

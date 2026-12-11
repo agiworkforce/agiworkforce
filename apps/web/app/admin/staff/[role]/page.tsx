@@ -1,12 +1,13 @@
 import type { Metadata } from 'next';
 
+import { appPageMetadata } from '@/features/chat/lib/conversation-document-title';
 import { requireRoleStaffPage } from '../staff-page-access';
 import StaffRoleShell from '../StaffRoleShell';
 
 export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
-  title: 'Staff console',
+  ...appPageMetadata('Staff console'),
   description: 'The part of the staff console your role covers.',
   robots: { index: false, follow: false },
 };

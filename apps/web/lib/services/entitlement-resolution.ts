@@ -104,9 +104,10 @@ interface SeatCandidateRow extends SeatAssignmentColumns {
   subscription_id: string;
   funding_plan_tier: string | null;
   status: string;
-  current_period_start: string | Date;
-  current_period_end: string | Date;
+  current_period_start: string | Date | null;
+  current_period_end: string | Date | null;
   cancel_at_period_end: boolean | null;
+  stripe_customer_id: string | null;
   stripe_subscription_id: string | null;
   stripe_price_id: string | null;
   apple_original_transaction_id: string | null;
@@ -154,6 +155,7 @@ const SEAT_CANDIDATES_SQL = `
     owner_subscription.current_period_start as current_period_start,
     owner_subscription.current_period_end as current_period_end,
     owner_subscription.cancel_at_period_end as cancel_at_period_end,
+    owner_subscription.stripe_customer_id as stripe_customer_id,
     owner_subscription.stripe_subscription_id as stripe_subscription_id,
     owner_subscription.stripe_price_id as stripe_price_id,
     owner_subscription.apple_original_transaction_id as apple_original_transaction_id,
@@ -234,10 +236,25 @@ async function resolveSeatSubscription(
     if (!isSeatBearingBillingPlan(orgTier)) continue;
     if (!(await isSeatEntitled(row, orgTier))) continue;
 
+    // The member shares the owner's period, resolved by the same owner as the
+    // owner's own row: a plan granted by hand with no stored end rolls monthly
+    // instead of reading as the Unix epoch and refusing every seat.
+    const period = SubscriptionService.resolvePeriod({
+      plan_tier: row.funding_plan_tier,
+      status: row.status,
+      current_period_start: row.current_period_start,
+      current_period_end: row.current_period_end,
+      cancel_at_period_end: row.cancel_at_period_end,
+      stripe_customer_id: row.stripe_customer_id,
+      stripe_subscription_id: row.stripe_subscription_id,
+      apple_original_transaction_id: row.apple_original_transaction_id,
+      google_purchase_token: row.google_purchase_token,
+    });
+
     return {
       id: row.subscription_id,
       user_id: userId,
-      plan_tier: seatHolderPlanTier(orgTier, row, row.current_period_end),
+      plan_tier: seatHolderPlanTier(orgTier, row, period.end),
       status: resolveEffectiveSubscriptionBillingStatus({
         plan_tier: orgTier,
         status: row.status,
@@ -246,8 +263,8 @@ async function resolveSeatSubscription(
         google_purchase_token: row.google_purchase_token,
         current_period_end: row.current_period_end,
       }),
-      current_period_start: new Date(row.current_period_start),
-      current_period_end: new Date(row.current_period_end),
+      current_period_start: period.start,
+      current_period_end: period.end,
       cancel_at_period_end: row.cancel_at_period_end ?? false,
       stripe_subscription_id: row.stripe_subscription_id,
       stripe_price_id: row.stripe_price_id,

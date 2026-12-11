@@ -68,6 +68,7 @@ vi.mock('@/lib/moderation', async (importOriginal) => ({
 }));
 
 import { inspectOutboundContent } from '@/lib/security/outbound-content-inspection';
+import { damagedIdatPng } from '@/app/api/llm/v1/chat/completions/lib/__fixtures__/damaged-idat-png';
 import { deletePrivateObject } from '@/lib/server/object-storage';
 import {
   completeChatAttachmentUpload,
@@ -297,3 +298,48 @@ type ImportedModule3 = typeof import('@/lib/security/upload-scan');
 type ImportedModule2 = typeof import('@/lib/security/outbound-content-inspection');
 type ImportedModule1 = typeof import('@/lib/services/organization-policy-gate');
 type ImportedModule0 = typeof import('@/lib/moderation');
+
+describe('completeChatAttachmentUpload, an image whose pixel data does not decode', () => {
+  const { db } = dbReturning([]);
+
+  function completeImage(data: Buffer) {
+    mocks.getBoundedPrivateObject.mockResolvedValue({
+      data,
+      contentType: 'image/png',
+      etag: 'etag-1',
+    });
+    return completeChatAttachmentUpload({
+      db,
+      userId: USER_ID,
+      organizationId: null,
+      sourceSurface: 'web',
+      analyticsSurface: 'web',
+      storageKey: `chat-attachments/${USER_ID}/QA-1209-shapes.png`,
+      fileName: 'QA-1209-shapes.png',
+      mimeType: 'image/png',
+      byteCount: data.byteLength,
+    });
+  }
+
+  it('refuses it by name and keeps nothing', async () => {
+    await expect(completeImage(damagedIdatPng())).rejects.toMatchObject({
+      statusCode: 400,
+      message: 'QA-1209-shapes.png could not be read as an image.',
+    });
+    expect(deletePrivateObject).toHaveBeenCalled();
+    expect(mocks.insertMediaAsset).not.toHaveBeenCalled();
+  });
+
+  it('keeps an image that decodes', async () => {
+    const { default: sharp } = await import('sharp');
+    const picture = await sharp({
+      create: { width: 40, height: 30, channels: 4, background: { r: 200, g: 0, b: 0, alpha: 1 } },
+    })
+      .png()
+      .toBuffer();
+
+    await completeImage(picture);
+
+    expect(mocks.insertMediaAsset).toHaveBeenCalled();
+  });
+});
