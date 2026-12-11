@@ -50,6 +50,7 @@ its date; a later record or the code can supersede it):
 - `2026-12-04-engineering-decisions.md` (E33-E43: CLI never-run floor is best-effort, Free projects and Chrome, consent-first analytics, scheduled checks fail when unmeasured, context cap per plan with New chat and a summary, agent-context indexes rendered and not committed, Chrome Free has no browser tools, Chrome near-limit notice offers View usage, the AGI Code editor tab name, the signed-out AGI Code panel)
 - `2026-12-07-founder-decisions.md` (D-2026-12-07-01: a Free chat follows the model's long-context price step and offers a new chat from four fifths of its budget; amends E38)
 - `2026-12-08-ads-pilot-built-switched-off.md` (D-2026-12-08-01 to 04: the ads mechanism is built with every switch off, we serve every ad ourselves, web and desktop only, no public text changes; spec in `docs/specs/ads-pilot/`)
+- `2026-12-09-two-month-shutdown-window.md` (D-2026-12-09-01: a model with a published shutdown within two calendar months leaves now; narrows D-2026-11-30-12)
 - `wire-or-cut.md`
 
 Archived source material:
