@@ -22,6 +22,8 @@ import {
 import {
   getAutoRoutingProfiles,
   getModelsForTierAndSurface,
+  canAccessModelForSubscriptionTier,
+  describeRetiredModel,
   listManagedRoutesForModel,
 } from '@agiworkforce/types';
 
@@ -270,29 +272,55 @@ export function resolveSelectableModelId(modelId: string | null | undefined): st
 
 export interface ModelSubstitution {
   requestedId: string;
-  requestedLabel: string;
   resolvedId: string;
-  resolvedLabel: string;
+  /** One line telling the person what happened, from the shared retirement notice when there is one. */
+  text: string;
+  /** The retired model's live successor, when this person's plan can pick it here. */
+  successorId: string | null;
+  successorName: string | null;
+}
+
+function selectableModelName(modelId: string): string | null {
+  return findSelectableModel(modelId)?.name ?? null;
 }
 
 /**
  * Non-null exactly when `resolveSelectableModelId` would swap the given id for
- * something else, the conversation's saved model was retired, dropped from the
+ * something else: the conversation's saved model was retired, dropped from the
  * catalog, or is display-only. Callers use it to tell the user the swap
  * happened instead of letting the model change under them.
  */
 export function describeModelSubstitution(
   modelId: string | null | undefined,
+  subscriptionTier: string,
 ): ModelSubstitution | null {
   if (!modelId) return null;
   const requestedId = normalizeModelId(modelId) ?? modelId;
   const resolvedId = resolveSelectableModelId(requestedId);
   if (resolvedId === requestedId) return null;
+  const retired = describeRetiredModel(
+    requestedId,
+    (successorId) =>
+      isSelectableModelId(successorId) &&
+      canAccessModelForSubscriptionTier(successorId, subscriptionTier),
+  );
+  if (retired) {
+    return {
+      requestedId,
+      resolvedId,
+      text: retired.text,
+      successorId: retired.successorId,
+      successorName: retired.successorName,
+    };
+  }
+  const requestedLabel = getModelMetadata(requestedId)?.name ?? requestedId;
+  const resolvedLabel = selectableModelName(resolvedId) ?? resolvedId;
   return {
     requestedId,
-    requestedLabel: getModelMetadata(requestedId)?.name ?? requestedId,
     resolvedId,
-    resolvedLabel: AVAILABLE_MODELS.find((model) => model.id === resolvedId)?.name ?? resolvedId,
+    text: `${requestedLabel} is no longer available, so this chat now uses ${resolvedLabel}.`,
+    successorId: null,
+    successorName: null,
   };
 }
 

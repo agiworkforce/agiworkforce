@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Platform lead, with Legal/compliance co-owning section 1
-Last updated: 2026-12-02
+Last updated: 2026-12-05
 Rotation cadence: every 12 months per key, plus immediately on suspected exposure
 
 The single security document for this repository. Four live policies live here as
@@ -46,27 +46,41 @@ The gate is `resolveToolCallGate()` in
 `apps/web/app/api/llm/v1/chat/completions/lib/tool-call-gate.ts`, a table of
 ranks that `tool-loop.ts` calls once per tool call. Precedence, highest first:
 
-| Rank | Condition                                                                                                                                                                                                                                           | Verdict                                                | Machine reason                     |
-| ---- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ | ---------------------------------- |
-| 1    | User saved `deny` for the tool                                                                                                                                                                                                                      | deny                                                   | `blocked_by_user_permission`       |
-| 2    | A device-step tool on a cloud-computer turn that the person's rule for its action refuses, or a navigation to a blocked address                                                                                                                     | deny                                                   | `cloud_computer_blocked`           |
-| 3    | A device-step tool on a cloud-computer turn that reaches a password, one-time code, card field or CAPTCHA, or a page still holding a typed password                                                                                                 | deny; the person is asked to take over                 | `cloud_computer_takeover`          |
-| 4    | A device-step tool on a cloud-computer turn that is not a listed screen, navigation or read step, that the model marked for review, whose page reads as a submission, send, purchase, account change or unreadable, or that reaches the gate unread | ask; unattended: pause if it can checkpoint, else deny | `cloud_computer_requires_approval` |
-| 5    | Any other device-step tool on a cloud-computer turn                                                                                                                                                                                                 | allow                                                  | `cloud_computer_screen_step`       |
-| 6    | A device-step tool on a turn that carries a device host                                                                                                                                                                                             | allow                                                  | `auto_approval_mode`               |
-| 7    | User saved `allow`, and the trifecta triple holds                                                                                                                                                                                                   | ask; unattended: pause if it can checkpoint, else deny | `lethal_trifecta`                  |
-| 8    | User saved `allow`                                                                                                                                                                                                                                  | allow                                                  | `always_allow`                     |
-| 9    | User saved `ask`                                                                                                                                                                                                                                    | ask                                                    | `user_requires_approval`           |
-| 10   | `approvalMode` is `manual`, no trifecta, and the account policy auto-approves this tool                                                                                                                                                             | allow                                                  | `account_default_read_only`        |
-| 11   | `approvalMode` is `manual`                                                                                                                                                                                                                          | ask                                                    | `manual_approval_mode`             |
-| 12   | Trifecta triple holds                                                                                                                                                                                                                               | ask; unattended: pause if it can checkpoint, else deny | `lethal_trifecta`                  |
-| 13   | otherwise                                                                                                                                                                                                                                           | allow                                                  | `auto_approval_mode`               |
+| Rank | Condition                                                                                                                                                                                                                                                                                                                                                 | Verdict                                                | Machine reason                     |
+| ---- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ | ---------------------------------- |
+| 1    | User saved `deny` for the tool                                                                                                                                                                                                                                                                                                                            | deny                                                   | `blocked_by_user_permission`       |
+| 2    | A device-step tool on a cloud-computer turn that the person's rule for its action refuses, or a navigation to a blocked address                                                                                                                                                                                                                           | deny                                                   | `cloud_computer_blocked`           |
+| 3    | A device-step tool on a cloud-computer turn that reaches a password, one-time code, card field or CAPTCHA, or a page still holding a typed password                                                                                                                                                                                                       | deny; the person is asked to take over                 | `cloud_computer_takeover`          |
+| 4    | A device-step tool on a cloud-computer turn that is not a listed screen, navigation or read step, that the model marked for review, whose page reads as a submission, send, purchase, account change or unreadable, that reaches the gate unread, or that navigates to a site nobody showed once outside content and a private source are both in the run | ask; unattended: pause if it can checkpoint, else deny | `cloud_computer_requires_approval` |
+| 5    | Any other device-step tool on a cloud-computer turn                                                                                                                                                                                                                                                                                                       | allow                                                  | `cloud_computer_screen_step`       |
+| 6    | A device-step tool on a turn that carries a device host                                                                                                                                                                                                                                                                                                   | allow                                                  | `auto_approval_mode`               |
+| 7    | User saved `allow`, and the injection check holds: the trifecta triple, or a memory or schedule written with outside content in the run                                                                                                                                                                                                                   | ask; unattended: pause if it can checkpoint, else deny | `lethal_trifecta`                  |
+| 8    | User saved `allow`                                                                                                                                                                                                                                                                                                                                        | allow                                                  | `always_allow`                     |
+| 9    | User saved `ask`                                                                                                                                                                                                                                                                                                                                          | ask                                                    | `user_requires_approval`           |
+| 10   | `approvalMode` is `manual`, the injection check does not hold, and the account policy auto-approves this tool                                                                                                                                                                                                                                             | allow                                                  | `account_default_read_only`        |
+| 11   | `approvalMode` is `manual`                                                                                                                                                                                                                                                                                                                                | ask                                                    | `manual_approval_mode`             |
+| 12   | The injection check holds: the trifecta triple, or a memory or schedule written with outside content in the run                                                                                                                                                                                                                                           | ask; unattended: pause if it can checkpoint, else deny | `lethal_trifecta`                  |
+| 13   | otherwise                                                                                                                                                                                                                                                                                                                                                 | allow                                                  | `auto_approval_mode`               |
 
 Ranks 4, 7 and 12 have the outcome `escalate`, which `resolveToolCallGate` turns
 into a verdict. An attended turn asks. An unattended run has nobody to ask, so
 it pauses at an approval checkpoint when the run can save one
 (`unattendedEscalationPauses` with an `onApprovalCheckpoint` in `tool-loop.ts`),
 and otherwise denies. An escalation never falls through to an allow.
+
+The injection check behind ranks 7, 10 and 12 (`toolCallEscalatesForInjection`)
+holds in two cases. One is the trifecta (section 1.1a). The other is a call that
+persists model text while outside content, an attachment or a triggering event is
+in the run: `save_memory` and `create_schedule`, the only declared tools marked
+`persistsModelText` in `tool-metadata.ts`. Planted text there is read back later
+as the person's own, in chats and in unattended runs, so the check needs no send
+and no private source. Such a call asks even under a saved Always allow and under
+`autonomous`, and an unattended run pauses at a checkpoint or refuses it. A
+schedule created this way records where its prompt came from
+(`metadata.promptOrigin`), and the record is dropped when the person rewrites the
+prompt. A page fetch counts as shown only when its address came from the person's
+own messages, a structured search-result list or an address they approved in the
+run; text a page, a tool or an event wrote adds none (`turn-trust-context.ts`).
 
 Ranks 2 to 5 decide every device step on a turn that drives the user's cloud
 computer (the agent home, `lib/device-steps/cloud-host-steps.ts`), so none of
@@ -76,11 +90,16 @@ or a saved allow says. A click, drag, keystroke, typed text or navigation is
 first read against the page in front by the cloud computer's safety plane
 (section 1.1e), and its reading decides between ranks 2 to 5; one that reaches
 the gate unread asks. Screenshots, waits, scrolling and file reads run. The
-trifecta does not escalate cloud-computer steps: a screenshot is both untrusted
-and private, so it would escalate every click after the first capture. For
-screen steps the page reading asks before submissions, sends, payments and
-account changes instead; it does not stop text typed into a page, or an address
-the agent opens, from carrying data out (section 1.1e).
+trifecta check covers one cloud-computer step, `device_browser_navigate`: once
+outside content or an event and a private source are both in the run, opening a
+site nobody showed asks, because the address is model-built and its query string
+can carry what the screen holds. A site the person named or approved stays
+unasked; a search result opens only at its exact address; `www.` is ignored. The
+other screen steps skip the trifecta: a screenshot is both untrusted and
+private, so it would escalate every click after the first capture. For them the
+page reading asks before submissions, sends, payments and account changes
+instead; it does not stop text typed into a page from carrying data out. Whether
+it should is the founder's open decision (section 1.1e).
 
 `approvalMode` comes from `classifyToolLoopInputs` in `tool-loop-routing.ts`. It
 is `manual` when the turn offers an MCP or connector tool, and also whenever any
@@ -144,12 +163,12 @@ Every declared platform tool, and what each policy does with it. The rows are
 | `skill`                        | asks                   | runs                           | runs               | read, reversible                                                                 |
 | `read_tool_result`             | asks                   | runs                           | runs               | read, reversible, acceptsUntrustedContent                                        |
 | `load_connector_tools`         | asks                   | runs                           | runs               | read, reversible, acceptsUntrustedContent                                        |
-| `save_memory`                  | asks                   | asks                           | runs               | write, reversible                                                                |
+| `save_memory`                  | asks                   | asks                           | runs               | write, reversible, persistsModelText                                             |
 | `search_memory`                | asks                   | runs                           | runs               | read, reversible                                                                 |
 | `forget_memory`                | asks                   | asks                           | asks               | delete, not reversible                                                           |
 | `search_files`                 | asks                   | runs                           | runs               | read, reversible, acceptsUntrustedContent                                        |
 | `open_file`                    | asks                   | runs                           | runs               | read, reversible, acceptsUntrustedContent                                        |
-| `create_schedule`              | asks                   | asks                           | runs               | write, reversible                                                                |
+| `create_schedule`              | asks                   | asks                           | runs               | write, reversible, persistsModelText                                             |
 | `draft_plugin`                 | asks                   | runs                           | runs               | read, reversible                                                                 |
 | `agi_work`                     | asks                   | asks                           | runs               | write, reversible                                                                |
 | `device_read_file`             | asks                   | asks                           | asks               | read, reversible, acceptsUntrustedContent                                        |
@@ -451,9 +470,13 @@ sign-in name field on the origin the person was shown. The value travels in the 
 to a root-only file in the home, is typed by root and deleted, and is never put in a command
 line, a log, the database or the conversation.
 
-**Limits.** Text the agent types into a page's field and the address it opens leave the
-computer with no ask, so a page that persuades the agent can still carry data out through
-them; whether screen steps escalate on untrusted content is the founder's open decision. The
+**Limits.** Text the agent types into a page's field leaves the computer with no ask, so a
+page that persuades the agent can still carry data out through it; whether screen steps such
+as typing escalate under the trifecta is the founder's open decision (S-F62 in
+`audit/decisions/open-questions.md`) and stays open. The address the agent opens asks once
+outside content and a private source are both in the run and the site is one nobody showed
+(section 1.1); that is a hurdle, not a closure, because a site the person named or approved
+stays unasked; a search result opens only at its exact address. The
 page writes the DOM the probe reads, so the classes hold for honest pages and are a hurdle for
 hostile ones: a form submission asks whatever its label says, password, card and CAPTCHA
 fields are recognised by type and attributes, and labels are matched in English. The probe
@@ -641,21 +664,77 @@ inherits them, so a submission never leaves the page. The frame grants no popups
 no top navigation. The srcDoc fallback inherits the app's policy instead and
 keeps `allow-scripts allow-modals`, without forms.
 
+HTML and React artifact code does not run on the renderer's own origin. The renderer
+(`infrastructure/sandbox/index.html`) mounts it in a nested `srcdoc` frame sandboxed with
+`allow-scripts allow-forms allow-modals` and without `allow-same-origin`, so each render
+gets an opaque origin and cannot reach the renderer, its storage or another artifact.
+`localStorage` and `sessionStorage` there last one render, and only `agi.storage`
+persists. Requests to the AI runtime travel as messages that the renderer accepts from the
+frame's own window alone. The renderer's policy adds `webrtc 'block'`, and the artifact
+document adds `frame-src 'none'` and a guard script that removes the WebRTC constructors
+before any artifact script runs (`packages/contracts/types/src/artifact-csp.ts`). A browser
+that ignores `webrtc 'block'` is covered by that guard only, which a window the page creates
+and sends to a `javascript:` address can outrun.
+
+#### 1.6b Local command sandbox
+
+Commands the CLI, the retained Tauri desktop host and MCP servers run on a person's machine
+are wrapped by the shared `crates/agiworkforce-sandbox-policy` crate, with Seatbelt on macOS and bubblewrap on
+Linux (`wrap.rs`). Electron's own Seatbelt wrapper (`apps/desktop/electron/runtime/shellSandbox.ts`)
+mirrors it and reports no sandbox on Linux, so a local command there runs only once the
+person approves it unsandboxed.
+
+- **A checkout's own files never grant a mount.** A `.git` file and its `commondir` are text a
+  sandboxed program can write. A git directory outside the writable roots is readable only
+  when it names the checkout back from its own side: a linked worktree's `gitdir` and
+  `commondir`, or a submodule's `core.worktree` (`external_git_dirs`). A checkout made with
+  `--separate-git-dir` gets none.
+- **A bubblewrap bind is admitted only inside a writable root,** where binding it read-only
+  can only take rights away, or as one of those vouched git directories. A protected path
+  reached through a link, or missing directly in a root, is reported by
+  `bubblewrap_unprotected_paths` and not bound through the link; the path a link leads to is
+  bound read-only only when it lies inside a writable root. A git configuration path that is
+  missing directly in a root, or reached through a link there, refuses the command
+  (`bubblewrap_protection`, `bubblewrap_git_config_binds`).
+- **Credential masks are the last mounts.** Each hidden path inside any mount made after the
+  first masks is masked again, so no bind can show it. A path a host both protects and hides
+  stays hidden.
+- **A command that reads the whole filesystem loses `/run` and `/var/run`.** An empty tmpfs
+  replaces them, since a read-only mount does not stop a `connect` to the session bus or a
+  container engine's socket, and only the resolver file and NixOS system folders are bound
+  back (`bubblewrap_runtime_masks`). Abstract sockets stay reachable while the network
+  namespace is shared.
+- **Writable pins are held by descriptor on bubblewrap 0.10.0 and later.** A folder pinned so
+  it cannot be renamed away is bound through a descriptor the host opened and checked
+  (`--bind-fd`, `bubblewrap_prefix_holding`, `full_read_bubblewrap_holding`), never by path,
+  because bubblewrap resolves a bind's source again when it starts and a program could swap
+  the folder for a link in between. The CLI's commands, background commands, hooks and MCP
+  servers, and the desktop's hooks, agent terminal and MCP servers, pass the descriptors only
+  to the launch they belong to (`HeldFolders::pass_to`); an MCP server gets fresh ones on every
+  start and restart, and bubblewrap closes each one after its mount and before the program
+  runs. A pin that changed while the launch was prepared refuses it. On older bubblewrap a
+  checkout folder (a submodule or linked worktree) refuses the launch, and a shared parent such
+  as `.claude` or `.config` is bound read-only by path, with the residue recorded as
+  `CLI-SANDBOX-SHARED-PARENT-OLD-BWRAP-01` (`PinBinds`, `UnheldPins`).
+- **Seatbelt denies `.git` and `.gitmodules` in any letter case** at each writable root, and
+  `.git` in each nested checkout folder, because a case-insensitive volume opens `.GIT` as
+  `.git` (`seatbelt_git_denials`).
+
 ---
 
 ### 1.7 Revocation paths, the complete set
 
-| Path                                             | Mechanism                                                                                                                  | Also clears saved per-tool verdicts?                                 |
-| ------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
-| Disconnect a connector                           | `DELETE /api/connectors?connectorId=`                                                                                      | yes, `clearConnectorToolPermissions` (`app/api/connectors/route.ts`) |
-| Reset one tool's verdict, or a whole connector's | `DELETE /api/connectors/permissions`                                                                                       | n/a, this _is_ the verdict store                                     |
-| Set a tool back to "ask"                         | `PUT /api/connectors/permissions` with `level: "ask"`                                                                      | ,                                                                    |
-| Unlink GitHub                                    | `DELETE /api/connectors?connectorId=github` deletes the user's `github_installations` rows                                 | yes                                                                  |
-| Fully uninstall the GitHub App                   | github.com/settings/installations, **the app stays installed on GitHub until you do this** (`app/api/connectors/route.ts`) | ,                                                                    |
-| Remove a custom MCP connector                    | `DELETE /api/connectors/custom?id=`                                                                                        | ,                                                                    |
-| Extension: remove a site                         | `agi_site_allowlist` in extension options                                                                                  | ,                                                                    |
-| Extension: re-enable the gate                    | turn ask-before-acting back on                                                                                             | ,                                                                    |
-| Desktop: per-tool policy                         | Always allow / Needs approval / Blocked in `ConnectorDetailView.tsx`                                                       | ,                                                                    |
+| Path                                             | Mechanism                                                                                                                                                                                                                                                          | Also clears saved per-tool verdicts?                                 |
+| ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------- |
+| Disconnect a connector                           | `DELETE /api/connectors?connectorId=`                                                                                                                                                                                                                              | yes, `clearConnectorToolPermissions` (`app/api/connectors/route.ts`) |
+| Reset one tool's verdict, or a whole connector's | `DELETE /api/connectors/permissions`                                                                                                                                                                                                                               | n/a, this _is_ the verdict store                                     |
+| Set a tool back to "ask"                         | `PUT /api/connectors/permissions` with `level: "ask"`                                                                                                                                                                                                              | ,                                                                    |
+| Unlink GitHub                                    | `DELETE /api/connectors?connectorId=github` uninstalls the App first where the link is proved and the account owns the installation or administers its organization, then deletes the user's `github_installations` rows; any other link is removed from AGI alone | yes                                                                  |
+| Fully uninstall the GitHub App                   | github.com/settings/installations, **a link without that authority leaves the app installed on GitHub until an owner or admin does this** (`app/api/connectors/route.ts`, `lib/github-app.ts` `mayUninstallGitHubApp`)                                             | ,                                                                    |
+| Remove a custom MCP connector                    | `DELETE /api/connectors/custom?id=`                                                                                                                                                                                                                                | ,                                                                    |
+| Extension: remove a site                         | `agi_site_allowlist` in extension options                                                                                                                                                                                                                          | ,                                                                    |
+| Extension: re-enable the gate                    | turn ask-before-acting back on                                                                                                                                                                                                                                     | ,                                                                    |
+| Desktop: per-tool policy                         | Always allow / Needs approval / Blocked in `ConnectorDetailView.tsx`                                                                                                                                                                                               | ,                                                                    |
 
 ---
 

@@ -36,9 +36,9 @@ const InstallBodySchema = z
 async function handleListInstalls(request: NextRequest) {
   const rateLimit = await withRateLimit(request, 'chat-conversation');
   if (rateLimit) return rateLimit;
-  const { db, userId } = await getUserScopedDb(request);
+  const { db, userId, organizationId } = await getUserScopedDb(request);
 
-  const enabledPluginIds = await listPermittedPluginIds(db, userId);
+  const enabledPluginIds = await listPermittedPluginIds(db, { userId, organizationId });
   const directory = await getManagedSkillDirectoryForPlugins(enabledPluginIds);
   const installed = await resolveInstalledManagedSkillNames(
     db,
@@ -60,7 +60,7 @@ async function handleInstallSkill(request: NextRequest) {
     throw createError.validation('A skill name is required', parsed.error.issues);
   }
 
-  const { db, userId } = await getUserScopedDb(request);
+  const { db, userId, organizationId } = await getUserScopedDb(request);
   const featureGate = await buildWorkspaceFeatureGateResponse(
     userId,
     request,
@@ -68,7 +68,7 @@ async function handleInstallSkill(request: NextRequest) {
     authenticatedRequestSurface(request),
   );
   if (featureGate) return featureGate;
-  const enabledPluginIds = await listPermittedPluginIds(db, userId);
+  const enabledPluginIds = await listPermittedPluginIds(db, { userId, organizationId });
   const directory = await getManagedSkillDirectoryForPlugins(enabledPluginIds);
   const skill = directory.find((candidate) => candidate.name === parsed.data.name);
   if (!skill) {

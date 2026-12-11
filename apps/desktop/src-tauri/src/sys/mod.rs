@@ -4,6 +4,7 @@ pub mod commands;
 pub mod error;
 pub mod filesystem;
 pub mod logging;
+pub mod loopback_http;
 pub mod native_confirm;
 pub mod picked_folders;
 pub mod power;

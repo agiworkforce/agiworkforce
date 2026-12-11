@@ -150,17 +150,21 @@ fn read_only_program(
         program: launcher,
         args: wrapped,
         scratch,
+        held: Default::default(),
     }))
 }
 
 /// An agent command ready to spawn. `scratch` is the sandboxed command's
 /// private temporary directory, removed when this is dropped, so the caller
-/// keeps it until the command exits.
+/// keeps it until the command exits. `held` is passed to the spawn
+/// ([`crate::core::mcp::sandbox::HeldFolders::pass_to`]) and kept until it
+/// returns.
 pub(crate) struct TerminalLaunch {
     pub program: String,
     pub args: Vec<String>,
     pub enforcement: SandboxEnforcement,
     pub scratch: Option<tempfile::TempDir>,
+    pub held: crate::core::mcp::sandbox::HeldFolders,
 }
 
 /// Launch an agent command. Only an explicit danger-full-access policy runs it
@@ -178,6 +182,7 @@ pub(crate) fn sandboxed_terminal_launch(
         args,
         enforcement: sandbox_enforcement(false),
         scratch: None,
+        held: Default::default(),
     };
     if matches!(policy, SandboxPolicy::DangerFullAccess) {
         return Ok(bare(&program, args));
@@ -202,6 +207,7 @@ pub(crate) fn sandboxed_terminal_launch(
             args: wrapped.args,
             enforcement: sandbox_enforcement(true),
             scratch: wrapped.scratch,
+            held: wrapped.held,
         },
         None => bare(&program, args),
     })
@@ -532,6 +538,7 @@ impl ToolExecutor {
                 args: launch_args,
                 enforcement,
                 scratch: _scratch,
+                held,
             },
             workspace,
         ) = match launch {
@@ -551,6 +558,7 @@ impl ToolExecutor {
         cmd.current_dir(cwd.as_deref().map(Path::new).unwrap_or(&workspace));
         cmd.stdout(Stdio::piped()).stderr(Stdio::piped());
         cmd.kill_on_drop(true);
+        held.pass_to(cmd.as_std_mut());
 
         // Emit progress: process spawned
         if let Some(app_handle) = &self.app_handle {

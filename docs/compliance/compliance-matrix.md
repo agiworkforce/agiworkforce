@@ -443,7 +443,7 @@ Summarised; each line names its owner.
   Stripe billing portal with an audit event `[code: apps/web/app/api/portal/route.ts:287,303]`; EU,
   EEA and UK 14-day withdrawal with a versioned consent statement stored on the payment
   `[code: apps/web/lib/billing/withdrawal-consent.ts:11-37]` and a signed-in request form
-  `[code: apps/web/app/refund-policy/page.tsx:94-126]`; credit expiry and reminder from code
+  `[code: apps/web/app/refund-policy/page.tsx:94-130]`; credit expiry and reminder from code
   constants `[code: apps/web/app/terms/page.tsx:597-611]`; a trial-ending reminder
   `[code: apps/web/lib/services/trial-reminder-service.ts:15]`.
 - **Gaps:**

@@ -44,8 +44,8 @@ impl InheritedRoute {
     pub fn off_device(session: &crate::agent::AgentSession) -> Option<Self> {
         (session.privacy_mode != crate::agent::PrivacyMode::Local
             && session.provider_privacy_mode() == session.privacy_mode
-            && session.managed_origin == crate::models::ManagedRouteOrigin::Chosen)
-            .then(|| Self::of(session))
+            && !session.managed_origin.was_blocked_when_built())
+        .then(|| Self::of(session))
     }
 
     /// Build a child session on this route, refusing one whose provider would

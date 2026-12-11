@@ -575,8 +575,11 @@
   },
   "contextWindowFull": {
     "full": "此对话已满。",
+    "almostFull": "此对话快满了。",
     "summaryFailed": "无法总结此对话。",
-    "localOrOwnKey": "已满。此聊天无法生成摘要。"
+    "localOrOwnKey": "已满。此聊天无法生成摘要。",
+    "newChatWithSummary": "带摘要的新对话",
+    "upgradeToContinue": "升级以在此继续"
   },
   "continuedFrom": {
     "withTitle": "接续自 {{title}}",

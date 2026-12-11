@@ -83,7 +83,9 @@ vi.mock('@/lib/server/neon-db', async () => ({
       query: (...args: unknown[]) =>
         String(args[0]).includes('from public.organization_members membership')
           ? mockSeatCandidates(...args)
-          : mockNeonQuery(...args),
+          : String(args[0]).includes('from public.test_accounts')
+            ? []
+            : mockNeonQuery(...args),
       execute: (...args: unknown[]) => mockNeonExecute(...args),
       transaction: vi.fn(),
       withUser: vi.fn(() => ({})),
@@ -729,6 +731,7 @@ describe('POST /api/projects · round-10 fields', () => {
         licensed_seats: 2,
         seat_rank: 2,
         subscription_id: 'owner-subscription',
+        funding_plan_tier: 'team',
         status: 'active',
         current_period_start: new Date(),
         current_period_end: new Date(Date.now() + 86400000),

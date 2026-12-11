@@ -284,6 +284,60 @@ describe('legal holds', () => {
     expect(res.status).toBe(400);
   });
 
+  function bindHoldableMembers(members: Record<string, string>) {
+    bind({ role: 'owner' });
+    const base = mockQuery.getMockImplementation()!;
+    mockQuery.mockImplementation(async (sql: string, params: unknown[] = []) => {
+      if (/user_id = any\(\$2::text\[\]\)/.test(String(sql))) {
+        const [organizationId, userIds, statuses] = params as [string, string[], string[]];
+        return organizationId === ORG
+          ? userIds
+              .filter((id) => members[id] !== undefined && statuses.includes(members[id]!))
+              .map((user_id) => ({ user_id }))
+          : [];
+      }
+      return base(sql, params);
+    });
+  }
+
+  it('refuses a custodian who has never been a member of this workspace', async () => {
+    bindHoldableMembers({ 'user-member': 'active' });
+    const res = await POST(
+      req('POST', {
+        name: 'Matter 41',
+        scope: 'custodian',
+        custodianUserIds: ['user-member', 'user-other-tenant'],
+      }) as never,
+    );
+
+    expect(res.status).toBe(400);
+    expect(JSON.stringify(await res.json())).toMatch(/members of this workspace/i);
+    expect(
+      mockQuery.mock.calls.filter(([sql]) => /insert into public\.legal_hold/i.test(String(sql))),
+    ).toEqual([]);
+    expect(mockRecordAuditEvent).not.toHaveBeenCalled();
+  });
+
+  it('refuses a member-scoped hold on an account outside this workspace', async () => {
+    bindHoldableMembers({ 'user-invited': 'invited' });
+    const res = await POST(
+      req('POST', { name: 'Matter 41', scope: 'member', subjectUserId: 'user-invited' }) as never,
+    );
+    expect(res.status).toBe(400);
+  });
+
+  it('accepts a deprovisioned former member as a custodian', async () => {
+    bindHoldableMembers({ 'user-former': 'deprovisioned', 'user-paused': 'suspended' });
+    const res = await POST(
+      req('POST', {
+        name: 'Matter 41',
+        scope: 'custodian',
+        custodianUserIds: ['user-former', 'user-paused'],
+      }) as never,
+    );
+    expect(res.status).toBe(201);
+  });
+
   it('turns a duplicate hold into an explanation, not a 500', async () => {
     bind({ role: 'owner', insertThrows: 'duplicate key value violates unique constraint' });
     const res = await POST(req('POST', { name: 'Matter 41', scope: 'organization' }) as never);

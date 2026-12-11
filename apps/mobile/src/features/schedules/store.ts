@@ -15,6 +15,7 @@ import {
   MANAGED_CLOUD_SCHEDULE_RUNS_DEFAULT_PAGE_SIZE,
   ManagedCloudScheduleRecentRunListResponseSchema,
   managedCloudScheduleRecentRunsPath,
+  managedCloudScheduleRunApproval,
   type ManagedCloudScheduleRecentRun,
 } from '@agiworkforce/cloud-contracts';
 import type {
@@ -435,10 +436,11 @@ export const useScheduleStore = create<ScheduleState>()(
           runsErrorBySchedule: { ...state.runsErrorBySchedule, [scheduleId]: null },
         }));
         try {
-          const resolved = await apiResolveRunApproval(scheduleId, runId, {
-            decision,
-            toolCallIds: pending.toolCalls.map((call) => call.id),
-          });
+          const resolved = await apiResolveRunApproval(
+            scheduleId,
+            runId,
+            managedCloudScheduleRunApproval(pending, decision),
+          );
           if (!isCloudAccountEpochCurrent(account)) return;
           set((state) => ({
             runsBySchedule: {

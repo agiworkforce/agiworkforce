@@ -87,21 +87,46 @@ export async function getMarketplaceInstallation(
   return rows[0] ? mapInstallation(rows[0]) : null;
 }
 
+/**
+ * The commit a repository-backed entry's skills were scanned at, and the hash
+ * of that scanned text. Skills are later fetched only at this commit.
+ */
+export interface MarketplaceEntrySkillPin {
+  commitSha: string;
+  skillsContentHash: string;
+}
+
+export interface PinnedMarketplaceEntry {
+  entry: PluginMarketplaceEntry;
+  /** Null for an entry whose files are stored rather than fetched. */
+  pin: MarketplaceEntrySkillPin | null;
+}
+
 async function writeEntryInstallation(
   db: DatabaseAdapter,
   userId: string,
-  entry: PluginMarketplaceEntry,
+  { entry, pin }: PinnedMarketplaceEntry,
 ): Promise<string | null> {
   const rows = await db.query<{ id: string }>(
     `insert into public.plugin_marketplace_installations
-       (user_id, entry_id, installed_version, enabled, enabled_skills, installed_at, updated_at)
-     values ($1, $2, $3, true, $4::jsonb, now(), now())
+       (user_id, entry_id, installed_version, enabled, enabled_skills,
+        source_commit_sha, skills_content_hash, installed_at, updated_at)
+     values ($1, $2, $3, true, $4::jsonb, $5, $6, now(), now())
      on conflict (user_id, entry_id) do update
        set installed_version = excluded.installed_version,
            enabled = true,
+           source_commit_sha = excluded.source_commit_sha,
+           skills_content_hash = excluded.skills_content_hash,
            updated_at = now()
      returning id`,
-    [userId, entry.id, entry.version, JSON.stringify(entry.declaredSkills)],
+    [
+      userId,
+      entry.id,
+      entry.version,
+      JSON.stringify(entry.declaredSkills),
+      pin?.commitSha ?? null,
+      pin?.skillsContentHash ?? null,
+    ],
   );
   const inserted = rows[0];
   if (!inserted) return null;
@@ -112,13 +137,13 @@ async function writeEntryInstallation(
 export async function installMarketplaceEntries(
   db: DatabaseAdapter,
   userId: string,
-  entries: readonly PluginMarketplaceEntry[],
+  entries: readonly PinnedMarketplaceEntry[],
 ): Promise<Map<string, string>> {
-  for (const entry of entries) await assertMarketplaceEntryInstallable(db, entry);
+  for (const { entry } of entries) await assertMarketplaceEntryInstallable(db, entry);
   const installed = new Map<string, string>();
-  for (const entry of entries) {
-    const installationId = await writeEntryInstallation(db, userId, entry);
-    if (installationId) installed.set(entry.id, installationId);
+  for (const pinned of entries) {
+    const installationId = await writeEntryInstallation(db, userId, pinned);
+    if (installationId) installed.set(pinned.entry.id, installationId);
   }
   return installed;
 }
@@ -127,10 +152,13 @@ export async function installMarketplaceEntry(
   db: DatabaseAdapter,
   userId: string,
   entryId: string,
+  pin: MarketplaceEntrySkillPin | null,
 ): Promise<PluginMarketplaceInstallation | null> {
   const entry = await getMarketplaceEntryForUser(db, userId, entryId);
   if (!entry) return null;
-  const installationId = (await installMarketplaceEntries(db, userId, [entry])).get(entry.id);
+  const installationId = (await installMarketplaceEntries(db, userId, [{ entry, pin }])).get(
+    entry.id,
+  );
   if (!installationId) return null;
 
   const installed = await db.query<PluginMarketplaceInstallationRow>(

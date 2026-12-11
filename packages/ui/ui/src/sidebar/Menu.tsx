@@ -396,6 +396,15 @@ export function MenuSubmenu({ label, icon, children }: MenuSubmenuProps) {
     return () => window.clearTimeout(id);
   }, [open]);
 
+  // Focus waits for the placement above, so the hook must not focus early.
+  useMenuKeyboard({
+    open,
+    onClose: closeNow,
+    panelRef,
+    triggerRef,
+    autoFocusFirstItem: false,
+  });
+
   useEffect(() => () => cancelClose(), []);
 
   const panel = open ? (
@@ -407,7 +416,8 @@ export function MenuSubmenu({ label, icon, children }: MenuSubmenuProps) {
       onMouseEnter={openNow}
       onMouseLeave={closeSoon}
       onKeyDown={(e) => {
-        if (e.key === 'ArrowLeft' || e.key === 'Escape') {
+        if (e.key === 'ArrowLeft') {
+          e.preventDefault();
           e.stopPropagation();
           closeNow();
           triggerRef.current?.focus();

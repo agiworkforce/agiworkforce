@@ -70,7 +70,7 @@ export default function GitHubInstallReturnRoute() {
       void finish('cancel');
       return undefined;
     }
-    fetchPendingGitHubInstall(returned.state)
+    fetchPendingGitHubInstall(returned.state, returned.code)
       .then((pending) => {
         if (cancelled) return;
         if (pending.status === 'ready') {

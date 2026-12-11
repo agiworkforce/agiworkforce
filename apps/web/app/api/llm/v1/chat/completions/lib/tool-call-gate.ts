@@ -18,6 +18,7 @@ import {
   toolAcceptsUntrustedContent,
   toolCreatesEgressPath,
   toolFetchesUrl,
+  toolPersistsModelText,
   toolSendsOutward,
   toolWritesThroughConnector,
 } from './tool-metadata';
@@ -45,6 +46,12 @@ export interface ToolCallGate {
   reason: ToolCallGateReason;
   /** Which row of the published precedence table decided this call. */
   rank: number;
+  /**
+   * A cloud-computer step that asks only because outside content could have
+   * written its address, so the card speaks of sending data rather than of
+   * the page's action.
+   */
+  heldForOutsideContent?: true;
 }
 
 /** What the turn is, shared by every call gated in it. */
@@ -67,8 +74,20 @@ export interface ToolCallGateContext {
    */
   untrustedEventInContext?: boolean;
   sensitiveSourceAvailable: boolean;
-  /** Normalized URLs already shown in the conversation; see `collectContextUrls`. */
+  /**
+   * Normalized URLs the run may open at that exact address: the person's own
+   * messages, addresses they approved and structured search-result links.
+   * Owned by `turn-trust-context.ts`; text a page, tool or event wrote never
+   * adds one.
+   */
   knownUrls?: ReadonlySet<string>;
+  /**
+   * The part of `knownUrls` whose whole site the run may open: only what the
+   * person wrote or approved. A search-result link is never one, because
+   * whoever runs the result's site chooses what a search returns. Absent, no
+   * site is cleared.
+   */
+  siteClearingUrls?: ReadonlySet<string>;
 }
 
 /** What this one call is. */
@@ -87,7 +106,7 @@ export interface ToolCallGateRequest {
 }
 
 export type ToolCallGateSubject = ToolCallGateContext &
-  ToolCallGateRequest & { readonly trifecta: boolean };
+  ToolCallGateRequest & { readonly injectionEscalation: boolean };
 
 // `escalate` asks interactively and denies unattended unless the run can pause: never falls through to allow.
 type ToolCallGateOutcome = ToolCallGateVerdict | 'escalate';
@@ -137,10 +156,7 @@ export const TOOL_CALL_GATE_RANKS: readonly ToolCallGateRank[] = Object.freeze([
     applies: (subject) =>
       subject.cloudHostPresent &&
       isDeviceStepTool(subject.qualifiedName) &&
-      (!cloudHostStepRunsUnasked(subject.qualifiedName, subject.args) ||
-        subject.cloudComputerDisposition === 'ask' ||
-        (cloudHostStepNeedsAssessment(subject.qualifiedName) &&
-          subject.cloudComputerDisposition === undefined)),
+      (cloudStepAsksForItsAction(subject) || navigationLeavesClearedSites(subject)),
   },
   {
     rank: 5,
@@ -158,7 +174,7 @@ export const TOOL_CALL_GATE_RANKS: readonly ToolCallGateRank[] = Object.freeze([
     rank: 7,
     reason: 'lethal_trifecta',
     outcome: 'escalate',
-    applies: (subject) => subject.savedLevel === 'allow' && subject.trifecta,
+    applies: (subject) => subject.savedLevel === 'allow' && subject.injectionEscalation,
   },
   {
     rank: 8,
@@ -178,7 +194,7 @@ export const TOOL_CALL_GATE_RANKS: readonly ToolCallGateRank[] = Object.freeze([
     outcome: 'allow',
     applies: (subject) =>
       subject.approvalMode === 'manual' &&
-      !subject.trifecta &&
+      !subject.injectionEscalation &&
       policyAutoApprovesTool(
         subject.toolApprovalPolicy,
         subject.qualifiedName,
@@ -195,7 +211,7 @@ export const TOOL_CALL_GATE_RANKS: readonly ToolCallGateRank[] = Object.freeze([
     rank: 12,
     reason: 'lethal_trifecta',
     outcome: 'escalate',
-    applies: (subject) => subject.trifecta,
+    applies: (subject) => subject.injectionEscalation,
   },
   {
     rank: 13,
@@ -251,16 +267,71 @@ export function collectContextUrls(texts: Iterable<string>): Set<string> {
   return urls;
 }
 
-function fetchTargetIsKnown(subject: Omit<ToolCallGateSubject, 'trifecta'>): boolean {
+type GateSubjectLegs = Omit<ToolCallGateSubject, 'injectionEscalation'>;
+
+function fetchTargetIsKnown(subject: GateSubjectLegs): boolean {
   const target = normalizeContextUrl(subject.args?.['url']);
   return target !== null && subject.knownUrls?.has(target) === true;
+}
+
+function cloudStepAsksForItsAction(subject: GateSubjectLegs): boolean {
+  return (
+    !cloudHostStepRunsUnasked(subject.qualifiedName, subject.args) ||
+    subject.cloudComputerDisposition === 'ask' ||
+    (cloudHostStepNeedsAssessment(subject.qualifiedName) &&
+      subject.cloudComputerDisposition === undefined)
+  );
+}
+
+// A site is its host without a leading `www.`: the person who names
+// example.com means www.example.com too. Scheme and port do not change who
+// receives the request.
+function siteOf(url: string): string | null {
+  try {
+    const host = new URL(url).hostname;
+    return host ? host.replace(/^www\./, '') : null;
+  } catch {
+    return null;
+  }
+}
+
+// Outside content or an event is in the run and something private is
+// reachable: the two legs an injected instruction needs before an address it
+// writes can carry data out.
+function injectionLegsArmed(subject: GateSubjectLegs): boolean {
+  return (
+    subject.sensitiveSourceAvailable &&
+    (subject.untrustedContentInContext ||
+      subject.batchIntroducesUntrustedContent ||
+      subject.untrustedEventInContext === true)
+  );
+}
+
+// The cloud computer opening a site the person never showed, once both legs
+// are armed: the address is model-built and its query string can carry what
+// the screen holds. A site the person named and a site they approved earlier
+// in the run stay unasked; a search result opens only at its exact address.
+// Typing into a page is not covered here (security.md 1.1e).
+function navigationLeavesClearedSites(subject: GateSubjectLegs): boolean {
+  if (subject.qualifiedName !== 'device_browser_navigate' || !injectionLegsArmed(subject)) {
+    return false;
+  }
+  const target = normalizeContextUrl(subject.args?.['url']);
+  if (target === null) return true;
+  if (subject.knownUrls?.has(target) === true) return false;
+  const site = siteOf(target);
+  if (site === null) return true;
+  for (const cleared of subject.siteClearingUrls ?? []) {
+    if (siteOf(cleared) === site) return false;
+  }
+  return true;
 }
 
 // A call that reaches outside the account: a send or post, a connector tool
 // that changes something, a tool with no metadata, or a page fetch whose URL
 // the conversation has not already shown (a URL the model built can carry data
 // out in its query string). Search and sandbox code are not in it.
-function callActsOutward(subject: Omit<ToolCallGateSubject, 'trifecta'>): boolean {
+function callActsOutward(subject: GateSubjectLegs): boolean {
   return (
     toolSendsOutward(subject.qualifiedName, subject.annotations) ||
     toolWritesThroughConnector(subject.qualifiedName, subject.annotations) ||
@@ -275,7 +346,7 @@ function callActsOutward(subject: Omit<ToolCallGateSubject, 'trifecta'>): boolea
 // of an unshown URL ask. Code, search and fetches of shown URLs run. A trigger's
 // event arms the leg for outward calls under every policy, so a crafted event
 // never sends, posts or writes through a connector without a fresh approval.
-export function toolCallCompletesTrifecta(subject: Omit<ToolCallGateSubject, 'trifecta'>): boolean {
+export function toolCallCompletesTrifecta(subject: GateSubjectLegs): boolean {
   if (!subject.sensitiveSourceAvailable) return false;
   const outward = callActsOutward(subject);
   if (subject.untrustedEventInContext === true && outward) return true;
@@ -286,6 +357,23 @@ export function toolCallCompletesTrifecta(subject: Omit<ToolCallGateSubject, 'tr
   return (subject.untrustedContentInContext || subject.batchIntroducesUntrustedContent) && egress;
 }
 
+// A memory or a scheduled task's prompt written while outside content or an
+// event is in the run. It needs no send and no private source: the planted
+// text is read back later as the person's own, in chats and unattended runs.
+export function toolCallPlantsStandingText(subject: GateSubjectLegs): boolean {
+  return (
+    toolPersistsModelText(subject.qualifiedName) &&
+    (subject.untrustedContentInContext ||
+      subject.batchIntroducesUntrustedContent ||
+      subject.untrustedEventInContext === true)
+  );
+}
+
+/** The one escalation ranks 7, 10 and 12 read; its machine reason stays `lethal_trifecta`. */
+export function toolCallEscalatesForInjection(subject: GateSubjectLegs): boolean {
+  return toolCallCompletesTrifecta(subject) || toolCallPlantsStandingText(subject);
+}
+
 export function resolveToolCallGate(
   request: ToolCallGateRequest,
   context: ToolCallGateContext,
@@ -293,11 +381,14 @@ export function resolveToolCallGate(
   const partial = { ...context, ...request };
   const subject: ToolCallGateSubject = {
     ...partial,
-    trifecta: toolCallCompletesTrifecta(partial),
+    injectionEscalation: toolCallEscalatesForInjection(partial),
   };
   const lastRank = TOOL_CALL_GATE_RANKS[TOOL_CALL_GATE_RANKS.length - 1]!;
   const matched = TOOL_CALL_GATE_RANKS.find((rank) => rank.applies(subject)) ?? lastRank;
+  const heldForOutsideContent =
+    matched.reason === 'cloud_computer_requires_approval' && !cloudStepAsksForItsAction(partial);
   return {
+    ...(heldForOutsideContent ? { heldForOutsideContent: true as const } : {}),
     verdict:
       matched.outcome === 'escalate'
         ? context.unattended && context.unattendedEscalationPauses !== true

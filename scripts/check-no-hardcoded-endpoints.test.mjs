@@ -14,7 +14,13 @@ function writeGuardVariant(sandboxDir, budgets) {
   const patched = GUARD_SOURCE.replace(
     /const SCAN_ROOTS = \[[^\]]*\];/,
     "const SCAN_ROOTS = ['packages'];",
-  ).replace(/const BUDGETS = \[[\s\S]*?\n\];/, `const BUDGETS = ${JSON.stringify(budgets)};`);
+  )
+    .replace(/const BUDGETS = \[[\s\S]*?\n\];/, `const BUDGETS = ${JSON.stringify(budgets)};`)
+    .replace(
+      "from './check-llm-failure-guardrails.mjs'",
+      `from '${new URL('./check-llm-failure-guardrails.mjs', import.meta.url).href}'`,
+    );
+  assert.ok(!patched.includes("from './"), 'a relative import would not resolve in the sandbox');
   assert.ok(patched.includes("const SCAN_ROOTS = ['packages'];"), 'SCAN_ROOTS patch did not apply');
   assert.ok(patched.includes('const BUDGETS = ['), 'BUDGETS patch did not apply');
   const scriptDir = join(sandboxDir, 'scripts');
@@ -126,4 +132,40 @@ test('does not extend the adapter carve-out to a sibling directory', () => {
   });
   assert.equal(result.status, 1);
   assert.match(result.stderr, /not an approved declaration/);
+});
+
+// AUDIT-FAILURE-SKIP-LEXICAL-CREDIT-01: comment ownership is lexical, not a physical line prefix.
+test('a closed comment in front of a host literal does not hide it', () => {
+  const result = runOnSandbox({
+    'packages/pkg/src/thing.ts': "/* endpoint */ export const URL = 'https://api.openai.com/v1';\n",
+  });
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /packages\/pkg\/src\/thing\.ts, 1 provider host literal/);
+});
+
+test('a host inside a block comment is documentation whatever the line starts with', () => {
+  const result = runOnSandbox({
+    'packages/pkg/src/thing.ts':
+      '/*\n  Calls https://api.openai.com/v1 through the gateway.\n*/\nexport const X = 1;\n',
+  });
+  assert.equal(result.status, 0, result.stderr);
+});
+
+test('a host after a trailing line comment marker in a string still counts', () => {
+  const result = runOnSandbox({
+    'packages/pkg/src/thing.ts': "export const URL = '//api.openai.com/v1';\n",
+  });
+  assert.equal(result.status, 1);
+});
+
+test('a #[cfg(test)] written in a comment does not end the production part of a Rust file', () => {
+  const body = [
+    '/*',
+    '#[cfg(test)]',
+    '*/',
+    'pub const URL: &str = "https://api.openai.com/v1";',
+    '',
+  ].join('\n');
+  const result = runOnSandbox({ 'packages/pkg/src/lib.rs': body });
+  assert.equal(result.status, 1);
 });

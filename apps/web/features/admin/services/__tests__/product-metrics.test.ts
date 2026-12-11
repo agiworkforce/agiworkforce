@@ -6,23 +6,22 @@ const mocks = vi.hoisted(() => ({
   query: vi.fn(),
   execute: vi.fn(),
   readEconomicsSummary: vi.fn(),
+  retentionDays: 180 as number | null,
 }));
 
 vi.mock('@/lib/server/neon-db', () => ({
   getNeonDb: () => ({ query: mocks.query, execute: mocks.execute }),
 }));
+vi.mock('@/lib/server/settings-registry', () => ({
+  readSettingStrict: vi.fn(async () =>
+    mocks.retentionDays === null ? null : { value: mocks.retentionDays },
+  ),
+}));
 vi.mock('@/features/admin/services/economics-summary', () => ({
   readEconomicsSummary: mocks.readEconomicsSummary,
 }));
 
-import {
-  DEFAULT_PRODUCT_ANALYTICS_RETENTION_DAYS,
-  PRODUCT_ANALYTICS_RETENTION_ENV,
-  qualityMetrics,
-  readProductMetrics,
-  resolveProductAnalyticsRetentionDays,
-  rollUpProductMetrics,
-} from '../product-metrics';
+import { qualityMetrics, readProductMetrics, rollUpProductMetrics } from '../product-metrics';
 
 const FROM = new Date('2026-08-18T00:00:00.000Z');
 const TO = new Date('2026-09-17T00:00:00.000Z');
@@ -54,6 +53,7 @@ describe('business metrics measured from rows the product already holds', () => 
   beforeEach(() => {
     vi.clearAllMocks();
     mocks.execute.mockResolvedValue(0);
+    mocks.retentionDays = 180;
     mocks.readEconomicsSummary.mockResolvedValue(economics(0, 0));
   });
 
@@ -276,15 +276,31 @@ describe('the daily rollup', () => {
     expect(purge).toBeDefined();
     const cutoff = new Date(String((purge?.[1] as unknown[])[0]));
     const days = (Date.parse('2026-09-17T00:00:00.000Z') - cutoff.getTime()) / 86_400_000;
-    expect(days).toBe(DEFAULT_PRODUCT_ANALYTICS_RETENTION_DAYS);
+    expect(days).toBe(180);
   });
 
-  it('takes the retention window from the environment when it is set', () => {
-    expect(resolveProductAnalyticsRetentionDays({ [PRODUCT_ANALYTICS_RETENTION_ENV]: '45' })).toBe(
-      45,
+  it('purges at the window the registry names, so the CEO can shorten it', async () => {
+    mocks.retentionDays = 45;
+    await rollUpProductMetrics(new Date('2026-09-17T04:00:00.000Z'));
+
+    const purge = mocks.execute.mock.calls.find((call) =>
+      String(call[0]).includes('delete from public.product_analytics_events'),
     );
+    const cutoff = new Date(String((purge?.[1] as unknown[])[0]));
+    expect((Date.parse('2026-09-17T00:00:00.000Z') - cutoff.getTime()) / 86_400_000).toBe(45);
+  });
+
+  it('deletes nothing, and says so, when the retention window cannot be read', async () => {
+    mocks.retentionDays = null;
+    const result = await rollUpProductMetrics(new Date('2026-09-17T04:00:00.000Z'));
+
     expect(
-      resolveProductAnalyticsRetentionDays({ [PRODUCT_ANALYTICS_RETENTION_ENV]: 'soon' }),
-    ).toBe(DEFAULT_PRODUCT_ANALYTICS_RETENTION_DAYS);
+      mocks.execute.mock.calls.some((call) =>
+        String(call[0]).includes('delete from public.product_analytics_events'),
+      ),
+    ).toBe(false);
+    expect(result).toMatchObject({ purged: 0, purgeSkipped: true });
+    // The daily snapshots are still written: only the deletion waits.
+    expect(result.written).toBeGreaterThan(0);
   });
 });

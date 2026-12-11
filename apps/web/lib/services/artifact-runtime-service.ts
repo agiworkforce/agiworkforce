@@ -87,7 +87,9 @@ import {
   type ArtifactRuntimeConnector,
   type ArtifactRuntimeConnectorTool,
 } from '@agiworkforce/cloud-contracts';
+import type { FlagSubject } from '@/lib/feature-flags/evaluate-flags';
 import { logger } from '@/lib/logger';
+import { unattendedKillSwitchSubject } from '@/lib/services/scheduled-agent-executor';
 import { ARTIFACT_AI_OFF_CODE, ARTIFACT_AI_OFF_MESSAGE } from '@/lib/artifact-ai';
 import { artifactAiEnabled } from '@/lib/server/artifact-ai-switch';
 import type {
@@ -538,6 +540,7 @@ async function runArtifactToolLoop(input: {
   estimatedPromptTokens: number;
   usage: ObservedProviderUsage;
   signal: AbortSignal;
+  killSwitchSubject?: FlagSubject;
 }): Promise<ArtifactCompletion> {
   const dispatchProvider = dispatchProviderForSelectedRoute(input.route);
   const messages: ProcessedRequest['llmRequest']['messages'] = [
@@ -546,6 +549,14 @@ async function runArtifactToolLoop(input: {
   const processed: ProcessedRequest = {
     requestId: `artifact-runtime-${randomUUID()}`,
     chatSurface: 'web',
+    // A run with no request to read it from has no country or client build.
+    killSwitchSubject:
+      input.killSwitchSubject ??
+      unattendedKillSwitchSubject({
+        userId: input.userId,
+        organizationId: input.organizationId,
+        plan: input.planTier,
+      }),
     sensitiveContextPresent: false,
     untrustedContextPresent: true,
     organizationId: input.organizationId,
@@ -637,6 +648,8 @@ export async function completeArtifactPrompt(input: {
   signal: AbortSignal;
   plan?: ArtifactConnectorPlan | null;
   idempotencyKey: string | null;
+  /** Who the operator switches are read for, built from the request when there is one. */
+  killSwitchSubject?: FlagSubject;
 }): Promise<string> {
   if (!artifactAiEnabled()) {
     throw new ManagedUsageRequestError(ARTIFACT_AI_OFF_MESSAGE, 403, ARTIFACT_AI_OFF_CODE);
@@ -717,6 +730,7 @@ export async function completeArtifactPrompt(input: {
             estimatedPromptTokens,
             usage: observedUsage,
             signal: input.signal,
+            ...(input.killSwitchSubject ? { killSwitchSubject: input.killSwitchSubject } : {}),
           })
         : await runArtifactCompletion(route, input.prompt, input.signal);
     providerCompleted = true;

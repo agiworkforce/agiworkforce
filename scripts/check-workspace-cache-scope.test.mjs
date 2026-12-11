@@ -9,7 +9,9 @@ import {
   literalStorageKeys,
   persistedStoreName,
   registeredStoreModules,
+  scopeMarkers,
   storagePatterns,
+  workspaceScopedLabels,
 } from './lib/workspace-cache-scope.mjs';
 import { makeTempDir } from './lib/test-temp-dir.mjs';
 
@@ -129,4 +131,75 @@ test('tells a persisted store from an in-memory one', () => {
   assert.equal(persistedStoreName(CHAT_STORE), 'agi-chat-store');
   assert.equal(persistedStoreName('export const useX = create(() => ({}));'), null);
   assert.deepEqual(literalStorageKeys("sessionStorage.setItem('agi:x', v)"), ['agi:x']);
+});
+
+test('registry entries written only in comments register nothing (AUDIT-REGISTRY-SOURCE-KIND-CREDIT-01)', () => {
+  const commented = REGISTRY.replace(
+    "  { label: 'layout-store', load: () => import('./layout-store') },\n",
+    "  // { label: 'project-store', load: () => import('../../features/projects/stores/project-store') },\n",
+  );
+  assert.deepEqual(
+    registeredStoreModules(commented).map((entry) => entry.label),
+    ['web-chat-store'],
+  );
+  const result = run(
+    fixture(
+      {
+        'apps/web/features/projects/stores/project-store.ts':
+          "export const useProjectStore = create(persist((set) => ({}), { name: 'agi-project-store' }));\n",
+      },
+      commented,
+    ),
+  );
+  assert.equal(result.code, 1);
+  assert.match(result.output, /project-store\.ts persists state to the browser but is not in/);
+
+  const wholly = REGISTRY.split('\n')
+    .map((line) => (line.trim() && !line.includes('applyCacheScope') ? `// ${line}` : line))
+    .join('\n');
+  assert.equal(registeredStoreModules(wholly), null);
+  assert.equal(workspaceScopedLabels(wholly), null);
+  assert.equal(storagePatterns(wholly, 'APP_STORAGE_KEY_PATTERNS'), null);
+});
+
+test('account and workspace scope markers count only in code', () => {
+  const commentOnly = REGISTRY.replace(
+    'export async function applyCacheScope(scope) {\n  const next = { account: scope.accountId, workspace: scope.workspaceId };\n  return next;\n}',
+    '// the account and the workspace scope live elsewhere\nexport async function applyCacheScope(scope) {\n  return scope;\n}',
+  );
+  assert.deepEqual(scopeMarkers(commentOnly), { account: false, workspace: false });
+  assert.deepEqual(scopeMarkers(REGISTRY), { account: true, workspace: true });
+  const result = run(fixture({}, commentOnly));
+  assert.equal(result.code, 1);
+  assert.match(result.output, /no longer carries both an account and a workspace/);
+});
+
+test('a persist call or storage key in a comment is not state the browser keeps', () => {
+  assert.equal(
+    persistedStoreName("// export const useX = create(persist(() => ({}), { name: 'agi-x' }));"),
+    null,
+  );
+  assert.deepEqual(
+    literalStorageKeys("// localStorage.setItem('draft-body', v);\nexport const a = 1;"),
+    [],
+  );
+  const result = run(
+    fixture({
+      'apps/web/features/chat/lib/draft.ts':
+        "// localStorage.setItem('draft-body', v);\nexport const save = () => null;\n",
+    }),
+  );
+  assert.equal(result.code, 0, result.output);
+});
+
+test('a storage call inside an inline script string is read as code', () => {
+  const inline =
+    "export const SCRIPT = `(() => {\n  // localStorage.getItem('ignored')\n  localStorage.getItem('theme');\n})();`;\n";
+  assert.deepEqual(literalStorageKeys(inline), ['theme']);
+  assert.equal(
+    persistedStoreName(
+      `export const useX = create(persist((set) => ({${' '.repeat(7000)}}), { name: 'agi-far' }));`,
+    ),
+    'agi-far',
+  );
 });

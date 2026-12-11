@@ -8,9 +8,30 @@ jest.mock('@/services/authSession', () => ({
   getAuthHeaders: jest.fn(async () => ({ Authorization: 'Bearer phone-session' })),
 }));
 
+const mockSendMobileHeartbeat = jest.fn();
+
+jest.mock('@/src/features/device-registry/heartbeat', () => ({
+  sendMobileHeartbeat: () => mockSendMobileHeartbeat(),
+}));
+
+const SIGNED_IN_ACCOUNT = { ownerId: 'user_phone_owner', epoch: 1 };
+let mockAccount: { ownerId: string; epoch: number } | null = SIGNED_IN_ACCOUNT;
+
+jest.mock('@/src/features/auth/services/cloudAccountSession', () => ({
+  captureCloudAccountEpoch: () => mockAccount,
+  isCloudAccountEpochCurrent: (snapshot: unknown) =>
+    mockAccount !== null &&
+    snapshot !== null &&
+    typeof snapshot === 'object' &&
+    (snapshot as { ownerId: string; epoch: number }).ownerId === mockAccount.ownerId &&
+    (snapshot as { ownerId: string; epoch: number }).epoch === mockAccount.epoch,
+}));
+
+import { CloudCredentialUnavailableError } from '@/services/apiErrors';
 import {
   claimManualPairingToken,
   normalizePairingInput,
+  PAIRING_SIGN_IN_REQUIRED_MESSAGE,
   parsePairingPayload,
   signalingHttpBaseUrl,
 } from '../services/manualPairing';
@@ -21,6 +42,8 @@ const PAIRING_SECRET = '9f'.repeat(32);
 describe('Manual companion pairing', () => {
   beforeEach(() => {
     mockSecureFetch.mockReset();
+    mockSendMobileHeartbeat.mockReset().mockResolvedValue(true);
+    mockAccount = SIGNED_IN_ACCOUNT;
   });
 
   it('normalizes secret payloads into the shape the QR scanner validates', () => {
@@ -220,5 +243,111 @@ describe('Manual companion pairing', () => {
       })),
     });
     await expect(claimManualPairingToken('ABCDEFGHIJKL')).rejects.toThrow('invalid response');
+  });
+  describe('reporting this phone to the device registry before the claim', () => {
+    const claimed = () => ({
+      ok: true,
+      status: 200,
+      json: jest.fn(async () => ({
+        code: 'ABCDEFGHIJKL',
+        pairToken: PAIR_TOKEN,
+        expiresAt: Date.now() + 300_000,
+        wsUrl: 'wss://signaling.agiworkforce.com',
+      })),
+    });
+    const notRegistered = () => ({
+      ok: false,
+      status: 403,
+      json: jest.fn(async () => ({
+        error: 'device_not_registered',
+        message:
+          'This phone has not finished signing in yet. Close and reopen the app, then try pairing again.',
+      })),
+    });
+
+    it('sends a heartbeat as the signed-in account before it claims', async () => {
+      const order: string[] = [];
+      mockSendMobileHeartbeat.mockImplementation(async () => {
+        order.push('heartbeat');
+        return true;
+      });
+      mockSecureFetch.mockImplementation(async () => {
+        order.push('claim');
+        return claimed();
+      });
+
+      await expect(claimManualPairingToken('ABCDEFGHIJKL')).resolves.toMatchObject({
+        code: 'ABCDEFGHIJKL',
+      });
+      expect(order).toEqual(['heartbeat', 'claim']);
+    });
+
+    it('stops with the sign-in message when the heartbeat is not sent', async () => {
+      mockSendMobileHeartbeat.mockResolvedValue(false);
+
+      await expect(claimManualPairingToken('ABCDEFGHIJKL')).rejects.toThrow(
+        PAIRING_SIGN_IN_REQUIRED_MESSAGE,
+      );
+      expect(mockSecureFetch).not.toHaveBeenCalled();
+    });
+
+    it('stops with the sign-in message when the gateway refuses the phone session', async () => {
+      mockSendMobileHeartbeat.mockRejectedValue(new CloudCredentialUnavailableError());
+
+      await expect(claimManualPairingToken('ABCDEFGHIJKL')).rejects.toThrow(
+        PAIRING_SIGN_IN_REQUIRED_MESSAGE,
+      );
+      expect(mockSecureFetch).not.toHaveBeenCalled();
+    });
+
+    it('stops with the sign-in message when no Cloud account is active', async () => {
+      mockAccount = null;
+
+      await expect(claimManualPairingToken('ABCDEFGHIJKL')).rejects.toThrow(
+        PAIRING_SIGN_IN_REQUIRED_MESSAGE,
+      );
+      expect(mockSendMobileHeartbeat).not.toHaveBeenCalled();
+      expect(mockSecureFetch).not.toHaveBeenCalled();
+    });
+
+    it('does not claim for another account when the account changes during the heartbeat', async () => {
+      mockSendMobileHeartbeat.mockImplementation(async () => {
+        mockAccount = { ownerId: 'user_other_account', epoch: 2 };
+        return true;
+      });
+
+      await expect(claimManualPairingToken('ABCDEFGHIJKL')).rejects.toThrow(
+        PAIRING_SIGN_IN_REQUIRED_MESSAGE,
+      );
+      expect(mockSecureFetch).not.toHaveBeenCalled();
+    });
+
+    it('leaves the decision to the claim route when the heartbeat fails for another reason', async () => {
+      mockSendMobileHeartbeat.mockRejectedValue(new Error('network unreachable'));
+      mockSecureFetch.mockResolvedValueOnce(claimed());
+
+      await expect(claimManualPairingToken('ABCDEFGHIJKL')).resolves.toMatchObject({
+        code: 'ABCDEFGHIJKL',
+      });
+    });
+
+    it('reports in again and retries once when the claim route cannot name the phone', async () => {
+      mockSecureFetch.mockResolvedValueOnce(notRegistered()).mockResolvedValueOnce(claimed());
+
+      await expect(claimManualPairingToken('ABCDEFGHIJKL')).resolves.toMatchObject({
+        code: 'ABCDEFGHIJKL',
+      });
+      expect(mockSendMobileHeartbeat).toHaveBeenCalledTimes(2);
+      expect(mockSecureFetch).toHaveBeenCalledTimes(2);
+    });
+
+    it('retries only once and shows the claim route message when the phone is still unknown', async () => {
+      mockSecureFetch.mockResolvedValueOnce(notRegistered()).mockResolvedValueOnce(notRegistered());
+
+      await expect(claimManualPairingToken('ABCDEFGHIJKL')).rejects.toThrow(
+        'This phone has not finished signing in yet.',
+      );
+      expect(mockSecureFetch).toHaveBeenCalledTimes(2);
+    });
   });
 });

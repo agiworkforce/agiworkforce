@@ -1,6 +1,8 @@
 import * as vscode from 'vscode';
 import * as path from 'node:path';
 import { Config } from './config';
+import { cliServiceVariables } from '../integrations/serviceEnvironment';
+import { getCloudWebOrigin } from '../utils/api';
 
 const TERMINAL_NAME = 'AGI';
 const PYTHON_ENVIRONMENTS_EXTENSION = 'ms-python.vscode-python-envs';
@@ -22,7 +24,11 @@ export function findAgiTerminal(cwd?: vscode.Uri): vscode.Terminal | undefined {
 }
 
 export async function createAgiTerminal(cwd?: vscode.Uri): Promise<vscode.Terminal> {
-  const options: vscode.TerminalOptions = { name: TERMINAL_NAME, cwd };
+  const options: vscode.TerminalOptions = {
+    name: TERMINAL_NAME,
+    cwd,
+    env: cliServiceVariables(getCloudWebOrigin()),
+  };
   if (cwd !== undefined && vscode.workspace.isTrusted && Config.pythonEnvironmentEnabled()) {
     try {
       const extension = vscode.extensions.getExtension<PythonEnvironmentsApi>(

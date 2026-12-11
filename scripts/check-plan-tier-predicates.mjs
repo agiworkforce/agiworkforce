@@ -66,10 +66,6 @@ export const RAW_SUBSCRIPTION_READERS = Object.freeze([
     why: 'the resolver: the caller’s own row, then the seat an organization owner’s row grants',
   },
   {
-    path: 'apps/web/lib/services/effective-subscription-service.ts',
-    why: 'the seat ledger sweep skips members who hold a row of their own',
-  },
-  {
     path: 'apps/web/lib/services/org-entitlements.ts',
     why: 'an organization is entitled by its owner’s row, read on the privileged connection',
   },

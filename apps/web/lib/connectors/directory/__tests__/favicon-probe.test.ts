@@ -17,7 +17,8 @@ vi.mock('@/lib/server/neon-db', () => ({
     execute: (...args: unknown[]) => mocks.execute(...args),
   }),
 }));
-vi.mock('@/lib/connectors/directory/icon-fetch', () => ({
+vi.mock('@/lib/connectors/directory/icon-fetch', async (importOriginal) => ({
+  ...(await importOriginal<IconFetchModule>()),
   getIconForUrl: (...args: unknown[]) => mocks.getIconForUrl(...args),
   fetchPageHead: (...args: unknown[]) => mocks.fetchPageHead(...args),
 }));
@@ -30,6 +31,7 @@ import {
   resolveSiteIconForRecord,
 } from '@/lib/connectors/directory/favicon-probe';
 import type { DirectoryRecord } from '@/lib/connectors/directory/types';
+type IconFetchModule = typeof import('@/lib/connectors/directory/icon-fetch');
 
 const SITE_FAVICON_CACHE_METHOD = 'connectors.directory.site-favicon';
 const CLOSE_PAGE = 'https://www.close.com/';

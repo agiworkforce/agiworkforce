@@ -3,6 +3,7 @@ import 'server-only';
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 import { MICROUSD_PER_CENT } from '@agiworkforce/types';
 
+import { countedAccount, platformAdminIds } from '@/features/admin/services/stats-population';
 import { USAGE_WORKLOADS, type UsageWorkload } from '@/lib/billing/usage-attribution';
 import { getNeonDb } from '@/lib/server/neon-db';
 import { COGS_CAPABILITIES, type CogsCapability } from '@/lib/services/cogs-ledger-service';
@@ -17,7 +18,8 @@ export function isCostRollupDimension(value: string): value is CostRollupDimensi
 const UNATTRIBUTED_KEY = 'unattributed';
 
 const DIMENSION_EXPRESSION: Readonly<Record<CostRollupDimension, string>> = {
-  workspace: `coalesce(e.workspace_id, e.organization_id, '${UNATTRIBUTED_KEY}')`,
+  // Both ids are uuid; the fallback key is text, so each is cast or Postgres refuses the coalesce.
+  workspace: `coalesce(e.workspace_id::text, e.organization_id::text, '${UNATTRIBUTED_KEY}')`,
   capability: 'e.capability',
   workload: `coalesce(e.workload, '${UNATTRIBUTED_KEY}')`,
   day: "to_char(date_trunc('day', e.occurred_at at time zone 'UTC'), 'YYYY-MM-DD')",
@@ -70,6 +72,7 @@ function rollupQuery(dimension: CostRollupDimension): string {
        coalesce(sum(e.cache_savings_cents), 0) as cache_savings_cents
      from public.provider_cost_events e
      where e.occurred_at >= $1 and e.occurred_at < $2
+       and ${countedAccount('e.user_id', '$3')}
      group by 1
      order by 3 desc`;
 }
@@ -136,6 +139,7 @@ export async function readCostRollup(input: {
   const queried = await db.query<RollupQueryRow>(rollupQuery(input.dimension), [
     input.from,
     input.to,
+    platformAdminIds(),
   ]);
   const rows = queried.map((row) => toRow(row.key ?? UNATTRIBUTED_KEY, row));
 
@@ -174,7 +178,8 @@ interface LoopQueryRow {
 }
 
 // A run that keeps paying a provider and delivers nothing is the shape a loop
-// has in the ledger. task_ref and session_id are the operation ids the cost
+// has in the ledger. A staff or test run that loops is still a loop to stop, so
+// this alarm reads every account. task_ref and session_id are the operation ids the cost
 // events carry, so the same run is counted once under whichever it recorded.
 const LOOP_QUERY = `with scoped as (
      select coalesce(e.task_ref, e.session_id) as operation_id,

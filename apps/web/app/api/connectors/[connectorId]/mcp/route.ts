@@ -35,12 +35,12 @@ async function handlePost(
   if (limited) return limited;
 
   const connectorRef = ConnectorRefSchema.parse((await context.params).connectorId);
+  const { db, userId, organizationId } = await getUserScopedDb(request);
   const body = ConnectorMcpOperationRequestSchema.parse(await request.json().catch(() => null));
   if (JSON.stringify(body).length > CONNECTOR_MCP_OPERATION_MAX_BYTES) {
     throw createError.validation('MCP operation payload is too large');
   }
 
-  const { db, userId, organizationId } = await getUserScopedDb(request);
   const permissions = await loadConnectorToolPermissions(db, userId, organizationId ?? null);
   if (permissions.isConnectorDenied(connectorRef)) {
     throw createError.forbidden('This connector is turned off');

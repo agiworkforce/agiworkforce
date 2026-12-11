@@ -1,10 +1,23 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { CloudVoiceActionDialog } from '../CloudVoiceActionDialog';
+import { APPROVAL_ARMING_DELAY_MS, CloudVoiceActionDialog } from '../CloudVoiceActionDialog';
+
+function waitOutArmingDelay(): void {
+  act(() => {
+    vi.advanceTimersByTime(APPROVAL_ARMING_DELAY_MS);
+  });
+}
 
 describe('CloudVoiceActionDialog', () => {
-  afterEach(cleanup);
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+
+  afterEach(() => {
+    cleanup();
+    vi.useRealTimers();
+  });
 
   it('does not run a classified desktop action until the user explicitly approves it', () => {
     const onApprove = vi.fn();
@@ -25,8 +38,92 @@ describe('CloudVoiceActionDialog', () => {
     expect(screen.getByRole('dialog', { name: 'Review voice action' })).toBeInTheDocument();
     expect(onApprove).not.toHaveBeenCalled();
 
+    waitOutArmingDelay();
     fireEvent.click(screen.getByRole('button', { name: 'Enable desktop control and run' }));
     expect(onApprove).toHaveBeenCalledTimes(1);
+  });
+
+  it('leaves keyboard focus off the run button and ignores it until the delay has passed', () => {
+    const onApprove = vi.fn();
+    render(
+      <CloudVoiceActionDialog
+        action="Open Notes and create a launch checklist."
+        error={null}
+        isExecuting={false}
+        isStopping={false}
+        isRecovery={false}
+        requiresComputerUseConsent={false}
+        onApprove={onApprove}
+        onUseAsText={vi.fn()}
+        onCancel={vi.fn()}
+      />,
+    );
+
+    const run = screen.getByRole('button', { name: 'Run this action' });
+    expect(run).not.toHaveFocus();
+    expect(screen.getByRole('dialog')).toHaveFocus();
+
+    fireEvent.click(run);
+    expect(onApprove).not.toHaveBeenCalled();
+
+    act(() => {
+      vi.advanceTimersByTime(APPROVAL_ARMING_DELAY_MS - 1);
+    });
+    fireEvent.click(run);
+    expect(onApprove).not.toHaveBeenCalled();
+
+    act(() => {
+      vi.advanceTimersByTime(1);
+    });
+    fireEvent.click(run);
+    expect(onApprove).toHaveBeenCalledTimes(1);
+  });
+
+  it('waits again for a different action that replaces the one on screen', () => {
+    const onApprove = vi.fn();
+    const props = {
+      error: null,
+      isExecuting: false,
+      isStopping: false,
+      isRecovery: false,
+      requiresComputerUseConsent: false,
+      onApprove,
+      onUseAsText: vi.fn(),
+      onCancel: vi.fn(),
+    };
+    const { rerender } = render(<CloudVoiceActionDialog action="Open Notes." {...props} />);
+    waitOutArmingDelay();
+
+    rerender(<CloudVoiceActionDialog action="Open Mail." {...props} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Run this action' }));
+    expect(onApprove).not.toHaveBeenCalled();
+
+    waitOutArmingDelay();
+    fireEvent.click(screen.getByRole('button', { name: 'Run this action' }));
+    expect(onApprove).toHaveBeenCalledTimes(1);
+  });
+
+  it('never delays stopping or sending the action back as text', () => {
+    const onCancel = vi.fn();
+    const onUseAsText = vi.fn();
+    render(
+      <CloudVoiceActionDialog
+        action="Open Notes."
+        error={null}
+        isExecuting={false}
+        isStopping={false}
+        isRecovery={false}
+        requiresComputerUseConsent={false}
+        onApprove={vi.fn()}
+        onUseAsText={onUseAsText}
+        onCancel={onCancel}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Use as text' }));
+    expect(onCancel).toHaveBeenCalledTimes(1);
+    expect(onUseAsText).toHaveBeenCalledTimes(1);
   });
 
   it('allows a misclassified action to be returned to the composer as text', () => {

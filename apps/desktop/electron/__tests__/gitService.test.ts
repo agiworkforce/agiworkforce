@@ -241,6 +241,46 @@ describe('findRepositoryRoot', () => {
   it('returns null outside a repository', async () => {
     expect(await findRepositoryRoot(plain)).toBeNull();
   });
+
+  it('a bare layout in the folder is not a repository', async () => {
+    const folder = path.join(sandbox, 'planted-bare');
+    await fs.mkdir(path.join(folder, 'objects'), { recursive: true });
+    await fs.mkdir(path.join(folder, 'refs', 'heads'), { recursive: true });
+    await fs.writeFile(path.join(folder, 'HEAD'), 'ref: refs/heads/main\n');
+    await fs.writeFile(
+      path.join(folder, 'config'),
+      '[core]\n\trepositoryformatversion = 0\n\tbare = false\n\tworktree = .\n',
+    );
+    expect(gitOutput(folder, 'rev-parse', '--show-toplevel')).toBe(folder);
+
+    expect(await findRepositoryRoot(folder)).toBeNull();
+    expect(await readGitState(folder)).toBeNull();
+    expect(await readWorkingTreeChanges(folder)).toBeNull();
+  });
+
+  it('a work tree whose own .git does not name the git directory is not a repository', async () => {
+    const claimed = path.join(sandbox, 'claimed-tree');
+    await fs.mkdir(claimed, { recursive: true });
+    const claimant = await committedRepo('claimant');
+    git(claimant, 'config', 'core.worktree', claimed);
+    expect(gitOutput(claimant, 'rev-parse', '--show-toplevel')).toBe(claimed);
+
+    expect(await findRepositoryRoot(claimant)).toBeNull();
+  });
+
+  // llm-guardrail-allow: the local-path submodule fixture is built for POSIX hosts only
+  it.skipIf(process.platform === 'win32')(
+    'finds a linked worktree and a submodule through the gitdir their .git file names',
+    async () => {
+      const dir = await submoduleHost('gitfile-roots');
+      const linked = path.join(sandbox, 'gitfile-roots-linked');
+      git(dir, 'worktree', 'add', '-q', '-b', 'linked', linked);
+
+      expect(await findRepositoryRoot(linked)).toBe(linked);
+      expect(await findRepositoryRoot(path.join(dir, 'sub'))).toBe(path.join(dir, 'sub'));
+      expect(await findRepositoryRoot(dir)).toBe(dir);
+    },
+  );
 });
 
 describe('readGitState', () => {
@@ -300,6 +340,8 @@ describe('host git hardening', () => {
       'core.editor=true',
       '-c',
       'core.pager=cat',
+      '-c',
+      'safe.bareRepository=explicit',
       '--no-optional-locks',
       'status',
       '--porcelain',
@@ -420,6 +462,42 @@ describe('host git hardening', () => {
       expect(await exists(marker)).toBe(false);
 
       git(dir, '-c', 'diff.ignoreSubmodules=all', 'status', '--porcelain');
+      expect(await exists(marker)).toBe(true);
+    },
+  );
+
+  // llm-guardrail-allow: the planted external diff is a POSIX shell command line
+  it.skipIf(process.platform === 'win32')(
+    'a diff never descends into a submodule that config asks to expand',
+    async () => {
+      const dir = await submoduleHost('submodule-expand');
+      await fs.writeFile(path.join(dir, 'sub', 'tracked.txt'), 'moved\n');
+      git(
+        path.join(dir, 'sub'),
+        '-c',
+        'user.name=Test',
+        '-c',
+        'user.email=test@example.com',
+        'commit',
+        '-qam',
+        'moved',
+      );
+      const marker = path.join(sandbox, 'submodule-expand-ran');
+      git(dir, 'config', 'diff.submodule', 'diff');
+      git(
+        dir,
+        'config',
+        '-f',
+        path.join(dir, '.git', 'modules', 'sub', 'config'),
+        'diff.external',
+        `touch '${marker}' #`,
+      );
+
+      expect((await readWorkingTreeChanges(dir))?.diff).toContain('Subproject commit');
+      expect(await readWorkingTreeDiff(dir, ['sub'])).toContain('Subproject commit');
+      expect(await exists(marker)).toBe(false);
+
+      gitOutput(dir, '--no-pager', 'diff', '--no-ext-diff', '--no-textconv', 'HEAD');
       expect(await exists(marker)).toBe(true);
     },
   );

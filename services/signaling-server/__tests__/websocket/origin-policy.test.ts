@@ -5,7 +5,7 @@ import WebSocket from 'ws';
 
 import { serviceRoot, startServer, type RunningServer } from './harness.js';
 
-const INTERNAL_SECRET = 'test-internal-secret-value';
+const INTERNAL_SECRET = 'test-internal-secret-value-0123456789abcdef';
 
 type Probe = { outcome: 'open' } | { outcome: 'closed'; code: number; reason: string };
 
@@ -101,6 +101,64 @@ describe('WebSocket origin policy with a configured allow-list', () => {
   });
 });
 
+describe('origin refusals and the connection limiter', () => {
+  const FLOOD = 20;
+
+  describe('a foreign origin', () => {
+    let server: RunningServer;
+
+    beforeAll(async () => {
+      server = await startServer({
+        ALLOWED_ORIGINS: 'https://app.example',
+        SIGNALING_INTERNAL_SECRET: INTERNAL_SECRET,
+      });
+    }, 40000);
+
+    afterAll(() => server?.stop());
+
+    it('foreign-origin handshakes never blacklist the address', async () => {
+      for (let attempt = 0; attempt < FLOOD; attempt++) {
+        const result = await probeWs(server.port, { origin: 'https://evil.example' });
+        expect(result).toMatchObject({ outcome: 'closed', code: 1008, reason: 'forbidden_origin' });
+      }
+      const result = await probeWs(server.port, { origin: 'https://app.example' });
+      expect(result).toEqual({ outcome: 'open' });
+    }, 30000);
+  });
+
+  describe('a missing origin with a wrong secret', () => {
+    let server: RunningServer;
+
+    beforeAll(async () => {
+      server = await startServer({
+        ALLOWED_ORIGINS: 'https://app.example',
+        SIGNALING_INTERNAL_SECRET: INTERNAL_SECRET,
+      });
+    }, 40000);
+
+    afterAll(() => server?.stop());
+
+    it('is still charged, so guessing the secret ends in a blacklist', async () => {
+      const outcomes: Probe[] = [];
+      for (let attempt = 0; attempt < FLOOD; attempt++) {
+        outcomes.push(await probeWs(server.port, { 'x-signaling-internal-secret': 'guess' }));
+      }
+      expect(outcomes.some((o) => o.outcome === 'closed' && o.reason === 'origin_required')).toBe(
+        true,
+      );
+      expect(
+        outcomes.some(
+          (o) =>
+            o.outcome === 'closed' &&
+            (o.reason === 'ip_blacklisted' || o.reason === 'rate_limit_exceeded'),
+        ),
+      ).toBe(true);
+      const result = await probeWs(server.port, { origin: 'https://app.example' });
+      expect(result).toMatchObject({ outcome: 'closed', code: 1008, reason: 'ip_blacklisted' });
+    }, 30000);
+  });
+});
+
 describe('internal secret comparison', () => {
   const source = readFileSync(resolve(serviceRoot, 'src/index.ts'), 'utf8');
 
@@ -116,10 +174,12 @@ describe('internal secret comparison', () => {
   });
 
   it('applies the rate limiter and blacklist before the secret is compared', () => {
+    const originAt = source.indexOf('const originRefusal = foreignOriginRefusal(');
     const blacklistAt = source.indexOf('wsRateLimiter.isBlacklisted(ip)');
     const rateLimitAt = source.indexOf('wsRateLimiter.checkConnection(ip)');
     const handshakeAt = source.indexOf('const handshake = evaluateWsHandshake({');
-    expect(blacklistAt).toBeGreaterThan(-1);
+    expect(originAt).toBeGreaterThan(-1);
+    expect(blacklistAt).toBeGreaterThan(originAt);
     expect(rateLimitAt).toBeGreaterThan(-1);
     expect(handshakeAt).toBeGreaterThan(rateLimitAt);
     expect(rateLimitAt).toBeGreaterThan(blacklistAt);

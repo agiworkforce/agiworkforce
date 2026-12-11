@@ -18,6 +18,7 @@ import {
   LIVE_VOICE_FEATURE,
   liveSessionChargeMicrousd,
   liveSessionProviderCostMicrousd,
+  liveVoiceBackendAllowanceMicrousd,
   liveVoiceBlockChargeMicrousd,
 } from '@/lib/voice/live-voice-billing';
 import {
@@ -67,8 +68,9 @@ export interface VoiceSettlement {
 /**
  * Settles a closed session's reservation at what it used: the seconds its own
  * record spans, up to the blocks it reserved, and the backend usage its tab
- * reported, priced at the backend the server chose. Never more than was
- * reserved, so a session cannot spend past the budget it was admitted on.
+ * reported, priced at the backend the server chose and never below that
+ * backend's allowance for the billed seconds. Never more than was reserved, so
+ * a session cannot spend past the budget it was admitted on.
  */
 export async function settleVoiceSession(input: {
   db: DatabaseAdapter;
@@ -122,9 +124,19 @@ export async function settleVoiceSession(input: {
         reported: input.backend,
       })
     : null;
+  // The tab's backend report is untrusted, and the sweep has none, so the
+  // backend is never billed below the allowance each reserved block carries.
+  const backendAllowanceMicrousd = liveVoiceBackendAllowanceMicrousd(
+    billedSeconds,
+    input.backendModelId,
+  );
+  const backendProviderMicrousd = Math.max(
+    backendCost?.totalMicrousd ?? 0,
+    backendAllowanceMicrousd,
+  );
   const actualCostMicrousd = Math.min(
     (liveSessionChargeMicrousd(billedSeconds, model) ?? 0) +
-      chargeMicrousdForProviderCost(backendCost?.totalMicrousd ?? 0),
+      chargeMicrousdForProviderCost(backendProviderMicrousd),
     reservedMicrousd,
   );
   const providerCostMicrousd = liveSessionProviderCostMicrousd(billedSeconds, model);
@@ -154,6 +166,7 @@ export async function settleVoiceSession(input: {
       ...providerUsageSplit(record),
       reason: input.reason,
       ...(backendCost ? { backendCostMicrousd: backendCost.totalMicrousd } : {}),
+      backendAllowanceMicrousd,
       ...(providerCostMicrousd === null
         ? {}
         : { providerCostMicrousd, costSource: LIVE_SESSION_PROVIDER_COST_SOURCE }),

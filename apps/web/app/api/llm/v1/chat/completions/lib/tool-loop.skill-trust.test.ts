@@ -20,11 +20,25 @@ vi.mock('./tool-loop-anthropic', async (importOriginal) => ({
   buildServingRouteId: (...args: unknown[]) => args.join(':'),
 }));
 
-vi.mock('@/lib/services/workspace-plugin-access', async () => {
+const pluginAccess = vi.hoisted(() => ({
+  resolvePluginUse: vi.fn(
+    async (_db: unknown, scope: { userId: string; organizationId: string | null }) => ({
+      ...scope,
+      pluginsAllowed: true,
+      decide: () => ({ allowed: true, code: 'ungoverned', reason: '' }),
+      permits: () => true,
+    }),
+  ),
+}));
+vi.mock('@/lib/services/workspace-plugin-access', async (importOriginal) => {
   const { listEnabledPluginIds } = await import('@/lib/services/plugin-installation-service');
   return {
-    workspaceAllowsPlugins: vi.fn(async () => true),
-    listPermittedPluginIds: listEnabledPluginIds,
+    ...(await importOriginal<WorkspacePluginAccessModule>()),
+    resolvePluginUse: pluginAccess.resolvePluginUse,
+    listPermittedPluginIds: (
+      db: Parameters<typeof listEnabledPluginIds>[0],
+      use: { userId: string },
+    ) => listEnabledPluginIds(db, use.userId),
   };
 });
 vi.mock('@/lib/e2b/runtime', async (importOriginal) => ({
@@ -72,6 +86,8 @@ import { e2bExecutionToolDefs } from '@/lib/e2b/execution-tools';
 import { runToolLoop } from './tool-loop';
 import type { ProcessedRequest } from './request-processor';
 import type { ToolApprovalPolicy } from '@shared/types/toolApprovalPolicy';
+import { TEST_KILL_SWITCH_SUBJECT } from './__fixtures__/kill-switch-subject';
+type WorkspacePluginAccessModule = typeof import('@/lib/services/workspace-plugin-access');
 
 function sse(events: unknown[]): ReadableStream<Uint8Array> {
   const encoder = new TextEncoder();
@@ -118,6 +134,7 @@ function answer() {
 function turn(): ProcessedRequest {
   const messages = [{ role: 'user', content: 'Use the skill, then run its check.' }];
   return {
+    killSwitchSubject: TEST_KILL_SWITCH_SUBJECT,
     chatSurface: 'web' as const,
     requestId: 'req-skill-trust',
     chatRequest: { model: 'test-model', messages, stream: true },

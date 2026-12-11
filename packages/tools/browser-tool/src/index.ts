@@ -81,8 +81,7 @@ export interface ComputerActionBrowserConfig extends BrowserToolConfig {
 }
 
 export type ComputerActionBrowserMapping =
-  | { ok: true; action: BrowserAction }
-  | { ok: false; reason: string };
+  { ok: true; action: BrowserAction } | { ok: false; reason: string };
 
 export function computerActionToBrowserAction(
   action: ComputerAction,
@@ -162,7 +161,9 @@ export async function runComputerAction(
   const mapped = computerActionToBrowserAction(action, config);
   if (!mapped.ok) return errorResult(mapped.reason);
 
-  const result = await runBrowserAction(mapped.action, config);
+  const approved =
+    action.requiresApproval && (action.status === 'approved' || action.status === 'running');
+  const result = await executeBrowserAction(mapped.action, config, approved);
   return {
     ...result,
     details: {
@@ -187,6 +188,93 @@ export async function runComputerAction(
 export async function runBrowserAction(
   action: BrowserAction,
   config: BrowserToolConfig = {},
+): Promise<BrowserToolResult> {
+  return executeBrowserAction(action, config, false);
+}
+
+const SENDING_KEYS: ReadonlySet<string> = new Set(['Enter', 'NumpadEnter']);
+const LINE_BREAK = /[\r\n]/;
+
+export const KEYBOARD_SEND_REFUSAL =
+  "Not done: this would send or submit what is in the field, which needs the user's approval first. Request approval for this action, or use a search field.";
+
+/**
+ * Whether the action sends what is in a field the way Enter does in a
+ * composer: a submit, a typed line break, or Enter in any chord.
+ */
+export function browserActionSendsByKeyboard(action: BrowserAction): boolean {
+  if (action.kind === 'type') return action.submit === true || LINE_BREAK.test(action.text);
+  if (action.kind === 'press') return SENDING_KEYS.has(action.key.split('+').at(-1) ?? '');
+  return false;
+}
+
+interface KeyboardTargetHandle {
+  evaluate(
+    check: (element: KeyboardTarget, lineBreakOnly: boolean) => boolean,
+    lineBreakOnly: boolean,
+  ): Promise<boolean>;
+}
+
+interface KeyboardTarget {
+  readonly localName: string;
+  getAttribute(name: string): string | null;
+  readonly labels?: ArrayLike<{ readonly textContent: string | null }> | null;
+}
+
+/**
+ * Page-side, so it must stay self-contained: whether a send-like key on this
+ * element is known not to send. Mirrors the Chrome extension's rule: a search
+ * field, an activation control for Enter, and a native text area for a line
+ * break.
+ */
+function keyboardTargetDoesNotSend(element: KeyboardTarget, lineBreakOnly: boolean): boolean {
+  const tag = element.localName;
+  const role = (element.getAttribute('role') ?? '').toLowerCase();
+  const type = (element.getAttribute('type') ?? '').toLowerCase();
+  if (lineBreakOnly && tag === 'textarea') return true;
+  if (
+    !lineBreakOnly &&
+    (tag === 'button' ||
+      tag === 'a' ||
+      role === 'button' ||
+      role === 'link' ||
+      (tag === 'input' && ['submit', 'button', 'image'].includes(type)))
+  )
+    return true;
+  if (type === 'search' || role === 'searchbox') return true;
+  if (tag !== 'input') return false;
+  const labels = Array.from(element.labels ?? [], (label) => label.textContent ?? '');
+  const words = [
+    element.getAttribute('name'),
+    element.getAttribute('aria-label'),
+    element.getAttribute('title'),
+    element.getAttribute('placeholder'),
+    ...labels,
+  ]
+    .join(' ')
+    .replace(/([a-z])([A-Z])/g, '$1 $2')
+    .replace(/[_-]+/g, ' ');
+  return /\bsearch\b/i.test(words);
+}
+
+async function keyboardSendRefusal(
+  action: BrowserAction,
+  target: KeyboardTargetHandle | null,
+): Promise<string | null> {
+  if (!browserActionSendsByKeyboard(action)) return null;
+  const lineBreakOnly = action.kind === 'type' && action.submit !== true;
+  try {
+    if (target && (await target.evaluate(keyboardTargetDoesNotSend, lineBreakOnly))) return null;
+  } catch {
+    return KEYBOARD_SEND_REFUSAL;
+  }
+  return KEYBOARD_SEND_REFUSAL;
+}
+
+async function executeBrowserAction(
+  action: BrowserAction,
+  config: BrowserToolConfig,
+  keyboardSendApproved: boolean,
 ): Promise<BrowserToolResult> {
   const profileName = (('profile' in action && action.profile) || 'agiworkforce') as string;
 
@@ -245,6 +333,10 @@ export async function runBrowserAction(
             `Unknown ref "${action.ref}", call action: snapshot first to refresh refs.`,
           );
         }
+        const refusal = keyboardSendApproved
+          ? null
+          : await keyboardSendRefusal(action, locator as unknown as KeyboardTargetHandle);
+        if (refusal) return errorResult(refusal);
         await locator.fill(action.text);
         if (action.submit) {
           await locator.press('Enter');
@@ -264,6 +356,20 @@ export async function runBrowserAction(
       }
       case 'press': {
         const page = await openProfile(profileName);
+        if (!keyboardSendApproved && browserActionSendsByKeyboard(action)) {
+          const focused = (
+            await page.evaluateHandle(
+              () =>
+                (globalThis as unknown as { document: { activeElement: unknown } }).document
+                  .activeElement,
+            )
+          ).asElement();
+          const refusal = await keyboardSendRefusal(
+            action,
+            focused as unknown as KeyboardTargetHandle | null,
+          );
+          if (refusal) return errorResult(refusal);
+        }
         await page.keyboard.press(action.key);
         clearSnapshotRefs(profileName);
         return {

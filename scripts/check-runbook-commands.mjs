@@ -225,12 +225,67 @@ function packageScripts(root, filter) {
   return null;
 }
 
+// `*` is the only wildcard: `[id]` and `[...slug]` are literal Next route
+// segments, so a glob library would misread them as character classes.
+function segmentMatcher(segment) {
+  const pattern = segment
+    .split('*')
+    .map((part) => part.replace(/[.+?^${}()|[\]\\]/g, '\\$&'))
+    .join('[^/]*');
+  return new RegExp(`^${pattern}$`);
+}
+
+/** Whether at least one entry on disk matches a `*` or `**` path, not just its parent. */
+export function globMatches(root, relative) {
+  const segments = relative.replace(/\/$/, '').split('/').filter(Boolean);
+  const visit = (directory, index) => {
+    if (index === segments.length) return true;
+    const segment = segments[index];
+    const absolute = path.join(root, directory);
+    if (!segment.includes('*')) {
+      const next = path.posix.join(directory, segment);
+      return fs.existsSync(path.join(root, next)) && visit(next, index + 1);
+    }
+    let entries;
+    try {
+      entries = fs.readdirSync(absolute, { withFileTypes: true });
+    } catch {
+      return false;
+    }
+    if (segment === '**') {
+      if (visit(directory, index + 1)) return true;
+      return entries.some(
+        (entry) =>
+          entry.isDirectory() &&
+          entry.name !== 'node_modules' &&
+          visit(path.posix.join(directory, entry.name), index),
+      );
+    }
+    const matcher = segmentMatcher(segment);
+    return entries.some(
+      (entry) =>
+        matcher.test(entry.name) &&
+        (index === segments.length - 1 || entry.isDirectory()) &&
+        visit(path.posix.join(directory, entry.name), index + 1),
+    );
+  };
+  return visit('', 0);
+}
+
 function existsOnDisk(root, relative) {
-  const target = path.join(root, relative.replace(/\/$/, ''));
-  if (fs.existsSync(target)) return true;
-  if (!relative.includes('*')) return false;
-  const parent = path.join(root, path.dirname(relative));
-  return fs.existsSync(parent);
+  if (relative.includes('*')) return globMatches(root, relative);
+  return fs.existsSync(path.join(root, relative.replace(/\/$/, '')));
+}
+
+/** A script the manifest itself defines; an inherited `toString` is not a script. */
+export function definesScript(scripts, name) {
+  return (
+    scripts !== null &&
+    typeof scripts === 'object' &&
+    !Array.isArray(scripts) &&
+    Object.hasOwn(scripts, name) &&
+    typeof scripts[name] === 'string'
+  );
 }
 
 function settingFiles(root) {
@@ -328,7 +383,7 @@ export function runRunbookCommandsCheck(root) {
         );
         continue;
       }
-      if (!(target.value in resolved.scripts)) {
+      if (!definesScript(resolved.scripts, target.value)) {
         failures.push(
           `${runbook.file}: "${command}" names script "${target.value}", which ${resolved.relative} does not define`,
         );

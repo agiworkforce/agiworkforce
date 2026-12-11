@@ -19,6 +19,7 @@ import {
   type IdentitySessionOperations,
 } from '@/lib/server/session-revocation';
 import { revokeEveryDeviceRefreshCredential } from '@/lib/server/refresh-token-family';
+import { readInheritedSessionStart } from '@/lib/server/desktop-sign-in';
 import {
   isFiniteSessionTimestamp,
   sessionAbsoluteDeadline,
@@ -69,10 +70,42 @@ async function readSessionDevices(
   );
 }
 
+const INHERITED_START_READ_BATCH = 10;
+
+/**
+ * When each session's absolute lifetime began. A session minted from a desktop
+ * sign-in grant counts from the start of the session that made the grant, as
+ * every request's lifetime check does; when the grant record cannot be read the
+ * provider start is used, as that check does too.
+ */
+async function readEffectiveStarts(
+  userId: string,
+  sessions: IdentitySession[],
+): Promise<Map<string, number>> {
+  const starts = new Map<string, number>();
+  for (let index = 0; index < sessions.length; index += INHERITED_START_READ_BATCH) {
+    await Promise.all(
+      sessions.slice(index, index + INHERITED_START_READ_BATCH).map(async (session) => {
+        const startedAt = session.createdAt;
+        if (!isFiniteSessionTimestamp(startedAt)) return;
+        let inherited: number | null = null;
+        try {
+          inherited = await readInheritedSessionStart(userId, startedAt);
+        } catch (error) {
+          logger.warn({ error }, '[sessions] inherited session start unreadable');
+        }
+        starts.set(session.id, inherited === null ? startedAt : Math.min(startedAt, inherited));
+      }),
+    );
+  }
+  return starts;
+}
+
 function serializeSession(
   session: IdentitySession,
   currentSessionId: string | null,
   device: SessionDevice | undefined,
+  effectiveStart: number | null,
 ) {
   const activity = session.latestActivity;
   const deviceName =
@@ -96,7 +129,7 @@ function serializeSession(
     createdAt: toIsoTimestamp(session.createdAt),
     lastActiveAt: toIsoTimestamp(session.lastActiveAt),
     expiresAt: toIsoTimestamp(session.expireAt),
-    absoluteExpiresAt: toIsoTimestamp(sessionAbsoluteDeadline(session.createdAt)),
+    absoluteExpiresAt: toIsoTimestamp(sessionAbsoluteDeadline(effectiveStart)),
     isCurrent: currentSessionId !== null && session.id === currentSessionId,
   };
 }
@@ -107,9 +140,15 @@ function serializeSession(
  */
 async function endSessionsPastLifetime(
   identity: IdentitySessionOperations,
+  userId: string,
   sessions: IdentitySession[],
   now: number,
-): Promise<{ live: IdentitySession[]; endedCount: number; bounds: SessionLifetimeBound[] }> {
+): Promise<{
+  live: IdentitySession[];
+  endedCount: number;
+  bounds: SessionLifetimeBound[];
+  effectiveStarts: Map<string, number>;
+}> {
   for (const session of sessions) {
     if (
       (session.createdAt !== null && !isFiniteSessionTimestamp(session.createdAt)) ||
@@ -121,15 +160,24 @@ async function endSessionsPastLifetime(
     }
   }
 
+  const effectiveStarts = await readEffectiveStarts(userId, sessions);
   const expired: IdentitySession[] = [];
   const bounds = new Set<SessionLifetimeBound>();
   for (const session of sessions) {
-    const bound = sessionLifetimeExceeded(session, now);
+    const bound = sessionLifetimeExceeded(
+      {
+        createdAt: effectiveStarts.get(session.id) ?? session.createdAt,
+        expireAt: session.expireAt,
+      },
+      now,
+    );
     if (bound === null) continue;
     expired.push(session);
     bounds.add(bound);
   }
-  if (expired.length === 0) return { live: sessions, endedCount: 0, bounds: [] };
+  if (expired.length === 0) {
+    return { live: sessions, endedCount: 0, bounds: [], effectiveStarts };
+  }
 
   const outcome = await revokeInBatches(identity, expired);
   const ended = new Set([...outcome.ended, ...outcome.alreadyGone]);
@@ -137,6 +185,7 @@ async function endSessionsPastLifetime(
     live: sessions.filter((session) => !ended.has(session.id)),
     endedCount: ended.size,
     bounds: [...bounds],
+    effectiveStarts,
   };
 }
 
@@ -148,15 +197,23 @@ async function handleList(request: NextRequest) {
   const identity = getIdentityProvider();
   const { sessions, totalCount, truncated } = await listActiveIdentitySessions(identity, userId);
 
-  const { live, endedCount, bounds } = await endSessionsPastLifetime(
+  const { live, endedCount, bounds, effectiveStarts } = await endSessionsPastLifetime(
     identity,
+    userId,
     sessions,
     Date.now(),
   );
   const devices = await readSessionDevices(db, userId);
 
   const projected = live
-    .map((session) => serializeSession(session, currentSessionId, devices.get(session.id)))
+    .map((session) =>
+      serializeSession(
+        session,
+        currentSessionId,
+        devices.get(session.id),
+        effectiveStarts.get(session.id) ?? null,
+      ),
+    )
     .sort((left, right) => {
       if (left.isCurrent !== right.isCurrent) return left.isCurrent ? -1 : 1;
       return (right.lastActiveAt ?? '').localeCompare(left.lastActiveAt ?? '');

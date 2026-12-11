@@ -575,8 +575,11 @@
   },
   "contextWindowFull": {
     "full": "Este chat está cheio.",
+    "almostFull": "Este chat está quase cheio.",
     "summaryFailed": "Não foi possível resumir este chat.",
-    "localOrOwnKey": "Cheio. Não dá para resumir."
+    "localOrOwnKey": "Cheio. Não dá para resumir.",
+    "newChatWithSummary": "Novo chat com resumo",
+    "upgradeToContinue": "Fazer upgrade para continuar aqui"
   },
   "continuedFrom": {
     "withTitle": "Continuação de {{title}}",

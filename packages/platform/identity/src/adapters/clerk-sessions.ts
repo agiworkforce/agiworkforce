@@ -1,4 +1,6 @@
 import { createClerkClient } from '@clerk/backend';
+import { isClerkAPIResponseError } from '@clerk/backend/errors';
+import { IdentityRequestRejectedError } from '../types';
 import type {
   IdentityProvider,
   IdentitySession,
@@ -14,6 +16,26 @@ export type IdentitySessionManager = Pick<
   IdentityProvider,
   'listUserSessions' | 'getSession' | 'revokeSession'
 >;
+
+const NOT_FOUND_STATUS = 404;
+const RESOURCE_NOT_FOUND_CODE = 'resource_not_found';
+
+/**
+ * Clerk names a missing user or session with the typed code `resource_not_found`
+ * on a 404. Only that pair is absence: a 400, a 5xx, a misconfigured client or a
+ * message that happens to say "not found" leaves the resource's state unknown,
+ * so it is rethrown untouched for the caller to treat as a failure.
+ */
+export function rejectingAbsence(error: unknown): unknown {
+  if (!isClerkAPIResponseError(error) || error.status !== NOT_FOUND_STATUS) return error;
+  const first = error.errors[0];
+  if (first?.code !== RESOURCE_NOT_FOUND_CODE) return error;
+  return new IdentityRequestRejectedError(
+    first.longMessage ?? first.message ?? error.message,
+    first.code,
+    true,
+  );
+}
 
 function optional(value: string | null | undefined): string | null {
   return value?.trim() || null;
@@ -67,7 +89,11 @@ export class ClerkSessionManager implements IdentitySessionManager {
   }
 
   async revokeSession(sessionId: string): Promise<void> {
-    await (await this.client()).sessions.revokeSession(sessionId);
+    try {
+      await (await this.client()).sessions.revokeSession(sessionId);
+    } catch (error) {
+      throw rejectingAbsence(error);
+    }
   }
 }
 

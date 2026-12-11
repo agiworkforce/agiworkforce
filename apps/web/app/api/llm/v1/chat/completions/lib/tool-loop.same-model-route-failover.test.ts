@@ -85,6 +85,7 @@ import {
 } from './tool-loop';
 import { createFailoverPlan } from './managed-failover';
 import type { ProcessedRequest } from './request-processor';
+import { TEST_KILL_SWITCH_SUBJECT } from './__fixtures__/kill-switch-subject';
 
 const GATEWAY_HARNESS = GATEWAY_BACKED_HARNESS_IDS[0];
 const VENDOR_HARNESS = REGISTRY_HARNESS_IDS.find(
@@ -170,6 +171,7 @@ function streamThatBreaksAfter(text: string): ReadableStream<Uint8Array> {
 /** A model the user picked, dispatched on the cheapest route, which is a gateway. */
 function pinnedOnGateway(): ProcessedRequest {
   return {
+    killSwitchSubject: TEST_KILL_SWITCH_SUBJECT,
     chatSurface: 'web' as const,
     requestId: 'req-same-model-route-1',
     chatRequest: { model: PINNED_MODEL, messages: [], stream: true } as never,

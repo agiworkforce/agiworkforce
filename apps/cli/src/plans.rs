@@ -233,6 +233,24 @@ pub(crate) fn cloud_in_cli_notice(account: &crate::models::AccountRoute) -> Opti
     ))
 }
 
+/// Where a plan without Cloud in the CLI is told how to upgrade.
+pub(crate) const UPGRADE_HINT: &str = "Upgrade with /upgrade";
+
+/// What a surface names where a model would go for a plan without Cloud in the
+/// CLI: the plan, never a model the account cannot run (decision E49).
+pub(crate) fn plan_without_cloud_name(plan: &str) -> String {
+    format!("{plan} plan")
+}
+
+/// What a model change says on a plan without Cloud in the CLI, in place of
+/// naming a cloud model and route the plan cannot run.
+pub(crate) fn plan_without_cloud_notice(plan: &str) -> String {
+    format!(
+        "{} has no Cloud in the CLI · {UPGRADE_HINT}",
+        plan_without_cloud_name(plan)
+    )
+}
+
 pub(crate) fn plan_label(plan: &str) -> String {
     tier_cache::parse_tier(plan)
         .map(|tier| tier.label().to_string())

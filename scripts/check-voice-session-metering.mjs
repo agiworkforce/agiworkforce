@@ -14,6 +14,7 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
+import ts from 'typescript';
 
 export const REPO_ROOT = fileURLToPath(new URL('..', import.meta.url));
 
@@ -65,57 +66,188 @@ export function readMeteredOperations(source) {
   return operations.length > 0 ? operations : null;
 }
 
-function balancedObject(source, open) {
-  let depth = 0;
-  for (let index = open; index < source.length; index += 1) {
-    if (source[index] === '{') depth += 1;
-    else if (source[index] === '}') {
-      depth -= 1;
-      if (depth === 0) return source.slice(open, index + 1);
+function visitTree(node, visit) {
+  visit(node);
+  ts.forEachChild(node, (child) => visitTree(child, visit));
+}
+
+function unwrap(node) {
+  let current = node;
+  while (
+    ts.isParenthesizedExpression(current) ||
+    ts.isAsExpression(current) ||
+    ts.isSatisfiesExpression(current) ||
+    ts.isNonNullExpression(current)
+  ) {
+    current = current.expression;
+  }
+  return current;
+}
+
+function bindingNames(name, out = []) {
+  if (ts.isIdentifier(name)) out.push(name);
+  else
+    for (const element of name.elements ?? [])
+      if (!ts.isOmittedExpression(element)) bindingNames(element.name, out);
+  return out;
+}
+
+/** The declaration an identifier refers to at the place it is used, innermost scope first. */
+function declarationOf(identifier) {
+  const name = identifier.text;
+  for (let scope = identifier.parent; scope !== undefined; scope = scope.parent) {
+    const statements =
+      ts.isSourceFile(scope) ||
+      ts.isBlock(scope) ||
+      ts.isModuleBlock(scope) ||
+      ts.isCaseClause(scope) ||
+      ts.isDefaultClause(scope)
+        ? scope.statements
+        : [];
+    for (const statement of statements) {
+      if (ts.isVariableStatement(statement)) {
+        for (const declaration of statement.declarationList.declarations) {
+          if (bindingNames(declaration.name).some((bound) => bound.text === name))
+            return declaration;
+        }
+      } else if (
+        (ts.isFunctionDeclaration(statement) || ts.isClassDeclaration(statement)) &&
+        statement.name?.text === name
+      ) {
+        return statement;
+      }
+    }
+    if (ts.isFunctionLike(scope)) {
+      for (const parameter of scope.parameters ?? []) {
+        if (bindingNames(parameter.name).some((bound) => bound.text === name)) return parameter;
+      }
     }
   }
   return null;
 }
 
-/**
- * A settlement that passes a usage object built beforehand is read through to
- * that object, so the fields it writes are the ones the binding holds.
- */
-function resolveUsageBinding(source, usage) {
-  const bound = /^usage:\s*([A-Za-z_$][\w$]*)\s*[,}\n]/.exec(usage);
-  if (!bound) return usage;
-  const declaration = new RegExp(`\\bconst\\s+${bound[1]}\\s*=\\s*\\{`).exec(source);
-  if (!declaration) return usage;
-  const object = balancedObject(source, declaration.index + declaration[0].length - 1);
-  return object === null ? usage : `usage: ${object}`;
+function propertyName(property) {
+  const name = property.name;
+  if (name === undefined) return null;
+  if (ts.isIdentifier(name) || ts.isStringLiteralLike(name)) return name.text;
+  return null;
 }
 
-/** Every finalize call in the app, with the outcome it settles and its usage body. */
-export function readSettlements(source) {
-  const settlements = [];
-  for (const match of source.matchAll(/finalizeManagedUsageRequest\(\{/g)) {
-    const open = source.indexOf('{', match.index ?? 0);
-    let depth = 0;
-    let body = null;
-    for (let index = open; index < source.length; index += 1) {
-      if (source[index] === '{') depth += 1;
-      else if (source[index] === '}') {
-        depth -= 1;
-        if (depth === 0) {
-          body = source.slice(open, index + 1);
-          break;
-        }
+/**
+ * The usage object a settlement writes: the literal it passes, or the object a
+ * local binding of that name holds where the call can see it. Fields are read
+ * from the object's own properties; one that appears only inside a spread
+ * branch may be written, which is not the same as always written.
+ */
+function usageObject(expression) {
+  const value = unwrap(expression);
+  if (ts.isObjectLiteralExpression(value)) return value;
+  if (!ts.isIdentifier(value)) return null;
+  const declaration = declarationOf(value);
+  if (
+    declaration === null ||
+    !ts.isVariableDeclaration(declaration) ||
+    !ts.isIdentifier(declaration.name) ||
+    declaration.initializer === undefined
+  ) {
+    return null;
+  }
+  const initializer = unwrap(declaration.initializer);
+  return ts.isObjectLiteralExpression(initializer) ? initializer : null;
+}
+
+function spreadFields(expression, out) {
+  const value = unwrap(expression);
+  if (ts.isObjectLiteralExpression(value)) {
+    for (const property of value.properties) {
+      if (ts.isSpreadAssignment(property)) spreadFields(property.expression, out);
+      else {
+        const name = propertyName(property);
+        if (name !== null) out.add(name);
       }
     }
-    if (body === null) continue;
-    const outcome = /outcome:\s*'([a-z_]+)'/.exec(body);
-    const usageStart = body.indexOf('usage:');
-    const usage = usageStart === -1 ? '' : body.slice(usageStart);
-    settlements.push({
-      outcome: outcome ? outcome[1] : null,
-      usage: resolveUsageBinding(source, usage),
-    });
+  } else if (ts.isConditionalExpression(value)) {
+    spreadFields(value.whenTrue, out);
+    spreadFields(value.whenFalse, out);
+  } else if (ts.isBinaryExpression(value)) {
+    spreadFields(value.right, out);
   }
+  return out;
+}
+
+function readUsage(object) {
+  const writes = new Set();
+  const mayWrite = new Set();
+  let operation = null;
+  for (const property of object.properties) {
+    if (ts.isSpreadAssignment(property)) {
+      spreadFields(property.expression, mayWrite);
+      continue;
+    }
+    const name = propertyName(property);
+    if (name === null) continue;
+    writes.add(name);
+    mayWrite.add(name);
+    if (name !== 'operation') continue;
+    if (ts.isShorthandPropertyAssignment(property)) {
+      operation = { identifier: property.name.text };
+    } else if (ts.isPropertyAssignment(property)) {
+      const value = unwrap(property.initializer);
+      if (ts.isStringLiteralLike(value)) operation = { literal: value.text };
+      else if (ts.isIdentifier(value)) operation = { identifier: value.text };
+    }
+  }
+  return { writes, mayWrite, operation };
+}
+
+/**
+ * Every finalize call the module executes, with the outcome it settles and the
+ * usage it writes. The call, the outcome and the fields come from the parsed
+ * program, so a commented call or a field named only in a comment is not one.
+ */
+export function readSettlements(source) {
+  const tree = ts.createSourceFile(
+    'route.ts',
+    source,
+    ts.ScriptTarget.Latest,
+    true,
+    ts.ScriptKind.TS,
+  );
+  const settlements = [];
+  visitTree(tree, (node) => {
+    if (!ts.isCallExpression(node)) return;
+    const callee = node.expression;
+    const name = ts.isIdentifier(callee)
+      ? callee.text
+      : ts.isPropertyAccessExpression(callee)
+        ? callee.name.text
+        : null;
+    if (name !== 'finalizeManagedUsageRequest') return;
+    const argument = node.arguments[0] === undefined ? null : unwrap(node.arguments[0]);
+    if (argument === null || !ts.isObjectLiteralExpression(argument)) return;
+    let outcome = null;
+    let usage = null;
+    for (const property of argument.properties) {
+      const key = propertyName(property);
+      if (key === 'outcome' && ts.isPropertyAssignment(property)) {
+        const value = unwrap(property.initializer);
+        if (ts.isStringLiteralLike(value)) outcome = value.text;
+      } else if (key === 'usage') {
+        usage = usageObject(
+          ts.isShorthandPropertyAssignment(property) ? property.name : property.initializer,
+        );
+      }
+    }
+    const read =
+      usage === null
+        ? { writes: new Set(), mayWrite: new Set(), operation: null }
+        : readUsage(usage);
+    settlements.push({
+      outcome,
+      usage: usage === null ? '' : `usage: ${usage.getText(tree)}`,
+      ...read,
+    });
+  });
   return settlements;
 }
 
@@ -140,16 +272,16 @@ export function checkVoiceSessionMetering(repoRoot = REPO_ROOT) {
     if (source === null || !source.includes('finalizeManagedUsageRequest')) continue;
     for (const settlement of readSettlements(source)) {
       for (const { operation, constant, field } of metered) {
-        const namesOperation = new RegExp(`operation:\\s*(?:'${operation}'|${constant}\\b)`);
-        if (!namesOperation.test(settlement.usage)) continue;
+        const named = settlement.operation;
+        if (named === null || (named.literal !== operation && named.identifier !== constant))
+          continue;
         seen.set(operation, (seen.get(operation) ?? 0) + 1);
-        const carriesField = new RegExp(`\\b${field}\\b`).test(settlement.usage);
-        if (settlement.outcome === 'completed' && !carriesField) {
+        if (settlement.outcome === 'completed' && !settlement.writes.has(field)) {
           failures.push(
             `${relative} settles a completed ${operation} without ${field}, so the allowance counts it as nothing`,
           );
         }
-        if (settlement.outcome === 'failed' && carriesField) {
+        if (settlement.outcome === 'failed' && settlement.mayWrite.has(field)) {
           failures.push(
             `${relative} writes ${field} on a released ${operation}, so a refused session spends the allowance`,
           );

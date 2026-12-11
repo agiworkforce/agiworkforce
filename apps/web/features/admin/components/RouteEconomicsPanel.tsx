@@ -28,7 +28,7 @@ import {
 const ROUTE_ECONOMICS_ENDPOINT = '/api/admin/route-economics';
 
 const CARD_CLASS = 'rounded-2xl border border-border bg-card p-5';
-const TABLE_WRAP_CLASS = 'overflow-x-auto rounded-2xl border border-border';
+const TABLE_WRAP_CLASS = 'max-w-full min-w-0 overflow-x-auto rounded-2xl border border-border';
 const FIELD_CLASS =
   'w-full rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus-visible:border-foreground/40';
 const GHOST_BUTTON_CLASS =
@@ -357,7 +357,7 @@ export default function RouteEconomicsPanel() {
   }
 
   return (
-    <section className="flex flex-col gap-4" aria-labelledby="route-economics-title">
+    <section className="flex min-w-0 flex-col gap-4" aria-labelledby="route-economics-title">
       <div>
         <h2 id="route-economics-title" className="text-h5">
           Routes
