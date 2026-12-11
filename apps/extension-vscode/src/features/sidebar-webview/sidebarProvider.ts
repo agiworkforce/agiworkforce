@@ -134,6 +134,7 @@ export class SidebarProvider implements vscode.WebviewViewProvider {
       this._refreshBadge();
       this._stateManager.setEditorContextTracking(webviewView.visible);
       if (webviewView.visible) {
+        this._stateManager.recheckAccountStanding();
         void this._stateManager.syncStoredTranscript();
         void this._stateManager.pushEditorContext();
       } else setChatFocus(this, false);

@@ -15,6 +15,10 @@ import {
 } from '../features/account-auth/deviceAuth';
 import { getAccountRefreshToken, getAccountToken } from '../utils/api';
 import { ACCOUNT_REFUSAL_TEXT_MAX_LENGTH } from '../utils/accountRefusal';
+import {
+  clearAccountStanding,
+  currentAccountStanding,
+} from '../features/account-notice/accountStanding';
 
 const ACCOUNT_TOKEN_KEY = 'agiWorkforce.accountToken';
 const ACCOUNT_TOKEN_EXPIRES_AT_KEY = 'agiWorkforce.accountTokenExpiresAt';
@@ -338,11 +342,58 @@ describe('VS Code device session renewal', () => {
       post,
     );
 
-    expect(result.kind).toBe('rejected');
-    const message = result.kind === 'rejected' ? result.message : '';
+    expect(result.kind).toBe('account-unavailable');
+    const message = result.kind === 'account-unavailable' ? result.message : '';
     expect(message.startsWith('Refused. x')).toBe(true);
     expect(message).not.toContain('\n');
     expect(Array.from(message)).toHaveLength(ACCOUNT_REFUSAL_TEXT_MAX_LENGTH);
+  });
+
+  it('keeps the reason and the page the server named for a refused sign-in and a refused renewal', async () => {
+    const post = vi.fn<DeviceAuthPost>().mockResolvedValue({
+      status: 403,
+      body: JSON.stringify({
+        error: 'account_unavailable',
+        error_description: 'Your account has been suspended.',
+        reason: 'suspended',
+        recovery_url: 'https://agiworkforce.com/appeal',
+      }),
+    });
+    const refused = {
+      kind: 'account-unavailable',
+      message: 'Your account has been suspended.',
+      reason: 'suspended',
+      recoveryUrl: 'https://agiworkforce.com/appeal',
+    };
+
+    await expect(
+      pollDeviceAuthorization('https://agiworkforce.com', 'device-code', post),
+    ).resolves.toEqual(refused);
+    await expect(
+      refreshDeviceSession('https://agiworkforce.com', 'renewal-credential', post),
+    ).resolves.toEqual(refused);
+  });
+
+  it('leaves the reason out when the server sends none', async () => {
+    const post = vi.fn<DeviceAuthPost>().mockResolvedValue({
+      status: 403,
+      body: JSON.stringify({ error: 'account_unavailable', error_description: 'Held.' }),
+    });
+
+    await expect(
+      refreshDeviceSession('https://agiworkforce.com', 'renewal-credential', post),
+    ).resolves.toEqual({ kind: 'account-unavailable', message: 'Held.' });
+  });
+
+  it('leaves a refusal that is not an account refusal as a rejection', async () => {
+    const post = vi.fn<DeviceAuthPost>().mockResolvedValue({
+      status: 500,
+      body: 'upstream down',
+    });
+
+    const result = await pollDeviceAuthorization('https://agiworkforce.com', 'device-code', post);
+
+    expect(result.kind).toBe('rejected');
   });
 });
 
@@ -480,6 +531,39 @@ describe('VS Code AGI Cloud credential storage', () => {
     await expect(signedIn).resolves.toBe(false);
     expect(secrets.stored).toEqual([]);
     expect(secrets.entries.size).toBe(0);
+  });
+
+  it('raises the account notice for a refused sign-in instead of an error toast', async () => {
+    vi.useFakeTimers();
+    clearAccountStanding();
+    const secrets = createSecretStorage();
+    const post = vi.fn<DeviceAuthPost>(async (url) =>
+      url.endsWith('/api/auth/device/code')
+        ? { status: 200, body: startBody }
+        : {
+            status: 403,
+            body: JSON.stringify({
+              error: 'account_unavailable',
+              error_description: 'Your account has been suspended.',
+              reason: 'suspended',
+              recovery_url: 'https://agiworkforce.com/appeal',
+            }),
+          },
+    );
+    vi.mocked(vscode.window.showErrorMessage).mockClear();
+
+    const signedIn = signInToAgiCloud(secrets, post, vi.fn().mockResolvedValue(true));
+    await vi.advanceTimersByTimeAsync(5_000);
+
+    await expect(signedIn).resolves.toBe(false);
+    expect(currentAccountStanding()).toEqual({
+      reason: 'suspended',
+      message: 'Your account has been suspended.',
+      recovery: { kind: 'url', url: 'https://agiworkforce.com/appeal' },
+    });
+    expect(vscode.window.showErrorMessage).not.toHaveBeenCalled();
+    expect(secrets.entries.size).toBe(0);
+    clearAccountStanding();
   });
 
   it('clears every stored credential key on sign-out', async () => {

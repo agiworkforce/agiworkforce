@@ -43,6 +43,13 @@ import { Config, __CONFIG_DEFAULTS, type ExtensionAgentEffort } from '../platfor
 import { platformRequestHeaders } from '../platform/platformHeaders';
 import { t } from '../l10n';
 import { accountRefusalKind, boundedRefusalText, parseRetryAfterMs } from './accountRefusal';
+import {
+  accountStandingFromDeviceRefusal,
+  clearAccountStanding,
+  currentAccountStanding,
+  reportAccountStanding,
+  reportAccountStandingFromBody,
+} from '../features/account-notice/accountStanding';
 
 export interface LlmChatMessage {
   role: 'system' | 'user' | 'assistant';
@@ -505,7 +512,7 @@ export async function setAccountToken(
   expiresAt?: number,
   refreshToken?: string,
 ): Promise<void> {
-  heldAccountUnavailable = undefined;
+  releaseAccountRefusal();
   custodyOf(secrets).generation += 1;
   await runExclusive(secrets, () => storeAccountSession(secrets, token, expiresAt, refreshToken));
 }
@@ -518,7 +525,7 @@ export async function getAccountRefreshToken(
 }
 
 export async function clearAccountToken(secrets: vscode.SecretStorage): Promise<void> {
-  heldAccountUnavailable = undefined;
+  releaseAccountRefusal();
   custodyOf(secrets).generation += 1;
   await runExclusive(secrets, () => wipeAccountSession(secrets));
 }
@@ -560,6 +567,33 @@ export type AccountSessionRenewal =
  * and the warning.
  */
 let heldAccountUnavailable: string | undefined;
+
+/** The refusal is over: a different account, or the same one proved usable. */
+function releaseAccountRefusal(): void {
+  heldAccountUnavailable = undefined;
+  clearAccountStanding();
+}
+
+const STANDING_RECHECK_MIN_INTERVAL_MS = 30_000;
+let lastStandingRecheckAt = 0;
+
+/**
+ * While the notice is up the composer is gone, so no turn can prove the account
+ * usable again after an appeal is upheld or a password is reset. The sidebar
+ * calls this when it is shown again: it lets one renewal and one account read
+ * through, and a success clears the notice. A refusal that stands is reported
+ * again unchanged.
+ */
+export async function recheckAccountStanding(
+  secrets: vscode.SecretStorage,
+  now = Date.now(),
+): Promise<void> {
+  if (currentAccountStanding() === undefined) return;
+  if (now - lastStandingRecheckAt < STANDING_RECHECK_MIN_INTERVAL_MS) return;
+  lastStandingRecheckAt = now;
+  heldAccountUnavailable = undefined;
+  await fetchAccountIdentity(secrets).catch(() => undefined);
+}
 
 /**
  * Rotates the device session in place so an expired editor never has to repeat
@@ -697,7 +731,7 @@ async function rotateAccountSession(
       const applied = await runExclusive(secrets, async () => {
         if (!owns()) return false;
         await storeAccountSession(secrets, result.token, result.expiresAt, result.refreshToken);
-        heldAccountUnavailable = undefined;
+        releaseAccountRefusal();
         return true;
       });
       return applied ? 'renewed' : 'superseded';
@@ -715,12 +749,12 @@ async function rotateAccountSession(
     }
     if (result.kind === 'account-unavailable') {
       if (!owns()) return 'superseded';
+      // Signing in again only meets the same refusal, so nothing here offers it:
+      // the sidebar shows the notice and the page that resolves it.
       heldAccountUnavailable = result.message;
-      void vscode.window.showWarningMessage(result.message, 'Sign in again').then((action) => {
-        if (action === 'Sign in again') {
-          void vscode.commands.executeCommand('agi-workforce.signIn');
-        }
-      });
+      reportAccountStanding(
+        accountStandingFromDeviceRefusal(result.message, result.recoveryUrl, result.reason),
+      );
       return 'account-unavailable';
     }
     if (!owns()) return 'superseded';
@@ -734,12 +768,12 @@ export type RejectedAccountTokenReview =
   | { kind: 'retry'; token: string }
   | { kind: 'rejected' }
   | { kind: 'unconfirmed' }
-  | { kind: 'account-refused'; message: string };
+  /** `unavailable` is a suspended, locked or deleted account; otherwise terms need accepting. */
+  | { kind: 'account-refused'; message: string; unavailable: boolean };
 
 const TERMS_ACCEPTANCE_REQUIRED_MESSAGE =
   'Accept the updated Terms of Service to keep using AGI Cloud. Sign in again to review them.';
-const ACCOUNT_UNAVAILABLE_MESSAGE =
-  'Your AGI Cloud account cannot be used right now. Sign in again to see why.';
+const ACCOUNT_UNAVAILABLE_MESSAGE = 'Your AGI Cloud account cannot be used right now.';
 
 /**
  * A single 401 from a data route does not prove the credential is gone. The
@@ -759,10 +793,15 @@ export async function reviewRejectedAccountToken(
     return {
       kind: 'account-refused',
       message: heldAccountUnavailable ?? ACCOUNT_UNAVAILABLE_MESSAGE,
+      unavailable: true,
     };
   }
   if (renewal === 'terms-required') {
-    return { kind: 'account-refused', message: TERMS_ACCEPTANCE_REQUIRED_MESSAGE };
+    return {
+      kind: 'account-refused',
+      message: TERMS_ACCEPTANCE_REQUIRED_MESSAGE,
+      unavailable: false,
+    };
   }
   if (renewal === 'renewed' || renewal === 'superseded') {
     const current = await secrets.get(ACCOUNT_TOKEN_KEY);
@@ -948,6 +987,7 @@ export function parseCloudCompletionError(
       ? (parsed['error'] as Record<string, unknown>)
       : undefined;
   const code = typeof nested?.['code'] === 'string' ? nested['code'] : undefined;
+  if (statusCode === 403) reportAccountStandingFromBody(parsed);
   const message =
     (typeof nested?.['message'] === 'string' ? boundedRefusalText(nested['message']) : undefined) ??
     (typeof parsed?.['message'] === 'string' ? boundedRefusalText(parsed['message']) : undefined);
@@ -1249,7 +1289,11 @@ export async function streamChatCompletion(
       notifyAccountTierMayHaveChanged();
       const review = await reviewRejectedAccountToken(secrets, credential.token);
       if (review.kind === 'account-refused') {
-        throw new AgiWorkforceApiError(review.message, 403, 'ACCOUNT_AUTH_REQUIRED');
+        throw new AgiWorkforceApiError(
+          review.message,
+          403,
+          review.unavailable ? ErrorCode.ACCOUNT_UNAVAILABLE : 'ACCOUNT_AUTH_REQUIRED',
+        );
       }
       if (review.kind === 'unconfirmed') {
         throw new AgiWorkforceApiError(
@@ -1284,6 +1328,7 @@ export async function streamChatCompletion(
     }
     throw error;
   }
+  if (credential.kind === 'account') releaseAccountRefusal();
   if (!cancellationToken.isCancellationRequested) {
     callbacks.onDone();
     getModelMetrics().recordRequest(model, Date.now() - requestStartTime);
@@ -1532,6 +1577,7 @@ function readHttpErrorBody(
   let error: { code?: unknown; message?: unknown } | undefined;
   try {
     const parsed = JSON.parse(raw) as { error?: unknown } | null;
+    if (status === 403) reportAccountStandingFromBody(parsed);
     if (parsed?.error !== null && typeof parsed?.error === 'object') {
       error = parsed.error as { code?: unknown; message?: unknown };
     }
@@ -1556,13 +1602,22 @@ function isUnauthorizedResponse(response: CloudJsonResponse): boolean {
   return response.kind === 'http-error' && response.status === 401;
 }
 
+/** A usable answer to an account credential proves the account is usable again. */
+function settleAccountResponse(
+  credential: { kind: 'account' | 'api-key' },
+  response: CloudJsonResponse,
+): CloudJsonResponse {
+  if (credential.kind === 'account' && response.kind === 'ok') releaseAccountRefusal();
+  return response;
+}
+
 async function sendAccountRequest(
   secrets: vscode.SecretStorage,
   credential: { kind: 'account' | 'api-key'; token: string },
   send: (token: string) => Promise<CloudJsonResponse>,
 ): Promise<CloudJsonResponse> {
   const first = await send(credential.token);
-  if (!isUnauthorizedResponse(first)) return first;
+  if (!isUnauthorizedResponse(first)) return settleAccountResponse(credential, first);
   notifyAccountTierMayHaveChanged();
   if (credential.kind !== 'account') return first;
 
@@ -1580,7 +1635,7 @@ async function sendAccountRequest(
 
   const second = await send(review.token);
   if (isUnauthorizedResponse(second)) await confirmAccountTokenRejected(secrets, review.token);
-  return second;
+  return settleAccountResponse(credential, second);
 }
 
 function getCloudJson(url: string, token: string): Promise<CloudJsonResponse> {

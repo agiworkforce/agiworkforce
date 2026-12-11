@@ -22,6 +22,7 @@ import {
   getAccountRefreshToken,
   getCloudWebOrigin,
   parseCloudCompletionError,
+  recheckAccountStanding,
   parseAccountIdentityResponse,
   parseTierInfoResponse,
   renewAccountSession,
@@ -44,6 +45,12 @@ import {
 } from '@agiworkforce/types';
 import { ExtensionContext } from './__mocks__/vscode';
 import { ACCOUNT_REFUSAL_TEXT_MAX_LENGTH } from '../utils/accountRefusal';
+import {
+  clearAccountStanding,
+  currentAccountStanding,
+  onDidChangeAccountStanding,
+  reportAccountStanding,
+} from '../features/account-notice/accountStanding';
 import { readFileSync } from 'fs';
 
 vi.mock('https', () => ({ request: vi.fn() }));
@@ -239,28 +246,79 @@ describe('AGI Cloud silent reauthentication', () => {
     await expect(getAccountAuthState(secrets)).resolves.toEqual({ status: 'expired' });
   });
 
-  it('warns once about an unavailable account and stops rotating until the next sign-in', async () => {
+  it('reports an unavailable account once, never offers sign-in, and stops rotating until the next sign-in', async () => {
     const secrets = expiredSession();
     await setAccountToken(secrets, 'expired-token', NOW - 1, 'renewal-credential');
     refreshDeviceSession.mockResolvedValue({
       kind: 'account-unavailable',
       message: 'This account is suspended.',
+      recoveryUrl: 'https://agiworkforce.com/appeal',
     });
     const warn = vi.mocked(vscode.window.showWarningMessage);
     warn.mockClear();
+    const changes: unknown[] = [];
+    const subscription = onDidChangeAccountStanding((standing) => changes.push(standing));
 
     await expect(renewAccountSession(secrets)).resolves.toBe('account-unavailable');
     await expect(renewAccountSession(secrets)).resolves.toBe('account-unavailable');
     await expect(getAccountToken(secrets)).resolves.toBeUndefined();
 
     expect(refreshDeviceSession).toHaveBeenCalledTimes(1);
-    expect(warn).toHaveBeenCalledTimes(1);
-    expect(warn).toHaveBeenCalledWith('This account is suspended.', 'Sign in again');
+    expect(warn).not.toHaveBeenCalled();
+    expect(changes).toEqual([
+      {
+        reason: null,
+        message: 'This account is suspended.',
+        recovery: { kind: 'url', url: 'https://agiworkforce.com/appeal' },
+      },
+    ]);
 
     await setAccountToken(secrets, 'expired-again', NOW - 1, 'fresh-renewal');
+    expect(currentAccountStanding()).toBeUndefined();
     await renewAccountSession(secrets);
     expect(refreshDeviceSession).toHaveBeenCalledTimes(2);
     await clearAccountToken(secrets);
+    subscription.dispose();
+  });
+
+  it('clears the notice when a renewal succeeds and on sign-out', async () => {
+    const secrets = expiredSession();
+    await setAccountToken(secrets, 'expired-token', NOW - 1, 'renewal-credential');
+    const refuse = (): void =>
+      reportAccountStanding({ reason: 'suspended', message: 'Suspended.', recovery: null });
+
+    refuse();
+    refreshDeviceSession.mockResolvedValue({
+      kind: 'renewed',
+      token: 'rotated-token',
+      expiresAt: NOW + 600_000,
+      refreshToken: 'next-renewal',
+    });
+    await expect(renewAccountSession(secrets)).resolves.toBe('renewed');
+    expect(currentAccountStanding()).toBeUndefined();
+
+    refuse();
+    await clearAccountToken(secrets);
+    expect(currentAccountStanding()).toBeUndefined();
+  });
+
+  it('reports a cloud chat refusal from the chat gateway, whose code is in lower case', () => {
+    parseCloudCompletionError(
+      403,
+      JSON.stringify({
+        error: {
+          code: 'account_unavailable',
+          message: 'Your account is locked.',
+          details: { reason: 'locked', recoveryPath: '/auth/reset-password' },
+        },
+      }),
+    );
+    expect(currentAccountStanding()).toEqual({
+      reason: 'locked',
+      message: 'Your account is locked.',
+      recovery: { kind: 'path', path: '/auth/reset-password' },
+    });
+    clearAccountStanding();
   });
 
   it('does not rotate when the caller asked for the stored credential as it is', async () => {
@@ -1717,6 +1775,72 @@ describe('a refusal from the account API is not a sign-out', () => {
     await expect(getAccountToken(secrets)).resolves.toBe('rotated-token');
   });
 
+  it('clears the notice when a later account request succeeds, and a re-check lets one through', async () => {
+    const secrets = await signedIn();
+    try {
+      reportAccountStanding({ reason: 'suspended', message: 'Suspended.', recovery: null });
+      answerAccountApi({ status: 200, body: TIER_BODY });
+      await fetchTierInfo(secrets);
+      expect(currentAccountStanding()).toBeUndefined();
+
+      reportAccountStanding({ reason: 'suspended', message: 'Suspended.', recovery: null });
+      answerAccountApi({ status: 200, body: {} });
+      await recheckAccountStanding(secrets, Date.now() + 60_000);
+      expect(currentAccountStanding()).toBeUndefined();
+    } finally {
+      await clearAccountToken(secrets);
+    }
+  });
+
+  it('does not clear the notice on a success that used an API key', async () => {
+    reportAccountStanding({ reason: 'suspended', message: 'Suspended.', recovery: null });
+    const secrets = new ExtensionContext().secrets as unknown as vscode.SecretStorage;
+    await setApiKey(secrets, 'agi-test-key');
+    reportAccountStanding({ reason: 'suspended', message: 'Suspended.', recovery: null });
+    answerAccountApi({ status: 200, body: TIER_BODY });
+    await fetchTierInfo(secrets);
+    expect(currentAccountStanding()).toBeDefined();
+    clearAccountStanding();
+    await clearApiKey(secrets);
+  });
+
+  it('reports the reason and the recovery path from an account refusal on a data route', async () => {
+    const secrets = await signedIn();
+    try {
+      answerAccountApi({
+        status: 403,
+        body: {
+          error: {
+            code: 'ACCOUNT_UNAVAILABLE',
+            message: 'Your account has been suspended.',
+            details: { reason: 'suspended', recoveryPath: '/appeal' },
+          },
+        },
+      });
+      await fetchTierInfo(secrets);
+      expect(currentAccountStanding()).toEqual({
+        reason: 'suspended',
+        message: 'Your account has been suspended.',
+        recovery: { kind: 'path', path: '/appeal' },
+      });
+
+      clearAccountStanding();
+      answerAccountApi({
+        status: 403,
+        body: {
+          error: {
+            code: 'DEVELOPER_SURFACE_PLAN_REQUIRED',
+            message: 'Your plan does not include this.',
+          },
+        },
+      });
+      await fetchTierInfo(secrets);
+      expect(currentAccountStanding()).toBeUndefined();
+    } finally {
+      await clearAccountToken(secrets);
+    }
+  });
+
   it('shows why the account is refused instead of a connection failure', async () => {
     const secrets = await signedIn();
     refreshDeviceSession.mockResolvedValue({
@@ -1828,24 +1952,29 @@ describe('a refusal from the account API is not a sign-out', () => {
         'an unavailable account',
         { kind: 'account-unavailable', message: 'This account is suspended.' },
         'This account is suspended.',
+        'ACCOUNT_UNAVAILABLE',
       ],
       [
         'terms that need accepting',
         { kind: 'terms-required', acceptanceUrl: null },
         'Accept the updated Terms of Service',
+        'ACCOUNT_AUTH_REQUIRED',
       ],
     ])(
-      'offers sign-in with the reason, never a connection retry, for %s',
-      async (_case, renewal, reason) => {
+      'gives the reason, never a connection retry, for %s and offers sign-in only for terms',
+      async (_case, renewal, reason, code) => {
         const secrets = await signedIn();
         refreshDeviceSession.mockResolvedValue(renewal);
         try {
           for (let attempt = 0; attempt < 2; attempt += 1) {
             answerChat({ status: 401, body: 'nope' });
             const failure = await ask(secrets).catch((error: unknown) => error);
-            expect(failure).toMatchObject({ code: 'ACCOUNT_AUTH_REQUIRED' });
+            expect(failure).toMatchObject({ code });
             expect((failure as Error).message).toContain(reason);
             expect((failure as Error).message).not.toMatch(/connection/iu);
+            if (code === 'ACCOUNT_UNAVAILABLE') {
+              expect((failure as Error).message).not.toMatch(/sign in/iu);
+            }
           }
           await expect(getAccountRefreshToken(secrets)).resolves.toBe('renewal');
         } finally {
