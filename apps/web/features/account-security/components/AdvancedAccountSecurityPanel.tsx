@@ -25,7 +25,7 @@ import {
 } from '@agiworkforce/cloud-contracts/account-security';
 
 import { useSessionSnapshot } from '@/lib/identity/useSessionSnapshot';
-import type { SessionAuthority } from '@/lib/identity/request-authority';
+import { createRequestAuthority, type SessionAuthority } from '@/lib/identity/request-authority';
 
 import { isStepUpCancelled } from '@/features/auth/step-up-fetch';
 import { useStepUp } from '@features/settings/hooks/useStepUp';
@@ -261,7 +261,17 @@ function OwnedAdvancedAccountSecurityPanel({ session }: { session: SessionAuthor
   );
 
   const enrolled = status?.state === 'enrolled';
-  const stepUp: StepUpRunner = withStepUp;
+  // Each proof request belongs to this panel and the session it opened under, so
+  // a replay is not started, and a challenge never stays open, for a later
+  // session. The server is what refuses a proof for another user, action or
+  // resource; the request carries the cookie current when it leaves.
+  const stepUp = useCallback<StepUpRunner>(
+    (send, resourceId) => {
+      const authority = createRequestAuthority(session, isCurrent);
+      return withStepUp(send, resourceId, { authority }).finally(() => authority.retire());
+    },
+    [isCurrent, session, withStepUp],
+  );
 
   const handleAdd = useCallback(
     (name: string) =>

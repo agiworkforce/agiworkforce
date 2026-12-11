@@ -65,6 +65,7 @@ vi.mock('@/lib/logger', () => ({
   logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },
 }));
 vi.mock('@/lib/api-auth', () => ({
+  getCookieSessionAuthUser: vi.fn(),
   getClerkAuthorizedParties: vi.fn(),
   getOptionalAuthUser: vi.fn(),
   getSuspendedAccountUser: vi.fn(),
@@ -110,6 +111,10 @@ vi.mock('@/lib/support/tickets/service', async (importOriginal) => ({
   openTicket: vi.fn(),
 }));
 vi.mock('@/lib/server/account-security/store', () => ({
+  claimUndoCleanup: vi.fn(),
+  endUndoCleanup: vi.fn(),
+  lockEnrollment: vi.fn(),
+  recordUndoCleanupStep: vi.fn(),
   armEnrollmentUndo: vi.fn(),
   cancelRecovery: vi.fn(),
   clearEnrollment: vi.fn(),
@@ -175,15 +180,8 @@ vi.mock('@/lib/support/handoff/escalation-email', () => ({
   buildBugReportEmail: vi.fn(),
   notifyTeamOfBugReport: vi.fn(),
 }));
-vi.mock('@/lib/auth/account-status', () => ({
-  ACCOUNT_DENIAL_NOTICE: vi.fn(),
-  ACCOUNT_STATUSES: vi.fn(),
-  LOCKOUT_RECOVERY_PATH: '/auth/reset-password',
-  SUSPENSION_APPEAL_PATH: '/appeal',
-  effectiveAccountStatus: vi.fn(),
-  isAccountStatus: vi.fn(),
-  accountAccessDecision: vi.fn(),
-}));
+// The real account vocabulary: the staff guard the route now loads reads it at import time,
+// and a stub of its arrays and predicates breaks that import without testing anything here.
 
 import { POST } from '../route';
 

@@ -45,6 +45,7 @@ import {
   ManagedCloudMessageMetadataSchema,
   WEB_DOMAIN_RULE_MESSAGE,
   type ContextWindowFullDetails,
+  type ContextWindowNotice,
 } from '@agiworkforce/cloud-contracts';
 import type {
   ChatContextBound,
@@ -55,11 +56,13 @@ import type {
   WorkspaceFeature,
 } from '@agiworkforce/types';
 import { managedChatIdempotencyPurpose } from '@agiworkforce/utils/managed-chat-idempotency';
+import { readGlobalPrivacyControlHeader } from '@/lib/consent-signals';
 import {
   BILLING_PERIOD_NOT_RENEWED_CODE,
   BILLING_PLAN_PRICING,
   CONTEXT_WINDOW_FULL_CODE,
   chatContextUpgradeAvailable,
+  planRoutingInputBudgets,
   EDIT_IMAGE_TOOL_NAME,
   GENERATE_IMAGE_TOOL_NAME,
   IMAGE_CARD_KIND,
@@ -265,6 +268,7 @@ import {
 } from '@agiworkforce/provider-protocol';
 import { CreditService, ledgerCentsFromMicrousd } from '@/lib/services/credit-service';
 import { SubscriptionService } from '@/lib/services/subscription-service';
+import { servesTestAccountWithoutMonthlyLedger } from '@/lib/services/entitlement-resolution';
 import { FREE_TRIAL_MODEL } from '@/lib/free-trial-config';
 import {
   FREE_BUDGET_REACHED_ERROR_CLASS,
@@ -2180,6 +2184,10 @@ export type ProcessedRequest = {
   /** The earlier conversations this turn's recall quoted, shown beside the answer. */
   pastChatSources?: readonly PastChatCitation[];
   memoryCitations?: readonly ManagedMemoryCitation[];
+  /** Account memory or recalled chats were put in the prompt, whether or not they were cited. */
+  memoryInContext?: boolean;
+  /** The request carried `Sec-GPC: 1`. */
+  globalPrivacyControl?: boolean;
   assistantMessageId?: string | undefined;
   assistantContinuationSeed?: string;
   assistantContentEditRevision?: string;
@@ -2373,6 +2381,8 @@ export type ProcessedRequest = {
   indicResult: ReturnType<typeof detectIndicScript>;
   freeTrial?: FreeTrialReservation;
   contextTrim?: ContextTrimResult | null;
+  /** The chat fits and has passed the share of its plan budget at which a new chat is offered. */
+  contextWindowNotice?: ContextWindowNotice;
   /**
    * The route already warm for this conversation's cache, if any. Set once
    * per turn from the affinity store and read back by the dispatch layer to
@@ -5552,6 +5562,7 @@ async function processAdmittedRequest(
     applyManagedMemoryContext(chatRequest, turnContext.memoryPrompt);
     dynamicSystemMessageRefs.set(chatRequest.messages[0] as object, 'memory');
   }
+  const memoryInContext = Boolean(turnContext?.memoryPrompt || turnContext?.pastChatPrompt);
 
   if (isFreePlanTier(subscription.plan_tier) && !freeTrialEnabled) {
     const recovery = quotaRecoveryFor('free_trial_model_only', subscription);
@@ -5839,11 +5850,15 @@ async function processAdmittedRequest(
       ).family
     : null;
 
+  const routeInputBudgets = planRoutingInputBudgets(subscription.plan_tier);
   const baseRouteUsage = {
     ...(routeBudgetRemainingCents !== undefined
       ? { budgetRemainingCents: routeBudgetRemainingCents }
       : {}),
     estimatedInputTokens: routeEstimatedInputTokens,
+    // On a plan that refuses a full chat each model holds a different amount,
+    // so Auto must not move a long chat to one that would refuse it as full.
+    ...(routeInputBudgets ? { inputBudgetTokensByModel: routeInputBudgets } : {}),
     ...(initialResponseBudget
       ? { estimatedOutputTokens: initialResponseBudget.outputTokenBudget }
       : {}),
@@ -7316,11 +7331,21 @@ async function processAdmittedRequest(
   if (freeTrialEnabled) {
     estimatedCostMicrousd = 0;
   } else {
-    let existingBalance = await timePhase(
-      CHAT_TURN_PHASE.creditCheck,
-      async () =>
-        creditBalancePromise ?? CreditService.getBalance((await scopedDbPromise).db, userId),
+    // A registered test account's plan override has no subscriptions row, so no
+    // monthly ledger: the entitlement owner confirms it, and the rolling windows
+    // in the reservation below stay its limit.
+    const monthlyLedgerExempt = await servesTestAccountWithoutMonthlyLedger(
+      (await scopedDbPromise).db,
+      userId,
+      subscription,
     );
+    let existingBalance = monthlyLedgerExempt
+      ? null
+      : await timePhase(
+          CHAT_TURN_PHASE.creditCheck,
+          async () =>
+            creditBalancePromise ?? CreditService.getBalance((await scopedDbPromise).db, userId),
+        );
 
     logger.debug(
       {
@@ -7333,7 +7358,7 @@ async function processAdmittedRequest(
       'Credit balance check',
     );
 
-    if (!existingBalance || !existingBalance.account_id) {
+    if (!monthlyLedgerExempt && (!existingBalance || !existingBalance.account_id)) {
       logger.info(
         { userId: userId, subscriptionId: subscription.id, planTier: subscription.plan_tier },
         'No credit account found, allocating credits for subscription period',
@@ -7374,18 +7399,20 @@ async function processAdmittedRequest(
       }
     }
 
-    if (billingPeriodLapsed(subscription, existingBalance)) {
+    if (!monthlyLedgerExempt && billingPeriodLapsed(subscription, existingBalance)) {
       return { ok: false, response: handleBillingPeriodLapsed(subscription) };
     }
 
-    const hasCredits = await timePhase(CHAT_TURN_PHASE.creditCheck, async () =>
-      CreditService.checkAvailableMicrousd(
-        (await scopedDbPromise).db,
-        userId,
-        estimatedCostMicrousd,
-        existingBalance,
-      ),
-    );
+    const hasCredits =
+      monthlyLedgerExempt ||
+      (await timePhase(CHAT_TURN_PHASE.creditCheck, async () =>
+        CreditService.checkAvailableMicrousd(
+          (await scopedDbPromise).db,
+          userId,
+          estimatedCostMicrousd,
+          existingBalance,
+        ),
+      ));
 
     logger.debug(
       {
@@ -7579,6 +7606,7 @@ async function processAdmittedRequest(
             }),
             projectId: conversationProjectId,
             sessionId: chatRequest.conversation_id ?? null,
+            surface: chatSurface === 'unknown' ? null : chatSurface,
           },
           ...(auth.apiKeyId ? { apiKeyId: auth.apiKeyId } : {}),
           ...(chatRequest.conversation_id ? { conversationId: chatRequest.conversation_id } : {}),
@@ -8362,6 +8390,27 @@ async function processAdmittedRequest(
     }
     return messageTooLongResponse(contextTrim.limitedBy);
   }
+  const contextWindowNotice: ContextWindowNotice | undefined = contextTrim?.contextAlmostFull
+    ? {
+        stage: 'almost_full',
+        continue_with_summary: !conversationIsTemporary,
+        show_upgrade_cta: chatContextUpgradeAvailable(subscription.plan_tier),
+      }
+    : undefined;
+  if (contextWindowNotice) {
+    logger.info(
+      {
+        userId,
+        requestId,
+        model: chatRequest.model,
+        planTier: subscription.plan_tier,
+        estimatedTokensBefore: contextTrim?.estimatedTokensBefore,
+        budgetTokens: contextTrim?.budgetTokens,
+        limitedBy: contextTrim?.limitedBy,
+      },
+      'Turn admitted with a new chat offered: the chat is close to its plan context cap',
+    );
+  }
   if (turnTimeContext) {
     llmRequest.turnContext = { text: turnTimeContext, afterMessages: llmRequest.messages.length };
   }
@@ -8525,6 +8574,8 @@ async function processAdmittedRequest(
     ...(sentCitations.memoryCitations.length
       ? { memoryCitations: sentCitations.memoryCitations }
       : {}),
+    memoryInContext,
+    globalPrivacyControl: readGlobalPrivacyControlHeader(request.headers),
     assistantMessageId: chatRequest.assistant_message_id,
     ...(ownership.assistantContinuationSeed !== undefined
       ? { assistantContinuationSeed: ownership.assistantContinuationSeed }
@@ -8632,6 +8683,7 @@ async function processAdmittedRequest(
     indicResult,
     freeTrial,
     contextTrim,
+    ...(contextWindowNotice ? { contextWindowNotice } : {}),
     ...(routeAffinity ? { routeAffinity } : {}),
     llmRequest,
   };

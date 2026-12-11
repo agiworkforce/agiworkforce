@@ -31,6 +31,7 @@ import {
   SURFACE_IDS,
   SURFACE_STATUS,
   surfaceCta,
+  type InstallableSurfaceId,
 } from '@/lib/surface-status';
 import { WEB_ENTRY_HREF } from '@/features/marketing/components/system/nav';
 import DownloadPage from '../page';
@@ -175,6 +176,29 @@ describe('/download with no published desktop build', () => {
       const anchor = surfaceCta(surface).href.split('#')[1]!;
       expect(document.getElementById(anchor)).toBe(row(surface));
     }
+  });
+
+  it('offers no notify link on a surface that is already available, and names only the others in the form', () => {
+    render(<DownloadPage />);
+
+    const released = SURFACE_IDS.filter(
+      (surface): surface is InstallableSurfaceId =>
+        surface !== 'web' && SURFACE_STATUS[surface] === AVAILABLE_NOW_LABEL,
+    );
+    expect(released).toEqual(expect.arrayContaining(['chrome', 'vscode']));
+    for (const surface of released) {
+      expect(row(surface), surface).toHaveTextContent(AVAILABLE_NOW_LABEL);
+      expect(
+        within(row(surface)).queryByRole('link', { name: /Get notified/ }),
+        surface,
+      ).toBeNull();
+      expect(surfaceCta(surface)).not.toBe(NOTIFY_CTA);
+    }
+    expect(within(row('chrome')).getByRole('link', { name: 'Add to Chrome' })).toBeInTheDocument();
+
+    const lede = document.getElementById('notify')!.querySelector('.agi-dl-sub')!;
+    expect(lede).toHaveTextContent('AGI Mobile');
+    expect(lede).not.toHaveTextContent(/Chrome|VS Code|Extension/);
   });
 
   it('types no status label by hand and carries none of the removed sections', () => {

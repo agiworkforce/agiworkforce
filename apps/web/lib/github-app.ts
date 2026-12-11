@@ -6,6 +6,8 @@ import { getNeonDb } from '@/lib/server/neon-db';
 import {
   GitHubInstallationAccessError,
   gitHubInstallationAccessDenied,
+  gitHubInstallationTokenRefused,
+  type GitHubPermissionGap,
 } from './github-installation-access';
 import { collectGitHubRestPages, findInGitHubRestPages } from './github-rest-pagination';
 
@@ -589,6 +591,113 @@ export interface GitHubTokenScope {
   permissions: Readonly<Record<string, 'read' | 'write'>>;
 }
 
+const gitHubErrorBodySchema = z.object({
+  message: z.string().optional(),
+  documentation_url: z.string().optional(),
+});
+
+/** Only GitHub's `message` and `documentation_url`: nothing from the request or its headers. */
+async function readGitHubErrorDetail(
+  res: Response,
+): Promise<{ message: string | null; documentationUrl: string | null }> {
+  const parsed = gitHubErrorBodySchema.safeParse(await res.json().catch(() => null));
+  return {
+    message: parsed.success ? (parsed.data.message ?? null) : null,
+    documentationUrl: parsed.success ? (parsed.data.documentation_url ?? null) : null,
+  };
+}
+
+const gitHubPermissionsResponseSchema = z.object({
+  permissions: z.record(z.string(), z.string()).optional(),
+});
+
+function permissionCovers(held: Record<string, string> | undefined, name: string, level: string) {
+  const have = held?.[name];
+  return have === 'write' || (have === 'read' && level === 'read');
+}
+
+/**
+ * Who lacks a permission a refused scoped token asked for. The App's own
+ * declared permissions and this installation's granted ones both come from
+ * JWT-authenticated reads that mint no token. Null when neither can be read, so
+ * a failure here never hides the refusal itself.
+ */
+async function readPermissionGap(
+  jwt: string,
+  installationId: number,
+  wanted: Readonly<Record<string, 'read' | 'write'>>,
+): Promise<GitHubPermissionGap | null> {
+  const read = async (path: string) => {
+    const res = await fetch(buildGitHubApiUrl(path), {
+      headers: {
+        Authorization: `Bearer ${jwt}`,
+        Accept: 'application/vnd.github+json',
+        'X-GitHub-Api-Version': GITHUB_API_VERSION,
+      },
+      signal: AbortSignal.timeout(GITHUB_REQUEST_TIMEOUT_MS),
+    });
+    if (!res.ok) return null;
+    const parsed = gitHubPermissionsResponseSchema.safeParse(await res.json().catch(() => null));
+    return parsed.success ? (parsed.data.permissions ?? {}) : null;
+  };
+  try {
+    const [app, installation] = await Promise.all([
+      read('/app'),
+      read(`/app/installations/${encodeURIComponent(String(installationId))}`),
+    ]);
+    const entries = Object.entries(wanted);
+    if (app && entries.some(([name, level]) => !permissionCovers(app, name, level))) return 'app';
+    if (
+      installation &&
+      entries.some(([name, level]) => !permissionCovers(installation, name, level))
+    ) {
+      return 'installation';
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+const gitHubRepositoryVisibilitySchema = z.object({ private: z.boolean() });
+
+/**
+ * A token that can read a public repository, or null when the repository is
+ * private or its visibility cannot be read. Metadata read is the one permission
+ * every installation holds, and it is enough for anything public, so a
+ * permission gap on contents does not stop a public repository being read.
+ */
+export async function readPublicRepositoryToken(
+  installationId: number,
+  owner: string,
+  repo: string,
+): Promise<string | null> {
+  try {
+    const token = await getInstallationAccessToken(installationId, {
+      repositories: [repo],
+      permissions: { metadata: 'read' },
+    });
+    const res = await fetch(
+      buildGitHubApiUrl(
+        `/repos/${validateGitHubPathSegment(owner, 'owner')}/${validateGitHubPathSegment(repo, 'repository')}`,
+      ),
+      {
+        headers: {
+          Authorization: `Bearer ${token}`,
+          Accept: 'application/vnd.github+json',
+          'X-GitHub-Api-Version': GITHUB_API_VERSION,
+        },
+        signal: AbortSignal.timeout(GITHUB_REQUEST_TIMEOUT_MS),
+      },
+    );
+    if (!res.ok) return null;
+    const parsed = gitHubRepositoryVisibilitySchema.safeParse(await res.json().catch(() => null));
+    return parsed.success && !parsed.data.private ? token : null;
+  } catch {
+    return null;
+  }
+}
+
 export async function getInstallationAccessToken(
   installationId: number,
   scope?: GitHubTokenScope,
@@ -665,8 +774,13 @@ export async function getInstallationAccessToken(
   );
 
   if (!res.ok) {
-    if (gitHubInstallationAccessDenied(res.status)) {
-      throw new GitHubInstallationAccessError(res.status, 'token');
+    const detail = await readGitHubErrorDetail(res);
+    if (gitHubInstallationTokenRefused(res.status, detail.message)) {
+      const permissionGap =
+        scope && res.status === 422 && /permission/i.test(detail.message ?? '')
+          ? await readPermissionGap(jwt, installationId, scope.permissions)
+          : null;
+      throw new GitHubInstallationAccessError(res.status, 'token', { ...detail, permissionGap });
     }
     throw new Error(`Failed to get installation token: ${res.status}`);
   }

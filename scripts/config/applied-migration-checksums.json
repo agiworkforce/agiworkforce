@@ -462,5 +462,10 @@
   "0461_feedback_updated_at.sql": "d58bf76308f4692ab9801f37b826627573fce091fcf2ce6cb15134794a71ff4e",
   "0462_free_plan_open_to_every_account.sql": "27a544e179783f71fd2421540a389f9c0a38149a57aad873bd6927ab4a8a0101",
   "0463_free_usage_hold_cap_and_account_share.sql": "8a58e97fd590129e62fb2ab3c1611564dbeba8a9a42bf7e32685d3b8ad9e5a14",
-  "0464_conversation_continuation.sql": "05a210fc899e19ffbe5a6cf42f14c262e69c9b396bcd61549fe22c415000b574"
+  "0464_conversation_continuation.sql": "05a210fc899e19ffbe5a6cf42f14c262e69c9b396bcd61549fe22c415000b574",
+  "0465_desktop_sign_in_grant_origin_session_started_at.sql": "e0c79a75fa2275f79e43490b37d708802a2f0d0995b42e6e718f8d1857e94a9f",
+  "0466_github_installation_authority_and_verified_snapshot.sql": "f2449d5558a55344f6299157b373b089e00ee926a548dca6dde5b2be6e218109",
+  "0467_seat_purchase_below_seats_in_use.sql": "cc8480fc1b696c9998dc37b5a1e192da6ac276083b54ca49b925cf9707fdc1ba",
+  "0468_plugin_marketplace_install_pinned_commit.sql": "8cbc34b18c34c864f0c6b4ec358b8d25269c54355065710b3fcf299a818f93bb",
+  "0469_ads_pilot.sql": "9644df2c042dc052e42ac56acaa10a07e472e567f37eb49629bd6fcec50761b2"
 }

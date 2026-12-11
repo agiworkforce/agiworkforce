@@ -132,7 +132,7 @@ describe('plan access banner in the VS Code meter', () => {
     postUsageMeter(payload);
 
     expect(banner()).toEqual({
-      text: `Cloud coding needs ${BILLING_PLAN_PRICING[FIRST_DEVELOPER_PLAN].label}`,
+      text: `Needs ${BILLING_PLAN_PRICING[FIRST_DEVELOPER_PLAN].label}`,
       action: 'upgrade',
       button: 'Upgrade',
       collapsed: 'Upgrade for Cloud',
@@ -199,9 +199,7 @@ describe('plan access banner in the VS Code meter', () => {
     expect(document.getElementById('emptyStateHeadline')?.textContent).not.toContain(
       'Cloud coding needs',
     );
-    expect(document.getElementById('meterText')?.textContent ?? '').not.toContain(
-      'Cloud coding needs',
-    );
+    expect(document.getElementById('meterText')?.textContent ?? '').not.toContain('Needs');
   });
 
   it('sends a paused $200 subscription to billing under its catalog name', async () => {

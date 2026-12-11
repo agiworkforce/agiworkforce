@@ -256,10 +256,13 @@ describe('current CLI help articles distinguish implementation from release avai
     // tier_for_send, which answers from the disk cache or this process's last read
     // and asks the server only when neither has it.
     expect(ensure).toMatch(
-      /if !plan_models_fetch_admitted\(crate::account_privacy_mode\(\)\)\s*\{\s*return;\s*\}/u,
+      /pub async fn ensure_plan_models_cached\(\)\s*\{\s*let _ = ensure_plan_read\(\)\.await;\s*\}/u,
     );
     expect(ensure).toMatch(
-      /if context\.jwt\.is_none\(\)\s*\{\s*return;\s*\}\s*(?:\/\/[^\n]*\n\s*)*let _ = tier_for_send\(\)\.await;/u,
+      /if !plan_models_fetch_admitted\(crate::account_privacy_mode\(\)\)\s*\{\s*return None;\s*\}/u,
+    );
+    expect(ensure).toMatch(
+      /context\.jwt\.as_ref\(\)\?;\s*(?:\/\/[^\n]*\n\s*)*Some\(tier_for_send\(\)\.await\)/u,
     );
     const sendStart = cache.indexOf('pub(crate) async fn tier_for_send()');
     const sendEnd = cache.indexOf('pub(crate) async fn reread_tier_before_refusal()', sendStart);

@@ -1,4 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+
+vi.mock('@/features/auth/RefusedAccountScreen', () => ({
+  refusedAccountScreen: async () => null,
+}));
 import React from 'react';
 
 const {
@@ -8,6 +12,7 @@ const {
   mockAssertAccountActive,
   mockRequireCurrentTerms,
   mockAdultEligibility,
+  mockNotFound,
 } = vi.hoisted(() => ({
   mockGetUser: vi.fn(),
   mockAuth: vi.fn(),
@@ -15,6 +20,7 @@ const {
   mockAssertAccountActive: vi.fn(),
   mockRequireCurrentTerms: vi.fn(),
   mockAdultEligibility: vi.fn(),
+  mockNotFound: vi.fn(),
 }));
 
 vi.mock('@clerk/nextjs/server', () => ({
@@ -29,7 +35,7 @@ vi.mock('@clerk/nextjs/server', () => ({
 
 vi.mock('next/navigation', () => ({
   redirect: (url: string): never => mockRedirect(url) as never,
-  notFound: vi.fn(),
+  notFound: (): never => mockNotFound() as never,
 }));
 
 vi.mock('server-only', () => ({}));
@@ -62,6 +68,9 @@ describe('AdminLayout, role gate', () => {
     mockAuth.mockResolvedValue({ userId: 'user-123' });
     mockGetUser.mockResolvedValue({ id: 'user-123', publicMetadata: {} });
     mockRedirect.mockImplementation(throwingRedirect);
+    mockNotFound.mockImplementation(() => {
+      throw new Error('NEXT_NOT_FOUND');
+    });
     mockAssertAccountActive.mockResolvedValue(undefined);
     mockRequireCurrentTerms.mockResolvedValue(undefined);
     mockAdultEligibility.mockResolvedValue('confirmed');
@@ -87,25 +96,25 @@ describe('AdminLayout, role gate', () => {
     },
   );
 
-  it('redirects to / when an authenticated user has no role in publicMetadata', async () => {
+  it('answers not found when an authenticated user has no role in publicMetadata', async () => {
     mockGetUser.mockResolvedValue({ id: 'user-123', publicMetadata: {} });
 
-    await expect(callLayout()).rejects.toThrow();
-    expect(mockRedirect).toHaveBeenCalledWith('/');
+    await expect(callLayout()).rejects.toThrow('NEXT_NOT_FOUND');
+    expect(mockRedirect).not.toHaveBeenCalled();
   });
 
-  it('redirects to / when an authenticated user has role "member"', async () => {
+  it('answers not found when an authenticated user has role "member"', async () => {
     mockGetUser.mockResolvedValue({ id: 'user-123', publicMetadata: { role: 'member' } });
 
-    await expect(callLayout()).rejects.toThrow();
-    expect(mockRedirect).toHaveBeenCalledWith('/');
+    await expect(callLayout()).rejects.toThrow('NEXT_NOT_FOUND');
+    expect(mockRedirect).not.toHaveBeenCalled();
   });
 
-  it('redirects to / when an authenticated user has role "user"', async () => {
+  it('answers not found when an authenticated user has role "user"', async () => {
     mockGetUser.mockResolvedValue({ id: 'user-123', publicMetadata: { role: 'user' } });
 
-    await expect(callLayout()).rejects.toThrow();
-    expect(mockRedirect).toHaveBeenCalledWith('/');
+    await expect(callLayout()).rejects.toThrow('NEXT_NOT_FOUND');
+    expect(mockRedirect).not.toHaveBeenCalled();
   });
 
   it('allows access and returns children when publicMetadata.role is "admin"', async () => {

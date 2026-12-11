@@ -68,14 +68,6 @@
       "toolOutcome": "honoured",
       "toolDetail": null
     },
-    "gemini-4-argon": {
-      "routeId": "google/gemini-4-argon",
-      "probedOn": "2026-11-16",
-      "outcome": "no_credential",
-      "ttfbMs": null,
-      "echoedModelId": null,
-      "detail": "no value for GOOGLE_API_KEY"
-    },
     "gemini-4-hydrogen": {
       "routeId": "google/gemini-4-hydrogen",
       "probedOn": "2026-11-30",
@@ -214,46 +206,6 @@
       "echoedModelId": "qwen3.8-flash",
       "detail": null,
       "toolOutcome": "honoured",
-      "toolDetail": null
-    },
-    "sonar": {
-      "routeId": "perplexity/sonar",
-      "probedOn": "2026-09-12",
-      "outcome": "answered",
-      "ttfbMs": 791,
-      "echoedModelId": "sonar",
-      "detail": null,
-      "toolOutcome": "failed",
-      "toolDetail": "400 Tool calling is not supported for this model"
-    },
-    "sonar-deep-research": {
-      "routeId": "perplexity/sonar-deep-research",
-      "probedOn": "2026-09-12",
-      "outcome": "answered",
-      "ttfbMs": 30009,
-      "echoedModelId": null,
-      "detail": null,
-      "toolOutcome": "not_honoured",
-      "toolDetail": null
-    },
-    "sonar-pro": {
-      "routeId": "perplexity/sonar-pro",
-      "probedOn": "2026-09-12",
-      "outcome": "answered",
-      "ttfbMs": 739,
-      "echoedModelId": "sonar-pro",
-      "detail": null,
-      "toolOutcome": "honoured",
-      "toolDetail": null
-    },
-    "sonar-reasoning-pro": {
-      "routeId": "perplexity/sonar-reasoning-pro",
-      "probedOn": "2026-09-12",
-      "outcome": "answered",
-      "ttfbMs": 2442,
-      "echoedModelId": "sonar-reasoning-pro",
-      "detail": null,
-      "toolOutcome": "not_honoured",
       "toolDetail": null
     }
   }

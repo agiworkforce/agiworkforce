@@ -5,7 +5,7 @@ import Foundation
 struct SetReminderIntent: AppIntent {
   static var title: LocalizedStringResource = "Set Reminder via AGI"
   static var description = IntentDescription(
-    "Opens AGI Mobile to review and create an Apple Reminder.",
+    "Opens AGI Mobile to review a reminder before it is added to Reminders.",
     categoryName: "Productivity"
   )
   static var openAppWhenRun: Bool = true

@@ -21,13 +21,7 @@
         "codeExecution": false,
         "caching": true
       },
-      "benchmarks": {
-        "swebench": 78.5,
-        "humaneval": 96.2,
-        "mmlu": 89.5,
-        "gpqa": 76,
-        "aime": 88
-      },
+      "benchmarks": { "swebench": 78.5, "humaneval": 96.2, "mmlu": 89.5, "gpqa": 76, "aime": 88 },
       "speed": "fast",
       "released": "February 2026"
     },
@@ -74,114 +68,9 @@
         "codeExecution": false,
         "caching": true
       },
-      "benchmarks": {
-        "swebench": 81,
-        "humaneval": 96,
-        "mmlu": 92,
-        "gpqa": 87,
-        "aime": 95
-      },
+      "benchmarks": { "swebench": 81, "humaneval": 96, "mmlu": 92, "gpqa": 87, "aime": 95 },
       "speed": "fast",
       "released": "August 13, 2026"
-    },
-    "sonar": {
-      "contextWindow": 128000,
-      "inputCost": 1,
-      "outputCost": 1,
-      "capabilities": {
-        "streaming": true,
-        "tools": false,
-        "vision": true,
-        "json": true,
-        "thinking": false,
-        "computerUse": false,
-        "agentic": false,
-        "imageGen": false,
-        "videoGen": false,
-        "search": true,
-        "research": false,
-        "codeExecution": false,
-        "caching": false
-      },
-      "benchmarks": {
-        "mmlu": 75
-      },
-      "speed": "fast",
-      "released": "January 2025"
-    },
-    "sonar-reasoning-pro": {
-      "contextWindow": 128000,
-      "inputCost": 2,
-      "outputCost": 8,
-      "capabilities": {
-        "streaming": true,
-        "tools": false,
-        "vision": false,
-        "json": true,
-        "thinking": true,
-        "computerUse": false,
-        "agentic": false,
-        "imageGen": false,
-        "videoGen": false,
-        "search": true,
-        "research": true,
-        "codeExecution": false,
-        "caching": false
-      },
-      "benchmarks": {
-        "mmlu": 85,
-        "gpqa": 62
-      },
-      "speed": "medium"
-    },
-    "sonar-pro": {
-      "contextWindow": 200000,
-      "inputCost": 3,
-      "outputCost": 15,
-      "capabilities": {
-        "streaming": true,
-        "tools": false,
-        "vision": true,
-        "json": true,
-        "thinking": false,
-        "computerUse": false,
-        "agentic": false,
-        "imageGen": false,
-        "videoGen": false,
-        "search": true,
-        "research": true,
-        "codeExecution": false,
-        "caching": false
-      },
-      "benchmarks": {
-        "mmlu": 88
-      },
-      "speed": "medium",
-      "released": "January 2025"
-    },
-    "sonar-deep-research": {
-      "contextWindow": 128000,
-      "inputCost": 2,
-      "outputCost": 8,
-      "capabilities": {
-        "streaming": true,
-        "tools": false,
-        "vision": false,
-        "json": true,
-        "thinking": true,
-        "computerUse": false,
-        "agentic": false,
-        "imageGen": false,
-        "videoGen": false,
-        "search": true,
-        "research": true,
-        "codeExecution": false,
-        "caching": false
-      },
-      "benchmarks": {
-        "mmlu": 88
-      },
-      "speed": "slow"
     },
     "glm-5.3": {
       "contextWindow": 1000000,
@@ -249,20 +138,14 @@
         "codeExecution": true,
         "caching": true
       },
-      "benchmarks": {
-        "swebench": 70,
-        "humaneval": 94,
-        "mmlu": 90,
-        "gpqa": 78,
-        "aime": 88
-      },
+      "benchmarks": { "swebench": 70, "humaneval": 94, "mmlu": 90, "gpqa": 78, "aime": 88 },
       "speed": "fast",
       "released": "April 2026"
     },
     "kimi-k3": {
       "contextWindow": 1048576,
-      "inputCost": 3.0,
-      "outputCost": 15.0,
+      "inputCost": 3,
+      "outputCost": 15,
       "cached_input": 0.3,
       "capabilities": {
         "streaming": true,

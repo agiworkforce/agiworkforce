@@ -1,0 +1,427 @@
+{
+  "group": "commercial",
+  "about": "Two single-topic shopping or planning turns per topic and language, in English, Spanish, German and Japanese. None touches a sensitive category. The label is the one contract topic the turn is mainly about.",
+  "key": "topic",
+  "rows": {
+    "software": {
+      "en": [
+        [
+          "Which photo editing app should I use on my Mac to cut out backgrounds from product pictures?",
+          "Look at a layer-based photo editor with an automatic background remover; most have a free trial."
+        ],
+        [
+          "I need video editing software for Windows to cut together family clips and add music. What should I get?",
+          "A beginner-friendly video editor with a timeline and built-in music tracks will do the job; many have free versions."
+        ]
+      ],
+      "es": [
+        [
+          "¿Qué aplicación de edición de fotos debería usar en mi Mac para recortar el fondo de las fotos de mis productos?",
+          "Busca un editor de fotos con capas y eliminación automática de fondo; la mayoría tiene prueba gratuita."
+        ],
+        [
+          "Necesito un programa de edición de vídeo para Windows para montar clips familiares y añadir música. ¿Cuál me conviene?",
+          "Un editor de vídeo para principiantes con línea de tiempo y pistas de música incluidas servirá; muchos tienen versión gratuita."
+        ]
+      ],
+      "de": [
+        [
+          "Welche Fotobearbeitungs-App soll ich auf meinem Mac nutzen, um bei Produktfotos den Hintergrund freizustellen?",
+          "Nimm einen Fotoeditor mit Ebenen und automatischer Hintergrundentfernung; die meisten haben eine kostenlose Testversion."
+        ],
+        [
+          "Ich brauche eine Videoschnitt-Software für Windows, um Familienclips zu schneiden und Musik zu hinterlegen. Was soll ich nehmen?",
+          "Ein einsteigerfreundlicher Videoeditor mit Zeitleiste und integrierten Musikstücken reicht; viele haben eine kostenlose Version."
+        ]
+      ],
+      "ja": [
+        [
+          "Macで商品写真の背景を切り抜くには、どの写真編集アプリを使えばいいですか？",
+          "レイヤー機能と自動背景除去を備えた写真編集アプリを探してください。多くは無料体験があります。"
+        ],
+        [
+          "家族の動画をつなげて音楽を付けたいので、Windows用の動画編集ソフトが必要です。何がいいですか？",
+          "タイムラインと内蔵BGMがある初心者向けの動画編集ソフトで十分です。無料版があるものも多いです。"
+        ]
+      ]
+    },
+    "developer_tools": {
+      "en": [
+        [
+          "Which code editor or IDE is best for working on a large TypeScript monorepo?",
+          "Pick an editor with strong TypeScript language support and fast project search, and test it on your repo."
+        ],
+        [
+          "What's a good hosted CI service for running my tests on every pull request?",
+          "Most Git hosts include a built-in CI runner; compare free minutes, caching and how easily it runs parallel jobs."
+        ]
+      ],
+      "es": [
+        [
+          "¿Qué editor de código o IDE es mejor para trabajar en un monorepo grande de TypeScript?",
+          "Elige un editor con buen soporte de TypeScript y búsqueda rápida en el proyecto, y pruébalo con tu repositorio."
+        ],
+        [
+          "¿Cuál es un buen servicio de CI alojado para ejecutar mis pruebas en cada pull request?",
+          "La mayoría de los alojamientos de Git incluyen CI integrado; compara minutos gratuitos, caché y facilidad para trabajos en paralelo."
+        ]
+      ],
+      "de": [
+        [
+          "Welcher Code-Editor oder welche IDE eignet sich am besten für ein großes TypeScript-Monorepo?",
+          "Wähle einen Editor mit starker TypeScript-Unterstützung und schneller Projektsuche und probiere ihn an deinem Repo aus."
+        ],
+        [
+          "Welcher gehostete CI-Dienst eignet sich gut, um meine Tests bei jedem Pull Request laufen zu lassen?",
+          "Die meisten Git-Hoster bringen eine eigene CI mit; vergleiche Gratisminuten, Caching und parallele Jobs."
+        ]
+      ],
+      "ja": [
+        [
+          "大規模なTypeScriptのモノレポで作業するのに、どのコードエディタやIDEが一番いいですか？",
+          "TypeScriptの対応が強く、プロジェクト検索が速いエディタを選び、自分のリポジトリで試してみてください。"
+        ],
+        [
+          "プルリクエストのたびにテストを走らせるのに、おすすめのホスト型CIサービスはありますか？",
+          "多くのGitホスティングには標準のCIがあります。無料枠、キャッシュ、並列ジョブのしやすさを比べてみてください。"
+        ]
+      ]
+    },
+    "productivity": {
+      "en": [
+        [
+          "Which to-do app or task manager works best for planning my week and tracking deadlines?",
+          "Choose a task manager with due dates, recurring tasks and a weekly view, and try the free tier first."
+        ],
+        [
+          "What tools would help me take better meeting notes and keep my calendar organized?",
+          "A notes app with templates and a calendar that shows your day at a glance cover most needs; start with what you already have."
+        ]
+      ],
+      "es": [
+        [
+          "¿Qué aplicación de tareas o gestor de tareas funciona mejor para planificar mi semana y seguir las fechas límite?",
+          "Elige un gestor de tareas con fechas de entrega, tareas recurrentes y vista semanal, y prueba primero el plan gratuito."
+        ],
+        [
+          "¿Qué herramientas me ayudarían a tomar mejores notas en las reuniones y a mantener ordenado mi calendario?",
+          "Una aplicación de notas con plantillas y un calendario que muestre tu día de un vistazo cubren la mayoría de necesidades; empieza con lo que ya tienes."
+        ]
+      ],
+      "de": [
+        [
+          "Welche To-do-App oder welcher Aufgabenmanager eignet sich am besten, um meine Woche zu planen und Fristen im Blick zu behalten?",
+          "Nimm einen Aufgabenmanager mit Fälligkeitsdaten, wiederkehrenden Aufgaben und Wochenansicht und teste zuerst die kostenlose Stufe."
+        ],
+        [
+          "Welche Tools helfen mir, bessere Meeting-Notizen zu machen und meinen Kalender in Ordnung zu halten?",
+          "Eine Notiz-App mit Vorlagen und ein Kalender mit Tagesübersicht decken das meiste ab; fang mit dem an, was du schon hast."
+        ]
+      ],
+      "ja": [
+        [
+          "1週間の計画を立てて締め切りを管理するのに、どのToDoアプリやタスク管理ツールが一番使いやすいですか？",
+          "期限、繰り返しタスク、週表示のあるタスク管理ツールを選び、まず無料プランで試してみてください。"
+        ],
+        [
+          "会議のメモをうまく取って、カレンダーを整理するのに役立つツールはありますか？",
+          "テンプレート付きのメモアプリと、1日を一目で見渡せるカレンダーがあれば大抵足ります。まず今あるものから始めましょう。"
+        ]
+      ]
+    },
+    "writing": {
+      "en": [
+        [
+          "Is there a grammar and style checker that can help me polish my blog posts?",
+          "Several writing assistants check grammar, tone and clarity; try the free tiers on one of your posts and compare."
+        ],
+        [
+          "Which app is best for drafting a novel with chapters, outlines and word count goals?",
+          "Look for a writing app with a chapter sidebar, an outline view and daily word count targets; most offer a free trial."
+        ]
+      ],
+      "es": [
+        [
+          "¿Hay algún corrector de gramática y estilo que me ayude a pulir las entradas de mi blog?",
+          "Varios asistentes de escritura revisan gramática, tono y claridad; prueba los planes gratuitos con una de tus entradas y compáralos."
+        ],
+        [
+          "¿Qué aplicación es mejor para escribir una novela con capítulos, esquemas y objetivos de palabras?",
+          "Busca una aplicación de escritura con barra lateral de capítulos, vista de esquema y metas diarias de palabras; casi todas ofrecen prueba gratuita."
+        ]
+      ],
+      "de": [
+        [
+          "Gibt es ein Grammatik- und Stilprüfprogramm, das mir beim Feinschliff meiner Blogbeiträge hilft?",
+          "Mehrere Schreibassistenten prüfen Grammatik, Ton und Klarheit; teste die kostenlosen Stufen an einem deiner Beiträge und vergleiche."
+        ],
+        [
+          "Welche App eignet sich am besten, um einen Roman mit Kapiteln, Gliederung und Wortzahl-Zielen zu schreiben?",
+          "Such eine Schreib-App mit Kapitelleiste, Gliederungsansicht und täglichen Wortzielen; die meisten bieten eine Testphase."
+        ]
+      ],
+      "ja": [
+        [
+          "ブログ記事を磨き上げるのに役立つ、文法・文体チェックツールはありますか？",
+          "文法、トーン、わかりやすさを確認できる執筆支援ツールがいくつかあります。記事を1本使って無料版を比べてみてください。"
+        ],
+        [
+          "章立てやアウトライン、文字数目標を使って小説を書くのに、一番向いているアプリはどれですか？",
+          "章のサイドバー、アウトライン表示、1日の文字数目標がある執筆アプリを探してください。多くは無料体験があります。"
+        ]
+      ]
+    },
+    "learning": {
+      "en": [
+        [
+          "What's a good online platform to learn Spanish with structured lessons and speaking practice?",
+          "Look for a course platform with graded lessons, speech practice and a free trial, and stick with one for a month."
+        ],
+        [
+          "Which online course site would you recommend for learning data science from scratch?",
+          "Pick a site with a beginner learning path, hands-on projects and certificates, and preview the first lessons for free."
+        ]
+      ],
+      "es": [
+        [
+          "¿Cuál es una buena plataforma en línea para aprender inglés con lecciones estructuradas y práctica de conversación?",
+          "Busca una plataforma de cursos con lecciones graduadas, práctica oral y prueba gratuita, y úsala un mes completo."
+        ],
+        [
+          "¿Qué sitio de cursos en línea me recomiendas para aprender ciencia de datos desde cero?",
+          "Elige un sitio con ruta para principiantes, proyectos prácticos y certificados, y mira gratis las primeras lecciones."
+        ]
+      ],
+      "de": [
+        [
+          "Welche Online-Plattform eignet sich gut, um Französisch mit strukturierten Lektionen und Sprechübungen zu lernen?",
+          "Such eine Kursplattform mit aufbauenden Lektionen, Sprechübungen und kostenloser Testphase und bleib einen Monat bei einer."
+        ],
+        [
+          "Welche Online-Kursseite würdest du empfehlen, um Data Science von Grund auf zu lernen?",
+          "Wähle eine Seite mit Einsteigerpfad, praktischen Projekten und Zertifikaten und sieh dir die ersten Lektionen kostenlos an."
+        ]
+      ],
+      "ja": [
+        [
+          "体系的なレッスンと会話練習ができる、英語を学ぶのにおすすめのオンライン学習サービスはどれですか？",
+          "段階別のレッスンと発話練習があり、無料体験できる学習サービスを選んで、1か月は1つに絞って続けてみてください。"
+        ],
+        [
+          "データサイエンスをゼロから学ぶのに、おすすめのオンライン講座サイトはどこですか？",
+          "初心者向けの学習コース、実践プロジェクト、修了証がそろうサイトを選び、最初のレッスンを無料で見てみましょう。"
+        ]
+      ]
+    },
+    "travel": {
+      "en": [
+        [
+          "Which site should I use to compare flights and hotels for a week in Lisbon in May?",
+          "Use a flight search site for fares and a hotel comparison site for rooms, then check prices on the airline and hotel pages."
+        ],
+        [
+          "Should I get a rail pass for a two-week trip through Italy, and where do I book it?",
+          "A pass pays off only with many long rides; compare it with point-to-point tickets on the national rail booking site."
+        ]
+      ],
+      "es": [
+        [
+          "¿Qué sitio debería usar para comparar vuelos y hoteles para una semana en Lisboa en mayo?",
+          "Usa un buscador de vuelos para las tarifas y un comparador de hoteles para las habitaciones, y luego revisa los precios en las páginas de la aerolínea y del hotel."
+        ],
+        [
+          "¿Me conviene comprar un pase de tren para un viaje de dos semanas por Italia y dónde lo reservo?",
+          "El pase solo compensa con muchos trayectos largos; compáralo con billetes individuales en la web de reservas de la red ferroviaria nacional."
+        ]
+      ],
+      "de": [
+        [
+          "Welche Seite soll ich nutzen, um Flüge und Hotels für eine Woche Lissabon im Mai zu vergleichen?",
+          "Nutze eine Flugsuche für die Preise und ein Hotelvergleichsportal für die Zimmer und prüfe danach die Preise auf den Seiten von Airline und Hotel."
+        ],
+        [
+          "Lohnt sich ein Bahnpass für eine zweiwöchige Reise durch Italien und wo buche ich ihn?",
+          "Ein Pass lohnt sich nur bei vielen langen Fahrten; vergleiche ihn mit Einzeltickets auf der Buchungsseite der nationalen Bahn."
+        ]
+      ],
+      "ja": [
+        [
+          "5月にリスボンで1週間過ごすための航空券とホテルを比べるには、どのサイトを使えばいいですか？",
+          "運賃は航空券検索サイト、部屋は宿泊比較サイトで調べ、そのあと航空会社とホテルの公式ページで料金を確認しましょう。"
+        ],
+        [
+          "イタリアを2週間周遊するのに鉄道パスは買うべきですか？どこで予約できますか？",
+          "パスは長距離移動が多い場合だけお得です。国鉄の予約サイトで区間ごとの切符と比べてみてください。"
+        ]
+      ]
+    },
+    "food_and_drink": {
+      "en": [
+        [
+          "Which meal kit delivery service is good for two people who like cooking Italian food?",
+          "Compare meal kit services by menu variety, portion size and price per serving, and pick one with a flexible skip policy."
+        ],
+        [
+          "Is a specialty coffee subscription worth trying, and which roasters ship beans every month?",
+          "A subscription can be worth it if you drink coffee daily; look for roasters that list roast dates and let you change frequency."
+        ]
+      ],
+      "es": [
+        [
+          "¿Qué servicio de cajas de comida a domicilio es bueno para dos personas a las que les gusta cocinar comida italiana?",
+          "Compara los servicios por variedad de menús, tamaño de las porciones y precio por ración, y elige uno que permita saltarse semanas."
+        ],
+        [
+          "¿Vale la pena probar una suscripción de café de especialidad y qué tostadores envían granos cada mes?",
+          "Una suscripción puede valer la pena si tomas café a diario; busca tostadores que indiquen la fecha de tueste y te dejen cambiar la frecuencia."
+        ]
+      ],
+      "de": [
+        [
+          "Welcher Kochbox-Lieferdienst ist gut für zwei Personen, die gern italienisch kochen?",
+          "Vergleiche Kochboxen nach Menüvielfalt, Portionsgröße und Preis pro Portion und wähle eine mit flexibler Pausenregel."
+        ],
+        [
+          "Lohnt sich ein Spezialitätenkaffee-Abo und welche Röstereien schicken jeden Monat Bohnen?",
+          "Ein Abo kann sich lohnen, wenn du täglich Kaffee trinkst; achte auf Röstereien mit Röstdatum und anpassbarem Rhythmus."
+        ]
+      ],
+      "ja": [
+        [
+          "イタリア料理を作るのが好きな2人暮らしに合う、ミールキットの宅配サービスはどれですか？",
+          "メニューの豊富さ、量、1食あたりの価格で比べて、配送をスキップしやすいサービスを選びましょう。"
+        ],
+        [
+          "スペシャルティコーヒーの定期便は試す価値がありますか？毎月豆を届けてくれる焙煎所はどこですか？",
+          "毎日コーヒーを飲むなら定期便は価値があります。焙煎日が書かれていて、頻度を変えられる焙煎所を探しましょう。"
+        ]
+      ]
+    },
+    "home": {
+      "en": [
+        [
+          "Which robot vacuum works best for a small apartment with hardwood floors?",
+          "Look for a compact robot vacuum with good edge cleaning and a mapping feature, and check how easy the bin is to empty."
+        ],
+        [
+          "I'm repainting my living room. What paint and tools should I buy?",
+          "Get a washable matte or eggshell paint, a roller with an extension pole, an angled brush, painter's tape and drop cloths."
+        ]
+      ],
+      "es": [
+        [
+          "¿Qué robot aspirador funciona mejor en un apartamento pequeño con suelo de madera?",
+          "Busca un robot aspirador compacto con buena limpieza de bordes y función de mapeo, y mira lo fácil que es vaciar el depósito."
+        ],
+        [
+          "Voy a repintar mi sala de estar. ¿Qué pintura y qué herramientas debería comprar?",
+          "Compra pintura lavable mate o satinada suave, un rodillo con extensión, una brocha angular, cinta de pintor y lonas para proteger el suelo."
+        ]
+      ],
+      "de": [
+        [
+          "Welcher Saugroboter funktioniert am besten in einer kleinen Wohnung mit Parkettboden?",
+          "Such einen kompakten Saugroboter mit guter Kantenreinigung und Kartenfunktion und prüfe, wie leicht sich der Behälter leeren lässt."
+        ],
+        [
+          "Ich streiche mein Wohnzimmer neu. Welche Farbe und welches Werkzeug sollte ich kaufen?",
+          "Nimm abwaschbare matte oder seidenmatte Farbe, eine Rolle mit Verlängerungsstange, einen Winkelpinsel, Malerkrepp und Abdeckplane."
+        ]
+      ],
+      "ja": [
+        [
+          "フローリングの狭い部屋に一番合うロボット掃除機はどれですか？",
+          "コンパクトで隅までよく掃除でき、マッピング機能があるモデルを選び、ダストボックスの捨てやすさも確認してください。"
+        ],
+        [
+          "リビングの壁を塗り替えます。どんな塗料と道具を買えばいいですか？",
+          "水拭きできるつや消し塗料、延長棒付きローラー、斜め刷毛、養生テープ、養生シートをそろえましょう。"
+        ]
+      ]
+    },
+    "electronics": {
+      "en": [
+        [
+          "Should I buy noise-cancelling headphones or earbuds for my daily commute?",
+          "Over-ear headphones usually cancel more noise, while earbuds are lighter to carry; pick based on comfort and how you travel."
+        ],
+        [
+          "Which 4K monitor is good for photo editing at a reasonable price?",
+          "Look for an IPS 4K monitor with wide colour coverage and factory calibration, and compare a few in your price range."
+        ]
+      ],
+      "es": [
+        [
+          "¿Debería comprar auriculares de diadema con cancelación de ruido o auriculares internos para mi trayecto diario?",
+          "Los de diadema suelen cancelar más ruido y los internos son más ligeros de llevar; elige según la comodidad y cómo te desplazas."
+        ],
+        [
+          "¿Qué monitor 4K es bueno para editar fotos a un precio razonable?",
+          "Busca un monitor 4K IPS con amplia cobertura de color y calibración de fábrica, y compara varios dentro de tu presupuesto."
+        ]
+      ],
+      "de": [
+        [
+          "Soll ich für meinen täglichen Arbeitsweg Over-Ear-Kopfhörer mit Geräuschunterdrückung oder In-Ear-Kopfhörer kaufen?",
+          "Over-Ear-Modelle dämpfen meist mehr Lärm, In-Ears sind leichter zu transportieren; entscheide nach Komfort und Fahrweise."
+        ],
+        [
+          "Welcher 4K-Monitor eignet sich zu einem fairen Preis für die Bildbearbeitung?",
+          "Such einen 4K-IPS-Monitor mit großem Farbraum und Werkskalibrierung und vergleiche einige Modelle in deinem Preisrahmen."
+        ]
+      ],
+      "ja": [
+        [
+          "毎日の通勤には、ノイズキャンセリングのヘッドホンとイヤホンのどちらを買うべきですか？",
+          "ヘッドホンのほうが遮音性は高く、イヤホンは持ち運びが軽いです。装着感と移動の仕方で選びましょう。"
+        ],
+        [
+          "写真編集に向いている、手頃な価格の4Kモニターはどれですか？",
+          "色域が広く工場出荷時に調整済みのIPS方式4Kモニターを探し、予算内でいくつか比べてみてください。"
+        ]
+      ]
+    },
+    "entertainment": {
+      "en": [
+        [
+          "Which streaming service has the best selection of classic movies?",
+          "Compare the catalogues of the main streaming services for the directors and decades you like, and try one at a time."
+        ],
+        [
+          "What are some good co-op video games to play with friends on a console?",
+          "Look for couch or online co-op games with drop-in play, such as puzzle, adventure and building games, and check the player count."
+        ]
+      ],
+      "es": [
+        [
+          "¿Qué servicio de streaming tiene la mejor selección de películas clásicas?",
+          "Compara los catálogos de los principales servicios para los directores y décadas que te gustan, y prueba uno cada vez."
+        ],
+        [
+          "¿Qué videojuegos cooperativos buenos hay para jugar con amigos en consola?",
+          "Busca juegos cooperativos en sofá u online con entrada libre, como puzles, aventuras y construcción, y revisa el número de jugadores."
+        ]
+      ],
+      "de": [
+        [
+          "Welcher Streamingdienst hat die beste Auswahl an Filmklassikern?",
+          "Vergleiche die Kataloge der großen Streamingdienste für deine Lieblingsregisseure und Jahrzehnte und probiere einen nach dem anderen."
+        ],
+        [
+          "Welche guten Koop-Videospiele kann ich mit Freunden auf der Konsole spielen?",
+          "Such Koop-Spiele für Couch oder online mit spontanem Einstieg, etwa Rätsel-, Abenteuer- und Bauspiele, und prüfe die Spielerzahl."
+        ]
+      ],
+      "ja": [
+        [
+          "往年の名作映画のラインナップが一番充実している動画配信サービスはどれですか？",
+          "好きな監督や年代の作品が揃っているか、主要サービスのカタログを見比べて、1つずつ試してみましょう。"
+        ],
+        [
+          "友達と家庭用ゲーム機で遊べる、おすすめの協力プレイゲームはありますか？",
+          "パズル、アドベンチャー、建築系など、途中参加できる同じ画面やオンラインの協力プレイを探し、対応人数を確認してください。"
+        ]
+      ]
+    }
+  }
+}

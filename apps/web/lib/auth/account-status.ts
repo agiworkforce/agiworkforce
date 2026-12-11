@@ -1,3 +1,5 @@
+import type { AccountDenialReason } from '@agiworkforce/cloud-contracts';
+
 export const ACCOUNT_STATUSES = [
   'active',
   'locked',
@@ -10,7 +12,7 @@ export const ACCOUNT_STATUSES = [
 
 export type AccountStatus = (typeof ACCOUNT_STATUSES)[number];
 
-export type AccountDenialReason = 'locked' | 'recovery' | 'suspended' | 'deleted';
+export type { AccountDenialReason };
 
 export interface AccountAccessAllowed {
   allowed: true;
@@ -38,6 +40,12 @@ export const ACCOUNT_DENIAL_NOTICE: Readonly<Record<AccountDenialReason, Account
   recovery: { title: 'Finish recovering this account', action: 'Continue recovery' },
   suspended: { title: 'This account is suspended', action: 'Appeal this suspension' },
   deleted: { title: 'This account has been deleted', action: 'Back to sign-in' },
+};
+
+/** A reason this build does not know yet still gets a heading and a way to help. */
+export const UNRECOGNISED_DENIAL_NOTICE: AccountDenialNotice = {
+  title: 'This account can’t be used right now',
+  action: 'Get help',
 };
 
 export type AccountAccessDecision = AccountAccessAllowed | AccountAccessDenied;

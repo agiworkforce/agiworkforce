@@ -1,6 +1,7 @@
 import 'server-only';
 
 import { randomUUID } from 'node:crypto';
+import { isMissingRelation } from '@/lib/ads/missing-relation';
 import { getNeonDb } from '@/lib/server/neon-db';
 import { readBillingOwnerRow, resolveBillingCustomerId } from '@/lib/server/billing-owner-row';
 import { logger } from '@/lib/logger';
@@ -42,7 +43,16 @@ export const USER_SCOPED_TABLES: ReadonlyArray<{
   alsoColumn?: string;
   /** The key inside a jsonb `column` that holds the person's id. */
   jsonKey?: string;
+  /**
+   * The table arrives with a migration that may not be applied where this code runs: a missing
+   * table holds nothing of the person, so it counts as disposed. Only the ads tables are marked.
+   */
+  absentUntilMigrated?: true;
 }> = [
+  { table: 'ad_events', column: 'user_id', absentUntilMigrated: true },
+  { table: 'ad_decisions', column: 'user_id', absentUntilMigrated: true },
+  { table: 'ad_turn_facts', column: 'user_id', absentUntilMigrated: true },
+  { table: 'ad_preferences', column: 'user_id', absentUntilMigrated: true },
   { table: 'user_agent_threads', column: 'user_id' },
   { table: 'retrieval_chunks', column: 'user_id' },
   { table: 'retrieval_documents', column: 'user_id' },
@@ -387,6 +397,10 @@ export const UNDELETED_USER_TABLES: Readonly<Record<string, string>> = {
   identities:
     'Cascades from profiles (0174). The provider-subject mapping is owner-only, so no scoped delete could reach it.',
   website_auto_economy_trial_usage: 'Cascades from profiles.',
+  staff_roles:
+    'Cascades from profiles (0470). granted_by and revoked_by name the platform operator who acted, not the subject, and stay as text; the grant itself stays in security_audit_logs.',
+  staff_limit_usage: 'Cascades from profiles (0470).',
+  test_accounts: 'Cascades from profiles (0470).',
   web_push_subscriptions: 'Cascades from profiles.',
   admin_account_actions:
     'Cascades from profiles on user_id (0405). requested_by_user_id is the platform operator who acted, not the subject; the action itself stays in security_audit_logs.',
@@ -1141,7 +1155,7 @@ export async function eraseUserAccountData(
       }
     }
 
-    for (const { table, column, alsoColumn, jsonKey } of USER_SCOPED_TABLES) {
+    for (const { table, column, alsoColumn, jsonKey, absentUntilMigrated } of USER_SCOPED_TABLES) {
       if (table === PROFILE_TABLE) continue;
       const chatFileTable = chatFileTableOutcome(chatFiles, table);
       if (chatFileTable !== undefined) {
@@ -1181,6 +1195,12 @@ export async function eraseUserAccountData(
           retainExportJobs ? { deleted: false, retainedForRetry: true } : { deleted: true },
         );
       } catch (error) {
+        // An ads table that is not there yet (the code shipped before migration 0469) holds
+        // nothing of this person: it is disposed. Any other error still keeps the erasure open.
+        if (absentUntilMigrated && isMissingRelation(error, table)) {
+          recordTableOutcome(tables, table, { deleted: true });
+          continue;
+        }
         recordTableOutcome(tables, table, {
           deleted: false,
           error: error instanceof Error ? error.message : String(error),

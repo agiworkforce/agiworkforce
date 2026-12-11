@@ -8,6 +8,8 @@ import { chooseOutputStyle, outputStyleInput } from './outputStyles';
 import { createHash } from 'node:crypto';
 import { ContextResolutionCache, settingsWithholdReason } from '../../data/contextExclusion';
 import { codeBlockTargetRefusal } from '../../platform/codeBlockTarget';
+import { placeCodeBlock } from '../../platform/codeBlockPlacement';
+import { getModelMetrics } from '../model-picker/modelMetrics';
 import * as path from 'node:path';
 import { realpath } from 'node:fs/promises';
 import { resolveContained } from '@agiworkforce/utils/path-containment';
@@ -113,6 +115,7 @@ import {
   resolveTier,
 } from '../../integrations/tierResolver';
 import { RETRY_LAST_MESSAGE_COMMAND, type ChatTurn } from '../chat/retry';
+import { TurnTextJoiner } from '../chat/turnTextJoiner';
 import {
   getActiveWorkspaceFolder,
   getActiveWorkspaceFolderSync,
@@ -359,6 +362,7 @@ export type WebviewToExtMessage =
   | { type: 'manageWorkspaceTrust' }
   | { type: 'retryRuntime' }
   | { type: 'installCli' }
+  | { type: 'retryStoppedTurn' }
   | { type: 'cancel' }
   | { type: 'fileSearch'; payload: { query: string } }
   | { type: 'setMode'; payload: { mode: AgentMode; editAutomatically?: true } }
@@ -555,6 +559,7 @@ export type ExtToWebviewMessage =
           index?: number;
           rating?: AnswerRating;
           bookmarked?: boolean;
+          stopped?: true;
           turnId?: string;
           sentContext?: SentContext[];
         }>;
@@ -577,6 +582,7 @@ export type ExtToWebviewMessage =
             index?: number;
             rating?: AnswerRating;
             bookmarked?: boolean;
+            stopped?: true;
             turnId?: string;
             sentContext?: SentContext[];
           }>;
@@ -1091,6 +1097,8 @@ export class ChatStateManager {
    * after the stopped reply it would start a new answer with no header.
    */
   private readonly _interruptedTurns = new Set<string>();
+  private readonly _turnStartedAt = new Map<string, number>();
+  private _textJoiner?: { turnId: string; joiner: TurnTextJoiner };
   private readonly _pendingWritesByToolCall = new Map<
     string,
     { turnId: string; filePath: string }
@@ -1518,6 +1526,11 @@ export class ChatStateManager {
 
       case 'installCli': {
         await vscode.commands.executeCommand('agi-workforce.installCli');
+        break;
+      }
+
+      case 'retryStoppedTurn': {
+        await vscode.commands.executeCommand(RETRY_LAST_MESSAGE_COMMAND);
         break;
       }
 
@@ -2294,17 +2307,17 @@ export class ChatStateManager {
           this._post({ type: 'diffProposalFailed', payload: { message: refusal } });
           break;
         }
-        const selection = editor.selection;
-        const range = selection.isEmpty
-          ? new vscode.Range(editor.selection.active, editor.selection.active)
-          : selection;
-        const originalText = selection.isEmpty ? '' : editor.document.getText(selection);
+        const proposal = proposedPlacement(editor, code);
 
         try {
           const filePath = vscode.workspace.asRelativePath(editor.document.uri);
-          const session = this._diffDecorationProvider.showDiff(editor, originalText, code, range, {
-            filePath,
-          });
+          const session = this._diffDecorationProvider.showDiff(
+            editor,
+            proposal.originalText,
+            proposal.newText,
+            proposal.range,
+            { filePath },
+          );
           this._post({
             type: 'diffProposed',
             payload: {
@@ -3141,6 +3154,10 @@ export class ChatStateManager {
         isUiSettled: () => uiSettled,
       };
       this._post({ type: 'turnResumed' });
+      this._textJoiner = {
+        turnId: active.turnId,
+        joiner: new TurnTextJoiner(active.partialResponse),
+      };
       if (active.partialResponse !== '') {
         this._post({ type: 'token', payload: { text: active.partialResponse } });
       }
@@ -3417,7 +3434,13 @@ export class ChatStateManager {
       this._postError(t('chatError.signInToRun'), SIGN_IN_REFUSAL, refusedSend);
       return;
     }
-    this._postError(t('chatNotice.modelNotOnPlan'), PLAN_REFUSAL, refusedSend);
+    this._postError(
+      DEVELOPER_ACCESS_PLAN_LABEL === undefined
+        ? t('chatNotice.modelNotOnPlan')
+        : `This model needs ${DEVELOPER_ACCESS_PLAN_LABEL} or above. Upgrade, or use your own key or a local model.`,
+      PLAN_REFUSAL,
+      refusedSend,
+    );
   }
 
   async pushUsageMeter(shouldPost: () => boolean = () => true): Promise<void> {
@@ -5508,6 +5531,7 @@ export class ChatStateManager {
         const { turn } = startOutcome;
         thread.model = requestedModel;
         activeTurnId = turn.id;
+        this._rememberTurnStart(turn.id);
         const active: NonNullable<ChatStateManager['_activeTurn']> = {
           threadId: thread.id,
           turnId: turn.id,
@@ -6309,8 +6333,11 @@ export class ChatStateManager {
         answerRatingId(summary.id, message.text),
       );
       const digest = message.index === undefined ? undefined : bookmarks.get(message.index);
+      const { text: shownText, stopped } = splitStoppedMarker(message.text);
       return {
         ...message,
+        text: shownText,
+        ...(stopped ? { stopped: true as const } : {}),
         ...(rating === undefined ? {} : { rating }),
         ...(digest !== undefined && digest === replyDigest(message.text)
           ? { bookmarked: true }
@@ -6324,7 +6351,7 @@ export class ChatStateManager {
       trustMode,
       ...(summary.provider === undefined ? {} : { provider: summary.provider }),
       transcriptTruncated: response.transcriptTruncated,
-      ...(summary.status === 'failed'
+      ...(summary.status === 'failed' && !endsWithStoppedMarker(messages)
         ? { stoppedTurnNotice: t('chatNotice.storedTurnStopped') }
         : {}),
       messages,
@@ -6532,7 +6559,8 @@ export class ChatStateManager {
     const shown = this._loadedConversation;
     if (
       response.thread.updatedAt === thread.updatedAt &&
-      (response.thread.status === 'failed') === Boolean(shown?.stoppedTurnNotice)
+      (response.thread.status === 'failed') ===
+        (Boolean(shown?.stoppedTurnNotice) || shown?.messages.at(-1)?.stopped === true)
     ) {
       return;
     }
@@ -6604,6 +6632,27 @@ export class ChatStateManager {
     }
   }
 
+  private _rememberTurnStart(turnId: string): void {
+    this._turnStartedAt.set(turnId, Date.now());
+    if (this._turnStartedAt.size > 64) {
+      const oldest = this._turnStartedAt.keys().next().value;
+      if (oldest !== undefined) this._turnStartedAt.delete(oldest);
+    }
+  }
+
+  private _takeTurnElapsed(turnId: string): number | undefined {
+    const startedAt = this._turnStartedAt.get(turnId);
+    this._turnStartedAt.delete(turnId);
+    return startedAt === undefined ? undefined : Math.max(0, Date.now() - startedAt);
+  }
+
+  private _textJoinerFor(turnId: string): TurnTextJoiner {
+    if (this._textJoiner?.turnId !== turnId) {
+      this._textJoiner = { turnId, joiner: new TurnTextJoiner() };
+    }
+    return this._textJoiner.joiner;
+  }
+
   private _foldAgentEvent(envelope: AgentEventEnvelope): boolean {
     const previous = this._agentActivity;
     const next = applyAgentActivityEvent(previous, envelope);
@@ -6645,7 +6694,11 @@ export class ChatStateManager {
     const servedModel = this._servedModelByTurn.get(event.turnId);
     this._servedModelByTurn.delete(event.turnId);
     this._clearTurnWrites(event.turnId);
+    const elapsedMs = this._takeTurnElapsed(event.turnId);
     if (event.type === 'turn_completed') {
+      if (elapsedMs !== undefined) {
+        getModelMetrics().recordRequest(servedModel ?? Config.model(), elapsedMs);
+      }
       recordCompletedTurnUsage(this._secrets, {
         model: servedModel ?? Config.model(),
         inputTokens: event.inputTokens,
@@ -6682,7 +6735,10 @@ export class ChatStateManager {
     }
     if (event.type === 'output_delta') {
       if (this._interruptedTurns.has(event.turnId)) return;
-      this._post({ type: 'token', payload: { text: event.delta } });
+      this._post({
+        type: 'token',
+        payload: { text: this._textJoinerFor(event.turnId).next(event.delta) },
+      });
       return;
     }
     if (event.type === 'turn_model') {
@@ -6749,6 +6805,7 @@ export class ChatStateManager {
       return;
     }
     if (event.type === 'tool_execution_start') {
+      this._textJoinerFor(event.turnId).noteActivity();
       this._noteWriteAttempt(event.turnId, event.toolCallId, event.name, event.input);
       const plan = event.name === 'update_plan' ? parsePlanVisualization(event.input) : undefined;
       if (plan !== undefined) {
@@ -6936,6 +6993,8 @@ export class ChatStateManager {
           catalogContextWindow(resolvedModel),
         );
       }
+      const elapsedMs = this._takeTurnElapsed(event.turnId);
+      if (elapsedMs !== undefined) getModelMetrics().recordRequest(resolvedModel, elapsedMs);
       recordCompletedTurnUsage(this._secrets, {
         model: resolvedModel,
         inputTokens: event.inputTokens,
@@ -6950,6 +7009,7 @@ export class ChatStateManager {
       return;
     }
     if (event.type === 'turn_interrupted') {
+      this._turnStartedAt.delete(event.turnId);
       this._interruptedTurns.add(event.turnId);
       if (this._interruptedTurns.size > 64) {
         const oldest = this._interruptedTurns.values().next().value;
@@ -6964,6 +7024,7 @@ export class ChatStateManager {
     }
     this._expirePendingApprovals(event.turnId);
     this._servedModelByTurn.delete(event.turnId);
+    this._turnStartedAt.delete(event.turnId);
     this._clearTurnWrites(event.turnId);
     if (event.failure !== undefined && event.failure !== null) {
       this._recoveryHref = safeRecoveryHref(event.failure.recoveryHref);
@@ -6982,7 +7043,8 @@ export class ChatStateManager {
   private _cancelBeforeTurnStart(): boolean {
     if (!this._cancelRequested) return false;
     this._cancelRequested = false;
-    this._post({ type: 'done' });
+    // The person pressed Stop before the turn left the extension; say so.
+    this._post({ type: 'done', payload: { stopped: true } });
     return true;
   }
 
@@ -7038,6 +7100,72 @@ function resumeStatusError(thread: ThreadSummary): string | undefined {
 
 function unknownBoundaryMessage(): string {
   return t('chatNotice.unverifiedBoundary');
+}
+
+/**
+ * The runtime ends a turn that was stopped, or cut off by a reload, with a
+ * literal "[stopped]" line so the stored history stays well formed. That is a
+ * marker for the transcript, not something the assistant said.
+ */
+export function splitStoppedMarker(text: string): { text: string; stopped: boolean } {
+  const match = /(?:^|\n)\[stopped\]\s*$/u.exec(text);
+  if (match === null) return { text, stopped: false };
+  return { text: text.slice(0, match.index).trimEnd(), stopped: true };
+}
+
+interface ProposedPlacement {
+  range: vscode.Range;
+  originalText: string;
+  newText: string;
+}
+
+/**
+ * Applying a block with text selected is not always "replace the selection": a
+ * method pasted over a selected class would delete the class. The block goes
+ * where it belongs in the selection, or after it as an insertion to review.
+ */
+function proposedPlacement(editor: vscode.TextEditor, code: string): ProposedPlacement {
+  const { selection, document } = editor;
+  if (selection.isEmpty) {
+    return {
+      range: new vscode.Range(selection.active, selection.active),
+      originalText: '',
+      newText: code,
+    };
+  }
+  const firstLine = selection.start.line;
+  const lastLine =
+    selection.end.character === 0 && selection.end.line > firstLine
+      ? selection.end.line - 1
+      : selection.end.line;
+  // A selection inside one line is the text the person chose to replace.
+  if (lastLine === firstLine) {
+    return { range: selection, originalText: document.getText(selection), newText: code };
+  }
+  const lines: string[] = [];
+  for (let line = firstLine; line <= lastLine; line++) lines.push(document.lineAt(line).text);
+
+  const wholeDocument = firstLine === 0 && lastLine >= document.lineCount - 1;
+  const placement = placeCodeBlock(lines, code, wholeDocument);
+  if (placement.kind === 'replace-lines') {
+    const range = new vscode.Range(
+      firstLine + placement.startLine,
+      0,
+      firstLine + placement.endLine,
+      lines[placement.endLine]?.length ?? 0,
+    );
+    return { range, originalText: document.getText(range), newText: placement.newText };
+  }
+  if (placement.kind === 'insert') {
+    const end = new vscode.Position(lastLine, lines.at(-1)?.length ?? 0);
+    return { range: new vscode.Range(end, end), originalText: '', newText: `\n${code}` };
+  }
+  return { range: selection, originalText: document.getText(selection), newText: code };
+}
+
+function endsWithStoppedMarker(messages: ReadonlyArray<{ role: string }>): boolean {
+  const last = messages.at(-1);
+  return last !== undefined && 'stopped' in last && last.stopped === true;
 }
 
 function normalizeTranscriptMessages(

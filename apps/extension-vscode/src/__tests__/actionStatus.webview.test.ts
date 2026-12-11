@@ -6,7 +6,7 @@ import { toolCallStatusLabel } from '@agiworkforce/types';
 import { getWebviewContent } from '../features/sidebar-webview/webviewContent';
 import { vscodeApiStub } from './vscodeApiStub';
 
-function boot(): void {
+function boot(postMessage: (message: unknown) => unknown = vi.fn()): void {
   const html = getWebviewContent(
     {
       cspSource: 'vscode-webview://mock',
@@ -25,7 +25,7 @@ function boot(): void {
   document.body.innerHTML = parsed.body.innerHTML;
   Object.defineProperty(globalThis, 'acquireVsCodeApi', {
     configurable: true,
-    value: () => vscodeApiStub({ postMessage: vi.fn() }),
+    value: () => vscodeApiStub({ postMessage }),
   });
   const inline = Array.from(parsed.querySelectorAll('script')).find((script) =>
     script.textContent?.includes('acquireVsCodeApi()'),
@@ -67,6 +67,91 @@ describe('sidebar action status', () => {
     const note = document.querySelector('.message.assistant .message-stopped');
     expect(note?.textContent).toBe('Response stopped.');
     expect(note?.getAttribute('role')).toBe('status');
+  });
+
+  it('marks a stop that came before the first word and offers Retry', () => {
+    const send = vi.fn();
+    boot(send);
+    post({ type: 'done', payload: { stopped: true } });
+
+    const note = document.querySelector('.message.assistant .message-stopped');
+    expect(note?.textContent).toBe('Response stopped.');
+    document.querySelector<HTMLButtonElement>('.message-stopped-row button')?.click();
+    expect(send).toHaveBeenCalledWith(expect.objectContaining({ type: 'retryStoppedTurn' }));
+  });
+
+  it('marks one Stop once when the host reports it twice', () => {
+    boot();
+    post({ type: 'done', payload: { stopped: true } });
+    post({ type: 'done', payload: { stopped: true } });
+
+    expect(document.querySelectorAll('.message-stopped-row')).toHaveLength(1);
+    expect(document.querySelectorAll('.message.assistant')).toHaveLength(1);
+  });
+
+  it('marks one Stop once when text came first and the host reports it twice', () => {
+    boot();
+    post({ type: 'token', payload: { text: 'Partial answer' } });
+    post({ type: 'done', payload: { stopped: true } });
+    post({ type: 'done', payload: { stopped: true } });
+
+    expect(document.querySelectorAll('.message-stopped-row')).toHaveLength(1);
+  });
+
+  it('drops the Retry of a stopped turn once a new turn starts', () => {
+    boot();
+    post({ type: 'done', payload: { stopped: true } });
+    expect(document.querySelector('.message-stopped-row button')).not.toBeNull();
+
+    post({ type: 'turnResumed' });
+
+    expect(document.querySelector('.message-stopped-row')).not.toBeNull();
+    expect(document.querySelector('.message-stopped-row button')).toBeNull();
+  });
+
+  it('offers Retry only on the last stopped turn of a loaded conversation', () => {
+    boot();
+    post({
+      type: 'conversationLoaded',
+      payload: {
+        threadId: 'thread-1',
+        title: 'Cut off twice',
+        trustMode: 'byok',
+        transcriptTruncated: false,
+        messages: [
+          { role: 'user', text: 'First' },
+          { role: 'assistant', text: 'Partial', stopped: true },
+          { role: 'user', text: 'Second' },
+          { role: 'assistant', text: '', stopped: true },
+        ],
+      },
+    });
+
+    expect(document.querySelectorAll('.message-stopped-row')).toHaveLength(2);
+    expect(document.querySelectorAll('.message-stopped-row button')).toHaveLength(1);
+  });
+
+  it('shows a turn the runtime recorded as stopped as a stopped line, not as raw text', () => {
+    boot();
+    post({
+      type: 'conversationLoaded',
+      payload: {
+        threadId: 'thread-1',
+        title: 'Cut off',
+        trustMode: 'byok',
+        transcriptTruncated: false,
+        messages: [
+          { role: 'user', text: 'Run the tests' },
+          { role: 'assistant', text: '', stopped: true },
+        ],
+      },
+    });
+
+    expect(document.body.textContent).not.toContain('[stopped]');
+    expect(document.querySelector('.message.assistant .message-stopped')?.textContent).toBe(
+      'Response stopped.',
+    );
+    expect(document.querySelector('.message-stopped-row button')?.textContent).toBe('Retry');
   });
 
   it('does not mark an answer that finished', () => {

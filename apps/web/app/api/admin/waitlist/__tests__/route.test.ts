@@ -110,7 +110,12 @@ function answer(sql: string, params: unknown[]): Row[] {
   }
   if (sql.includes('public.waitlist')) {
     if (sql.includes('count(distinct user_id)')) {
-      return [{ people: new Set(db.upgradeRows.map((row) => row['user_id'])).size }];
+      const userIds = db.upgradeRows.map((row) => row['user_id']);
+      const withAccount = new Set(userIds.filter((id) => id != null)).size;
+      const withoutAccount = sql.includes('filter (where user_id is null)')
+        ? userIds.filter((id) => id == null).length
+        : 0;
+      return [{ people: withAccount + withoutAccount }];
     }
     if (sql.includes('group by 1')) {
       return countBy(
@@ -446,7 +451,13 @@ describe('GET /api/admin/waitlist', () => {
 });
 
 describe('upgrade demand is counted by the database, not over a page', () => {
-  function upgradeRow(n: number, userId: string, plan: string, interval: string, day: string) {
+  function upgradeRow(
+    n: number,
+    userId: string | null,
+    plan: string,
+    interval: string,
+    day: string,
+  ) {
     return {
       id: uuid(60 + n),
       user_id: userId,
@@ -503,6 +514,18 @@ describe('upgrade demand is counted by the database, not over a page', () => {
         { key: 'pricing', count: 2 },
       ]),
     );
+  });
+
+  it('counts each entry joined without an account as one person', async () => {
+    db.upgradeRows = [
+      upgradeRow(1, 'user_a', 'pro', 'monthly', '2026-10-05'),
+      upgradeRow(2, 'user_a', 'max_15x', 'monthly', '2026-10-05'),
+      upgradeRow(3, null, 'pro', 'monthly', '2026-10-04'),
+    ];
+
+    const response = await listGet(get('/api/admin/waitlist?list=upgrade&limit=1'));
+
+    expect(await response.json()).toMatchObject({ total: 3, people: 2 });
   });
 
   it('asks the database for each total instead of counting the rows it paged', async () => {

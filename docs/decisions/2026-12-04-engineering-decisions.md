@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Platform lead
-Last updated: 2026-12-06
+Last updated: 2026-12-07
 
 Decisions the lead settled during the founder's Free launch operation
 (`docs/work/engineering-org/README.md`) from research, the leaders' documented practice and
@@ -74,6 +74,10 @@ identifiers.
 
 ## E38 Each plan has a context cap; a full Free chat continues in a new chat with a summary
 
+- **Amended 2026-12-07** by D-2026-12-07-01 (`2026-12-07-founder-decisions.md`): on a model with a
+  long-context price step a Free chat follows the step, held to Basic's cap, in place of the flat
+  32,000; the card appears from four fifths of the budget and offers a new chat with a summary, a
+  blank new chat and Upgrade. The text below is the decision as first made.
 - **Decision.**
   - **The cap.** Every plan carries a per-chat context cap in the billing catalog
     (`chatContext` in `BillingPlanProductLimits`, `packages/contracts/types/src/billing-catalog.ts`):
@@ -339,3 +343,24 @@ identifiers.
   decision record yet, so the CLI first-run list, the desktop picker grouping and the mobile picker
   chips wait on it. Tracked as DESKTOP-USAGE-PANE-WORDING-01, CHAT-MODEL-PICKER-SELECTED-HIDDEN-01,
   CLI-MANAGED-DEFAULT-MODEL-PLAN-01 and MOBILE-PICKER-SEARCH-CHIPS-SMALL-LIST-01.
+
+## E54 Request admission keeps the documented fail-open for the workspace lockdown
+
+- **Decision.** The incident lockdown check on request admission (`assertTenantNotLockedDown`,
+  `isTenantLockedDown` and the workspace lookup in `assertWorkspaceNotLockedDown`) fails open: an
+  unreadable override table or a failed or slow workspace lookup admits the request and is logged.
+  Fail-closed stays where an irreversible path depends on the state: organization erasure creates
+  the lockdown override before it deletes anything and stops, with the workspace retained, when it
+  cannot (`lockdownTenantForErasure`).
+- **Basis.** `docs/architecture/auth-and-authorization.md` (the gates' failure modes, "Fail open by
+  design") and the header of `apps/web/lib/feature-flags/tenant-lockdown.ts` state that the switch
+  may only take a workspace down deliberately. Failing closed would turn a flag-store outage or a
+  2-second workspace lookup into a 503 for every authenticated account, personal Free accounts with
+  no workspace included, to guard against a manual operator action on one workspace. The strict
+  `failClosed` read stays in the flag store for the consumers that need it. Founder-vetoable lead
+  decision: if the founder prefers a closed gate, the change is the `failClosed` option in
+  `isTenantLockedDown` plus a bounded retry on the workspace lookup, with the document and its two
+  pinning tests in `api-auth.test.ts` changed in the same commit.
+- **Consequence.** During a flag-store outage an operator-locked workspace is not refused until the
+  store is readable again; the outage is logged at error level by the flag store and each failed
+  or timed-out workspace lookup at warning level. Tracked as WEB-WORKSPACE-ERASURE-LOCKDOWN-01.

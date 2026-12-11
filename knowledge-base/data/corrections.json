@@ -751,49 +751,315 @@
     }
    ]
   },
-  "20-features/051-voice-agent-builder-and-telephony-extensions/F051-02-knowledge-sources-and-tools-for-a-voice-agent.md": {
-   "why": "refuseUnsafeUpload was deleted; the files and skills routes call refuseUnsafeWholeUpload on the result of scanUploadBytes (AUDIT-UPLOAD-REFUSE-UNSAFE-STALE-REFS-01)",
+  "20-features/003-authentication-and-onboarding-screens/F003-07-two-step-sign-in-and-recovery-codes.md": {
+   "why": "Security-fix edits of e520c80d94 carried into the data; line numbers and migration facts re-checked against the code",
    "hunks": [
     {
      "from": [
-      "| Unsafe upload (neighbour) | refuseUnsafeUpload blocks it on the files route. | apps/web/app/api/custom-agents/[id]/files/route.ts |"
+      "- Recovery submit: always the same quiet confirmation 'If that address belongs to an account, your request is recorded and a receipt is on its way...' (AccountRecoveryForm.tsx:44-51); a receipt email and a security notice to the account owner follow when a ticket is opened."
      ],
      "to": [
-      "| Unsafe upload (neighbour) | refuseUnsafeWholeUpload blocks it on the files route. | apps/web/app/api/custom-agents/[id]/files/route.ts |"
-     ]
-    }
-   ]
-  },
-  "20-features/052-custom-assistant-builder/F052-06-knowledge-reference-files-and-connected-sources.md": {
-   "why": "refuseUnsafeUpload was deleted; the files and skills routes call refuseUnsafeWholeUpload on the result of scanUploadBytes (AUDIT-UPLOAD-REFUSE-UNSAFE-STALE-REFS-01)",
-   "hunks": [
-    {
-     "from": [
-      "- Files should be covered by the same upload safety scan as other uploads [inferred from refuseUnsafeUpload in files/route.ts:58]."
-     ],
-     "to": [
-      "- Files should be covered by the same upload safety scan as other uploads [inferred from scanUploadBytes and refuseUnsafeWholeUpload in files/route.ts:59-63]."
+      "- Recovery submit: always the same quiet confirmation, whether or not the address belongs to an account (AccountRecoveryForm.tsx:44-51). No receipt email is sent to the address the requester gave, because mail that depended on the account existing would reveal which addresses have accounts; only support staff are mailed, and they reply by hand once they have checked the account (recovery.ts:29-33, `submitAccountRecoveryRequest`). The account owner is told a recovery was requested. The confirmation text in the form still says a receipt is on its way and is out of date."
      ]
     },
     {
      "from": [
-      "| service | refuseUnsafeUpload | `apps/web/lib/security/upload-scan.ts` | Upload safety scan called by the files route. |"
+      "- Recovery: POST /api/support/recovery (CSRF, rate limit, bot check) always answers 202; a background job looks up the account by email, opens a support ticket, records an identity security event and emails a receipt (apps/web/app/api/support/recovery/route.ts:19-45; apps/web/lib/support/tickets/recovery.ts:32-100)."
      ],
      "to": [
-      "| service | refuseUnsafeWholeUpload | `apps/web/lib/security/upload-scan-whole.ts` | Whole-file upload safety check the files route runs on the result of `scanUploadBytes` (`upload-scan.ts`). |"
+      "- Recovery: POST /api/support/recovery (CSRF, rate limit, bot check) always answers 202; a background job looks up the account by email, opens a support ticket, and records an identity security event; no receipt is sent to the requester (apps/web/app/api/support/recovery/route.ts:19-45; apps/web/lib/support/tickets/recovery.ts:29-90)."
+     ]
+    },
+    {
+     "from": [
+      "| service | submitAccountRecoveryRequest / completeAccountRecovery | `apps/web/lib/support/tickets/recovery.ts` | Opens the ticket, emails receipt; staff completion removes factor or changes email and ends sessions. |"
+     ],
+     "to": [
+      "| service | submitAccountRecoveryRequest / completeAccountRecovery | `apps/web/lib/support/tickets/recovery.ts` | Opens the ticket and mails support staff only; staff completion removes factor or changes email and ends sessions. |"
+     ]
+    },
+    {
+     "from": [
+      "  - Expected: Identical confirmation both times; only the known, unprotected account has a ticket and a receipt email."
+     ],
+     "to": [
+      "  - Expected: Identical confirmation both times; only the known, unprotected account has a ticket, and neither gets a receipt email."
+     ]
+    },
+    {
+     "from": [
+      "- Log '[support-recovery] a recovery request could not be filed' and '[support-recovery] requester was not emailed a receipt'."
+     ],
+     "to": [
+      "- Log '[support-recovery] a recovery request could not be filed'."
      ]
     }
    ]
   },
-  "20-features/053-skill-creation-and-management/F053-06-upload-import-and-export.md": {
-   "why": "refuseUnsafeUpload was deleted; the files and skills routes call refuseUnsafeWholeUpload on the result of scanUploadBytes (AUDIT-UPLOAD-REFUSE-UNSAFE-STALE-REFS-01)",
+  "20-features/071-mobile-application/F071-12-app-lock-and-privacy-controls.md": {
+   "why": "Security-fix edits of e520c80d94 carried into the data; line numbers and migration facts re-checked against the code",
    "hunks": [
     {
      "from": [
-      "| service | upload scan | `apps/web/lib/security/upload-scan.ts` | refuseUnsafeUpload before parsing (line 520). |"
+      "last_reviewed: \"2026-11-24\""
      ],
      "to": [
-      "| service | upload scan | `apps/web/lib/security/upload-scan-whole.ts` | refuseUnsafeWholeUpload on the result of `scanUploadBytes` before parsing (`apps/web/app/api/skills/route.ts:103`). |"
+      "last_reviewed: \"2026-12-05\""
+     ]
+    },
+    {
+     "from": [
+      "**What it does.** Locks the whole app behind the device unlock, covers the screen whenever the app is not in front (when App Lock is on), and lets the person review OS permissions (apps/mobile/src/features/auth/hooks/useBiometricGate.ts; apps/mobile/app/_layout.tsx:1020-1026; apps/mobile/src/features/settings/permissions/registry.ts)."
+     ],
+     "to": [
+      "**What it does.** Locks the whole app behind the device unlock, covers the screen whenever the app is not in front (when App Lock is on), and lets the person review OS permissions (apps/mobile/src/features/auth/hooks/useBiometricGate.ts; apps/mobile/app/_layout.tsx:1081-1092, 1127-1133; apps/mobile/src/features/settings/permissions/registry.ts)."
+     ]
+    },
+    {
+     "from": [
+      "- Someone holding the unlocked phone cannot read chats."
+     ],
+     "to": [
+      "- Someone holding the unlocked phone cannot read chats, even by resetting the lock."
+     ]
+    },
+    {
+     "from": [
+      "- A person who cannot unlock can reset the lock."
+     ],
+     "to": [
+      "- A person who cannot unlock can reset the lock; with a device lock set, the reset erases Local data first."
+     ]
+    },
+    {
+     "from": [
+      "- Forgotten or broken biometrics: use 'Reset app lock and sign out'."
+     ],
+     "to": [
+      "- Device lock no longer works: use 'Can't unlock? Reset app lock'; it erases Local data unless the device has no lock."
+     ]
+    },
+    {
+     "from": [
+      "- Lock overlay: 'Locked', 'Authenticate to continue', 'Unlock', and 'Can't unlock? Reset app lock and sign out' (apps/mobile/src/features/auth/components/AppLockOverlay.tsx:42-75)."
+     ],
+     "to": [
+      "- Lock overlay: 'Locked', 'Authenticate to continue', 'Unlock', and 'Can't unlock? Reset app lock' (apps/mobile/src/features/auth/components/AppLockOverlay.tsx:42-79)."
+     ]
+    },
+    {
+     "from": [
+      "- Reset alert 'Reset app lock and sign out?' with 'Reset and sign out' (apps/mobile/app/_layout.tsx:565-586)."
+     ],
+     "to": [
+      "- Reset with a device lock set: alert 'Erase AGI data on this device?' with 'Erase and reset'; on failure 'Local data was not erased' (apps/mobile/app/_layout.tsx:617-658).",
+      "- Reset on a device with no lock: alert 'Reset app lock and sign out?' with 'Reset and sign out' (apps/mobile/app/_layout.tsx:594-615)."
+     ]
+    },
+    {
+     "from": [
+      "- The overlay is drawn in the root layout above the navigator, without unmounting it (apps/mobile/app/_layout.tsx:1020-1026).",
+      "- Reset: from the overlay, clears auth session and the lock flag, keeping local chats (apps/mobile/app/_layout.tsx:565-586)."
+     ],
+     "to": [
+      "- The overlay is drawn in the root layout above the navigator, without unmounting it (apps/mobile/app/_layout.tsx:1127-1133).",
+      "- Reset reads the device lock level when tapped (apps/mobile/app/_layout.tsx:660-677).",
+      "- With a device lock set, or an unreadable level, reset erases Local data, then clears the flag and restarts the app (apps/mobile/app/_layout.tsx:617-658).",
+      "- With no device lock, reset signs out and clears the flag, keeping Local chats (apps/mobile/app/_layout.tsx:594-615)."
+     ]
+    },
+    {
+     "from": [
+      "5. The reset control signs out and turns App Lock off, and local chats remain."
+     ],
+     "to": [
+      "5. With a device lock set, the reset erases Local data before App Lock turns off; with none, it signs out and Local chats remain."
+     ]
+    },
+    {
+     "from": [
+      "- App Lock works in Local mode too because the gate lives in the root layout and uses no account [inferred from apps/mobile/app/_layout.tsx:1020-1026]."
+     ],
+     "to": [
+      "- App Lock works in Local mode too because the gate lives in the root layout and uses no account [inferred from apps/mobile/app/_layout.tsx:1081-1092, 1127-1133]."
+     ]
+    },
+    {
+     "from": [
+      "| screen | Root layout | `apps/mobile/app/_layout.tsx` | Mounts gate, overlay and reset action (lines 565-586, 1020-1026). |"
+     ],
+     "to": [
+      "| screen | Root layout | `apps/mobile/app/_layout.tsx` | Mounts gate, overlay and reset action (lines 594-677, 1081-1092, 1127-1133). |"
+     ]
+    },
+    {
+     "from": [
+      "| service | Auth session clear | `apps/mobile/src/features/auth` | clearAuthSession used by reset (imported in _layout.tsx). |"
+     ],
+     "to": [
+      "| service | Auth session clear | `apps/mobile/src/features/auth` | clearAuthSession used by reset (imported in _layout.tsx). |",
+      "| service | Local data wipe | `apps/mobile/services/dsarExport.ts` | wipeAllLocalData, used by the reset when a device lock is set. |"
+     ]
+    },
+    {
+     "from": [
+      "| App initialisation waits for unlock. | device | apps/mobile/app/_layout.tsx:604-609 |",
+      "| Reset clears the cloud session and flag. | device and our servers | apps/mobile/app/_layout.tsx:565-586 (sign-out contact with the server not traced) |"
+     ],
+     "to": [
+      "| App initialisation waits for unlock. | device | apps/mobile/app/_layout.tsx:717-721 |",
+      "| Reset erases Local data (device lock set) or keeps it (no device lock), signs out and clears the flag. | device and our servers | apps/mobile/app/_layout.tsx:594-677 (sign-out contact with the server not traced) |"
+     ]
+    },
+    {
+     "from": [
+      "| App Lock flag and 'prompted' flag | Secure storage keys agi_biometric_lock_enabled_v1 and agi_biometric_lock_prompted_v1, this-device-only | No | Cleared by reset (clearBiometricFlag) |"
+     ],
+     "to": [
+      "| App Lock flag and 'prompted' flag | Secure storage keys agi_biometric_lock_enabled_v1 and agi_biometric_lock_prompted_v1, this-device-only | No | Cleared by reset (clearBiometricFlag, or resetLocalInMemoryState after the wipe) |"
+     ]
+    },
+    {
+     "from": [
+      "- **Reset**",
+      "  1. On the lock screen tap the reset link and confirm."
+     ],
+     "to": [
+      "- **Reset with a device lock**",
+      "  1. On the lock screen tap the reset link and confirm 'Erase and reset'.",
+      "  - Expected: Local data erased, signed out, App Lock off, the app restarts at setup.",
+      "- **Reset with no device lock**",
+      "  1. Remove the device passcode, then tap the reset link and confirm."
+     ]
+    },
+    {
+     "from": [
+      "- Warnings '[biometric] Authentication error, staying locked:', '[biometricFlag] SecureStore read failed:', '[RootLayout] App lock reset failed:'."
+     ],
+     "to": [
+      "- Warnings '[biometric] Authentication error, staying locked:', '[biometricFlag] SecureStore read failed:', '[RootLayout] App lock reset failed:', '[RootLayout] App lock reset erase failed:'."
+     ]
+    },
+    {
+     "from": [
+      "- What the server does on sign-out during reset."
+     ],
+     "to": [
+      "- What the server does on sign-out during reset.",
+      "- Whether a reset on the cold-launch lock screen, before Clerk has loaded, ends the Cloud session."
+     ]
+    }
+   ]
+  },
+  "20-features/083-billing-and-subscription-screens/F083-11-team-seats-and-enterprise-billing.md": {
+   "why": "Security-fix edits of e520c80d94 carried into the data; line numbers and migration facts re-checked against the code",
+   "hunks": [
+    {
+     "from": [
+      "- Console note: 'The seat allowance follows your billing agreement and cannot be lowered below occupied seats.' (WorkspaceBillingSummary.tsx:94-95)."
+     ],
+     "to": [
+      "- Console note: 'The seat allowance follows your billing agreement.' When fewer seats are paid for than are in use, the console and the Team settings seat card show one line instead: 'N of M seats in use. Members past M have no seat until you free seats or buy more.' (lib/billing/team-seat-capacity.ts, WorkspaceBillingSummary.tsx, TeamSection.tsx)."
+     ]
+    },
+    {
+     "from": [
+      "| Limits and metering | Seat limits MIN_PURCHASABLE_SEATS and MAX_PURCHASABLE_SEATS (checkout.ts:3-6); the seat constraint organizations_seats_within_license stops over-allocation (organization-seat-service.ts:72); rate limits on checkout and upgrade routes are configuration (names not opened). |"
+     ],
+     "to": [
+      "| Limits and metering | Seat limits MIN_PURCHASABLE_SEATS and MAX_PURCHASABLE_SEATS (checkout.ts:3-6); the webhook writes a seat purchase as licensed_seats even below the seats in use (stripe-webhook/lib/seats.ts:242-250), and the owner and the earliest-joined members up to that count keep seats while the rest resolve to no seat (entitlement-resolution.ts SEAT_CANDIDATES_SQL:141); that write, and the refusal of new members and pending invitations past the licence by the membership and invitation triggers, which raise organizations_seats_within_license, belong to migration 0467, whose header marks it not yet applied (the applied-migration record was not read), so until it is applied the check of that name from migration 0085 rejects a purchase below the seats in use and stops over-allocation (organization-seat-service.ts:71 isSeatCeilingError); rate limits on checkout and upgrade routes are configuration (names not opened). |"
+     ]
+    },
+    {
+     "from": [
+      "- Constraint name organizations_seats_within_license on over-allocation."
+     ],
+     "to": [
+      "- Error name organizations_seats_within_license, raised by the membership and invitation triggers (0466) when a new seat would exceed the licence; the CHECK constraint of that name was dropped."
+     ]
+    }
+   ]
+  },
+  "20-features/089-account-and-access-components/F089-05-workspaces-personal-and-team.md": {
+   "why": "Security-fix edits of e520c80d94 carried into the data; line numbers and migration facts re-checked against the code",
+   "hunks": [
+    {
+     "from": [
+      "| Limits and metering | One owned workspace per account. Licensed seat ceiling enforced by database constraint organizations_seats_within_license. Rate limits 'settings-org', 'settings-org-patch'. |"
+     ],
+     "to": [
+      "| Limits and metering | One owned workspace per account. Licensed seat ceiling enforced for new members and pending invitations by the membership and invitation triggers, which raise organizations_seats_within_license, and a purchase below the seats in use is stored and seats only the owner and the earliest-joined members up to it; both belong to migration 0467, whose header marks it not yet applied, so until it is applied the check of that name from migration 0085 enforces the ceiling and rejects a purchase below the seats in use. Rate limits 'settings-org', 'settings-org-patch'. |"
+     ]
+    }
+   ]
+  },
+  "20-features/100-commercial-and-administrative-components/F100-06-invoices-refunds-and-disputes.md": {
+   "why": "Security-fix edits of e520c80d94 carried into the data; line numbers and migration facts re-checked against the code",
+   "hunks": [
+    {
+     "from": [
+      "Shows a person their recent Stripe invoices and receipts, lets them request a refund on a payment, and applies refunds and card disputes to the plan and credits. Simple cases refund automatically; the rest go to staff. A won dispute restores the plan and credits; a lost one ends the held plan."
+     ],
+     "to": [
+      "Shows a person their recent Stripe invoices and receipts, lets them request a refund on a payment, and applies refunds and card disputes to the plan and credits. Simple cases refund automatically; the rest go to staff, including every plan payment that seat members on a Team plan drew on this billing period (apps/web/lib/services/billing-refund-service.ts:586-588). A won dispute restores the plan and credits; a lost one ends the held plan."
+     ]
+    },
+    {
+     "from": [
+      "- A customer who never used the plan asks within 7 days and is refunded automatically."
+     ],
+     "to": [
+      "- A customer who never used the plan asks within 7 days and is refunded automatically, unless seat members on their Team plan have a seat this period, when a person decides.",
+      "- A Team owner in the EEA or UK withdraws within 14 days: a person decides, and the operator page shows what is owed (the whole payment without recorded consent, otherwise the unused share of every licensed seat's plan usage, a seat nobody used counting as wholly unused) and the date 14 days after the request by which it must be refunded."
+     ]
+    },
+    {
+     "from": [
+      "- Operator tools: issue a refund, decline, record a store refund, look up an account (billing-refund-service.ts:890-1181; api/admin/billing-refunds/route.ts:228-229)."
+     ],
+     "to": [
+      "- Operator tools: issue a refund, decline, record a store refund, look up an account (billing-refund-service.ts:890-1181; api/admin/billing-refunds/route.ts:228-229).",
+      "- A 14-day withdrawal that waits for a person records what is owed when it is filed, and the operator queue shows it with a repayment date 14 days after the request and an overdue marker. Refunding less, or declining, needs an override reason written to the security audit log; when the records could not price it, the whole payment is the floor (billing-refund-service.ts `statutoryTermsOf`, `issueOperatorRefund`, `declineRefundRequest`). No alert fires when one goes overdue; the queue is the only signal."
+     ]
+    }
+   ]
+  },
+  "40-systems/connectors-plugins-and-skills.md": {
+   "why": "Security-fix edits of e520c80d94 carried into the data; line numbers and migration facts re-checked against the code",
+   "hunks": [
+    {
+     "from": [
+      "- Skills reach chat through `loadSelectableSkillCatalog`. It merges managed skills, the account's own skills (table:user_skills), installed directory skills and plugin-enabled skills. [code] (skill-catalog-service.ts:597-627)"
+     ],
+     "to": [
+      "- Skills reach chat through `loadSelectableSkillCatalog`. It merges managed skills, the account's own skills (table:user_skills), installed directory skills and plugin-enabled skills. [code] (skill-catalog-service.ts:597-627)",
+      "- Workspace plugin policy applies where a plugin is used, not only where it is installed. `resolvePluginUse` takes the selected workspace explicitly, never the stored one, and the installed, community and organization skill readers, the catalog loaders and the skills routes filter by it. A plugin known by several names (typed name, directory id, slug) is checked under all of them: a block on any name refuses, and an allowlist admits if any name is on it. The chat tool loop's `skill` tool and the skill catalog read the same resolution. Customizing a plugin needs an installed plugin the policy permits. [code] (apps/web/lib/services/workspace-plugin-access.ts:64; packages/client/client-runtime/src/plugins/pluginPolicy.ts:21; apps/web/features/plugins/server/directory/installed-skills.ts:414,459,548)",
+      "- Skill text is scanned before it is cached or used: skills whose frontmatter or body the package scanner blocks are dropped, and an install whose skills are refused is rejected; `review` verdicts are still served. Installed skills are read only at the commit they were scanned at, and only bytes that hash to that scan are served; an install with no pin is pinned on its first read, and until that succeeds only text already scanned and cached is served. [code] (apps/web/features/plugins/server/directory/skill-files.ts:84-106; apps/web/features/plugins/server/directory/install.ts:330-336; apps/web/features/plugins/server/directory/installed-skills.ts:248-289)"
+     ]
+    },
+    {
+     "from": [
+      "- Each person links their Slack user to their account through `slack_link_requests`. [code] (0330_slack_app.sql:63,82)"
+     ],
+     "to": [
+      "- Each person links their Slack user to their account through `slack_link_requests`. A Slack account is linked only after Sign in with Slack (`openid`, callback `/api/slack/oauth/callback/link`) returns the same team and user the link request was issued to; a forwarded link token, or a different Slack account, is refused. Linking also re-checks the person's membership and plan. [code] (0330_slack_app.sql:63,82; apps/web/lib/slack/slack-config.ts:30-35; apps/web/app/api/slack/oauth/callback/link/route.ts:113)",
+      "- A second install of the app in a workspace keeps the first installer as the installation's manager; the person re-installing is told it is already installed and is linked when their plan allows Slack. [code] (apps/web/lib/slack/slack-installations.ts:82-85; apps/web/app/api/slack/oauth/callback/route.ts:123-147)",
+      "- Approving or denying a parked Slack run re-checks the link, the account's state and membership of both workspaces; a suspended or departed account cannot resume it. A Slack-event trigger fires for its owner only when the owner installed the app or one of the owner's first three linked Slack accounts is shown by Slack as an active, full member of the installation's workspace (not a guest, bot, Slack Connect user or member of another team); Slack being unreachable retries the event and never fires it. [code] (apps/web/lib/slack/slack-links.ts:135; apps/web/lib/triggers/trigger-fire.ts:86-107)"
+     ]
+    },
+    {
+     "from": [
+      "- Approvals for risky actions expire after 24 hours. [code] (slack-config.ts:30)"
+     ],
+     "to": [
+      "- Approvals for risky actions expire after 24 hours. [code] (slack-config.ts:30)",
+      "",
+      "### 9. GitHub App",
+      "",
+      "- Linking an installation records the linked account's authority over it: `account_owner` (the installation is on the person's own account), `org_admin` (GitHub reports an active organization admin) or none. A lookup that fails is none, and a link made before authority was recorded counts as none. [code] (apps/web/lib/github-app.ts:119-126,341-378)",
+      "- Unlinking uninstalls the GitHub App only for a proved link that holds authority. Any other unlink removes the installation from AGI alone, and the person is told the App stays installed until an owner or admin removes it on GitHub. Organization authority needs the App's organization Members read permission; without it an organization install can only be unlinked from AGI. [code] (apps/web/lib/github-app.ts:142-150,341-378; apps/web/app/api/github/installations/route.ts:219; apps/web/app/api/connectors/route.ts:959)",
+      "- A write from AGI (an issue or pull request comment, a review) uses an installation token narrowed to one repository and one act, and needs the repository in the set the linked account can push to; reading needs only the set it can see. [code] (apps/web/lib/github-write-access.ts:56-100)",
+      "- Automatic review needs the pull request author to be an owner, member or collaborator, and a review mention counts only from one of those. A coding task also needs the linker's push access and the commenter's. [code] (apps/web/app/api/github/webhook/route.ts:53-57,230,327; apps/web/lib/services/cloud-code-github-task.ts:223,232)"
      ]
     }
    ]
