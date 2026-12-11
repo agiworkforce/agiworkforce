@@ -9,6 +9,11 @@ import { logger } from '@/lib/logger';
 import { withRateLimit } from '@/lib/rate-limit';
 import { readValidatedJsonBody } from '@/lib/read-json-body';
 import { recordAuditEvent } from '@/lib/security-audit';
+import { requireStepUp } from '@/lib/server/step-up-auth';
+import {
+  supportAccessApproveResource,
+  supportAccessRequestResource,
+} from '@/features/admin/lib/step-up-resources';
 import { getNeonDb } from '@/lib/server/neon-db';
 import {
   DEFAULT_SUPPORT_ACCESS_TTL_MS,
@@ -134,6 +139,21 @@ export async function POST(request: NextRequest) {
       'Invalid break-glass request body',
     );
     const db = getNeonDb();
+
+    // Opening a workspace's data needs a fresh confirmation bound to what it opens; deny and
+    // revoke only close access, so they need none.
+    if (body.action === 'request' || body.action === 'approve') {
+      await requireStepUp({
+        userId,
+        action: 'admin.support_access',
+        resourceId:
+          body.action === 'request'
+            ? supportAccessRequestResource(body.organizationId)
+            : supportAccessApproveResource(body.grantId),
+        request,
+        endpoint: request.nextUrl.pathname,
+      });
+    }
 
     if (body.action === 'request') {
       const grant = await requestSupportAccess({

@@ -7,7 +7,7 @@ revision: "f51d16e747"
 ---
 # Gaps: 36. Sources and grounding interface
 
-74 open gaps that touch this area. Area page: [20-features/036-sources-and-grounding-interface](../../20-features/036-sources-and-grounding-interface/README.md).
+75 open gaps that touch this area. Area page: [20-features/036-sources-and-grounding-interface](../../20-features/036-sources-and-grounding-interface/README.md).
 
 ## CMP-C264
 
@@ -346,12 +346,12 @@ revision: "f51d16e747"
 
 ## GAP-F036-03-01
 
-**No per-type icon on Mobile search rows or Chrome**
+**Mobile search result cards and Chrome have no site or per-type icon**
 
 - Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
 - Features: [F036-03](../../20-features/036-sources-and-grounding-interface/F036-03-source-link-and-type-icon.md)
-- Detail: Affects: Mobile, Chrome users. Work needed: Add icons by source kind.
-- Evidence: WebSearchResultCard.tsx:62-76; sources.ts:26
+- Detail: Affects: Mobile, Chrome users. Work needed: Use SourceFavicon on the search result card; add icons by source kind.
+- Evidence: WebSearchResultCard.tsx:60-75; sources.ts:26
 
 ## GAP-F036-03-02
 
@@ -387,7 +387,16 @@ revision: "f51d16e747"
 - Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
 - Features: [F036-03](../../20-features/036-sources-and-grounding-interface/F036-03-source-link-and-type-icon.md)
 - Detail: Affects: Web users. Work needed: Apply stripTrackingParams.
-- Evidence: CitationChip.tsx:147
+- Evidence: CitationChip.tsx:274
+
+## GAP-F036-03-06
+
+**Web search-step icon stack calls Google's favicon service**
+
+- Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
+- Features: [F036-03](../../20-features/036-sources-and-grounding-interface/F036-03-source-link-and-type-icon.md)
+- Detail: Affects: Web, Desktop users. Work needed: Draw from sourceFaviconPathFor like the chip.
+- Evidence: SourceFaviconStack.tsx:26-33
 
 ## GAP-F036-03-NOTBUILT
 

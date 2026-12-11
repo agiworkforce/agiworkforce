@@ -161,3 +161,85 @@ test('fails when the claim path is gone', () => {
   assert.equal(result.code, 1);
   assert.match(result.output, /claim path moved/);
 });
+
+const SAFE_STEP = `
+export function runTool(db, input) {
+  return executeCloudAgentOperation(db, { retrySafety: 'safe', execute: input.execute });
+}
+`;
+
+test('a retry safety written only in a comment is not stated (AUDIT-UNSAFE-RETRY-INERT-SOURCE-CREDIT-01)', () => {
+  for (const call of [
+    'executeCloudAgentOperation(db, { userId: input.userId, execute: input.execute /* retrySafety: "safe", */ })',
+    "executeCloudAgentOperation(db, {\n    userId: input.userId,\n    // retrySafety: 'safe',\n    execute: input.execute,\n  })",
+    "executeCloudAgentOperation(db, { userId: input.userId, execute: input.execute, note: 'retrySafety: safe' })",
+  ]) {
+    const result = run(
+      fixture({
+        'apps/web/lib/workflows/step.ts': `export function runTool(db, input) {\n  return ${call};\n}\n`,
+      }),
+    );
+    assert.equal(result.code, 1, call);
+    assert.match(result.output, /without stating its retry safety/, call);
+  }
+});
+
+test('a commented-out executor call is not counted as an execution', () => {
+  const result = run(
+    fixture({
+      'apps/web/lib/workflows/step.ts': `${SAFE_STEP}
+// executeCloudAgentOperation(db, { userId: 'u', execute: () => null });
+/* claimCloudAgentExecutionOperation(db, { runId: 'r' }); */
+`,
+    }),
+  );
+  assert.equal(result.code, 0, result.output);
+  assert.match(result.output, /\b1 Work operation executions/);
+
+  const onlyComments = run(
+    fixture({
+      'apps/web/lib/workflows/step.ts': `// executeCloudAgentOperation(db, { retrySafety: 'safe' });\n`,
+    }),
+  );
+  assert.equal(onlyComments.code, 1);
+  assert.match(onlyComments.output, /found no Work operation executions/);
+});
+
+test('a claim file whose bound and parking live only in comments fails', () => {
+  const root = fixture({ 'apps/web/lib/workflows/step.ts': SAFE_STEP });
+  const commented = CLAIM_SOURCE.split('\n')
+    .map((line) => (line.trim() ? `// ${line}` : line))
+    .join('\n');
+  fs.writeFileSync(path.join(root, CLAIM_PATH), commented);
+  const result = run(root);
+  assert.equal(result.code, 1, result.output);
+  assert.match(result.output, /declares no claimCloudAgentExecutionOperation function/);
+});
+
+test('invariants outside the claim function body do not count for it', () => {
+  const root = fixture({ 'apps/web/lib/workflows/step.ts': SAFE_STEP });
+  fs.writeFileSync(
+    path.join(root, CLAIM_PATH),
+    `
+const MAX_OPERATION_REPLAY_ATTEMPTS = 3;
+export const OPERATION_REPLAY_LIMIT_CODE = 'operation_replay_limit';
+const UNSAFE = 'unsafe';
+const PARKED = 'outcome_unknown';
+export async function claimCloudAgentExecutionOperation(db, input) {
+  // if (input.attempt >= MAX_OPERATION_REPLAY_ATTEMPTS) return { code: OPERATION_REPLAY_LIMIT_CODE };
+  /* if (input.retrySafety === 'unsafe') set status = 'outcome_unknown' */
+  return db.query('select 1');
+}
+`,
+  );
+  const result = run(root);
+  assert.equal(result.code, 1, result.output);
+  for (const why of [
+    'the replay attempt bound',
+    'the replay limit refusal',
+    'the unsafe retry-safety branch',
+    'the outcome-unknown parking state',
+  ]) {
+    assert.match(result.output, new RegExp(`lost ${why}`), why);
+  }
+});

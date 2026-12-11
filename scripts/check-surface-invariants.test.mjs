@@ -28,7 +28,7 @@ test('a role="dialog" panel that answers no key is reported', () => {
 // The floor is "answers something", not the full contract: a bare Escape
 // handler passes here and is still short of focus entry and a tab trap.
 test('the hook, a Radix dialog and a bare Escape handler all clear the floor', () => {
-  const hook = `import { useDialogKeyboard } from '@agiworkforce/ui';\nconst a = <div role="dialog" />;`;
+  const hook = `import { useDialogKeyboard } from '@agiworkforce/ui';\nexport function Panel() {\n  useDialogKeyboard(ref, { onClose });\n  return <div role="dialog" />;\n}`;
   const radix = `import * as D from '@radix-ui/react-dialog';\nconst a = <div role="dialog" />;`;
   const bare = `const a = <div role="alertdialog" onKeyDown={(e) => e.key === 'Escape' && close()} />;`;
 
@@ -50,7 +50,7 @@ test('a role="menu" panel with no keyboard wiring is reported', () => {
 });
 
 test('useMenuKeyboard and a Radix menu both satisfy the contract', () => {
-  const hook = `import { useMenuKeyboard } from '@agiworkforce/ui';\nconst a = <div role="menu" />;`;
+  const hook = `import { useMenuKeyboard } from '@agiworkforce/ui';\nexport function Menu() {\n  useMenuKeyboard({ open, onClose, panelRef });\n  return <div role="menu" />;\n}`;
   const radix = `import * as M from '@radix-ui/react-dropdown-menu';\nconst a = <div role="menu" />;`;
 
   assert.equal(menuPanelHonoursKeyboard(hook), true);
@@ -68,6 +68,59 @@ test('a [role="menu"] selector string is not a menu panel', () => {
 
 test('a file with no menu at all passes', () => {
   assert.equal(menuPanelHonoursKeyboard('export const x = 1;'), true);
+});
+
+// AUDIT-WEB-MODAL-WHOLE-FILE-MARKER-CREDIT-01: the hook must be called by the panel's own
+// component on a path that runs; the Radix import and the bare Escape floor stay module-wide but
+// must be code.
+const panelWith = (role, body, extra = '') =>
+  `${extra}\nexport function Panel() {\n${body}\n  return <div role="${role}" />;\n}\n`;
+
+test('a keyboard hook that is only imported, named, unreachable or called elsewhere does not count', () => {
+  for (const [role, hook, check] of [
+    ['menu', 'useMenuKeyboard', menuPanelHonoursKeyboard],
+    ['dialog', 'useDialogKeyboard', dialogPanelAnswersTheKeyboard],
+  ]) {
+    for (const source of [
+      panelWith(role, '', `import { ${hook} } from '@agiworkforce/ui';`),
+      panelWith(role, `  // ${hook}({ open, onClose, panelRef });`),
+      panelWith(role, `  const unused = '${hook}(';`),
+      panelWith(role, `  if (false) ${hook}({ open, onClose, panelRef });`),
+      panelWith(role, '', `function Other() {\n  ${hook}({ open, onClose, panelRef });\n}`),
+      `export function Parent() {\n  ${hook}({ open, onClose, panelRef });\n  return <div role="${role}" />;\n}\n` +
+        `export function Child() {\n  return <div role="${role}" />;\n}\n`,
+    ]) {
+      assert.equal(check(source), false, source);
+    }
+    assert.equal(check(panelWith(role, `  ${hook}({ open, onClose, panelRef });`)), true, role);
+  }
+});
+
+test('a Radix import or an Escape literal named only in a comment does not clear the floor', () => {
+  assert.equal(
+    menuPanelHonoursKeyboard(
+      panelWith('menu', '', "// import * as M from '@radix-ui/react-menu';"),
+    ),
+    false,
+  );
+  assert.equal(
+    dialogPanelAnswersTheKeyboard(panelWith('dialog', "  // if (e.key === 'Escape') close();")),
+    false,
+  );
+  assert.equal(
+    dialogPanelAnswersTheKeyboard(
+      panelWith('dialog', "  const onKey = (e) => e.key === 'Escape' && close();"),
+    ),
+    true,
+  );
+});
+
+test('role written as an expression is still a panel', () => {
+  assert.equal(menuPanelHonoursKeyboard('export const M = () => <div role={"menu"} />;'), false);
+  assert.equal(
+    dialogPanelAnswersTheKeyboard("export const D = () => <div role={'dialog'} />;"),
+    false,
+  );
 });
 
 test('a keybinding with no args fails against a handler that requires one', () => {

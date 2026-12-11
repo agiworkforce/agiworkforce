@@ -42,6 +42,7 @@ function fullLine(): Required<CollectedProviderLine> {
         elapsedMs: 42,
       },
     ],
+    providerToolRan: true,
     serverFetchSources: [{ url: 'https://example.com/page', title: 'Example page' }],
     serverFetchToolCallId: 'call-2',
     toolCallDrafts: [{ index: 0, name: 'execute_code' }],

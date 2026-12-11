@@ -863,8 +863,11 @@
   },
   "contextWindowFull": {
     "full": "هذه المحادثة ممتلئة.",
+    "almostFull": "هذه المحادثة شبه ممتلئة.",
     "summaryFailed": "تعذّر تلخيص هذه المحادثة.",
-    "localOrOwnKey": "ممتلئة. لا يمكن تلخيصها."
+    "localOrOwnKey": "ممتلئة. لا يمكن تلخيصها.",
+    "newChatWithSummary": "محادثة جديدة مع ملخص",
+    "upgradeToContinue": "الترقية للمتابعة هنا"
   },
   "continuedFrom": {
     "withTitle": "متابعة من {{title}}",

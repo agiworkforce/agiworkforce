@@ -2,6 +2,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
+import { fileURLToPath } from 'node:url';
+
+import ts from 'typescript';
 
 const WRITE_BASELINE = process.argv.includes('--write-baseline');
 
@@ -80,13 +83,56 @@ function stripBlockComments(source) {
   return source.replace(BLOCK_COMMENT_RE, (m) => ' '.repeat(m.length));
 }
 
+/**
+ * Offsets of every `color="<name>"` attribute written directly on a `<Badge>` element. Badge takes
+ * a named palette key, not a CSS colour, so only that attribute is exempt: a colour elsewhere on
+ * the same line, or a `style={{ color: ... }}` on the Badge itself, is still a literal colour.
+ */
+export function badgeColorAttributeOffsets(source, fileName = 'Fixture.tsx') {
+  const offsets = new Set();
+  const sourceFile = ts.createSourceFile(
+    fileName,
+    source,
+    ts.ScriptTarget.Latest,
+    true,
+    fileName.endsWith('.tsx') ? ts.ScriptKind.TSX : ts.ScriptKind.TS,
+  );
+  const visit = (node) => {
+    if (
+      ts.isJsxAttribute(node) &&
+      node.name.getText(sourceFile) === 'color' &&
+      node.initializer &&
+      ts.isStringLiteral(node.initializer)
+    ) {
+      const element = node.parent.parent;
+      if (
+        (ts.isJsxOpeningElement(element) || ts.isJsxSelfClosingElement(element)) &&
+        element.tagName.getText(sourceFile) === 'Badge'
+      ) {
+        offsets.add(node.getStart(sourceFile));
+      }
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(sourceFile);
+  return offsets;
+}
+
 function scanFile(relPath) {
   const source = fs.readFileSync(absolute(relPath), 'utf8');
+  return scanSource(relPath, source);
+}
+
+export function scanSource(relPath, source) {
+  // Block comments are blanked character for character, so an offset in `stripped` is the same
+  // offset in `source`.
   const stripped = stripBlockComments(source);
   const lines = stripped.split('\n');
   const hits = [];
+  let badgeOffsets = null;
+  let lineStart = 0;
 
-  for (let i = 0; i < lines.length; i++) {
+  for (let i = 0; i < lines.length; i++, lineStart += lines[i - 1].length + 1) {
     const line = lines[i];
     if (INLINE_COMMENT_RE.test(line)) continue;
 
@@ -96,8 +142,9 @@ function scanFile(relPath) {
       regex.lastIndex = 0;
       let m;
       while ((m = regex.exec(codeOnly)) !== null) {
-        if (rule === 'named-color' && /<Badge\b/.test(codeOnly)) {
-          continue;
+        if (rule === 'named-color' && source.includes('<Badge')) {
+          badgeOffsets ??= badgeColorAttributeOffsets(source, relPath);
+          if (badgeOffsets.has(lineStart + m.index)) continue;
         }
         if (
           (rule === 'rgba' || rule === 'hsla') &&
@@ -171,41 +218,45 @@ function writeBaseline(violations) {
   console.log(`Baseline written: ${BASELINE_PATH} (${violations.length} grandfathered violations)`);
 }
 
-const files = walk(MOBILE_ROOT).filter((f) => !isExempt(f));
-const allViolations = files.flatMap(scanFile);
+function main() {
+  const files = walk(MOBILE_ROOT).filter((f) => !isExempt(f));
+  const allViolations = files.flatMap(scanFile);
 
-if (WRITE_BASELINE) {
-  writeBaseline(allViolations);
-  process.exit(0);
-}
-
-const baseline = loadBaseline();
-const remainingBaseline = new Map(baseline);
-const newViolations = [];
-
-for (const violation of allViolations) {
-  const key = baselineKey(violation);
-  const remaining = remainingBaseline.get(key) || 0;
-  if (remaining > 0) {
-    remainingBaseline.set(key, remaining - 1);
-  } else {
-    newViolations.push(violation);
+  if (WRITE_BASELINE) {
+    writeBaseline(allViolations);
+    process.exit(0);
   }
+
+  const baseline = loadBaseline();
+  const remainingBaseline = new Map(baseline);
+  const newViolations = [];
+
+  for (const violation of allViolations) {
+    const key = baselineKey(violation);
+    const remaining = remainingBaseline.get(key) || 0;
+    if (remaining > 0) {
+      remainingBaseline.set(key, remaining - 1);
+    } else {
+      newViolations.push(violation);
+    }
+  }
+
+  if (newViolations.length === 0) {
+    console.log('check:no-hex-mobile PASS, no new hardcoded color literals.');
+    process.exit(0);
+  }
+
+  console.error(
+    `check:no-hex-mobile FAIL, ${newViolations.length} new hardcoded color literal(s) found.\n`,
+  );
+  for (const v of newViolations) {
+    console.error(`  ${v.file}:${v.line}  [${v.rule}]  ${v.literal}`);
+    console.error(`    -> use \`useThemeColors().<tokenName>\` instead`);
+  }
+  console.error('\nTo add intentional new literals to the baseline, run:');
+  console.error('  node scripts/check-no-hex-colors-mobile.mjs --write-baseline');
+  console.error('But prefer fixing them instead.\n');
+  process.exit(1);
 }
 
-if (newViolations.length === 0) {
-  console.log('check:no-hex-mobile PASS, no new hardcoded color literals.');
-  process.exit(0);
-}
-
-console.error(
-  `check:no-hex-mobile FAIL, ${newViolations.length} new hardcoded color literal(s) found.\n`,
-);
-for (const v of newViolations) {
-  console.error(`  ${v.file}:${v.line}  [${v.rule}]  ${v.literal}`);
-  console.error(`    -> use \`useThemeColors().<tokenName>\` instead`);
-}
-console.error('\nTo add intentional new literals to the baseline, run:');
-console.error('  node scripts/check-no-hex-colors-mobile.mjs --write-baseline');
-console.error('But prefer fixing them instead.\n');
-process.exit(1);
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main();

@@ -2,7 +2,7 @@ import 'server-only';
 
 import { NextRequest, NextResponse } from 'next/server';
 
-import { requirePlatformAdmin } from '@/lib/auth-guards';
+import { requireStaffCapability } from '@/lib/auth-guards';
 import { withErrorHandler } from '@/lib/error-handler';
 import { createError } from '@/lib/errors';
 import { listFlagDefinitions } from '@/lib/feature-flags/flag-store';
@@ -32,7 +32,7 @@ async function handleGet(request: NextRequest): Promise<NextResponse> {
   const rateLimitResponse = await withRateLimit(request, 'admin-operator');
   if (rateLimitResponse) return rateLimitResponse;
 
-  await requirePlatformAdmin(request);
+  await requireStaffCapability(request, 'health.read');
 
   const provider = request.nextUrl.searchParams.get(PROVIDER_PARAM);
   if (provider !== null) {

@@ -339,6 +339,59 @@ describe('POST /api/code/sessions, the audit trail', () => {
   });
 });
 
+describe('POST /api/code/sessions, a repository GitHub will not give a credential for', () => {
+  const body = {
+    requestId: 'req-access-0001',
+    title: 'workspace',
+    networkAccess: 'trusted',
+    repositoryUrl: 'https://github.com/acme/HxF',
+  };
+
+  it('answers 422 with the sentence and the reason the page acts on, never a bare 503', async () => {
+    const { CloudCodeGithubAccessError } =
+      await import('@/lib/services/cloud-code-session-service');
+    mockCreateSession.mockRejectedValue(
+      new CloudCodeGithubAccessError({
+        message:
+          "GitHub has not given AGI access to read HxF. Review the AGI app's access on GitHub.",
+        reason: 'github_access_review_required',
+      }),
+    );
+
+    const response = await POST(postRequest(body));
+    const answered = await response.json();
+
+    expect(response.status).toBe(422);
+    expect(answered.error.message).toBe(
+      "GitHub has not given AGI access to read HxF. Review the AGI app's access on GitHub.",
+    );
+    expect(answered.error.details).toEqual({ reason: 'github_access_review_required' });
+    expect(auditSpy).not.toHaveBeenCalled();
+  });
+
+  it('delivers the written cause of a provisioning failure instead of the generic outage text', async () => {
+    const { CloudCodeUnavailableError } = await import('@/lib/services/cloud-code-session-service');
+    mockCreateSession.mockRejectedValue(
+      new CloudCodeUnavailableError('Repository setup failed. Try again.', true),
+    );
+
+    const response = await POST(postRequest(body));
+
+    expect(response.status).toBe(503);
+    expect((await response.json()).error.message).toBe('Repository setup failed. Try again.');
+  });
+
+  it('still hides an unavailable message nobody wrote for the reader', async () => {
+    const { CloudCodeUnavailableError } = await import('@/lib/services/cloud-code-session-service');
+    mockCreateSession.mockRejectedValue(new CloudCodeUnavailableError('sandbox said: disk full'));
+
+    const response = await POST(postRequest(body));
+
+    expect(response.status).toBe(503);
+    expect((await response.json()).error.message).toBe('Service temporarily unavailable');
+  });
+});
+
 describe('POST /api/code/sessions, the managed-compute billing gate', () => {
   it('refuses session creation for a delinquent enterprise subscription', async () => {
     vi.mocked(SubscriptionService.getSubscription).mockResolvedValueOnce({

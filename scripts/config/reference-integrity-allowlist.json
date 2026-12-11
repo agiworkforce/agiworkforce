@@ -108,7 +108,6 @@
     "path::packages/contracts/types/src/sessions/execution-profile.ts::docs/plans/restructure-execution-program-2026-07-15.md",
     "path::packages/contracts/types/src/sessions/execution-profile.ts::docs/plans/target-structure-finalization-2026-07-15.md",
     "path::packages/contracts/types/src/sessions/taxonomy.ts::docs/research/competitor-capability-session-architecture-2026-07-15.md",
-    "path::packages/platform/artifacts/src/artifact-sync.ts::docs/plans/artifact-cloud-sync-design-2026-06-21.md",
-    "path::scripts/check-non-md-artifacts.mjs::docs/design/pitch-deck-verified-numbers-2026-05-17.md"
+    "path::packages/platform/artifacts/src/artifact-sync.ts::docs/plans/artifact-cloud-sync-design-2026-06-21.md"
   ]
 }

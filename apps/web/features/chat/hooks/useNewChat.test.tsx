@@ -58,6 +58,19 @@ describe('useNewChatEntry', () => {
     expect(mocks.setDraftContent).toHaveBeenCalledTimes(1);
   });
 
+  it('applies a second link on the same page once the first one was stripped', () => {
+    mocks.params = new URLSearchParams('q=first');
+    const { rerender } = renderHook(() => useNewChatEntry());
+    mocks.params = new URLSearchParams();
+    rerender();
+
+    mocks.params = new URLSearchParams('q=second');
+    rerender();
+
+    expect(mocks.setDraftContent.mock.calls.map((call) => call[0])).toEqual(['first', 'second']);
+    expect(mocks.replace).toHaveBeenCalledTimes(2);
+  });
+
   it('keeps unrelated parameters when it strips its own', () => {
     mocks.params = new URLSearchParams('q=seeded&highlightMessage=abc');
 

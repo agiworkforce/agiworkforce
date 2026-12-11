@@ -191,3 +191,31 @@ test('an accepted exception needs a reason, and fails once it no longer applies'
   assert.deepEqual(compareFindings([], { accepted: { [key]: 'why' } }).stale, [key]);
   assert.deepEqual(compareFindings(finding, { accepted: {} }).unexpected, [key]);
 });
+
+test('a staff capability check counts as the authorization call', () => {
+  const source = `
+async function handleGet(request: NextRequest) {
+  await withRateLimit(request, 'admin-operator');
+  await requireStaffCapability(request, 'economics.read');
+  return NextResponse.json({});
+}
+export const GET = withErrorHandler(handleGet);
+`;
+
+  assert.deepEqual(rules(tree({ [`${ADMIN_ROOT}/one/route.ts`]: source })), []);
+});
+
+test('naming the staff guard without calling it is not authorization', () => {
+  const source = `
+// requireStaffCapability is documented here but never called.
+async function handleGet(request: NextRequest) {
+  await withRateLimit(request, 'admin-operator');
+  return NextResponse.json({});
+}
+export const GET = withErrorHandler(handleGet);
+`;
+
+  assert.deepEqual(rules(tree({ [`${ADMIN_ROOT}/one/route.ts`]: source })), [
+    'GET::no-authorization',
+  ]);
+});

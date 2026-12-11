@@ -33,8 +33,30 @@ const ACTION_CLASS =
 const QUEUE_UNREADABLE = 'The ticket queue could not be loaded.';
 const REPLY_SAVED_UNSHOWN =
   'The reply was saved, but the ticket could not be shown again. Go back to the queue and open it.';
-const REPLY_SAVED_NOTICE =
+const REPLY_EMAILED_NOTICE =
   'Reply saved on the ticket and emailed to the contact address. Signed in, the customer also reads it in Settings, Help.';
+const REPLY_NOT_EMAILED_NOTICE =
+  'Reply saved on the ticket, but the email to the customer did not go out. They see it only in Settings, Help, once signed in.';
+
+/**
+ * What the signed-in role may reach from a ticket. Escalating and restoring access are
+ * routes only the CEO is let into, so a staff role is not offered them; its account
+ * link opens its own page, since `/admin` is the CEO's.
+ */
+export interface TicketScope {
+  readonly canEscalate: boolean;
+  readonly canRecover: boolean;
+  /** Where an account's lookup lives for this role, and the hash that opens its section. */
+  readonly accountsPath: string;
+  readonly accountsHash: string;
+}
+
+const CEO_TICKET_SCOPE: TicketScope = {
+  canEscalate: true,
+  canRecover: true,
+  accountsPath: '/admin',
+  accountsHash: '#accounts',
+};
 
 function RecoveryActions({ ticketId }: { ticketId: string }) {
   const { confirm, dialog } = useConfirmAction();
@@ -173,9 +195,11 @@ const STATUS_EFFECT: Record<TicketStatus, string> = {
 function StaffTicketActions({
   ticket,
   onThread,
+  scope,
 }: {
   ticket: StaffSupportTicket;
   onThread: (next: StaffTicketThread) => void;
+  scope: TicketScope;
 }) {
   const { confirm, dialog } = useConfirmAction();
   const [summary, setSummary] = useState('');
@@ -264,13 +288,13 @@ function StaffTicketActions({
           </button>
         ))}
         <a
-          href={`/admin?account=${encodeURIComponent(ticket.userId)}#accounts`}
+          href={`${scope.accountsPath}?account=${encodeURIComponent(ticket.userId)}${scope.accountsHash}`}
           className={ACTION_CLASS}
         >
           Account actions
         </a>
       </div>
-      {ticket.status !== 'closed' ? (
+      {ticket.status !== 'closed' && scope.canEscalate ? (
         <div className="mt-3 flex flex-wrap items-end gap-2">
           <label className="flex min-w-0 flex-1 flex-col gap-1">
             <span className="text-sm font-medium">Escalation summary for engineering</span>
@@ -317,16 +341,18 @@ function StaffTicketThreadView({
   thread,
   onBack,
   onThread,
+  scope,
 }: {
   thread: StaffTicketThread;
   onBack: () => void;
   onThread: (next: StaffTicketThread) => void;
+  scope: TicketScope;
 }) {
   const [reply, setReply] = useState('');
   const [resolve, setResolve] = useState(false);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [saved, setSaved] = useState(false);
+  const [saved, setSaved] = useState<'emailed' | 'not_emailed' | null>(null);
 
   const { ticket, replies } = thread;
   const canReply = OPEN_TICKET_STATUSES.includes(ticket.status);
@@ -337,7 +363,7 @@ function StaffTicketThreadView({
     if (sending || body.length === 0) return;
     setSending(true);
     setError(null);
-    setSaved(false);
+    setSaved(null);
     try {
       const next = await requestJson(
         supportStaffTicketPath(ticket.id),
@@ -351,7 +377,7 @@ function StaffTicketThreadView({
       setReply('');
       setResolve(false);
       onThread(asThread(next, REPLY_SAVED_UNSHOWN));
-      setSaved(true);
+      setSaved((next as { emailed?: unknown }).emailed === true ? 'emailed' : 'not_emailed');
     } catch (replyError) {
       setError(toUserMessage(replyError, 'That reply was not saved.'));
     } finally {
@@ -397,9 +423,9 @@ function StaffTicketThreadView({
         )}
       </div>
 
-      <StaffTicketActions ticket={ticket} onThread={onThread} />
+      <StaffTicketActions ticket={ticket} onThread={onThread} scope={scope} />
 
-      {ticket.subject === RECOVERY_TICKET_SUBJECT && canReply ? (
+      {ticket.subject === RECOVERY_TICKET_SUBJECT && canReply && scope.canRecover ? (
         <RecoveryActions ticketId={ticket.id} />
       ) : null}
 
@@ -425,7 +451,7 @@ function StaffTicketThreadView({
 
       {saved ? (
         <p role="status" className="text-sm text-muted-foreground">
-          {REPLY_SAVED_NOTICE}
+          {saved === 'emailed' ? REPLY_EMAILED_NOTICE : REPLY_NOT_EMAILED_NOTICE}
         </p>
       ) : null}
 
@@ -474,7 +500,9 @@ function StaffTicketThreadView({
   );
 }
 
-export default function SupportTicketQueuePanel() {
+export default function SupportTicketQueuePanel({
+  scope = CEO_TICKET_SCOPE,
+}: { scope?: TicketScope } = {}) {
   const [tickets, setTickets] = useState<StaffSupportTicket[] | null>(null);
   const [nextOffset, setNextOffset] = useState<number | null>(null);
   const [thread, setThread] = useState<StaffTicketThread | null>(null);
@@ -576,6 +604,7 @@ export default function SupportTicketQueuePanel() {
           thread={thread}
           onBack={() => setThread(null)}
           onThread={applyThread}
+          scope={scope}
         />
       ) : opening || (tickets === null && !error) ? (
         <div className={`${CARD_CLASS} flex items-center gap-3`}>

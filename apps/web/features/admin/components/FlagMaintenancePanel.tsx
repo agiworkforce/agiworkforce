@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { Spinner, useConfirmAction } from '@agiworkforce/ui';
+import { isStepUpCancelled } from '@/features/auth/step-up-fetch';
+import { useStepUp } from '@/features/settings/hooks/useStepUp';
 import { toUserMessage } from '@/lib/user-error-message';
 import { requestJson } from '@/shared/utils/request-json';
 import {
@@ -10,9 +12,10 @@ import {
   type OperatorStaleFlagsList,
 } from '@agiworkforce/cloud-contracts';
 import { ACTION_CLASS } from '../lib/operator-styles';
-import { adminMutate } from './admin-mutate';
+import { sendWithStepUp } from './staff-admin-request';
 
 const ENDPOINT = OPERATOR_STALE_FLAGS_PATH;
+const STALE_FLAGS_TARGET = 'stale-flags';
 const CARD_CLASS = 'rounded-2xl border border-border bg-card p-5';
 
 type StaleList = OperatorStaleFlagsList;
@@ -24,6 +27,7 @@ export default function FlagMaintenancePanel() {
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const { confirm, dialog } = useConfirmAction();
+  const { withStepUp, dialog: stepUpDialog } = useStepUp();
 
   const load = useCallback(async () => {
     try {
@@ -51,13 +55,20 @@ export default function FlagMaintenancePanel() {
         setError(null);
         setNotice(null);
         try {
-          const result = await adminMutate<OperatorStaleFlagsCleanUpResult>(ENDPOINT, 'POST', {});
+          const result = await sendWithStepUp<OperatorStaleFlagsCleanUpResult>(
+            withStepUp,
+            ENDPOINT,
+            'POST',
+            {},
+            STALE_FLAGS_TARGET,
+            'Nothing was archived.',
+          );
           setNotice(
             `Archived ${result.archived.length}; kept ${result.retained.length} that are still holding something.`,
           );
           await load();
         } catch (e) {
-          setError(toUserMessage(e, 'Nothing was archived.'));
+          if (!isStepUpCancelled(e)) setError(toUserMessage(e, 'Nothing was archived.'));
         } finally {
           setBusy(false);
         }
@@ -68,6 +79,7 @@ export default function FlagMaintenancePanel() {
     <section aria-label="Stale flags" className={CARD_CLASS}>
       <h2 className="text-h5">Stale flags</h2>
       {dialog}
+      {stepUpDialog}
       {error ? (
         <p role="alert" className="mt-2 text-sm text-danger">
           {error}
@@ -100,9 +112,14 @@ export default function FlagMaintenancePanel() {
             </ul>
           )}
           {list.misconfigured.length > 0 ? (
-            <p className="mt-3 text-sm text-danger">
-              Misconfigured: {list.misconfigured.map((entry) => entry.key).join(', ')}
-            </p>
+            <div className="mt-3 text-sm text-danger">
+              <p>Misconfigured:</p>
+              <ul className="mt-1 list-disc pl-5">
+                {list.misconfigured.map((entry) => (
+                  <li key={entry.key}>{entry.problems.join('; ')}</li>
+                ))}
+              </ul>
+            </div>
           ) : null}
           <button
             type="button"

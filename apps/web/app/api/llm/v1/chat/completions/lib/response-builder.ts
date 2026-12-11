@@ -23,6 +23,7 @@ import { addRouteLaneHeader } from '@/lib/services/free-lane/plan';
 import { addWorkModeHeaders } from './turn-work-mode';
 import { FREE_LANE_RECOVERY } from '@/lib/services/free-lane/stage';
 import { describeSecretRedactionNotice } from '@agiworkforce/cloud-contracts';
+import { addContextWindowNoticeHeader } from '@agiworkforce/cloud-contracts';
 import {
   observeFreeLaneSettlement,
   recordRouteOutcome,
@@ -354,6 +355,7 @@ export async function buildNonStreamResponse(
     await persistAssistantTurn({
       processed,
       userId,
+      recordAdTurnFacts: 'json',
       snapshot: {
         content: llmResponse.content ?? '',
         model: llmResponse.model,
@@ -382,6 +384,7 @@ export async function buildNonStreamResponse(
   };
   addRouteLaneHeader(responseHeaders, processed);
   addWorkModeHeaders(responseHeaders, processed);
+  addContextWindowNoticeHeader(responseHeaders, processed);
   if (quotaWarningHeader) {
     responseHeaders['X-Quota-Warning'] = quotaWarningHeader;
   }

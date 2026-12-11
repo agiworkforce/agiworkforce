@@ -331,6 +331,7 @@ describe('meterSandboxComputeInterval', () => {
           sessionId: '5d0c7a3e-2b8f-4a55-9d3e-6c1f0a2b7e91',
           workload: null,
           projectId: null,
+          surface: null,
         },
         usage: expect.objectContaining({ conversation_id: '5d0c7a3e-2b8f-4a55-9d3e-6c1f0a2b7e91' }),
       }),
@@ -342,7 +343,12 @@ describe('meterSandboxComputeInterval', () => {
     await mod.meterSandboxComputeInterval(interval({ codeSessionId: 'code-session-7' }));
     expect(finalizeManagedUsageRequest).toHaveBeenCalledWith(
       expect.objectContaining({
-        attribution: { sessionId: 'code-session-7', workload: 'code', projectId: null },
+        attribution: {
+          sessionId: 'code-session-7',
+          workload: 'code',
+          projectId: null,
+          surface: null,
+        },
       }),
     );
   });
@@ -352,7 +358,7 @@ describe('meterSandboxComputeInterval', () => {
     await mod.meterSandboxComputeInterval(interval());
     expect(finalizeManagedUsageRequest).toHaveBeenCalledWith(
       expect.objectContaining({
-        attribution: { sessionId: null, workload: null, projectId: null },
+        attribution: { sessionId: null, workload: null, projectId: null, surface: null },
       }),
     );
   });
@@ -362,7 +368,7 @@ describe('meterSandboxComputeInterval', () => {
     await mod.meterSandboxComputeInterval(interval({ conversationId: 'has spaces and / slashes' }));
     expect(finalizeManagedUsageRequest).toHaveBeenCalledWith(
       expect.objectContaining({
-        attribution: { sessionId: null, workload: null, projectId: null },
+        attribution: { sessionId: null, workload: null, projectId: null, surface: null },
       }),
     );
   });

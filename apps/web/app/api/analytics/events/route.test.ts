@@ -15,6 +15,7 @@ vi.mock('@/lib/server/rls-db', () => ({ getUserScopedDb: mocks.getUserScopedDb }
 vi.mock('@/lib/server/product-analytics', () => ({
   isProductAnalyticsAllowed: mocks.isProductAnalyticsAllowed,
   recordProductAnalyticsEvents: mocks.recordProductAnalyticsEvents,
+  resolveProductAnalyticsSurface: () => 'web',
 }));
 vi.mock('@/lib/logger', () => ({
   logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },
@@ -114,5 +115,48 @@ describe('POST /api/analytics/events', () => {
 
     expect(response.status).toBe(400);
     expect(mocks.recordProductAnalyticsEvents).not.toHaveBeenCalled();
+  });
+
+  it('derives the advisory device and operating system from the headers, never from the body', async () => {
+    const response = await POST(
+      new NextRequest('https://agiworkforce.com/api/analytics/events', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'User-Agent':
+            'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148',
+        },
+        body: JSON.stringify({
+          events: [
+            {
+              name: 'signup',
+              surface: 'web',
+              occurredAt: OCCURRED_AT,
+              deviceClass: 'desktop',
+              os: 'windows',
+              properties: { os: 'windows' },
+            },
+          ],
+        }),
+      }),
+    );
+
+    expect(response.status).toBe(200);
+    const [, , dimensions] = mocks.recordProductAnalyticsEvents.mock.calls[0] as [
+      unknown,
+      unknown,
+      { deviceClass: string; os: string; source: string },
+    ];
+    expect(dimensions).toMatchObject({ deviceClass: 'mobile', os: 'ios', source: 'user_agent' });
+  });
+
+  it('passes unknown when the request states nothing', async () => {
+    await POST(request({ events: [{ name: 'signup', surface: 'web', occurredAt: OCCURRED_AT }] }));
+    const [, , dimensions] = mocks.recordProductAnalyticsEvents.mock.calls[0] as [
+      unknown,
+      unknown,
+      { deviceClass: string; os: string },
+    ];
+    expect(dimensions).toMatchObject({ deviceClass: 'unknown', os: 'unknown' });
   });
 });

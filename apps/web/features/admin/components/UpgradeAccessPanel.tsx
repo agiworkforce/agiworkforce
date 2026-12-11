@@ -16,13 +16,17 @@ import {
   type OperatorUpgradeAccessCodesResponse,
   type OperatorUpgradeAccessState,
 } from '@agiworkforce/cloud-contracts/waitlist';
-import { addCsrfHeaders } from '@/lib/client/csrf';
+import { isStepUpCancelled } from '@/features/auth/step-up-fetch';
+import { useStepUp } from '@/features/settings/hooks/useStepUp';
 import { toUserMessage } from '@/lib/user-error-message';
 import { apiErrorMessage } from '@/shared/utils/api-error';
 import { formatCount, formatDateTime, NONE, NOT_RECORDED } from '../lib/operator-format';
+import { upgradeCodeIssueResource } from '../lib/step-up-resources';
+import ReadOnlyNote from './ReadOnlyNote';
+import { sendWithStepUp } from './staff-admin-request';
 
 const CARD_CLASS = 'rounded-2xl border border-border bg-card p-5';
-const TABLE_WRAP_CLASS = 'overflow-x-auto rounded-2xl border border-border';
+const TABLE_WRAP_CLASS = 'max-w-full min-w-0 overflow-x-auto rounded-2xl border border-border';
 const FIELD_CLASS =
   'w-full rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus-visible:border-foreground/40';
 const QUIET_BUTTON_CLASS =
@@ -45,22 +49,7 @@ async function requestJson(path: string, init: RequestInit, fallback: string): P
   throw new Error(apiErrorMessage(body, fallback));
 }
 
-async function writeJson(
-  path: string,
-  method: 'POST' | 'DELETE',
-  payload: unknown,
-  fallback: string,
-): Promise<unknown> {
-  return requestJson(
-    path,
-    {
-      method,
-      headers: await addCsrfHeaders({ 'Content-Type': 'application/json' }),
-      body: JSON.stringify(payload),
-    },
-    fallback,
-  );
-}
+const UPGRADE_ACCESS_TARGET = 'billing_upgrades_open';
 
 function codeStatus(code: OperatorUpgradeAccessCode, nowMs: number): string {
   if (!code.active) return 'Disabled';
@@ -78,8 +67,9 @@ function LoadingCard({ label }: { label: string }) {
   );
 }
 
-function UpgradeSwitch() {
+function UpgradeSwitch({ readOnly = false }: { readOnly?: boolean }) {
   const { confirm, dialog } = useConfirmAction();
+  const { withStepUp, dialog: stepUpDialog } = useStepUp();
   const [state, setState] = useState<OperatorUpgradeAccessState | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -107,11 +97,18 @@ function UpgradeSwitch() {
     try {
       setState(
         OperatorUpgradeAccessStateSchema.parse(
-          await writeJson(OPERATOR_UPGRADE_ACCESS_PATH, 'POST', { open }, STATE_UNCHANGED),
+          await sendWithStepUp(
+            withStepUp,
+            OPERATOR_UPGRADE_ACCESS_PATH,
+            'POST',
+            { open },
+            UPGRADE_ACCESS_TARGET,
+            STATE_UNCHANGED,
+          ),
         ),
       );
     } catch (changeError) {
-      setError(toUserMessage(changeError, STATE_UNCHANGED));
+      if (!isStepUpCancelled(changeError)) setError(toUserMessage(changeError, STATE_UNCHANGED));
     } finally {
       setBusy(false);
     }
@@ -149,6 +146,7 @@ function UpgradeSwitch() {
   return (
     <div className={CARD_CLASS}>
       {dialog}
+      {stepUpDialog}
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 flex-1">
           <p className="text-sm text-muted-foreground">Paid upgrades are</p>
@@ -162,20 +160,30 @@ function UpgradeSwitch() {
           </p>
         </div>
         {state.switchOpen ? (
-          <button type="button" className={QUIET_BUTTON_CLASS} disabled={busy} onClick={askToClose}>
+          <button
+            type="button"
+            className={QUIET_BUTTON_CLASS}
+            disabled={busy || readOnly}
+            onClick={askToClose}
+          >
             Close paid upgrades
           </button>
         ) : (
           <button
             type="button"
             className={PRIMARY_BUTTON_CLASS}
-            disabled={busy}
+            disabled={busy || readOnly}
             onClick={askToOpen}
           >
             Open paid upgrades to everyone
           </button>
         )}
       </div>
+      {readOnly ? (
+        <div className="mt-3">
+          <ReadOnlyNote />
+        </div>
+      ) : null}
       <p className="mt-3 text-sm text-muted-foreground">
         {state.lastChange
           ? `Last ${state.lastChange.opened ? 'opened' : 'closed'} on ${formatDateTime(state.lastChange.changedAt)} by ${state.lastChange.changedBy ?? NOT_RECORDED}.`
@@ -205,6 +213,7 @@ function UpgradeSwitch() {
 
 function AccessCodes() {
   const { confirm, dialog } = useConfirmAction();
+  const { withStepUp, dialog: stepUpDialog } = useStepUp();
   const codeId = useId();
   const limitId = useId();
   const expiryId = useId();
@@ -236,14 +245,14 @@ function AccessCodes() {
     void load();
   }, [load]);
 
-  const create = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
+  const issue = async () => {
     setBusy(true);
     setFormError(null);
     setCreated(null);
     try {
       const { code: issued } = OperatorUpgradeAccessCodeResponseSchema.parse(
-        await writeJson(
+        await sendWithStepUp(
+          withStepUp,
           OPERATOR_UPGRADE_ACCESS_CODES_PATH,
           'POST',
           {
@@ -252,6 +261,11 @@ function AccessCodes() {
             ...(expiresAt ? { expiresAt: new Date(expiresAt).toISOString() } : {}),
             ...(note.trim() ? { note: note.trim() } : {}),
           },
+          upgradeCodeIssueResource({
+            code,
+            maxRedemptions: Number(maxRedemptions),
+            expiresAt: expiresAt || null,
+          }),
           CODE_NOT_CREATED,
         ),
       );
@@ -262,25 +276,37 @@ function AccessCodes() {
       setNote('');
       await load();
     } catch (error) {
-      setFormError(toUserMessage(error, CODE_NOT_CREATED));
+      if (!isStepUpCancelled(error)) setFormError(toUserMessage(error, CODE_NOT_CREATED));
     } finally {
       setBusy(false);
     }
+  };
+
+  const create = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    confirm({
+      title: 'Issue an access code?',
+      description: `Whoever redeems it can start a paid upgrade while upgrades are behind the waitlist, up to ${maxRedemptions} time(s)${expiresAt ? ' before it expires' : ' and until it is disabled'}. Redeemed access cannot be taken back here.`,
+      confirmLabel: 'Issue code',
+      onConfirm: issue,
+    });
   };
 
   const disable = async (target: OperatorUpgradeAccessCode) => {
     setBusy(true);
     setFormError(null);
     try {
-      await writeJson(
+      await sendWithStepUp(
+        withStepUp,
         OPERATOR_UPGRADE_ACCESS_CODES_PATH,
         'DELETE',
         { id: target.id },
+        target.id,
         CODE_NOT_DISABLED,
       );
       await load();
     } catch (error) {
-      setFormError(toUserMessage(error, CODE_NOT_DISABLED));
+      if (!isStepUpCancelled(error)) setFormError(toUserMessage(error, CODE_NOT_DISABLED));
     } finally {
       setBusy(false);
     }
@@ -291,6 +317,7 @@ function AccessCodes() {
   return (
     <div className="flex flex-col gap-4">
       {dialog}
+      {stepUpDialog}
       <div>
         <h3 className="text-h5">Access codes</h3>
         <p className="mt-1 text-sm text-muted-foreground">
@@ -300,10 +327,7 @@ function AccessCodes() {
         </p>
       </div>
 
-      <form
-        className={`${CARD_CLASS} grid gap-3 sm:grid-cols-2`}
-        onSubmit={(event) => void create(event)}
-      >
+      <form className={`${CARD_CLASS} grid gap-3 sm:grid-cols-2`} onSubmit={create}>
         <div>
           <label htmlFor={codeId} className="text-sm font-medium">
             Code
@@ -487,7 +511,10 @@ function AccessCodes() {
   );
 }
 
-export default function UpgradeAccessPanel() {
+/** `switchReadOnly` is for a role that reads whether upgrades are open but only manages the codes. */
+export default function UpgradeAccessPanel({
+  switchReadOnly = false,
+}: { switchReadOnly?: boolean } = {}) {
   return (
     <section className="flex flex-col gap-4" aria-labelledby="operator-upgrade-access-title">
       <div>
@@ -501,7 +528,7 @@ export default function UpgradeAccessPanel() {
           your account.
         </p>
       </div>
-      <UpgradeSwitch />
+      <UpgradeSwitch readOnly={switchReadOnly} />
       <AccessCodes />
     </section>
   );

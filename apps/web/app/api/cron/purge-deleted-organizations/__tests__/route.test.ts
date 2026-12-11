@@ -43,6 +43,15 @@ function baseReport(organizationId: string, overrides: Record<string, unknown> =
 
 type QueryCall = [string, unknown[]];
 
+/** Postgres prints microseconds, so the cron must carry the text through untouched. */
+function deadlineOf(id: string): string {
+  return `2026-12-01 00:00:00.123456+00 (${id})`;
+}
+
+function purgeOptionsFor(id: string) {
+  return { expectedDeletionScheduledFor: deadlineOf(id) };
+}
+
 function pageQueries(): QueryCall[] {
   return (mocks.query.mock.calls as QueryCall[]).filter(([sql]) => !/^\s*update/i.test(sql));
 }
@@ -64,7 +73,7 @@ function queueOf(ids: string[], alreadyAttempted: string[] = []): void {
       .map((id, index) => ({ id, index }))
       .sort((a, b) => Number(stamped.has(a.id)) - Number(stamped.has(b.id)) || a.index - b.index)
       .slice(0, 25)
-      .map(({ id }) => ({ id }));
+      .map(({ id }) => ({ id, deletion_scheduled_for: deadlineOf(id) }));
   });
 }
 
@@ -127,6 +136,41 @@ describe('GET /api/cron/purge-deleted-organizations', () => {
     );
   });
 
+  it('hands erasure the exact deadline it selected, so a changed schedule can be refused', async () => {
+    mocks.query.mockResolvedValue([
+      { id: 'org-1', deletion_scheduled_for: '2026-12-01 00:00:00.123456+00' },
+    ]);
+    mocks.eraseOrganizationData.mockImplementation(async (id: string) => baseReport(id));
+
+    await GET(request() as never);
+
+    expect(mocks.eraseOrganizationData).toHaveBeenCalledExactlyOnceWith('org-1', {
+      expectedDeletionScheduledFor: '2026-12-01 00:00:00.123456+00',
+    });
+    expect(String(mocks.query.mock.calls[0]?.[0])).toContain(
+      'deletion_scheduled_for::text as deletion_scheduled_for',
+    );
+  });
+
+  it('reports a workspace whose schedule changed as rescheduled, not purged, failed or audited as blocked', async () => {
+    mocks.query.mockResolvedValue([
+      { id: 'org-moved', deletion_scheduled_for: '2026-12-01 00:00:00+00' },
+    ]);
+    mocks.eraseOrganizationData.mockResolvedValue(
+      baseReport('org-moved', {
+        complete: false,
+        organizationRetained: true,
+        scheduleChanged: true,
+      }),
+    );
+
+    const res = await GET(request() as never);
+    const body = (await res.json()) as Record<string, number>;
+
+    expect(body).toMatchObject({ purged: 0, held: 0, failed: 0, rescheduled: 1 });
+    expect(mocks.recordAuditEvent).not.toHaveBeenCalled();
+  });
+
   it('leaves an incompletely erased workspace for retry', async () => {
     mocks.query.mockResolvedValue([{ id: 'org-broken' }]);
     mocks.eraseOrganizationData.mockResolvedValue(
@@ -146,7 +190,12 @@ describe('GET /api/cron/purge-deleted-organizations', () => {
   });
 
   it('counts a rejected erasure as failed and continues with the next due workspace', async () => {
-    mocks.query.mockResolvedValue([{ id: 'org-locked-failed' }, { id: 'org-next' }]);
+    mocks.query.mockResolvedValue(
+      ['org-locked-failed', 'org-next'].map((id) => ({
+        id,
+        deletion_scheduled_for: deadlineOf(id),
+      })),
+    );
     mocks.eraseOrganizationData.mockImplementation(async (id: string) => {
       if (id === 'org-locked-failed') throw new Error('lockdown unavailable');
       return baseReport(id);
@@ -157,7 +206,11 @@ describe('GET /api/cron/purge-deleted-organizations', () => {
 
     expect(body.purged).toBe(1);
     expect(body.failed).toBe(1);
-    expect(mocks.eraseOrganizationData).toHaveBeenNthCalledWith(2, 'org-next');
+    expect(mocks.eraseOrganizationData).toHaveBeenNthCalledWith(
+      2,
+      'org-next',
+      purgeOptionsFor('org-next'),
+    );
     expect(mocks.recordAuditEvent).toHaveBeenCalledTimes(1);
     expect(mocks.recordAuditEvent).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -187,7 +240,10 @@ describe('GET /api/cron/purge-deleted-organizations', () => {
     expect(body).toMatchObject({ candidates: 26, purged: 1, held: 25, deferred: 0 });
     expect(pageQueries()[0]?.[1]).toEqual([[]]);
     expect(pageQueries()[1]?.[1]).toEqual([heldIds]);
-    expect(mocks.eraseOrganizationData).toHaveBeenLastCalledWith('org-healthy');
+    expect(mocks.eraseOrganizationData).toHaveBeenLastCalledWith(
+      'org-healthy',
+      purgeOptionsFor('org-healthy'),
+    );
   });
 
   it('stamps each attempt before erasing and puts the least recently attempted first', async () => {

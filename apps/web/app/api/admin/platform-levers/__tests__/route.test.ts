@@ -1,4 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+type ImportedModuleType0 = typeof import('@/lib/api-auth');
+type ImportedModuleType1 = typeof import('@/lib/server/staff-access');
 import { NextRequest } from 'next/server';
 
 vi.mock('server-only', () => ({}));
@@ -36,27 +38,36 @@ const state = vi.hoisted(() => ({
   definitions: new Map<string, StoredDefinition>(),
   audits: [] as Array<{ userId: string; detail: Record<string, unknown>; severity?: string }>,
   admin: true,
+  security: [] as Array<{ userId: string; details: Record<string, unknown> }>,
 }));
 
-vi.mock('@/lib/auth-guards', async () => {
-  const { createError } = await import('@/lib/errors');
-  return {
-    requirePlatformAdmin: vi.fn(async () => {
-      if (!state.admin) throw createError.notFound('Not found.');
-      return { userId: 'operator_1' };
-    }),
-  };
-});
+vi.mock('@/lib/api-auth', async (importOriginal) => ({
+  ...(await importOriginal<ImportedModuleType0>()),
+  getClerkAuthUser: vi.fn(),
+  assertAccountActive: vi.fn(async () => undefined),
+}));
+vi.mock('@/lib/server/staff-access', async (importOriginal) => ({
+  ...(await importOriginal<ImportedModuleType1>()),
+  resolveStaffContext: vi.fn(),
+}));
 
 vi.mock('@/lib/security-audit', async (importOriginal) => ({
   ...(await importOriginal<SecurityAuditModule>()),
   BLOCK_APPEAL_PATH: '/support',
   logRateLimitExceeded: vi.fn(async () => undefined),
   recordAuditEvent: vi.fn(
-    async (event: { userId: string; detail: Record<string, unknown>; severity?: string }) => {
-      state.audits.push(event);
+    async (event: {
+      userId: string;
+      eventType: string;
+      detail: Record<string, unknown>;
+      severity?: string;
+    }) => {
+      if (!event.eventType.startsWith('step_up_')) state.audits.push(event);
     },
   ),
+  logSecurityEvent: vi.fn(async (event: { userId: string; details: Record<string, unknown> }) => {
+    state.security.push(event);
+  }),
 }));
 
 vi.mock('@/lib/server/audit-last-change', async (importOriginal) => ({
@@ -114,6 +125,14 @@ import {
   SOFT_DELETED_PURGE_LEVER,
   SOFT_DELETED_PURGE_PHRASE,
 } from '@/lib/feature-flags/platform-levers';
+import {
+  actAs,
+  capabilityOf,
+  expectCapabilityGate,
+  stepUpHeaders,
+  userIdOf,
+  type ActorName,
+} from '../../__tests__/staff-actors';
 import { GET, POST } from '../route';
 
 type RateLimitModule = typeof import('@/lib/rate-limit');
@@ -123,10 +142,15 @@ type AuditLastChangeModule = typeof import('@/lib/server/audit-last-change');
 type NeonDbModule = typeof import('@/lib/server/neon-db');
 type FlagStoreModule = typeof import('@/lib/feature-flags/flag-store');
 
-function post(body: unknown): NextRequest {
+function post(body: unknown, options: { actor?: ActorName; proof?: boolean } = {}): NextRequest {
+  const { actor = 'ceo', proof = true } = options;
+  const { key } = body as { key?: string };
   return new NextRequest('http://localhost:3000/api/admin/platform-levers', {
     method: 'POST',
-    headers: { 'content-type': 'application/json' },
+    headers: {
+      'content-type': 'application/json',
+      ...(proof ? stepUpHeaders(actor, 'admin.platform_lever', key ?? 'none') : {}),
+    },
     body: JSON.stringify(body),
   });
 }
@@ -134,13 +158,14 @@ function post(body: unknown): NextRequest {
 beforeEach(() => {
   state.definitions.clear();
   state.audits.length = 0;
-  state.admin = true;
+  state.security.length = 0;
+  actAs('ceo');
   vi.unstubAllEnvs();
 });
 
 describe('platform levers route', () => {
   it('answers 404 to anyone who is not a platform admin', async () => {
-    state.admin = false;
+    actAs('nobody');
     const res = await GET(new NextRequest('http://localhost:3000/api/admin/platform-levers'));
     expect(res.status).toBe(404);
   });
@@ -167,7 +192,7 @@ describe('platform levers route', () => {
     expect(body.lever.rollbackTo).toBe('off');
     expect(state.audits).toHaveLength(1);
     expect(state.audits[0]).toMatchObject({
-      userId: 'operator_1',
+      userId: userIdOf('ceo'),
       severity: 'critical',
       detail: {
         resourceId: SOFT_DELETED_PURGE_LEVER,
@@ -209,5 +234,75 @@ describe('platform levers route', () => {
       changesBefore: ['on'],
       changesAfter: ['off'],
     });
+  });
+});
+
+describe('platform levers by staff role', () => {
+  const SET = {
+    action: 'set',
+    key: SOFT_DELETED_PURGE_LEVER,
+    setting: 'on',
+    confirm: SOFT_DELETED_PURGE_PHRASE,
+  };
+
+  it('opens for the CEO, Operations and Engineering and 404s for everyone else', async () => {
+    await expectCapabilityGate(capabilityOf('GET', 'admin/platform-levers'), () =>
+      GET(new NextRequest('http://localhost:3000/api/admin/platform-levers')),
+    );
+    await expectCapabilityGate(capabilityOf('POST', 'admin/platform-levers'), () =>
+      POST(post({ bad: true }, { proof: false })),
+    );
+  });
+
+  it.each(['operations', 'engineering'] as const)(
+    'lets %s change a lever with a proof, and records the role',
+    async (actor) => {
+      actAs(actor);
+
+      const res = await POST(post(SET, { actor }));
+
+      expect(res.status).toBe(200);
+      expect(state.security.at(-1)).toMatchObject({
+        userId: userIdOf(actor),
+        details: {
+          action: 'platform_lever_set',
+          actorRole: actor,
+          target: SOFT_DELETED_PURGE_LEVER,
+          before: ['effective="off"'],
+          after: ['effective="on"'],
+        },
+      });
+    },
+  );
+
+  it('refuses a change without a fresh proof and changes nothing', async () => {
+    const res = await POST(post(SET, { proof: false }));
+
+    expect(res.status).toBe(403);
+    expect(await res.json()).toMatchObject({ error: { code: 'STEP_UP_REQUIRED' } });
+    expect(state.definitions.size).toBe(0);
+    expect(state.audits).toHaveLength(0);
+    expect(state.security).toHaveLength(0);
+  });
+
+  it('refuses a proof minted for a different lever', async () => {
+    const wrong = new NextRequest('http://localhost:3000/api/admin/platform-levers', {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        ...stepUpHeaders('ceo', 'admin.platform_lever', 'platform.something_else'),
+      },
+      body: JSON.stringify(SET),
+    });
+
+    expect((await POST(wrong)).status).toBe(403);
+    expect(state.definitions.size).toBe(0);
+  });
+
+  it('writes no staff record when the typed phrase is wrong', async () => {
+    const res = await POST(post({ ...SET, confirm: 'yes' }));
+
+    expect(res.status).toBeGreaterThanOrEqual(400);
+    expect(state.security).toHaveLength(0);
   });
 });

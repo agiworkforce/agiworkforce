@@ -21,7 +21,11 @@ import {
   REMOTE_CONTROL_RELEASE_STATE,
 } from '@agiworkforce/types';
 import { remoteControlSlashDescription } from '../features/surfaces/surfaceMenu';
-import { resolveAccountPresence, signIn } from '../features/surfaces/accountAccess';
+import {
+  plainSignInFailure,
+  resolveAccountPresence,
+  signIn,
+} from '../features/surfaces/accountAccess';
 import { signInToAgiCloud } from '../features/account-auth/deviceAuth';
 import { clearAccountToken, getCloudWebOrigin, setAccountToken } from '../utils/api';
 import { type LocalRuntimePool } from '../integrations/localRuntimePool';
@@ -461,6 +465,109 @@ describe('single sign-in', () => {
     expect(waited).toEqual(['login-1']);
     expect(vscode.env.openExternal).toHaveBeenCalled();
     expect(vscode.window.showInformationMessage).toHaveBeenCalledWith('Signed in.');
+  });
+
+  it('signs in through the CLI again after an explicit sign-out, so the agent is signed in too', async () => {
+    const secrets = secretsWith('previous-editor-token');
+    await clearAccountToken(secrets);
+    expect(await secrets.get('agiWorkforce.sharedAccountSession')).toBe('disabled');
+    vi.mocked(signInToAgiCloud).mockClear();
+    const startAccountLogin = vi.fn(async () => ({
+      loginId: 'login-after-sign-out',
+      verificationUrl: `${getCloudWebOrigin()}/auth/device`,
+      userCode: 'AB12-CD34',
+    }));
+    const adapter = new CliCapabilityAdapter(
+      poolWith({
+        startAccountLogin,
+        waitForAccountLogin: async () => ({
+          outcome: 'completed',
+          account: { signedIn: true },
+        }),
+      }),
+    );
+
+    await signIn(secrets, adapter);
+
+    expect(startAccountLogin).toHaveBeenCalledTimes(1);
+    expect(signInToAgiCloud).not.toHaveBeenCalled();
+    expect(await secrets.get('agiWorkforce.sharedAccountSession')).toBeUndefined();
+  });
+
+  it('does not claim a sign-in while the agent is still signed out', async () => {
+    vi.mocked(signInToAgiCloud).mockResolvedValueOnce(true);
+    vi.mocked(vscode.window.showInformationMessage).mockClear();
+    vi.mocked(vscode.window.showWarningMessage).mockClear();
+    const adapter = new CliCapabilityAdapter(
+      poolWith({ accountStatus: async () => ({ signedIn: false }) }),
+    );
+
+    await expect(signIn(secretsWith(undefined), adapter)).resolves.toBe(true);
+
+    expect(vscode.window.showInformationMessage).not.toHaveBeenCalledWith('Signed in.');
+    expect(vscode.window.showWarningMessage).toHaveBeenCalledWith(
+      expect.stringContaining('agent cannot run yet'),
+      'Sign in the agent',
+    );
+  });
+
+  it('says Signed in once the editor session and the agent agree', async () => {
+    vi.mocked(signInToAgiCloud).mockResolvedValueOnce(true);
+    vi.mocked(vscode.window.showInformationMessage).mockClear();
+    const adapter = new CliCapabilityAdapter(
+      poolWith({ accountStatus: async () => ({ signedIn: true, email: 'dev@example.com' }) }),
+    );
+
+    await expect(signIn(secretsWith(undefined), adapter)).resolves.toBe(true);
+
+    expect(vscode.window.showInformationMessage).toHaveBeenCalledWith('Signed in.');
+  });
+
+  it('ends the CLI login when the person cancels the sign-in', async () => {
+    const cancelAccountLogin = vi.fn(async () => undefined);
+    vi.mocked(vscode.window.withProgress).mockImplementationOnce((async (
+      _options: unknown,
+      task: (progress: unknown, token: unknown) => Promise<unknown>,
+    ) =>
+      task(
+        { report: vi.fn() },
+        {
+          isCancellationRequested: false,
+          onCancellationRequested: (listener: () => void) => {
+            queueMicrotask(listener);
+            return { dispose: () => undefined };
+          },
+        },
+      )) as never);
+    const adapter = new CliCapabilityAdapter(
+      poolWith({
+        startAccountLogin: async () => ({
+          loginId: 'login-cancelled',
+          verificationUrl: `${getCloudWebOrigin()}/auth/device`,
+          userCode: 'AB12-CD34',
+        }),
+        waitForAccountLogin: () => new Promise(() => undefined),
+        cancelAccountLogin,
+      }),
+    );
+
+    await expect(signIn(secretsWith(undefined), adapter)).resolves.toBe(false);
+
+    expect(cancelAccountLogin).toHaveBeenCalledWith('login-cancelled');
+    expect(vscode.window.showInformationMessage).toHaveBeenCalledWith(
+      'Sign-in cancelled. The code no longer signs you in.',
+    );
+  });
+
+  it('turns the CLI keyring failure into a next step instead of an environment variable', () => {
+    expect(
+      plainSignInFailure(
+        'Could not persist credentials in the OS keyring; set AGIWORKFORCE_NO_KEYRING=1 only in a trusted headless environment to use an owner-only file',
+      ),
+    ).toBe(
+      "AGI could not save your sign-in to this computer's secure storage. Unlock your keychain or password manager, then sign in again.",
+    );
+    expect(plainSignInFailure('The device code expired')).toBe('The device code expired');
   });
 
   it('never opens a sign-in page the CLI names outside the configured cloud origin', async () => {

@@ -68,7 +68,6 @@ import { useSettingsModal } from '@/features/settings/components/SettingsModalPr
 import { useModelStore } from '@shared/stores/model-store';
 import { getModelMetadata } from '@shared/config/llm';
 import { offlineErrorMessage, toUserMessage } from '@/lib/user-error-message';
-import { GITHUB_RECONNECT_REQUIRED_REASON } from '@/lib/github-installation-access';
 import { NotebookPanel } from '@/features/notebook/NotebookPanel';
 import { useNotebookWorkspace } from '@/features/notebook/hooks/useNotebookWorkspace';
 import { useCloudCodeAuthority } from './hooks/use-cloud-code-authority';
@@ -96,7 +95,8 @@ import {
   DEFAULT_RUNTIME_ID,
   type CodeStatusFilter,
   filterAndSortSessions,
-  githubInstallHref,
+  githubAccessAction,
+  isGitHubAccessReason,
   parseExtraHosts,
   REPOSITORY_MINIMUM_NETWORK_ACCESS,
   sessionContextChip,
@@ -242,9 +242,31 @@ async function waitForSessionReady(
   return current;
 }
 
-function requiresGitHubReconnect(error: unknown): boolean {
-  return error instanceof CloudCodeApiError && error.code === GITHUB_RECONNECT_REQUIRED_REASON;
+/** The reason code when GitHub's access is what stopped the request, so the banner can offer the fix. */
+function githubAccessReason(error: unknown): string | null {
+  return error instanceof CloudCodeApiError && isGitHubAccessReason(error.code)
+    ? (error.code ?? null)
+    : null;
 }
+
+/**
+ * Whether the server may already hold a session for a create that failed. A
+ * refusal before anything was made (4xx) and a request that never got an
+ * answer (status 0) leave the id reusable: sending it again opens no second
+ * session. A server error ran, and failed, a session of that id, so the next
+ * send needs a new one.
+ */
+function createMayHaveOpenedSession(error: unknown): boolean {
+  return !(error instanceof CloudCodeApiError) || error.status >= 500;
+}
+
+type SubmitTask = (
+  text: string,
+  mode?: CloudCodeTurnMode,
+  entry?: CodeRepositoryEntry | null,
+  pictures?: File[],
+  stayHere?: boolean,
+) => Promise<boolean | void>;
 
 function titleFromTask(task: string): string {
   const words = task.trim().split(/\s+/).slice(0, DEFAULT_SESSION_TITLE_WORDS).join(' ');
@@ -318,7 +340,13 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
     rootId: string;
     message: string;
   } | null>(null);
-  const [reconnectError, setReconnectError] = useState<string | null>(null);
+  const [githubAccessIssue, setGithubAccessIssue] = useState<{
+    message: string;
+    reason: string;
+  } | null>(null);
+  const [retryAction, setRetryAction] = useState<{ message: string; run: () => void } | null>(null);
+  const createRequest = useRef<{ signature: string; requestId: string } | null>(null);
+  const submitTask = useRef<SubmitTask | null>(null);
   const [routeNotice, setRouteNotice] = useState<string | null>(null);
   const [draft, setDraft] = useState<CodeDraft>(EMPTY_CODE_DRAFT);
   const { drafts, setDraftText } = useCodeComposerDrafts();
@@ -1137,6 +1165,7 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
       patch: Partial<CodeDraft> = {},
       owner = captureView(true),
       stayHere = false,
+      retry?: () => void,
     ): Promise<CloudCodeSession | null> => {
       if (!owner.isCurrent()) return null;
       const next = { ...draft, ...patch };
@@ -1145,9 +1174,10 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
       setBusy(true);
       setBusySince(new Date().toISOString());
       setError(null);
+      setRetryAction(null);
+      setGithubAccessIssue(null);
       try {
-        const body = await api.create({
-          requestId: makeRequestId(),
+        const request = {
           title,
           repository: next.repository
             ? { ...next.repository, branch: next.repositoryBranch.trim() || null }
@@ -1163,7 +1193,17 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
           next.harnessCredential.trim()
             ? { harnessCredential: next.harnessCredential.trim() }
             : {}),
-        });
+        };
+        // The same request sent again keeps its id, so a resend after a refusal
+        // or a lost answer is the server's to recognise, never a second session.
+        const signature = JSON.stringify(request);
+        const requestId =
+          createRequest.current?.signature === signature
+            ? createRequest.current.requestId
+            : makeRequestId();
+        createRequest.current = { signature, requestId };
+        const body = await api.create({ requestId, ...request });
+        createRequest.current = null;
         replaceSession(body.session, owner);
         if (!owner.isCurrent()) return null;
         if (next.harnessModelId) sessionModelsRef.current[body.session.id] = next.harnessModelId;
@@ -1181,8 +1221,13 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
         else router.push(codeSessionPath(body.session.id));
         return body.session;
       } catch (createError) {
+        if (createMayHaveOpenedSession(createError)) createRequest.current = null;
         if (!owner.isCurrent()) return null;
-        setError(friendlyError(createError));
+        const message = friendlyError(createError);
+        const accessReason = githubAccessReason(createError);
+        setGithubAccessIssue(accessReason ? { message, reason: accessReason } : null);
+        setRetryAction(retry ? { message, run: retry } : null);
+        setError(message);
         return null;
       } finally {
         if (owner.isSelected()) {
@@ -1589,7 +1634,13 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
           return;
         }
 
-        const created = await createSession(titleFromTask(text), selection.patch, owner, stayHere);
+        const created = await createSession(
+          titleFromTask(text),
+          selection.patch,
+          owner,
+          stayHere,
+          () => void submitTask.current?.(text, mode, entry, pictures, stayHere),
+        );
         if (!owner.isCurrent()) return;
         if (!created) {
           setTask(text);
@@ -1642,8 +1693,32 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
     ],
   );
 
+  submitTask.current = handleSubmit;
+
+  // The banner carries what the chosen repository's branch read found out, and
+  // only that: it clears when the repository changes or GitHub starts answering.
+  const repositoryIssueShown = useRef<string | null>(null);
+  const handleRepositoryAccessIssue = useCallback(
+    (issue: { message: string; reason: string } | null) => {
+      if (issue) {
+        repositoryIssueShown.current = issue.message;
+        setRetryAction(null);
+        setGithubAccessIssue(issue);
+        setError(issue.message);
+        return;
+      }
+      const shown = repositoryIssueShown.current;
+      repositoryIssueShown.current = null;
+      if (shown === null) return;
+      setError((current) => (current === shown ? null : current));
+      setGithubAccessIssue((current) => (current?.message === shown ? null : current));
+    },
+    [],
+  );
+
   const handleOpenEmptyEnvironment = useCallback(() => {
-    void createSession(CODE_COPY.surface);
+    const retry = () => void createSession(CODE_COPY.surface);
+    void createSession(CODE_COPY.surface, {}, undefined, false, retry);
   }, [createSession]);
 
   const handleApproval = useCallback(
@@ -1786,7 +1861,8 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
         if (!owner.isCurrent()) return;
         const message = friendlyError(commitError);
         setError(message);
-        setReconnectError(requiresGitHubReconnect(commitError) ? message : null);
+        const reason = githubAccessReason(commitError);
+        setGithubAccessIssue(reason ? { message, reason } : null);
       } finally {
         if (owner.isCurrent()) setCommitting(false);
       }
@@ -1982,7 +2058,8 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
       if (!owner.isCurrent()) return;
       const message = friendlyError(pullRequestError);
       setError(message);
-      setReconnectError(requiresGitHubReconnect(pullRequestError) ? message : null);
+      const reason = githubAccessReason(pullRequestError);
+      setGithubAccessIssue(reason ? { message, reason } : null);
     } finally {
       if (owner.isCurrent()) setPullRequestBusy(false);
     }
@@ -2367,6 +2444,8 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
   const notebookIdentity = sessionSnapshot();
   const notebookSessionId = selectedSession?.id;
 
+  const githubIssueAction =
+    githubAccessIssue?.message === error ? githubAccessAction(githubAccessIssue.reason) : null;
   const notices = (
     <>
       {unavailableNotice && !planUpgradeRequired && (!isLocalDraft || selectedSession !== null) && (
@@ -2571,15 +2650,23 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
           <TriangleAlert size={NOTICE_GLYPH_SIZE} aria-hidden="true" />
           <span>{error}</span>
           <span className={styles['noticeActions']}>
-            {error === reconnectError && (
-              <a className={styles['primaryButton']} href={githubInstallHref()}>
-                {CODE_COPY.githubReauthorizeAction}
+            {githubIssueAction && (
+              <a
+                className={styles['primaryButton']}
+                href={githubIssueAction.href}
+                {...(githubIssueAction.newTab
+                  ? { target: '_blank', rel: 'noopener noreferrer' }
+                  : {})}
+              >
+                {githubIssueAction.label}
               </a>
             )}
             <button
               type="button"
               className={styles['secondaryButton']}
-              onClick={() => void loadSessions(statusFilter)}
+              onClick={() =>
+                retryAction?.message === error ? retryAction.run() : void loadSessions(statusFilter)
+              }
             >
               <RefreshCw size={NOTICE_GLYPH_SIZE} aria-hidden="true" />
               {CODE_COPY.retry}
@@ -3150,6 +3237,7 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
                           }
                         : {})}
                       startBlockedBy={commandAccessGroup ? commandAccessNoticeId : undefined}
+                      onRepositoryAccessIssue={handleRepositoryAccessIssue}
                       disabled={
                         isLocalDraft && !selectedSession
                           ? draftFolder === null ||

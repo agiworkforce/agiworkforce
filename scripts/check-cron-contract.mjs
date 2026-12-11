@@ -11,6 +11,16 @@ import path from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 
+import {
+  codeOnly,
+  isIdentifierUse,
+  literalText,
+  parseSource,
+  topLevelDeclarations,
+  typescript,
+  walkNodes,
+} from './lib/comment-scan.mjs';
+
 export const REPO_ROOT = fileURLToPath(new URL('..', import.meta.url));
 
 export const CONTRACT_PATH = 'scripts/config/cron-contract.json';
@@ -49,14 +59,139 @@ export function registeredCrons(repoRoot = REPO_ROOT) {
   return config.crons ?? [];
 }
 
-function declaredNumber(source, name) {
-  const match = new RegExp(`export const ${name} = (\\d+)`).exec(source);
-  return match ? Number(match[1]) : null;
+/** An exported top-level `const` of the route, as the module really declares it. */
+function exportedConst(declarations, name) {
+  const declaration = declarations.get(name);
+  if (!declaration || declaration.kind !== 'const' || !declaration.exported) return null;
+  return declaration.initializer;
 }
 
-function declaredString(source, name) {
-  const match = new RegExp(`export const ${name} = '([^']+)'`).exec(source);
-  return match ? match[1] : null;
+function declaredNumber(declarations, name) {
+  const ts = typescript();
+  const initializer = exportedConst(declarations, name);
+  if (!initializer || !ts.isNumericLiteral(initializer)) return null;
+  return Number(initializer.text);
+}
+
+function declaredString(declarations, name) {
+  return literalText(exportedConst(declarations, name));
+}
+
+const CEILING_NAME =
+  /^(?:[A-Z][A-Z0-9_]*(?:MAX|BATCH|BUDGET|LIMIT|PER_RUN)[A-Z0-9_]*|MAX_[A-Z0-9_]+)$/;
+
+function isFunctionLike(node) {
+  const ts = typescript();
+  return (
+    ts.isFunctionDeclaration(node) ||
+    ts.isFunctionExpression(node) ||
+    ts.isArrowFunction(node) ||
+    ts.isMethodDeclaration(node)
+  );
+}
+
+function insideFunction(node) {
+  for (let current = node.parent; current; current = current.parent) {
+    if (isFunctionLike(current)) return true;
+  }
+  return false;
+}
+
+function isVerifyCall(node) {
+  const ts = typescript();
+  return (
+    ts.isCallExpression(node) &&
+    ts.isIdentifier(node.expression) &&
+    node.expression.text === 'verifyCronRequest' &&
+    node.arguments.length === 1 &&
+    ts.isIdentifier(node.arguments[0]) &&
+    node.arguments[0].text === 'request'
+  );
+}
+
+/** A `return` of this branch, not of a function nested inside it, that answers 401. */
+function returns401(branch) {
+  const ts = typescript();
+  let found = false;
+  const visit = (node) => {
+    if (found || isFunctionLike(node)) return;
+    if (ts.isReturnStatement(node) && node.expression) {
+      walkNodes(node.expression, (inner) => {
+        if (
+          ts.isPropertyAssignment(inner) &&
+          ts.isIdentifier(inner.name) &&
+          inner.name.text === 'status' &&
+          ts.isNumericLiteral(inner.initializer) &&
+          inner.initializer.text === '401'
+        ) {
+          found = true;
+        }
+      });
+      return;
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(branch);
+  return found;
+}
+
+/**
+ * What the route really does, read from its syntax tree: comments, strings and
+ * declarations nothing calls are not controls.
+ */
+export function readRouteControls(source) {
+  const ts = typescript();
+  const sourceFile = parseSource(source, 'route.ts');
+  const declarations = topLevelDeclarations(sourceFile);
+
+  let verifies = false;
+  let refuses = false;
+  let refusesWith401 = false;
+  let loops = false;
+  const usedInFunctions = new Set();
+
+  walkNodes(sourceFile, (node) => {
+    if (isVerifyCall(node)) verifies = true;
+    if (
+      ts.isIfStatement(node) &&
+      ts.isPrefixUnaryExpression(node.expression) &&
+      node.expression.operator === ts.SyntaxKind.ExclamationToken &&
+      isVerifyCall(node.expression.operand)
+    ) {
+      refuses = true;
+      if (returns401(node.thenStatement)) refusesWith401 = true;
+    }
+    if (
+      ts.isForStatement(node) ||
+      ts.isForOfStatement(node) ||
+      ts.isForInStatement(node) ||
+      ts.isWhileStatement(node) ||
+      ts.isDoStatement(node)
+    ) {
+      loops = true;
+    }
+    if (isIdentifierUse(node) && insideFunction(node)) usedInFunctions.add(node.text);
+  });
+
+  const ceilings = [...declarations]
+    .filter(
+      ([name, declaration]) =>
+        (declaration.kind === 'const' || declaration.kind === 'let') && CEILING_NAME.test(name),
+    )
+    .map(([name]) => name);
+
+  return {
+    verifies,
+    refuses,
+    refusesWith401,
+    runtime: declaredString(declarations, 'runtime'),
+    maxDuration: declaredNumber(declarations, 'maxDuration'),
+    loops,
+    ceilings,
+    // A ceiling bounds a run only when the code that runs reads it.
+    usedCeilings: ceilings.filter((name) => usedInFunctions.has(name)),
+    leavesARecord: leavesARecord(codeOnly(sourceFile)),
+  };
 }
 
 /** Every minute of the day a five field expression fires, as "hh:mm". */
@@ -130,23 +265,27 @@ function checkRouteContract({ repoRoot, routes, contract, errors }) {
   for (const name of routes) {
     const source = readRoute(repoRoot, name);
     const where = `${CRON_DIR}/${name}/route.ts`;
+    const controls = readRouteControls(source);
 
-    if (!source.includes('verifyCronRequest(request)')) {
+    if (!controls.verifies) {
       errors.push(
         `${where}: does not call verifyCronRequest(request), so anything that can reach the URL ` +
           'can run the job.',
       );
-    } else if (!/if \(!verifyCronRequest\(request\)\)/.test(source)) {
+    } else if (!controls.refuses) {
       errors.push(
         `${where}: calls verifyCronRequest but does not refuse on a false answer, so the check ` +
           'decides nothing.',
       );
     }
-    if (!/status: 401/.test(source)) {
-      errors.push(`${where}: never answers 401, so an unauthenticated caller is not turned away.`);
+    if (!controls.refusesWith401) {
+      errors.push(
+        `${where}: never answers 401 when verifyCronRequest refuses, so an unauthenticated caller ` +
+          'is not turned away.',
+      );
     }
 
-    const runtime = declaredString(source, 'runtime');
+    const runtime = controls.runtime;
     if (runtime === null) {
       errors.push(
         `${where}: declares no runtime, so which runtime it gets, and the ceiling that comes with ` +
@@ -158,7 +297,7 @@ function checkRouteContract({ repoRoot, routes, contract, errors }) {
       );
     }
 
-    const maxDuration = declaredNumber(source, 'maxDuration');
+    const maxDuration = controls.maxDuration;
     if (maxDuration === null) {
       errors.push(
         `${where}: declares no maxDuration. A scheduled job with no ceiling of its own is cut off ` +
@@ -174,23 +313,24 @@ function checkRouteContract({ repoRoot, routes, contract, errors }) {
       }
     }
 
-    if (!leavesARecord(source)) {
+    if (!controls.leavesARecord) {
       errors.push(
         `${where}: emits no structured log, so a run that did nothing and a run that never ` +
           'happened are the same from outside.',
       );
     }
 
-    const loops = /\n\s*(?:for|while)\s*\(/.test(source);
-    const hasCeiling =
-      /\n(?:const|let) [A-Z][A-Z0-9_]*(?:MAX|BATCH|BUDGET|LIMIT|PER_RUN)[A-Z0-9_]* =|\nconst MAX_[A-Z0-9_]+ =/.test(
-        source,
-      );
+    const loops = controls.loops;
+    const hasCeiling = controls.usedCeilings.length > 0;
     if (loops && !hasCeiling) {
       const entry = bounded.get(name);
       if (!entry) {
         errors.push(
-          `${where}: loops without a declared per-run ceiling. Give it one, or record in ` +
+          `${where}: loops without a declared per-run ceiling its code reads` +
+            (controls.ceilings.length > 0
+              ? ` (${controls.ceilings.join(', ')} is declared and never read)`
+              : '') +
+            '. Give it one, or record in ' +
             `${CONTRACT_PATH} under boundedByConstruction why the collection it walks is bounded.`,
         );
       } else if (typeof entry.reason !== 'string' || entry.reason.trim().length === 0) {

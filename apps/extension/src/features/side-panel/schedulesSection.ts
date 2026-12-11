@@ -4,6 +4,7 @@ import {
   MANAGED_CLOUD_DEFAULT_MODEL_SELECTION,
   MANAGED_CLOUD_SCHEDULE_TEMPLATES,
   ManagedCloudScheduleMutationSchema,
+  managedCloudScheduleRunApproval,
   type ManagedCloudScheduleMutation,
   type ManagedCloudScheduleRun,
   type ManagedCloudScheduleRunApproval,
@@ -1288,10 +1289,11 @@ export function buildSchedulesSection(
     if (pendingScheduleId !== null || !pending) return;
     pendingScheduleId = schedule.id;
     render();
-    const result = await deps.resolveApproval(schedule.id, run.id, {
-      decision,
-      toolCallIds: pending.toolCalls.map((call) => call.id),
-    });
+    const result = await deps.resolveApproval(
+      schedule.id,
+      run.id,
+      managedCloudScheduleRunApproval(pending, decision),
+    );
     pendingScheduleId = null;
     if (result.status === 'error') {
       reportFailure(result);
