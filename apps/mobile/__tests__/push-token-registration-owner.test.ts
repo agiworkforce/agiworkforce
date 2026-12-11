@@ -1,6 +1,20 @@
 const mockApiPost = jest.fn();
 const mockGetExpoPushToken = jest.fn();
-let capturedPushTokenListener: ((token: { data: string }) => void) | undefined;
+type NativeToken = { type?: string; data: string };
+type ExpoTokenOptions = { projectId?: string; devicePushToken?: NativeToken };
+let capturedPushTokenListener: ((token: NativeToken) => void) | undefined;
+
+function expoTokenFor(options?: ExpoTokenOptions): string {
+  return options?.devicePushToken
+    ? `ExponentPushToken[${options.devicePushToken.data}]`
+    : 'expo-token-a';
+}
+
+async function flushPromises(): Promise<void> {
+  for (let tick = 0; tick < 5; tick += 1) {
+    await new Promise<void>((resolve) => setImmediate(resolve));
+  }
+}
 
 jest.mock('../services/api', () => ({
   api: {
@@ -27,7 +41,7 @@ jest.mock('expo-notifications', () => ({
   setNotificationChannelAsync: jest.fn().mockResolvedValue(undefined),
   addNotificationReceivedListener: jest.fn(() => ({ remove: jest.fn() })),
   addNotificationResponseReceivedListener: jest.fn(() => ({ remove: jest.fn() })),
-  addPushTokenListener: jest.fn((listener: (token: { data: string }) => void) => {
+  addPushTokenListener: jest.fn((listener: (token: NativeToken) => void) => {
     capturedPushTokenListener = listener;
     return { remove: jest.fn() };
   }),
@@ -145,7 +159,10 @@ describe('push-token registration ownership', () => {
     expect(mockApiPost).not.toHaveBeenCalled();
     removeListeners();
   });
-  it('lets native refresh supersede an older same-context Expo lookup', async () => {
+  it('exchanges a native refresh for its Expo token and supersedes an older lookup', async () => {
+    mockGetExpoPushToken.mockImplementation(async (options?: ExpoTokenOptions) => ({
+      data: expoTokenFor(options),
+    }));
     const context = makeContext();
     const remove = setupNotificationListeners(context);
     let resolveExpo!: (value: { data: string }) => void;
@@ -155,13 +172,29 @@ describe('push-token registration ownership', () => {
       }),
     );
     const pending = registerForPushNotifications(context);
-    for (let tick = 0; tick < 12; tick += 1) await Promise.resolve();
-    capturedPushTokenListener?.({ data: 'new-native-token' });
-    for (let tick = 0; tick < 12; tick += 1) await Promise.resolve();
+    await flushPromises();
+    capturedPushTokenListener?.({ type: 'ios', data: 'new-native-token' });
+    await flushPromises();
     resolveExpo({ data: 'old-expo-token' });
     await expect(pending).resolves.toBeNull();
+    expect(mockGetExpoPushToken).toHaveBeenLastCalledWith({
+      projectId: 'project-1',
+      devicePushToken: { type: 'ios', data: 'new-native-token' },
+    });
     expect(mockApiPost).toHaveBeenCalledTimes(1);
-    expect(mockApiPost.mock.calls[0]?.[1].pushToken).toBe('new-native-token');
+    expect(mockApiPost.mock.calls[0]?.[1].pushToken).toBe('ExponentPushToken[new-native-token]');
+    remove();
+  });
+
+  it('never posts the raw native token the listener receives', async () => {
+    mockGetExpoPushToken.mockImplementation(async (options?: ExpoTokenOptions) => ({
+      data: expoTokenFor(options),
+    }));
+    const remove = setupNotificationListeners(makeContext());
+    capturedPushTokenListener?.({ type: 'ios', data: 'abc123apns' });
+    await flushPromises();
+    expect(mockApiPost).toHaveBeenCalledTimes(1);
+    expect(mockApiPost.mock.calls[0]?.[1].pushToken).toBe('ExponentPushToken[abc123apns]');
     remove();
   });
 
@@ -183,16 +216,21 @@ describe('push-token registration ownership', () => {
   });
 
   it('ignores old native callbacks and cleanup after listeners are replaced', async () => {
+    mockGetExpoPushToken.mockImplementation(async (options?: ExpoTokenOptions) => ({
+      data: expoTokenFor(options),
+    }));
     const context = makeContext();
     const oldCleanup = setupNotificationListeners(context);
     const oldCallback = capturedPushTokenListener;
     const cleanup = setupNotificationListeners(context);
     oldCleanup();
-    oldCallback?.({ data: 'old-listener-token' });
-    capturedPushTokenListener?.({ data: 'current-listener-token' });
-    for (let tick = 0; tick < 12; tick += 1) await Promise.resolve();
+    oldCallback?.({ type: 'ios', data: 'old-listener-token' });
+    capturedPushTokenListener?.({ type: 'ios', data: 'current-listener-token' });
+    await flushPromises();
     expect(mockApiPost).toHaveBeenCalledTimes(1);
-    expect(mockApiPost.mock.calls[0]?.[1].pushToken).toBe('current-listener-token');
+    expect(mockApiPost.mock.calls[0]?.[1].pushToken).toBe(
+      'ExponentPushToken[current-listener-token]',
+    );
     cleanup();
   });
 });

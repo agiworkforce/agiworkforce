@@ -1,0 +1,81 @@
+{
+  "label": "スポンサー",
+  "regionLabel": "スポンサー: {{advertiser}}",
+  "close": "閉じる",
+  "cancel": "キャンセル",
+  "menu": {
+    "label": "広告のオプション",
+    "hide": "広告を非表示",
+    "report": "広告を報告",
+    "why": "この広告が表示される理由",
+    "ask": "この広告について質問",
+    "controls": "広告の設定"
+  },
+  "hidden": {
+    "notice": "広告を非表示にしました。",
+    "undo": "元に戻す"
+  },
+  "report": {
+    "title": "この広告を報告する理由は何ですか？",
+    "thanks": "ありがとうございます。この広告を確認します。",
+    "reasons": {
+      "misleading": "誤解を招く内容",
+      "offensive": "不快な内容",
+      "irrelevant": "自分に関係がない",
+      "sensitive_topic": "センシティブな話題",
+      "repetitive": "何度も表示される",
+      "other": "その他"
+    }
+  },
+  "why": {
+    "title": "この広告が表示される理由",
+    "matched": "一致したトピック: {{topic}}",
+    "neverChangesAnswers": "広告が回答の内容を変えることはありません。"
+  },
+  "topics": {
+    "software": "ソフトウェア",
+    "developer_tools": "開発者ツール",
+    "productivity": "生産性",
+    "writing": "ライティング",
+    "learning": "学習",
+    "travel": "旅行",
+    "food_and_drink": "食べ物と飲み物",
+    "home": "ホーム",
+    "electronics": "電子機器",
+    "entertainment": "エンターテインメント"
+  },
+  "askDraft": "「{{title}}」（{{advertiser}}）について詳しく教えてください。",
+  "controls": {
+    "title": "広告の設定",
+    "intro": "広告は回答とは別で、回答を変えることはありません。",
+    "history": {
+      "title": "過去30日間に表示された広告",
+      "empty": "過去30日間に表示された広告はありません。"
+    },
+    "hiddenAds": {
+      "title": "非表示にした広告",
+      "empty": "非表示にした広告はありません。",
+      "unhide": "再表示",
+      "unhideLabel": "{{title}}を再表示"
+    },
+    "topics": {
+      "title": "トピック",
+      "description": "広告を見たくないトピックを非表示にします。",
+      "hide": "非表示",
+      "show": "表示",
+      "hideLabel": "{{topic}}の広告を非表示",
+      "showLabel": "{{topic}}の広告を表示",
+      "hiddenState": "非表示中"
+    },
+    "delete": {
+      "action": "広告データを削除",
+      "confirmTitle": "広告データを削除しますか？",
+      "confirmBody": "広告の履歴、非表示にした広告、非表示にしたトピックを完全に削除します。この操作は元に戻せません。",
+      "confirmAction": "広告データを削除",
+      "done": "広告データを削除しました。"
+    },
+    "loadError": "広告の設定を読み込めませんでした。",
+    "saveError": "変更を保存できませんでした。",
+    "deleteError": "広告データを削除できませんでした。"
+  }
+}

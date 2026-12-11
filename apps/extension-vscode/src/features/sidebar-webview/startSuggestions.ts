@@ -25,13 +25,27 @@ async function recentProjects(
   return projects.map((project) => ({ id: project.id, name: projectTitle(project) }));
 }
 
+/**
+ * A skill's description is written for the model ("When the user wants to...")
+ * and can run to paragraphs. The row shows its first sentence, so the skill's
+ * name stays readable beside it.
+ */
+export function oneLine(description: string, limit = 60): string {
+  const first =
+    description
+      .replace(/\s+/gu, ' ')
+      .trim()
+      .split(/(?<=[.!?])\s/u)[0] ?? '';
+  return first.length <= limit ? first : `${first.slice(0, limit - 1).trimEnd()}…`;
+}
+
 async function enabledSkills(adapter: CliCapabilityAdapter): Promise<StartSuggestions['skills']> {
   const result = await adapter.call<SkillListResponse>('skills');
   if (result.status !== 'ok') return [];
   return result.value.skills
     .filter((skill) => skill.enabled && skill.consented)
     .slice(0, START_SUGGESTION_LIMIT)
-    .map((skill) => ({ name: skill.name, description: skill.description }));
+    .map((skill) => ({ name: skill.name, description: oneLine(skill.description) }));
 }
 
 async function connectedApps(

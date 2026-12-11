@@ -21,9 +21,10 @@ vi.mock('@/shared/utils/request-json', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   ...http,
 }));
-vi.mock('@/lib/client/csrf', async (importOriginal) => ({
-  ...(await importOriginal<Record<string, unknown>>()),
-  addCsrfHeaders: vi.fn(async (h: unknown) => h),
+const stepUp = vi.hoisted(() => ({ sendWithStepUp: vi.fn(async () => ({ lever: {} })) }));
+vi.mock('./staff-admin-request', () => stepUp);
+vi.mock('@/features/settings/hooks/useStepUp', () => ({
+  useStepUp: () => ({ withStepUp: vi.fn(), dialog: null }),
 }));
 
 import PlatformLeversPanel from './PlatformLeversPanel';
@@ -89,10 +90,7 @@ const SUPPORT = {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  http.requestJson.mockImplementation(async (_url: string, init?: { method?: string }) => {
-    if (!init?.method) return { levers: [PURGE, CHECKOUT, SUPPORT] };
-    return { lever: SUPPORT };
-  });
+  http.requestJson.mockImplementation(async () => ({ levers: [PURGE, CHECKOUT, SUPPORT] }));
 });
 
 function lever(name: string): HTMLElement {
@@ -129,17 +127,18 @@ describe('PlatformLeversPanel', () => {
       expect.objectContaining({ description: expect.stringContaining('Deletes for good.') }),
     );
     await waitFor(() =>
-      expect(http.requestJson).toHaveBeenCalledWith(
+      expect(stepUp.sendWithStepUp).toHaveBeenCalledWith(
+        expect.anything(),
         '/api/admin/platform-levers',
-        expect.objectContaining({
-          method: 'POST',
-          body: JSON.stringify({
-            action: 'set',
-            key: 'platform.soft_deleted_purge',
-            setting: 'on',
-            confirm: 'purge soft-deleted data',
-          }),
-        }),
+        'POST',
+        {
+          action: 'set',
+          key: 'platform.soft_deleted_purge',
+          setting: 'on',
+          confirm: 'purge soft-deleted data',
+        },
+        'platform.soft_deleted_purge',
+        expect.any(String),
       ),
     );
   });
@@ -152,12 +151,13 @@ describe('PlatformLeversPanel', () => {
     fireEvent.click(within(support).getByRole('button', { name: 'Roll back to on' }));
 
     await waitFor(() =>
-      expect(http.requestJson).toHaveBeenCalledWith(
+      expect(stepUp.sendWithStepUp).toHaveBeenCalledWith(
+        expect.anything(),
         '/api/admin/platform-levers',
-        expect.objectContaining({
-          method: 'POST',
-          body: JSON.stringify({ action: 'rollback', key: 'platform.support_agent' }),
-        }),
+        'POST',
+        { action: 'rollback', key: 'platform.support_agent' },
+        'platform.support_agent',
+        expect.any(String),
       ),
     );
   });

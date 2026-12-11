@@ -1,9 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+type ImportedModuleType0 = typeof import('@/lib/api-auth');
+type ImportedModuleType1 = typeof import('@/lib/server/staff-access');
 import { NextRequest } from 'next/server';
 type ScanModule0 = typeof import('@/lib/logger');
 type ScanModule1 = typeof import('@/lib/rate-limit');
 type ScanModule2 = typeof import('@/lib/csrf');
-type ScanModule3 = typeof import('@/lib/auth-guards');
 type ScanModule4 = typeof import('@/lib/security-audit');
 type ScanModule5 = typeof import('@/lib/feature-flags/tenant-lockdown');
 
@@ -25,7 +26,7 @@ vi.mock('@/lib/csrf', async (importOriginal) => ({
 }));
 
 const mocks = vi.hoisted(() => ({
-  requirePlatformAdmin: vi.fn(),
+  logSecurityEvent: vi.fn(async (..._args: unknown[]) => undefined),
   recordAuditEvent: vi.fn(async (..._args: unknown[]) => undefined),
   ensureFlagDefinition: vi.fn(),
   getFlagDefinition: vi.fn(),
@@ -35,15 +36,21 @@ const mocks = vi.hoisted(() => ({
   listLockedDownTenants: vi.fn(async (..._args: unknown[]) => []),
 }));
 
-vi.mock('@/lib/auth-guards', async (importOriginal) => ({
-  ...(await importOriginal<ScanModule3>()),
-  requirePlatformAdmin: (...args: unknown[]) => mocks.requirePlatformAdmin(...args),
+vi.mock('@/lib/api-auth', async (importOriginal) => ({
+  ...(await importOriginal<ImportedModuleType0>()),
+  getClerkAuthUser: vi.fn(),
+  assertAccountActive: vi.fn(async () => undefined),
+}));
+vi.mock('@/lib/server/staff-access', async (importOriginal) => ({
+  ...(await importOriginal<ImportedModuleType1>()),
+  resolveStaffContext: vi.fn(),
 }));
 
 vi.mock('@/lib/security-audit', async (importOriginal) => ({
   ...(await importOriginal<ScanModule4>()),
   logRateLimitExceeded: vi.fn(async () => undefined),
   recordAuditEvent: (...args: unknown[]) => mocks.recordAuditEvent(...args),
+  logSecurityEvent: (...args: unknown[]) => mocks.logSecurityEvent(...args),
 }));
 
 vi.mock('@/lib/feature-flags/flag-store', async (importOriginal) => ({
@@ -78,14 +85,24 @@ vi.mock('@/lib/server/audit-last-change', async (importOriginal) => ({
   ...audits,
 }));
 
-import { createError } from '@/lib/errors';
 import { killSwitchConfirmation } from '@/features/admin/lib/operator-actions';
+import { CEO_VIEWER } from '@/lib/server/audit-last-change';
+import { killSwitchReleaseConfirmation } from '@/features/admin/lib/kill-switch-phrase';
+import {
+  actAs,
+  capabilityOf,
+  expectCapabilityGate,
+  stepUpHeaders,
+  userIdOf,
+  type ActorName,
+} from '../../__tests__/staff-actors';
 import { DELETE as clearRange, GET as list, POST as engage } from './route';
 
 const SUBJECT = 'can_use_voice';
 const KEY = 'capability.can_use_voice';
 const REASON = 'Voice stops responding on this build and a fix is on its way.';
 const CONFIRM = killSwitchConfirmation(SUBJECT);
+const RELEASE = killSwitchReleaseConfirmation(SUBJECT);
 
 const STORED = {
   key: KEY,
@@ -101,10 +118,29 @@ const STORED = {
   updatedAt: '2026-09-20T00:00:00.000Z',
 };
 
-function request(method: string, body?: unknown): NextRequest {
+/** The page binds its proof to `scope:subject`, and a lifted range to its capability. */
+function proofTarget(method: string, body: unknown): string {
+  const { scope = 'capability', subject = SUBJECT } = (body ?? {}) as {
+    scope?: string;
+    subject?: string;
+  };
+  return method === 'DELETE' ? `capability:${subject}` : `${scope}:${subject}`;
+}
+
+function request(
+  method: string,
+  body?: unknown,
+  options: { actor?: ActorName; proof?: boolean } = {},
+): NextRequest {
+  const { actor = 'ceo', proof = true } = options;
   return new NextRequest('http://localhost:3000/api/admin/feature-flags/kill-switches', {
     method,
-    headers: { 'content-type': 'application/json' },
+    headers: {
+      'content-type': 'application/json',
+      ...(method !== 'GET' && proof
+        ? stepUpHeaders(actor, 'admin.kill_switch', proofTarget(method, body))
+        : {}),
+    },
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
   });
 }
@@ -115,7 +151,7 @@ function versionRule(id: string) {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  mocks.requirePlatformAdmin.mockResolvedValue({ userId: 'operator_1' });
+  actAs('ceo');
   mocks.ensureFlagDefinition.mockResolvedValue(STORED);
   mocks.updateFlagDefinition.mockImplementation(async (input: unknown) => ({
     ...STORED,
@@ -166,7 +202,7 @@ describe('closing one capability for one range of builds', () => {
 
     expect(mocks.recordAuditEvent).toHaveBeenCalledWith(
       expect.objectContaining({
-        userId: 'operator_1',
+        userId: userIdOf('ceo'),
         detail: expect.objectContaining({
           resourceId: KEY,
           status: 'disabled_for_versions:INC-42',
@@ -252,7 +288,7 @@ describe('closing one capability for one range of builds', () => {
   });
 
   it('answers not found to anyone who is not a platform operator', async () => {
-    mocks.requirePlatformAdmin.mockRejectedValue(createError.notFound('Not found.'));
+    actAs('nobody');
 
     const response = await engage(
       request('POST', {
@@ -276,7 +312,9 @@ describe('lifting one incident off a capability', () => {
       rules: [versionRule('disabled-inc-7'), versionRule('disabled-inc-42')],
     });
 
-    const response = await clearRange(request('DELETE', { subject: SUBJECT, incident: 'INC-42' }));
+    const response = await clearRange(
+      request('DELETE', { subject: SUBJECT, incident: 'INC-42', confirm: RELEASE }),
+    );
 
     expect(response.status).toBe(200);
     const [written] = mocks.updateFlagDefinition.mock.calls[0] as [{ rules: { id: string }[] }];
@@ -294,7 +332,9 @@ describe('lifting one incident off a capability', () => {
       rules: [versionRule('disabled-inc-7')],
     });
 
-    const response = await clearRange(request('DELETE', { subject: SUBJECT, incident: 'INC-42' }));
+    const response = await clearRange(
+      request('DELETE', { subject: SUBJECT, incident: 'INC-42', confirm: RELEASE }),
+    );
 
     expect(response.status).toBe(404);
     expect(mocks.updateFlagDefinition).not.toHaveBeenCalled();
@@ -338,16 +378,41 @@ describe('typed confirmation for switching something off', () => {
     expect(mocks.setFlagKillSwitch).not.toHaveBeenCalled();
   });
 
-  it('switches back on without a phrase, since that restores service', async () => {
+  it('asks for a phrase to switch back on as well, since that reaches everyone it covers', async () => {
     mocks.ensureFlagDefinition.mockResolvedValue({ ...STORED, killSwitch: true });
     mocks.setFlagKillSwitch.mockResolvedValue({ ...STORED, killSwitch: false, version: 2 });
 
+    for (const confirm of [undefined, CONFIRM, 'turn on something_else']) {
+      const refused = await engage(
+        request('POST', {
+          scope: 'capability',
+          subject: SUBJECT,
+          engaged: false,
+          ...(confirm === undefined ? {} : { confirm }),
+        }),
+      );
+      expect(refused.status).toBe(400);
+    }
+    expect(mocks.setFlagKillSwitch).not.toHaveBeenCalled();
+
     const response = await engage(
-      request('POST', { scope: 'capability', subject: SUBJECT, engaged: false }),
+      request('POST', { scope: 'capability', subject: SUBJECT, engaged: false, confirm: RELEASE }),
     );
 
     expect(response.status).toBe(200);
     expect(mocks.setFlagKillSwitch).toHaveBeenCalledWith(KEY, false);
+  });
+
+  it('asks for the phrase before lifting a range too', async () => {
+    mocks.getFlagDefinition.mockResolvedValue({
+      ...STORED,
+      rules: [versionRule('disabled-inc-42')],
+    });
+
+    const response = await clearRange(request('DELETE', { subject: SUBJECT, incident: 'INC-42' }));
+
+    expect(response.status).toBe(400);
+    expect(mocks.updateFlagDefinition).not.toHaveBeenCalled();
   });
 });
 
@@ -362,7 +427,7 @@ describe('kill switch listing', () => {
   };
 
   it('lists who last changed each switch, including a released one that can be rolled back', async () => {
-    mocks.requirePlatformAdmin.mockResolvedValue({ userId: 'operator_1' });
+    actAs('ceo');
     mocks.listFlagDefinitions.mockResolvedValue([]);
     audits.readRecentAuditedChanges.mockResolvedValue([
       { resourceId: KEY, change: CHANGE },
@@ -382,6 +447,134 @@ describe('kill switch listing', () => {
       'feature_flag_changed',
       ['killed', 'restored'],
       expect.any(Number),
+      undefined,
+      CEO_VIEWER,
     );
+  });
+});
+
+describe('kill switches by staff role', () => {
+  const ENGAGE = { scope: 'capability', subject: SUBJECT, engaged: true, confirm: CONFIRM };
+
+  beforeEach(() => {
+    mocks.setFlagKillSwitch.mockResolvedValue({ ...STORED, killSwitch: true, version: 2 });
+    mocks.listLockedDownTenants.mockResolvedValue(['tenant_9'] as never);
+  });
+
+  it('opens for the CEO, Operations and Engineering and 404s for everyone else', async () => {
+    const list404 = () =>
+      list(new NextRequest('http://localhost:3000/api/admin/feature-flags/kill-switches'));
+    await expectCapabilityGate(capabilityOf('GET', 'admin/feature-flags/kill-switches'), list404);
+    await expectCapabilityGate(capabilityOf('POST', 'admin/feature-flags/kill-switches'), () =>
+      engage(request('POST', { bad: true }, { proof: false })),
+    );
+    await expectCapabilityGate(capabilityOf('DELETE', 'admin/feature-flags/kill-switches'), () =>
+      clearRange(request('DELETE', { bad: true }, { proof: false })),
+    );
+  });
+
+  it('shows the locked-down workspaces to the CEO only', async () => {
+    const read = async (actor: ActorName) => {
+      actAs(actor);
+      const response = await list(
+        new NextRequest('http://localhost:3000/api/admin/feature-flags/kill-switches'),
+      );
+      return (await response.json()) as { lockedDownTenants: string[] };
+    };
+
+    expect((await read('ceo')).lockedDownTenants).toEqual(['tenant_9']);
+    expect((await read('operations')).lockedDownTenants).toEqual([]);
+    expect((await read('engineering')).lockedDownTenants).toEqual([]);
+  });
+
+  it.each(['operations', 'engineering'] as const)(
+    'lets %s switch off with a proof',
+    async (actor) => {
+      actAs(actor);
+
+      const response = await engage(request('POST', ENGAGE, { actor }));
+
+      expect(response.status).toBe(200);
+      expect(mocks.setFlagKillSwitch).toHaveBeenCalledWith(KEY, true);
+      expect(mocks.logSecurityEvent).toHaveBeenCalledWith(
+        expect.objectContaining({
+          userId: userIdOf(actor),
+          details: expect.objectContaining({
+            action: 'kill_switch_engaged',
+            actorRole: actor,
+            target: `capability:${SUBJECT}`,
+            before: ['engaged=false'],
+            after: ['engaged=true'],
+          }),
+        }),
+        { required: true },
+      );
+    },
+  );
+
+  it('records a release with the state it replaced', async () => {
+    mocks.ensureFlagDefinition.mockResolvedValue({ ...STORED, killSwitch: true });
+    mocks.setFlagKillSwitch.mockResolvedValue({ ...STORED, killSwitch: false, version: 2 });
+    mocks.listFlagDefinitions.mockResolvedValue([{ ...STORED, killSwitch: true }] as never);
+
+    await engage(request('POST', { ...ENGAGE, engaged: false, confirm: RELEASE }));
+
+    expect(mocks.logSecurityEvent).toHaveBeenCalledWith(
+      expect.objectContaining({
+        details: expect.objectContaining({
+          action: 'kill_switch_released',
+          actorRole: 'platform_admin',
+          before: ['engaged=true'],
+          after: ['engaged=false'],
+        }),
+      }),
+      { required: true },
+    );
+  });
+
+  it('records nothing when the switch already holds the requested state', async () => {
+    mocks.ensureFlagDefinition.mockResolvedValue({ ...STORED, killSwitch: true });
+    mocks.listFlagDefinitions.mockResolvedValue([{ ...STORED, killSwitch: true }] as never);
+
+    const response = await engage(request('POST', ENGAGE));
+
+    expect(response.status).toBe(200);
+    expect(mocks.setFlagKillSwitch).not.toHaveBeenCalled();
+    expect(mocks.logSecurityEvent).not.toHaveBeenCalled();
+  });
+
+  it('refuses switching off, back on and lifting a range without a fresh proof', async () => {
+    const bare = { proof: false } as const;
+    const attempts = [
+      engage(request('POST', ENGAGE, bare)),
+      engage(request('POST', { ...ENGAGE, engaged: false, confirm: RELEASE }, bare)),
+      clearRange(
+        request('DELETE', { subject: SUBJECT, incident: 'INC-42', confirm: RELEASE }, bare),
+      ),
+    ];
+    for (const response of await Promise.all(attempts)) {
+      expect(response.status).toBe(403);
+      expect(await response.json()).toMatchObject({ error: { code: 'STEP_UP_REQUIRED' } });
+    }
+    expect(mocks.setFlagKillSwitch).not.toHaveBeenCalled();
+    expect(mocks.updateFlagDefinition).not.toHaveBeenCalled();
+    expect(mocks.logSecurityEvent).not.toHaveBeenCalled();
+  });
+
+  it('refuses a proof minted for another subject', async () => {
+    const request404 = new NextRequest(
+      'http://localhost:3000/api/admin/feature-flags/kill-switches',
+      {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          ...stepUpHeaders('ceo', 'admin.kill_switch', 'capability:something_else'),
+        },
+        body: JSON.stringify(ENGAGE),
+      },
+    );
+
+    expect((await engage(request404)).status).toBe(403);
+    expect(mocks.setFlagKillSwitch).not.toHaveBeenCalled();
   });
 });

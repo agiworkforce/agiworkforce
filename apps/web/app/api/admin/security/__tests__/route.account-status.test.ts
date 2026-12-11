@@ -2,6 +2,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('server-only', () => ({}));
 
+type StepUpAuthModule = typeof import('@/lib/server/step-up-auth');
+
+vi.mock('@/lib/server/step-up-auth', async (importOriginal) => ({
+  ...(await importOriginal<StepUpAuthModule>()),
+  requireStepUp: (...args: unknown[]) => mockRequireStepUp(...args),
+}));
+
 const {
   mockAssertAccountActive,
   mockGetClerkAuthUser,
@@ -14,7 +21,9 @@ const {
   mockRecordAction,
   mockSettleStep,
   mockQueueRetry,
+  mockRequireStepUp,
 } = vi.hoisted(() => ({
+  mockRequireStepUp: vi.fn(),
   mockRecordAction: vi.fn(),
   mockSettleStep: vi.fn(),
   mockQueueRetry: vi.fn(),
@@ -122,6 +131,7 @@ beforeEach(() => {
   mockRecordAction.mockResolvedValue(STEP);
   mockSettleStep.mockResolvedValue(undefined);
   mockQueueRetry.mockResolvedValue(true);
+  mockRequireStepUp.mockResolvedValue({});
 });
 
 afterEach(() => {
@@ -197,6 +207,28 @@ describe('POST /api/admin/security, an active admin is unaffected', () => {
       expect.objectContaining({ userId: ADMIN_ID, eventType: 'admin_action' }),
       { required: true },
     );
+    expect(mockRequireStepUp).toHaveBeenCalledWith(
+      expect.objectContaining({
+        userId: ADMIN_ID,
+        action: 'admin.account_status',
+        resourceId: `account-status|ban-user|${TARGET_ID}`,
+      }),
+    );
+  });
+
+  it('changes nothing when the step-up proof is missing or stale', async () => {
+    mockRequireStepUp.mockRejectedValueOnce(createError.forbidden('Confirm it is you.'));
+
+    const response = await POST(
+      adminRequest('https://app.test/api/admin/security?action=suspend-user', 'POST', {
+        userId: TARGET_ID,
+        reason: 'abuse',
+      }),
+    );
+
+    expect(response.status).toBe(403);
+    expect(mockExecute).not.toHaveBeenCalled();
+    expect(mockBanUser).not.toHaveBeenCalled();
   });
 });
 

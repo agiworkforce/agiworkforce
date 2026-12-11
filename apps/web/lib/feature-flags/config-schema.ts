@@ -25,6 +25,7 @@ import {
   isDecisionFlagKey,
 } from './decision-flags';
 import { ROLLOUT_FLAG_PREFIX, parseRolloutRingFlagKey } from './rollout-rings';
+import { ROUTE_OVERRIDE_FLAG_PREFIX } from './route-override-key';
 import { ROUTING_FLAG_KEYS, ROUTING_FLAG_PREFIX, canaryCohortFlagKey } from './routing-flags';
 import { STORE_TEST_PURCHASES_FLAG_KEY } from './store-test-purchases';
 import { USAGE_PROMOTIONS_FLAG_KEY } from './usage-promotions';
@@ -40,6 +41,7 @@ export const FLAG_NAMESPACE_IDS = [
   'model',
   'provider',
   'rollout',
+  'route_override',
   'routing',
   'tenant',
 ] as const;
@@ -194,6 +196,16 @@ const NAMESPACE_SHAPES: readonly FlagNamespaceShape[] = z.array(FlagNamespaceSch
     keys: null,
   },
   {
+    // Listed before `routing`, whose prefix it extends, so a key under it is claimed here.
+    id: 'route_override',
+    prefix: ROUTE_OVERRIDE_FLAG_PREFIX,
+    reader: 'lib/server/managed-cloud-routing/route-overrides (readRouteOverrideState)',
+    variants: null,
+    defaultVariant: FLAG_OFF_VARIANT,
+    killSwitch: false,
+    keys: null,
+  },
+  {
     id: 'routing',
     prefix: ROUTING_FLAG_PREFIX,
     reader: 'lib/feature-flags/routing-flags (routingFlagInputs)',
@@ -224,6 +236,7 @@ const OPEN_KEY_TESTS: Readonly<Record<FlagNamespaceId, (key: string) => boolean>
   model: (key) => slugSuffixOf(key, MODEL_FLAG_PREFIX),
   provider: (key) => slugSuffixOf(key, PROVIDER_FLAG_PREFIX),
   rollout: (key) => parseRolloutRingFlagKey(key) !== null,
+  route_override: (key) => slugSuffixOf(key, ROUTE_OVERRIDE_FLAG_PREFIX),
   routing: (key) =>
     ROUTING_STAGE_KEYS.includes(key) ||
     (key.startsWith(`${ROUTING_FLAG_KEYS.canary}.`) &&

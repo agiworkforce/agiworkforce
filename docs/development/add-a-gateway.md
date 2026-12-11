@@ -150,7 +150,7 @@ Field reference:
 - `modelsSource` / `pricingSource`: `{ "kind": "static" }` when you will hand
   author the model catalog entries yourself, or `{ "kind": "remote", "path": "..." }`
   when the gateway publishes an endpoint you intend to sync from, mirroring
-  `scripts/sync-openrouter-catalog.mjs`. `requiresKey` on `modelsSource` says
+  `packages/ai/model-registry/scripts/sync-openrouter-catalog.mjs`. `requiresKey` on `modelsSource` says
   whether listing models itself needs the API key.
 - `host`: the bare hostname added to the managed egress allowlist, read
   alongside `packages/ai/model-registry/catalog/provider-hosts.json`. It is

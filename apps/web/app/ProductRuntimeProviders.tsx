@@ -2,6 +2,7 @@
 
 import type { ReactNode } from 'react';
 import { CapabilityProvider } from '@agiworkforce/unified-chat/capabilities';
+import { AccountStandingGate } from '@/features/auth/AccountStandingGate';
 import { SettingsModalProvider } from '@/features/settings/components/SettingsModalProvider';
 import { QueryProvider } from '@shared/stores/query-client';
 import { useBillingStore } from '@shared/stores/web-auth-store';
@@ -12,8 +13,10 @@ export default function ProductRuntimeProviders({ children }: { children: ReactN
   return (
     <CapabilityProvider platform="web" document={capabilityDocument}>
       <QueryProvider>
-        <AppRuntimeMounts />
-        <SettingsModalProvider>{children}</SettingsModalProvider>
+        <AccountStandingGate>
+          <AppRuntimeMounts />
+          <SettingsModalProvider>{children}</SettingsModalProvider>
+        </AccountStandingGate>
       </QueryProvider>
     </CapabilityProvider>
   );

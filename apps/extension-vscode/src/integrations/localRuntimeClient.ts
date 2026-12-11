@@ -3,6 +3,7 @@ import { spawn as nodeSpawn, type ChildProcessWithoutNullStreams } from 'node:ch
 import { type Readable, type Writable } from 'node:stream';
 import { z } from 'zod';
 import { parseAgentEventDelta } from '@agiworkforce/cloud-contracts';
+import { cliEnvironment } from './serviceEnvironment';
 import { DEVELOPER_SESSION_TABLE } from '@agiworkforce/types/protocol';
 import type {
   AgentEventApprovalRiskLevel,
@@ -1604,6 +1605,8 @@ export interface LocalRuntimeClientOptions {
   cwd: string;
   clientVersion: string;
   environmentLabel?: string;
+  /** The AGI service the editor is signed in to; the CLI is pointed at the same one. */
+  serviceOrigin?: () => string;
   spawn?: SpawnLocalRuntime;
   terminateProcessTree?: TerminateLocalRuntimeTree;
 }
@@ -2104,6 +2107,13 @@ export class LocalRuntimeClient {
     ) as AccountLoginWaitResponse;
   }
 
+  /// Ends a pending device login, so a code the person walked away from stops
+  /// being waited on and nothing signs in when someone approves it later.
+  async cancelAccountLogin(loginId: string): Promise<void> {
+    const connection = await this.readyConnection();
+    await connection.request('account/login/cancel', { loginId });
+  }
+
   async accountLogout(): Promise<void> {
     const connection = await this.readyConnection();
     await connection.request('account/logout', {});
@@ -2575,7 +2585,7 @@ export class LocalRuntimeClient {
         [...permissionArgs, 'app-server', ...consentArgs, ...memoryArgs],
         {
           cwd: this.options.cwd,
-          env: process.env,
+          env: cliEnvironment(process.env, this.options.serviceOrigin?.()),
           stdio: ['pipe', 'pipe', 'pipe'],
           windowsHide: true,
           detached: process.platform !== 'win32',

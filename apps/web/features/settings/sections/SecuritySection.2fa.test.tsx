@@ -15,6 +15,15 @@ vi.mock('@/lib/identity/client', async (original) => ({
   useCurrentUser: () => ({ isLoaded: true, isSignedIn: false, user: null }),
   useSignOut: () => vi.fn(),
 }));
+vi.mock('@/lib/identity/useSessionSnapshot', async (importOriginal) => ({
+  ...(await importOriginal<SessionSnapshotModule>()),
+  useSessionSnapshot: () => () => ({
+    userId: 'user-1',
+    sessionId: 'session-1',
+    isCurrent: () => true,
+    getToken: async () => 'token',
+  }),
+}));
 vi.mock('@shared/stores/authentication-store', async () => ({
   ...(await vi.importActual<AuthenticationStoreModule>('@shared/stores/authentication-store')),
   useAuthStore: () => vi.fn(),
@@ -210,3 +219,4 @@ type ImportedModule0 = typeof import('@/lib/identity/client');
 type ImportedModule1 = typeof import('@agiworkforce/ui');
 type ImportedModule2 = typeof import('@features/settings/hooks/use-mfa-readers');
 type ImportedModule3 = typeof import('@features/settings/components/Settings/TwoFactor');
+type SessionSnapshotModule = typeof import('@/lib/identity/useSessionSnapshot');

@@ -6,7 +6,8 @@ import { z } from 'zod';
 import { getModelRegistryFacts, getRegistryRoute, providerLabels } from '@agiworkforce/types';
 
 import { killSwitchConfirmation } from '@/features/admin/lib/operator-actions';
-import { requirePlatformAdmin } from '@/lib/auth-guards';
+import { killSwitchReleaseConfirmation } from '@/features/admin/lib/kill-switch-phrase';
+import { requireStaffCapability } from '@/lib/auth-guards';
 import { requireCsrfToken } from '@/lib/csrf';
 import { withErrorHandler } from '@/lib/error-handler';
 import { createError } from '@/lib/errors';
@@ -15,7 +16,11 @@ import {
   disableFeatureForVersions,
   engageKillSwitch,
 } from '@/lib/feature-flags/flag-admin-service';
-import { readLastAuditedChanges, readRecentAuditedChanges } from '@/lib/server/audit-last-change';
+import {
+  auditViewerOf,
+  readLastAuditedChanges,
+  readRecentAuditedChanges,
+} from '@/lib/server/audit-last-change';
 import { listFlagDefinitions } from '@/lib/feature-flags/flag-store';
 import {
   ALL_KILL_SWITCH_CAPABILITIES,
@@ -32,6 +37,8 @@ import {
 import { listLockedDownTenants } from '@/lib/feature-flags/tenant-lockdown';
 import type { FeatureVersionDisable } from '@/lib/feature-flags/version-disable';
 import { withRateLimit } from '@/lib/rate-limit';
+
+import { auditStaffChange, field, requireAdminStepUp } from '../../staff-actor';
 
 export const runtime = 'nodejs';
 
@@ -70,11 +77,17 @@ const ClearSchema = z
   .object({
     subject: z.string().trim().min(1).max(200),
     incident: z.string().trim().min(1).max(64),
+    confirm: z.string().max(300).optional(),
   })
   .strict();
 
 type EngageInput = z.infer<typeof EngageSchema>;
 type RangeInput = z.infer<typeof RangeSchema>;
+
+/** What the fresh proof is bound to; the page passes the same `scope:subject` string. */
+function killSwitchTarget(input: EngageInput): string {
+  return `${input.scope}:${input.subject}`;
+}
 
 function capabilityNamed(subject: string) {
   const capability = capabilityForKillSwitchKey(`${CAPABILITY_FLAG_PREFIX}${subject}`);
@@ -140,7 +153,7 @@ function switchTarget(input: EngageInput): { key: string; description: string } 
 async function handleList(request: NextRequest): Promise<NextResponse> {
   const rateLimitResponse = await withRateLimit(request, 'admin-operator');
   if (rateLimitResponse) return rateLimitResponse;
-  await requirePlatformAdmin(request);
+  const auth = await requireStaffCapability(request, 'levers.manage');
 
   const definitions = await listFlagDefinitions();
   const active = activeKillSwitches(definitions);
@@ -148,8 +161,16 @@ async function handleList(request: NextRequest): Promise<NextResponse> {
     readLastAuditedChanges(
       FLAG_CHANGED_EVENT,
       active.map((entry) => entry.key),
+      undefined,
+      auditViewerOf(auth.staff),
     ),
-    readRecentAuditedChanges(FLAG_CHANGED_EVENT, KILL_SWITCH_STATUSES, RECENT_CHANGES_LIMIT),
+    readRecentAuditedChanges(
+      FLAG_CHANGED_EVENT,
+      KILL_SWITCH_STATUSES,
+      RECENT_CHANGES_LIMIT,
+      undefined,
+      auditViewerOf(auth.staff),
+    ),
   ]);
   return NextResponse.json(
     {
@@ -161,7 +182,8 @@ async function handleList(request: NextRequest): Promise<NextResponse> {
           lastChange: change,
         }))
         .filter((entry) => entry.scope !== 'other' && entry.scope !== 'tenant'),
-      lockedDownTenants: await listLockedDownTenants(),
+      // Which workspaces a lockdown holds is the CEO's to see; the console panel never shows it.
+      lockedDownTenants: auth.staff.kind === 'platform_admin' ? await listLockedDownTenants() : [],
       capabilities: ALL_KILL_SWITCH_CAPABILITIES.map((capability) =>
         capabilityFlagSuffix(capability),
       ),
@@ -175,36 +197,57 @@ async function handleEngage(request: NextRequest): Promise<NextResponse> {
   if (csrfResponse) return csrfResponse as NextResponse;
   const rateLimitResponse = await withRateLimit(request, 'admin-operator');
   if (rateLimitResponse) return rateLimitResponse;
-  const { userId } = await requirePlatformAdmin(request);
+  const auth = await requireStaffCapability(request, 'levers.manage');
+  const { userId } = auth;
 
   const parsed = EngageSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) {
     throw createError.badRequest('Invalid kill switch request', parsed.error.flatten());
   }
-  // Switching something off reaches everyone it covers, so the operator types a
-  // phrase naming the subject and the server checks it. Switching back on
-  // restores service and needs no phrase.
-  if (parsed.data.engaged) {
-    const phrase = killSwitchConfirmation(parsed.data.subject);
-    if (parsed.data.confirm?.trim() !== phrase) {
-      throw createError.validation(`Type "${phrase}" to confirm.`);
-    }
+  // Switching something off, and switching it back on, each reach everyone it
+  // covers, so the operator types a phrase naming the subject in both
+  // directions and the server checks it.
+  const phrase = parsed.data.engaged
+    ? killSwitchConfirmation(parsed.data.subject)
+    : killSwitchReleaseConfirmation(parsed.data.subject);
+  if (parsed.data.confirm?.trim() !== phrase) {
+    throw createError.validation(`Type "${phrase}" to confirm.`);
   }
   const { range } = parsed.data;
   if (range) {
-    const flag = await disableFeatureForVersions(
-      { userId, request },
-      versionDisable(parsed.data, range),
-    );
+    const disable = versionDisable(parsed.data, range);
+    await requireAdminStepUp(auth, request, 'admin.kill_switch', killSwitchTarget(parsed.data));
+    const flag = await disableFeatureForVersions({ userId, request }, disable);
+    await auditStaffChange(auth, request, {
+      action: 'kill_switch_range_engaged',
+      resourceType: 'kill_switch',
+      resourceId: killSwitchTarget(parsed.data),
+      before: [field('versionRange', null)],
+      after: [field('versionRange', range)],
+      severity: 'critical',
+    });
     return NextResponse.json({ flag }, { headers: NO_STORE });
   }
   const target = switchTarget(parsed.data);
+  await requireAdminStepUp(auth, request, 'admin.kill_switch', killSwitchTarget(parsed.data));
+  const stored = (await listFlagDefinitions()).find((definition) => definition.key === target.key);
   const flag = await engageKillSwitch(
     { userId, request },
     target.key,
     target.description,
     parsed.data.engaged,
   );
+  // A request for the state the switch already holds changes nothing, so it records nothing.
+  if ((stored?.killSwitch ?? false) !== flag.killSwitch) {
+    await auditStaffChange(auth, request, {
+      action: parsed.data.engaged ? 'kill_switch_engaged' : 'kill_switch_released',
+      resourceType: 'kill_switch',
+      resourceId: killSwitchTarget(parsed.data),
+      before: [field('engaged', stored?.killSwitch ?? false)],
+      after: [field('engaged', flag.killSwitch)],
+      severity: 'critical',
+    });
+  }
   return NextResponse.json({ flag }, { headers: NO_STORE });
 }
 
@@ -218,17 +261,30 @@ async function handleClear(request: NextRequest): Promise<NextResponse> {
   if (csrfResponse) return csrfResponse as NextResponse;
   const rateLimitResponse = await withRateLimit(request, 'admin-operator');
   if (rateLimitResponse) return rateLimitResponse;
-  const { userId } = await requirePlatformAdmin(request);
+  const auth = await requireStaffCapability(request, 'levers.manage');
+  const { userId } = auth;
 
   const parsed = ClearSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) {
     throw createError.badRequest('Invalid kill switch request', parsed.error.flatten());
   }
-  const flag = await clearFeatureVersionDisable(
-    { userId, request },
-    capabilityKillSwitchKey(capabilityNamed(parsed.data.subject)),
-    parsed.data.incident,
-  );
+  const key = capabilityKillSwitchKey(capabilityNamed(parsed.data.subject));
+  // Lifting a range reopens the capability to the builds it held off: the same
+  // typed phrase as switching back on, and the same fresh proof.
+  const phrase = killSwitchReleaseConfirmation(parsed.data.subject);
+  if (parsed.data.confirm?.trim() !== phrase) {
+    throw createError.validation(`Type "${phrase}" to confirm.`);
+  }
+  await requireAdminStepUp(auth, request, 'admin.kill_switch', `capability:${parsed.data.subject}`);
+  const flag = await clearFeatureVersionDisable({ userId, request }, key, parsed.data.incident);
+  await auditStaffChange(auth, request, {
+    action: 'kill_switch_range_lifted',
+    resourceType: 'kill_switch',
+    resourceId: `capability:${parsed.data.subject}`,
+    before: [field('incident', parsed.data.incident)],
+    after: [field('incident', null)],
+    severity: 'critical',
+  });
   return NextResponse.json({ flag }, { headers: NO_STORE });
 }
 

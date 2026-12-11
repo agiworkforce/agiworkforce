@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
+  isBareChatLeftByRoute,
   isConversationListPending,
   isConversationRoutePending,
   isStaleActiveConversation,
@@ -125,6 +126,55 @@ describe('isConversationListPending', () => {
         authLoaded: true,
         isConversationLoading: true,
         conversationCount: 3,
+      }),
+    ).toBe(false);
+  });
+});
+
+describe('isBareChatLeftByRoute', () => {
+  it('is true when the address leaves a conversation this page started in place', () => {
+    expect(
+      isBareChatLeftByRoute({
+        previousUrlConversationId: 'conv-abc',
+        urlConversationId: undefined,
+        bareChatSessionId: 'conv-abc',
+      }),
+    ).toBe(true);
+  });
+
+  it('is false while the address still names a conversation', () => {
+    expect(
+      isBareChatLeftByRoute({
+        previousUrlConversationId: 'conv-abc',
+        urlConversationId: 'conv-xyz',
+        bareChatSessionId: 'conv-abc',
+      }),
+    ).toBe(false);
+  });
+
+  it('is false for a first send, whose address has not been adopted yet', () => {
+    expect(
+      isBareChatLeftByRoute({
+        previousUrlConversationId: undefined,
+        urlConversationId: undefined,
+        bareChatSessionId: 'conv-abc',
+      }),
+    ).toBe(false);
+  });
+
+  it('is false when the page held another conversation, or none', () => {
+    expect(
+      isBareChatLeftByRoute({
+        previousUrlConversationId: 'conv-abc',
+        urlConversationId: undefined,
+        bareChatSessionId: 'conv-other',
+      }),
+    ).toBe(false);
+    expect(
+      isBareChatLeftByRoute({
+        previousUrlConversationId: 'conv-abc',
+        urlConversationId: undefined,
+        bareChatSessionId: null,
       }),
     ).toBe(false);
   });

@@ -11,7 +11,7 @@ import { formatDateTime, formatRate, NONE } from '../lib/operator-format';
 const ROLLOUT_ENDPOINT = '/api/admin/model-rollout';
 
 const CARD_CLASS = 'rounded-2xl border border-border bg-card p-5';
-const TABLE_WRAP_CLASS = 'overflow-x-auto rounded-2xl border border-border';
+const TABLE_WRAP_CLASS = 'max-w-full min-w-0 overflow-x-auto rounded-2xl border border-border';
 
 interface RolloutView {
   stages: { observedHealth: boolean; canary: boolean; shadow: boolean };

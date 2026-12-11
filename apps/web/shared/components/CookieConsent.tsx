@@ -173,68 +173,72 @@ export const CookieConsent = () => {
             animate={{ y: 0, opacity: 1 }}
             exit={reducedMotion ? { opacity: 0 } : { y: 24, opacity: 0 }}
             transition={{ duration: 0.22, ease: 'easeOut' }}
-            className="pointer-events-none fixed inset-x-0 bottom-0 z-[var(--z-notification)] flex justify-center p-3 sm:justify-end sm:p-6 short:p-2"
+            className="pointer-events-none fixed inset-x-0 bottom-0 z-[var(--z-notification)] px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-4 sm:pb-4 short:px-2 short:pb-[max(0.5rem,env(safe-area-inset-bottom))]"
             data-cookie-banner
             role="region"
             aria-label="Cookie consent"
           >
             <div
               data-cookie-card
-              className="pointer-events-auto relative w-full max-w-[32rem] rounded-3xl border border-border bg-card p-5 text-card-foreground shadow-e3 short:flex short:max-w-none short:items-center short:gap-4 short:rounded-2xl short:px-4 short:py-2"
+              className="pointer-events-auto relative mx-auto w-full max-w-screen-xl rounded-3xl border border-border bg-card text-card-foreground shadow-e3 short:flex short:max-w-none short:items-center short:rounded-2xl"
             >
-              <div className="flex items-center gap-2.5 pe-10 short:hidden">
-                <Cookie
-                  size={COOKIE_ICON_SIZE}
-                  className="shrink-0 text-muted-foreground"
-                  aria-hidden="true"
-                />
-                <h3 className="text-base font-semibold leading-6">Cookies on this site</h3>
-              </div>
-              <p className="mt-2 text-base leading-6 text-muted-foreground short:mt-0 short:min-w-0 short:flex-1 short:text-sm short:leading-5">
-                Analytics is opt-in. We set no advertising cookies.{' '}
-                <PageLink
-                  href="/cookies"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  data-inline-link="true"
-                  className="whitespace-nowrap text-card-foreground underline underline-offset-2"
-                >
-                  Cookie policy
-                </PageLink>
-              </p>
+              <div className="flex flex-col gap-4 p-5 pe-14 sm:pe-16 lg:flex-row lg:items-center lg:gap-8 short:flex-1 short:flex-row short:items-center short:gap-4 short:px-4 short:py-2">
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-2.5 short:hidden">
+                    <Cookie
+                      size={COOKIE_ICON_SIZE}
+                      className="shrink-0 text-muted-foreground"
+                      aria-hidden="true"
+                    />
+                    <h3 className="text-base font-semibold leading-6">Cookies on this site</h3>
+                  </div>
+                  <p className="mt-1 text-base leading-6 text-muted-foreground short:mt-0 short:text-sm short:leading-5">
+                    Analytics is opt-in. We set no advertising cookies.{' '}
+                    <PageLink
+                      href="/cookies"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      data-inline-link="true"
+                      className="whitespace-nowrap text-card-foreground underline underline-offset-2"
+                    >
+                      Cookie policy
+                    </PageLink>
+                  </p>
+                </div>
 
-              <div
-                data-cookie-actions
-                className="mt-4 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap short:mt-0 short:flex short:shrink-0 short:flex-nowrap"
-              >
-                <Button
-                  data-variant="primary"
-                  className={`${ACTION_CLASS} bg-foreground text-background hover:bg-foreground/90`}
-                  onClick={() => savePreferences(NECESSARY_ONLY_PREFERENCES)}
+                <div
+                  data-cookie-actions
+                  className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap lg:shrink-0 lg:flex-nowrap short:flex short:shrink-0 short:flex-nowrap"
                 >
-                  Necessary only
-                </Button>
-                <Button
-                  variant="outline"
-                  data-variant="secondary"
-                  className={ACTION_CLASS}
-                  onClick={() => savePreferences(ALL_ACCEPTED_PREFERENCES)}
-                >
-                  Allow analytics
-                </Button>
-                <Button
-                  variant="ghost"
-                  data-variant="secondary"
-                  className={`${ACTION_CLASS} col-span-2 sm:col-span-1 short:col-span-1`}
-                  onClick={() => setShowSettings(true)}
-                >
-                  Customise
-                </Button>
+                  <Button
+                    data-variant="primary"
+                    className={`${ACTION_CLASS} bg-foreground text-background hover:bg-foreground/90`}
+                    onClick={() => savePreferences(NECESSARY_ONLY_PREFERENCES)}
+                  >
+                    Necessary only
+                  </Button>
+                  <Button
+                    variant="outline"
+                    data-variant="secondary"
+                    className={ACTION_CLASS}
+                    onClick={() => savePreferences(ALL_ACCEPTED_PREFERENCES)}
+                  >
+                    Allow analytics
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    data-variant="secondary"
+                    className={`${ACTION_CLASS} col-span-2 sm:col-span-1 short:col-span-1`}
+                    onClick={() => setShowSettings(true)}
+                  >
+                    Customise
+                  </Button>
+                </div>
               </div>
               <button
                 type="button"
                 onClick={() => savePreferences(NECESSARY_ONLY_PREFERENCES)}
-                className="absolute end-2 top-2 flex h-11 w-11 items-center justify-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground short:hidden"
+                className="absolute end-2 top-2 flex h-11 w-11 items-center justify-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground sm:end-3 lg:top-1/2 lg:-translate-y-1/2 short:hidden"
                 aria-label="Close and reject non-essential cookies"
               >
                 <X size={CLOSE_ICON_SIZE} aria-hidden="true" />

@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Founder
-Last updated: 2026-12-05
+Last updated: 2026-12-08
 
 Only actions that need the founder: an account, a credential, a signature, a
 paid decision, or a call the founder reserves. Engineering work is never listed
@@ -1765,3 +1765,22 @@ Naming, plan access, autonomy defaults and deleting a live vendor resource are t
    **Impact** FEATURE-BLOCKING (cloud computer agent); item 1 is NON-BLOCKING but exposes an internal
    template.
    **Status** FOUNDER DECISION REQUIRED
+
+## [Mobile] Give Expo the push credentials for AGI Mobile (2026-12-08)
+
+**Why founder assistance is required**
+The credential is an Apple Developer key held in the company's Apple and Expo accounts.
+**Exact action** In the Expo project `@agiautomationllc/agi-workforce`, add an APNs key for the iOS
+bundle `com.agiworkforce.app` (Credentials, iOS, Push Notifications key; `eas credentials -p ios`
+can create one with the Apple Developer account). While there, confirm the Android app has FCM V1
+credentials. On 2026-12-08 Expo refused a push to a valid iOS token with `InvalidCredentials`
+("Could not find APNs credentials for com.agiworkforce.app"). The existing key
+`AL99QP67T6` is the Sign in with Apple key Clerk uses; on 2026-12-09 Apple refused it for push
+(`InvalidProviderToken`), so a new key is needed, and `AL99QP67T6` must stay as it is.
+**Where** expo.dev or `eas credentials`, signed in to the company accounts.
+**Needed input** Access to the Apple Developer team and the Expo organization.
+**How to verify completion** Announce a release from the staff console with an opted-in iPhone
+registered; the push arrives, and the server log has no `[push] Expo refused messages` line.
+**What remains after founder action** Nothing in code (MOBILE-PUSH-APNS-CREDENTIALS-01).
+**Impact** FEATURE-BLOCKING (every remote push on iPhone: replies, approvals, tasks, announcements)
+**Status** FOUNDER ACTION REQUIRED

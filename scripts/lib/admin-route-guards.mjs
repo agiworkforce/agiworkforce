@@ -8,6 +8,10 @@ export const MUTATING_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 // Everything under /api/admin is either a platform operator surface or one of
 // the workspace consoles that happens to live here. Both decide server side.
 export const OPERATOR_GUARD = 'requirePlatformAdmin';
+// The staff console guard: the CEO passes every capability, a staff role passes
+// only the capability the route is mapped to. Called with a capability, so the
+// match is the call, not the bare name in an import.
+export const STAFF_GUARD = 'requireStaffCapability';
 export const ORG_SCOPED_GUARDS = ['requireDirectorySyncAdmin', 'requireOrgRole'];
 
 export function adminRoutes(scanRoot) {
@@ -165,7 +169,9 @@ export function auditRouteGuards(scanRoot, routes) {
         continue;
       }
       const guarded =
-        body.includes(OPERATOR_GUARD) || ORG_SCOPED_GUARDS.some((guard) => body.includes(guard));
+        body.includes(OPERATOR_GUARD) ||
+        new RegExp(`\\b${STAFF_GUARD}\\s*\\(`).test(body) ||
+        ORG_SCOPED_GUARDS.some((guard) => body.includes(guard));
       if (!guarded) findings.push({ route: rel, method, rule: 'no-authorization' });
       if (!/withRateLimit\s*\(|checkRateLimit\s*\(/.test(body)) {
         findings.push({ route: rel, method, rule: 'no-rate-limit' });

@@ -110,7 +110,7 @@ From reading the code. Not a test result.
 - Server validation and forced skill load for a pick (apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts:824-840, 1047-1071, 5383-5440).
 - Requirement check before the model runs (apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts:5497-5516).
 - Skill tool with actions list, load and read; files fetched on demand; scripts copied to the code sandbox when code execution is offered (packages/tools/skills/src/tool.ts:74-110; apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.ts:2409-2480; apps/web/lib/e2b/skill-staging.ts:80-95).
-- Automatic offer: personal skills first, then plugin skills within an 8,000 character budget, then the best relevance matches (minimum score 0.15, at most 3, at least 2 shared words) (apps/web/app/api/llm/v1/chat/completions/lib/skill-offer.ts:10-40; packages/tools/skills/src/relevance.ts:3-13).
+- Automatic offer: an index of every skill the person can load, one name-and-description line each, ordered personal, then plugin, then built-in, each by name, within a 12,000 character budget. The prompt plays no part, so the index is the same on every turn; skills that do not fit are reached through the skill tool's list action. The index rides only on a turn whose other tools already start the tool loop (apps/web/app/api/llm/v1/chat/completions/lib/skill-offer.ts:20-43; packages/tools/skills/src/tool.ts:171-215; apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts:1345, 1390). The relevance matcher is not called on this path.
 - Mobile manual pick and send (apps/mobile/app/(app)/(tabs)/chat.tsx:363, 541, 796; apps/mobile/stores/chat/chatExecutionStore.ts:3452).
 - Chrome manual pick reaches the server as skill_name (apps/extension/src/features/cloud-bridge/freeTrialClient.ts:1602; apps/extension/src/features/cloud-bridge/managedChatHandler.ts:303).
 - CLI: slash expansion loads the skill text with the user's request (apps/cli/src/command_registry.rs:171-181; apps/cli/src/skills.rs:1469-1494); the skill tool lists or loads (apps/cli/src/features/exec/tools/mod.rs:446-503); the full catalogue of names and descriptions is in the system prompt (apps/cli/src/skills.rs:1252-1277; apps/cli/src/agent/prompt.rs:404).
@@ -175,7 +175,7 @@ From reading the code. Not a test result.
 | hook | useChatStream | `apps/web/lib/hooks/useChatStream.ts` | Sends skill_name in the request body (line 4643). |
 | endpoint | POST /api/llm/v1/chat/completions | `apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts` | Validates skill_name, applies selection or implicit offer, checks requirements (lines 824, 1047-1109, 5365-5516). |
 | service | skill-offer | `apps/web/app/api/llm/v1/chat/completions/lib/skill-offer.ts` | Chooses which skills to offer without a pick (lines 10-40). |
-| service | relevance matcher | `packages/tools/skills/src/relevance.ts` | Scores description match (lines 3-13, 142). |
+| service | relevance matcher | `packages/tools/skills/src/relevance.ts` | Scores description match (line 142). Exported from the package, but nothing outside it calls it: the automatic offer does not use it. |
 | service | skill tool | `packages/tools/skills/src/tool.ts` | Tool definition, prompt catalogue, requirement check, load and read (lines 74-193, 454). |
 | service | tool-loop skill execution | `apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.ts` | Runs the skill tool for built-in, plugin-directory and personal skills (lines 2253-2480). |
 | service | skill-staging | `apps/web/lib/e2b/skill-staging.ts` | Copies skill scripts into the code sandbox (lines 11, 80-95). |
@@ -221,7 +221,7 @@ From reading the code. Not a test result.
 | Account | Web, mobile, Chrome: signed in. CLI: none for local skills. |
 | Permissions | The automatic offer needs the workspace Skills feature on (apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts:5440). I did not find the same check on the explicit pick path (5383-5436); see unknowns. Agent configuration can restrict skills (request-processor.ts:5377). |
 | Subscription | No plan rule found in the pick or offer code. Doc: Skills stay available in Free chat (doc: docs/product/definition.md:383; code message apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts:4412). Chrome, CLI and VS Code capability rows: unknown. |
-| Limits and metering | Offer budget 8,000 characters of always-listed catalogue entries (skill-offer.ts:10); at most 3 relevance matches; skill output limit 100,000 bytes (packages/tools/skills/src/tool.ts:4); scripts staged up to 4 MB (skill-staging.ts:11). The turn is metered as a normal chat turn; no separate skill meter found. |
+| Limits and metering | Skill index budget 12,000 characters, each description cut to 140 (packages/tools/skills/src/tool.ts:170-171); skill output limit 100,000 bytes (packages/tools/skills/src/tool.ts:4); scripts staged up to 4 MB (skill-staging.ts:11). The turn is metered as a normal chat turn; no separate skill meter found. |
 | Feature flags | Surface exclusion list for the automatic offer (request-processor.ts:1073); FEATURES.skills on mobile. |
 | Model compatibility | Requires tool support (see above). |
 | Provider restrictions | None found in the skill code. |
@@ -250,7 +250,7 @@ What has actually been seen by a person is in the Status table above. This secti
 
 - `apps/web/app/api/llm/v1/chat/completions/lib/request-processor.skill.test.ts`: Pick handling in the request processor.
 - `apps/web/app/api/llm/v1/chat/completions/lib/request-processor.skill-offer.test.ts`: Implicit offer rules.
-- `apps/web/app/api/llm/v1/chat/completions/lib/skill-offer.test.ts`: Always-listed budget and matching.
+- `apps/web/app/api/llm/v1/chat/completions/lib/skill-offer.test.ts`: Index order, byte stability and budget; which skills a text-files-only plan is offered.
 - `apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.skill.test.ts`: Skill tool execution in the tool loop.
 - `packages/tools/skills/src/__tests__/relevance.test.ts`: Relevance scoring.
 - `packages/tools/skills/src/__tests__/tool.test.ts`: Skill tool actions and requirement checks.
@@ -278,7 +278,7 @@ What has actually been seen by a person is in the Status table above. This secti
 - **Automatic offer**
   1. Create a personal skill with a clear description.
   2. Send a request matching it without picking.
-  - Expected: Server log '[skills] offered relevance-matched skills without an explicit selection' and the model may load it.
+  - Expected: On a turn that runs the tool loop, the request carries the skill index and the skill tool, and the model may load the skill. No log line marks the offer.
 - **CLI slash**
   1. Create a skill folder with SKILL.md.
   2. Type /<name> with a request.
@@ -289,7 +289,7 @@ What has actually been seen by a person is in the Status table above. This secti
 
 **Where to look when it fails**
 
-- Log line '[skills] offered relevance-matched skills without an explicit selection' (apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts:5449-5453).
+- No log line marks the automatic offer. A preloaded format skill logs '[skills] preloaded format skills for a model that does not chain tool calls' (apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts:6652-6655).
 - Error codes skill_not_found, skill_model_unsupported, skill_requirements_unmet, skill_catalog_unavailable.
 - Skill tool result codes such as skill_dependencies_unavailable (packages/tools/skills/src/tool.ts:44-52).
 

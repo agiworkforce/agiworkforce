@@ -16,6 +16,16 @@ import path from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 
+import {
+  literalText,
+  parseSource,
+  propertyNameText,
+  topLevelDeclarations,
+  typescript,
+  unwrapExpression,
+  walkNodes,
+} from './lib/comment-scan.mjs';
+
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const rootIndex = process.argv.indexOf('--root');
 const scanRoot = rootIndex >= 0 ? path.resolve(process.argv[rootIndex + 1]) : repoRoot;
@@ -58,46 +68,69 @@ export function walkSources(dir) {
   return found;
 }
 
-/** `export const X_TOOL = 'name'` and `export const X_TOOL_NAME = 'name'`. */
+const TOOL_CONSTANT = /^[A-Z][A-Z0-9_]*_TOOL(?:_NAME)?$/u;
+
+/**
+ * `export const X_TOOL = 'name'` and `export const X_TOOL_NAME = 'name'`, read
+ * as declarations: the same words in a comment or a string declare nothing.
+ */
 export function toolNameConstants(source) {
+  if (!/_TOOL(?:_NAME)?\b/u.test(source)) return [];
   const names = [];
-  const pattern = /export const ([A-Z][A-Z0-9_]*_TOOL(?:_NAME)?)\s*=\s*'([^']+)'/gu;
-  let found = pattern.exec(source);
-  while (found !== null) {
-    if (TOOL_NAME_VALUE.test(found[2])) names.push(found[2]);
-    found = pattern.exec(source);
+  for (const [name, declaration] of topLevelDeclarations(parseSource(source))) {
+    if (declaration.kind !== 'const' || !declaration.exported || !TOOL_CONSTANT.test(name)) {
+      continue;
+    }
+    const value = literalText(unwrapExpression(declaration.initializer));
+    if (value !== null && TOOL_NAME_VALUE.test(value)) names.push(value);
   }
   return names;
 }
 
 /** The string members of a named array or set literal, wherever it is declared. */
 export function toolNameList(source, constant) {
-  const anchor = new RegExp(`\\b${constant}\\b[^=]*=\\s*(?:new Set<[^>]*>\\()?\\[`, 'u');
-  const found = anchor.exec(source);
-  if (!found) return [];
-  const start = found.index + found[0].length;
-  const end = source.indexOf(']', start);
-  if (end < 0) return [];
-  return [...source.slice(start, end).matchAll(/'([^']+)'/gu)]
-    .map((match) => match[1])
-    .filter((value) => TOOL_NAME_VALUE.test(value));
+  if (!source.includes(constant)) return [];
+  const ts = typescript();
+  const names = [];
+  walkNodes(parseSource(source), (node) => {
+    if (!ts.isVariableDeclaration(node) || !ts.isIdentifier(node.name)) return;
+    if (node.name.text !== constant) return;
+    const value = unwrapExpression(node.initializer);
+    if (!value || !ts.isArrayLiteralExpression(value)) return;
+    for (const element of value.elements) {
+      const text = literalText(element);
+      if (text !== null && TOOL_NAME_VALUE.test(text)) names.push(text);
+    }
+  });
+  return names;
 }
 
+/**
+ * The entries of the real `PLATFORM_TOOL_METADATA` table, each with the facet
+ * names it declares. A commented or quoted table before it supplies nothing.
+ */
 export function declaredTools(metadataSource) {
-  const start = metadataSource.indexOf('PLATFORM_TOOL_METADATA');
-  if (start < 0) return new Map();
-  const open = metadataSource.indexOf('({', start);
-  const close = metadataSource.indexOf('\n});', open);
-  if (open < 0 || close < 0) return new Map();
-  const body = metadataSource.slice(open + 2, close);
+  const ts = typescript();
   const entries = new Map();
-  const pattern = /^ {2}([a-z][a-z0-9_]*):\s*\{/gmu;
-  let found = pattern.exec(body);
-  while (found !== null) {
-    const entryStart = found.index + found[0].length;
-    const entryEnd = body.indexOf('\n  },', entryStart);
-    entries.set(found[1], body.slice(entryStart, entryEnd < 0 ? body.length : entryEnd));
-    found = pattern.exec(body);
+  const declaration = topLevelDeclarations(parseSource(metadataSource, METADATA_MODULE)).get(
+    'PLATFORM_TOOL_METADATA',
+  );
+  if (!declaration || declaration.kind !== 'const') return entries;
+  const table = unwrapExpression(declaration.initializer);
+  if (!table || !ts.isObjectLiteralExpression(table)) return entries;
+  for (const property of table.properties) {
+    if (!ts.isPropertyAssignment(property)) continue;
+    const name = propertyNameText(property.name);
+    if (name === null || !TOOL_NAME_VALUE.test(name)) continue;
+    const body = unwrapExpression(property.initializer);
+    if (!ts.isObjectLiteralExpression(body)) continue;
+    const facets = new Set();
+    for (const facet of body.properties) {
+      if (!ts.isPropertyAssignment(facet) && !ts.isShorthandPropertyAssignment(facet)) continue;
+      const facetName = propertyNameText(facet.name);
+      if (facetName !== null) facets.add(facetName);
+    }
+    entries.set(name, facets);
   }
   return entries;
 }
@@ -130,9 +163,9 @@ export function registryFailures(root, baseline = UNDECLARED_BASELINE) {
       declared: 0,
     };
   }
-  for (const [name, body] of declarations) {
+  for (const [name, facets] of declarations) {
     for (const facet of REQUIRED_FACETS) {
-      if (!new RegExp(`\\b${facet}:`, 'u').test(body)) {
+      if (!facets.has(facet)) {
         failures.push(`${METADATA_MODULE}: "${name}" declares no ${facet}`);
       }
     }

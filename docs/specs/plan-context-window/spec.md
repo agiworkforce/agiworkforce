@@ -1,15 +1,18 @@
 # Context window by plan, and New chat with a summary
 
-Status: Draft, decided (E38 in `docs/decisions/2026-12-04-engineering-decisions.md`)
+Status: Draft, decided (E38 in `docs/decisions/2026-12-04-engineering-decisions.md`, amended by
+D-2026-12-07-01 in `docs/decisions/2026-12-07-founder-decisions.md`)
 Owner: Platform lead
-Last updated: 2026-12-04
+Last updated: 2026-12-07
 
-Each plan gets a per-chat context cap held in the billing catalog. When a Free chat reaches its
-cap, the turn is refused before any provider call, so a full chat costs nothing. A card above the
-composer then offers **New chat** and **Upgrade**. New chat opens a fresh conversation that is
-headed "Continued from <title>", links back to the original, and carries a summary of the original
-as context. Paid plans keep automatic compaction in the same chat. No plan crosses a model's
-long-context price threshold unless the plan is meant to pay for it.
+Each plan gets a per-chat context cap held in the billing catalog. On a model with a long-context
+price step a Free chat follows the step; on any other model it keeps a flat cap. From four fifths
+of its budget a Free chat shows a card above the composer while it still takes messages; at the cap
+the turn is refused before any provider call, so a full chat costs nothing. The card offers **New
+chat with summary**, **New chat** and **Upgrade to continue here**. New chat with summary opens a fresh conversation
+that is headed "Continued from <title>", links back to the original, and carries a summary of the
+original as context. Paid plans keep automatic compaction in the same chat. No plan crosses a
+model's long-context price threshold unless the plan is meant to pay for it.
 
 This directory holds `spec.md` (this file), `plan.md` (the approach, migration, rollout and
 risks) and `tasks.md` (the work packages in lane order).
@@ -47,8 +50,12 @@ come from the founder's screenshot only.
 ### R1. A context cap per plan, held as configuration
 
 - `BillingPlanProductLimits` in `packages/contracts/types/src/billing-catalog.ts` gains one field,
-  `chatContext`, with three parts:
+  `chatContext`, with these parts:
   - `maxInputTokens`: a number, or `'model-window'` (the model's own window is the only bound);
+  - `priceStepMaxInputTokens` (optional): the cap on a model that has a long-context price step,
+    in place of `maxInputTokens`, so the chat follows the step and this is the most it may reach;
+  - `offerNewChatAtShare` (optional, `'new-chat'` plans): the share of the effective budget from
+    which the chat offers a new chat while it still takes messages;
   - `longContextPricing`: `'stay-below'` (input stays under every long-context price threshold of
     the model) or `'metered'` (the plan's usage pays the higher rate, as Claude's paid plans
     document);
@@ -57,13 +64,20 @@ come from the founder's screenshot only.
 
   | Plan                                 | `maxInputTokens` | `longContextPricing` | `whenFull` |
   | ------------------------------------ | ---------------- | -------------------- | ---------- |
-  | Free                                 | 32,000           | stay-below           | new-chat   |
+  | Free                                 | 32,000 (a)       | stay-below           | new-chat   |
   | Basic                                | 128,000          | stay-below           | compact    |
   | Premium, Team                        | 256,000          | stay-below           | compact    |
   | Max, Ultra, Team Premium, Enterprise | model-window     | metered              | compact    |
   | Local, BYOK                          | model-window     | metered              | compact    |
 
-  Free follows Gemini's 32K, the higher of the two documented free windows. Basic follows Gemini's
+  (a) Free, from D-2026-12-07-01: on a model with a long-context price step the cap is
+  `priceStepMaxInputTokens`, set to Basic's 128,000 so Free never holds a longer chat than a paid
+  plan, and the step bound below applies under it. One everyday model's step is at 100,000 input
+  tokens, so its Free budget is 70,000 less the tool definitions; another's is at 272,000, so its
+  Free budget is the 128,000. A model with no price step keeps the flat 32,000. `offerNewChatAtShare`
+  is 0.8 on Free and unset on every other plan.
+
+  The flat 32,000 follows Gemini's 32K, the higher of the two documented free windows. Basic follows Gemini's
   cheapest paid window. Premium follows ChatGPT's paid reasoning window. The top plans follow
   Claude's and Gemini's 1M. Local and BYOK never reach the managed route, and they are listed so
   that no reader special-cases them.
@@ -75,11 +89,13 @@ come from the founder's screenshot only.
   `packages/contracts/types/src/chat-context-budget.ts`, returns the effective input budget for one
   plan and one concrete model as the smallest of:
   1. the model budget: the window minus the reply allowance minus the fixed reserve;
-  2. the plan cap;
+  2. the plan cap (`priceStepMaxInputTokens` on a model with a price step, when the plan sets it);
   3. on a `stay-below` plan, the model's lowest long-context threshold, times a headroom ratio for
      estimator error, minus the tool-schema tokens.
 
-  It also says which of the three bound the budget (`limitedBy`) and returns the plan's `whenFull`.
+  It also says which of the three bound the budget (`limitedBy`) and returns the plan's `whenFull`
+  and `offerNewChatAtShare`. `offerNewChatAtTokens` turns the share into the estimated input from
+  which a new chat is offered.
   `contextBudgetTokens` and its reserve constants move from
   `apps/web/features/chat/components/Composer/model-compatibility.ts` into the same module, so the
   web, the server and the clients read one copy.
@@ -89,7 +105,16 @@ come from the founder's screenshot only.
   - managed failover, so a fallback is skipped when the trimmed conversation does not fit its own
     budget (`managed-failover.ts`);
   - the attachment turn budget (`attachment-turn-budget.ts`);
-  - the web composer's model-switch check (`model-compatibility.ts`);
+  - the web composer's model-switch check (`model-compatibility.ts`), which takes the plan and, on
+    a plan that refuses a full chat, warns "This chat is too long for <model> on your plan. It
+    would be full there." before the switch;
+  - Auto routing: `planRoutingInputBudgets` gives the router each reachable model's budget on a
+    plan that refuses a full chat (`inputBudgetTokensByModel` on the routing request). A model the
+    chat has outgrown is passed over, so Auto neither moves a long chat to it nor keeps the chat on
+    it while another model still fits. When none fits, routing ignores the budgets and admission
+    refuses the chat as full. Both checks stop at nine tenths of the budget, because they size the
+    messages alone. The Rust resolver takes no budget: a CLI turn names no conversation and is
+    trimmed, never refused (R2 rule 5);
   - `getPlanContextWindowTokens`, so the pricing page and the mobile plans page state the capped
     figure.
 
@@ -107,7 +132,10 @@ or any provider call:
 1. If the latest user message alone exceeds the effective budget, the turn gets the existing
    `message_too_long` (New chat would not help). When the plan, not the model, is the bound, the
    message says so and does not suggest a larger model (R2 copy).
-2. If the history plus the latest message fits, the turn proceeds.
+2. If the history plus the latest message fits, the turn proceeds. On a plan with
+   `offerNewChatAtShare`, a turn in a saved or temporary conversation whose assembled input has
+   passed that share of the plan's own budget is sent whole and answered with the response header
+   `X-AGI-Context-Window` (R4), so the client can offer a new chat before the chat is full.
 3. If the plan is `compact`, the existing compaction runs against the effective budget. Its
    fallback is still the mechanical trim with a visible marker.
 4. If the plan is `new-chat` and the turn belongs to a saved or temporary conversation, the turn
@@ -117,8 +145,9 @@ or any provider call:
    history is trimmed mechanically to the effective budget, with the marker. No card can be shown
    there, so no turn is refused.
 
-- **Free (`new-chat`)** gets the card. There is no automatic compaction for Free: each compaction
-  is a billed summary call, and ChatGPT Free blocks rather than compacting.
+- **Free (`new-chat`)** gets the card, from four fifths of its budget as an offer and at the cap as
+  the only way on. There is no automatic compaction for Free: each compaction is a billed summary
+  call, and ChatGPT Free blocks rather than compacting.
 - **Paid (`compact`)** keeps automatic compaction in the same chat, following Claude. Paid plans
   never see the card in this change.
 - **Inside one turn**, the tool loop's per-step trim runs against the effective budget on every
@@ -129,21 +158,29 @@ or any provider call:
 Copy, each under one line at 320 px (experience contract, principle 13), in our own words. The
 buttons name what happens next, so the card's sentence is one short clause for every variant:
 
-| Where                                         | Text                                                                    | Buttons                                  |
-| --------------------------------------------- | ----------------------------------------------------------------------- | ---------------------------------------- |
-| Card, saved or temporary chat                 | This chat is full.                                                      | New chat, and Upgrade when offered       |
-| Card, chat with a Local or own-key message    | Full. This chat can't be summarized.                                    | Upgrade when offered, no New chat        |
-| `error.message` (read alone by old clients)   | This chat is full. Start a new chat to keep going.                      | none                                     |
-| Continuation header                           | Continued from <original title> (a link)                                | none                                     |
-| Header, original untitled                     | Continued from an earlier chat (the whole line is the link)             | none                                     |
-| Header, original deleted or not readable      | Continued from an earlier chat (no link)                                | none                                     |
-| Summary disclosure label                      | Summary                                                                 | none                                     |
-| Summary could not be written                  | Couldn't summarize this chat.                                           | Try again (New chat on a temporary chat) |
-| `message_too_long` when the plan is the bound | This message is too long for this chat. Shorten it or send it in parts. | none                                     |
+| Where                                         | Text                                                                    | Buttons                                                                    |
+| --------------------------------------------- | ----------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| Card, saved chat                              | This chat is full.                                                      | New chat with summary, New chat, and Upgrade to continue here when offered |
+| Card, temporary chat                          | This chat is full.                                                      | New chat (blank, temporary), and Upgrade to continue here when offered     |
+| Card, chat with a Local or own-key message    | Full. This chat can't be summarized.                                    | New chat (blank), and Upgrade to continue here when offered                |
+| Card, from four fifths of the budget          | This chat is almost full.                                               | The same buttons, and Dismiss                                              |
+| `error.message` (read alone by old clients)   | This chat is full. Start a new chat to keep going.                      | none                                                                       |
+| Continuation header                           | Continued from <original title> (a link)                                | none                                                                       |
+| Header, original untitled                     | Continued from an earlier chat (the whole line is the link)             | none                                                                       |
+| Header, original deleted or not readable      | Continued from an earlier chat (no link)                                | none                                                                       |
+| Summary disclosure label                      | Summary                                                                 | none                                                                       |
+| Summary could not be written                  | Couldn't summarize this chat.                                           | Try again, New chat, and Upgrade to continue here when offered             |
+| `message_too_long` when the plan is the bound | This message is too long for this chat. Shorten it or send it in parts. | none                                                                       |
 
-- **Upgrade** opens the existing Upgrade dialog. Its label is "Upgrade" and never names a plan.
-  The server shows it only when a self-serve plan above the current one has a larger cap
-  (`SELF_SERVE_INDIVIDUAL_UPGRADE_LADDER`).
+- **New chat with summary** calls the continuation (R3). **New chat** opens a blank chat of the same
+  kind and calls nothing; on a full chat it carries the refused text as its draft. While a summary
+  is being prepared the blank New chat waits, so the summarized chat does not open over it.
+- **Dismiss** appears only while the chat still takes messages. It hides the offer for the rest of
+  that chat in the open page; a reload or a full chat shows the card again.
+- **Upgrade to continue here** opens the existing Upgrade dialog. The label says what upgrading
+  does for this chat (a paid plan summarises in place, so the chat goes on) and never names a plan
+  (D-2026-12-07-01). The server shows it only when a self-serve plan above the current one has a
+  larger cap (`SELF_SERVE_INDIVIDUAL_UPGRADE_LADDER`).
 - The card shows no token count, percentage or meter (D-2026-12-02-06), and no reset time, because
   nothing resets.
 
@@ -218,6 +255,12 @@ buttons name what happens next, so the card's sentence is one short clause for e
 
 ### R4. API contract
 
+- **Almost full.** An admitted turn on a plan with `offerNewChatAtShare` whose input has passed
+  that share carries the response header `X-AGI-Context-Window` with the JSON
+  `{ "stage": "almost_full", "continue_with_summary": true, "show_upgrade_cta": true }`
+  (`ContextWindowNoticeSchema`, `packages/contracts/cloud-contracts/src/context-window-notice.ts`).
+  It is a header because it is decided at admission, before the first stream frame. The web client
+  stores it on the answered message (`metadata.contextWindow`), so the offer survives a reload.
 - **Capped turn.** The response is HTTP 400 with the standard error envelope, built before any
   provider call:
 
@@ -308,14 +351,14 @@ up to MANAGED_CLOUD_MAX_DRAFT_LENGTH }`. The client generates `id` once per clic
 
 The six apps share these semantics. Each renders the card natively.
 
-| Surface | In this change                                                                                                                                                                               | Follow-up row                                                                                                                              |
-| ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| Web     | Card above the composer from the shared `unified-chat` component, New chat calls the continuation, header with link and Summary disclosure, composer model-switch check through the resolver | none                                                                                                                                       |
-| Desktop | Same as web: the public Electron app shows the hosted web app (AGENTS.md section 5)                                                                                                          | Tauri build, not public                                                                                                                    |
-| Mobile  | Card, New chat with a summary and the "Continued from" divider in `apps/mobile`; Free hides the long-chat chip                                                                               | CONTEXT-FULL-MOBILE-01: the link through sync (`@agiworkforce/sync` record), localised strings, simulator check                            |
-| Chrome  | Statically read: an unknown code is not a quota block, so the side panel shows the failure text (`side_panel.ts`); not run                                                                   | CONTEXT-FULL-CHROME-01: card and continuation through `unified-chat`                                                                       |
-| VS Code | Statically read: an unknown code becomes `AgiWorkforceApiError` with the server message (`utils/api.ts`); not run                                                                            | CONTEXT-FULL-VSCODE-01: card in the webview, Summarize command offers the continuation on Free                                             |
-| CLI     | Free CLI turns that name no conversation are trimmed to the cap, never refused (R2 rule 5)                                                                                                   | CONTEXT-FULL-CLI-01: map `context_window_full` and `message_too_long` in `errors.rs`, print one line, `/new --continue` calls the endpoint |
+| Surface | In this change                                                                                                                                                                                                                                             | Follow-up row                                                                                                                                                                                                                          |
+| ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Web     | Card above the composer from the shared `unified-chat` component with its three choices and the almost-full stage, New chat with summary calls the continuation, header with link and Summary disclosure, composer model-switch check through the resolver | none                                                                                                                                                                                                                                   |
+| Desktop | Same as web: the public Electron app shows the hosted web app (AGENTS.md section 5)                                                                                                                                                                        | Tauri build, not public                                                                                                                                                                                                                |
+| Mobile  | Card, New chat with a summary and the "Continued from" divider in `apps/mobile`; Free hides the long-chat chip                                                                                                                                             | CONTEXT-FULL-MOBILE-01: the link through sync (`@agiworkforce/sync` record), localised strings, simulator check. MOBILE-CONTEXT-CARD-THREE-CHOICES-01 (`audit/registers/known-flaws.md`): the blank new chat and the almost-full stage |
+| Chrome  | Statically read: an unknown code is not a quota block, so the side panel shows the failure text (`side_panel.ts`); not run                                                                                                                                 | CONTEXT-FULL-CHROME-01: card and continuation through `unified-chat`                                                                                                                                                                   |
+| VS Code | Statically read: an unknown code becomes `AgiWorkforceApiError` with the server message (`utils/api.ts`); not run                                                                                                                                          | CONTEXT-FULL-VSCODE-01: card in the webview, Summarize command offers the continuation on Free                                                                                                                                         |
+| CLI     | Free CLI turns that name no conversation are trimmed to the cap, never refused (R2 rule 5)                                                                                                                                                                 | CONTEXT-FULL-CLI-01: map `context_window_full` and `message_too_long` in `errors.rs`, print one line, `/new --continue` calls the endpoint                                                                                             |
 
 Each follow-up is recorded as a difference in `audit/ledger/feature-surface-map.json` until it
 closes (AGENTS.md section 3).
@@ -327,8 +370,12 @@ closes (AGENTS.md section 3).
 2. Property test: for every plan and every model the plan can reach, the effective budget is no
    larger than the model budget, the plan cap, or, on a `stay-below` plan, the lowest threshold
    times the headroom minus the tool-schema tokens.
-3. On a seeded Free account, a chat whose history passes 32,000 tokens gets `context_window_full`
-   with HTTP 400. No provider call is made, and no usage, hold or provider-cost row is written.
+3. On a seeded Free account, a chat whose history passes its budget for the picked model (the
+   price-step bound on a model that has one, held to Basic's cap; 32,000 on a model with none) gets
+   `context_window_full` with HTTP 400. No provider call is made, and no usage, hold or
+   provider-cost row is written. A chat past four fifths of that budget is answered and shows the
+   card with New chat with summary, New chat and Upgrade; the provider's input count for that turn
+   is under the model's price step.
 4. On Free, a latest message alone over the budget still gets `message_too_long`.
 5. On a seeded Premium account, the same chat is compacted with the visible marker and gets no
    card. On the model whose threshold is 100K, input stays under the threshold.

@@ -2,8 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { CONTEXT_WINDOW_FULL_CODE, classifyManagedQuotaErrorCode } from '@agiworkforce/types';
 import {
   contextWindowFullMessage,
+  contextWindowNewChatWithSummaryLabel,
+  contextWindowUpgradeLabel,
   continuedFromLabel,
   readContextWindowFullDetails,
+  resolveContextWindowAlmostFull,
   resolveContextWindowFull,
 } from '../context-window-full';
 
@@ -99,6 +102,57 @@ describe('a full chat holding Local or own-key messages', () => {
     });
     expect(text).toBe("Full. This chat can't be summarized.");
     expect(text).not.toMatch(/\d|%|reset/i);
+  });
+});
+
+describe('resolveContextWindowAlmostFull', () => {
+  const notice = { stage: 'almost_full', continue_with_summary: true, show_upgrade_cta: true };
+
+  it('reads the notice the server put on an answered turn', () => {
+    expect(resolveContextWindowAlmostFull({ notice, isTemporary: false })).toEqual({
+      stage: 'almost_full',
+      continueWithSummary: true,
+      showUpgrade: true,
+    });
+  });
+
+  it('answers nothing without a well-formed almost-full notice', () => {
+    for (const value of [
+      null,
+      undefined,
+      'almost_full',
+      [],
+      { stage: 'full', continue_with_summary: true, show_upgrade_cta: true },
+      { stage: 'almost_full', continue_with_summary: 'yes', show_upgrade_cta: true },
+      { continue_with_summary: true, show_upgrade_cta: true },
+    ]) {
+      expect(resolveContextWindowAlmostFull({ notice: value, isTemporary: false })).toBeNull();
+    }
+  });
+
+  it('offers no summary for a chat holding Local or own-key messages', () => {
+    expect(
+      resolveContextWindowAlmostFull({
+        notice,
+        isTemporary: false,
+        holdsLocalOrOwnKeyMessages: true,
+      }),
+    ).toEqual({
+      stage: 'almost_full',
+      continueWithSummary: false,
+      showUpgrade: true,
+      holdsLocalOrOwnKey: true,
+    });
+  });
+
+  it('says so in one short clause with no count, percentage or reset time', () => {
+    const message = contextWindowFullMessage(
+      resolveContextWindowAlmostFull({ notice, isTemporary: false })!,
+    );
+    expect(message).toBe('This chat is almost full.');
+    expect(message).not.toMatch(/\d|%/);
+    expect(contextWindowNewChatWithSummaryLabel()).toBe('New chat with summary');
+    expect(contextWindowUpgradeLabel()).toBe('Upgrade to continue here');
   });
 });
 

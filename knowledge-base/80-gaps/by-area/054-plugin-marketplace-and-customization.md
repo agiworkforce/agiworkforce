@@ -167,7 +167,7 @@ revision: "f51d16e747"
 
 ## GAP-CAP-connectors-apps-and-extensions-23
 
-**Plugins: bundles of skills, connectors and commands: Conflict: surface-feature-matrix says mobile plugins absent (canUsePlugins false) while comparison cites mobile plugin screens. Chrome and VS Code install missing; many CLI author tools missing.**
+**Plugins: bundles of skills, connectors and commands: Mobile has plugin screens reached from Customize, and the capability table sets canUsePlugins true for mobile; the surface-feature-matrix said absent until it was corrected on 2026-12-07. Not seen working on a device. Chrome and VS Code install mi**
 
 - Kind: behind a competitor (competitor evidence; source: competitor trace)
 - Features: [F054-01](../../20-features/054-plugin-marketplace-and-customization/F054-01-customize-area-and-tabs.md), [F054-06](../../20-features/054-plugin-marketplace-and-customization/F054-06-plugin-detail-what-it-includes-and-what-it-needs.md), [F054-07](../../20-features/054-plugin-marketplace-and-customization/F054-07-safety-before-install-permissions-scan-compatibili.md), [F054-08](../../20-features/054-plugin-marketplace-and-customization/F054-08-install-configure-and-bundled-connections.md), [F054-09](../../20-features/054-plugin-marketplace-and-customization/F054-09-turn-off-update-pin-uninstall.md), [F098-08](../../20-features/098-integration-and-extensibility-components/F098-08-find-and-install-plugins.md), [F098-09](../../20-features/098-integration-and-extensibility-components/F098-09-plugin-trust-and-organization-rollout.md)
@@ -203,12 +203,12 @@ revision: "f51d16e747"
 
 ## GAP-F054-01-02
 
-**Product documents say mobile and VS Code have no plugin support, but code exists on both.**
+**Product documents say VS Code has no plugin support, but an account marketplace exists there.**
 
 - Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
 - Features: [F054-01](../../20-features/054-plugin-marketplace-and-customization/F054-01-customize-area-and-tabs.md)
-- Detail: Affects: Anyone reading docs or planning work. Work needed: Regenerate or correct the matrix; fix the hard-coded mobile:false, cli:false, vscode:false in the managed-plugins descriptor (packages/contracts/types/src/capabilities.ts:305-307) if those surfaces are meant to count.
-- Evidence: docs/product/surface-feature-matrix.md:376-378 versus apps/mobile/src/features/plugins/PluginsScreen.tsx and apps/extension-vscode/src/features/surfaces/accountMarketplace.ts
+- Detail: Affects: Anyone reading docs or planning work. Work needed: Decide from the code whether the VS Code account marketplace counts as plugin support, then correct the map cell and regenerate the matrix; the managed-plugins descriptor still hard-codes cli:false and vscode:false (packages/contracts/types/src/capabilities.ts:306-307), to change only if those surfaces are meant to count.
+- Evidence: docs/product/surface-feature-matrix.md (Plugins row, VS Code) and audit/ledger/feature-surface-map.json versus apps/extension-vscode/src/features/surfaces/accountMarketplace.ts. Mobile was the other half of this gap and was corrected on 2026-12-07: the map names the mobile route and the descriptor reads the capability matrix for mobile
 
 ## GAP-F054-01-03
 
