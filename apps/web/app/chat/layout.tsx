@@ -14,6 +14,7 @@ import { getIdentityProvider, getRequestIdentity } from '@/lib/server/identity';
 import { sessionExpiredRedirect } from '@/lib/server/session-expired';
 import { hasBrowserSessionCookie } from '@/lib/session-cookie';
 import ProductRuntimeProviders from '../ProductRuntimeProviders';
+import { refusedAccountScreen } from '@/features/auth/RefusedAccountScreen';
 
 export const dynamic = 'force-dynamic';
 
@@ -59,6 +60,9 @@ export default async function ChatLayout({ children }: { children: ReactNode }) 
     }
     return redirect(sessionExpiredRedirect(redirectTo));
   }
+
+  const refused = await refusedAccountScreen(userId);
+  if (refused) return refused;
 
   await requireCurrentTermsAcceptance(userId, redirectTo);
 

@@ -6,7 +6,11 @@ import { providerLabels } from '@agiworkforce/types';
 import { FREE_PROGRAM_PAUSE_PHRASE } from '@/features/admin/lib/operator-actions';
 
 import { createError } from '@/lib/errors';
-import { readLastAuditedChanges, type LastAuditedChange } from '@/lib/server/audit-last-change';
+import {
+  readLastAuditedChanges,
+  type AuditViewer,
+  type LastAuditedChange,
+} from '@/lib/server/audit-last-change';
 import { getNeonDb } from '@/lib/server/neon-db';
 import { recordAuditEvent } from '@/lib/security-audit';
 
@@ -130,10 +134,13 @@ async function readRow(db: DatabaseAdapter): Promise<ControlsRow> {
   return row;
 }
 
-export async function readFreeProgram(db: DatabaseAdapter = getNeonDb()): Promise<FreeProgramView> {
+export async function readFreeProgram(
+  db: DatabaseAdapter = getNeonDb(),
+  viewer?: AuditViewer,
+): Promise<FreeProgramView> {
   const [row, lastChanges] = await Promise.all([
     readRow(db),
-    readLastAuditedChanges(FREE_PROGRAM_EVENT, [FREE_PROGRAM_RESOURCE_ID], db),
+    readLastAuditedChanges(FREE_PROGRAM_EVENT, [FREE_PROGRAM_RESOURCE_ID], db, viewer),
   ]);
   const lastChange = lastChanges.get(FREE_PROGRAM_RESOURCE_ID) ?? null;
   return {
@@ -151,7 +158,7 @@ export async function readFreeProgram(db: DatabaseAdapter = getNeonDb()): Promis
  * change applies to the next Free request.
  */
 export async function updateFreeProgram(
-  actor: { userId: string; request: Request },
+  actor: { userId: string; request: Request; viewer?: AuditViewer },
   patch: Partial<FreeProgramSettings>,
   confirm: string | undefined,
   status: 'set' | 'rolled_back' = 'set',
@@ -164,7 +171,7 @@ export async function updateFreeProgram(
   const changed = KEYS.filter(
     (key) => patch[key] !== undefined && JSON.stringify(patch[key]) !== JSON.stringify(before[key]),
   );
-  if (changed.length === 0) return readFreeProgram(db);
+  if (changed.length === 0) return readFreeProgram(db, actor.viewer);
 
   const assignments = changed.map((key, index) => `${COLUMN[key]} = $${index + 1}`);
   await db.execute(
@@ -186,15 +193,15 @@ export async function updateFreeProgram(
       changesAfter: changed.map((key) => encode(key, patch[key])),
     },
   });
-  return readFreeProgram(db);
+  return readFreeProgram(db, actor.viewer);
 }
 
 export async function rollBackFreeProgram(
-  actor: { userId: string; request: Request },
+  actor: { userId: string; request: Request; viewer?: AuditViewer },
   confirm: string | undefined,
   db: DatabaseAdapter = getNeonDb(),
 ): Promise<FreeProgramView> {
-  const current = await readFreeProgram(db);
+  const current = await readFreeProgram(db, actor.viewer);
   if (!current.rollback) {
     throw createError.validation('The Free program has no recorded earlier value to roll back to.');
   }

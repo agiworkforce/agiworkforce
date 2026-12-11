@@ -386,6 +386,19 @@ export interface AutoRoutingRequest {
   preferredRouteId?: string | null;
   requiredRouteId?: string | null;
   /**
+   * The route an operator has chosen to serve a model, by canonical model key,
+   * set at runtime from the founder console (D-2026-12-08-09).
+   *
+   * Reordering, never admission or substitution: the named route must already
+   * be an admitted route of that model, and it ranks after health and
+   * credential availability, so an unhealthy or uncredentialed operator route
+   * still sinks below a working one. It ranks before observed penalty and cost,
+   * and it wins over cache affinity. Absent or empty, ranking is unchanged,
+   * which keeps the TS/Rust conformance fixture byte-identical; it is live
+   * configuration the Rust resolver has no store for, like `preferredRouteId`.
+   */
+  operatorRouteOrder?: Readonly<Record<string, string>> | null;
+  /**
    * Live health for the candidate routes, when the caller has a snapshot.
    *
    * Same layering as Free Auto: routing stays pure, and the surface that owns
@@ -1532,7 +1545,8 @@ function routeAdmission(
  *
  * Never a model substitution: each candidate serves the same canonical model
  * through a different provider, harness and price sheet. Ranking is
- * health, then credential availability, then the route's own expected cost,
+ * health, then credential availability, then the operator's chosen route,
+ * then observed penalty, then the route's own expected cost,
  * then the model's default route, then route id, the last two so two
  * equally priced routes cannot reorder between runs or between the
  * TypeScript and Rust resolvers.
@@ -1541,9 +1555,16 @@ function rankRoutes(
   candidates: readonly RankedRoute[],
   request: AutoRoutingRequest,
 ): readonly RankedRoute[] {
+  const modelKey = candidates[0]?.route.modelKey;
+  const operatorRouteId =
+    modelKey !== undefined ? (request.operatorRouteOrder?.[modelKey] ?? null) : null;
   const ordered = [...candidates].sort((left, right) => {
     if (left.healthy !== right.healthy) return left.healthy ? -1 : 1;
     if (left.hasCredential !== right.hasCredential) return left.hasCredential ? -1 : 1;
+    if (operatorRouteId !== null) {
+      const leftChosen = left.routeId === operatorRouteId;
+      if (leftChosen !== (right.routeId === operatorRouteId)) return leftChosen ? -1 : 1;
+    }
     if (left.observedPenalty !== right.observedPenalty) {
       return left.observedPenalty - right.observedPenalty;
     }
@@ -1554,6 +1575,9 @@ function rankRoutes(
 
   const preferredRouteId = request.preferredRouteId;
   if (!preferredRouteId) return ordered;
+  // An operator's route outranks a warm cache: the change costs one cold
+  // cache per conversation, and that is the price of the change taking hold.
+  if (operatorRouteId !== null && ordered[0]?.routeId === operatorRouteId) return ordered;
   const preferredIndex = ordered.findIndex((entry) => entry.routeId === preferredRouteId);
   if (preferredIndex <= 0) return ordered;
   const preferred = ordered[preferredIndex];

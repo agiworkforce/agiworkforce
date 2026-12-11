@@ -21,9 +21,10 @@ vi.mock('@/shared/utils/request-json', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   ...http,
 }));
-vi.mock('@/lib/client/csrf', async (importOriginal) => ({
-  ...(await importOriginal<Record<string, unknown>>()),
-  addCsrfHeaders: vi.fn(async (h: unknown) => h),
+const stepUp = vi.hoisted(() => ({ sendWithStepUp: vi.fn(async () => ({ flag: {} })) }));
+vi.mock('./staff-admin-request', () => stepUp);
+vi.mock('@/features/settings/hooks/useStepUp', () => ({
+  useStepUp: () => ({ withStepUp: vi.fn(), dialog: null }),
 }));
 
 import KillSwitchesPanel from './KillSwitchesPanel';
@@ -66,9 +67,11 @@ beforeEach(() => {
 });
 
 function sent(): unknown[] {
-  return http.requestJson.mock.calls
-    .filter(([, init]) => (init as { method?: string } | undefined)?.method === 'POST')
-    .map(([, init]) => JSON.parse(String((init as { body: string }).body)));
+  return stepUp.sendWithStepUp.mock.calls.map((call) => (call as unknown[])[3]);
+}
+
+function proofTargets(): unknown[] {
+  return stepUp.sendWithStepUp.mock.calls.map((call) => (call as unknown[])[4]);
 }
 
 describe('KillSwitchesPanel', () => {
@@ -99,6 +102,7 @@ describe('KillSwitchesPanel', () => {
         },
       ]),
     );
+    expect(proofTargets()).toEqual(['capability:can_use_browser']);
     expect(confirmStub.confirm.mock.calls[0]?.[0].description).toMatch(/loses this capability/);
   });
 
@@ -106,10 +110,21 @@ describe('KillSwitchesPanel', () => {
     render(<KillSwitchesPanel />);
     const row = await screen.findByRole('group', { name: 'model some-model' });
     expect(within(row).getByText(/Switched off by ops@example.com/)).toBeTruthy();
-    fireEvent.click(within(row).getByRole('button', { name: 'Switch back on' }));
+    const switchBackOn = within(row).getByRole('button', {
+      name: 'Switch back on',
+    }) as HTMLButtonElement;
+    expect(switchBackOn.disabled).toBe(true);
+    fireEvent.change(within(row).getByLabelText(/Type turn on some-model to switch back on/), {
+      target: { value: 'turn on some-model' },
+    });
+    fireEvent.click(switchBackOn);
     await waitFor(() =>
-      expect(sent()).toEqual([{ scope: 'model', subject: 'some-model', engaged: false }]),
+      expect(sent()).toEqual([
+        { scope: 'model', subject: 'some-model', engaged: false, confirm: 'turn on some-model' },
+      ]),
     );
+    expect(proofTargets()).toEqual(['model:some-model']);
+    expect(confirmStub.confirm).toHaveBeenCalledTimes(1);
   });
 
   it('rolls a release back by switching off again, behind the phrase', async () => {
@@ -126,6 +141,50 @@ describe('KillSwitchesPanel', () => {
           subject: 'can_use_voice',
           engaged: true,
           confirm: 'turn off can_use_voice',
+        },
+      ]),
+    );
+  });
+
+  it('rolls a switch-off back on behind the phrase for switching on', async () => {
+    http.requestJson.mockImplementation(async () => ({
+      active: [
+        {
+          key: 'capability.can_use_voice',
+          scope: 'capability',
+          subject: 'can_use_voice',
+          global: false,
+          versionRules: [],
+          lastChange: null,
+        },
+      ],
+      recent: [
+        {
+          key: 'capability.can_use_voice',
+          scope: 'capability',
+          subject: 'can_use_voice',
+          lastChange: { ...CHANGE, status: 'killed', before: ['released'], after: ['engaged'] },
+        },
+      ],
+      capabilities: ['can_use_voice'],
+    }));
+    render(<KillSwitchesPanel />);
+    const row = await screen.findByRole('group', { name: 'Recent capability can_use_voice' });
+    const rollBack = within(row).getByRole('button', {
+      name: 'Roll back: switch back on',
+    }) as HTMLButtonElement;
+    expect(rollBack.disabled).toBe(true);
+    fireEvent.change(within(row).getByLabelText(/Type turn on can_use_voice to roll back/), {
+      target: { value: 'turn on can_use_voice' },
+    });
+    fireEvent.click(rollBack);
+    await waitFor(() =>
+      expect(sent()).toEqual([
+        {
+          scope: 'capability',
+          subject: 'can_use_voice',
+          engaged: false,
+          confirm: 'turn on can_use_voice',
         },
       ]),
     );

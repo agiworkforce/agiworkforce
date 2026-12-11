@@ -12,6 +12,7 @@ import { getRequestIdentity } from '@/lib/server/identity';
 import { sessionExpiredRedirect } from '@/lib/server/session-expired';
 import { APP_PAGE_TITLE_METADATA } from '@/features/chat/lib/conversation-document-title';
 import ProductRuntimeProviders from '../ProductRuntimeProviders';
+import { refusedAccountScreen } from '@/features/auth/RefusedAccountScreen';
 
 export const metadata = APP_PAGE_TITLE_METADATA;
 
@@ -24,6 +25,9 @@ export default async function WorkspaceConsoleLayout({ children }: { children: R
   if (!userId) {
     redirect(sessionExpiredRedirect('/workspace'));
   }
+
+  const refused = await refusedAccountScreen(userId);
+  if (refused) return refused;
 
   await requireCurrentTermsAcceptance(userId, '/workspace');
 

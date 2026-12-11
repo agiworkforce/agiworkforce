@@ -1,5 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+vi.mock('@/features/auth/RefusedAccountScreen', () => ({
+  refusedAccountScreen: async () => null,
+}));
+
 const mocks = vi.hoisted(() => ({
   auth: vi.fn(),
   redirect: vi.fn(),

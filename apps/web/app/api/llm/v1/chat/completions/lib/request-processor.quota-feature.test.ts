@@ -137,7 +137,7 @@ describe('metered-unit tagging on managed chat reservations', () => {
     );
   });
 
-  it('attributes a plain chat turn to the chat workload with no project or session', async () => {
+  it('attributes a plain chat turn to the chat workload with no project, session or bound surface', async () => {
     const result = await processRequest(chatRequest('quota-feature-2'), {
       ok: true,
       userId: 'user-pro',
@@ -148,7 +148,8 @@ describe('metered-unit tagging on managed chat reservations', () => {
     expect(result.ok).toBe(true);
     expect(mocks.reserveManagedUsage).toHaveBeenCalledWith(
       expect.objectContaining({
-        attribution: { workload: 'chat', projectId: null, sessionId: null },
+        // The test token carries no surface claim, so the turn is bound to no surface and records none.
+        attribution: { workload: 'chat', projectId: null, sessionId: null, surface: null },
       }),
     );
   });

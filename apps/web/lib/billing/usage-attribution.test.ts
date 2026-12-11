@@ -18,11 +18,13 @@ describe('normalizeUsageAttribution', () => {
         workload: 'code',
         projectId: '22222222-2222-4222-8222-222222222222',
         sessionId: 'session_abc',
+        surface: 'vscode',
       }),
     ).toEqual({
       workload: 'code',
       projectId: '22222222-2222-4222-8222-222222222222',
       sessionId: 'session_abc',
+      surface: 'vscode',
     });
   });
 
@@ -32,12 +34,14 @@ describe('normalizeUsageAttribution', () => {
         workload: 'mining',
         projectId: 'a b',
         sessionId: 'x'.repeat(201),
+        surface: 'toaster',
       }),
-    ).toEqual({ workload: null, projectId: null, sessionId: null });
+    ).toEqual({ workload: null, projectId: null, sessionId: null, surface: null });
     expect(normalizeUsageAttribution(undefined)).toEqual({
       workload: null,
       projectId: null,
       sessionId: null,
+      surface: null,
     });
   });
 });

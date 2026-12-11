@@ -1,6 +1,8 @@
+import type { AccountUnavailableRefusal } from '@agiworkforce/cloud-contracts';
 import { PageLink } from '@shared/components/layout/EmbeddedPage';
 
-import { ACCOUNT_DENIAL_NOTICE, type AccountAccessDenied } from '@/lib/auth/account-status';
+import { TermsReviewSignOut } from '@/app/login/complete/TermsReviewSignOut';
+import { ACCOUNT_DENIAL_NOTICE, UNRECOGNISED_DENIAL_NOTICE } from '@/lib/auth/account-status';
 import { AuthLegalFooter } from './AuthLegalFooter';
 import { AuthStepFrame } from './AuthStepFrame';
 import {
@@ -10,14 +12,22 @@ import {
 } from './authStyles';
 import { SuspensionAppeal } from './SuspensionAppeal';
 
+const HELP_HREF = '/help';
+
+/**
+ * A suspended account stays signed in so it can appeal, so the way out is a
+ * sign-out on the notice itself rather than a sign-in link.
+ */
 export function AccountAccessNotice({
   denial,
   signInHref,
 }: {
-  denial: AccountAccessDenied;
+  denial: AccountUnavailableRefusal;
   signInHref: string;
 }) {
-  const { title, action } = ACCOUNT_DENIAL_NOTICE[denial.reason];
+  const { reason } = denial;
+  const { title, action } = reason ? ACCOUNT_DENIAL_NOTICE[reason] : UNRECOGNISED_DENIAL_NOTICE;
+  const actionHref = denial.recoveryPath ?? (reason ? signInHref : HELP_HREF);
 
   return (
     <AuthStepFrame
@@ -27,11 +37,16 @@ export function AccountAccessNotice({
           {denial.message}
         </p>
       }
-      footer={<AuthLegalFooter />}
+      footer={
+        <>
+          <TermsReviewSignOut />
+          <AuthLegalFooter />
+        </>
+      }
       focusHeading
     >
-      {denial.reason === 'suspended' ? (
-        <div data-account-denial={denial.reason}>
+      {reason === 'suspended' ? (
+        <div data-account-denial={reason}>
           <SuspensionAppeal signedIn />
           <div className={AUTH_STEP_LINKS_CLASS}>
             <PageLink href="/terms#s-11" className={AUTH_STANDALONE_LINK_CLASS}>
@@ -41,9 +56,9 @@ export function AccountAccessNotice({
         </div>
       ) : (
         <PageLink
-          href={denial.recoveryPath ?? signInHref}
+          href={actionHref}
           className={AUTH_PRIMARY_BUTTON_CLASS}
-          data-account-denial={denial.reason}
+          data-account-denial={reason ?? 'unrecognised'}
         >
           {action}
         </PageLink>
