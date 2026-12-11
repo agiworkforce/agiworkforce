@@ -9,6 +9,117 @@ import ts from 'typescript';
 
 const OPEN = '<iframe';
 
+/** Whether `node` is a child of a JSX element or fragment, so text may follow it. */
+function isJsxChild(node) {
+  const parent = node.parent;
+  return Boolean(parent) && (ts.isJsxElement(parent) || ts.isJsxFragment(parent))
+    ? parent.children.includes(node)
+    : false;
+}
+
+/** The `>` or `}` that closes a tag or an expression written among JSX children, which JSX text follows. */
+function endsBeforeJsxText(token) {
+  const parent = token.parent;
+  if (!parent) return false;
+  if (token.kind === ts.SyntaxKind.GreaterThanToken) {
+    if (ts.isJsxOpeningElement(parent) || ts.isJsxOpeningFragment(parent)) return true;
+    if (ts.isJsxSelfClosingElement(parent)) return isJsxChild(parent);
+    if (ts.isJsxClosingElement(parent) || ts.isJsxClosingFragment(parent)) {
+      return isJsxChild(parent.parent);
+    }
+    return false;
+  }
+  return token.kind === ts.SyntaxKind.CloseBraceToken && ts.isJsxExpression(parent)
+    ? isJsxChild(parent)
+    : false;
+}
+
+/**
+ * The source with every comment blanked out and everything else, offsets and
+ * newlines included, left where it was. A frame, a sandbox write or a binding
+ * that only a comment spells is not one, and the regexes below read text.
+ */
+export function withoutComments(source) {
+  const parsed = ts.createSourceFile(
+    'module.tsx',
+    source,
+    ts.ScriptTarget.Latest,
+    true,
+    ts.ScriptKind.TSX,
+  );
+  const ranges = new Set();
+  const note = (range) => {
+    if (range) for (const { pos, end } of range) ranges.add(`${pos}:${end}`);
+  };
+  // A comment is leading trivia of the token after it or trailing trivia of the
+  // token before it, a closing `}`, `)`, `/>` or the end of the file included,
+  // so the walk takes each token, not only the nodes that begin a statement or
+  // an expression. JSX text is text: a `//` there is shown to the user, never a
+  // comment, so no comment is read from the edges of JSX text.
+  const visit = (node) => {
+    const children = node.getChildren(parsed);
+    if (children.length === 0) {
+      if (node.kind === ts.SyntaxKind.JsxText) return;
+      note(ts.getLeadingCommentRanges(source, node.pos));
+      if (!endsBeforeJsxText(node)) note(ts.getTrailingCommentRanges(source, node.end));
+      return;
+    }
+    for (const child of children) visit(child);
+  };
+  visit(parsed);
+  let masked = source;
+  for (const range of ranges) {
+    const [pos, end] = range.split(':').map(Number);
+    masked =
+      masked.slice(0, pos) + masked.slice(pos, end).replace(/[^\n]/g, ' ') + masked.slice(end);
+  }
+  return masked;
+}
+
+let lastModule = { source: null, bindings: null };
+
+/**
+ * Each initializer a module gives a name, read from the parse rather than from
+ * the text: the declarations a module really makes, in any scope, and none that
+ * a comment or a string spells out. Only a `const` is a fixed value. A name that
+ * is also a `let`, a `var`, a parameter or part of a destructuring is written
+ * somewhere this does not follow, so one such declaration makes it unreadable.
+ */
+function bindingsOf(source) {
+  if (lastModule.source === source) return lastModule.bindings;
+  const parsed = ts.createSourceFile(
+    'module.tsx',
+    source,
+    ts.ScriptTarget.Latest,
+    true,
+    ts.ScriptKind.TSX,
+  );
+  const bindings = new Map();
+  const add = (name, initializer) => {
+    if (!bindings.has(name)) bindings.set(name, []);
+    bindings.get(name).push(initializer);
+  };
+  const addAll = (name) => {
+    if (ts.isIdentifier(name)) add(name.text, null);
+    else
+      for (const element of name.elements)
+        if (!ts.isOmittedExpression(element)) addAll(element.name);
+  };
+  const visit = (node) => {
+    if (ts.isVariableDeclaration(node)) {
+      const isConst = ts.isIdentifier(node.name) && Boolean(node.parent.flags & ts.NodeFlags.Const);
+      if (isConst) add(node.name.text, node.initializer ?? null);
+      else addAll(node.name);
+    } else if (ts.isParameter(node)) {
+      addAll(node.name);
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(parsed);
+  lastModule = { source, bindings };
+  return bindings;
+}
+
 /** Walks the JSX attribute block, respecting strings, braces and comments. */
 function attributeBlock(source, start) {
   let depth = 0;
@@ -122,28 +233,33 @@ function literalText(expression, source, depth = 0) {
   if (parsed.statements.length !== 1 || !statement || !ts.isExpressionStatement(statement)) {
     return null;
   }
-  const read = (node) => {
-    let current = node;
-    while (ts.isParenthesizedExpression(current) || ts.isAsExpression(current)) {
-      current = current.expression;
-    }
-    if (ts.isStringLiteral(current) || ts.isNoSubstitutionTemplateLiteral(current)) {
-      return current.text;
-    }
-    if (ts.isConditionalExpression(current)) {
-      const whenTrue = read(current.whenTrue);
-      const whenFalse = read(current.whenFalse);
-      return whenTrue === null || whenFalse === null ? null : `${whenTrue} ${whenFalse}`;
-    }
-    if (ts.isIdentifier(current) && source) {
-      const bound = new RegExp(`\\bconst\\s+${current.text}\\s*(?::[^=]+)?=\\s*([^;]+);`).exec(
-        source,
-      );
-      return bound ? literalText(bound[1], source, depth + 1) : null;
-    }
-    return null;
-  };
-  return read(statement.expression);
+  return readText(statement.expression, source, depth);
+}
+
+function readText(node, source, depth) {
+  let current = node;
+  while (ts.isParenthesizedExpression(current) || ts.isAsExpression(current)) {
+    current = current.expression;
+  }
+  if (ts.isStringLiteral(current) || ts.isNoSubstitutionTemplateLiteral(current)) {
+    return current.text;
+  }
+  if (ts.isConditionalExpression(current)) {
+    const whenTrue = readText(current.whenTrue, source, depth);
+    const whenFalse = readText(current.whenFalse, source, depth);
+    return whenTrue === null || whenFalse === null ? null : `${whenTrue} ${whenFalse}`;
+  }
+  if (ts.isIdentifier(current) && source && depth < 3) {
+    // Every declaration of the name counts, so a same-named binding in another
+    // scope widens what the sandbox may grant and never narrows it.
+    const initializers = bindingsOf(source).get(current.text);
+    if (!initializers || initializers.length === 0) return null;
+    const texts = initializers.map((initializer) =>
+      initializer ? readText(initializer, source, depth + 1) : null,
+    );
+    return texts.some((text) => text === null) ? null : texts.join(' ');
+  }
+  return null;
 }
 
 function tokensOf(text) {
@@ -232,7 +348,8 @@ function assignedSandbox(source, reference) {
     : { tokens: tokensOf(text), unresolved: false };
 }
 
-export function findEmbeddedFrames(source) {
+export function findEmbeddedFrames(rawSource) {
+  const source = withoutComments(rawSource);
   const frames = [];
   let cursor = source.indexOf(OPEN);
   while (cursor >= 0) {
@@ -264,7 +381,8 @@ export function findEmbeddedFrames(source) {
 }
 
 /** Frames built imperatively, which carry no JSX attributes to read. */
-export function findCreatedFrames(source) {
+export function findCreatedFrames(rawSource) {
+  const source = withoutComments(rawSource);
   const frames = [];
   for (const match of source.matchAll(/createElement\(\s*['"`]iframe['"`]\s*\)/g)) {
     const window = source.slice(match.index, match.index + 600);

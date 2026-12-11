@@ -781,6 +781,16 @@ person approves it unsandboxed.
    instance logs `upload_scanner_unconfigured` once, and the ClamAV service in
    `services/upload-scanner` is not running. docs/security/upload-scanning.md
    restores it.
+7. **The durable workflow callbacks trust the platform's network, not a signature.**
+   `/.well-known/workflow/v1/flow` and `/.well-known/workflow/v1/step` are outside
+   the `apps/web/proxy.ts` matcher, because the hosted queue's callback carries no
+   inbound signature this app can check and the local workflow world fails when the
+   proxy reads its body. The routes run a posted payload with no check of their own,
+   so they are safe only while the host keeps queue consumers off the public
+   network, as Vercel does. A deployment that serves them to the public internet
+   (a container deployment, for example) would let anyone post a step, so it must
+   refuse these paths at its edge before it serves a request; the application does
+   not do that today (WEB-WORKFLOW-CALLBACK-PLATFORM-TRUST-01).
 
 ---
 

@@ -147,7 +147,7 @@ From reading the code. Not a test result.
 
 **Inferred requirements** (not stated anywhere; reasoned from the code or from competitor parity)
 
-- Files should be covered by the same upload safety scan as other uploads [inferred from refuseUnsafeUpload in files/route.ts:58].
+- Files should be covered by the same upload safety scan as other uploads [inferred from scanUploadBytes and refuseUnsafeWholeUpload in files/route.ts:59-63].
 - Large file sets should warn about the 120,000-character per-turn budget [inferred].
 
 **Proposed improvements** (suggestions, not requirements)
@@ -166,7 +166,7 @@ From reading the code. Not a test result.
 | service | agentFileText | `apps/web/lib/agents/agent-file-text.ts` | Extract text and enforce 512000 bytes (limit at line 83). |
 | service | addAgentFile / deleteAgentFile / listAgentFiles / readAgentFileTexts | `apps/web/lib/services/custom-agent-service.ts` | File rows (listAgentFiles line 755, addAgentFile 767, deleteAgentFile 800, readAgentFileTexts 814). |
 | service | loadAgentTurnConfig and boundedFiles | `apps/web/lib/agents/agent-turn-config.ts` | Loads files and applies the 120000 character budget. |
-| service | refuseUnsafeUpload | `apps/web/lib/security/upload-scan.ts` | Upload safety scan called by the files route. |
+| service | refuseUnsafeWholeUpload | `apps/web/lib/security/upload-scan-whole.ts` | Whole-file upload safety check the files route runs on the result of `scanUploadBytes` (`upload-scan.ts`). |
 | table | user_agent_files | `apps/web/db/neon/0370_user_agents.sql` | Stores name, mime, text content, hash, size; unique per agent and name (lines 117-134). |
 | schema | AgentFileSchema and limits | `packages/contracts/cloud-contracts/src/agents.ts` | Lines 25-26, 227-237. |
 | service | mobile uploadAgentFile | `apps/mobile/src/features/agents/service.ts` | Multipart upload and delete. |

@@ -14,7 +14,10 @@ import { createError } from '@/lib/errors';
 import { handleCorsPreflightRequest, withCorsRoute } from '@/lib/cors';
 import { logger } from '@/lib/logger';
 import { getUserScopedDb } from '@/lib/server/rls-db';
-import { accountHoldsConversationId } from '@/lib/server/conversation-id-holder';
+import {
+  accountHoldsConversationId,
+  anotherAccountHoldsConversationId,
+} from '@/lib/server/conversation-id-holder';
 import { formatMaintenanceEnd, maintenanceUnderway } from '@/lib/server/service-notices';
 import { toIsoTimestamp, withIsoTimestamps } from '@/lib/server/iso-timestamps';
 import { requireConversationRouteId } from '@/lib/server/conversation-route-id';
@@ -274,6 +277,11 @@ async function handleCreate(request: NextRequest, context: RouteContext): Promis
 
   const replay = await answerExisting(db, { userId, organizationId }, continuationId, source);
   if (replay) return replay;
+  // The summary is paid for before the chat is inserted, so an id another account holds is
+  // refused here, not found out at the insert after the summary was written.
+  if (await anotherAccountHoldsConversationId(userId, continuationId)) {
+    return failure(409, 'idempotency_conflict', 'This id was already used for another chat.');
+  }
 
   const newestFirst = await db.query<StoredPathMessage>(
     `select id, parent_id, role, content, metadata->>'errorCode' as error_code

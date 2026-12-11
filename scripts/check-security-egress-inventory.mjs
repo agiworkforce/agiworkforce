@@ -192,10 +192,24 @@ function callSites(sourceFile, name) {
   return sites;
 }
 
+/**
+ * The name a value is read from. A call or a constructor of a global
+ * (`new URL(x)`, `String(x)`) is not read from that global: its result is
+ * built out of its arguments, which the callers judge, so no name stands for it.
+ */
 function rootIdentifier(node) {
   let current = unwrapExpression(node);
   while (current) {
     if (ts.isIdentifier(current)) return current;
+    if (ts.isCallExpression(current) || ts.isNewExpression(current)) {
+      const callee = unwrapExpression(current.expression);
+      if (callee && ts.isIdentifier(callee) && isGlobalName(callee)) return null;
+      // `URL.parse(x)` and `new globalThis.URL(x)` are built out of their
+      // arguments just as `new URL(x)` is; only a method of the process
+      // environment, `process.env.X.trim()`, is still read from it.
+      const owner = calleeOwner(callee);
+      if (owner && owner.text !== 'process' && isGlobalName(owner)) return null;
+    }
     if (
       ts.isPropertyAccessExpression(current) ||
       ts.isElementAccessExpression(current) ||
@@ -209,6 +223,25 @@ function rootIdentifier(node) {
     return null;
   }
   return null;
+}
+
+/** The identifier a member callee such as `URL.parse` or `globalThis.URL` hangs from. */
+function calleeOwner(callee) {
+  let current = callee;
+  while (
+    current &&
+    (ts.isPropertyAccessExpression(current) ||
+      ts.isElementAccessExpression(current) ||
+      ts.isNonNullExpression(current) ||
+      ts.isParenthesizedExpression(current))
+  ) {
+    current = current.expression;
+  }
+  return current && ts.isIdentifier(current) ? current : null;
+}
+
+function isGlobalName(identifier) {
+  return GLOBAL_NAMES.has(identifier.text) && resolveIdentifier(identifier) === null;
 }
 
 /**
@@ -266,22 +299,27 @@ function referencesName(sourceFile, name) {
 }
 
 /**
- * True when the module asks its own allowlist about a value in executable code.
- * The allowlist is often applied where a URL is selected rather than where it
- * is dialled, so the module is the scope that answers for it; a predicate that
- * is only named in a comment or a string, or only declared, admits nothing.
+ * The function-like scope a node runs in, or the module when it runs at the top.
  */
-export function callsAllowlist(sourceFile) {
+function enclosingScope(node) {
+  for (let current = node.parent; current; current = current.parent) {
+    if (isFunctionLike(current)) return current;
+  }
+  return node.getSourceFile();
+}
+
+/** Identifiers `name` is written as anywhere except as the callee of a call or its own declaration. */
+function isReferencedOutsideCalls(sourceFile, name) {
   let found = false;
   const visit = (node) => {
     if (found) return;
-    if (
-      ts.isCallExpression(node) &&
-      ts.isIdentifier(node.expression) &&
-      ALLOWLIST_PREDICATE.test(node.expression.text) &&
-      node.arguments.length > 0
-    ) {
-      found = true;
+    if (ts.isIdentifier(node) && node.text === name) {
+      const parent = node.parent;
+      const isCallee = ts.isCallExpression(parent) && parent.expression === node;
+      const isDeclaration =
+        (ts.isFunctionDeclaration(parent) || ts.isVariableDeclaration(parent)) &&
+        parent.name === node;
+      if (!isCallee && !isDeclaration) found = true;
       return;
     }
     ts.forEachChild(node, visit);
@@ -290,13 +328,108 @@ export function callsAllowlist(sourceFile) {
   return found;
 }
 
-/** `row.endpoint` for a plain member path, else the root name the value is built from. */
+/**
+ * Whether `scope` asks its own allowlist, in executable code before `index`,
+ * about the value named by one of `subjects`. A predicate that is only named in
+ * a comment or a string, only declared, or asked about another value admits
+ * nothing.
+ */
+function allowlistAsksBefore(scope, index, subjects) {
+  let asked = false;
+  const visit = (node) => {
+    if (asked || node.pos >= index) return;
+    if (
+      ts.isCallExpression(node) &&
+      node.end <= index &&
+      ts.isIdentifier(node.expression) &&
+      ALLOWLIST_PREDICATE.test(node.expression.text) &&
+      node.arguments.length > 0
+    ) {
+      const asks = subjectPaths(node.arguments[0]);
+      if (asks.some((ask) => subjects.some((subject) => sameSubject(ask, subject)))) {
+        asked = true;
+        return;
+      }
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(scope);
+  return asked;
+}
+
+/**
+ * True when every part of `node` that is not the repository's own was passed to
+ * the allowlist before it was used: in the scope that uses it, or, when it is a
+ * parameter, in every caller that supplies it before the call, or, when it is a
+ * local, in what it was assigned from. The allowlist is often applied where a
+ * URL is selected rather than where it is dialled, and that is as far back as
+ * this follows a value. A function that is also passed around as a value has
+ * callers this cannot see, so nothing is credited for its parameters.
+ */
+function allowlistVets(node, scope, index, sourceFile, depth = 0) {
+  if (depth > MAX_BINDING_DEPTH) return false;
+  const strangers = hostBearingExpressions(node).filter(
+    (part) => !targetIsRepoChosen(part, sourceFile),
+  );
+  if (strangers.length === 0) return false;
+  return strangers.every((part) => {
+    const subject = subjectPath(part);
+    if (subject === null) return false;
+    if (allowlistAsksBefore(scope, index, [subject])) return true;
+    const root = rootIdentifier(part);
+    const declared = root ? resolveIdentifier(root) : null;
+    if (declared === null) return false;
+    if (declared.kind === 'variable' && declared.initializer && !declared.moduleScope) {
+      return allowlistVets(declared.initializer, scope, index, sourceFile, depth + 1);
+    }
+    if (declared.kind !== 'parameter' || declared.destructured) return false;
+    const name = functionName(declared.fn);
+    if (name === null || isReferencedOutsideCalls(sourceFile, name)) return false;
+    const sites = callSites(sourceFile, name);
+    if (sites.length === 0) return false;
+    return sites.every((site) => {
+      const argument = site.arguments[declared.index];
+      return (
+        Boolean(argument) &&
+        allowlistVets(
+          argument,
+          enclosingScope(site),
+          site.getStart(sourceFile),
+          sourceFile,
+          depth + 1,
+        )
+      );
+    });
+  });
+}
+
+/**
+ * `row.endpoint` for a plain member path, with a literal key read as the member
+ * it names (`row['endpoint']`, `urls[0]`) and any other key kept as written, so
+ * two keys are two subjects. A method called on a value is that value; any
+ * other root is the name the value is built from.
+ */
 function subjectPath(part) {
   let current = unwrapExpression(part);
   const names = [];
-  while (current && ts.isPropertyAccessExpression(current)) {
-    names.unshift(current.name.text);
-    current = unwrapExpression(current.expression);
+  while (current) {
+    if (ts.isPropertyAccessExpression(current)) {
+      names.unshift(current.name.text);
+      current = unwrapExpression(current.expression);
+    } else if (ts.isElementAccessExpression(current)) {
+      const key = unwrapExpression(current.argumentExpression);
+      names.unshift(
+        key && (ts.isStringLiteralLike(key) || ts.isNumericLiteral(key))
+          ? key.text
+          : `[${key ? key.getText() : ''}]`,
+      );
+      current = unwrapExpression(current.expression);
+    } else if (
+      ts.isCallExpression(current) &&
+      ts.isPropertyAccessExpression(unwrapExpression(current.expression))
+    ) {
+      current = unwrapExpression(unwrapExpression(current.expression).expression);
+    } else break;
   }
   if (current && ts.isIdentifier(current)) return [current.text, ...names].join('.');
   const root = rootIdentifier(part);
@@ -409,7 +542,6 @@ function main() {
     if (calls.length === 0) continue;
 
     const functions = moduleScopeFunctions(source, rel, sourceFile);
-    const allowlisted = callsAllowlist(sourceFile);
 
     for (const call of calls) {
       callCount += 1;
@@ -431,9 +563,13 @@ function main() {
       }
 
       // The allowlist is often applied where the URL is selected rather than
-      // where it is dialled, so the module is the scope that answers for it,
-      // but only for a value the predicate was actually asked about.
-      if (allowlisted) continue;
+      // where it is dialled, but only for the value the predicate was asked
+      // about, or the value that one came from.
+      if (
+        allowlistVets(call.targetNode, holder ? holder.node : sourceFile, call.index, sourceFile)
+      ) {
+        continue;
+      }
       const targets = subjectPaths(call.targetNode);
       const vetted = new Set(
         vettingBefore(holder ? holder.node : sourceFile, call.index)

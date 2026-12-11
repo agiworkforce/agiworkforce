@@ -105,6 +105,13 @@ export function checkRawHtmlSinks(root) {
   const listed = new Set();
   for (const entry of inventory.sinks ?? []) {
     const key = `${entry.file}|${entry.kind}`;
+    if (listed.has(key)) {
+      failures.push(
+        `${INVENTORY_PATH}: ${entry.file} lists ${entry.kind} more than once; keep one entry so ` +
+          'the count it allows is the count that is checked.',
+      );
+      continue;
+    }
     listed.add(key);
     if (!SINK_KINDS.includes(entry.kind)) {
       failures.push(
@@ -116,6 +123,15 @@ export function checkRawHtmlSinks(root) {
       failures.push(
         `${INVENTORY_PATH}: ${entry.file} (${entry.kind}) carries no reason a reviewer could check.`,
       );
+    }
+    // Both comparisons below are false for anything that is not a number, which
+    // would let a dirty sink through, so the count is judged before it is used.
+    if (!Number.isInteger(entry.count) || entry.count < 0) {
+      failures.push(
+        `${INVENTORY_PATH}: ${entry.file} (${entry.kind}) has count ${JSON.stringify(entry.count)}, ` +
+          'which is not a nonnegative integer, so it can allow or forbid nothing.',
+      );
+      continue;
     }
     const lines = unaccepted.get(key) ?? [];
     if (lines.length > entry.count) {

@@ -1,6 +1,7 @@
 import 'server-only';
 
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
+import { isPlacesContentTool, toolOutputForStorage } from '@agiworkforce/cloud-contracts';
 import type { AgentEventEnvelope, AgentTaskState } from '@agiworkforce/types/protocol';
 import { appendCloudAgentEvents } from './cloud-agent-run-service';
 
@@ -20,6 +21,21 @@ const COALESCED_EVENT_TYPES: ReadonlySet<AgentEventEnvelope['event']['type']> = 
 
 const FLUSH_INTERVAL_MS = 250;
 const FLUSH_MAX_BUFFERED_EVENTS = 64;
+
+/**
+ * What of an envelope the journal may keep. A Places tool's output is the words the model read,
+ * which hold names, addresses and ratings, and Maps Platform terms let a store keep the place ID
+ * and nothing else Places returns (WEB-PLACES-CONTENT-IN-AGENT-RUN-STORES-01), so the journal
+ * keeps a note that the output was not saved. Every other envelope is stored as it came.
+ */
+function envelopeForStorage(envelope: AgentEventEnvelope): AgentEventEnvelope {
+  const { event } = envelope;
+  if (event.type !== 'tool-execution-end' || !isPlacesContentTool(event.name)) return envelope;
+  return {
+    ...envelope,
+    event: { ...event, output: toolOutputForStorage(event.name, event.output) },
+  };
+}
 
 export interface CloudAgentEventJournal {
   /** Buffers the envelope and returns the run state as of the last write. */
@@ -63,7 +79,7 @@ export function createCloudAgentEventJournal(
 
   return {
     async append(envelope) {
-      buffered.push(envelope);
+      buffered.push(envelopeForStorage(envelope));
       const due =
         !COALESCED_EVENT_TYPES.has(envelope.event.type) ||
         buffered.length >= FLUSH_MAX_BUFFERED_EVENTS ||

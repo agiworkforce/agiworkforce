@@ -14,6 +14,15 @@ const routeMocks = vi.hoisted(() => ({
   getManagedUsageSummary: vi.fn(),
   requireHumanCaller: vi.fn(),
   getCurrentUserRlsDb: vi.fn(),
+  after: vi.fn(),
+  getSessionForOwner: vi.fn(),
+  claimExpiredWaitingSession: vi.fn(),
+  recordEmailSend: vi.fn(),
+}));
+
+vi.mock('next/server', async (importOriginal) => ({
+  ...(await importOriginal<NextServerModule>()),
+  after: routeMocks.after,
 }));
 
 vi.mock('@clerk/nextjs/server', () => ({ auth: routeMocks.auth }));
@@ -56,10 +65,10 @@ vi.mock('@/lib/support/handoff/store', async () => ({
   recordEmailOutcome: routeMocks.recordEmailOutcome,
   cancelSessionForOwner: vi.fn(),
   claimExpiredWaitingBatch: vi.fn(),
-  claimExpiredWaitingSession: vi.fn(),
+  claimExpiredWaitingSession: routeMocks.claimExpiredWaitingSession,
   claimSessionForAgent: vi.fn(),
   closeIdleConnectedSessions: vi.fn(),
-  getSessionForOwner: vi.fn(),
+  getSessionForOwner: routeMocks.getSessionForOwner,
   listWaitingQueue: vi.fn(),
   purgeOldHandoffSessions: vi.fn(),
 }));
@@ -68,6 +77,15 @@ vi.mock('@/lib/services/subscription-service', () => ({
 }));
 vi.mock('@/lib/services/managed-usage-summary-service', () => ({
   getManagedUsageSummary: routeMocks.getManagedUsageSummary,
+}));
+// A sent email is accrued to the cost ledger in the background, behind a lazy
+// import, and the database driver sends that insert through the global fetch
+// this file stubs. Left real, it lands in whichever test is running when the
+// import settles and is counted as a second email
+// (SUPPORT-HANDOFF-CREATE-ROUTE-FETCH-FLAKE-01).
+vi.mock('@/lib/services/infrastructure-cost', async (importOriginal) => ({
+  ...(await importOriginal<InfrastructureCostModule>()),
+  recordEmailSend: routeMocks.recordEmailSend,
 }));
 vi.mock('@/lib/security/bot-challenge', async () => ({
   ...(await vi.importActual<BotChallengeModule>('@/lib/security/bot-challenge')),
@@ -86,12 +104,14 @@ import { POST } from '../route';
 import { clearAvailabilityCache } from '@/lib/support/handoff/presence-service';
 import { REFERENCE_ID_PATTERN } from '@/lib/support/handoff/reference-id';
 type ApiAuthModule = typeof import('@/lib/api-auth');
+type NextServerModule = typeof import('next/server');
 type CsrfModule = typeof import('@/lib/csrf');
 type RateLimitModule = typeof import('@/lib/rate-limit');
 type LoggerModule = typeof import('@/lib/logger');
 type StoreModule = typeof import('@/lib/support/handoff/store');
 type BotChallengeModule = typeof import('@/lib/security/bot-challenge');
 type RlsDbModule = typeof import('@/lib/server/rls-db');
+type InfrastructureCostModule = typeof import('@/lib/services/infrastructure-cost');
 
 const fetchMock = vi.fn();
 
@@ -167,8 +187,82 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.useRealTimers();
   vi.unstubAllEnvs();
   vi.unstubAllGlobals();
+});
+
+function goLive(): void {
+  vi.stubEnv('AGI_SUPPORT_LIVE_HANDOFF_ENABLED', '1');
+  routeMocks.listFreshOnlineAgents.mockResolvedValue([
+    {
+      agent_user_id: 'user_agent_1',
+      display_name: 'Sam',
+      status: 'online',
+      max_concurrent_sessions: 3,
+      last_heartbeat_at: new Date().toISOString(),
+      active_sessions: 0,
+    },
+  ]);
+}
+
+async function persistedRow(): Promise<Record<string, unknown>> {
+  return (await routeMocks.insertHandoffSession.mock.results[0]?.value) as Record<string, unknown>;
+}
+
+// WEB-SUPPORT-TIMEOUT-EMAIL-SKIPPED-01: the promised email must not wait for a
+// browser that is still polling.
+describe('POST /api/support/handoff, a live wait nobody answers', () => {
+  it('emails it from the server once the deadline passes, with no page left open', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'Date'] });
+    goLive();
+
+    const response = await POST(request(validBody()));
+    const payload = await response.json();
+    expect(payload.mode).toBe('live');
+    expect(routeMocks.after).toHaveBeenCalledOnce();
+
+    const row = await persistedRow();
+    routeMocks.getSessionForOwner.mockResolvedValue({ ...row, status: 'waiting' });
+    routeMocks.claimExpiredWaitingSession.mockResolvedValue({
+      ...row,
+      status: 'timed_out_emailed',
+    });
+    fetchMock.mockClear();
+
+    const work = (routeMocks.after.mock.calls[0]?.[0] as () => Promise<void>)();
+    await vi.advanceTimersByTimeAsync(Date.parse(payload.waitExpiresAt) - Date.now() - 1);
+    expect(routeMocks.claimExpiredWaitingSession).not.toHaveBeenCalled();
+
+    await vi.advanceTimersByTimeAsync(5_000);
+    await work;
+
+    expect(routeMocks.getSessionForOwner).toHaveBeenCalledWith('session-1', 'anon-xyz');
+    expect(routeMocks.claimExpiredWaitingSession).toHaveBeenCalledWith('session-1');
+    expect(fetchMock).toHaveBeenCalledWith(
+      expect.stringContaining('resend'),
+      expect.objectContaining({ method: 'POST' }),
+    );
+    expect(routeMocks.recordEmailOutcome).toHaveBeenCalledWith(
+      expect.objectContaining({ sessionId: 'session-1', status: 'timed_out_emailed' }),
+    );
+  });
+
+  it('schedules nothing when the request went straight to email', async () => {
+    const response = await POST(request(validBody()));
+    expect((await response.json()).mode).toBe('email');
+    expect(routeMocks.after).not.toHaveBeenCalled();
+  });
+});
+
+describe('POST /api/support/handoff, the page it was raised from', () => {
+  it('stores only the path, never the query string or fragment', async () => {
+    await POST(request(validBody({ pagePath: '/share/abc?token=secret#frag' })));
+
+    expect(routeMocks.insertHandoffSession).toHaveBeenCalledWith(
+      expect.objectContaining({ pagePath: '/share/abc' }),
+    );
+  });
 });
 
 describe('POST /api/support/handoff', () => {
@@ -182,7 +276,15 @@ describe('POST /api/support/handoff', () => {
     expect(payload.headline).toBe('No one is available right now');
     expect(JSON.stringify(payload).toLowerCase()).not.toContain('connecting');
     expect(payload.sessionId).toBeUndefined();
+    // Whatever the request left running in the background has finished before
+    // the count, so the count is the request's and not the timing's.
+    await vi.dynamicImportSettled();
+    await new Promise((resolve) => setTimeout(resolve, 0));
     expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(routeMocks.recordEmailSend).toHaveBeenCalledOnce();
+    expect(routeMocks.recordEmailSend).toHaveBeenCalledWith(
+      expect.objectContaining({ provider: 'resend', providerMessageId: 'resend-1' }),
+    );
   });
 
   it('takes the owner key from the session, never from the body', async () => {

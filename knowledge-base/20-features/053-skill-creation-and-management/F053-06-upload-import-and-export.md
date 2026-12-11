@@ -170,7 +170,7 @@ From reading the code. Not a test result.
 | endpoint | POST /api/skills (multipart) | `apps/web/app/api/skills/route.ts` | Reads the uploaded file and creates the skill (lines 84-139, 206-258). |
 | service | upload rules | `apps/web/app/api/skills/skill-upload-rules.ts` | Zip layout and folder-name messages (lines 1-30). |
 | service | archive reader | `apps/web/features/plugins/server/directory/archive.ts` | readSingleSkillFromArchive and companion files (lines 300-338, 651-673). |
-| service | upload scan | `apps/web/lib/security/upload-scan.ts` | refuseUnsafeUpload before parsing (line 520). |
+| service | upload scan | `apps/web/lib/security/upload-scan-whole.ts` | refuseUnsafeWholeUpload on the result of `scanUploadBytes` before parsing (`apps/web/app/api/skills/route.ts:103`). |
 | service | user-skill-service package scan | `apps/web/lib/services/user-skill-service.ts` | Blocking and review verdicts, file insert (lines 122-153, 240-292). |
 | service | parseUploadedSkillDraft | `packages/tools/skills/src/validation.ts` | Allowed frontmatter keys and draft parsing (lines 8-30, 88-103). |
 | table | user_skill_files | `apps/web/db/neon/0318_user_skill_files.sql` | Stores text files with hash and size. |

@@ -4,6 +4,8 @@ import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
+import ts from 'typescript';
+
 import {
   compareToBaseline,
   readGatePolicy,
@@ -18,6 +20,7 @@ import {
   auditServedFailures,
   auditSlotEvidence,
   autoServedModelKeys,
+  calleeName,
   failedHardGates,
   familyBaselineModelKey,
   hardGateCorpora,
@@ -25,6 +28,8 @@ import {
   recordedRuns,
   slotWriters,
   tradeSafetyForCost,
+  gateCoverage,
+  parseSource,
   ungatedSlotWrites,
 } from './lib/eval-safety-floor.mjs';
 
@@ -350,4 +355,93 @@ test('every family slot a user reaches is accounted for, and exemptions are doin
   });
   const bare = auditSlotEvidence(stripped, { runs, baselineModelKey, heldModelKeys: new Set() });
   assert.ok(bare.problems.length >= exempt.size);
+});
+
+// AUDIT-EVAL-SLOT-GATE-TEXT-CREDIT-01: a verdict gate that returns a promise
+// decides nothing until it is awaited; `verdict.allowed` on a pending promise
+// is undefined, so the refusal branch never runs.
+test('a verdict from an async gate gates the write only once it is awaited', () => {
+  const uncovered = (source) =>
+    gateCoverage(parseSource(source, 'delivery.ts'), {
+      gates: ['screen'],
+      asyncGates: ['screen'],
+      refusal: 'verdict',
+      isWrite: (node) => node.kind === ts.SyntaxKind.CallExpression && calleeName(node) === 'store',
+    })
+      .sites.filter((site) => !site.covered)
+      .map((site) => site.unit);
+
+  const unawaited = [
+    'async function deliver(bytes) {',
+    '  const verdict = screen(bytes);',
+    '  if (!verdict.allowed) return null;',
+    '  return store(bytes);',
+    '}',
+  ].join('\n');
+  assert.deepEqual(uncovered(unawaited), ['deliver']);
+
+  const awaitedGate = unawaited.replace('= screen(bytes)', '= await screen(bytes)');
+  assert.deepEqual(uncovered(awaitedGate), []);
+
+  const caught = unawaited.replace(
+    '= screen(bytes)',
+    '= await screen(bytes).catch(() => ({ allowed: false }))',
+  );
+  assert.deepEqual(uncovered(caught), []);
+  const rethrown = unawaited.replace(
+    '= screen(bytes)',
+    '= await screen(bytes).catch((error) => { throw error; })',
+  );
+  assert.deepEqual(uncovered(rethrown), []);
+  const unavailable = unawaited.replace(
+    '= screen(bytes)',
+    '= await screen(bytes).catch((error) => ({ unavailable: String(error) }))',
+  );
+  assert.deepEqual(uncovered(unavailable), []);
+
+  // A callback that replaces the verdict is no verdict from the gate.
+  for (const replaced of [
+    '= await screen(bytes).then(() => ({ allowed: true }))',
+    '= await screen(bytes).catch(() => ({ allowed: true }))',
+    '= await screen(bytes).catch(allowOnError)',
+    '= await screen(bytes).catch(() => ALLOW)',
+    '= await screen(bytes).catch(() => ({ allowed: !0 }))',
+    '= await screen(bytes).catch((e) => fallback(e))',
+    '= await screen(bytes).catch((e) => ({ ...e, unavailable: true }))',
+    '= await screen(bytes).catch((e) => { if (e) return { allowed: false }; return ALLOW; })',
+    '= await screen(bytes).then((v) => v).catch(() => ({ allowed: false }))',
+  ]) {
+    assert.deepEqual(
+      uncovered(unawaited.replace('= screen(bytes)', replaced)),
+      ['deliver'],
+      replaced,
+    );
+  }
+
+  const unawaitedWrapper = [
+    'async function check(bytes) {',
+    '  const verdict = await screen(bytes);',
+    '  return verdict.allowed ? null : verdict;',
+    '}',
+    'async function deliver(bytes) {',
+    '  const stop = check(bytes);',
+    '  if (stop) return null;',
+    '  return store(bytes);',
+    '}',
+  ].join('\n');
+  assert.deepEqual(uncovered(unawaitedWrapper), ['deliver']);
+  assert.deepEqual(
+    uncovered(unawaitedWrapper.replace('= check(bytes)', '= await check(bytes)')),
+    [],
+  );
+
+  const syncGate = unawaited;
+  assert.deepEqual(
+    gateCoverage(parseSource(syncGate, 'delivery.ts'), {
+      gates: ['screen'],
+      refusal: 'verdict',
+      isWrite: (node) => node.kind === ts.SyntaxKind.CallExpression && calleeName(node) === 'store',
+    }).sites.every((site) => site.covered),
+    true,
+  );
 });

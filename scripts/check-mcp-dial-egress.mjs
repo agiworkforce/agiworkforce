@@ -51,36 +51,31 @@ export function walkSources(dir) {
 
 /**
  * The local names each dial goes by in this module: its own name, an import
- * alias, a namespace member, or a `const` bound to any of those.
+ * alias, a member of any object, or a `const` bound to any of those.
  */
 function dialBindings(sourceFile) {
   const direct = new Map(Object.keys(DIAL_FUNCTIONS).map((name) => [name, name]));
-  const namespaces = new Set();
   for (const statement of sourceFile.statements) {
     if (!ts.isImportDeclaration(statement)) continue;
     if (statement.moduleSpecifier.text !== DIAL_MODULE) continue;
     const bindings = statement.importClause?.namedBindings;
     if (!bindings) continue;
-    if (ts.isNamespaceImport(bindings)) {
-      namespaces.add(bindings.name.text);
-      continue;
-    }
+    if (ts.isNamespaceImport(bindings)) continue;
     for (const element of bindings.elements) {
       const original = (element.propertyName ?? element.name).text;
-      if (original in DIAL_FUNCTIONS) direct.set(element.name.text, original);
+      if (Object.hasOwn(DIAL_FUNCTIONS, original)) direct.set(element.name.text, original);
     }
   }
   const dialOf = (node) => {
     const expression = unwrapExpression(node);
     if (!expression) return null;
     if (ts.isIdentifier(expression)) return direct.get(expression.text) ?? null;
-    if (
-      ts.isPropertyAccessExpression(expression) &&
-      ts.isIdentifier(expression.expression) &&
-      namespaces.has(expression.expression.text) &&
-      expression.name.text in DIAL_FUNCTIONS
-    ) {
-      return expression.name.text;
+    // A member named like a dial is that dial, on a namespace import or on any
+    // other object (`deps.connectMcpServer(...)`): what it is called on does
+    // not change which egress policy it has to be handed.
+    if (ts.isPropertyAccessExpression(expression) || ts.isElementAccessExpression(expression)) {
+      const member = memberName(expression);
+      if (member !== null && Object.hasOwn(DIAL_FUNCTIONS, member)) return member;
     }
     return null;
   };
@@ -93,6 +88,13 @@ function dialBindings(sourceFile) {
   };
   visit(sourceFile);
   return dialOf;
+}
+
+/** The member `a.b` or `a['b']` reads, or null when the key is computed. */
+function memberName(node) {
+  if (ts.isPropertyAccessExpression(node)) return node.name.text;
+  const key = unwrapExpression(node.argumentExpression);
+  return key && ts.isStringLiteralLike(key) ? key.text : null;
 }
 
 function lineOf(sourceFile, node) {
@@ -117,10 +119,11 @@ function asksForPrivateNetwork(node) {
 }
 
 /** The policy a dial is handed, or undefined when the call does not say where it is. */
-function policyArgument(call, dial) {
+function policyArgument(args, dial) {
   const where = DIAL_FUNCTIONS[dial];
-  if (where.position !== undefined) return call.arguments[where.position] ?? null;
-  const params = unwrapExpression(call.arguments[0]);
+  if (args === undefined) return undefined;
+  if (where.position !== undefined) return args[where.position] ?? null;
+  const params = unwrapExpression(args[0]);
   if (!params || !ts.isObjectLiteralExpression(params)) return undefined;
   // A spread beside the policy (the stateless runtime every dial merges in) is
   // read as the runtime it names; this guard asks only what the policy key holds.
@@ -135,6 +138,20 @@ function policyArgument(call, dial) {
   return policy;
 }
 
+/**
+ * The arguments a call hands its dial: its own, those after the receiver of
+ * `.call`, or the elements of the literal list `.apply` takes. A list that is
+ * not a literal hides them, and answers undefined.
+ */
+function dialArguments(call, via) {
+  if (via === 'call') return call.arguments.slice(1);
+  if (via === 'apply') {
+    const list = unwrapExpression(call.arguments[1]);
+    return list && ts.isArrayLiteralExpression(list) ? list.elements : undefined;
+  }
+  return call.arguments;
+}
+
 /** Every dial in a module: each call through any binding, and each binding handed on unread. */
 export function dialSites(relativePath, source) {
   const sourceFile = parseModule(source, relativePath);
@@ -142,22 +159,62 @@ export function dialSites(relativePath, source) {
   const sites = [];
   const visit = (node) => {
     if (ts.isCallExpression(node)) {
-      const dial = dialOf(node.expression);
-      if (dial) sites.push({ dial, call: node, line: lineOf(sourceFile, node) });
-    } else if (ts.isIdentifier(node) || ts.isPropertyAccessExpression(node)) {
+      const callee = unwrapExpression(node.expression);
+      const dial = dialOf(callee);
+      if (dial) {
+        sites.push({
+          dial,
+          call: node,
+          args: dialArguments(node, null),
+          line: lineOf(sourceFile, node),
+        });
+      } else if (
+        callee &&
+        (ts.isPropertyAccessExpression(callee) || ts.isElementAccessExpression(callee)) &&
+        ['call', 'apply'].includes(memberName(callee)) &&
+        dialOf(callee.expression)
+      ) {
+        const via = memberName(callee);
+        sites.push({
+          dial: dialOf(callee.expression),
+          call: node,
+          args: dialArguments(node, via),
+          line: lineOf(sourceFile, node),
+        });
+      }
+    } else if (
+      ts.isIdentifier(node) ||
+      ts.isPropertyAccessExpression(node) ||
+      ts.isElementAccessExpression(node)
+    ) {
       const dial = dialOf(node);
       const parent = node.parent;
+      const isMember = (child) =>
+        (ts.isPropertyAccessExpression(child.parent) && child.parent.name === child) ||
+        (ts.isElementAccessExpression(child.parent) && child.parent.argumentExpression === child);
+      const isReceiver =
+        (ts.isPropertyAccessExpression(parent) || ts.isElementAccessExpression(parent)) &&
+        parent.expression === node;
+      // `dial.call(...)` and `dial.apply(...)` are calls, read as such above;
+      // any other use of a member of a dial, `dial.bind(...)` included, hands it on.
+      const isCallOrApply =
+        isReceiver &&
+        ['call', 'apply'].includes(memberName(parent)) &&
+        ts.isCallExpression(parent.parent) &&
+        parent.parent.expression === parent;
       const escapes =
         dial &&
+        !isMember(node) &&
         !(ts.isCallExpression(parent) && parent.expression === node) &&
-        !(ts.isPropertyAccessExpression(parent) && parent.expression === node) &&
+        !isCallOrApply &&
         !(ts.isVariableDeclaration(parent) && parent.initializer === node) &&
         !ts.isImportSpecifier(parent) &&
         !ts.isTypeQueryNode(parent) &&
         !ts.isQualifiedName(parent) &&
         !(ts.isVariableDeclaration(parent) && parent.name === node) &&
         !ts.isExportSpecifier(parent);
-      if (escapes) sites.push({ dial, call: null, line: lineOf(sourceFile, node) });
+      if (escapes)
+        sites.push({ dial, call: null, args: undefined, line: lineOf(sourceFile, node) });
     }
     ts.forEachChild(node, visit);
   };
@@ -173,7 +230,7 @@ export function dialViolations(relativePath, source) {
       problems.push(`${at} is handed on as a value, so its egress policy cannot be read here`);
       continue;
     }
-    const policy = policyArgument(site.call, site.dial);
+    const policy = policyArgument(site.args, site.dial);
     if (policy === undefined) {
       problems.push(`${at} is called with arguments its egress policy cannot be read from`);
       continue;

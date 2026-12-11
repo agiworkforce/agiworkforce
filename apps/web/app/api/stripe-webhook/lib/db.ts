@@ -14,10 +14,7 @@ import {
   isPriceIdRegistered,
 } from '@/lib/price-tier-mapping';
 import { getSubscriptionPeriod, getSubscriptionCouponId } from '@/lib/stripe-types';
-import {
-  getPlanUsageBudgetCents,
-  MICROUSD_PER_LEDGER_CENT,
-} from '@/lib/server/managed-usage-policy';
+import { MICROUSD_PER_LEDGER_CENT } from '@/lib/server/managed-usage-policy';
 import { toIsoTimestamp } from '@/lib/server/capability-limit-resets';
 import { isStripeResourceMissing, isStripeSubscriptionId } from '@/lib/server/stripe-resource-ids';
 import { recordAuditEvent } from '@/lib/security-audit';
@@ -52,29 +49,11 @@ import { toStoredSubscriptionStatus } from './subscription-status';
 import { hasOpenDisputeHold } from './dispute-events';
 import { stripeIdOf } from './stripe-ref';
 import { subscriptionAccessRank } from '@/lib/services/subscription-access-policy';
-import { isUpgrade, TIER_ORDER } from '@/lib/server/stripe-plan-change';
+import { carriesUsageIntoPlanChange, usageCarryFitsAllowance } from '@/lib/billing/plan-upgrade';
 import {
   cancelDuplicateSubscription,
   duplicateCollectionSnapshot,
 } from './duplicate-subscription-settlement';
-
-/**
- * Whether a change of plan carries the usage already spent into the new period.
- * The owner chose one rule for every payment path: the new plan ranks strictly
- * higher than a paid one, the same order the upgrade route charges by and the
- * store paths carry by. An equal allowance is not an upgrade, so a sideways
- * change at renewal resets usage like any other renewal. A tier the order does
- * not rank is never an upgrade either way, so the carry cannot be asked to move
- * usage onto a smaller allowance and fail the event.
- */
-function isPaidPlanUpgrade(previousPlanTier: string, nextPlanTier: string): boolean {
-  return (
-    previousPlanTier in TIER_ORDER &&
-    nextPlanTier in TIER_ORDER &&
-    getPlanUsageBudgetCents(previousPlanTier, 'monthly') > 0 &&
-    isUpgrade(previousPlanTier, nextPlanTier)
-  );
-}
 
 async function claimStripeBillingOwnership(
   db: DatabaseAdapter,
@@ -724,14 +703,16 @@ export async function upsertSubscriptionFromSession(
       [resolvedUserId],
     );
     const existing = existingRows[0];
-    const previousBudget = getPlanUsageBudgetCents(previousPlanTier ?? '', 'monthly');
-    const nextBudget = getPlanUsageBudgetCents(planTier, 'monthly');
     if (
       existing &&
       previousPlanTier &&
       existing.plan_tier === previousPlanTier &&
-      previousBudget > 0 &&
-      nextBudget >= previousBudget
+      // The same inputs the carry below receives: the previous plan at the
+      // current catalog, the new one at the catalog version this checkout sold.
+      usageCarryFitsAllowance(
+        { tier: previousPlanTier },
+        { tier: planTier, catalogVersion: catalogVersionSold(session.metadata) },
+      )
     ) {
       replacedEntitlement = { id: existing.id, planTier: previousPlanTier };
     } else {
@@ -1122,7 +1103,10 @@ export async function updateSubscriptionFromStripeSubscription(
       const carriesUsageIntoUpgrade =
         isNewPeriod &&
         !!existingSub.plan_tier &&
-        isPaidPlanUpgrade(existingSub.plan_tier, planTier);
+        carriesUsageIntoPlanChange(
+          { tier: existingSub.plan_tier, catalogVersion: existingSub.plan_catalog_version },
+          { tier: planTier, catalogVersion },
+        );
 
       if (
         carriesUsageIntoUpgrade &&
@@ -1288,15 +1272,17 @@ export async function updateSubscriptionFromStripeSubscription(
             [resolvedUserId],
           );
           const existing = existingRows[0];
-          const previousBudget = getPlanUsageBudgetCents(previousPlanTier ?? '', 'monthly');
-          const nextBudget = getPlanUsageBudgetCents(planTier, 'monthly');
           if (
             existing &&
             previousPlanTier &&
             existing.plan_tier === previousPlanTier &&
             !isStripeSubscriptionId(existing.stripe_subscription_id) &&
-            previousBudget > 0 &&
-            nextBudget >= previousBudget
+            // The same inputs the carry below receives (plan_catalog_version
+            // of the row this event creates).
+            usageCarryFitsAllowance(
+              { tier: previousPlanTier },
+              { tier: planTier, catalogVersion: catalogVersionSold(subscription.metadata) },
+            )
           ) {
             replacedUnlinkedEntitlement = {
               id: existing.id,

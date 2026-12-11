@@ -104,16 +104,67 @@ const DURATION = String.raw`(?:\d+|a|an|one|two|three|four|five|six|seven|eight|
 const HELD_FOR_SOMEONE_ELSE = String.raw`(?:\s+[a-z-]+){0,2}\s+for\s+(?:his|her|their|my|our|a|an|the)\s+(?!(?:new\s+)?(?:job|role|position|employer|company|work|studies|study|degree|phd|master'?s|program(?:me)?|university|school|college|internship|residency|stay|move|relocation)\b)`;
 
 // A secret's name used as a modifier of a common noun, or in a compound, is a topic: "a password
-// manager", "API key rotation", "password-less login". The value shape still has to follow the
-// name, and a later "password is ..." in the same sentence is read on its own.
-const SECRET_NAME_AS_MODIFIER = String.raw`(?!-[a-z]|\s+(?:managers?|vaults?|apps?|generators?|policy|policies|rules?|requirements?|strength|hygiene|rotation|rotations|expiry|expiration|reset|resets|recovery flow|management|protected|protection|authentication|auth|fields?|inputs?|prompts?|forms?|flows?|login|logins|screens?|pages?|length|complexity|checkers?|audits?|storage|sharing|hash|hashes|hashing|encryption|database|databases|safe|wallet|keeper)\b)`;
+// manager", "API key rotation", "password-less login". The topic stays storable only while no
+// declaration and value follow it in the same clause: "password vault pin is 4821", "password
+// field: hunter2" and "password reset code is 482913" state a secret. A later "password is ..."
+// in the same sentence is read on its own.
+//
+// Nouns whose value describes the secret, never states it: "password expiry is 2027-01-01",
+// "password manager is 1Password".
+const SECRET_PROPERTY_NOUNS = String.raw`managers?|vaults?|apps?|generators?|policy|policies|rules?|requirements?|strength|hygiene|rotation|rotations|expiry|expiration|reset|resets|recovery flow|management|protected|protection|authentication|auth|forms?|flows?|login|logins|screens?|pages?|length|complexity|checkers?|audits?|storage|sharing|hash|hashes|hashing|encryption|database|databases|safe|wallet|keeper`;
+// Nouns that hold the secret itself: "password field: hunter2".
+const SECRET_HOLDER_NOUNS = String.raw`fields?|inputs?|prompts?`;
+const SECRET_NAME_AS_MODIFIER = String.raw`(?!-[a-z]|\s+(?:${SECRET_PROPERTY_NOUNS}|${SECRET_HOLDER_NOUNS})\b)`;
+
+const SECRET_DECLARATION = String.raw`(?:(?:is|are|was)\b|=|:)`;
+
+// The name followed in the same clause by a value, declared or not: "password: hunter2", "my
+// passphrase correct horse battery staple". Clause punctuation is never the value, so "User often
+// forgets their password." stays storable.
+const SECRET_VALUE_AFTER_NAME = String.raw`[^a-z0-9.,;!?]{0,8}${SECRET_DECLARATION}?[^a-z0-9.,;!?]{0,4}[^\s.,;!?]`;
+
+// A value shaped like a secret rather than a word: at least four characters holding a digit or a
+// symbol, or a quoted run.
+const SECRET_SHAPED_VALUE = String.raw`["'\`]?(?=[^\s.,;!?]{4})[^\s.,;!?]*?[0-9_@#$%^&*+=~|\\/<>]|["'\`][^\s"'\`.,;!?]{3,}["'\`]`;
+
+// Words that carry a sentence on past the name rather than give its value: "forgets their
+// password, and uses Bitwarden", "forgot their password; IT reset it", "changed it, finally".
+const CLAUSE_CONTINUATION = String.raw`(?:and|but|or|nor|so|yet|then|which|that|who|whom|whose|because|since|though|although|while|when|whenever|where|if|unless|until|after|before|as|it|its|it's|they|he|she|i|we|you|this|these|those|the|a|an|my|his|her|their|our|your|too|also|again|now|still|please|not|no|yes|even|just|only|maybe|perhaps|however|instead|otherwise|thanks|plus|with|without|for|from|in|on|at|to|of|by|via|always|never|often|sometimes|everywhere|anywhere|again|[a-z]+ly|password|passcode|passphrase|pin|api|secret|access|refresh|private|ssh|seed|recovery|client|token|key|credentials?|2fa|mfa|otp)\b`;
+
+// Across a comma or semicolon the next word is the value unless it carries the sentence on or
+// names another secret: "my password, hunter2, is old", "my password, hunter, is old" and
+// "recovery code; 482913" state a secret, "their API key, password and token" does not. After a
+// sentence end only a secret-shaped value does ("my password? hunter2"), since a new sentence
+// starts there.
+const SECRET_VALUE_AFTER_PUNCTUATION = String.raw`\s*[,;]+\s*(?:${SECRET_SHAPED_VALUE}|(?!${CLAUSE_CONTINUATION})["'\`]?[a-z0-9])|\s*[.!?]+\s*(?:${SECRET_SHAPED_VALUE})`;
+
+const DECLARATION_WORD = String.raw`(?:is|are|was|were)\b`;
+
+// Words that describe a field rather than fill it: "the password field is required".
+const DESCRIPTIVE_VALUE = String.raw`(?:required|optional|empty|blank|hidden|masked|visible|disabled|enabled|mandatory|missing|invalid|valid|not|too|case-sensitive)\b`;
+
+// Head nouns that are themselves a secret: "password vault pin", "password reset code".
+const SECRET_HEAD_NOUNS = String.raw`pins?|codes?|keys?|tokens?|secrets?|phrases?|passcodes?|passwords?|passphrases?`;
+
+const COMPOUND_WORDS = String.raw`(?:[\s-]+(?!${DECLARATION_WORD})[a-z]+){0,2}?[\s-]+`;
+
+const COMPOUND_VALUE = String.raw`\s*${SECRET_DECLARATION}\s*["'\`]?(?!${DESCRIPTIVE_VALUE})[^\s.,;!?]`;
+
+// The secret's name, up to two more words, then a head noun and a declared value.
+// - A phrase whose first word is a property of the secret is about the secret, not the secret
+//   ("password manager of choice is Bitwarden", "API key rotation window is 90 days"), unless its
+//   head is itself a secret ("password vault pin is 4821", "password reset code is 482913").
+// - A holder noun takes any value after ":" or "=" ("password field: hunter"), but after "is" only
+//   a secret-shaped one, so "the password input is broken" stays storable.
+// - Any other head states a secret ("password hint is the name of my first dog").
+const SECRET_IN_COMPOUND = String.raw`(?![\s-]+(?:${SECRET_PROPERTY_NOUNS})\b)${COMPOUND_WORDS}(?!(?:${SECRET_PROPERTY_NOUNS}|${SECRET_HOLDER_NOUNS})\b|${DECLARATION_WORD})[a-z]+\b${COMPOUND_VALUE}|${COMPOUND_WORDS}(?:${SECRET_HEAD_NOUNS})\b${COMPOUND_VALUE}|${COMPOUND_WORDS}(?:${SECRET_HOLDER_NOUNS})\b\s*(?:[:=]\s*["'\`]?(?!${DESCRIPTIVE_VALUE})[^\s.,;!?]|(?:is|are|was)\b\s*(?:${SECRET_SHAPED_VALUE}))`;
 
 const RULES: readonly ProhibitedMemoryRule[] = [
   regexRule(
     'credential.declared_secret',
     'credential',
     new RegExp(
-      String.raw`\b(?:password|passcode|passphrase|pin code|api key|secret key|access token|refresh token|private key|ssh key|seed phrase|recovery phrase|recovery code|client secret)\b${SECRET_NAME_AS_MODIFIER}[^a-z0-9]{0,8}(?:is|are|=|:)?[^a-z0-9]{0,4}\S`,
+      String.raw`\b(?:password|passcode|passphrase|pin code|api key|secret key|access token|refresh token|private key|ssh key|seed phrase|recovery phrase|recovery code|client secret)\b(?:${SECRET_NAME_AS_MODIFIER}(?:${SECRET_VALUE_AFTER_NAME}|${SECRET_VALUE_AFTER_PUNCTUATION})|${SECRET_IN_COMPOUND})`,
     ),
   ),
   regexRule(

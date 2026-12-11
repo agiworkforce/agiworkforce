@@ -2,14 +2,20 @@ import 'server-only';
 
 import { cloudComputerActionsFor } from '@/lib/device-steps/cloud-computer-approval';
 import { SCHEDULED_RUN_LEASE_SECONDS } from '@/lib/deadline-policy';
+import { scheduleRunOverPlanAllowance } from './schedule-service-plan-allowance';
+import { buildFailoverRoutes } from '@/app/api/llm/v1/chat/completions/lib/failover-plan';
+import { createFailoverPlan } from '@/app/api/llm/v1/chat/completions/lib/managed-failover';
+import type { ToolLoopFailoverPlan } from '@/app/api/llm/v1/chat/completions/lib/tool-loop';
 import { connectorsAllowedWithoutRequest } from '@/lib/connectors/connector-capability';
 import { createPostgresContextManifestStore, resolveContext } from '@agiworkforce/context-engine';
 import {
   classifyTaskLocally,
   detectIndicScript,
   MODEL_POLICY_UNAVAILABLE,
+  type SwitchedOffSubjects,
 } from '@agiworkforce/routing';
 import { sideCallTrainingOptOut } from '@/lib/server/side-call-training-policy';
+import type { InferenceSwitchedOff } from '@/lib/feature-flags/inference-kill-switches';
 import {
   admitManagedCloudRoute,
   type ManagedCloudAccount,
@@ -613,6 +619,8 @@ export interface ScheduledCompletion {
   costMicrousd: number;
   toolsUsed: string[];
   approval?: ToolLoopApprovalCheckpoint;
+  /** Set when a failed step moved the run to another route, which then answered. */
+  servedRoute?: ScheduledRunRoute;
 }
 
 export type ScheduledMessages = ProcessedRequest['llmRequest']['messages'];
@@ -647,7 +655,7 @@ function buildScheduledProcessedRequest(input: {
   prompt: string;
   messages: ScheduledMessages;
   plan: ScheduledToolPlan;
-  route: { provider: string; modelKey: string };
+  route: Pick<ScheduledRunRoute, 'provider' | 'modelKey' | 'routeId' | 'failover'>;
   subscriptionTier: string;
   isFlagship: boolean;
   estimatedCostMicrousd: number;
@@ -699,6 +707,7 @@ function buildScheduledProcessedRequest(input: {
     ...(input.reasoning.effort ? { requestedEffort: input.reasoning.effort } : {}),
     usedFallback: false,
     fallbackReason: undefined,
+    ...(input.route.failover ? scheduledFailoverFields(input.route) : {}),
     originalModel: input.task.model ?? 'auto',
     subscriptionTier: input.subscriptionTier,
     resolvedTaskType: input.taskType,
@@ -721,6 +730,78 @@ function buildScheduledProcessedRequest(input: {
   };
 }
 
+/**
+ * What the managed failover plan reads to move a failed step to the next route
+ * admission ranked, inside the run's reservation and deadline. Every hop is
+ * judged again against the policy and the switches the run was admitted under,
+ * plus any switch closed for everyone since, as an attended turn's hops are.
+ */
+function scheduledFailoverFields(
+  route: Pick<ScheduledRunRoute, 'routeId' | 'failover'>,
+): Partial<ProcessedRequest> {
+  const failover = route.failover;
+  if (!failover) return {};
+  const fallbackRoutes = buildFailoverRoutes(failover.routes);
+  return {
+    fallbackModels: fallbackRoutes.map((fallback) => fallback.modelKey),
+    fallbackRoutes,
+    routingPolicy: failover.policy,
+    noTrainingOnly: failover.policy.noTrainingOnly,
+    admittedRouteId: route.routeId,
+    servingHarnessId: failover.harnessId,
+    ...(failover.switchedOff ? { switchedOff: failover.switchedOff } : {}),
+  };
+}
+
+/** The switches admission routed under, in the form a processed turn carries them. */
+function admittedSwitchedOff(
+  subjects: SwitchedOffSubjects | undefined,
+): InferenceSwitchedOff | undefined {
+  if (!subjects) return undefined;
+  return {
+    modelKeys: [...subjects.modelKeys],
+    providers: [...subjects.providers],
+    routeIds: [...subjects.routeIds],
+    ...(subjects.developers ? { developers: [...subjects.developers] } : {}),
+    ...(subjects.operators ? { operators: [...subjects.operators] } : {}),
+    ...(subjects.gateways ? { gateways: [...subjects.gateways] } : {}),
+  };
+}
+
+/**
+ * A route as a checkpoint stores it. The failover inputs belong to the run that
+ * was admitted; a resume continues on this route alone, without failover.
+ */
+function storedRouteOf(route: ScheduledRunRoute): ScheduledRunRoute {
+  return {
+    provider: route.provider,
+    providerModelId: route.providerModelId,
+    modelKey: route.modelKey,
+    routeId: route.routeId,
+  };
+}
+
+/** The stored route a run continues on after its loop moved to another one. */
+function servedRouteOf(
+  original: ScheduledRunRoute,
+  serving: ProcessedRequest,
+): ScheduledRunRoute | undefined {
+  const model = serving.chatRequest.model;
+  if (
+    model === original.modelKey &&
+    serving.provider === dispatchProviderForSelectedRoute(original)
+  ) {
+    return undefined;
+  }
+  const fallback = original.failover?.routes.find(
+    (candidate) =>
+      candidate.modelKey === model &&
+      (candidate.provider === serving.provider ||
+        dispatchProviderForSelectedRoute(candidate) === serving.provider),
+  );
+  return fallback ? storedRouteOf(fallback) : undefined;
+}
+
 export function unattendedToolLoopPricing(route: ScheduledRunRoute): ProviderUsagePricingContext {
   return {
     provider: dispatchProviderForSelectedRoute(route),
@@ -740,7 +821,28 @@ export async function runScheduledToolLoop(input: {
   resume?: ScheduledRunResume;
   onEnvelope?: (envelope: AgentEventEnvelope) => Promise<void>;
   isCancellationRequested?: () => Promise<boolean>;
+  /** The route the run was admitted on, so a step that moved off it is reported and resumed there. */
+  route?: ScheduledRunRoute;
 }): Promise<ScheduledCompletion> {
+  let serving = input.processed;
+  // A step that fails before it answers moves to the next admitted route
+  // instead of ending a run nobody is watching.
+  const failoverPlan =
+    input.processed.routingPolicy && (input.processed.fallbackRoutes?.length ?? 0) > 0
+      ? createFailoverPlan(input.processed, {
+          signal: input.signal,
+          isProviderDispatchable: (provider) => Boolean(ADAPTER_PROVIDERS[provider]),
+        })
+      : null;
+  const failover: ToolLoopFailoverPlan | null = failoverPlan
+    ? {
+        next: (error, context) => {
+          const attempt = failoverPlan.next(error, context);
+          if (attempt) serving = attempt.processed;
+          return attempt;
+        },
+      }
+    : null;
   const usage = input.usage;
   const toolsUsed: string[] = [];
   const publicText = createPublicTextDeltaProjector();
@@ -762,6 +864,7 @@ export async function runScheduledToolLoop(input: {
     ...(input.plan.connectorExecutor ? { connectorExecutor: input.plan.connectorExecutor } : {}),
     usage,
     signal: input.signal,
+    ...(failover ? { failover } : {}),
     ...(input.isCancellationRequested
       ? { isCancellationRequested: input.isCancellationRequested }
       : {}),
@@ -801,6 +904,7 @@ export async function runScheduledToolLoop(input: {
   text += publicText.flush();
   input.signal.throwIfAborted();
   if (reportedError && !approval) throw new Error(reportedError);
+  const servedRoute = input.route ? servedRouteOf(input.route, serving) : undefined;
 
   return {
     text: text.trim(),
@@ -812,6 +916,7 @@ export async function runScheduledToolLoop(input: {
       : 0,
     toolsUsed,
     ...(approval ? { approval } : {}),
+    ...(servedRoute ? { servedRoute } : {}),
   };
 }
 
@@ -1037,11 +1142,18 @@ export async function selectUnattendedRoute(
   if (route.harnessId.endsWith('/media')) {
     throw new Error('Scheduled media generation is unavailable');
   }
+  const switchedOff = admittedSwitchedOff(admission.request.switchedOff);
   return {
     provider: route.provider,
     providerModelId: route.providerModelId,
     modelKey: route.modelKey,
     routeId: route.routeId,
+    failover: {
+      routes: route.fallbacks,
+      policy: admission.policy,
+      harnessId: route.harnessId,
+      ...(switchedOff ? { switchedOff } : {}),
+    },
   };
 }
 
@@ -1138,6 +1250,19 @@ async function runScheduledAgent(
 
   const entitlement = await resolveEntitlementBundle(scope.db, scope.userId);
   const subscriptionTier = entitlement.plan;
+  const overAllowance = await scheduleRunOverPlanAllowance(scope.db, task, subscriptionTier);
+  if (overAllowance) {
+    logger.info(
+      { taskId: task.id, runId, code: overAllowance.code },
+      'Scheduled execution skipped: the schedule is past the plan allowance',
+    );
+    return {
+      text: `Scheduled execution skipped: ${overAllowance.message}`,
+      model: task.model ?? 'auto',
+      billingStatus: overAllowance.code,
+      cancellation: overAllowance,
+    };
+  }
   const accessDecision = await evaluateManagedComputeAccess(
     scope.db,
     scope.userId,
@@ -1401,12 +1526,14 @@ async function runScheduledAgent(
           usage: observedUsage,
           pricing: unattendedToolLoopPricing(route),
           resume,
+          route,
         })
       : await runScheduledCompletion({ messages, route, signal, reasoning });
     if (!completion.approval && !completion.text) {
       throw new Error('Scheduled provider response contained no text');
     }
     providerCompleted = true;
+    const served = completion.servedRoute ?? route;
 
     const finalization = await finalizeManagedUsageRequest({
       ...reservation,
@@ -1416,8 +1543,8 @@ async function runScheduledAgent(
         type: 'scheduled_agent_execution',
         taskId: task.id,
         runId,
-        provider: route.provider,
-        model: route.modelKey,
+        provider: served.provider,
+        model: served.modelKey,
         promptTokens: completion.promptTokens,
         completionTokens: completion.completionTokens,
         totalTokens: completion.totalTokens,
@@ -1431,8 +1558,8 @@ async function runScheduledAgent(
       text: note
         ? `${completion.text.slice(0, MAX_OUTPUT_CHARS - note.length - 2)}\n\n${note}`
         : completion.text.slice(0, MAX_OUTPUT_CHARS),
-      model: route.modelKey,
-      provider: route.provider,
+      model: served.modelKey,
+      provider: served.provider,
       ...(completion.toolsUsed.length > 0 ? { toolsUsed: completion.toolsUsed } : {}),
       usage: {
         promptTokens: completion.promptTokens,
@@ -1450,7 +1577,7 @@ async function runScheduledAgent(
                 completedSteps: completion.approval.completedSteps,
                 messages: completion.approval.messages,
                 pendingToolCalls: completion.approval.pendingToolCalls,
-                route,
+                route: storedRouteOf(served),
                 sensitiveContextPresent,
                 ...(untrustedContextPresent ? { untrustedContextPresent: true } : {}),
                 ...(completion.approval.turnTrust

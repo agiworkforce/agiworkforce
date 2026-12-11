@@ -26,6 +26,22 @@ export function redactBrowserTypingActivity(event: AgentEvent): AgentEvent {
   return event;
 }
 
+/**
+ * One printable character pressed as a key reaches the page as typed text, so a
+ * model that types a value key by key must not leave it in the step detail.
+ * Named keys and shortcut chords carry no typed text.
+ */
+function pressesTypedCharacter(args: Record<string, unknown> | undefined): boolean {
+  const key = args?.['key'];
+  const modifiers = args?.['modifiers'];
+  return (
+    typeof key === 'string' &&
+    [...key].length === 1 &&
+    (modifiers == null ||
+      (Array.isArray(modifiers) && modifiers.every((modifier) => modifier === 'Shift')))
+  );
+}
+
 export function browserActivityTurnId(messageId: string): string {
   return `browser:${messageId}`;
 }
@@ -73,6 +89,7 @@ export function describeBrowserStep(toolName: string, args: Record<string, unkno
     case 'select_option':
       return t('spBrowserStepChoosing');
     case 'press_key':
+      if (pressesTypedCharacter(args)) return t('spBrowserStepTyping');
       return t('spBrowserStepPressing', [String(args['key'] ?? '').slice(0, 30)]);
     case 'scroll':
       return t('spBrowserStepScrolling');
@@ -120,6 +137,7 @@ export class BrowserRunActivityTranslator {
   private callCount = 0;
   lastScreenshotCallId?: string;
   private readonly pending = new Map<string, string[]>();
+  private readonly typedCalls = new Set<string>();
 
   constructor(private readonly runId: string) {}
 
@@ -128,6 +146,8 @@ export class BrowserRunActivityTranslator {
     if (step.kind === 'tool_call') {
       const toolCallId = `${this.runId}:${(this.callCount += 1)}`;
       this.pending.set(name, [...(this.pending.get(name) ?? []), toolCallId]);
+      if (name === 'press_key' && pressesTypedCharacter(step.toolArgs))
+        this.typedCalls.add(toolCallId);
       return [
         {
           type: 'tool-execution-start',
@@ -148,8 +168,10 @@ export class BrowserRunActivityTranslator {
       this.lastScreenshotCallId = toolCallId;
     const outcome = step.actionOutcome?.status;
     const failed = step.kind !== 'tool_result' || outcome === 'refused' || outcome === 'failed';
+    const typedKey = this.typedCalls.has(toolCallId);
+    this.typedCalls.delete(toolCallId);
     const output =
-      name === 'type'
+      name === 'type' || typedKey
         ? null
         : step.kind === 'injection_blocked'
           ? t('spBrowserStepInjectionBlocked')

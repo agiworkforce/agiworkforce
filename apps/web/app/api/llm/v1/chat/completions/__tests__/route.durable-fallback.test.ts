@@ -4,11 +4,13 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
  * WEB-DURABLE-FALLBACK-ROUTE-UNTESTED-01: the chat route falls back from a
  * silent durable turn to the request-scoped one only after the durable run has
  * been told the turn is no longer its own. When that mark cannot be written and
- * the durable stream stays silent, the turn must not run here a second time.
+ * the durable stream stays silent, the turn must not run here a second time:
+ * the reply detaches the client onto the run, as the workflow starter does.
  * The harness is the one `conversation-turn-admission.test.ts` drives.
  */
 import { NextRequest } from 'next/server';
 import { requireProviderDefaultModel } from '@agiworkforce/types';
+import { CloudAgentWorkflowUncertainStartError } from '@/lib/workflows/start-cloud-agent-workflow';
 type ScanModule0 = typeof import('@/lib/server/terms');
 type ScanModule1 = typeof import('@/lib/server/neon-db');
 type ScanModule2 = typeof import('@/lib/services/cloud-agent-run-service');
@@ -17,6 +19,10 @@ type ScanModule4 = typeof import('@/app/api/llm/v1/chat/completions/lib/tool-loo
 type ScanModule5 = typeof import('@/lib/services/managed-usage-request-service');
 type ScanModule6 = typeof import('@/lib/services/provider-adapter-service');
 type ScanModule7 = typeof import('@/lib/server/adult-eligibility');
+type ResearchLoopModule = typeof import('@/app/api/llm/v1/chat/completions/lib/research-loop');
+type DeepResearchCountModule = typeof import('@/lib/server/deep-research-count');
+type LivenessModule = typeof import('@/lib/workflows/durable-stream-liveness');
+type WorkflowApiModule = typeof import('workflow/api');
 
 const ZHIPU_MODEL_ID = requireProviderDefaultModel('zhipu');
 const USER_ID = 'user-1';
@@ -152,17 +158,35 @@ const managedUsageMocks = vi.hoisted(() => ({
 }));
 const rlsMocks = vi.hoisted(() => ({ getUserScopedDb: vi.fn() }));
 const runServiceMocks = vi.hoisted(() => ({ createRun: vi.fn(), findActive: vi.fn() }));
+/**
+ * The claims are the real ones with a short timeout, so a second claim on the
+ * stream the first one timed out on fails the way it does in production (the
+ * cancelled reader keeps the lock). `reopened` is what the run's stream gives
+ * when it is opened again by its workflow run id.
+ */
+const CLAIM_TIMEOUT_MS = 20;
 const durable = vi.hoisted(() => {
   const order: string[] = [];
+  const real: { liveness: LivenessModule | null } = { liveness: null };
   return {
     order,
+    real,
+    reopened: vi.fn((): ReadableStream<Uint8Array> => new ReadableStream<Uint8Array>()),
     handOver: vi.fn(async () => {
       order.push('handover');
       return true;
     }),
-    claimLive: vi.fn(async (): Promise<ReadableStream<Uint8Array> | null> => null),
-    claimWithinBudget: vi.fn(async (): Promise<ReadableStream<Uint8Array> | null> => null),
+    claimLive: vi.fn((stream: ReadableStream<Uint8Array>) =>
+      real.liveness!.claimLiveDurableStream(stream, CLAIM_TIMEOUT_MS),
+    ),
+    claimWithinBudget: vi.fn((stream: ReadableStream<Uint8Array>) =>
+      real.liveness!.claimDurableStreamWithinBudget(stream, CLAIM_TIMEOUT_MS),
+    ),
     runToolLoop: vi.fn(async function* () {
+      order.push('inline');
+      yield new TextEncoder().encode('data: [DONE]\n\n');
+    }),
+    runResearchLoop: vi.fn(async function* () {
       order.push('inline');
       yield new TextEncoder().encode('data: [DONE]\n\n');
     }),
@@ -194,12 +218,25 @@ vi.mock('@/lib/workflows/durable-initial-turns', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   areDurableInitialTurnsEnabled: () => true,
 }));
-vi.mock('@/lib/workflows/durable-stream-liveness', async (importOriginal) => ({
-  ...(await importOriginal<Record<string, unknown>>()),
-  isDurableTransportCoolingDown: async () => false,
-  isDurableFirstEventBudgetCoolingDown: async () => false,
-  claimLiveDurableStream: durable.claimLive,
-  claimDurableStreamWithinBudget: durable.claimWithinBudget,
+vi.mock('@/lib/workflows/durable-stream-liveness', async (importOriginal) => {
+  const actual = await importOriginal<LivenessModule>();
+  durable.real.liveness = actual;
+  return {
+    ...actual,
+    isDurableTransportCoolingDown: async () => false,
+    isDurableFirstEventBudgetCoolingDown: async () => false,
+    claimLiveDurableStream: durable.claimLive,
+    claimDurableStreamWithinBudget: durable.claimWithinBudget,
+  };
+});
+vi.mock('workflow/api', async (importOriginal) => ({
+  ...(await importOriginal<WorkflowApiModule>()),
+  getRun: vi.fn((workflowRunId: string) => ({
+    getReadable: () => {
+      durable.order.push(`reopen:${workflowRunId}`);
+      return durable.reopened();
+    },
+  })),
 }));
 vi.mock('@/lib/services/cloud-agent-run-service', async (importOriginal) => ({
   ...(await importOriginal<ScanModule2>()),
@@ -219,6 +256,23 @@ vi.mock('@/app/api/llm/v1/chat/completions/lib/tool-loop', async (importOriginal
   loadMcpToolDefs: workflowMocks.loadMcpTools,
   runToolLoop: durable.runToolLoop,
 }));
+vi.mock('@/app/api/llm/v1/chat/completions/lib/research-loop', async (importOriginal) => ({
+  ...(await importOriginal<ResearchLoopModule>()),
+  runResearchLoop: durable.runResearchLoop,
+}));
+// Counting a Deep Research run needs the key-value store; this file tests the
+// durable fallback, and deep-research-count.test.ts tests the count.
+vi.mock('@/lib/server/deep-research-count', async (importOriginal) => {
+  const admitted = async () => ({
+    runId: '00000000-0000-4000-8000-000000000001',
+    release: async () => undefined,
+  });
+  return {
+    ...(await importOriginal<DeepResearchCountModule>()),
+    admitDeepResearchRun: vi.fn(admitted),
+    admitDeepResearchContinuation: vi.fn(admitted),
+  };
+});
 vi.mock('@/lib/services/managed-usage-request-service', async (importOriginal) => ({
   ...(await importOriginal<ScanModule5>()),
   reserveManagedUsageRequest: managedUsageMocks.reserve,
@@ -304,7 +358,26 @@ function chatRequest(idempotencyKey: string): NextRequest {
   });
 }
 
-function agiWorkRequest(idempotencyKey: string): NextRequest {
+function agiWorkRequest(idempotencyKey: string, surface = 'web'): NextRequest {
+  return new NextRequest('http://localhost/api/llm/v1/chat/completions', {
+    method: 'POST',
+    headers: {
+      Authorization: 'Bearer test-token',
+      'Content-Type': 'application/json',
+      'Idempotency-Key': idempotencyKey,
+      'x-agi-surface': surface,
+    },
+    body: JSON.stringify({
+      model: ZHIPU_MODEL_ID,
+      messages: [{ role: 'user', content: 'complete this durable task' }],
+      stream: true,
+      work_mode: 'agiwork',
+      conversation_id: CONVERSATION_ID,
+    }),
+  });
+}
+
+function approvedResearchRequest(idempotencyKey: string): NextRequest {
   return new NextRequest('http://localhost/api/llm/v1/chat/completions', {
     method: 'POST',
     headers: {
@@ -315,12 +388,29 @@ function agiWorkRequest(idempotencyKey: string): NextRequest {
     },
     body: JSON.stringify({
       model: ZHIPU_MODEL_ID,
-      messages: [{ role: 'user', content: 'complete this durable task' }],
+      messages: [{ role: 'user', content: 'research this' }],
       stream: true,
-      work_mode: 'agiwork',
+      research: true,
+      research_resume: {
+        approved_steps: [
+          { id: 'step-1', type: 'search', description: 'Find the sources', status: 'pending' },
+        ],
+      },
       conversation_id: CONVERSATION_ID,
     }),
   });
+}
+
+/** The detach frame tells the client to follow the run in its journal. */
+async function expectDetachedFromRun(response: Response): Promise<void> {
+  expect(response.status).toBe(200);
+  expect(response.headers.get('X-AGI-Tool-Loop')).toBe('durable');
+  expect(response.headers.get('X-AGI-Agent-Run-Id')).toBe('run-durable-1');
+  expect(response.headers.get('X-AGI-Workflow-Run-Id')).toBe('wrun_silent_1');
+  const body = await response.text();
+  expect(body).toContain('"x_run_detached"');
+  expect(body).toContain('"run_id":"run-durable-1"');
+  expect(body).toContain('data: [DONE]');
 }
 
 function arrangeTurn(): void {
@@ -425,13 +515,32 @@ describe('falling back from a silent durable turn', () => {
     expect(durable.handOver).toHaveBeenCalledOnce();
     expect(durable.claimLive).toHaveBeenCalledTimes(2);
     expect(durable.runToolLoop).not.toHaveBeenCalled();
-    expect(durable.order).toEqual(['handover']);
+    expect(durable.order).toEqual(['handover', 'reopen:wrun_silent_1']);
+    await expectDetachedFromRun(response);
+    // The durable run still holds the turn and settles its own reservation.
+    expect(managedUsageMocks.finalize).not.toHaveBeenCalled();
+  });
+
+  it('tells a caller that cannot reattach that the turn is still running, without running it here', async () => {
+    mockGetClerkAuthUser.mockResolvedValue({
+      userId: USER_ID,
+      email: 'u@example.com',
+      boundSurface: 'cli',
+    });
+    durable.handOver.mockImplementationOnce(async () => {
+      durable.order.push('handover');
+      return false;
+    });
+
+    const response = await POST(agiWorkRequest('durable-still-owned-cli', 'cli'));
+
+    expect(durable.runToolLoop).not.toHaveBeenCalled();
+    expect(durable.order).toEqual(['handover', 'reopen:wrun_silent_1']);
     expect(response.status).toBe(503);
     await expect(response.json()).resolves.toMatchObject({
       error: { code: 'agent_turn_unreachable', run_id: 'run-durable-1' },
     });
     expect(response.headers.get('X-AGI-Agent-Run-Id')).toBe('run-durable-1');
-    // The durable run still holds the turn and settles its own reservation.
     expect(managedUsageMocks.finalize).not.toHaveBeenCalled();
   });
 
@@ -447,7 +556,8 @@ describe('falling back from a silent durable turn', () => {
     expect(durable.claimWithinBudget).toHaveBeenCalledOnce();
     expect(durable.claimLive).toHaveBeenCalledOnce();
     expect(durable.runToolLoop).not.toHaveBeenCalled();
-    expect(response.status).toBe(503);
+    expect(durable.order).toEqual(['handover', 'reopen:wrun_silent_1']);
+    await expectDetachedFromRun(response);
   });
 
   it('on a chat turn past its first-event budget, hands over before running the turn here', async () => {
@@ -462,7 +572,7 @@ describe('falling back from a silent durable turn', () => {
       durable.order.push('handover');
       return false;
     });
-    durable.claimLive.mockResolvedValueOnce(null).mockResolvedValueOnce(
+    durable.reopened.mockReturnValueOnce(
       new ReadableStream<Uint8Array>({
         start(controller) {
           controller.enqueue(new TextEncoder().encode('data: [DONE]\n\n'));
@@ -476,6 +586,89 @@ describe('falling back from a silent durable turn', () => {
     expect(durable.runToolLoop).not.toHaveBeenCalled();
     expect(response.status).toBe(200);
     expect(response.headers.get('X-AGI-Tool-Loop')).toBe('durable');
+    const body = await response.text();
+    expect(body).toContain('data: [DONE]');
+    expect(body).not.toContain('x_run_detached');
+  });
+
+  it('does not run the turn here when a started durable turn could not be stopped', async () => {
+    workflowMocks.start.mockRejectedValueOnce(
+      new CloudAgentWorkflowUncertainStartError('wrun_silent_1', new Error('attach failed')),
+    );
+
+    const response = await POST(agiWorkRequest('durable-uncertain-start'));
+
+    expect(durable.claimLive).not.toHaveBeenCalled();
+    expect(durable.runToolLoop).not.toHaveBeenCalled();
+    await expectDetachedFromRun(response);
+    expect(managedUsageMocks.finalize).not.toHaveBeenCalled();
+  });
+});
+
+describe('falling back from a silent durable research run', () => {
+  beforeEach(arrangeTurn);
+
+  it('writes the handover mark before the request-scoped research loop starts', async () => {
+    const response = await POST(approvedResearchRequest('research-handed-over'));
+
+    expect(workflowMocks.start).toHaveBeenCalledOnce();
+    expect(durable.claimLive).toHaveBeenCalledOnce();
+    expect(durable.handOver).toHaveBeenCalledOnce();
+    expect(durable.runResearchLoop).toHaveBeenCalledOnce();
+    expect(durable.order).toEqual(['handover', 'inline']);
+    expect(response.headers.get('X-AGI-Tool-Loop')).not.toBe('durable');
+  });
+
+  it('does not run the research here when the mark cannot be written and the stream stays silent', async () => {
+    durable.handOver.mockImplementationOnce(async () => {
+      durable.order.push('handover');
+      return false;
+    });
+
+    const response = await POST(approvedResearchRequest('research-still-owned'));
+
+    expect(durable.claimLive).toHaveBeenCalledTimes(2);
+    expect(durable.runResearchLoop).not.toHaveBeenCalled();
+    expect(durable.order).toEqual(['handover', 'reopen:wrun_silent_1']);
+    await expectDetachedFromRun(response);
+    expect(managedUsageMocks.finalize).not.toHaveBeenCalled();
+  });
+
+  it('follows the durable research run when the mark cannot be written but the stream then speaks', async () => {
+    durable.handOver.mockImplementationOnce(async () => {
+      durable.order.push('handover');
+      return false;
+    });
+    durable.reopened.mockReturnValueOnce(
+      new ReadableStream<Uint8Array>({
+        start(controller) {
+          controller.enqueue(new TextEncoder().encode('data: [DONE]\n\n'));
+          controller.close();
+        },
+      }),
+    );
+
+    const response = await POST(approvedResearchRequest('research-late'));
+
+    expect(durable.runResearchLoop).not.toHaveBeenCalled();
+    expect(response.status).toBe(200);
+    expect(response.headers.get('X-AGI-Research-Loop')).toBe('active');
+    expect(response.headers.get('X-AGI-Tool-Loop')).toBe('durable');
+    const body = await response.text();
+    expect(body).toContain('data: [DONE]');
+    expect(body).not.toContain('x_run_detached');
+  });
+
+  it('does not run the research here when a started durable run could not be stopped', async () => {
+    workflowMocks.start.mockRejectedValueOnce(
+      new CloudAgentWorkflowUncertainStartError('wrun_silent_1', new Error('attach failed')),
+    );
+
+    const response = await POST(approvedResearchRequest('research-uncertain-start'));
+
+    expect(durable.runResearchLoop).not.toHaveBeenCalled();
+    await expectDetachedFromRun(response);
+    expect(managedUsageMocks.finalize).not.toHaveBeenCalled();
   });
 });
 

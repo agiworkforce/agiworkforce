@@ -443,7 +443,8 @@ export async function runSlackAssistantTurn(input: SlackTurnInput): Promise<Slac
     db,
     userId,
     entitlement.subscription,
-    'api',
+    // Slack starts the turn for the member with no AGI client in the loop.
+    'automation',
     { organizationId },
     input.mode === 'task' ? 'work' : undefined,
   );

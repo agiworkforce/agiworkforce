@@ -20,7 +20,7 @@ import {
   StoredObjectTooLargeError,
   type BoundedStoredObject,
 } from '@/lib/server/object-storage';
-import { extendUploadScan } from '@/lib/security/inline-upload-scan';
+import { scanWholeUpload } from '@/lib/security/upload-scan-whole';
 import {
   UPLOAD_INSPECTION_BYTES,
   scanUploadBytes,
@@ -399,7 +399,7 @@ export async function completeChatAttachmentUpload(
     }
   }
 
-  const scan = await extendUploadScan(
+  const scan = await scanWholeUpload(
     await scanUploadBytes(object.data, mimeType, {
       leadsObject: true,
       filename: fileName,

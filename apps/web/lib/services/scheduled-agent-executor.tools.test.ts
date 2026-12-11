@@ -1,5 +1,9 @@
 import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest';
-import { listCanonicalModels, type ModelMetadata } from '@agiworkforce/types';
+import {
+  listCanonicalModels,
+  listManagedRoutesForModel,
+  type ModelMetadata,
+} from '@agiworkforce/types';
 type ScanModule0 = typeof import('@/app/api/llm/v1/chat/completions/lib/tool-loop');
 type ScanModule1 =
   typeof import('@/app/api/llm/v1/chat/completions/lib/connector-tool-permissions');
@@ -153,6 +157,8 @@ import { connectorToolPermissionsFromEntries } from '@/app/api/llm/v1/chat/compl
 import { executeScheduledAgent } from './scheduled-agent-executor';
 import type { ScheduleTask } from './schedule-service';
 import { createWorkspaceMemberDatabaseFake } from '@/test/database-adapter-fake';
+import { canAccessModel } from '@/lib/model-tiers';
+import { readInferenceKillSwitches } from '@/lib/feature-flags/inference-kill-switches';
 
 type ConnectorCapabilityModule = typeof import('@/lib/connectors/connector-capability');
 
@@ -166,6 +172,17 @@ const TOOL_CAPABLE_MODEL = requireCatalogModel(
   (model) => model.provider === 'qwen' && model.capabilities.tools === true,
 );
 const TOOL_INCAPABLE_MODEL = requireCatalogModel((model) => model.capabilities.tools === false);
+const FALLBACK_TOOL_MODEL = requireCatalogModel(
+  (model) =>
+    model.id !== TOOL_CAPABLE_MODEL.id &&
+    model.provider === TOOL_CAPABLE_MODEL.provider &&
+    model.capabilities.tools === true &&
+    canAccessModel(model.id, 'pro') &&
+    listManagedRoutesForModel(model.id).length > 0,
+);
+// A real managed route, so each failover hop is judged by the routing owner's
+// own admission rules rather than waved through.
+const FALLBACK_ROUTE = listManagedRoutesForModel(FALLBACK_TOOL_MODEL.id)[0]!;
 
 function sseStreamFrom(lines: string[]): ReadableStream {
   const encoder = new TextEncoder();
@@ -260,6 +277,44 @@ function routeTo(model: ModelMetadata) {
   } as never);
 }
 
+/** Admission picks the tool-capable model and ranks a real managed route behind it. */
+function routeWithFallback(): void {
+  vi.mocked(resolveAutoRoute).mockReturnValue({
+    status: 'selected',
+    requestedSelection: 'auto-balanced',
+    requestedProfile: 'balanced',
+    effectiveProfile: 'balanced',
+    taskType: 'general',
+    modelKey: TOOL_CAPABLE_MODEL.id,
+    provider: TOOL_CAPABLE_MODEL.provider,
+    providerModelId: TOOL_CAPABLE_MODEL.id,
+    routeId: 'route-1',
+    harnessId: 'managed/chat',
+    fallbacks: [
+      {
+        modelKey: FALLBACK_TOOL_MODEL.id,
+        provider: FALLBACK_ROUTE.provider,
+        providerModelId: FALLBACK_ROUTE.providerModelId,
+        routeId: FALLBACK_ROUTE.routeId,
+        harnessId: 'managed/chat',
+      },
+    ],
+    reason: 'preferred_slot',
+  } as never);
+}
+
+/** The admitted route fails before it answers; any other route answers. */
+function failFirstRoute(): void {
+  mockBuildToolLoopStream.mockImplementation(
+    async (_provider: string, _processed: unknown, request: { model: string }) => {
+      if (request.model === TOOL_CAPABLE_MODEL.id) {
+        throw Object.assign(new Error('Service unavailable'), { status: 503 });
+      }
+      return sseStreamFrom([chunk({ content: 'Answered elsewhere.' }), chunk({}, 'stop')]);
+    },
+  );
+}
+
 describe('scheduled agent tool access', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -349,6 +404,88 @@ describe('scheduled agent tool access', () => {
     expect(result.text).toBe('Here is the news.');
     expect(result.toolsUsed).toContain('url_fetch');
     expect(drainToLlmResponse).not.toHaveBeenCalled();
+  });
+
+  // WEB-SCHEDULE-RUN-DEADLINE-01: a step whose route fails before it answers
+  // moves to the next route admission ranked, instead of ending the run.
+  it('answers from the next admitted route when the first one is unavailable', async () => {
+    routeWithFallback();
+    failFirstRoute();
+
+    const result = await executeScheduledAgent(
+      task,
+      new AbortController().signal,
+      'run-failover',
+      executionScope,
+    );
+
+    const models = mockBuildToolLoopStream.mock.calls.map(
+      (call) => (call[2] as { model: string }).model,
+    );
+    expect(models[0]).toBe(TOOL_CAPABLE_MODEL.id);
+    expect(models.at(-1)).toBe(FALLBACK_TOOL_MODEL.id);
+    expect(result.text).toBe('Answered elsewhere.');
+    expect(result.model).toBe(FALLBACK_TOOL_MODEL.id);
+    expect(vi.mocked(finalizeManagedUsageRequest).mock.calls.at(-1)?.[0]).toMatchObject({
+      outcome: 'completed',
+      usage: { model: FALLBACK_TOOL_MODEL.id },
+    });
+  });
+
+  it('never moves to a route that was switched off for the account when the run was admitted', async () => {
+    // The routing owner already leaves a switched-off route out of the ranking;
+    // this is the hop's own check, which must hold if a ranking ever carries one.
+    vi.mocked(readInferenceKillSwitches).mockResolvedValueOnce({
+      status: 'read',
+      switchedOff: { modelKeys: [], providers: [], routeIds: [FALLBACK_ROUTE.routeId] },
+    });
+    routeWithFallback();
+    failFirstRoute();
+
+    await expect(
+      executeScheduledAgent(task, new AbortController().signal, 'run-switched-off', executionScope),
+    ).rejects.toThrow();
+
+    const models = mockBuildToolLoopStream.mock.calls.map(
+      (call) => (call[2] as { model: string }).model,
+    );
+    expect(models).not.toContain(FALLBACK_TOOL_MODEL.id);
+  });
+
+  it('stores a paused run on its route alone, without the failover inputs of the run that paused', async () => {
+    mockLoadUserConnectorToolCatalog.mockResolvedValue({
+      tools: [CONNECTOR_TOOL],
+      dropped: [],
+      limit: null,
+    });
+    mockBuildToolLoopStream.mockResolvedValueOnce(
+      sseStreamFrom([
+        chunk({
+          tool_calls: [
+            {
+              index: 0,
+              id: 'call_ask',
+              function: { name: CONNECTOR_TOOL.qualifiedName, arguments: '{}' },
+            },
+          ],
+        }),
+        chunk({}, 'tool_calls'),
+      ]),
+    );
+
+    const result = await executeScheduledAgent(
+      task,
+      new AbortController().signal,
+      'run-paused',
+      executionScope,
+    );
+
+    expect(result.approval?.checkpoint.route).toEqual({
+      provider: TOOL_CAPABLE_MODEL.provider,
+      providerModelId: TOOL_CAPABLE_MODEL.id,
+      modelKey: TOOL_CAPABLE_MODEL.id,
+      routeId: 'route-1',
+    });
   });
 
   it('stores only the answer when the model reasons before it', async () => {

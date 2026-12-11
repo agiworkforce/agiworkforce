@@ -493,7 +493,9 @@ async function runAutomatedReview(target: ReviewTarget): Promise<void> {
     }
     const computeGate = await evaluateActiveWorkspacePolicy(db, installation.user_id, {
       resource: 'managed_compute',
-      surface: 'api',
+      // A webhook delivery has no client to judge, so it is `automation`, not an `api` client a
+      // workspace client allow-list would refuse (WEB-SURFACE-ALLOWLIST-UNKNOWN-01).
+      surface: 'automation',
     });
     if (!computeGate.allowed) {
       logger.info({ owner, repo, prNumber, code: computeGate.code }, computeGate.reason);
