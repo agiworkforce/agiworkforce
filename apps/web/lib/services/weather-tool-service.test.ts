@@ -377,6 +377,8 @@ describe('weather intent and gating', () => {
     expect(urls.some((url) => /^https:\/\/(?:geocoding-)?api\.open-meteo\.com/u.test(url))).toBe(
       false,
     );
+    // Geocoding uses the injected fetch too, so this test never reaches the network.
+    expect(urls[0]).toContain('q=Tokyo');
   });
 
   it('names unknown codes rather than failing', () => {
