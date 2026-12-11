@@ -18,6 +18,7 @@ vi.mock('@/lib/e2b/runtime', () => ({
 
 import { executeOfferedToolCall, runToolLoop, type ToolLoopApprovalCheckpoint } from './tool-loop';
 import type { ProcessedRequest } from './request-processor';
+import { TEST_KILL_SWITCH_SUBJECT } from './__fixtures__/kill-switch-subject';
 
 const CONNECTOR_TOOL: WebMcpToolDef = {
   qualifiedName: 'mcp__fixtureserver__mutate_fixture_record',
@@ -73,6 +74,7 @@ function mapToolCallStream() {
 
 function makeProcessed(): ProcessedRequest {
   return {
+    killSwitchSubject: TEST_KILL_SWITCH_SUBJECT,
     chatSurface: 'web' as const,
     requestId: 'fixture-policy-request',
     chatRequest: {
@@ -263,6 +265,7 @@ describe('account-wide default tool approval policy', () => {
       requestId: 'collision-request',
       planTier: 'pro',
       surface: 'web',
+      killSwitchSubject: TEST_KILL_SWITCH_SUBJECT,
     });
     expect(result).toMatchObject({
       isError: true,

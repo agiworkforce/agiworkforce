@@ -19,6 +19,7 @@ const mocks = vi.hoisted(() => ({
   } | null,
   states: new Map<string, string>(),
   whileAsking: null as (() => void) | null,
+  order: [] as string[],
 }));
 
 vi.mock('electron', () => ({}));
@@ -34,6 +35,9 @@ vi.mock('../runtime/computerUseService', async (importOriginal) => ({
   applicationInFront: vi.fn(async () => mocks.front),
   applicationAt: vi.fn(async () => mocks.at),
   readFrontWindow: vi.fn(async () => ({ front: null, secureInput: false })),
+  restoreClipboard: vi.fn(async () => {
+    mocks.order.push('restore');
+  }),
 }));
 vi.mock('../runtime/computerUseSession', async (importOriginal) => ({
   ...(await importOriginal<ComputerUseSessionModule>()),
@@ -81,6 +85,31 @@ beforeEach(() => {
   mocks.at = NOTES;
   mocks.states = new Map();
   mocks.whileAsking = null;
+  mocks.order = [];
+});
+
+describe('copying and pasting with the keyboard', () => {
+  it('puts the set-aside clipboard back once the grant is given, before the paste is pressed', async () => {
+    const action = vi.fn(async () => {
+      mocks.order.push('paste');
+      return true;
+    });
+
+    await runScreenAction(null, 'computer_key', { key: 'v', modifiers: ['command'] }, action);
+
+    expect(mocks.order).toEqual(['restore', 'paste']);
+  });
+
+  it('leaves the clipboard set aside for any other key', async () => {
+    await runScreenAction(
+      null,
+      'computer_key',
+      { key: 'a', modifiers: [] },
+      vi.fn(async () => true),
+    );
+
+    expect(mocks.order).toEqual([]);
+  });
 });
 
 describe('application approval at the input boundary', () => {
@@ -140,6 +169,66 @@ describe('application approval at the input boundary', () => {
     await expect(
       runScreenAction(null, 'computer_click', { x: 10, y: 10, review: 'Click' }, action),
     ).rejects.toThrow(/Mail is now where this step would land/);
+    expect(action).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['computer_type', { text: 'hello' }],
+    ['computer_key', { key: 'a' }],
+  ])('refuses %s when macOS reports no app in front', async (command, args) => {
+    mocks.front = null;
+    const action = vi.fn(async () => true);
+
+    await expect(runScreenAction(null, command, args, action)).rejects.toThrow(
+      /could not tell which app/,
+    );
+    expect(action).not.toHaveBeenCalled();
+  });
+
+  it('refuses a click on the menu bar when no app is in front to own it', async () => {
+    mocks.at = null;
+    const action = vi.fn(async () => true);
+
+    await expect(runScreenAction(null, 'computer_click', { x: 10, y: 0 }, action)).rejects.toThrow(
+      /could not tell which app/,
+    );
+    expect(action).not.toHaveBeenCalled();
+  });
+
+  it('refuses a drag when its end point has no app', async () => {
+    const at = mocks.at;
+    const service = await import('../runtime/computerUseService');
+    vi.mocked(service.applicationAt).mockResolvedValueOnce(at).mockResolvedValueOnce(null);
+    const action = vi.fn(async () => true);
+
+    await expect(
+      runScreenAction(null, 'computer_drag', { x: 1, y: 1, toX: 9, toY: 9 }, action),
+    ).rejects.toThrow(/could not tell which app/);
+    expect(action).not.toHaveBeenCalled();
+  });
+
+  it('refuses typing when the front app disappears while the app prompt is open', async () => {
+    mocks.whileAsking = () => {
+      mocks.front = null;
+    };
+    const action = vi.fn(async () => true);
+
+    await expect(runScreenAction(null, 'computer_type', { text: 'hello' }, action)).rejects.toThrow(
+      /could not tell which app/,
+    );
+    expect(action).not.toHaveBeenCalled();
+  });
+
+  it('refuses a key press when the front app disappears during the step review', async () => {
+    mocks.states.set('application.control:com.apple.Notes', 'granted');
+    mocks.whileAsking = () => {
+      mocks.front = null;
+    };
+    const action = vi.fn(async () => true);
+
+    await expect(
+      runScreenAction(null, 'computer_key', { key: 'a', review: 'Press a' }, action),
+    ).rejects.toThrow(/could not tell which app/);
     expect(action).not.toHaveBeenCalled();
   });
 

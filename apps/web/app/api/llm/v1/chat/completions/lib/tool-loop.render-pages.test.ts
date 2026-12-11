@@ -40,9 +40,17 @@ vi.mock('@/lib/server/neon-db', async (importOriginal) => {
 
 import { runToolLoop, sandboxReadsWaitForWrites } from './tool-loop';
 import type { ProcessedRequest } from './request-processor';
+import { TEST_KILL_SWITCH_SUBJECT } from './__fixtures__/kill-switch-subject';
+
+// No operator switch is defined here; the store read is kept off the stubbed network.
+vi.mock('@/lib/feature-flags/capability-gate', async (importOriginal) => ({
+  ...(await importOriginal<CapabilityGateModule>()),
+  assertCapabilityAvailable: vi.fn(async () => undefined),
+}));
 import type { E2BExecutor } from '@/lib/e2b/types';
 import { e2bExecutionToolDefs } from '@/lib/e2b/execution-tools';
 import { RENDER_PAGES_TOOL, RENDERED_PAGES_MESSAGE_PREFIX } from '@/lib/e2b/page-render';
+type CapabilityGateModule = typeof import('@/lib/feature-flags/capability-gate');
 
 const toolModels = listCanonicalModels().filter((model) => model.capabilities.tools === true);
 const VISION_MODEL = toolModels.find((model) => model.capabilities.vision === true)!.id;
@@ -149,6 +157,7 @@ function processed(model: string, requestedModel: string): ProcessedRequest {
       stream: true,
       tools: e2bExecutionToolDefs({ officeRendering: true, pageRendering: true }),
     },
+    killSwitchSubject: TEST_KILL_SWITCH_SUBJECT,
   } as unknown as ProcessedRequest;
 }
 

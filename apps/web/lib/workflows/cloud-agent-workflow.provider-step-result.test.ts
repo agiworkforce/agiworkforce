@@ -42,6 +42,7 @@ function fullLine(): Required<CollectedProviderLine> {
         elapsedMs: 42,
       },
     ],
+    providerToolRan: true,
     serverFetchSources: [{ url: 'https://example.com/page', title: 'Example page' }],
     serverFetchToolCallId: 'call-2',
     toolCallDrafts: [{ index: 0, name: 'execute_code' }],
@@ -117,12 +118,18 @@ function fullStepResult(): Required<ToolLoopProviderStepResult> {
         finishFrames: 1,
       },
     },
+    outsideContentSeen: true,
   };
 }
 
 describe('parseCloudAgentProviderStepResult', () => {
   it('accepts the full shape ToolLoopProviderStepResult actually returns', () => {
     expect(() => parseCloudAgentProviderStepResult(fullStepResult())).not.toThrow();
+  });
+
+  it('keeps the mark that the provider read outside content, which a replay needs (S-F21)', () => {
+    const { lines: _lines, ...journaled } = fullStepResult();
+    expect(parseCloudAgentProviderStepResult(journaled).outsideContentSeen).toBe(true);
   });
 
   it('keeps a redacted thinking block in order across the durable step boundary', () => {

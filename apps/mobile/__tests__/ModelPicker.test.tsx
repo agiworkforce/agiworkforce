@@ -221,9 +221,9 @@ const CLAMP_TARGET_MODEL = requireMobileCloudModel((model) => {
   return (
     reasoning.control === 'effort_levels' &&
     !efforts.includes('max') &&
-    reasoning.defaultEffort === 'medium'
+    typeof reasoning.defaultEffort === 'string'
   );
-}, 'effort model without max and with a medium default');
+}, 'effort model without max');
 const MANDATORY_REASONING_MODEL = requireMobileCloudModel((model) => {
   const reasoning = getModelReasoning(model.id);
   return reasoning.control === 'effort_levels' && reasoning.canDisableThinking === false;

@@ -17,6 +17,7 @@ import {
 } from '@/lib/services/cloud-agent-run-service';
 import { runAuthGate, type AuthGateSuccess } from '../lib/auth-gate';
 import { applySecretHandlingToTexts } from '../lib/secret-handling-gate';
+import { resumedTurnLimitResponse } from '../lib/conversation-turn-admission';
 import {
   admitToolResultResume,
   continueToolResultResume,
@@ -94,6 +95,29 @@ async function handleCallerResume(request: NextRequest, authResult: AuthGateSucc
     if (response) return response;
     throw error;
   }
+  const release = async (): Promise<void> => {
+    await releaseCloudAgentCallerCheckpoint(db, {
+      userId,
+      organizationId,
+      runId: claim.checkpoint.runId,
+      checkpointId: claim.checkpoint.id,
+      leaseToken: claim.leaseToken,
+    }).catch((error) => {
+      logger.error(
+        { error, userId, runId: claim.checkpoint.runId },
+        'Caller-result lease could not be released',
+      );
+    });
+  };
+  const overTurnLimit = await resumedTurnLimitResponse(db, {
+    userId,
+    runId: claim.checkpoint.runId,
+    planTier: authResult.subscription.plan_tier,
+  });
+  if (overTurnLimit) {
+    await release();
+    return overTurnLimit;
+  }
   return continueToolResultResume({
     request,
     authResult,
@@ -102,20 +126,7 @@ async function handleCallerResume(request: NextRequest, authResult: AuthGateSucc
     claim,
     kind: 'caller',
     resume: { callerResults, ...(fields.observations !== undefined ? { callerObservations } : {}) },
-    release: async () => {
-      await releaseCloudAgentCallerCheckpoint(db, {
-        userId,
-        organizationId,
-        runId: claim.checkpoint.runId,
-        checkpointId: claim.checkpoint.id,
-        leaseToken: claim.leaseToken,
-      }).catch((error) => {
-        logger.error(
-          { error, userId, runId: claim.checkpoint.runId },
-          'Caller-result lease could not be released',
-        );
-      });
-    },
+    release,
   });
 }
 

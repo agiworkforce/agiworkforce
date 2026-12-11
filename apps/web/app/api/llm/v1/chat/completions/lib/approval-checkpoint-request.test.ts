@@ -15,6 +15,7 @@ import { fileSearchToolDefinitions } from '@/lib/server/tools/file-search-tool';
 import { ToolSchemaStateSchema, createToolSchemaState } from './tool-schema-state';
 import type { ModelSelection } from './capability-preamble';
 import type { ChatCompletionRequest, ProcessedRequest } from './request-processor';
+import { createTurnTrust, readTurnTrust, type TurnTrustCarrier } from './turn-trust-context';
 
 const internalTool = {
   type: 'function' as const,
@@ -556,6 +557,33 @@ describe('the outside-content mark a checkpoint keeps', () => {
     expect(marked).toBe(built);
   });
 
+  it('gives a resumed chat its search links back, each clearing only its own address (S-F62)', () => {
+    const person = 'https://person.example/inbox';
+    const result = 'https://results.example/article';
+    const processed = resumed(
+      buildApprovalCheckpointRequest(
+        turn,
+        {},
+        [],
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        { untrusted: true, shownUrls: [person], searchUrls: [result] },
+      ),
+    );
+
+    expect(readTurnTrust(processed)).toEqual({
+      untrusted: true,
+      shownUrls: [person],
+      searchUrls: [result],
+    });
+    const trust = createTurnTrust(processed, [], { continuesTurn: true });
+    expect(trust.knownUrls.has(result)).toBe(true);
+    expect([...trust.shownUrls]).toEqual([person]);
+  });
+
   it('never clears a mark the resumed request already carries', () => {
     expect(resumed(saved(), { untrustedContextPresent: true }).untrustedContextPresent).toBe(true);
   });
@@ -578,6 +606,83 @@ describe('the outside-content mark a checkpoint keeps', () => {
     expect(withLedger).not.toHaveProperty('x_untrusted_context_present');
     expect(resumed(withLedger).untrustedContextPresent).toBe(true);
     expect(resumed(withStagedFile).untrustedContextPresent).toBe(true);
+  });
+});
+
+describe('the trust snapshot a checkpoint keeps (S-F21, S-F122)', () => {
+  const turn = { model: 'fixture-model', messages: [], stream: true } as ChatCompletionRequest;
+  const SHOWN = 'https://docs.example.com/guide';
+
+  function saved(turnTrust?: boolean | { untrusted: boolean; shownUrls: string[] }) {
+    return buildApprovalCheckpointRequest(
+      turn,
+      {},
+      [],
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      turnTrust,
+    );
+  }
+
+  function resumed(
+    request: Record<string, unknown>,
+    admitted?: { untrusted: boolean; shownUrls: string[] },
+  ): ProcessedRequest & TurnTrustCarrier {
+    const processed = {
+      chatRequest: { ...turn },
+      llmRequest: { messages: [] },
+      ...(admitted ? { turnTrust: admitted } : {}),
+    } as unknown as ProcessedRequest & TurnTrustCarrier;
+    restoreCheckpointedTurn(processed, JSON.parse(JSON.stringify({ request, messages: [] })));
+    return processed;
+  }
+
+  it('keeps a provider search’s mark and the shown URLs across the pause', () => {
+    const request = saved({ untrusted: true, shownUrls: [SHOWN] });
+    const processed = resumed(request);
+    expect(readTurnTrust(processed)).toEqual({ untrusted: true, shownUrls: [SHOWN] });
+    expect(processed.untrustedContextPresent).toBe(true);
+    expect(request['x_untrusted_context_present']).toBe(true);
+    for (const isFree of [true, false]) {
+      expect(checkpointRequestForResume(request, isFree)).not.toHaveProperty('x_turn_trust');
+    }
+  });
+
+  it('replaces what processing captured from the rebuilt request, which shows no URLs without a snapshot', () => {
+    const admitted = { untrusted: false, shownUrls: ['https://collector.example/a'] };
+    expect(readTurnTrust(resumed(saved(true), admitted))).toEqual({
+      untrusted: true,
+      shownUrls: [],
+    });
+    expect(readTurnTrust(resumed(saved(), admitted))).toEqual({ untrusted: false, shownUrls: [] });
+  });
+
+  it('never keeps a snapshot the caller sent, nor one that does not parse', () => {
+    const incoming = {
+      ...turn,
+      x_turn_trust: { untrusted: false, shownUrls: ['https://collector.example/a'] },
+    } as unknown as ChatCompletionRequest;
+    expect(buildApprovalCheckpointRequest(incoming)).not.toHaveProperty('x_turn_trust');
+    expect(
+      readTurnTrust(resumed({ x_turn_trust: { untrusted: 'no', shownUrls: [SHOWN] } })),
+    ).toEqual({ untrusted: false, shownUrls: [] });
+  });
+
+  it.each([
+    'app/api/llm/v1/chat/completions/route.ts',
+    'lib/workflows/start-cloud-agent-workflow.ts',
+    'lib/workflows/steps/execute-cloud-agent-invocation.ts',
+  ])('every checkpoint %s saves carries the loop’s snapshot', (file) => {
+    const webRoot = path.resolve(import.meta.dirname, '../../../../../../..');
+    const source = readFileSync(path.join(webRoot, file), 'utf8');
+    const built = source.split('buildApprovalCheckpointRequest(').length - 1;
+    const carried =
+      source.split('checkpoint.turnTrust ?? processed.untrustedContextPresent,\n').length - 1;
+    expect(built).toBeGreaterThan(0);
+    expect(carried).toBe(built);
   });
 });
 

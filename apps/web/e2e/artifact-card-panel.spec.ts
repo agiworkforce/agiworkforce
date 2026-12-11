@@ -160,6 +160,75 @@ test.describe('artifact card and panel', () => {
   });
 });
 
+test.describe('artifact isolation in the panel', () => {
+  test.use({ viewport: DESKTOP_VIEWPORT });
+
+  test('an artifact cannot read storage, cookies or another artifact', async ({ page }) => {
+    // llm-guardrail-allow: isolation only exists with a separate renderer origin, which a same-origin dev server cannot provide, so this is an environment gate and not a skipped check.
+    test.skip(
+      !SANDBOX_CONFIGURED,
+      'needs the separate renderer origin (NEXT_PUBLIC_SANDBOX_ORIGIN)',
+    );
+    const mock = await openChat(page);
+    await streamCalculator(page, mock);
+    const artifact = panelArtifactDocument(page);
+    await expect(artifact.locator('#display')).toBeVisible({ timeout: RENDER_TIMEOUT_MS });
+
+    const probe = await artifact.locator('body').evaluate(() => {
+      const attempt = (run: () => unknown): string => {
+        try {
+          return String(run());
+        } catch (error) {
+          return `threw ${(error as Error).name}`;
+        }
+      };
+      const child = document.createElement('iframe');
+      document.body.appendChild(child);
+      const host = document.createElement('div');
+      document.body.appendChild(host);
+      const shadowFrame = document.createElement('iframe');
+      host.attachShadow({ mode: 'closed' }).appendChild(shadowFrame);
+      const nested = document.createElement('iframe');
+      nested.srcdoc = '<p id="nested">nested</p>';
+      document.body.appendChild(nested);
+      return {
+        origin: self.origin,
+        cookie: attempt(() => {
+          document.cookie = 'artifact-probe=1';
+          return document.cookie;
+        }),
+        indexedDB: attempt(() => indexedDB.open('artifact-probe')),
+        renderer: attempt(() => parent.document.title),
+        app: attempt(() => top?.document.title),
+        sibling: attempt(() => top?.frames[0]?.document.title),
+        webrtc: typeof RTCPeerConnection,
+        childWebrtc: attempt(() => typeof (window[0] as typeof window).RTCPeerConnection),
+        shadowWebrtc: attempt(
+          () => typeof (shadowFrame.contentWindow as typeof window).RTCPeerConnection,
+        ),
+        storage: attempt(() => {
+          localStorage.setItem('artifact-probe', 'kept');
+          return localStorage.getItem('artifact-probe');
+        }),
+      };
+    });
+
+    expect(probe.origin).toBe('null');
+    expect(probe.cookie).toMatch(/^threw/);
+    expect(probe.indexedDB).toMatch(/^threw/);
+    expect(probe.renderer).toMatch(/^threw/);
+    expect(probe.app).toMatch(/^threw/);
+    expect(probe.sibling).toMatch(/^threw/);
+    expect(probe.webrtc).toBe('undefined');
+    expect(probe.childWebrtc).toBe('undefined');
+    expect(probe.shadowWebrtc).toBe('undefined');
+    expect(probe.storage).toBe('kept');
+    await expect(artifact.frameLocator('iframe').last().locator('#nested')).toHaveCount(0);
+    const cookies = await page.context().cookies();
+    expect(cookies.map((cookie) => cookie.name)).not.toContain('artifact-probe');
+  });
+});
+
 test.describe('artifact card on a phone', () => {
   test.use({ viewport: PHONE_VIEWPORT });
 

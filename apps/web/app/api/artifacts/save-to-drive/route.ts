@@ -42,6 +42,8 @@ async function handleSave(request: NextRequest): Promise<Response> {
   if (rateLimitResponse) return rateLimitResponse;
   assertConnectorsReleased();
 
+  const { userId } = await getUserScopedDb(request);
+
   let rawBody: unknown;
   try {
     rawBody = await request.json();
@@ -53,8 +55,6 @@ async function handleSave(request: NextRequest): Promise<Response> {
   if (artifactCloudSaveByteLength(parsed.data) > ARTIFACT_CLOUD_SAVE_MAX_BYTES) {
     throw createError.validation('This file is too large to save to Google Drive from here');
   }
-
-  const { userId } = await getUserScopedDb(request);
   const access = await resolveConnectorAccessToken(userId, GOOGLE_DRIVE_CONNECTOR_ID);
   if (access.status === 'unreachable') {
     throw createError.serviceUnavailable(connectorUnreachableMessage('Google Drive')).asUserSafe();

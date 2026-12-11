@@ -6,6 +6,7 @@ import {
   BILLING_ERROR_REASONS,
   STORE_CHARGE_ID_PREFIX,
   refundingStoreOf,
+  STATUTORY_REPAYMENT_DAYS,
   STATUTORY_WITHDRAWAL_DAYS,
   UNUSED_REFUND_WINDOW_DAYS,
   type OperatorAccountBilling,
@@ -24,6 +25,7 @@ import { EEA_COUNTRY_CODES } from '@/lib/eu-access';
 import { logger } from '@/lib/logger';
 import { MICROUSD_PER_LEDGER_CENT } from '@/lib/server/managed-usage-policy';
 import { getNeonDb } from '@/lib/server/neon-db';
+import { organizationFundingSubscriptionSql } from '@/lib/services/entitlement-resolution';
 import {
   CHARGE_REFUND_LEDGER_DESCRIPTION_PREFIX,
   REFUND_REQUEST_METADATA_KEY,
@@ -32,6 +34,7 @@ import {
   type NormalizedRefund,
   type NormalizedRefundReason,
   type NormalizedSubscriptionPayment,
+  type NormalizedWithdrawalConsent,
 } from '@/lib/server/payments/domain';
 import {
   cancelStripeSubscriptionNow,
@@ -115,9 +118,19 @@ interface UnsettledTopUpRefundRow {
   refund_cents: string | number | null;
 }
 
+interface SeatMemberUsage {
+  allowanceMicrousd: number;
+  usedMicrousd: number;
+  /** Licensed seats beyond the filer's and the members' rows: paid for, never used. */
+  unusedSeats: number;
+  largestSeatAllowanceMicrousd: number;
+}
+
 interface RefundFacts {
   credits: CreditPeriodFacts | null;
   planPeriod: NormalizedPeriod | null;
+  fundsSeatMembers: boolean;
+  seatMemberUsage: SeatMemberUsage;
 }
 
 interface RefundDecision {
@@ -175,6 +188,78 @@ function toOperatorRequestView(row: RefundRequestRow): OperatorRefundRequestView
   };
 }
 
+export interface StatutoryRepaymentClock {
+  dueAt: string;
+  daysRemaining: number;
+  overdue: boolean;
+}
+
+/**
+ * A pending request the law gives a 14-day withdrawal right on. `minimumCents`
+ * is what the refund policy says is owed, worked out when the request was
+ * filed; null when the records could not price it. `floorCents` is what a
+ * reviewer must refund unless they record an override reason: the owed amount,
+ * or the whole payment when it could not be priced.
+ */
+export interface StatutoryWithdrawalTerms {
+  minimumCents: number | null;
+  floorCents: number;
+  repayment: StatutoryRepaymentClock;
+}
+
+export interface PendingRefundRequestView extends OperatorRefundRequestView {
+  statutory: StatutoryWithdrawalTerms | null;
+}
+
+/**
+ * A payment as the operator sees it. `statutoryOwedCents` is what a 14-day
+ * withdrawal of it is owed under the refund policy, including a seated plan's
+ * that the customer view leaves to a person (`withdrawalRefundCents` null).
+ */
+export interface OperatorRefundableChargeView extends RefundableChargeView {
+  statutoryOwedCents: number | null;
+  statutoryOwedProrated: boolean;
+}
+
+export interface OperatorAccountBillingView extends Omit<OperatorAccountBilling, 'charges'> {
+  charges: OperatorRefundableChargeView[];
+}
+
+type StatutoryRequestFacts = Pick<
+  RefundRequestRow,
+  'charge_id' | 'reason' | 'billing_country' | 'charge_created_at' | 'created_at'
+> & {
+  assessed_refund_cents: string | number | null;
+  charge_amount_cents: string | number;
+};
+
+function statutoryTermsOf(row: StatutoryRequestFacts, now: Date): StatutoryWithdrawalTerms | null {
+  const filedAt = new Date(row.created_at);
+  if (
+    !isStatutoryWithdrawalClaim({
+      chargeId: row.charge_id,
+      reason: row.reason,
+      country: row.billing_country,
+      chargeCreatedAt: new Date(row.charge_created_at),
+      filedAt,
+    })
+  ) {
+    return null;
+  }
+  const due = new Date(filedAt.getTime() + STATUTORY_REPAYMENT_DAYS * DAY_MS);
+  const minimumCents = numberOrNull(row.assessed_refund_cents);
+  const chargeCents = Number(row.charge_amount_cents);
+  return {
+    minimumCents,
+    floorCents: Math.min(minimumCents ?? chargeCents, chargeCents),
+    repayment: {
+      dueAt: due.toISOString(),
+      daysRemaining: Math.ceil((due.getTime() - now.getTime()) / DAY_MS),
+      overdue: now.getTime() > due.getTime(),
+    },
+  };
+}
+
 function toDisputeView(row: DisputeRow): OperatorDisputeView {
   return {
     id: row.id,
@@ -208,6 +293,26 @@ function isWithinDays(createdAt: Date, days: number, now: Date): boolean {
 
 function isWithdrawalCountry(country: string | null): boolean {
   return country !== null && STATUTORY_WITHDRAWAL_COUNTRIES.has(country);
+}
+
+/**
+ * Whether a request is a 14-day withdrawal the law gives the filer: billed in
+ * the EU, EEA or UK (or saying so when no billing country is known), for a
+ * payment it was filed within 14 days of, and not a billing-error claim. The
+ * App Store and Google Play sell their purchases themselves, so they owe it.
+ */
+function isStatutoryWithdrawalClaim(input: {
+  chargeId: string;
+  reason: RefundRequestReason;
+  country: string | null;
+  chargeCreatedAt: Date;
+  filedAt: Date;
+}): boolean {
+  if (refundingStoreOf(input.chargeId) || BILLING_ERROR_REASONS.has(input.reason)) return false;
+  const country =
+    isWithdrawalCountry(input.country) ||
+    (input.country === null && input.reason === 'statutory_withdrawal');
+  return country && isWithinDays(input.chargeCreatedAt, STATUTORY_WITHDRAWAL_DAYS, input.filedAt);
 }
 
 function inWithdrawalWindow(charge: NormalizedCharge, now: Date): boolean {
@@ -252,6 +357,80 @@ async function unsettledRefundMicrousd(
   return Math.floor((purchased * refundCents) / chargedCents);
 }
 
+const NO_SEAT_MEMBER_USAGE: SeatMemberUsage = {
+  allowanceMicrousd: 0,
+  usedMicrousd: 0,
+  unusedSeats: 0,
+  largestSeatAllowanceMicrousd: 0,
+};
+
+/**
+ * Whether this subscription pays for seat members' usage in the current
+ * period, how much of their plan allowance they used, and how many licensed
+ * seats of the organization it funds have no usage row at all. A member's
+ * credit row is keyed to the funding subscription
+ * (`ensureSeatMemberCreditAccount`), and a scoped connection cannot see another
+ * account's rows or the organization, so this reads on the privileged
+ * connection. Both reads are bound to a subscription the caller owns, so a
+ * wrong id reads nothing rather than another account's members.
+ */
+async function readSeatMemberUsage(
+  subscriptionId: string,
+  userId: string,
+): Promise<{ funded: boolean; usage: SeatMemberUsage }> {
+  const [row] = await getNeonDb().query<{
+    member_rows: string | number;
+    allowance_microusd: string | number | null;
+    used_microusd: string | number | null;
+    largest_allowance_microusd: string | number | null;
+    licensed_seats: string | number | null;
+  }>(
+    `with members as (
+       select count(*) as member_rows,
+              coalesce(sum(greatest(0, member_credits.credits_allocated_microusd
+                                       - member_credits.top_up_allocated_microusd)), 0)
+                as allowance_microusd,
+              coalesce(sum(least(greatest(0, member_credits.credits_used_microusd),
+                                 greatest(0, member_credits.credits_allocated_microusd
+                                             - member_credits.top_up_allocated_microusd))), 0)
+                as used_microusd,
+              coalesce(max(greatest(0, member_credits.credits_allocated_microusd
+                                       - member_credits.top_up_allocated_microusd)), 0)
+                as largest_allowance_microusd
+         from public.token_credits member_credits
+         join public.subscriptions owned
+           on owned.id = member_credits.subscription_id
+          and owned.user_id = $2
+        where member_credits.subscription_id = $1
+          and member_credits.user_id <> $2
+          and member_credits.period_end > now()
+     ),
+     seats as (
+       select max(organization.licensed_seats) as licensed_seats
+         from public.subscriptions funding
+         join public.organizations organization
+           on ${organizationFundingSubscriptionSql('organization', 'funding')}
+        where funding.id = $1
+          and funding.user_id = $2
+     )
+     select members.member_rows, members.allowance_microusd, members.used_microusd,
+            members.largest_allowance_microusd, seats.licensed_seats
+       from members cross join seats`,
+    [subscriptionId, userId],
+  );
+  const memberRows = Number(row?.member_rows ?? 0);
+  const licensedSeats = Number(row?.licensed_seats ?? 0);
+  return {
+    funded: memberRows > 0,
+    usage: {
+      allowanceMicrousd: Number(row?.allowance_microusd ?? 0),
+      usedMicrousd: Number(row?.used_microusd ?? 0),
+      unusedSeats: Math.max(0, licensedSeats - 1 - memberRows),
+      largestSeatAllowanceMicrousd: Number(row?.largest_allowance_microusd ?? 0),
+    },
+  };
+}
+
 async function readRefundFacts(db: DatabaseAdapter, userId: string): Promise<RefundFacts> {
   // Read before the balance: a clawback committing between the two reads is then
   // subtracted twice rather than missed, so the purchased pool is never overstated.
@@ -269,12 +448,18 @@ async function readRefundFacts(db: DatabaseAdapter, userId: string): Promise<Ref
     [userId],
   );
   const [subscription] = await db.query<{
+    id: string;
     current_period_start: string | Date | null;
     current_period_end: string | Date | null;
   }>(
-    'select current_period_start, current_period_end from subscriptions where user_id = $1 limit 1',
+    'select id, current_period_start, current_period_end from subscriptions where user_id = $1 limit 1',
     [userId],
   );
+  const seatMembers = subscription
+    ? await readSeatMemberUsage(subscription.id, userId)
+    : { funded: false, usage: NO_SEAT_MEMBER_USAGE };
+  const fundsSeatMembers = seatMembers.funded;
+  const seatMemberUsage = seatMembers.usage;
   const startsAt = subscription?.current_period_start
     ? new Date(subscription.current_period_start)
     : null;
@@ -282,7 +467,7 @@ async function readRefundFacts(db: DatabaseAdapter, userId: string): Promise<Ref
     ? new Date(subscription.current_period_end)
     : null;
   const planPeriod = startsAt && endsAt ? { startsAt, endsAt } : null;
-  if (!credits) return { credits: null, planPeriod };
+  if (!credits) return { credits: null, planPeriod, fundsSeatMembers, seatMemberUsage };
 
   const topUpMicrousd = Number(credits.top_up_allocated_microusd);
   let unsettledTopUpRefundMicrousd = 0;
@@ -297,6 +482,8 @@ async function readRefundFacts(db: DatabaseAdapter, userId: string): Promise<Ref
       unsettledTopUpRefundMicrousd,
     },
     planPeriod,
+    fundsSeatMembers,
+    seatMemberUsage,
   };
 }
 
@@ -308,10 +495,23 @@ function purchasedRemainingMicrousd(credits: CreditPeriodFacts): number {
   );
 }
 
-function unusedPlanShare(credits: CreditPeriodFacts): number | null {
-  const allowance = Math.max(0, credits.allocatedMicrousd - credits.topUpMicrousd);
+/**
+ * The unused share of a plan's allowance this period across every seat it pays
+ * for: the filer's own, each seat member's (use capped at their own allowance,
+ * as the filer's is), and each licensed seat with no usage row, counted as
+ * wholly unused at the largest seat allowance so the share is never understated.
+ * Without seats this is the filer's own share.
+ */
+function pooledUnusedPlanShare(
+  credits: CreditPeriodFacts,
+  members: SeatMemberUsage,
+): number | null {
+  const ownAllowance = Math.max(0, credits.allocatedMicrousd - credits.topUpMicrousd);
+  const ownUsed = Math.min(Math.max(0, credits.usedMicrousd), ownAllowance);
+  const seatAllowance = Math.max(ownAllowance, members.largestSeatAllowanceMicrousd);
+  const allowance = ownAllowance + members.allowanceMicrousd + members.unusedSeats * seatAllowance;
   if (allowance <= 0) return null;
-  const used = Math.min(Math.max(0, credits.usedMicrousd), allowance);
+  const used = Math.min(ownUsed + members.usedMicrousd, allowance);
   return (allowance - used) / allowance;
 }
 
@@ -343,37 +543,84 @@ async function subscriptionPaymentOf(
   return readStripeSubscriptionPayment(charge.paymentReference);
 }
 
+function withdrawalConsentOf(
+  charge: NormalizedCharge,
+  subscriptionPayment: NormalizedSubscriptionPayment | null,
+): NormalizedWithdrawalConsent | null {
+  return charge.kind === 'top_up'
+    ? charge.withdrawalConsent
+    : (subscriptionPayment?.withdrawalConsent ?? null);
+}
+
+/**
+ * What a 14-day withdrawal of this charge is owed under the refund policy: the
+ * whole payment when no consent to immediate access is recorded, otherwise the
+ * share of what it bought that is still unused. Null when the records cannot
+ * price it. A seated plan's share counts every seat member's use.
+ */
+function statutoryWithdrawalCents(
+  charge: NormalizedCharge,
+  facts: RefundFacts,
+  subscriptionPayment: NormalizedSubscriptionPayment | null,
+): number | null {
+  if (charge.disputed) return null;
+  if (!withdrawalConsentOf(charge, subscriptionPayment)) return refundableCentsOf(charge);
+  if (charge.refundedMinorUnits > 0 || !facts.credits) return null;
+  let share: number | null = null;
+  if (charge.kind === 'top_up') {
+    share = unspentTopUpShare(charge, facts.credits);
+  } else if (
+    coversCurrentPlanPeriod(charge, subscriptionPayment?.servicePeriod ?? null, facts.planPeriod)
+  ) {
+    share = pooledUnusedPlanShare(facts.credits, facts.seatMemberUsage);
+  }
+  return share === null ? null : Math.round(charge.amount.minorUnits * share);
+}
+
 function withdrawalTermsFor(
   charge: NormalizedCharge,
   facts: RefundFacts,
   subscriptionPayment: NormalizedSubscriptionPayment | null,
 ): WithdrawalTerms {
   if (charge.disputed) return { refundCents: null, prorated: false };
-  const consent =
-    charge.kind === 'top_up'
-      ? charge.withdrawalConsent
-      : (subscriptionPayment?.withdrawalConsent ?? null);
-  if (!consent) return { refundCents: refundableCentsOf(charge), prorated: false };
-  if (charge.refundedMinorUnits > 0 || !facts.credits) return { refundCents: null, prorated: true };
-  const share =
-    charge.kind === 'top_up'
-      ? unspentTopUpShare(charge, facts.credits)
-      : coversCurrentPlanPeriod(
-            charge,
-            subscriptionPayment?.servicePeriod ?? null,
-            facts.planPeriod,
-          )
-        ? unusedPlanShare(facts.credits)
-        : null;
+  // A person decides a plan charge that seat members drew on, whatever its consent record.
+  if (charge.kind !== 'top_up' && facts.fundsSeatMembers) {
+    return { refundCents: null, prorated: false };
+  }
   return {
-    refundCents: share === null ? null : Math.round(charge.amount.minorUnits * share),
-    prorated: true,
+    refundCents: statutoryWithdrawalCents(charge, facts, subscriptionPayment),
+    prorated: Boolean(withdrawalConsentOf(charge, subscriptionPayment)),
   };
 }
 
-function isUnused(charge: NormalizedCharge, credits: CreditPeriodFacts | null): boolean {
+/**
+ * A plan charge can be judged from the filer's own credit row only when that
+ * row is the period this charge paid for and no seat member draws on the same
+ * subscription; otherwise usage the charge funded is not in the row.
+ */
+function isOwnUsageTheWholePlanUsage(
+  charge: NormalizedCharge,
+  facts: RefundFacts,
+  subscriptionPayment: NormalizedSubscriptionPayment | null,
+): boolean {
+  return (
+    !facts.fundsSeatMembers &&
+    coversCurrentPlanPeriod(charge, subscriptionPayment?.servicePeriod ?? null, facts.planPeriod)
+  );
+}
+
+function isUnused(
+  charge: NormalizedCharge,
+  facts: RefundFacts,
+  subscriptionPayment: NormalizedSubscriptionPayment | null,
+): boolean {
+  const credits = facts.credits;
   if (!credits) return false;
-  if (charge.kind !== 'top_up') return credits.usedMicrousd === 0;
+  if (charge.kind !== 'top_up') {
+    return (
+      isOwnUsageTheWholePlanUsage(charge, facts, subscriptionPayment) && credits.usedMicrousd === 0
+    );
+  }
   const purchased = (charge.purchasedLedgerCents ?? 0) * MICROUSD_PER_LEDGER_CENT;
   return purchased > 0 && purchasedRemainingMicrousd(credits) >= purchased;
 }
@@ -391,6 +638,7 @@ function assessRefundRequest(input: {
   reason: RefundRequestReason;
   country: string | null;
   withdrawalCents: number | null;
+  owedOnWithdrawalCents: number | null;
   unused: boolean;
   priorDiscretionaryRefunds: number;
   now: Date;
@@ -411,6 +659,23 @@ function assessRefundRequest(input: {
     isWithinDays(input.charge.createdAt, UNUSED_REFUND_WINDOW_DAYS, input.now)
   ) {
     return { assessment: 'unused_within_policy', refundCents: refundableCentsOf(input.charge) };
+  }
+  if (
+    isStatutoryWithdrawalClaim({
+      chargeId: input.charge.reference,
+      reason: input.reason,
+      country: input.country,
+      chargeCreatedAt: input.charge.createdAt,
+      filedAt: input.now,
+    })
+  ) {
+    return {
+      assessment: 'needs_review',
+      refundCents:
+        input.owedOnWithdrawalCents === null
+          ? null
+          : Math.min(input.owedOnWithdrawalCents, refundableCentsOf(input.charge)),
+    };
   }
   return {
     assessment: 'needs_review',
@@ -443,12 +708,12 @@ function toRefundableChargeView(
   };
 }
 
-export async function listRefundableCharges(
+async function readOperatorRefundableCharges(
   db: DatabaseAdapter,
   userId: string,
   customerId: string,
-  now: Date = new Date(),
-): Promise<RefundableChargeView[]> {
+  now: Date,
+): Promise<OperatorRefundableChargeView[]> {
   const charges = (await listStripeCustomerCharges(customerId, CUSTOMER_CHARGE_LIMIT)).filter(
     (charge) => charge.settled,
   );
@@ -458,17 +723,38 @@ export async function listRefundableCharges(
     : null;
   const facts = recent.length > 0 ? await readRefundFacts(db, userId) : null;
 
-  const views: RefundableChargeView[] = [];
+  const views: OperatorRefundableChargeView[] = [];
   for (const charge of charges) {
     const country = charge.billingCountry ?? customerCountry ?? charge.cardCountry;
     const withdrawalEligible = isWithdrawalCountry(country) && inWithdrawalWindow(charge, now);
+    const subscriptionPayment =
+      withdrawalEligible && facts ? await subscriptionPaymentOf(charge) : null;
     const withdrawal =
+      withdrawalEligible && facts ? withdrawalTermsFor(charge, facts, subscriptionPayment) : null;
+    const owed =
       withdrawalEligible && facts
-        ? withdrawalTermsFor(charge, facts, await subscriptionPaymentOf(charge))
+        ? statutoryWithdrawalCents(charge, facts, subscriptionPayment)
         : null;
-    views.push(toRefundableChargeView(charge, { country, withdrawalEligible, withdrawal }));
+    views.push({
+      ...toRefundableChargeView(charge, { country, withdrawalEligible, withdrawal }),
+      statutoryOwedCents: owed === null ? null : Math.min(owed, refundableCentsOf(charge)),
+      statutoryOwedProrated:
+        owed !== null && Boolean(withdrawalConsentOf(charge, subscriptionPayment)),
+    });
   }
   return views;
+}
+
+export async function listRefundableCharges(
+  db: DatabaseAdapter,
+  userId: string,
+  customerId: string,
+  now: Date = new Date(),
+): Promise<RefundableChargeView[]> {
+  const charges = await readOperatorRefundableCharges(db, userId, customerId, now);
+  return charges.map(
+    ({ statutoryOwedCents: _owed, statutoryOwedProrated: _prorated, ...view }) => view,
+  );
 }
 
 async function countDiscretionaryRefunds(db: DatabaseAdapter, userId: string): Promise<number> {
@@ -834,7 +1120,10 @@ export async function fileRefundRequest(
       withdrawalCents: withdrawalWindow
         ? withdrawalTermsFor(charge, facts, subscriptionPayment).refundCents
         : null,
-      unused: isUnused(charge, facts.credits),
+      owedOnWithdrawalCents: withdrawalWindow
+        ? statutoryWithdrawalCents(charge, facts, subscriptionPayment)
+        : null,
+      unused: isUnused(charge, facts, subscriptionPayment),
       priorDiscretionaryRefunds: await countDiscretionaryRefunds(tx, input.userId),
       now,
     });
@@ -849,14 +1138,18 @@ export async function fileRefundRequest(
 
 export async function listPendingRefundRequests(
   db: DatabaseAdapter,
-): Promise<OperatorRefundRequestView[]> {
+  now: Date = new Date(),
+): Promise<PendingRefundRequestView[]> {
   const rows = await db.query<RefundRequestRow>(
     `select ${REQUEST_COLUMNS} from public.billing_refund_requests
       where status = 'pending'
       order by created_at asc
       limit ${OPERATOR_LIST_LIMIT}`,
   );
-  return rows.map(toOperatorRequestView);
+  return rows.map((row) => ({
+    ...toOperatorRequestView(row),
+    statutory: statutoryTermsOf(row, now),
+  }));
 }
 
 async function customerOfLookup(query: string): Promise<string | null> {
@@ -891,7 +1184,7 @@ export async function lookupAccountBilling(
   db: DatabaseAdapter,
   rawQuery: string,
   now: Date = new Date(),
-): Promise<OperatorAccountBilling | null> {
+): Promise<OperatorAccountBillingView | null> {
   const profile = await resolveOperatorQuery(db, rawQuery.trim());
   if (!profile) return null;
 
@@ -908,7 +1201,9 @@ export async function lookupAccountBilling(
       ? subscription.stripe_customer_id
       : null;
 
-  const charges = customerId ? await listRefundableCharges(db, profile.id, customerId, now) : [];
+  const charges = customerId
+    ? await readOperatorRefundableCharges(db, profile.id, customerId, now)
+    : [];
   const requests = await db.query<RefundRequestRow>(
     `select ${REQUEST_COLUMNS} from public.billing_refund_requests
       where user_id = $1 order by created_at desc limit ${OPERATOR_LIST_LIMIT}`,
@@ -945,6 +1240,7 @@ export interface OperatorRefundInput {
   requestId: string | null;
   endPlan: boolean;
   idempotencyKey: string;
+  statutoryOverrideReason?: string | null;
 }
 
 export interface OperatorRefundResult {
@@ -961,15 +1257,21 @@ async function readPendingRequest(
   db: DatabaseAdapter,
   requestId: string,
   chargeId?: string,
-): Promise<{ userId: string; assessment: RefundAssessment; assessedCents: number | null }> {
-  const [pending] = await db.query<{
-    user_id: string;
-    charge_id: string;
-    status: string;
-    assessment: RefundAssessment;
-    assessed_refund_cents: string | number | null;
-  }>(
-    `select user_id, charge_id, status, assessment, assessed_refund_cents
+): Promise<{
+  userId: string;
+  assessment: RefundAssessment;
+  assessedCents: number | null;
+  statutory: StatutoryWithdrawalTerms | null;
+}> {
+  const [pending] = await db.query<
+    StatutoryRequestFacts & {
+      user_id: string;
+      status: string;
+      assessment: RefundAssessment;
+    }
+  >(
+    `select user_id, charge_id, status, assessment, assessed_refund_cents,
+            charge_amount_cents, reason, billing_country, charge_created_at, created_at
        from public.billing_refund_requests
       where id = $1`,
     [requestId],
@@ -985,6 +1287,61 @@ async function readPendingRequest(
     userId: pending.user_id,
     assessment: pending.assessment,
     assessedCents: numberOrNull(pending.assessed_refund_cents),
+    statutory: statutoryTermsOf(pending, new Date()),
+  };
+}
+
+/** What an operator refund would move and who it moves it to, read from the payment, never from the client. */
+export interface OperatorRefundExposure {
+  currency: string;
+  /** In the smallest unit of `currency`; zero or less when nothing is left to refund. */
+  minorUnits: number;
+  /** The account the money goes to, or null when no account owns the payment. */
+  targetUserId: string | null;
+}
+
+/**
+ * The amount and the account of a refund before it is issued, for the staff
+ * limits. An omitted amount is the whole refundable balance. A charge refund
+ * reads the payment from the provider and finds its owner by the customer
+ * reference; a request refund reads the request, which names both.
+ */
+export async function resolveOperatorRefundExposure(
+  db: DatabaseAdapter,
+  input:
+    | { kind: 'charge'; chargeId: string; amountCents: number | null }
+    | { kind: 'request'; requestId: string; amountCents: number | null },
+): Promise<OperatorRefundExposure> {
+  if (input.kind === 'charge') {
+    const charge = await retrieveStripeCharge(input.chargeId);
+    if (!charge) throw new RefundRequestRefusal('No payment has that charge id.', 404);
+    const [owner] = charge.customerReference
+      ? await db.query<{ user_id: string }>(
+          'select id as user_id from public.profiles where stripe_customer_id = $1 limit 1',
+          [charge.customerReference],
+        )
+      : [];
+    return {
+      currency: charge.amount.currency,
+      minorUnits: input.amountCents ?? Math.max(0, refundableCentsOf(charge)),
+      targetUserId: owner?.user_id ?? null,
+    };
+  }
+  const [row] = await db.query<{
+    user_id: string;
+    charge_amount_cents: number | string;
+    charge_currency: string;
+  }>(
+    `select user_id, charge_amount_cents, charge_currency
+       from public.billing_refund_requests
+      where id = $1`,
+    [input.requestId],
+  );
+  if (!row) throw new RefundRequestRefusal('That refund request does not exist.', 404);
+  return {
+    currency: row.charge_currency,
+    minorUnits: input.amountCents ?? Number(row.charge_amount_cents),
+    targetUserId: row.user_id,
   };
 }
 
@@ -1023,6 +1380,13 @@ export async function issueOperatorRefund(
     if (amountCents < Math.min(statutoryFloor, refundable)) {
       throw new RefundRequestRefusal(
         `This is a statutory withdrawal, so the refund must be at least ${statutoryFloor} in the smallest currency unit.`,
+        400,
+      );
+    }
+    const owed = pending?.statutory ? Math.min(pending.statutory.floorCents, refundable) : 0;
+    if (amountCents < owed && !input.statutoryOverrideReason?.trim()) {
+      throw new RefundRequestRefusal(
+        `This is a 14-day withdrawal, which is owed at least ${owed} in the smallest currency unit. Refund that much, or give an override reason for paying less.`,
         400,
       );
     }
@@ -1151,11 +1515,23 @@ export async function recordStoreRefund(
 
 export async function declineRefundRequest(
   db: DatabaseAdapter,
-  input: { operatorUserId: string; requestId: string; note: string },
+  input: {
+    operatorUserId: string;
+    requestId: string;
+    note: string;
+    statutoryOverrideReason?: string | null;
+  },
 ): Promise<OperatorRefundDecision> {
   const decided = await db.transaction(async (tx) => {
     const locked = await lockRefundRequest(tx, input.requestId);
     if (!locked || locked.status !== 'pending') return null;
+    const statutory = statutoryTermsOf(locked, new Date());
+    if (statutory && statutory.floorCents > 0 && !input.statutoryOverrideReason?.trim()) {
+      throw new RefundRequestRefusal(
+        'This is a 14-day withdrawal with an amount owed, so declining it needs an override reason.',
+        400,
+      );
+    }
     if (!refundingStoreOf(locked.charge_id)) {
       const { active } = await findStripeRefundsForRequest(locked.charge_id, locked.id);
       if (active) {

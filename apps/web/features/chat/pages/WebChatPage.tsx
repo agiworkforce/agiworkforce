@@ -455,6 +455,7 @@ import {
 } from '../lib/pendingEdit';
 import { runReplacingSend } from '../lib/replacingSend';
 import {
+  isBareChatLeftByRoute,
   isConversationListPending,
   isConversationRoutePending,
   isStaleActiveConversation,
@@ -1831,6 +1832,16 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
    * A's Stop button in B's composer.
    */
   const displayedConversationId = urlConversationId ?? bareChatSessionId;
+  const previousUrlConversationIdRef = useRef(urlConversationId);
+  useEffect(() => {
+    const previousUrlConversationId = previousUrlConversationIdRef.current;
+    previousUrlConversationIdRef.current = urlConversationId;
+    if (
+      isBareChatLeftByRoute({ previousUrlConversationId, urlConversationId, bareChatSessionId })
+    ) {
+      setBareChatSessionId(null);
+    }
+  }, [urlConversationId, bareChatSessionId]);
   const threadAgent = useAgentForThread(compact ? null : displayedConversationId);
   useEffect(() => {
     if (!threadAgent && agentPanelOpen) setAgentPanelOpen(false);
@@ -2010,6 +2021,7 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
   const unavailableModelNotice = (
     <UnavailableModelNotice
       substitution={modelSubstitution}
+      onUseSuccessor={(modelId) => void handleConversationModelChange(modelId)}
       onDismiss={() => setModelSubstitution(null)}
     />
   );
@@ -2262,8 +2274,8 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
     if (hydratedConversationModelRef.current === hydrationKey) return;
     hydratedConversationModelRef.current = hydrationKey;
     selectWithoutPicking(() => setSelectedModelId(resolveSelectableModelId(persistedModel)));
-    setModelSubstitution(describeModelSubstitution(persistedModel));
-  }, [displayedConversation?.model, displayedConversationId, setSelectedModelId]);
+    setModelSubstitution(describeModelSubstitution(persistedModel, subscriptionTier));
+  }, [displayedConversation?.model, displayedConversationId, setSelectedModelId, subscriptionTier]);
   useNewChatDefaultModel(displayedConversationId ?? null);
 
   const projectDefaultModelAppliedRef = useRef<string | null>(null);
@@ -6299,6 +6311,7 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
                 approvedSteps: approvedResearchSteps(research.steps),
                 ...(research.runConfig ? { deliverable: research.runConfig.deliverable } : {}),
                 ...(guidance ? { guidance } : {}),
+                ...(research.runId ? { runId: research.runId } : {}),
               },
               ...(research.runConfig ? { researchSources: research.runConfig.sources } : {}),
               ...replacing,
@@ -6597,6 +6610,7 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
                 steps: [],
                 approvedSteps: [],
                 guidance: options?.answers ?? '',
+                ...(research.runId ? { runId: research.runId } : {}),
               },
               ...replacing,
             }),
@@ -6643,6 +6657,7 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
               approvedSteps: approved,
               ...(options?.deliverable ? { deliverable: options.deliverable } : {}),
               ...(options?.answers ? { guidance: options.answers } : {}),
+              ...(research.runId ? { runId: research.runId } : {}),
             },
             ...(options &&
             (options.files ||
@@ -7307,9 +7322,10 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
       planTier={subscriptionTier}
       onUpgrade={() => handleOpenUpgradeDialog()}
       onOpenConversation={(conversationId) => router.push(conversationHref(conversationId))}
-      onStartTemporaryChat={(draft) => {
+      onStartNewChat={(draft) => {
+        const temporary = temporaryChatActive;
         handleNewChat();
-        useChatStore.getState().setPendingTemporaryChat(true);
+        if (temporary) useChatStore.getState().setPendingTemporaryChat(true);
         if (draft) setComposerPrefill(draft);
       }}
     />

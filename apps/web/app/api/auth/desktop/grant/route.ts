@@ -4,6 +4,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 
 import { getClerkAuthUser } from '@/lib/api-auth';
+import { readSessionStarts } from '@/lib/auth/session-age';
 import { handleCorsPreflightRequest } from '@/lib/cors';
 import { requireCsrfToken } from '@/lib/csrf';
 import { createError } from '@/lib/errors';
@@ -11,6 +12,7 @@ import { withErrorHandler } from '@/lib/error-handler';
 import { withRateLimit } from '@/lib/rate-limit';
 import { recordAuditEvent } from '@/lib/security-audit';
 import { createDesktopSignInGrant, isDesktopSignInChallenge } from '@/lib/server/desktop-sign-in';
+import { getIdentityProvider } from '@/lib/server/identity';
 
 const GrantSchema = z.object({
   challenge: z.string().refine(isDesktopSignInChallenge, 'Invalid sign-in challenge'),
@@ -39,7 +41,28 @@ async function handleDesktopSignInGrant(request: NextRequest): Promise<NextRespo
     throw createError.validation('Invalid request body', parsed.error);
   }
 
-  const code = await createDesktopSignInGrant(authUser.userId, parsed.data.challenge);
+  // The desktop session inherits this session's lifetime, so a grant is made
+  // only when that lifetime is known; recording none would restart it.
+  const sessionId = authUser.sessionIdentity?.sessionId;
+  if (!authUser.sessionIdentity || !sessionId) {
+    throw createError.forbidden('Signing in the desktop app requires an interactive sign-in.');
+  }
+  const starts = await readSessionStarts(
+    getIdentityProvider(),
+    sessionId,
+    authUser.sessionIdentity.subject,
+  );
+  if (!starts) {
+    throw createError.serviceUnavailable(
+      'The desktop app could not be signed in just now. Try again in a moment.',
+    );
+  }
+
+  const code = await createDesktopSignInGrant(
+    authUser.userId,
+    parsed.data.challenge,
+    starts.effectiveStartedAt,
+  );
 
   await recordAuditEvent({
     userId: authUser.userId,

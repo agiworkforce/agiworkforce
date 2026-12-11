@@ -61,6 +61,26 @@ describe('presigned upload binding', () => {
     );
     expect(() => bindPresignedUpload(presignInput(PRESIGNED_URL_MAX_TTL_SECONDS))).not.toThrow();
   });
+
+  it('refuses to sign an upload type that is a comma list or not one media type', () => {
+    for (const contentType of [
+      'text/plain,text/html',
+      'image/png;a=b,text/html',
+      'image/png, text/html',
+      'octet-stream',
+      'image/png\r\nx-injected: 1',
+    ]) {
+      expect(() => bindPresignedUpload({ ...presignInput(TTL_SECONDS), contentType })).toThrow(
+        'single valid content type',
+      );
+    }
+    expect(
+      bindPresignedUpload({
+        ...presignInput(TTL_SECONDS),
+        contentType: 'text/plain; charset=utf-8',
+      }).contentType,
+    ).toBe('text/plain; charset=utf-8');
+  });
 });
 
 const DOWNLOAD_CONTENT_TYPE = 'application/octet-stream';

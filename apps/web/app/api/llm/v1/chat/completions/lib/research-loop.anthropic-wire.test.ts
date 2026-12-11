@@ -77,6 +77,14 @@ import {
 import { runResearchLoop, type ResearchRunReport } from './research-loop';
 import { urlFetchToolDef } from '@/lib/url-fetch/url-fetch-tool';
 import type { ProcessedRequest } from './request-processor';
+import { TEST_KILL_SWITCH_SUBJECT } from './__fixtures__/kill-switch-subject';
+type CapabilityGateModule = typeof import('@/lib/feature-flags/capability-gate');
+
+// No operator switch is defined here; the store read is kept off the stubbed network.
+vi.mock('@/lib/feature-flags/capability-gate', async (importOriginal) => ({
+  ...(await importOriginal<CapabilityGateModule>()),
+  assertCapabilityAvailable: vi.fn(async () => undefined),
+}));
 
 const ANTHROPIC_CHAT_MODEL = requireProviderDefaultModel('anthropic');
 const streamMock = vi.mocked(buildToolLoopStream);
@@ -232,6 +240,7 @@ function makeProcessed(): ProcessedRequest {
         },
       ],
     },
+    killSwitchSubject: TEST_KILL_SWITCH_SUBJECT,
   } as unknown as ProcessedRequest;
 }
 

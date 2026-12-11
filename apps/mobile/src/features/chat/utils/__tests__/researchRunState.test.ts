@@ -262,6 +262,37 @@ describe('researchResumePayload', () => {
   });
 });
 
+describe('the Deep Research run id', () => {
+  const RUN_ID = '11111111-1111-4111-8111-111111111111';
+
+  it('keeps the id the plan event carried and sends it back on a resume', () => {
+    const state = reduce([
+      {
+        x_research_plan: {
+          run_id: RUN_ID,
+          steps: [{ id: 's1', type: 'search', description: 'One', status: 'pending' }],
+        },
+      } as StreamDelta,
+    ]);
+
+    expect(state?.runId).toBe(RUN_ID);
+    expect(researchResumePayload(state!).runId).toBe(RUN_ID);
+  });
+
+  it('takes the newest id when a continuation hands out a fresh one', () => {
+    const state = reduce([
+      { x_research_plan: { run_id: RUN_ID } } as StreamDelta,
+      { x_research_plan: { run_id: 'fresh-run-id' } } as StreamDelta,
+    ]);
+
+    expect(state?.runId).toBe('fresh-run-id');
+  });
+
+  it('sends no id for a run that never had one', () => {
+    expect(researchResumePayload({ phase: 'interrupted' }).runId).toBeUndefined();
+  });
+});
+
 describe('research deliverable continuity', () => {
   const plan = {
     steps: [{ id: 's1', type: 'search', description: 'One', status: 'pending' }],

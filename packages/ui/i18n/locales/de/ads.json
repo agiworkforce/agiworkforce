@@ -1,0 +1,81 @@
+{
+  "label": "Gesponsert",
+  "regionLabel": "Gesponsert von {{advertiser}}",
+  "close": "Schließen",
+  "cancel": "Abbrechen",
+  "menu": {
+    "label": "Anzeigenoptionen",
+    "hide": "Anzeige ausblenden",
+    "report": "Anzeige melden",
+    "why": "Warum diese Anzeige",
+    "ask": "Zu dieser Anzeige fragen",
+    "controls": "Anzeigeneinstellungen"
+  },
+  "hidden": {
+    "notice": "Anzeige ausgeblendet.",
+    "undo": "Rückgängig"
+  },
+  "report": {
+    "title": "Warum melden Sie diese Anzeige?",
+    "thanks": "Danke, wir prüfen diese Anzeige.",
+    "reasons": {
+      "misleading": "Sie ist irreführend",
+      "offensive": "Sie ist anstößig",
+      "irrelevant": "Sie ist für mich nicht relevant",
+      "sensitive_topic": "Es geht um ein sensibles Thema",
+      "repetitive": "Ich sehe sie zu oft",
+      "other": "Etwas anderes"
+    }
+  },
+  "why": {
+    "title": "Warum diese Anzeige",
+    "matched": "Passendes Thema: {{topic}}",
+    "neverChangesAnswers": "Anzeigen ändern nie Ihre Antworten."
+  },
+  "topics": {
+    "software": "Software",
+    "developer_tools": "Entwicklertools",
+    "productivity": "Produktivität",
+    "writing": "Schreiben",
+    "learning": "Lernen",
+    "travel": "Reisen",
+    "food_and_drink": "Essen und Trinken",
+    "home": "Zuhause",
+    "electronics": "Elektronik",
+    "entertainment": "Unterhaltung"
+  },
+  "askDraft": "Erzählen Sie mir mehr über „{{title}}“ von {{advertiser}}.",
+  "controls": {
+    "title": "Anzeigeneinstellungen",
+    "intro": "Anzeigen sind von Ihren Antworten getrennt und ändern sie nie.",
+    "history": {
+      "title": "Anzeigen der letzten 30 Tage",
+      "empty": "In den letzten 30 Tagen wurden keine Anzeigen gezeigt."
+    },
+    "hiddenAds": {
+      "title": "Ausgeblendete Anzeigen",
+      "empty": "Sie haben keine Anzeigen ausgeblendet.",
+      "unhide": "Einblenden",
+      "unhideLabel": "{{title}} einblenden"
+    },
+    "topics": {
+      "title": "Themen",
+      "description": "Blenden Sie Themen aus, zu denen Sie keine Anzeigen möchten.",
+      "hide": "Ausblenden",
+      "show": "Einblenden",
+      "hideLabel": "Anzeigen zu {{topic}} ausblenden",
+      "showLabel": "Anzeigen zu {{topic}} einblenden",
+      "hiddenState": "Ausgeblendet"
+    },
+    "delete": {
+      "action": "Anzeigendaten löschen",
+      "confirmTitle": "Ihre Anzeigendaten löschen?",
+      "confirmBody": "Ihr Anzeigenverlauf, ausgeblendete Anzeigen und ausgeblendete Themen werden dauerhaft gelöscht. Das lässt sich nicht rückgängig machen.",
+      "confirmAction": "Anzeigendaten löschen",
+      "done": "Ihre Anzeigendaten wurden gelöscht."
+    },
+    "loadError": "Die Anzeigeneinstellungen konnten nicht geladen werden.",
+    "saveError": "Die Änderung konnte nicht gespeichert werden.",
+    "deleteError": "Ihre Anzeigendaten konnten nicht gelöscht werden."
+  }
+}

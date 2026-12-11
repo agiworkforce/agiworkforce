@@ -41,9 +41,11 @@ vi.mock('@/lib/mcp-tool-executor', async () => {
 
 import { runToolLoop } from './tool-loop';
 import type { ProcessedRequest } from './request-processor';
+import { TEST_KILL_SWITCH_SUBJECT } from './__fixtures__/kill-switch-subject';
 
 function makeProcessed(): ProcessedRequest {
   return {
+    killSwitchSubject: TEST_KILL_SWITCH_SUBJECT,
     chatSurface: 'web' as const,
     requestId: 'req-1',
     chatRequest: { model: 'gpt-test', messages: [], stream: true } as never,

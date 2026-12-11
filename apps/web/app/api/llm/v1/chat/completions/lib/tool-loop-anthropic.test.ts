@@ -63,6 +63,7 @@ import { logger } from '@/lib/logger';
 import { ServerSentEventDecoder, SSE_DONE_DATA } from '@agiworkforce/client-runtime';
 import type { WebMcpToolDef } from '@/lib/mcp-tool-executor';
 import type { ProcessedRequest } from './request-processor';
+import { TEST_KILL_SWITCH_SUBJECT } from './__fixtures__/kill-switch-subject';
 
 const ANTHROPIC_MODEL = requireProviderDefaultModel('anthropic');
 
@@ -85,6 +86,7 @@ function fakeAdapterStream(chunks: unknown[]) {
 
 function makeProcessed(): ProcessedRequest {
   return {
+    killSwitchSubject: TEST_KILL_SWITCH_SUBJECT,
     chatSurface: 'web' as const,
     requestId: 'req-anthropic-1',
     chatRequest: { model: ANTHROPIC_MODEL, messages: [], stream: true } as never,

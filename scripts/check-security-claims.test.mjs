@@ -391,3 +391,58 @@ test('a symbol reference into a workflow or a shell script must be in its code, 
     'claim deny-is-enforced: implementing file ".github/workflows/release.yml" no longer contains "RELEASE_SIGNING_KEY"',
   ]);
 });
+
+test('a Rust test proof is a test function that asserts, not a name in a comment or a string', () => {
+  const RUST_TEST = 'crates/gate/src/lib.rs';
+  const NAME = 'denies_by_default';
+  const rustProofFailures = (body) =>
+    failuresFor((state) => {
+      state.index.claims[2].proof = [{ kind: 'test', file: RUST_TEST, name: NAME }];
+      state.sources = { [RUST_TEST]: body };
+    }).filter((failure) => failure.includes(NAME));
+  for (const body of [
+    '#[test]\nfn denies_by_default() {\n    assert_eq!(resolve_gate(), "deny");\n}\n',
+    [
+      '#[cfg(unix)]',
+      '#[tokio::test(flavor = "multi_thread")]',
+      'async fn denies_by_default() {',
+      '    let brace = "}";',
+      "    let quote = '\"';",
+      '    let raw = r#"} // "#;',
+      '    assert!(resolve_gate().is_deny(), "{brace}{quote}{raw}");',
+      '}',
+      '',
+    ].join('\n'),
+  ]) {
+    assert.deepEqual(rustProofFailures(body), [], body);
+  }
+  for (const [body, message] of [
+    [
+      '// #[test]\n// fn denies_by_default() { assert!(resolve_gate().is_deny()); }\n',
+      'no longer exists',
+    ],
+    [
+      '/// #[test] fn denies_by_default\n/* #[test]\nfn denies_by_default() { assert!(resolve_gate().is_deny()); } */\n',
+      'no longer exists',
+    ],
+    ['fn denies_by_default() {\n    assert!(resolve_gate().is_deny());\n}\n', 'no longer exists'],
+    [
+      'const SOURCE: &str = r#"#[test] fn denies_by_default() { assert!(resolve_gate().is_deny()); }"#;\n',
+      'no longer exists',
+    ],
+    [
+      '#[test]\nfn denies_by_default() {\n    let _ = resolve_gate();\n    // assert!(resolve_gate().is_deny());\n}\n',
+      'asserts nothing',
+    ],
+    [
+      '#[test]\nfn denies_by_default() {\n    let _ = "assert!(resolve_gate().is_deny())";\n}\n#[test]\nfn other() {\n    assert!(resolve_gate().is_deny());\n}\n',
+      'asserts nothing',
+    ],
+  ]) {
+    const failures = rustProofFailures(body);
+    assert.ok(
+      failures.some((failure) => failure.includes(message)),
+      `${body}: ${failures.join('\n')}`,
+    );
+  }
+});

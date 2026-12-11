@@ -23,6 +23,7 @@ import { addRouteLaneHeader } from '@/lib/services/free-lane/plan';
 import { addWorkModeHeaders } from './turn-work-mode';
 import { FREE_LANE_RECOVERY } from '@/lib/services/free-lane/stage';
 import { describeSecretRedactionNotice } from '@agiworkforce/cloud-contracts';
+import { addContextWindowNoticeHeader } from '@agiworkforce/cloud-contracts';
 import {
   observeFreeLaneSettlement,
   recordRouteOutcome,
@@ -354,6 +355,7 @@ export async function buildNonStreamResponse(
     await persistAssistantTurn({
       processed,
       userId,
+      recordAdTurnFacts: 'json',
       snapshot: {
         content: llmResponse.content ?? '',
         model: llmResponse.model,
@@ -382,6 +384,7 @@ export async function buildNonStreamResponse(
   };
   addRouteLaneHeader(responseHeaders, processed);
   addWorkModeHeaders(responseHeaders, processed);
+  addContextWindowNoticeHeader(responseHeaders, processed);
   if (quotaWarningHeader) {
     responseHeaders['X-Quota-Warning'] = quotaWarningHeader;
   }
@@ -484,7 +487,7 @@ export function buildUpstreamErrorResponse(
   userId: string,
   requestId: string,
   context: 'streaming' | 'non-streaming',
-  served: { isolatedCredential?: boolean } = {},
+  served: { isolatedCredential?: boolean; zeroDataRetentionOnly?: boolean } = {},
 ): NextResponse {
   const errorMessage = error instanceof Error ? error.message : `${context} request failed`;
   const classified = classifyError(error);
@@ -514,7 +517,9 @@ export function buildUpstreamErrorResponse(
   });
 
   try {
-    const outcomeClass = routeOutcomeClassForError(error, classified);
+    const outcomeClass = routeOutcomeClassForError(error, classified, {
+      zeroDataRetentionOnly: served.zeroDataRetentionOnly,
+    });
     if (outcomeClass && served.isolatedCredential !== true) {
       void recordRouteOutcome(
         buildServingRouteId(provider, model),

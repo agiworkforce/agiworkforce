@@ -28,6 +28,7 @@ import {
   MANAGED_CLOUD_SCHEDULE_TEMPLATES,
   describeScheduleRunTiming,
   getScheduleActionAvailability,
+  managedCloudScheduleRunApproval,
   managedCloudScheduleShareUrlPath,
   type ManagedCloudScheduleTemplate,
   type ManagedCloudScheduleRecentRun,
@@ -863,7 +864,7 @@ function AuthenticatedDesktopCloudSchedules({
       const resolved = await api.resolveRunApproval(
         schedule.id,
         run.id,
-        { decision, toolCallIds: pending.toolCalls.map((call) => call.id) },
+        managedCloudScheduleRunApproval(pending, decision),
         signal,
       );
       assertRequestActive(signal);

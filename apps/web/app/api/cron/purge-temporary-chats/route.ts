@@ -1,6 +1,7 @@
 import 'server-only';
 
 import { NextRequest, NextResponse } from 'next/server';
+import { runAdsRetention, type AdsRetentionResult } from '@/lib/ads/retention';
 import { logger } from '@/lib/logger';
 import { verifyCronRequest } from '@/lib/server/cron-auth';
 import { getNeonDb } from '@/lib/server/neon-db';
@@ -22,6 +23,8 @@ const PURGE_BATCH = 500;
 const MAX_BATCHES = 200;
 const PURGE_BUDGET_MS = 240_000;
 const RETENTION_DAYS = 30;
+/** The ads sweep has its own small budget, so a chat backlog can never starve it. */
+const ADS_RETENTION_BUDGET_MS = 30_000;
 const SETTLED_IMAGE_JOB = `job.status = any (array['completed', 'failed', 'canceled'])
   and coalesce(job.billing_settlement_status, 'succeeded') <> 'pending'`;
 const SETTLED_VIDEO_JOB = `job.status = any (array['completed', 'failed', 'outcome_unknown'])
@@ -35,6 +38,23 @@ export async function GET(request: NextRequest) {
 
   const startedAtMs = Date.now();
   const db = getNeonDb();
+
+  // Per-user ads rows age out at the same 30 days as temporary chats, so the
+  // sweep rides this job instead of adding a cron. It runs first, in its own
+  // failure handling, and no ads switch gates it: data still ages out after a
+  // kill. A failure here never stops the chat purge below, and the reverse.
+  const ads = await runAdsRetention(db, { budgetMs: ADS_RETENTION_BUDGET_MS }).catch(
+    (error: unknown): AdsRetentionResult | null => {
+      logger.error(
+        {
+          event: 'ads_retention_failed',
+          errorKind: error instanceof Error ? error.name : 'unknown',
+        },
+        '[ads] the ads retention step failed',
+      );
+      return null;
+    },
+  );
 
   let purged = 0;
   let remaining = false;
@@ -157,6 +177,7 @@ export async function GET(request: NextRequest) {
       heldChats,
       heldAttachments,
       remaining,
+      ads,
     });
   } catch (error) {
     logger.error(

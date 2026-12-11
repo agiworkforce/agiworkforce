@@ -905,15 +905,14 @@ mod tests {
 
     #[test]
     fn test_infer_provider_perplexity_models() {
-        // The catalog keeps Perplexity's search models as a disabled integration: the
-        // rows stay listed with availability unavailable, and none may be offered for
-        // routing.
+        // Perplexity is a disabled integration: its chat API ended and its rows were
+        // retired with it, so the catalog may list none. Any row it does list must
+        // stay unservable and still resolve to its provider.
         let router = LLMRouter::new();
         let listed: Vec<_> = crate::core::llm::models_config::get_all_model_entries()
             .values()
             .filter(|entry| entry.provider == Provider::Perplexity.as_string())
             .collect();
-        assert!(!listed.is_empty(), "the catalog keeps the disabled rows");
         for entry in listed {
             assert!(!entry.is_servable(), "{} must not be servable", entry.id);
             assert_eq!(

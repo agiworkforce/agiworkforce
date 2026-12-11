@@ -3060,7 +3060,7 @@
  },
  {
   "page": "SYS-connectors-plugins-and-skills",
-  "fact": "skills-lock.json lists 113 skills (64 product, 49 developer). Only product skills reach customers through the managed skill catalog.",
+  "fact": "skills-lock.json lists 114 skills (64 product, 50 developer), counted 2026-12-07. Only product skills reach customers through the managed skill catalog.",
   "basis": "code",
   "evidence": [
    "skills-lock.json",

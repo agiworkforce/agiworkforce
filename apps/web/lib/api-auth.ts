@@ -25,8 +25,11 @@ import { accountAccessDecision, type AccountStatus } from '@/lib/auth/account-st
 import { readAccountStatus } from '@/lib/auth/account-lifecycle';
 import {
   endSessionPastAbsoluteLifetime,
+  endSessionPastIdleLimit,
   isSessionPastAbsoluteLifetime,
+  isSessionPastPickedIdleLimit,
 } from '@/lib/auth/session-age';
+import { getKeyValueStore } from '@/lib/server/key-value';
 import { resolveOrgMembershipForOrganization } from '@/lib/services/org-sharing-service';
 import { resolveActiveOrganizationId } from '@/lib/services/active-workspace-service';
 import { assertTenantNotLockedDown } from '@/lib/feature-flags/tenant-lockdown';
@@ -156,7 +159,8 @@ export function isAccountUnavailableError(error: unknown): error is AppError {
 /**
  * A workspace locked down during an incident reaches no route. Resolution
  * failures answer "not locked", which is the contract tenant-lockdown.ts states:
- * the switch can only ever take something down deliberately.
+ * the switch can only ever take something down deliberately, so a flag-store or
+ * lookup outage must not take every account down. Each failure is logged.
  */
 async function assertWorkspaceNotLockedDown(userId: string, request?: NextRequest): Promise<void> {
   let organizationId: string | null = null;
@@ -165,7 +169,14 @@ async function assertWorkspaceNotLockedDown(userId: string, request?: NextReques
       resolveActiveOrganizationId(getNeonDb(), userId, request),
       ACCOUNT_STATUS_DEADLINE_MS,
     );
-    if (resolved !== DEADLINE_EXCEEDED) organizationId = resolved;
+    if (resolved === DEADLINE_EXCEEDED) {
+      logger.warn(
+        { userId },
+        `workspace lookup for the lockdown gate exceeded ${ACCOUNT_STATUS_DEADLINE_MS}ms; not locked`,
+      );
+    } else {
+      organizationId = resolved;
+    }
   } catch (error) {
     logger.warn({ error, userId }, 'workspace lookup for the lockdown gate failed; not locked');
   }
@@ -183,6 +194,33 @@ async function assertSessionWithinAbsoluteLifetime(
   if (!(await isSessionPastAbsoluteLifetime(identity, sessionId, subject, Date.now()))) return;
 
   await endSessionPastAbsoluteLifetime(identity, sessionId, userId);
+  throw createError.unauthorized();
+}
+
+// The limit a person picked in their security settings, enforced from the server's own record of
+// when the session's page last reported use (`lib/auth/session-age.ts`): the browser timer cannot
+// end a session once its tab is gone. A session whose page never reported is not measured.
+async function assertSessionWithinPickedIdleLimit(
+  userId: string,
+  sessionIdentity: AuthResult['sessionIdentity'],
+): Promise<void> {
+  if (!sessionIdentity?.sessionId) return;
+  const { sessionId } = sessionIdentity;
+  let store: ReturnType<typeof getKeyValueStore> = null;
+  try {
+    store = getKeyValueStore();
+  } catch (error) {
+    logger.warn({ error, userId }, 'shared store unavailable; idle limit not applied');
+  }
+  const idle = await isSessionPastPickedIdleLimit(
+    { db: getNeonDb(), store },
+    userId,
+    sessionId,
+    Date.now(),
+  );
+  if (!idle) return;
+
+  await endSessionPastIdleLimit(getIdentityProvider(), sessionId, userId);
   throw createError.unauthorized();
 }
 
@@ -467,6 +505,7 @@ export async function getClerkAuthUser(
     if (verified) {
       const { auth, principal } = verified;
       await assertSessionWithinAbsoluteLifetime(auth.userId, auth.sessionIdentity);
+      await assertSessionWithinPickedIdleLimit(auth.userId, auth.sessionIdentity);
       const organizationScope = await assertAccountActive(auth.userId, request, options);
       await assertAccountSecurityUnlessVerifying(auth, principal, options, request);
       setTenantScope({ userId: auth.userId });
@@ -509,6 +548,7 @@ export async function getCookieSessionAuthUser(
     const userId = account.accountId;
     const auth = authResultFor(account, sessionId);
     await assertSessionWithinAbsoluteLifetime(userId, auth.sessionIdentity);
+    await assertSessionWithinPickedIdleLimit(userId, auth.sessionIdentity);
     const organizationScope = await assertAccountActive(userId, request, options);
     await assertAccountSecurityUnlessVerifying(
       auth,

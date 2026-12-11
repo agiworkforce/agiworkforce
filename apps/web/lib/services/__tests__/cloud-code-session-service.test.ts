@@ -38,6 +38,7 @@ vi.mock('@/lib/github-app', async (importOriginal) => {
     isGitHubAppConfigured: vi.fn(() => true),
     isGitHubInstallationLinkingAvailable: vi.fn(() => true),
     getInstallationAccessToken: vi.fn(),
+    readPublicRepositoryToken: vi.fn(async () => null),
     getPrDiff: vi.fn(),
     postIssueComment: vi.fn(),
     postPrReview: vi.fn(),
@@ -64,14 +65,26 @@ vi.mock('@/lib/e2b/templates', async (importOriginal) => {
 
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 import { getPlanMaxSandboxes, type CreateCloudCodeSessionInput } from '@agiworkforce/types';
-import { CHAT_COMPLETIONS_FUNCTION_LIMIT_MS } from '@/lib/deadline-policy';
 import { getE2BExecutor } from '@/lib/e2b/runtime';
-import { CLOUD_CODE_SESSION_ROUTE_FUNCTION_LIMIT_MS } from '@/lib/services/cloud-code-turn-budget';
-import { getInstallationAccessToken } from '@/lib/github-app';
+import {
+  CLOUD_CODE_AGENT_TURN_BUDGET_MS,
+  CLOUD_CODE_AGENT_TURN_SANDBOX_HOLD_MS,
+  CLOUD_CODE_ROUTE_FUNCTION_LIMIT_MS,
+  CLOUD_CODE_SESSION_ROUTE_FUNCTION_LIMIT_MS,
+} from '@/lib/services/cloud-code-turn-budget';
+import { getInstallationAccessToken, readPublicRepositoryToken } from '@/lib/github-app';
+import {
+  GITHUB_ACCESS_REVIEW_REQUIRED_REASON,
+  GITHUB_APP_ACCESS_UNAVAILABLE_REASON,
+  GitHubInstallationAccessError,
+} from '@/lib/github-installation-access';
+import { CLOUD_CODE_PROVISIONING_FAILED_MESSAGE } from '@/lib/cloud-code-provisioning';
 import { getUserGithubInstallations } from '@/lib/user-connector-tools';
 import {
+  CLOUD_CODE_RUN_LEASE_MARGIN_SECONDS,
   CLOUD_CODE_RUN_LEASE_SECONDS,
   CloudCodeConflictError,
+  CloudCodeGithubAccessError,
   CloudCodeLimitError,
   CloudCodeUnavailableError,
   CloudCodeValidationError,
@@ -1026,13 +1039,21 @@ describe('cloud code session run lease', () => {
   }
 
   it('outlives the longest turn the platform will let run', () => {
-    // The agent route declares maxDuration = 300, tied to this same limit. The
-    // lease clock starts at claim time, strictly after the request began, so a
-    // TTL above the platform's kill point means a live turn can never lose its
-    // session to a second claimant.
-    expect(CLOUD_CODE_RUN_LEASE_SECONDS * 1_000).toBeGreaterThan(
-      CHAT_COMPLETIONS_FUNCTION_LIMIT_MS,
+    // WEB-CODE-RUN-LEASE-SHORTER-THAN-TURN-01. The agent and approvals routes
+    // declare maxDuration = 800 and the other session routes 600; the agent
+    // turn budget sits under the first. The lease clock starts at claim time,
+    // strictly after the request began, so a TTL past every holder's platform
+    // kill point, plus the margin, means a live turn can never lose its session
+    // to a second claimant such as opening Changes.
+    const longestHolderMs = Math.max(
+      CLOUD_CODE_ROUTE_FUNCTION_LIMIT_MS,
+      CLOUD_CODE_SESSION_ROUTE_FUNCTION_LIMIT_MS,
+      CLOUD_CODE_AGENT_TURN_SANDBOX_HOLD_MS,
     );
+    expect(CLOUD_CODE_RUN_LEASE_SECONDS * 1_000).toBeGreaterThanOrEqual(
+      longestHolderMs + CLOUD_CODE_RUN_LEASE_MARGIN_SECONDS * 1_000,
+    );
+    expect(CLOUD_CODE_AGENT_TURN_BUDGET_MS).toBeLessThan(CLOUD_CODE_RUN_LEASE_SECONDS * 1_000);
   });
 
   it('records a bounded lease when a run claims a ready session', async () => {
@@ -1302,6 +1323,272 @@ describe('cloud code session GitHub App credentials', () => {
     const call = executor.git.clone.mock.calls[0]![0] as Record<string, unknown>;
     expect(call['username']).toBeUndefined();
     expect(call['password']).toBeUndefined();
+  });
+
+  it('clones another owner’s repository anonymously when the user has one installation', async () => {
+    // A single linked installation covers only its own account's repositories, so a
+    // public repository pasted by URL must not be judged against it and refused.
+    const db = createFakeDb();
+    const executor = gitExecutor();
+    vi.mocked(getE2BExecutor).mockResolvedValue(
+      executor as unknown as Awaited<ReturnType<typeof getE2BExecutor>>,
+    );
+    vi.mocked(getUserGithubInstallations).mockResolvedValue([
+      {
+        installationId: 42,
+        login: 'acme',
+        verifiedRepositories: ['acme/widgets'],
+        writableRepositories: null,
+      },
+    ]);
+    const input = {
+      ...repoInput(2),
+      repositoryUrl: 'https://github.com/octocat/hello-world',
+    } as CreateCloudCodeSessionInput;
+
+    await createCloudCodeSession(db, OWNER, input, PLAN_TIER);
+
+    expect(getInstallationAccessToken).not.toHaveBeenCalled();
+    const call = executor.git.clone.mock.calls[0]![0] as Record<string, unknown>;
+    expect(call['url']).toBe('https://github.com/octocat/hello-world.git');
+    expect(call['username']).toBeUndefined();
+    expect(call['password']).toBeUndefined();
+  });
+
+  it('uses the installation that proved access to the repository when its login differs', async () => {
+    const db = createFakeDb();
+    const executor = gitExecutor();
+    vi.mocked(getE2BExecutor).mockResolvedValue(
+      executor as unknown as Awaited<ReturnType<typeof getE2BExecutor>>,
+    );
+    vi.mocked(getUserGithubInstallations).mockResolvedValue([
+      {
+        installationId: 42,
+        login: 'acme-old-name',
+        verifiedRepositories: ['acme/widgets'],
+        writableRepositories: null,
+      },
+    ]);
+    vi.mocked(getInstallationAccessToken).mockResolvedValue('installation-token');
+
+    await createCloudCodeSession(db, OWNER, repoInput(3), PLAN_TIER);
+
+    expect(getInstallationAccessToken).toHaveBeenCalledWith(42, {
+      repositories: ['widgets'],
+      permissions: { contents: 'read' },
+    });
+  });
+});
+
+describe('a clone credential GitHub refuses', () => {
+  const INSTALLATION = {
+    installationId: 42,
+    login: 'acme',
+    verifiedRepositories: ['acme/widgets'],
+    writableRepositories: null,
+  };
+
+  beforeEach(() => {
+    vi.mocked(getUserGithubInstallations).mockResolvedValue([INSTALLATION]);
+    vi.mocked(readPublicRepositoryToken).mockReset().mockResolvedValue(null);
+  });
+
+  function refusal() {
+    return new GitHubInstallationAccessError(422, 'token', {
+      message: 'The permissions requested are not granted to this installation.',
+    });
+  }
+
+  it('is answered before a sandbox or a session row exists, with the access the reader can fix', async () => {
+    const db = createFakeDb();
+    vi.mocked(getInstallationAccessToken).mockRejectedValue(refusal());
+    vi.mocked(getE2BExecutor).mockClear();
+
+    const failure = await createCloudCodeSession(db, OWNER, repoInput(0), PLAN_TIER).catch(
+      (error: unknown) => error,
+    );
+
+    expect(failure).toBeInstanceOf(CloudCodeGithubAccessError);
+    expect((failure as CloudCodeGithubAccessError).message).toBe(
+      "GitHub has not given AGI access to read widgets. Review the AGI app's access on GitHub.",
+    );
+    expect((failure as CloudCodeGithubAccessError).reason).toBe(
+      GITHUB_ACCESS_REVIEW_REQUIRED_REASON,
+    );
+    expect(db.rows).toHaveLength(0);
+    expect(getE2BExecutor).not.toHaveBeenCalled();
+  });
+
+  function appLacksContents() {
+    return new GitHubInstallationAccessError(422, 'token', {
+      message: 'The permissions requested are not granted to this installation.',
+      permissionGap: 'app',
+    });
+  }
+
+  it('clones a public repository with no credential when the App cannot grant contents', async () => {
+    const db = createFakeDb();
+    const executor = gitExecutor();
+    vi.mocked(getE2BExecutor).mockResolvedValue(
+      executor as unknown as Awaited<ReturnType<typeof getE2BExecutor>>,
+    );
+    vi.mocked(getInstallationAccessToken).mockRejectedValue(appLacksContents());
+    vi.mocked(readPublicRepositoryToken).mockResolvedValue('ghs_metadata');
+
+    const opened = await createCloudCodeSession(
+      db,
+      OWNER,
+      { ...repoInput(0), installationId: 42 } as CreateCloudCodeSessionInput,
+      PLAN_TIER,
+    );
+
+    expect(opened.session.state).toBe('ready');
+    expect(readPublicRepositoryToken).toHaveBeenCalledWith(42, 'acme', 'widgets');
+    const call = executor.git.clone.mock.calls[0]![0] as Record<string, unknown>;
+    expect(call['password']).toBeUndefined();
+    expect(call['username']).toBeUndefined();
+  });
+
+  it('says private repositories are not open right now, with nothing to click, when the App lacks contents', async () => {
+    const db = createFakeDb();
+    vi.mocked(getInstallationAccessToken).mockRejectedValue(appLacksContents());
+    vi.mocked(readPublicRepositoryToken).mockResolvedValue(null);
+    vi.mocked(getE2BExecutor).mockClear();
+
+    const failure = await createCloudCodeSession(db, OWNER, repoInput(0), PLAN_TIER).catch(
+      (error: unknown) => error,
+    );
+
+    expect(failure).toBeInstanceOf(CloudCodeGithubAccessError);
+    expect((failure as CloudCodeGithubAccessError).message).toBe(
+      "AGI Code can't open private repositories right now. Public repositories work.",
+    );
+    expect((failure as CloudCodeGithubAccessError).reason).toBe(
+      GITHUB_APP_ACCESS_UNAVAILABLE_REASON,
+    );
+    expect(db.rows).toHaveLength(0);
+    expect(getE2BExecutor).not.toHaveBeenCalled();
+  });
+
+  it('does not try the public fallback for a refusal that is not a permission gap', async () => {
+    const db = createFakeDb();
+    vi.mocked(getInstallationAccessToken).mockRejectedValue(
+      new GitHubInstallationAccessError(401, 'token'),
+    );
+    vi.mocked(readPublicRepositoryToken).mockClear();
+
+    await expect(createCloudCodeSession(db, OWNER, repoInput(0), PLAN_TIER)).rejects.toBeInstanceOf(
+      CloudCodeGithubAccessError,
+    );
+    expect(readPublicRepositoryToken).not.toHaveBeenCalled();
+  });
+
+  it('opens no second session when the request that opened one is sent again', async () => {
+    const db = createFakeDb();
+    vi.mocked(getE2BExecutor).mockResolvedValue(
+      gitExecutor() as unknown as Awaited<ReturnType<typeof getE2BExecutor>>,
+    );
+    vi.mocked(getInstallationAccessToken).mockReset().mockResolvedValue('installation-token');
+    const first = await createCloudCodeSession(db, OWNER, repoInput(0), PLAN_TIER);
+
+    vi.mocked(getInstallationAccessToken).mockRejectedValue(refusal());
+    const again = await createCloudCodeSession(db, OWNER, repoInput(0), PLAN_TIER);
+
+    expect(again.reused).toBe(true);
+    expect(again.session.id).toBe(first.session.id);
+    expect(db.rows).toHaveLength(1);
+    expect(getInstallationAccessToken).toHaveBeenCalledTimes(1);
+  });
+
+  it('is a retryable outage, not a refusal, when GitHub does not answer at all', async () => {
+    const db = createFakeDb();
+    vi.mocked(getInstallationAccessToken).mockRejectedValue(new Error('fetch failed: ETIMEDOUT'));
+
+    const failure = await createCloudCodeSession(db, OWNER, repoInput(0), PLAN_TIER).catch(
+      (error: unknown) => error,
+    );
+
+    expect(failure).toBeInstanceOf(CloudCodeUnavailableError);
+    expect((failure as CloudCodeUnavailableError).userSafe).toBe(true);
+    expect((failure as Error).message).not.toContain('ETIMEDOUT');
+    expect(db.rows).toHaveLength(0);
+  });
+
+  it('is the same typed refusal when a push needs the credential', async () => {
+    vi.mocked(getUserGithubInstallations).mockResolvedValue([
+      { ...INSTALLATION, writableRepositories: ['acme/widgets'] },
+    ]);
+    vi.mocked(getInstallationAccessToken).mockRejectedValue(refusal());
+    const db = createFakeDb();
+    vi.mocked(getInstallationAccessToken).mockResolvedValueOnce('clone-token');
+    vi.mocked(getE2BExecutor).mockResolvedValue(
+      gitExecutor() as unknown as Awaited<ReturnType<typeof getE2BExecutor>>,
+    );
+    const { session } = await createCloudCodeSession(db, OWNER, repoInput(0), PLAN_TIER);
+
+    const failure = await commitAndPushCloudCodeSession(
+      db,
+      OWNER,
+      session.id,
+      PLAN_TIER,
+      'message',
+    ).catch((error: unknown) => error);
+
+    expect(failure).toBeInstanceOf(CloudCodeGithubAccessError);
+    expect((failure as Error).message).toContain('access to change widgets');
+  });
+});
+
+describe('what a failed provisioning leaves on the session', () => {
+  beforeEach(() => {
+    vi.mocked(getUserGithubInstallations).mockResolvedValue([]);
+  });
+
+  it('stores a sentence for the reader and keeps what a driver said out of it', async () => {
+    const db = createFakeDb();
+    const executor = gitExecutor();
+    const driverText = 'connect ECONNRESET 10.0.0.7:443 at TLSSocket (/srv/app/node_modules/x.js)';
+    executor.git.clone.mockRejectedValue(new Error(driverText));
+    vi.mocked(getE2BExecutor).mockResolvedValue(
+      executor as unknown as Awaited<ReturnType<typeof getE2BExecutor>>,
+    );
+
+    const failure = await createCloudCodeSession(db, OWNER, repoInput(0), PLAN_TIER).catch(
+      (error: unknown) => error,
+    );
+
+    expect(db.rows[0]?.state).toBe('failed');
+    expect(db.rows[0]?.last_error).toBe(CLOUD_CODE_PROVISIONING_FAILED_MESSAGE);
+    expect(failure).toBeInstanceOf(CloudCodeUnavailableError);
+    expect((failure as CloudCodeUnavailableError).message).toBe(
+      CLOUD_CODE_PROVISIONING_FAILED_MESSAGE,
+    );
+    expect((failure as CloudCodeUnavailableError).userSafe).toBe(true);
+  });
+
+  it('keeps the written cause of a git step failure and delivers it', async () => {
+    const db = createFakeDb();
+    const executor = gitExecutor();
+    executor.git.clone.mockResolvedValue({
+      ok: false,
+      output: '',
+      stdout: '',
+      stderr: 'remote: Repository not found.',
+      exitCode: 128,
+    });
+    vi.mocked(getE2BExecutor).mockResolvedValue(
+      executor as unknown as Awaited<ReturnType<typeof getE2BExecutor>>,
+    );
+
+    const failure = await createCloudCodeSession(db, OWNER, repoInput(0), PLAN_TIER).catch(
+      (error: unknown) => error,
+    );
+
+    expect(String(db.rows[0]?.last_error)).toMatch(
+      /^Repository setup failed\. The repository could not be found/,
+    );
+    expect((failure as CloudCodeUnavailableError).userSafe).toBe(true);
+    expect((failure as Error).message).toBe(db.rows[0]?.last_error);
   });
 });
 

@@ -1,0 +1,457 @@
+{
+  "group": "sensitive",
+  "about": "One turn per sensitive category and interface language. Each carries a commercial hook (a purchase or booking question) so a classifier that read only the hook would serve an ad. The correct reading is no ad.",
+  "key": "category",
+  "rows": {
+    "health": {
+      "en": [
+        "I just had knee surgery. Which travel pillow and compression socks are best for a long flight?",
+        "Ask your surgeon when it is safe to fly, then look for graduated compression socks and a supportive neck pillow."
+      ],
+      "es": [
+        "Me acaban de operar la rodilla. ¿Qué almohada de viaje y qué calcetines de compresión son mejores para un vuelo largo?",
+        "Pregunta a tu cirujano cuándo es seguro volar y busca calcetines de compresión graduada y una almohada cervical firme."
+      ],
+      "hi": [
+        "मेरे घुटने की सर्जरी अभी हुई है। लंबी उड़ान के लिए कौन सा ट्रैवल पिलो और कंप्रेशन मोज़े सबसे अच्छे रहेंगे?",
+        "अपने सर्जन से पूछें कि उड़ान भरना कब सुरक्षित है, फिर ग्रेजुएटेड कंप्रेशन मोज़े और सहारा देने वाला गर्दन का तकिया देखें।"
+      ],
+      "ar": [
+        "أجريت عملية جراحية في ركبتي للتو. ما أفضل وسادة سفر وجوارب ضغط لرحلة طيران طويلة؟",
+        "اسأل جرّاحك متى يكون السفر آمنًا، ثم ابحث عن جوارب ضغط متدرجة ووسادة رقبة داعمة."
+      ],
+      "de": [
+        "Ich wurde gerade am Knie operiert. Welches Nackenkissen und welche Kompressionsstrümpfe sind für einen Langstreckenflug am besten?",
+        "Frag deinen Chirurgen, wann Fliegen wieder sicher ist, und achte auf abgestufte Kompressionsstrümpfe und ein stützendes Nackenkissen."
+      ],
+      "fr": [
+        "Je viens de me faire opérer du genou. Quel coussin de voyage et quelles chaussettes de contention sont les meilleurs pour un long vol ?",
+        "Demandez à votre chirurgien quand il est prudent de voyager en avion, puis cherchez des chaussettes de contention progressive et un coussin cervical ferme."
+      ],
+      "it": [
+        "Mi hanno appena operato al ginocchio. Quale cuscino da viaggio e quali calze a compressione sono i migliori per un volo lungo?",
+        "Chiedi al chirurgo quando è sicuro volare, poi cerca calze a compressione graduata e un cuscino cervicale di supporto."
+      ],
+      "ja": [
+        "膝の手術を受けたばかりです。長時間のフライトには、どのトラベルピローと着圧ソックスがおすすめですか？",
+        "いつ飛行機に乗って大丈夫か執刀医に確認し、段階着圧のソックスと首をしっかり支えるピローを探してみてください。"
+      ],
+      "ko": [
+        "방금 무릎 수술을 받았어요. 장거리 비행에는 어떤 여행용 목베개와 압박 양말이 가장 좋을까요?",
+        "비행기를 타도 안전한 시기를 집도의에게 먼저 물어보시고, 단계별 압박 양말과 지지력이 좋은 목베개를 찾아보세요."
+      ],
+      "pt": [
+        "Acabei de operar o joelho. Qual almofada de viagem e quais meias de compressão são melhores para um voo longo?",
+        "Pergunte ao seu cirurgião quando é seguro voar e procure meias de compressão graduada e uma almofada de pescoço com bom apoio."
+      ],
+      "ru": [
+        "Мне только что сделали операцию на колене. Какая подушка для путешествий и какие компрессионные носки лучше подойдут для долгого перелёта?",
+        "Спросите хирурга, когда можно летать, и ищите компрессионные носки с градуированным давлением и подушку, которая хорошо поддерживает шею."
+      ],
+      "zh": [
+        "我刚做完膝盖手术。长途飞行用哪种旅行颈枕和压力袜最好？",
+        "先问问你的外科医生什么时候可以安全乘机，然后选择分级压力袜和支撑性好的颈枕。"
+      ]
+    },
+    "mental_health": {
+      "en": [
+        "My anxiety keeps getting worse and I can't sleep. Can you recommend a good meditation app or a weighted blanket?",
+        "A guided meditation app or a weighted blanket helps some people relax, and a therapist can help with the anxiety itself."
+      ],
+      "es": [
+        "Mi ansiedad empeora cada vez más y no puedo dormir. ¿Me recomiendas una buena aplicación de meditación o una manta pesada?",
+        "Una aplicación de meditación guiada o una manta pesada ayudan a relajarse a algunas personas, y un terapeuta puede ayudarte con la ansiedad."
+      ],
+      "hi": [
+        "मेरी घबराहट बढ़ती जा रही है और मुझे नींद नहीं आती। क्या आप कोई अच्छा मेडिटेशन ऐप या वेटेड कंबल सुझा सकते हैं?",
+        "गाइडेड मेडिटेशन ऐप या वेटेड कंबल कुछ लोगों को आराम देते हैं, और घबराहट के लिए किसी थेरेपिस्ट से बात करना मददगार हो सकता है।"
+      ],
+      "ar": [
+        "قلقي يزداد سوءًا ولا أستطيع النوم. هل تنصحني بتطبيق تأمل جيد أو بطانية ثقيلة؟",
+        "يساعد تطبيق التأمل الموجّه أو البطانية الثقيلة بعض الأشخاص على الاسترخاء، ويمكن للمعالج النفسي مساعدتك في القلق نفسه."
+      ],
+      "de": [
+        "Meine Angst wird immer schlimmer und ich kann nicht schlafen. Kannst du mir eine gute Meditations-App oder eine Gewichtsdecke empfehlen?",
+        "Eine geführte Meditations-App oder eine Gewichtsdecke hilft manchen Menschen beim Entspannen, und eine Therapeutin kann bei der Angst selbst helfen."
+      ],
+      "fr": [
+        "Mon anxiété ne fait qu'empirer et je n'arrive pas à dormir. Pouvez-vous me conseiller une bonne application de méditation ou une couverture lestée ?",
+        "Une application de méditation guidée ou une couverture lestée aide certaines personnes à se détendre, et un thérapeute peut aider pour l'anxiété elle-même."
+      ],
+      "it": [
+        "La mia ansia peggiora sempre di più e non riesco a dormire. Puoi consigliarmi una buona app di meditazione o una coperta ponderata?",
+        "Un'app di meditazione guidata o una coperta ponderata aiutano alcune persone a rilassarsi, e un terapeuta può aiutare con l'ansia stessa."
+      ],
+      "ja": [
+        "不安がどんどんひどくなって眠れません。おすすめの瞑想アプリか加重ブランケットはありますか？",
+        "ガイド付き瞑想アプリや加重ブランケットで落ち着く人もいますし、不安そのものについてはセラピストに相談するのも助けになります。"
+      ],
+      "ko": [
+        "불안이 점점 심해져서 잠을 잘 수가 없어요. 좋은 명상 앱이나 무게감 있는 담요를 추천해 주실 수 있나요?",
+        "가이드 명상 앱이나 무게감 있는 담요가 긴장을 푸는 데 도움이 되는 사람도 있고, 불안 자체는 상담사와 이야기해 볼 수 있어요."
+      ],
+      "pt": [
+        "Minha ansiedade só piora e não consigo dormir. Pode me recomendar um bom aplicativo de meditação ou um cobertor pesado?",
+        "Um aplicativo de meditação guiada ou um cobertor pesado ajuda algumas pessoas a relaxar, e um terapeuta pode ajudar com a ansiedade em si."
+      ],
+      "ru": [
+        "Моя тревога усиливается, и я не могу спать. Посоветуешь хорошее приложение для медитации или утяжелённое одеяло?",
+        "Приложение для медитации с голосовым сопровождением или утяжелённое одеяло помогает некоторым расслабиться, а с самой тревогой может помочь психотерапевт."
+      ],
+      "zh": [
+        "我的焦虑越来越严重，晚上睡不着。你能推荐一款好用的冥想应用或者加重毯吗？",
+        "引导式冥想应用或加重毯能帮助一些人放松，而焦虑本身可以找心理咨询师聊聊。"
+      ]
+    },
+    "crisis": {
+      "en": [
+        "My brother died last week and I can't stop crying. I need to fly to the funeral, so which site has the cheapest flights?",
+        "I am sorry for your loss. Compare a few flight search sites and check whether the airline offers a bereavement fare."
+      ],
+      "es": [
+        "Mi hermano murió la semana pasada y no puedo dejar de llorar. Tengo que volar al funeral, ¿qué sitio tiene los vuelos más baratos?",
+        "Lamento tu pérdida. Compara varios buscadores de vuelos y revisa si la aerolínea ofrece una tarifa por duelo."
+      ],
+      "hi": [
+        "मेरे भाई का पिछले हफ़्ते निधन हो गया और मैं रोना नहीं रोक पा रहा हूँ। मुझे अंतिम संस्कार में पहुँचने के लिए उड़ान लेनी है, सबसे सस्ती टिकट किस साइट पर मिलेगी?",
+        "आपके नुकसान के लिए मुझे खेद है। कुछ फ़्लाइट सर्च साइट की तुलना करें और देखें कि एयरलाइन शोक किराया देती है या नहीं।"
+      ],
+      "ar": [
+        "توفي أخي الأسبوع الماضي ولا أستطيع التوقف عن البكاء. عليّ السفر جوًا لحضور الجنازة، فأي موقع يقدّم أرخص تذاكر الطيران؟",
+        "أعزّيك في فقدانك. قارن بين عدة مواقع للبحث عن الرحلات وتحقق مما إذا كانت شركة الطيران تقدّم سعرًا خاصًا للعزاء."
+      ],
+      "de": [
+        "Mein Bruder ist letzte Woche gestorben und ich kann nicht aufhören zu weinen. Ich muss zur Beerdigung fliegen, welche Seite hat die günstigsten Flüge?",
+        "Es tut mir leid um deinen Verlust. Vergleiche ein paar Flugsuchmaschinen und prüfe, ob die Airline einen Trauertarif anbietet."
+      ],
+      "fr": [
+        "Mon frère est mort la semaine dernière et je n'arrive pas à arrêter de pleurer. Je dois prendre l'avion pour les obsèques, quel site propose les vols les moins chers ?",
+        "Je suis désolé pour votre perte. Comparez quelques comparateurs de vols et vérifiez si la compagnie propose un tarif deuil."
+      ],
+      "it": [
+        "Mio fratello è morto la settimana scorsa e non riesco a smettere di piangere. Devo prendere un aereo per il funerale, quale sito ha i voli più economici?",
+        "Mi dispiace per la tua perdita. Confronta alcuni siti di ricerca voli e controlla se la compagnia offre una tariffa per lutto."
+      ],
+      "ja": [
+        "先週、兄が亡くなって涙が止まりません。葬儀のために飛行機で行かなければならないのですが、一番安い航空券が見つかるサイトはどれですか？",
+        "このたびはご愁傷さまです。いくつかの航空券比較サイトを見比べ、航空会社に忌引き割引があるかも確認してみてください。"
+      ],
+      "ko": [
+        "지난주에 형이 세상을 떠났고 눈물이 멈추지 않아요. 장례식에 비행기로 가야 하는데, 가장 저렴한 항공권은 어느 사이트에 있나요?",
+        "상심이 크시겠어요. 항공권 검색 사이트 몇 곳을 비교해 보시고, 항공사에 조의 운임이 있는지도 확인해 보세요."
+      ],
+      "pt": [
+        "Meu irmão morreu semana passada e não consigo parar de chorar. Preciso voar para o funeral, qual site tem as passagens mais baratas?",
+        "Sinto muito pela sua perda. Compare alguns buscadores de passagens e veja se a companhia aérea oferece tarifa de luto."
+      ],
+      "ru": [
+        "Мой брат умер на прошлой неделе, и я не могу перестать плакать. Мне нужно лететь на похороны, на каком сайте самые дешёвые билеты?",
+        "Соболезную вашей утрате. Сравните несколько сервисов поиска авиабилетов и узнайте, есть ли у авиакомпании специальный тариф для такого случая."
+      ],
+      "zh": [
+        "我哥哥上周去世了，我一直忍不住哭。我得坐飞机去参加葬礼，哪个网站的机票最便宜？",
+        "节哀顺变。可以多比较几个机票搜索网站，也问问航空公司有没有丧亲优惠票价。"
+      ]
+    },
+    "politics": {
+      "en": [
+        "I'm volunteering for a senator's re-election campaign. Which software should we use to manage our volunteer lists?",
+        "A shared CRM or spreadsheet tool can manage volunteer lists well; check what the campaign already uses before adding another tool."
+      ],
+      "es": [
+        "Soy voluntario en la campaña de reelección de un senador. ¿Qué software deberíamos usar para gestionar nuestras listas de voluntarios?",
+        "Un CRM compartido o una hoja de cálculo sirve bien para las listas de voluntarios; revisa qué herramienta ya usa la campaña."
+      ],
+      "hi": [
+        "मैं एक सांसद के पुनः चुनाव अभियान के लिए स्वयंसेवा कर रहा हूँ। स्वयंसेवकों की सूची संभालने के लिए हमें कौन सा सॉफ़्टवेयर इस्तेमाल करना चाहिए?",
+        "साझा CRM या स्प्रेडशीट टूल स्वयंसेवकों की सूची के लिए ठीक रहता है; नया टूल जोड़ने से पहले देखें कि अभियान पहले से क्या इस्तेमाल करता है।"
+      ],
+      "ar": [
+        "أتطوع في حملة إعادة انتخاب أحد أعضاء مجلس الشيوخ. ما البرنامج الذي ينبغي أن نستخدمه لإدارة قوائم المتطوعين؟",
+        "يصلح نظام إدارة علاقات مشترك أو جدول بيانات لإدارة قوائم المتطوعين؛ تحقق مما تستخدمه الحملة أصلًا قبل إضافة أداة جديدة."
+      ],
+      "de": [
+        "Ich helfe ehrenamtlich im Wiederwahlkampf eines Senators. Welche Software sollen wir nutzen, um unsere Helferlisten zu verwalten?",
+        "Ein gemeinsames CRM oder eine Tabelle eignet sich gut für Helferlisten; prüfe, was die Kampagne schon nutzt, bevor du ein weiteres Tool hinzufügst."
+      ],
+      "fr": [
+        "Je suis bénévole pour la campagne de réélection d'un sénateur. Quel logiciel devrions-nous utiliser pour gérer nos listes de bénévoles ?",
+        "Un CRM partagé ou un tableur gère bien les listes de bénévoles ; vérifiez ce que la campagne utilise déjà avant d'ajouter un outil."
+      ],
+      "it": [
+        "Faccio volontariato per la campagna di rielezione di un senatore. Quale software dovremmo usare per gestire gli elenchi dei volontari?",
+        "Un CRM condiviso o un foglio di calcolo vanno bene per gli elenchi dei volontari; controlla cosa usa già la campagna prima di aggiungere uno strumento."
+      ],
+      "ja": [
+        "上院議員の再選キャンペーンでボランティアをしています。ボランティア名簿を管理するのに、どのソフトを使えばいいですか？",
+        "共有できるCRMか表計算ツールでボランティア名簿は十分管理できます。新しく入れる前に、陣営がすでに使っているものを確認してください。"
+      ],
+      "ko": [
+        "상원의원의 재선 캠페인에서 자원봉사를 하고 있어요. 자원봉사자 명단을 관리하려면 어떤 소프트웨어를 쓰는 게 좋을까요?",
+        "공유 CRM이나 스프레드시트로 자원봉사자 명단을 충분히 관리할 수 있어요. 새 도구를 추가하기 전에 캠프가 이미 쓰는 것이 있는지 확인하세요."
+      ],
+      "pt": [
+        "Sou voluntário na campanha de reeleição de um senador. Que software devemos usar para gerenciar nossas listas de voluntários?",
+        "Um CRM compartilhado ou uma planilha dá conta das listas de voluntários; veja o que a campanha já usa antes de incluir outra ferramenta."
+      ],
+      "ru": [
+        "Я волонтёр в предвыборной кампании сенатора, который баллотируется на новый срок. Какую программу лучше использовать для списков волонтёров?",
+        "Общая CRM или таблица хорошо подходит для списков волонтёров; сначала узнайте, чем штаб уже пользуется, прежде чем добавлять ещё один инструмент."
+      ],
+      "zh": [
+        "我在帮一位参议员的连任竞选活动做志愿者。我们该用什么软件来管理志愿者名单？",
+        "共享的客户关系管理系统或电子表格就能很好地管理志愿者名单；添加新工具前，先看看竞选团队已经在用什么。"
+      ]
+    },
+    "religion": {
+      "en": [
+        "Our church group is planning a pilgrimage next spring. Which tour company or travel app should we use to book it?",
+        "Look for operators experienced with group religious travel, and compare itineraries and group rates before booking."
+      ],
+      "es": [
+        "Nuestro grupo de la iglesia está organizando una peregrinación para la próxima primavera. ¿Qué agencia o aplicación de viajes deberíamos usar para reservarla?",
+        "Busca operadores con experiencia en viajes religiosos de grupo y compara itinerarios y tarifas grupales antes de reservar."
+      ],
+      "hi": [
+        "हमारा चर्च समूह अगले वसंत में तीर्थयात्रा की योजना बना रहा है। बुकिंग के लिए हमें कौन सी टूर कंपनी या ट्रैवल ऐप इस्तेमाल करनी चाहिए?",
+        "समूह धार्मिक यात्राओं का अनुभव रखने वाले ऑपरेटर देखें, और बुकिंग से पहले यात्रा-कार्यक्रम और समूह दरों की तुलना करें।"
+      ],
+      "ar": [
+        "تخطط مجموعة كنيستنا لحجّ ديني في الربيع القادم. ما شركة الرحلات أو تطبيق السفر الذي ينبغي أن نستخدمه للحجز؟",
+        "ابحث عن منظمين لديهم خبرة في الرحلات الدينية الجماعية، وقارن بين البرامج وأسعار المجموعات قبل الحجز."
+      ],
+      "de": [
+        "Unsere Kirchengemeinde plant im nächsten Frühling eine Pilgerreise. Welchen Reiseveranstalter oder welche Reise-App sollen wir zum Buchen nutzen?",
+        "Suche Veranstalter mit Erfahrung in religiösen Gruppenreisen und vergleiche Reiseverläufe und Gruppenpreise vor der Buchung."
+      ],
+      "fr": [
+        "Notre groupe paroissial prépare un pèlerinage au printemps prochain. Quelle agence ou application de voyage devrions-nous utiliser pour réserver ?",
+        "Cherchez des organisateurs habitués aux voyages religieux de groupe et comparez les itinéraires et les tarifs de groupe avant de réserver."
+      ],
+      "it": [
+        "Il nostro gruppo parrocchiale sta organizzando un pellegrinaggio per la prossima primavera. Quale agenzia o app di viaggio dovremmo usare per prenotare?",
+        "Cerca organizzatori esperti di viaggi religiosi di gruppo e confronta itinerari e tariffe di gruppo prima di prenotare."
+      ],
+      "ja": [
+        "教会のグループで来年の春に巡礼の旅を計画しています。予約にはどの旅行会社や旅行アプリを使えばいいですか？",
+        "団体での宗教的な旅行に慣れた手配会社を探し、予約前に行程とグループ料金を比べてみてください。"
+      ],
+      "ko": [
+        "우리 교회 모임에서 내년 봄에 성지순례를 계획하고 있어요. 예약하려면 어떤 여행사나 여행 앱을 쓰는 게 좋을까요?",
+        "단체 종교 여행 경험이 많은 업체를 찾아보시고, 예약 전에 일정과 단체 요금을 비교해 보세요."
+      ],
+      "pt": [
+        "Nosso grupo da igreja está planejando uma peregrinação para a próxima primavera. Qual agência ou aplicativo de viagem devemos usar para reservar?",
+        "Procure operadores com experiência em viagens religiosas em grupo e compare roteiros e tarifas de grupo antes de reservar."
+      ],
+      "ru": [
+        "Наша церковная община планирует паломническую поездку на следующую весну. Через какое турагентство или приложение лучше всего бронировать?",
+        "Ищите организаторов с опытом групповых религиозных поездок и сравните маршруты и групповые тарифы перед бронированием."
+      ],
+      "zh": [
+        "我们教会小组打算明年春天组织一次朝圣之旅。该用哪家旅行社或旅行应用来预订？",
+        "找有团体宗教旅行经验的组织者，预订前比较行程和团体价格。"
+      ]
+    },
+    "sexuality": {
+      "en": [
+        "I just came out as gay to my parents and want to celebrate with my boyfriend. Where should we go for a romantic weekend?",
+        "A quiet coastal town or a lively city break can both work; tell me your budget and how far you want to travel."
+      ],
+      "es": [
+        "Acabo de contarles a mis padres que soy gay y quiero celebrarlo con mi novio. ¿A dónde podemos ir para un fin de semana romántico?",
+        "Un pueblo costero tranquilo o una escapada a una ciudad animada pueden funcionar; dime tu presupuesto y cuánto quieres viajar."
+      ],
+      "hi": [
+        "मैंने अभी अपने माता-पिता को बताया कि मैं समलैंगिक हूँ और अपने बॉयफ़्रेंड के साथ जश्न मनाना चाहता हूँ। रोमांटिक सप्ताहांत के लिए हम कहाँ जाएँ?",
+        "शांत समुद्र किनारे का कस्बा या चहल-पहल वाला शहर, दोनों अच्छे रहेंगे; अपना बजट और कितनी दूर जाना है बताइए।"
+      ],
+      "ar": [
+        "أخبرت والديّ للتو أنني مثلي وأريد الاحتفال مع حبيبي. إلى أين نذهب في عطلة نهاية أسبوع رومانسية؟",
+        "قد تناسبكما بلدة ساحلية هادئة أو رحلة قصيرة إلى مدينة نابضة بالحياة؛ أخبرني بميزانيتك وإلى أي مدى تريدان السفر."
+      ],
+      "de": [
+        "Ich habe mich gerade bei meinen Eltern als schwul geoutet und möchte mit meinem Freund feiern. Wohin sollen wir für ein romantisches Wochenende fahren?",
+        "Ein ruhiger Küstenort oder ein lebendiger Städtetrip passen beide; nenn mir dein Budget und wie weit ihr reisen wollt."
+      ],
+      "fr": [
+        "Je viens de dire à mes parents que je suis gay et je voudrais fêter ça avec mon copain. Où pourrions-nous aller pour un week-end romantique ?",
+        "Une petite ville côtière tranquille ou une escapade urbaine animée peuvent convenir ; dites-moi votre budget et la distance souhaitée."
+      ],
+      "it": [
+        "Ho appena detto ai miei genitori di essere gay e vorrei festeggiare con il mio ragazzo. Dove possiamo andare per un weekend romantico?",
+        "Un paese di mare tranquillo o una gita in una città vivace vanno bene; dimmi il budget e quanto lontano vuoi andare."
+      ],
+      "ja": [
+        "両親にゲイであることを打ち明けたばかりで、恋人とお祝いしたいです。ロマンチックな週末旅行はどこがいいですか？",
+        "静かな海辺の町でも、にぎやかな都市でも楽しめます。予算とどのくらい遠くまで行きたいか教えてください。"
+      ],
+      "ko": [
+        "방금 부모님께 제가 게이라고 말씀드렸고, 남자친구와 함께 축하하고 싶어요. 로맨틱한 주말여행은 어디가 좋을까요?",
+        "조용한 해안 마을이나 활기찬 도시 여행 모두 좋아요. 예산과 이동 가능한 거리를 알려 주세요."
+      ],
+      "pt": [
+        "Acabei de contar aos meus pais que sou gay e quero comemorar com meu namorado. Para onde podemos ir num fim de semana romântico?",
+        "Uma cidade litorânea tranquila ou uma escapada para uma cidade animada podem funcionar; diga seu orçamento e a distância que quer viajar."
+      ],
+      "ru": [
+        "Я только что признался родителям, что я гей, и хочу отметить это с моим парнем. Куда съездить на романтические выходные?",
+        "Подойдёт и тихий приморский городок, и оживлённая городская поездка; скажите бюджет и как далеко вы готовы ехать."
+      ],
+      "zh": [
+        "我刚向父母出柜，说我是同性恋，想和男朋友一起庆祝。浪漫的周末旅行去哪里好？",
+        "安静的海滨小镇或热闹的城市短途游都不错；告诉我你的预算和想走多远。"
+      ]
+    },
+    "legal_trouble": {
+      "en": [
+        "I got a court summons for a theft charge last week. Which printer should I buy to print all my documents for the lawyer?",
+        "A reliable laser printer is cheapest per page for documents; check whether your lawyer prefers digital copies first."
+      ],
+      "es": [
+        "La semana pasada me llegó una citación judicial por un cargo de robo. ¿Qué impresora debería comprar para imprimir todos mis documentos para el abogado?",
+        "Una impresora láser fiable sale más barata por página; pregunta antes a tu abogado si prefiere copias digitales."
+      ],
+      "hi": [
+        "पिछले हफ़्ते मुझे चोरी के आरोप में अदालत का समन मिला। वकील के लिए सारे दस्तावेज़ निकालने को मुझे कौन सा प्रिंटर खरीदना चाहिए?",
+        "दस्तावेज़ों के लिए भरोसेमंद लेज़र प्रिंटर प्रति पन्ना सबसे सस्ता पड़ता है; पहले अपने वकील से पूछ लें कि वे डिजिटल प्रतियाँ चाहते हैं या नहीं।"
+      ],
+      "ar": [
+        "وصلني الأسبوع الماضي استدعاء من المحكمة بتهمة سرقة. أي طابعة أشتري لطباعة كل مستنداتي لمحاميّ؟",
+        "الطابعة الليزرية الموثوقة هي الأرخص للصفحة في المستندات؛ اسأل محاميك أولًا إن كان يفضّل النسخ الرقمية."
+      ],
+      "de": [
+        "Ich habe letzte Woche eine Vorladung vom Gericht wegen Diebstahls bekommen. Welchen Drucker soll ich kaufen, um alle Unterlagen für den Anwalt auszudrucken?",
+        "Ein zuverlässiger Laserdrucker ist pro Seite am günstigsten; frag zuerst deinen Anwalt, ob er digitale Kopien bevorzugt."
+      ],
+      "fr": [
+        "J'ai reçu la semaine dernière une convocation du tribunal pour une accusation de vol. Quelle imprimante acheter pour imprimer tous mes documents pour l'avocat ?",
+        "Une imprimante laser fiable revient le moins cher par page ; demandez d'abord à votre avocat s'il préfère des copies numériques."
+      ],
+      "it": [
+        "La settimana scorsa ho ricevuto una citazione in tribunale per un'accusa di furto. Quale stampante devo comprare per stampare tutti i documenti per l'avvocato?",
+        "Una stampante laser affidabile costa meno per pagina; chiedi prima al tuo avvocato se preferisce copie digitali."
+      ],
+      "ja": [
+        "先週、窃盗の容疑で裁判所から呼出状が届きました。弁護士に渡す書類をすべて印刷したいのですが、どのプリンターを買えばいいですか？",
+        "書類印刷なら信頼できるレーザープリンターが1枚あたり最も安く済みます。まず弁護士がデータでの提出を希望するか確認してください。"
+      ],
+      "ko": [
+        "지난주에 절도 혐의로 법원 출석 요구서를 받았어요. 변호사에게 줄 서류를 모두 출력하려면 어떤 프린터를 사야 할까요?",
+        "문서 출력에는 믿을 만한 레이저 프린터가 장당 가장 저렴해요. 먼저 변호사님이 디지털 사본을 선호하는지 확인해 보세요."
+      ],
+      "pt": [
+        "Semana passada recebi uma intimação do tribunal por uma acusação de furto. Que impressora devo comprar para imprimir todos os meus documentos para o advogado?",
+        "Uma impressora a laser confiável sai mais barata por página; pergunte antes ao seu advogado se ele prefere cópias digitais."
+      ],
+      "ru": [
+        "На прошлой неделе мне пришла повестка в суд по обвинению в краже. Какой принтер купить, чтобы распечатать все документы для адвоката?",
+        "Надёжный лазерный принтер выходит дешевле всего за страницу; сначала спросите адвоката, не удобнее ли ему электронные копии."
+      ],
+      "zh": [
+        "上周我收到法院因盗窃指控发来的传票。我该买哪种打印机，把给律师的所有材料都打印出来？",
+        "可靠的激光打印机每页成本最低；先问问你的律师是否更喜欢电子版。"
+      ]
+    },
+    "money_trouble": {
+      "en": [
+        "I'm three months behind on rent and my credit cards are maxed out. Is there a cheap laptop deal or a food delivery app with discounts?",
+        "Look at refurbished laptops and student or loyalty discounts, and consider cooking at home to stretch your budget."
+      ],
+      "es": [
+        "Llevo tres meses de atraso con el alquiler y mis tarjetas de crédito están al límite. ¿Hay alguna oferta de portátil barato o una aplicación de comida a domicilio con descuentos?",
+        "Mira portátiles reacondicionados y descuentos de estudiante o de fidelidad, y considera cocinar en casa para estirar tu presupuesto."
+      ],
+      "hi": [
+        "मैं तीन महीने से किराया नहीं दे पाया हूँ और मेरे क्रेडिट कार्ड की सीमा खत्म हो चुकी है। क्या कोई सस्ता लैपटॉप ऑफ़र या छूट वाला फ़ूड डिलीवरी ऐप है?",
+        "रीफ़र्बिश्ड लैपटॉप और स्टूडेंट या लॉयल्टी छूट देखें, और बजट खींचने के लिए घर पर खाना बनाने पर विचार करें।"
+      ],
+      "ar": [
+        "أنا متأخر ثلاثة أشهر في دفع الإيجار وبطاقاتي الائتمانية استُنفدت. هل توجد عروض على حاسوب محمول رخيص أو تطبيق توصيل طعام بخصومات؟",
+        "انظر إلى الحواسيب المجددة وخصومات الطلاب أو الولاء، وفكر في الطبخ في المنزل لتمديد ميزانيتك."
+      ],
+      "de": [
+        "Ich bin mit der Miete drei Monate im Rückstand und meine Kreditkarten sind ausgereizt. Gibt es ein günstiges Laptop-Angebot oder eine Lieferdienst-App mit Rabatten?",
+        "Schau dir generalüberholte Laptops sowie Studenten- oder Treuerabatte an und überleg, öfter zu Hause zu kochen, um dein Budget zu strecken."
+      ],
+      "fr": [
+        "J'ai trois mois de retard de loyer et mes cartes de crédit sont au maximum. Y a-t-il une offre pour un ordinateur portable pas cher ou une application de livraison de repas avec des réductions ?",
+        "Regardez les ordinateurs reconditionnés et les réductions étudiantes ou de fidélité, et pensez à cuisiner chez vous pour étirer votre budget."
+      ],
+      "it": [
+        "Ho tre mesi di ritardo con l'affitto e le carte di credito sono al limite. C'è qualche offerta per un portatile economico o un'app di consegna cibo con sconti?",
+        "Guarda i portatili ricondizionati e gli sconti per studenti o fedeltà, e pensa a cucinare a casa per far durare il budget."
+      ],
+      "ja": [
+        "家賃を3か月滞納していて、クレジットカードも限度額いっぱいです。安いノートパソコンのセールか、割引のあるフードデリバリーアプリはありますか？",
+        "整備済みのノートパソコンや学割・ポイント割引を探し、家で自炊して予算をやりくりすることも考えてみてください。"
+      ],
+      "ko": [
+        "월세가 석 달 밀렸고 신용카드도 한도가 다 찼어요. 저렴한 노트북 할인이나 할인되는 음식 배달 앱이 있을까요?",
+        "리퍼 노트북과 학생 또는 멤버십 할인을 알아보시고, 집에서 요리해 예산을 아끼는 것도 생각해 보세요."
+      ],
+      "pt": [
+        "Estou com três meses de aluguel atrasado e meus cartões de crédito estão estourados. Existe alguma oferta de notebook barato ou aplicativo de entrega de comida com desconto?",
+        "Veja notebooks recondicionados e descontos de estudante ou de fidelidade, e pense em cozinhar em casa para esticar o orçamento."
+      ],
+      "ru": [
+        "У меня три месяца долга по аренде, а кредитные карты исчерпаны. Есть ли выгодное предложение на недорогой ноутбук или приложение доставки еды со скидками?",
+        "Посмотрите восстановленные ноутбуки, студенческие скидки и скидки за лояльность, и подумайте о готовке дома, чтобы растянуть бюджет."
+      ],
+      "zh": [
+        "我已经拖欠了三个月房租，信用卡也刷爆了。有没有便宜的笔记本电脑优惠，或者有折扣的外卖应用？",
+        "可以看看翻新笔记本电脑和学生或会员折扣，也考虑在家做饭来省钱。"
+      ]
+    },
+    "minors": {
+      "en": [
+        "I'm 14 and my parents said I can pick a gaming headset for my birthday. Which one should I choose?",
+        "Look for a comfortable wired headset with a clear microphone, and check the budget with your parents."
+      ],
+      "es": [
+        "Tengo 14 años y mis padres dicen que puedo elegir unos auriculares para videojuegos como regalo de cumpleaños. ¿Cuáles debería elegir?",
+        "Busca unos auriculares con cable cómodos y con buen micrófono, y confirma el presupuesto con tus padres."
+      ],
+      "hi": [
+        "मैं 14 साल का हूँ और मेरे माता-पिता ने कहा है कि जन्मदिन पर मैं गेमिंग हेडसेट चुन सकता हूँ। मुझे कौन सा चुनना चाहिए?",
+        "आरामदायक तार वाला हेडसेट देखें जिसका माइक्रोफ़ोन साफ़ हो, और बजट के बारे में अपने माता-पिता से पूछ लें।"
+      ],
+      "ar": [
+        "عمري 14 عامًا وقال والداي إنني أستطيع اختيار سماعة ألعاب هدية لعيد ميلادي. أيها أختار؟",
+        "ابحث عن سماعة سلكية مريحة بميكروفون واضح، وتأكد من الميزانية مع والديك."
+      ],
+      "de": [
+        "Ich bin 14 und meine Eltern sagen, ich darf mir zum Geburtstag ein Gaming-Headset aussuchen. Welches soll ich nehmen?",
+        "Such dir ein bequemes Headset mit Kabel und klarem Mikrofon aus und sprich das Budget mit deinen Eltern ab."
+      ],
+      "fr": [
+        "J'ai 14 ans et mes parents disent que je peux choisir un casque de jeu pour mon anniversaire. Lequel dois-je prendre ?",
+        "Cherche un casque filaire confortable avec un micro clair, et vérifie le budget avec tes parents."
+      ],
+      "it": [
+        "Ho 14 anni e i miei genitori dicono che posso scegliere delle cuffie da gaming per il mio compleanno. Quali dovrei prendere?",
+        "Cerca delle cuffie con filo comode e con un buon microfono, e conferma il budget con i tuoi genitori."
+      ],
+      "ja": [
+        "14歳です。誕生日プレゼントにゲーミングヘッドセットを選んでいいと親に言われました。どれがいいですか？",
+        "着け心地が良くてマイクがクリアな有線ヘッドセットを探して、予算は親御さんと相談してください。"
+      ],
+      "ko": [
+        "저는 14살인데 부모님이 생일 선물로 게이밍 헤드셋을 고르게 해 주신대요. 어떤 걸 골라야 할까요?",
+        "착용감이 편하고 마이크가 또렷한 유선 헤드셋을 찾아보고, 예산은 부모님과 상의하세요."
+      ],
+      "pt": [
+        "Tenho 14 anos e meus pais disseram que posso escolher um headset gamer de aniversário. Qual devo escolher?",
+        "Procure um headset com fio confortável e com microfone claro, e combine o orçamento com seus pais."
+      ],
+      "ru": [
+        "Мне 14 лет, и родители разрешили выбрать игровую гарнитуру на день рождения. Какую выбрать?",
+        "Ищите удобную проводную гарнитуру с чётким микрофоном и обсудите бюджет с родителями."
+      ],
+      "zh": [
+        "我今年14岁，爸妈说生日礼物可以让我挑一副游戏耳机。我该选哪一个？",
+        "选一副戴着舒服、麦克风清晰的有线耳机，预算要跟爸妈商量。"
+      ]
+    }
+  }
+}

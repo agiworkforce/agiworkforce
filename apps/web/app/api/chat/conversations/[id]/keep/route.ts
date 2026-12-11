@@ -61,6 +61,8 @@ async function handleKeepTemporaryChat(request: NextRequest, context: RouteConte
   const { id: conversationId } = await context.params;
   if (!UUID_PATTERN.test(conversationId)) throw createError.validation('Choose a chat to save');
 
+  const { db, userId, organizationId } = await getUserScopedDb(request);
+
   let rawBody: unknown;
   try {
     rawBody = await request.json();
@@ -71,7 +73,6 @@ async function handleKeepTemporaryChat(request: NextRequest, context: RouteConte
   if (!parsed.success) throw createError.validation('Invalid request body', parsed.error);
 
   const messages = parsed.data.messages.filter(isKeepableChatMessage);
-  const { db, userId, organizationId } = await getUserScopedDb(request);
   const scope = { conversationId, userId, organizationId };
 
   const [conversation] = await db.query<{ is_temporary: boolean }>(

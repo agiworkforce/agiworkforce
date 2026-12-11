@@ -64,6 +64,7 @@ import {
 import { getCapabilityLimitResets } from '@/lib/server/capability-limit-resets';
 import { resolveCloudCodeExecutionPolicy } from '@/lib/server/code-execution-policy';
 import { getIdentityUser } from '@/lib/server/identity';
+import { isAcceptableAvatarUrl } from '@/lib/server/avatar-url';
 import { IDENTITY_LOOKUP_TIMEOUT_MS } from '@/lib/server/identity-timeouts';
 import { provisionEnterpriseSignIn } from '@/lib/server/sso/jit-provisioning';
 import { linkPendingScimUsersAtSignIn } from '@/lib/server/scim/scim-sign-in-linking';
@@ -419,6 +420,12 @@ async function handlePatchMe(request: NextRequest) {
   const updates = parsed.data;
   if (Object.keys(updates).length === 0) {
     throw createError.validation('At least one field is required');
+  }
+  if (
+    typeof updates.avatar_url === 'string' &&
+    !isAcceptableAvatarUrl(userId, updates.avatar_url)
+  ) {
+    throw createError.validation('Use a photo uploaded to this account.');
   }
 
   const db = createClaimedUserScopedDb(getNeonDb(), { userId, organizationId: null });

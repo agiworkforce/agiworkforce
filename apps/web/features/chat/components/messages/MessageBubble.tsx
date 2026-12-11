@@ -305,6 +305,7 @@ import {
 } from '@agiworkforce/unified-chat/message-sources';
 import { rendersResearchPlan, researchTranscriptSummary } from '../../utils/research-plan';
 import { ResearchOfferCard } from '../research/ResearchOfferCard';
+import { SponsoredSlot } from '@/features/ads/SponsoredSlot';
 import { ImageGenerationCard } from '../ImageGenerationCard';
 import { ImageLightbox } from '../ImageLightbox';
 import { getImageModelLabel, type ImageAspectRatio } from '../../lib/imageGenerationOptions';
@@ -3647,6 +3648,8 @@ const MessageBubbleComponent = function MessageBubble({
           {!isUser && !message.isStreaming && message.metadata?.researchOffer ? (
             <ResearchOfferCard messageId={message.id} />
           ) : null}
+
+          <SponsoredSlot message={message} isLatestTurn={isLatestTurn} />
 
           {!isUser && hasInterruptedArtifact && (
             <div

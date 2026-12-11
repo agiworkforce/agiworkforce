@@ -8,6 +8,7 @@ import { requireCsrfToken } from '@/lib/csrf';
 import { createError } from '@/lib/errors';
 import { logger } from '@/lib/logger';
 import { getUserScopedDb } from '@/lib/server/rls-db';
+import { refuseProjectCreation } from '@/app/api/projects/project-creation-gate';
 import { DEFAULT_PROJECT_COLOR, mapProjectRow } from '@/lib/projects';
 import { resolveEntitledPlanTier } from '@/lib/services/entitlement-resolution';
 import {
@@ -50,7 +51,11 @@ async function handleDuplicateProject(request: NextRequest, context: RouteContex
   const rateLimitResponse = await withRateLimit(request, 'chat-conversation');
   if (rateLimitResponse) return rateLimitResponse;
 
-  const { db, userId, organizationId } = await getUserScopedDb(request);
+  const { db, userId, organizationId, surface } = await getUserScopedDb(request);
+
+  const featureGate = await refuseProjectCreation(userId, request, surface);
+  if (featureGate) return featureGate;
+
   const { id } = await context.params;
 
   const [source] = await db.query<Record<string, unknown>>(

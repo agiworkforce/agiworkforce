@@ -9,6 +9,7 @@ type FlagStoreModule = typeof import('@/lib/feature-flags/flag-store');
 type NeonDbModule = typeof import('@/lib/server/neon-db');
 type DenialsModule = typeof import('@/lib/observability/denials');
 type DataRegionModule = typeof import('@/lib/server/data-region');
+type IdentityModule = typeof import('@/lib/server/identity');
 
 const mocks = vi.hoisted(() => ({
   accountActive: vi.fn(async (_userId: string, _request?: unknown) => undefined),
@@ -17,6 +18,11 @@ const mocks = vi.hoisted(() => ({
   definitions: [] as unknown[],
   deviceRows: [] as Array<Record<string, unknown>>,
   deviceQueries: [] as unknown[][],
+  getSession: vi.fn(async (sessionId: string): Promise<unknown> => ({
+    id: sessionId,
+    userId: 'user_standing',
+    status: 'active',
+  })),
 }));
 
 vi.mock('server-only', () => ({}));
@@ -49,6 +55,10 @@ vi.mock('@/lib/observability/denials', async (importOriginal) => ({
 vi.mock('@/lib/server/data-region', async (importOriginal) => ({
   ...(await importOriginal<DataRegionModule>()),
   managedCloudDataRegion: () => 'us-east-1',
+}));
+vi.mock('@/lib/server/identity', async (importOriginal) => ({
+  ...(await importOriginal<IdentityModule>()),
+  getIdentityProvider: () => ({ name: 'clerk', getSession: mocks.getSession }),
 }));
 vi.mock('@/lib/server/neon-db', async (importOriginal) => {
   const tx = {
@@ -143,6 +153,11 @@ beforeEach(() => {
   mocks.definitions = [];
   mocks.deviceRows = signedIn(DESKTOP, PHONE);
   mocks.deviceQueries = [];
+  mocks.getSession.mockImplementation(async (sessionId: string) => ({
+    id: sessionId,
+    userId: USER,
+    status: 'active',
+  }));
   vi.stubEnv('SIGNALING_INTERNAL_SECRET', SECRET);
 });
 
@@ -216,6 +231,37 @@ describe('the relay recheck of a live pairing', () => {
       },
     ];
     expect(await standingOf({ pairings: [pairing()] })).toEqual(['ended']);
+  });
+
+  it('ends a pairing once the phone session it names is revoked', async () => {
+    mocks.getSession.mockImplementation(async (sessionId: string) => ({
+      id: sessionId,
+      userId: USER,
+      status: sessionId === `sess_${PHONE}` ? 'revoked' : 'active',
+    }));
+    expect(await standingOf({ pairings: [pairing()] })).toEqual(['ended']);
+  });
+
+  it('holds a pairing whose phone session cannot be read, and ends one the rows already ended', async () => {
+    mocks.getSession.mockRejectedValue(new Error('identity provider unreachable'));
+    expect(await standingOf({ pairings: [pairing()] })).toEqual(['unknown']);
+
+    mocks.deviceRows = signedIn(DESKTOP);
+    expect(await standingOf({ pairings: [pairing()] })).toEqual(['ended']);
+  });
+
+  it('reads each phone session once in a batch however many pairings name it', async () => {
+    const results = await standingOf({
+      pairings: [
+        pairing(),
+        pairing({ code: 'ZYXW4321DCBA' }),
+        pairing({ code: 'QRST5678MNOP', deviceIds: [PHONE] }),
+      ],
+    });
+    expect(results).toEqual(['active', 'active', 'active']);
+    expect(mocks.getSession.mock.calls.map(([sessionId]) => sessionId).sort()).toEqual(
+      [`sess_${DESKTOP}`, `sess_${PHONE}`].sort(),
+    );
   });
 
   it('holds, rather than ends, a pairing whose standing cannot be read', async () => {

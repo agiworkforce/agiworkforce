@@ -24,6 +24,7 @@ export const GITHUB_INSTALL_CONNECT_PAGE_PATH = '/github/connect';
 
 export const GitHubInstallPendingRequestSchema = z.object({
   state: z.string().regex(/^[a-f0-9]{64}$/),
+  code: z.string().min(1).max(512).optional(),
 });
 export type GitHubInstallPendingRequest = z.infer<typeof GitHubInstallPendingRequestSchema>;
 

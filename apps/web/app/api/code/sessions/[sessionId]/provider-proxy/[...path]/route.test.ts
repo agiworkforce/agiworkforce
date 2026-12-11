@@ -187,6 +187,7 @@ vi.mock('@/lib/e2b/provider-proxy-access-cache', () => ({
 
 import { DELETE, GET, POST } from './route';
 import { mintProviderProxyToken } from '@/lib/e2b/provider-proxy-token';
+import { priceServerToolUsage } from '@/lib/services/managed-usage-accounting-service';
 
 const SESSION_ID = 'sess-1';
 const USER_ID = 'user-1';
@@ -1017,10 +1018,12 @@ describe('provider-proxy route', () => {
       const response = await POST(req, context);
 
       expect(response.status).toBe(402);
-      expect(mockDbQuery).toHaveBeenCalledTimes(1);
-      expect(String(mockDbQuery.mock.calls[0]?.[0])).toContain(
-        'from public.organization_members membership',
-      );
+      // The holders read for test-account plan overrides is the only other statement.
+      const statements = mockDbQuery.mock.calls
+        .map((call) => String(call[0]))
+        .filter((sql) => !sql.includes('from public.test_accounts'));
+      expect(statements).toHaveLength(1);
+      expect(statements[0]).toContain('from public.organization_members membership');
       expect(fetchMock).not.toHaveBeenCalled();
 
       vi.unstubAllGlobals();
@@ -1102,6 +1105,252 @@ describe('provider proxy, a model outside the plan or the workspace policy', () 
     expect(fetchMock).not.toHaveBeenCalled();
 
     vi.unstubAllGlobals();
+  });
+});
+
+describe('provider proxy settlement of a served call', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.useRealTimers();
+  });
+
+  const encoder = new TextEncoder();
+  function sse(event: string, data: unknown): Uint8Array {
+    return encoder.encode(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
+  }
+
+  function finalized(): {
+    outcome: string;
+    actualCostMicrousd: number;
+    providerCostMicrousd?: number;
+    usage: Record<string, unknown>;
+  } {
+    expect(mockFinalize).toHaveBeenCalledTimes(1);
+    return mockFinalize.mock.calls[0]?.[0];
+  }
+
+  it('settles a 2xx answer that carries no usage at the reservation hold, not at zero', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(
+        async () =>
+          new Response(JSON.stringify({ id: 'resp_1', status: 'queued' }), {
+            status: 200,
+            headers: { 'content-type': 'application/json' },
+          }),
+      ),
+    );
+
+    const { req, context } = request({ headers: { 'x-api-key': token() } });
+    const response = await POST(req, context);
+    await response.text();
+    await lastAfterPromise();
+
+    expect(finalized()).toMatchObject({
+      outcome: 'completed',
+      actualCostMicrousd: RESERVATION.estimatedCostMicrousd,
+      usage: { usageSource: 'reservation_hold' },
+    });
+  });
+
+  it('settles at the hold when the served usage has no price, and settles only once', async () => {
+    mockCalculateCostMicrousd.mockImplementation(() => {
+      throw new MockUnpricedModelError('anthropic', `${MODEL} (fast)`);
+    });
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(
+        async () =>
+          new Response(
+            JSON.stringify({
+              model: MODEL,
+              usage: { input_tokens: 10, output_tokens: 10, speed: 'fast' },
+            }),
+            { status: 200, headers: { 'content-type': 'application/json' } },
+          ),
+      ),
+    );
+
+    const { req, context } = request({ headers: { 'x-api-key': token() } });
+    const response = await POST(req, context);
+    await response.text();
+    await lastAfterPromise();
+
+    expect(finalized()).toMatchObject({
+      outcome: 'completed',
+      actualCostMicrousd: RESERVATION.estimatedCostMicrousd,
+      usage: { usageSource: 'reservation_hold', speed: 'fast' },
+    });
+  });
+
+  it('reads a stream on to its closing frame after the caller hangs up, and bills that count', async () => {
+    let upstream!: ReadableStreamDefaultController<Uint8Array>;
+    const upstreamBody = new ReadableStream<Uint8Array>({
+      start(controller) {
+        upstream = controller;
+      },
+    });
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(
+        async () =>
+          new Response(upstreamBody, {
+            status: 200,
+            headers: { 'content-type': 'text/event-stream' },
+          }),
+      ),
+    );
+    upstream.enqueue(
+      sse('message_start', {
+        type: 'message_start',
+        message: { model: MODEL, usage: { input_tokens: 900, output_tokens: 1 } },
+      }),
+    );
+
+    const { req, context } = request({
+      headers: { 'x-api-key': token(), 'content-type': 'application/json' },
+      body: JSON.stringify({ model: MODEL, stream: true, max_tokens: 8_000, messages: [] }),
+    });
+    const response = await POST(req, context);
+    const callerReader = response.body!.getReader();
+    await callerReader.read();
+    await callerReader.cancel();
+
+    upstream.enqueue(
+      sse('content_block_delta', {
+        type: 'content_block_delta',
+        delta: { type: 'text_delta', text: 'generated after the caller left' },
+      }),
+    );
+    upstream.enqueue(
+      sse('message_delta', {
+        type: 'message_delta',
+        delta: { stop_reason: 'end_turn' },
+        usage: { output_tokens: 4_000 },
+      }),
+    );
+    upstream.enqueue(sse('message_stop', { type: 'message_stop' }));
+    upstream.close();
+    await lastAfterPromise();
+
+    expect(finalized()).toMatchObject({
+      outcome: 'completed',
+      actualCostMicrousd: 90_000,
+      usage: { inputTokens: 900, outputTokens: 4_000, usageSource: 'provider_reported' },
+    });
+    expect(mockCalculateListCostMicrousd).toHaveBeenCalledWith(
+      MODEL,
+      expect.objectContaining({ promptTokens: 900, completionTokens: 4_000 }),
+    );
+  });
+
+  it('bills a stream still open at the function deadline at no less than its hold', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
+    let upstream!: ReadableStreamDefaultController<Uint8Array>;
+    const upstreamBody = new ReadableStream<Uint8Array>({
+      start(controller) {
+        upstream = controller;
+      },
+    });
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(
+        async () =>
+          new Response(upstreamBody, {
+            status: 200,
+            headers: { 'content-type': 'text/event-stream' },
+          }),
+      ),
+    );
+    upstream.enqueue(
+      sse('message_start', {
+        type: 'message_start',
+        message: { model: MODEL, usage: { input_tokens: 900, output_tokens: 1 } },
+      }),
+    );
+
+    const { req, context } = request({
+      headers: { 'x-api-key': token(), 'content-type': 'application/json' },
+      body: JSON.stringify({ model: MODEL, stream: true, max_tokens: 8_000, messages: [] }),
+    });
+    const response = await POST(req, context);
+    const callerReader = response.body!.getReader();
+    await callerReader.read();
+    await callerReader.cancel();
+    expect(mockFinalize).not.toHaveBeenCalled();
+
+    await vi.advanceTimersByTimeAsync(300_000);
+    await lastAfterPromise();
+
+    expect(finalized()).toMatchObject({
+      outcome: 'completed',
+      actualCostMicrousd: RESERVATION.estimatedCostMicrousd,
+      usage: { usageSource: 'reservation_hold' },
+    });
+  });
+
+  it('holds for and bills the hosted searches a call runs', async () => {
+    const holdSearches = priceServerToolUsage({ provider: 'anthropic', webSearchRequests: 2 });
+    const billedSearch = priceServerToolUsage({ provider: 'anthropic', webSearchRequests: 1 });
+    expect(billedSearch.chargeMicrousd).toBeGreaterThan(0);
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(
+        async () =>
+          new Response(
+            JSON.stringify({
+              model: MODEL,
+              usage: {
+                input_tokens: 6_039,
+                output_tokens: 931,
+                server_tool_use: { web_search_requests: 1 },
+              },
+            }),
+            { status: 200, headers: { 'content-type': 'application/json' } },
+          ),
+      ),
+    );
+
+    const { req, context } = request({
+      headers: { 'x-api-key': token(), 'content-type': 'application/json' },
+      body: JSON.stringify({
+        model: MODEL,
+        max_tokens: 1_024,
+        messages: [],
+        tools: [{ type: 'web_search_20260209', name: 'web_search', max_uses: 2 }],
+      }),
+    });
+    const response = await POST(req, context);
+    await response.text();
+    await lastAfterPromise();
+
+    expect(mockReserve.mock.calls[0]?.[0]).toMatchObject({
+      estimatedCostMicrousd: 200_000 + holdSearches.chargeMicrousd,
+    });
+    expect(finalized()).toMatchObject({
+      outcome: 'completed',
+      actualCostMicrousd: 90_000 + billedSearch.chargeMicrousd,
+      providerCostMicrousd: 70_000 + billedSearch.providerMicrousd,
+      usage: { webSearchRequests: 1, usageSource: 'provider_reported' },
+    });
+  });
+
+  it('refuses fast mode in the provider error shape before reserving or forwarding', async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+
+    const { req, context } = request({
+      headers: { 'x-api-key': token(), 'content-type': 'application/json' },
+      body: JSON.stringify({ model: MODEL, max_tokens: 64, speed: 'fast', messages: [] }),
+    });
+    const response = await POST(req, context);
+
+    expect(response.status).toBe(400);
+    const body = (await response.json()) as { type: string; error: { code: string } };
+    expect(body.type).toBe('error');
+    expect(body.error.code).toBe('fast_mode_unavailable');
+    expect(mockReserve).not.toHaveBeenCalled();
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 });
 

@@ -12,10 +12,12 @@ import {
   MemoryIneligibleError,
   activeMemoryPredicate,
   conversationAgentMemory,
+  conversationProjectId,
   loadManagedMemoryContext,
   loadManagedMemoryPolicy,
   loadProjectMemoryScope,
   loadSuppressedMemorySources,
+  memorySourceWithOrigin,
   workspaceMemoryPredicate,
   writeConsolidatedMemory,
   type ManagedMemoryContextDb,
@@ -119,6 +121,10 @@ export interface MemoryToolContext {
   organizationId: string | null;
   source: string;
   temporaryChat: boolean;
+  /**
+   * A project the caller already fixed, such as a Health space. Without one the
+   * tools take the project of `conversationId`, read on the server.
+   */
   projectId?: string | null;
   /**
    * The conversation the tool runs in. When an agent owns it, the tools save,
@@ -126,7 +132,22 @@ export interface MemoryToolContext {
    * memory.
    */
   conversationId?: string | null;
+  /**
+   * The turn held untrusted content, so a fact the model chose to save may
+   * have been written by its author; the stored source records that.
+   */
+  untrustedContextPresent?: boolean;
   signal?: AbortSignal;
+}
+
+async function withResolvedProject(context: MemoryToolContext): Promise<MemoryToolContext> {
+  if (context.projectId || !context.conversationId) return context;
+  const projectId = await conversationProjectId(context.db, {
+    userId: context.userId,
+    conversationId: context.conversationId,
+  });
+  context.signal?.throwIfAborted();
+  return projectId ? { ...context, projectId } : context;
 }
 
 const TEMPORARY_CHAT_MEMORY_MESSAGE =
@@ -135,6 +156,8 @@ const TEMPORARY_CHAT_MEMORY_MESSAGE =
 export interface MemoryToolResult {
   content: string;
   isError: boolean;
+  /** A fact found was saved while outside content was in its turn; the result carries it. */
+  untrustedContent?: true;
 }
 
 const FactArgs = z.object({ fact: z.string().trim().min(1).max(MAX_FACT_CHARS) });
@@ -164,7 +187,9 @@ async function saveMemory(
     organizationId: context.organizationId,
     projectId: context.projectId ?? null,
     conversationId: context.conversationId ?? null,
-    source: context.source,
+    source: memorySourceWithOrigin(context.source, {
+      untrustedContext: context.untrustedContextPresent === true,
+    }),
     signal: context.signal,
   });
   const eligibility = await ports.checkEligibility(parsed.data.fact);
@@ -249,11 +274,13 @@ async function searchMemoryIn(
     policy,
     query,
   });
+  const found = memories.slice(0, MAX_SEARCH_RESULTS);
   return {
-    content: JSON.stringify({
-      memories: memories.slice(0, MAX_SEARCH_RESULTS).map((memory) => memory.content),
-    }),
+    content: JSON.stringify({ memories: found.map((memory) => memory.content) }),
     isError: false,
+    ...(found.some((memory) => memory.fromOutsideContent === true)
+      ? { untrustedContent: true as const }
+      : {}),
   };
 }
 
@@ -288,10 +315,11 @@ export async function executeMemoryTool(
   context: MemoryToolContext,
 ): Promise<MemoryToolResult> {
   context.signal?.throwIfAborted();
-  if (name === SAVE_MEMORY_TOOL_NAME) return saveMemory(args, context);
-  if (name === SEARCH_MEMORY_TOOL_NAME) return searchMemory(args, context);
-  if (name === FORGET_MEMORY_TOOL_NAME) return forgetMemory(args, context);
-  return { content: `Unknown tool: ${name}`, isError: true };
+  if (!isMemoryTool(name)) return { content: `Unknown tool: ${name}`, isError: true };
+  const scoped = await withResolvedProject(context);
+  if (name === SAVE_MEMORY_TOOL_NAME) return saveMemory(args, scoped);
+  if (name === SEARCH_MEMORY_TOOL_NAME) return searchMemory(args, scoped);
+  return forgetMemory(args, scoped);
 }
 
 export type ProjectMemoryChange = ProjectMemoryEditChange;

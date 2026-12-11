@@ -8,6 +8,7 @@ import {
   literalStorageKeys,
   persistedStoreName,
   registeredStoreModules,
+  scopeMarkers,
   sourceFiles,
   storagePatterns,
   workspaceScopedLabels,
@@ -42,10 +43,14 @@ if (!fs.existsSync(registryPath)) {
 }
 
 const registrySource = fs.readFileSync(registryPath, 'utf8');
-const registered = registeredStoreModules(registrySource);
-const workspaceLabels = workspaceScopedLabels(registrySource);
-const appPatterns = storagePatterns(registrySource, 'APP_STORAGE_KEY_PATTERNS');
-const workspacePatterns = storagePatterns(registrySource, 'WORKSPACE_STORAGE_KEY_PATTERNS');
+const registered = registeredStoreModules(registrySource, REGISTRY);
+const workspaceLabels = workspaceScopedLabels(registrySource, REGISTRY);
+const appPatterns = storagePatterns(registrySource, 'APP_STORAGE_KEY_PATTERNS', REGISTRY);
+const workspacePatterns = storagePatterns(
+  registrySource,
+  'WORKSPACE_STORAGE_KEY_PATTERNS',
+  REGISTRY,
+);
 
 for (const [name, value] of Object.entries({
   USER_SCOPED_STORE_MODULES: registered,
@@ -69,7 +74,8 @@ if (failures.length === 0) {
     }
   }
 
-  if (!/account/.test(registrySource) || !/workspace/.test(registrySource)) {
+  const markers = scopeMarkers(registrySource, REGISTRY);
+  if (!markers.account || !markers.workspace) {
     failures.push('the recorded cache scope no longer carries both an account and a workspace');
   }
 
@@ -87,7 +93,7 @@ if (failures.length === 0) {
     const relative = path.relative(scanRoot, file).split(path.sep).join('/');
     const source = fs.readFileSync(file, 'utf8');
 
-    if (persistedStoreName(source) !== null) {
+    if (persistedStoreName(source, relative) !== null) {
       persistedCount += 1;
       const moduleId = relative.replace(/^apps\/web\//, '').replace(/\.tsx?$/, '');
       const known = [...registeredSpecifiers].some(
@@ -101,7 +107,7 @@ if (failures.length === 0) {
       }
     }
 
-    for (const key of literalStorageKeys(source)) {
+    for (const key of literalStorageKeys(source, relative)) {
       keyCount += 1;
       if (appPatterns.some((pattern) => pattern.test(key))) continue;
       const exemption = DEVICE_LOCAL_KEYS.find((entry) => entry.key === key);
@@ -120,7 +126,7 @@ if (failures.length === 0) {
 
   for (const entry of DEVICE_LOCAL_KEYS) {
     const used = files.some((file) =>
-      literalStorageKeys(fs.readFileSync(file, 'utf8')).includes(entry.key),
+      literalStorageKeys(fs.readFileSync(file, 'utf8'), file).includes(entry.key),
     );
     if (!used && scanRoot === repoRoot) {
       failures.push(`stale exemption: nothing writes '${entry.key}' any more`);

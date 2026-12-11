@@ -35,9 +35,11 @@ import {
   approvalRequirement,
   PURCHASE_REFUSAL,
   type ActionApprovalRequirement,
+  type ActionActivation,
   readsWithoutActing,
 } from './approvalPolicy';
 import { evaluateSiteAccess } from '../site-policy/store';
+import { watchClickDownloads } from './clickDownloadWatch';
 import {
   sitePolicyDenialMessage,
   startAutomationAttempt,
@@ -378,6 +380,23 @@ async function interactionReceipt(
   };
 }
 
+const clickDownloadWatches = new WeakMap<AgentLoopOptions, () => void>();
+
+/** Holds a download this action starts to the download rule, whatever the click was named. */
+function armClickDownloadWatch(
+  tabId: number,
+  options: AgentLoopOptions,
+  pageUrl: string | null | undefined,
+): void {
+  clickDownloadWatches.get(options)?.();
+  clickDownloadWatches.set(
+    options,
+    watchClickDownloads({
+      ownerPageUrls: async () => [pageUrl, await getTabUrl(tabId).catch(() => null)],
+    }),
+  );
+}
+
 async function executeTool(
   tabId: number,
   toolName: string,
@@ -527,6 +546,7 @@ async function executeTool(
     }
 
     case 'click': {
+      armClickDownloadWatch(tabId, options, approvedTargets?.documentUrl);
       const selector = args['selector'];
       const x = args['x'];
       const y = args['y'];
@@ -544,6 +564,7 @@ async function executeTool(
         button,
         clickCount,
         expectedSignature: approvedTargets?.targetSignature,
+        expectedActivation: approvedTargets?.activation,
       } as const;
       pointerTarget(args);
 
@@ -691,6 +712,7 @@ async function executeTool(
         (typeof index !== 'number' || !Number.isSafeInteger(index) || index < 0)
       )
         throw new Error('press_key index must be a nonnegative integer');
+      armClickDownloadWatch(tabId, options, approvedTargets?.documentUrl);
       const before = await runOwnedOperation(options, () =>
         cdp.readInteractionState(tabId, options.signal),
       );
@@ -702,6 +724,7 @@ async function executeTool(
           index as number | undefined,
           options.signal,
           approvedTargets?.targetSignature,
+          approvedTargets?.activation,
         ),
       );
       return interactionReceipt(tabId, before, `Pressed ${[...modifiers, key].join('+')}`, options);
@@ -1367,6 +1390,26 @@ async function targetSignatureFor(
   }
 }
 
+async function activationFor(
+  tabId: number,
+  toolName: string,
+  args: Record<string, unknown>,
+  options: AgentLoopOptions,
+): Promise<ActionActivation | null> {
+  try {
+    const index = args['index'];
+    const key = args['key'] === 'Enter' ? 'Enter' : 'Space';
+    const target =
+      toolName === 'click' ? pointerTarget(args) : typeof index === 'number' ? { index } : null;
+    return await runOwnedOperation(options, () =>
+      cdp.inspectActivation(tabId, target, toolName === 'click' ? null : key, options.signal),
+    );
+  } catch {
+    throwIfCancelled(options.signal);
+    return null;
+  }
+}
+
 interface ActionTargetSignatures {
   targetSignature: string | null;
   // An element's label and position say nothing about which page it is on: a
@@ -1376,6 +1419,11 @@ interface ActionTargetSignatures {
   destinationSignature?: string | null;
   historyTarget?: cdp.HistoryNavigationTarget | null;
   navigationUrl?: string | null;
+  // A click or Enter opens, downloads or submits whatever the target's link or
+  // form names, so a download asks like download_file and a checkout form
+  // submission asks like a payment; the approval and the action must be about
+  // the same destination.
+  activation?: ActionActivation | null;
   tabPlan?: TaskTabPlan;
   windowPlan?: TaskWindowResizePlan;
   siteToolPlan?: BrowserSiteToolPlan;
@@ -1423,6 +1471,16 @@ async function actionTargetSignatures(
     };
   const targetSignature = await targetSignatureFor(tabId, toolName, args, options);
   const documentUrl = await runOwnedOperation(options, () => getTabUrl(tabId));
+  if (
+    (toolName === 'press_key' &&
+      (args['key'] === 'Enter' || args['key'] === 'Space' || args['key'] === ' ')) ||
+    (toolName === 'click' && args['button'] !== 'right')
+  )
+    return {
+      targetSignature,
+      documentUrl,
+      activation: await activationFor(tabId, toolName, args, options),
+    };
   if (toolName !== 'drag' && toolName !== 'swipe') return { targetSignature, documentUrl };
   const signature = async (prefix: string): Promise<string | null> => {
     try {
@@ -1544,7 +1602,10 @@ function declinedActionKey(
     targets.destinationSignature,
     targets.navigationUrl,
   ];
-  return JSON.stringify([toolName, target.some(Boolean) ? target : args]);
+  // Declining Enter in a field declines sending from it, with any modifier,
+  // not editing it with the other keys.
+  const sends = toolName === 'press_key' && args['key'] === 'Enter';
+  return JSON.stringify([toolName, target.some(Boolean) ? target : args, sends]);
 }
 
 async function dispatchToolCall(

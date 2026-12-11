@@ -49,6 +49,13 @@ export interface SupportSessionState {
 export type HandoffReason =
   'user_requested' | 'hard_abstain' | 'low_confidence' | 'no_citation' | 'action_refused';
 
+/**
+ * After the wait runs out the card says so at once, but the email the screen promised is sent by
+ * the status request that finds the session past its deadline. These ask again for a little
+ * while, so a clock a few seconds ahead of the server's still ends with the email sent.
+ */
+const TIMEOUT_SETTLE_ATTEMPTS = 5;
+
 let turnCounter = 0;
 function nextTurnId(prefix: string): string {
   turnCounter += 1;
@@ -200,6 +207,30 @@ export function useSupportSession(surface: SupportSurface): SupportSessionState 
   const sessionId = live ? handoff.sessionId : null;
   const pollIntervalMs = live ? handoff.pollIntervalMs : 0;
   const waitExpiresAt = handoff && handoff.kind === 'waiting' ? handoff.waitExpiresAt : null;
+  const waitReferenceId = handoff && handoff.kind === 'waiting' ? handoff.referenceId : null;
+
+  // Dismissing the card does not stop this: the email still has to be sent, and the guard on the
+  // update keeps a late answer off a card that is no longer the timed-out one.
+  const settleTimedOutWait = useCallback(
+    async (waitingSessionId: string, referenceId: string, retryDelayMs: number) => {
+      for (let attempt = 0; attempt < TIMEOUT_SETTLE_ATTEMPTS; attempt += 1) {
+        if (attempt > 0) {
+          await new Promise<void>((resolve) => window.setTimeout(resolve, retryDelayMs));
+        }
+        if (!mounted.current) return;
+        const next = await fetchHandoffStatus(waitingSessionId);
+        if (!mounted.current) return;
+        if (!next || next.kind === 'waiting') continue;
+        setHandoff((current) =>
+          current && current.kind === 'timed_out' && current.referenceId === referenceId
+            ? next
+            : current,
+        );
+        return;
+      }
+    },
+    [],
+  );
 
   useEffect(() => {
     if (!sessionId || pollIntervalMs <= 0) return;
@@ -224,6 +255,7 @@ export function useSupportSession(surface: SupportSurface): SupportSessionState 
     const delay = Number.isFinite(parsed) ? Math.max(0, parsed - Date.now()) : 0;
     const timer = window.setTimeout(() => {
       if (!mounted.current) return;
+      if (waitReferenceId) void settleTimedOutWait(sessionId, waitReferenceId, pollIntervalMs);
       setHandoff((current) => {
         if (!current || current.kind !== 'waiting' || current.sessionId !== sessionId) {
           return current;
@@ -240,7 +272,7 @@ export function useSupportSession(surface: SupportSurface): SupportSessionState 
     return () => {
       window.clearTimeout(timer);
     };
-  }, [sessionId, waitExpiresAt]);
+  }, [sessionId, waitExpiresAt, waitReferenceId, pollIntervalMs, settleTimedOutWait]);
 
   return {
     turns,

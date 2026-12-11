@@ -110,6 +110,29 @@ describe('WorkspaceBillingSummary', () => {
     await waitFor(() => expect(fetchMock).toHaveBeenCalled());
   });
 
+  it('says plainly when fewer seats are paid for than are in use', async () => {
+    ready({
+      access: {
+        plan: 'team',
+        canManageTeam: true,
+        maxMembers: 2,
+        seatsConsumed: 30,
+        seatsAvailable: 0,
+        seatSource: 'billing',
+      },
+    });
+    render(<WorkspaceBillingSummary />);
+
+    expect(screen.getByText('30 of 2')).toBeVisible();
+    expect(
+      screen.getByText(
+        '30 of 2 seats in use. Members past 2 have no seat until you free seats or buy more.',
+      ),
+    ).toBeVisible();
+    expect(screen.queryByText(/cannot be lowered below occupied seats/i)).toBeNull();
+    await waitFor(() => expect(fetchMock).toHaveBeenCalled());
+  });
+
   it('shows the workspace-wide billing-hold banner above the plan card once overdue', async () => {
     ready();
     fetchMock.mockResolvedValue(

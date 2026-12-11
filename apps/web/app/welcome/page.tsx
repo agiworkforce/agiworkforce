@@ -5,6 +5,7 @@ import { requireAdultEligibility } from '@/lib/server/require-adult-eligibility'
 import { requireCurrentTermsAcceptance } from '@/lib/server/require-current-terms';
 import { OnboardingWizard } from '@/features/onboarding/components/OnboardingWizard';
 import { getRequestIdentity } from '@/lib/server/identity';
+import { refusedAccountScreen } from '@/features/auth/RefusedAccountScreen';
 
 export const dynamic = 'force-dynamic';
 
@@ -14,6 +15,9 @@ export default async function WelcomePage() {
   if (!userId) {
     return redirect('/login?redirectTo=%2Fwelcome');
   }
+
+  const refused = await refusedAccountScreen(userId);
+  if (refused) return refused;
 
   await requireCurrentTermsAcceptance(userId, '/welcome');
 

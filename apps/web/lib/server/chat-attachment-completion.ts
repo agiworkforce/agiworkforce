@@ -20,7 +20,9 @@ import {
   StoredObjectTooLargeError,
   type BoundedStoredObject,
 } from '@/lib/server/object-storage';
+import { extendUploadScan } from '@/lib/security/inline-upload-scan';
 import {
+  UPLOAD_INSPECTION_BYTES,
   scanUploadBytes,
   uploadFindingRejects,
   uploadRefusalMessage,
@@ -48,7 +50,6 @@ import {
 import { trackProductAnalyticsEvent } from '@/lib/server/product-analytics';
 import { readSignedUploadClaims, signUploadClaims } from '@/lib/server/upload-signing';
 
-const UPLOAD_INSPECTION_BYTES = 256_000;
 const SEALED_CHAT_ATTACHMENT_SUFFIX = sealedChatAttachmentPathname('');
 const RELAY_AUTHORIZATION_VERSION = 1;
 const RELAY_AUTHORIZATION_PURPOSE = `agi-chat-attachment-relay-authorization-v${RELAY_AUTHORIZATION_VERSION}`;
@@ -394,10 +395,14 @@ export async function completeChatAttachmentUpload(
     }
   }
 
-  const scan = await scanUploadBytes(object.data, mimeType, {
-    leadsObject: true,
-    filename: fileName,
-  });
+  const scan = await extendUploadScan(
+    await scanUploadBytes(object.data, mimeType, {
+      leadsObject: true,
+      filename: fileName,
+    }),
+    object.data,
+    { fileName, mimeType },
+  );
   if (!scan.ok) {
     trackProductAnalyticsEvent(
       { userId, organizationId },

@@ -1,0 +1,81 @@
+{
+  "label": "Sponsorisé",
+  "regionLabel": "Sponsorisé par {{advertiser}}",
+  "close": "Fermer",
+  "cancel": "Annuler",
+  "menu": {
+    "label": "Options de l'annonce",
+    "hide": "Masquer l'annonce",
+    "report": "Signaler l'annonce",
+    "why": "Pourquoi cette annonce",
+    "ask": "Poser une question sur cette annonce",
+    "controls": "Réglages des annonces"
+  },
+  "hidden": {
+    "notice": "Annonce masquée.",
+    "undo": "Annuler"
+  },
+  "report": {
+    "title": "Pourquoi signalez-vous cette annonce ?",
+    "thanks": "Merci, nous examinerons cette annonce.",
+    "reasons": {
+      "misleading": "Elle est trompeuse",
+      "offensive": "Elle est choquante",
+      "irrelevant": "Elle ne me concerne pas",
+      "sensitive_topic": "Elle porte sur un sujet sensible",
+      "repetitive": "Je la vois trop souvent",
+      "other": "Autre chose"
+    }
+  },
+  "why": {
+    "title": "Pourquoi cette annonce",
+    "matched": "Sujet correspondant : {{topic}}",
+    "neverChangesAnswers": "Les annonces ne modifient jamais vos réponses."
+  },
+  "topics": {
+    "software": "Logiciels",
+    "developer_tools": "Outils de développement",
+    "productivity": "Productivité",
+    "writing": "Écriture",
+    "learning": "Apprentissage",
+    "travel": "Voyages",
+    "food_and_drink": "Cuisine et boissons",
+    "home": "Maison",
+    "electronics": "Électronique",
+    "entertainment": "Divertissement"
+  },
+  "askDraft": "Parlez-moi de « {{title}} » de {{advertiser}}.",
+  "controls": {
+    "title": "Réglages des annonces",
+    "intro": "Les annonces sont séparées de vos réponses et ne les modifient jamais.",
+    "history": {
+      "title": "Annonces affichées ces 30 derniers jours",
+      "empty": "Aucune annonce affichée ces 30 derniers jours."
+    },
+    "hiddenAds": {
+      "title": "Annonces masquées",
+      "empty": "Vous n'avez masqué aucune annonce.",
+      "unhide": "Réafficher",
+      "unhideLabel": "Réafficher {{title}}"
+    },
+    "topics": {
+      "title": "Sujets",
+      "description": "Masquez les sujets pour lesquels vous ne voulez pas d'annonces.",
+      "hide": "Masquer",
+      "show": "Afficher",
+      "hideLabel": "Masquer les annonces sur {{topic}}",
+      "showLabel": "Afficher les annonces sur {{topic}}",
+      "hiddenState": "Masqué"
+    },
+    "delete": {
+      "action": "Supprimer les données publicitaires",
+      "confirmTitle": "Supprimer vos données publicitaires ?",
+      "confirmBody": "Votre historique d'annonces, les annonces masquées et les sujets masqués seront supprimés définitivement. Cette action est irréversible.",
+      "confirmAction": "Supprimer les données publicitaires",
+      "done": "Vos données publicitaires ont été supprimées."
+    },
+    "loadError": "Impossible de charger les réglages des annonces.",
+    "saveError": "Impossible d'enregistrer cette modification.",
+    "deleteError": "Impossible de supprimer vos données publicitaires."
+  }
+}

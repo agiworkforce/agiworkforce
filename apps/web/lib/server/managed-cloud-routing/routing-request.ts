@@ -25,6 +25,7 @@ import { resolveZeroDataRetentionProviderOverrides } from '@/lib/services/zero-d
 import type { WebCloudRolloutInputs } from '@/lib/services/model-rollout/rollout-routing-inputs';
 import type { UserRoutingPreferences } from '@/lib/services/user-routing-preferences';
 import type { ManagedCloudPolicySnapshot } from './admission';
+import { decodeOperatorRouteOrder } from './route-overrides';
 
 export const MANAGED_CLOUD_TRUST_MODE = 'managed_cloud';
 export const MANAGED_CLOUD_RUNTIME_PROFILE_ID = 'web/cloud-chat';
@@ -32,6 +33,8 @@ export const MANAGED_CLOUD_RUNTIME_PROFILE_ID = 'web/cloud-chat';
 export interface RouteUsageEstimate {
   budgetRemainingCents?: number;
   estimatedInputTokens?: number;
+  /** The plan's per-model chat budgets, on a plan that refuses a full chat (`planRoutingInputBudgets`). */
+  inputBudgetTokensByModel?: Readonly<Record<string, number>> | null;
   estimatedOutputTokens?: number;
   taskFamily?: TaskFamily | null;
 }
@@ -87,6 +90,7 @@ export function buildManagedCloudRoutingRequest(
   const developerJurisdictions = allowedDeveloperJurisdictions(
     residencyRegion ?? homeRegion ?? DEFAULT_DATA_REGION,
   );
+  const operatorRouteOrder = rollout ? decodeOperatorRouteOrder(rollout.flagVariants) : {};
   return {
     selection: fields.selection,
     taskType: fields.taskType,
@@ -103,6 +107,9 @@ export function buildManagedCloudRoutingRequest(
       : {}),
     ...(usage?.estimatedInputTokens !== undefined
       ? { estimatedInputTokens: usage.estimatedInputTokens }
+      : {}),
+    ...(usage?.inputBudgetTokensByModel
+      ? { inputBudgetTokensByModel: usage.inputBudgetTokensByModel }
       : {}),
     ...(usage?.estimatedOutputTokens !== undefined
       ? { estimatedOutputTokens: usage.estimatedOutputTokens }
@@ -148,6 +155,7 @@ export function buildManagedCloudRoutingRequest(
           ...(rollout.enableCanary !== undefined ? { enableCanary: rollout.enableCanary } : {}),
           ...(rollout.enableShadow !== undefined ? { enableShadow: rollout.enableShadow } : {}),
           ...(rollout.canaryCohorts ? { canaryCohorts: rollout.canaryCohorts } : {}),
+          ...(Object.keys(operatorRouteOrder).length > 0 ? { operatorRouteOrder } : {}),
         }
       : {}),
   };

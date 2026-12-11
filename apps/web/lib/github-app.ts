@@ -6,6 +6,8 @@ import { getNeonDb } from '@/lib/server/neon-db';
 import {
   GitHubInstallationAccessError,
   gitHubInstallationAccessDenied,
+  gitHubInstallationTokenRefused,
+  type GitHubPermissionGap,
 } from './github-installation-access';
 import { collectGitHubRestPages, findInGitHubRestPages } from './github-rest-pagination';
 
@@ -55,9 +57,19 @@ const gitHubInstallationTokenResponseSchema = z.object({
 const gitHubUserInstallationSchema = z.object({
   id: z.number().int().positive().safe(),
   account: z.object({
+    id: z.number().int().positive().safe().optional(),
     login: z.string().min(1).max(255),
     type: z.enum(['User', 'Organization']),
   }),
+});
+
+const gitHubAuthenticatedUserSchema = z.object({
+  id: z.number().int().positive().safe(),
+});
+
+const gitHubOrganizationMembershipSchema = z.object({
+  state: z.string(),
+  role: z.string(),
 });
 type GitHubUserInstallation = z.infer<typeof gitHubUserInstallationSchema>;
 
@@ -100,7 +112,44 @@ export interface VerifiedGitHubInstallation {
    * alone must never be enough to mint one.
    */
   writableRepositories: string[];
+  /**
+   * Whether the OAuth'd account may act for the whole installation, which is
+   * what uninstalling it does. Seeing a repository under it is not enough.
+   */
+  installationAuthority: GitHubInstallationAuthority;
 }
+
+/**
+ * `account_owner`: the installation is on this user's own account.
+ * `org_admin`: GitHub reports this user as an active admin of the organization.
+ * `none`: anything else, including any lookup that failed. A stored null is a
+ * link made before authority was recorded and means `none`.
+ */
+export const GITHUB_INSTALLATION_AUTHORITIES = ['account_owner', 'org_admin', 'none'] as const;
+export type GitHubInstallationAuthority = (typeof GITHUB_INSTALLATION_AUTHORITIES)[number];
+
+export function holdsInstallationAuthority(value: unknown): boolean {
+  return value === 'account_owner' || value === 'org_admin';
+}
+
+export interface InstallationAuthorityRow extends Record<string, unknown> {
+  account_login: string;
+  ownership_verified: boolean;
+  installation_authority: string | null;
+}
+
+/**
+ * Uninstalling acts for the whole GitHub account, so only a proved link whose
+ * user owns that account or administers that organization may do it. Every
+ * other link is removed from AGI alone, which is safe: a token is minted only
+ * for a proved row, so an unlinked installation is unreachable from AGI.
+ */
+export function mayUninstallGitHubApp(row: InstallationAuthorityRow): boolean {
+  return row.ownership_verified === true && holdsInstallationAuthority(row.installation_authority);
+}
+
+export const GITHUB_UNLINKED_NOTICE =
+  'GitHub is disconnected from AGI. The GitHub App stays installed on that account until an owner or admin removes it on GitHub.';
 
 export function isGitHubAppConfigured(): boolean {
   return Boolean(GITHUB_APP_ID && GITHUB_APP_PRIVATE_KEY_BASE64);
@@ -275,7 +324,59 @@ export async function findGitHubInstallationForUser(
     accountType: match.account.type,
     verifiedRepositories: reachable.verified,
     writableRepositories: reachable.writable,
+    installationAuthority: await resolveInstallationAuthority(userAccessToken, match),
   };
+}
+
+async function readWithUserToken(userAccessToken: string, path: string): Promise<Response> {
+  return fetch(buildGitHubApiUrl(path), {
+    headers: {
+      Authorization: `Bearer ${userAccessToken}`,
+      Accept: 'application/vnd.github+json',
+      'X-GitHub-Api-Version': GITHUB_API_VERSION,
+    },
+    signal: AbortSignal.timeout(GITHUB_REQUEST_TIMEOUT_MS),
+  });
+}
+
+/**
+ * Who the OAuth'd account is to the installation's account. A user account's
+ * installation belongs to that user alone. For an organization the answer is
+ * `GET /user/memberships/orgs/{org}`, which a GitHub App user token can call
+ * only when the App holds the organization "Members" read permission; without
+ * it GitHub refuses, and the answer is `none`, so such a link can be removed
+ * from AGI but never uninstalls the App.
+ *
+ * @see https://docs.github.com/en/rest/authentication/permissions-required-for-github-apps
+ */
+async function resolveInstallationAuthority(
+  userAccessToken: string,
+  installation: GitHubUserInstallation,
+): Promise<GitHubInstallationAuthority> {
+  try {
+    if (installation.account.type === 'User') {
+      const response = await readWithUserToken(userAccessToken, '/user');
+      if (!response.ok) return 'none';
+      const parsed = gitHubAuthenticatedUserSchema.safeParse(await response.json());
+      return parsed.success &&
+        installation.account.id !== undefined &&
+        parsed.data.id === installation.account.id
+        ? 'account_owner'
+        : 'none';
+    }
+    const org = validateGitHubPathSegment(installation.account.login, 'organization');
+    const response = await readWithUserToken(
+      userAccessToken,
+      `/user/memberships/orgs/${encodeURIComponent(org)}`,
+    );
+    if (!response.ok) return 'none';
+    const parsed = gitHubOrganizationMembershipSchema.safeParse(await response.json());
+    return parsed.success && parsed.data.state === 'active' && parsed.data.role === 'admin'
+      ? 'org_admin'
+      : 'none';
+  } catch {
+    return 'none';
+  }
 }
 
 /**
@@ -384,44 +485,9 @@ export async function getGitHubAppJwt(): Promise<string> {
   return `${signingInput}.${signature}`;
 }
 
-const gitHubAppInstallationSchema = z.object({
-  id: z.number().int().positive(),
-  account: z.object({
-    login: z.string().min(1).max(256),
-    type: z.enum(['User', 'Organization']),
-  }),
-});
-
 export interface GitHubInstallationAccount {
   accountLogin: string;
   accountType: 'User' | 'Organization';
-}
-
-export async function getGitHubInstallationAccount(
-  installationId: number,
-): Promise<GitHubInstallationAccount | null> {
-  if (!Number.isSafeInteger(installationId) || installationId <= 0) return null;
-  const jwt = await getGitHubAppJwt();
-  const response = await fetch(
-    buildGitHubApiUrl(`/app/installations/${encodeURIComponent(String(installationId))}`),
-    {
-      headers: {
-        Authorization: `Bearer ${jwt}`,
-        Accept: 'application/vnd.github+json',
-        'X-GitHub-Api-Version': GITHUB_API_VERSION,
-      },
-      signal: AbortSignal.timeout(GITHUB_REQUEST_TIMEOUT_MS),
-    },
-  );
-  if (response.status === 404) return null;
-  if (!response.ok) {
-    throw new Error(`GitHub installation lookup failed: ${response.status}`);
-  }
-  const parsed = gitHubAppInstallationSchema.safeParse(await response.json());
-  if (!parsed.success || parsed.data.id !== installationId) {
-    throw new Error('GitHub installation response was invalid');
-  }
-  return { accountLogin: parsed.data.account.login, accountType: parsed.data.account.type };
 }
 
 export type GitHubInstallationDeletion =
@@ -525,6 +591,113 @@ export interface GitHubTokenScope {
   permissions: Readonly<Record<string, 'read' | 'write'>>;
 }
 
+const gitHubErrorBodySchema = z.object({
+  message: z.string().optional(),
+  documentation_url: z.string().optional(),
+});
+
+/** Only GitHub's `message` and `documentation_url`: nothing from the request or its headers. */
+async function readGitHubErrorDetail(
+  res: Response,
+): Promise<{ message: string | null; documentationUrl: string | null }> {
+  const parsed = gitHubErrorBodySchema.safeParse(await res.json().catch(() => null));
+  return {
+    message: parsed.success ? (parsed.data.message ?? null) : null,
+    documentationUrl: parsed.success ? (parsed.data.documentation_url ?? null) : null,
+  };
+}
+
+const gitHubPermissionsResponseSchema = z.object({
+  permissions: z.record(z.string(), z.string()).optional(),
+});
+
+function permissionCovers(held: Record<string, string> | undefined, name: string, level: string) {
+  const have = held?.[name];
+  return have === 'write' || (have === 'read' && level === 'read');
+}
+
+/**
+ * Who lacks a permission a refused scoped token asked for. The App's own
+ * declared permissions and this installation's granted ones both come from
+ * JWT-authenticated reads that mint no token. Null when neither can be read, so
+ * a failure here never hides the refusal itself.
+ */
+async function readPermissionGap(
+  jwt: string,
+  installationId: number,
+  wanted: Readonly<Record<string, 'read' | 'write'>>,
+): Promise<GitHubPermissionGap | null> {
+  const read = async (path: string) => {
+    const res = await fetch(buildGitHubApiUrl(path), {
+      headers: {
+        Authorization: `Bearer ${jwt}`,
+        Accept: 'application/vnd.github+json',
+        'X-GitHub-Api-Version': GITHUB_API_VERSION,
+      },
+      signal: AbortSignal.timeout(GITHUB_REQUEST_TIMEOUT_MS),
+    });
+    if (!res.ok) return null;
+    const parsed = gitHubPermissionsResponseSchema.safeParse(await res.json().catch(() => null));
+    return parsed.success ? (parsed.data.permissions ?? {}) : null;
+  };
+  try {
+    const [app, installation] = await Promise.all([
+      read('/app'),
+      read(`/app/installations/${encodeURIComponent(String(installationId))}`),
+    ]);
+    const entries = Object.entries(wanted);
+    if (app && entries.some(([name, level]) => !permissionCovers(app, name, level))) return 'app';
+    if (
+      installation &&
+      entries.some(([name, level]) => !permissionCovers(installation, name, level))
+    ) {
+      return 'installation';
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+const gitHubRepositoryVisibilitySchema = z.object({ private: z.boolean() });
+
+/**
+ * A token that can read a public repository, or null when the repository is
+ * private or its visibility cannot be read. Metadata read is the one permission
+ * every installation holds, and it is enough for anything public, so a
+ * permission gap on contents does not stop a public repository being read.
+ */
+export async function readPublicRepositoryToken(
+  installationId: number,
+  owner: string,
+  repo: string,
+): Promise<string | null> {
+  try {
+    const token = await getInstallationAccessToken(installationId, {
+      repositories: [repo],
+      permissions: { metadata: 'read' },
+    });
+    const res = await fetch(
+      buildGitHubApiUrl(
+        `/repos/${validateGitHubPathSegment(owner, 'owner')}/${validateGitHubPathSegment(repo, 'repository')}`,
+      ),
+      {
+        headers: {
+          Authorization: `Bearer ${token}`,
+          Accept: 'application/vnd.github+json',
+          'X-GitHub-Api-Version': GITHUB_API_VERSION,
+        },
+        signal: AbortSignal.timeout(GITHUB_REQUEST_TIMEOUT_MS),
+      },
+    );
+    if (!res.ok) return null;
+    const parsed = gitHubRepositoryVisibilitySchema.safeParse(await res.json().catch(() => null));
+    return parsed.success && !parsed.data.private ? token : null;
+  } catch {
+    return null;
+  }
+}
+
 export async function getInstallationAccessToken(
   installationId: number,
   scope?: GitHubTokenScope,
@@ -601,8 +774,13 @@ export async function getInstallationAccessToken(
   );
 
   if (!res.ok) {
-    if (gitHubInstallationAccessDenied(res.status)) {
-      throw new GitHubInstallationAccessError(res.status, 'token');
+    const detail = await readGitHubErrorDetail(res);
+    if (gitHubInstallationTokenRefused(res.status, detail.message)) {
+      const permissionGap =
+        scope && res.status === 422 && /permission/i.test(detail.message ?? '')
+          ? await readPermissionGap(jwt, installationId, scope.permissions)
+          : null;
+      throw new GitHubInstallationAccessError(res.status, 'token', { ...detail, permissionGap });
     }
     throw new Error(`Failed to get installation token: ${res.status}`);
   }
@@ -1702,6 +1880,45 @@ export async function postIssueComment(
   if (!res.ok) {
     assertGitHubResponseAuthorized(res.status);
     throw new Error(`Failed to post comment: ${res.status}`);
+  }
+}
+
+const gitHubCollaboratorPermissionSchema = z.object({ permission: z.string() });
+const GITHUB_WRITE_PERMISSIONS: ReadonlySet<string> = new Set(['admin', 'write']);
+
+/**
+ * Whether a GitHub account can push to the repository itself. A comment's
+ * `author_association` says only that the account belongs to the organization
+ * or was invited to the repository, which read-only members and triagers do
+ * too. GitHub's `permission` field folds maintain into write and triage into
+ * read. Any failure, including an account that is no collaborator, is no.
+ *
+ * @see https://docs.github.com/en/rest/collaborators/collaborators#get-repository-permissions-for-a-user
+ */
+export async function githubActorCanWrite(
+  token: string,
+  owner: string,
+  repo: string,
+  login: string,
+): Promise<boolean> {
+  try {
+    const path =
+      `/repos/${encodeURIComponent(validateGitHubPathSegment(owner, 'owner'))}` +
+      `/${encodeURIComponent(validateGitHubPathSegment(repo, 'repository'))}` +
+      `/collaborators/${encodeURIComponent(validateGitHubPathSegment(login, 'login'))}/permission`;
+    const response = await fetch(buildGitHubApiUrl(path), {
+      headers: {
+        Authorization: `Bearer ${token}`,
+        Accept: 'application/vnd.github+json',
+        'X-GitHub-Api-Version': GITHUB_API_VERSION,
+      },
+      signal: AbortSignal.timeout(GITHUB_REQUEST_TIMEOUT_MS),
+    });
+    if (!response.ok) return false;
+    const parsed = gitHubCollaboratorPermissionSchema.safeParse(await response.json());
+    return parsed.success && GITHUB_WRITE_PERMISSIONS.has(parsed.data.permission);
+  } catch {
+    return false;
   }
 }
 

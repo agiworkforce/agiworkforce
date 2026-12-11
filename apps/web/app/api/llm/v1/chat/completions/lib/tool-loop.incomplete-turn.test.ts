@@ -16,6 +16,7 @@ vi.mock('@/lib/e2b/runtime', async (importOriginal) => ({
 
 import { runToolLoop } from './tool-loop';
 import type { ProcessedRequest } from './request-processor';
+import { TEST_KILL_SWITCH_SUBJECT } from './__fixtures__/kill-switch-subject';
 
 function stream(events: unknown[]): ReadableStream<Uint8Array> {
   const encoder = new TextEncoder();
@@ -32,6 +33,7 @@ function stream(events: unknown[]): ReadableStream<Uint8Array> {
 function makeProcessed(): ProcessedRequest {
   const messages = [{ role: 'user', content: 'Write the summary' }];
   return {
+    killSwitchSubject: TEST_KILL_SWITCH_SUBJECT,
     chatSurface: 'web' as const,
     requestId: 'fixture-incomplete-turn-request',
     chatRequest: { model: 'fixture-model', messages, stream: true },

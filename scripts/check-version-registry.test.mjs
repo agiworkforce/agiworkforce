@@ -4,7 +4,14 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 
-import { REGISTRY_MODULE, REGISTRY_PATH, checkVersionRegistry } from './check-version-registry.mjs';
+import {
+  REGISTRY_MODULE,
+  REGISTRY_PATH,
+  checkVersionRegistry,
+  declaresConstant,
+  namesSymbol,
+  readVocabulary,
+} from './check-version-registry.mjs';
 
 const roots = [];
 
@@ -179,4 +186,77 @@ test('a database schema with no migration fails', () => {
   const root = fixture();
   rmSync(path.join(root, 'apps/web/db/neon/0001_init.sql'));
   assert.match(run(root), /holds no numbered migration/);
+});
+
+test('a version vocabulary, constant or floor written only in a comment is missing (AUDIT-REGISTRY-SOURCE-KIND-CREDIT-01)', () => {
+  const vocabulary = fixture({
+    moduleSource: `// export const VERSIONED_ARTIFACTS = ['tool-schema', 'database-schema'] as const;\n`,
+  });
+  assert.match(run(vocabulary), /no longer exports VERSIONED_ARTIFACTS/);
+
+  const constants = fixture({
+    carrier:
+      '// export const TOOL_SCHEMA_VERSION = 1;\n/* export const TOOL_MIN_SCHEMA_VERSION = 1; */\n' +
+      "export const label = 'export const TOOL_SCHEMA_VERSION = 1';\n",
+  });
+  const report = run(constants);
+  assert.match(report, /names TOOL_SCHEMA_VERSION in/);
+  assert.match(report, /names a floor TOOL_MIN_SCHEMA_VERSION/);
+
+  const floor = fixture();
+  write(
+    floor,
+    'packages/contracts/types/src/floor.ts',
+    '// export const MINIMUM_SUPPORTED_RUNTIME_VERSION = 1;\n// export const PROTOCOL_VERSION_UNSUPPORTED_ERROR_CODE = 1;\n',
+  );
+  assert.match(run(floor), /names MINIMUM_SUPPORTED_RUNTIME_VERSION/);
+});
+
+test('a run-time artifact whose floor is only a comment declares no floor', () => {
+  const root = fixture({
+    registry: {
+      artifacts: {
+        'tool-schema': {
+          why: 'exchanged at run time',
+          kind: 'constant',
+          file: 'packages/contracts/types/src/tool-primitive.ts',
+          symbol: 'TOOL_SCHEMA_VERSION',
+          negotiated: true,
+        },
+        'database-schema': {
+          why: 'the stored shape',
+          kind: 'migrationSequence',
+          path: 'apps/web/db/neon',
+          negotiated: false,
+        },
+      },
+      clientFloor: {
+        why: 'the oldest runtime',
+        file: 'packages/contracts/types/src/floor.ts',
+        symbol: 'MINIMUM_SUPPORTED_RUNTIME_VERSION',
+        unsupportedCode: 'PROTOCOL_VERSION_UNSUPPORTED_ERROR_CODE',
+      },
+    },
+    carrier: 'export const TOOL_SCHEMA_VERSION = 1;\n// const TOOL_MIN_SCHEMA_VERSION = 1;\n',
+  });
+  assert.match(run(root), /declares no floor/);
+});
+
+test('a referenced carrier counts only when code reads the name', () => {
+  assert.equal(namesSymbol('// PROBE_VERSION_NEGOTIATION\n', 'PROBE_VERSION_NEGOTIATION'), false);
+  assert.equal(
+    namesSymbol("const a = 'PROBE_VERSION_NEGOTIATION';", 'PROBE_VERSION_NEGOTIATION'),
+    false,
+  );
+  assert.equal(
+    namesSymbol(
+      "const PROBE_VERSION_NEGOTIATION = { mode: 'auto' };\nprobe({ versionNegotiation: PROBE_VERSION_NEGOTIATION });",
+      'PROBE_VERSION_NEGOTIATION',
+    ),
+    true,
+  );
+  assert.equal(declaresConstant('export const A_VERSION = 1;', 'A_VERSION'), true);
+  assert.equal(declaresConstant('const A_VERSION = 1;', 'A_VERSION'), false);
+  assert.deepEqual(readVocabulary("export const X = ['a', 'b'];", 'X'), ['a', 'b']);
+  assert.equal(readVocabulary("/* export const X = ['a', 'b']; */", 'X'), null);
 });

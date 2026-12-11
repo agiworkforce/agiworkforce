@@ -389,7 +389,9 @@ impl RepositoryLayout {
 
 fn git_output(dir: &Path, args: &[&str]) -> std::io::Result<std::process::Output> {
     let mut command = agiworkforce_worktree::host_git();
-    command.arg("-C").arg(dir).args(args);
+    command.arg("-C").arg(dir);
+    agiworkforce_worktree::name_bare_git_dir(&mut command, dir);
+    command.args(args);
     crate::platform::runtime::git::host_git_output(command)
 }
 

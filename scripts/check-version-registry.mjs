@@ -12,6 +12,16 @@ import path from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 
+import {
+  isIdentifierUse,
+  literalText,
+  parseSource,
+  topLevelDeclarations,
+  typescript,
+  unwrapExpression,
+  walkNodes,
+} from './lib/comment-scan.mjs';
+
 export const REPO_ROOT = fileURLToPath(new URL('..', import.meta.url));
 
 export const REGISTRY_PATH = 'packages/contracts/types/src/version-registry.json';
@@ -29,19 +39,45 @@ function read(repoRoot, relativePath) {
   }
 }
 
+function declarationsOf(source) {
+  return topLevelDeclarations(parseSource(source));
+}
+
+/** The members of an exported array constant, read from the declaration itself. */
 export function readVocabulary(source, symbol) {
-  const match = new RegExp(`export const ${symbol} = \\[([\\s\\S]*?)\\]`).exec(source);
-  if (match === null) return null;
-  const members = [...match[1].matchAll(/'([^']+)'/g)].map((entry) => entry[1]);
+  const ts = typescript();
+  const declaration = declarationsOf(source).get(symbol);
+  if (!declaration || declaration.kind !== 'const' || !declaration.exported) return null;
+  const value = unwrapExpression(declaration.initializer);
+  if (!value || !ts.isArrayLiteralExpression(value)) return null;
+  const members = value.elements.map(literalText).filter((member) => member !== null);
   return members.length === 0 ? null : members;
 }
 
-function declaresConstant(source, symbol) {
-  return new RegExp(`export const ${symbol}\\b`).test(source);
+/** An exported `const` of this name, as code: a comment or a string declares nothing. */
+export function declaresConstant(source, symbol) {
+  if (!source.includes(symbol)) return false;
+  const declaration = declarationsOf(source).get(symbol);
+  return declaration?.kind === 'const' && declaration.exported;
 }
 
-function namesSymbol(source, symbol) {
-  return new RegExp(`\\b${symbol}\\b`).test(source);
+/** Code that reads this name, rather than text that mentions it. */
+export function namesSymbol(source, symbol) {
+  if (!source.includes(symbol)) return false;
+  let found = false;
+  walkNodes(parseSource(source), (node) => {
+    if (!found && isIdentifierUse(node) && node.text === symbol) found = true;
+  });
+  return found;
+}
+
+const FLOOR_NAME = /MIN[_A-Z]*VERSION|SUPPORTED[_A-Z]*VERSIONS/;
+
+/** A top-level constant that reads as a version floor. */
+export function declaresFloor(source) {
+  return [...declarationsOf(source)].some(
+    ([name, declaration]) => declaration.kind === 'const' && FLOOR_NAME.test(name),
+  );
 }
 
 function highestMigration(repoRoot, relativeDir) {
@@ -150,9 +186,7 @@ export function checkVersionRegistry(repoRoot = REPO_ROOT) {
     errors.push(...resolveEntry({ repoRoot, name, entry }));
     if (NEGOTIATED_NEEDS_FLOOR && entry.negotiated === true && entry.kind === 'constant') {
       const source = read(repoRoot, entry.file);
-      const hasFloor =
-        entry.minSymbol !== undefined ||
-        (source !== null && /MIN[_A-Z]*VERSION|SUPPORTED[_A-Z]*VERSIONS/.test(source));
+      const hasFloor = entry.minSymbol !== undefined || (source !== null && declaresFloor(source));
       if (!hasFloor) {
         errors.push(
           `${REGISTRY_PATH}: "${name}" is exchanged at run time and declares no floor, so an old ` +

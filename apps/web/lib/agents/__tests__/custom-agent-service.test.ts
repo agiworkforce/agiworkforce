@@ -7,6 +7,7 @@ import {
   normalizeAgentWebDomains,
   updateAgentDraft,
   sameAgentConfig,
+  shareAgent,
   toManagedCloudAgent,
   validateAgentModel,
 } from '@/lib/services/custom-agent-service';
@@ -252,5 +253,82 @@ describe('reasoning effort of an agent', () => {
     const insert = executed.find((call) => call.sql.includes('insert into public.user_agents'));
     expect(insert?.sql).toContain('blocked_web_domains, effort');
     expect(insert?.params[19]).toBe('max');
+  });
+});
+
+describe('sharing an agent with people', () => {
+  const REMOVED_MEMBER = 'user_who_left_the_workspace';
+  const BEYOND_FIRST_PAGE = 'user_beyond_the_first_hundred';
+  const published = () => agentRow({ published_version: 1, published_config: agentConfig() });
+
+  /** Keeps the grant table in memory and applies the revoke statement's own parameters to it. */
+  function sharingDb(grants: string[]) {
+    const row = published();
+    const executed: Array<{ sql: string; params: unknown[] }> = [];
+    const db: Record<string, unknown> = {
+      query: async () => [row],
+      execute: async (sql: string, params: unknown[]) => {
+        executed.push({ sql, params });
+        if (sql.includes('delete from public.user_agent_access')) {
+          const keep = params[params.length - 1] as string[];
+          const owned = params[1] === OWNER;
+          for (const id of [...grants]) {
+            if (owned && !keep.includes(id)) grants.splice(grants.indexOf(id), 1);
+          }
+        } else if (sql.includes('insert into public.user_agent_access')) {
+          if (!grants.includes(params[1] as string)) grants.push(params[1] as string);
+        }
+      },
+      transaction: async (work: (tx: never) => Promise<unknown>) => work(db as never),
+    };
+    return { executed, db: db as never };
+  }
+
+  it('leaves exactly the selected people granted, wherever the others sit in the workspace', async () => {
+    const grants = [TEAMMATE, REMOVED_MEMBER, BEYOND_FIRST_PAGE];
+    const { db, executed } = sharingDb(grants);
+    await shareAgent(db, OWNER, agentRow().id, { visibility: 'people', userIds: [TEAMMATE] });
+
+    expect(grants).toEqual([TEAMMATE]);
+    const revoke = executed.find((call) =>
+      call.sql.includes('delete from public.user_agent_access'),
+    );
+    expect(revoke?.params).toEqual([agentRow().id, OWNER, [TEAMMATE]]);
+    expect(revoke?.sql).toContain('not (user_id = any($3::text[]))');
+    expect(revoke?.sql).toMatch(
+      /select id from public\.user_agents where id = \$1 and user_id = \$2/,
+    );
+  });
+
+  it('grants a newly selected person and keeps the one already granted', async () => {
+    const grants = [TEAMMATE];
+    const { db } = sharingDb(grants);
+    await shareAgent(db, OWNER, agentRow().id, {
+      visibility: 'people',
+      userIds: [TEAMMATE, BEYOND_FIRST_PAGE],
+    });
+
+    expect(grants.sort()).toEqual([BEYOND_FIRST_PAGE, TEAMMATE].sort());
+  });
+
+  it('asks for at least one person', async () => {
+    const grants = [TEAMMATE];
+    const { db } = sharingDb(grants);
+    await expect(
+      shareAgent(db, OWNER, agentRow().id, { visibility: 'people', userIds: [] }),
+    ).rejects.toThrow('Choose at least one person to share with.');
+    expect(grants).toEqual([TEAMMATE]);
+  });
+
+  it('clears every grant when the agent moves to the whole workspace', async () => {
+    const grants = [TEAMMATE, REMOVED_MEMBER];
+    const { db, executed } = sharingDb(grants);
+    await shareAgent(db, OWNER, agentRow().id, { visibility: 'workspace', userIds: [] });
+
+    expect(grants).toEqual([]);
+    const clear = executed.find((call) =>
+      call.sql.includes('delete from public.user_agent_access'),
+    );
+    expect(clear?.params).toEqual([agentRow().id, OWNER, []]);
   });
 });

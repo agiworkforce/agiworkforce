@@ -125,6 +125,44 @@ describe('the consent gate on the product event stream', () => {
   });
 });
 
+describe('the advisory device class and operating system on a stored event', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mocks.hasConsent.mockResolvedValue(true);
+    mocks.execute.mockResolvedValue(1);
+  });
+
+  const insertParams = () => mocks.execute.mock.calls[0]?.[1] as unknown[];
+
+  it('stores the two coarse labels the ingesting request stated', async () => {
+    await recordProductAnalyticsEvents(SUBJECT, [event('signup')], {
+      surface: 'web',
+      deviceClass: 'tablet',
+      os: 'android',
+      osFamilyOnly: true,
+      source: 'client_hint',
+    });
+    expect(String(mocks.execute.mock.calls[0]?.[0])).toContain('client_device_class, client_os');
+    expect(insertParams().slice(-2)).toEqual(['tablet', 'android']);
+  });
+
+  it('stores null where nothing was established, and where no request was held', async () => {
+    await recordProductAnalyticsEvents(SUBJECT, [event('signup')], {
+      surface: 'web',
+      deviceClass: 'unknown',
+      os: 'unknown',
+      osFamilyOnly: true,
+      source: 'unknown',
+    });
+    expect(insertParams().slice(-2)).toEqual([null, null]);
+
+    vi.clearAllMocks();
+    mocks.execute.mockResolvedValue(1);
+    await recordProductAnalyticsEvents(SUBJECT, [event('signup')]);
+    expect(insertParams().slice(-2)).toEqual([null, null]);
+  });
+});
+
 describe('the derived account milestones', () => {
   beforeEach(() => {
     vi.clearAllMocks();

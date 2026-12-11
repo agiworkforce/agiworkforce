@@ -168,7 +168,9 @@ describe('PDF stream openers', () => {
 
   it('still opens a stream after a string, a comment and a hex string that hold other marks', () => {
     const opened = (before: string) =>
-      detects(`%PDF-1.7\n${before}>>\nstream\n/JS /Launch /EmbeddedFile \nendstream\n%%EOF\n`);
+      detects(
+        `%PDF-1.7\n${before}/Filter /FlateDecode >>\nstream\n/JS /Launch /EmbeddedFile \nendstream\n%%EOF\n`,
+      );
 
     expect(opened('<< /T (100%) ')).toBe(false);
     expect(opened('<< /T (a \\( b) ')).toBe(false);
@@ -181,7 +183,7 @@ describe('PDF stream openers', () => {
     const files = [
       `%PDF-1.7\n% >>\nstream\n${FORGED_TAIL}%%EOF\n`,
       `%PDF-1.7\n<< /T (a \\) >>\nstream\n b) >>\n${FORGED_TAIL}`,
-      `%PDF-1.7\n<< /I <41\n42> /T (100%) >>\r\nstream\r\n/JS /Launch \r\nendstream\n%%EOF\n`,
+      `%PDF-1.7\n<< /I <41\n42> /T (100%) /Filter /F >>\r\nstream\r\n/JS /Launch \r\nendstream\n%%EOF\n`,
     ];
     const expected = [true, true, false];
 
@@ -199,6 +201,73 @@ describe('PDF stream openers', () => {
   it('refuses a file that ends inside a stream', () => {
     expect(detects('%PDF-1.7\n<< /Length 9 >>\nstream\nplain data')).toBe(true);
     expect(detects('%PDF-1.7\n<< /Length 9 >>\nstream\nplain data\nendstream\n')).toBe(false);
+  });
+});
+
+describe('PDF stream bodies', () => {
+  const unfiltered = (body: string) =>
+    `%PDF-1.7\n1 0 obj\n<< /Length ${body.length} >>\nstream\n${body}\nendstream\nendobj\n%%EOF\n`;
+  const everyChunkSize = (file: string) =>
+    Array.from({ length: 16 }, (_, index) =>
+      detectsInChunks(Buffer.from(file, 'latin1'), index + 1),
+    );
+
+  it('finds an active object placed in the body of an unfiltered stream', () => {
+    const file = unfiltered('<< /S /JavaScript /JS (app.alert(1)) >>');
+
+    expect(detects(file)).toBe(true);
+    expect(everyChunkSize(file)).toEqual(Array.from({ length: 16 }, () => true));
+    expect(detects(unfiltered('/Launch'))).toBe(true);
+    expect(detects(unfiltered('/EmbeddedFile'))).toBe(true);
+  });
+
+  it('leaves an unfiltered body that holds no token alone, whatever its chunking', () => {
+    const file = unfiltered('BT /F1 12 Tf (/JSX /Launcher /EmbeddedFiles) Tj ET');
+
+    expect(everyChunkSize(file)).toEqual(Array.from({ length: 16 }, () => false));
+  });
+
+  it('does not read the body of a stream whose dictionary names a filter', () => {
+    const file = `%PDF-1.7\n1 0 obj\n<< /Length 9 /Filter /FlateDecode >>\nstream\n/JS /Launch \nendstream\nendobj\n`;
+
+    expect(everyChunkSize(file)).toEqual(Array.from({ length: 16 }, () => false));
+  });
+
+  it('does not take a filter named in a string, a comment or an earlier object for its own', () => {
+    const body = '/JS (x)';
+    expect(detects(`%PDF-1.7\n<< /T (/Filter) /Length 7 >>\nstream\n${body}\nendstream\n`)).toBe(
+      true,
+    );
+    expect(
+      detects(`%PDF-1.7\n<< /T 1 >> % /Filter\n<< /Length 7 >>\nstream\n${body}\nendstream\n`),
+    ).toBe(true);
+    expect(
+      detects(
+        `%PDF-1.7\n1 0 obj << /Filter /F >> endobj\n2 0 obj << /Length 7 >>\nstream\n${body}\nendstream\nendobj\n`,
+      ),
+    ).toBe(true);
+    expect(
+      detects(
+        `%PDF-1.7\n1 0 obj << /Filter /F /Length 1 >>\nstream\nx\nendstream\nendobj\n2 0 obj << /Length 7 >>\nstream\n${body}\nendstream\nendobj\n`,
+      ),
+    ).toBe(true);
+  });
+
+  it('refuses a stream that is not closed before its object ends', () => {
+    const hidden = '3 0 obj << /S /JavaScript /JS (app.alert(1)) >> endobj\n';
+    const file = `%PDF-1.7\n1 0 obj << /Length 4 /Filter /F >>\nstream\nabcd\nendobj\n${hidden}2 0 obj << /Length 1 /Filter /F >>\nstream\nx\nendstream\nendobj\n%%EOF\n`;
+    const benign = file.replace(hidden, '');
+
+    expect(everyChunkSize(file)).toEqual(Array.from({ length: 16 }, () => true));
+    expect(everyChunkSize(benign)).toEqual(Array.from({ length: 16 }, () => true));
+  });
+
+  it('still accepts a well-formed file whose streams all close', () => {
+    expect(
+      detects(
+        `%PDF-1.7\n1 0 obj << /Length 4 /Filter /F >>\nstream\nabcd\nendstream\nendobj\n2 0 obj << /Length 3 >>\nstream\nxyz\nendstream\nendobj\n%%EOF\n`,
+      ),
+    ).toBe(false);
   });
 });
 

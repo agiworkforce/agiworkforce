@@ -37,7 +37,7 @@
       },
       "archived": {
         "column": "archived",
-        "restoredBy": "apps/web/app/api/chat/conversations/bulk/route.ts",
+        "restoredBy": "apps/web/app/api/chat/conversations/[id]/route.ts",
         "sharing": {
           "outcome": "preserved",
           "surfaces": ["published_artifacts"]
@@ -97,7 +97,7 @@
       "softDeleted": {
         "column": "is_deleted",
         "purgedBy": null,
-        "restoredBy": "apps/web/app/api/memory/[id]/route.ts"
+        "restoredBy": null
       }
     },
     "conversations": {
@@ -172,6 +172,12 @@
       "fix": "A tombstone collector that deletes rows whose is_deleted is true and whose updated_at is older than the longest sync window."
     },
     {
+      "table": "user_memories",
+      "facet": "softDeleted.restore",
+      "why": "Deleting a memory writes DELETED_MEMORY_ASSIGNMENTS (is_deleted = true, content = ''), so nothing is left to put back. The sync route refuses to un-delete (existing.is_deleted = false or incoming.should_delete), and /api/memory/[id]/restore reinstates superseded memories, not deleted ones.",
+      "fix": "Keep the content until purge and add a restore that sets is_deleted = false, or declare memory deletion permanent and give it a purge owner."
+    },
+    {
       "table": "conversations",
       "facet": "softDeleted.restore",
       "why": "The gateway compatibility table mirrors the chat completions API and carries no product surface of its own.",
@@ -209,6 +215,12 @@
     }
   ],
   "readExemptions": [
+    {
+      "file": "apps/web/app/api/chat/conversations/route.ts",
+      "table": "web_conversations",
+      "class": "tombstone-check",
+      "why": "The Recently deleted listing (deleted=only) selects restorable withdrawn conversations through restorableScopeSql so the owner can restore or purge them."
+    },
     {
       "file": "apps/web/lib/connectors/google-user-data-runs.ts",
       "table": "web_conversations",
@@ -556,12 +568,6 @@
       "table": "web_conversations",
       "class": "ownership-check",
       "why": "The read answers whether a conversation sits in the Health space so its turns stay out of memory; a withdrawn chat must still count as Health, or its content would reach general memory."
-    },
-    {
-      "file": "apps/web/lib/services/managed-auto-memory-service.ts",
-      "table": "web_conversations",
-      "class": "ownership-check",
-      "why": "The read resolves which project a conversation belongs to so a memory is written into the right scope; it returns no conversation content."
     },
     {
       "file": "apps/web/lib/services/product-link-resolver.ts",

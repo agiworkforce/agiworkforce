@@ -21057,11 +21057,11 @@
             },
             {
               "step": "6. Offer skills automatically",
-              "detail": "When no skill is named, the server picks skills whose descriptions fit the prompt, up to a fixed character budget, and offers them through the skill tool. This is skipped for the VS Code, CLI and API surfaces. Install overrides are read first; if that read fails, skills are withheld.",
+              "detail": "When no skill is named, the server lists every skill the person can load, one name-and-description line each: their own skills, then plugin skills, then built-in ones, each by name. The prompt plays no part, so every turn of a chat gets the same list. The list has a fixed character budget; skills that do not fit are reached through the skill tool's list action, and the model loads a skill's body with the skill tool. The list rides only on a turn whose other tools already start the tool loop. This is skipped for the VS Code, CLI and API surfaces. Install overrides are read first; if that read fails, skills are withheld.",
               "code": [
-                "apps/web/app/api/llm/v1/chat/completions/lib/skill-offer.ts:10-32",
-                "apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts:1073-1088",
-                "apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts:3738-3744"
+                "apps/web/app/api/llm/v1/chat/completions/lib/skill-offer.ts:20-43",
+                "apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts:1295",
+                "apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts:1345-1390"
               ]
             },
             {
@@ -21214,8 +21214,8 @@
             },
             {
               "name": "Size and count limits",
-              "effect": "Limits on the number of listed requirements (20), always-listed character budget (8000), companion file count and size, skill output size (100000 bytes) and file inventory (50).",
-              "where": "apps/web/app/api/skills/route.ts:72; apps/web/app/api/llm/v1/chat/completions/lib/skill-offer.ts:10; apps/web/features/plugins/server/directory/constants (imported at apps/web/lib/services/user-skill-service.ts:17-18); packages/tools/skills/src/tool.ts:4-5"
+              "effect": "Limits on the number of listed requirements (20), skill index character budget (12000, each description cut to 140 characters), companion file count and size, skill output size (100000 bytes) and file inventory (50).",
+              "where": "apps/web/app/api/skills/route.ts:72; packages/tools/skills/src/tool.ts:170-171; apps/web/features/plugins/server/directory/constants (imported at apps/web/lib/services/user-skill-service.ts:17-18); packages/tools/skills/src/tool.ts:4-5"
             },
             {
               "name": "Rate limit names",
