@@ -122,10 +122,6 @@ export function toCloudSettings(
     notificationsEnabled,
     speechLanguage,
     autoListenEnabled,
-    memoryEnabled,
-    referencePastChats,
-    generateMemoryFromHistory,
-    memoryPolicyInitialized,
   } = store;
 
   const result: CloudSettings = {
@@ -160,21 +156,37 @@ export function toCloudSettings(
     language: {
       speechLanguage,
     },
-    ...(memoryPolicyInitialized
-      ? {
-          capabilities: {
-            memory: memoryEnabled,
-            searchPastChats: referencePastChats,
-            generateFromHistory: generateMemoryFromHistory,
-          },
-        }
-      : {}),
     chat: {
       autoListen: autoListenEnabled,
     },
   };
 
   return result;
+}
+
+/** The memory switches settings sync never carries on this surface, in either direction. */
+const ACCOUNT_MEMORY_SWITCH_KEYS = [
+  'memory',
+  'searchPastChats',
+  'generateFromHistory',
+  'allowToolAssistedGeneration',
+  'includeSensitiveTopics',
+] as const;
+
+/**
+ * Settings with the memory switches taken out of `capabilities`. Mobile saves them only through
+ * the preferences route, which writes the active workspace's record or the personal account's;
+ * sending or keeping them in the settings snapshot would copy one scope's consent into the other.
+ */
+export function withoutMemorySwitches<T extends object>(settings: T): T {
+  const { capabilities } = settings as { capabilities?: unknown };
+  if (!capabilities || typeof capabilities !== 'object' || Array.isArray(capabilities)) {
+    return settings;
+  }
+  const remaining: Record<string, unknown> = { ...(capabilities as Record<string, unknown>) };
+  for (const key of ACCOUNT_MEMORY_SWITCH_KEYS) delete remaining[key];
+  const { capabilities: _capabilities, ...others } = settings as Record<string, unknown>;
+  return (Object.keys(remaining).length > 0 ? { ...others, capabilities: remaining } : others) as T;
 }
 
 export function applyCloudSettings(partial: CloudSettings): void {
@@ -243,18 +255,10 @@ export function applyCloudSettings(partial: CloudSettings): void {
     store.setSpeechLanguage(speechLanguageFromLegacy(partial.language.speechLocale));
   }
 
-  if (partial.capabilities?.memory !== undefined) {
-    store.setMemoryEnabled(partial.capabilities.memory);
-  }
-  if (partial.capabilities?.searchPastChats !== undefined) {
-    store.setReferencePastChats(partial.capabilities.searchPastChats);
-  }
-  if (partial.capabilities?.generateFromHistory !== undefined) {
-    store.setGenerateMemoryFromHistory(partial.capabilities.generateFromHistory);
-  }
-  if (typeof partial.capabilities?.includeSensitiveTopics === 'boolean') {
-    store.setIncludeSensitiveTopics(partial.capabilities.includeSensitiveTopics);
-  }
+  // The memory switches in `capabilities` are not applied here: they belong to the workspace
+  // that is active (or the personal account), and only the Memory screen's read of the
+  // preferences route knows which. A pull that applied them would show one scope's value
+  // while chats use the other's.
 
   if (partial.chat?.autoListen !== undefined) {
     store.setAutoListenEnabled(partial.chat.autoListen);

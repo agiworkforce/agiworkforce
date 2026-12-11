@@ -95,7 +95,9 @@ describe('the Ads controls page', () => {
   it('names the page in the title while ads are on', async () => {
     mocks.definitions = openAdsDefinitions();
 
-    await expect(generateMetadata()).resolves.toMatchObject({ title: 'Ads controls' });
+    await expect(generateMetadata()).resolves.toMatchObject({
+      title: { absolute: 'Ads controls · AGI' },
+    });
   });
 
   it('is not found when the switch is killed and the person holds no rows', async () => {

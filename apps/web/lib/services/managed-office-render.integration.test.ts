@@ -176,7 +176,7 @@ it.skipIf(!cloud && process.env['AGI_OFFICE_LOCAL_INTEGRATION'] !== '1')(
         JSON.stringify(workbook.ok ? workbook.verification : workbook),
       ).toMatchObject({
         ok: true,
-        verification: { recalculation: 'passed', render: { status: 'passed' } },
+        verification: { recalculation: 'calculated', render: { status: 'passed' } },
       });
       if (!workbook.ok || !docx.ok) return;
       const original = await JSZip.loadAsync(workbook.data);

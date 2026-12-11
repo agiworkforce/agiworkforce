@@ -30,12 +30,12 @@ import { invalidateIpAllowListCache } from '@/lib/services/organization-ip-allow
 export type AdminPolicyInput = Omit<AdminPolicy, 'organizationId' | 'updatedAt'>;
 
 /**
- * `configured: false` means the organization has no policy row. It is NOT the
- * same as "the defaults are in force": an unconfigured organization is not
- * governed at all, and the gate answers `unscoped` rather than evaluating
- * `policy` below. The defaults are returned only so an admin can see what a
- * first save would write, which is why the admin UI must render this
- * distinction instead of presenting the defaults as settings.
+ * `configured: false` means the organization has no policy row, and an
+ * unconfigured organization is not governed: the gate answers `unscoped` and
+ * every other reader treats the absent row as unrestricted. The `policy`
+ * returned for it is `DEFAULT_ENTERPRISE_ADMIN_POLICY`, which restricts
+ * nothing, so what the admin form shows equals what is in force and a first
+ * save writes only what the owner changed.
  */
 export interface EffectiveOrganizationPolicy {
   organizationId: string;
@@ -407,11 +407,11 @@ export async function getEffectiveOrganizationPolicy(
  * Writes the whole policy, never a partial patch.
  *
  * The table's column defaults (`allow_managed_compute false`, `allowed_privacy_modes
- * {local,byok}`) exist to describe the shape of a restrictive workspace, not to
- * be inherited silently. A partial upsert would let an admin who changed one
- * unrelated field materialize a row that also switches off managed compute for
- * everyone. The route therefore merges onto the current effective policy and
- * hands a complete object here.
+ * {local,byok}`, `allow_memory false`) describe a restrictive workspace, which
+ * is not what an unconfigured one is. A partial upsert would let an admin who
+ * changed one unrelated field materialize a row that also switches off managed
+ * compute and memory for everyone. The route therefore merges onto the current
+ * effective policy and hands a complete object here.
  */
 export async function upsertOrganizationPolicy(
   db: DatabaseAdapter,

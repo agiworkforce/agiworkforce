@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { PRODUCT_NAMES } from '@agiworkforce/types';
 import { Eyebrow, Prose, Section, WEB_ENTRY_HREF } from '@/features/marketing/components/system';
+import { COMING_SOON_LABEL } from '@/lib/surface-status';
 import type { DetectedArchitecture, MacArchitecture } from './detect-architecture';
 import { ARCHITECTURE_LABELS, macDownloadHref, useDesktopRelease } from './use-desktop-release';
 
@@ -123,7 +124,8 @@ export function DesktopDownloadAvailability() {
                 aria-live="polite"
                 className="agi-ds-availability-state"
               >
-                No signed {PRODUCT_NAMES.desktop} installer is available right now.
+                <strong>{COMING_SOON_LABEL}.</strong> No signed {PRODUCT_NAMES.desktop} installer is
+                available right now.
                 <Alternatives />
               </span>
             )}

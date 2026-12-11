@@ -12,6 +12,7 @@ import {
   MODEL_STUDIO_MODEL_ACCESS_DENIED_HINT,
   MODEL_STUDIO_MODEL_NOT_FOUND_HINT,
   MODEL_STUDIO_MODEL_RETIRED_HINT,
+  SAFETY_POLICY_REJECTION_CODE,
   SPENDING_CAP_PROVIDER_HINT,
   classifyError,
   classifyModelStudioError,
@@ -292,6 +293,25 @@ describe('classifyError', () => {
     const c = classifyError(err);
     expect(c.category).toBe('safety');
     expect(c.fallbackable).toBe(true);
+  });
+
+  it('never reads a server error as a refusal because its message mentions safety', () => {
+    const err = Object.assign(new Error('Internal error while running the safety classifier.'), {
+      status: 500,
+    });
+    const c = classifyError(err);
+    expect(c.category).not.toBe('safety');
+    expect(c.retryable).toBe(true);
+  });
+
+  it("gives a provider's typed content-inspection code its own structured code", () => {
+    const err = Object.assign(new Error('Input data may contain inappropriate content.'), {
+      status: 400,
+      code: 'DataInspectionFailed',
+    });
+    const c = classifyModelStudioError(err);
+    expect(c?.category).toBe('safety');
+    expect(c?.code).toBe(SAFETY_POLICY_REJECTION_CODE);
   });
 
   it('classifies EmptyProviderResponseError as empty_response + fallbackable', () => {

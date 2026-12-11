@@ -235,11 +235,7 @@ import {
   confirmCloudUpload,
   takeCloudUploadAgreedAhead,
 } from '@/src/features/chat/utils/cloudUploadConsent';
-import {
-  asksForSourceList,
-  hasExplicitWebSearchIntent,
-  isWebSearchAvailable,
-} from '@agiworkforce/search';
+import { asksForSourceList, asksForWebSearch, isWebSearchAvailable } from '@agiworkforce/search';
 import { codeExecutionResultFromDelta } from './codeExecutionResult';
 import type { CodeExecutionResult } from '@agiworkforce/unified-chat/code-execution-result';
 import { uuidv7 } from '@agiworkforce/utils/uuidv7';
@@ -3322,7 +3318,7 @@ export const useChatExecutionStore = create<ExecutionState>()((set, get) => ({
       let turnCodeExecutionResult: CodeExecutionResult | undefined;
 
       const webSearchRequested = webSearchEnabled && !isFreeQuotaChat;
-      const webSearchAskedInText = hasExplicitWebSearchIntent(content);
+      const webSearchAskedInText = asksForWebSearch(content);
       const sourceListAskedInText = asksForSourceList(content);
       if (webSearchRequested || webSearchAskedInText || sourceListAskedInText) {
         msgStore.setState((s) => ({

@@ -51,9 +51,9 @@ describe('/quick-ask/[sessionId] tab title before the conversation loads', () =>
     expect(params).toEqual([CONVERSATION_ID, 'user-1']);
   });
 
-  it('says New chat, never the marketing title, when the title cannot be read', async () => {
+  it('keeps the neutral product title, never New chat or the marketing title, when the title cannot be read', async () => {
     mocks.rlsDb.mockResolvedValue(null);
 
-    expect(await titleFor(CONVERSATION_ID)).toEqual({ absolute: 'New chat · AGI' });
+    expect(await titleFor(CONVERSATION_ID)).toEqual({ absolute: 'AGI' });
   });
 });

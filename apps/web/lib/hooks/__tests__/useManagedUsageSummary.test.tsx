@@ -1,7 +1,10 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { managedUsageBucketLabel, parseManagedUsageSummaryResponse } from '@agiworkforce/types';
 import {
   __resetManagedUsageSummaryForTest,
+  describeUsageWindow,
+  getWorstUsageWindow,
   useManagedUsageSummary,
 } from '../useManagedUsageSummary';
 
@@ -301,5 +304,28 @@ describe('the usage reading is shared, not fetched per component', () => {
     });
 
     expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('getWorstUsageWindow', () => {
+  it('names the window that is closest to its limit and when it resets', () => {
+    const reading = parseManagedUsageSummaryResponse({
+      ...summary(30),
+      usage_percentage: 6,
+      weekly_usage_percentage: 12,
+      flagship_weekly_usage_percentage: 8,
+    });
+    const worst = getWorstUsageWindow(reading);
+
+    expect(worst).toMatchObject({ bucket: 'session', percentUsed: 30 });
+    expect(describeUsageWindow(worst!)).toEqual({
+      bucket: 'session',
+      windowLabel: managedUsageBucketLabel('session'),
+      resetLabel: expect.objectContaining({ unit: expect.any(String) }),
+    });
+  });
+
+  it('is null before the first reading', () => {
+    expect(getWorstUsageWindow(null)).toBeNull();
   });
 });

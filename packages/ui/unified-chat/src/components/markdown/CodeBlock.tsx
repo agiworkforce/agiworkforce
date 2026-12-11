@@ -9,6 +9,7 @@ import {
   useUiTranslation,
 } from '@agiworkforce/ui';
 import { reportClientFailure } from '../../lib/client-failures';
+import { copyTextToClipboard } from '../../lib/clipboard';
 import { spreadsheetSafeExport } from '../../lib/tabular';
 import { cn } from '../../lib/utils';
 import { useCodeBlockEditor } from './codeBlockEditor';
@@ -99,15 +100,15 @@ function FencedCodeBlock({ className, language, code, isStreamTail }: FencedCode
 
   const handleCopy = useCallback(async () => {
     if (resetTimer.current) clearTimeout(resetTimer.current);
-    try {
-      await navigator.clipboard.writeText(code);
+    // The button shows its own failed state, so the helper stays quiet: one notice per failure.
+    if (await copyTextToClipboard(code, { notify: false })) {
       setCopyState('copied');
       resetTimer.current = setTimeout(() => setCopyState('idle'), COPIED_RESET_MS);
-    } catch {
-      reportClientFailure({ failure: 'code_copy', detail: 'permission_denied' });
-      setCopyState('failed');
-      resetTimer.current = setTimeout(() => setCopyState('idle'), COPY_FAILED_RESET_MS);
+      return;
     }
+    reportClientFailure({ failure: 'code_copy', detail: 'permission_denied' });
+    setCopyState('failed');
+    resetTimer.current = setTimeout(() => setCopyState('idle'), COPY_FAILED_RESET_MS);
   }, [code]);
 
   const codeFile = codeFileFor(language);

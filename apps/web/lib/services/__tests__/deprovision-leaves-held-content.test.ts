@@ -9,6 +9,19 @@ vi.mock('@/lib/server/request-context-cache', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   invalidateActiveOrganizationCache: vi.fn(async () => undefined),
 }));
+// The member's stored memory switches are cleared on the service handle, which is not the handle
+// under test here, so the credential scans below see exactly the statements they always did.
+const service = vi.hoisted(() => ({ statements: [] as Array<{ sql: string; params: unknown[] }> }));
+type NeonDbModule = typeof import('@/lib/server/neon-db');
+vi.mock('@/lib/server/neon-db', async (importOriginal) => ({
+  ...(await importOriginal<NeonDbModule>()),
+  getNeonDb: () => ({
+    query: async (sql: string, params: unknown[] = []) => {
+      service.statements.push({ sql, params });
+      return [];
+    },
+  }),
+}));
 vi.mock('@/lib/connectors/org-shared-catalog-cache', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   evictOrgSharedConnectorCaches: vi.fn(async () => undefined),
@@ -104,6 +117,22 @@ describe('offboarding a member cuts their access without touching what a hold pr
       expect(write.sql).toMatch(/device_refresh_tokens|api_keys|mobile_intent_tokens/);
       expect(write.sql).toContain('organization_id = $2');
       expect(write.params).toEqual([HELD_MEMBER, ORGANIZATION_ID]);
+    }
+  });
+
+  it('clears only that member’s stored switches for the workspace, on the service handle', async () => {
+    service.statements.length = 0;
+    const { db } = recordingDb([]);
+    await deprovisionMember(db, identity, {
+      userId: HELD_MEMBER,
+      organizationId: ORGANIZATION_ID,
+    });
+
+    const clears = service.statements.filter((entry) => /workspace_memory/.test(entry.sql));
+    expect(clears.length).toBeGreaterThan(0);
+    for (const entry of clears) {
+      expect(entry.sql).toContain('where user_id = $1');
+      expect(entry.params).toEqual([HELD_MEMBER, ORGANIZATION_ID]);
     }
   });
 

@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('server-only', () => ({}));
 
+import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 import {
   DEFAULT_ENTERPRISE_ADMIN_POLICY,
   DEFAULT_WORKSPACE_CONTROLS,
@@ -15,8 +16,10 @@ import {
   getCachedIpAllowList,
   setCachedIpAllowList,
 } from '../organization-ip-allow-list-cache';
+import { evaluateOrganizationPolicy } from '../organization-policy-evaluator';
 import {
   defaultAdminPolicyFor,
+  getEffectiveOrganizationPolicy,
   parseWorkspaceControlsLayer,
   readWorkspaceControls,
   simulateAdminPolicyChange,
@@ -120,11 +123,29 @@ describe('layer precedence', () => {
     expect(resolved.featureAccess[feature]).toBe(false);
   });
 
-  it('resolves an unconfigured organization to the restrictive defaults, not to permissive ones', () => {
+  it('resolves an unconfigured organization to a policy that restricts nothing', () => {
     const fallback = defaultAdminPolicyFor(ORGANIZATION_ID);
-    expect(fallback.allowManagedCompute).toBe(false);
-    expect(fallback.allowCliCloudSync).toBe(false);
-    expect(fallback.allowMemory).toBe(false);
+    expect(fallback.allowManagedCompute).toBe(true);
+    expect(fallback.allowedPrivacyModes).toEqual(['local', 'byok', 'managed']);
+    expect(fallback.allowCliCloudSync).toBe(true);
+    expect(fallback.allowVsCodeCloudSync).toBe(true);
+    expect(fallback.allowChromeCloudSync).toBe(true);
+    expect(fallback.allowMemory).toBe(true);
+  });
+
+  it('answers the unconfigured read with that unrestricted policy and configured:false', async () => {
+    const db = { query: vi.fn().mockResolvedValue([]) } as unknown as DatabaseAdapter;
+
+    const effective = await getEffectiveOrganizationPolicy(db, ORGANIZATION_ID);
+
+    expect(effective.configured).toBe(false);
+    expect(effective.policy).toEqual(defaultAdminPolicyFor(ORGANIZATION_ID));
+    for (const surface of ['web', 'desktop', 'mobile', 'cli', 'vscode', 'chrome'] as const) {
+      expect(
+        evaluateOrganizationPolicy(effective.policy, { resource: 'managed_compute', surface })
+          .allowed,
+      ).toBe(true);
+    }
   });
 });
 

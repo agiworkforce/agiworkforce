@@ -118,7 +118,8 @@ describe('memory reads are bound to the active workspace in SQL', () => {
       });
       mocks.query.mockReset();
       // Each page reads the memory list and then the memory policy; only the
-      // list query takes the next page, the policy reads find no rows.
+      // list query takes the next page, the policy reads find no rows. No
+      // organization row is a workspace this handle cannot see, which is closed.
       const listPages = [
         [recentPinned, tiedHigh, tiedMiddle],
         [tiedMiddle, tiedLow, recentUnpinned],

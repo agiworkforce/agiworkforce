@@ -178,6 +178,17 @@ describe('ContinuedFromHeader', () => {
     );
   });
 
+  it.each([null, undefined])(
+    'renders nothing for a chat that continues nothing (%s)',
+    (continuedFrom) => {
+      const { container } = render(
+        <ContinuedFromHeader continuedFrom={continuedFrom} hrefFor={(id) => `/chat/${id}`} />,
+      );
+      expect(container.firstChild).toBeNull();
+      expect(screen.queryByText('Continued from an earlier chat')).toBeNull();
+    },
+  );
+
   it('shows no link once the original is deleted', () => {
     render(
       <ContinuedFromHeader

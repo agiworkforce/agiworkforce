@@ -63,13 +63,18 @@ function validDate(value: string | Date | null): Date | null {
   return Number.isFinite(date.getTime()) ? date : null;
 }
 
+/**
+ * A contract-priced plan keeps the term stored on its row. One granted by hand
+ * with no end date has no term to keep, and nothing else would ever give it a
+ * period, so it rolls monthly like any other grant.
+ */
 function holdsRollingGrant(row: SubscriptionPeriodRow): boolean {
   const tier = requireBillingPlanTier(row.plan_tier);
   return (
     row.status?.trim().toLowerCase() === 'active' &&
     row.cancel_at_period_end !== true &&
     !isFreeBillingPlanTier(tier) &&
-    !isContractPricedPlan(tier) &&
+    (!isContractPricedPlan(tier) || validDate(row.current_period_end) === null) &&
     resolveSubscriptionBillingSource({
       ...row,
       plan_tier: row.plan_tier ?? '',

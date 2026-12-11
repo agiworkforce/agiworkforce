@@ -103,6 +103,29 @@ describe('providerPolicyStopCode, a policy block before any output is a refusal'
     expect(providerPolicyStopCode(blocked)).toBe('cyber_policy');
   });
 
+  it.each(['bio_policy', 'misalignment_policy_violation', 'image_content_policy_violation'])(
+    'reads the documented policy code %s as a refusal, whatever the message says',
+    (code) => {
+      const blocked = Object.assign(new Error('Request blocked.'), {
+        status: code === 'misalignment_policy_violation' ? 403 : 400,
+        type: 'invalid_request_error',
+        code,
+      });
+      expect(providerPolicyStopCode(blocked)).toBe(code);
+    },
+  );
+
+  it('leaves invalid_prompt an ordinary error, since it is not documented as policy-only', () => {
+    expect(
+      providerPolicyStopCode(
+        Object.assign(new Error('Invalid prompt: your prompt was flagged'), {
+          status: 400,
+          code: 'invalid_prompt',
+        }),
+      ),
+    ).toBeUndefined();
+  });
+
   it('leaves every other failure to the error path', () => {
     expect(
       providerPolicyStopCode(
@@ -161,5 +184,42 @@ describe('OpenAI adapter, a policy block on the wire ends the turn as a refusal'
     expect(out.filter((c) => c.type === 'stop')).toEqual([
       { type: 'stop', reason: 'refusal', providerFinishReason: 'cyber_policy' },
     ]);
+  });
+
+  function rejected(status: number, code: string, message: string): Response {
+    return new Response(
+      JSON.stringify({ error: { type: 'invalid_request_error', code, message, param: null } }),
+      { status, headers: { 'content-type': 'application/json' } },
+    );
+  }
+
+  async function streamWith(response: Response): Promise<StreamChunk[]> {
+    const fetchMock = vi.fn(async () => response.clone());
+    const adapter = createOpenAIAdapter({ apiKey: 'test-key', fetch: fetchMock as typeof fetch });
+    return collect(
+      adapter.stream(
+        {
+          model: getProviderDefaultModel('openai')!,
+          messages: [{ role: 'user', content: 'A request the provider blocks.' }],
+        },
+        new AbortController().signal,
+      ),
+    );
+  }
+
+  it('ends a 403 misalignment_policy_violation before streaming as a refusal, by code', async () => {
+    const out = await streamWith(
+      rejected(403, 'misalignment_policy_violation', 'This request was blocked.'),
+    );
+    expect(out.filter((c) => c.type === 'error')).toEqual([]);
+    expect(out.filter((c) => c.type === 'stop')).toEqual([
+      { type: 'stop', reason: 'refusal', providerFinishReason: 'misalignment_policy_violation' },
+    ]);
+  });
+
+  it('keeps invalid_prompt an error the reader can act on', async () => {
+    const out = await streamWith(rejected(400, 'invalid_prompt', 'Invalid prompt.'));
+    expect(out.some((c) => c.type === 'error')).toBe(true);
+    expect(out.filter((c) => c.type === 'stop')).toEqual([{ type: 'stop', reason: 'error' }]);
   });
 });

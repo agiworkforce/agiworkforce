@@ -77,6 +77,55 @@ describe('GlobalSearchDialog', () => {
     ).toBeTruthy();
   });
 
+  it('says result in the singular for one result', async () => {
+    service.search.mockResolvedValue({
+      results: [],
+      stats: {
+        totalResults: 1,
+        sessionMatches: 1,
+        messageMatches: 0,
+        projectMatches: 0,
+        fileMatches: 0,
+        documentMatches: 0,
+        scheduleMatches: 0,
+        searchTime: 4,
+      },
+    });
+    const user = userEvent.setup();
+    render(<GlobalSearchDialog open onOpenChange={() => {}} />);
+    await user.type(screen.getAllByRole('textbox')[0]!, 'cubes');
+
+    expect(await screen.findByText(/Found 1 result \(1 conversation\)/)).toBeTruthy();
+  });
+
+  it('selects the previous query when the dialog reopens, so typing replaces it', async () => {
+    const user = userEvent.setup();
+
+    function Host() {
+      const [open, setOpen] = useState(true);
+      return (
+        <>
+          <button type="button" data-testid="reopen" onClick={() => setOpen(true)}>
+            Search
+          </button>
+          <GlobalSearchDialog open={open} onOpenChange={setOpen} />
+        </>
+      );
+    }
+
+    render(<Host />);
+    await user.type(screen.getByRole('textbox', { name: 'Search your workspace' }), 'cubes');
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await user.click(screen.getByTestId('reopen'));
+
+    const field = (await screen.findByRole('textbox', {
+      name: 'Search your workspace',
+    })) as HTMLInputElement;
+    await waitFor(() => expect(document.activeElement).toBe(field));
+    expect([field.selectionStart, field.selectionEnd]).toEqual([0, 'cubes'.length]);
+  });
+
   it('highlights a match with theme text colour so dark theme stays readable', async () => {
     service.search.mockResolvedValue({
       results: [

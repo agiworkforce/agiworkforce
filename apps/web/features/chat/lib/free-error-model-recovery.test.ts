@@ -43,6 +43,32 @@ describe('hasCompatibleFreeErrorRecoveryModel', () => {
     ).toBe(false);
   });
 
+  it('keeps the picker for a message that does not ask for a search in words, but not for one that does', () => {
+    expect(
+      hasCompatibleFreeErrorRecoveryModel(
+        userMessage({
+          content: 'I have 3 apples today and ate 2 yesterday; how many do I have now?',
+        }),
+        visionToolModel.id,
+        [],
+      ),
+    ).toBe(true);
+    expect(
+      hasCompatibleFreeErrorRecoveryModel(
+        userMessage({ content: 'what happened in the US election today' }),
+        visionToolModel.id,
+        [],
+      ),
+    ).toBe(true);
+    expect(
+      hasCompatibleFreeErrorRecoveryModel(
+        userMessage({ content: 'Search the web for what happened in the US election today' }),
+        visionToolModel.id,
+        [],
+      ),
+    ).toBe(false);
+  });
+
   it('recognizes a distinct compatible model when one is available to the caller', () => {
     expect(
       hasCompatibleFreeErrorRecoveryModel(
