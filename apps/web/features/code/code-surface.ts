@@ -1,5 +1,12 @@
 import { settingsSectionPath } from '@/features/settings/lib/web-settings-sections';
-import { GITHUB_APP_INSTALLATIONS_SETTINGS_URL } from '@/lib/github-installation-access';
+import { CLOUD_CODE_ENVIRONMENT_NOT_PROVISIONED_MESSAGE } from '@/lib/cloud-code-provisioning';
+import {
+  GITHUB_ACCESS_APPROVAL_REQUIRED_REASON,
+  GITHUB_ACCESS_REVIEW_REQUIRED_REASON,
+  GITHUB_APP_ACCESS_UNAVAILABLE_REASON,
+  GITHUB_APP_INSTALLATIONS_SETTINGS_URL,
+  GITHUB_RECONNECT_REQUIRED_REASON,
+} from '@/lib/github-installation-access';
 import { sessionTitleMatches } from '@agiworkforce/local-runtime-contract';
 import {
   buildVsCodeCloudTaskHandoffUri,
@@ -36,6 +43,51 @@ export const CODE_ROUTES = {
 export function githubInstallHref(): string {
   const params = new URLSearchParams({ returnPath: CODE_ROUTES.root });
   return `${CODE_ROUTES.githubInstall}?${params.toString()}`;
+}
+
+export interface GitHubAccessAction {
+  label: string;
+  href: string;
+  /** GitHub's own settings page opens beside the draft, so the draft is kept. */
+  newTab: boolean;
+}
+
+const GITHUB_ACCESS_REASONS: ReadonlySet<string> = new Set([
+  GITHUB_RECONNECT_REQUIRED_REASON,
+  GITHUB_ACCESS_REVIEW_REQUIRED_REASON,
+  GITHUB_ACCESS_APPROVAL_REQUIRED_REASON,
+  GITHUB_APP_ACCESS_UNAVAILABLE_REASON,
+]);
+
+/** Whether a failure's reason says GitHub's access, not anything else, stopped the request. */
+export function isGitHubAccessReason(reason: string | null | undefined): boolean {
+  return reason !== null && reason !== undefined && GITHUB_ACCESS_REASONS.has(reason);
+}
+
+/**
+ * What the reader can do about a GitHub access refusal: grant the app access on
+ * GitHub, approve an update waiting there, or reconnect. Null when nothing the
+ * reader does helps (the App itself lacks the access) and for any other reason.
+ */
+export function githubAccessAction(reason: string | null | undefined): GitHubAccessAction | null {
+  if (reason === GITHUB_ACCESS_REVIEW_REQUIRED_REASON) {
+    return {
+      label: CODE_COPY.githubReviewAccessAction,
+      href: CODE_ROUTES.githubManageInstallations,
+      newTab: true,
+    };
+  }
+  if (reason === GITHUB_ACCESS_APPROVAL_REQUIRED_REASON) {
+    return {
+      label: CODE_COPY.githubApproveAccessAction,
+      href: CODE_ROUTES.githubManageInstallations,
+      newTab: true,
+    };
+  }
+  if (reason === GITHUB_RECONNECT_REQUIRED_REASON) {
+    return { label: CODE_COPY.githubReauthorizeAction, href: githubInstallHref(), newTab: false };
+  }
+  return null;
 }
 
 export const CODE_CLI_SIGN_IN_COMMAND = 'agi login';
@@ -312,6 +364,8 @@ export const CODE_COPY = {
   githubReauthorizeCopy:
     'GitHub authorization expired, was revoked, or has to be confirmed again before repositories can be listed.',
   githubReauthorizeAction: 'Reconnect GitHub',
+  githubReviewAccessAction: 'Review GitHub access',
+  githubApproveAccessAction: 'Approve updated access',
   githubSeparateTab: 'Your draft stays here. Finish in the new tab, then refresh repositories.',
   environmentNotReady:
     'The environment is still being prepared. Run the task again once it is ready.',
@@ -349,10 +403,13 @@ export const CODE_COPY = {
   runningPlaceholder: CLOUD_CODE_SESSION_COPY.runningPlaceholder,
   initializedSession: 'Initialized session',
   stepContainer: 'Set up a cloud container',
+  stepContainerFailed: 'Could not set up a cloud container',
   stepClone: 'Cloned the repository',
+  stepCloneFailed: 'Could not clone the repository',
+  stepCloneNotReached: 'The repository was not cloned',
   stepCloneSkipped: 'No repository was attached',
   stepAgent: 'Started the coding agent',
-  stepAgentSkipped: 'No coding agent was installed',
+  stepAgentNotReached: 'The coding agent was not started',
   stepFailed: 'Provisioning did not finish',
   cloningRepository: 'Cloning repository',
   preparingEnvironment: 'Preparing the environment',
@@ -644,20 +701,48 @@ export interface CodeProvisioningStep {
 
 /**
  * The session API reports no step list, so the checklist states only what the
- * session record itself proves: the container exists, a repository was attached,
- * an agent image was chosen.
+ * session record itself proves.
+ *
+ * A session that never failed finished every step. A failed session with a
+ * repository and a working branch got through provisioning, because the branch
+ * is recorded only after the clone and the branch both succeeded, so its failure
+ * belongs to the run and the checklist stays complete. A failed session with a
+ * repository and no working branch stopped at the clone. A failed session whose
+ * error is the "no environment" one stopped at the container. A default session
+ * runs the built-in agent, which is not a step, so only a chosen agent image is
+ * listed.
  */
 export function provisioningSteps(session: CloudCodeSession): CodeProvisioningStep[] {
-  const provisioned: CodeStepState = session.state === 'failed' ? 'failed' : 'done';
-  return [
-    { id: 'container', label: CODE_COPY.stepContainer, state: provisioned },
-    session.repositoryUrl
-      ? { id: 'clone', label: CODE_COPY.stepClone, state: provisioned }
-      : { id: 'clone', label: CODE_COPY.stepCloneSkipped, state: 'skipped' },
-    session.runtimeId
-      ? { id: 'agent', label: CODE_COPY.stepAgent, state: provisioned }
-      : { id: 'agent', label: CODE_COPY.stepAgentSkipped, state: 'skipped' },
+  const failed = session.state === 'failed';
+  const containerFailed =
+    failed && session.lastError === CLOUD_CODE_ENVIRONMENT_NOT_PROVISIONED_MESSAGE;
+  const cloneFailed =
+    failed && !containerFailed && !!session.repositoryUrl && !session.workingBranch;
+  const stoppedBeforeClone = containerFailed;
+  const stoppedBeforeAgent = containerFailed || cloneFailed;
+
+  const steps: CodeProvisioningStep[] = [
+    containerFailed
+      ? { id: 'container', label: CODE_COPY.stepContainerFailed, state: 'failed' }
+      : { id: 'container', label: CODE_COPY.stepContainer, state: 'done' },
   ];
+  if (!session.repositoryUrl) {
+    steps.push({ id: 'clone', label: CODE_COPY.stepCloneSkipped, state: 'skipped' });
+  } else if (cloneFailed) {
+    steps.push({ id: 'clone', label: CODE_COPY.stepCloneFailed, state: 'failed' });
+  } else if (stoppedBeforeClone) {
+    steps.push({ id: 'clone', label: CODE_COPY.stepCloneNotReached, state: 'skipped' });
+  } else {
+    steps.push({ id: 'clone', label: CODE_COPY.stepClone, state: 'done' });
+  }
+  if (session.runtimeId) {
+    steps.push(
+      stoppedBeforeAgent
+        ? { id: 'agent', label: CODE_COPY.stepAgentNotReached, state: 'skipped' }
+        : { id: 'agent', label: CODE_COPY.stepAgent, state: 'done' },
+    );
+  }
+  return steps;
 }
 
 const TOKENS_PER_THOUSAND = 1000;
