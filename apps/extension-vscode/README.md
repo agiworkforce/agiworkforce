@@ -9,7 +9,7 @@
   Status: Current
   Owner: Extension lead
   Purpose: Marketplace listing copy for AGI Code.
-  Last updated: 2026-11-11
+  Last updated: 2026-12-10
 -->
 
 # AGI Code for VS Code
@@ -150,7 +150,7 @@ The most used ones:
 | `agiWorkforce.inlineCompletions.maxLength`   | `500`                                 | Maximum completion length in characters.                                                         |
 | `agiWorkforce.memory.enabled`                | `true`                                | Add the memory facts saved to your AGI account to your turns.                                    |
 | `agiWorkforce.activateOnStartup`             | `false`                               | Start account and device background work when the window opens instead of on first use.          |
-| `agiWorkforce.apiEndpoint`                   | `https://agiworkforce.com/api/llm/v1` | API base URL for cloud-backed editor utilities.                                                  |
+| `agiWorkforce.apiEndpoint`                   | `https://agiworkforce.com/api/llm/v1` | The AGI service the editor and the agent use. Changing it restarts the local runtime.            |
 | `agiWorkforce.telemetryEnabled`              | `false`                               | Product usage events, also subject to VS Code's own telemetry setting.                           |
 
 Memory, inline completions and auto-apply can only be turned on in your own
@@ -205,6 +205,23 @@ allow product analytics, the extension sends a few named events from Managed
 Cloud work (for example, stopping a response or accepting a suggested edit) to
 your account at `/api/analytics/events`. Events carry no prompt, code, or file
 names, and nothing is sent for Local or BYOK sessions.
+
+## Uninstalling
+
+Removing the extension from the Extensions view removes only the extension. The
+AGI CLI belongs to your machine, not to VS Code, so these stay until you remove
+them:
+
+- The AGI CLI program in `~/.agi/bin`, and the `# AGI CLI` line the installer
+  added to your shell profile so `agi` is on your `PATH`.
+- The CLI's home folder, `~/.agiworkforce`: your sessions, approval history,
+  saved memory and sign-in.
+
+To remove everything, run **AGI Code: Sign Out of AGI Cloud** first (it also
+signs the CLI out), uninstall the extension, delete `~/.agi/bin`, delete the
+`# AGI CLI` line and the line under it from your shell profile, and delete
+`~/.agiworkforce` if you also want your sessions gone. Installing the extension
+again without deleting `~/.agiworkforce` brings your sessions back.
 
 ## Support
 

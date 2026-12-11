@@ -1,0 +1,81 @@
+{
+  "label": "Sponsored",
+  "regionLabel": "Sponsored by {{advertiser}}",
+  "close": "Close",
+  "cancel": "Cancel",
+  "menu": {
+    "label": "Ad options",
+    "hide": "Hide ad",
+    "report": "Report ad",
+    "why": "Why this ad",
+    "ask": "Ask about this ad",
+    "controls": "Ads controls"
+  },
+  "hidden": {
+    "notice": "Ad hidden.",
+    "undo": "Undo"
+  },
+  "report": {
+    "title": "Why are you reporting this ad?",
+    "thanks": "Thanks, we'll review this ad.",
+    "reasons": {
+      "misleading": "It's misleading",
+      "offensive": "It's offensive",
+      "irrelevant": "It's not relevant to me",
+      "sensitive_topic": "It's about a sensitive topic",
+      "repetitive": "I see it too often",
+      "other": "Something else"
+    }
+  },
+  "why": {
+    "title": "Why this ad",
+    "matched": "Matched topic: {{topic}}",
+    "neverChangesAnswers": "Ads never change your answers."
+  },
+  "topics": {
+    "software": "Software",
+    "developer_tools": "Developer tools",
+    "productivity": "Productivity",
+    "writing": "Writing",
+    "learning": "Learning",
+    "travel": "Travel",
+    "food_and_drink": "Food and drink",
+    "home": "Home",
+    "electronics": "Electronics",
+    "entertainment": "Entertainment"
+  },
+  "askDraft": "Tell me more about \"{{title}}\" from {{advertiser}}.",
+  "controls": {
+    "title": "Ads controls",
+    "intro": "Ads are separate from your answers and never change them.",
+    "history": {
+      "title": "Ads shown in the last 30 days",
+      "empty": "No ads shown in the last 30 days."
+    },
+    "hiddenAds": {
+      "title": "Hidden ads",
+      "empty": "You haven't hidden any ads.",
+      "unhide": "Unhide",
+      "unhideLabel": "Unhide {{title}}"
+    },
+    "topics": {
+      "title": "Topics",
+      "description": "Hide the topics you don't want ads about.",
+      "hide": "Hide",
+      "show": "Show",
+      "hideLabel": "Hide ads about {{topic}}",
+      "showLabel": "Show ads about {{topic}}",
+      "hiddenState": "Hidden"
+    },
+    "delete": {
+      "action": "Delete ads data",
+      "confirmTitle": "Delete your ads data?",
+      "confirmBody": "This permanently deletes your ad history, hidden ads and hidden topics. You can't undo it.",
+      "confirmAction": "Delete ads data",
+      "done": "Your ads data was deleted."
+    },
+    "loadError": "Couldn't load your ads controls.",
+    "saveError": "Couldn't save that change.",
+    "deleteError": "Couldn't delete your ads data."
+  }
+}

@@ -55,7 +55,9 @@ and this matrix holds more, so there is no declared maturity to show for the res
 | Media model preference | not in the feature registry | Present | Present | Absent | Absent | Absent | Absent | Present |
 | Show model name under responses | not in the feature registry | Present | Absent | Absent | Absent | Absent | Absent | Absent |
 | Plan status | not in the feature registry | Present | Unverified | Present | Present | Present | Unverified | Present |
+| Suspended or locked account notice | not in the feature registry | Present | Present | Partial | Partial | Partial | Present | Present |
 | Help | not in the feature registry | Present | Unverified | Unverified | Present | Unverified | Present | Present |
+| Sponsored cards | not in the feature registry | Present | Present | Absent | Absent | Absent | Absent | Absent |
 
 ## Advanced AI
 
@@ -70,6 +72,7 @@ and this matrix holds more, so there is no declared maturity to show for the res
 | Voice | general_availability | Present | Present | Present | Present | Absent | Present | Present |
 | Camera | not in the feature registry | Unverified | Unverified | Present | Absent | Absent | Absent | Absent |
 | Screen sharing | not in the feature registry | Absent | Present | Absent | Absent | Absent | Unverified | Absent |
+| Operator route override (staff routing control) | not in the feature registry | Present | Absent | Absent | Absent | Absent | Absent | Present |
 
 ## Integrations
 
@@ -77,7 +80,7 @@ and this matrix holds more, so there is no declared maturity to show for the res
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Connectors | general_availability | Present | Present | Present | Absent | Present | Absent | Present |
 | Skills | general_availability | Present | Present | Present | Present | Absent | Absent | Present |
-| Plugins | beta | Present | Present | Absent | Present | Absent | Absent | Present |
+| Plugins | beta | Present | Present | Present | Present | Absent | Absent | Present |
 | MCP | beta | Present | Absent | Absent | Unverified | Unverified | Partial | Present |
 | Tool approvals | general_availability | Present | Present | Present | Unverified | Present | Present | Present |
 | Connected apps in artifacts | general_availability | Present | Absent | Absent | Absent | Absent | Absent | Present |
@@ -125,7 +128,7 @@ and this matrix holds more, so there is no declared maturity to show for the res
 
 ## Features with no declared maturity
 
-22 of 54 rows name no feature in
+25 of 57 rows name no feature in
 `packages/contracts/types/src/feature-registry.json`, so nothing in the tree declares how finished they are, who owns
 them, or what would take them out of an unfinished state. That is a gap in the registry, not in
 this document.
@@ -135,7 +138,9 @@ this document.
 - Media model preference
 - Show model name under responses
 - Plan status
+- Suspended or locked account notice
 - Help
+- Sponsored cards
 - Analyze
 - Camera
 - Screen sharing
@@ -152,6 +157,7 @@ this document.
 - Audit visibility
 - Managed-compute restrictions
 - Administration
+- Operator route override (staff routing control)
 
 ## Evidence
 
@@ -267,13 +273,23 @@ this document.
 
 ### Plan status
 
-- **web**: present. `apps/web/app/billing/page.tsx`, reached by `apps/web/app/billing/layout.tsx` (route). Ledger: 61 mapped (58 done, 3 missing). Verified: pass on 2026-12-05 at a2d2a2858c.
+- **web**: present. `apps/web/app/billing/page.tsx`, reached by `apps/web/app/billing/layout.tsx` (route). Ledger: 61 mapped (58 done, 3 missing). Verified: pass on 2026-12-07 at b550d953b8.
 - **desktop**: unverified. Settled by: A desktop file that shows the plan status and that the surface's shell imports or routes to would settle this, naming both. Ledger: 61 mapped (58 done, 3 missing). Verified: partial on 2026-12-05 at 2a321c7b5f.
 - **mobile**: present. `apps/mobile/app/(app)/settings/cloud-billing.tsx`, reached by `apps/mobile/app/(app)/_layout.tsx` (route). Ledger: 61 mapped (35 done, 1 partial, 3 missing, 22 n/a). Verified: partial on 2026-12-05 at 5c375b26c9.
 - **cli**: present. `apps/cli/src/usage_summary.rs`, reached by `apps/cli/src/lib.rs` (module). Ledger: 61 mapped (20 done, 41 n/a). Verified: no record.
 - **vscode**: present. `apps/extension-vscode/src/integrations/tierResolver.ts`, reached by `apps/extension-vscode/src/extension.ts` (import). Ledger: 61 mapped (22 done, 39 n/a). Verified: no record.
 - **chrome**: unverified. Settled by: A side-panel element that shows the plan or the remaining quota. apps/extension/src/features/cloud-bridge reaches the account, but nothing was found rendering its plan. Ledger: 61 mapped (15 done, 42 n/a, 4 unverified). Verified: partial on 2026-12-06 at fb4d364d8a.
 - **api**: present. `apps/web/app/api/usage/route.ts`, reached by `apps/web/app/layout.tsx` (route). Ledger: 61 mapped (24 done, 1 missing, 36 n/a). Verified: no record.
+
+### Suspended or locked account notice
+
+- **web**: present. `apps/web/features/auth/AccountStandingGate.tsx`, reached by `apps/web/app/ProductRuntimeProviders.tsx` (import). Ledger: no mapped item. Verified: no record.
+- **desktop**: present. `apps/web/features/auth/AccountStandingGate.tsx`, reached by `apps/web/app/ProductRuntimeProviders.tsx` (import). Ledger: no mapped item. Verified: no record.
+- **mobile**: partial. `apps/mobile/services/api.ts`, reached by `apps/mobile/src/features/agents/service.ts` (import). Missing: An alert with the server's sentence and an Open on the web button to the recovery path, not a screen; it also signs the account out, so the appeal is made on the web rather than in the app. Ledger: no mapped item. Verified: no record.
+- **cli**: partial. `apps/cli/src/models/gateway_models.rs`, reached by `apps/cli/src/models/mod.rs` (module). Missing: Prints the server's sentence for the refusal but never reads details.recoveryPath, so no appeal or recovery address is printed. Ledger: no mapped item. Verified: no record.
+- **vscode**: partial. `apps/extension-vscode/src/features/sidebar-webview/errorPresentation.ts`, reached by `apps/extension-vscode/src/features/sidebar-webview/ChatStateManager.ts` (import). Missing: The refusal shows as a chat error row carrying the server's sentence, with no appeal or recovery link (details.recoveryPath is never read) and a composer that stays open. Ledger: no mapped item. Verified: no record.
+- **chrome**: present. `apps/extension/src/features/cloud-bridge/freeTrialClient.ts`, reached by `apps/extension/src/side_panel.ts` (import). Ledger: no mapped item. Verified: no record.
+- **api**: present. `apps/web/lib/api-auth.ts`, reached by `apps/web/app/api/me/route.ts` (import). Ledger: no mapped item. Verified: no record.
 
 ### Help
 
@@ -284,6 +300,16 @@ this document.
 - **vscode**: unverified. Settled by: apps/extension-vscode/src/features/onboarding is a directory, not an entry point. A file in it that the surface's shell imports or routes to would settle this, naming both. Ledger: 5 mapped (3 done, 2 n/a). Verified: no record.
 - **chrome**: present. `apps/extension/src/features/side-panel/optionsLinks.ts`, reached by `apps/extension/src/side_panel.ts` (import). Ledger: 5 mapped (2 done, 3 unverified). Verified: no record.
 - **api**: present. `apps/web/app/api/support/ask/route.ts`, reached by `apps/web/app/layout.tsx` (route). Ledger: 5 mapped (5 n/a). Verified: no record.
+
+### Sponsored cards
+
+- **web**: present. `apps/web/features/ads/SponsoredSlot.tsx`, reached by `apps/web/features/chat/components/messages/MessageBubble.tsx` (import). Ledger: 2 mapped (2 n/a). Verified: pass on 2026-12-08 at 0144b613c7.
+- **desktop**: present. `apps/web/features/ads/SponsoredSlot.tsx`, reached by `apps/web/features/chat/components/messages/MessageBubble.tsx` (import). Ledger: 2 mapped (2 n/a). Verified: no record.
+- **mobile**: absent. Nothing under apps/mobile requests or renders a sponsored card, and ADS_SURFACES in packages/contracts/cloud-contracts/src/ads.ts allows only web and desktop, so the phone app never shows ads in this pilot. Ledger: 2 mapped (2 n/a). Verified: no record.
+- **cli**: absent. Nothing under apps/cli/src requests or prints a sponsored card, and ADS_SURFACES in packages/contracts/cloud-contracts/src/ads.ts allows only web and desktop, so the CLI never shows ads in this pilot. Ledger: 2 mapped (2 n/a). Verified: no record.
+- **vscode**: absent. Nothing under apps/extension-vscode/src requests or renders a sponsored card, and ADS_SURFACES in packages/contracts/cloud-contracts/src/ads.ts allows only web and desktop, so the editor extension never shows ads in this pilot. Ledger: 2 mapped (2 n/a). Verified: no record.
+- **chrome**: absent. Nothing under apps/extension/src requests or renders a sponsored card, and ADS_SURFACES in packages/contracts/cloud-contracts/src/ads.ts allows only web and desktop, so the browser extension never shows ads in this pilot. Ledger: 2 mapped (2 n/a). Verified: no record.
+- **api**: absent. The routes under apps/web/app/api/ads (decision, events, controls) and apps/web/app/api/admin/ads are the web client's and the operator console's own endpoints, and no chat or developer API response carries a card. ADS_SURFACES in packages/contracts/cloud-contracts/src/ads.ts allows only web and desktop, so API callers never receive ads in this pilot. Ledger: 2 mapped (2 n/a). Verified: no record.
 
 ### Fast mode
 
@@ -399,7 +425,7 @@ this document.
 
 - **web**: present. `apps/web/lib/services/plugin-lifecycle.ts`, reached by `apps/web/app/plugins/[id]/page.tsx` (import). Ledger: 40 mapped (33 done, 6 missing, 1 n/a). Verified: no record.
 - **desktop**: present. `apps/desktop/src/features/settings/cloud/CloudPluginsSection.tsx`, reached by `apps/desktop/src/features/settings/DesktopCloudSettingsModal.tsx` (import). Ledger: 40 mapped (33 done, 6 missing, 1 n/a). Verified: no record.
-- **mobile**: absent. The capability table records canUsePlugins false for mobile and nothing under apps/mobile installs a plugin. Ledger: 40 mapped (2 done, 37 missing, 1 n/a). Verified: no record.
+- **mobile**: present. `apps/mobile/app/(app)/plugins/index.tsx`, reached by `apps/mobile/app/(app)/_layout.tsx` (route). Ledger: 40 mapped (2 done, 37 missing, 1 n/a). Verified: no record.
 - **cli**: present. `apps/cli/src/features/plugins/plugins.rs`, reached by `apps/cli/src/features/plugins/mod.rs` (module). Ledger: 40 mapped (17 done, 20 missing, 1 n/a, 2 unverified). Verified: no record.
 - **vscode**: absent. Nothing under apps/extension-vscode/src installs a plugin. Ledger: 40 mapped (5 done, 34 missing, 1 n/a). Verified: no record.
 - **chrome**: absent. Nothing under apps/extension/src installs a plugin. Ledger: 40 mapped (38 missing, 2 n/a). Verified: no record.
@@ -694,6 +720,16 @@ this document.
 - **vscode**: absent. Administration is a web surface; nothing under apps/extension-vscode/src reaches an administrative route. Ledger: 40 mapped (3 missing, 37 n/a). Verified: no record.
 - **chrome**: absent. Administration is a web surface; nothing under apps/extension/src reaches an administrative route. Ledger: 40 mapped (1 done, 39 n/a). Verified: no record.
 - **api**: present. `apps/web/app/api/admin/observability/route.ts`, reached by `apps/web/app/layout.tsx` (route). Ledger: 40 mapped (8 done, 32 n/a). Verified: no record.
+
+### Operator route override (staff routing control)
+
+- **web**: present. `apps/web/lib/server/managed-cloud-routing/route-overrides.ts`, reached by `apps/web/lib/server/managed-cloud-routing/routing-request.ts` (import). Ledger: 1 mapped (1 done). Verified: no record.
+- **desktop**: absent. The Electron window loads the hosted web app, whose managed turns the server routes, so an override applies. The Rust resolver behind the internal Tauri build has no operatorRouteOrder (AutoRoutingRequest in crates/agiworkforce-model-registry/src/lib.rs has no such field), so a route override never reaches a Rust-side routing decision. D-2026-12-08-09 keeps the server canonical for managed routing. Ledger: 1 mapped (1 done). Verified: no record.
+- **mobile**: absent. Mobile has no routing code of its own; managed turns go to the server, which applies the override. Ledger: 1 mapped (1 done). Verified: no record.
+- **cli**: absent. CLI managed turns go to /api/llm/v1/chat/completions, where the server applies the override, but the CLI chooses the model key on the client (apps/cli/src/lib.rs, resolve_auto_model in the Rust registry, which has no operatorRouteOrder). A route override is not affected; a generation override that changes which model Auto picks would not reach the CLI's own choice. Ledger: 1 mapped (1 done). Verified: no record.
+- **vscode**: absent. The extension sends managed turns to the server, which applies the override; it holds no routing code of its own. Ledger: 1 mapped (1 done). Verified: no record.
+- **chrome**: absent. The extension sends managed turns to the server, which applies the override; it holds no routing code of its own. Ledger: 1 mapped (1 done). Verified: no record.
+- **api**: present. `apps/web/app/api/admin/routing/route.ts`, reached by `apps/web/app/layout.tsx` (route). Ledger: 1 mapped (1 done). Verified: no record.
 
 ## How cells are derived
 

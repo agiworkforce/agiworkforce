@@ -259,7 +259,7 @@ GitHub App credentials are missing only on the test machine; production setup is
   (CloudCodePage.tsx, CodeTranscript.tsx, agent route, transport, loop, service, session service, contracts client and
   transcript, cloud-code-api.ts). No conflict.
 - Live checkout: `apps/web/features/code/CloudCodePage.tsx` has about 904 added and 215 removed uncommitted lines
-  (background turns, poll, approvals); `hooks/use-cloud-code-authority.ts` and `services/cloud-code-background-turns.ts`
+  (background turns, poll, approvals); `hooks/use-cloud-code-authority.ts` and `apps/web/features/code/services/cloud-code-background-turns.ts`
   are changed or new; `lib/services/cloud-code-agent-service.ts` has a small uncommitted step-bound edit (4+/3-, near
   `:822`); `components/CodeTranscript.tsx` 2+/2-. No commits ahead of origin/main touch these files. Untouched there:
   the route, the transport, the loop, `cloud-code-session-service.ts`, `cloud-contracts` transcript and client.

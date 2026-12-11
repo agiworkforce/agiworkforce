@@ -3,7 +3,8 @@ import { logger } from '@/lib/logger';
 import { withRateLimit } from '@/lib/rate-limit';
 import { isDbUnavailableError } from '@/lib/db-error';
 import { createError, isAppError, type AppError } from '@/lib/errors';
-import { requirePlatformAdmin } from '@/lib/auth-guards';
+import { requireStaffCapability } from '@/lib/auth-guards';
+import { actorHolds } from '../staff-actor';
 import { withErrorHandler } from '@/lib/error-handler';
 import {
   getObservabilityBreakdown,
@@ -27,15 +28,32 @@ function parseDimension(value: string | null): ObservabilityDimension {
     : DEFAULT_DIMENSION;
 }
 
+function withoutRetailValue<T extends { retailCostCents: number }>(
+  row: T,
+): Omit<T, 'retailCostCents' | 'retailCoverage' | 'valueMultiplier'> {
+  const {
+    retailCostCents: _retail,
+    retailCoverage: _coverage,
+    valueMultiplier: _value,
+    ...rest
+  } = row as T & { retailCoverage?: unknown; valueMultiplier?: unknown };
+  return rest as Omit<T, 'retailCostCents' | 'retailCoverage' | 'valueMultiplier'>;
+}
+
 async function handleGet(request: NextRequest): Promise<NextResponse> {
   const limited = await withRateLimit(request, 'admin-operator');
   if (limited) return limited;
 
   try {
-    await requirePlatformAdmin(request);
+    const auth = await requireStaffCapability(request, 'health.read');
 
     const { searchParams } = new URL(request.url);
     const dimension = parseDimension(searchParams.get('dimension'));
+    // A row per account or per tenant names customers next to their provider cost.
+    // No staff role holds a capability that covers both, so those rows are the CEO's.
+    if ((dimension === 'user' || dimension === 'tenant') && auth.staff.kind !== 'platform_admin') {
+      throw createError.forbidden('Rows for one account or tenant are for the CEO.').asUserSafe();
+    }
     const { from, to } = resolveObservabilityWindow(
       searchParams.get('from'),
       searchParams.get('to'),
@@ -47,7 +65,8 @@ async function handleGet(request: NextRequest): Promise<NextResponse> {
       dimension,
       from: from.toISOString(),
       to: to.toISOString(),
-      rows,
+      // Retail value and its multiple are revenue, which only a role that reads economics may see.
+      rows: actorHolds(auth, 'economics.read') ? rows : rows.map(withoutRetailValue),
     });
   } catch (error) {
     if (isAppError(error)) return errorResponse(error);

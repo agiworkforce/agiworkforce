@@ -376,7 +376,13 @@ impl MemoryPipeline {
         let (summary_body, model_label) = if let Some(route) = route {
             let extraction = tokio::time::timeout(
                 std::time::Duration::from_secs(LLM_TIMEOUT_SECS),
-                Self::call_extraction_llm(&recent_text, &route.provider, &route.model, config),
+                Self::call_extraction_llm(
+                    &recent_text,
+                    &route.provider,
+                    route.managed_origin,
+                    &route.model,
+                    config,
+                ),
             )
             .await;
 
@@ -420,6 +426,7 @@ impl MemoryPipeline {
     async fn call_extraction_llm(
         recent_text: &str,
         provider: &Provider,
+        managed_origin: models::ManagedRouteOrigin,
         model: &str,
         config: &CliConfig,
     ) -> Result<String> {
@@ -451,7 +458,7 @@ impl MemoryPipeline {
         let result = models::stream_completion(
             config,
             provider,
-            models::ManagedRouteOrigin::Chosen,
+            managed_origin,
             model,
             &messages,
             2048,             // Short output for summaries
@@ -526,7 +533,13 @@ impl MemoryPipeline {
                     let model = consolidation_model(config, route);
                     let consolidation = tokio::time::timeout(
                         std::time::Duration::from_secs(LLM_TIMEOUT_SECS * 2),
-                        Self::call_consolidation_llm(&input.text, &route.provider, &model, config),
+                        Self::call_consolidation_llm(
+                            &input.text,
+                            &route.provider,
+                            route.managed_origin,
+                            &model,
+                            config,
+                        ),
                     )
                     .await;
                     match consolidation {
@@ -551,6 +564,7 @@ impl MemoryPipeline {
     async fn call_consolidation_llm(
         all_summaries: &str,
         provider: &Provider,
+        managed_origin: models::ManagedRouteOrigin,
         model: &str,
         config: &CliConfig,
     ) -> Result<String> {
@@ -576,7 +590,7 @@ impl MemoryPipeline {
         let result = models::stream_completion(
             config,
             provider,
-            models::ManagedRouteOrigin::Chosen,
+            managed_origin,
             model,
             &messages,
             4096,
@@ -1771,7 +1785,7 @@ mod tests {
         .unwrap();
 
         let loaded =
-            MemoryPipeline::load_persistent_memory(home.path(), None, PrivacyMode::Local, "n");
+            MemoryPipeline::load_persistent_memory(home.path(), None, PrivacyMode::Local, NONCE);
 
         assert!(
             !loaded.contains("sk-proj-abcdefghijklmnopqrstuvwxyz0123"),

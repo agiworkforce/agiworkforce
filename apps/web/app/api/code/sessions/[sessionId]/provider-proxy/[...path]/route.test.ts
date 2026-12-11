@@ -1018,10 +1018,12 @@ describe('provider-proxy route', () => {
       const response = await POST(req, context);
 
       expect(response.status).toBe(402);
-      expect(mockDbQuery).toHaveBeenCalledTimes(1);
-      expect(String(mockDbQuery.mock.calls[0]?.[0])).toContain(
-        'from public.organization_members membership',
-      );
+      // The holders read for test-account plan overrides is the only other statement.
+      const statements = mockDbQuery.mock.calls
+        .map((call) => String(call[0]))
+        .filter((sql) => !sql.includes('from public.test_accounts'));
+      expect(statements).toHaveLength(1);
+      expect(statements[0]).toContain('from public.organization_members membership');
       expect(fetchMock).not.toHaveBeenCalled();
 
       vi.unstubAllGlobals();

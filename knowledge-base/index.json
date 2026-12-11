@@ -1,6 +1,6 @@
 {
- "built_on": "2026-12-06",
- "built_at_commit": "628f2cbcc9",
+ "built_on": "2026-12-11",
+ "built_at_commit": "5c000e7620",
  "content_read_on": "2026-11-24",
  "content_read_at_commit": "f51d16e747",
  "documents": [
@@ -1209,7 +1209,7 @@
    "type": "feature",
    "title": "Skill, template and assistant directories",
    "path": "20-features/002-public-website-and-acquisition-screens/F002-06-skill-template-and-assistant-directories.md",
-   "words": 2694,
+   "words": 2692,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -1549,7 +1549,7 @@
    "type": "feature",
    "title": "Workspace admin, developer console and help",
    "path": "20-features/004-signed-in-application-destinations/F004-14-workspace-admin-developer-console-and-help.md",
-   "words": 3461,
+   "words": 3459,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -1669,7 +1669,7 @@
    "type": "feature",
    "title": "Profile, help and upgrade menus",
    "path": "20-features/005-application-shell-and-navigation-components/F005-10-profile-help-and-upgrade-menus.md",
-   "words": 2265,
+   "words": 2263,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -1749,7 +1749,7 @@
    "type": "feature",
    "title": "Row, menu, dialog and form sizes",
    "path": "20-features/006-visual-foundations-and-spacing-conventions/F006-05-row-menu-dialog-and-form-sizes.md",
-   "words": 2069,
+   "words": 2067,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -1759,7 +1759,7 @@
    "type": "feature",
    "title": "Buttons and icons",
    "path": "20-features/006-visual-foundations-and-spacing-conventions/F006-06-buttons-and-icons.md",
-   "words": 2073,
+   "words": 2071,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -1949,7 +1949,7 @@
    "type": "feature",
    "title": "Action buttons",
    "path": "20-features/008-basic-interactive-elements/F008-01-action-buttons.md",
-   "words": 3229,
+   "words": 3227,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -1979,7 +1979,7 @@
    "type": "feature",
    "title": "Switches, checkboxes and toggle buttons",
    "path": "20-features/008-basic-interactive-elements/F008-04-switches-checkboxes-and-toggle-buttons.md",
-   "words": 2404,
+   "words": 2402,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -2069,7 +2069,7 @@
    "type": "area",
    "title": "Basic interactive elements",
    "path": "20-features/008-basic-interactive-elements/README.md",
-   "words": 1601,
+   "words": 1597,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -2119,7 +2119,7 @@
    "type": "feature",
    "title": "Device, permission-scope and approval controls",
    "path": "20-features/009-compound-interface-components/F009-05-device-permission-scope-and-approval-controls.md",
-   "words": 3101,
+   "words": 3099,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -2139,7 +2139,7 @@
    "type": "feature",
    "title": "Library: file browser, folders, grid, gallery and image comparison",
    "path": "20-features/009-compound-interface-components/F009-07-library-file-browser-folders-grid-gallery-and-imag.md",
-   "words": 3937,
+   "words": 3935,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -2199,7 +2199,7 @@
    "type": "feature",
    "title": "Create and rename",
    "path": "20-features/010-modal-and-dialog-inventory/F010-01-create-and-rename.md",
-   "words": 3368,
+   "words": 3366,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -2209,7 +2209,7 @@
    "type": "feature",
    "title": "Move and duplicate",
    "path": "20-features/010-modal-and-dialog-inventory/F010-02-move-and-duplicate.md",
-   "words": 2640,
+   "words": 2638,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -2219,7 +2219,7 @@
    "type": "feature",
    "title": "Archive and delete",
    "path": "20-features/010-modal-and-dialog-inventory/F010-03-archive-and-delete.md",
-   "words": 3223,
+   "words": 3221,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -2249,7 +2249,7 @@
    "type": "feature",
    "title": "Sources, uploads and screen share",
    "path": "20-features/010-modal-and-dialog-inventory/F010-06-sources-uploads-and-screen-share.md",
-   "words": 3319,
+   "words": 3317,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -2329,7 +2329,7 @@
    "type": "feature",
    "title": "Screen-reader names, labels and headings",
    "path": "20-features/011-accessibility-and-localization-components/F011-01-screen-reader-names-labels-and-headings.md",
-   "words": 3403,
+   "words": 3399,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -2509,7 +2509,7 @@
    "type": "feature",
    "title": "Image and video entries",
    "path": "20-features/012-new-chat-experience/F012-06-image-and-video-entries.md",
-   "words": 2294,
+   "words": 2290,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -3069,7 +3069,7 @@
    "type": "feature",
    "title": "Sending state: queued, pending, draft",
    "path": "20-features/016-user-message-components/F016-09-sending-state-queued-pending-draft.md",
-   "words": 4807,
+   "words": 4805,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -3719,7 +3719,7 @@
    "type": "feature",
    "title": "Work tasks and routines",
    "path": "20-features/023-project-workspace/F023-06-work-tasks-and-routines.md",
-   "words": 2413,
+   "words": 2411,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -3799,7 +3799,7 @@
    "type": "feature",
    "title": "Search, sort and layout",
    "path": "20-features/024-library-and-file-management-experience/F024-04-search-sort-and-layout.md",
-   "words": 2148,
+   "words": 2146,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -3849,7 +3849,7 @@
    "type": "feature",
    "title": "Recently deleted and restore",
    "path": "20-features/024-library-and-file-management-experience/F024-09-recently-deleted-and-restore.md",
-   "words": 2874,
+   "words": 2872,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -4059,7 +4059,7 @@
    "type": "feature",
    "title": "Copy and export",
    "path": "20-features/026-artifact-container-and-panel/F026-06-copy-and-export.md",
-   "words": 2457,
+   "words": 2455,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -4069,7 +4069,7 @@
    "type": "feature",
    "title": "Sharing and visibility",
    "path": "20-features/026-artifact-container-and-panel/F026-07-sharing-and-visibility.md",
-   "words": 4855,
+   "words": 4849,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -4219,7 +4219,7 @@
    "type": "feature",
    "title": "Export and save out",
    "path": "20-features/027-document-and-writing-editor/F027-11-export-and-save-out.md",
-   "words": 3397,
+   "words": 3395,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -4319,7 +4319,7 @@
    "type": "feature",
    "title": "Download and export",
    "path": "20-features/028-code-canvas-and-application-preview/F028-08-download-and-export.md",
-   "words": 2931,
+   "words": 2929,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -4519,7 +4519,7 @@
    "type": "feature",
    "title": "Add, duplicate, move and delete slides",
    "path": "20-features/030-presentation-workspace/F030-02-add-duplicate-move-and-delete-slides.md",
-   "words": 2214,
+   "words": 2212,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -4539,7 +4539,7 @@
    "type": "feature",
    "title": "Slide content editing and layout",
    "path": "20-features/030-presentation-workspace/F030-04-slide-content-editing-and-layout.md",
-   "words": 2365,
+   "words": 2361,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -4559,7 +4559,7 @@
    "type": "feature",
    "title": "Speaker notes and speaker view",
    "path": "20-features/030-presentation-workspace/F030-06-speaker-notes-and-speaker-view.md",
-   "words": 1689,
+   "words": 1685,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -4989,7 +4989,7 @@
    "type": "feature",
    "title": "Report and moderation",
    "path": "20-features/033-generated-sites-and-published-applications/F033-09-report-and-moderation.md",
-   "words": 3110,
+   "words": 3106,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -5019,7 +5019,7 @@
    "type": "feature",
    "title": "Find inside the open chat",
    "path": "20-features/034-search-experiences/F034-01-find-inside-the-open-chat.md",
-   "words": 2903,
+   "words": 2901,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -5089,7 +5089,7 @@
    "type": "feature",
    "title": "Source cards, citations and source lists",
    "path": "20-features/034-search-experiences/F034-08-source-cards-citations-and-source-lists.md",
-   "words": 4023,
+   "words": 4017,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -5249,7 +5249,7 @@
    "type": "feature",
    "title": "Source link and type icon",
    "path": "20-features/036-sources-and-grounding-interface/F036-03-source-link-and-type-icon.md",
-   "words": 2369,
+   "words": 3049,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -5769,7 +5769,7 @@
    "type": "feature",
    "title": "Language preference",
    "path": "20-features/040-instructions-preferences-and-personal-style/F040-04-language-preference.md",
-   "words": 1898,
+   "words": 1896,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -5789,7 +5789,7 @@
    "type": "feature",
    "title": "Agent instructions (CLI)",
    "path": "20-features/040-instructions-preferences-and-personal-style/F040-06-agent-instructions-cli.md",
-   "words": 2115,
+   "words": 2111,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -6169,7 +6169,7 @@
    "type": "feature",
    "title": "Image region, crop and annotated answers (not built)",
    "path": "20-features/043-image-and-visual-understanding/F043-08-image-region-crop-and-annotated-answers-not-built.md",
-   "words": 2512,
+   "words": 2510,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -6309,7 +6309,7 @@
    "type": "feature",
    "title": "Safety, reporting and AI labels",
    "path": "20-features/044-image-generation-studio/F044-12-safety-reporting-and-ai-labels.md",
-   "words": 2980,
+   "words": 2978,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -6649,7 +6649,7 @@
    "type": "feature",
    "title": "Compare and history",
    "path": "20-features/047-video-editing-and-media-continuity/F047-08-compare-and-history.md",
-   "words": 2526,
+   "words": 2524,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -6839,7 +6839,7 @@
    "type": "feature",
    "title": "Choose the dictation language",
    "path": "20-features/049-dictation-transcription-and-recording/F049-02-choose-the-dictation-language.md",
-   "words": 2376,
+   "words": 2374,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -7009,7 +7009,7 @@
    "type": "feature",
    "title": "Music generation and style",
    "path": "20-features/050-audio-overviews-speech-generation-and-music/F050-07-music-generation-and-style.md",
-   "words": 2220,
+   "words": 2218,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -7349,7 +7349,7 @@
    "type": "feature",
    "title": "Using a skill in chat (manual and automatic)",
    "path": "20-features/053-skill-creation-and-management/F053-03-using-a-skill-in-chat-manual-and-automatic.md",
-   "words": 3585,
+   "words": 3690,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -7449,7 +7449,7 @@
    "type": "area",
    "title": "Skill creation and management",
    "path": "20-features/053-skill-creation-and-management/README.md",
-   "words": 2060,
+   "words": 2131,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -7459,7 +7459,7 @@
    "type": "feature",
    "title": "Customize area and tabs",
    "path": "20-features/054-plugin-marketplace-and-customization/F054-01-customize-area-and-tabs.md",
-   "words": 3718,
+   "words": 3768,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -7879,7 +7879,7 @@
    "type": "feature",
    "title": "Images and video",
    "path": "20-features/057-tool-catalog-and-invocation-experience/F057-06-images-and-video.md",
-   "words": 2544,
+   "words": 2542,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -8269,7 +8269,7 @@
    "type": "feature",
    "title": "Results, deliverables and partial outcome",
    "path": "20-features/060-agentic-work-product/F060-10-results-deliverables-and-partial-outcome.md",
-   "words": 3286,
+   "words": 3284,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -8309,7 +8309,7 @@
    "type": "feature",
    "title": "Create and manage agents",
    "path": "20-features/061-persistent-agents-and-agent-rosters/F061-02-create-and-manage-agents.md",
-   "words": 3644,
+   "words": 3642,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -8329,7 +8329,7 @@
    "type": "feature",
    "title": "Shared tools, skills and per-agent limits",
    "path": "20-features/061-persistent-agents-and-agent-rosters/F061-04-shared-tools-skills-and-per-agent-limits.md",
-   "words": 2956,
+   "words": 2952,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -8989,7 +8989,7 @@
    "type": "feature",
    "title": "Work from an issue or a team mention",
    "path": "20-features/067-coding-capabilities-and-developer-workflows/F067-08-work-from-an-issue-or-a-team-mention.md",
-   "words": 2818,
+   "words": 2816,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -9069,7 +9069,7 @@
    "type": "feature",
    "title": "Answer approvals and drive a session from another client",
    "path": "20-features/068-session-continuity-and-remote-session-product/F068-03-answer-approvals-and-drive-a-session-from-another.md",
-   "words": 2725,
+   "words": 2723,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -9089,7 +9089,7 @@
    "type": "feature",
    "title": "Hand a local session to the cloud",
    "path": "20-features/068-session-continuity-and-remote-session-product/F068-05-hand-a-local-session-to-the-cloud.md",
-   "words": 3071,
+   "words": 3069,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -9209,7 +9209,7 @@
    "type": "feature",
    "title": "Microphone, camera and screen access",
    "path": "20-features/069-web-application/F069-05-microphone-camera-and-screen-access.md",
-   "words": 2947,
+   "words": 2943,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -9339,7 +9339,7 @@
    "type": "feature",
    "title": "Screen capture and computer use",
    "path": "20-features/070-desktop-application/F070-05-screen-capture-and-computer-use.md",
-   "words": 3328,
+   "words": 3314,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -9349,7 +9349,7 @@
    "type": "feature",
    "title": "Local folders and files",
    "path": "20-features/070-desktop-application/F070-06-local-folders-and-files.md",
-   "words": 3131,
+   "words": 3115,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -9449,7 +9449,7 @@
    "type": "feature",
    "title": "Message actions (tap buttons and long-press menu)",
    "path": "20-features/071-mobile-application/F071-03-message-actions-tap-buttons-and-long-press-menu.md",
-   "words": 2820,
+   "words": 2818,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -9509,7 +9509,7 @@
    "type": "feature",
    "title": "Local models and device storage",
    "path": "20-features/071-mobile-application/F071-09-local-models-and-device-storage.md",
-   "words": 2721,
+   "words": 2719,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -9709,7 +9709,7 @@
    "type": "feature",
    "title": "Context from the editor (open file, selection, problems, unsaved text)",
    "path": "20-features/073-vs-code-and-ide-extension/F073-02-context-from-the-editor-open-file-selection-proble.md",
-   "words": 2241,
+   "words": 2239,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -9739,7 +9739,7 @@
    "type": "feature",
    "title": "Review and apply changes in the editor diff",
    "path": "20-features/073-vs-code-and-ide-extension/F073-05-review-and-apply-changes-in-the-editor-diff.md",
-   "words": 2083,
+   "words": 2081,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -9749,7 +9749,7 @@
    "type": "feature",
    "title": "Previous sessions and session search",
    "path": "20-features/073-vs-code-and-ide-extension/F073-06-previous-sessions-and-session-search.md",
-   "words": 2438,
+   "words": 2434,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -10159,7 +10159,7 @@
    "type": "feature",
    "title": "Live refresh after a change",
    "path": "20-features/078-ui-gating-and-adaptation-components/F078-08-live-refresh-after-a-change.md",
-   "words": 4950,
+   "words": 4948,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -10169,7 +10169,7 @@
    "type": "feature",
    "title": "Other items in UI gating and adaptation components",
    "path": "20-features/078-ui-gating-and-adaptation-components/F078-99-other-items.md",
-   "words": 2161,
+   "words": 2159,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -10179,7 +10179,7 @@
    "type": "area",
    "title": "UI gating and adaptation components",
    "path": "20-features/078-ui-gating-and-adaptation-components/README.md",
-   "words": 2035,
+   "words": 2033,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -10279,7 +10279,7 @@
    "type": "feature",
    "title": "Specialist workers with their own model",
    "path": "20-features/079-routing-and-model-neutral-orchestration/F079-10-specialist-workers-with-their-own-model.md",
-   "words": 2341,
+   "words": 2337,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -10559,7 +10559,7 @@
    "type": "feature",
    "title": "Trial terms",
    "path": "20-features/083-billing-and-subscription-screens/F083-05-trial-terms.md",
-   "words": 2606,
+   "words": 2604,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -10619,7 +10619,7 @@
    "type": "feature",
    "title": "Team seats and enterprise billing",
    "path": "20-features/083-billing-and-subscription-screens/F083-11-team-seats-and-enterprise-billing.md",
-   "words": 3667,
+   "words": 3712,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -10919,7 +10919,7 @@
    "type": "feature",
    "title": "Sign-in methods and password",
    "path": "20-features/086-security-and-connected-access-settings/F086-01-sign-in-methods-and-password.md",
-   "words": 3370,
+   "words": 3366,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -10959,7 +10959,7 @@
    "type": "feature",
    "title": "Active sessions and sign-out",
    "path": "20-features/086-security-and-connected-access-settings/F086-05-active-sessions-and-sign-out.md",
-   "words": 2901,
+   "words": 2899,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -11009,7 +11009,7 @@
    "type": "feature",
    "title": "Agent approval rules",
    "path": "20-features/086-security-and-connected-access-settings/F086-10-agent-approval-rules.md",
-   "words": 3357,
+   "words": 3351,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -11209,7 +11209,7 @@
    "type": "feature",
    "title": "Bug reports and diagnostic bundle",
    "path": "20-features/088-support-trust-and-policy-product/F088-03-bug-reports-and-diagnostic-bundle.md",
-   "words": 2918,
+   "words": 2916,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -11359,7 +11359,7 @@
    "type": "feature",
    "title": "Workspaces (personal and team)",
    "path": "20-features/089-account-and-access-components/F089-05-workspaces-personal-and-team.md",
-   "words": 2665,
+   "words": 2701,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -11539,7 +11539,7 @@
    "type": "feature",
    "title": "Attempt record for each answer",
    "path": "20-features/090-conversation-and-synchronization-components/F090-09-attempt-record-for-each-answer.md",
-   "words": 2191,
+   "words": 2189,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -11739,7 +11739,7 @@
    "type": "feature",
    "title": "Approvals and pauses",
    "path": "20-features/092-tool-calling-and-agent-loop-components/F092-05-approvals-and-pauses.md",
-   "words": 3546,
+   "words": 3544,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -12119,7 +12119,7 @@
    "type": "feature",
    "title": "Delete, trash and restore",
    "path": "20-features/095-file-and-library-components/F095-08-delete-trash-and-restore.md",
-   "words": 3336,
+   "words": 3334,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -12319,7 +12319,7 @@
    "type": "feature",
    "title": "Let other tools use this product",
    "path": "20-features/098-integration-and-extensibility-components/F098-05-let-other-tools-use-this-product.md",
-   "words": 2060,
+   "words": 2056,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -12359,7 +12359,7 @@
    "type": "feature",
    "title": "Plugin trust and organization rollout",
    "path": "20-features/098-integration-and-extensibility-components/F098-09-plugin-trust-and-organization-rollout.md",
-   "words": 3550,
+   "words": 3548,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -12429,7 +12429,7 @@
    "type": "feature",
    "title": "Plans, prices and what a plan allows",
    "path": "20-features/100-commercial-and-administrative-components/F100-01-plans-prices-and-what-a-plan-allows.md",
-   "words": 3864,
+   "words": 3862,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -12479,7 +12479,7 @@
    "type": "feature",
    "title": "Invoices, refunds and disputes",
    "path": "20-features/100-commercial-and-administrative-components/F100-06-invoices-refunds-and-disputes.md",
-   "words": 3500,
+   "words": 3501,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -12659,7 +12659,7 @@
    "type": "feature",
    "title": "Cloud chat answers, streamed",
    "path": "20-features/102-runtime-inventory/F102-01-cloud-chat-answers-streamed.md",
-   "words": 3291,
+   "words": 3289,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -12699,7 +12699,7 @@
    "type": "feature",
    "title": "Desktop app shell and its local helper",
    "path": "20-features/102-runtime-inventory/F102-05-desktop-app-shell-and-its-local-helper.md",
-   "words": 3002,
+   "words": 3000,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -12789,7 +12789,7 @@
    "type": "feature",
    "title": "Account and sign-in identity",
    "path": "20-features/103-data-and-persistence-categories/F103-01-account-and-sign-in-identity.md",
-   "words": 3105,
+   "words": 3103,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -12819,7 +12819,7 @@
    "type": "feature",
    "title": "Projects, files and Library",
    "path": "20-features/103-data-and-persistence-categories/F103-04-projects-files-and-library.md",
-   "words": 2668,
+   "words": 2666,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -12989,7 +12989,7 @@
    "type": "feature",
    "title": "Accounts, payments, encryption keys, monitoring and release builds",
    "path": "20-features/104-named-technology-options-not-claims-about-competitor-interna/F104-10-accounts-payments-encryption-keys-monitoring-and-r.md",
-   "words": 2823,
+   "words": 2821,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -13059,7 +13059,7 @@
    "type": "feature",
    "title": "Try a request in the browser",
    "path": "20-features/105-developer-platform-and-console/F105-05-try-a-request-in-the-browser.md",
-   "words": 2557,
+   "words": 2555,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -13709,7 +13709,7 @@
    "type": "feature",
    "title": "Voice requests that start work or make documents",
    "path": "20-features/110-cross-product-experiences-to-include-in-the-product-map/F110-05-voice-requests-that-start-work-or-make-documents.md",
-   "words": 3446,
+   "words": 3444,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -13889,7 +13889,7 @@
    "type": "system",
    "title": "Agents, tools and automation",
    "path": "40-systems/agents-tools-and-automation.md",
-   "words": 5478,
+   "words": 5476,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -13939,7 +13939,7 @@
    "type": "system",
    "title": "Connectors, plugins, skills and MCP",
    "path": "40-systems/connectors-plugins-and-skills.md",
-   "words": 5025,
+   "words": 5068,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -13969,7 +13969,7 @@
    "type": "system",
    "title": "Files, artifacts and storage",
    "path": "40-systems/files-artifacts-and-storage.md",
-   "words": 5166,
+   "words": 5164,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -13979,7 +13979,7 @@
    "type": "system",
    "title": "Inference providers",
    "path": "40-systems/inference-providers.md",
-   "words": 5458,
+   "words": 5454,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -14009,7 +14009,7 @@
    "type": "system",
    "title": "Model catalog and routing",
    "path": "40-systems/model-catalog-and-routing.md",
-   "words": 7373,
+   "words": 7495,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -14119,7 +14119,7 @@
    "type": "competitor-trace",
    "title": "Approvals and permissions",
    "path": "50-competitors/approvals-and-permissions.md",
-   "words": 9263,
+   "words": 9261,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -14129,7 +14129,7 @@
    "type": "competitor-trace",
    "title": "Apps, install and updates",
    "path": "50-competitors/apps-and-install.md",
-   "words": 10607,
+   "words": 10605,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -14139,7 +14139,7 @@
    "type": "competitor-trace",
    "title": "Generated artifacts and documents",
    "path": "50-competitors/artifacts-and-documents.md",
-   "words": 10001,
+   "words": 9999,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -14159,7 +14159,7 @@
    "type": "competitor-trace",
    "title": "Connectors, apps, plugins and skills",
    "path": "50-competitors/connectors-apps-and-extensions.md",
-   "words": 9997,
+   "words": 11207,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -14239,7 +14239,7 @@
    "type": "competitor-trace",
    "title": "Model selection",
    "path": "50-competitors/model-selection.md",
-   "words": 11426,
+   "words": 11424,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -14259,7 +14259,7 @@
    "type": "competitor-trace",
    "title": "Privacy and data controls",
    "path": "50-competitors/privacy-and-data-controls.md",
-   "words": 10554,
+   "words": 10552,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -14269,7 +14269,7 @@
    "type": "competitor-trace",
    "title": "Projects",
    "path": "50-competitors/projects.md",
-   "words": 9150,
+   "words": 9146,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -14309,7 +14309,7 @@
    "type": "competitor-trace",
    "title": "Tasks and schedules",
    "path": "50-competitors/scheduled-tasks.md",
-   "words": 8343,
+   "words": 8341,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -15089,7 +15089,7 @@
    "type": "qa-method",
    "title": "Where things stand",
    "path": "70-qa/start-here/where-things-stand.md",
-   "words": 1148,
+   "words": 1186,
    "has_metadata": true,
    "last_reviewed": "2026-12-05",
    "revision": "16bb58ce3b"
@@ -19979,7 +19979,7 @@
    "type": "gap-list",
    "title": "Gaps: Sources and grounding interface",
    "path": "80-gaps/by-area/036-sources-and-grounding-interface.md",
-   "words": 3934,
+   "words": 3990,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -20159,7 +20159,7 @@
    "type": "gap-list",
    "title": "Gaps: Plugin marketplace and customization",
    "path": "80-gaps/by-area/054-plugin-marketplace-and-customization.md",
-   "words": 5752,
+   "words": 5815,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -20569,7 +20569,7 @@
    "type": "gap-list",
    "title": "Gaps: Integration and extensibility components",
    "path": "80-gaps/by-area/098-integration-and-extensibility-components.md",
-   "words": 6143,
+   "words": 6156,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"

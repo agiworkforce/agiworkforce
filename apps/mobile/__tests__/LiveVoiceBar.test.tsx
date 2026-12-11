@@ -5,6 +5,12 @@ jest.mock('@/services/fileCreation', () => ({
   shareFile: jest.fn().mockResolvedValue(undefined),
 }));
 
+const mockSentinelProviderLabel = 'Sentinel Voice Provider';
+jest.mock('@agiworkforce/types', () => ({
+  ...jest.requireActual('@agiworkforce/types'),
+  getProviderDisplayLabel: () => mockSentinelProviderLabel,
+}));
+
 const HIDDEN_OK = { includeHiddenElements: true } as const;
 
 let mockAccountOwned = true;
@@ -78,6 +84,16 @@ describe('LiveVoiceBar', () => {
   it('renders nothing when it is not the active composer', () => {
     const { queryByTestId } = renderLiveBar({ visible: false });
     expect(queryByTestId('live-voice-bar')).toBeNull();
+  });
+
+  it('names who receives the audio on the live call itself, whatever was acknowledged before', () => {
+    useSettingsStore.setState({ voiceOnboardingSeen: true });
+    const { getByTestId } = renderLiveBar();
+
+    expect(getByTestId('live-voice-destination').props.children).toBe(
+      `Audio streams to ${mockSentinelProviderLabel}`,
+    );
+    expect(getByTestId('live-voice-destination').props.numberOfLines).toBe(1);
   });
 
   it('shows the audio route notice only while no error is showing', () => {

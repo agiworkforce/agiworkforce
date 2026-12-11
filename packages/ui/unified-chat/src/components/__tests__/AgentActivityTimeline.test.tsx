@@ -259,6 +259,10 @@ describe('AgentActivityTimeline', () => {
     expect(favicons).toBeTruthy();
     expect(searchRow.firstElementChild?.contains(favicons)).toBe(true);
     expect(searchRow.querySelectorAll('[data-testid="source-favicon-stack"] > *')).toHaveLength(1);
+    // Icons come through AGI's own route, so no third party learns which sites a step read.
+    expect(
+      searchRow.querySelector('[data-testid="source-favicon-stack"] img')?.getAttribute('src'),
+    ).toMatch(/^\/api\/favicon\?domain=/);
     const label = searchRow.querySelector('.inline-tool-call__label');
     expect(label?.nextElementSibling?.classList.contains('inline-tool-call__chevron')).toBe(true);
     expect(

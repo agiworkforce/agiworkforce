@@ -1214,6 +1214,7 @@
         "agiWorkforce.apiEndpoint": {
           "type": "string",
           "default": "https://agiworkforce.com/api/llm/v1",
+          "scope": "application",
           "description": "AGI API endpoint base URL"
         },
         "agiWorkforce.model": {

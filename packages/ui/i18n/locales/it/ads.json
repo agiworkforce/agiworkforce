@@ -1,0 +1,81 @@
+{
+  "label": "Sponsorizzato",
+  "regionLabel": "Sponsorizzato da {{advertiser}}",
+  "close": "Chiudi",
+  "cancel": "Annulla",
+  "menu": {
+    "label": "Opzioni dell'annuncio",
+    "hide": "Nascondi annuncio",
+    "report": "Segnala annuncio",
+    "why": "Perché questo annuncio",
+    "ask": "Chiedi di questo annuncio",
+    "controls": "Controlli annunci"
+  },
+  "hidden": {
+    "notice": "Annuncio nascosto.",
+    "undo": "Annulla"
+  },
+  "report": {
+    "title": "Perché segnali questo annuncio?",
+    "thanks": "Grazie, esamineremo questo annuncio.",
+    "reasons": {
+      "misleading": "È fuorviante",
+      "offensive": "È offensivo",
+      "irrelevant": "Non è pertinente per me",
+      "sensitive_topic": "Riguarda un argomento sensibile",
+      "repetitive": "Lo vedo troppo spesso",
+      "other": "Altro"
+    }
+  },
+  "why": {
+    "title": "Perché questo annuncio",
+    "matched": "Argomento corrispondente: {{topic}}",
+    "neverChangesAnswers": "Gli annunci non cambiano mai le tue risposte."
+  },
+  "topics": {
+    "software": "Software",
+    "developer_tools": "Strumenti per sviluppatori",
+    "productivity": "Produttività",
+    "writing": "Scrittura",
+    "learning": "Apprendimento",
+    "travel": "Viaggi",
+    "food_and_drink": "Cibo e bevande",
+    "home": "Casa",
+    "electronics": "Elettronica",
+    "entertainment": "Intrattenimento"
+  },
+  "askDraft": "Parlami di «{{title}}» di {{advertiser}}.",
+  "controls": {
+    "title": "Controlli annunci",
+    "intro": "Gli annunci sono separati dalle tue risposte e non le cambiano mai.",
+    "history": {
+      "title": "Annunci mostrati negli ultimi 30 giorni",
+      "empty": "Nessun annuncio mostrato negli ultimi 30 giorni."
+    },
+    "hiddenAds": {
+      "title": "Annunci nascosti",
+      "empty": "Non hai nascosto nessun annuncio.",
+      "unhide": "Mostra di nuovo",
+      "unhideLabel": "Mostra di nuovo {{title}}"
+    },
+    "topics": {
+      "title": "Argomenti",
+      "description": "Nascondi gli argomenti per cui non vuoi annunci.",
+      "hide": "Nascondi",
+      "show": "Mostra",
+      "hideLabel": "Nascondi annunci su {{topic}}",
+      "showLabel": "Mostra annunci su {{topic}}",
+      "hiddenState": "Nascosto"
+    },
+    "delete": {
+      "action": "Elimina dati degli annunci",
+      "confirmTitle": "Eliminare i tuoi dati degli annunci?",
+      "confirmBody": "Cronologia degli annunci, annunci nascosti e argomenti nascosti verranno eliminati definitivamente. Non puoi annullare l'operazione.",
+      "confirmAction": "Elimina dati degli annunci",
+      "done": "I tuoi dati degli annunci sono stati eliminati."
+    },
+    "loadError": "Impossibile caricare i controlli degli annunci.",
+    "saveError": "Impossibile salvare la modifica.",
+    "deleteError": "Impossibile eliminare i tuoi dati degli annunci."
+  }
+}

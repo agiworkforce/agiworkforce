@@ -11,7 +11,7 @@ import {
 } from './auto';
 import { taskFamilyRoutingStageEnabled } from './task-family-routing';
 
-export const ROUTING_TRACE_SCHEMA_VERSION = 4;
+export const ROUTING_TRACE_SCHEMA_VERSION = 5;
 
 export const ROUTING_POLICY_VERSION: number = routingPolicies.release.policyVersion;
 
@@ -74,6 +74,8 @@ export interface RoutingDecisionTrace {
     unfundedRouteCount: number;
     policyExcludedRouteCount: number;
     preferredRouteId: string | null;
+    /** The route an operator set for the selected model, whether or not it was served. */
+    operatorRouteId: string | null;
     currentModelKey: string | null;
     budgetConstrained: boolean;
     workspaceModelPolicy: boolean;
@@ -198,6 +200,7 @@ export function buildRoutingDecisionTrace(
       policyExcludedRouteCount: observedEntries.filter(([, observed]) => observed.policyExcluded)
         .length,
       preferredRouteId: request.preferredRouteId ?? null,
+      operatorRouteId: selected ? (request.operatorRouteOrder?.[selected.modelKey] ?? null) : null,
       currentModelKey: request.currentModelKey ?? null,
       budgetConstrained: request.budgetRemainingCents !== undefined,
       workspaceModelPolicy: Boolean(request.organizationPolicy),

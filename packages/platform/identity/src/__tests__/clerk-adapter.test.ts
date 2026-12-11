@@ -42,7 +42,8 @@ const { ClerkIdentityProvider, clerkFrontendApiOrigin } = await import('../adapt
 type ClerkVerifyToken = NonNullable<
   ConstructorParameters<typeof ClerkIdentityProvider>[0]
 >['verifyToken'];
-const { IdentityConfigError } = await import('../types');
+const { IdentityConfigError, IdentityRequestRejectedError } = await import('../types');
+const { ClerkAPIResponseError } = await import('@clerk/backend/errors');
 
 const SECRET = 'sk_test_secret';
 const PARTIES = ['https://app.test'];
@@ -446,4 +447,71 @@ describe('the account API client', () => {
 
     expect(requestClient).toHaveBeenCalledTimes(1);
   });
+});
+
+describe('provider absence on deleteUser and revokeSession', () => {
+  function clerkError(status: number, code: string, message = 'provider said no') {
+    return new ClerkAPIResponseError(message, { data: [{ code, message }], status });
+  }
+
+  const cases = [
+    {
+      name: 'deleteUser',
+      arrange: (error: unknown) => {
+        clerkState.users = {
+          deleteUser: async () => {
+            throw error;
+          },
+        };
+      },
+      act: (provider: InstanceType<typeof ClerkIdentityProvider>) => provider.deleteUser('user_1'),
+    },
+    {
+      name: 'revokeSession',
+      arrange: (error: unknown) => {
+        clerkState.sessions = {
+          revokeSession: async () => {
+            throw error;
+          },
+        };
+      },
+      act: (provider: InstanceType<typeof ClerkIdentityProvider>) =>
+        provider.revokeSession('sess_1'),
+    },
+  ];
+
+  it.each(cases)(
+    '$name reports a 404 resource_not_found as typed absence',
+    async ({ arrange, act }) => {
+      arrange(clerkError(404, 'resource_not_found', 'Resource not found'));
+
+      const rejection = await act(new ClerkIdentityProvider({ secretKey: SECRET })).catch(
+        (error: unknown) => error,
+      );
+
+      expect(rejection).toBeInstanceOf(IdentityRequestRejectedError);
+      expect(rejection).toMatchObject({ code: 'resource_not_found', absent: true });
+    },
+  );
+
+  it.each(cases)(
+    '$name leaves a 400, a 404 with another code and a 5xx as unresolved failures',
+    async ({ arrange, act }) => {
+      for (const error of [
+        clerkError(400, 'resource_not_found'),
+        clerkError(404, 'route_not_found'),
+        clerkError(503, 'resource_not_found'),
+        clerkError(400, 'session_already_revoked', 'Session not found'),
+        new Error('Request failed with status 404'),
+      ]) {
+        arrange(error);
+
+        const rejection = await act(new ClerkIdentityProvider({ secretKey: SECRET })).catch(
+          (thrown: unknown) => thrown,
+        );
+
+        expect(rejection).toBe(error);
+      }
+    },
+  );
 });

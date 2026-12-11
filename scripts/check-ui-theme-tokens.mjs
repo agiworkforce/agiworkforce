@@ -9,6 +9,7 @@ import path from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 
+import { LITERAL, blankComments, classifySource } from './check-llm-failure-guardrails.mjs';
 import {
   blockBody,
   compareToBaseline,
@@ -20,6 +21,30 @@ import {
   stylesheets,
   writeBaseline,
 } from './lib/ui-systems.mjs';
+
+const CSS_BLOCK_COMMENT = /\/\*[\s\S]*?\*\//g;
+
+/**
+ * The text as the cascade sees it: every comment blanked, including a CSS comment written inside a
+ * script's string or template, with offsets and line breaks unchanged. A definition, a reference or
+ * an attribute selector that exists only in a comment is not one.
+ */
+export function activeStyleText(text, file) {
+  if (!text.includes('--') && !text.includes('/*') && !text.includes('//')) return text;
+  const classes = classifySource(text, file);
+  const blanked = blankComments(text, file, classes);
+  if (path.extname(file) === '.css') return blanked;
+  return blanked.replace(CSS_BLOCK_COMMENT, (block, offset) => {
+    for (let i = offset; i < offset + block.length; i += 1) {
+      if (classes[i] !== LITERAL) return block;
+    }
+    return block.replace(/[^\n]/g, ' ');
+  });
+}
+
+function readActive(repoRoot, file) {
+  return activeStyleText(read(repoRoot, file), file);
+}
 
 export const BASELINE_PATH = 'scripts/config/ui-theme-tokens-baseline.json';
 export const TOKEN_SHEETS = [
@@ -72,7 +97,7 @@ export function findDarkOnlyTokens(repoRoot) {
   const light = new Set();
   const dark = new Map();
   for (const file of TOKEN_SHEETS) {
-    const blocks = readThemeBlocks(read(repoRoot, file));
+    const blocks = readThemeBlocks(readActive(repoRoot, file));
     for (const token of blocks.light.keys()) light.add(token);
     for (const [token, meta] of blocks.dark) if (!dark.has(token)) dark.set(token, { file, meta });
   }
@@ -87,8 +112,9 @@ export function findDarkOnlyTokens(repoRoot) {
 
 export function findUndefinedReferences(repoRoot, files) {
   const defined = new Set();
+  const active = new Map(files.map((file) => [file, readActive(repoRoot, file)]));
   for (const file of files) {
-    const source = read(repoRoot, file);
+    const source = active.get(file);
     for (const m of source.matchAll(/(--[a-z0-9-]+)\s*:/gi)) defined.add(m[1]);
     for (const m of source.matchAll(/['"](--[a-z0-9-]+)['"]\s*:/gi)) defined.add(m[1]);
   }
@@ -96,7 +122,7 @@ export function findUndefinedReferences(repoRoot, files) {
   const found = [];
   const seen = new Set();
   for (const file of files) {
-    const source = read(repoRoot, file);
+    const source = active.get(file);
     REFERENCE_RE.lastIndex = 0;
     let match;
     while ((match = REFERENCE_RE.exec(source)) !== null) {
@@ -123,7 +149,7 @@ export function themeSystemFailures(repoRoot) {
   const failures = [];
   const appearance = read(repoRoot, APPEARANCE_PATH);
   const script = read(repoRoot, THEME_SCRIPT_PATH);
-  const sheets = TOKEN_SHEETS.map((file) => read(repoRoot, file)).join('\n');
+  const sheets = TOKEN_SHEETS.map((file) => readActive(repoRoot, file)).join('\n');
 
   for (const attribute of appearanceAttributes(appearance)) {
     if (!sheets.includes(`[${attribute}`)) {

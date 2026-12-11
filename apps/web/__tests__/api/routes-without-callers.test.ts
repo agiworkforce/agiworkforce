@@ -94,21 +94,6 @@ const CALLERLESS: ReadonlyArray<{ url: string; why: string }> = [
     why: 'subscriber beta installer, reached by a link sent outside the product',
   },
 
-  // Platform-admin procedures are deliberately API-only. They are used during
-  // incidents and maintenance, not exposed as ordinary product controls.
-  {
-    url: '/api/admin/audit-coverage',
-    why: 'platform-admin audit coverage report read through the API since the readiness page retired into the founder console',
-  },
-  {
-    url: '/api/admin/cost-operations',
-    why: 'platform-admin incident report for cost loops and rollups with operator-supplied thresholds',
-  },
-  {
-    url: '/api/admin/usage-promotions',
-    why: 'platform-admin procedure for banked limit resets and time-boxed limit uplifts',
-  },
-
   // Authenticated protocol endpoints support API and cross-surface clients.
   // A first-party web screen is not their only valid consumer.
   {

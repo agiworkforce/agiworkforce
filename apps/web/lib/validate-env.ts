@@ -71,6 +71,7 @@ export function validateRequiredEnvVars(): ValidationResult {
     // APIs) answers 404 to everyone. That fail-closed default is deliberate, so
     // this is a warning rather than a critical variable.
     'AGI_PLATFORM_ADMIN_USER_IDS',
+    'AGI_STAFF_EMAIL_DOMAINS',
     'IP_HASH_PEPPER',
   ];
 
@@ -548,6 +549,14 @@ function isPositiveNumber(value: string): string | null {
   return Number.isFinite(parsed) && parsed > 0 ? null : 'it is not a positive number';
 }
 
+/** The whole days the settings registry accepts for the analytics retention window. */
+function isRetentionDays(value: string): string | null {
+  const parsed = Number(value.trim());
+  return Number.isSafeInteger(parsed) && parsed >= 1 && parsed <= 3650
+    ? null
+    : 'it is not a whole number of days from 1 to 3650';
+}
+
 function isNonNegativeNumber(value: string): string | null {
   const parsed = Number(value);
   return Number.isFinite(parsed) && parsed >= 0 ? null : 'it is not a non-negative number';
@@ -782,6 +791,15 @@ const CONFIG_KEY_DESCRIPTORS: readonly ConfigKeyDescriptor[] = [
     requiredIn: DEPLOYED_ONLY_ENVS,
     validate: isPositiveNumber,
     description: 'what a second of sandbox compute costs, which the cost ledger meters with',
+  }),
+  published('AGI_PRODUCT_ANALYTICS_RETENTION_DAYS', {
+    type: 'integer',
+    owner: 'apps/web/lib/server/settings-registry',
+    defaultValue: '180',
+    requiredIn: [],
+    validate: isRetentionDays,
+    description:
+      'the days of raw product analytics events kept until a value stored in the settings registry replaces it; a value that is not a whole number of 1 to 3650 is ignored',
   }),
   published('LOG_LEVEL', {
     type: 'enum',
@@ -1716,6 +1734,87 @@ const CONFIG_KEY_DESCRIPTORS: readonly ConfigKeyDescriptor[] = [
     requiredIn: [],
     validate: oneOf('on', 'off'),
     description: 'whether a message keeps its earlier variants after an edit or regenerate',
+  }),
+  published('ADS_MAX_PER_DAY', {
+    type: 'integer',
+    owner: 'apps/web/lib/ads',
+    defaultValue: '3',
+    requiredIn: [],
+    validate: isNonNegativeNumber,
+    description: 'how many ads one person may be shown in any rolling 24 hours',
+  }),
+  published('ADS_MAX_PER_CONVERSATION', {
+    type: 'integer',
+    owner: 'apps/web/lib/ads',
+    defaultValue: '2',
+    requiredIn: [],
+    validate: isNonNegativeNumber,
+    description: 'how many ads one conversation may carry',
+  }),
+  published('ADS_MIN_ANSWERS_BETWEEN', {
+    type: 'integer',
+    owner: 'apps/web/lib/ads',
+    defaultValue: '5',
+    requiredIn: [],
+    validate: isNonNegativeNumber,
+    description: 'how many answers must follow an ad in a conversation before the next one',
+  }),
+  published('ADS_DECISION_FRESHNESS_MS', {
+    type: 'integer',
+    owner: 'apps/web/lib/ads',
+    defaultValue: '120000',
+    requiredIn: [],
+    validate: isPositiveNumber,
+    description: 'how long after an answer was saved an ad decision may still be asked for',
+  }),
+  published('ADS_DECISION_DEADLINE_MS', {
+    type: 'integer',
+    owner: 'apps/web/lib/ads',
+    defaultValue: '3000',
+    requiredIn: [],
+    validate: isPositiveNumber,
+    description: 'the server budget for one ad decision, the topic check included',
+  }),
+  published('ADS_CLASSIFIER_INPUT_CHARS', {
+    type: 'integer',
+    owner: 'apps/web/lib/ads',
+    defaultValue: '3000',
+    requiredIn: [],
+    validate: isPositiveNumber,
+    description: 'how many characters of the question and of the answer the ad topic check reads',
+  }),
+  published('ADS_CLASSIFIER_MAX_PER_USER_PER_DAY', {
+    type: 'integer',
+    owner: 'apps/web/lib/ads',
+    defaultValue: '25',
+    requiredIn: [],
+    validate: isNonNegativeNumber,
+    description: 'how many ad topic checks one person may cause in any rolling 24 hours',
+  }),
+  published('ADS_CLASSIFIER_MAX_PER_DAY', {
+    type: 'integer',
+    owner: 'apps/web/lib/ads',
+    defaultValue: '10000',
+    requiredIn: [],
+    validate: isNonNegativeNumber,
+    description: 'how many ad topic checks the whole platform may start in any rolling 24 hours',
+  }),
+  published('ADS_SENSITIVE_SCREEN_MESSAGES', {
+    type: 'integer',
+    owner: 'apps/web/lib/ads',
+    defaultValue: '12',
+    requiredIn: [],
+    validate: isPositiveNumber,
+    description:
+      'how many of the most recent messages of a conversation the ad sensitive-word screen reads',
+  }),
+  published('ADS_SENSITIVE_SCREEN_CHARS', {
+    type: 'integer',
+    owner: 'apps/web/lib/ads',
+    defaultValue: '2000',
+    requiredIn: [],
+    validate: isPositiveNumber,
+    description: 'how many characters of each of those messages the ad sensitive-word screen reads',
   }),
 ];
 

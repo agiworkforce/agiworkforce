@@ -8329,7 +8329,11 @@
 {"id": "F036-03", "type": "feature", "title": "Source link and type icon", "path": "20-features/036-sources-and-grounding-interface/F036-03-source-link-and-type-icon.md"}
 {"id": "file:packages/ui/unified-chat/src/components/markdown/ProjectFileCitationChip.tsx", "type": "file", "title": "packages/ui/unified-chat/src/components/markdown/ProjectFileCitationChip.tsx", "path": "packages/ui/unified-chat/src/components/markdown/ProjectFileCitationChip.tsx"}
 {"id": "file:apps/cli/src/markdown.rs", "type": "file", "title": "apps/cli/src/markdown.rs", "path": "apps/cli/src/markdown.rs"}
+{"id": "file:packages/ui/unified-chat/src/components/FaviconImage.tsx", "type": "file", "title": "packages/ui/unified-chat/src/components/FaviconImage.tsx", "path": "packages/ui/unified-chat/src/components/FaviconImage.tsx"}
+{"id": "file:apps/web/app/api/favicon/route.ts", "type": "file", "title": "apps/web/app/api/favicon/route.ts", "path": "apps/web/app/api/favicon/route.ts"}
+{"id": "file:apps/mobile/src/features/chat/components/SourceFavicon.tsx", "type": "file", "title": "apps/mobile/src/features/chat/components/SourceFavicon.tsx", "path": "apps/mobile/src/features/chat/components/SourceFavicon.tsx"}
 {"id": "file:apps/web/features/chat/components/messages/CitationPastChats.tsx", "type": "file", "title": "apps/web/features/chat/components/messages/CitationPastChats.tsx", "path": "apps/web/features/chat/components/messages/CitationPastChats.tsx"}
+{"id": "file:packages/ui/unified-chat/src/components/SourceFaviconStack.tsx", "type": "file", "title": "packages/ui/unified-chat/src/components/SourceFaviconStack.tsx", "path": "packages/ui/unified-chat/src/components/SourceFaviconStack.tsx"}
 {"id": "test:apps/mobile/__tests__/InAppBrowserLinks.test.tsx", "type": "test", "title": "apps/mobile/__tests__/InAppBrowserLinks.test.tsx", "path": "apps/mobile/__tests__/InAppBrowserLinks.test.tsx"}
 {"id": "test:apps/cli/src/markdown.rs", "type": "test", "title": "apps/cli/src/markdown.rs", "path": "apps/cli/src/markdown.rs"}
 {"id": "F036-04", "type": "feature", "title": "Locators inside files and chats", "path": "20-features/036-sources-and-grounding-interface/F036-04-locators-inside-files-and-chats.md"}
@@ -18454,11 +18458,12 @@
 {"id": "GAP-F036-02-04", "type": "gap", "title": "The protocol type has no date fields", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F036-02-05", "type": "gap", "title": "Only two redirect hosts are known", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F036-03-NOTBUILT", "type": "gap", "title": "Source link and type icon: not built on CLI, VS Code", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F036-03-01", "type": "gap", "title": "No per-type icon on Mobile search rows or Chrome", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F036-03-01", "type": "gap", "title": "Mobile search result cards and Chrome have no site or per-type icon", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F036-03-02", "type": "gap", "title": "CLI does not treat sources as sources", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F036-03-03", "type": "gap", "title": "Dead redirect links in saved chats", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F036-03-04", "type": "gap", "title": "Brief code pointers for CLI are off", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F036-03-05", "type": "gap", "title": "Web chip href is not stripped of tracking parameters", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F036-03-06", "type": "gap", "title": "Web search-step icon stack calls Google's favicon service", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F036-04-NOTBUILT", "type": "gap", "title": "Locators inside files and chats: not built on CLI, VS Code, Chrome", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F036-04-01", "type": "gap", "title": "Brief says Mobile missing; code has it", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F036-04-02", "type": "gap", "title": "No locator on CLI, VS Code, Chrome", "path": "80-gaps/gaps.jsonl"}
@@ -19527,7 +19532,7 @@
 {"id": "GAP-F053-12-04", "type": "gap", "title": "No usage or success history; install total is only a count of installs.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F054-01-NOTBUILT", "type": "gap", "title": "Customize area and tabs: not built on Mobile, CLI, Chrome", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F054-01-01", "type": "gap", "title": "No unified Customize destination on CLI, VS Code and Chrome.", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F054-01-02", "type": "gap", "title": "Product documents say mobile and VS Code have no plugin support, but code exists on both.", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F054-01-02", "type": "gap", "title": "Product documents say VS Code has no plugin support, but an account marketplace exists there.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F054-01-03", "type": "gap", "title": "Chrome extension has no skills, connectors or plugins area.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F054-01-04", "type": "gap", "title": "CLI Discover tab text implies the public directory can be searched.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F054-01-05", "type": "gap", "title": "Empty and failure states of Customize were not exercised by any test I read for the Skills and Connectors tabs.", "path": "80-gaps/gaps.jsonl"}
@@ -23092,7 +23097,7 @@
 {"id": "GAP-CAP-connectors-apps-and-extensions-20", "type": "gap", "title": "Create a skill from a conversation, recording or template: Screen-and-voice flow and replay configuration missing per ledger; desktop recorder partial.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-CAP-connectors-apps-and-extensions-21", "type": "gap", "title": "Share and publish skills to teammates: No Personal, Shared with you, Organization sections fully; no review states.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-CAP-connectors-apps-and-extensions-22", "type": "gap", "title": "Security scan of skills and plugins: Comparison marks plugin scan partial.", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-CAP-connectors-apps-and-extensions-23", "type": "gap", "title": "Plugins: bundles of skills, connectors and commands: Conflict: surface-feature-matrix says mobile plugins absent (canUsePlugins false) while comparison cites mobile plugin screens. Chrome and VS Code install missing; many CLI author tools missing.", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-CAP-connectors-apps-and-extensions-23", "type": "gap", "title": "Plugins: bundles of skills, connectors and commands: Mobile has plugin screens reached from Customize, and the capability table sets canUsePlugins true for mobile; the surface-feature-matrix said absent until it was corrected on 2026-12-07. Not seen working on a device. Chrome and VS Code install mi", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-CAP-connectors-apps-and-extensions-24", "type": "gap", "title": "Plugin marketplaces and admin distribution: GitLab sync, installation approval request, featured and recommended plugins missing.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-CAP-connectors-apps-and-extensions-26", "type": "gap", "title": "Coding-tool MCP, plugin and skill configuration (CLI, VS Code): CLI missing: add from JSON, scoped plugin sessions, deny lists, MCP output limits, plugin authoring commands; VS Code missing install scopes and options dialog.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-CAP-connectors-apps-and-extensions-27", "type": "gap", "title": "Account sync of skills, plugins and connectors into the coding tool: Account connectors inside CLI partial; disable switch missing.", "path": "80-gaps/gaps.jsonl"}

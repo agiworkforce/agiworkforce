@@ -14,6 +14,13 @@ export class IdentityRequestRejectedError extends Error {
   constructor(
     message: string,
     readonly code: string | null,
+    /**
+     * The adapter's own finding that the provider holds no such user or session,
+     * taken from the provider's typed error code. A caller treats a missing
+     * resource as already gone only through this flag, never from an HTTP status
+     * or the message text, which also appear on unrelated failures.
+     */
+    readonly absent: boolean = false,
   ) {
     super(message);
     this.name = 'IdentityRequestRejectedError';
@@ -218,10 +225,15 @@ export interface IdentityProvider<Request = unknown> {
   ): Promise<IdentityClaims | null>;
   currentRequestAuth(): Promise<IdentityRequestAuth>;
   getUser(userId: string): Promise<IdentityUser | null>;
+  /**
+   * Rejects with an `IdentityRequestRejectedError` whose `absent` is true when the
+   * provider holds no such user; every other rejection leaves the user's state unknown.
+   */
   deleteUser(userId: string): Promise<void>;
   setUserSuspended(userId: string, suspended: boolean): Promise<void>;
   listUserSessions(userId: string, options?: ListUserSessionsOptions): Promise<IdentitySessionPage>;
   getSession(sessionId: string): Promise<IdentitySession | null>;
+  /** Rejects with `absent` set, as `deleteUser` does, when the provider holds no such session. */
   revokeSession(sessionId: string): Promise<void>;
   createSignInToken(userId: string, expiresInSeconds: number): Promise<string>;
   listOrganizationMemberships(userId: string): Promise<readonly IdentityMembership[]>;

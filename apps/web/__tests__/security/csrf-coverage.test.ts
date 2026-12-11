@@ -63,6 +63,13 @@ const CSRF_OPENERS: ReadonlyArray<{
     check:
       /if \(options\.mutation\) \{\s*const csrfError = await requireCsrfToken\(request, userId\);\s*if \(csrfError\) return/,
   },
+  {
+    file: 'lib/ads/route-gate.ts',
+    name: 'openAdsRoute',
+    call: /\bopenAdsRoute\s*\(\s*request\s*,\s*\{[^}]*\bmutating:\s*true\b/,
+    check:
+      /const preflight = async \(\): Promise<Response \| null> => \{\s*if \(options\.mutating\) \{\s*const csrf = await requireCsrfToken\(request\);\s*if \(csrf\) return csrf;\s*\}[\s\S]*if \(switchesPresent\) \{\s*const refused = await preflight\(\);[\s\S]*if \(!switchesPresent\) \{\s*const refused = await preflight\(\);/,
+  },
 ];
 
 function checksCsrf(src: string): boolean {
@@ -311,6 +318,33 @@ describe('CSRF coverage on state-changing routes', () => {
     expect(caller.slice(at, at + 240)).toMatch(
       /presentsWorkspaceApiKey\(request\)\s*\?\s*null\s*:\s*requireCsrfToken\(request\)/,
     );
+  });
+
+  it('opens every mutating ads handler with the CSRF check switched on', () => {
+    const adsRoot = path.join(API_ROOT, 'ads');
+    const routes = (fs.readdirSync(adsRoot, { recursive: true }) as string[]).filter((file) =>
+      file.endsWith('route.ts'),
+    );
+    let checked = 0;
+    for (const route of routes) {
+      const src = fs.readFileSync(path.join(adsRoot, route), 'utf8');
+      const exported = src.matchAll(
+        /export const (?:POST|PUT|PATCH|DELETE) = withErrorHandler\((\w+)\)/g,
+      );
+      for (const [, handler] of exported) {
+        const at = src.indexOf(`async function ${handler}(`);
+        expect(at, `${handler} is not declared in ads/${route}`).toBeGreaterThan(-1);
+        expect(
+          src.slice(at, src.indexOf('\n}\n', at)),
+          `${handler} in ads/${route} opens without the CSRF check`,
+        ).toMatch(/\bopenAdsRoute\s*\(\s*request\s*,\s*\{[^}]*\bmutating:\s*true\b/);
+        checked += 1;
+      }
+      expect(src, `ads/${route} exports a mutating method this test cannot read`).not.toMatch(
+        /export\s+(?:async\s+)?function\s+(?:POST|PUT|PATCH|DELETE)\b/,
+      );
+    }
+    expect(checked).toBeGreaterThanOrEqual(4);
   });
 
   it('counts a shared route opener only while it still requires the CSRF token first', () => {

@@ -17,6 +17,7 @@
     "refresh": "node scripts/compile.mjs --refresh",
     "check:pricing-drift": "node scripts/pricing-drift.mjs",
     "check:gateways": "node scripts/validate-gateways.mjs",
+    "check:shutdown-window": "node scripts/shutdown-window.mjs",
     "sync:openrouter": "node scripts/sync-openrouter-catalog.mjs",
     "families": "node scripts/family-slots.mjs evaluate",
     "families:status": "node scripts/family-slots.mjs status",

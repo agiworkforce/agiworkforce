@@ -70,6 +70,25 @@ function deletionReceiptReason(outcome: DeletionOutcome): string {
   }
 }
 
+const CLOSED_WINDOW_REASON =
+  'The cancellation deadline has passed. Erasure is processed after it and may take longer.';
+
+/**
+ * What a read of the schedule alone can say about progress. With no schedule
+ * there is nothing to describe, and once the cancellation window has closed the
+ * purge owns the deletion, so "not started" would be a claim this read cannot
+ * check.
+ */
+function scheduleProgress(
+  scheduledFor: string | null,
+  canCancel: boolean,
+): { status?: 'pending'; statusReason?: string } {
+  if (scheduledFor === null) return {};
+  if (!canCancel) return { status: 'pending', statusReason: CLOSED_WINDOW_REASON };
+  const outcome = resolveDeletionStatus(scheduledDeletionProgress(scheduledFor));
+  return { status: 'pending', statusReason: deletionReceiptReason(outcome) };
+}
+
 export const runtime = 'nodejs';
 
 const SECURITY_HEADERS = {
@@ -364,9 +383,7 @@ async function handleGet(request: NextRequest) {
   const scheduledFor = row?.deletion_scheduled_for ?? null;
   const pending = scheduledFor !== null;
   const canCancel = pending && row?.can_cancel === true;
-  // The same outcome the audit row carries: what the deletion has reached is
-  // the one question a receipt answers.
-  const outcome = resolveDeletionStatus(scheduledDeletionProgress(scheduledFor));
+  const progress = scheduleProgress(scheduledFor, canCancel);
 
   return NextResponse.json(
     {
@@ -375,8 +392,7 @@ async function handleGet(request: NextRequest) {
       canCancel,
       requestedAt: pending ? (row?.deletion_requested_at ?? null) : null,
       scheduledFor,
-      status: outcome.status,
-      statusReason: deletionReceiptReason(outcome),
+      ...progress,
     },
     { status: 200, headers: { ...getCorsHeaders(request), ...SECURITY_HEADERS } },
   );

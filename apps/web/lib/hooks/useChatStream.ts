@@ -183,6 +183,10 @@ import {
 } from './turnStartProgress';
 import { SECRET_REDACTION_COUNT_HEADER } from '@agiworkforce/cloud-contracts';
 import {
+  CONTEXT_WINDOW_NOTICE_HEADER,
+  readContextWindowNoticeHeader,
+} from '@agiworkforce/cloud-contracts';
+import {
   ATTACHMENTS_TRUNCATED_HEADER,
   readAttachmentTruncationHeader,
 } from '@agiworkforce/cloud-contracts';
@@ -2152,6 +2156,13 @@ async function consumeAssistantStream(ctx: ConsumeStreamContext): Promise<Stream
       conversationId,
     );
   }
+  // Kept in a variable, not only on the message: buildAssistantMetadata rebuilds
+  // the metadata from scratch on the final persist. A continuation (a resumed or
+  // approved turn) is the same turn and its response does not resend the header;
+  // a regenerated turn that is no longer close to the cap drops the offer.
+  const streamContextWindowNotice =
+    readContextWindowNoticeHeader(response.headers.get(CONTEXT_WINDOW_NOTICE_HEADER)) ??
+    (isTurnContinuation ? ctx.seedMetadata?.contextWindow : undefined);
   const streamProjectSources = readProjectSourcesHeaderValue(
     response.headers.get(PROJECT_FILE_CITATIONS_HEADER),
   );
@@ -2860,6 +2871,9 @@ async function consumeAssistantStream(ctx: ConsumeStreamContext): Promise<Stream
     }
     if (streamWorkWithheld) {
       metadata.workWithheld = streamWorkWithheld;
+    }
+    if (streamContextWindowNotice) {
+      metadata.contextWindow = streamContextWindowNotice;
     }
     if (movedFromModel) {
       metadata.movedFromModel = movedFromModel;

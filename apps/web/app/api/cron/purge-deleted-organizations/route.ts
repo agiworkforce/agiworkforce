@@ -16,7 +16,7 @@ const ORGANIZATIONS_PER_PAGE = 25;
 const SWEEP_BUDGET_MS = 240_000;
 
 const DUE_ORGANIZATIONS_PAGE = `
-  select id
+  select id, deletion_scheduled_for::text as deletion_scheduled_for
     from public.organizations
    where deletion_scheduled_for is not null
      and deletion_scheduled_for <= now()
@@ -34,13 +34,25 @@ const STAMP_ATTEMPT = `
 
 interface DueOrganization {
   id: string;
+  deletion_scheduled_for: string;
 }
 
-type PurgeOutcome = 'purged' | 'held' | 'failed';
+type PurgeOutcome = 'purged' | 'held' | 'failed' | 'rescheduled';
 
-async function purgeOrganization(organizationId: string): Promise<PurgeOutcome> {
+async function purgeOrganization(due: DueOrganization): Promise<PurgeOutcome> {
+  const organizationId = due.id;
   try {
-    const report = await eraseOrganizationData(organizationId);
+    const report = await eraseOrganizationData(organizationId, {
+      expectedDeletionScheduledFor: due.deletion_scheduled_for,
+    });
+
+    if (report.scheduleChanged) {
+      logger.warn(
+        { organizationId },
+        'Workspace purge skipped: its deletion schedule changed after it was selected',
+      );
+      return 'rescheduled';
+    }
 
     if (report.blockedByLegalHold) {
       await recordAuditEvent({
@@ -127,6 +139,7 @@ export async function GET(request: NextRequest) {
   let purged = 0;
   let held = 0;
   let failed = 0;
+  let rescheduled = 0;
   let deferred = 0;
   const attempted: string[] = [];
   let budgetSpent = false;
@@ -147,7 +160,8 @@ export async function GET(request: NextRequest) {
     }
 
     candidates += page.length;
-    for (const { id: organizationId } of page) {
+    for (const due of page) {
+      const organizationId = due.id;
       if (budgetSpent || Date.now() - startedAtMs > SWEEP_BUDGET_MS) {
         budgetSpent = true;
         deferred++;
@@ -155,9 +169,10 @@ export async function GET(request: NextRequest) {
       }
       attempted.push(organizationId);
       await stampAttempt(db, organizationId);
-      const outcome = await purgeOrganization(organizationId);
+      const outcome = await purgeOrganization(due);
       if (outcome === 'purged') purged++;
       else if (outcome === 'held') held++;
+      else if (outcome === 'rescheduled') rescheduled++;
       else failed++;
     }
 
@@ -170,6 +185,7 @@ export async function GET(request: NextRequest) {
     purged,
     held,
     failed,
+    rescheduled,
     deferred,
   });
 }

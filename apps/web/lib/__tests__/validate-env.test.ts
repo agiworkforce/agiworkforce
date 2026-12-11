@@ -1074,3 +1074,18 @@ describe('retired billing variables', () => {
     expect(result.warnings.join(' ')).toContain('STRIPE_PRICE_BASIC_MONTHLY_INR');
   });
 });
+
+describe('the analytics retention variable agrees with the settings registry', () => {
+  const validate = () => configKeyRegistry()['AGI_PRODUCT_ANALYTICS_RETENTION_DAYS']?.validate;
+
+  it.each(['1', '180', '3650', ' 90 '])('accepts %j, which the registry reads', (value) => {
+    expect(validate()?.(value)).toBeNull();
+  });
+
+  it.each(['0', '-5', '1.5', '3651', '99999', 'soon', ''])(
+    'refuses %j, which the registry would ignore',
+    (value) => {
+      expect(validate()?.(value)).not.toBeNull();
+    },
+  );
+});

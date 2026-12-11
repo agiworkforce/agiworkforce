@@ -124,6 +124,7 @@ import {
   contextWindowLabel,
   environmentChipLabel,
   formatResetIn,
+  githubAccessAction,
   type CodeEnvironment,
 } from '../code-surface';
 import {
@@ -1077,14 +1078,21 @@ function RepositoryPicker({
   );
 }
 
+export interface RepositoryAccessIssue {
+  message: string;
+  reason: string;
+}
+
 function BranchChip({
   draft,
   onDraftChange,
   api,
+  onAccessIssue,
 }: {
   draft: CodeDraft;
   onDraftChange: (patch: Partial<CodeDraft>) => void;
   api: CloudCodeApi;
+  onAccessIssue?: ((issue: RepositoryAccessIssue | null) => void) | undefined;
 }) {
   const [open, setOpen] = useState(false);
   const [branch, setBranch] = useState(draft.repositoryBranch);
@@ -1092,7 +1100,22 @@ function BranchChip({
   const fieldId = useId();
   const searchFieldId = useId();
   const listed = draft.repository !== null;
-  const { state, reload } = useCodeBranches(draft.repository, open && listed, api);
+  // Read as soon as a repository is chosen, not when the list is opened, so a
+  // repository GitHub will not let AGI read is said before anything is sent.
+  const { state, reload } = useCodeBranches(draft.repository, listed, api);
+  const accessIssue =
+    state.status === 'access' ? { message: state.message, reason: state.reason } : null;
+  const issueMessage = accessIssue?.message ?? null;
+  const issueReason = accessIssue?.reason ?? null;
+  const reportAccessIssue = useRef(onAccessIssue);
+  reportAccessIssue.current = onAccessIssue;
+  useEffect(() => {
+    reportAccessIssue.current?.(
+      issueMessage !== null && issueReason !== null
+        ? { message: issueMessage, reason: issueReason }
+        : null,
+    );
+  }, [issueMessage, issueReason]);
 
   useEffect(() => setBranch(draft.repositoryBranch), [draft.repositoryBranch]);
 
@@ -1116,6 +1139,7 @@ function BranchChip({
         )
       : [];
   const typedIsListed = matches.some((candidate) => candidate.name === needle);
+  const accessAction = state.status === 'access' ? githubAccessAction(state.reason) : null;
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
@@ -1148,6 +1172,26 @@ function BranchChip({
                 {state.status === 'error' && (
                   <div className={styles['repositoryEmpty']}>
                     <span>{CODE_COPY.branchLoadFailed}</span>
+                    <button type="button" className={styles['secondaryButton']} onClick={reload}>
+                      {CODE_COPY.retry}
+                    </button>
+                  </div>
+                )}
+
+                {state.status === 'access' && (
+                  <div className={styles['repositoryEmpty']} role="alert">
+                    <span>{state.message}</span>
+                    {accessAction && (
+                      <a
+                        className={styles['primaryButton']}
+                        href={accessAction.href}
+                        {...(accessAction.newTab
+                          ? { target: '_blank', rel: 'noopener noreferrer' }
+                          : {})}
+                      >
+                        {accessAction.label}
+                      </a>
+                    )}
                     <button type="button" className={styles['secondaryButton']} onClick={reload}>
                       {CODE_COPY.retry}
                     </button>
@@ -1384,12 +1428,14 @@ function RepositoryChips({
   onEntryChange,
   pendingUrl,
   api,
+  onAccessIssue,
 }: {
   draft: CodeDraft;
   onDraftChange: (patch: Partial<CodeDraft>) => void;
   onEntryChange: (entry: CodeRepositoryEntry) => void;
   pendingUrl: string;
   api: CloudCodeApi;
+  onAccessIssue?: ((issue: RepositoryAccessIssue | null) => void) | undefined;
 }) {
   const [open, setOpen] = useState(false);
   const selected = draftHasRepository(draft);
@@ -1437,7 +1483,12 @@ function RepositoryChips({
         }
       />
       {draft.repositoryBranch && (
-        <BranchChip draft={draft} onDraftChange={onDraftChange} api={api} />
+        <BranchChip
+          draft={draft}
+          onDraftChange={onDraftChange}
+          api={api}
+          onAccessIssue={onAccessIssue}
+        />
       )}
       <button
         type="button"
@@ -1804,6 +1855,8 @@ export interface CodeComposerProps {
     pictures: File[],
   ) => Promise<boolean>;
   startBlockedBy?: string | undefined;
+  /** The repository the draft chose is one GitHub will not let AGI read, or null once it is. */
+  onRepositoryAccessIssue?: ((issue: RepositoryAccessIssue | null) => void) | undefined;
   disabled: boolean;
   busy: boolean;
   showChips: boolean;
@@ -1836,6 +1889,7 @@ export function CodeComposer({
   onSubmit,
   onSubmitInBackground,
   startBlockedBy,
+  onRepositoryAccessIssue,
   disabled,
   busy,
   showChips,
@@ -2248,6 +2302,7 @@ export function CodeComposer({
                   }}
                   pendingUrl={pendingRepositoryUrl}
                   api={api}
+                  onAccessIssue={onRepositoryAccessIssue}
                 />
               )}
             </div>

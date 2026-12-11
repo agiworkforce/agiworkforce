@@ -11,6 +11,7 @@ import {
   type MandatoryRestrictionRead,
   type MandatoryRestrictionSet,
 } from './mandatory-restrictions';
+import { withoutAdvisoryDimensions } from './advisory-flag-scope';
 import { evaluateFlags, type FlagSubject } from './evaluate-flags';
 import {
   UnreadableFlagDefinitionsError,
@@ -178,7 +179,12 @@ async function evaluateReadable(
     definitions.map((definition) => definition.key),
     { failClosed: true },
   );
-  const evaluations = evaluateFlags(definitions, subject, overrides, nowMs);
+  const evaluations = evaluateFlags(
+    definitions,
+    withoutAdvisoryDimensions(subject),
+    overrides,
+    nowMs,
+  );
   const closed = new Set([
     ...unreadable.unreadableKeys.filter(isInferenceSwitchKey),
     ...Object.values(evaluations)

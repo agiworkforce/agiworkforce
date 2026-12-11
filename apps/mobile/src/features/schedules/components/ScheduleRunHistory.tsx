@@ -90,15 +90,11 @@ function PendingApproval({ run }: RunRowProps) {
           <Text className="text-sm font-medium" style={{ color: colors.textPrimary }}>
             {call.summary}
           </Text>
-          <Text className="text-sm" style={{ color: colors.textMuted }} numberOfLines={1}>
+          <Text className="text-sm" style={{ color: colors.textMuted }}>
             {call.name}
           </Text>
           {call.input ? (
-            <Text
-              className="text-sm mt-0.5 leading-5"
-              style={{ color: colors.textSecondary }}
-              numberOfLines={6}
-            >
+            <Text className="text-sm mt-0.5 leading-5" style={{ color: colors.textSecondary }}>
               {call.input}
             </Text>
           ) : null}

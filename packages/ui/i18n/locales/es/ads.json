@@ -1,0 +1,81 @@
+{
+  "label": "Patrocinado",
+  "regionLabel": "Patrocinado por {{advertiser}}",
+  "close": "Cerrar",
+  "cancel": "Cancelar",
+  "menu": {
+    "label": "Opciones del anuncio",
+    "hide": "Ocultar anuncio",
+    "report": "Denunciar anuncio",
+    "why": "Por qué este anuncio",
+    "ask": "Preguntar sobre este anuncio",
+    "controls": "Controles de anuncios"
+  },
+  "hidden": {
+    "notice": "Anuncio oculto.",
+    "undo": "Deshacer"
+  },
+  "report": {
+    "title": "¿Por qué denuncias este anuncio?",
+    "thanks": "Gracias, revisaremos este anuncio.",
+    "reasons": {
+      "misleading": "Es engañoso",
+      "offensive": "Es ofensivo",
+      "irrelevant": "No es relevante para mí",
+      "sensitive_topic": "Trata un tema sensible",
+      "repetitive": "Lo veo demasiado",
+      "other": "Otro motivo"
+    }
+  },
+  "why": {
+    "title": "Por qué este anuncio",
+    "matched": "Tema coincidente: {{topic}}",
+    "neverChangesAnswers": "Los anuncios nunca cambian tus respuestas."
+  },
+  "topics": {
+    "software": "Software",
+    "developer_tools": "Herramientas para desarrolladores",
+    "productivity": "Productividad",
+    "writing": "Escritura",
+    "learning": "Aprendizaje",
+    "travel": "Viajes",
+    "food_and_drink": "Comida y bebida",
+    "home": "Hogar",
+    "electronics": "Electrónica",
+    "entertainment": "Entretenimiento"
+  },
+  "askDraft": "Cuéntame más sobre \"{{title}}\" de {{advertiser}}.",
+  "controls": {
+    "title": "Controles de anuncios",
+    "intro": "Los anuncios son independientes de tus respuestas y nunca las cambian.",
+    "history": {
+      "title": "Anuncios mostrados en los últimos 30 días",
+      "empty": "No se mostraron anuncios en los últimos 30 días."
+    },
+    "hiddenAds": {
+      "title": "Anuncios ocultos",
+      "empty": "No has ocultado ningún anuncio.",
+      "unhide": "Mostrar de nuevo",
+      "unhideLabel": "Mostrar de nuevo {{title}}"
+    },
+    "topics": {
+      "title": "Temas",
+      "description": "Oculta los temas sobre los que no quieres anuncios.",
+      "hide": "Ocultar",
+      "show": "Mostrar",
+      "hideLabel": "Ocultar anuncios sobre {{topic}}",
+      "showLabel": "Mostrar anuncios sobre {{topic}}",
+      "hiddenState": "Oculto"
+    },
+    "delete": {
+      "action": "Eliminar datos de anuncios",
+      "confirmTitle": "¿Eliminar tus datos de anuncios?",
+      "confirmBody": "Se eliminarán de forma permanente tu historial de anuncios, los anuncios ocultos y los temas ocultos. No se puede deshacer.",
+      "confirmAction": "Eliminar datos de anuncios",
+      "done": "Se eliminaron tus datos de anuncios."
+    },
+    "loadError": "No se pudieron cargar los controles de anuncios.",
+    "saveError": "No se pudo guardar el cambio.",
+    "deleteError": "No se pudieron eliminar tus datos de anuncios."
+  }
+}

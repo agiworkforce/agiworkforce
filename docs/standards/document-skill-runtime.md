@@ -38,7 +38,7 @@ skill must do with it. The code is the authority: `skill-offer.ts`,
    returns text only and says so; the skill then relies on its machine checks and
    tells the person the layout was not looked at.
 7. **Workbooks.** The harness does not recalculate. `spreadsheet-creation` ships its
-   own `scripts/recalc.py`: recalculate in LibreOffice headless, save, reopen with
+   own `.agents/skills/spreadsheet-creation/scripts/recalc.py`: recalculate in LibreOffice headless, save, reopen with
    formula values, and print one JSON line
    `{"errors":[{"sheet","cell","value"}],"formulas":n}`. Deliver only at zero errors.
 8. **Two paths.** `create_office_file` stays the fast path for plain files. Take the
@@ -50,7 +50,7 @@ skill must do with it. The code is the authority: `skill-offer.ts`,
    the sandbox cannot start. After any run that saves a .docx, .pptx, .xlsx or .pdf
    in `/home/user` it tells the model to call `render_pages` on it before answering.
    Every `execute_code` call carries `description`, a short phrase shown as the step.
-9. **Preflight.** Each skill ships `scripts/preflight.py`, which prints `READY ...` or
+9. **Preflight.** Each skill ships `.agents/skills/<skill>/scripts/preflight.py`, which prints `READY ...` or
    `MISSING ...` (a tool or an import), then the signatures of the kit the build
    calls, and writes nothing. When a bundled skill that declares `formats:` loads on
    a turn with the sandbox, the harness copies its folder, runs that script through
