@@ -54,6 +54,7 @@ import { useBiometricGate } from '@/src/features/auth/hooks/useBiometricGate';
 import { AppLockOverlay } from '@/src/features/auth/components/AppLockOverlay';
 import { stageRouteHandoff } from '@/src/navigation/routeHandoff';
 import { AccountSecurityVerificationPrompt } from '@/src/features/auth/components/AccountSecurityVerificationPrompt';
+import { AccountAccessNoticeHost } from '@/src/features/auth/components/AccountAccessNotice';
 import { SecureStorageUnavailable } from '@/src/features/auth/components/SecureStorageUnavailable';
 import { ThemeVars, useTheme } from '@/src/ui/theme';
 import { ClerkProvider, useAuth } from '@clerk/expo';
@@ -1122,6 +1123,7 @@ export default function RootLayout() {
             <ActionMenuHost />
             <AppleRevokeListener />
             <AccountSecurityVerificationPrompt />
+            <AccountAccessNoticeHost />
             {/* The lock covers the app, it does not replace it: unmounting the
                 navigator on every resume discarded the open conversation. */}
             {isUnlocked && !isCovered ? null : (
