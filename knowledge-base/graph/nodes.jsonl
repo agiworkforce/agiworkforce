@@ -19527,7 +19527,7 @@
 {"id": "GAP-F053-12-04", "type": "gap", "title": "No usage or success history; install total is only a count of installs.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F054-01-NOTBUILT", "type": "gap", "title": "Customize area and tabs: not built on Mobile, CLI, Chrome", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F054-01-01", "type": "gap", "title": "No unified Customize destination on CLI, VS Code and Chrome.", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F054-01-02", "type": "gap", "title": "Product documents say mobile and VS Code have no plugin support, but code exists on both.", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F054-01-02", "type": "gap", "title": "Product documents say VS Code has no plugin support, but an account marketplace exists there.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F054-01-03", "type": "gap", "title": "Chrome extension has no skills, connectors or plugins area.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F054-01-04", "type": "gap", "title": "CLI Discover tab text implies the public directory can be searched.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F054-01-05", "type": "gap", "title": "Empty and failure states of Customize were not exercised by any test I read for the Skills and Connectors tabs.", "path": "80-gaps/gaps.jsonl"}
@@ -23092,7 +23092,7 @@
 {"id": "GAP-CAP-connectors-apps-and-extensions-20", "type": "gap", "title": "Create a skill from a conversation, recording or template: Screen-and-voice flow and replay configuration missing per ledger; desktop recorder partial.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-CAP-connectors-apps-and-extensions-21", "type": "gap", "title": "Share and publish skills to teammates: No Personal, Shared with you, Organization sections fully; no review states.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-CAP-connectors-apps-and-extensions-22", "type": "gap", "title": "Security scan of skills and plugins: Comparison marks plugin scan partial.", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-CAP-connectors-apps-and-extensions-23", "type": "gap", "title": "Plugins: bundles of skills, connectors and commands: Conflict: surface-feature-matrix says mobile plugins absent (canUsePlugins false) while comparison cites mobile plugin screens. Chrome and VS Code install missing; many CLI author tools missing.", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-CAP-connectors-apps-and-extensions-23", "type": "gap", "title": "Plugins: bundles of skills, connectors and commands: Mobile has plugin screens reached from Customize, and the capability table sets canUsePlugins true for mobile; the surface-feature-matrix said absent until it was corrected on 2026-12-07. Not seen working on a device. Chrome and VS Code install mi", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-CAP-connectors-apps-and-extensions-24", "type": "gap", "title": "Plugin marketplaces and admin distribution: GitLab sync, installation approval request, featured and recommended plugins missing.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-CAP-connectors-apps-and-extensions-26", "type": "gap", "title": "Coding-tool MCP, plugin and skill configuration (CLI, VS Code): CLI missing: add from JSON, scoped plugin sessions, deny lists, MCP output limits, plugin authoring commands; VS Code missing install scopes and options dialog.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-CAP-connectors-apps-and-extensions-27", "type": "gap", "title": "Account sync of skills, plugins and connectors into the coding tool: Account connectors inside CLI partial; disable switch missing.", "path": "80-gaps/gaps.jsonl"}
