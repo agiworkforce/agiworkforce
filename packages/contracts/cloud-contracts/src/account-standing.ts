@@ -4,6 +4,33 @@ export const ACCOUNT_DENIAL_REASONS = ['locked', 'recovery', 'suspended', 'delet
 
 export type AccountDenialReason = (typeof ACCOUNT_DENIAL_REASONS)[number];
 
+/** A refusal needs a heading and a control, not only the sentence a 403 carries. */
+export interface AccountDenialNotice {
+  title: string;
+  action: string;
+}
+
+/** The words every surface shows for each reason, so a suspension reads the same everywhere. */
+export const ACCOUNT_DENIAL_NOTICE: Readonly<Record<AccountDenialReason, AccountDenialNotice>> = {
+  locked: { title: 'This account is locked', action: 'Reset your password' },
+  recovery: { title: 'Finish recovering this account', action: 'Continue recovery' },
+  suspended: { title: 'This account is suspended', action: 'Appeal this suspension' },
+  deleted: { title: 'This account has been deleted', action: 'Back to sign-in' },
+};
+
+/** A reason this build does not know yet still gets a heading and a way to help. */
+export const UNRECOGNISED_DENIAL_NOTICE: AccountDenialNotice = {
+  title: 'This account can’t be used right now',
+  action: 'Get help',
+};
+
+/** Where an unrecognised refusal with no recovery path sends the person. */
+export const ACCOUNT_DENIAL_HELP_PATH = '/help';
+
+export function accountDenialNotice(reason: AccountDenialReason | null): AccountDenialNotice {
+  return reason ? ACCOUNT_DENIAL_NOTICE[reason] : UNRECOGNISED_DENIAL_NOTICE;
+}
+
 /**
  * The 403 every authenticated route answers for an account that may not be used.
  * The chat gateway sends the code in lower case, the API routes in upper case.
