@@ -2402,7 +2402,11 @@
           }
         },
         "mobile": {
-          "absent": "The capability table records canUsePlugins false for mobile and nothing under apps/mobile installs a plugin."
+          "reach": {
+            "via": "route",
+            "entry": "apps/mobile/app/(app)/plugins/index.tsx",
+            "mount": "apps/mobile/app/(app)/_layout.tsx"
+          }
         },
         "cli": {
           "reach": {
@@ -2426,10 +2430,6 @@
         }
       },
       "ledgerDisagreements": {
-        "mobile": {
-          "kind": "ledger-says-present",
-          "reason": "Unresolved: at least one mapped ledger criterion is done or partial on this surface, while this cell says the feature is absent. A code-reading pass has to decide which is stale; nothing was changed."
-        },
         "vscode": {
           "kind": "ledger-says-present",
           "reason": "Unresolved: at least one mapped ledger criterion is done or partial on this surface, while this cell says the feature is absent. A code-reading pass has to decide which is stale; nothing was changed."
