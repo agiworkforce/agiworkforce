@@ -3225,7 +3225,7 @@ web-time 1.1.0 (MIT OR Apache-2.0)
   Copyright (c) 2023 dAxpeDDa
   License text: 4, 5
 
-webbrowser 1.2.7 (MIT OR Apache-2.0)
+webbrowser 1.2.8 (MIT OR Apache-2.0)
   https://github.com/amodm/webbrowser-rs
   Copyright (c) 2015-2022 Amod Malviya
   License text: 3, 17
@@ -3522,7 +3522,7 @@ zerovec-derive 0.11.7 (Unicode-3.0)
   Copyright © 2020-2024 Unicode, Inc.
   License text: 8
 
-zip 9.8.2 (MIT)
+zip 9.9.0 (MIT)
   https://github.com/zip-rs/zip2
   Copyright (c) 2014 Mathijs van de Nes
   License text: 3
