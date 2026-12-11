@@ -4,6 +4,9 @@ import plistlib
 import sys
 import zipfile
 
+# The app extensions apps/mobile/app.config.js adds, by bundle identifier suffix.
+EXTENSIONS = {"share-extension": "share extension", "widgets": "widgets extension"}
+
 
 def verify(ipa_path: str, expected_version: str, expected_bundle_id: str) -> None:
     with zipfile.ZipFile(ipa_path) as archive:
@@ -36,16 +39,24 @@ def verify(ipa_path: str, expected_version: str, expected_bundle_id: str) -> Non
             and name.endswith(".appex/Info.plist")
             and name.count("/") == 4
         ]
-        if len(extension_plists) != 1:
-            raise ValueError("IPA must contain exactly one share extension Info.plist")
-
-        extension = plistlib.loads(archive.read(extension_plists[0]))
-        if extension.get("CFBundleIdentifier") != f"{expected_bundle_id}.share-extension":
-            raise ValueError("IPA share extension bundle identifier does not match")
-        if extension.get("CFBundleShortVersionString") != expected_version:
-            raise ValueError("IPA share extension version does not match the app")
-        if extension.get("CFBundleVersion") != build_number:
-            raise ValueError("IPA share extension build number does not match the app")
+        extensions = {}
+        for name in extension_plists:
+            extension = plistlib.loads(archive.read(name))
+            extensions[extension.get("CFBundleIdentifier")] = extension
+        expected_extensions = {
+            f"{expected_bundle_id}.{suffix}": label for suffix, label in EXTENSIONS.items()
+        }
+        if set(extensions) != set(expected_extensions):
+            raise ValueError(
+                "IPA app extensions do not match the release configuration "
+                f"(expected {', '.join(sorted(expected_extensions))})"
+            )
+        for extension_id, label in expected_extensions.items():
+            extension = extensions[extension_id]
+            if extension.get("CFBundleShortVersionString") != expected_version:
+                raise ValueError(f"IPA {label} version does not match the app")
+            if extension.get("CFBundleVersion") != build_number:
+                raise ValueError(f"IPA {label} build number does not match the app")
 
     print(f"Verified iOS IPA: {expected_bundle_id} {expected_version} ({build_number})")
 
