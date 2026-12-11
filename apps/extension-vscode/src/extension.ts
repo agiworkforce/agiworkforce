@@ -19,6 +19,7 @@ import {
   showCloudCodeSession,
 } from './features/cloud-tasks';
 import { getCloudWebOrigin, shareAccountCredentialFrom } from './utils/api';
+import { createServiceOriginChangeDetector } from './integrations/serviceEnvironment';
 import { getActiveWorkspaceFolder } from './platform/workspaceFolders';
 import { SHOW_HELP_COMMAND, showHelpMenu } from './features/help/helpMenu';
 import {
@@ -131,6 +132,7 @@ export function activate(context: vscode.ExtensionContext): void {
         bypassPermissionsAvailable: () => Config.agentMode() === 'bypass',
         requireShellApproval: () => Config.requireShellApproval(),
         workspaceConsentAtMs: () => workspaceConsent.consentAtMs(cwd),
+        serviceOrigin: getCloudWebOrigin,
         cwd,
         clientVersion: getExtensionVersion(),
         ...(remoteEnvironment.kind === 'local'
@@ -427,6 +429,7 @@ export function activate(context: vscode.ExtensionContext): void {
     void announceMissingNativeChat(context.globalState);
   }
 
+  const serviceOriginChanged = createServiceOriginChangeDetector(getCloudWebOrigin);
   context.subscriptions.push(
     vscode.workspace.onDidChangeConfiguration((e) => {
       if (
@@ -443,12 +446,16 @@ export function activate(context: vscode.ExtensionContext): void {
           });
       }
 
+      const apiEndpointChanged =
+        e.affectsConfiguration('agiWorkforce.apiEndpoint') && serviceOriginChanged();
       const runtimeSetting = e.affectsConfiguration('agiWorkforce.cliPath')
         ? 'the CLI path'
-        : e.affectsConfiguration('agiWorkforce.memory.enabled') ||
-            e.affectsConfiguration(optOutSettingFor('memory.enabled'))
-          ? 'the memory setting'
-          : undefined;
+        : apiEndpointChanged
+          ? 'the API endpoint'
+          : e.affectsConfiguration('agiWorkforce.memory.enabled') ||
+              e.affectsConfiguration(optOutSettingFor('memory.enabled'))
+            ? 'the memory setting'
+            : undefined;
       if (runtimeSetting !== undefined) {
         void localRuntimes
           .restartAll()
