@@ -1,4 +1,5 @@
 import { cn } from '../lib/utils';
+import { sourceFaviconPathFor } from '../lib/message-sources';
 import { FaviconImage } from './FaviconImage';
 
 const DEFAULT_MAX = 4;
@@ -25,7 +26,7 @@ export function sourceSiteHosts(sources: readonly { url: string }[], max = DEFAU
 function SiteFavicon({ host }: { host: string }) {
   return (
     <FaviconImage
-      src={`https://www.google.com/s2/favicons?domain=${encodeURIComponent(host)}&sz=32`}
+      src={sourceFaviconPathFor(host)}
       className="h-4 w-4 rounded-full ring-2 ring-background"
       fallbackClassName="h-4 w-4 rounded-full bg-background text-muted-foreground ring-2 ring-background"
     />

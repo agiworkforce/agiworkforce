@@ -1,6 +1,6 @@
 {
- "built_on": "2026-12-10",
- "built_at_commit": "87718acdc6",
+ "built_on": "2026-12-11",
+ "built_at_commit": "5c000e7620",
  "content_read_on": "2026-11-24",
  "content_read_at_commit": "f51d16e747",
  "features": [
@@ -26945,7 +26945,7 @@
     "Open source",
     "/links command"
    ],
-   "description": "Each source has a link to its URL. Web and Desktop chips open it in a new tab with a favicon of the publisher site and a globe as fallback. Mobile shows a coloured letter badge and opens an in-app browser. Chrome shows a globe and a plain link. CLI lists links as text. VS Code lists them in a collapsible list.",
+   "description": "Each source has a link to its URL. Web and Desktop chips open it in a new tab, with the publisher's site icon drawn from AGI's own /api/favicon route and a globe as fallback. Mobile shows the same kind of site icon (served by the same route, only in Cloud mode, globe otherwise) in its citation pill and Sources list, and opens an in-app browser. Chrome shows a globe and a plain link. CLI lists links as text. VS Code lists them in a collapsible list.",
    "area": "36",
    "area_title": "Sources and grounding interface",
    "implementation": {

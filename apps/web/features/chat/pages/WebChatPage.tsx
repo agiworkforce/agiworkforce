@@ -7699,7 +7699,7 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
     <div
       data-chat-surface={compact ? 'quick-ask' : 'full'}
       data-voice-mode={voiceModeActive ? 'true' : undefined}
-      className="fixed inset-x-0 top-0 bottom-[var(--agi-consent-inset,0px)] flex overflow-hidden bg-[var(--chat-bg)] text-[var(--chat-text-primary)]"
+      className="fixed inset-0 flex overflow-hidden bg-[var(--chat-bg)] text-[var(--chat-text-primary)]"
     >
       {/* Dialogs lifted from ChatSidebar to the page level */}
       {/* Destructive-action confirm (delete conversation / delete project). One
