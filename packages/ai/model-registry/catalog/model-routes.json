@@ -1,40 +1,6 @@
 {
   "schemaVersion": 1,
   "models": {
-    "gemini-4-argon": {
-      "additionalRoutes": [
-        {
-          "provider": "open_router",
-          "harnessId": "open-router/chat-completions-managed",
-          "upstreamModelId": "google/gemini-4-argon",
-          "cacheClass": "provider_implicit_prompt_cache",
-          "commercialStatus": "authorized_marketplace",
-          "dataRetention": "provider_default",
-          "pricing": {
-            "inputPerMillion": 4,
-            "outputPerMillion": 20,
-            "cacheReadPerMillion": 0.2,
-            "cacheWritePerMillion": 0.375
-          },
-          "pricingNote": "Developer-pinned failover: OpenRouter's google-ai-studio endpoint is Google AI Studio's own API, held there with fallbacks off so the gateway never reaches another operator. The standard google-ai-studio endpoint lists 4/20/0.2/0.375 (input/output/cache read/cache write per 1M) on https://openrouter.ai/api/v1/models/google/gemini-4-argon/endpoints, read 2026-12-02, equal to the direct route; the 2/10/0.1/0.1875 read there on 2026-11-29 was the introductory rate, which ended 2026-11-30 and is now charged only by the google-ai-studio/flex tier, which the pin does not name. The endpoint is not on https://openrouter.ai/api/v1/endpoints/zdr (read 2026-11-29), so the route declares provider_default retention and a workspace that requires zero data retention is never sent here; managed requests send data_collection deny, and that OpenRouter keeps this endpoint eligible under deny is expected (the developer does not train on API traffic) but is not stated by its public endpoints API, so it is unconfirmed until a live managed call. Qualification condition: OpenRouter terms s7: written confirmation of embedded use pending (owner action). Replaces the BYOK-only route on the unpinned harness.",
-          "upstreamPin": {
-            "endpoints": ["google-ai-studio"],
-            "operatorJurisdiction": "US",
-            "source": "https://openrouter.ai/api/v1/models/google/gemini-4-argon/endpoints",
-            "verifiedOn": "2026-11-29"
-          },
-          "training": {
-            "trainsOnInputs": "never",
-            "sources": [
-              "https://openrouter.ai/privacy",
-              "https://openrouter.ai/docs/features/provider-routing",
-              "https://aistudio.google.com/docs/terms"
-            ],
-            "verifiedOn": "2026-11-29"
-          }
-        }
-      ]
-    },
     "gemini-3.5-flash-lite": {
       "additionalRoutes": [
         {
@@ -261,10 +227,7 @@
           "upstreamModelId": "@cf/deepseek-ai/deepseek-v4-pro-0813",
           "cacheClass": "no_provider_cache",
           "commercialStatus": "agi_direct",
-          "pricing": {
-            "inputPerMillion": 1.32,
-            "outputPerMillion": 3.96
-          },
+          "pricing": { "inputPerMillion": 1.32, "outputPerMillion": 3.96 },
           "pricingNote": "Cloudflare Workers AI per-token rate for @cf/deepseek-ai/deepseek-v4-pro-0813, verified against https://developers.cloudflare.com/workers-ai/platform/pricing/ on 2026-09-06; no prompt-cache rate is published. Served on the direct account endpoint, billed to the company Cloudflare account after the daily free neuron allowance."
         }
       ]
@@ -381,11 +344,7 @@
           "responseFormats": ["json_object", "json_schema"],
           "cacheClass": "provider_implicit_prompt_cache",
           "commercialStatus": "experimental_only",
-          "pricing": {
-            "inputPerMillion": 1.2,
-            "outputPerMillion": 4.0,
-            "cacheReadPerMillion": 0.12
-          },
+          "pricing": { "inputPerMillion": 1.2, "outputPerMillion": 4, "cacheReadPerMillion": 0.12 },
           "pricingNote": "Serverless list price per 1M tokens for zai-org/GLM-5.3, verified against https://deepinfra.com/models on 2026-09-06."
         },
         {
@@ -435,10 +394,7 @@
           "upstreamModelId": "@cf/zai-org/glm-5.3",
           "cacheClass": "no_provider_cache",
           "commercialStatus": "agi_direct",
-          "pricing": {
-            "inputPerMillion": 1.4,
-            "outputPerMillion": 4.4
-          },
+          "pricing": { "inputPerMillion": 1.4, "outputPerMillion": 4.4 },
           "pricingNote": "Cloudflare Workers AI per-token rate for @cf/zai-org/glm-5.3, verified against https://developers.cloudflare.com/workers-ai/platform/pricing/ on 2026-09-06; no prompt-cache rate is published. Served on the direct account endpoint, billed to the company Cloudflare account after the daily free neuron allowance."
         }
       ]
@@ -532,10 +488,7 @@
           "responseFormats": ["json_schema"],
           "cacheClass": "no_provider_cache",
           "commercialStatus": "experimental_only",
-          "pricing": {
-            "inputPerMillion": 0.15,
-            "outputPerMillion": 0.5
-          },
+          "pricing": { "inputPerMillion": 0.15, "outputPerMillion": 0.5 },
           "pricingNote": "Serverless list price per 1M tokens for zai-org/GLM-5.3-Flash, verified against https://www.together.ai/pricing on 2026-09-06. The provider publishes no cached-input rate for this model, so no cache price is claimed."
         },
         {
@@ -571,10 +524,7 @@
           "upstreamModelId": "@cf/zai-org/glm-5.3-flash",
           "cacheClass": "no_provider_cache",
           "commercialStatus": "agi_direct",
-          "pricing": {
-            "inputPerMillion": 0.15,
-            "outputPerMillion": 0.5
-          },
+          "pricing": { "inputPerMillion": 0.15, "outputPerMillion": 0.5 },
           "pricingNote": "Cloudflare Workers AI per-token rate for @cf/zai-org/glm-5.3-flash, verified against https://developers.cloudflare.com/workers-ai/platform/pricing/ on 2026-09-06; no prompt-cache rate is published. Served on the direct account endpoint, billed to the company Cloudflare account after the daily free neuron allowance."
         }
       ]
@@ -645,11 +595,7 @@
           "upstreamModelId": "kimi-k3",
           "cacheClass": "provider_implicit_prompt_cache",
           "commercialStatus": "agi_direct",
-          "pricing": {
-            "inputPerMillion": 3,
-            "outputPerMillion": 15,
-            "cacheReadPerMillion": 0.6
-          },
+          "pricing": { "inputPerMillion": 3, "outputPerMillion": 15, "cacheReadPerMillion": 0.6 },
           "pricingNote": "Alibaba Model Studio Singapore/International list price per 1M tokens for kimi-k3, verified against https://www.alibabacloud.com/help/en/model-studio/model-pricing on 2026-09-06. Implicit cache is on and cannot be turned off, and this adapter sends no cache_control, so no explicit write is ever incurred: a hit bills at 20% of input, which is a ceiling because the pricing page prints a 10% hit for the newer kimi-k3.1-pro and none for kimi-k3, and creation bills at 1.0x input (https://www.alibabacloud.com/help/en/model-studio/context-cache, read 2026-11-29). This model id also carries an independent promotional free quota on the company account (see apps/web/config/free-pools.json)."
         },
         {
@@ -673,11 +619,7 @@
           "responseFormats": ["json_schema"],
           "cacheClass": "provider_implicit_prompt_cache",
           "commercialStatus": "experimental_only",
-          "pricing": {
-            "inputPerMillion": 3,
-            "outputPerMillion": 15,
-            "cacheReadPerMillion": 0.3
-          },
+          "pricing": { "inputPerMillion": 3, "outputPerMillion": 15, "cacheReadPerMillion": 0.3 },
           "pricingNote": "Serverless list price per 1M tokens for moonshotai/Kimi-K3, verified against https://www.together.ai/pricing on 2026-09-06."
         },
         {
@@ -687,11 +629,7 @@
           "responseFormats": ["json_schema"],
           "cacheClass": "provider_implicit_prompt_cache",
           "commercialStatus": "experimental_only",
-          "pricing": {
-            "inputPerMillion": 3,
-            "outputPerMillion": 15,
-            "cacheReadPerMillion": 0.3
-          },
+          "pricing": { "inputPerMillion": 3, "outputPerMillion": 15, "cacheReadPerMillion": 0.3 },
           "pricingNote": "Serverless list price per 1M tokens for moonshotai/kimi-k3, verified against https://novita.ai/pricing on 2026-09-06."
         },
         {
@@ -710,9 +648,7 @@
       ]
     },
     "minimax-m3": {
-      "defaultRoute": {
-        "commercialStatus": "customer_byok"
-      },
+      "defaultRoute": { "commercialStatus": "customer_byok" },
       "additionalRoutes": [
         {
           "provider": "open_router",
@@ -898,10 +834,7 @@
           "upstreamModelId": "Qwen/Qwen3.8-Flash",
           "cacheClass": "no_provider_cache",
           "commercialStatus": "experimental_only",
-          "pricing": {
-            "inputPerMillion": 0.15,
-            "outputPerMillion": 0.47
-          },
+          "pricing": { "inputPerMillion": 0.15, "outputPerMillion": 0.47 },
           "pricingNote": "Serverless list price per 1M tokens for Qwen/Qwen3.8-Flash, verified against https://www.together.ai/pricing on 2026-09-06. The provider publishes no cached-input rate for this model, so no cache price is claimed."
         },
         {
@@ -950,10 +883,7 @@
           "upstreamModelId": "@cf/qwen/qwen3.8-27b",
           "cacheClass": "no_provider_cache",
           "commercialStatus": "agi_direct",
-          "pricing": {
-            "inputPerMillion": 0.45,
-            "outputPerMillion": 3.2
-          },
+          "pricing": { "inputPerMillion": 0.45, "outputPerMillion": 3.2 },
           "pricingNote": "Cloudflare Workers AI per-token rate for @cf/qwen/qwen3.8-27b, verified against https://developers.cloudflare.com/workers-ai/platform/pricing/ on 2026-09-06; no prompt-cache rate is published. Served on the direct account endpoint, billed to the company Cloudflare account after the daily free neuron allowance."
         }
       ]
@@ -966,33 +896,10 @@
           "upstreamModelId": "google/gemini-embedding-2",
           "cacheClass": "no_provider_cache",
           "commercialStatus": "authorized_marketplace",
-          "pricing": {
-            "inputPerMillion": 0.2,
-            "outputPerMillion": 0
-          },
+          "pricing": { "inputPerMillion": 0.2, "outputPerMillion": 0 },
           "pricingNote": "Vercel AI Gateway lists google/gemini-embedding-2 at $0.0000002 per input token through GET https://ai-gateway.vercel.sh/v1/models, retrieved 2026-09-17, and its OpenAI-compatible /v1/embeddings endpoint maps the root-level dimensions field to the provider (vercel.com/docs/ai-gateway/sdks-and-apis/openai-chat-completions/embeddings)."
         }
       ]
-    },
-    "sonar": {
-      "defaultRoute": {
-        "commercialStatus": "experimental_only"
-      }
-    },
-    "sonar-reasoning-pro": {
-      "defaultRoute": {
-        "commercialStatus": "experimental_only"
-      }
-    },
-    "sonar-pro": {
-      "defaultRoute": {
-        "commercialStatus": "experimental_only"
-      }
-    },
-    "sonar-deep-research": {
-      "defaultRoute": {
-        "commercialStatus": "experimental_only"
-      }
     },
     "deepseek-flash": {
       "additionalRoutes": [
@@ -1020,9 +927,7 @@
       ]
     },
     "minimax-m3.1-flash": {
-      "defaultRoute": {
-        "commercialStatus": "customer_byok"
-      },
+      "defaultRoute": { "commercialStatus": "customer_byok" },
       "additionalRoutes": [
         {
           "provider": "open_router",
