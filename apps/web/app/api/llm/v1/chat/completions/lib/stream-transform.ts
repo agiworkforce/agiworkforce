@@ -10,6 +10,7 @@ import { buildCpstUsageFields } from '@/lib/cpst-telemetry';
 import { addFallbackReasonHeader, addModelEscalationHeaders } from '@/lib/chat-fallback-reason';
 import { addAppliedEffortHeaders } from '@agiworkforce/types';
 import { addSecretRedactionNoticeHeader } from '@agiworkforce/cloud-contracts';
+import { addContextWindowNoticeHeader } from '@agiworkforce/cloud-contracts';
 import { addAttachmentTruncationHeader } from '@agiworkforce/cloud-contracts';
 import { addProjectSourcesHeader } from '@/lib/chat-project-sources';
 import { addRouteLaneHeader } from '@/lib/services/free-lane/plan';
@@ -45,6 +46,7 @@ import {
   patchAssistantTurnSourceUrls,
   persistAssistantTurn,
   wireFinishReason,
+  type StreamAdTurnFacts,
 } from './assistant-turn-persistence';
 import { AssistantTurnSourceCollector } from './assistant-turn-sources';
 import {
@@ -74,6 +76,71 @@ import {
   persistGeneratedFiles,
   type GeneratedFileRef,
 } from '@/lib/server/container-files';
+
+const NORMAL_STREAM_STOPS: ReadonlySet<string> = new Set([
+  'end_turn',
+  'stop_sequence',
+  'max_tokens',
+]);
+
+/**
+ * What the provider stream showed about tools, for the ads facts. It reads
+ * every chunk as received, before the inline clarify card is taken out of the
+ * stream and before the assembler drops a provider-run fetch it has no wire
+ * shape for. A `tool_use` or `pause_turn` stop is a tool at work; a block the
+ * adapter passed through unread could be one.
+ */
+class StreamToolActivity {
+  private ran = false;
+  private unreadBlock = false;
+  private normalStop = false;
+  private failed = false;
+  private cutShort = false;
+
+  observe(chunk: StreamChunk): void {
+    switch (chunk.type) {
+      case 'tool-use-start':
+      case 'server-tool-use':
+      case 'server-tool-result':
+        this.ran = true;
+        return;
+      case 'usage':
+        if (
+          (chunk.webSearchRequests ?? 0) > 0 ||
+          (chunk.webFetchRequests ?? 0) > 0 ||
+          (chunk.codeExecutionRequests ?? 0) > 0
+        ) {
+          this.ran = true;
+        }
+        return;
+      case 'vendor-raw':
+        if (!chunk.replay) this.unreadBlock = true;
+        return;
+      case 'error':
+        this.failed = true;
+        return;
+      case 'stop':
+        if (chunk.reason === 'tool_use' || chunk.reason === 'pause_turn') this.ran = true;
+        this.normalStop = NORMAL_STREAM_STOPS.has(chunk.reason);
+        return;
+      default:
+        return;
+    }
+  }
+
+  /** The provider stream threw, so whatever it had left to send was never read. */
+  markCutShort(): void {
+    this.cutShort = true;
+  }
+
+  facts(stoppedByReader: boolean): StreamAdTurnFacts {
+    return {
+      path: 'stream',
+      toolActivity: this.ran ? true : this.unreadBlock ? undefined : false,
+      closedNormally: this.normalStop && !this.failed && !this.cutShort && !stoppedByReader,
+    };
+  }
+}
 
 export const TTFT_SLO_TARGET_MS = Number(process.env['LLM_TTFT_SLO_TARGET_MS'] ?? 2500);
 export const TTFT_SLO_BREACH_MS = Number(process.env['LLM_TTFT_SLO_BREACH_MS'] ?? 5000);
@@ -590,6 +657,7 @@ export async function buildAdapterStreamResponse(
   let lastStopReason: string | null = null;
   let lastWireFinishReason: string | null = null;
   let lastErrorCode: string | undefined;
+  const adToolActivity = new StreamToolActivity();
 
   /**
    * A turn the reader can keep. Tool calls, artifacts and grounded sources all
@@ -661,6 +729,7 @@ export async function buildAdapterStreamResponse(
     await persistAssistantTurn({
       processed,
       userId,
+      recordAdTurnFacts: adToolActivity.facts(stoppedByReader),
       snapshot: {
         content: assembler.canonicalText(),
         model: modelUsed,
@@ -730,6 +799,7 @@ export async function buildAdapterStreamResponse(
     async start(controller) {
       try {
         for await (const received of chunks) {
+          adToolActivity.observe(received);
           let chunk =
             received.type === 'error'
               ? presentStreamError(received, processed, assembler.canonicalText().trim().length > 0)
@@ -820,6 +890,7 @@ export async function buildAdapterStreamResponse(
           }
         }
       } catch (streamError) {
+        adToolActivity.markCutShort();
         logger.error(
           {
             event: 'llm_stream_threw_mid_stream',
@@ -1100,6 +1171,7 @@ export async function buildAdapterStreamResponse(
     requestedEffort: processed.chatRequest?.effort ?? processed.requestedEffort ?? null,
   });
   addSecretRedactionNoticeHeader(streamHeaders, processed);
+  addContextWindowNoticeHeader(streamHeaders, processed);
   addAttachmentTruncationHeader(streamHeaders, processed);
   addProjectSourcesHeader(streamHeaders, processed);
   addRouteLaneHeader(streamHeaders, processed);

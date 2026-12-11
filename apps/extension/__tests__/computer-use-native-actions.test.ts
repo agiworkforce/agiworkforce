@@ -236,6 +236,36 @@ describe('native browser input', () => {
     },
   );
 
+  it('reads what Enter would open or submit without sending a key', async () => {
+    await expect(driver.inspectActivation(42, null, 'Enter')).resolves.toEqual({
+      url: null,
+      kind: 'none',
+      method: null,
+      submitsForm: false,
+    });
+    expect(calls('Input.dispatchKeyEvent')).toEqual([]);
+  });
+
+  it('refuses Enter when what it would submit changed after approval', async () => {
+    await expect(
+      driver.pressKey(42, 'Enter', [], undefined, undefined, undefined, {
+        url: 'https://fixture.test/search?q=',
+        kind: 'navigation',
+        method: 'get',
+        submitsForm: true,
+      }),
+    ).rejects.toThrow('changed after approval');
+    expect(calls('Input.dispatchKeyEvent')).toEqual([]);
+
+    await driver.pressKey(42, 'Enter', [], undefined, undefined, undefined, {
+      url: null,
+      kind: 'none',
+      method: null,
+      submitsForm: false,
+    });
+    expect(calls('Input.dispatchKeyEvent')).toHaveLength(2);
+  });
+
   it('uses native modifier bitfields for select-all without inserting text', async () => {
     await driver.pressKey(42, 'a', ['Meta', 'Shift']);
     expect(calls('Input.dispatchKeyEvent')[0]).toEqual({

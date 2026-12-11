@@ -7,6 +7,7 @@ import { resolveMobileIapProduct } from '@/lib/server/mobile-iap-catalog';
 import { resolveAppleLifecycle } from '@/lib/server/mobile-iap-lifecycle';
 import { getNeonDb } from '@/lib/server/neon-db';
 import {
+  appleStoreNotificationsConfigured,
   applePurchaseFromNotification,
   hashMobileIapPurchaseToken,
   verifyAppleStoreNotification,
@@ -25,6 +26,10 @@ const REVOCATION_PERCENTAGE_WHOLE = 100_000;
 const BodySchema = z.object({ signedPayload: z.string().min(20).max(64_000) }).strict();
 
 async function handleAppleNotification(request: NextRequest): Promise<NextResponse> {
+  // Refused before the body is read on a deployment that cannot verify it.
+  if (!appleStoreNotificationsConfigured()) {
+    throw createError.serviceUnavailable('App Store verification is not configured.');
+  }
   const parsed = BodySchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) throw createError.badRequest('Invalid App Store notification.');
 

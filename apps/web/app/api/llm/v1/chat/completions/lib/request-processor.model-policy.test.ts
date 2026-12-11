@@ -285,9 +285,18 @@ describe('workspace model policy is re-checked on every model this request can r
   });
 
   it('refuses with the policy error when every cheaper model is blocked', async () => {
-    const blocked = getEconomyFallbackModels()
-      .map((model) => model.model)
-      .filter((model) => model.toLowerCase() !== PRO_CHAT_MODEL.toLowerCase());
+    // When the economy profile's own models are unusable, Auto walks on to the
+    // plan's other models, so the credit downgrade can land on any of them.
+    // Blocking every model but the requested one leaves no cheaper model the
+    // workspace allows, whatever their prices.
+    const blocked = [
+      ...new Set([
+        ...getEconomyFallbackModels().map((model) => model.model),
+        ...getModelsForTierAndSurface('pro', 'web/cloud-chat', {
+          modelTypes: [...CHAT_MODEL_TYPES],
+        }).map((model) => model.id),
+      ]),
+    ].filter((model) => model.toLowerCase() !== PRO_CHAT_MODEL.toLowerCase());
     serveModelPolicy({ blockedModels: blocked });
 
     vi.spyOn(CreditService, 'checkAvailableMicrousd').mockResolvedValue(false);
@@ -300,6 +309,21 @@ describe('workspace model policy is re-checked on every model this request can r
     await expect(result.response.json()).resolves.toMatchObject({
       error: { code: 'model_blocked' },
     });
+  });
+
+  it('answers with the credit limit when only the economy models are blocked and a cheaper plan model is allowed', async () => {
+    const blocked = getEconomyFallbackModels()
+      .map((model) => model.model)
+      .filter((model) => model.toLowerCase() !== PRO_CHAT_MODEL.toLowerCase());
+    serveModelPolicy({ blockedModels: blocked });
+    vi.spyOn(CreditService, 'checkAvailableMicrousd').mockResolvedValue(false);
+
+    const result = await run('policy-downgrade-plan-model', PRO_CHAT_MODEL);
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
+    // A cheaper model the workspace allows exists, so the policy is not what
+    // stops this turn: the person is out of credits for it too.
+    expect(result.response.status).toBe(402);
   });
 
   it('answers with the policy refusal, not route ineligibility, when the model also carries a route the runtime does not admit', async () => {

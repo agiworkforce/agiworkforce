@@ -22,6 +22,7 @@ import { resolveToolCallGate } from './tool-call-gate';
 import { loadToolApprovalPolicy, turnToolApprovalPolicy } from './tool-approval-policy';
 import type { ProcessedRequest } from './request-processor';
 import type { ToolApprovalPolicy } from '@shared/types/toolApprovalPolicy';
+import { TEST_KILL_SWITCH_SUBJECT } from './__fixtures__/kill-switch-subject';
 
 /**
  * An agent's approval level through the real path a chat turn takes: the
@@ -160,6 +161,7 @@ function toolCallStream(name: string, args: Record<string, unknown>) {
 
 function makeProcessed(): ProcessedRequest {
   return {
+    killSwitchSubject: TEST_KILL_SWITCH_SUBJECT,
     chatSurface: 'web' as const,
     requestId: 'fixture-policy-request',
     chatRequest: {

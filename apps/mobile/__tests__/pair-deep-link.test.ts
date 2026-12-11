@@ -63,7 +63,12 @@ describe('pairing deep-link handler, authorization', () => {
       /PAIRING_CODE_RE\s*=\s*\/\^\[A-Za-z0-9\]\{12\}\$\|\^\[A-Za-z0-9\]\{8\}\$\//u,
     );
     expect(effect).toContain('if (!PAIRING_CODE_RE.test(code)) {');
-    expect(effect).toMatch(/params: \{ pairingCode: code \}/u);
     expect(effect).not.toMatch(/userId|accountId|conversationId/u);
+  });
+
+  it('hands the validated code over in memory, never as a route param a link could forge', () => {
+    const effect = pairingEffectSource();
+    expect(effect).toContain("stageRouteHandoff('companion-pairing-code', code);");
+    expect(effect).not.toMatch(/params:/u);
   });
 });

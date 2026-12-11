@@ -94,10 +94,28 @@ vi.mock('@clerk/backend', () => ({
 vi.mock('@clerk/nextjs/server', () => ({
   auth: async () => ({ userId: null }),
 }));
-vi.mock('../logger', () => ({
+const planLookup = vi.hoisted(() => ({
+  query: vi.fn(async (): Promise<Array<{ user_id: string }>> => []),
+  entitledPlanTier: vi.fn(async (): Promise<string> => 'free'),
+}));
+vi.mock('../server/neon-db', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  getNeonDb: () => ({
+    query: (...args: unknown[]) =>
+      (planLookup.query as never as (...a: unknown[]) => unknown)(...args),
+  }),
+}));
+vi.mock('../services/entitlement-resolution', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  resolveEntitledPlanTier: (...args: unknown[]) =>
+    (planLookup.entitledPlanTier as never as (...a: unknown[]) => unknown)(...args),
+}));
+vi.mock('../logger', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
   logger: { warn: vi.fn(), error: vi.fn(), info: vi.fn() },
 }));
-vi.mock('../security-audit', () => ({
+vi.mock('../security-audit', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
   logRateLimitExceeded: vi.fn(),
   BLOCK_APPEAL_PATH: '/support',
 }));
@@ -268,6 +286,127 @@ describe('tier-aware ceilings', () => {
 
     const blocked = await checkRateLimit(req, 'chat-message', id, 'max_15x');
     expect(blocked.success).toBe(false);
+  });
+});
+
+describe('the plan of the authenticated caller sets the ceiling', () => {
+  const baseCeiling = (key: 'chat-message' | 'llm-completion') => rateLimitConfigsOf(key);
+
+  async function rateLimitConfigsOf(key: 'chat-message' | 'llm-completion') {
+    const { rateLimitConfigs } = await import('../rate-limit');
+    return rateLimitConfigs[key].limit;
+  }
+
+  beforeEach(() => {
+    vi.resetModules();
+    delete process.env['UPSTASH_REDIS_REST_URL'];
+    delete process.env['UPSTASH_REDIS_REST_TOKEN'];
+    delete process.env['VERCEL_ENV'];
+    planLookup.query.mockReset().mockResolvedValue([]);
+    planLookup.entitledPlanTier.mockReset().mockResolvedValue('free');
+  });
+
+  it('holds a free caller at the base ceiling', async () => {
+    const { checkRateLimit } = await import('../rate-limit');
+
+    const result = await checkRateLimit(req, 'chat-message', 'user:plan-free');
+
+    expect(result.limit).toBe(await baseCeiling('chat-message'));
+  });
+
+  it('gives a paid caller the ceiling of their plan without any route passing planTier', async () => {
+    planLookup.entitledPlanTier.mockResolvedValue('max_15x');
+    const { checkRateLimit, resolveTierRateLimit } = await import('../rate-limit');
+
+    const result = await checkRateLimit(req, 'chat-message', 'user:plan-paid');
+
+    expect(result.limit).toBe(resolveTierRateLimit('chat-message', 'max_15x'));
+    expect(result.limit).toBeGreaterThan(await baseCeiling('chat-message'));
+    expect(planLookup.entitledPlanTier).toHaveBeenCalledWith(expect.anything(), 'plan-paid');
+  });
+
+  it('resolves the plan of the bearer who is verified when no identifier is given', async () => {
+    clerk.verifyToken.mockResolvedValue({ sub: 'user_plan_bearer' });
+    process.env['CLERK_SECRET_KEY'] = 'sk_test_rate_limit';
+    process.env['NEXT_PUBLIC_APP_URL'] = 'https://app.agiworkforce.test';
+    planLookup.entitledPlanTier.mockResolvedValue('pro');
+    const { checkRateLimit, resolveTierRateLimit } = await import('../rate-limit');
+    const bearer = {
+      headers: new Headers({ authorization: 'Bearer a.clerk.jwt' }),
+      url: 'https://agiworkforce.com/api/chat',
+    } as unknown as NextRequest;
+
+    const result = await checkRateLimit(bearer, 'llm-completion');
+
+    expect(result.identifier).toBe('user:user_plan_bearer');
+    expect(result.limit).toBe(resolveTierRateLimit('llm-completion', 'pro'));
+  });
+
+  it('resolves a provider subject through its identity mapping to the account', async () => {
+    planLookup.query.mockResolvedValue([{ user_id: 'account-7' }]);
+    planLookup.entitledPlanTier.mockResolvedValue('pro');
+    const { checkRateLimit } = await import('../rate-limit');
+
+    await checkRateLimit(req, 'chat-message', 'user:subject-7');
+
+    expect(planLookup.entitledPlanTier).toHaveBeenCalledWith(expect.anything(), 'account-7');
+  });
+
+  it('keeps a plan the caller names and does not look one up', async () => {
+    const { checkRateLimit, resolveTierRateLimit } = await import('../rate-limit');
+
+    const result = await checkRateLimit(req, 'chat-message', 'user:plan-named', 'basic');
+
+    expect(result.limit).toBe(resolveTierRateLimit('chat-message', 'basic'));
+    expect(planLookup.entitledPlanTier).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['an unscaled endpoint', 'me', 'user:plan-unscaled'],
+    ['an address bucket', 'chat-message', 'ip:203.0.113.9'],
+  ] as const)('does not look a plan up for %s', async (_label, key, id) => {
+    const { checkRateLimit } = await import('../rate-limit');
+
+    await checkRateLimit(req, key, id);
+
+    expect(planLookup.entitledPlanTier).not.toHaveBeenCalled();
+  });
+
+  it('answers repeat requests from one lookup', async () => {
+    planLookup.entitledPlanTier.mockResolvedValue('pro');
+    const { checkRateLimit } = await import('../rate-limit');
+
+    await checkRateLimit(req, 'chat-message', 'user:plan-cached');
+    await checkRateLimit(req, 'chat-message', 'user:plan-cached');
+    await checkRateLimit(req, 'llm-completion', 'user:plan-cached');
+
+    expect(planLookup.entitledPlanTier).toHaveBeenCalledTimes(1);
+  });
+
+  it('falls back to the base ceiling, and does not fail the request, when the plan cannot be read', async () => {
+    planLookup.entitledPlanTier.mockRejectedValue(new Error('subscriptions unreachable'));
+    const { checkRateLimit } = await import('../rate-limit');
+
+    const result = await checkRateLimit(req, 'chat-message', 'user:plan-unreadable');
+
+    expect(result.success).toBe(true);
+    expect(result.limit).toBe(await baseCeiling('chat-message'));
+  });
+
+  it('does not hold the request longer than its lookup budget when the plan read stalls', async () => {
+    vi.useFakeTimers();
+    try {
+      planLookup.entitledPlanTier.mockReturnValue(new Promise<string>(() => undefined));
+      const { checkRateLimit } = await import('../rate-limit');
+
+      const pending = checkRateLimit(req, 'chat-message', 'user:plan-stalled');
+      await vi.advanceTimersByTimeAsync(600);
+      const result = await pending;
+
+      expect(result.limit).toBe(await baseCeiling('chat-message'));
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 
@@ -967,6 +1106,46 @@ describe('non-production rate-limit scale', () => {
       const { resolveTierRateLimit } = await import('../rate-limit');
       expect(resolveTierRateLimit('me')).toBe(flat);
     }
+  });
+});
+
+describe('a production runtime refuses per-process rate limiting (A-F301)', () => {
+  const PRODUCTION_ENV = {
+    VERCEL_ENV: 'production',
+    UPSTASH_REDIS_REST_URL: 'https://redis.invalid',
+    UPSTASH_REDIS_REST_TOKEN: 'token',
+  };
+
+  beforeEach(() => {
+    vi.resetModules();
+    for (const [name, value] of Object.entries(PRODUCTION_ENV)) vi.stubEnv(name, value);
+  });
+
+  it('refuses to load with the memory provider even when Redis credentials are present', async () => {
+    vi.stubEnv(KEY_VALUE_PROVIDER_ENV, 'memory');
+
+    await expect(import('../rate-limit')).rejects.toThrow(
+      /SEV-WEB-13[\s\S]*AGI_KV_PROVIDER=memory/,
+    );
+  });
+
+  it('refuses the memory provider in any letter case', async () => {
+    vi.stubEnv(KEY_VALUE_PROVIDER_ENV, 'MEMORY');
+
+    await expect(import('../rate-limit')).rejects.toThrow(/SEV-WEB-13/);
+  });
+
+  it('loads with a shared provider', async () => {
+    vi.stubEnv(KEY_VALUE_PROVIDER_ENV, 'upstash');
+
+    await expect(import('../rate-limit')).resolves.toHaveProperty('checkRateLimit');
+  });
+
+  it('loads with the memory provider outside production', async () => {
+    vi.stubEnv('VERCEL_ENV', 'preview');
+    vi.stubEnv(KEY_VALUE_PROVIDER_ENV, 'memory');
+
+    await expect(import('../rate-limit')).resolves.toHaveProperty('checkRateLimit');
   });
 });
 

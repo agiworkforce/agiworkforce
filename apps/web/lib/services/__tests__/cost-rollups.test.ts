@@ -56,7 +56,7 @@ describe('cost rollups', () => {
 
     await readCostRollup({ ...window, dimension: 'workspace', db });
 
-    expect(db.sql[0]).toContain('coalesce(e.workspace_id, e.organization_id');
+    expect(db.sql[0]).toContain('coalesce(e.workspace_id::text, e.organization_id::text');
     expect(db.sql[0]).toContain('e.occurred_at >= $1');
   });
 

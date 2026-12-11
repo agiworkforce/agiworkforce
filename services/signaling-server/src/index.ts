@@ -44,13 +44,21 @@ import {
   withPairingDevice,
 } from './pairing-device.js';
 import {
+  clientKey,
   forwardedChain,
   isProxyTrusted,
-  resolveClientIp,
+  resolveClientKey,
   resolveTrustedProxyHops,
+  undeclaredProxyTrustProblem,
 } from './client-ip.js';
+import { weakInternalSecretProblem } from './internal-secret.js';
 import { logger, generateCorrelationId, logUnhandledRejection } from './logger.js';
-import { DEVICE_REVOKED_REASON, connectionManager } from './connection-manager.js';
+import {
+  DEVICE_REVOKED_REASON,
+  WS_REGISTER_DEADLINE_MS,
+  closeCodeBucket,
+  connectionManager,
+} from './connection-manager.js';
 import { metrics } from './metrics.js';
 import { buildInfoMetric, canonicalEndpoint, releaseIdentity } from './release.js';
 import { buildConfigBackup, persistConfigBackup } from './config-backup.js';
@@ -60,7 +68,10 @@ import {
   securityHeadersMiddleware,
   disablePoweredBy,
   adminAuthMiddleware,
+  isServedAdminCaller,
   isAdminEnabled,
+  createCredentialLockout,
+  refuseLockedOut,
   cleanupAuthFailures,
   wsRateLimiter,
 } from './middleware/index.js';
@@ -139,6 +150,17 @@ import {
   type StandingQuery,
 } from './standing.js';
 
+const startProblems = [
+  undeclaredProxyTrustProblem(process.env),
+  weakInternalSecretProblem(process.env),
+].filter((problem): problem is string => problem !== null);
+if (startProblems.length > 0) {
+  for (const problem of startProblems) {
+    process.stderr.write(`[signaling-server] FATAL: ${problem}\n`);
+  }
+  process.exit(1);
+}
+
 type Role = 'desktop' | 'mobile';
 
 interface Participant {
@@ -185,6 +207,10 @@ let isReady = false;
 
 const SIGNALING_SECRET = process.env['SIGNALING_INTERNAL_SECRET'];
 
+// GET /pairings/:code answers only the internal caller unless a deployment
+// opts back in: no client of this service reads it without the secret.
+const PUBLIC_PAIRING_LOOKUP = process.env['SIGNALING_PUBLIC_PAIRING_LOOKUP'] === 'true';
+
 const COMPARE_KEY = randomBytes(32);
 
 function constantTimeCompare(a: string, b: string): boolean {
@@ -194,9 +220,45 @@ function constantTimeCompare(a: string, b: string): boolean {
   return timingSafeEqual(ha, hb);
 }
 
-function isInternalCaller(req: Request): boolean {
-  const token = req.headers.authorization?.replace('Bearer ', '');
+function presentedInternalSecret(req: Request): string | undefined {
+  return req.headers.authorization?.replace('Bearer ', '') || undefined;
+}
+
+function presentsInternalSecret(req: Request): boolean {
+  const token = presentedInternalSecret(req);
   return Boolean(SIGNALING_SECRET && token && constantTimeCompare(token, SIGNALING_SECRET));
+}
+
+const internalLockout = createCredentialLockout('signaling_internal_secret');
+const verifiedInternalCallers = new WeakSet<Request>();
+
+/**
+ * Runs first on every route that takes the internal secret and compares it
+ * once: the body parser, the limiter key and the handler only read the stored
+ * answer. A wrong secret counts against the address and a locked address
+ * refuses further guesses; a missing bearer is not a guess and is never counted.
+ */
+function internalCallerGuard(req: Request, res: Response, next: NextFunction): void {
+  // The correct secret passes a locked address: the oracle this creates is moot against a secret of at least 256 bits.
+  if (presentsInternalSecret(req)) {
+    verifiedInternalCallers.add(req);
+    next();
+    return;
+  }
+  const address = resolveClientKey(req);
+  if (address !== null) {
+    const lockout = internalLockout.status(address);
+    if (lockout.locked) {
+      refuseLockedOut(res, lockout);
+      return;
+    }
+    if (presentedInternalSecret(req)) internalLockout.recordFailure(address);
+  }
+  next();
+}
+
+function isInternalCaller(req: Request): boolean {
+  return verifiedInternalCallers.has(req);
 }
 
 const MAX_RATE_LIMIT_SUBJECT_LENGTH = 200;
@@ -213,6 +275,11 @@ function internalCallerKey(subjectOf: (req: Request) => unknown) {
     }
     return `ip:${ipKeyGenerator(req.ip ?? req.socket.remoteAddress ?? 'unknown')}`;
   };
+}
+
+function adminCallerKey(req: Request): string {
+  if (isServedAdminCaller(req)) return 'admin';
+  return `ip:${ipKeyGenerator(req.ip ?? req.socket.remoteAddress ?? 'unknown')}`;
 }
 
 function buildPairTokenSecret(): string {
@@ -348,6 +415,21 @@ if (standing.mode === 'unconfigured') {
 
 export type WsHandshakeDecision = { allowed: true } | { allowed: false; reason: string };
 
+/**
+ * The refusal for an Origin outside the allow-list, or null when the Origin is
+ * allowed or absent. A browser always sends its page's Origin, so a refusal
+ * here is never charged to the address: a hostile page could otherwise get its
+ * visitor's address blacklisted.
+ */
+export function foreignOriginRefusal(
+  origin: unknown,
+  allowedOrigins: readonly string[],
+): string | null {
+  if (typeof origin !== 'string' || origin.length === 0) return null;
+  if (allowedOrigins.includes(origin)) return null;
+  return allowedOrigins.length === 0 ? 'origin_not_configured' : 'forbidden_origin';
+}
+
 export function evaluateWsHandshake(params: {
   origin: unknown;
   internalSecret: unknown;
@@ -357,11 +439,8 @@ export function evaluateWsHandshake(params: {
   const { origin, internalSecret, internalSecretExpected } = params;
 
   if (typeof origin === 'string' && origin.length > 0) {
-    if (params.allowedOrigins.includes(origin)) return { allowed: true };
-    return {
-      allowed: false,
-      reason: params.allowedOrigins.length === 0 ? 'origin_not_configured' : 'forbidden_origin',
-    };
+    const refusal = foreignOriginRefusal(origin, params.allowedOrigins);
+    return refusal === null ? { allowed: true } : { allowed: false, reason: refusal };
   }
 
   if (
@@ -385,7 +464,18 @@ app.use(
   }),
 );
 
-app.use(express.json({ limit: '16kb' }));
+const jsonBody = express.json({ limit: '16kb' });
+
+// A body is parsed only once the caller has shown its credential, so an
+// anonymous request never costs a parse. It runs ahead of the limiters on these
+// routes because their key functions read the authenticated caller's body.
+function internalJsonBody(req: Request, res: Response, next: NextFunction): void {
+  if (!isInternalCaller(req)) {
+    next();
+    return;
+  }
+  jsonBody(req, res, next);
+}
 
 const pairingCreateLimiter = rateLimit({
   windowMs: RATE_LIMIT_WINDOW_MS,
@@ -467,6 +557,7 @@ const metricsLimiter = rateLimit({
   max: RATE_LIMIT_METRICS,
   standardHeaders: true,
   legacyHeaders: false,
+  keyGenerator: adminCallerKey,
   message: {
     error: 'RATE_LIMIT_EXCEEDED',
     message: `Too many metrics requests. Please try again after ${RATE_LIMIT_RETRY_AFTER_SECONDS} seconds.`,
@@ -479,6 +570,7 @@ const adminLimiter = rateLimit({
   max: RATE_LIMIT_ADMIN,
   standardHeaders: true,
   legacyHeaders: false,
+  keyGenerator: adminCallerKey,
   message: {
     error: 'RATE_LIMIT_EXCEEDED',
     message: `Too many admin requests. Please try again after ${RATE_LIMIT_RETRY_AFTER_SECONDS} seconds.`,
@@ -684,7 +776,7 @@ const adminBlacklistSchema = z.object({
   durationMs: z.number().int().positive().optional(),
 });
 
-app.post('/admin/blacklist', adminLimiter, adminAuthMiddleware, (req, res) => {
+app.post('/admin/blacklist', adminLimiter, adminAuthMiddleware, jsonBody, (req, res) => {
   const parseResult = adminBlacklistSchema.safeParse(req.body);
   if (!parseResult.success) {
     return res
@@ -693,86 +785,100 @@ app.post('/admin/blacklist', adminLimiter, adminAuthMiddleware, (req, res) => {
   }
 
   const { ip, reason, durationMs } = parseResult.data;
+  const key = clientKey(ip);
+  if (key === null) {
+    return res.status(400).json({ error: 'INVALID_REQUEST', message: 'ip is not an address' });
+  }
 
-  wsRateLimiter.blacklistIp(ip, reason, durationMs);
-  logger.warn({ ip, reason, durationMs }, 'IP manually blacklisted via admin endpoint');
+  wsRateLimiter.blacklistIp(key, reason, durationMs);
+  logger.warn({ ip: key, reason, durationMs }, 'Address manually blacklisted via admin endpoint');
 
-  return res.json({ success: true, message: `IP ${ip} blacklisted` });
+  return res.json({ success: true, message: `${key} blacklisted`, key });
 });
 
-app.post('/pairings', pairingCreateLimiter, async (req, res) => {
-  if (!isInternalCaller(req)) {
+app.post(
+  '/pairings',
+  internalCallerGuard,
+  internalJsonBody,
+  pairingCreateLimiter,
+  async (req, res) => {
+    if (!isInternalCaller(req)) {
+      return res.status(401).json({ error: 'Unauthorized' });
+    }
+
+    const correlationId = (req as Request & { correlationId?: string }).correlationId;
+    const parseResult = pairingRequestSchema.safeParse(req.body ?? {});
+
+    if (!parseResult.success) {
+      logger.warn(
+        { correlationId, error: z.treeifyError(parseResult.error) },
+        'Invalid pairing request',
+      );
+      metrics.recordError('invalid_pairing_request');
+      return res.status(400).json({ error: z.treeifyError(parseResult.error) });
+    }
+
+    const { ttlSeconds = DEFAULT_TTL_SECONDS, metadata, device, initiator } = parseResult.data;
+
+    if (device && device.role !== initiator) {
+      return res.status(400).json({ error: 'initiator_device_mismatch' });
+    }
+
+    const accountId = pairingAccountId(metadata);
+    if (!accountId) {
+      logger.warn({ correlationId }, 'Pairing request names no account');
+      metrics.recordError('pairing_without_account');
+      return res.status(400).json({ error: 'account_required' });
+    }
+
+    logger.info({ correlationId, ttlSeconds }, 'Creating pairing session');
+
+    const credential = freshPairCredential(device?.id ?? null);
+    const result = await insertSessionWithRetry(
+      ttlSeconds,
+      withPairCredential(
+        device ? withPairingDevice(metadata, device.role, device.id) : metadata,
+        initiator,
+        credential,
+      ),
+    );
+
+    if ('error' in result) {
+      logger.error({ correlationId, error: result.error }, 'Failed to create pairing session');
+      metrics.recordPairingRequest(false);
+      return res.status(500).json({ error: result.error });
+    }
+
+    if (device) connectionManager.reinstateDevice(device.id);
+
+    const { code, createdAt, expiresAt } = result;
+
+    logger.info({ correlationId, code, expiresAt }, 'Pairing session created');
+    metrics.recordPairingRequest(true);
+
+    const initiatorPairToken = issuePairToken(code, initiator, createdAt, accountId, credential);
+
+    return res.json({
+      code,
+      expiresAt,
+      expiresIn: ttlSeconds,
+      httpUrl: publicHttpUrl,
+      wsUrl: publicWsUrl,
+      qrData: buildQrPayload(code),
+      signaling: {
+        httpUrl: publicHttpUrl,
+        wsUrl: publicWsUrl,
+      },
+      pairTokens: { [initiator]: initiatorPairToken },
+    });
+  },
+);
+
+app.get('/pairings/:code', internalCallerGuard, pairingLookupLimiter, async (req, res) => {
+  if (!PUBLIC_PAIRING_LOOKUP && !isInternalCaller(req)) {
     return res.status(401).json({ error: 'Unauthorized' });
   }
 
-  const correlationId = (req as Request & { correlationId?: string }).correlationId;
-  const parseResult = pairingRequestSchema.safeParse(req.body ?? {});
-
-  if (!parseResult.success) {
-    logger.warn(
-      { correlationId, error: z.treeifyError(parseResult.error) },
-      'Invalid pairing request',
-    );
-    metrics.recordError('invalid_pairing_request');
-    return res.status(400).json({ error: z.treeifyError(parseResult.error) });
-  }
-
-  const { ttlSeconds = DEFAULT_TTL_SECONDS, metadata, device, initiator } = parseResult.data;
-
-  if (device && device.role !== initiator) {
-    return res.status(400).json({ error: 'initiator_device_mismatch' });
-  }
-
-  const accountId = pairingAccountId(metadata);
-  if (!accountId) {
-    logger.warn({ correlationId }, 'Pairing request names no account');
-    metrics.recordError('pairing_without_account');
-    return res.status(400).json({ error: 'account_required' });
-  }
-
-  logger.info({ correlationId, ttlSeconds }, 'Creating pairing session');
-
-  const credential = freshPairCredential(device?.id ?? null);
-  const result = await insertSessionWithRetry(
-    ttlSeconds,
-    withPairCredential(
-      device ? withPairingDevice(metadata, device.role, device.id) : metadata,
-      initiator,
-      credential,
-    ),
-  );
-
-  if ('error' in result) {
-    logger.error({ correlationId, error: result.error }, 'Failed to create pairing session');
-    metrics.recordPairingRequest(false);
-    return res.status(500).json({ error: result.error });
-  }
-
-  if (device) connectionManager.reinstateDevice(device.id);
-
-  const { code, createdAt, expiresAt } = result;
-
-  logger.info({ correlationId, code, expiresAt }, 'Pairing session created');
-  metrics.recordPairingRequest(true);
-
-  const initiatorPairToken = issuePairToken(code, initiator, createdAt, accountId, credential);
-
-  return res.json({
-    code,
-    expiresAt,
-    expiresIn: ttlSeconds,
-    httpUrl: publicHttpUrl,
-    wsUrl: publicWsUrl,
-    qrData: buildQrPayload(code),
-    signaling: {
-      httpUrl: publicHttpUrl,
-      wsUrl: publicWsUrl,
-    },
-    pairTokens: { [initiator]: initiatorPairToken },
-  });
-});
-
-app.get('/pairings/:code', pairingLookupLimiter, async (req, res) => {
   const generic404 = { error: 'pairing_not_found' };
   const rawCode = req.params['code'];
   if (!rawCode) {
@@ -817,127 +923,135 @@ app.get('/pairings/:code', pairingLookupLimiter, async (req, res) => {
 // Minting a pair token is minting the right to take part in someone's pairing,
 // so the caller states which account it has authenticated and must be the one
 // the session was created for. A code alone is not a credential.
-app.post('/pairings/:code/claim', pairingClaimLimiter, async (req, res) => {
-  if (!isInternalCaller(req)) {
-    return res.status(401).json({ error: 'Unauthorized' });
-  }
-
-  const generic404 = { error: 'pairing_not_found' };
-  const parsedBody = manualPairingClaimSchema.safeParse(req.body ?? {});
-  const codeValidation = pairingCodeSchema.safeParse(req.params['code']);
-  if (!parsedBody.success || !codeValidation.success) {
-    return res.status(404).json(generic404);
-  }
-
-  const code = codeValidation.data;
-  const { data: sessionData, error: lookupError } = await getSessionByCode(code);
-  if (lookupError) {
-    logger.error({ code, error: lookupError }, 'Pairing claim lookup failed on the store');
-    metrics.recordError('db_unavailable');
-    return res.status(503).json({ error: 'persistence_unavailable' });
-  }
-  if (!sessionData || sessionData.expires_at <= Date.now()) {
-    return res.status(404).json(generic404);
-  }
-
-  const claim = authorizePairTokenClaim(sessionData.metadata, parsedBody.data.accountId);
-  if (!claim.ok) {
-    logger.warn(
-      { code, role: parsedBody.data.role, reason: claim.reason },
-      'Pairing claim refused',
-    );
-    metrics.recordError('pairing_account_mismatch');
-    return res.status(403).json({ error: claim.reason });
-  }
-
-  const releaseAdmission = admitCredentialMutation(code, parsedBody.data.role);
-  if (!releaseAdmission) return res.status(409).json({ error: 'pairing_role_in_use' });
-  try {
-    const activeSession = activeSessions.get(code);
-    if (activeSession?.participants.mobile) {
-      return res.status(409).json({ error: 'pairing_role_in_use' });
+app.post(
+  '/pairings/:code/claim',
+  internalCallerGuard,
+  internalJsonBody,
+  pairingClaimLimiter,
+  async (req, res) => {
+    if (!isInternalCaller(req)) {
+      return res.status(401).json({ error: 'Unauthorized' });
     }
 
-    const deviceId = parsedBody.data.deviceId ?? null;
-    const heldBy = pairingDeviceId(sessionData.metadata, 'mobile');
-    if (heldBy !== null && heldBy !== deviceId) {
-      return res.status(409).json({ error: 'pairing_role_in_use' });
+    const generic404 = { error: 'pairing_not_found' };
+    const parsedBody = manualPairingClaimSchema.safeParse(req.body ?? {});
+    const codeValidation = pairingCodeSchema.safeParse(req.params['code']);
+    if (!parsedBody.success || !codeValidation.success) {
+      return res.status(404).json(generic404);
     }
-    const previous = pairCredential(sessionData.metadata, 'mobile');
-    if (
-      previous !== null &&
-      (heldBy === null || deviceId === null || previous.deviceId !== deviceId)
-    ) {
-      return res.status(409).json({ error: 'pairing_role_in_use' });
-    }
-    if (
-      pairingDeviceIds(sessionData.metadata).some((id) => connectionManager.isDeviceRevoked(id)) ||
-      (deviceId !== null && connectionManager.isDeviceRevoked(deviceId))
-    ) {
-      return res.status(403).json({ error: 'device_revoked' });
-    }
-    return await trackCredentialClaim(
-      code,
-      [...pairingDeviceIds(sessionData.metadata), ...(deviceId === null ? [] : [deviceId])],
-      async (state) => {
-        const credential = freshPairCredential(deviceId);
-        invalidatePairingSnapshot(code);
-        const rotated = await rotatePairCredential(
-          sessionData,
-          'mobile',
-          claim.accountId,
-          previous,
-          credential,
-          deviceId,
-        );
-        if (rotated.error) return res.status(503).json({ error: 'persistence_unavailable' });
-        if (!rotated.data) return res.status(409).json({ error: 'pairing_role_in_use' });
-        const live = activeSessions.get(code);
-        if (
-          !state.valid ||
-          pendingDeletions.has(code) ||
-          sessionData.expires_at <= Date.now() ||
-          (activeSession !== undefined && live !== activeSession)
-        ) {
-          return res.status(404).json(generic404);
-        }
-        if (live?.participants.mobile)
-          return res.status(409).json({ error: 'pairing_role_in_use' });
-        if (
-          pairingDeviceIds(rotated.data.metadata).some((id) =>
-            connectionManager.isDeviceRevoked(id),
-          )
-        ) {
-          return res.status(403).json({ error: 'device_revoked' });
-        }
-        if (live) {
-          delete live.previousCredentials.mobile;
-          live.metadata = withPairCredential(live.metadata, 'mobile', credential);
-          if (deviceId !== null)
-            live.metadata = withPairingDevice(live.metadata, 'mobile', deviceId);
-        }
 
-        return res.json({
-          code,
-          role: parsedBody.data.role,
-          pairToken: issuePairToken(
-            code,
-            parsedBody.data.role,
-            sessionData.created_at,
+    const code = codeValidation.data;
+    const { data: sessionData, error: lookupError } = await getSessionByCode(code);
+    if (lookupError) {
+      logger.error({ code, error: lookupError }, 'Pairing claim lookup failed on the store');
+      metrics.recordError('db_unavailable');
+      return res.status(503).json({ error: 'persistence_unavailable' });
+    }
+    if (!sessionData || sessionData.expires_at <= Date.now()) {
+      return res.status(404).json(generic404);
+    }
+
+    const claim = authorizePairTokenClaim(sessionData.metadata, parsedBody.data.accountId);
+    if (!claim.ok) {
+      logger.warn(
+        { code, role: parsedBody.data.role, reason: claim.reason },
+        'Pairing claim refused',
+      );
+      metrics.recordError('pairing_account_mismatch');
+      return res.status(403).json({ error: claim.reason });
+    }
+
+    const releaseAdmission = admitCredentialMutation(code, parsedBody.data.role);
+    if (!releaseAdmission) return res.status(409).json({ error: 'pairing_role_in_use' });
+    try {
+      const activeSession = activeSessions.get(code);
+      if (activeSession?.participants.mobile) {
+        return res.status(409).json({ error: 'pairing_role_in_use' });
+      }
+
+      const deviceId = parsedBody.data.deviceId ?? null;
+      const heldBy = pairingDeviceId(sessionData.metadata, 'mobile');
+      if (heldBy !== null && heldBy !== deviceId) {
+        return res.status(409).json({ error: 'pairing_role_in_use' });
+      }
+      const previous = pairCredential(sessionData.metadata, 'mobile');
+      if (
+        previous !== null &&
+        (heldBy === null || deviceId === null || previous.deviceId !== deviceId)
+      ) {
+        return res.status(409).json({ error: 'pairing_role_in_use' });
+      }
+      if (
+        pairingDeviceIds(sessionData.metadata).some((id) =>
+          connectionManager.isDeviceRevoked(id),
+        ) ||
+        (deviceId !== null && connectionManager.isDeviceRevoked(deviceId))
+      ) {
+        return res.status(403).json({ error: 'device_revoked' });
+      }
+      return await trackCredentialClaim(
+        code,
+        [...pairingDeviceIds(sessionData.metadata), ...(deviceId === null ? [] : [deviceId])],
+        async (state) => {
+          const credential = freshPairCredential(deviceId);
+          invalidatePairingSnapshot(code);
+          const rotated = await rotatePairCredential(
+            sessionData,
+            'mobile',
             claim.accountId,
+            previous,
             credential,
-          ),
-          expiresAt: sessionData.expires_at,
-          wsUrl: publicWsUrl,
-        });
-      },
-    );
-  } finally {
-    releaseAdmission();
-  }
-});
+            deviceId,
+          );
+          if (rotated.error) return res.status(503).json({ error: 'persistence_unavailable' });
+          if (!rotated.data) return res.status(409).json({ error: 'pairing_role_in_use' });
+          const live = activeSessions.get(code);
+          if (
+            !state.valid ||
+            pendingDeletions.has(code) ||
+            sessionData.expires_at <= Date.now() ||
+            (activeSession !== undefined && live !== activeSession)
+          ) {
+            return res.status(404).json(generic404);
+          }
+          if (live?.participants.mobile)
+            return res.status(409).json({ error: 'pairing_role_in_use' });
+          if (
+            pairingDeviceIds(rotated.data.metadata).some((id) =>
+              connectionManager.isDeviceRevoked(id),
+            )
+          ) {
+            return res.status(403).json({ error: 'device_revoked' });
+          }
+          if (live) {
+            delete live.previousCredentials.mobile;
+            live.metadata = withPairCredential(live.metadata, 'mobile', credential);
+            if (deviceId !== null)
+              live.metadata = withPairingDevice(live.metadata, 'mobile', deviceId);
+          }
 
-app.delete('/pairings/:code', pairingDeleteLimiter, async (req, res) => {
+          return res.json({
+            code,
+            role: parsedBody.data.role,
+            pairToken: issuePairToken(
+              code,
+              parsedBody.data.role,
+              sessionData.created_at,
+              claim.accountId,
+              credential,
+            ),
+            expiresAt: sessionData.expires_at,
+            wsUrl: publicWsUrl,
+          });
+        },
+      );
+    } finally {
+      releaseAdmission();
+    }
+  },
+);
+
+app.delete('/pairings/:code', internalCallerGuard, pairingDeleteLimiter, async (req, res) => {
   if (!isInternalCaller(req)) {
     return res.status(401).json({ error: 'Unauthorized' });
   }
@@ -965,51 +1079,57 @@ app.delete('/pairings/:code', pairingDeleteLimiter, async (req, res) => {
   return res.json({ success: true });
 });
 
-app.post('/devices/:deviceId/revoke', deviceRevokeLimiter, async (req, res) => {
-  if (!isInternalCaller(req)) {
-    return res.status(401).json({ error: 'Unauthorized' });
-  }
-
-  const deviceValidation = deviceIdSchema.safeParse(req.params['deviceId']);
-  const bodyValidation = deviceRevocationSchema.safeParse(req.body ?? {});
-  if (!deviceValidation.success || !bodyValidation.success) {
-    return res.status(400).json({ error: 'invalid_revocation' });
-  }
-
-  const deviceId = deviceValidation.data;
-  const reason = bodyValidation.data.reason ?? DEVICE_REVOKED_REASON;
-  const closed = connectionManager.revokeDevice(deviceId, reason);
-  const endedCodes = new Set(endPairingsNamingDevice(deviceId));
-  for (const pending of pendingRehydrations.values()) {
-    pending.state.valid = false;
-    pending.state.revoking = true;
-  }
-
-  for (const claims of pendingCredentialClaims.values()) {
-    for (const state of claims) {
-      if (state.deviceIds.includes(deviceId)) state.valid = false;
+app.post(
+  '/devices/:deviceId/revoke',
+  internalCallerGuard,
+  internalJsonBody,
+  deviceRevokeLimiter,
+  async (req, res) => {
+    if (!isInternalCaller(req)) {
+      return res.status(401).json({ error: 'Unauthorized' });
     }
-  }
-  const { data: deletedCodes, error } = await deleteSessionsForDevice(deviceId);
-  if (error) {
-    logger.error({ deviceId, error }, 'Failed to delete the pairings of a revoked device');
-    return res.status(500).json({ error: 'db_delete_error', closed });
-  }
-  for (const code of deletedCodes ?? []) {
-    for (const state of pendingCredentialClaims.get(code) ?? []) state.valid = false;
-    const pending = pendingRehydrations.get(code);
-    if (pending) {
+
+    const deviceValidation = deviceIdSchema.safeParse(req.params['deviceId']);
+    const bodyValidation = deviceRevocationSchema.safeParse(req.body ?? {});
+    if (!deviceValidation.success || !bodyValidation.success) {
+      return res.status(400).json({ error: 'invalid_revocation' });
+    }
+
+    const deviceId = deviceValidation.data;
+    const reason = bodyValidation.data.reason ?? DEVICE_REVOKED_REASON;
+    const closed = connectionManager.revokeDevice(deviceId, reason);
+    const endedCodes = new Set(endPairingsNamingDevice(deviceId));
+    for (const pending of pendingRehydrations.values()) {
       pending.state.valid = false;
-      pending.state.revoking = false;
+      pending.state.revoking = true;
     }
-    const active = activeSessions.get(code);
-    if (active) endPairing(active);
-    endedCodes.add(code);
-  }
 
-  logger.info({ deviceId, reason, closed, pairingsEnded: endedCodes.size }, 'Device revoked');
-  return res.json({ closed, pairingsEnded: endedCodes.size });
-});
+    for (const claims of pendingCredentialClaims.values()) {
+      for (const state of claims) {
+        if (state.deviceIds.includes(deviceId)) state.valid = false;
+      }
+    }
+    const { data: deletedCodes, error } = await deleteSessionsForDevice(deviceId);
+    if (error) {
+      logger.error({ deviceId, error }, 'Failed to delete the pairings of a revoked device');
+      return res.status(500).json({ error: 'db_delete_error', closed });
+    }
+    for (const code of deletedCodes ?? []) {
+      for (const state of pendingCredentialClaims.get(code) ?? []) state.valid = false;
+      const pending = pendingRehydrations.get(code);
+      if (pending) {
+        pending.state.valid = false;
+        pending.state.revoking = false;
+      }
+      const active = activeSessions.get(code);
+      if (active) endPairing(active);
+      endedCodes.add(code);
+    }
+
+    logger.info({ deviceId, reason, closed, pairingsEnded: endedCodes.size }, 'Device revoked');
+    return res.json({ closed, pairingsEnded: endedCodes.size });
+  },
+);
 
 app.use((_req: Request, res: Response) => {
   res.status(404).json({ error: 'NOT_FOUND', message: 'Route not found' });
@@ -1068,8 +1188,8 @@ wss.on('connection', (socket, request) => {
     return;
   }
 
-  const resolvedIp = resolveClientIp(request);
-  if (resolvedIp === null) {
+  const resolvedKey = resolveClientKey(request);
+  if (resolvedKey === null) {
     logger.warn(
       { forwardedEntries: forwardedChain(request).length, hops: resolveTrustedProxyHops() },
       'WebSocket connection refused: no trusted proxy recorded the client address',
@@ -1078,7 +1198,18 @@ wss.on('connection', (socket, request) => {
     socket.close(1008, 'client_address_unknown');
     return;
   }
-  const ip = resolvedIp;
+  const ip = resolvedKey;
+
+  const originRefusal = foreignOriginRefusal(request.headers['origin'], allowedOrigins);
+  if (originRefusal !== null) {
+    logger.warn(
+      { ip, origin: request.headers['origin'], reason: originRefusal },
+      'WebSocket connection rejected by origin policy',
+    );
+    metrics.recordError('ws_origin_rejected');
+    socket.close(1008, originRefusal);
+    return;
+  }
 
   const blacklistStatus = wsRateLimiter.isBlacklisted(ip);
   if (blacklistStatus.blacklisted) {
@@ -1092,6 +1223,13 @@ wss.on('connection', (socket, request) => {
       }),
     );
     socket.close(1008, 'ip_blacklisted');
+    return;
+  }
+
+  if (!connectionManager.hasCapacity()) {
+    logger.warn({ ip }, 'Connection refused: the relay is at its connection limit');
+    metrics.recordError('server_at_capacity');
+    refuseRetryably(socket);
     return;
   }
 
@@ -1116,6 +1254,22 @@ wss.on('connection', (socket, request) => {
     allowedOrigins,
     internalSecretExpected: SIGNALING_SECRET,
   });
+  const presentedWsSecret = request.headers['x-signaling-internal-secret'];
+  if (
+    !handshake.allowed &&
+    handshake.reason === 'origin_required' &&
+    typeof presentedWsSecret === 'string' &&
+    presentedWsSecret.length > 0
+  ) {
+    const lockout = internalLockout.status(ip);
+    internalLockout.recordFailure(ip);
+    if (lockout.locked) {
+      logger.warn({ ip }, 'WebSocket connection refused: too many wrong internal secrets');
+      metrics.recordError('ws_internal_secret_locked');
+      socket.close(1008, 'too_many_auth_failures');
+      return;
+    }
+  }
   if (!handshake.allowed) {
     logger.warn(
       { ip, origin: request.headers['origin'], reason: handshake.reason },
@@ -1135,6 +1289,22 @@ wss.on('connection', (socket, request) => {
   }
 
   connectionManager.addConnection(socket, ip, correlationId);
+
+  // Pongs and stray frames keep a socket alive without ever naming a pairing,
+  // so a socket must be registered, or registering, once the deadline passes.
+  let registerDeadlinePassed = false;
+  const closeIfUnregistered = (): void => {
+    if (!registerDeadlinePassed || clients.has(socket) || registeringClients.has(socket)) return;
+    if (socket.readyState !== WebSocket.OPEN) return;
+    logger.debug({ correlationId }, 'Closing a socket that never registered');
+    metrics.recordError('register_deadline_missed');
+    socket.send(JSON.stringify({ type: 'error', error: 'registration_required' }));
+    socket.close(1008, 'register_timeout');
+  };
+  const registerDeadline = setTimeout(() => {
+    registerDeadlinePassed = true;
+    closeIfUnregistered();
+  }, WS_REGISTER_DEADLINE_MS);
 
   const connectionSpan = startSpan(
     'ws.connection',
@@ -1264,7 +1434,10 @@ wss.on('connection', (socket, request) => {
           metrics.recordError('register_failed');
           refuseRetryably(socket);
         })
-        .finally(() => registeringClients.delete(socket));
+        .finally(() => {
+          registeringClients.delete(socket);
+          closeIfUnregistered();
+        });
       return;
     }
 
@@ -1312,23 +1485,21 @@ wss.on('connection', (socket, request) => {
     }
   });
 
-  socket.on('close', (code, reasonBuffer) => {
+  // The close event's code and reason are the peer's, even when the server
+  // closed first, so neither may name a metric or a map key as sent.
+  socket.on('close', (code) => {
+    clearTimeout(registerDeadline);
     if (resumeTimer !== null) {
       clearTimeout(resumeTimer);
       resumeTimer = null;
     }
-    const closeReason = reasonBuffer.toString() || 'client_disconnect';
-    connectionManager.removeConnection(socket, {
-      trigger: 'socket_close',
-      closeCode: code,
-      closeReason,
-    });
-    logger.debug({ correlationId, closeCode: code, closeReason }, 'WebSocket connection closed');
+    connectionManager.removeConnection(socket, { trigger: 'socket_close', closeCode: code });
+    logger.debug({ correlationId, closeCode: code }, 'WebSocket connection closed');
     metrics.recordMessage('disconnection');
     if (code !== NORMAL_WS_CLOSE_CODE) {
-      metrics.recordError(`ws_close_${code}`);
+      metrics.recordError(`ws_close_${closeCodeBucket(code)}`);
     }
-    connectionSpan.setAttributes({ 'ws.close.code': code, 'ws.close.reason': closeReason });
+    connectionSpan.setAttributes({ 'ws.close.code': code });
     connectionSpan.end(code === NORMAL_WS_CLOSE_CODE ? 'ok' : 'error');
 
     const client = clients.get(socket);
@@ -1395,6 +1566,7 @@ const cleanupInterval = setInterval(() => {
   }
 
   cleanupAuthFailures();
+  internalLockout.cleanup();
   void endPairingsDeletedElsewhere();
   recheckLiveStanding(now);
   saveUnsavedExpiries();
@@ -1555,23 +1727,6 @@ async function handleRegister(
   message: RegisterMessage,
   correlationId: string,
 ): Promise<void> {
-  const releaseAdmission = admitCredentialMutation(message.code, message.role);
-  if (!releaseAdmission) {
-    refuseRetryably(socket);
-    return;
-  }
-  try {
-    await registerWithCredential(socket, message, correlationId);
-  } finally {
-    releaseAdmission();
-  }
-}
-
-async function registerWithCredential(
-  socket: WebSocket,
-  message: RegisterMessage,
-  correlationId: string,
-): Promise<void> {
   metrics.recordMessage('register');
 
   let session = activeSessions.get(message.code);
@@ -1647,6 +1802,27 @@ async function registerWithCredential(
     return;
   }
 
+  // Taken in the tick the token verified, so a register without a valid token
+  // never holds the slot a claim or the legitimate peer needs.
+  const releaseAdmission = admitCredentialMutation(message.code, message.role);
+  if (!releaseAdmission) {
+    refuseRetryably(socket);
+    return;
+  }
+  try {
+    await registerWithCredential(socket, message, session, presentedCurrent, correlationId);
+  } finally {
+    releaseAdmission();
+  }
+}
+
+async function registerWithCredential(
+  socket: WebSocket,
+  message: RegisterMessage,
+  session: Session,
+  presentedCurrent: boolean,
+  correlationId: string,
+): Promise<void> {
   const deviceId = pairingDeviceId(session.metadata, message.role);
   if (deviceId !== null && !connectionManager.bindDevice(socket, deviceId)) {
     if (connectionManager.isDeviceRevoked(deviceId)) {

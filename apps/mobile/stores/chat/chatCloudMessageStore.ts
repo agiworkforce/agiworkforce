@@ -323,7 +323,7 @@ export const useChatCloudMessageStore = create<CloudMessageState>()(
       skipHydration: true,
       merge: (persistedState, currentState) => {
         invalidateAllCloudHistoryLoads();
-        const persisted = persistedState as Partial<CloudMessageState>;
+        const persisted = (persistedState ?? {}) as Partial<CloudMessageState>;
         const messages = storableMessageMap(persisted.messages);
         return { ...currentState, ...persisted, ...(messages ? { messages } : {}) };
       },

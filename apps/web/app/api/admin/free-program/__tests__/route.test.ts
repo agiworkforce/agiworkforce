@@ -1,4 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+type ImportedModuleType0 = typeof import('@/lib/api-auth');
+type ImportedModuleType1 = typeof import('@/lib/server/staff-access');
 import { NextRequest } from 'next/server';
 
 vi.mock('server-only', () => ({}));
@@ -16,20 +18,26 @@ vi.mock('@/lib/csrf', async (importOriginal) => ({
 }));
 
 const mocks = vi.hoisted(() => ({
-  requirePlatformAdmin: vi.fn(),
+  logSecurityEvent: vi.fn(async (..._args: unknown[]) => undefined),
   recordAuditEvent: vi.fn(async (..._args: unknown[]) => undefined),
   query: vi.fn(),
   execute: vi.fn(async (..._args: unknown[]) => 1),
   lastChanges: vi.fn(async (..._args: unknown[]) => new Map()),
 }));
 
-vi.mock('@/lib/auth-guards', async (importOriginal) => ({
-  ...(await importOriginal<Record<string, unknown>>()),
-  requirePlatformAdmin: (...args: unknown[]) => mocks.requirePlatformAdmin(...args),
+vi.mock('@/lib/api-auth', async (importOriginal) => ({
+  ...(await importOriginal<ImportedModuleType0>()),
+  getClerkAuthUser: vi.fn(),
+  assertAccountActive: vi.fn(async () => undefined),
+}));
+vi.mock('@/lib/server/staff-access', async (importOriginal) => ({
+  ...(await importOriginal<ImportedModuleType1>()),
+  resolveStaffContext: vi.fn(),
 }));
 vi.mock('@/lib/security-audit', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   recordAuditEvent: (...args: unknown[]) => mocks.recordAuditEvent(...args),
+  logSecurityEvent: (...args: unknown[]) => mocks.logSecurityEvent(...args),
   logRateLimitExceeded: vi.fn(async () => undefined),
   BLOCK_APPEAL_PATH: '/support',
 }));
@@ -42,7 +50,14 @@ vi.mock('@/lib/server/audit-last-change', async (importOriginal) => ({
   readLastAuditedChanges: (...args: unknown[]) => mocks.lastChanges(...args),
 }));
 
-import { createError } from '@/lib/errors';
+import {
+  actAs,
+  capabilityOf,
+  expectCapabilityGate,
+  stepUpHeaders,
+  userIdOf,
+  type ActorName,
+} from '../../__tests__/staff-actors';
 import { providerLabels } from '@agiworkforce/types';
 import { FREE_PROGRAM_PAUSE_PHRASE } from '@/features/admin/lib/operator-actions';
 import { GET, POST } from '../route';
@@ -57,23 +72,27 @@ const ROW = {
   cohort_members: '3',
 };
 
-function post(body: unknown): NextRequest {
+function post(body: unknown, options: { actor?: ActorName; proof?: boolean } = {}): NextRequest {
+  const { actor = 'ceo', proof = true } = options;
   return new NextRequest('http://localhost:3000/api/admin/free-program', {
     method: 'POST',
-    headers: { 'content-type': 'application/json' },
+    headers: {
+      'content-type': 'application/json',
+      ...(proof ? stepUpHeaders(actor, 'admin.plan_or_pricing_access', 'free_program') : {}),
+    },
     body: JSON.stringify(body),
   });
 }
 
 beforeEach(() => {
   vi.clearAllMocks();
-  mocks.requirePlatformAdmin.mockResolvedValue({ userId: 'operator_1' });
+  actAs('ceo');
   mocks.query.mockResolvedValue([ROW]);
 });
 
 describe('Free program admin route', () => {
   it('answers not found to anyone who is not a platform operator', async () => {
-    mocks.requirePlatformAdmin.mockRejectedValue(createError.notFound('Not found.'));
+    actAs('nobody');
     const response = await GET(new NextRequest('http://localhost:3000/api/admin/free-program'));
     expect(response.status).toBe(404);
     expect(mocks.query).not.toHaveBeenCalled();
@@ -126,7 +145,7 @@ describe('Free program admin route', () => {
     expect(params).toEqual([false]);
     expect(mocks.recordAuditEvent).toHaveBeenCalledWith(
       expect.objectContaining({
-        userId: 'operator_1',
+        userId: userIdOf('ceo'),
         eventType: 'admin_policy_changed',
         detail: expect.objectContaining({
           resourceId: 'free_program',
@@ -179,5 +198,86 @@ describe('Free program admin route', () => {
     expect(mocks.recordAuditEvent).toHaveBeenCalledWith(
       expect.objectContaining({ detail: expect.objectContaining({ status: 'rolled_back' }) }),
     );
+  });
+});
+
+describe('Free program admin route by staff role', () => {
+  const PAUSE = {
+    action: 'set',
+    settings: { cohortEnabled: false },
+    confirm: FREE_PROGRAM_PAUSE_PHRASE,
+  };
+
+  it('opens for the CEO and Finance and 404s for everyone else', async () => {
+    await expectCapabilityGate(capabilityOf('GET', 'admin/free-program'), () =>
+      GET(new NextRequest('http://localhost:3000/api/admin/free-program')),
+    );
+    await expectCapabilityGate(capabilityOf('POST', 'admin/free-program'), () =>
+      POST(post({ bad: true }, { proof: false })),
+    );
+  });
+
+  it("lets Finance read the programme but not change it: those controls are the CEO's", async () => {
+    mocks.query.mockResolvedValue([ROW]);
+    actAs('finance');
+    expect(
+      (await GET(new NextRequest('http://localhost:3000/api/admin/free-program'))).status,
+    ).toBe(200);
+
+    const response = await POST(post(PAUSE, { actor: 'finance' }));
+
+    expect(response.status).toBe(404);
+    expect(mocks.execute).not.toHaveBeenCalled();
+    expect(mocks.logSecurityEvent).not.toHaveBeenCalled();
+  });
+
+  it('lets the CEO change the programme and records the role, before and after', async () => {
+    mocks.query
+      .mockResolvedValueOnce([ROW])
+      .mockResolvedValueOnce([ROW])
+      .mockResolvedValue([{ ...ROW, cohort_enabled: false }]);
+
+    const response = await POST(post(PAUSE));
+
+    expect(response.status).toBe(200);
+    expect(mocks.logSecurityEvent).toHaveBeenCalledWith(
+      expect.objectContaining({
+        userId: userIdOf('ceo'),
+        details: expect.objectContaining({
+          action: 'free_program_set',
+          actorRole: 'platform_admin',
+          target: 'free_program',
+          before: ['cohortEnabled=true'],
+          after: ['cohortEnabled=false'],
+        }),
+      }),
+      { required: true },
+    );
+  });
+
+  it('keeps Support, Finance, Operations, Engineering and the Analyst out, and writes nothing', async () => {
+    for (const actor of ['support', 'finance', 'operations', 'engineering', 'analyst'] as const) {
+      actAs(actor);
+      expect((await POST(post(PAUSE, { actor }))).status, actor).toBe(404);
+    }
+    expect(mocks.execute).not.toHaveBeenCalled();
+  });
+
+  it('refuses a change without a fresh proof, and a proof for another target', async () => {
+    const bare = await POST(post(PAUSE, { proof: false }));
+    expect(bare.status).toBe(403);
+    expect(await bare.json()).toMatchObject({ error: { code: 'STEP_UP_REQUIRED' } });
+
+    const wrong = new NextRequest('http://localhost:3000/api/admin/free-program', {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        ...stepUpHeaders('ceo', 'admin.plan_or_pricing_access', 'upgrade_access'),
+      },
+      body: JSON.stringify(PAUSE),
+    });
+    expect((await POST(wrong)).status).toBe(403);
+    expect(mocks.execute).not.toHaveBeenCalled();
+    expect(mocks.logSecurityEvent).not.toHaveBeenCalled();
   });
 });

@@ -7,6 +7,7 @@ import { logger } from '@/lib/logger';
 import { getUserScopedDb } from '@/lib/server/rls-db';
 import { handleCorsPreflightRequest, withCorsRoute } from '@/lib/cors';
 import { memoryCommandSource, runMemoryCommand } from '@/lib/services/memory-commands';
+import { loadProjectMemoryScope } from '@/lib/services/managed-memory-context-service';
 import {
   readManagedMemoryCommandRequest,
   type ManagedMemoryCommandResponse,
@@ -23,6 +24,8 @@ async function handleMemoryCommand(request: NextRequest): Promise<Response> {
   const rateLimitResponse = await withRateLimit(request, 'chat-conversation');
   if (rateLimitResponse) return rateLimitResponse;
 
+  const { db, userId, organizationId } = await getUserScopedDb(request);
+
   let rawBody: unknown;
   try {
     rawBody = await request.json();
@@ -35,14 +38,13 @@ async function handleMemoryCommand(request: NextRequest): Promise<Response> {
     throw createError.validation(parsed.message, { field: parsed.field });
   }
 
-  const { db, userId, organizationId } = await getUserScopedDb(request);
-
   // Read from the conversation, never from the caller: a client that omitted
-  // the flag must not be able to turn a temporary chat into a durable memory.
+  // the flag must not be able to turn a temporary chat into a durable memory,
+  // and a client's projectId must not move a fact out of the chat's project.
   const conversationId = parsed.request.conversationId ?? null;
   const [conversation] = conversationId
-    ? await db.query<{ is_temporary: boolean }>(
-        `select is_temporary from web_conversations where id = $1::uuid and user_id = $2 and deleted_at is null limit 1`,
+    ? await db.query<{ is_temporary: boolean; project_id: string | null }>(
+        `select is_temporary, project_id::text as project_id from web_conversations where id = $1::uuid and user_id = $2 and deleted_at is null limit 1`,
         [conversationId, userId],
       )
     : [];
@@ -50,12 +52,22 @@ async function handleMemoryCommand(request: NextRequest): Promise<Response> {
     ? await conversationHealthSpaceId(db, userId, conversationId)
     : null;
 
+  // The conversation's own project wins. With no conversation row to read (a
+  // chat that is not saved yet), the caller's projectId counts only when the
+  // person owns that project.
+  const projectId =
+    healthSpaceId ??
+    (conversation
+      ? conversation.project_id
+      : (await loadProjectMemoryScope(db, { userId, projectId: parsed.request.projectId ?? null }))
+          .projectId);
+
   const result = await runMemoryCommand(
     db,
     {
       userId,
       organizationId,
-      projectId: healthSpaceId ?? parsed.request.projectId ?? null,
+      projectId,
       conversationId,
       temporaryChat: conversation?.is_temporary === true,
       source: memoryCommandSource(readSurfaceHint(request)),

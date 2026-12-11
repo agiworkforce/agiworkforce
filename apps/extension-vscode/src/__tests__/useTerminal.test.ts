@@ -166,6 +166,10 @@ describe('the Use terminal setting', () => {
     expect(vscode.window.createTerminal).toHaveBeenCalledWith({
       name: 'AGI',
       cwd: vscode.Uri.file('/repo'),
+      env: {
+        AGIWORKFORCE_API_BASE: 'https://agiworkforce.com',
+        AGI_AUTH_BASE: 'https://agiworkforce.com/api',
+      },
     });
   });
 

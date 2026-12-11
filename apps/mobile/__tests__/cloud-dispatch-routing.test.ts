@@ -1,7 +1,7 @@
 jest.mock('@/src/features/billing/nativePurchaseAvailability', () => ({
   NATIVE_PURCHASES_AVAILABLE: true,
 }));
-import { resolveAutoRoute } from '@agiworkforce/routing';
+import { describeUnavailableAutoRoute, resolveAutoRoute } from '@agiworkforce/routing';
 import {
   getAutoRoutingProfiles,
   getDefaultModelFor,
@@ -10,10 +10,7 @@ import {
   getModelsForTierAndSurface,
   getProviderOfferings,
 } from '@agiworkforce/types';
-import {
-  cloudDispatchUnavailableMessage,
-  resolveMobileCloudDispatch,
-} from '../src/features/chat/utils/cloudDispatchRouting';
+import { resolveMobileCloudDispatch } from '../src/features/chat/utils/cloudDispatchRouting';
 import { getModelListForCloudAccess } from '../src/features/model-picker/service';
 
 describe('Mobile Managed Cloud dispatch routing', () => {
@@ -85,22 +82,22 @@ describe('Mobile Managed Cloud dispatch routing', () => {
     }
 
     const diagnostic = 'internal provider route and credential details';
-    const message = cloudDispatchUnavailableMessage({ ...decision, reasons: [diagnostic] });
-    expect(message).toContain('Choose another AGI Cloud model');
+    const message = describeUnavailableAutoRoute({ ...decision, reasons: [diagnostic] });
+    expect(message).toContain('Choose another model');
     expect(message).not.toContain(diagnostic);
     expect(
-      cloudDispatchUnavailableMessage({
+      describeUnavailableAutoRoute({
         ...decision,
         code: 'no_eligible_route',
         reasons: [diagnostic],
       }),
     ).not.toContain(diagnostic);
-    const regional = cloudDispatchUnavailableMessage({
+    const regional = describeUnavailableAutoRoute({
       ...decision,
       code: 'model_not_available_in_region',
       reasons: [diagnostic],
     });
-    expect(regional).toContain('not available in your region');
+    expect(regional).toContain('not available in your data region');
     expect(regional).not.toContain(diagnostic);
   });
 

@@ -1,5 +1,7 @@
 import { getCsrfToken } from '@/lib/client/csrf';
+import type { UseStepUp } from '@/features/settings/hooks/useStepUp';
 import { responseErrorMessage } from '@/shared/utils/api-error';
+import { accountStatusResource } from '../lib/step-up-resources';
 
 export type AdminSecuritySeverity = 'low' | 'medium' | 'high' | 'critical';
 
@@ -75,18 +77,25 @@ export async function performAdminAccountAction(
   action: AdminAccountAction,
   userId: string,
   reason: string,
+  withStepUp: UseStepUp['withStepUp'],
 ): Promise<AdminAccountActionResult> {
   if (!token.trim()) throw new Error('Admin session token is unavailable');
-  const csrfToken = await getCsrfToken();
-  const response = await fetch(`/api/admin/security?action=${action}`, {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${token}`,
-      'Content-Type': 'application/json',
-      'x-csrf-token': csrfToken,
+  const response = await withStepUp(
+    async (stepUpHeaders) => {
+      const csrfToken = await getCsrfToken();
+      return fetch(`/api/admin/security?action=${action}`, {
+        method: 'POST',
+        headers: {
+          ...stepUpHeaders,
+          Authorization: `Bearer ${token}`,
+          'Content-Type': 'application/json',
+          'x-csrf-token': csrfToken,
+        },
+        body: JSON.stringify({ userId, reason }),
+      });
     },
-    body: JSON.stringify({ userId, reason }),
-  });
+    accountStatusResource(action, userId),
+  );
   if (!response.ok) throw await responseError(response);
   return response.json() as Promise<AdminAccountActionResult>;
 }

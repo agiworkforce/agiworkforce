@@ -2,6 +2,7 @@ import 'server-only';
 
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 
+import { createError } from '@/lib/errors';
 import {
   isRetentionSweepEnabled,
   listOrganizationsWithRetentionPolicy,
@@ -86,6 +87,33 @@ function toIso(value: string | Date | null): string | null {
   return value instanceof Date ? value.toISOString() : value;
 }
 
+/** Membership states a hold may name; a former member stays holdable after deprovisioning. */
+const HOLDABLE_MEMBERSHIP_STATUSES = ['active', 'suspended', 'deprovisioned'] as const;
+
+// The erasure gate honours every active hold that names an account, whichever
+// organization placed it, so a hold may only name this organization's members.
+async function requireHoldSubjectsAreMembers(
+  tx: Pick<DatabaseAdapter, 'query'>,
+  organizationId: string,
+  userIds: string[],
+): Promise<void> {
+  if (userIds.length === 0) return;
+  const rows = await tx.query<{ user_id: string }>(
+    `select distinct user_id
+       from public.organization_members
+      where organization_id = $1
+        and user_id = any($2::text[])
+        and status = any($3::text[])`,
+    [organizationId, userIds, [...HOLDABLE_MEMBERSHIP_STATUSES]],
+  );
+  const members = new Set(rows.map((row) => row.user_id));
+  if (userIds.some((userId) => !members.has(userId))) {
+    throw createError.validation(
+      'A legal hold can only name people who are or were members of this workspace.',
+    );
+  }
+}
+
 // A custodian hold with an empty list reads as a hold while preserving nobody.
 export async function createLegalHold(
   db: DatabaseAdapter,
@@ -109,8 +137,12 @@ export async function createLegalHold(
     ? Array.from(new Set(input.resourceTypes))
     : null;
 
+  const namedUsers =
+    input.scope === 'member' ? (input.subjectUserId ? [input.subjectUserId] : []) : custodians;
+
   return db.transaction(async (tx) => {
     await serializeHoldPlacement(tx, input.organizationId);
+    await requireHoldSubjectsAreMembers(tx, input.organizationId, namedUsers);
     const [row] = await tx.query<{ id: string }>(
       `insert into public.legal_holds
          (organization_id, name, reason, scope, subject_user_id, resource_types, created_by_user_id)

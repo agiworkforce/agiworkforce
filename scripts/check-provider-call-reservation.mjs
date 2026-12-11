@@ -45,6 +45,8 @@ export const KNOWN_UNRESERVED = Object.freeze({
     'Mirrors traffic to a rollout candidate for evaluation, bounded by each slot’s global daily cap and never billed to a user.',
   'apps/web/lib/support/agent/answer/model-route.ts':
     'The support assistant is platform-borne and admitted by its own call limit (admitModelCall).',
+  'apps/web/lib/ads/classifier/index.ts':
+    'The ads topic check is platform-borne and never billed; it is reachable only from the ads decision route after its switches, rate limit and cheap checks, inside that route’s deadline.',
 });
 
 const CODE_EXTENSIONS = new Set(['.ts', '.tsx']);

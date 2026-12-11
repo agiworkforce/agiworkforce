@@ -39,7 +39,8 @@ vi.mock('@/lib/logger', () => ({
 }));
 
 const mockCanAccessModel = vi.fn();
-vi.mock('@/lib/model-tiers', () => ({
+vi.mock('@/lib/model-tiers', async (importOriginal) => ({
+  ...(await importOriginal<ModelTiersModule>()),
   canAccessModel: (...args: unknown[]) => mockCanAccessModel(...args),
 }));
 
@@ -74,6 +75,7 @@ import {
   servingModelFor,
 } from './capability-preamble';
 import type { ProcessedRequest } from './request-processor';
+type ModelTiersModule = typeof import('@/lib/model-tiers');
 
 const FIRST_STEP = 1;
 

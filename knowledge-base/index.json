@@ -1,6 +1,6 @@
 {
- "built_on": "2026-12-06",
- "built_at_commit": "628f2cbcc9",
+ "built_on": "2026-12-10",
+ "built_at_commit": "87718acdc6",
  "content_read_on": "2026-11-24",
  "content_read_at_commit": "f51d16e747",
  "documents": [
@@ -1349,7 +1349,7 @@
    "type": "feature",
    "title": "Two-step sign-in and recovery codes",
    "path": "20-features/003-authentication-and-onboarding-screens/F003-07-two-step-sign-in-and-recovery-codes.md",
-   "words": 4434,
+   "words": 4480,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -7349,7 +7349,7 @@
    "type": "feature",
    "title": "Using a skill in chat (manual and automatic)",
    "path": "20-features/053-skill-creation-and-management/F053-03-using-a-skill-in-chat-manual-and-automatic.md",
-   "words": 3585,
+   "words": 3690,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -7449,7 +7449,7 @@
    "type": "area",
    "title": "Skill creation and management",
    "path": "20-features/053-skill-creation-and-management/README.md",
-   "words": 2060,
+   "words": 2131,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -7459,7 +7459,7 @@
    "type": "feature",
    "title": "Customize area and tabs",
    "path": "20-features/054-plugin-marketplace-and-customization/F054-01-customize-area-and-tabs.md",
-   "words": 3718,
+   "words": 3768,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -9539,9 +9539,9 @@
    "type": "feature",
    "title": "App lock and privacy controls",
    "path": "20-features/071-mobile-application/F071-12-app-lock-and-privacy-controls.md",
-   "words": 2382,
+   "words": 2584,
    "has_metadata": true,
-   "last_reviewed": "2026-11-24",
+   "last_reviewed": "2026-12-05",
    "revision": "f51d16e747"
   },
   {
@@ -10619,7 +10619,7 @@
    "type": "feature",
    "title": "Team seats and enterprise billing",
    "path": "20-features/083-billing-and-subscription-screens/F083-11-team-seats-and-enterprise-billing.md",
-   "words": 3558,
+   "words": 3712,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -11359,7 +11359,7 @@
    "type": "feature",
    "title": "Workspaces (personal and team)",
    "path": "20-features/089-account-and-access-components/F089-05-workspaces-personal-and-team.md",
-   "words": 2631,
+   "words": 2701,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -12479,7 +12479,7 @@
    "type": "feature",
    "title": "Invoices, refunds and disputes",
    "path": "20-features/100-commercial-and-administrative-components/F100-06-invoices-refunds-and-disputes.md",
-   "words": 3326,
+   "words": 3501,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -13829,7 +13829,7 @@
    "type": "surface",
    "title": "cli app",
    "path": "30-surfaces/cli.md",
-   "words": 3484,
+   "words": 3597,
    "has_metadata": true,
    "last_reviewed": "2026-12-05",
    "revision": "a331aff2e6"
@@ -13839,7 +13839,7 @@
    "type": "surface",
    "title": "desktop app",
    "path": "30-surfaces/desktop.md",
-   "words": 4342,
+   "words": 4640,
    "has_metadata": true,
    "last_reviewed": "2026-12-05",
    "revision": "a331aff2e6"
@@ -13939,7 +13939,7 @@
    "type": "system",
    "title": "Connectors, plugins, skills and MCP",
    "path": "40-systems/connectors-plugins-and-skills.md",
-   "words": 4497,
+   "words": 5068,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -14009,7 +14009,7 @@
    "type": "system",
    "title": "Model catalog and routing",
    "path": "40-systems/model-catalog-and-routing.md",
-   "words": 7373,
+   "words": 7495,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -14019,7 +14019,7 @@
    "type": "system",
    "title": "Observability and operations",
    "path": "40-systems/observability-and-operations.md",
-   "words": 5304,
+   "words": 5317,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -14029,7 +14029,7 @@
    "type": "system",
    "title": "Repository layout and guards",
    "path": "40-systems/repository-and-guards.md",
-   "words": 4068,
+   "words": 4070,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -14059,7 +14059,7 @@
    "type": "system",
    "title": "AGI Subscription: plans, entitlements, usage and limits",
    "path": "40-systems/subscriptions-entitlements-and-usage.md",
-   "words": 7675,
+   "words": 7848,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -14159,7 +14159,7 @@
    "type": "competitor-trace",
    "title": "Connectors, apps, plugins and skills",
    "path": "50-competitors/connectors-apps-and-extensions.md",
-   "words": 9997,
+   "words": 11207,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -14449,7 +14449,7 @@
    "type": "engineering",
    "title": "Deployment",
    "path": "60-engineering/deployment.md",
-   "words": 3336,
+   "words": 3338,
    "has_metadata": true,
    "last_reviewed": "2026-12-05",
    "revision": "a331aff2e6"
@@ -15089,7 +15089,7 @@
    "type": "qa-method",
    "title": "Where things stand",
    "path": "70-qa/start-here/where-things-stand.md",
-   "words": 1148,
+   "words": 1186,
    "has_metadata": true,
    "last_reviewed": "2026-12-05",
    "revision": "16bb58ce3b"
@@ -20159,7 +20159,7 @@
    "type": "gap-list",
    "title": "Gaps: Plugin marketplace and customization",
    "path": "80-gaps/by-area/054-plugin-marketplace-and-customization.md",
-   "words": 5752,
+   "words": 5815,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -20569,7 +20569,7 @@
    "type": "gap-list",
    "title": "Gaps: Integration and extensibility components",
    "path": "80-gaps/by-area/098-integration-and-extensibility-components.md",
-   "words": 6143,
+   "words": 6156,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -20709,7 +20709,7 @@
    "type": "coverage",
    "title": "Codebase coverage",
    "path": "90-meta/codebase-coverage.md",
-   "words": 890,
+   "words": 891,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"

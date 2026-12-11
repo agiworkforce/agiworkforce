@@ -98,6 +98,7 @@ export {
 } from './agent';
 
 export * from './chat';
+export * from './media-type';
 
 export * from './pairing';
 

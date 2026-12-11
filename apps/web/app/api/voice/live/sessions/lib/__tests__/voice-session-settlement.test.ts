@@ -39,6 +39,7 @@ vi.mock('@/lib/services/cogs-ledger-service', async (importOriginal) => ({
 
 import {
   liveSessionChargeMicrousd,
+  liveVoiceBackendAllowanceMicrousd,
   liveVoiceBlockChargeMicrousd,
   LIVE_VOICE_BLOCK_SECONDS,
 } from '@/lib/voice/live-voice-billing';
@@ -120,8 +121,8 @@ beforeEach(() => {
 
 describe('settleVoiceSession', () => {
   it('settles the minutes the record spans and the reported backend tokens, named by the record', async () => {
-    const db = ledgerHolding(3 * BLOCK);
-    const backend = { inputTokens: 4_000, outputTokens: 200 };
+    const db = ledgerHolding(10 * BLOCK);
+    const backend = { inputTokens: 40_000, outputTokens: 2_000 };
 
     const settlement = await settleVoiceSession({
       db: db as never,
@@ -136,6 +137,9 @@ describe('settleVoiceSession', () => {
       backendModel: BACKEND,
       reported: backend,
     });
+    expect(backendCost.totalMicrousd).toBeGreaterThan(
+      liveVoiceBackendAllowanceMicrousd(150, BACKEND),
+    );
     expect(settlement.billedSeconds).toBe(150);
     expect(settlement.actualCostMicrousd).toBe(
       liveSessionChargeMicrousd(150, LIVE_MODEL)! +
@@ -146,11 +150,27 @@ describe('settleVoiceSession', () => {
       userId: 'user-1',
       outcome: 'completed',
       actualCostMicrousd: settlement.actualCostMicrousd,
-      estimatedCostMicrousd: 3 * BLOCK,
+      estimatedCostMicrousd: 10 * BLOCK,
       usage: expect.objectContaining({ operation: 'voice_live_session', billedSeconds: 150 }),
     });
     expect(mocks.backendCost).toHaveBeenCalledWith(
       expect.objectContaining({ backendModel: BACKEND, reported: backend }),
+    );
+  });
+
+  it('bills the backend allowance when the tab reports less backend use than it (S-F88)', async () => {
+    const settlement = await settleVoiceSession({
+      db: ledgerHolding(3 * BLOCK) as never,
+      record: record(150),
+      backendModelId: BACKEND,
+      reason: 'close_requested',
+      backend: {},
+    });
+
+    expect(liveVoiceBackendAllowanceMicrousd(150, BACKEND)).toBeGreaterThan(0);
+    expect(settlement.actualCostMicrousd).toBe(
+      liveSessionChargeMicrousd(150, LIVE_MODEL)! +
+        chargeMicrousdForProviderCost(liveVoiceBackendAllowanceMicrousd(150, BACKEND)),
     );
   });
 
@@ -254,7 +274,7 @@ describe('settleVoiceSession on the Free monthly voice allowance', () => {
     expect(mocks.finalize).not.toHaveBeenCalled();
   });
 
-  it('leaves a session that holds no grant to the paid ledger', async () => {
+  it('leaves a session that holds no grant to the paid ledger, with the backend allowance when the sweep reports nothing (S-F88)', async () => {
     const db = ledgerHolding(3 * BLOCK);
 
     const settlement = await settleVoiceSession({
@@ -270,7 +290,9 @@ describe('settleVoiceSession on the Free monthly voice allowance', () => {
     expect(finalized()).toMatchObject({
       ...voiceReservationIdentity('vs_1'),
       outcome: 'completed',
-      actualCostMicrousd: liveSessionChargeMicrousd(150, LIVE_MODEL)!,
+      actualCostMicrousd:
+        liveSessionChargeMicrousd(150, LIVE_MODEL)! +
+        chargeMicrousdForProviderCost(liveVoiceBackendAllowanceMicrousd(150, BACKEND)),
     });
   });
 });

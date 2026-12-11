@@ -12,6 +12,7 @@ import { typeScale } from '@/src/ui/theme/tokens';
 import { contentColumn } from '@/src/shared/layout/contentColumn';
 import { useSheetSlideIn } from '@/src/shared/hooks/useSheetSlideIn';
 import { useSettingsStore } from '@/stores/settingsStore';
+import { liveVoiceDestinationLabel } from '@/src/features/voice/services/liveVoiceDestination';
 
 function IntroOrb({ size = 168 }: { size?: number }) {
   const r = size / 2;
@@ -66,7 +67,7 @@ export type VoiceOnboardingPurpose = 'voice' | 'dictation';
 
 export const VOICE_DISCLOSURE: Record<VoiceOnboardingMode, string> = {
   'on-device': 'Your voice is transcribed on this device and never recorded.',
-  live: 'Your audio streams directly between this device and the voice provider. The transcript is saved to the chat.',
+  live: `Your audio streams directly to ${liveVoiceDestinationLabel()}, and the transcript is saved to the chat.`,
 };
 
 const INTRO: Record<VoiceOnboardingPurpose, { title: string; body: string }> = {

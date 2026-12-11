@@ -36,6 +36,9 @@ vi.mock('@/lib/server/rls-db', async (importOriginal) => ({
     organizationId: null,
   })),
 }));
+vi.mock('@/app/api/projects/project-creation-gate', () => ({
+  refuseProjectCreation: vi.fn(async () => null),
+}));
 vi.mock('@/lib/services/subscription-service', () => ({
   SubscriptionService: { getSubscription: vi.fn(async () => ({ plan_tier: 'free' })) },
 }));

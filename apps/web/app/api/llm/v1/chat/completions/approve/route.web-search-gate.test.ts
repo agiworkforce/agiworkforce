@@ -2,6 +2,19 @@ import { contextPolicySnapshotFixture } from '@/lib/services/__tests__/fixtures/
 import { CONTEXT_POLICY_SNAPSHOT_KEY } from '@/lib/services/context-policy-snapshot';
 type RequestProcessorModule = typeof import('../lib/request-processor');
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+type TurnAdmissionModule =
+  typeof import('@/app/api/llm/v1/chat/completions/lib/conversation-turn-admission');
+const turnAdmission = vi.hoisted(() => ({
+  resumedTurnLimitResponse: vi.fn(async (..._args: unknown[]): Promise<Response | null> => null),
+}));
+vi.mock(
+  '@/app/api/llm/v1/chat/completions/lib/conversation-turn-admission',
+  async (importOriginal) => ({
+    ...(await importOriginal<TurnAdmissionModule>()),
+    resumedTurnLimitResponse: turnAdmission.resumedTurnLimitResponse,
+  }),
+);
 import { NextRequest } from 'next/server';
 type ScanModule0 = typeof import('../lib/tool-approval-policy');
 type ScanModule1 = typeof import('@/lib/services/cloud-agent-run-service');

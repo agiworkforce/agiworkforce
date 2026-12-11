@@ -170,6 +170,9 @@ export function tryOpenDeviceAuthorizationUrl(
   });
 }
 
+/// Resolves true once the editor holds a session. It does not announce the
+/// sign-in: the caller says "Signed in." only when the agent can run as well.
+///
 /// `post` and `openExternal` are injectable for the same reason the lower-level
 /// functions take them: the approved token has to be observed going into
 /// SecretStorage and nowhere else, and that cannot be asserted through a real
@@ -242,7 +245,6 @@ export async function signInToAgiCloud(
         }
         if (result.kind === 'approved') {
           await setAccountToken(secrets, result.token, result.expiresAt, result.refreshToken);
-          vscode.window.showInformationMessage('Signed in.');
           return true;
         }
         if (result.kind === 'denied') {

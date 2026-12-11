@@ -45,6 +45,7 @@ import type { FreeModelHandoffReasonCode } from '@/lib/chat-fallback-reason';
 import type { ChatOutputFormat } from '@/lib/chat-output-format';
 import type { AgentEventSource, CloudWorkMode, ManagedMemoryCitations } from '@agiworkforce/types';
 import type { ManagedMediaImageAspectRatio } from '@agiworkforce/cloud-contracts';
+import type { ContextWindowNotice } from '@agiworkforce/cloud-contracts';
 import type {
   PaywallSlot,
   SendReplayMetadata,
@@ -206,6 +207,11 @@ export interface MessageResearchState {
   clarify?: ClarifyQuestion[];
   /** A short title the planning turn gave the research. */
   planTitle?: string;
+  /**
+   * The id the run's latest plan event carried. A continuation sends it back as
+   * `research_resume.run_id`; without it the server counts a new run.
+   */
+  runId?: string;
 }
 
 // Types
@@ -279,6 +285,8 @@ export interface MessageMetadata {
   workWithheld?: WorkWithheldReason;
   /** The router read this turn as research; the answer offers a Deep Research run. */
   researchOffer?: boolean;
+  /** The chat passed the share of its plan budget at which a new chat is offered; it still takes messages. */
+  contextWindow?: ContextWindowNotice;
   /** The substitution code of a reply another model wrote, saved once that reply has text. */
   fallbackReason?: string;
   /**

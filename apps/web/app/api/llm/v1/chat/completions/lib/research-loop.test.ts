@@ -1024,6 +1024,16 @@ describe('clarifying questions in the planning turn', () => {
     );
     expect(researchPlanEvent(steps, 'model')).not.toContain('questions');
   });
+
+  it('hands the client the run id it sends back to continue the run', () => {
+    const steps: ResearchStep[] = [
+      { id: 'plan-1', type: 'search', description: 'a', status: 'pending' },
+    ];
+    expect(researchPlanEvent(steps, 'model', undefined, [], {}, 'run-1')).toContain(
+      '"run_id":"run-1"',
+    );
+    expect(researchPlanEvent(steps, 'model')).not.toContain('run_id');
+  });
 });
 
 describe('parsePlanQueries', () => {

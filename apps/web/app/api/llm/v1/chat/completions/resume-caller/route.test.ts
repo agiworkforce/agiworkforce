@@ -1,5 +1,18 @@
 import { contextPolicySnapshotFixture } from '@/lib/services/__tests__/fixtures/context-policy-snapshot';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+type TurnAdmissionModule =
+  typeof import('@/app/api/llm/v1/chat/completions/lib/conversation-turn-admission');
+const turnAdmission = vi.hoisted(() => ({
+  resumedTurnLimitResponse: vi.fn(async (..._args: unknown[]): Promise<Response | null> => null),
+}));
+vi.mock(
+  '@/app/api/llm/v1/chat/completions/lib/conversation-turn-admission',
+  async (importOriginal) => ({
+    ...(await importOriginal<TurnAdmissionModule>()),
+    resumedTurnLimitResponse: turnAdmission.resumedTurnLimitResponse,
+  }),
+);
 import { NextRequest, NextResponse } from 'next/server';
 import { AGENT_EVENT_SCHEMA_VERSION } from '@agiworkforce/types';
 type ScanModule0 = typeof import('@/lib/logger');
@@ -441,6 +454,25 @@ describe('caller-result HTTP continuation', () => {
     expect((await POST(request())).status).toBe(status);
     expect(mocks.processRequest).not.toHaveBeenCalled();
     expect(mocks.runTurn).not.toHaveBeenCalled();
+  });
+
+  it('refuses a caller resume over the plan ceiling with 429 and releases the receipt, before any turn work (S-F80)', async () => {
+    turnAdmission.resumedTurnLimitResponse.mockResolvedValueOnce(
+      NextResponse.json({ error: { code: 'concurrent_turn_limit_reached' } }, { status: 429 }),
+    );
+
+    const response = await POST(request());
+
+    expect(response.status).toBe(429);
+    expect(mocks.release).toHaveBeenCalledTimes(1);
+    expect(mocks.release).toHaveBeenCalledWith(db, {
+      userId: 'user-1',
+      organizationId: null,
+      runId: RUN_ID,
+      checkpointId: CHECKPOINT_ID,
+      leaseToken: LEASE_TOKEN,
+    });
+    expect(mocks.processRequest).not.toHaveBeenCalled();
   });
 
   it('releases a claimed receipt once when the context policy is stale', async () => {

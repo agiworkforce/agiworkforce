@@ -12,14 +12,20 @@ import path from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 
+import {
+  literalText,
+  parseSource,
+  topLevelDeclarations,
+  typescript,
+  unwrapExpression,
+  walkNodes,
+} from './lib/comment-scan.mjs';
+
 export const REPO_ROOT = fileURLToPath(new URL('..', import.meta.url));
 
 export const CONTRACT_PATH = 'packages/contracts/types/src/registry-reference-contract.json';
 
 const SOURCE_EXTENSIONS = new Set(['.ts', '.tsx']);
-
-/** `Object.keys(record) as Member[]` reads the vocabulary rather than inventing one. */
-const KEYS_OF_RECORD = /Object\.(?:keys|entries)\s*\([^)]*\)\s*$/;
 
 export function loadContract(repoRoot = REPO_ROOT) {
   return JSON.parse(readFileSync(path.join(repoRoot, CONTRACT_PATH), 'utf8'));
@@ -53,7 +59,41 @@ function isNonProductionPath(relativePath) {
   );
 }
 
-/** Members as declared, duplicates included, so a repeat is visible. */
+/** String members of an array literal or a union of literal types, in order. */
+function literalMembers(node) {
+  const ts = typescript();
+  const members = [];
+  const visitType = (type) => {
+    if (ts.isUnionTypeNode(type)) {
+      for (const member of type.types) visitType(member);
+      return;
+    }
+    if (ts.isParenthesizedTypeNode(type)) {
+      visitType(type.type);
+      return;
+    }
+    if (ts.isLiteralTypeNode(type) && ts.isStringLiteral(type.literal)) {
+      members.push(type.literal.text);
+    }
+  };
+  if (ts.isTypeAliasDeclaration(node)) {
+    visitType(node.type);
+    return members;
+  }
+  const value = unwrapExpression(node);
+  if (value && ts.isArrayLiteralExpression(value)) {
+    for (const element of value.elements) {
+      const text = literalText(element);
+      if (text !== null) members.push(text);
+    }
+  }
+  return members;
+}
+
+/**
+ * Members as declared, duplicates included, so a repeat is visible. Read from
+ * the exported array or union itself: a commented-out list declares nothing.
+ */
 export function readMembers({ repoRoot, vocabulary }) {
   if (vocabulary.jsonKeys !== undefined) {
     const raw = readSource(repoRoot, vocabulary.file);
@@ -66,34 +106,70 @@ export function readMembers({ repoRoot, vocabulary }) {
 
   const source = readSource(repoRoot, vocabulary.file);
   if (source === null) return null;
-  const array = new RegExp(`export const ${vocabulary.symbol}(?:[^=]*)= \\[([\\s\\S]*?)\\]`).exec(
-    source,
+  const declaration = topLevelDeclarations(parseSource(source, vocabulary.file)).get(
+    vocabulary.symbol,
   );
-  const union = new RegExp(`export type ${vocabulary.symbol} =([\\s\\S]*?);`).exec(source);
-  const block = array?.[1] ?? union?.[1];
-  if (block === undefined) return null;
-  const members = [...block.matchAll(/'([^']+)'/g)].map((match) => match[1]);
+  if (!declaration || !declaration.exported) return null;
+  let members = [];
+  if (declaration.kind === 'const' && declaration.initializer) {
+    members = literalMembers(declaration.initializer);
+  } else if (declaration.kind === 'type') {
+    members = literalMembers(declaration.node);
+  }
   return members.length === 0 ? null : members;
 }
 
-/** Every cast into a governed type, with the line it is written on. */
+/** Whether the file exports a function of this name, as code rather than text. */
+export function exportsFunction(source, relativePath, name) {
+  if (source === null || !source.includes(name)) return false;
+  const declaration = topLevelDeclarations(parseSource(source, relativePath)).get(name);
+  return declaration?.kind === 'function' && declaration.exported;
+}
+
+function isKeysOfRecord(expression) {
+  const ts = typescript();
+  return (
+    ts.isCallExpression(expression) &&
+    ts.isPropertyAccessExpression(expression.expression) &&
+    ts.isIdentifier(expression.expression.expression) &&
+    expression.expression.expression.text === 'Object' &&
+    ['keys', 'entries'].includes(expression.expression.name.text)
+  );
+}
+
+/** The governed type a cast's target type starts with: `T`, `T[]`, `T | null`. */
+function castTarget(type, types, sourceFile) {
+  const text = type.getText(sourceFile);
+  const match = new RegExp(`^(${types.join('|')})\\b`).exec(text);
+  return match ? match[1] : null;
+}
+
+/**
+ * Every cast into a governed type, with the line it is written on. A cast is an
+ * `as` expression in the syntax tree, so the same words in a comment or a string
+ * are not one. `Object.keys(record) as Member[]` reads the vocabulary rather
+ * than inventing one.
+ */
 export function findUncheckedCasts({ repoRoot, files, roots, types }) {
-  const matcher = new RegExp(`\\bas\\s+(?:unknown\\s+as\\s+)?(${types.join('|')})\\b`, 'g');
+  const ts = typescript();
+  const prefilter = new RegExp(`\\bas\\s+(?:unknown\\s+as\\s+)?(?:${types.join('|')})\\b`);
   const found = [];
   for (const relativePath of files) {
     if (!roots.some((root) => relativePath.startsWith(`${root}/`))) continue;
     if (!SOURCE_EXTENSIONS.has(path.extname(relativePath))) continue;
     if (isNonProductionPath(relativePath)) continue;
     const source = readSource(repoRoot, relativePath);
-    if (source === null) continue;
-    matcher.lastIndex = 0;
-    let match;
-    while ((match = matcher.exec(source)) !== null) {
-      const before = source.slice(Math.max(0, match.index - 120), match.index);
-      if (KEYS_OF_RECORD.test(before)) continue;
-      const line = source.slice(0, match.index).split('\n').length;
-      found.push({ file: relativePath, type: match[1], line });
-    }
+    if (source === null || !prefilter.test(source)) continue;
+    const sourceFile = parseSource(source, relativePath);
+    walkNodes(sourceFile, (node) => {
+      if (!ts.isAsExpression(node)) return;
+      const type = castTarget(node.type, types, sourceFile);
+      if (type === null) return;
+      if (isKeysOfRecord(node.expression)) return;
+      const line =
+        sourceFile.getLineAndCharacterOfPosition(node.type.getStart(sourceFile)).line + 1;
+      found.push({ file: relativePath, type, line });
+    });
   }
   return found;
 }
@@ -126,10 +202,7 @@ function checkVocabularies({ contract, repoRoot, errors, report }) {
     const predicateFile = vocabulary.predicateFile ?? vocabulary.file;
     if (vocabulary.predicate !== null) {
       const source = readSource(repoRoot, predicateFile);
-      if (
-        source === null ||
-        !new RegExp(`export function ${vocabulary.predicate}\\b`).test(source)
-      ) {
+      if (!exportsFunction(source, predicateFile, vocabulary.predicate)) {
         errors.push(
           `${predicateFile}: no longer exports ${vocabulary.predicate}, so nothing admits a string ` +
             `into the ${vocabulary.name} vocabulary.`,
@@ -155,7 +228,7 @@ function checkVocabularies({ contract, repoRoot, errors, report }) {
       }
     }
     const source = readSource(repoRoot, predicateFile);
-    if (source !== null && new RegExp(`export function is${vocabulary.type}\\b`).test(source)) {
+    if (exportsFunction(source, predicateFile, `is${vocabulary.type}`)) {
       errors.push(
         `${where}: the predicate gap is stale, ${predicateFile} now exports is${vocabulary.type}.`,
       );

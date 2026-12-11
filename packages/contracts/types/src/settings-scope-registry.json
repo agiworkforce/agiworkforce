@@ -12,6 +12,10 @@
       "scope": "account",
       "why": "what we may send the person, keyed by their address"
     },
+    "ad_preferences": {
+      "scope": "account",
+      "why": "the ads and topics a person hid, one row per account, so a hide holds on every surface the account signs in to"
+    },
     "organization_admin_policies": {
       "scope": "organization",
       "why": "the tenant's own defaults, the base every narrower layer narrows"
@@ -59,6 +63,10 @@
     {
       "table": "free_usage_controls",
       "why": "one platform-wide row (singleton) of operator controls for the Free early-access program: cohort end, the existing-accounts cutoff and switches. No account, organization, workspace or surface sets it"
+    },
+    {
+      "table": "platform_settings",
+      "why": "one platform-wide row per key (a registry) of operator overrides for runtime-tunable values such as the route health gate and ad frequency caps. No account, organization, workspace or surface sets it; each key's owner, bounds and default are in apps/web/features/admin/lib/settings-definitions.ts"
     }
   ]
 }

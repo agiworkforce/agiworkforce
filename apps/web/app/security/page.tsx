@@ -175,7 +175,12 @@ const ACCESS: { label: string; value: string }[] = [
   {
     label: 'Administrative access',
     value:
-      'Admin routes require an explicit admin or owner role read from the Clerk identity, not from anything the browser sends. There is no client-side flag that grants it.',
+      'Nothing the browser sends grants it, and there is no client-side flag. Our staff console opens for accounts on a platform-admin list held in server configuration and reserved for the founder. Anyone else needs all of these: a staff role the founder granted, stored in our database; a primary email address the sign-in provider reports as verified, on a company domain set in server configuration; two-factor sign-in turned on; and an active account. They are checked again on every request, so a revoked role stops working on the next one, and a signed-in account that fails any check, an error included, gets a page that does not exist. Each role reaches only the pages and actions mapped to it. A change that grants credits, refunds money, resets usage, changes upgrade access, a promotion, a feature flag, a kill switch, a platform setting, a test account or a staff limit, or changes who holds a staff role needs a fresh re-verification, and is recorded in the security event log described under Logging with who made it, what changed and when. The directory sync and workspace deletion pages belong to your organisation: they open for an organisation admin or owner role read from the sign-in identity, and for the platform-admin list, but not for a staff role.',
+  },
+  {
+    label: 'What staff dashboards show',
+    value:
+      'About an account: its details, plan, usage and billing, and activity counted by time, never the text of your conversations. The server returns each view only to the roles that need it and removes the fields a role may not read, rather than hiding them on screen. The cases in which a person at AGI reads content are listed on /privacy, under who at AGI can see your content, and reading a workspace still needs the support access grant described below.',
   },
   {
     label: 'Cross-site request forgery',

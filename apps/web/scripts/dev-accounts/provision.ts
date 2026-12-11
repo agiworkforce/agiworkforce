@@ -11,6 +11,7 @@ import { createClerkSessionManager } from '@agiworkforce/identity/management';
 import { getNeonDb } from '@/lib/server/neon-db';
 import { createClaimedUserScopedDb } from '@/lib/server/claimed-user-scope-db';
 import { recordTermsAcceptance } from '@/lib/server/terms';
+import { backfillProfileFromUpstream } from '@/lib/server/user-identity';
 import { submitAdultEligibilityEvidence } from '@/lib/server/adult-eligibility';
 import { getStripeClient } from '@/lib/server/stripe-client';
 import { getPriceSelectionForCurrency } from '@/lib/server/localized-pricing-service';
@@ -71,6 +72,11 @@ export interface DevAccountState {
 
 function serviceDb(): DatabaseAdapter {
   return getNeonDb();
+}
+
+/** The local database the seed runs against, for seed data that is not an account. */
+export function localDatabase(): DatabaseAdapter {
+  return serviceDb();
 }
 
 function userDb(userId: string): DatabaseAdapter {
@@ -433,7 +439,8 @@ export async function provisionDevAccount(
   clerkSecretKey: string,
 ): Promise<void> {
   const seedRun = Date.now().toString(36);
-  await ensureProfileExists(serviceDb(), userId, devAccountEmail(account.name));
+  await ensureProfileExists(serviceDb(), userId);
+  await backfillProfileFromUpstream(serviceDb(), userId, null, devAccountEmail(account.name));
   await recordTermsAcceptance(userId, 'web-signup');
   await submitAdultEligibilityEvidence(userId, 'web-signup', {
     kind: 'age_checked_on_device',

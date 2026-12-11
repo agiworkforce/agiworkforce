@@ -863,6 +863,47 @@ struct RegistryPolicies {
     auto: AutoPolicy,
     #[serde(default)]
     release: Option<RegistryRelease>,
+    /// The lowest plan that may use each model, one table per pricing period,
+    /// written by the registry compiler from the catalog rule
+    /// `canAccessModelForSubscriptionTier`. Absent reads as empty, which grants
+    /// nothing.
+    #[serde(rename = "planFloors", default)]
+    plan_floors: Vec<PlanFloorPeriod>,
+}
+
+/// Mirrors one entry of the compiled `policies.planFloors`.
+#[derive(Debug, Deserialize)]
+struct PlanFloorPeriod {
+    from: Option<String>,
+    floors: HashMap<String, String>,
+}
+
+/// Whether a routing tier is on or above a plan floor, as
+/// `canAccessModelForSubscriptionTier` answers for that tier: a customer-key
+/// tier is above no floor.
+fn tier_reaches_plan_floor(tier: &str, floor: &str) -> bool {
+    match floor {
+        "free" => matches!(tier, "free" | "basic" | "pro" | "max" | "enterprise"),
+        "basic" => matches!(tier, "basic" | "pro" | "max" | "enterprise"),
+        "pro" => matches!(tier, "pro" | "max" | "enterprise"),
+        "max" => matches!(tier, "max" | "enterprise"),
+        _ => false,
+    }
+}
+
+impl RegistryPolicies {
+    /// The catalog's answer to whether `tier` may use `model_key`, read from the
+    /// pricing period in force at `now_unix_secs`. A period whose start does not
+    /// parse is never in force.
+    fn plan_grants(&self, model_key: &str, tier: &str, now_unix_secs: i64) -> bool {
+        let in_force = self.plan_floors.iter().rfind(|period| match &period.from {
+            None => true,
+            Some(from) => parse_utc_instant(from).is_some_and(|start| start <= now_unix_secs),
+        });
+        in_force
+            .and_then(|period| period.floors.get(model_key))
+            .is_some_and(|floor| tier_reaches_plan_floor(tier, floor))
+    }
 }
 
 #[derive(Debug, Deserialize)]
@@ -1802,10 +1843,18 @@ fn admitted_only_by_pick_only_slots(
     pick_only
 }
 
-/// Mirrors the TypeScript resolver's `tierAdmissionRejection`: a model reachable
-/// only through slots no tier grants stays reachable, but a model whose slots are
-/// all withheld from this tier is refused even when named explicitly.
-fn tier_admission_rejection(policy: &AutoPolicy, model_key: &str, tier: &str) -> Option<String> {
+/// Mirrors the TypeScript resolver's `tierAdmissionRejection`: a model whose
+/// slots are all withheld from this tier is refused even when named explicitly.
+/// A model no tier's slot list carries gets no grant from the slot table; on
+/// managed cloud the catalog's compiled plan floors decide it, and other trust modes
+/// keep no plan gate.
+fn tier_admission_rejection(
+    policies: &RegistryPolicies,
+    model_key: &str,
+    tier: &str,
+    trust_mode: TrustMode,
+) -> Option<String> {
+    let policy = &policies.auto;
     let tier_gated_slots = policy
         .tier_allowed_slots
         .values()
@@ -1821,7 +1870,14 @@ fn tier_admission_rejection(policy: &AutoPolicy, model_key: &str, tier: &str) ->
         .map(|(slot_id, _)| slot_id.as_str())
         .collect::<Vec<_>>();
     if gated_slots.is_empty() {
-        return None;
+        if trust_mode != TrustMode::ManagedCloud
+            || policies.plan_grants(model_key, tier, now_unix_secs())
+        {
+            return None;
+        }
+        return Some(format!(
+            "model {model_key} is not included in plan {tier} on managed cloud"
+        ));
     }
     gated_slots.sort_unstable();
 
@@ -1882,7 +1938,9 @@ fn evaluate_eligibility<'a>(
         reasons.push(format!("model {model_key} passed its deprecation date"));
     }
 
-    if let Some(rejection) = tier_admission_rejection(&registry.policies.auto, model_key, tier) {
+    if let Some(rejection) =
+        tier_admission_rejection(&registry.policies, model_key, tier, request.trust_mode)
+    {
         reasons.push(rejection);
     }
     let us_only = &registry.policies.auto.provider_policies.us_only;
@@ -2476,6 +2534,73 @@ fn resolve_against(
             .get(fallback_slot)
             .map(|slot| slot.model_key.as_str())
     {
+        let eligibility =
+            evaluate_eligibility(registry, model_key, task, request, runtime_profile, tier);
+        if let Some(route) = eligibility.route {
+            let selected_provider = route.provider.clone();
+            let fallbacks = build_provider_fallbacks(
+                registry,
+                request,
+                runtime_profile,
+                task,
+                policy,
+                &allowed_slots,
+                &ordered_slots,
+                &tier_slot_order,
+                fallback_slot,
+                model_key,
+                &selected_provider,
+                &eligibility.ranked_routes,
+                tier,
+            );
+            return selected_decision(
+                request,
+                &requested_selection,
+                Some(requested_profile),
+                Some(effective_profile),
+                SelectedRoute {
+                    model_key,
+                    eligibility,
+                    reason: RouteReason::FallbackSlot,
+                    fallbacks,
+                },
+            );
+        }
+        reasons.extend(eligibility.reasons);
+    }
+
+    // A task's preferred slots and the tier's fallback slot are preferences,
+    // not requirements. When none can serve the request, walk the rest of the
+    // tier's ladder under the same admission before giving up; pick-only slots
+    // stay out. Mirrors the TypeScript resolver's availability walk.
+    let mut evaluated = ordered_slots
+        .iter()
+        .map(String::as_str)
+        .chain(std::iter::once(fallback_slot))
+        .filter(|slot_id| allowed_slots.contains(*slot_id))
+        .filter_map(|slot_id| policy.slots.get(slot_id))
+        .map(|slot| slot.model_key.as_str())
+        .collect::<HashSet<_>>();
+    for slot_id in fallback_candidate_slots(
+        policy,
+        task,
+        &ordered_slots,
+        &tier_slot_order,
+        fallback_slot,
+    ) {
+        if !allowed_slots.contains(slot_id) || policy.pick_only_slots.contains(slot_id) {
+            continue;
+        }
+        let Some(model_key) = policy
+            .slots
+            .get(slot_id)
+            .map(|slot| slot.model_key.as_str())
+        else {
+            continue;
+        };
+        if !evaluated.insert(model_key) {
+            continue;
+        }
         let eligibility =
             evaluate_eligibility(registry, model_key, task, request, runtime_profile, tier);
         if let Some(route) = eligibility.route {

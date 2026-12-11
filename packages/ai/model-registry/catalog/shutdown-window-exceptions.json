@@ -1,0 +1,7 @@
+{
+  "$comment": "Reachable models knowingly kept inside the two-month shutdown window (D-2026-12-09-01). Each names the known-flaws row that tracks it and the deadline that row sets; from the deadline on, the weekly check fails as if the model were undeclared. The only list of them: scripts/shutdown-window.mjs and its tests read this file. An entry whose model is gone, unreachable or undated, or whose register row is gone, fails as stale. Declare a model only once it is inside the window, so its own deadline still turns the check red.",
+  "exceptions": {
+    "veo-3.1": { "flaw": "MODELS-SHUTDOWN-WINDOW-BLOCKED-01", "deadline": "2027-01-06" },
+    "gpt-4o-mini-tts": { "flaw": "MODELS-SHUTDOWN-WINDOW-BLOCKED-01", "deadline": "2027-01-06" }
+  }
+}

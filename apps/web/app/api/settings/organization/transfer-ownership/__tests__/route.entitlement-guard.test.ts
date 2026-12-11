@@ -80,7 +80,9 @@ function queueOwnerAndSuccessor() {
   mockQuery
     .mockResolvedValueOnce([])
     .mockResolvedValueOnce([member('current-owner', 'owner')])
-    .mockResolvedValueOnce([member('successor', 'admin')]);
+    .mockResolvedValueOnce([member('successor', 'admin')])
+    .mockResolvedValueOnce([])
+    .mockResolvedValueOnce([]);
 }
 
 describe('transfer-ownership entitlement guard', () => {

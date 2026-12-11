@@ -2,11 +2,11 @@ import 'server-only';
 
 import {
   evaluateConnectorAccess,
-  evaluatePluginAccess,
   type ConnectorAccessCode,
   type ConnectorAccessDecision,
   type ConnectorAccessPolicy,
 } from '@agiworkforce/client-runtime';
+import { evaluatePluginAliasesAccess } from '@agiworkforce/client-runtime/plugins';
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 import {
   CONNECTORS_COMING_SOON_MESSAGE,
@@ -216,13 +216,15 @@ export async function evaluateConnectorPolicyForUser(
   );
 }
 
+/** `pluginKey` may list every alias of one plugin, such as its directory id and slug. */
 export async function evaluatePluginPolicyForUser(
-  params: WorkspacePolicyAsk & { pluginKey: string },
+  params: WorkspacePolicyAsk & { pluginKey: string | readonly string[] },
 ): Promise<ConnectorPolicyGateResult> {
+  const aliases = typeof params.pluginKey === 'string' ? [params.pluginKey] : params.pluginKey;
   return evaluateWorkspacePolicy(
     params,
-    { pluginKey: params.pluginKey },
+    { pluginKey: aliases.join(', ') },
     '[connector-policy] workspace policy refused a plugin before it was installed',
-    (policy) => evaluatePluginAccess(policy, params.pluginKey),
+    (policy) => evaluatePluginAliasesAccess(policy, aliases),
   );
 }

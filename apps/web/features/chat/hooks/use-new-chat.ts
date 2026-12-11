@@ -24,7 +24,12 @@ export function useNewChatEntry(): NewChatEntry | null {
   const appliedRef = useRef(false);
 
   useEffect(() => {
-    if (!entry || appliedRef.current) return;
+    // The parameters are stripped once applied, so a later link on the same page is a new entry.
+    if (!entry) {
+      appliedRef.current = false;
+      return;
+    }
+    if (appliedRef.current) return;
     appliedRef.current = true;
     const store = useChatStore.getState();
     store.setComposerToggles({ workMode: entry.workMode }, PENDING_CONVERSATION_KEY);

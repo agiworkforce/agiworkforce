@@ -267,3 +267,75 @@ test('the repository runbooks pass the real check', () => {
   const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
   assert.deepEqual(runRunbookCommandsCheck(root), []);
 });
+
+test('an unmatched glob fails even when its parent directory exists (AUDIT-RUNBOOK-GLOB-PARENT-CREDIT-01)', () => {
+  const failures = failuresFor((state) => {
+    state.runbook = state.runbook.replace(
+      '`scripts/db-restore-drill.mjs`',
+      '`scripts/db-restore-drill.mjs` and `scripts/missing-*.mjs`',
+    );
+  });
+  assert.ok(
+    failures.some((failure) => failure.includes('points at scripts/missing-*.mjs')),
+    failures.join('\n'),
+  );
+});
+
+test('a glob passes only when an entry on disk matches it, and brackets stay literal', () => {
+  assert.deepEqual(
+    failuresFor((state, write) => {
+      state.runbook = state.runbook.replace(
+        '`scripts/db-restore-drill.mjs`',
+        '`scripts/db-restore-*.mjs`, `apps/web/app/api/[id]/*` and `apps/**/restore.ts`',
+      );
+      write('apps/web/app/api/[id]/route.ts', 'export {};\n');
+    }),
+    [],
+  );
+  const bracket = failuresFor((state, write) => {
+    state.runbook = state.runbook.replace(
+      '`scripts/db-restore-drill.mjs`',
+      '`apps/web/app/api/[id]/*`',
+    );
+    write('apps/web/app/api/i/route.ts', 'export {};\n');
+  });
+  assert.ok(
+    bracket.some((failure) => failure.includes('points at apps/web/app/api/[id]/*')),
+    bracket.join('\n'),
+  );
+  const missingDeep = failuresFor((state) => {
+    state.runbook = state.runbook.replace(
+      '`scripts/db-restore-drill.mjs`',
+      '`apps/**/never-written.ts`',
+    );
+  });
+  assert.ok(
+    missingDeep.some((failure) => failure.includes('points at apps/**/never-written.ts')),
+    missingDeep.join('\n'),
+  );
+});
+
+test('an inherited object member is not a package script (AUDIT-RUNBOOK-INHERITED-SCRIPT-CREDIT-01)', () => {
+  for (const name of ['toString', 'constructor', 'hasOwnProperty', '__proto__']) {
+    const failures = failuresFor((state) => {
+      state.runbook = state.runbook.replace('pnpm check:restore', `pnpm run ${name}`);
+    });
+    assert.ok(
+      failures.some((failure) => failure.includes(`names script "${name}"`)),
+      `${name}: ${failures.join('\n')}`,
+    );
+  }
+});
+
+test('a manifest script whose value is not a command string is not a script', () => {
+  const root = makeRoot();
+  fs.writeFileSync(
+    path.join(root, 'package.json'),
+    JSON.stringify({ name: 'root', scripts: { 'check:restore': { run: 'x' } } }),
+  );
+  const failures = runRunbookCommandsCheck(root);
+  assert.ok(
+    failures.some((failure) => failure.includes('names script "check:restore"')),
+    failures.join('\n'),
+  );
+});

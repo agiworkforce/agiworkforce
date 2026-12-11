@@ -185,6 +185,7 @@ struct PreparedInput {
 struct TurnSetupSnapshot {
     model: String,
     provider: Provider,
+    managed_origin: models::ManagedRouteOrigin,
     privacy_mode: crate::agent::PrivacyMode,
     permission_mode: crate::cli_options::PermissionMode,
     plan_mode: bool,
@@ -208,6 +209,7 @@ impl TurnSetupSnapshot {
         Self {
             model: agent.model.clone(),
             provider: agent.provider.clone(),
+            managed_origin: agent.managed_origin,
             privacy_mode: agent.privacy_mode,
             permission_mode: agent.permission_mode,
             plan_mode: agent.plan_mode,
@@ -230,6 +232,7 @@ impl TurnSetupSnapshot {
     fn restore(self, agent: &mut AgentSession) {
         agent.model = self.model;
         agent.provider = self.provider;
+        agent.managed_origin = self.managed_origin;
         agent.set_privacy_mode(self.privacy_mode);
         agent.permission_mode = self.permission_mode;
         agent.plan_mode = self.plan_mode;
@@ -1180,6 +1183,16 @@ impl CliDeveloperSessionHost {
                         "Context path {} is not a file",
                         canonical.display()
                     )));
+                }
+                let credential = crate::path_security::scope_workspace_paths_sync(
+                    self.workspace_root.clone(),
+                    Vec::new(),
+                    || crate::path_security::reads_a_credential_file(raw),
+                );
+                if credential {
+                    return Err(DeveloperSessionHostError::invalid_request(
+                        crate::sensitive_files::sensitive_refusal(raw),
+                    ));
                 }
                 Ok(canonical)
             })
@@ -8640,6 +8653,48 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn a_credential_file_is_refused_as_a_context_file() {
+        let workspace = tempdir().expect("workspace");
+        let store = tempdir().expect("store");
+        std::fs::write(workspace.path().join(".env"), "API_KEY=secret").unwrap();
+        std::fs::write(workspace.path().join("id_ed25519"), "PRIVATE KEY").unwrap();
+        std::fs::write(workspace.path().join("main.rs"), "fn main() {}").unwrap();
+        #[cfg(unix)]
+        std::os::unix::fs::symlink(".env", workspace.path().join("notes.txt")).unwrap();
+        let host = CliDeveloperSessionHost::new_with_store(
+            CliConfig::default(),
+            workspace.path().to_path_buf(),
+            ManagedSessionStore::new(store.path().to_path_buf()),
+            false,
+        )
+        .expect("host");
+
+        let mut credentials = vec![
+            ".env".to_string(),
+            "id_ed25519".to_string(),
+            workspace.path().join(".env").display().to_string(),
+        ];
+        if cfg!(unix) {
+            credentials.push("notes.txt".to_string());
+        }
+        for named in credentials {
+            let refused = host
+                .validate_context_files(&["main.rs".to_string(), named.clone()])
+                .expect_err("a credential file must not reach the model as context");
+            assert!(
+                refused.message().contains("credential-file policy"),
+                "{named}: {refused:?}"
+            );
+        }
+        assert_eq!(
+            host.validate_context_files(&["main.rs".to_string()])
+                .expect("an ordinary file is context")
+                .len(),
+            1
+        );
+    }
+
+    #[tokio::test]
     async fn steer_enqueued_before_close_is_drained_by_the_running_turn() {
         let workspace = tempdir().expect("workspace");
         let store = tempdir().expect("store");
@@ -11877,6 +11932,21 @@ mod tests {
             "rollback to BYOK must restore the invocation policy, got: {}",
             advisor_result.output
         );
+    }
+
+    /// CLI-RESUMED-UNRUNNABLE-MANAGED-SESSION-01: a failed turn setup rolls the
+    /// route back with the hold it carried, so a model switch that came before
+    /// the failure cannot leave a resumed session looking chosen.
+    #[tokio::test]
+    async fn turn_setup_snapshot_restores_the_managed_route_hold() {
+        let mut agent = test_agent();
+        agent.managed_origin = models::ManagedRouteOrigin::Resumed;
+        let snapshot = TurnSetupSnapshot::capture(&agent);
+
+        agent.managed_origin = models::ManagedRouteOrigin::Chosen;
+        snapshot.restore(&mut agent);
+
+        assert_eq!(agent.managed_origin, models::ManagedRouteOrigin::Resumed);
     }
 
     #[tokio::test]

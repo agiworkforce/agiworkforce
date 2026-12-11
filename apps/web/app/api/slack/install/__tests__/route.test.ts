@@ -127,11 +127,12 @@ describe('GET /api/slack/install', () => {
     expect(state).toMatch(/^[a-f0-9]{64}$/);
     expect(mocks.cookieSet).toHaveBeenCalledWith(
       expect.objectContaining({
-        name: 'slack_install_state',
+        name: '__Host-slack_install_state',
         value: `${state}.user-1`,
         httpOnly: true,
+        secure: true,
         sameSite: 'lax',
-        path: '/api/slack/oauth/callback',
+        path: '/',
       }),
     );
   });

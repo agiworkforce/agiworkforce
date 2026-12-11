@@ -4,6 +4,8 @@ import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { COMMENT, classifySource } from './check-llm-failure-guardrails.mjs';
+
 const REPO_ROOT = fileURLToPath(new URL('..', import.meta.url));
 
 const SCAN_ROOTS = ['apps', 'packages', 'services', 'crates', 'shared', 'examples', 'tools'];
@@ -70,19 +72,16 @@ const escapeRegExp = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 const HOST_PATTERN = new RegExp(PROVIDER_HOSTS.map(escapeRegExp).join('|'), 'g');
 
-function isCommentLine(line) {
-  const trimmed = line.trim();
-  return (
-    trimmed.startsWith('//') ||
-    trimmed.startsWith('/*') ||
-    trimmed.startsWith('*') ||
-    trimmed.startsWith('#!')
-  );
-}
-
-function rustTestModuleStart(lines) {
+/**
+ * Where the `#[cfg(test)]` module starts, counting only an attribute that is code: one written in
+ * a comment does not end the production part of the file.
+ */
+function rustTestModuleStart(lines, classes) {
+  let offset = 0;
   for (let i = 0; i < lines.length; i += 1) {
-    if (lines[i].trim().startsWith('#[cfg(test)]')) return i;
+    const at = lines[i].indexOf('#[cfg(test)]');
+    if (lines[i].trim().startsWith('#[cfg(test)]') && classes[offset + at] !== COMMENT) return i;
+    offset += lines[i].length + 1;
   }
   return lines.length;
 }
@@ -176,17 +175,28 @@ function* walk(dir) {
   }
 }
 
+/**
+ * Host literals in code and strings count; a host written in a comment is documentation. Comments
+ * are found lexically, so a closed comment in front of a declaration does not hide it and a host
+ * inside a block comment is not counted whatever the line starts with.
+ */
 function scanFile(absPath, rel) {
-  const lines = readFileSync(absPath, 'utf8').split('\n');
-  const testStart = rel.endsWith('.rs') ? rustTestModuleStart(lines) : lines.length;
+  const text = readFileSync(absPath, 'utf8');
+  HOST_PATTERN.lastIndex = 0;
+  if (!HOST_PATTERN.test(text)) return [];
+  const classes = classifySource(text, rel);
+  const lines = text.split('\n');
+  const testStart = rel.endsWith('.rs') ? rustTestModuleStart(lines, classes) : lines.length;
   const hits = [];
+  let offset = 0;
   for (let i = 0; i < Math.min(lines.length, testStart); i += 1) {
     const line = lines[i];
-    if (isCommentLine(line)) continue;
     HOST_PATTERN.lastIndex = 0;
-    const matched = line.match(HOST_PATTERN);
-    if (!matched) continue;
-    for (const host of matched) hits.push({ line: i + 1, host, text: line.trim() });
+    for (const match of line.matchAll(HOST_PATTERN)) {
+      if (classes[offset + match.index] === COMMENT) continue;
+      hits.push({ line: i + 1, host: match[0], text: line.trim() });
+    }
+    offset += line.length + 1;
   }
   return hits;
 }
