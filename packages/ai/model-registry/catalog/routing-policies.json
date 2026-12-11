@@ -1161,7 +1161,7 @@
         "modelKey": "family:google/gemini-flash"
       },
       "long_context_balanced": {
-        "modelKey": "family:google/gemini-pro"
+        "modelKey": "family:google/gemini-flash"
       },
       "search_fast": {
         "modelKey": "family:openai/gpt-fast"
@@ -1224,7 +1224,7 @@
         "modelKey": "family:google/gemini-flash"
       },
       "long_context_pro": {
-        "modelKey": "family:google/gemini-pro"
+        "modelKey": "family:google/gemini-flash"
       },
       "flagship_coding_pro_plus": {
         "modelKey": "family:anthropic/claude-opus"
