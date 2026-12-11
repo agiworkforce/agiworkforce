@@ -260,6 +260,7 @@ const CollectedProviderLineSchema = z
     toolCallDelta: z.boolean().optional(),
     serverToolStart: ServerToolStartSignalSchema.optional(),
     serverToolResults: z.array(ServerToolResultSignalSchema).optional(),
+    providerToolRan: z.boolean().optional(),
     serverFetchSources: z.array(SourceSchema).optional(),
     serverFetchToolCallId: z.string().optional(),
     toolCallDrafts: z

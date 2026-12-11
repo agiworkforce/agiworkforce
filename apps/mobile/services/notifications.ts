@@ -236,6 +236,7 @@ export async function clearDeliveredNotifications(): Promise<void> {
 
 export async function registerForPushNotifications(
   accountContext: PushNotificationAccountContext,
+  devicePushToken?: Notifications.DevicePushToken,
 ): Promise<string | null> {
   if (!accountContextIsCurrent(accountContext)) return null;
   const selectionGeneration = ++tokenSelectionGeneration;
@@ -255,7 +256,12 @@ export async function registerForPushNotifications(
 
     const projectId = Constants.expoConfig?.extra?.eas?.projectId;
     const tokenData = await Notifications.getExpoPushTokenAsync(
-      projectId ? { projectId } : undefined,
+      projectId || devicePushToken
+        ? {
+            ...(projectId ? { projectId } : {}),
+            ...(devicePushToken ? { devicePushToken } : {}),
+          }
+        : undefined,
     );
     if (!selectionIsCurrent()) return null;
     const pushToken = tokenData.data;
@@ -840,9 +846,12 @@ export function setupNotificationListeners(
       if (!isCurrent()) return;
       const current = _accountContext;
       if (current && accountContextIsCurrent(current)) {
-        // A native refresh supersedes any older outstanding Expo token lookup.
-        tokenSelectionGeneration += 1;
-        void sendTokenToBackend(newToken.data, current);
+        // The listener receives the raw APNs/FCM token, and fires on every native
+        // registration, including the one inside getExpoPushTokenAsync. The server
+        // delivers only to Expo tokens, so the native token is exchanged for its Expo
+        // token; passing it skips a second native registration that would fire this
+        // listener again. The new lookup supersedes any older one still outstanding.
+        void registerForPushNotifications(current, newToken);
       }
     }),
   );

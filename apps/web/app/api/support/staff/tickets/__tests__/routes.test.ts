@@ -4,6 +4,7 @@ type ScanModule1 = typeof import('@/lib/csrf');
 type ScanModule2 = typeof import('@/lib/rate-limit');
 type ScanModule3 = typeof import('@/lib/security-audit');
 type ScanModule4 = typeof import('@/lib/support/tickets/service');
+type ScanModule5 = typeof import('@/lib/server/staff-access');
 
 vi.mock('server-only', () => ({}));
 vi.mock('@/lib/logger', () => ({
@@ -16,6 +17,7 @@ vi.mock('@/lib/logger', () => ({
 
 const mocks = vi.hoisted(() => ({
   caller: { current: { userId: 'user_operator' } as Record<string, unknown> },
+  staff: { current: null as unknown },
   assertAccountActive: vi.fn(async () => undefined),
   requireCsrfToken: vi.fn(async () => null as unknown),
   withRateLimit: vi.fn(async () => null as unknown),
@@ -30,6 +32,15 @@ vi.mock('@/lib/api-auth', async (importOriginal) => ({
   ...(await importOriginal<ScanModule0>()),
   getClerkAuthUser: async () => mocks.caller.current,
   assertAccountActive: mocks.assertAccountActive,
+}));
+vi.mock('@/lib/server/staff-access', async (importOriginal) => ({
+  ...(await importOriginal<ScanModule5>()),
+  resolveStaffContext: async (userId: string) => {
+    const { PLATFORM_ADMIN_ENV_VAR: envVar, isPlatformAdmin } =
+      await import('@/features/admin/lib/platform-admin-access');
+    if (mocks.staff.current) return mocks.staff.current;
+    return isPlatformAdmin(userId, process.env[envVar]) ? { kind: 'platform_admin' } : null;
+  },
 }));
 vi.mock('@/lib/csrf', async (importOriginal) => ({
   ...(await importOriginal<ScanModule1>()),
@@ -105,6 +116,7 @@ describe('staff support ticket routes', () => {
     vi.clearAllMocks();
     vi.stubEnv(PLATFORM_ADMIN_ENV_VAR, OPERATOR);
     mocks.caller.current = { userId: OPERATOR };
+    mocks.staff.current = null;
     mocks.requireCsrfToken.mockResolvedValue(null);
     mocks.withRateLimit.mockResolvedValue(null);
     mocks.listStaffTickets.mockResolvedValue({ tickets: [TICKET], nextOffset: null });
@@ -333,4 +345,72 @@ describe('staff ticket status', () => {
     expect(response.status).toBe(404);
     expect(mocks.moveTicketForStaff).not.toHaveBeenCalled();
   });
+});
+
+describe('staff roles on the ticket routes', () => {
+  const previous = process.env[PLATFORM_ADMIN_ENV_VAR];
+  const asRole = (role: string) => {
+    mocks.caller.current = { userId: 'user_staff' };
+    mocks.staff.current = { kind: 'staff', role, email: 'staff@company.test' };
+  };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    process.env[PLATFORM_ADMIN_ENV_VAR] = OPERATOR;
+    mocks.staff.current = null;
+    mocks.requireCsrfToken.mockResolvedValue(null);
+    mocks.withRateLimit.mockResolvedValue(null);
+    mocks.listStaffTickets.mockResolvedValue({ tickets: [TICKET], nextOffset: null });
+    mocks.readTicketForStaff.mockResolvedValue(THREAD);
+    mocks.replyToTicketAsStaff.mockResolvedValue(THREAD);
+    mocks.moveTicketForStaff.mockResolvedValue({ previous: 'open', thread: THREAD });
+  });
+
+  afterEach(() => {
+    if (previous === undefined) delete process.env[PLATFORM_ADMIN_ENV_VAR];
+    else process.env[PLATFORM_ADMIN_ENV_VAR] = previous;
+  });
+
+  it('lets Support list, read, reply and move, and names its role on every record', async () => {
+    asRole('support');
+    expect((await listRoute(new NextRequest(BASE))).status).toBe(200);
+    expect((await readRoute(new NextRequest(`${BASE}/${TICKET_ID}`), context())).status).toBe(200);
+    expect((await replyRoute(reply({ reply: 'On it.' }), context())).status).toBe(201);
+    const move = new NextRequest(`${BASE}/${TICKET_ID}`, {
+      method: 'PATCH',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ to: 'closed' }),
+    });
+    expect((await moveRoute(move, context())).status).toBe(200);
+    expect(mocks.replyToTicketAsStaff).toHaveBeenCalledWith(
+      expect.objectContaining({ staffUserId: 'user_staff' }),
+    );
+    const calls = mocks.recordAuditEvent.mock.calls as unknown as Array<
+      [{ detail: { actorRole?: string } }]
+    >;
+    const roles = calls.map(([event]) => event.detail.actorRole);
+    expect(roles).toEqual(['support', 'support', 'support', 'support']);
+  });
+
+  it.each(['finance', 'operations', 'engineering', 'analyst'])(
+    'answers 404 to the %s role on every ticket route, even with a spent rate limit',
+    async (role) => {
+      asRole(role);
+      mocks.withRateLimit.mockResolvedValue(new Response(null, { status: 429 }));
+      const move = new NextRequest(`${BASE}/${TICKET_ID}`, {
+        method: 'PATCH',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ to: 'closed' }),
+      });
+      expect((await listRoute(new NextRequest(BASE))).status).toBe(404);
+      expect((await readRoute(new NextRequest(`${BASE}/${TICKET_ID}`), context())).status).toBe(
+        404,
+      );
+      expect((await replyRoute(reply({ reply: 'x' }), context())).status).toBe(404);
+      expect((await moveRoute(move, context())).status).toBe(404);
+      expect(mocks.listStaffTickets).not.toHaveBeenCalled();
+      expect(mocks.replyToTicketAsStaff).not.toHaveBeenCalled();
+      expect(mocks.moveTicketForStaff).not.toHaveBeenCalled();
+    },
+  );
 });

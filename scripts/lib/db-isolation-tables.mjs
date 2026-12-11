@@ -101,4 +101,8 @@ export const USER_OWNED_TABLES = new Set([
   'mcp_task_bindings',
   'retrieval_documents',
   'retrieval_chunks',
+  'ad_turn_facts',
+  'ad_decisions',
+  'ad_events',
+  'ad_preferences',
 ]);

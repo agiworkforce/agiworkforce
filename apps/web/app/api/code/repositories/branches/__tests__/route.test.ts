@@ -13,6 +13,7 @@ const mocks = vi.hoisted(() => ({
   assertRepositoryIsVerified: vi.fn(),
   getInstallationAccessToken: vi.fn(),
   listGitHubRepositoryBranches: vi.fn(),
+  readPublicRepositoryToken: vi.fn(),
   db: { query: vi.fn() },
 }));
 
@@ -114,10 +115,17 @@ vi.mock('@/lib/github-app', () => ({
   assertRepositoryIsVerified: mocks.assertRepositoryIsVerified,
   getInstallationAccessToken: mocks.getInstallationAccessToken,
   listGitHubRepositoryBranches: mocks.listGitHubRepositoryBranches,
+  readPublicRepositoryToken: mocks.readPublicRepositoryToken,
 }));
 
 import { createError } from '@/lib/errors';
 import { GitHubInstallationUnverifiedError } from '@/lib/github-app';
+import {
+  GITHUB_ACCESS_REVIEW_REQUIRED_REASON,
+  GITHUB_APP_ACCESS_UNAVAILABLE_REASON,
+  GITHUB_RECONNECT_REQUIRED_REASON,
+  GitHubInstallationAccessError,
+} from '@/lib/github-installation-access';
 import { GET } from '../route';
 
 const INSTALLATION = {
@@ -142,6 +150,7 @@ beforeEach(() => {
   mocks.assertRepositoryIsVerified.mockReturnValue(undefined);
   mocks.getInstallationAccessToken.mockResolvedValue('ghs_token');
   mocks.listGitHubRepositoryBranches.mockResolvedValue(LISTED);
+  mocks.readPublicRepositoryToken.mockResolvedValue(null);
 });
 
 describe('GET /api/code/repositories/branches', () => {
@@ -229,6 +238,83 @@ describe('GET /api/code/repositories/branches', () => {
 
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual(LISTED);
+  });
+
+  it('answers 422 with the permission reason when GitHub refuses the contents scope', async () => {
+    mocks.getInstallationAccessToken.mockRejectedValue(
+      new GitHubInstallationAccessError(422, 'token', {
+        message: 'The permissions requested are not granted to this installation.',
+      }),
+    );
+
+    const response = await GET(request(VALID));
+    const body = await response.json();
+
+    expect(response.status).toBe(422);
+    expect(body.error.message).toBe(
+      "GitHub has not given AGI access to read app. Review the AGI app's access on GitHub.",
+    );
+    expect(body.error.details).toEqual({ reason: GITHUB_ACCESS_REVIEW_REQUIRED_REASON });
+    expect(mocks.listGitHubRepositoryBranches).not.toHaveBeenCalled();
+  });
+
+  function appLacksContents() {
+    return new GitHubInstallationAccessError(422, 'token', {
+      message: 'The permissions requested are not granted to this installation.',
+      permissionGap: 'app',
+    });
+  }
+
+  it('lists a public repository with a metadata token when the App cannot grant contents', async () => {
+    mocks.getInstallationAccessToken.mockRejectedValue(appLacksContents());
+    mocks.readPublicRepositoryToken.mockResolvedValue('ghs_metadata');
+
+    const response = await GET(request(VALID));
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual(LISTED);
+    expect(mocks.readPublicRepositoryToken).toHaveBeenCalledWith(42, 'acme', 'app');
+    expect(mocks.listGitHubRepositoryBranches).toHaveBeenCalledWith(
+      'ghs_metadata',
+      'acme',
+      'app',
+      expect.anything(),
+    );
+  });
+
+  it('says private repositories are not open, with the reason that offers no action, when the App lacks contents', async () => {
+    mocks.getInstallationAccessToken.mockRejectedValue(appLacksContents());
+
+    const response = await GET(request(VALID));
+    const body = await response.json();
+
+    expect(response.status).toBe(422);
+    expect(body.error.message).toBe(
+      "AGI Code can't open private repositories right now. Public repositories work.",
+    );
+    expect(body.error.details).toEqual({ reason: GITHUB_APP_ACCESS_UNAVAILABLE_REASON });
+  });
+
+  it('does not look for a public repository when GitHub no longer accepts the connection', async () => {
+    mocks.getInstallationAccessToken.mockRejectedValue(
+      new GitHubInstallationAccessError(401, 'token'),
+    );
+
+    await GET(request(VALID));
+
+    expect(mocks.readPublicRepositoryToken).not.toHaveBeenCalled();
+  });
+
+  it('answers 422 with the reconnect reason when GitHub no longer accepts the connection', async () => {
+    mocks.getInstallationAccessToken.mockRejectedValue(
+      new GitHubInstallationAccessError(401, 'token'),
+    );
+
+    const response = await GET(request(VALID));
+    const body = await response.json();
+
+    expect(response.status).toBe(422);
+    expect(body.error.details).toEqual({ reason: GITHUB_RECONNECT_REQUIRED_REASON });
   });
 
   it('answers 503 when GitHub does not answer', async () => {

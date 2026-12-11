@@ -22,7 +22,11 @@ const scanRoot = rootIndex >= 0 ? path.resolve(process.argv[rootIndex + 1]) : re
 
 const CLASSIFICATION_FILE = 'scripts/config/support-access-coverage.json';
 const API_ROOT = 'apps/web/app/api';
-const OPERATOR_GUARD = 'requirePlatformAdmin';
+// A staff role reaches the same routes behind requireStaffCapability, so both guards
+// make a route operator-reachable; counting only the platform-admin guard would let a
+// route move behind a role and drop out of this classification.
+const OPERATOR_GUARDS = ['requirePlatformAdmin', 'requireStaffCapability'];
+const reachesOperatorGuard = (text) => OPERATOR_GUARDS.some((guard) => text.includes(guard));
 
 export const SUPPORT_GATE_CALLS = [
   'assertSupportAccess',
@@ -54,10 +58,10 @@ function routeFiles(root) {
 export function operatorReachableRoutes(files, read) {
   return files.filter((rel) => {
     const source = read(rel);
-    if (!source.includes(OPERATOR_GUARD)) return false;
+    if (!reachesOperatorGuard(source)) return false;
     return exportedMethods(source).some((method) => {
       const body = handlerBody(source, method);
-      return body !== null && body.includes(OPERATOR_GUARD);
+      return body !== null && reachesOperatorGuard(body);
     });
   });
 }

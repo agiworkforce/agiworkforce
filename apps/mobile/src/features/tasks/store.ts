@@ -325,11 +325,7 @@ export const useCloudTaskStore = create<CloudTaskState>()((set, get) => ({
     });
 
     try {
-      await resolveCloudRunApproval(
-        detail.runId,
-        pending.toolCalls.map((call) => call.toolCallId),
-        decision,
-      );
+      await resolveCloudRunApproval(detail.runId, pending.toolCalls, decision);
       if (!isCloudAccountEpochCurrent(account)) return;
       if (incarnation !== detailIncarnation) {
         void get().load('background');

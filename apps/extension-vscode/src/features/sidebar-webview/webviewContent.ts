@@ -170,6 +170,7 @@ export function getWebviewContent(
   );
 
   const emptyStateContent = `<h2 class="empty-state-headline" id="emptyStateHeadline">Start a conversation</h2>
+        <button type="button" class="signin-prompt signin-prompt--primary" data-action="sign-in" hidden>Sign in to AGI</button>
         <p class="empty-state-copy" id="emptyStateCopy">Ask about your code or describe a change.</p>`;
 
   return /* html */ `<!DOCTYPE html>
@@ -1991,6 +1992,8 @@ export function getWebviewContent(
     }
     .tool-call__open-diff:hover { background: var(--hover); }
 
+    .message-stopped-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 6px 0 0; }
+    .message-stopped-row .message-stopped { margin: 0; }
     .message-stopped { margin: 6px 0 0; color: var(--text-secondary); font-size: var(--type-label-size); line-height: var(--type-label-height); }
     .turn-changes {
       display: flex;
@@ -2188,6 +2191,23 @@ export function getWebviewContent(
     .empty-state--has-recents > .empty-state-headline,
     .empty-state--has-recents > .empty-state-copy { display: none; }
 
+    .signin-prompt[hidden] { display: none; }
+    .empty-state .recent-chats, .empty-state .start-suggestions { order: 2; }
+    .signin-prompt--primary {
+      order: 1;
+      align-self: center;
+      margin-top: 12px;
+      padding: 7px 14px;
+      border: 1px solid var(--accent-teal);
+      border-radius: var(--corner-control);
+      background: var(--accent-teal);
+      color: var(--button-text);
+      cursor: pointer;
+      font: inherit;
+      font-size: var(--type-label-size);
+      font-weight: 600;
+      line-height: var(--type-label-height);
+    }
     .recent-chats, .start-suggestions {
       align-self: stretch;
       display: flex;
@@ -2238,6 +2258,16 @@ export function getWebviewContent(
       flex: 0 0 auto;
       font-size: var(--type-caption-size);
       line-height: var(--type-caption-height);
+    }
+
+    .start-suggestions .recent-chat-title { flex: 0 1 auto; max-width: 55%; }
+    .recent-chat-detail {
+      flex: 1 1 0;
+      min-width: 0;
+      overflow: hidden;
+      text-align: right;
+      text-overflow: ellipsis;
+      white-space: nowrap;
     }
 
     .recent-chats-all {
@@ -3081,6 +3111,7 @@ export function getWebviewContent(
         </p>
         <div class="onboarding-inline-actions">
           <button type="button" class="onboarding-link" id="onboardingWorkspaceAction" hidden>Open folder</button>
+          <button type="button" class="onboarding-link signin-prompt" data-action="sign-in" hidden>Sign in to AGI</button>
         </div>
       </article>
 
@@ -4136,6 +4167,7 @@ export function getWebviewContent(
       upgradeBtn.textContent = 'Upgrade';
       upgradeBtn.dataset.action = 'upgrade';
       if (meterCollapsedLabel) meterCollapsedLabel.textContent = 'Usage';
+      meterText.title = '';
 
       if (activeAccountStatus === 'expired') {
         meterText.textContent = L10N.cloudSessionExpired;
@@ -4151,9 +4183,12 @@ export function getWebviewContent(
         var planLabel = payload.accountPlanLabel || payload.accountPlanTier;
         var paidPlanNeedsAttention = payload.accountPlanNeedsBilling === true;
         var neededPlan = payload.developerAccessPlanLabel || 'a paid plan';
+        // The empty state carries the full sentence; the banner is one short line
+        // that fits beside the button in a narrow sidebar.
         meterText.textContent = paidPlanNeedsAttention
           ? planLabel + ' subscription needs attention'
-          : 'Cloud coding needs ' + neededPlan;
+          : 'Needs ' + neededPlan;
+        if (!paidPlanNeedsAttention) meterText.title = 'Cloud coding needs ' + neededPlan;
         meterReset.textContent = '';
         upgradeBtn.textContent = paidPlanNeedsAttention ? 'Manage billing' : 'Upgrade';
         upgradeBtn.dataset.action = paidPlanNeedsAttention ? 'billing' : 'upgrade';
@@ -4702,6 +4737,7 @@ export function getWebviewContent(
       var mounted = emptyStateTemplate.cloneNode(true);
       messagesEl.appendChild(mounted);
       emptyStateEl = mounted;
+      renderComposerSignIn();
       applyCloudGateCopy();
       syncStartSuggestions();
       syncRecentChats();
@@ -5077,6 +5113,29 @@ export function getWebviewContent(
       if (el) el.remove();
     }
 
+    function appendStoppedNote(target, withRetry) {
+      var stoppedRow = document.createElement('div');
+      stoppedRow.className = 'message-stopped-row';
+      var stoppedNote = document.createElement('p');
+      stoppedNote.className = 'message-stopped';
+      stoppedNote.setAttribute('role', 'status');
+      stoppedNote.textContent = 'Response stopped.';
+      stoppedRow.appendChild(stoppedNote);
+      if (withRetry !== false) {
+        var retryStopped = document.createElement('button');
+        retryStopped.type = 'button';
+        retryStopped.className = 'error-retry';
+        retryStopped.textContent = L10N.retry;
+        retryStopped.addEventListener('click', function() {
+          if (retryStopped.disabled || streaming) return;
+          retryStopped.disabled = true;
+          vscode.postMessage({ type: 'retryStoppedTurn' });
+        });
+        stoppedRow.appendChild(retryStopped);
+      }
+      target.appendChild(stoppedRow);
+    }
+
     function renderTranscript(conversation) {
       messagesEl.innerHTML = '';
       activePlanCard = null;
@@ -5090,20 +5149,26 @@ export function getWebviewContent(
       accumulatedContent = '';
       for (var historyIndex = 0; historyIndex < conversation.messages.length; historyIndex++) {
         var historyMessage = conversation.messages[historyIndex];
-        if (!historyMessage || !historyMessage.text.trim()) continue;
+        if (!historyMessage || (!historyMessage.text.trim() && !historyMessage.stopped)) continue;
         if (historyMessage.role === 'assistant') {
           var assistantHistoryEl = addMessage('assistant', '', true);
           if (historyMessage.turnId) assistantHistoryEl.dataset.savedTurnId = historyMessage.turnId;
-          renderAssistantInto(assistantHistoryEl, historyMessage.text || '');
-          bindCodeBlockActions(assistantHistoryEl);
-          appendMessageActions(
-            assistantHistoryEl,
-            historyMessage.text || '',
-            null,
-            historyMessage.rating,
-            historyMessage.index,
-            historyMessage.bookmarked
-          );
+          if (historyMessage.text.trim()) {
+            renderAssistantInto(assistantHistoryEl, historyMessage.text || '');
+            bindCodeBlockActions(assistantHistoryEl);
+            appendMessageActions(
+              assistantHistoryEl,
+              historyMessage.text || '',
+              null,
+              historyMessage.rating,
+              historyMessage.index,
+              historyMessage.bookmarked
+            );
+          }
+          // Retry resends the last thing asked, so only the final turn can offer it.
+          if (historyMessage.stopped) {
+            appendStoppedNote(assistantHistoryEl, historyIndex === conversation.messages.length - 1);
+          }
         } else if (historyMessage.role === 'user') {
           var userHistoryEl = addMessage('user', historyMessage.text || '', true);
           renderAcceptedContext(userHistoryEl, historyMessage.sentContext || []);
@@ -5133,6 +5198,13 @@ export function getWebviewContent(
 
     function setStreaming(value) {
       streaming = value;
+      if (value) {
+        // A new turn makes an earlier stopped turn's Retry point at the wrong message.
+        var staleRetries = document.querySelectorAll('.message-stopped-row button');
+        for (var retryIndex = 0; retryIndex < staleRetries.length; retryIndex++) {
+          staleRetries[retryIndex].remove();
+        }
+      }
       renderPlanDecision();
       if (!value && stopBtn && stopBtn.getAttribute('aria-busy') === 'true') {
         stopBtn.removeAttribute('aria-busy');
@@ -6880,7 +6952,22 @@ export function getWebviewContent(
           (activeRuntimeSource === 'unbounded' || activeRuntimeSource === 'user-api-key');
         composerStatusSignIn.hidden = accountSignedIn || independentSession;
       }
+      // The first view says how to sign in, not only the line under the composer.
+      var needsSignIn = activeAccountStatus === 'signed-out' &&
+        !(sessionBoundaryAuthoritative &&
+          (activeRuntimeSource === 'unbounded' || activeRuntimeSource === 'user-api-key'));
+      var signInPrompts = document.querySelectorAll('.signin-prompt');
+      for (var promptIndex = 0; promptIndex < signInPrompts.length; promptIndex++) {
+        signInPrompts[promptIndex].hidden = !needsSignIn;
+      }
     }
+
+    document.addEventListener('click', function (event) {
+      var target = event.target;
+      if (!(target instanceof Element)) return;
+      var prompt = target.closest('[data-action="sign-in"]');
+      if (prompt) vscode.postMessage({ type: 'openSurface', payload: { surfaceId: 'signIn' } });
+    });
 
     if (composerStatusSignIn) {
       composerStatusSignIn.addEventListener('click', function () {
@@ -7924,13 +8011,16 @@ export function getWebviewContent(
             appendTurnChanges(currentAssistantEl, msg.payload.turnId, msg.payload.changedFiles);
           }
         }
-        // A stopped answer otherwise ends mid-sentence and reads as complete.
-        if (currentAssistantEl && msg.payload && msg.payload.stopped) {
-          var stoppedNote = document.createElement('p');
-          stoppedNote.className = 'message-stopped';
-          stoppedNote.setAttribute('role', 'status');
-          stoppedNote.textContent = 'Response stopped.';
-          currentAssistantEl.appendChild(stoppedNote);
+        // A stopped answer otherwise ends mid-sentence and reads as complete. A stop
+        // before the first word still ends the turn, so it gets its own marker.
+        if (msg.payload && msg.payload.stopped) {
+          // The host reports one Stop twice, from the interrupt call and from the
+          // runtime's own event; the second report finds the note already there.
+          var lastShown = messagesEl.lastElementChild;
+          var alreadyMarked = currentAssistantEl
+            ? currentAssistantEl.querySelector('.message-stopped-row')
+            : lastShown && lastShown.querySelector('.message-stopped-row');
+          if (!alreadyMarked) appendStoppedNote(currentAssistantEl || addMessage('assistant', ''));
         }
         turnSources = [];
         finalizeToolCallStack();
@@ -9422,7 +9512,7 @@ export function getWebviewContent(
       row.appendChild(title);
       if (detail) {
         var sub = document.createElement('span');
-        sub.className = 'recent-chat-age';
+        sub.className = 'recent-chat-age recent-chat-detail';
         sub.textContent = detail;
         row.appendChild(sub);
       }

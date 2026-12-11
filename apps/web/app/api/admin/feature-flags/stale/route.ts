@@ -6,7 +6,8 @@ import type {
   OperatorStaleFlagsList,
 } from '@agiworkforce/cloud-contracts';
 
-import { requirePlatformAdmin } from '@/lib/auth-guards';
+import { requireStaffCapability } from '@/lib/auth-guards';
+import { isFlagOwnedByAnotherControl } from '@/lib/feature-flags/flag-ownership';
 import { requireCsrfToken } from '@/lib/csrf';
 import { withErrorHandler } from '@/lib/error-handler';
 import { flagConfigProblems } from '@/lib/feature-flags/config-schema';
@@ -16,14 +17,19 @@ import { listFlagDefinitions } from '@/lib/feature-flags/flag-store';
 import { findStaleFlags } from '@/lib/feature-flags/stale-flags';
 import { withRateLimit } from '@/lib/rate-limit';
 
+import { auditStaffChange, field, requireAdminStepUp } from '../../staff-actor';
+
 export const runtime = 'nodejs';
+
+/** The one proof target for the clean-up, which names no single flag. */
+const STALE_FLAGS_TARGET = 'stale-flags';
 
 const NO_STORE = { 'Cache-Control': 'private, no-store' };
 
 async function handleList(request: NextRequest): Promise<NextResponse> {
   const rateLimitResponse = await withRateLimit(request, 'admin-operator');
   if (rateLimitResponse) return rateLimitResponse;
-  await requirePlatformAdmin(request);
+  await requireStaffCapability(request, 'flags.read');
 
   const config = readFeatureFlagConfig();
   const definitions = await listFlagDefinitions();
@@ -45,12 +51,29 @@ async function handleCleanUp(request: NextRequest): Promise<NextResponse> {
   if (csrfResponse) return csrfResponse as NextResponse;
   const rateLimitResponse = await withRateLimit(request, 'admin-operator');
   if (rateLimitResponse) return rateLimitResponse;
-  const { userId } = await requirePlatformAdmin(request);
+  const auth = await requireStaffCapability(request, 'flags.manage');
+  await requireAdminStepUp(auth, request, 'admin.flag_change', STALE_FLAGS_TARGET);
 
-  const result: OperatorStaleFlagsCleanUpResult = await cleanUpStaleFlags(
-    { userId, request },
-    await listFlagDefinitions(),
+  // A flag another control owns is cleaned up from that control, so a staff role's
+  // sweep never sees it.
+  const definitions = (await listFlagDefinitions()).filter(
+    (definition) =>
+      auth.staff.kind === 'platform_admin' || !isFlagOwnedByAnotherControl(definition.key),
   );
+  const result: OperatorStaleFlagsCleanUpResult = await cleanUpStaleFlags(
+    { userId: auth.userId, request },
+    definitions,
+  );
+  if (result.archived.length > 0) {
+    await auditStaffChange(auth, request, {
+      action: 'stale_flags_archived',
+      resourceType: 'feature_flag',
+      resourceId: STALE_FLAGS_TARGET,
+      before: result.archived.map((flag) => field(`archived:${flag.key}`, false)),
+      after: result.archived.map((flag) => field(`archived:${flag.key}`, true)),
+      severity: 'medium',
+    });
+  }
   return NextResponse.json(result, { headers: NO_STORE });
 }
 

@@ -81,3 +81,43 @@ test('the guard passes on a grandfathered literal', () => {
 
   assert.equal(code, 0);
 });
+
+test('a Badge on the line does not exempt an unrelated named colour (AUDIT-MOBILE-COLOR-BADGE-LINE-CREDIT-01)', () => {
+  const { code, out } = runGuard(
+    seedFixture({
+      source: "const x = <Badge />; const style = { color: 'red' };\n",
+      baselineViolations: [],
+    }),
+  );
+  assert.equal(code, 1);
+  assert.match(out, /Fixture\.tsx:1 {2}\[named-color\] {2}color: 'red'/);
+});
+
+test('a colour in a style prop on the Badge itself is still a literal colour', () => {
+  const { code, out } = runGuard(
+    seedFixture({
+      source: 'const x = <Badge label="a" style={{ color: \'red\' }} />;\n',
+      baselineViolations: [],
+    }),
+  );
+  assert.equal(code, 1);
+  assert.match(out, /\[named-color\] {2}color: 'red'/);
+});
+
+test("only the Badge's own color attribute is exempt, also across lines and expressions", () => {
+  const source = [
+    'const a = <Badge label="Ready" color="gray" />;',
+    "const b = <Badge label={n > 1 ? 'Many' : 'One'} color=\"teal\" />; const c = { color: 'blue' };",
+    'const d = (',
+    '  <Badge',
+    '    label={`${count}`}',
+    '    color="yellow"',
+    '  />',
+    ');',
+    '',
+  ].join('\n');
+  const { code, out } = runGuard(seedFixture({ source, baselineViolations: [] }));
+  assert.equal(code, 1);
+  const flagged = out.split('\n').filter((line) => line.includes('[named-color]'));
+  assert.deepEqual(flagged, ["  apps/mobile/src/Fixture.tsx:2  [named-color]  color: 'blue'"]);
+});

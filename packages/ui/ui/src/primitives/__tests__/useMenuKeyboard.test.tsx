@@ -90,3 +90,57 @@ describe('useMenuKeyboard', () => {
     expect(document.activeElement).toBe(screen.getByRole('menuitem', { name: 'Unavailable' }));
   });
 });
+
+describe('useMenuKeyboard with a second open menu', () => {
+  function TwoMenus({
+    onCloseOuter,
+    onCloseInner,
+  }: {
+    onCloseOuter: () => void;
+    onCloseInner: () => void;
+  }) {
+    const outerPanel = useRef<HTMLDivElement | null>(null);
+    const innerPanel = useRef<HTMLDivElement | null>(null);
+    useMenuKeyboard({ open: true, onClose: onCloseOuter, panelRef: outerPanel });
+    useMenuKeyboard({
+      open: true,
+      onClose: onCloseInner,
+      panelRef: innerPanel,
+      autoFocusFirstItem: false,
+    });
+    return (
+      <>
+        <div role="menu" ref={outerPanel}>
+          <button type="button" role="menuitem">
+            Outer one
+          </button>
+          <button type="button" role="menuitem">
+            Outer two
+          </button>
+        </div>
+        <div role="menu" ref={innerPanel}>
+          <button type="button" role="menuitem">
+            Inner one
+          </button>
+          <button type="button" role="menuitem">
+            Inner two
+          </button>
+        </div>
+      </>
+    );
+  }
+
+  it('leaves arrows and Escape to the menu that holds focus', () => {
+    const onCloseOuter = vi.fn();
+    const onCloseInner = vi.fn();
+    render(<TwoMenus onCloseOuter={onCloseOuter} onCloseInner={onCloseInner} />);
+    screen.getByRole('menuitem', { name: 'Inner one' }).focus();
+
+    fireEvent.keyDown(document.activeElement as Element, { key: 'ArrowDown' });
+    expect(document.activeElement?.textContent).toBe('Inner two');
+
+    fireEvent.keyDown(document.activeElement as Element, { key: 'Escape' });
+    expect(onCloseInner).toHaveBeenCalledTimes(1);
+    expect(onCloseOuter).not.toHaveBeenCalled();
+  });
+});

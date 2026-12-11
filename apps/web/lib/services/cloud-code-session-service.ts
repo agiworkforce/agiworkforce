@@ -67,6 +67,7 @@ import {
   getInstallationAccessToken,
   isGitHubAppConfigured,
   isGitHubInstallationLinkingAvailable,
+  readPublicRepositoryToken,
   type GitHubPullRequest,
 } from '@/lib/github-app';
 import {
@@ -75,6 +76,16 @@ import {
   type CloudCodePullRequestStatus,
 } from '@agiworkforce/cloud-contracts';
 import { getUserGithubInstallations } from '@/lib/user-connector-tools';
+import {
+  CLOUD_CODE_ENVIRONMENT_NOT_PROVISIONED_MESSAGE,
+  CLOUD_CODE_PROVISIONING_FAILED_MESSAGE,
+} from '@/lib/cloud-code-provisioning';
+import {
+  GitHubInstallationAccessError,
+  describeGitHubInstallationRefusal,
+  isGitHubPermissionGap,
+  type GitHubAccessRefusal,
+} from '@/lib/github-installation-access';
 import { GitHubWriteAccessError, assertRepositoryIsWritable } from '@/lib/github-write-access';
 import {
   buildCloudCodePullRequestBody,
@@ -238,10 +249,30 @@ export class CloudCodeLimitError extends Error {
   }
 }
 
+/**
+ * GitHub would not give this session's repository credential, and the reason is
+ * one the reader can act on. A validation error, so a caller that already
+ * handles those keeps working, with the typed refusal the API answers by.
+ */
+export class CloudCodeGithubAccessError extends CloudCodeValidationError {
+  constructor(readonly refusal: GitHubAccessRefusal) {
+    super(refusal.message, refusal.reason);
+    this.name = 'CloudCodeGithubAccessError';
+  }
+}
+
 export class CloudCodeUnavailableError extends Error {
-  constructor(message = 'Managed Code environment is unavailable') {
+  /**
+   * The message was written for the reader, so the API delivers it instead of
+   * "Service temporarily unavailable". Never set for text a sandbox or a
+   * provider produced.
+   */
+  readonly userSafe: boolean;
+
+  constructor(message = 'Managed Code environment is unavailable', userSafe = false) {
     super(message);
     this.name = 'CloudCodeUnavailableError';
+    this.userSafe = userSafe;
   }
 }
 
@@ -314,7 +345,14 @@ function gitStepFailure(
     },
     '[code] git step failed',
   );
-  return new CloudCodeUnavailableError(`${step}. ${GIT_FAILURE_NEXT_MOVE[kind]}`);
+  return new CloudCodeUnavailableError(`${step}. ${GIT_FAILURE_NEXT_MOVE[kind]}`, true);
+}
+
+function provisioningFailureMessage(error: unknown): string {
+  const written =
+    (error instanceof CloudCodeUnavailableError && error.userSafe) ||
+    error instanceof CloudCodeValidationError;
+  return written && error.message ? error.message : CLOUD_CODE_PROVISIONING_FAILED_MESSAGE;
 }
 
 interface SessionRow extends Record<string, unknown> {
@@ -1123,12 +1161,18 @@ async function resolveGithubInstallationForRepository(
     ? installations.find((installation) => installation.installationId === preferredInstallationId)
     : undefined;
   if (preferredInstallationId && !preferred) return null;
+  // An installation covers only its own account's repositories. A URL owned by
+  // anyone else (someone's public repository pasted by URL) gets no installation,
+  // and so no credential: it clones anonymously, as it would with none linked.
+  const fullName = `${parsed.owner}/${parsed.repo}`.toLowerCase();
   const match =
     preferred ??
     installations.find(
       (installation) => installation.login.toLowerCase() === parsed.owner.toLowerCase(),
     ) ??
-    (installations.length === 1 ? installations[0] : undefined);
+    installations.find((installation) =>
+      installation.verifiedRepositories?.some((name) => name.toLowerCase() === fullName),
+    );
   if (!match) return null;
   return {
     installationId: match.installationId,
@@ -1164,12 +1208,29 @@ async function assertRepositoryIsClonable(
   }
 }
 
+/** The installation cannot grant the permission, and the repository is public, so it is read with no credential. */
+const PUBLIC_REPOSITORY_CLONE = 'public' as const;
+
+async function resolveGithubCloneCredential(
+  userId: string,
+  repositoryUrl: string,
+  permissions: Readonly<Record<string, 'read' | 'write'>>,
+  preferredInstallationId: number | null | undefined,
+  options: { publicFallback: true },
+): Promise<GitHubCloneCredential | typeof PUBLIC_REPOSITORY_CLONE | null>;
 async function resolveGithubCloneCredential(
   userId: string,
   repositoryUrl: string,
   permissions: Readonly<Record<string, 'read' | 'write'>>,
   preferredInstallationId?: number | null,
-): Promise<GitHubCloneCredential | null> {
+): Promise<GitHubCloneCredential | null>;
+async function resolveGithubCloneCredential(
+  userId: string,
+  repositoryUrl: string,
+  permissions: Readonly<Record<string, 'read' | 'write'>>,
+  preferredInstallationId?: number | null,
+  options?: { publicFallback: true },
+): Promise<GitHubCloneCredential | typeof PUBLIC_REPOSITORY_CLONE | null> {
   const match = await resolveGithubInstallationForRepository(
     userId,
     repositoryUrl,
@@ -1187,10 +1248,55 @@ async function resolveGithubCloneCredential(
       throw error;
     }
   }
-  const password = await getInstallationAccessToken(match.installationId, {
-    repositories: [match.repo],
-    permissions,
-  });
+  let password: string;
+  try {
+    password = await getInstallationAccessToken(match.installationId, {
+      repositories: [match.repo],
+      permissions,
+    });
+  } catch (error) {
+    if (error instanceof GitHubInstallationAccessError) {
+      logger.warn(
+        {
+          err: error,
+          userId,
+          installationId: match.installationId,
+          repository: match.fullName,
+          kind: error.kind,
+          githubMessage: error.detail.message,
+          documentationUrl: error.detail.documentationUrl,
+        },
+        '[code] GitHub refused the repository credential',
+      );
+      if (
+        options?.publicFallback &&
+        isGitHubPermissionGap(error.kind) &&
+        !Object.values(permissions).includes('write') &&
+        (await readPublicRepositoryToken(
+          match.installationId,
+          match.fullName.split('/')[0] ?? '',
+          match.repo,
+        ))
+      ) {
+        return PUBLIC_REPOSITORY_CLONE;
+      }
+      throw new CloudCodeGithubAccessError(
+        describeGitHubInstallationRefusal(
+          error,
+          match.repo,
+          Object.values(permissions).includes('write') ? 'write' : 'read',
+        ),
+      );
+    }
+    logger.warn(
+      { err: error, userId, installationId: match.installationId, repository: match.fullName },
+      '[code] the repository credential could not be minted',
+    );
+    throw new CloudCodeUnavailableError(
+      `GitHub did not answer with access to ${match.repo}. Try again in a moment.`,
+      true,
+    );
+  }
   return { username: GITHUB_INSTALLATION_TOKEN_USERNAME, password };
 }
 
@@ -1274,6 +1380,36 @@ export const createCloudCodeSession = tracedCodeAction(
       validated.repositoryUrl,
       validated.installationId,
     );
+
+    // A resend of a request that already opened a session answers with that
+    // session, whatever GitHub would say about the credential now.
+    if (validated.repositoryUrl) {
+      const existing = await findByRequestId(db, owner, validated.requestId);
+      if (existing && sameCreateRequest(existing, validated)) {
+        return { session: mapCloudCodeSession(existing), reused: true };
+      }
+    }
+
+    // The clone credential is minted before the session row and the sandbox
+    // exist: a refusal GitHub gives now costs no compute and leaves no failed
+    // session behind. A scoped token is never cached and lives an hour, far
+    // longer than provisioning takes.
+    let credential: GitHubCloneCredential | null = null;
+    if (validated.repositoryUrl) {
+      const access = await resolveGithubCloneCredential(
+        owner.userId,
+        validated.repositoryUrl,
+        GITHUB_CLONE_PERMISSIONS,
+        validated.installationId,
+        { publicFallback: true },
+      );
+      credential = access === PUBLIC_REPOSITORY_CLONE ? null : access;
+      if (validated.installationId && !access) {
+        throw new CloudCodeValidationError(
+          'The connected GitHub account could not authorise this clone',
+        );
+      }
+    }
 
     let claimed: { row: SessionRow; reused: boolean };
     try {
@@ -1379,12 +1515,7 @@ export const createCloudCodeSession = tracedCodeAction(
     );
     const executor = await getE2BExecutor(scope);
     if (!executor?.runCommand) {
-      await failSessionIfOpen(
-        db,
-        owner,
-        sessionId,
-        'Managed Code environment could not be provisioned',
-      );
+      await failSessionIfOpen(db, owner, sessionId, CLOUD_CODE_ENVIRONMENT_NOT_PROVISIONED_MESSAGE);
       await killE2BSession(scope);
       throw new CloudCodeUnavailableError();
     }
@@ -1401,32 +1532,26 @@ export const createCloudCodeSession = tracedCodeAction(
         if (configFile && spec) {
           const baseUrl = providerProxyBaseUrl(sessionId);
           if (!baseUrl) {
-            throw new CloudCodeUnavailableError('Coding agent proxy is not configured');
+            throw new CloudCodeUnavailableError('Coding agent proxy is not configured', true);
           }
           const write = await executor.writeFile({
             path: configFile.path,
             content: configFile.content(baseUrl, spec.envVar),
           });
           if (!write.ok) {
-            throw new CloudCodeUnavailableError(
-              write.error || 'Coding agent proxy configuration failed',
+            logger.warn(
+              { userId: owner.userId, sessionId, reason: write.error },
+              '[code] the coding agent proxy configuration could not be written',
             );
+            throw new CloudCodeUnavailableError('Coding agent proxy configuration failed', true);
           }
         }
       }
       if (validated.repositoryUrl) {
         if (!executor.git) {
-          throw new CloudCodeUnavailableError('Managed Code environment cannot clone repositories');
-        }
-        const credential = await resolveGithubCloneCredential(
-          owner.userId,
-          validated.repositoryUrl,
-          GITHUB_CLONE_PERMISSIONS,
-          validated.installationId,
-        );
-        if (validated.installationId && !credential) {
           throw new CloudCodeUnavailableError(
-            'The connected GitHub account could not authorise this clone',
+            'Managed Code environment cannot clone repositories',
+            true,
           );
         }
         const clone = await executor.git.clone({
@@ -1472,7 +1597,9 @@ export const createCloudCodeSession = tracedCodeAction(
       if (!ready) throw new CloudCodeConflictError('Code session changed while provisioning');
       return { session: ready, reused: false };
     } catch (error) {
-      const message = error instanceof Error ? error.message : String(error);
+      // Only text written for the reader is stored and shown. Anything else
+      // (a driver message, a sandbox's output) stays in the log.
+      const cause = provisioningFailureMessage(error);
       try {
         await executor.pause?.();
       } finally {
@@ -1480,10 +1607,9 @@ export const createCloudCodeSession = tracedCodeAction(
         disposed = true;
         await killE2BSession(scope);
       }
-      await failSessionIfOpen(db, owner, sessionId, message);
+      await failSessionIfOpen(db, owner, sessionId, cause);
       logger.warn({ error, userId: owner.userId, sessionId }, '[code] session provisioning failed');
-      if (error instanceof CloudCodeUnavailableError) throw error;
-      throw new CloudCodeUnavailableError(message);
+      throw new CloudCodeUnavailableError(cause, true);
     } finally {
       if (!disposed) await executor.dispose();
     }

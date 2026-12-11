@@ -2,13 +2,16 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { Spinner, useConfirmAction } from '@agiworkforce/ui';
-import { addCsrfHeaders } from '@/lib/client/csrf';
+import { isStepUpCancelled } from '@/features/auth/step-up-fetch';
+import { useStepUp } from '@/features/settings/hooks/useStepUp';
 import { toUserMessage } from '@/lib/user-error-message';
 import { requestJson } from '@/shared/utils/request-json';
 import type { LastAuditedChange } from '@/lib/server/audit-last-change';
+import { killSwitchReleaseConfirmation } from '../lib/kill-switch-phrase';
 import { killSwitchConfirmation } from '../lib/operator-actions';
 import { formatDateTime } from '../lib/operator-format';
 import { ACTION_CLASS, DESTRUCTIVE_CLASS } from '../lib/operator-styles';
+import { sendWithStepUp } from './staff-admin-request';
 
 const ENDPOINT = '/api/admin/feature-flags/kill-switches';
 const CARD_CLASS = 'rounded-2xl border border-border bg-card p-5';
@@ -81,6 +84,7 @@ export default function KillSwitchesPanel() {
   const [subject, setSubject] = useState('');
   const [typed, setTyped] = useState<Record<string, string>>({});
   const { confirm, dialog } = useConfirmAction();
+  const { withStepUp, dialog: stepUpDialog } = useStepUp();
 
   const load = useCallback(async () => {
     try {
@@ -115,16 +119,19 @@ export default function KillSwitchesPanel() {
           setError(null);
           setNotice(null);
           try {
-            await requestJson(ENDPOINT, {
-              method: 'POST',
-              headers: await addCsrfHeaders({ 'Content-Type': 'application/json' }),
-              body: JSON.stringify({
+            await sendWithStepUp(
+              withStepUp,
+              ENDPOINT,
+              'POST',
+              {
                 scope: input.scope,
                 subject: input.subject,
                 engaged: input.engaged,
-                ...(input.engaged ? { confirm: input.phrase.trim() } : {}),
-              }),
-            });
+                confirm: input.phrase.trim(),
+              },
+              `${input.scope}:${input.subject}`,
+              'The switch did not change.',
+            );
             setNotice(
               input.engaged ? `${input.subject} is switched off.` : `${input.subject} is back on.`,
             );
@@ -132,14 +139,14 @@ export default function KillSwitchesPanel() {
             setSubject('');
             await load();
           } catch (e) {
-            setError(toUserMessage(e, 'The switch did not change.'));
+            if (!isStepUpCancelled(e)) setError(toUserMessage(e, 'The switch did not change.'));
           } finally {
             setBusy(false);
           }
         },
       });
     },
-    [confirm, load],
+    [confirm, load, withStepUp],
   );
 
   // Other flags read off too (a lever set off, a closed gate); they have their own controls.
@@ -157,6 +164,7 @@ export default function KillSwitchesPanel() {
         </p>
       </div>
       {dialog}
+      {stepUpDialog}
       {error ? (
         <p role="alert" className="text-sm text-danger">
           {error}
@@ -269,22 +277,43 @@ export default function KillSwitchesPanel() {
                     <p className="text-sm text-muted-foreground">{changeLine(entry.lastChange)}</p>
                   </div>
                   {entry.global && isScope(entry.scope) ? (
-                    <button
-                      type="button"
-                      disabled={busy}
-                      onClick={() =>
-                        isScope(entry.scope) &&
-                        send({
-                          scope: entry.scope,
-                          subject: entry.subject,
-                          engaged: false,
-                          phrase: '',
-                        })
-                      }
-                      className={ACTION_CLASS}
-                    >
-                      Switch back on
-                    </button>
+                    <div className="flex flex-wrap items-end gap-2">
+                      <label className="flex flex-col gap-1 text-sm text-muted-foreground">
+                        Type {killSwitchReleaseConfirmation(entry.subject)} to switch back on
+                        <input
+                          value={typed[`${entry.key}:on`] ?? ''}
+                          onChange={(event) =>
+                            setTyped((prev) => ({
+                              ...prev,
+                              [`${entry.key}:on`]: event.target.value,
+                            }))
+                          }
+                          placeholder={killSwitchReleaseConfirmation(entry.subject)}
+                          autoComplete="off"
+                          className={FIELD_CLASS}
+                        />
+                      </label>
+                      <button
+                        type="button"
+                        disabled={
+                          busy ||
+                          (typed[`${entry.key}:on`] ?? '').trim() !==
+                            killSwitchReleaseConfirmation(entry.subject)
+                        }
+                        onClick={() =>
+                          isScope(entry.scope) &&
+                          send({
+                            scope: entry.scope,
+                            subject: entry.subject,
+                            engaged: false,
+                            phrase: typed[`${entry.key}:on`] ?? '',
+                          })
+                        }
+                        className={ACTION_CLASS}
+                      >
+                        Switch back on
+                      </button>
+                    </div>
                   ) : null}
                 </li>
               ))}
@@ -300,7 +329,9 @@ export default function KillSwitchesPanel() {
             {list.recent.map((entry) => {
               const restore = entry.lastChange.before[0];
               const reengage = restore === ENGAGED;
-              const phrase = killSwitchConfirmation(entry.subject);
+              const phrase = reengage
+                ? killSwitchConfirmation(entry.subject)
+                : killSwitchReleaseConfirmation(entry.subject);
               const rowTyped = typed[entry.key] ?? '';
               const stillActive = list.active.some((active) => active.key === entry.key);
               const canRollBack =
@@ -318,23 +349,21 @@ export default function KillSwitchesPanel() {
                   <p className="text-sm text-muted-foreground">{changeLine(entry.lastChange)}</p>
                   {canRollBack ? (
                     <div className="flex flex-wrap items-end gap-2">
-                      {reengage ? (
-                        <label className="flex flex-col gap-1 text-sm text-muted-foreground">
-                          Type {phrase} to roll back
-                          <input
-                            value={rowTyped}
-                            onChange={(event) =>
-                              setTyped((prev) => ({ ...prev, [entry.key]: event.target.value }))
-                            }
-                            placeholder={phrase}
-                            autoComplete="off"
-                            className={FIELD_CLASS}
-                          />
-                        </label>
-                      ) : null}
+                      <label className="flex flex-col gap-1 text-sm text-muted-foreground">
+                        Type {phrase} to roll back
+                        <input
+                          value={rowTyped}
+                          onChange={(event) =>
+                            setTyped((prev) => ({ ...prev, [entry.key]: event.target.value }))
+                          }
+                          placeholder={phrase}
+                          autoComplete="off"
+                          className={FIELD_CLASS}
+                        />
+                      </label>
                       <button
                         type="button"
-                        disabled={busy || (reengage && rowTyped.trim() !== phrase)}
+                        disabled={busy || rowTyped.trim() !== phrase}
                         onClick={() =>
                           isScope(entry.scope) &&
                           send({

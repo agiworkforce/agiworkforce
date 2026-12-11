@@ -1291,6 +1291,60 @@ async function readPendingRequest(
   };
 }
 
+/** What an operator refund would move and who it moves it to, read from the payment, never from the client. */
+export interface OperatorRefundExposure {
+  currency: string;
+  /** In the smallest unit of `currency`; zero or less when nothing is left to refund. */
+  minorUnits: number;
+  /** The account the money goes to, or null when no account owns the payment. */
+  targetUserId: string | null;
+}
+
+/**
+ * The amount and the account of a refund before it is issued, for the staff
+ * limits. An omitted amount is the whole refundable balance. A charge refund
+ * reads the payment from the provider and finds its owner by the customer
+ * reference; a request refund reads the request, which names both.
+ */
+export async function resolveOperatorRefundExposure(
+  db: DatabaseAdapter,
+  input:
+    | { kind: 'charge'; chargeId: string; amountCents: number | null }
+    | { kind: 'request'; requestId: string; amountCents: number | null },
+): Promise<OperatorRefundExposure> {
+  if (input.kind === 'charge') {
+    const charge = await retrieveStripeCharge(input.chargeId);
+    if (!charge) throw new RefundRequestRefusal('No payment has that charge id.', 404);
+    const [owner] = charge.customerReference
+      ? await db.query<{ user_id: string }>(
+          'select id as user_id from public.profiles where stripe_customer_id = $1 limit 1',
+          [charge.customerReference],
+        )
+      : [];
+    return {
+      currency: charge.amount.currency,
+      minorUnits: input.amountCents ?? Math.max(0, refundableCentsOf(charge)),
+      targetUserId: owner?.user_id ?? null,
+    };
+  }
+  const [row] = await db.query<{
+    user_id: string;
+    charge_amount_cents: number | string;
+    charge_currency: string;
+  }>(
+    `select user_id, charge_amount_cents, charge_currency
+       from public.billing_refund_requests
+      where id = $1`,
+    [input.requestId],
+  );
+  if (!row) throw new RefundRequestRefusal('That refund request does not exist.', 404);
+  return {
+    currency: row.charge_currency,
+    minorUnits: input.amountCents ?? Number(row.charge_amount_cents),
+    targetUserId: row.user_id,
+  };
+}
+
 export async function issueOperatorRefund(
   db: DatabaseAdapter,
   input: OperatorRefundInput,

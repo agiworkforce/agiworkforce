@@ -28,15 +28,23 @@ jest.mock('expo-localization', () => ({
   getLocales: () => mockLocaleState.current,
 }));
 
+const mockRestartMarks = new Map<string, string>();
+const RESTART_MARK_KEY = 'agiworkforce-direction-restart';
+
 jest.mock('../lib/mmkv', () => ({
   mmkvStorage: {
-    getItem: () => {
+    getItem: (key: string) => {
       if (mockStored.throwOnRead) throw new Error('storage unavailable');
+      if (key === RESTART_MARK_KEY) return mockRestartMarks.get(key) ?? null;
       return mockStored.value;
     },
-    setItem: (_key: string, value: string) => {
+    setItem: (key: string, value: string) => {
       if (mockStored.throwOnWrite) throw new Error('storage unavailable');
-      mockStored.value = value;
+      if (key === RESTART_MARK_KEY) mockRestartMarks.set(key, value);
+      else mockStored.value = value;
+    },
+    removeItem: (key: string) => {
+      mockRestartMarks.delete(key);
     },
   },
 }));
@@ -65,6 +73,7 @@ describe('Mobile i18n applies the stored app language within the selectable set'
     mockI18nManager.isRTL = false;
     mockLocaleState.current = [{ languageCode: 'es', languageTag: 'es-US' }];
     mockStored.value = null;
+    mockRestartMarks.clear();
     mockStored.throwOnRead = false;
     mockStored.throwOnWrite = false;
     await i18nModule.default.changeLanguage('en');
@@ -102,6 +111,39 @@ describe('Mobile i18n applies the stored app language within the selectable set'
       directionChanged: true,
     });
     expect(mockI18nManager.forceRTL).toHaveBeenCalledWith(false);
+  });
+
+  it('restarts once for a direction the platform keeps refusing, then stops', async () => {
+    mockI18nManager.isRTL = true;
+
+    await expect(i18nModule.restoreStoredLanguage()).resolves.toMatchObject({
+      directionChanged: true,
+    });
+    expect(mockRestartMarks.get(RESTART_MARK_KEY)).toBe('ltr');
+
+    // The restarted app reads the same direction back: a second restart would
+    // repeat for ever and the app would never leave its loading screen.
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+    await expect(i18nModule.restoreStoredLanguage()).resolves.toMatchObject({
+      directionChanged: false,
+    });
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('still reports the other direction'));
+    warn.mockRestore();
+  });
+
+  it('forgets the restart once the direction agrees, so a later change restarts again', async () => {
+    mockI18nManager.isRTL = true;
+    await i18nModule.restoreStoredLanguage();
+    expect(mockRestartMarks.size).toBe(1);
+
+    mockI18nManager.isRTL = false;
+    await i18nModule.restoreStoredLanguage();
+    expect(mockRestartMarks.size).toBe(0);
+
+    mockI18nManager.isRTL = true;
+    await expect(i18nModule.restoreStoredLanguage()).resolves.toMatchObject({
+      directionChanged: true,
+    });
   });
 
   it('applies a stored explicit choice over the device language', async () => {
@@ -205,6 +247,7 @@ describe('Mobile i18n while version 1 does not offer an app language', () => {
     mockI18nManager.isRTL = false;
     mockLocaleState.current = [{ languageCode: 'es', languageTag: 'es-US' }];
     mockStored.value = null;
+    mockRestartMarks.clear();
     mockStored.throwOnRead = false;
     mockStored.throwOnWrite = false;
     await i18nModule.default.changeLanguage('es');

@@ -31,6 +31,13 @@ describe('VSCODE-01, validateEndpointUrl (API key exfil via workspace endpoint o
     );
   });
 
+  it('refuses a loopback address under a scheme that is not an HTTP API', () => {
+    expect(validateEndpointUrl('ftp://localhost/api')).toBeUndefined();
+    expect(validateEndpointUrl('ws://localhost:3000/api')).toBeUndefined();
+    expect(validateEndpointUrl('wss://agiworkforce.com/api')).toBeUndefined();
+    expect(validateEndpointUrl('file://localhost/api')).toBeUndefined();
+  });
+
   it('accepts localhost http for local dev', () => {
     expect(validateEndpointUrl('http://localhost:8080/api')).toBe('http://localhost:8080/api');
   });

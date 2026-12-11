@@ -185,6 +185,7 @@ struct PreparedInput {
 struct TurnSetupSnapshot {
     model: String,
     provider: Provider,
+    managed_origin: models::ManagedRouteOrigin,
     privacy_mode: crate::agent::PrivacyMode,
     permission_mode: crate::cli_options::PermissionMode,
     plan_mode: bool,
@@ -208,6 +209,7 @@ impl TurnSetupSnapshot {
         Self {
             model: agent.model.clone(),
             provider: agent.provider.clone(),
+            managed_origin: agent.managed_origin,
             privacy_mode: agent.privacy_mode,
             permission_mode: agent.permission_mode,
             plan_mode: agent.plan_mode,
@@ -230,6 +232,7 @@ impl TurnSetupSnapshot {
     fn restore(self, agent: &mut AgentSession) {
         agent.model = self.model;
         agent.provider = self.provider;
+        agent.managed_origin = self.managed_origin;
         agent.set_privacy_mode(self.privacy_mode);
         agent.permission_mode = self.permission_mode;
         agent.plan_mode = self.plan_mode;
@@ -11929,6 +11932,21 @@ mod tests {
             "rollback to BYOK must restore the invocation policy, got: {}",
             advisor_result.output
         );
+    }
+
+    /// CLI-RESUMED-UNRUNNABLE-MANAGED-SESSION-01: a failed turn setup rolls the
+    /// route back with the hold it carried, so a model switch that came before
+    /// the failure cannot leave a resumed session looking chosen.
+    #[tokio::test]
+    async fn turn_setup_snapshot_restores_the_managed_route_hold() {
+        let mut agent = test_agent();
+        agent.managed_origin = models::ManagedRouteOrigin::Resumed;
+        let snapshot = TurnSetupSnapshot::capture(&agent);
+
+        agent.managed_origin = models::ManagedRouteOrigin::Chosen;
+        snapshot.restore(&mut agent);
+
+        assert_eq!(agent.managed_origin, models::ManagedRouteOrigin::Resumed);
     }
 
     #[tokio::test]

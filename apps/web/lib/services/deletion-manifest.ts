@@ -20,6 +20,10 @@ import {
   SECURITY_AUDIT_LOG_RETENTION_DAYS,
   SECURITY_LOG_RETENTION_CRON_PATH,
 } from '@/lib/server/security-log-retention';
+import {
+  PRODUCT_ANALYTICS_RETENTION_KEY,
+  settingDefinition,
+} from '@/features/admin/lib/settings-definitions';
 
 export type DataClass =
   'customer_content' | 'derived_content' | 'operational_record' | 'audit_trail' | 'telemetry';
@@ -123,6 +127,8 @@ const OPERATIONAL_RECORD = [
   'account_security_sessions',
   'account_security_settings',
   'account_sessions',
+  'ad_preferences',
+  'ad_turn_facts',
   'admin_account_actions',
   'admin_request_idempotency',
   'agent_approval_requests',
@@ -241,10 +247,13 @@ const OPERATIONAL_RECORD = [
   'slack_installations',
   'slack_link_requests',
   'sso_connections',
+  'staff_limit_usage',
+  'staff_roles',
   'subscriptions',
   'support_access_grants',
   'support_agent_presence',
   'support_ticket_escalations',
+  'test_accounts',
   'token_credits',
   'usage_limit_promotion_grants',
   'user_agent_access',
@@ -275,6 +284,8 @@ const AUDIT_TRAIL = [
 ];
 
 const TELEMETRY = [
+  'ad_decisions',
+  'ad_events',
   'agent_tool_executions',
   'authentication_attempts',
   'connector_call_events',
@@ -437,9 +448,45 @@ const SIGNALING_EXPIRY_SWEEP_PATH =
  */
 export const SIGNALING_SESSION_MAXIMUM_AGE_DAYS = 8;
 
+const PRODUCT_ANALYTICS_STORE = 'product_analytics_events';
+
+/**
+ * The analytics window is a governed setting changed at runtime, so the matrix
+ * states the longest window the setting accepts as the maximum age and names
+ * the default in the deletion path.
+ */
+function productAnalyticsRetention(): { maximumDays: number; defaultDays: number } {
+  const definition = settingDefinition(PRODUCT_ANALYTICS_RETENTION_KEY);
+  if (definition?.type !== 'integer' || definition.default === null) {
+    throw new Error(`${PRODUCT_ANALYTICS_RETENTION_KEY} must be an integer setting with a default`);
+  }
+  return { maximumDays: definition.max, defaultDays: definition.default };
+}
+
+const PRODUCT_ANALYTICS_RETENTION = productAnalyticsRetention();
+const PRODUCT_ANALYTICS_PURGE_PATH =
+  'features/admin/services/product-metrics.ts rollUpProductMetrics, run nightly by ' +
+  `api/cron/roll-up-product-metrics, deletes events older than ${PRODUCT_ANALYTICS_RETENTION_KEY} ` +
+  `(default ${PRODUCT_ANALYTICS_RETENTION.defaultDays} days) and deletes none when it cannot read it`;
+/**
+ * User-level ad rows are deleted within 30 days (docs/specs/ads-pilot/README.md, rule 6); after
+ * that only totals without a user id are kept. The purge that enforces it belongs to the ads
+ * module, which imports this constant so the window is stated once. ad_preferences has no
+ * maximum: it stays until the person deletes their ads data or the account.
+ */
+export const AD_USER_DATA_RETENTION_DAYS = 30;
+const AD_THIRTY_DAY_STORES: ReadonlySet<string> = new Set([
+  'ad_turn_facts',
+  'ad_decisions',
+  'ad_events',
+]);
+const AD_PURGE_PATH = 'ads purge of rows older than 30 days (lib/ads)';
+
 function maximumAgeDays(store: string): number | null {
   if (store === 'security_audit_logs') return SECURITY_AUDIT_LOG_RETENTION_DAYS;
   if (store === SIGNALING_SESSIONS_STORE) return SIGNALING_SESSION_MAXIMUM_AGE_DAYS;
+  if (store === PRODUCT_ANALYTICS_STORE) return PRODUCT_ANALYTICS_RETENTION.maximumDays;
+  if (AD_THIRTY_DAY_STORES.has(store)) return AD_USER_DATA_RETENTION_DAYS;
   const purges = FINANCIAL_RETENTION_RULES.filter(
     (rule) => rule.action === 'purge' && rule.table === store,
   );
@@ -467,6 +514,8 @@ function deletionPath(entry: {
   if (entry.anonymised) paths.push('subject detached at erasure');
   if (entry.store === SIGNALING_SESSIONS_STORE) paths.push(SIGNALING_EXPIRY_SWEEP_PATH);
   else if (entry.store === 'security_audit_logs') paths.push(SECURITY_LOG_RETENTION_CRON_PATH);
+  else if (entry.store === PRODUCT_ANALYTICS_STORE) paths.push(PRODUCT_ANALYTICS_PURGE_PATH);
+  else if (AD_THIRTY_DAY_STORES.has(entry.store)) paths.push(AD_PURGE_PATH);
   else if (entry.maximumAgeDays !== null) paths.push('lib/billing/financial-record-retention.ts');
   return paths.length > 0 ? paths.join('; ') : null;
 }

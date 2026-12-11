@@ -91,9 +91,9 @@ describe('GET /api/user/delete-account', () => {
       canCancel: false,
       requestedAt: null,
       scheduledFor: null,
-      status: 'pending',
-      statusReason: 'Deletion has been requested and has not started.',
     });
+    expect(body).not.toHaveProperty('status');
+    expect(body).not.toHaveProperty('statusReason');
   });
 
   it('preserves SQL UTC microseconds and the pair snapshot marker', async () => {
@@ -194,7 +194,7 @@ describe('GET /api/user/delete-account', () => {
       {
         deletion_requested_at: scheduledFor,
         deletion_scheduled_for: scheduledFor,
-        can_cancel: false,
+        can_cancel: true,
       },
     ]);
 
@@ -243,6 +243,25 @@ describe('GET /api/user/delete-account', () => {
     expect(response.status).toBe(200);
     expect(body.pending).toBe(true);
     expect(body.canCancel).toBe(false);
+  });
+
+  it('does not claim erasure has not started once the cancellation deadline has passed', async () => {
+    const scheduledFor = new Date(Date.now() - 60 * 1000).toISOString();
+    mockQuery.mockResolvedValue([
+      {
+        deletion_requested_at: scheduledFor,
+        deletion_scheduled_for: scheduledFor,
+        can_cancel: false,
+      },
+    ]);
+
+    const body = await (await GET(statusRequest())).json();
+
+    expect(body.status).toBe('pending');
+    expect(body.statusReason).toBe(
+      'The cancellation deadline has passed. Erasure is processed after it and may take longer.',
+    );
+    expect(body.statusReason).not.toMatch(/not started/i);
   });
 
   it('fails instead of reporting nothing pending when the deletion columns are missing', async () => {

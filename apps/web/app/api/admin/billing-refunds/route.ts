@@ -5,16 +5,23 @@ import { z } from 'zod';
 
 import { OPERATOR_REFUND_STRIPE_REASONS } from '@/lib/billing/refund-requests';
 import { IDEMPOTENCY_KEY_HEADER, assertInboundContract } from '@/lib/api-gateway-policy';
-import { requirePlatformAdmin } from '@/lib/auth-guards';
+import type { DatabaseAdapter } from '@agiworkforce/data-layer';
+import { MICROUSD_PER_USD } from '@agiworkforce/types';
+
+import { requireStaffCapability, type StaffAuthResult } from '@/lib/auth-guards';
 import { requireCsrfToken } from '@/lib/csrf';
 import { withErrorHandler } from '@/lib/error-handler';
 import { createError } from '@/lib/errors';
 import { withRateLimit } from '@/lib/rate-limit';
 import { getClientIp, logSecurityEvent } from '@/lib/security-audit';
+import { runReservedWrite } from '@/features/admin/services/operator-counted-write';
 import { getNeonDb } from '@/lib/server/neon-db';
+import { assertTargetIsNotStaff, assertWithinAmountLimit } from '@/lib/server/staff-limits';
 import { isStripeConfigured } from '@/lib/server/payments/stripe-provider';
 import {
   RefundRequestRefusal,
+  resolveOperatorRefundExposure,
+  type OperatorRefundExposure,
   declineRefundRequest,
   issueOperatorRefund,
   recordStoreRefund,
@@ -22,7 +29,12 @@ import {
   lookupAccountBilling,
 } from '@/lib/services/billing-refund-service';
 
+import { actorRoleOf, limitedActorOf, requireAdminStepUp } from '../staff-actor';
+
 const NO_STORE = { 'Cache-Control': 'private, no-store' };
+const MICROUSD_PER_CENT = MICROUSD_PER_USD / 100;
+const REFUND_LIMIT_CURRENCY = 'usd';
+const NEEDS_THE_CEO = 'This refund needs the CEO.';
 const Note = z.string().trim().min(1).max(1_000);
 const StatutoryOverride = Note.nullable().default(null);
 
@@ -77,10 +89,93 @@ function rethrowRefusal(error: unknown): never {
   throw error;
 }
 
+/**
+ * What a staff role may refund is a dollar limit per action and a daily total.
+ * The amount and the account a request would pay are read from the payment, never
+ * taken from the client: an omitted amount is the whole refundable balance, and a
+ * payment in another currency has no dollar value to compare, so both go to the
+ * CEO, as does a payment no account owns, since no one can then be shown not to
+ * be the actor or a colleague. Nothing is counted here; `refundWithinLimit`
+ * reserves the amount once the proof has been given.
+ */
+async function resolveStaffRefundExposure(
+  auth: StaffAuthResult,
+  db: DatabaseAdapter,
+  action: z.infer<typeof OperatorRefundActionSchema>,
+): Promise<OperatorRefundExposure | null> {
+  if (auth.staff.kind === 'platform_admin' || action.action === 'decline') return null;
+
+  let exposure: OperatorRefundExposure;
+  try {
+    if (action.action === 'refund') {
+      requireStripe();
+      exposure = await resolveOperatorRefundExposure(db, {
+        kind: 'charge',
+        chargeId: action.chargeId,
+        amountCents: action.amountCents,
+      });
+    } else {
+      exposure = await resolveOperatorRefundExposure(db, {
+        kind: 'request',
+        requestId: action.requestId,
+        amountCents: action.amountCents,
+      });
+    }
+  } catch (error) {
+    rethrowRefusal(error);
+  }
+
+  if (exposure.currency.toLowerCase() !== REFUND_LIMIT_CURRENCY || !exposure.targetUserId) {
+    throw createError.forbidden(NEEDS_THE_CEO).asUserSafe();
+  }
+  await assertTargetIsNotStaff(limitedActorOf(auth), exposure.targetUserId, db);
+  // Nothing left to refund is not an amount: the billing service refuses it with its own reason.
+  if (Number.isSafeInteger(exposure.minorUnits) && exposure.minorUnits > 0) {
+    await assertWithinAmountLimit(
+      {
+        actor: limitedActorOf(auth),
+        action: 'refund',
+        quantity: exposure.minorUnits * MICROUSD_PER_CENT,
+      },
+      db,
+    );
+  }
+  return exposure;
+}
+
+/**
+ * Runs the refund after reserving its amount against the role's limits. The
+ * reservation is given back if the refund fails, and a refund the service
+ * refuses (already refunded, no longer pending) is a failure, so a retry never
+ * counts twice. Nothing left to refund is not counted; the service refuses it.
+ */
+async function refundWithinLimit<T>(
+  auth: StaffAuthResult,
+  exposure: OperatorRefundExposure | null,
+  work: () => Promise<T>,
+): Promise<T> {
+  if (!exposure || !Number.isSafeInteger(exposure.minorUnits) || exposure.minorUnits <= 0) {
+    return work();
+  }
+  const { value } = await runReservedWrite(
+    {
+      actor: limitedActorOf(auth),
+      action: 'refund',
+      quantity: exposure.minorUnits * MICROUSD_PER_CENT,
+    },
+    work,
+  );
+  return value;
+}
+
+function refundStepUpTarget(action: z.infer<typeof OperatorRefundActionSchema>): string {
+  return action.action === 'refund' ? action.chargeId : action.requestId;
+}
+
 async function handleGet(request: NextRequest): Promise<NextResponse> {
   const rateLimitResponse = await withRateLimit(request, 'admin-operator');
   if (rateLimitResponse) return rateLimitResponse;
-  await requirePlatformAdmin(request);
+  await requireStaffCapability(request, 'billing.refund_read');
 
   const query = request.nextUrl.searchParams.get('q')?.trim() ?? '';
   const db = getNeonDb();
@@ -109,7 +204,9 @@ async function handlePost(request: NextRequest): Promise<NextResponse> {
   const rateLimitResponse = await withRateLimit(request, 'admin-security');
   if (rateLimitResponse) return rateLimitResponse;
 
-  const { userId: operatorUserId } = await requirePlatformAdmin(request);
+  const auth = await requireStaffCapability(request, 'billing.refund');
+  const operatorUserId = auth.userId;
+  const actorRole = actorRoleOf(auth);
 
   const parsed = OperatorRefundActionSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) {
@@ -117,6 +214,8 @@ async function handlePost(request: NextRequest): Promise<NextResponse> {
   }
   const action = parsed.data;
   const db = getNeonDb();
+  const exposure = await resolveStaffRefundExposure(auth, db, action);
+  await requireAdminStepUp(auth, request, 'admin.refund', refundStepUpTarget(action));
   const auditContext = {
     userId: operatorUserId,
     eventType: 'admin_action' as const,
@@ -127,20 +226,21 @@ async function handlePost(request: NextRequest): Promise<NextResponse> {
   };
 
   if (action.action === 'decline') {
-    if (action.statutoryOverride) {
-      await logSecurityEvent(
-        {
-          ...auditContext,
-          details: {
-            action: 'refund_request_decline_requested',
-            requestId: action.requestId,
-            reason: action.note,
-            statutoryOverride: action.statutoryOverride,
-          },
+    // What was asked is on record before the decision is written, so a decision
+    // that lands cannot be missing its trail.
+    await logSecurityEvent(
+      {
+        ...auditContext,
+        details: {
+          actorRole,
+          action: 'refund_request_decline_requested',
+          requestId: action.requestId,
+          reason: action.note,
+          statutoryOverride: action.statutoryOverride,
         },
-        { required: true },
-      );
-    }
+      },
+      { required: true },
+    );
     try {
       const { request: declined, customerNotified } = await declineRefundRequest(db, {
         operatorUserId,
@@ -151,7 +251,10 @@ async function handlePost(request: NextRequest): Promise<NextResponse> {
       await logSecurityEvent({
         ...auditContext,
         details: {
+          actorRole,
           action: 'refund_request_declined',
+          statusBefore: 'pending',
+          statusAfter: declined.status,
           requestId: declined.id,
           targetUserId: declined.userId,
           chargeId: declined.chargeId,
@@ -167,17 +270,35 @@ async function handlePost(request: NextRequest): Promise<NextResponse> {
   }
 
   if (action.action === 'store_refund') {
+    await logSecurityEvent(
+      {
+        ...auditContext,
+        details: {
+          actorRole,
+          action: 'store_refund_requested',
+          requestId: action.requestId,
+          amountCents: action.amountCents,
+          reason: action.note,
+        },
+      },
+      { required: true },
+    );
     try {
-      const { request: recorded, customerNotified } = await recordStoreRefund(db, {
-        operatorUserId,
-        requestId: action.requestId,
-        amountCents: action.amountCents,
-        note: action.note,
-      });
+      const { request: recorded, customerNotified } = await refundWithinLimit(auth, exposure, () =>
+        recordStoreRefund(db, {
+          operatorUserId,
+          requestId: action.requestId,
+          amountCents: action.amountCents,
+          note: action.note,
+        }),
+      );
       await logSecurityEvent({
         ...auditContext,
         details: {
+          actorRole,
           action: 'store_refund_recorded',
+          statusBefore: 'pending',
+          statusAfter: recorded.status,
           requestId: recorded.id,
           targetUserId: recorded.userId,
           chargeId: recorded.chargeId,
@@ -201,6 +322,7 @@ async function handlePost(request: NextRequest): Promise<NextResponse> {
     {
       ...auditContext,
       details: {
+        actorRole,
         action: 'charge_refund_requested',
         chargeId: action.chargeId,
         amountCents: action.amountCents,
@@ -214,21 +336,26 @@ async function handlePost(request: NextRequest): Promise<NextResponse> {
     { required: true },
   );
   try {
-    const result = await issueOperatorRefund(db, {
-      operatorUserId,
-      chargeId: action.chargeId,
-      amountCents: action.amountCents,
-      note: action.note,
-      stripeReason: action.stripeReason,
-      requestId: action.requestId,
-      endPlan: action.endPlan,
-      idempotencyKey: request.headers.get(IDEMPOTENCY_KEY_HEADER)?.trim() ?? '',
-      statutoryOverrideReason: action.statutoryOverride,
-    });
+    const result = await refundWithinLimit(auth, exposure, () =>
+      issueOperatorRefund(db, {
+        operatorUserId,
+        chargeId: action.chargeId,
+        amountCents: action.amountCents,
+        note: action.note,
+        stripeReason: action.stripeReason,
+        requestId: action.requestId,
+        endPlan: action.endPlan,
+        idempotencyKey: request.headers.get(IDEMPOTENCY_KEY_HEADER)?.trim() ?? '',
+        statutoryOverrideReason: action.statutoryOverride,
+      }),
+    );
     await logSecurityEvent({
       ...auditContext,
       details: {
+        actorRole,
         action: 'charge_refunded',
+        statusBefore: action.requestId ? 'pending' : null,
+        statusAfter: result.request?.status ?? 'refunded',
         chargeId: action.chargeId,
         refundId: result.refundId,
         amountCents: result.amountCents,

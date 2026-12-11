@@ -54,9 +54,9 @@ label naming the destination provider.
 
 ## A model that was retired
 
-If a conversation was saved with a model that no longer exists, the chat says so
-in place: that model is no longer available, new messages will use the named
-replacement, and you can pick a different one.
+If a conversation was saved with a model that has been retired, the chat says so
+in place, new messages use Auto, and the notice names the successor and offers to
+switch to it only when your plan can use it.
 
 ## How many there are
 
