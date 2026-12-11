@@ -2,8 +2,10 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import type { OperatorOverview, UserRow } from '@/features/admin/services/operator-metrics';
-import { formatCredits } from '@agiworkforce/types';
+import { formatCredits, getBillingPlanPricing } from '@agiworkforce/types';
 import { useConfirmAction, translateUiPlural } from '@agiworkforce/ui';
+import { isStepUpCancelled } from '@/features/auth/step-up-fetch';
+import { useStepUp } from '@/features/settings/hooks/useStepUp';
 import { addCsrfHeaders } from '@/lib/client/csrf';
 import { toUserMessage } from '@/lib/user-error-message';
 import { requestJson } from '@/shared/utils/request-json';
@@ -11,6 +13,7 @@ import BackgroundJobsPanel from '../components/BackgroundJobsPanel';
 import ContentTakedownPanel from '../components/ContentTakedownPanel';
 import CopyrightNoticeQueuePanel from '../components/CopyrightNoticeQueuePanel';
 import EconomicsSummaryPanel from '../components/EconomicsSummaryPanel';
+import CostOperationsPanel from '../components/CostOperationsPanel';
 import OperatorCostsPanel from '../components/OperatorCostsPanel';
 import PrivacyRequestsPanel from '../components/PrivacyRequestsPanel';
 import ProductMetricsPanel from '../components/ProductMetricsPanel';
@@ -19,27 +22,37 @@ import ServiceDashboardsPanel from '../components/ServiceDashboardsPanel';
 import FeatureFlagsPanel from '../components/FeatureFlagsPanel';
 import FreeQuotaAttestationPanel from '../components/FreeQuotaAttestationPanel';
 import ModelRolloutPanel from '../components/ModelRolloutPanel';
+import RoutingControlPanel from '../components/RoutingControlPanel';
 import RoutingHealthPanel from '../components/RoutingHealthPanel';
 import ServiceHealthPanel from '../components/ServiceHealthPanel';
 import SupportTicketQueuePanel from '../components/SupportTicketQueuePanel';
 import UpgradeAccessPanel from '../components/UpgradeAccessPanel';
+import UsagePromotionsPanel from '../components/UsagePromotionsPanel';
 import WaitlistPanel from '../components/WaitlistPanel';
 import AccountLookupPanel from '../components/AccountLookupPanel';
 import AdsPanel from '../components/AdsPanel';
 import FounderKpiRow from '../components/FounderKpiRow';
+import OverviewStatsPanel from '../components/OverviewStatsPanel';
 import FlagMaintenancePanel from '../components/FlagMaintenancePanel';
 import FreeProgramPanel from '../components/FreeProgramPanel';
 import KillSwitchesPanel from '../components/KillSwitchesPanel';
 import MandatoryRestrictionsPanel from '../components/MandatoryRestrictionsPanel';
 import OperationsControlsPanel from '../components/OperationsControlsPanel';
 import PlatformLeversPanel from '../components/PlatformLeversPanel';
+import SettingsRegistryPanel from '../components/SettingsRegistryPanel';
 import type { FounderKpis } from '@/features/admin/services/founder-kpis';
 import ContentReportQueuePanel from '../components/ContentReportQueuePanel';
 import FeedbackInboxPanel from '../components/FeedbackInboxPanel';
 import SecurityOperationsPanel from '../components/SecurityOperationsPanel';
 import { SupportHandoffQueuePanel } from '@/features/support/components/SupportHandoffQueuePanel';
 import { formatCreditAmount, formatDateTime, NOT_RECORDED } from '../lib/operator-format';
-import { BULK_RESET_CONFIRMATION, grantMicrousdForCredits } from '../lib/operator-actions';
+import {
+  BULK_RESET_CONFIRMATION,
+  RESET_ALL_STEP_UP_RESOURCE,
+  grantMicrousdForCredits,
+} from '../lib/operator-actions';
+import { sendWithStepUp } from '../components/staff-admin-request';
+import { creditGrantResource, usageResetResource } from '../lib/step-up-resources';
 import { helpHref } from '@/lib/support/help-entry-points';
 
 const TABS = [
@@ -185,6 +198,7 @@ export function OperatorDashboardPage() {
   const [grantAmount, setGrantAmount] = useState('');
   const [grantReason, setGrantReason] = useState('');
   const { confirm: confirmDestructive, dialog: destructiveConfirmDialog } = useConfirmAction();
+  const { withStepUp, dialog: stepUpDialog } = useStepUp();
 
   const load = useCallback(async (view: Tab) => {
     // Cleared for every view, not only the ones that fetch here: a failure from
@@ -220,6 +234,21 @@ export function OperatorDashboardPage() {
     });
   }
 
+  // A change to usage or credits asks for a fresh proof bound to what it changes.
+  function operatorWrite(
+    body: Record<string, unknown>,
+    resourceId: string,
+  ): Promise<Record<string, unknown>> {
+    return sendWithStepUp<Record<string, unknown>>(
+      withStepUp,
+      '/api/operator',
+      'POST',
+      body,
+      resourceId,
+      'Could not complete that change.',
+    );
+  }
+
   async function resetEveryone() {
     const typed = bulkConfirmation.trim();
     if (typed !== BULK_RESET_CONFIRMATION) return;
@@ -236,13 +265,16 @@ export function OperatorDashboardPage() {
       }
       confirmDestructive({
         title: 'Clear usage for every account?',
-        description: `This clears ${formatCreditAmount(cleared)} of usage across ${affected} account(s) and cannot be undone. Allocation is untouched.`,
+        description: `This clears ${formatCreditAmount(cleared)} of usage across ${affected} account(s) and cannot be undone. Allocation is untouched. You will be asked to confirm it is you.`,
         confirmLabel: 'Clear usage',
         destructive: true,
         onConfirm: async () => {
           setBulkBusy(true);
           try {
-            const result = await operatorAction({ action: 'reset-all-usage', confirm: typed });
+            const result = await operatorWrite(
+              { action: 'reset-all-usage', confirm: typed },
+              RESET_ALL_STEP_UP_RESOURCE,
+            );
             setBulkConfirmation('');
             setNotice(
               translateUiPlural(
@@ -258,7 +290,8 @@ export function OperatorDashboardPage() {
             );
             await load(tab);
           } catch (e) {
-            setError(toUserMessage(e, 'Could not reset usage.'));
+            if (isStepUpCancelled(e)) setNotice('Confirmation cancelled. Nothing was changed.');
+            else setError(toUserMessage(e, 'Could not reset usage.'));
           } finally {
             setBulkBusy(false);
           }
@@ -292,30 +325,39 @@ export function OperatorDashboardPage() {
       setError('A reason is required so the grant is explainable later.');
       return;
     }
-    setBusyUserId(user.id);
-    setNotice(null);
-    setError(null);
-    try {
-      const result = await operatorAction({
-        action: 'grant-credits',
-        userId: user.id,
-        amountMicrousd,
-        reason,
-      });
-      setGrantTarget(null);
-      const grantedCredits = typeof result['credits'] === 'number' ? result['credits'] : null;
-      const expiresAt = typeof result['expiresAt'] === 'string' ? result['expiresAt'] : null;
-      setNotice(
-        result['granted'] && grantedCredits !== null && expiresAt
-          ? `Granted ${formatCredits(grantedCredits)} to ${label}. They expire ${formatDateTime(expiresAt)}.`
-          : `${label} has no active credit period, so there was nothing to credit.`,
-      );
-      await load('accounts');
-    } catch (e) {
-      setError(toUserMessage(e, 'Could not grant credit.'));
-    } finally {
-      setBusyUserId(null);
-    }
+    // Credits are added at our cost and cannot be taken back, so it asks first
+    // and names the account and the amount rather than only the form that was filled in.
+    confirmDestructive({
+      title: `Give ${formatCredits(credits)} to ${label}?`,
+      description:
+        'The account can spend these credits until they expire at the end of its credit period. They are added at our cost and cannot be taken back. The grant and your reason are recorded on the account, and you will be asked to confirm it is you.',
+      confirmLabel: 'Give credits',
+      onConfirm: async () => {
+        setBusyUserId(user.id);
+        setNotice(null);
+        setError(null);
+        try {
+          const result = await operatorWrite(
+            { action: 'grant-credits', userId: user.id, amountMicrousd, reason },
+            creditGrantResource(user.id, amountMicrousd),
+          );
+          setGrantTarget(null);
+          const grantedCredits = typeof result['credits'] === 'number' ? result['credits'] : null;
+          const expiresAt = typeof result['expiresAt'] === 'string' ? result['expiresAt'] : null;
+          setNotice(
+            result['granted'] && grantedCredits !== null && expiresAt
+              ? `Granted ${formatCredits(grantedCredits)} to ${label}. They expire ${formatDateTime(expiresAt)}.`
+              : `${label} has no active credit period, so there was nothing to credit.`,
+          );
+          await load('accounts');
+        } catch (e) {
+          if (isStepUpCancelled(e)) setNotice('Confirmation cancelled. Nothing was changed.');
+          else setError(toUserMessage(e, 'Could not grant credit.'));
+        } finally {
+          setBusyUserId(null);
+        }
+      },
+    });
   }
 
   async function resetUsage(user: UserRow) {
@@ -325,14 +367,17 @@ export function OperatorDashboardPage() {
     confirmDestructive({
       title: `Reset usage for ${label}?`,
       description:
-        'This clears consumed credits for the current period. Allocation is untouched, and the amount cleared is recorded against the account.',
+        'This clears consumed credits for the current period. Allocation is untouched, the amount cleared is recorded against the account, and it cannot be undone. You will be asked to confirm it is you.',
       confirmLabel: 'Reset usage',
       destructive: true,
       onConfirm: async () => {
         setBusyUserId(user.id);
         setNotice(null);
         try {
-          const result = await operatorAction({ action: 'reset-usage', userId: user.id });
+          const result = await operatorWrite(
+            { action: 'reset-usage', userId: user.id },
+            usageResetResource(user.id),
+          );
           setNotice(
             result['reset']
               ? `Cleared ${formatCreditAmount(typeof result['clearedCredits'] === 'number' ? result['clearedCredits'] : null)} of usage for ${label}.`
@@ -340,7 +385,8 @@ export function OperatorDashboardPage() {
           );
           await load('accounts');
         } catch (e) {
-          setError(toUserMessage(e, 'Reset failed.'));
+          if (isStepUpCancelled(e)) setNotice('Confirmation cancelled. Nothing was changed.');
+          else setError(toUserMessage(e, 'Reset failed.'));
         } finally {
           setBusyUserId(null);
         }
@@ -390,6 +436,7 @@ export function OperatorDashboardPage() {
         </p>
       ) : null}
       {destructiveConfirmDialog}
+      {stepUpDialog}
 
       {notice ? (
         <p role="status" className="text-sm text-muted-foreground">
@@ -401,6 +448,7 @@ export function OperatorDashboardPage() {
         overview ? (
           <div className="flex flex-col gap-5">
             {kpis ? <FounderKpiRow kpis={kpis} /> : null}
+            <OverviewStatsPanel hide={['money']} />
             <div className="grid gap-4 sm:grid-cols-2">
               <StatCard
                 label="Feedback"
@@ -431,10 +479,12 @@ export function OperatorDashboardPage() {
       {tab === 'models' ? <MandatoryRestrictionsPanel /> : null}
       {tab === 'models' ? <RoutingHealthPanel /> : null}
       {tab === 'models' ? <ModelRolloutPanel /> : null}
+      {tab === 'models' ? <RoutingControlPanel /> : null}
       {tab === 'models' ? <FreeQuotaAttestationPanel /> : null}
 
       {tab === 'plans' ? <FreeProgramPanel /> : null}
       {tab === 'plans' ? <UpgradeAccessPanel /> : null}
+      {tab === 'plans' ? <UsagePromotionsPanel /> : null}
       {tab === 'plans' ? <WaitlistPanel /> : null}
 
       {tab === 'features' ? <PlatformLeversPanel /> : null}
@@ -457,10 +507,12 @@ export function OperatorDashboardPage() {
         </a>
       ) : null}
       {tab === 'money' ? <OperatorCostsPanel /> : null}
+      {tab === 'money' ? <CostOperationsPanel /> : null}
       {tab === 'money' ? <EconomicsSummaryPanel /> : null}
       {tab === 'money' ? <RouteEconomicsPanel /> : null}
 
       {tab === 'operations' ? <OperationsControlsPanel /> : null}
+      {tab === 'operations' ? <SettingsRegistryPanel /> : null}
       {tab === 'operations' ? <BackgroundJobsPanel /> : null}
       {tab === 'operations' ? <ServiceHealthPanel /> : null}
       {tab === 'operations' ? <ServiceDashboardsPanel /> : null}
@@ -580,7 +632,7 @@ export function OperatorDashboardPage() {
                       </div>
                     </td>
                     <td className="p-3">
-                      {user.planTier ?? 'free'}
+                      {getBillingPlanPricing(user.planTier).label}
                       {user.status ? (
                         <span className="text-sm text-muted-foreground"> · {user.status}</span>
                       ) : null}

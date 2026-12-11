@@ -200,6 +200,7 @@ async function sendExpoPushToUser(
 
       const payload = (await response.json()) as { data?: ExpoTicket[] };
       const tickets = payload.data ?? [];
+      const refused: Record<string, number> = {};
       tickets.forEach((ticket, index) => {
         if (ticket.status === 'ok') {
           sent += 1;
@@ -208,8 +209,16 @@ async function sendExpoPushToUser(
         if (ticket.details?.error === 'DeviceNotRegistered') {
           const token = batch[index];
           if (token) invalid.push(token);
+          return;
         }
+        const reason = ticket.details?.error ?? 'unknown';
+        refused[reason] = (refused[reason] ?? 0) + 1;
       });
+      if (Object.keys(refused).length > 0) {
+        // InvalidCredentials here means the Expo project holds no APNs key or FCM
+        // credentials for the app; nothing reaches a phone until they are uploaded.
+        logger.warn({ userId, refused }, '[push] Expo refused messages');
+      }
     } catch (error) {
       logger.warn({ error, userId }, '[push] send failed');
       transportFailures += 1;

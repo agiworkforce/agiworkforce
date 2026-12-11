@@ -63,6 +63,10 @@
     {
       "table": "free_usage_controls",
       "why": "one platform-wide row (singleton) of operator controls for the Free early-access program: cohort end, the existing-accounts cutoff and switches. No account, organization, workspace or surface sets it"
+    },
+    {
+      "table": "platform_settings",
+      "why": "one platform-wide row per key (a registry) of operator overrides for runtime-tunable values such as the route health gate and ad frequency caps. No account, organization, workspace or surface sets it; each key's owner, bounds and default are in apps/web/features/admin/lib/settings-definitions.ts"
     }
   ]
 }

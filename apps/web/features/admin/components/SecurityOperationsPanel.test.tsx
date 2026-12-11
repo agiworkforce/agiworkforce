@@ -8,6 +8,7 @@ const mocks = vi.hoisted(() => ({
   getToken: vi.fn(),
   fetchOperations: vi.fn(),
   performAction: vi.fn(),
+  withStepUp: vi.fn(async (send: (headers: Record<string, string>) => unknown) => send({})),
 }));
 
 type ConfirmRequest = { title: string; description: string; onConfirm: () => unknown };
@@ -30,6 +31,10 @@ vi.mock('@agiworkforce/ui', async (importOriginal) => ({
 
 vi.mock('@clerk/nextjs', () => ({
   useAuth: () => ({ getToken: mocks.getToken }),
+}));
+
+vi.mock('@/features/settings/hooks/useStepUp', () => ({
+  useStepUp: () => ({ withStepUp: mocks.withStepUp, dialog: null }),
 }));
 
 vi.mock('../services/admin-security-client', async (importOriginal) => {
@@ -149,6 +154,7 @@ describe('SecurityOperationsPanel', () => {
         'suspend-user',
         'user-target',
         'Confirmed abuse',
+        mocks.withStepUp,
       );
     });
     expect(await screen.findByText('User user-target has been suspended')).toBeInTheDocument();
@@ -170,7 +176,8 @@ describe('SecurityOperationsPanel', () => {
     await waitFor(() => expect(confirmStub.confirm).toHaveBeenCalled());
     const options = confirmStub.confirm.mock.lastCall?.[0];
     expect(options?.title).toContain('user-target');
-    expect(options?.description).toMatch(/signed out everywhere/i);
+    expect(options?.description).toMatch(/refuses their requests/i);
+    expect(options?.description).not.toMatch(/signed out/i);
   });
 
   it('does not suspend anyone when the operator backs out of the confirmation', async () => {

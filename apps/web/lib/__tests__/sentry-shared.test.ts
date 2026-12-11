@@ -935,6 +935,7 @@ const IDENTIFIER_PATH_PARAMS = new Set([
   'providerId',
   'requestId',
   'resultId',
+  'role',
   'roleId',
   'runId',
   'section',

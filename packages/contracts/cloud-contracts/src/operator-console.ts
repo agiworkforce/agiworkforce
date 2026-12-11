@@ -13,6 +13,7 @@ export const OPERATOR_MANDATORY_RESTRICTIONS_PATH =
 export const OPERATOR_STALE_FLAGS_PATH = '/api/admin/feature-flags/stale';
 export const OPERATOR_FREE_PROGRAM_PATH = '/api/admin/free-program';
 export const OPERATOR_PLATFORM_LEVERS_PATH = '/api/admin/platform-levers';
+export const OPERATOR_SETTINGS_PATH = '/api/admin/settings';
 export const OPERATOR_PRODUCT_UPDATES_PATH = '/api/admin/product-updates';
 export const OPERATOR_SUPPORT_ACCESS_PATH = '/api/admin/support-access';
 

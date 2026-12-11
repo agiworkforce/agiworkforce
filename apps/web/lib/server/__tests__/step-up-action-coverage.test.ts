@@ -35,13 +35,22 @@ const PRODUCT_FILES = SEARCH_ROOTS.flatMap((root) => sourceFiles(path.join(WEB_R
 /** `action: '<id>'` as every requireStepUp call site writes it. */
 const ACTION_LITERAL = /\baction:\s*'([a-z_]+\.[a-z_]+)'/g;
 
+/**
+ * The staff console's wrapper (`app/api/admin/staff-actor.ts`) takes the action as its
+ * third argument, after the actor and the request, and passes it on to requireStepUp.
+ */
+const ADMIN_WRAPPER_ACTION = /\brequireAdminStepUp\(\s*[^,()]+,\s*[^,()]+,\s*'([a-z_]+\.[a-z_]+)'/g;
+
 function callSites(): Map<string, string[]> {
   const sites = new Map<string, string[]>();
   for (const file of PRODUCT_FILES) {
     const source = readFileSync(file, 'utf8');
-    if (!source.includes('requireStepUp')) continue;
     const relative = path.relative(WEB_ROOT, file).split(path.sep).join('/');
-    for (const match of source.matchAll(ACTION_LITERAL)) {
+    const matches = [
+      ...(source.includes('requireStepUp') ? source.matchAll(ACTION_LITERAL) : []),
+      ...source.matchAll(ADMIN_WRAPPER_ACTION),
+    ];
+    for (const match of matches) {
       const action = match[1] as string;
       sites.set(action, [...(sites.get(action) ?? []), relative]);
     }

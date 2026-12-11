@@ -22,6 +22,7 @@ import {
   type OpenedSupportTicket,
   type StaffSupportTicket,
   type StaffTicketPage,
+  type StaffTicketReplyResult,
   type StaffTicketThread,
   type SupportTicket,
   type SupportTicketReply,
@@ -126,7 +127,10 @@ async function notifySupportTeam(ticket: SupportTicket, userId: string): Promise
   return false;
 }
 
-async function emailStaffReply(ticket: StaffSupportTicket, reply: SupportTicketReply) {
+async function emailStaffReply(
+  ticket: StaffSupportTicket,
+  reply: SupportTicketReply,
+): Promise<boolean> {
   try {
     const sent = await sendCustomerTicketEmail({
       to: ticket.email,
@@ -142,11 +146,13 @@ async function emailStaffReply(ticket: StaffSupportTicket, reply: SupportTicketR
         '[support-ticket] customer was not emailed a staff reply',
       );
     }
+    return sent.delivered;
   } catch (error) {
     logger.error(
       { ticketId: ticket.id, error },
       '[support-ticket] customer was not emailed a staff reply',
     );
+    return false;
   }
 }
 
@@ -390,7 +396,7 @@ export async function replyToTicketAsStaff(input: {
   staffUserId: string;
   message: string;
   resolve: boolean;
-}): Promise<StaffTicketThread> {
+}): Promise<StaffTicketReplyResult> {
   const ticket = await getStaffTicket(input.ticketId, input.staffUserId);
   if (!ticket) throw new TicketNotFoundError();
   if (!OPEN_TICKET_STATUSES.includes(ticket.status)) throw new TicketClosedError();
@@ -401,7 +407,7 @@ export async function replyToTicketAsStaff(input: {
     message: clamp(input.message, MAX_TICKET_MESSAGE_CHARS),
   });
   if (!reply) throw new TicketNotFoundError();
-  await emailStaffReply(ticket, reply);
+  const emailed = await emailStaffReply(ticket, reply);
 
   const to = statusAfterStaffReply(ticket.status, input.resolve);
   if (to !== ticket.status && canTransition(ticket.status, to)) {
@@ -417,7 +423,7 @@ export async function replyToTicketAsStaff(input: {
     { ticketId: input.ticketId, from: ticket.status, to, resolve: input.resolve },
     '[support-ticket] staff replied',
   );
-  return readTicketForStaff(input.ticketId, input.staffUserId);
+  return { ...(await readTicketForStaff(input.ticketId, input.staffUserId)), emailed };
 }
 
 /**

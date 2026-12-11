@@ -2143,6 +2143,125 @@
       }
     },
     {
+      "id": "account-standing",
+      "label": "Suspended or locked account notice",
+      "group": "core-consumer",
+      "featureId": null,
+      "ledgerItems": [
+        "S89.01"
+      ],
+      "cells": {
+        "web": {
+          "state": "present",
+          "via": "import",
+          "entry": "apps/web/features/auth/AccountStandingGate.tsx",
+          "mount": "apps/web/app/ProductRuntimeProviders.tsx",
+          "ledger": {
+            "items": 0,
+            "done": 0,
+            "partial": 0,
+            "missing": 0,
+            "n/a": 0,
+            "unverified": 0
+          },
+          "verification": null
+        },
+        "desktop": {
+          "state": "present",
+          "via": "import",
+          "entry": "apps/web/features/auth/AccountStandingGate.tsx",
+          "mount": "apps/web/app/ProductRuntimeProviders.tsx",
+          "ledger": {
+            "items": 0,
+            "done": 0,
+            "partial": 0,
+            "missing": 0,
+            "n/a": 0,
+            "unverified": 0
+          },
+          "verification": null
+        },
+        "mobile": {
+          "state": "partial",
+          "via": "import",
+          "entry": "apps/mobile/services/api.ts",
+          "mount": "apps/mobile/src/features/agents/service.ts",
+          "missing": "An alert with the server's sentence and an Open on the web button to the recovery path, not a screen; it also signs the account out, so the appeal is made on the web rather than in the app.",
+          "ledger": {
+            "items": 0,
+            "done": 0,
+            "partial": 0,
+            "missing": 0,
+            "n/a": 0,
+            "unverified": 0
+          },
+          "verification": null
+        },
+        "cli": {
+          "state": "partial",
+          "via": "module",
+          "entry": "apps/cli/src/models/gateway_models.rs",
+          "mount": "apps/cli/src/models/mod.rs",
+          "missing": "Prints the server's sentence for the refusal but never reads details.recoveryPath, so no appeal or recovery address is printed.",
+          "ledger": {
+            "items": 0,
+            "done": 0,
+            "partial": 0,
+            "missing": 0,
+            "n/a": 0,
+            "unverified": 0
+          },
+          "verification": null
+        },
+        "vscode": {
+          "state": "partial",
+          "via": "import",
+          "entry": "apps/extension-vscode/src/features/sidebar-webview/errorPresentation.ts",
+          "mount": "apps/extension-vscode/src/features/sidebar-webview/ChatStateManager.ts",
+          "missing": "The refusal shows as a chat error row carrying the server's sentence, with no appeal or recovery link (details.recoveryPath is never read) and a composer that stays open.",
+          "ledger": {
+            "items": 0,
+            "done": 0,
+            "partial": 0,
+            "missing": 0,
+            "n/a": 0,
+            "unverified": 0
+          },
+          "verification": null
+        },
+        "chrome": {
+          "state": "present",
+          "via": "import",
+          "entry": "apps/extension/src/features/cloud-bridge/freeTrialClient.ts",
+          "mount": "apps/extension/src/side_panel.ts",
+          "ledger": {
+            "items": 0,
+            "done": 0,
+            "partial": 0,
+            "missing": 0,
+            "n/a": 0,
+            "unverified": 0
+          },
+          "verification": null
+        },
+        "api": {
+          "state": "present",
+          "via": "import",
+          "entry": "apps/web/lib/api-auth.ts",
+          "mount": "apps/web/app/api/me/route.ts",
+          "ledger": {
+            "items": 0,
+            "done": 0,
+            "partial": 0,
+            "missing": 0,
+            "n/a": 0,
+            "unverified": 0
+          },
+          "verification": null
+        }
+      }
+    },
+    {
       "id": "help",
       "label": "Help",
       "group": "core-consumer",
@@ -7661,6 +7780,112 @@
             "partial": 0,
             "missing": 0,
             "n/a": 32,
+            "unverified": 0
+          },
+          "verification": null
+        }
+      }
+    },
+    {
+      "id": "operator-route-override",
+      "label": "Operator route override (staff routing control)",
+      "group": "advanced-ai",
+      "featureId": null,
+      "ledgerItems": [
+        "S79.15"
+      ],
+      "cells": {
+        "web": {
+          "state": "present",
+          "via": "import",
+          "entry": "apps/web/lib/server/managed-cloud-routing/route-overrides.ts",
+          "mount": "apps/web/lib/server/managed-cloud-routing/routing-request.ts",
+          "ledger": {
+            "items": 1,
+            "done": 1,
+            "partial": 0,
+            "missing": 0,
+            "n/a": 0,
+            "unverified": 0
+          },
+          "verification": null
+        },
+        "desktop": {
+          "state": "absent",
+          "why": "The Electron window loads the hosted web app, whose managed turns the server routes, so an override applies. The Rust resolver behind the internal Tauri build has no operatorRouteOrder (AutoRoutingRequest in crates/agiworkforce-model-registry/src/lib.rs has no such field), so a route override never reaches a Rust-side routing decision. D-2026-12-08-09 keeps the server canonical for managed routing.",
+          "ledger": {
+            "items": 1,
+            "done": 1,
+            "partial": 0,
+            "missing": 0,
+            "n/a": 0,
+            "unverified": 0
+          },
+          "verification": null
+        },
+        "mobile": {
+          "state": "absent",
+          "why": "Mobile has no routing code of its own; managed turns go to the server, which applies the override.",
+          "ledger": {
+            "items": 1,
+            "done": 1,
+            "partial": 0,
+            "missing": 0,
+            "n/a": 0,
+            "unverified": 0
+          },
+          "verification": null
+        },
+        "cli": {
+          "state": "absent",
+          "why": "CLI managed turns go to /api/llm/v1/chat/completions, where the server applies the override, but the CLI chooses the model key on the client (apps/cli/src/lib.rs, resolve_auto_model in the Rust registry, which has no operatorRouteOrder). A route override is not affected; a generation override that changes which model Auto picks would not reach the CLI's own choice.",
+          "ledger": {
+            "items": 1,
+            "done": 1,
+            "partial": 0,
+            "missing": 0,
+            "n/a": 0,
+            "unverified": 0
+          },
+          "verification": null
+        },
+        "vscode": {
+          "state": "absent",
+          "why": "The extension sends managed turns to the server, which applies the override; it holds no routing code of its own.",
+          "ledger": {
+            "items": 1,
+            "done": 1,
+            "partial": 0,
+            "missing": 0,
+            "n/a": 0,
+            "unverified": 0
+          },
+          "verification": null
+        },
+        "chrome": {
+          "state": "absent",
+          "why": "The extension sends managed turns to the server, which applies the override; it holds no routing code of its own.",
+          "ledger": {
+            "items": 1,
+            "done": 1,
+            "partial": 0,
+            "missing": 0,
+            "n/a": 0,
+            "unverified": 0
+          },
+          "verification": null
+        },
+        "api": {
+          "state": "present",
+          "via": "route",
+          "entry": "apps/web/app/api/admin/routing/route.ts",
+          "mount": "apps/web/app/layout.tsx",
+          "ledger": {
+            "items": 1,
+            "done": 1,
+            "partial": 0,
+            "missing": 0,
+            "n/a": 0,
             "unverified": 0
           },
           "verification": null
