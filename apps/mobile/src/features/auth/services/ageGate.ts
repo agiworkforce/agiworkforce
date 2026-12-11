@@ -47,6 +47,14 @@ const TIMEZONE_TO_REGION: Array<{ prefix: string; rule: RegionAgeRule }> = [
   { prefix: 'America/Araguaina', rule: BRAZIL_RULE },
 ];
 
+/**
+ * How long the age screen holds back for Clerk to restore a Cloud account that
+ * was signed in on this device. Past it the screen asks the question, and an
+ * account that answers later still skips it. A device that never had an
+ * account has nothing to restore and does not wait at all.
+ */
+export const AGE_GATE_SESSION_RESTORE_MAX_MS = 2_500;
+
 const DEFAULT_RULE: RegionAgeRule = { code: 'DEFAULT', threshold: ACCOUNT_MINIMUM_AGE };
 const MMKV_KEY = 'age-gate:v1';
 
