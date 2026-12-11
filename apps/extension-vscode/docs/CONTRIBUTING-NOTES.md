@@ -82,6 +82,24 @@ Cloud connector setup remains a Web Managed Cloud capability. It does not
 replace the workspace's local MCP configuration, and signing in never silently
 moves a local developer session across a trust boundary.
 
+### Refused accounts
+
+A locked, recovering, suspended or deleted account is refused by every
+authenticated route, and signing in again only meets the same refusal. Every
+reader of such a 403 (`readAccountRefusal`, the cloud JSON and chat parsers, the
+device refresh and sign-in polls) reports it to
+`src/features/account-notice/accountStanding.ts`. The sidebar and the chat editor
+panel read that store and replace the composer with a notice: the shared title
+and action from `accountDenialNotice`, the server's sentence, the recovery page
+on the configured web origin (`agiWorkforce.apiEndpoint`), and sign-out. The
+notice clears on sign-in, sign-out, a renewed session, a successful request made
+with the account credential, or a re-check when the view is shown again. The
+device routes send an optional `reason` with `recovery_url`; without one the
+notice uses the unrecognised title with the server's sentence. A turn that the
+CLI refuses for the account arrives with no provider and a recovery address, and
+the account itself is then read for the reason, so a plan or policy refusal that
+shares the 403 leaves no notice.
+
 ## Current surfaces
 
 - `@agi` chat participant with `/explain`, `/fix`, `/refactor`, `/tests`, `/docs`, and `/model`.

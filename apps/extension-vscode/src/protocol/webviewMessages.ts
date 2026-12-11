@@ -341,6 +341,11 @@ const resolveTurnFailure = z.object({
   }),
 });
 
+const resolveAccountNotice = z.object({
+  type: z.literal('resolveAccountNotice'),
+  payload: z.object({ kind: z.enum(['primary', 'dismiss']) }),
+});
+
 const openToolDiff = z.object({
   type: z.literal('openToolDiff'),
   payload: z.object({ path: z.string().min(1).max(4096) }),
@@ -420,6 +425,7 @@ export const WebviewToExtSchema = z.discriminatedUnion('type', [
   openToolDiff,
   reviewTurnChanges,
   resolveTurnFailure,
+  resolveAccountNotice,
   respondToApproval,
   attachFiles,
   removePendingAttachment,

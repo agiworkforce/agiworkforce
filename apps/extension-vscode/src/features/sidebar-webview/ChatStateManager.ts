@@ -53,6 +53,7 @@ import {
   formatUsageResetIn,
   managedUsageBucketLabel,
   modelDisplayNameById,
+  resolveProviderDisplayId,
   type AgentEventApprovalRiskLevel,
   type AgentEventEnvelope,
   type AgentEventSource,
@@ -134,8 +135,21 @@ import {
   getAccountAuthState,
   getAccountToken,
   getCloudWebOrigin,
+  recheckAccountStanding,
   type AccountIdentity,
 } from '../../utils/api';
+import {
+  accountNoticePayload,
+  accountNoticeRecoveryUrl,
+  type AccountNoticePayload,
+} from '../account-notice/accountNotice';
+import {
+  accountStandingFromFailureText,
+  clearAccountStanding,
+  currentAccountStanding,
+  onDidChangeAccountStanding,
+  reportAccountStanding,
+} from '../account-notice/accountStanding';
 import {
   CliCapabilityAdapter,
   commandForSurface,
@@ -387,6 +401,7 @@ export type WebviewToExtMessage =
   | { type: 'attachContext'; payload: { kind: ContextAttachmentKind } }
   | { type: 'dismissEditorContext'; payload: { id: string } }
   | { type: 'openToolDiff'; payload: { path: string } }
+  | { type: 'resolveAccountNotice'; payload: { kind: 'primary' | 'dismiss' } }
   | { type: 'reviewTurnChanges'; payload: { turnId: string } }
   | {
       type: 'resolveTurnFailure';
@@ -657,6 +672,7 @@ export type ExtToWebviewMessage =
       };
     }
   | { type: 'usageMeter'; payload: UsageMeterWebviewPayload }
+  | { type: 'accountNotice'; payload: AccountNoticePayload | null }
   | { type: 'contextWarningPreference'; payload: { percent: number } }
   | { type: 'focusViewChanged'; payload: { enabled: boolean } }
   | {
@@ -1171,6 +1187,7 @@ export class ChatStateManager {
     this._activeModel = Config.model();
     this._cliCapabilities = new CliCapabilityAdapter(this._localRuntimes);
     this._editorContextListeners.push(
+      onDidChangeAccountStanding(() => this._postAccountNotice()),
       onApprovalAnsweredOnPhone((answer) => this._approvalAnsweredOnPhone(answer)),
       vscode.workspace.onDidChangeConfiguration((event) => {
         if (event.affectsConfiguration('agiWorkforce.agent.effort')) {
@@ -1404,6 +1421,7 @@ export class ChatStateManager {
       }
       case 'ready': {
         const runningTurn = this._activeTurn;
+        this._postAccountNotice();
         this._postContextWarningPreference();
         this._postFocusView();
         if (this._nextEffort) {
@@ -1917,6 +1935,23 @@ export class ChatStateManager {
         break;
       }
 
+      case 'resolveAccountNotice': {
+        const standing = currentAccountStanding();
+        if (standing === undefined) break;
+        if (msg.payload.kind === 'dismiss') {
+          clearAccountStanding();
+          break;
+        }
+        const notice = accountNoticePayload(standing);
+        const recovery = accountNoticeRecoveryUrl(standing, getCloudWebOrigin());
+        if (notice.action === 'sign-out' || recovery === undefined) {
+          await vscode.commands.executeCommand('agi-workforce.signOut');
+        } else {
+          await vscode.env.openExternal(vscode.Uri.parse(recovery));
+        }
+        break;
+      }
+
       case 'resolveTurnFailure': {
         if (msg.payload.kind === 'sign-in-provider') {
           await vscode.commands.executeCommand(
@@ -2420,6 +2455,64 @@ export class ChatStateManager {
 
   public showOnboarding(): void {
     this._post({ type: 'showOnboarding' });
+  }
+
+  private _postAccountNotice(): void {
+    const standing = currentAccountStanding();
+    this._post({
+      type: 'accountNotice',
+      payload: standing === undefined ? null : accountNoticePayload(standing),
+    });
+  }
+
+  /** Called when the view is shown again: an appeal or reset may have lifted the refusal. */
+  public recheckAccountStanding(): void {
+    void recheckAccountStanding(this._secrets);
+  }
+
+  /**
+   * A turn runs in the CLI, which reduces a refusal to its sentence and the
+   * page that resolves it, so the reason comes from the text when the body
+   * survived and otherwise from the account itself. The account read is the
+   * authority: a plan or policy refusal shares the 403 and leaves no notice. The
+   * CLI's own account refusal names no provider and carries a recovery address,
+   * which is what marks it for the read.
+   */
+  private async _noteAccountRefusal(failure: {
+    code?: string;
+    message: string;
+    provider?: string;
+    recoveryHref?: string;
+  }): Promise<boolean> {
+    const fromText = accountStandingFromFailureText(failure.message);
+    if (fromText !== undefined) {
+      reportAccountStanding(fromText);
+      return true;
+    }
+    const cloudRefusal =
+      failure.provider === undefined
+        ? failure.code === 'invalid_request' && safeRecoveryHref(failure.recoveryHref) !== undefined
+        : resolveProviderDisplayId(failure.provider) === 'agi-cloud' &&
+          (failure.code === 'invalid_request' ||
+            failure.code === 'provider_auth_invalid' ||
+            failure.code === 'account_signed_out');
+    if (!cloudRefusal) return false;
+    await fetchAccountIdentity(this._secrets).catch(() => undefined);
+    return currentAccountStanding() !== undefined;
+  }
+
+  /** The transcript keeps a one-line record; the notice carries the sentence and the action. */
+  private _postAccountRefusalRow(): void {
+    const standing = currentAccountStanding();
+    if (standing === undefined) return;
+    this._post({
+      type: 'error',
+      payload: {
+        category: 'permission',
+        headline: accountNoticePayload(standing).title,
+        retryable: false,
+      },
+    });
   }
 
   public pushActiveProject(): void {
@@ -7028,7 +7121,16 @@ export class ChatStateManager {
     this._clearTurnWrites(event.turnId);
     if (event.failure !== undefined && event.failure !== null) {
       this._recoveryHref = safeRecoveryHref(event.failure.recoveryHref);
-      this._post({ type: 'error', payload: presentTurnFailure(event.failure) });
+      if (await this._noteAccountRefusal(event.failure)) {
+        this._postAccountRefusalRow();
+      } else {
+        this._post({ type: 'error', payload: presentTurnFailure(event.failure) });
+      }
+    } else if (
+      typeof event.error === 'string' &&
+      (await this._noteAccountRefusal({ message: event.error }))
+    ) {
+      this._postAccountRefusalRow();
     } else {
       // A runtime too old to send `failure` says nothing about the cause, so the
       // category stays unknown; resending is still the only move the user has.

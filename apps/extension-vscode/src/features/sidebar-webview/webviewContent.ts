@@ -440,6 +440,56 @@ export function getWebviewContent(
       opacity: 0.6;
     }
 
+    /* The refused-account notice stands where the composer was. */
+    .account-notice {
+      padding: 10px;
+      border: 1px solid color-mix(in srgb, var(--warning) 42%, var(--border));
+      border-radius: var(--corner-field);
+      background: color-mix(in srgb, var(--warning) 10%, var(--bg-elevated));
+      color: var(--text-primary);
+      flex-direction: column;
+      gap: 5px;
+      font-size: var(--type-caption-size);
+      line-height: var(--type-caption-height);
+    }
+
+    .account-notice:not([hidden]) {
+      display: flex;
+    }
+
+    .account-notice strong {
+      font-size: var(--type-label-size);
+      line-height: var(--type-label-height);
+      color: var(--warning);
+    }
+
+    .account-notice-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .account-notice button {
+      border: 0;
+      border-radius: var(--corner-control);
+      padding: 4px 8px;
+      background: var(--vscode-button-background);
+      color: var(--vscode-button-foreground);
+      cursor: pointer;
+    }
+
+    .account-notice button.account-notice-secondary {
+      background: var(--vscode-button-secondaryBackground);
+      color: var(--vscode-button-secondaryForeground);
+    }
+
+    .input-area.account-blocked > .composer-card,
+    .input-area.account-blocked > .composer-status,
+    .input-area.account-blocked > .dictation-recovery {
+      display: none;
+    }
+
     /* ── First-run onboarding ── */
     .onboarding {
       position: fixed;
@@ -3319,6 +3369,14 @@ export function getWebviewContent(
     <div class="model-popover" id="controlsPopover" role="menu" aria-label="Mode and reasoning effort"></div>
 
     <!-- Composer card -->
+    <section class="account-notice" id="accountNotice" role="alert" aria-labelledby="accountNoticeTitle" hidden>
+      <strong id="accountNoticeTitle" tabindex="-1"></strong>
+      <span id="accountNoticeMessage"></span>
+      <div class="account-notice-actions">
+        <button type="button" id="accountNoticePrimary">Get help</button>
+        <button type="button" class="account-notice-secondary" id="accountNoticeSecondary">Sign out</button>
+      </div>
+    </section>
     <div class="composer-card" id="composerCard">
       <div
         class="browse-context-strip"
@@ -3643,6 +3701,11 @@ export function getWebviewContent(
     const runtimeSettingsBtn = document.getElementById('runtimeSettingsBtn');
     const runtimeRetryBtn = document.getElementById('runtimeRetryBtn');
     const runtimeHelpBtn = document.getElementById('runtimeHelpBtn');
+    const accountNoticeEl = document.getElementById('accountNotice');
+    const accountNoticeTitleEl = document.getElementById('accountNoticeTitle');
+    const accountNoticeMessageEl = document.getElementById('accountNoticeMessage');
+    const accountNoticePrimaryBtn = document.getElementById('accountNoticePrimary');
+    const accountNoticeSecondaryBtn = document.getElementById('accountNoticeSecondary');
     const onboardingGetHelp = document.getElementById('onboardingGetHelp');
     const onboardingEl = document.getElementById('onboarding');
     const onboardingSteps = Array.from(document.querySelectorAll('[data-onboarding-step]'));
@@ -3689,6 +3752,10 @@ export function getWebviewContent(
     var activeEffort = '${initialEffort}';
     var activeSupportsEffort = ${supportsEffort ? 'true' : 'false'};
     var runtimeBlock = null;
+    // The server refuses this account: the notice replaces the composer, and it
+    // is its own flag so a runtime that becomes ready cannot hand the composer back.
+    var accountNotice = null;
+    function composerBlocked() { return runtimeBlock !== null || accountNotice !== null; }
     var runtimeCliMissing = false;
     var lastUsageMeterPayload = null;
     var cloudGateCopy = null;
@@ -4138,6 +4205,14 @@ export function getWebviewContent(
 
     function renderUsageMeter(payload) {
       lastUsageMeterPayload = payload;
+      if (accountNotice !== null && runtimeBlock === null) {
+        // The notice is the account's whole state; a meter or a "sign in again"
+        // beside it would say the opposite.
+        if (usageMeterBanner) usageMeterBanner.style.display = 'none';
+        if (usageMeterCollapsed) usageMeterCollapsed.style.display = 'none';
+        renderUsageBuckets(null);
+        return;
+      }
       if (runtimeBlock !== null) {
         if (usageMeterBanner) usageMeterBanner.style.display = 'none';
         if (usageMeterCollapsed) usageMeterCollapsed.style.display = 'none';
@@ -4343,11 +4418,11 @@ export function getWebviewContent(
 
     function syncSendState() {
       var hasContent = userInput.value.trim() !== '' || pendingAttachmentCount > 0;
-      sendBtn.disabled = runtimeBlock !== null || awaitingComposerThread || !hasContent;
+      sendBtn.disabled = composerBlocked() || awaitingComposerThread || !hasContent;
     }
 
     function syncComposerAvailability() {
-      var blocked = runtimeBlock !== null;
+      var blocked = composerBlocked();
       userInput.disabled = blocked;
       if (plusBtn) plusBtn.disabled = blocked;
       if (modelPill) modelPill.disabled = blocked;
@@ -4364,6 +4439,48 @@ export function getWebviewContent(
       if (!runtimeRetryBtn) return;
       runtimeRetryBtn.disabled = busy;
       runtimeRetryBtn.textContent = busy ? L10N.checking : L10N.tryAgain;
+    }
+
+    function renderAccountNotice(payload) {
+      var focusWasInComposer = document.activeElement === userInput;
+      accountNotice = payload || null;
+      var inputArea = document.querySelector('.input-area');
+      if (!accountNoticeEl || !accountNoticeTitleEl || !accountNoticeMessageEl ||
+          !accountNoticePrimaryBtn || !accountNoticeSecondaryBtn) return;
+      if (accountNotice === null) {
+        accountNoticeEl.hidden = true;
+        if (inputArea) inputArea.classList.remove('account-blocked');
+      } else {
+        accountNoticeTitleEl.textContent = accountNotice.title;
+        accountNoticeMessageEl.textContent = accountNotice.message;
+        accountNoticePrimaryBtn.textContent = accountNotice.actionLabel;
+        // Signing out is the way on for a deleted account, so it is not offered twice.
+        accountNoticeSecondaryBtn.hidden = accountNotice.action === 'sign-out';
+        accountNoticeSecondaryBtn.textContent = activeAccountStatus === 'signed-out'
+          ? 'Dismiss'
+          : 'Sign out';
+        accountNoticeEl.hidden = false;
+        if (inputArea) inputArea.classList.add('account-blocked');
+        if (focusWasInComposer) accountNoticeTitleEl.focus();
+      }
+      syncComposerAvailability();
+      if (lastUsageMeterPayload) renderUsageMeter(lastUsageMeterPayload);
+      renderComposerSignIn();
+    }
+
+    if (accountNoticePrimaryBtn) {
+      accountNoticePrimaryBtn.addEventListener('click', function () {
+        vscode.postMessage({ type: 'resolveAccountNotice', payload: { kind: 'primary' } });
+      });
+    }
+    if (accountNoticeSecondaryBtn) {
+      accountNoticeSecondaryBtn.addEventListener('click', function () {
+        if (activeAccountStatus === 'signed-out') {
+          vscode.postMessage({ type: 'resolveAccountNotice', payload: { kind: 'dismiss' } });
+        } else {
+          vscode.postMessage({ type: 'openSurface', payload: { surfaceId: 'signOut' } });
+        }
+      });
     }
 
     function renderRuntimeProbing() {
@@ -4713,7 +4830,7 @@ export function getWebviewContent(
     }
 
     function resendLastTurn(errorBlock, model) {
-      if (lastSendPayload === null || runtimeBlock !== null) return;
+      if (lastSendPayload === null || composerBlocked()) return;
       if (errorBlock && errorBlock.parentNode) errorBlock.parentNode.removeChild(errorBlock);
       var retryPayload = {};
       for (var key in lastSendPayload) {
@@ -5225,7 +5342,7 @@ export function getWebviewContent(
           : 'Send (' + keys.send + ')'
       );
       if (stopBtn) stopBtn.classList.toggle('visible', value);
-      userInput.disabled = runtimeBlock !== null;
+      userInput.disabled = composerBlocked();
     }
 
     function showFollowUpStatus(message, kind, sticky) {
@@ -5826,7 +5943,7 @@ export function getWebviewContent(
     }
 
     function sendMessage(oneTurnBehavior, generatedText) {
-      if (runtimeBlock !== null || awaitingComposerThread) return;
+      if (composerBlocked() || awaitingComposerThread) return;
       const generated = typeof generatedText === 'string';
       const isFollowUp = streaming;
       const typedText = generated ? generatedText.trim() : userInput.value.trim();
@@ -6953,7 +7070,7 @@ export function getWebviewContent(
         composerStatusSignIn.hidden = accountSignedIn || independentSession;
       }
       // The first view says how to sign in, not only the line under the composer.
-      var needsSignIn = activeAccountStatus === 'signed-out' &&
+      var needsSignIn = activeAccountStatus === 'signed-out' && accountNotice === null &&
         !(sessionBoundaryAuthoritative &&
           (activeRuntimeSource === 'unbounded' || activeRuntimeSource === 'user-api-key'));
       var signInPrompts = document.querySelectorAll('.signin-prompt');
@@ -8264,9 +8381,14 @@ export function getWebviewContent(
         renderRuntimeAvailability(msg.payload.status, msg.payload.message);
       }
 
+      else if (msg.type === 'accountNotice') {
+        renderAccountNotice(msg.payload);
+      }
+
       else if (msg.type === 'accountStatus') {
         activeAccountStatus = msg.payload.status || 'signed-out';
         activeAccountIdentity = msg.payload.identity || null;
+        if (accountNotice !== null) renderAccountNotice(accountNotice);
         renderMenuAccount();
         if (lastUsageMeterPayload) renderUsageMeter(lastUsageMeterPayload);
         if (activeRuntimeSource) updateRuntimePill(activeRuntimeSource);

@@ -2,15 +2,16 @@ import * as vscode from 'vscode';
 import * as http from 'http';
 import * as https from 'https';
 import { URL } from 'url';
+import { DeviceTokenErrorSchema, type AccountDenialReason } from '@agiworkforce/cloud-contracts';
 import {
   pollDeviceAuthorization as pollSharedDeviceAuthorization,
   refreshDeviceSession as refreshSharedDeviceSession,
   requestDeviceAuthorization as requestSharedDeviceAuthorization,
   slowedDevicePollIntervalMs,
-  type DeviceAuthorizationPollResult,
+  type DeviceAuthorizationPollResult as SharedPollResult,
   type DeviceAuthorizationPost,
   type DeviceAuthorizationRequest,
-  type DeviceSessionRefreshResult,
+  type DeviceSessionRefreshResult as SharedRefreshResult,
 } from '@agiworkforce/client-runtime';
 import {
   clearAccountToken,
@@ -23,21 +24,70 @@ import { boundedRefusalText } from '../../utils/accountRefusal';
 import { getExtensionUserAgent } from '../../platform/version';
 import { describeRemoteEnvironment } from '../../platform/remoteEnvironment';
 import { offerDeviceCodeActions } from './deviceCodeActions';
+import {
+  accountStandingFromDeviceRefusal,
+  reportAccountStanding,
+} from '../account-notice/accountStanding';
 
 const REQUEST_TIMEOUT_MS = 10_000;
-const ACCOUNT_UNAVAILABLE_FALLBACK =
-  'This AGI Cloud account cannot be used right now. Sign in on the web to see why.';
+const ACCOUNT_UNAVAILABLE_FALLBACK = 'This AGI Cloud account cannot be used right now.';
 const SIGN_IN_REJECTED_FALLBACK =
   'AGI Cloud could not complete the device sign-in request. Start again.';
 const BROWSER_OPEN_CONFIRM_TIMEOUT_MS = 2_500;
 const REMOTE_BROWSER_OPEN_CONFIRM_TIMEOUT_MS = 8_000;
 
 export type DeviceAuthPost = DeviceAuthorizationPost;
-export type {
-  DeviceAuthorizationPollResult,
-  DeviceAuthorizationRequest,
-  DeviceSessionRefreshResult,
-};
+export type { DeviceAuthorizationRequest };
+
+/**
+ * A refusal for an account the server will not issue a credential to. The shared
+ * client reduces it to a sentence; the page that resolves it is read from the
+ * same response here, because the shared result has nowhere to carry it.
+ */
+export interface DeviceAccountUnavailable {
+  kind: 'account-unavailable';
+  message: string;
+  reason?: AccountDenialReason;
+  recoveryUrl?: string;
+}
+
+export type DeviceAuthorizationPollResult =
+  | Exclude<SharedPollResult, { kind: 'rejected' }>
+  | { kind: 'rejected'; message: string }
+  | DeviceAccountUnavailable;
+export type DeviceSessionRefreshResult =
+  Exclude<SharedRefreshResult, { kind: 'account-unavailable' }> | DeviceAccountUnavailable;
+
+/** Wraps `post` so the last response body can be read again after the shared client has consumed it. */
+function recordingPost(post: DeviceAuthPost): { post: DeviceAuthPost; lastBody: () => string } {
+  let body = '';
+  return {
+    post: async (url, payload, headers) => {
+      const response = await (headers === undefined
+        ? post(url, payload)
+        : post(url, payload, headers));
+      body = response.body;
+      return response;
+    },
+    lastBody: () => body,
+  };
+}
+
+function accountUnavailableIn(
+  body: string,
+): { description: string; reason?: AccountDenialReason; recoveryUrl?: string } | null {
+  try {
+    const parsed = DeviceTokenErrorSchema.safeParse(JSON.parse(body));
+    if (!parsed.success || parsed.data.error !== 'account_unavailable') return null;
+    return {
+      description: parsed.data.error_description,
+      ...(parsed.data.reason === undefined ? {} : { reason: parsed.data.reason }),
+      ...(parsed.data.recovery_url === undefined ? {} : { recoveryUrl: parsed.data.recovery_url }),
+    };
+  } catch {
+    return null;
+  }
+}
 
 export type DeviceAuthOpenExternal = (url: string) => PromiseLike<boolean>;
 export type DeviceAuthBrowserOpenResult = 'opened' | 'rejected' | 'unconfirmed';
@@ -106,8 +156,18 @@ export async function pollDeviceAuthorization(
   deviceCode: string,
   post: DeviceAuthPost = postJson,
 ): Promise<DeviceAuthorizationPollResult> {
-  const result = await pollSharedDeviceAuthorization(origin, deviceCode, post);
+  const recorded = recordingPost(post);
+  const result = await pollSharedDeviceAuthorization(origin, deviceCode, recorded.post);
   if (result.kind !== 'rejected') return result;
+  const unavailable = accountUnavailableIn(recorded.lastBody());
+  if (unavailable !== null) {
+    return {
+      kind: 'account-unavailable',
+      message: boundedRefusalText(unavailable.description) ?? ACCOUNT_UNAVAILABLE_FALLBACK,
+      ...(unavailable.reason === undefined ? {} : { reason: unavailable.reason }),
+      ...(unavailable.recoveryUrl === undefined ? {} : { recoveryUrl: unavailable.recoveryUrl }),
+    };
+  }
   return {
     kind: 'rejected',
     message: boundedRefusalText(result.message) ?? SIGN_IN_REJECTED_FALLBACK,
@@ -119,11 +179,15 @@ export async function refreshDeviceSession(
   refreshToken: string,
   post: DeviceAuthPost = postJson,
 ): Promise<DeviceSessionRefreshResult> {
-  const result = await refreshSharedDeviceSession(origin, refreshToken, post);
+  const recorded = recordingPost(post);
+  const result = await refreshSharedDeviceSession(origin, refreshToken, recorded.post);
   if (result.kind !== 'account-unavailable') return result;
+  const unavailable = accountUnavailableIn(recorded.lastBody());
   return {
     kind: 'account-unavailable',
     message: boundedRefusalText(result.message) ?? ACCOUNT_UNAVAILABLE_FALLBACK,
+    ...(unavailable?.reason === undefined ? {} : { reason: unavailable.reason }),
+    ...(unavailable?.recoveryUrl === undefined ? {} : { recoveryUrl: unavailable.recoveryUrl }),
   };
 }
 
@@ -253,6 +317,15 @@ export async function signInToAgiCloud(
         }
         if (result.kind === 'expired') {
           vscode.window.showWarningMessage('Sign-in expired. Start again.');
+          return false;
+        }
+        if (result.kind === 'account-unavailable') {
+          // A refusal, not a failed attempt: the sidebar names the account's state
+          // and the page that resolves it, which a toast cannot.
+          reportAccountStanding(
+            accountStandingFromDeviceRefusal(result.message, result.recoveryUrl, result.reason),
+          );
+          void vscode.commands.executeCommand('agi-workforce.sidebar.focus');
           return false;
         }
         if (result.kind === 'rejected') {

@@ -459,6 +459,23 @@ describe('presentChatError', () => {
     expect(presented.action).toBeUndefined();
   });
 
+  it('never offers a sign-in for an account the server refuses, only its sentence', () => {
+    const presented = presentChatError(
+      `[agi-cloud] API error (HTTP 403): ${JSON.stringify({
+        error: {
+          code: 'account_unavailable',
+          message: 'Your account has been suspended.',
+          details: { reason: 'suspended', recoveryPath: '/appeal' },
+        },
+      })}`,
+    );
+
+    expect(presented.headline).toBe('Your account has been suspended.');
+    expect(presented.category).toBe('permission');
+    expect(presented.retryable).toBe(false);
+    expect(presented.action).toBeUndefined();
+  });
+
   it('bounds the server wording of a refusal to one short line', () => {
     const presented = presentChatError(
       `[agi-cloud] API error (HTTP 403): ${JSON.stringify({

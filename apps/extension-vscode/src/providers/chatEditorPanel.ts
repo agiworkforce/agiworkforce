@@ -261,6 +261,7 @@ export class ChatEditorPanel {
         if (event.webviewPanel.active) ChatEditorPanel.mostRecent = this;
         this.stateManager.setEditorContextTracking(event.webviewPanel.visible);
         if (event.webviewPanel.visible) {
+          this.stateManager.recheckAccountStanding();
           void this.stateManager.syncStoredTranscript();
           void this.stateManager.pushEditorContext();
         }
