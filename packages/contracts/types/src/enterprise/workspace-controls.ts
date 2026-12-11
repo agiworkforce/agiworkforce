@@ -35,6 +35,20 @@ export const DEFAULT_WORKSPACE_FEATURE_ACCESS: WorkspaceFeatureAccess = Object.f
   ) as Record<WorkspaceFeature, boolean>,
 );
 
+/**
+ * Every feature on. This is what an organization that has never saved a policy
+ * has in force, fast mode included: no row means no workspace control applies.
+ * `DEFAULT_WORKSPACE_FEATURE_ACCESS` above is different, the base a SAVED policy
+ * starts a feature from when it names none, so a saved workspace keeps fast mode
+ * off until its Owner turns it on.
+ */
+export const UNRESTRICTED_WORKSPACE_FEATURE_ACCESS: WorkspaceFeatureAccess = Object.freeze(
+  Object.fromEntries(WORKSPACE_FEATURES.map((feature) => [feature, true])) as Record<
+    WorkspaceFeature,
+    boolean
+  >,
+);
+
 export const WORKSPACE_FEATURE_LABELS: Readonly<Record<WorkspaceFeature, string>> = Object.freeze({
   work: 'Work',
   code: 'Code',

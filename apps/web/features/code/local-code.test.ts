@@ -358,7 +358,7 @@ describe('local code surface', () => {
         action: 'none',
         retryable: false,
       }),
-    ).toBe('The safety system stopped this response. Rephrase the request and send it again.');
+    ).toBe("The provider's safety system declined this request.");
   });
 
   it('keeps the CLI line for a failure it has nothing better to say about', () => {

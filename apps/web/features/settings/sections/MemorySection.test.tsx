@@ -162,6 +162,36 @@ describe('Unexecuted cloud MemorySection under a workspace policy', () => {
     }
   });
 
+  it('says memory in a workspace is off until the member turns it on there', () => {
+    const base = capabilities(true);
+    mockCapabilities.mockReturnValue({
+      ...base,
+      inWorkspace: true,
+      settings: { ...base.settings, memory: false },
+    });
+    render(<MemorySection />, { wrapper: cloud.wrapper });
+
+    expect(screen.getByText('Memory in this workspace is off until you turn it on.')).toBeVisible();
+    expect(screen.getByLabelText('Persistent memory')).toBeEnabled();
+    expect(screen.getByLabelText('Persistent memory')).not.toBeChecked();
+  });
+
+  it('shows no such line once the member turned memory on in the workspace, or in a personal account', () => {
+    const base = capabilities(true);
+    mockCapabilities.mockReturnValue({ ...base, inWorkspace: true });
+    const { unmount } = render(<MemorySection />, { wrapper: cloud.wrapper });
+    expect(screen.queryByText(/off until you turn it on/i)).toBeNull();
+    unmount();
+
+    mockCapabilities.mockReturnValue({
+      ...base,
+      inWorkspace: false,
+      settings: { ...base.settings, memory: false },
+    });
+    render(<MemorySection />, { wrapper: cloud.wrapper });
+    expect(screen.queryByText(/off until you turn it on/i)).toBeNull();
+  });
+
   it('does not enable account controls before the current owner preferences load', () => {
     mockCapabilities.mockReturnValue({ ...capabilities(true), loaded: false });
     render(<MemorySection />, { wrapper: cloud.wrapper });

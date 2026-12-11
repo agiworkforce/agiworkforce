@@ -14,6 +14,7 @@ import { logger } from '@/lib/logger';
 import { handleCorsPreflightRequest, getCorsHeaders, getSecurityHeaders } from '@/lib/cors';
 import { buildManagedComputeGateResponse } from '@/lib/managed-compute-gate';
 import { buildManagedRouteGateResponse } from '@/lib/server/managed-cloud-routing/route-gate';
+import { usageRefusalForAccount } from '@/lib/services/account-usage-refusal';
 import { authenticatedRequestSurface } from '@/app/api/llm/v1/chat/completions/lib/request-surface';
 import {
   getModelMetadataById,
@@ -165,14 +166,20 @@ async function handleSpeech(request: NextRequest) {
     });
   } catch (error) {
     if (error instanceof ManagedUsageRequestError) {
+      const refusal = await usageRefusalForAccount(error, {
+        db: scoped.db,
+        userId,
+        surface: authenticatedRequestSurface(request),
+      });
       return NextResponse.json(
         createManagedUsageErrorBody(
-          error,
-          error.status === 402 || error.status === 429
+          refusal.error,
+          refusal.error.status === 402 || refusal.error.status === 429
             ? 'insufficient_quota'
             : 'invalid_request_error',
+          refusal.recovery,
         ),
-        { status: error.status, headers },
+        { status: refusal.error.status, headers },
       );
     }
     throw error;

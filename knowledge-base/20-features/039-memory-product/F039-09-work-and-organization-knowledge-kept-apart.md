@@ -110,7 +110,7 @@ From reading the code. Not a test result.
 - List, create, delete-all, export, summary and sync all use it (apps/web/app/api/memory/route.ts:41,192; apps/web/app/api/memory/export/route.ts; apps/web/app/api/memory/sync/route.ts:73,112,153).
 - Chat retrieval adds the same workspace filter to its query (managed-memory-context-service.ts:1128 region).
 - Active workspace comes from the X workspace header when sent, else from the saved choice in user settings (active-workspace-service.ts:63-110); a header naming a workspace the person is not in is refused.
-- Memory stays closed in a workspace until an owner or admin enables it; an absent policy row or a read failure keeps it closed (managed-memory-context-service.ts:115).
+- A workspace with no saved policy leaves memory to the member, and an owner or admin can turn it off; each member's own memory switches are per workspace and start off until the member turns them on there. A workspace the handle cannot see, or a failed read, keeps memory closed (managed-memory-context-service.ts:115, docs/decisions/2026-12-09-workspace-memory-per-member.md).
 - Web, mobile, CLI and VS Code say which scope is active (see where to find it).
 
 **Incomplete**
@@ -163,7 +163,7 @@ From reading the code. Not a test result.
 | Kind | Name | Path | Role |
 |---|---|---|---|
 | service | workspaceMemoryPredicate | `apps/web/lib/services/managed-memory-context-service.ts` | The single workspace filter used by memory queries |
-| service | loadOrganizationMemoryPolicy | `apps/web/lib/services/managed-memory-context-service.ts` | Reads allow_memory; closed by default |
+| service | loadOrganizationMemoryPolicy | `apps/web/lib/services/managed-memory-context-service.ts` | Reads allow_memory; open when no policy is saved, closed for a user who is not an active member or when the policy cannot be read |
 | table | organization_admin_policies | `apps/web/lib/services/managed-memory-context-service.ts` | Holds allow_memory, retention_days, retention_enforced |
 | schema | user_memories.organization_id default | `apps/web/db/neon/0110_active_workspace_content_scope.sql` | Stamps new rows with the request workspace |
 | schema | workspace import unique key | `apps/web/db/neon/0409_memory_import_workspace_unique_key.sql` | Dedupe imports per workspace |
@@ -211,7 +211,7 @@ From reading the code. Not a test result.
 | Permissions | Only members can name a workspace (active-workspace-service.ts:85); only owner or admin can change Allow memory (policy route; WorkspacePolicySection.tsx:484). |
 | Subscription | none found in the code for the separation itself. |
 | Limits and metering | none found in the code specific to scope. |
-| Feature flags | Workspace policy allow_memory (default closed). |
+| Feature flags | Workspace policy allow_memory (default open; each member's own switch starts off per workspace). |
 | Model compatibility | Same for every model. |
 | Provider restrictions | none found in the code. |
 | Local mode | Local mode has no workspace: on mobile the screen says 'Stored on this device only.' (memory.tsx:72) and the decision record says Local and Cloud memory are never copied into each other (docs/decisions/2026-09-27-founder-decisions.md:159). |

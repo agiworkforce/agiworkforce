@@ -448,6 +448,30 @@ describe('runCloudAgentTurn transport selection', () => {
     );
   }, 20_000);
 
+  it('starts no auto-memory call for an inline turn the provider blocked', async () => {
+    workflowMocks.start.mockResolvedValue({
+      runId: 'wrun_stalled_declined',
+      getReadable: () => new ReadableStream<Uint8Array>({ start() {} }),
+      cancel: vi.fn(),
+    });
+    workflowMocks.attach.mockResolvedValue(undefined);
+
+    await runCloudAgentTurn(turnInput());
+    const declined = streamInput()['safetyDeclined'] as () => boolean;
+    const onTerminal = streamInput()['onTerminal'] as (
+      outcome: string,
+      details?: { safetyDeclined: boolean },
+    ) => Promise<void>;
+    expect(declined()).toBe(false);
+    (toolLoopOptions()['onSafetyDeclined'] as () => void)();
+    expect(declined()).toBe(true);
+
+    await onTerminal('completed', { safetyDeclined: true });
+    expect(workflowMocks.autoMemory).not.toHaveBeenCalled();
+    await onTerminal('completed');
+    expect(workflowMocks.autoMemory).toHaveBeenCalledOnce();
+  }, 20_000);
+
   it('serves the turn inline once it is handed over, even if the platform refuses the cancel', async () => {
     workflowMocks.start.mockResolvedValue({
       runId: 'wrun_cancel_refused',

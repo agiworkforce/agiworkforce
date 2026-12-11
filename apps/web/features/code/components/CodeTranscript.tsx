@@ -12,6 +12,7 @@ import {
   Volume2,
 } from '@agiworkforce/icons';
 import { MarkdownContent } from '@agiworkforce/unified-chat';
+import { copyTextToClipboard } from '@agiworkforce/unified-chat/clipboard';
 import { Spinner } from '@agiworkforce/ui';
 import {
   CLOUD_CODE_STOP_REASON_LABELS,
@@ -253,7 +254,7 @@ function ReplyActions({
   );
 
   const copy = async () => {
-    await navigator.clipboard.writeText(text);
+    if (!(await copyTextToClipboard(text))) return;
     setCopied(true);
   };
 

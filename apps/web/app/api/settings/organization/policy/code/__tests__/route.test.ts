@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { NextRequest, NextResponse } from 'next/server';
 import { DEFAULT_WORKSPACE_CODE_CONTROLS } from '@agiworkforce/types';
+import { readWorkspaceCodeControls } from '@/lib/services/organization-policy-service';
 
 vi.mock('server-only', () => ({}));
 vi.mock('@/lib/server/request-context-cache', () => ({
@@ -233,11 +234,27 @@ describe('PATCH /api/settings/organization/policy/code', () => {
     expect(mocks.upsert).not.toHaveBeenCalled();
   });
 
-  it('refuses before a workspace policy exists, rather than writing the restrictive defaults', async () => {
+  it('writes the first policy with only the Code control changed and nothing else restricted', async () => {
     mocks.readPolicy.mockResolvedValue(null);
 
-    expect((await PATCH(patchRequest({ allowMcpServers: false }))).status).toBe(400);
-    expect(mocks.upsert).not.toHaveBeenCalled();
+    expect((await PATCH(patchRequest({ allowMcpServers: false }))).status).toBe(200);
+
+    const written = mocks.upsert.mock.calls[0]?.[2] as Record<string, unknown>;
+    expect(written).toMatchObject({
+      allowManagedCompute: true,
+      allowedPrivacyModes: ['local', 'byok', 'managed'],
+      allowCliCloudSync: true,
+      allowVsCodeCloudSync: true,
+      allowChromeCloudSync: true,
+      allowMemory: true,
+    });
+    const featureAccess = (written['controls'] as { featureAccess: Record<string, boolean> })
+      .featureAccess;
+    expect(Object.values(featureAccess).every((on) => on === true)).toBe(true);
+    expect(featureAccess['fast_mode']).toBe(true);
+    expect(readWorkspaceCodeControls(written['metadata'] as Record<string, unknown>)).toMatchObject(
+      { allowMcpServers: false, allowGithubConnection: true },
+    );
   });
 
   it('rejects a host that is not a hostname and an unknown control', async () => {

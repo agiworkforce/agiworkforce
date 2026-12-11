@@ -56,16 +56,16 @@ describe('/chat/[sessionId] tab title before the conversation loads', () => {
     expect(params).toEqual([CONVERSATION_ID, 'user-1']);
   });
 
-  it('says New chat, never the marketing title, when the title cannot be read', async () => {
+  it('keeps the neutral product title, never New chat or the marketing title, when the title cannot be read', async () => {
     mocks.rlsDb.mockResolvedValue(null);
 
-    expect(await titleFor(CONVERSATION_ID)).toEqual({ absolute: 'New chat · AGI' });
+    expect(await titleFor(CONVERSATION_ID)).toEqual({ absolute: 'AGI' });
   });
 
   it('does not query for an address that is not a conversation id', async () => {
     mocks.rlsDb.mockResolvedValue({ db: { query: mocks.query }, userId: 'user-1' });
 
-    expect(await titleFor('not-a-conversation')).toEqual({ absolute: 'New chat · AGI' });
+    expect(await titleFor('not-a-conversation')).toEqual({ absolute: 'AGI' });
     expect(mocks.query).not.toHaveBeenCalled();
   });
 });

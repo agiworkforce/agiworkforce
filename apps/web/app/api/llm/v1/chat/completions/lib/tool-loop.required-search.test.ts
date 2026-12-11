@@ -948,7 +948,7 @@ describe('runToolLoop, required web search', () => {
     expect(output).toContain('web_search_no_sources');
   });
 
-  it('reports a server-owned search allowance refusal as unavailable, not empty sources', async () => {
+  it('answers without search when the Free search allowance is spent, instead of refusing the turn', async () => {
     mockResolveSearchBudget.mockResolvedValue({
       outcome: 'blocked',
       reason: 'plan_bound',
@@ -963,6 +963,9 @@ describe('runToolLoop, required web search', () => {
       },
     });
     mockBuildToolLoopStream.mockResolvedValueOnce(memoryAnswerStep('Unsourced answer.'));
+    mockBuildToolLoopStream.mockResolvedValueOnce(
+      memoryAnswerStep('From what I know, without a search: an answer to check.'),
+    );
 
     const processed = makeProcessed({
       enforcement: { mode: 'nudge', attachedTool: 'generic-function' },
@@ -974,9 +977,11 @@ describe('runToolLoop, required web search', () => {
 
     expect(mockExecuteWebSearch).not.toHaveBeenCalled();
     expect(output).toContain('More are available on Thursday, 3 December at 00:00 UTC.');
-    expect(output).toContain('web_search_not_performed');
+    expect(output).toContain('From what I know, without a search: an answer to check.');
+    expect(output).not.toContain('web_search_not_performed');
     expect(output).not.toContain('web_search_no_sources');
     expect(output).not.toContain('Unsourced answer.');
+    expect(mockBuildToolLoopStream).toHaveBeenCalledTimes(2);
   });
 
   it('runs server-owned search if Free Web ignores a forced search choice', async () => {

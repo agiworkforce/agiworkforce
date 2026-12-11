@@ -19,9 +19,40 @@ import {
 } from '@/lib/server/ooxml-markup';
 import type { TurnAttachment } from '@/lib/e2b/attachment-staging';
 import type { E2BExecutor } from '@/lib/e2b/types';
+import { logger } from '@/lib/logger';
 import { exactCellNumber, isNumericCellText } from './managed-workbook-builder';
 
 export class ManagedOfficeProcessingError extends Error {}
+
+/**
+ * The refusal for formulas that calculate to an error, said the same way
+ * whether the evaluator found them before delivery or the Office engine did.
+ */
+export function formulaErrorRefusal(cells: readonly string[]): string {
+  const listed = cells.length > 0 ? cells.slice(0, 6).join(', ') : 'a formula cell';
+  const more = cells.length > 6 ? ` and ${cells.length - 6} more` : '';
+  return `The formulas in ${listed}${more} calculate to an error such as #DIV/0!, so no file was written. Guard them, for example =IF(B2=0,"",A2/B2), or change the data they read.`;
+}
+
+/**
+ * The execution environment could not run the Office engine (no capability, workspace, staging,
+ * command, output or cleanup). Not a verdict on the workbook: a generated workbook is still
+ * delivered with formulas the spreadsheet program calculates on open.
+ */
+export class ManagedWorkbookRecalculationUnavailableError extends ManagedOfficeProcessingError {}
+
+/**
+ * The Office engine calculated a formula to an error value (t="e"). A generated workbook treats
+ * this like an unavailable engine, so a formula gets one outcome whether or not the sandbox runs;
+ * an edited workbook, which is only written after recalculation, still refuses it.
+ */
+export class ManagedWorkbookFormulaErrorVerdict extends ManagedOfficeProcessingError {}
+
+/**
+ * The edit named text, a cell or a sheet the source does not hold as named. The
+ * caller adds that no file was written; the refusal stays one line.
+ */
+export class ManagedOfficeSourceMismatchError extends ManagedOfficeProcessingError {}
 
 const SPREADSHEET_MAIN_NAMESPACE = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main';
 
@@ -36,7 +67,12 @@ export interface ManagedOfficeVerification {
   outputSha256: string;
   structural: 'package_parts_checked' | 'pdf_parsed';
   preservation?: { changedParts: string[]; unchangedParts: number };
-  recalculation: 'not_required' | 'passed';
+  /**
+   * passed: recalculated by the Office engine; calculated: every formula's cached value was
+   * computed where the workbook was built; on_open: some formulas carry no cached value and the
+   * spreadsheet program calculates them when the file is opened (fullCalcOnLoad).
+   */
+  recalculation: 'not_required' | 'passed' | 'calculated' | 'on_open';
   render:
     'not_run' | { status: 'passed'; pages: number; pdfSha256: string; previewSha256: string[] };
 }
@@ -280,7 +316,7 @@ function replacedWordText(
     const offsets = nonOverlappingOffsets(joined, find, expectedMatches + 1);
     const count = offsets.length;
     if (count !== expectedMatches)
-      throw new ManagedOfficeProcessingError(
+      throw new ManagedOfficeSourceMismatchError(
         'The text match count differs, or the requested text spans unsupported formatting runs.',
       );
     projectedBytes +=
@@ -328,6 +364,7 @@ function assertDistinctWorksheetNames(workbookXml: string): void {
 export async function verifyManagedOfficePackage(
   data: Buffer,
   format: 'docx' | 'xlsx' | 'pptx',
+  options: { formulasCalculateOnOpen?: boolean } = {},
 ): Promise<ManagedOfficeVerification> {
   const parts = await officeParts(
     data,
@@ -347,7 +384,12 @@ export async function verifyManagedOfficePackage(
       if (!hasFormula(cell)) continue;
       formulas += 1;
       const value = firstMarkupElement(cell, 'v');
-      if (cellAttribute(cell, 't') === 'e' || !value?.body || value.body.includes('<')) {
+      const uncached = !value?.body && options.formulasCalculateOnOpen === true;
+      if (cellAttribute(cell, 't') === 'e') {
+        const address = cellAddress(cell);
+        throw new ManagedWorkbookFormulaErrorVerdict(formulaErrorRefusal(address ? [address] : []));
+      }
+      if (!uncached && (!value?.body || value.body.includes('<'))) {
         throw new ManagedOfficeProcessingError(
           'A workbook formula has no evaluated result or contains a calculation error.',
         );
@@ -754,15 +796,12 @@ function assertRecalculableFormula(formula: string, allowed: ReadonlySet<string>
   }
 }
 
-export async function recalculateManagedWorkbook(
-  data: Buffer,
-  executor: E2BExecutor,
-  signal?: AbortSignal,
-): Promise<Buffer> {
-  if (!executor.runCommand || !executor.readFileBytes || !executor.listFiles)
-    throw new ManagedOfficeProcessingError(
-      'The current execution environment cannot recalculate workbooks.',
-    );
+/**
+ * The formula contract a workbook must meet before it is recalculated or delivered with formulas
+ * the spreadsheet program calculates on open: no external links, and only functions that stay
+ * inside the workbook. Returns the checked parts.
+ */
+export async function assertManagedWorkbookFormulas(data: Buffer): Promise<Map<string, Buffer>> {
   const parts = await officeParts(data, 'xl/workbook.xml');
   for (const [name, bytes] of parts) {
     if (name.endsWith('.rels') && hasExternalRelationship(bytes.toString('utf8')))
@@ -771,6 +810,42 @@ export async function recalculateManagedWorkbook(
       );
   }
   assertEnginePartsPass(parts, assertRecalculablePart, uncheckablePart);
+  return parts;
+}
+
+/** Formula cells with no cached value, by worksheet part name, in document order. */
+export async function uncachedWorkbookFormulas(data: Buffer): Promise<Map<string, string[]>> {
+  const parts = await officeParts(data, 'xl/workbook.xml');
+  const uncached = new Map<string, string[]>();
+  for (const [name, bytes] of parts) {
+    if (!/^xl\/worksheets\/[^/]+\.xml$/.test(name)) continue;
+    const cells: string[] = [];
+    for (const cell of cellElements(bytes.toString('utf8'))) {
+      if (hasFormula(cell) && !firstMarkupElement(cell, 'v')?.body)
+        cells.push(cellAddress(cell) ?? '?');
+    }
+    if (cells.length > 0) uncached.set(name, cells);
+  }
+  return uncached;
+}
+
+const RECALCULATION_STDERR_LOG_CHARS = 200;
+
+function lastStderrLine(stderr: string | undefined): string {
+  const lines = (stderr ?? '').trim().split(/\r?\n/);
+  return (lines.at(-1) ?? '').slice(0, RECALCULATION_STDERR_LOG_CHARS);
+}
+
+export async function recalculateManagedWorkbook(
+  data: Buffer,
+  executor: E2BExecutor,
+  signal?: AbortSignal,
+): Promise<Buffer> {
+  if (!executor.runCommand || !executor.readFileBytes || !executor.listFiles)
+    throw new ManagedWorkbookRecalculationUnavailableError(
+      'The current execution environment cannot recalculate workbooks.',
+    );
+  const parts = await assertManagedWorkbookFormulas(data);
   signal?.throwIfAborted();
   const directory = `/home/user/.agi-office-${randomUUID()}`;
   const input = `${directory}/input.xlsx`;
@@ -807,7 +882,7 @@ export async function recalculateManagedWorkbook(
   try {
     const folder = await executor.createFolder({ path: directory });
     if (!folder.ok)
-      throw new ManagedOfficeProcessingError(
+      throw new ManagedWorkbookRecalculationUnavailableError(
         'The workbook execution workspace could not be created.',
       );
     created = true;
@@ -817,7 +892,9 @@ export async function recalculateManagedWorkbook(
       encoding: 'base64',
     });
     if (!written.ok)
-      throw new ManagedOfficeProcessingError('The workbook could not be staged for calculation.');
+      throw new ManagedWorkbookRecalculationUnavailableError(
+        'The workbook could not be staged for calculation.',
+      );
     signal?.throwIfAborted();
     const code = [
       'import pathlib, shutil, subprocess',
@@ -832,20 +909,30 @@ export async function recalculateManagedWorkbook(
       command: `python3 -c ${quoteShell(code)}`,
       ...(signal ? { signal } : {}),
     });
-    if (!result.ok)
-      throw new ManagedOfficeProcessingError(
+    if (!result.ok) {
+      logger.warn(
+        {
+          exitCode: result.exitCode,
+          stderrLastLine: lastStderrLine(result.stderr),
+        },
+        '[managed-office] workbook recalculation command did not succeed',
+      );
+      throw new ManagedWorkbookRecalculationUnavailableError(
         'Workbook recalculation failed or is unavailable in the current execution environment.',
       );
+    }
     signal?.throwIfAborted();
     const files = await executor.listFiles(`${directory}/recalculated`);
     const file = files?.find((entry) => entry.path === output && !entry.isDir);
     if (!file || file.byteSize > MAX_GENERATED_FILE_BYTES)
-      throw new ManagedOfficeProcessingError(
+      throw new ManagedWorkbookRecalculationUnavailableError(
         'The recalculated workbook is missing or exceeds the output limit.',
       );
     const bytes = await executor.readFileBytes(output);
     if (!bytes)
-      throw new ManagedOfficeProcessingError('The recalculated workbook could not be read.');
+      throw new ManagedWorkbookRecalculationUnavailableError(
+        'The recalculated workbook could not be read.',
+      );
     calculated = Buffer.from(bytes);
     await verifyManagedOfficePackage(calculated, 'xlsx');
     const calculatedParts = await officeParts(calculated, 'xl/workbook.xml');
@@ -890,12 +977,19 @@ export async function recalculateManagedWorkbook(
       }
     }
   }
+  // A verdict of the engine (an error result, a dropped formula) or an abort outranks a cleanup
+  // failure, which would otherwise read as "unavailable" and let the built file through.
+  if (processingError && !(processingError instanceof ManagedWorkbookRecalculationUnavailableError))
+    throw processingError;
   if (cleanupFailed)
-    throw new ManagedOfficeProcessingError(
+    throw new ManagedWorkbookRecalculationUnavailableError(
       'Workbook processing stopped before its temporary workspace was removed.',
     );
   if (processingError) throw processingError;
-  if (!calculated) throw new ManagedOfficeProcessingError('Workbook calculation did not complete.');
+  if (!calculated)
+    throw new ManagedWorkbookRecalculationUnavailableError(
+      'Workbook calculation did not complete.',
+    );
   return calculated;
 }
 
@@ -1361,25 +1455,8 @@ function withEvaluatedCache(cell: string, evaluated: string): string {
   return removeCachedValues(opened).replace(/<\/c\s*>$/, (close) => value + close);
 }
 
-export async function editManagedWorkbook(
-  source: ManagedWorkbookSource,
-  attachments: readonly TurnAttachment[],
-): Promise<{ data: Buffer; original: Buffer }> {
-  const matches = attachments.filter((attachment) => attachment.filename === source.filename);
-  if (
-    matches.length !== 1 ||
-    matches[0]!.mimeType !== 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
-  )
-    throw new ManagedOfficeProcessingError('Choose one uniquely named attached Excel workbook.');
-  if (matches[0]!.base64.length > Math.ceil(MAX_GENERATED_FILE_BYTES / 3) * 4)
-    throw new ManagedOfficeProcessingError('The source workbook is too large.');
-  const original = Buffer.from(matches[0]!.base64, 'base64');
-  if (digest(original) !== source.sha256)
-    throw new ManagedOfficeProcessingError(
-      'The source workbook changed. Select its current digest before editing.',
-    );
-  const parts = await officeParts(original, 'xl/workbook.xml');
-  assertDistinctWorksheetNames(parts.get('xl/workbook.xml')!.toString('utf8'));
+/** Worksheet name to package part, from the workbook and its relationships. */
+function worksheetParts(parts: ReadonlyMap<string, Buffer>): Map<string, string> {
   const relationships = new Map<string, string>();
   const relParser = new SaxesParser({ xmlns: true });
   relParser.on('opentag', (tag) => {
@@ -1406,14 +1483,56 @@ export async function editManagedWorkbook(
       );
   });
   parser.write(parts.get('xl/workbook.xml')!.toString('utf8')).close();
-  const shared = [
-    ...markupElements(parts.get('xl/sharedStrings.xml')?.toString('utf8') ?? '', 'si'),
-  ].map((item) => decodedXmlText(item.body));
+  return sheets;
+}
+
+function sharedStrings(parts: ReadonlyMap<string, Buffer>): string[] {
+  return [...markupElements(parts.get('xl/sharedStrings.xml')?.toString('utf8') ?? '', 'si')].map(
+    (item) => decodedXmlText(item.body),
+  );
+}
+
+/** A cell as an edit's `expected` is compared with it: a formula with its =, text, or a number. */
+function currentCellValue(cell: string, shared: readonly string[]): string | number | undefined {
+  const formulaElement = firstMarkupElement(cell, 'f');
+  const formula = formulaElement && !formulaElement.selfClosing ? formulaElement.body : undefined;
+  const value = firstMarkupElement(cell, 'v')?.body ?? '';
+  const type = cellAttribute(cell, 't');
+  if (formula !== undefined) return '=' + decodedXmlText(formula);
+  if (type === 's') return shared[Number(value)];
+  if (type === 'inlineStr') return decodedXmlText(firstMarkupElement(cell, 'is')?.body ?? '');
+  if (type === 'str') return decodedXmlText(value);
+  // A styled cell with no value shows as empty, not 0; an edit expecting either matches it.
+  if (value === '') return '';
+  return Number(value);
+}
+
+export async function editManagedWorkbook(
+  source: ManagedWorkbookSource,
+  attachments: readonly TurnAttachment[],
+): Promise<{ data: Buffer; original: Buffer }> {
+  const matches = attachments.filter((attachment) => attachment.filename === source.filename);
+  if (
+    matches.length !== 1 ||
+    matches[0]!.mimeType !== 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+  )
+    throw new ManagedOfficeProcessingError('Choose one uniquely named attached Excel workbook.');
+  if (matches[0]!.base64.length > Math.ceil(MAX_GENERATED_FILE_BYTES / 3) * 4)
+    throw new ManagedOfficeProcessingError('The source workbook is too large.');
+  const original = Buffer.from(matches[0]!.base64, 'base64');
+  if (digest(original) !== source.sha256)
+    throw new ManagedOfficeProcessingError(
+      'The source workbook changed. Select its current digest before editing.',
+    );
+  const parts = await officeParts(original, 'xl/workbook.xml');
+  assertDistinctWorksheetNames(parts.get('xl/workbook.xml')!.toString('utf8'));
+  const sheets = worksheetParts(parts);
+  const shared = sharedStrings(parts);
   const editsByPart = new Map<string, Map<string, ManagedWorkbookSource['edits'][number]>>();
   for (const edit of source.edits) {
     const part = sheets.get(edit.sheet);
     if (!part || !/^xl\/worksheets\/[^/]+\.xml$/.test(part) || !parts.has(part))
-      throw new ManagedOfficeProcessingError(
+      throw new ManagedOfficeSourceMismatchError(
         'The requested worksheet is unavailable or unsupported.',
       );
     const edits = editsByPart.get(part) ?? new Map();
@@ -1441,20 +1560,12 @@ export async function editManagedWorkbook(
       const formulaElement = firstMarkupElement(cell, 'f');
       const formula =
         formulaElement && !formulaElement.selfClosing ? formulaElement.body : undefined;
-      const value = firstMarkupElement(cell, 'v')?.body ?? '';
       const type = cellAttribute(cell, 't');
-      const current =
-        formula !== undefined
-          ? '=' + decodedXmlText(formula)
-          : type === 's'
-            ? shared[Number(value)]
-            : type === 'inlineStr'
-              ? decodedXmlText(firstMarkupElement(cell, 'is')?.body ?? '')
-              : type === 'str'
-                ? decodedXmlText(value)
-                : Number(value);
-      if (comparableCellValue(current) !== comparableCellValue(edit.expected))
-        throw new ManagedOfficeProcessingError(
+      const current = currentCellValue(cell, shared);
+      const expected = comparableCellValue(edit.expected);
+      // An empty cell reads as 0 in a formula, so either expectation names it.
+      if (comparableCellValue(current) !== expected && !(current === '' && expected === 0))
+        throw new ManagedOfficeSourceMismatchError(
           'A workbook cell differs from the expected value; refresh the source before editing.',
         );
       const open = withoutTypeAttribute(plainOpeningTag(firstOpenTag(cell, 'c')!));
@@ -1469,7 +1580,7 @@ export async function editManagedWorkbook(
       );
     });
     if (found.size !== edits.size)
-      throw new ManagedOfficeProcessingError(
+      throw new ManagedOfficeSourceMismatchError(
         'Inserting new workbook cells is unsupported; select an existing explicit cell.',
       );
     parts.set(part, Buffer.from(xml));

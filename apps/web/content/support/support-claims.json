@@ -660,6 +660,40 @@
       ]
     },
     {
+      "id": "memory-switches-do-not-carry-between-personal-and-workspace",
+      "doc": "memory",
+      "section": "Memory in a workspace",
+      "kind": "prose",
+      "sentence": "What you set in your personal account does not carry into a workspace, and what you set in a workspace does not carry back.",
+      "implementation": [
+        "apps/web/lib/services/workspace-memory-switches.ts#withAppliedMemorySwitches",
+        "apps/web/app/api/settings/preferences/route.ts#routeMemorySwitchesToWorkspace",
+        "apps/web/app/api/settings/sync/route.ts#capabilitiesWithoutMemorySwitches"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/settings/preferences/__tests__/workspace-memory.test.ts",
+          "name": "start off for a member who turned memory on in a personal account"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/settings/preferences/__tests__/workspace-memory.test.ts",
+          "name": "are saved for that workspace and leave the personal consent as it was"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/settings/preferences/__tests__/workspace-memory.test.ts",
+          "name": "never let a personal-account write carry into a workspace record"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/settings/sync/__tests__/workspace-memory.test.ts",
+          "name": "settings sync never carries the memory switches, in either scope"
+        }
+      ]
+    },
+    {
       "id": "memory-search-past-chats-never-in-temporary",
       "doc": "memory",
       "section": "Memory switches",
@@ -1251,20 +1285,15 @@
       "doc": "workspace-policy",
       "section": "What policy controls",
       "kind": "prose",
-      "sentence": "All are on by default except Fast mode, which stays off until an administrator turns it on.",
+      "sentence": "All are on by default, Fast mode included, until a policy turns one off.",
       "implementation": [
-        "packages/contracts/types/src/enterprise/workspace-controls.ts#DEFAULT_WORKSPACE_FEATURE_ACCESS"
+        "packages/contracts/types/src/enterprise/workspace-controls.ts#UNRESTRICTED_WORKSPACE_FEATURE_ACCESS"
       ],
       "proof": [
         {
           "kind": "test",
-          "file": "packages/contracts/types/src/__tests__/workspace-controls.test.ts",
-          "name": "returns the workspace defaults when nothing overrides them"
-        },
-        {
-          "kind": "test",
-          "file": "packages/contracts/types/src/__tests__/workspace-controls.test.ts",
-          "name": "holds fast mode off until the workspace turns it on"
+          "file": "packages/contracts/types/src/__tests__/enterprise.test.ts",
+          "name": "restricts nothing for a workspace that has never saved a policy"
         }
       ]
     },

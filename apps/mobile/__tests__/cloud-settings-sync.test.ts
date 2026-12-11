@@ -335,6 +335,23 @@ describe('settings sync, dirty detection and push', () => {
     expect(body.settings['capabilities']).toBeUndefined();
   });
 
+  it('never pushes a memory switch the Memory screen just read, so a workspace value cannot reach the personal account', async () => {
+    // Opening the Memory screen in a workspace copies that workspace's switches into the store,
+    // which stamps the settings as edited; the next sync must not send them anywhere.
+    useCloudSettingsStore.getState().setMemoryEnabled(false);
+    useCloudSettingsStore.getState().setReferencePastChats(true);
+    useCloudSettingsStore.getState().setGenerateMemoryFromHistory(false);
+    useCloudSettingsStore.getState().setThemeMode('dark');
+
+    await syncNow();
+
+    const body = mockPost.mock.calls.find((call) => call[0] === SETTINGS_SYNC_PATH)?.[1] as {
+      settings: Record<string, unknown>;
+    };
+    expect(body.settings['appearance']).toMatchObject({ theme: 'dark' });
+    expect(body.settings['capabilities']).toBeUndefined();
+  });
+
   it('uses the last observed server revision even when the local edit clock is future-skewed', async () => {
     useSettingsSyncStateStore.getState().setSettingsCursor('41');
     useCloudSettingsStore.getState().setThemeMode('dark');
@@ -591,12 +608,9 @@ describe('settings sync, pull applies into useCloudSettingsStore', () => {
       accentColor: 'blue',
       webOnlyDensity: 'compact',
     });
-    expect(body.settings.capabilities).toEqual({
-      memory: true,
-      searchPastChats: false,
-      generateFromHistory: true,
-      allowToolAssistedGeneration: true,
-    });
+    // The server's memory switches came in with the pull and are not sent back: they may be a
+    // workspace's, and the personal account's consent is not this snapshot's to write.
+    expect(body.settings.capabilities).toBeUndefined();
   });
 
   it('applies pulled appearance namespace: theme maps to themeMode', async () => {
@@ -647,7 +661,13 @@ describe('settings sync, pull applies into useCloudSettingsStore', () => {
     expect(p.warmth).toBe(80);
   });
 
-  it('applies pulled account memory preferences without importing Web-only policy keys', async () => {
+  it('does not apply pulled memory switches, which belong to whichever scope is active', async () => {
+    useCloudSettingsStore.setState({
+      memoryEnabled: false,
+      referencePastChats: false,
+      generateMemoryFromHistory: true,
+      memoryPolicyInitialized: true,
+    });
     mockGet.mockImplementation(async (path: string) => {
       if ((path as string).startsWith(SETTINGS_SYNC_PATH))
         return {
@@ -669,9 +689,9 @@ describe('settings sync, pull applies into useCloudSettingsStore', () => {
 
     await syncNow();
 
-    expect(useCloudSettingsStore.getState().memoryEnabled).toBe(true);
-    expect(useCloudSettingsStore.getState().referencePastChats).toBe(true);
-    expect(useCloudSettingsStore.getState().generateMemoryFromHistory).toBe(false);
+    expect(useCloudSettingsStore.getState().memoryEnabled).toBe(false);
+    expect(useCloudSettingsStore.getState().referencePastChats).toBe(false);
+    expect(useCloudSettingsStore.getState().generateMemoryFromHistory).toBe(true);
     expect(
       (useCloudSettingsStore.getState() as unknown as Record<string, unknown>)[
         'allowToolAssistedGeneration'
@@ -806,16 +826,12 @@ describe('settings mapping, leak guard (toCloudSettings)', () => {
     expect(payloadJson).not.toContain('memoryPolicyInitialized');
   });
 
-  it('emits only account memory policy after an explicit edit, never device capability results', () => {
+  it('emits no memory switch after an explicit edit, and never device capability results', () => {
     useCloudSettingsStore.getState().setReferencePastChats(false);
     const payload = toCloudSettings(useCloudSettingsStore.getState());
     const payloadJson = JSON.stringify(payload);
 
-    expect(payload.capabilities).toEqual({
-      memory: true,
-      searchPastChats: false,
-      generateFromHistory: true,
-    });
+    expect(payload.capabilities).toBeUndefined();
     expect(payloadJson).not.toContain('voiceEnabled');
     expect(payloadJson).not.toContain('hapticsEnabled');
     expect(payloadJson).not.toContain('backgroundFetchEnabled');

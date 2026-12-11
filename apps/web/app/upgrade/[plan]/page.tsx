@@ -6,8 +6,12 @@ import {
 } from '@agiworkforce/types';
 
 import { UpgradeOrderScreen } from './UpgradeOrderScreen';
+import { appPageMetadata } from '@/features/chat/lib/conversation-document-title';
 import { getRequestIdentity } from '@/lib/server/identity';
 import { sessionExpiredRedirect } from '@/lib/server/session-expired';
+
+// The order screen is the next step of /upgrade, so its tab reads the same.
+export const metadata = appPageMetadata('Upgrade');
 
 export default async function UpgradePlanPage({ params }: { params: Promise<{ plan: string }> }) {
   const { plan } = await params;

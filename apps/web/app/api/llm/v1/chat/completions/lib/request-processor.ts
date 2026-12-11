@@ -172,6 +172,11 @@ import {
   type WebSearchRequirement,
 } from '@/lib/web-search/required-search';
 import {
+  asksToChangeEarlierOfficeFile,
+  listEarlierOfficeFiles,
+  type EarlierOfficeFile,
+} from '@/lib/services/earlier-office-files';
+import {
   hasCodeExecutionOfferIntent,
   hasExplicitCodeExecutionOptOut,
 } from '@/lib/code-execution/explicit-execution-intent';
@@ -489,12 +494,23 @@ import {
   parseManagedUsageIdempotencyKey,
   isProprietaryShareSpent,
   reserveManagedUsageRequest,
+  modelExceedsRemainingUsageRefusal,
+  accountRefusalSubject,
+  managedUsageRefusalFor,
+  periodUsageExhaustedRefusal,
+  planUsageRecovery,
+  planUsageRefusalSubject,
   resolveManagedQuotaRecovery,
   usageCreditsEnabled,
   type ManagedQuotaRecovery,
   type ManagedUsageLimitContext,
   type ManagedUsageRequestReservation,
+  type PlanUsageRefusalSubject,
 } from '@/lib/services/managed-usage-request-service';
+import {
+  REFUSAL_RESET_SHOWN_SURFACES,
+  refusalResetShown,
+} from '@/lib/services/account-usage-refusal';
 import { toIsoTimestamp } from '@/lib/server/capability-limit-resets';
 import { resolvePlanLimitAlternativeModel } from '@/lib/server/plan-limit-alternative';
 import type { SubscriptionInfo } from '@/lib/services/subscription-service';
@@ -676,6 +692,7 @@ import {
   buildComputerUseSoftCapWarningHeader,
   buildQuotaWarningHeader,
   getPlanUsageBudgetCents,
+  getPlanUsageBudgetMicrousd,
 } from '@/lib/server/managed-usage-policy';
 import { getAccountOverageMicrousd } from '@/lib/server/rolling-usage';
 import {
@@ -694,6 +711,7 @@ import { loadSelectedMcpContext, McpContextError } from '@/lib/connectors/mcp-co
 import { moderateManagedPrompt } from '@/lib/moderation';
 import { timePhase } from '@/lib/observability/phase-timer';
 import { assertCapabilityAvailable, readKillSwitchGate } from '@/lib/feature-flags/capability-gate';
+import { upgradeOfferOpenFor } from '@/lib/server/billing-waitlist-access';
 import { buildFlagSubject } from '@/lib/feature-flags/flag-evaluation-service';
 import type { FlagSubject } from '@/lib/feature-flags/evaluate-flags';
 import {
@@ -1591,14 +1609,18 @@ export function applyPluginDraftToolCapability(
 export function applyManagedOfficeFileCreation(
   request: ChatCompletionRequest,
   attachments: readonly TurnAttachment[] = [],
-  options: { textFilesOnly?: boolean } = {},
+  options: { textFilesOnly?: boolean; earlierFiles?: readonly EarlierOfficeFile[] } = {},
 ): void {
   if (!request.office_creation) return;
   request.tools = [
     ...(request.tools ?? []).filter((tool) => tool.function.name !== MANAGED_OFFICE_FILE_TOOL_NAME),
     options.textFilesOnly
       ? createTextFileToolDefinition()
-      : createManagedOfficeFileToolDefinition(request.office_format, attachments),
+      : createManagedOfficeFileToolDefinition(
+          request.office_format,
+          attachments,
+          options.earlierFiles,
+        ),
   ];
 }
 
@@ -1620,6 +1642,7 @@ export function withDiscoverableOfficeFileTool(
     toolsCapable: boolean;
     textFilesOnly: boolean;
     attachments: readonly TurnAttachment[];
+    earlierFiles?: readonly EarlierOfficeFile[];
   },
 ): { tools: unknown[] | undefined; added: boolean } {
   const current = tools ? [...tools] : undefined;
@@ -1636,7 +1659,10 @@ export function withDiscoverableOfficeFileTool(
     return { tools: current, added: false };
   }
   return {
-    tools: [...current, createManagedOfficeFileToolDefinition(undefined, params.attachments)],
+    tools: [
+      ...current,
+      createManagedOfficeFileToolDefinition(undefined, params.attachments, params.earlierFiles),
+    ],
     added: true,
   };
 }
@@ -2331,6 +2357,8 @@ export type ProcessedRequest = {
    * instead of leaving the model to copy an attachment back in with write_file.
    */
   turnAttachments?: readonly TurnAttachment[];
+  /** Office files made earlier in this conversation, offered to the office tool as edit sources. */
+  earlierOfficeFiles?: readonly EarlierOfficeFile[];
   truncatedAttachments?: readonly string[];
   /**
    * Present only in a turn where hydration resolved a file above the inline
@@ -3951,6 +3979,9 @@ function cheaperEconomyRoute(
   };
 }
 
+/** The code the reservation ledger refuses a spent billing period with (`managed-usage-request-service.ts`). */
+const RESERVATION_PERIOD_EXHAUSTED_CODE = 'insufficient_credits';
+
 function quotaRecoveryFor(
   code: string,
   subscription: SubscriptionInfo | undefined,
@@ -4001,6 +4032,9 @@ export function billingPeriodLapsed(
 }
 
 export function handleBillingPeriodLapsed(subscription?: SubscriptionInfo): NextResponse {
+  // A seat's bill is the organization's: the words name whoever manages it, and the
+  // Billing recovery (which names them too) keeps the composer open for the resend.
+  const subject = planUsageRefusalSubject({ subscription, upgradesOpen: false });
   const ended = subscription?.current_period_end
     ? new Date(subscription.current_period_end).toLocaleDateString('en-US', {
         dateStyle: 'medium',
@@ -4008,7 +4042,7 @@ export function handleBillingPeriodLapsed(subscription?: SubscriptionInfo): Next
       })
     : null;
   const error = new ManagedUsageRequestError(
-    `Your plan's billing period ended${ended ? ` on ${ended}` : ''} and has not renewed yet, so there is no plan usage available. If you just renewed, try again in a few minutes. Check Billing.`,
+    `Your plan's billing period ended${ended ? ` on ${ended}` : ''} and has not renewed yet, so there is no plan usage available. If you just renewed, try again in a few minutes. ${subject.seatHolder ? 'Ask whoever manages your plan.' : 'Check Billing.'}`,
     402,
     BILLING_PERIOD_NOT_RENEWED_CODE,
   );
@@ -4016,7 +4050,7 @@ export function handleBillingPeriodLapsed(subscription?: SubscriptionInfo): Next
     createManagedUsageErrorBody(
       error,
       'insufficient_quota',
-      quotaRecoveryFor(error.code, subscription),
+      planUsageRecovery(error.code, subject),
     ),
     { status: error.status },
   );
@@ -4031,19 +4065,20 @@ export function handleCreditError(
   },
   subscription?: SubscriptionInfo,
   limitContext: ManagedUsageLimitContext | null = null,
+  options: { upgradesOpen: boolean; resetShown: boolean } = {
+    upgradesOpen: false,
+    resetShown: false,
+  },
 ): NextResponse {
-  const error = new ManagedUsageRequestError(
-    'Usage budget exhausted for this billing period. Upgrade your plan or add credits.',
-    402,
+  const refusal = periodUsageExhaustedRefusal(
     'monthly_limit_exceeded',
+    planUsageRefusalSubject({ subscription, upgradesOpen: options.upgradesOpen }),
+    { resetShown: options.resetShown && Boolean(limitContext?.resetsAt) },
   );
+  const error = new ManagedUsageRequestError(refusal.message, 402, 'monthly_limit_exceeded');
   error.limitContext = limitContext;
   return NextResponse.json(
-    createManagedUsageErrorBody(
-      error,
-      'insufficient_quota',
-      quotaRecoveryFor(error.code, subscription),
-    ),
+    createManagedUsageErrorBody(error, 'insufficient_quota', refusal.recovery),
     { status: error.status },
   );
 }
@@ -4061,36 +4096,95 @@ function modelLabel(modelId: string): string {
 
 export function unaffordablePickResponse(
   subscription: SubscriptionInfo | undefined,
-  input: { model: string; alternativeModel: string; resetsAt: string | null },
+  input: {
+    model: string;
+    alternativeModel: string;
+    resetsAt: string | null;
+    upgradesOpen: boolean;
+  },
 ): NextResponse {
+  const refusal = modelExceedsRemainingUsageRefusal({
+    planTier: subscription?.plan_tier,
+    billedByStripe: Boolean(subscription?.stripe_subscription_id),
+    seatHolder: Boolean(subscription?.seat_source),
+    upgradesOpen: input.upgradesOpen,
+    modelLabel: modelLabel(input.model),
+    alternativeLabel: modelLabel(input.alternativeModel),
+  });
   const error = new ManagedUsageRequestError(
-    `Your plan usage left this period cannot cover ${modelLabel(input.model)} for this message. Switch to ${modelLabel(input.alternativeModel)}, add usage credits, or upgrade. Nothing was sent.`,
+    refusal.message,
     402,
     MODEL_EXCEEDS_REMAINING_USAGE_CODE,
   );
   error.limitContext = { resetsAt: input.resetsAt, alternativeModel: input.alternativeModel };
   return NextResponse.json(
-    createManagedUsageErrorBody(
-      error,
-      'insufficient_quota',
-      quotaRecoveryFor(error.code, subscription),
-    ),
-    { status: error.status },
+    createManagedUsageErrorBody(error, 'insufficient_quota', refusal.recovery),
+    {
+      status: error.status,
+    },
   );
 }
 
-function managedUsageErrorResponse(
+/**
+ * The surfaces whose chat shows the refusal's reset time beside it (the web
+ * composer, which the public Desktop also shows). Elsewhere the sentence keeps
+ * the wait, since nothing else says when it ends.
+ */
+
+/** Where a refusal reads the upgrade gate checkout applies. */
+interface UpgradeGate {
+  db: UserScopedDb['db'];
+  userId: string;
+}
+
+/** The refusal subject for this account; with no gate, the refusal offers no upgrade. */
+async function refusalSubject(
+  code: string,
+  subscription: SubscriptionInfo | undefined,
+  gate: UpgradeGate | null,
+): Promise<PlanUsageRefusalSubject> {
+  return gate
+    ? accountRefusalSubject(code, { ...gate, subscription })
+    : planUsageRefusalSubject({ subscription, upgradesOpen: false });
+}
+
+/** Whether paid upgrades are open to this account, read through the gate checkout applies. */
+async function upgradesOpenFor(gate: UpgradeGate): Promise<boolean> {
+  return upgradeOfferOpenFor(gate.db, gate.userId);
+}
+
+/**
+ * A refusal from the usage ledger, worded and recovered for this account by
+ * `managedUsageRefusalFor`: a seat member or contract customer is never offered
+ * a purchase, and an upgrade is offered only where upgrades are open. On a
+ * surface that shows the reset time beside the refusal, the sentence leaves the
+ * wait out so the notice fits one line.
+ */
+export async function managedUsageErrorResponse(
   error: ManagedUsageRequestError,
-  subscription?: SubscriptionInfo,
-): NextResponse {
+  subscription: SubscriptionInfo | undefined,
+  gate: UpgradeGate | null,
+  surface: string | null = null,
+): Promise<NextResponse> {
+  const refusal = managedUsageRefusalFor(
+    error,
+    await refusalSubject(error.code, subscription, gate),
+    {
+      resetShown: refusalResetShown(surface, error),
+      // Store rules: the phone is never offered a purchase, credits included.
+      purchaseOffered: surface !== 'mobile',
+    },
+  );
   return NextResponse.json(
     createManagedUsageErrorBody(
-      error,
-      'invalid_request_error',
-      quotaRecoveryFor(error.code, subscription),
+      refusal.error,
+      refusal.error.code === RESERVATION_PERIOD_EXHAUSTED_CODE
+        ? 'insufficient_quota'
+        : 'invalid_request_error',
+      refusal.recovery,
     ),
     {
-      status: error.status,
+      status: refusal.error.status,
       headers: { 'X-AGI-Chat-Contract-Version': MANAGED_CHAT_CONTRACT_VERSION },
     },
   );
@@ -4508,7 +4602,7 @@ async function processAdmittedRequest(
         : parseManagedUsageIdempotencyKey(idempotencyHeader);
   } catch (error) {
     if (error instanceof ManagedUsageRequestError) {
-      return { ok: false, response: managedUsageErrorResponse(error, subscription) };
+      return { ok: false, response: await managedUsageErrorResponse(error, subscription, null) };
     }
     throw error;
   }
@@ -5320,7 +5414,11 @@ async function processAdmittedRequest(
           );
           return UNREADABLE_MEMORY_POLICY;
         }
-        const workspace = await readOrganizationMemoryPolicy(scoped.db, scoped.organizationId);
+        const workspace = await readOrganizationMemoryPolicy(
+          scoped.db,
+          scoped.organizationId,
+          userId,
+        );
         if (!workspace.readable) return UNREADABLE_MEMORY_POLICY;
         return {
           readable: true,
@@ -6709,6 +6807,50 @@ async function processAdmittedRequest(
     dynamicSystemMessageRefs.set(chatRequest.messages[0] as object, 'developer');
   }
 
+  // A follow-up such as "edit that document and save it as v2" names no format,
+  // so the wording alone never offered the office tool, and the edit path took
+  // only this turn's attachments. The conversation's own record decides: when it
+  // holds an office file the assistant made, the tool is offered with that file
+  // as an edit source, as ChatGPT and Claude edit a file they made a turn before.
+  // The wording only decides whether to force the tool; whenever the tool may
+  // be offered at all (asked for, or a skill on this turn can add it), the
+  // listing runs, so a skill-discovered tool also gets the earlier files.
+  const forcesOfficeTool =
+    chatRequest.office_creation === undefined && asksToChangeEarlierOfficeFile(lastUserText);
+  const mayOfferOfficeTool =
+    chatRequest.office_creation === true ||
+    forcesOfficeTool ||
+    skillOffer.indexNeedsOfficeFileTool ||
+    (selectedSkill !== null &&
+      skillRequiredTools(selectedSkill).includes(MANAGED_OFFICE_FILE_TOOL_NAME));
+  const earlierOfficeFiles =
+    chatRequest.conversation_id &&
+    !conversationIsTemporary &&
+    !textFilesOnlyTurn &&
+    chatRequest.stream === true &&
+    resolvedModelCaps?.tools !== false &&
+    mayOfferOfficeTool
+      ? await scopedDbPromise
+          .then((scoped) =>
+            listEarlierOfficeFiles({
+              db: scoped.db,
+              userId,
+              organizationId: scoped.organizationId ?? null,
+              conversationId: chatRequest.conversation_id!,
+            }),
+          )
+          .catch((error: unknown) => {
+            logger.warn(
+              { error, requestId },
+              '[office] earlier files in this conversation could not be listed',
+            );
+            return [] as EarlierOfficeFile[];
+          })
+      : [];
+  if (forcesOfficeTool && earlierOfficeFiles.length > 0) {
+    chatRequest.office_creation = true;
+  }
+
   if (chatRequest.office_creation) {
     if (!chatRequest.stream) {
       return {
@@ -6745,6 +6887,7 @@ async function processAdmittedRequest(
     }
     applyManagedOfficeFileCreation(chatRequest, turnAttachments, {
       textFilesOnly: textFilesOnlyTurn,
+      earlierFiles: earlierOfficeFiles,
     });
   }
   const selectedSkillDiscovery = withDiscoverableOfficeFileTool(chatRequest, chatRequest.tools, {
@@ -6754,6 +6897,7 @@ async function processAdmittedRequest(
     toolsCapable: resolvedModelCaps?.tools !== false,
     textFilesOnly: textFilesOnlyTurn,
     attachments: turnAttachments,
+    earlierFiles: earlierOfficeFiles,
   });
   if (selectedSkillDiscovery.added) {
     chatRequest.tools = selectedSkillDiscovery.tools as ChatCompletionRequest['tools'];
@@ -7425,6 +7569,24 @@ async function processAdmittedRequest(
     );
 
     if (!hasCredits) {
+      const planBudgetMicrousd = getPlanUsageBudgetMicrousd({
+        tier: subscription.plan_tier,
+        catalogVersion: subscription.plan_catalog_version,
+      });
+      if (existingBalance && existingBalance.credits_allocated_microusd < planBudgetMicrousd) {
+        // Usage meters divide by the plan's allowance, so a period row sized
+        // for another plan refuses while the meter still reads nearly empty.
+        logger.warn(
+          {
+            userId,
+            planTier: subscription.plan_tier,
+            accountId: existingBalance.account_id,
+            allocatedMicrousd: existingBalance.credits_allocated_microusd,
+            planBudgetMicrousd,
+          },
+          'Period ledger allocation is below the plan allowance',
+        );
+      }
       const monthlyLimitRefusal = async (): Promise<ProcessFailure> => ({
         ok: false,
         response: handleCreditError(
@@ -7435,6 +7597,10 @@ async function processAdmittedRequest(
             model: chatRequest.model,
             resetsAt: toIsoTimestamp(existingBalance?.period_end),
           }),
+          {
+            upgradesOpen: await upgradesOpenFor({ db: (await scopedDbPromise).db, userId }),
+            resetShown: REFUSAL_RESET_SHOWN_SURFACES.has(chatSurface),
+          },
         ),
       });
       const economyCostMicrousd = (route: SelectedAutoRoute): number =>
@@ -7502,6 +7668,7 @@ async function processAdmittedRequest(
               model: chatRequest.model,
               alternativeModel: fallbackModel.model,
               resetsAt: toIsoTimestamp(existingBalance?.period_end),
+              upgradesOpen: await upgradesOpenFor({ db: (await scopedDbPromise).db, userId }),
             }),
           };
         }
@@ -7639,7 +7806,15 @@ async function processAdmittedRequest(
     } catch (error) {
       await researchRun?.release();
       const managedError = managedUsageFailure(error, { phase: 'usage_reservation', userId });
-      return { ok: false, response: managedUsageErrorResponse(managedError, subscription) };
+      return {
+        ok: false,
+        response: await managedUsageErrorResponse(
+          managedError,
+          subscription,
+          { db: (await scopedDbPromise).db, userId },
+          chatSurface,
+        ),
+      };
     }
 
     quotaWarningHeader =
@@ -7947,6 +8122,7 @@ async function processAdmittedRequest(
       toolsCapable: resolvedModelCaps?.tools !== false,
       textFilesOnly: textFilesOnlyTurn,
       attachments: turnAttachments,
+      earlierFiles: earlierOfficeFiles,
     });
     resolvedTools = indexDiscovery.tools;
     officeFileToolDeferred = indexDiscovery.added;
@@ -8644,6 +8820,7 @@ async function processAdmittedRequest(
     ...(turnToolProhibition ? { turnToolProhibition } : {}),
     ...(resolvedTools && turnWithheldTools.length > 0 ? { turnWithheldTools } : {}),
     turnAttachments,
+    ...(earlierOfficeFiles.length > 0 ? { earlierOfficeFiles } : {}),
     truncatedAttachments,
     ...(largeFileTurn ? { largeFileTurn } : {}),
     ...(officeFileToolDeferred ? { officeFileToolDeferred: true } : {}),

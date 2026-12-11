@@ -169,7 +169,6 @@ describe('a model the person picked is never swapped when usage runs short', () 
     expect(body.error.code).toBe('model_exceeds_remaining_usage');
     expect(body.error.alternative_model).toBeDefined();
     expect(body.error.alternative_model).not.toBe(EXPENSIVE_PICK);
-    expect(body.error.message).toContain('Nothing was sent');
     expect(['top_up', 'upgrade', 'view_usage']).toContain(body.error.recovery?.action);
     expect(mocks.reserveManagedUsage).not.toHaveBeenCalled();
   });

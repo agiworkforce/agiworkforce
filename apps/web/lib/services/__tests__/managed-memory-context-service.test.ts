@@ -8,10 +8,13 @@ import {
   formatManagedMemorySystemPrompt,
   loadManagedMemoryContext,
   loadManagedMemoryPolicy,
+  loadMemoryWritePolicies,
   loadProjectMemoryScope,
   memorySourceFromOutsideContent,
   memorySourceWithOrigin,
   persistManagedAutoMemoryFacts,
+  readOrganizationContextPolicy,
+  readOrganizationMemoryPolicy,
   type ManagedMemoryPolicy,
 } from '../managed-memory-context-service';
 import { answerMemoryPolicyQuery, asQuery } from './memory-policy-stub';
@@ -197,12 +200,183 @@ describe('loadManagedMemoryPolicy', () => {
     expect(query).toHaveBeenCalledTimes(1);
   });
 
-  it('treats no saved policy row as memory disallowed for the organization', async () => {
-    const query = vi.fn().mockResolvedValue([]);
+  const NEVER_SAVED = { allow_memory: null, retention_days: null, retention_enforced: null };
+
+  it('leaves memory to the member when the workspace has never saved a policy', async () => {
+    const query = vi.fn().mockImplementation(async (sql: string) => {
+      if (/organization_admin_policies/.test(sql)) return [NEVER_SAVED];
+      return [{ capabilities: { memory: true } }];
+    });
+
+    await expect(
+      loadManagedMemoryPolicy({ query }, { userId: 'user-1', organizationId: 'org-1' }),
+    ).resolves.toMatchObject({ enabled: true });
+  });
+
+  it('reads the member switches for the workspace, not the personal ones', async () => {
+    const query = vi.fn().mockImplementation(async (sql: string) => {
+      if (/organization_admin_policies/.test(sql)) return [NEVER_SAVED];
+      return [{ capabilities: { memory: true } }];
+    });
+
+    await loadManagedMemoryPolicy({ query }, { userId: 'user-1', organizationId: 'org-1' });
+    const [sql, params] = query.mock.calls.find(([text]) => /from user_settings/.test(text)) as [
+      string,
+      unknown[],
+    ];
+    expect(sql).toContain("settings -> 'workspace_memory' -> $2::text");
+    expect(params).toEqual(['user-1', 'org-1']);
+
+    query.mockClear();
+    await loadManagedMemoryPolicy({ query }, { userId: 'user-1', organizationId: null });
+    expect(query.mock.calls[0]?.[1]).toEqual(['user-1', null]);
+  });
+
+  it('still honours the personal switch in a workspace that has never saved a policy', async () => {
+    const query = vi.fn().mockImplementation(async (sql: string) => {
+      if (/organization_admin_policies/.test(sql)) return [NEVER_SAVED];
+      return [{ capabilities: { memory: false } }];
+    });
 
     await expect(
       loadManagedMemoryPolicy({ query }, { userId: 'user-1', organizationId: 'org-1' }),
     ).resolves.toMatchObject({ enabled: false });
+  });
+
+  it('closes memory for a workspace this handle cannot see, such as one the member just left', async () => {
+    const query = vi.fn().mockImplementation(async (sql: string) => {
+      if (/organization_admin_policies/.test(sql)) return [];
+      return [{ capabilities: { memory: true } }];
+    });
+
+    await expect(
+      loadManagedMemoryPolicy({ query }, { userId: 'user-1', organizationId: 'org-1' }),
+    ).resolves.toMatchObject({ enabled: false });
+    expect(query).toHaveBeenCalledTimes(1);
+    const [sql] = query.mock.calls[0] as [string];
+    expect(sql).toMatch(/from organization_admin_policies p\s+right join public\.organizations o/);
+  });
+
+  it('reads a workspace that never saved a policy as allowing memory and every context source', async () => {
+    const query = vi.fn().mockResolvedValue([
+      {
+        allow_memory: null,
+        allow_connector_context: null,
+        allow_web_result_context: null,
+        retention_days: null,
+        retention_enforced: null,
+      },
+    ]);
+
+    await expect(readOrganizationMemoryPolicy({ query }, 'org-1', 'user-1')).resolves.toEqual({
+      readable: true,
+      policy: { allowMemory: true, retentionDays: null, retentionEnforced: false },
+    });
+    await expect(readOrganizationContextPolicy({ query }, 'org-1', 'user-1')).resolves.toEqual({
+      readable: true,
+      policy: {
+        allowMemory: true,
+        allowPastChats: true,
+        allowConnectorResults: true,
+        allowWebResults: true,
+      },
+    });
+  });
+
+  it('reads a workspace the handle cannot see as closed, for memory and every context source', async () => {
+    const query = vi.fn().mockResolvedValue([]);
+
+    await expect(readOrganizationMemoryPolicy({ query }, 'org-1', 'user-1')).resolves.toMatchObject(
+      {
+        readable: true,
+        policy: { allowMemory: false },
+      },
+    );
+    await expect(
+      readOrganizationContextPolicy({ query }, 'org-1', 'user-1'),
+    ).resolves.toMatchObject({
+      readable: true,
+      policy: { allowMemory: false, allowConnectorResults: false, allowWebResults: false },
+    });
+  });
+
+  // The service handle has no row-level security, so it finds every organization.
+  // What the statement itself requires of the user is the only thing that can
+  // close a workspace for someone who is no longer in it.
+  function serviceHandle(options: { activeMembers: string[]; policy: Record<string, unknown> }) {
+    return {
+      query: vi.fn().mockImplementation(async (sql: string, params: unknown[]) => {
+        expect(sql).toMatch(
+          /join public\.organization_members m\s+on m\.organization_id = o\.id and m\.user_id = \$2 and m\.status = 'active'/,
+        );
+        return options.activeMembers.includes(String(params[1])) ? [options.policy] : [];
+      }),
+    };
+  }
+
+  it('reads a workspace closed for a removed member on the service handle, for memory and every context source', async () => {
+    const db = serviceHandle({ activeMembers: ['someone-else'], policy: NEVER_SAVED });
+
+    await expect(readOrganizationMemoryPolicy(db, 'org-1', 'removed-user')).resolves.toMatchObject({
+      readable: true,
+      policy: { allowMemory: false },
+    });
+    await expect(readOrganizationContextPolicy(db, 'org-1', 'removed-user')).resolves.toMatchObject(
+      {
+        readable: true,
+        policy: { allowMemory: false, allowConnectorResults: false, allowWebResults: false },
+      },
+    );
+    await expect(
+      loadManagedMemoryPolicy(db, { userId: 'removed-user', organizationId: 'org-1' }),
+    ).resolves.toMatchObject({ enabled: false });
+  });
+
+  it('still opens a workspace with no policy for an active member on the same handle', async () => {
+    const db = serviceHandle({ activeMembers: ['active-user'], policy: NEVER_SAVED });
+
+    await expect(readOrganizationMemoryPolicy(db, 'org-1', 'active-user')).resolves.toMatchObject({
+      policy: { allowMemory: true },
+    });
+    await expect(readOrganizationContextPolicy(db, 'org-1', 'active-user')).resolves.toMatchObject({
+      policy: { allowMemory: true, allowConnectorResults: true, allowWebResults: true },
+    });
+  });
+
+  it('asks about the user it was given, never about the caller', async () => {
+    const query = vi.fn().mockResolvedValue([NEVER_SAVED]);
+
+    await loadManagedMemoryPolicy({ query }, { userId: 'user-9', organizationId: 'org-1' });
+    await loadMemoryWritePolicies({ query }, { userId: 'user-9', organizationId: 'org-1' });
+
+    const policyCalls = query.mock.calls.filter(([sql]) =>
+      /organization_admin_policies/.test(String(sql)),
+    );
+    expect(policyCalls).toHaveLength(2);
+    for (const [, params] of policyCalls) expect(params).toEqual(['org-1', 'user-9']);
+  });
+
+  it('keeps memory off for a workspace whose owner saved it off', async () => {
+    const query = vi.fn().mockResolvedValue([
+      {
+        allow_memory: false,
+        allow_connector_context: true,
+        allow_web_result_context: true,
+        retention_days: null,
+        retention_enforced: false,
+      },
+    ]);
+
+    await expect(readOrganizationMemoryPolicy({ query }, 'org-1', 'user-1')).resolves.toMatchObject(
+      {
+        policy: { allowMemory: false },
+      },
+    );
+    await expect(
+      readOrganizationContextPolicy({ query }, 'org-1', 'user-1'),
+    ).resolves.toMatchObject({
+      policy: { allowMemory: false, allowPastChats: false, allowConnectorResults: true },
+    });
   });
 
   it('falls through to the per-user setting once the organization allows memory', async () => {

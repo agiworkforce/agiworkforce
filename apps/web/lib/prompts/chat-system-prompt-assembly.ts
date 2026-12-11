@@ -82,7 +82,34 @@ export interface ChatTurnState {
   readonly capabilityPreferences?: ChatCapabilityPreferences;
   /** The conversation so far; absent, a version that attaches sections by need sends them all. */
   readonly conversation?: ChatTurnConversation;
+  /** The product's own facts, read from its registries; absent when the caller has none. */
+  readonly productFacts?: ProductFactValues;
 }
+
+/**
+ * Values for the product facts lines, generated from the registries by
+ * `product-facts.ts`. Each optional field drops its line when absent.
+ */
+export interface ProductFactValues {
+  /** The apps the release registry lists as available now. */
+  readonly productNames: string;
+  readonly productsComingSoon?: string;
+  readonly settingsSections?: string;
+  readonly connectorsPane: string;
+  /** What this account may connect: unknown when the caller passed no capability set. */
+  readonly connectorAccess: ProductConnectorAccess;
+  /** The connectors released now, whatever this account's plan allows. */
+  readonly connectorsConnectable?: string;
+  readonly connectorsComingSoon?: string;
+  /** Every connector named above, so a question naming one reads as a product question. */
+  readonly connectorNames?: readonly string[];
+  /** The product's own add-ons inside other products, such as its Slack app. */
+  readonly productAddOns?: string;
+  /** Absent on the phone, which points to no plan or price. */
+  readonly plans?: string;
+}
+
+export type ProductConnectorAccess = 'granted' | 'paid_plan' | 'unavailable' | 'unknown';
 
 export interface ChatTurnConversation {
   readonly userTexts: readonly string[];
@@ -129,6 +156,188 @@ const TURN_NEED_PATTERNS: Readonly<Record<TurnNeed, RegExp>> = {
   visual:
     /\b(?:show|draw|sketch|diagrams?|flow\s*-?charts?|charts?|graphs?|plot|visuali[sz]e|timeline|mind\s*-?maps?|tables?|maps?|cards?|forms?|quiz|flashcards?|checklist|carousel|gallery|render\w*|ui|layout|sequence|stats|statistics|compare|comparison|versus|steps|process|workflow|pipeline|architecture|hierarchy|equation|formula)\b/iu,
 };
+
+/**
+ * A message about this product itself: its apps, Settings, connecting apps,
+ * plans, usage or billing. The product facts ride only on these turns (and on
+ * questions about the user's own data, which may need an app connected), so an
+ * ordinary turn pays nothing for them. Words that also describe other software
+ * count only with a cue that they mean ours: "settings" right after "my",
+ * "the", "in" or a verb, so "Windows settings" or "my iPhone settings" do not
+ * count, and "this app" or "your app", never "the app" of the user's own code.
+ * A request is one user turn, so "the end of a request" below is the end of
+ * the text or of a line (turns are joined with newlines).
+ */
+const PRODUCT_QUESTION_PATTERNS: readonly RegExp[] = [
+  /\b(?:(?:this|your)\s+(?:app|apps|site|website|product|platform|service)|the\s+(?:product|platform)|agi\b|(?<=(?:^|\b(?:the|your|my|our|app|account|chat|in|open|change|find|check|under|to)\s+))settings?|connectors?|connected\s+apps?|connect(?:ing)?\s+(?:an?\s+|my\s+|your\s+|other\s+|more\s+)?apps?|apps?\s+(?:are\s+|can\s+(?:i|you|be)\s+)?connect(?:ed)?|integrations?|plugins?|(?:my|your|which|what|free|paid|current)\s+plans?|plans?\s+(?:include|includes|cover|covers|limits?)|usage|billing|subscri\w*|upgrade|pricing|prices?)\b/iu,
+  // "Where is Settings?", "What settings do you have?", "Which settings can I change?"
+  /\bwhere\s+(?:is|are|do\s+i\s+find|can\s+i\s+find)\s+(?:the\s+)?settings?\b|\b(?:what|which)\s+settings?\s+(?:do|does|can|could|are|is)\s+(?:you|i|we|there|this)\b/iu,
+  // "What can you connect to?", "Can I connect other tools?": connecting asked of
+  // the assistant, ending there or naming other apps or services, never "connect
+  // to a database".
+  /\b(?:can|could|do|does|will|may)\s+(?:i|you|we|it)\s+connect(?:\s+(?:to|with))?(?:(?:\s+(?:other|more|any|some|new|my|our|external|third[-\s]party))?\s+(?:apps?|services?|tools?|accounts?|sources?|things)\b|\s*[?.!]*\s*(?:$|\n))/iu,
+  // "Does the app work offline?": "the app" as the subject of a question, not
+  // "when the app starts" in a report about the user's own code.
+  /(?:^|[.?!\n])\s*(?:does|do|can|is|will|why\s+(?:does|is|won't|can't|doesn't))\s+the\s+(?:app|site|website)\b/iu,
+  // "How do I change my password?": a how-to about an account or app setting
+  // that ends the request, so "...in Windows settings?" or "...on my iPhone?"
+  // stays with that product.
+  /\bhow\s+(?:do|can|should)\s+(?:i|we)\s+(?:turn\s+(?:on|off)|enable|disable|change|reset|set\s*up|find|switch(?:\s+(?:on|off|to))?|update|delete|clear|export)\s+(?:my\s+|the\s+|a\s+)?(?:password|e-?mail(?:\s+address)?|(?:display\s+)?name|profile(?:\s+(?:picture|photo))?|language|theme|dark\s+mode|light\s+mode|appearance|(?:font|text)\s+size|notifications?|memory|memories|(?:default\s+)?model|voice|personali[sz]ation|custom\s+instructions|data\s+controls|(?:chat\s+)?history|chats|conversations|account|two[-\s]factor(?:\s+authentication)?|2fa|passkeys?|(?:keyboard\s+)?shortcuts)\s*[?.!]*\s*(?:$|\n)/iu,
+];
+
+function escapeForPattern(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&');
+}
+
+/**
+ * What may follow a named app: the end of the sentence, a joining word, or a
+ * noun about the app ("my Gmail inbox"). Several names are ordinary words
+ * (Box, Square, Linear), so a name followed by any other word, as in "my linear
+ * algebra homework", is a sentence about something else.
+ */
+const NAMED_APP_FOLLOW = String.raw`(?=\s*(?:$|[?.!,;:)\n]|(?:for|to|and|or|with|from|in|on|at|about|so|into|account|accounts|inbox|mail|emails?|messages?|workspace|boards?|files?|docs?|calendar|events?|data|app|integration|connector|connected|here|now|please|too|yet|today|this|that)\b))`;
+
+/**
+ * What may follow a name after "add" or "use": only the end of the request or
+ * a word about this assistant, so "Can you add Gmail?" and "add Google Drive
+ * so you can..." count, and "add Stripe to my React app" or "use Notion for
+ * project management", a question about the user's own work, does not.
+ */
+const NAMED_APP_ADD_FOLLOW = String.raw`(?=\s*(?:$|[?.!,;:)\n]|(?:so|as\s+an?\s+(?:app|connector|integration)|here|now|please|too|for\s+me|to\s+(?:you|this\s+chat|my\s+(?:account|connectors|apps))|account|connector|integration)\b))`;
+
+/**
+ * Cues that put a named app in the user's hands, each with what may follow it.
+ * Only "connect", "link", "sync", "integrate", "enable", "install", "set up"
+ * and reading verbs act on a name in any context. Place words ("in Gmail")
+ * count only after a reading verb, and the name must then be written as the
+ * product writes it, since "in neon", "to linear" or "from box" are words.
+ */
+function namedAppPatterns(name: string): RegExp[] {
+  return [
+    // "connect Gmail", "integrate with Notion", "set up the Slack app"
+    new RegExp(
+      String.raw`\b(?:connect|link|sync|integrate|enable|install|set\s*up|configure)\s+(?:(?:to|with|my|our|in|into|the)\s+)?${name}${NAMED_APP_FOLLOW}`,
+      'iu',
+    ),
+    // "Search Gmail for the invoice", "Can you read my Gmail?", "access to Gmail"
+    new RegExp(
+      String.raw`\b(?:read|check|access|open|search|summari[sz]e|scan|supports?)\s+(?:(?:to|my|our|in|into|from)\s+)?${name}${NAMED_APP_FOLLOW}`,
+      'iu',
+    ),
+    // "Summarize my latest Gmail messages"
+    new RegExp(
+      String.raw`\b(?:my|our)\s+(?:[\p{L}\p{N}]+\s+){0,2}?${name}${NAMED_APP_FOLLOW}`,
+      'iu',
+    ),
+    // "Can you add Gmail?", "Can you use Gmail?"
+    new RegExp(String.raw`\b(?:add|use)\s+${name}${NAMED_APP_ADD_FOLLOW}`, 'iu'),
+    // "How do I add you to Slack?"
+    new RegExp(
+      String.raw`\b(?:add|install|invite|bring|put)\s+(?:you|this\s+(?:assistant|bot|app))\s+(?:to|in|into|on)\s+(?:my\s+|our\s+|the\s+)?${name}`,
+      'iu',
+    ),
+    // "Is Gmail supported?", "When will Gmail be available?", "Does Gmail work here?"
+    new RegExp(
+      String.raw`${name}\s+(?:supported|available|integration|connector)\b|\b(?:will|is|are|does|do|can)\s+${name}\s+(?:be\s+)?(?:available|supported|coming|connect(?:ed|able)?\b|work(?:s|ing)?\s+(?:here|now|yet|with\s+(?:you|this)))`,
+      'iu',
+    ),
+  ];
+}
+
+/** "Find the invoice in Gmail": a place word after a reading verb, in the same sentence. */
+function namedAppPlacePattern(name: string): RegExp {
+  return new RegExp(
+    String.raw`\b(?:find|search|look|get|pull|fetch|read|check|summari[sz]e|scan|list|show)\b[^.?!\n]{0,60}?\b(?:in|from|on|inside)\s+(?:my\s+|our\s+)?(?<name>${name})${NAMED_APP_FOLLOW}`,
+    'giu',
+  );
+}
+
+/**
+ * A message about this product, or one asking to use an app or connector the
+ * facts list ("can you read my Gmail?", "add Gmail"), which the wording
+ * patterns alone miss. A bare name is not enough: the name has to follow a cue
+ * and be followed by the end of the request, a joining word or a noun about
+ * the app, or be asked about as available.
+ */
+export function asksAboutProduct(
+  conversation: ChatTurnConversation,
+  facts?: Pick<ProductFactValues, 'connectorNames' | 'productNames' | 'productsComingSoon'>,
+): boolean {
+  const text = conversation.userTexts.join('\n');
+  if (PRODUCT_QUESTION_PATTERNS.some((pattern) => pattern.test(text))) return true;
+  const names = [
+    ...(facts?.connectorNames ?? []),
+    ...(facts?.productNames?.split(', ') ?? []),
+    ...(facts?.productsComingSoon?.split(', ') ?? []),
+  ].filter((name) => name.trim().length > 0);
+  if (names.length === 0) return false;
+  const name = String.raw`(?<![\p{L}\p{N}])(?:${names.map(escapeForPattern).join('|')})(?![\p{L}\p{N}])`;
+  if (namedAppPatterns(name).some((pattern) => pattern.test(text))) return true;
+  for (const match of text.matchAll(namedAppPlacePattern(name))) {
+    if (match.groups?.['name'] !== undefined && names.includes(match.groups['name'])) return true;
+  }
+  return false;
+}
+
+function connectLineFor(
+  section: SectionReader,
+  facts: ProductFactValues,
+  guidance: SettingsGuidance | undefined,
+): string {
+  // `connectorsAvailable` is the placeholder chat.system@32 names; later
+  // versions say `connectorsConnectable`. Both carry the same list.
+  const values = {
+    connectorsPane: facts.connectorsPane,
+    connectorsAvailable: facts.connectorsConnectable ?? '',
+    connectorsConnectable: facts.connectorsConnectable ?? '',
+  };
+  switch (facts.connectorAccess) {
+    case 'granted':
+      return facts.connectorsConnectable
+        ? section('product_facts_connect_now', values)
+        : section('product_facts_connect_none');
+    case 'paid_plan':
+      if (!facts.connectorsConnectable) return section('product_facts_connect_none');
+      // The phone names no plan: a version with a phone line lists the apps
+      // without one, and an earlier version says nothing there.
+      if (guidance === 'mobile') return section('product_facts_connect_paid_mobile', values);
+      return section('product_facts_connect_paid', values) || section('product_facts_connect_none');
+    case 'unknown':
+      return '';
+    case 'unavailable':
+      return section('product_facts_connect_none');
+  }
+}
+
+function productFactsBlock(
+  section: SectionReader,
+  facts: ProductFactValues,
+  guidance: SettingsGuidance | undefined,
+): string {
+  const heading = section('product_facts_heading');
+  if (heading.length === 0) return '';
+  const lines = [
+    heading,
+    section('product_facts_apps', { productNames: facts.productNames }),
+    facts.productsComingSoon
+      ? section('product_facts_apps_coming_soon', {
+          productsComingSoon: facts.productsComingSoon,
+        })
+      : '',
+    facts.settingsSections
+      ? section('product_facts_settings', { settingsSections: facts.settingsSections })
+      : '',
+    connectLineFor(section, facts, guidance),
+    facts.connectorsComingSoon
+      ? section('product_facts_coming_soon', { connectorsComingSoon: facts.connectorsComingSoon })
+      : '',
+    facts.productAddOns
+      ? section('product_facts_add_ons', { productAddOns: facts.productAddOns })
+      : '',
+    facts.plans ? section('product_facts_plans', { plans: facts.plans }) : '',
+  ].filter((line) => line.length > 0);
+  return `${lines.join('\n')}\n${section('product_facts_rule')}`;
+}
 
 const UNASKED_VISUAL_PATTERN =
   /\b(?:invest\w*|compound\w*|interest|grow(?:s|th|ing)?|savings?|loans?|mortgages?|returns?|over\s+(?:\d+|the\s+next)\s+(?:years?|months?)|per\s+(?:year|month)|trends?|how\s+(?:does|do|did|is|are)|step[\s-]*by[\s-]*step|explain\w*|protocols?|handshake|vs\.?|versus|differences?|pros\s+and\s+cons|plan(?:s|ning|ned)?|itinerar(?:y|ies)|trips?|budgets?|(?:should\s+i|which\s+(?:is|one|should))\b[^?\n]{0,80}\bor)\b/iu;
@@ -451,6 +660,20 @@ function sourceLinksBlock(
     .join('\n\n');
 }
 
+/**
+ * The phone points to no plan, upgrade or purchase, so a version with a phone
+ * form of the not-on-plan setup line sends that form there.
+ */
+function phoneSetupSection(
+  section: SectionReader,
+  guidance: SettingsGuidance | undefined,
+): SectionReader {
+  if (guidance !== 'mobile') return section;
+  return (key, values) =>
+    (key === 'connectors_not_on_plan' ? section('connectors_not_on_plan_mobile', values) : '') ||
+    section(key, values);
+}
+
 function turnSetupBlock(
   section: SectionReader,
   setup: ChatTurnSetup | undefined,
@@ -758,7 +981,7 @@ export function assembleChatSystemPrompt(
   attach(
     'setup',
     turnSetupBlock(
-      section,
+      phoneSetupSection(section, state.settingsGuidance),
       state.setup,
       state.planLockedFeatures?.includes('canUseConnectors') === true,
     ),
@@ -770,6 +993,16 @@ export function assembleChatSystemPrompt(
       section(`settings_help_${state.settingsGuidance}`),
       section(`account_help_${state.settingsGuidance}`),
     );
+  }
+  if (state.productFacts) {
+    const facts = productFactsBlock(section, state.productFacts, state.settingsGuidance);
+    if (needs === null || allNeeded) blocks.push(facts);
+    else if (
+      needs.has('personal') ||
+      (state.conversation !== undefined && asksAboutProduct(state.conversation, state.productFacts))
+    ) {
+      attached.push(facts);
+    }
   }
   blocks.push(section('disclosure'), section('response_language'));
 

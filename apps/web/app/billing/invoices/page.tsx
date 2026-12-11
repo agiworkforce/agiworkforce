@@ -1,15 +1,19 @@
 import Link from 'next/link';
 import { ChevronLeft } from 'lucide-react';
 
+import { appPageMetadata } from '@/features/chat/lib/conversation-document-title';
 import { buildMetadata } from '@/lib/seo/metadata';
 import { BillingPaymentHistory } from '@features/billing/components/BillingPaymentHistory';
 import { InvoiceList } from './InvoiceList';
 
-export const metadata = buildMetadata({
-  title: 'Invoices and receipts',
-  description: 'Your recent invoices and credit purchases, with the receipt for each one.',
-  path: '/billing/invoices',
-});
+export const metadata = {
+  ...buildMetadata({
+    title: 'Invoices and receipts',
+    description: 'Your recent invoices and credit purchases, with the receipt for each one.',
+    path: '/billing/invoices',
+  }),
+  ...appPageMetadata('Invoices and receipts'),
+};
 
 export default function BillingInvoicesPage() {
   return (

@@ -100,6 +100,9 @@ const NO_MODEL_SWITCH_CODES = new Set([
   'max_output_tokens_exceeded',
   'tool_call_invalid',
   'client_update_required',
+  // A safety stop never moves to another model (the server never rotates it either).
+  'content_blocked',
+  'content_filter',
   FREE_CAPACITY_UNAVAILABLE_CODE,
   // The Free plan has one model, so another model is not a way out of its spent pool.
   'free_allowance_exhausted',

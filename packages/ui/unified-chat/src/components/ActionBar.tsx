@@ -21,6 +21,7 @@ import {
   DropdownMenuTrigger,
 } from '@agiworkforce/ui';
 import { reportClientFailure } from '../lib/client-failures';
+import { copyTextToClipboard } from '../lib/clipboard';
 import { cn } from '../lib/utils';
 
 export interface RegenerateModelOption {
@@ -90,14 +91,12 @@ export function ActionBar({ messageId, content, model, details, onRetry, slots }
   const feedback = localFeedback.stored === storedFeedback ? localFeedback.value : storedFeedback;
 
   async function handleCopy() {
-    try {
-      await navigator.clipboard.writeText(content);
+    if (await copyTextToClipboard(content)) {
       setCopied(true);
       setTimeout(() => setCopied(false), 1500);
-    } catch {
-      reportClientFailure({ failure: 'code_copy', detail: 'permission_denied' });
       return;
     }
+    reportClientFailure({ failure: 'code_copy', detail: 'permission_denied' });
   }
 
   function handleFeedback(type: MessageFeedback) {

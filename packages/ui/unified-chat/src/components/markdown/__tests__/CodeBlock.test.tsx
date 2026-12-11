@@ -5,6 +5,9 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createRoot } from 'react-dom/client';
 import { act, type ReactElement } from 'react';
 
+const toastError = vi.hoisted(() => vi.fn());
+vi.mock('sonner', () => ({ toast: { error: toastError } }));
+
 vi.mock('../HighlightedCode', () => ({
   HighlightedCode: ({ code }: { code: string }) => code,
 }));
@@ -48,6 +51,7 @@ function findCopyButton(container: HTMLDivElement): HTMLButtonElement {
 }
 
 beforeEach(() => {
+  toastError.mockClear();
   Object.assign(navigator, {
     clipboard: { writeText: vi.fn().mockResolvedValue(undefined) },
   });
@@ -131,6 +135,8 @@ describe('CodeBlock copy control', () => {
 
     expect(button.textContent).toBe('Copy failed');
     expect(button.getAttribute('aria-label')).toBe('Copying code failed');
+    // The button already says so; a toast as well would be a second notice for one failure.
+    expect(toastError).not.toHaveBeenCalled();
 
     view.unmount();
   });

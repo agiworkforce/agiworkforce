@@ -286,8 +286,9 @@
       "messageLength": "Ce message est trop long pour le modèle sélectionné. Raccourcissez-le ou envoyez-le en plusieurs parties, ou choisissez un modèle avec une fenêtre de contexte plus grande.",
       "outputLimit": "La réponse a atteint la longueur maximale de ce modèle et s'est arrêtée là. Demandez une réponse plus courte ou divisez la requête.",
       "attachment": "Ce modèle n'a pas pu lire l'une des pièces jointes. Retirez-la, ou choisissez un modèle qui accepte ce type de fichier.",
+      "imageRefused": "Le modèle n'a pas pu lire une image de cette discussion. Envoyez un nouveau message pour continuer sans elle.",
       "toolCall": "Le modèle a produit un appel d'outil que cette requête ne pouvait pas accepter. Réessayez, ou désactivez les outils dont ce tour n'a pas besoin.",
-      "contentFiltered": "Le système de sécurité a arrêté cette réponse. Reformulez la requête ou essayez un autre modèle.",
+      "contentFiltered": "Le système de sécurité du fournisseur a refusé cette requête.",
       "planRestriction": "Le modèle sélectionné ne fait pas partie de votre forfait. Choisissez un modèle inclus dans votre forfait.",
       "workspacePolicy": "L'administrateur de votre espace de travail a désactivé cette fonction pour votre compte. Adressez-vous à un administrateur si vous en avez besoin.",
       "twoFactorRequired": "Votre espace de travail exige l'authentification à deux facteurs. Activez-la dans les Paramètres, puis réessayez.",
@@ -301,6 +302,8 @@
     },
     "rateLimitWait": "Ce modèle reçoit trop de requêtes en ce moment. Réessayez dans {{wait}}, ou passez à un autre modèle si votre forfait en inclut un.",
     "incomplete": "Ce tour ne s'est pas terminé. Aucune réponse n'a été reçue.",
+    "safetyDeclined": "Je ne peux pas vous aider avec cette demande.",
+    "safetyStopped": "Cette réponse a été interrompue ici.",
     "reference": "{{text}} Référence : {{reference}}",
     "reason": {
       "connection": "la connexion au modèle a été interrompue.",
@@ -313,7 +316,7 @@
       "outputLimit": "la réponse a atteint la longueur maximale de ce modèle et s'est arrêtée là.",
       "attachment": "ce modèle n'a pas pu lire l'une des pièces jointes.",
       "toolCall": "le modèle a produit un appel d'outil que cette requête ne pouvait pas accepter.",
-      "contentFiltered": "le système de sécurité a arrêté cette réponse.",
+      "contentFiltered": "le système de sécurité du fournisseur a refusé cette requête.",
       "planRestriction": "le modèle sélectionné ne fait pas partie de votre forfait.",
       "workspacePolicy": "l'administrateur de votre espace de travail a désactivé cette fonction pour votre compte.",
       "twoFactorRequired": "votre espace de travail exige l'authentification à deux facteurs.",
@@ -323,6 +326,7 @@
       "sharedFreeAllowance": "le modèle gratuit a épuisé le quota partagé par tous les utilisateurs du forfait Free, ce qui n'est pas une limite de votre compte.",
       "emptyResponse": "aucune réponse n'a été renvoyée.",
       "timeBudget": "cette réponse a demandé plus de temps qu'une seule exécution n'en permet et s'est arrêtée avant d'être rédigée.",
+      "imageRefused": "le modèle n'a pas pu lire une image de cette discussion.",
       "contextFull": "cette discussion est pleine."
     },
     "wait": {
