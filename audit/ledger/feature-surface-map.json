@@ -1345,25 +1345,22 @@
         "mobile": {
           "reach": {
             "via": "import",
-            "entry": "apps/mobile/services/api.ts",
-            "mount": "apps/mobile/src/features/agents/service.ts",
-            "missing": "An alert with the server's sentence and an Open on the web button to the recovery path, not a screen; it also signs the account out, so the appeal is made on the web rather than in the app."
+            "entry": "apps/mobile/src/features/auth/components/AccountAccessNotice.tsx",
+            "mount": "apps/mobile/app/_layout.tsx"
           }
         },
         "cli": {
           "reach": {
             "via": "module",
-            "entry": "apps/cli/src/models/gateway_models.rs",
-            "mount": "apps/cli/src/models/mod.rs",
-            "missing": "Prints the server's sentence for the refusal but never reads details.recoveryPath, so no appeal or recovery address is printed."
+            "entry": "apps/cli/src/account_refusal.rs",
+            "mount": "apps/cli/src/lib.rs"
           }
         },
         "vscode": {
           "reach": {
             "via": "import",
-            "entry": "apps/extension-vscode/src/features/sidebar-webview/errorPresentation.ts",
-            "mount": "apps/extension-vscode/src/features/sidebar-webview/ChatStateManager.ts",
-            "missing": "The refusal shows as a chat error row carrying the server's sentence, with no appeal or recovery link (details.recoveryPath is never read) and a composer that stays open."
+            "entry": "apps/extension-vscode/src/features/account-notice/accountNotice.ts",
+            "mount": "apps/extension-vscode/src/features/sidebar-webview/ChatStateManager.ts"
           }
         },
         "chrome": {

@@ -55,7 +55,7 @@ and this matrix holds more, so there is no declared maturity to show for the res
 | Media model preference | not in the feature registry | Present | Present | Absent | Absent | Absent | Absent | Present |
 | Show model name under responses | not in the feature registry | Present | Absent | Absent | Absent | Absent | Absent | Absent |
 | Plan status | not in the feature registry | Present | Unverified | Present | Present | Present | Unverified | Present |
-| Suspended or locked account notice | not in the feature registry | Present | Present | Partial | Partial | Partial | Present | Present |
+| Suspended or locked account notice | not in the feature registry | Present | Present | Present | Present | Present | Present | Present |
 | Help | not in the feature registry | Present | Unverified | Unverified | Present | Unverified | Present | Present |
 | Sponsored cards | not in the feature registry | Present | Present | Absent | Absent | Absent | Absent | Absent |
 
@@ -285,9 +285,9 @@ this document.
 
 - **web**: present. `apps/web/features/auth/AccountStandingGate.tsx`, reached by `apps/web/app/ProductRuntimeProviders.tsx` (import). Ledger: no mapped item. Verified: no record.
 - **desktop**: present. `apps/web/features/auth/AccountStandingGate.tsx`, reached by `apps/web/app/ProductRuntimeProviders.tsx` (import). Ledger: no mapped item. Verified: no record.
-- **mobile**: partial. `apps/mobile/services/api.ts`, reached by `apps/mobile/src/features/agents/service.ts` (import). Missing: An alert with the server's sentence and an Open on the web button to the recovery path, not a screen; it also signs the account out, so the appeal is made on the web rather than in the app. Ledger: no mapped item. Verified: no record.
-- **cli**: partial. `apps/cli/src/models/gateway_models.rs`, reached by `apps/cli/src/models/mod.rs` (module). Missing: Prints the server's sentence for the refusal but never reads details.recoveryPath, so no appeal or recovery address is printed. Ledger: no mapped item. Verified: no record.
-- **vscode**: partial. `apps/extension-vscode/src/features/sidebar-webview/errorPresentation.ts`, reached by `apps/extension-vscode/src/features/sidebar-webview/ChatStateManager.ts` (import). Missing: The refusal shows as a chat error row carrying the server's sentence, with no appeal or recovery link (details.recoveryPath is never read) and a composer that stays open. Ledger: no mapped item. Verified: no record.
+- **mobile**: present. `apps/mobile/src/features/auth/components/AccountAccessNotice.tsx`, reached by `apps/mobile/app/_layout.tsx` (import). Ledger: no mapped item. Verified: no record.
+- **cli**: present. `apps/cli/src/account_refusal.rs`, reached by `apps/cli/src/lib.rs` (module). Ledger: no mapped item. Verified: no record.
+- **vscode**: present. `apps/extension-vscode/src/features/account-notice/accountNotice.ts`, reached by `apps/extension-vscode/src/features/sidebar-webview/ChatStateManager.ts` (import). Ledger: no mapped item. Verified: no record.
 - **chrome**: present. `apps/extension/src/features/cloud-bridge/freeTrialClient.ts`, reached by `apps/extension/src/side_panel.ts` (import). Ledger: no mapped item. Verified: no record.
 - **api**: present. `apps/web/lib/api-auth.ts`, reached by `apps/web/app/api/me/route.ts` (import). Ledger: no mapped item. Verified: no record.
 
