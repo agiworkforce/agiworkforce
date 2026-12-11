@@ -1063,6 +1063,53 @@
      ]
     }
    ]
+  },
+  "20-features/051-voice-agent-builder-and-telephony-extensions/F051-02-knowledge-sources-and-tools-for-a-voice-agent.md": {
+   "why": "refuseUnsafeUpload was deleted; the files and skills routes call refuseUnsafeWholeUpload on the result of scanUploadBytes (AUDIT-UPLOAD-REFUSE-UNSAFE-STALE-REFS-01)",
+   "hunks": [
+    {
+     "from": [
+      "| Unsafe upload (neighbour) | refuseUnsafeUpload blocks it on the files route. | apps/web/app/api/custom-agents/[id]/files/route.ts |"
+     ],
+     "to": [
+      "| Unsafe upload (neighbour) | refuseUnsafeWholeUpload blocks it on the files route. | apps/web/app/api/custom-agents/[id]/files/route.ts |"
+     ]
+    }
+   ]
+  },
+  "20-features/052-custom-assistant-builder/F052-06-knowledge-reference-files-and-connected-sources.md": {
+   "why": "refuseUnsafeUpload was deleted; the files and skills routes call refuseUnsafeWholeUpload on the result of scanUploadBytes (AUDIT-UPLOAD-REFUSE-UNSAFE-STALE-REFS-01)",
+   "hunks": [
+    {
+     "from": [
+      "- Files should be covered by the same upload safety scan as other uploads [inferred from refuseUnsafeUpload in files/route.ts:58]."
+     ],
+     "to": [
+      "- Files should be covered by the same upload safety scan as other uploads [inferred from scanUploadBytes and refuseUnsafeWholeUpload in files/route.ts:59-63]."
+     ]
+    },
+    {
+     "from": [
+      "| service | refuseUnsafeUpload | `apps/web/lib/security/upload-scan.ts` | Upload safety scan called by the files route. |"
+     ],
+     "to": [
+      "| service | refuseUnsafeWholeUpload | `apps/web/lib/security/upload-scan-whole.ts` | Whole-file upload safety check the files route runs on the result of `scanUploadBytes` (`upload-scan.ts`). |"
+     ]
+    }
+   ]
+  },
+  "20-features/053-skill-creation-and-management/F053-06-upload-import-and-export.md": {
+   "why": "refuseUnsafeUpload was deleted; the files and skills routes call refuseUnsafeWholeUpload on the result of scanUploadBytes (AUDIT-UPLOAD-REFUSE-UNSAFE-STALE-REFS-01)",
+   "hunks": [
+    {
+     "from": [
+      "| service | upload scan | `apps/web/lib/security/upload-scan.ts` | refuseUnsafeUpload before parsing (line 520). |"
+     ],
+     "to": [
+      "| service | upload scan | `apps/web/lib/security/upload-scan-whole.ts` | refuseUnsafeWholeUpload on the result of `scanUploadBytes` before parsing (`apps/web/app/api/skills/route.ts:103`). |"
+     ]
+    }
+   ]
   }
  }
 }
