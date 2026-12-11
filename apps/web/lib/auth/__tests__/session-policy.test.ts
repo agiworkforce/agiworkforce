@@ -1,8 +1,12 @@
 import { afterEach, describe, expect, it } from 'vitest';
 
+import { SESSION_HEARTBEAT_INTERVAL_MS } from '@agiworkforce/cloud-contracts/account-security';
+
 import {
   hasOutlivedAbsoluteLifetime,
   hasOutlivedIdleLifetime,
+  hasOutlivedPickedIdleLimit,
+  IDLE_ENFORCEMENT_GRACE_MS,
   isFiniteSessionTimestamp,
   sessionAbsoluteDeadline,
   sessionAbsoluteLifetimeMs,
@@ -152,5 +156,50 @@ describe('the one verdict both bounds are asked through', () => {
     const sources = Object.values(SESSION_LIFETIME_AUDIT_SOURCE);
     expect(new Set(sources).size).toBe(sources.length);
     for (const source of sources) expect(source).toMatch(/^[a-z_]+$/);
+  });
+});
+
+describe('the sign-out limit a person picked', () => {
+  const MINUTE_MS = 60 * 1000;
+
+  it('ends a session only after the whole limit and the grace for the record have passed', () => {
+    const limitMs = 15 * MINUTE_MS;
+    expect(hasOutlivedPickedIdleLimit(NOW - limitMs, 15, NOW)).toBe(false);
+    expect(hasOutlivedPickedIdleLimit(NOW - limitMs - IDLE_ENFORCEMENT_GRACE_MS, 15, NOW)).toBe(
+      false,
+    );
+    expect(hasOutlivedPickedIdleLimit(NOW - limitMs - IDLE_ENFORCEMENT_GRACE_MS - 1, 15, NOW)).toBe(
+      true,
+    );
+  });
+
+  it('never ends a person who is still inside the limit on the page, however stale the record', () => {
+    // The page signs out at the exact limit, and its heartbeat reaches the server at most one
+    // interval after the input it reports. A person answering the last-second warning therefore
+    // still finds the server record younger than the limit plus the grace.
+    const limitMs = 15 * MINUTE_MS;
+    const recordTrailsInputBy = SESSION_HEARTBEAT_INTERVAL_MS;
+    const lastActiveAt = NOW - limitMs - recordTrailsInputBy;
+
+    expect(hasOutlivedPickedIdleLimit(lastActiveAt, 15, NOW)).toBe(false);
+    expect(IDLE_ENFORCEMENT_GRACE_MS).toBeGreaterThan(recordTrailsInputBy);
+  });
+
+  it.each([0, -15, Number.NaN, Number.POSITIVE_INFINITY])(
+    'never ends a session when the limit is %s',
+    (limit) => {
+      expect(hasOutlivedPickedIdleLimit(0, limit, NOW)).toBe(false);
+    },
+  );
+
+  it.each(INVALID_TIMESTAMPS.map((value) => ({ value })))(
+    'does not end a session on unknown last activity $value',
+    ({ value }) => {
+      expect(hasOutlivedPickedIdleLimit(value as number, 15, NOW)).toBe(false);
+    },
+  );
+
+  it('does not end a session whose recorded activity is in the future', () => {
+    expect(hasOutlivedPickedIdleLimit(NOW + MINUTE_MS, 15, NOW)).toBe(false);
   });
 });

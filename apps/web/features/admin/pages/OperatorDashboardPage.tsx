@@ -25,6 +25,7 @@ import SupportTicketQueuePanel from '../components/SupportTicketQueuePanel';
 import UpgradeAccessPanel from '../components/UpgradeAccessPanel';
 import WaitlistPanel from '../components/WaitlistPanel';
 import AccountLookupPanel from '../components/AccountLookupPanel';
+import AdsPanel from '../components/AdsPanel';
 import FounderKpiRow from '../components/FounderKpiRow';
 import FlagMaintenancePanel from '../components/FlagMaintenancePanel';
 import FreeProgramPanel from '../components/FreeProgramPanel';
@@ -437,6 +438,7 @@ export function OperatorDashboardPage() {
       {tab === 'plans' ? <WaitlistPanel /> : null}
 
       {tab === 'features' ? <PlatformLeversPanel /> : null}
+      {tab === 'features' ? <AdsPanel /> : null}
       {tab === 'features' ? <FeatureFlagsPanel /> : null}
       {tab === 'features' ? <FlagMaintenancePanel /> : null}
 

@@ -40,6 +40,7 @@ export function selectableLanguageOrDefault(code: unknown): string {
 }
 
 export const NAMESPACES = [
+  'ads',
   'common',
   'chat',
   'settings',

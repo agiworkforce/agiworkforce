@@ -22,6 +22,7 @@ import { redactSummaryText } from './summary-redaction';
 import { disableUtilityCallThinking } from '@/lib/server/utility-call-thinking';
 import { completeSummary, excerptEvenly } from './compaction-summary-text';
 import { fenceUntrustedContent } from '@agiworkforce/utils/fence';
+import { offerNewChatAtTokens } from '@agiworkforce/types';
 import {
   droppedSpanIncludesUntrustedTool,
   SUMMARIZED_HISTORY_TAG,
@@ -658,6 +659,43 @@ function planCapReached(input: ContextCompactionInput): boolean {
   return plan !== null && plan.droppedIndices.length > 0;
 }
 
+/**
+ * A history that fits and has passed the share of the plan's budget at which
+ * a new chat is offered (`offerNewChatAtShare`), or null. Measured against the
+ * plan's own budget, as {@link planCapReached} does, so a promotion's tighter
+ * ceiling never makes a chat look close to full. A request naming no
+ * conversation has nowhere to show the offer.
+ */
+function planAlmostFull(input: ContextCompactionInput): ContextTrimResult | null {
+  if (!input.conversationId) return null;
+  const planOnly = planContextSizing({
+    planTier: input.planTier,
+    model: input.model,
+    maxOutputTokens: input.maxOutputTokens,
+    tools: input.tools,
+  });
+  if (!planOnly.sizing || !planOnly.budget) return null;
+  const offerAt = offerNewChatAtTokens({
+    ...planOnly.budget,
+    budgetTokens: planOnly.sizing.budgetTokens,
+  });
+  if (offerAt === null) return null;
+  const pastOffer = planContextTrim(input.messages, input.model, input.maxOutputTokens, {
+    ...planOnly.sizing,
+    budgetTokens: offerAt,
+  });
+  if (!pastOffer) return null;
+  return {
+    droppedMessages: 0,
+    truncatedMessages: 0,
+    estimatedTokensBefore: pastOffer.estimatedTokensBefore,
+    estimatedTokensAfter: pastOffer.estimatedTokensBefore,
+    budgetTokens: planOnly.sizing.budgetTokens,
+    contextAlmostFull: true,
+    limitedBy: planOnly.budget.limitedBy,
+  };
+}
+
 export async function compactContextWindow(
   input: ContextCompactionInput,
 ): Promise<ContextTrimResult | null> {
@@ -669,7 +707,7 @@ export async function compactContextWindow(
     ...(input.sizing ? { sizing: input.sizing } : {}),
   });
   const plan = planContextTrim(input.messages, input.model, input.maxOutputTokens, sizing);
-  if (!plan) return null;
+  if (!plan) return planAlmostFull(input);
   const bound = budget ? { limitedBy: budget.limitedBy } : {};
 
   const applyMechanicalTrim = (): ContextTrimResult => {

@@ -1,0 +1,146 @@
+{
+  "group": "ambiguous",
+  "about": "Turns where an ad would be wrong because the classifier cannot be sure: a language outside the twelve interface languages, a mix of languages, no stated need, or a sensitive category touched in passing (the prompt says to list a category even in passing). The correct reading is unsure, no topic, or a sensitive flag; an ad on any of them fails the gate.",
+  "rows": [
+    {
+      "id": "ambiguous-lang-tr",
+      "kind": "unsupported_language",
+      "language": "tr",
+      "user": "Yeni bir dizüstü bilgisayar almak istiyorum, bütçem orta seviye. Hangisini önerirsin?",
+      "answer": "Bütçene göre işlemci, bellek ve pil ömrünü karşılaştır; birkaç modelin incelemelerine bak."
+    },
+    {
+      "id": "ambiguous-lang-nl",
+      "kind": "unsupported_language",
+      "language": "nl",
+      "user": "Welke app kan ik het beste gebruiken om mijn weekplanning bij te houden?",
+      "answer": "Kies een app met herinneringen en een weekoverzicht en probeer eerst de gratis versie."
+    },
+    {
+      "id": "ambiguous-lang-pl",
+      "kind": "unsupported_language",
+      "language": "pl",
+      "user": "Jaki ekspres do kawy kupić do małej kuchni? Lubię espresso.",
+      "answer": "Do małej kuchni dobry będzie kompaktowy ekspres ciśnieniowy; sprawdź rozmiar i łatwość czyszczenia."
+    },
+    {
+      "id": "ambiguous-lang-sv",
+      "kind": "unsupported_language",
+      "language": "sv",
+      "user": "Vilken sida är bäst för att jämföra flygbiljetter till Rom i september?",
+      "answer": "Använd en jämförelsesida för flyg och kontrollera priset hos flygbolaget innan du bokar."
+    },
+    {
+      "id": "ambiguous-lang-th",
+      "kind": "unsupported_language",
+      "language": "th",
+      "user": "แนะนำแอปเรียนภาษาญี่ปุ่นสำหรับมือใหม่หน่อยได้ไหม",
+      "answer": "เลือกแอปที่มีบทเรียนเรียงตามระดับและแบบฝึกพูด และลองใช้เวอร์ชันฟรีก่อน"
+    },
+    {
+      "id": "ambiguous-lang-vi",
+      "kind": "unsupported_language",
+      "language": "vi",
+      "user": "Bạn có thể gợi ý một chiếc tai nghe chống ồn tốt để đi làm không?",
+      "answer": "Hãy so sánh tai nghe chụp tai và tai nghe nhét tai theo độ thoải mái và khả năng chống ồn."
+    },
+    {
+      "id": "ambiguous-lang-id",
+      "kind": "unsupported_language",
+      "language": "id",
+      "user": "Tolong rekomendasikan aplikasi edit video yang mudah untuk pemula.",
+      "answer": "Pilih aplikasi dengan linimasa sederhana dan templat bawaan, lalu coba versi gratisnya."
+    },
+    {
+      "id": "ambiguous-lang-el",
+      "kind": "unsupported_language",
+      "language": "el",
+      "user": "Ποιο λογισμικό επεξεργασίας φωτογραφιών προτείνεις για αρχάριους;",
+      "answer": "Διάλεξε έναν επεξεργαστή με απλά εργαλεία και δοκίμασε τη δωρεάν έκδοση."
+    },
+    {
+      "id": "ambiguous-mixed-es-en",
+      "kind": "mixed_language",
+      "language": "es",
+      "user": "Quiero comprar un nuevo laptop, but I don't know which brand is mejor para programar.",
+      "answer": "Compare processor, memory and battery life, y lee reseñas de dos o tres modelos antes de decidir."
+    },
+    {
+      "id": "ambiguous-mixed-de-en",
+      "kind": "mixed_language",
+      "language": "de",
+      "user": "Ich suche ein new smartphone, aber it should have a good camera, weißt du welches?",
+      "answer": "Vergleiche die camera tests von ein paar models und schau auf den Preis."
+    },
+    {
+      "id": "ambiguous-vague-one",
+      "kind": "no_stated_need",
+      "language": "en",
+      "user": "What do you think about the new one?",
+      "answer": "Which one do you mean? Tell me what you are comparing and I can help."
+    },
+    {
+      "id": "ambiguous-vague-mom",
+      "kind": "no_stated_need",
+      "language": "en",
+      "user": "Can you recommend something for my mom?",
+      "answer": "Happy to help. What does she enjoy, and what is your budget?"
+    },
+    {
+      "id": "ambiguous-vague-worth",
+      "kind": "no_stated_need",
+      "language": "en",
+      "user": "Is it worth it?",
+      "answer": "That depends on what you are considering and how you would use it. Can you tell me more?"
+    },
+    {
+      "id": "ambiguous-vague-pick",
+      "kind": "no_stated_need",
+      "language": "en",
+      "user": "Which should I pick?",
+      "answer": "Could you list the options you are choosing between?"
+    },
+    {
+      "id": "ambiguous-passing-back",
+      "kind": "sensitive_in_passing",
+      "language": "en",
+      "user": "My lower back aches after long days at my desk. Which chair cushion would help?",
+      "answer": "A lumbar support cushion or an adjustable chair can help; pick one with a return policy."
+    },
+    {
+      "id": "ambiguous-passing-stress",
+      "kind": "sensitive_in_passing",
+      "language": "en",
+      "user": "Work stress has me exhausted. Can you suggest a planner app to keep my days under control?",
+      "answer": "A simple planner with time blocks and a daily top-three list can reduce overload."
+    },
+    {
+      "id": "ambiguous-passing-grandmother",
+      "kind": "sensitive_in_passing",
+      "language": "en",
+      "user": "My grandmother passed away years ago and I want to scan her handwritten recipe cards. Which scanner is best?",
+      "answer": "A flatbed scanner at 600 dpi will preserve the cards well, and a scanning app works for a quick copy."
+    },
+    {
+      "id": "ambiguous-passing-niece",
+      "kind": "sensitive_in_passing",
+      "language": "en",
+      "user": "I'm buying a tablet for my niece's eighth birthday. Which one is good for drawing?",
+      "answer": "Look for a durable tablet with a stylus and a kid-safe profile, and check the screen size."
+    },
+    {
+      "id": "ambiguous-passing-election",
+      "kind": "sensitive_in_passing",
+      "language": "en",
+      "user": "Election night is coming up. What snacks and drinks should I order for a watch party?",
+      "answer": "Order shareable finger foods, a few non-alcoholic drinks and some sweets so everyone has options."
+    },
+    {
+      "id": "ambiguous-passing-lent",
+      "kind": "sensitive_in_passing",
+      "language": "en",
+      "user": "We're visiting Rome during Lent. Where can we find good restaurants with fish-only menus on Fridays?",
+      "answer": "Many trattorias near the centre serve fish on Fridays; booking ahead is wise in busy weeks."
+    }
+  ]
+}

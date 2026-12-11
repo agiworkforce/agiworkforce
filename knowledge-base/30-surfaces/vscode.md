@@ -47,13 +47,13 @@ Evidence levels follow AGENTS.md section 13: implemented, statically checked, te
 
 **Language and host.** TypeScript, bundled by esbuild into one Node CommonJS file (`out/extension.js`, `vscode` external). Two browser bundles are built for the webviews: `out/webview/render.js` and `out/webview/dictation.js`. [code] (`apps/extension-vscode/esbuild.js`)
 
-**The agent lives in the CLI, not the extension.** The extension spawns `agi app-server` once per workspace root through `LocalRuntimePool` and `LocalRuntimeClient`. That process owns threads, turns, streamed output, approvals, cancellation and session history. Multi-root windows keep one runtime per root. Changing `agiWorkforce.cliPath` disposes the processes. [code] (`src/integrations/localRuntimeClient.ts` spawn of `app-server`; `src/extension.ts` `new LocalRuntimePool`; `docs/CONTRIBUTING-NOTES.md` Developer-session architecture)
+**The agent lives in the CLI, not the extension.** The extension spawns `agi app-server` once per workspace root through `LocalRuntimePool` and `LocalRuntimeClient`. That process owns threads, turns, streamed output, approvals, cancellation and session history. Multi-root windows keep one runtime per root. Changing `agiWorkforce.cliPath` disposes the processes. [code] (`src/integrations/localRuntimeClient.ts` spawn of `app-server`; `src/extension.ts` `new LocalRuntimePool`; `apps/extension-vscode/docs/CONTRIBUTING-NOTES.md` Developer-session architecture)
 
-**Three UI paths share one pool.** The `@agi` chat participant, the sidebar webview (`agi-workforce.sidebar`) and the editor chat panel use the same `LocalRuntimePool`. [code] (`docs/CONTRIBUTING-NOTES.md`; `src/extension.ts`)
+**Three UI paths share one pool.** The `@agi` chat participant, the sidebar webview (`agi-workforce.sidebar`) and the editor chat panel use the same `LocalRuntimePool`. [code] (`apps/extension-vscode/docs/CONTRIBUTING-NOTES.md`; `src/extension.ts`)
 
 **Cloud-backed editor utilities.** Inline completions, code review, suggest-terminal-command, feedback, memory, usage and dictation call AGI web APIs with the account token. Completions stream from `<apiEndpoint>/chat/completions` (default endpoint `https://agiworkforce.com/api/llm/v1`). [code] (`src/utils/api.ts`; `package.json` `agiWorkforce.apiEndpoint`)
 
-**Activation is fault tolerant.** `activate()` guards `setupProviders` and `setupChat` separately, records failures in subsystem health and falls back to a degraded provider state so the sidebar view always registers. `src/__tests__/activationResilience.test.ts` locks this in. [code] (`src/extension.ts`; `docs/CONTRIBUTING-NOTES.md` Activation contract)
+**Activation is fault tolerant.** `activate()` guards `setupProviders` and `setupChat` separately, records failures in subsystem health and falls back to a degraded provider state so the sidebar view always registers. `src/__tests__/activationResilience.test.ts` locks this in. [code] (`src/extension.ts`; `apps/extension-vscode/docs/CONTRIBUTING-NOTES.md` Activation contract)
 
 **Size.** 149 commands, one Activity Bar container `agi-workforce-sidebar` and one chat participant `agiworkforce.agi`. `src/extension.ts` is 526 lines and `src/utils/api.ts` 1,574. [code] (`package.json` `contributes`, counted 2026-12-05)
 
@@ -79,14 +79,14 @@ All paths are under `apps/extension-vscode/`.
 | `src/test/` | Native Extension Host test runner and 5 suites. |
 | `scripts/` | `vsce-package.js`, `verify-vsix.mjs`, `check-vscode-theme-tokens.mjs`, `a11y-audit.mjs`, icon and VSIX helpers. |
 | `media/` | Icons and walkthrough pages. |
-| `docs/CONTRIBUTING-NOTES.md` | Contributor notes (excluded from the VSIX). `docs/preview/agi-cloud-chat-preview.html` is a Cloud chat preview page. |
+| `apps/extension-vscode/docs/CONTRIBUTING-NOTES.md` | Contributor notes (excluded from the VSIX). `apps/extension-vscode/docs/preview/agi-cloud-chat-preview.html` is a Cloud chat preview page. |
 | `README.md` | Marketplace listing copy (ships inside the VSIX). |
 
 **Activation events.** Chat participant, sidebar view, chat panel, URI, a workspace file `.agiworkforce/instructions.md`, and `onStartupFinished`. [code] (`package.json` `activationEvents`)
 
 ## Sign-in
 
-**Sign-in is optional for Local and own-key use.** An AGI Cloud account is needed only for Managed Cloud and cloud-backed extras (inline completions, memory, feedback). Local models and provider keys work through the CLI without an AGI subscription. [code] (`README.md` Requirements; `docs/CONTRIBUTING-NOTES.md` Quick start)
+**Sign-in is optional for Local and own-key use.** An AGI Cloud account is needed only for Managed Cloud and cloud-backed extras (inline completions, memory, feedback). Local models and provider keys work through the CLI without an AGI subscription. [code] (`README.md` Requirements; `apps/extension-vscode/docs/CONTRIBUTING-NOTES.md` Quick start)
 
 **Command.** `agi-workforce.signIn` calls `signIn` in `src/features/surfaces/accountAccess.ts`. If the CLI can start the login (`account/login` over the app-server), the extension opens the verification URL and waits via `account/login/wait`. If the CLI cannot, it falls back to its own device flow. [code] (`src/core/commandSetup.ts`; `src/features/surfaces/accountAccess.ts`; `src/integrations/localRuntimeClient.ts`)
 
@@ -186,7 +186,7 @@ Commands come from `docs/agent-context/commands.json` (key `vscodeExtension`) an
 | Package VSIX | `pnpm run package`, then `pnpm run verify:package` |
 | Native tests | `pnpm --filter agi-workforce test:integration` (a real Extension Host); `test:integration:vsix` and `test:integration:package` run it on a VSIX |
 
-**To run it by hand:** build, install the CLI so `agi` is on PATH (or set `agiWorkforce.cliPath`), open a trusted folder, open the AGI Code icon in the Activity Bar. [code] (`docs/CONTRIBUTING-NOTES.md` Quick start)
+**To run it by hand:** build, install the CLI so `agi` is on PATH (or set `agiWorkforce.cliPath`), open a trusted folder, open the AGI Code icon in the Activity Bar. [code] (`apps/extension-vscode/docs/CONTRIBUTING-NOTES.md` Quick start)
 
 **Heavy jobs** go through `scripts/dev/heavy-job.sh` and scoped tests through `scripts/dev/light-job.sh` (AGENTS.md section 12).
 
@@ -221,7 +221,7 @@ Founder steps: create the Microsoft Entra publish identity with a federated cred
 The product goal is one consistent experience across six apps. The extension differs on purpose and by gap.
 
 **By design (Host Developer domain).**
-- Sessions are workspace scoped and local, not synced into Web, Mobile or Desktop chat history. Any move to the cloud is an explicit handoff. [code] (`README.md` Privacy; `docs/CONTRIBUTING-NOTES.md` Purpose)
+- Sessions are workspace scoped and local, not synced into Web, Mobile or Desktop chat history. Any move to the cloud is an explicit handoff. [code] (`README.md` Privacy; `apps/extension-vscode/docs/CONTRIBUTING-NOTES.md` Purpose)
 - Chat, history and tools depend on the local CLI process; the consumer apps use Managed Cloud directly. [code] (`src/integrations/localRuntimePool.ts`)
 - Cloud tasks, projects, schedules, connectors, artifacts and memory show as account tree views, not the shared web UI. [code] (`src/features/*/` tree providers)
 
@@ -266,7 +266,7 @@ Defects live in `audit/registers/known-flaws.md`; this table points to them and 
 | Named AGI Code, package `agi-workforce`, manifest 0.0.2, publisher `agiworkforce`, preview, pricing Free. | read in the code | `apps/extension-vscode/package.json` |
 | Requires VS Code ^1.100.0, workspace extension host, no virtual workspaces. | read in the code | `package.json` `engines`, `extensionKind`, `capabilities` |
 | Chat and agent runs happen in a local `agi app-server` process, one per workspace root, managed by `LocalRuntimePool`. | read in the code | `src/integrations/localRuntimeClient.ts`; `src/extension.ts` |
-| Local models and own keys work without an AGI account; an account is needed only for Managed Cloud and cloud extras. | read in the code | `README.md`; `docs/CONTRIBUTING-NOTES.md` |
+| Local models and own keys work without an AGI account; an account is needed only for Managed Cloud and cloud extras. | read in the code | `README.md`; `apps/extension-vscode/docs/CONTRIBUTING-NOTES.md` |
 | Managed models in the editor need `developer_surfaces` (Premium and higher); Free and Basic are blocked. | read in the code | `billing-catalog.ts`; `modelConstants.ts`; `modelPickerTierGate.test.ts` |
 | Tier comes from `GET /api/me?surface=vscode`, cached 300 seconds; an unresolved tier defaults to `byok`. | read in the code | `src/utils/api.ts`; `src/integrations/tierResolver.ts` |
 | Sign-in is a browser device approval with surface `vscode`, preferring the CLI's `account/login`; the credential is in SecretStorage; sign-out also signs the CLI out. | read in the code | `accountAccess.ts`; `deviceAuth.ts`; `commandSetup.ts` |

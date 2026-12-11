@@ -10,6 +10,8 @@ import {
   liveFunctionBodies,
   singleSourceMapping,
   stringArrayConst,
+  switchArmBodies,
+  switchCaseArms,
 } from './lib/search-index-coverage.mjs';
 import { makeTempDir } from './lib/test-temp-dir.mjs';
 
@@ -253,4 +255,58 @@ test('reads the declared kinds, the column mapping and the cascades', () => {
     artifact: 'artifact_id',
   });
   assert.deepEqual(cascadingColumns(MIGRATION), ['conversation_id', 'artifact_id']);
+});
+
+const DECOY_SWITCH = `
+export function describeKind(kind) {
+  switch (kind) {
+    case 'artifact':
+      return 'select 1 where deleted_at is null';
+    case 'conversation':
+      return 'select 1 where deleted_at is null';
+  }
+}
+`;
+
+test('a later unrelated switch does not supply a loader arm its predicate (AUDIT-SEARCH-LOADER-SWITCH-REGION-CREDIT-01)', () => {
+  const result = run(
+    buildRoot({
+      loader:
+        LOADER.replace(
+          "'select title from web_artifacts where id = $1 and deleted_at is null'",
+          "'select title from web_artifacts where id = $1'",
+        ) + DECOY_SWITCH,
+    }),
+  );
+  assert.equal(result.code, 1, result.out);
+  assert.match(result.out, /reads a 'artifact' without a lifecycle predicate/);
+});
+
+test('a later unrelated switch does not supply a kind the loader cannot read', () => {
+  const result = run(
+    buildRoot({
+      loader: LOADER.replace(/\n    case 'artifact':[\s\S]*?\n    \}/, '') + DECOY_SWITCH,
+    }),
+  );
+  assert.equal(result.code, 1, result.out);
+  assert.match(result.out, /source loader is missing source kind: artifact/);
+});
+
+test('the loader passes with an unrelated switch after it when its own arms are whole', () => {
+  const result = run(buildRoot({ loader: LOADER + DECOY_SWITCH }));
+  assert.equal(result.code, 0, result.out);
+});
+
+test('a fall-through case reads the body of the clause it falls into', () => {
+  const loader = LOADER.replace(
+    "    case 'conversation': {",
+    "    case 'conversation':\n    case 'legacy_conversation': {",
+  );
+  assert.deepEqual(switchCaseArms(loader, 'switch (document.source_kind)'), [
+    'conversation',
+    'legacy_conversation',
+    'artifact',
+  ]);
+  const arms = switchArmBodies(loader, 'switch (document.source_kind)');
+  assert.match(arms.conversation, /web_conversations where id = \$1 and deleted_at is null/);
 });

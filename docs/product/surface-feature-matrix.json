@@ -2025,11 +2025,11 @@
             "unverified": 0
           },
           "verification": {
-            "records": 31,
+            "records": 32,
             "latest": {
               "outcome": "pass",
-              "testedOn": "2026-12-05",
-              "buildTested": "a2d2a2858c759a28fd97b055dcede2dc5e0d7dcc"
+              "testedOn": "2026-12-07",
+              "buildTested": "b550d953b823c2d27c0b0604a9bc783082d5b276"
             }
           }
         },
@@ -2250,6 +2250,120 @@
             "partial": 0,
             "missing": 0,
             "n/a": 5,
+            "unverified": 0
+          },
+          "verification": null
+        }
+      }
+    },
+    {
+      "id": "ads",
+      "label": "Sponsored cards",
+      "group": "core-consumer",
+      "featureId": null,
+      "ledgerItems": [
+        "S107.18",
+        "S107.19"
+      ],
+      "cells": {
+        "web": {
+          "state": "present",
+          "via": "import",
+          "entry": "apps/web/features/ads/SponsoredSlot.tsx",
+          "mount": "apps/web/features/chat/components/messages/MessageBubble.tsx",
+          "ledger": {
+            "items": 2,
+            "done": 0,
+            "partial": 0,
+            "missing": 0,
+            "n/a": 2,
+            "unverified": 0
+          },
+          "verification": {
+            "records": 2,
+            "latest": {
+              "outcome": "pass",
+              "testedOn": "2026-12-08",
+              "buildTested": "0144b613c76dfecd08bdda7652f70e881cc497cf"
+            }
+          }
+        },
+        "desktop": {
+          "state": "present",
+          "via": "import",
+          "entry": "apps/web/features/ads/SponsoredSlot.tsx",
+          "mount": "apps/web/features/chat/components/messages/MessageBubble.tsx",
+          "ledger": {
+            "items": 2,
+            "done": 0,
+            "partial": 0,
+            "missing": 0,
+            "n/a": 2,
+            "unverified": 0
+          },
+          "verification": null
+        },
+        "mobile": {
+          "state": "absent",
+          "why": "Nothing under apps/mobile requests or renders a sponsored card, and ADS_SURFACES in packages/contracts/cloud-contracts/src/ads.ts allows only web and desktop, so the phone app never shows ads in this pilot.",
+          "ledger": {
+            "items": 2,
+            "done": 0,
+            "partial": 0,
+            "missing": 0,
+            "n/a": 2,
+            "unverified": 0
+          },
+          "verification": null
+        },
+        "cli": {
+          "state": "absent",
+          "why": "Nothing under apps/cli/src requests or prints a sponsored card, and ADS_SURFACES in packages/contracts/cloud-contracts/src/ads.ts allows only web and desktop, so the CLI never shows ads in this pilot.",
+          "ledger": {
+            "items": 2,
+            "done": 0,
+            "partial": 0,
+            "missing": 0,
+            "n/a": 2,
+            "unverified": 0
+          },
+          "verification": null
+        },
+        "vscode": {
+          "state": "absent",
+          "why": "Nothing under apps/extension-vscode/src requests or renders a sponsored card, and ADS_SURFACES in packages/contracts/cloud-contracts/src/ads.ts allows only web and desktop, so the editor extension never shows ads in this pilot.",
+          "ledger": {
+            "items": 2,
+            "done": 0,
+            "partial": 0,
+            "missing": 0,
+            "n/a": 2,
+            "unverified": 0
+          },
+          "verification": null
+        },
+        "chrome": {
+          "state": "absent",
+          "why": "Nothing under apps/extension/src requests or renders a sponsored card, and ADS_SURFACES in packages/contracts/cloud-contracts/src/ads.ts allows only web and desktop, so the browser extension never shows ads in this pilot.",
+          "ledger": {
+            "items": 2,
+            "done": 0,
+            "partial": 0,
+            "missing": 0,
+            "n/a": 2,
+            "unverified": 0
+          },
+          "verification": null
+        },
+        "api": {
+          "state": "absent",
+          "why": "The routes under apps/web/app/api/ads (decision, events, controls) and apps/web/app/api/admin/ads are the web client's and the operator console's own endpoints, and no chat or developer API response carries a card. ADS_SURFACES in packages/contracts/cloud-contracts/src/ads.ts allows only web and desktop, so API callers never receive ads in this pilot.",
+          "ledger": {
+            "items": 2,
+            "done": 0,
+            "partial": 0,
+            "missing": 0,
+            "n/a": 2,
             "unverified": 0
           },
           "verification": null
@@ -3911,8 +4025,10 @@
           "verification": null
         },
         "mobile": {
-          "state": "absent",
-          "why": "The capability table records canUsePlugins false for mobile and nothing under apps/mobile installs a plugin.",
+          "state": "present",
+          "via": "route",
+          "entry": "apps/mobile/app/(app)/plugins/index.tsx",
+          "mount": "apps/mobile/app/(app)/_layout.tsx",
           "ledger": {
             "items": 40,
             "done": 2,

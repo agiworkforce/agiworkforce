@@ -31,7 +31,7 @@ export const MODEL_ID_OWNER_PATHS = Object.freeze([
   CURATION_PATH,
   SYNCED_PATH,
   // Mechanically synced from OpenRouter's own models endpoint by
-  // scripts/sync-openrouter-catalog.mjs; merged additively into curation.models
+  // packages/ai/model-registry/scripts/sync-openrouter-catalog.mjs; merged additively into curation.models
   // by mergeOpenRouterSyncedCatalog at read time, so it is a model-id owner the
   // same way the two files above are.
   OPENROUTER_SYNCED_PATH,

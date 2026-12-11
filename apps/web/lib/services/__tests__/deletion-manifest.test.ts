@@ -23,6 +23,7 @@ import {
 } from '@/lib/server/security-log-retention';
 
 import {
+  AD_USER_DATA_RETENTION_DAYS,
   RETENTION_MATRIX,
   SIGNALING_SESSION_MAXIMUM_AGE_DAYS,
   accountErasureProgress,
@@ -164,6 +165,40 @@ describe('retention windows are read from the schedules that own them', () => {
       ),
     );
     expect(windows.size).toBeGreaterThan(1);
+  });
+});
+
+describe('the ads pilot stores', () => {
+  it('ages the three event tables out after 30 days and erases all four with the account', () => {
+    expect(AD_USER_DATA_RETENTION_DAYS).toBe(30);
+    for (const store of ['ad_turn_facts', 'ad_decisions', 'ad_events']) {
+      expect(entry(store)).toMatchObject({
+        kind: 'table',
+        erasedWithSubject: true,
+        erasedWithTenant: false,
+        maximumAgeDays: AD_USER_DATA_RETENTION_DAYS,
+      });
+      expect(entry(store).deletionPath).toContain('lib/server/account-erasure.ts');
+      expect(entry(store).deletionPath).toContain('lib/ads');
+      expect(entry(store).deletionPath).not.toContain('financial-record-retention');
+    }
+    expect(entry('ad_preferences')).toMatchObject({
+      erasedWithSubject: true,
+      maximumAgeDays: null,
+    });
+  });
+
+  it('classes the records as telemetry and operational state, never as what the person wrote', () => {
+    expect(entry('ad_decisions').dataClass).toBe('telemetry');
+    expect(entry('ad_events').dataClass).toBe('telemetry');
+    expect(entry('ad_turn_facts').dataClass).toBe('operational_record');
+    expect(entry('ad_preferences').dataClass).toBe('operational_record');
+  });
+
+  it('lists no table that holds no user data', () => {
+    const stores = new Set(RETENTION_MATRIX.map((candidate) => candidate.store));
+    expect(stores.has('ad_house_creatives')).toBe(false);
+    expect(stores.has('ad_metrics_daily')).toBe(false);
   });
 });
 

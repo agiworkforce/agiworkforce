@@ -22,10 +22,6 @@
       "reason": "next/font attaches this to <body> at runtime, which no stylesheet can declare"
     },
     {
-      "key": "--x",
-      "reason": "a placeholder in a worked example inside a comment block, not a live declaration"
-    },
-    {
       "key": "--shiki-light",
       "reason": "Shiki writes this onto each highlighted token as an inline style"
     },

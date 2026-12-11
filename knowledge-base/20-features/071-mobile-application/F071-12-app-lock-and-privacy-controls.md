@@ -37,7 +37,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 ## 1. Purpose and user value
 
-**What it does.** Locks the whole app behind the device unlock, covers the screen whenever the app is not in front (when App Lock is on), and lets the person review OS permissions (apps/mobile/src/features/auth/hooks/useBiometricGate.ts; apps/mobile/app/_layout.tsx:1082-1084, 1118-1124; apps/mobile/src/features/settings/permissions/registry.ts).
+**What it does.** Locks the whole app behind the device unlock, covers the screen whenever the app is not in front (when App Lock is on), and lets the person review OS permissions (apps/mobile/src/features/auth/hooks/useBiometricGate.ts; apps/mobile/app/_layout.tsx:1081-1092, 1127-1133; apps/mobile/src/features/settings/permissions/registry.ts).
 
 **Why it exists.** The brief requires biometric app lock, a privacy cover on app switch and OS permission management (doc: knowledge-base/data/area-briefs/071-mobile-application.md S71.32).
 
@@ -105,7 +105,7 @@ From reading the code. Not a test result.
 - A 1.5 second grace stops a prompt loop while the system unlock sheet is on screen (useBiometricGate.ts:15-19, 133-141).
 - A failed or errored check keeps the app locked (useBiometricGate.ts:93-96).
 - Without enrolled biometrics, authentication still runs with the device passcode fallback (useBiometricGate.ts:61-75).
-- The overlay is drawn in the root layout above the navigator, without unmounting it (apps/mobile/app/_layout.tsx:1118-1124).
+- The overlay is drawn in the root layout above the navigator, without unmounting it (apps/mobile/app/_layout.tsx:1127-1133).
 - Reset reads the device lock level when tapped (apps/mobile/app/_layout.tsx:660-677).
 - With a device lock set, or an unreadable level, reset erases Local data, then clears the flag and restarts the app (apps/mobile/app/_layout.tsx:617-658).
 - With no device lock, reset signs out and clears the flag, keeping Local chats (apps/mobile/app/_layout.tsx:594-615).
@@ -146,7 +146,7 @@ From reading the code. Not a test result.
 
 **Inferred requirements** (not stated anywhere; reasoned from the code or from competitor parity)
 
-- App Lock works in Local mode too because the gate lives in the root layout and uses no account [inferred from apps/mobile/app/_layout.tsx:1082-1084, 1118-1124].
+- App Lock works in Local mode too because the gate lives in the root layout and uses no account [inferred from apps/mobile/app/_layout.tsx:1081-1092, 1127-1133].
 
 **Proposed improvements** (suggestions, not requirements)
 
@@ -162,7 +162,7 @@ From reading the code. Not a test result.
 | component | AppLockOverlay | `apps/mobile/src/features/auth/components/AppLockOverlay.tsx` | Locked screen and cover. |
 | component | AppLockOffer | `apps/mobile/src/features/auth/components/AppLockOffer.tsx` | One-time offer. |
 | service | appLockWording | `apps/mobile/src/features/auth/services/appLockWording.ts` | Platform wording. |
-| screen | Root layout | `apps/mobile/app/_layout.tsx` | Mounts gate, overlay and reset action (lines 594-677, 1082-1084, 1118-1124). |
+| screen | Root layout | `apps/mobile/app/_layout.tsx` | Mounts gate, overlay and reset action (lines 594-677, 1081-1092, 1127-1133). |
 | screen | Safety & Security | `apps/mobile/src/features/settings/safety-security/index.tsx` | App Lock, Permissions and content filter rows. |
 | screen | Permissions list | `apps/mobile/src/features/settings/permissions/index.tsx` | Permission rows. |
 | screen | Permission detail | `apps/mobile/src/features/settings/permissions/Detail.tsx` | OS status and open system settings. |
@@ -181,7 +181,7 @@ From reading the code. Not a test result.
 | Person flips App Lock; the app checks the enrolled security level and runs the device prompt. | device | apps/mobile/src/features/settings/safety-security/index.tsx:37-72 |
 | The flag is written to secure storage (this device only, when unlocked). | device | apps/mobile/lib/biometricFlagStore.ts (setEnabled) |
 | App state changes drive cover and lock; returning triggers authenticateAsync. | device | apps/mobile/src/features/auth/hooks/useBiometricGate.ts:119-165 |
-| App initialisation waits for unlock. | device | apps/mobile/app/_layout.tsx:708-712 |
+| App initialisation waits for unlock. | device | apps/mobile/app/_layout.tsx:717-721 |
 | Reset erases Local data (device lock set) or keeps it (no device lock), signs out and clears the flag. | device and our servers | apps/mobile/app/_layout.tsx:594-677 (sign-out contact with the server not traced) |
 
 **Data**

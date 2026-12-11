@@ -132,3 +132,54 @@ test('the repository passes its own baseline', () => {
   assert.ok(sites.length > 0);
   assert.deepEqual(auditAssembly(sites, baseline).problems, []);
 });
+
+test('an unused or commented resolver import resolves nothing (AUDIT-PROMPT-LAYER-RESOLVER-TEXT-CREDIT-01)', () => {
+  const unused = `import { orderInstructionBlocks } from '@/lib/prompts/instruction-precedence';\n${UNRESOLVED}`;
+  assert.equal(resolvesLayers(unused), false);
+
+  const commented = `// import { orderInstructionBlocks } from '@/lib/prompts/instruction-precedence';\n${UNRESOLVED}\n// orderInstructionBlocks(blocks);`;
+  assert.equal(resolvesLayers(commented), false);
+
+  const typeOnly = RESOLVED.replace('import {', 'import type {');
+  assert.equal(resolvesLayers(typeOnly), false);
+
+  const named = `import { PROMPT_IDS } from '@agiworkforce/context';\nconst orderInstructionBlocks = (b) => b;\n${RESOLVED.split('\n').slice(2).join('\n')}`;
+  assert.equal(resolvesLayers(named), false);
+
+  const inString = `import { orderInstructionBlocks } from '@/lib/prompts/instruction-precedence';\nconst note = 'orderInstructionBlocks(blocks)';\n${UNRESOLVED}`;
+  assert.equal(resolvesLayers(inString), false);
+
+  const root = tree({ 'apps/web/lib/a.ts': unused, 'apps/web/lib/b.ts': commented });
+  assert.deepEqual(assemblySites(root), [
+    { file: 'apps/web/lib/a.ts', resolved: false },
+    { file: 'apps/web/lib/b.ts', resolved: false },
+  ]);
+  const verdict = auditAssembly(assemblySites(root), { unresolved: {} });
+  assert.equal(verdict.passed, false);
+  assert.equal(verdict.problems.length, 2);
+});
+
+test('a called resolver import resolves, under an alias or a namespace too', () => {
+  assert.equal(resolvesLayers(RESOLVED), true);
+  assert.equal(
+    resolvesLayers(
+      RESOLVED.replace(
+        'import { orderInstructionBlocks }',
+        'import { orderInstructionBlocks as order }',
+      ).replace(
+        'const ordered = orderInstructionBlocks(blocks);',
+        'const ordered = order(blocks);',
+      ),
+    ),
+    true,
+  );
+  assert.equal(
+    resolvesLayers(
+      RESOLVED.replace('import { orderInstructionBlocks }', 'import * as precedence').replace(
+        'const ordered = orderInstructionBlocks(blocks);',
+        'const ordered = precedence.orderInstructionBlocks(blocks);',
+      ),
+    ),
+    true,
+  );
+});

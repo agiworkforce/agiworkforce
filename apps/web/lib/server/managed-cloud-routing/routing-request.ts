@@ -32,6 +32,8 @@ export const MANAGED_CLOUD_RUNTIME_PROFILE_ID = 'web/cloud-chat';
 export interface RouteUsageEstimate {
   budgetRemainingCents?: number;
   estimatedInputTokens?: number;
+  /** The plan's per-model chat budgets, on a plan that refuses a full chat (`planRoutingInputBudgets`). */
+  inputBudgetTokensByModel?: Readonly<Record<string, number>> | null;
   estimatedOutputTokens?: number;
   taskFamily?: TaskFamily | null;
 }
@@ -103,6 +105,9 @@ export function buildManagedCloudRoutingRequest(
       : {}),
     ...(usage?.estimatedInputTokens !== undefined
       ? { estimatedInputTokens: usage.estimatedInputTokens }
+      : {}),
+    ...(usage?.inputBudgetTokensByModel
+      ? { inputBudgetTokensByModel: usage.inputBudgetTokensByModel }
       : {}),
     ...(usage?.estimatedOutputTokens !== undefined
       ? { estimatedOutputTokens: usage.estimatedOutputTokens }

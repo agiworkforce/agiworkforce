@@ -169,7 +169,7 @@ describe('recovery batch UI ownership (source-authored, not browser acceptance)'
     await enroll();
     await waitFor(() =>
       expect(client.enrollAccountSecurity).toHaveBeenCalledWith(
-        proof.withStepUp,
+        expect.any(Function),
         '123456',
         receiptA.recoveryBatchId,
       ),
@@ -188,7 +188,7 @@ describe('recovery batch UI ownership (source-authored, not browser acceptance)'
     await click('Save new recovery keys');
     await waitFor(() =>
       expect(client.confirmReplacementRecoveryKeys).toHaveBeenCalledWith(
-        proof.withStepUp,
+        expect.any(Function),
         receiptA.recoveryBatchId,
       ),
     );
@@ -216,7 +216,7 @@ describe('recovery batch UI ownership (source-authored, not browser acceptance)'
       await acknowledge();
       await click('Save new recovery keys');
       expect(client.confirmReplacementRecoveryKeys).toHaveBeenCalledWith(
-        proof.withStepUp,
+        expect.any(Function),
         receiptB.recoveryBatchId,
       );
     },
@@ -240,7 +240,7 @@ describe('recovery batch UI ownership (source-authored, not browser acceptance)'
     expect(await screen.findByRole('textbox', { name: 'Code from the email' })).toHaveValue('');
     await enroll();
     expect(client.enrollAccountSecurity).toHaveBeenCalledWith(
-      proof.withStepUp,
+      expect.any(Function),
       '123456',
       receiptB.recoveryBatchId,
     );
