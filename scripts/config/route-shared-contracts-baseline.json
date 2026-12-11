@@ -1,10 +1,11 @@
 {
-  "why": "Client-called routes that predate the shared-contract rule of 2026-09-28. Each leaves this list when it imports its body contract from a shared contract package; the list only shrinks.",
+  "why": "Client-called routes that predate the shared-contract rule of 2026-09-28. Each leaves this list when it imports its body contract from a shared contract package; the list only shrinks. Two read-only console routes (admin/audit-coverage, admin/cost-operations) joined it on 2026-12-08 when the staff console panels began calling them: they take a query string and return a server-shaped report no second client parses, so they have no body contract to share yet.",
   "routes": [
+    "admin/audit-coverage",
     "admin/background-jobs",
-    "admin/billing-refunds",
     "admin/content-reports",
     "admin/copyright-notices",
+    "admin/cost-operations",
     "admin/directory-sync",
     "admin/directory-sync/groups",
     "admin/directory-sync/tokens",

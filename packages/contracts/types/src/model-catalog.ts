@@ -1571,6 +1571,56 @@ export function getRetiredModelMetadataById(
 }
 
 /**
+ * The live model a retired one hands over to. A successor may itself have
+ * been retired since, so this follows `replacedBy` through retirement records
+ * until it reaches a model the live catalogue still has; null when the chain
+ * ends, loops or names nothing.
+ */
+export function resolveRetiredModelSuccessor(modelId: string | null | undefined): string | null {
+  const seen = new Set<string>();
+  let current = getRetiredModelMetadataById(modelId)?.replacedBy ?? null;
+  while (current && !seen.has(current)) {
+    if (getModelMetadataById(current)) return current;
+    seen.add(current);
+    current = getRetiredModelMetadataById(current)?.replacedBy ?? null;
+  }
+  return null;
+}
+
+export interface RetiredModelNotice {
+  retiredName: string;
+  /** The live successor, only when the caller can offer it to this person. */
+  successorId: string | null;
+  successorName: string | null;
+  /** One line for the chat that used the retired model. */
+  text: string;
+}
+
+/**
+ * What every surface tells a chat whose saved model was retired: one sentence
+ * naming the model and, when the person can use it, its successor. `canOffer`
+ * is the surface's own test of whether this person may pick a model (their
+ * plan, the surface's model list); without it no successor is named.
+ */
+export function describeRetiredModel(
+  modelId: string | null | undefined,
+  canOffer?: (modelId: string) => boolean,
+): RetiredModelNotice | null {
+  const retired = getRetiredModelMetadataById(modelId);
+  if (!retired) return null;
+  const candidate = resolveRetiredModelSuccessor(modelId);
+  const successorId = candidate && canOffer?.(candidate) ? candidate : null;
+  const successorName = successorId ? (getModelMetadataById(successorId)?.name ?? null) : null;
+  const lead = `${retired.name}, which this chat used, has been retired.`;
+  return {
+    retiredName: retired.name,
+    successorId: successorName ? successorId : null,
+    successorName,
+    text: successorName ? `${lead} Its successor is ${successorName}.` : lead,
+  };
+}
+
+/**
  * The name to show for a model id on a stored row: the live catalogue first,
  * the retirement record next, and the raw id only when neither knows it.
  */

@@ -8147,7 +8147,7 @@
       "doc": "models-and-reasoning",
       "section": "A model that was retired",
       "kind": "prose",
-      "sentence": "If a conversation was saved with a model that no longer exists, the chat says so in place: that model is no longer available, new messages will use the named replacement, and you can pick a different one.",
+      "sentence": "If a conversation was saved with a model that has been retired, the chat says so in place, new messages use Auto, and the notice names the successor and offers to switch to it only when your plan can use it.",
       "implementation": [
         "apps/web/features/chat/components/UnavailableModelNotice.tsx",
         "apps/web/shared/stores/model-store.ts#describeModelSubstitution"
@@ -8156,12 +8156,12 @@
         {
           "kind": "copy",
           "file": "apps/web/features/chat/components/UnavailableModelNotice.tsx",
-          "text": "is no longer available"
+          "text": "Use {successorName}"
         },
         {
           "kind": "copy",
-          "file": "apps/web/features/chat/components/UnavailableModelNotice.tsx",
-          "text": "so new messages will use {substitution.resolvedLabel}"
+          "file": "packages/contracts/types/src/model-catalog.ts",
+          "text": "which this chat used, has been retired."
         },
         {
           "kind": "test",

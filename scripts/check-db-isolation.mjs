@@ -613,13 +613,16 @@ const ALLOWLIST = [
       'resolveOperatorQuery',
       'readPendingRequest',
       'issueOperatorRefund',
+      'resolveOperatorRefundExposure',
       'lockRefundRequest',
     ],
     reason:
       'the operator refund console and the automatic refund decision. listPendingRefundRequests ' +
       'and resolveOperatorQuery serve api/admin/billing-refunds, which reads across accounts by ' +
       'design; readPendingRequest reads the request the operator named, and issueOperatorRefund ' +
-      'the account a Stripe charge belongs to; recordRefundDecision writes the decision to the ' +
+      'the account a Stripe charge belongs to; resolveOperatorRefundExposure reads that same owner, ' +
+      'by the charge customer reference, and the request the operator named, so a staff refund ' +
+      'limit knows whom the money goes to; recordRefundDecision writes the decision to the ' +
       'one request id that was just resolved, and lockRefundRequest takes the row lock on that ' +
       'same id before the decision is settled: the automatic path passes the row it just filed ' +
       'for the caller, the operator paths the request named on the requirePlatformAdmin ' +
@@ -1089,6 +1092,15 @@ const ALLOWLIST = [
       'counted, never listed.',
   },
   {
+    match: /lib\/server\/staff-limits\.ts$/,
+    tables: ['staff_limits', 'staff_limit_usage'],
+    reason:
+      'staff_limits is the single platform-wide limits row (id is always true), written only by a ' +
+      'platform admin (updateStaffLimits refuses any staff actor). staff_limit_usage is keyed by ' +
+      'the acting staff member, who checkLimit receives from requireStaffCapability, and counts ' +
+      "that actor's own per-day usage; neither is a customer's data.",
+  },
+  {
     match: /lib\/services\/product-update-notification-service\.ts$/,
     tables: ['background_jobs'],
     functions: ['listAnnounceableReleases'],
@@ -1147,6 +1159,29 @@ const ALLOWLIST = [
       'summed cents per plan, never a user id. The credit_transactions read passes the owner ' +
       'check today only because it joins subscriptions on user_id, which is a join, not a ' +
       'scope, so it is declared here rather than left to that accident',
+  },
+  {
+    match: /features\/admin\/services\/usage-breakdown\.ts$/,
+    tables: ['subscriptions', 'profiles'],
+    reason:
+      'only imported by features/admin/services/overview-stats.ts, which app/api/admin/overview ' +
+      'reaches after requireStaffCapability(overview.view) and narrows to the statistics the ' +
+      "viewer's role holds. Every statement is a deliberately platform-wide aggregate: distinct " +
+      'accounts and request counts by plan, model, provider and surface, the free and paid split ' +
+      'of all accounts, and retention by plan over one signup day. Scoping any of them to one ' +
+      'owner would report the viewer their own usage instead of the product. The subscriptions ' +
+      'and profiles reads only assign each account to a plan or a cohort for counting; the ' +
+      'response carries counts and rates, never a user id',
+  },
+  {
+    match: /features\/admin\/services\/broken-rollup\.ts$/,
+    tables: ['feedback', 'support_tickets'],
+    reason:
+      'only imported by features/admin/services/overview-stats.ts, behind the same ' +
+      'requireStaffCapability(overview.view) gate and capability narrowing. The two statements ' +
+      'count unread feedback and unresolved support tickets across every account, which is the ' +
+      'size of the support queue; the response carries two numbers and no row, no subject and ' +
+      'no message',
   },
   {
     match: /features\/admin\/services\/service-health-metrics\.ts$/,
@@ -1503,14 +1538,45 @@ const ALLOWLIST = [
   {
     match: /lib\/server\/audit-last-change\.ts$/,
     tables: ['security_audit_logs'],
-    functions: ['readLastAuditedChanges', 'readRecentAuditedChanges'],
+    functions: [
+      'readLastAuditedChanges',
+      'readRecentAuditedChanges',
+      'readNewestAuditRecord',
+      'readLastAuditedChangesByChangedKey',
+    ],
     reason:
       "the operator console's `last changed by` lines for platform resources (feature flags, mandatory " +
       'restrictions, the free program). The rows are operator audit records about platform resources, ' +
       'selected by an event-type constant the caller supplies from code and never from a request, and ' +
       '`user_id` is the operator who made the change. Every caller sits behind requirePlatformAdmin: ' +
       'api/admin/feature-flags/kill-switches, api/admin/feature-flags/mandatory-restrictions, ' +
-      'api/admin/platform-levers and api/admin/free-program',
+      'api/admin/platform-levers and api/admin/free-program. readNewestAuditRecord reads the one ' +
+      'staff-limits change a CEO-only rollback restores from, by event type and resource constants, ' +
+      'and the caller checks the actor and the record shape before using it. ' +
+      'readLastAuditedChangesByChangedKey reads the newest staff-limits record that changed each ' +
+      'named limit, by event type and resource constants, for the CEO-only limits in the settings registry',
+  },
+  {
+    match: /lib\/server\/settings-registry\.ts$/,
+    tables: ['platform_settings', 'security_audit_logs'],
+    reason:
+      'platform_settings is the registry of platform-wide operator overrides, one row per setting ' +
+      "key, never a customer's data and not keyed by any account. Every reader is a server consumer " +
+      'of a setting, or the settings routes, which sit behind requireStaffCapability(settings.view) ' +
+      'and then the setting definition, which names who may read and change each key. The audit ' +
+      'read selects the newest record per setting key by event type and resource type constants, ' +
+      'for the operator console only, and the rollback it feeds is checked for source, actor role ' +
+      'and shape before it is used.',
+  },
+  {
+    match: /lib\/server\/managed-cloud-routing\/route-override-admin\.ts$/,
+    tables: ['security_audit_logs'],
+    functions: ['readLatestProposals'],
+    reason:
+      "the routing control's open proposals: the newest `routing_route_proposed` operator record for each " +
+      'route flag key the caller lists, selected by the event type and action constants and by flag keys ' +
+      'the service derives from the compiled routes, never from a request. `user_id` is the staff member ' +
+      'who proposed. Reached only from api/admin/routing, behind requireStaffCapability(model_routing.read)',
   },
   {
     match: /features\/admin\/services\/operator-upgrade-access\.ts$/,
@@ -1521,6 +1587,16 @@ const ALLOWLIST = [
       'record, selected by the `feature_flag_changed` event type and the flag key, where `user_id` is the ' +
       'operator who changed it. Reached only from api/admin/upgrade-access, which calls ' +
       'requirePlatformAdmin before it',
+  },
+  {
+    match: /features\/admin\/services\/usage-promotions-switch\.ts$/,
+    tables: ['security_audit_logs'],
+    functions: ['readUsagePromotionsSwitch'],
+    reason:
+      "the last change of the usage-promotions switch for the operator console: one platform flag's audit " +
+      'record, selected by the `feature_flag_changed` event type and the flag key, where `user_id` is the ' +
+      'operator who changed it. Reached only from api/admin/usage-promotions, which calls ' +
+      "requireStaffCapability('plans.read') before it",
   },
   {
     match: /lib\/server\/desktop-sign-in\.ts$/,

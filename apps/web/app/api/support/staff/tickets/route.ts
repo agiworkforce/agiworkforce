@@ -2,7 +2,8 @@ import 'server-only';
 
 import { NextResponse, type NextRequest } from 'next/server';
 
-import { requirePlatformAdmin } from '@/lib/auth-guards';
+import { actorRoleOf, guardFirst } from '@/app/api/admin/staff-actor';
+import { requireStaffCapability } from '@/lib/auth-guards';
 import { withErrorHandler } from '@/lib/error-handler';
 import { createError } from '@/lib/errors';
 import { withRateLimit } from '@/lib/rate-limit';
@@ -14,7 +15,8 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 async function handleList(request: NextRequest) {
-  const { userId } = await requirePlatformAdmin(request);
+  const auth = await guardFirst(request, () => requireStaffCapability(request, 'tickets.manage'));
+  const { userId } = auth;
 
   const limited = await withRateLimit(request, 'admin-operator', `user:${userId}`);
   if (limited) return limited;
@@ -37,6 +39,7 @@ async function handleList(request: NextRequest) {
       resourceId: 'queue',
       count: page.tickets.length,
       status: 'listed',
+      actorRole: actorRoleOf(auth),
     },
   });
 

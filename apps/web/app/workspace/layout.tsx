@@ -11,6 +11,7 @@ import { WorkspaceConsoleShell } from '@/features/workspace-console/components/W
 import { getRequestIdentity } from '@/lib/server/identity';
 import { sessionExpiredRedirect } from '@/lib/server/session-expired';
 import ProductRuntimeProviders from '../ProductRuntimeProviders';
+import { refusedAccountScreen } from '@/features/auth/RefusedAccountScreen';
 
 export const dynamic = 'force-dynamic';
 
@@ -21,6 +22,9 @@ export default async function WorkspaceConsoleLayout({ children }: { children: R
   if (!userId) {
     redirect(sessionExpiredRedirect('/workspace'));
   }
+
+  const refused = await refusedAccountScreen(userId);
+  if (refused) return refused;
 
   await requireCurrentTermsAcceptance(userId, '/workspace');
 

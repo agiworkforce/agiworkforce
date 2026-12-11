@@ -386,6 +386,19 @@ export interface AutoRoutingRequest {
   preferredRouteId?: string | null;
   requiredRouteId?: string | null;
   /**
+   * The route an operator has chosen to serve a model, by canonical model key,
+   * set at runtime from the founder console (D-2026-12-08-09).
+   *
+   * Reordering, never admission or substitution: the named route must already
+   * be an admitted route of that model, and it ranks after health and
+   * credential availability, so an unhealthy or uncredentialed operator route
+   * still sinks below a working one. It ranks before observed penalty and cost,
+   * and it wins over cache affinity. Absent or empty, ranking is unchanged,
+   * which keeps the TS/Rust conformance fixture byte-identical; it is live
+   * configuration the Rust resolver has no store for, like `preferredRouteId`.
+   */
+  operatorRouteOrder?: Readonly<Record<string, string>> | null;
+  /**
    * Live health for the candidate routes, when the caller has a snapshot.
    *
    * Same layering as Free Auto: routing stays pure, and the surface that owns
@@ -579,6 +592,20 @@ export interface UnavailableAutoRoute {
   effectiveProfile: RoutingProfile | null;
   taskType: RoutingTaskType;
   reasons: string[];
+  /**
+   * On `no_eligible_route`, one entry per model the walk refused, so a surface
+   * can say what actually stopped the request instead of reading the reasons.
+   */
+  refusals?: AutoModelRefusal[];
+}
+
+/** Why Auto could not use one model, in terms a person can be told. */
+export interface AutoModelRefusal {
+  modelKey: string;
+  /** Capabilities the request needs that the model lacks, intrinsically or on every route. */
+  missingCapabilities: string[];
+  /** Every route the model has in this trust mode was refused by the workspace's own policy. */
+  refusedByWorkspacePolicy: boolean;
 }
 
 export type AutoRouteDecision = SelectedAutoRoute | UnavailableAutoRoute;
@@ -598,6 +625,8 @@ interface EligibilityResult {
   /** Every admissible route of the chosen model, best first. */
   rankedRoutes: readonly RankedRoute[];
   reasons: string[];
+  /** Set exactly when no route was chosen. */
+  refusal?: AutoModelRefusal;
 }
 
 function applyRuntimeProfile(
@@ -1336,6 +1365,12 @@ function switchedOffRouteDimension(
   return reached.find((operator) => operators.has(operator)) ?? null;
 }
 
+interface RouteAdmission {
+  reasons: string[];
+  refusedByWorkspacePolicy: boolean;
+  missingFeatures: string[];
+}
+
 function routeAdmissionRejections(
   routeId: string,
   route: RegistryRoute,
@@ -1343,7 +1378,19 @@ function routeAdmissionRejections(
   request: AutoRoutingRequest,
   vendor: string,
 ): string[] {
+  return routeAdmission(routeId, route, task, request, vendor).reasons;
+}
+
+function routeAdmission(
+  routeId: string,
+  route: RegistryRoute,
+  task: AutoTaskPolicy,
+  request: AutoRoutingRequest,
+  vendor: string,
+): RouteAdmission {
   const reasons: string[] = [];
+  let refusedByWorkspacePolicy = false;
+  const missingFeatures: string[] = [];
   if (request.switchedOff?.routeIds.has(routeId)) {
     reasons.push(`route ${routeId} is switched off`);
   }
@@ -1435,6 +1482,7 @@ function routeAdmissionRejections(
       route: dimensionsOf(route),
     });
     if (!decision.allowed) {
+      refusedByWorkspacePolicy = true;
       reasons.push(`route ${routeId} is refused by workspace model policy: ${decision.code}`);
     }
   }
@@ -1482,13 +1530,14 @@ function routeAdmissionRejections(
       ? runtimeProfile.features[feature]?.implementation
       : harness?.features[feature]?.implementation;
     if (implementation !== 'implemented') {
+      missingFeatures.push(feature);
       reasons.push(
         `${runtimeProfile ? `runtime ${request.runtimeProfileId}` : `harness ${route.harnessId}`} feature ${feature} is ${implementation ?? 'undeclared'}`,
       );
     }
   }
 
-  return reasons;
+  return { reasons, refusedByWorkspacePolicy, missingFeatures };
 }
 
 /**
@@ -1496,7 +1545,8 @@ function routeAdmissionRejections(
  *
  * Never a model substitution: each candidate serves the same canonical model
  * through a different provider, harness and price sheet. Ranking is
- * health, then credential availability, then the route's own expected cost,
+ * health, then credential availability, then the operator's chosen route,
+ * then observed penalty, then the route's own expected cost,
  * then the model's default route, then route id, the last two so two
  * equally priced routes cannot reorder between runs or between the
  * TypeScript and Rust resolvers.
@@ -1505,9 +1555,16 @@ function rankRoutes(
   candidates: readonly RankedRoute[],
   request: AutoRoutingRequest,
 ): readonly RankedRoute[] {
+  const modelKey = candidates[0]?.route.modelKey;
+  const operatorRouteId =
+    modelKey !== undefined ? (request.operatorRouteOrder?.[modelKey] ?? null) : null;
   const ordered = [...candidates].sort((left, right) => {
     if (left.healthy !== right.healthy) return left.healthy ? -1 : 1;
     if (left.hasCredential !== right.hasCredential) return left.hasCredential ? -1 : 1;
+    if (operatorRouteId !== null) {
+      const leftChosen = left.routeId === operatorRouteId;
+      if (leftChosen !== (right.routeId === operatorRouteId)) return leftChosen ? -1 : 1;
+    }
     if (left.observedPenalty !== right.observedPenalty) {
       return left.observedPenalty - right.observedPenalty;
     }
@@ -1518,6 +1575,9 @@ function rankRoutes(
 
   const preferredRouteId = request.preferredRouteId;
   if (!preferredRouteId) return ordered;
+  // An operator's route outranks a warm cache: the change costs one cold
+  // cache per conversation, and that is the price of the change taking hold.
+  if (operatorRouteId !== null && ordered[0]?.routeId === operatorRouteId) return ordered;
   const preferredIndex = ordered.findIndex((entry) => entry.routeId === preferredRouteId);
   if (preferredIndex <= 0) return ordered;
   const preferred = ordered[preferredIndex];
@@ -1608,6 +1668,10 @@ interface AdmissibleModelRoutes {
   admissible: RankedRoute[];
   routeReasons: string[];
   hasTrustModeRoute: boolean;
+  /** Every trust-mode route was refused, each by the workspace's policy among other things. */
+  everyRouteRefusedByWorkspacePolicy: boolean;
+  /** Harness features the task needs that no trust-mode route implements. */
+  featuresMissingOnEveryRoute: string[];
 }
 
 /**
@@ -1627,10 +1691,16 @@ function admissibleModelRoutes(
   );
   const routeReasons: string[] = [];
   const admissible: RankedRoute[] = [];
+  let policyRefusedRoutes = 0;
+  let featuresMissingOnEveryRoute: string[] | null = null;
   for (const [routeId, route] of trustModeRoutes) {
-    const rejections = routeAdmissionRejections(routeId, route, task, request, vendor);
-    if (rejections.length > 0) {
-      routeReasons.push(...rejections);
+    const admission = routeAdmission(routeId, route, task, request, vendor);
+    featuresMissingOnEveryRoute = (featuresMissingOnEveryRoute ?? admission.missingFeatures).filter(
+      (feature) => admission.missingFeatures.includes(feature),
+    );
+    if (admission.reasons.length > 0) {
+      if (admission.refusedByWorkspacePolicy) policyRefusedRoutes += 1;
+      routeReasons.push(...admission.reasons);
       continue;
     }
     admissible.push({
@@ -1649,7 +1719,14 @@ function admissibleModelRoutes(
       ),
     });
   }
-  return { admissible, routeReasons, hasTrustModeRoute: trustModeRoutes.length > 0 };
+  return {
+    admissible,
+    routeReasons,
+    hasTrustModeRoute: trustModeRoutes.length > 0,
+    everyRouteRefusedByWorkspacePolicy:
+      trustModeRoutes.length > 0 && policyRefusedRoutes === trustModeRoutes.length,
+    featuresMissingOnEveryRoute: featuresMissingOnEveryRoute ?? [],
+  };
 }
 
 /**
@@ -1745,6 +1822,18 @@ export function developerJurisdictionAllowed(
   return jurisdiction !== null && allowed.has(jurisdiction);
 }
 
+/** The intrinsic capabilities the task and request need that the model does not have. */
+function lackedIntrinsicCapabilities(
+  modelKey: string,
+  task: AutoTaskPolicy,
+  request: AutoRoutingRequest,
+): string[] {
+  const required = new Set([...task.requiredCapabilities, ...(request.requiredCapabilities ?? [])]);
+  return [...required].filter(
+    (capability) => registry.capabilities[modelKey]?.[capability] !== true,
+  );
+}
+
 function evaluateEligibility(
   modelKey: string,
   task: AutoTaskPolicy,
@@ -1753,9 +1842,28 @@ function evaluateEligibility(
 ): EligibilityResult {
   const reasons: string[] = [];
   const model = registry.models[modelKey];
-  if (!model) return { rankedRoutes: [], reasons: [`unknown model: ${modelKey}`] };
+  const lackedCapabilities = lackedIntrinsicCapabilities(modelKey, task, request);
+  const refusal = (
+    routeFacts: Pick<
+      AdmissibleModelRoutes,
+      'everyRouteRefusedByWorkspacePolicy' | 'featuresMissingOnEveryRoute'
+    > | null,
+  ): AutoModelRefusal => ({
+    modelKey,
+    missingCapabilities: [
+      ...new Set([...lackedCapabilities, ...(routeFacts?.featuresMissingOnEveryRoute ?? [])]),
+    ],
+    refusedByWorkspacePolicy: routeFacts?.everyRouteRefusedByWorkspacePolicy ?? false,
+  });
+  if (!model) {
+    return { rankedRoutes: [], reasons: [`unknown model: ${modelKey}`], refusal: refusal(null) };
+  }
   if (request.admittedModelKeys && !request.admittedModelKeys.has(modelKey)) {
-    return { rankedRoutes: [], reasons: [`model ${modelKey} is not available for this account`] };
+    return {
+      rankedRoutes: [],
+      reasons: [`model ${modelKey} is not available for this account`],
+      refusal: refusal(null),
+    };
   }
 
   if (model.lifecycle.availability !== 'live') {
@@ -1799,15 +1907,11 @@ function evaluateEligibility(
     );
   }
 
-  const { admissible, routeReasons, hasTrustModeRoute } = admissibleModelRoutes(
-    modelKey,
-    model.identity.provider,
-    task,
-    request,
-  );
+  const routeFacts = admissibleModelRoutes(modelKey, model.identity.provider, task, request);
+  const { admissible, routeReasons, hasTrustModeRoute } = routeFacts;
   if (!hasTrustModeRoute) {
     reasons.push(`model ${modelKey} has no ${request.trustMode} route`);
-    return { rankedRoutes: [], reasons };
+    return { rankedRoutes: [], reasons, refusal: refusal(routeFacts) };
   }
 
   const credentialedRoutes = admissible.filter((entry) => entry.hasCredential);
@@ -1821,15 +1925,8 @@ function evaluateEligibility(
     }
   }
 
-  const capabilities = registry.capabilities[modelKey];
-  const requiredCapabilities = [
-    ...task.requiredCapabilities,
-    ...(request.requiredCapabilities ?? []),
-  ];
-  for (const capability of new Set(requiredCapabilities)) {
-    if (capabilities?.[capability] !== true) {
-      reasons.push(`model ${modelKey} lacks intrinsic capability ${capability}`);
-    }
+  for (const capability of lackedCapabilities) {
+    reasons.push(`model ${modelKey} lacks intrinsic capability ${capability}`);
   }
 
   if (
@@ -1839,11 +1936,17 @@ function evaluateEligibility(
     reasons.push(`model ${modelKey} does not meet ${task.minimumContextTokens} context tokens`);
   }
 
-  if (reasons.length > 0) return { rankedRoutes: [], reasons: [...reasons, ...routeReasons] };
+  if (reasons.length > 0) {
+    return {
+      rankedRoutes: [],
+      reasons: [...reasons, ...routeReasons],
+      refusal: refusal(routeFacts),
+    };
+  }
 
   const rankedRoutes = rankRoutes(routable, request);
   const selected = rankedRoutes[0];
-  if (!selected) return { rankedRoutes: [], reasons: routeReasons };
+  if (!selected) return { rankedRoutes: [], reasons: routeReasons, refusal: refusal(routeFacts) };
   return { routeId: selected.routeId, route: selected.route, rankedRoutes, reasons };
 }
 
@@ -2370,6 +2473,25 @@ function resolveAutoRouteWithin(request: AutoRoutingRequest): AutoRouteDecision 
   }
 
   const reasons: string[] = [];
+  const refusals = new Map<string, AutoModelRefusal>();
+  const refuse = (eligibility: EligibilityResult): void => {
+    reasons.push(...eligibility.reasons);
+    if (eligibility.refusal && !refusals.has(eligibility.refusal.modelKey)) {
+      refusals.set(eligibility.refusal.modelKey, eligibility.refusal);
+    }
+  };
+  // A model refused for budget or prompt size names only what it lacks; when it
+  // lacks nothing, it counts against blaming a capability or a policy.
+  const refuseForSize = (modelKey: string, reason: string): void => {
+    reasons.push(reason);
+    if (!refusals.has(modelKey)) {
+      refusals.set(modelKey, {
+        modelKey,
+        missingCapabilities: lackedIntrinsicCapabilities(modelKey, task, request),
+        refusedByWorkspacePolicy: false,
+      });
+    }
+  };
   const parked: {
     modelKey: string;
     eligibility: EligibilityResult;
@@ -2479,11 +2601,11 @@ function resolveAutoRouteWithin(request: AutoRoutingRequest): AutoRouteDecision 
     const eligibility = evaluateEligibility(modelKey, task, request);
     if (eligibility.route) {
       if (outgrowsInputBudget(modelKey, request)) {
-        reasons.push(`model ${modelKey} ${INPUT_BUDGET_REASON}`);
+        refuseForSize(modelKey, `model ${modelKey} ${INPUT_BUDGET_REASON}`);
         continue;
       }
       if (slotId !== fallbackSlot && !isAffordable(modelKey, request)) {
-        reasons.push(`model ${modelKey} exceeds the remaining usage budget`);
+        refuseForSize(modelKey, `model ${modelKey} exceeds the remaining usage budget`);
         continue;
       }
       const reason = paretoHead.has(slotId) ? 'task_family_pareto' : 'preferred_slot';
@@ -2496,7 +2618,7 @@ function resolveAutoRouteWithin(request: AutoRoutingRequest): AutoRouteDecision 
         selectSlot(modelKey, eligibility, reason, slotId)
       );
     }
-    reasons.push(...eligibility.reasons);
+    refuse(eligibility);
   }
 
   if (!preferredSlots.includes(fallbackSlot) && allowedSlots.has(fallbackSlot)) {
@@ -2506,7 +2628,7 @@ function resolveAutoRouteWithin(request: AutoRoutingRequest): AutoRouteDecision 
       if (canary) return canary;
       const eligibility = evaluateEligibility(fallbackModelKey, task, request);
       if (outgrowsInputBudget(fallbackModelKey, request)) {
-        reasons.push(`model ${fallbackModelKey} ${INPUT_BUDGET_REASON}`);
+        refuseForSize(fallbackModelKey, `model ${fallbackModelKey} ${INPUT_BUDGET_REASON}`);
       } else if (eligibility.route) {
         if (!isDispatchableNow(eligibility.rankedRoutes[0])) {
           parked.push({ modelKey: fallbackModelKey, eligibility, reason: 'fallback_slot' });
@@ -2517,8 +2639,57 @@ function resolveAutoRouteWithin(request: AutoRoutingRequest): AutoRouteDecision 
           );
         }
       } else {
-        reasons.push(...eligibility.reasons);
+        refuse(eligibility);
       }
+    }
+  }
+
+  /**
+   * A task's preferred slots and the tier's fallback slot are preferences, not
+   * requirements. When none of them can serve this request (the account does not
+   * list the model, its provider is held, it is switched off or retired), Auto
+   * walks the rest of the tier's ladder before it gives up, under the same
+   * admission every earlier step applied. Pick-only slots stay out: a model a
+   * tier admits only for an explicit pick is never Auto's choice.
+   */
+  if (parked.length === 0) {
+    const evaluated = new Set(
+      [...orderedSlots, fallbackSlot]
+        .filter((slotId) => allowedSlots.has(slotId))
+        .map((slotId) => policy.slots[slotId]?.modelKey)
+        .filter((modelKey): modelKey is string => Boolean(modelKey)),
+    );
+    const backupSlots = new Set(backupSlotsOf(policy, orderedSlots));
+    for (const slotId of fallbackCandidateSlots(
+      policy,
+      task,
+      orderedSlots,
+      tierSlotOrder,
+      fallbackSlot,
+    )) {
+      if (!allowedSlots.has(slotId) || isPickOnlySlot(slotId)) continue;
+      const modelKey = policy.slots[slotId]?.modelKey;
+      if (!modelKey || evaluated.has(modelKey)) continue;
+      evaluated.add(modelKey);
+      if (backupSlots.has(slotId) && pricingStepsUpForPrompt(modelKey, request)) continue;
+      if (outgrowsInputBudget(modelKey, request)) {
+        refuseForSize(modelKey, `model ${modelKey} ${INPUT_BUDGET_REASON}`);
+        continue;
+      }
+      const eligibility = evaluateEligibility(modelKey, task, request);
+      if (!eligibility.route) {
+        refuse(eligibility);
+        continue;
+      }
+      if (!isAffordable(modelKey, request)) {
+        refuseForSize(modelKey, `model ${modelKey} exceeds the remaining usage budget`);
+        continue;
+      }
+      if (!isDispatchableNow(eligibility.rankedRoutes[0])) {
+        parked.push({ modelKey, eligibility, reason: 'fallback_slot' });
+        continue;
+      }
+      return selectSlot(modelKey, eligibility, 'fallback_slot', slotId);
     }
   }
 
@@ -2559,7 +2730,7 @@ function resolveAutoRouteWithin(request: AutoRoutingRequest): AutoRouteDecision 
       if (!modelKey) continue;
       const eligibility = evaluateEligibility(modelKey, task, request, true);
       if (!eligibility.route) {
-        reasons.push(...eligibility.reasons);
+        refuse(eligibility);
         continue;
       }
       return selectSlot(modelKey, eligibility, 'jurisdiction_fallback', slotId);
@@ -2574,6 +2745,7 @@ function resolveAutoRouteWithin(request: AutoRoutingRequest): AutoRouteDecision 
     effectiveProfile,
     taskType: request.taskType,
     reasons: [...new Set(reasons)],
+    refusals: [...refusals.values()],
   };
 }
 

@@ -119,10 +119,8 @@ import {
   isFreeQuotaTurnModelId,
   isSelectableModelId,
 } from '@/src/features/model-picker/service';
-import {
-  cloudDispatchUnavailableMessage,
-  resolveMobileCloudDispatch,
-} from '@/src/features/chat/utils/cloudDispatchRouting';
+import { describeUnavailableAutoRoute } from '@agiworkforce/routing';
+import { resolveMobileCloudDispatch } from '@/src/features/chat/utils/cloudDispatchRouting';
 import { useModelStore } from '@/src/features/model-picker/store';
 import { useWaitlistStore } from '@/src/features/waitlist/store';
 import {
@@ -2392,7 +2390,7 @@ export const useChatExecutionStore = create<ExecutionState>()((set, get) => ({
 
         if (route.status === 'unavailable') {
           set({
-            error: cloudDispatchUnavailableMessage(route),
+            error: describeUnavailableAutoRoute(route),
             paywallError: null,
             ...streamingFlags(),
           });

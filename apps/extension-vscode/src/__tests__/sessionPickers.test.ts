@@ -5,7 +5,8 @@ import type {
   ConversationTreeProvider,
   SessionListingFailure,
 } from '../features/trees/conversationTreeProvider';
-import { showArchivedSessions } from '../features/trees/sessionPickers';
+import { sessionItem, showArchivedSessions } from '../features/trees/sessionPickers';
+import { MODEL_PICKER_OPTIONS, modelDisplayLabel } from '../features/model-picker/modelConstants';
 import { createdQuickPicks } from './__mocks__/vscode';
 
 function archived(id: string): ThreadSummary {
@@ -93,5 +94,23 @@ describe('archived session recovery', () => {
     );
     pick.fire('itemButton', { item: pick.items[0], button: pick.items[0]?.buttons[0] });
     await vi.waitFor(() => expect(restore).toHaveBeenCalledExactlyOnceWith('Alpha'));
+  });
+});
+
+describe('session list rows', () => {
+  it('names the model and the folder in words, not the raw model id and the full path', () => {
+    const model = MODEL_PICKER_OPTIONS.find((option) => option.label !== option.id);
+    expect(model).toBeDefined();
+    const modelId = model!.id;
+    const item = sessionItem({
+      ...archived('s1'),
+      status: 'idle',
+      model: modelId,
+      cwd: '/Users/dev/projects/agi-code-qa-sandbox',
+    });
+
+    expect(item.detail).toBe(`${modelDisplayLabel(modelId)} · agi-code-qa-sandbox`);
+    expect(item.detail).not.toContain(modelId);
+    expect(item.detail).not.toContain('/Users');
   });
 });

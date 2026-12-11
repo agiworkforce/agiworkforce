@@ -1,24 +1,25 @@
 'use client';
 
 import type { ReactNode } from 'react';
-import { getBillingPlanPricing, isBillingPlanTier } from '@agiworkforce/types';
 
 import type { FounderKpis, Kpi } from '../services/founder-kpis';
 import {
   formatCount,
   formatCreditAmount,
   formatDateTime,
+  formatPlanLabel,
   formatRate,
 } from '../lib/operator-format';
 
 export const NOTHING_TO_MEASURE = 'Nothing to measure';
+/**
+ * Revenue is plan price times active subscriptions plus charged top-ups, not
+ * what billing charged, until a charge record exists (STAFF-CONSOLE-MONEY-MISMATCH-01).
+ */
+export const REVENUE_BASIS_NOTE = 'subscriptions counted at plan price';
 export const KPI_UNAVAILABLE = 'Could not be read';
 
 const USD = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
-
-function planLabel(plan: string): string {
-  return isBillingPlanTier(plan) ? getBillingPlanPricing(plan).label : plan;
-}
 
 function KpiCard<T>({
   label,
@@ -75,24 +76,27 @@ export default function FounderKpiRow({ kpis }: { kpis: FounderKpis }) {
           kpi={kpis.paying}
           main={(v) => formatCount(v.total)}
           sub={(v) =>
-            v.byPlan.map((row) => `${planLabel(row.plan)} ${formatCount(row.count)}`).join(' · ') ||
-            'none'
+            v.byPlan
+              .map((row) => `${formatPlanLabel(row.plan)} ${formatCount(row.count)}`)
+              .join(' · ') || 'none'
           }
         />
         <KpiCard
           label="Upgrade waitlist"
           kpi={kpis.waitlist}
           main={(v) => formatCount(v.entries)}
-          sub={(v) => `${formatCount(v.people)} people`}
+          sub={(v) => `${formatCount(v.people)} ${v.people === 1 ? 'person' : 'people'}`}
         />
         <KpiCard
-          label="Revenue, 30 days"
+          label="Estimated revenue, 30 days"
           kpi={money}
           main={(v) => (v.revenueUsd === null ? NOTHING_TO_MEASURE : USD.format(v.revenueUsd))}
           sub={(v) =>
-            v.grossMargin === null
-              ? 'no margin without revenue'
-              : `margin ${formatRate(v.grossMargin)}`
+            `${REVENUE_BASIS_NOTE} · ${
+              v.grossMargin === null
+                ? 'no margin without revenue'
+                : `margin ${formatRate(v.grossMargin)}`
+            }`
           }
         />
         <KpiCard

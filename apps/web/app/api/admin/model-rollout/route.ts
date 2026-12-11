@@ -8,7 +8,7 @@ import {
   shadowMirroringEnabled,
 } from '@agiworkforce/routing';
 
-import { requirePlatformAdmin } from '@/lib/auth-guards';
+import { requireStaffCapability } from '@/lib/auth-guards';
 import { withErrorHandler } from '@/lib/error-handler';
 import { listRecentRolloutBenchmarks } from '@/lib/services/model-rollout/rollout-evaluation-service';
 import { withRateLimit } from '@/lib/rate-limit';
@@ -49,7 +49,7 @@ function rolloutSlots(): RolloutSlotView[] {
 async function handleGet(request: NextRequest): Promise<NextResponse> {
   const rateLimitResponse = await withRateLimit(request, 'admin-operator');
   if (rateLimitResponse) return rateLimitResponse;
-  await requirePlatformAdmin(request);
+  await requireStaffCapability(request, 'model_routing.read');
 
   return NextResponse.json(
     {

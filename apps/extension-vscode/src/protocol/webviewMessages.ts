@@ -61,6 +61,7 @@ const openSettings = z.object({ type: z.literal('openSettings') });
 const openWorkspace = z.object({ type: z.literal('openWorkspace') });
 const manageWorkspaceTrust = z.object({ type: z.literal('manageWorkspaceTrust') });
 const retryRuntime = z.object({ type: z.literal('retryRuntime') });
+const retryStoppedTurn = z.object({ type: z.literal('retryStoppedTurn') });
 const installCli = z.object({ type: z.literal('installCli') });
 const cancel = z.object({ type: z.literal('cancel') });
 const dismissUsageMeter = z.object({ type: z.literal('dismissUsageMeter') });
@@ -376,6 +377,7 @@ export const WebviewToExtSchema = z.discriminatedUnion('type', [
   manageWorkspaceTrust,
   retryRuntime,
   installCli,
+  retryStoppedTurn,
   cancel,
   fileSearch,
   setMode,

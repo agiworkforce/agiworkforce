@@ -175,6 +175,15 @@ changing.
 generated and gitignored. Re-run prebuild rather than editing them; a hand edit
 is discarded by the next one. `apps/mobile/README.md` has the commands.
 
+**A local Release build talks to production.** The app bundle can lack every
+`EXPO_PUBLIC_*` value even when the build log shows `env: load .env.local`; then
+`API_URL` falls back to `https://agiworkforce.com` and no Clerk key is present.
+Seen on 2026-12-08 with the Xcode bundle phase. Before signing in, check the JS
+bundle in the build products for the local URL. To recover, run `expo export:embed`
+with `TMPDIR` pointing at an empty folder so Metro starts from a fresh cache, then
+compile the output with `hermesc`. In a test copy, also set `EXUpdatesEnabled` to
+false in the app's `Expo.plist`, or a hosted update can replace the local bundle.
+
 ## CI
 
 **A Vercel deploy prints "Building..." and then "Not authorized" after many minutes.** The

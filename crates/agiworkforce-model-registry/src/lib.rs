@@ -2569,6 +2569,73 @@ fn resolve_against(
         reasons.extend(eligibility.reasons);
     }
 
+    // A task's preferred slots and the tier's fallback slot are preferences,
+    // not requirements. When none can serve the request, walk the rest of the
+    // tier's ladder under the same admission before giving up; pick-only slots
+    // stay out. Mirrors the TypeScript resolver's availability walk.
+    let mut evaluated = ordered_slots
+        .iter()
+        .map(String::as_str)
+        .chain(std::iter::once(fallback_slot))
+        .filter(|slot_id| allowed_slots.contains(*slot_id))
+        .filter_map(|slot_id| policy.slots.get(slot_id))
+        .map(|slot| slot.model_key.as_str())
+        .collect::<HashSet<_>>();
+    for slot_id in fallback_candidate_slots(
+        policy,
+        task,
+        &ordered_slots,
+        &tier_slot_order,
+        fallback_slot,
+    ) {
+        if !allowed_slots.contains(slot_id) || policy.pick_only_slots.contains(slot_id) {
+            continue;
+        }
+        let Some(model_key) = policy
+            .slots
+            .get(slot_id)
+            .map(|slot| slot.model_key.as_str())
+        else {
+            continue;
+        };
+        if !evaluated.insert(model_key) {
+            continue;
+        }
+        let eligibility =
+            evaluate_eligibility(registry, model_key, task, request, runtime_profile, tier);
+        if let Some(route) = eligibility.route {
+            let selected_provider = route.provider.clone();
+            let fallbacks = build_provider_fallbacks(
+                registry,
+                request,
+                runtime_profile,
+                task,
+                policy,
+                &allowed_slots,
+                &ordered_slots,
+                &tier_slot_order,
+                fallback_slot,
+                model_key,
+                &selected_provider,
+                &eligibility.ranked_routes,
+                tier,
+            );
+            return selected_decision(
+                request,
+                &requested_selection,
+                Some(requested_profile),
+                Some(effective_profile),
+                SelectedRoute {
+                    model_key,
+                    eligibility,
+                    reason: RouteReason::FallbackSlot,
+                    fallbacks,
+                },
+            );
+        }
+        reasons.extend(eligibility.reasons);
+    }
+
     let mut seen = HashSet::new();
     reasons.retain(|reason| seen.insert(reason.clone()));
     AutoRouteDecision::Unavailable(UnavailableAutoRoute {

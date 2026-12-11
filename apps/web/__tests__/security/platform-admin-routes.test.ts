@@ -16,6 +16,7 @@ const mocks = vi.hoisted(() => ({
   unbanUser: vi.fn(),
   getDashboardSummary: vi.fn(),
   purgeExpiredSecurityAuditLogs: vi.fn(),
+  requireStepUp: vi.fn(),
 }));
 
 vi.mock('@/lib/logger', () => ({
@@ -53,6 +54,11 @@ vi.mock('@/lib/services/security-monitoring-service', () => ({
   SecurityMonitoringService: {
     getDashboardSummary: (...args: unknown[]) => mocks.getDashboardSummary(...args),
   },
+}));
+type StepUpAuthModule = typeof import('@/lib/server/step-up-auth');
+vi.mock('@/lib/server/step-up-auth', async (importOriginal) => ({
+  ...(await importOriginal<StepUpAuthModule>()),
+  requireStepUp: (...args: unknown[]) => mocks.requireStepUp(...args),
 }));
 vi.mock('@/lib/server/security-log-retention', () => ({
   purgeExpiredSecurityAuditLogs: (...args: unknown[]) =>
@@ -201,6 +207,7 @@ beforeEach(() => {
   mocks.getUser.mockResolvedValue({ publicMetadata: { role: 'owner' } });
   mocks.banUser.mockResolvedValue(undefined);
   mocks.unbanUser.mockResolvedValue(undefined);
+  mocks.requireStepUp.mockResolvedValue({});
   mocks.getDashboardSummary.mockResolvedValue({ metrics: {}, alerts: [], top_ips: [] });
   mocks.purgeExpiredSecurityAuditLogs.mockResolvedValue({
     deleted: 0,
@@ -301,6 +308,9 @@ describe('an allowlisted platform operator still reaches the same routes', () =>
     );
 
     expect(response.status).toBe(200);
+    expect(mocks.requireStepUp).toHaveBeenCalledWith(
+      expect.objectContaining({ userId: OPERATOR_ID, action: 'admin.account_status' }),
+    );
     expect(mocks.execute).toHaveBeenCalledWith(expect.stringContaining("'banned'"), [
       'user_victim_9',
     ]);

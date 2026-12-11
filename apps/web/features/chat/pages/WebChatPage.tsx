@@ -2021,6 +2021,7 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
   const unavailableModelNotice = (
     <UnavailableModelNotice
       substitution={modelSubstitution}
+      onUseSuccessor={(modelId) => void handleConversationModelChange(modelId)}
       onDismiss={() => setModelSubstitution(null)}
     />
   );
@@ -2273,8 +2274,8 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
     if (hydratedConversationModelRef.current === hydrationKey) return;
     hydratedConversationModelRef.current = hydrationKey;
     selectWithoutPicking(() => setSelectedModelId(resolveSelectableModelId(persistedModel)));
-    setModelSubstitution(describeModelSubstitution(persistedModel));
-  }, [displayedConversation?.model, displayedConversationId, setSelectedModelId]);
+    setModelSubstitution(describeModelSubstitution(persistedModel, subscriptionTier));
+  }, [displayedConversation?.model, displayedConversationId, setSelectedModelId, subscriptionTier]);
   useNewChatDefaultModel(displayedConversationId ?? null);
 
   const projectDefaultModelAppliedRef = useRef<string | null>(null);
