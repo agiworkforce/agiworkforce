@@ -8,7 +8,13 @@ const mocks = vi.hoisted(() => ({ fetch: vi.fn() }));
 
 vi.mock('@/lib/client/csrf', async (importOriginal) => ({
   ...(await importOriginal<CsrfModule>()),
-  addCsrfHeaders: async (headers: Record<string, string>) => ({ ...headers, 'x-csrf-token': 't' }),
+  getCsrfToken: async () => 't',
+}));
+vi.mock('@/features/settings/hooks/useStepUp', () => ({
+  useStepUp: () => ({
+    withStepUp: (send: (headers: Record<string, string>) => Promise<Response>) => send({}),
+    dialog: null,
+  }),
 }));
 
 const STATE_PATH = '/api/admin/upgrade-access';
@@ -212,6 +218,9 @@ describe('UpgradeAccessPanel', () => {
     fireEvent.change(screen.getByLabelText('Maximum redemptions'), { target: { value: '25' } });
     fireEvent.change(screen.getByLabelText('Note'), { target: { value: 'First design partners' } });
     fireEvent.click(screen.getByRole('button', { name: 'Create access code' }));
+    fireEvent.click(
+      within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Issue code' }),
+    );
 
     expect(await screen.findByRole('status')).toHaveTextContent('Created FOUNDERS2026');
     expect(writes()).toEqual([
@@ -238,6 +247,9 @@ describe('UpgradeAccessPanel', () => {
     await screen.findByText(/No access code exists yet/);
 
     fireEvent.click(screen.getByRole('button', { name: 'Create access code' }));
+    fireEvent.click(
+      within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Issue code' }),
+    );
 
     await screen.findByRole('status');
     expect(writes()).toEqual([{ path: CODES_PATH, method: 'POST', body: { maxRedemptions: 1 } }]);
@@ -254,6 +266,9 @@ describe('UpgradeAccessPanel', () => {
     await screen.findByText(/No access code exists yet/);
 
     fireEvent.click(screen.getByRole('button', { name: 'Create access code' }));
+    fireEvent.click(
+      within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Issue code' }),
+    );
 
     expect(await screen.findByRole('alert')).toBeInTheDocument();
     expect(screen.queryByRole('status')).toBeNull();
@@ -311,5 +326,16 @@ describe('UpgradeAccessPanel', () => {
       .map((element) => element.getAttribute('class') ?? '')
       .filter((classes) => UNDER_BODY_SIZE.test(classes));
     expect(small).toEqual([]);
+  });
+
+  it('shows the switch to a role that only reads it, with the codes still managed', async () => {
+    serve({ state: OPEN, codes: [FOUNDERS] });
+    render(<UpgradeAccessPanel switchReadOnly />);
+
+    expect(await screen.findByTestId('upgrade-access-state')).toHaveTextContent('Open to everyone');
+    expect(screen.getByRole('button', { name: 'Close paid upgrades' })).toBeDisabled();
+    expect(screen.getByText('You can read this. Changing it needs the CEO.')).toBeVisible();
+    expect(await screen.findByText('FOUNDERS2026')).toBeVisible();
+    expect(writes()).toEqual([]);
   });
 });

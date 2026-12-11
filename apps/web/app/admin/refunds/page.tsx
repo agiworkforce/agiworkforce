@@ -2,11 +2,9 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 
 import RefundOperationsPage from '@/features/admin/pages/RefundOperationsPage';
-import {
-  PLATFORM_ADMIN_ENV_VAR,
-  isPlatformAdmin,
-} from '@/features/admin/lib/platform-admin-access';
+import { roleHasCapability } from '@/features/admin/lib/staff-capabilities';
 import { getRequestIdentity } from '@/lib/server/identity';
+import { resolveStaffContext } from '@/lib/server/staff-access';
 
 export const dynamic = 'force-dynamic';
 
@@ -17,7 +15,8 @@ export const metadata: Metadata = {
 
 export default async function AdminRefundsPage() {
   const { subject: userId } = await getRequestIdentity();
-  if (!userId || !isPlatformAdmin(userId, process.env[PLATFORM_ADMIN_ENV_VAR])) {
+  const staff = await resolveStaffContext(userId, userId);
+  if (!staff || (staff.kind === 'staff' && !roleHasCapability(staff.role, 'billing.refund_read'))) {
     notFound();
   }
   return <RefundOperationsPage />;

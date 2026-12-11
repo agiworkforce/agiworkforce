@@ -19,6 +19,8 @@ async function handleGet(request: NextRequest): Promise<NextResponse> {
   if (limited) return limited;
 
   try {
+    // Explaining one request names an account beside its provider cost, which no
+    // staff role holds a capability for, so this is the CEO's alone.
     await requirePlatformAdmin(request);
 
     const { searchParams } = new URL(request.url);

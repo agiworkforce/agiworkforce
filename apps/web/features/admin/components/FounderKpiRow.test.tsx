@@ -45,7 +45,7 @@ describe('FounderKpiRow', () => {
         new RegExp(`${getBillingPlanPricing('pro').label} 7`),
       ),
     ).toBeTruthy();
-    expect(within(card('Revenue, 30 days')).getByText('$40.00')).toBeTruthy();
+    expect(within(card('Estimated revenue, 30 days')).getByText('$40.00')).toBeTruthy();
     expect(within(card('Provider cost, 30 days')).getByText('$3.50')).toBeTruthy();
   });
 
@@ -54,5 +54,17 @@ describe('FounderKpiRow', () => {
 
     expect(within(card('Tool error rate')).getByText(NOTHING_TO_MEASURE)).toBeTruthy();
     expect(within(card('Queued jobs')).getByText(KPI_UNAVAILABLE)).toBeTruthy();
+  });
+
+  it('counts waitlist people in the singular for one person', () => {
+    const { rerender } = render(<FounderKpiRow kpis={FULL} />);
+    expect(within(card('Upgrade waitlist')).getByText('2 people')).toBeTruthy();
+
+    rerender(
+      <FounderKpiRow
+        kpis={{ ...FULL, waitlist: { state: 'value', value: { entries: 1, people: 1 } } }}
+      />,
+    );
+    expect(within(card('Upgrade waitlist')).getByText('1 person')).toBeTruthy();
   });
 });

@@ -106,6 +106,7 @@
       "./account-security": "universal",
       "./client-request": "universal",
       "./me": "universal",
+      "./staff-console": "universal",
       "./support": "universal",
       "./waitlist": "universal"
     },

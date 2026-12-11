@@ -3,13 +3,15 @@
 import { OPERATOR_PLATFORM_LEVERS_PATH } from '@agiworkforce/cloud-contracts';
 import { useCallback, useEffect, useState } from 'react';
 import { Spinner, useConfirmAction } from '@agiworkforce/ui';
-import { addCsrfHeaders } from '@/lib/client/csrf';
+import { isStepUpCancelled } from '@/features/auth/step-up-fetch';
+import { useStepUp } from '@/features/settings/hooks/useStepUp';
 import { toUserMessage } from '@/lib/user-error-message';
 import { requestJson } from '@/shared/utils/request-json';
 import type { PlatformLeverView } from '@/lib/feature-flags/platform-lever-admin';
 import type { LeverSetting } from '@/lib/feature-flags/platform-levers';
 import { formatDateTime } from '../lib/operator-format';
 import { ACTION_CLASS, DESTRUCTIVE_CLASS } from '../lib/operator-styles';
+import { sendWithStepUp } from './staff-admin-request';
 
 const LEVERS_ENDPOINT = OPERATOR_PLATFORM_LEVERS_PATH;
 const CARD_CLASS = 'rounded-2xl border border-border bg-card p-5';
@@ -131,6 +133,7 @@ export default function PlatformLeversPanel() {
   const [notice, setNotice] = useState<string | null>(null);
   const [busyKey, setBusyKey] = useState<string | null>(null);
   const { confirm, dialog } = useConfirmAction();
+  const { withStepUp, dialog: stepUpDialog } = useStepUp();
 
   const load = useCallback(async () => {
     try {
@@ -169,22 +172,25 @@ export default function PlatformLeversPanel() {
                   setting: target,
                   ...(phrase ? { confirm: typed.trim() } : {}),
                 };
-            await requestJson<{ lever: PlatformLeverView }>(LEVERS_ENDPOINT, {
-              method: 'POST',
-              headers: await addCsrfHeaders({ 'Content-Type': 'application/json' }),
-              body: JSON.stringify(body),
-            });
+            await sendWithStepUp<{ lever: PlatformLeverView }>(
+              withStepUp,
+              LEVERS_ENDPOINT,
+              'POST',
+              body,
+              lever.key,
+              'The lever did not change.',
+            );
             setNotice(`${lever.label} is now ${target}.`);
             await load();
           } catch (e) {
-            setError(toUserMessage(e, 'The lever did not change.'));
+            if (!isStepUpCancelled(e)) setError(toUserMessage(e, 'The lever did not change.'));
           } finally {
             setBusyKey(null);
           }
         },
       });
     },
-    [confirm, load],
+    [confirm, load, withStepUp],
   );
 
   return (
@@ -196,6 +202,7 @@ export default function PlatformLeversPanel() {
         </p>
       </div>
       {dialog}
+      {stepUpDialog}
       {error ? (
         <p role="alert" className="text-sm text-danger">
           {error}

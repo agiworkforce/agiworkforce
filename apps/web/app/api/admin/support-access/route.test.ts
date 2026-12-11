@@ -1,4 +1,5 @@
 import { NextRequest } from 'next/server';
+type StepUpAuthModule = typeof import('@/lib/server/step-up-auth');
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('server-only', () => ({}));
@@ -13,6 +14,7 @@ const mocks = vi.hoisted(() => ({
   verifySupportAccessTrail: vi.fn(),
   recordAuditEvent: vi.fn(async () => undefined),
   requireCsrfToken: vi.fn<() => Promise<Response | null>>(async () => null),
+  requireStepUp: vi.fn(),
 }));
 
 vi.mock('@/lib/rate-limit', async (importOriginal) => ({
@@ -40,6 +42,10 @@ vi.mock('@/lib/server/neon-db', async (importOriginal) => ({
 vi.mock('@/lib/auth-guards', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   requirePlatformAdmin: (...args: unknown[]) => mocks.requirePlatformAdmin(...(args as [])),
+}));
+vi.mock('@/lib/server/step-up-auth', async (importOriginal) => ({
+  ...(await importOriginal<StepUpAuthModule>()),
+  requireStepUp: (...args: unknown[]) => mocks.requireStepUp(...(args as [])),
 }));
 vi.mock('@/lib/server/support-access-service', async () => {
   const actual = await vi.importActual<Record<string, unknown>>(
@@ -100,6 +106,7 @@ beforeEach(() => {
   mocks.revokeSupportAccess.mockResolvedValue({ ...grant, status: 'revoked' });
   mocks.listSupportAccessGrants.mockResolvedValue([grant]);
   mocks.verifySupportAccessTrail.mockResolvedValue({ intact: true, entries: 3 });
+  mocks.requireStepUp.mockResolvedValue({});
 });
 
 describe('the break-glass control plane is operator-only', () => {
@@ -286,5 +293,48 @@ describe('verifying', () => {
     );
     expect(response.status).toBe(400);
     expect(mocks.verifySupportAccessTrail).not.toHaveBeenCalled();
+  });
+});
+
+describe('the fresh confirmation that opening a workspace needs', () => {
+  it('asks for one bound to the workspace before a request, and records nothing without it', async () => {
+    mocks.requireStepUp.mockRejectedValueOnce(createError.forbidden('Confirm it is you.'));
+    const response = await POST(
+      post({
+        action: 'request',
+        organizationId: ORG,
+        reason: 'Customer asked us to look at a failed import',
+        ticketRef: 'T-1',
+        purpose: 'support',
+        scopes: ['conversations'],
+      }),
+    );
+    expect(response.status).toBe(403);
+    expect(mocks.requestSupportAccess).not.toHaveBeenCalled();
+    expect(mocks.requireStepUp).toHaveBeenCalledWith(
+      expect.objectContaining({
+        action: 'admin.support_access',
+        resourceId: `support-access-request|${ORG}`,
+      }),
+    );
+  });
+
+  it('asks for one bound to the grant before an approval', async () => {
+    mocks.requireStepUp.mockRejectedValueOnce(createError.forbidden('Confirm it is you.'));
+    const response = await POST(post({ action: 'approve', grantId: GRANT_ID }));
+    expect(response.status).toBe(403);
+    expect(mocks.approveSupportAccess).not.toHaveBeenCalled();
+    expect(mocks.requireStepUp).toHaveBeenCalledWith(
+      expect.objectContaining({
+        action: 'admin.support_access',
+        resourceId: `support-access-approve|${GRANT_ID}`,
+      }),
+    );
+  });
+
+  it('asks for none to deny or revoke, which only close access', async () => {
+    await POST(post({ action: 'deny', grantId: GRANT_ID }));
+    await POST(post({ action: 'revoke', grantId: GRANT_ID }));
+    expect(mocks.requireStepUp).not.toHaveBeenCalled();
   });
 });

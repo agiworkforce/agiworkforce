@@ -1,4 +1,5 @@
 export const DYNAMIC_PAGE_ROUTES = [
+  '/admin/staff/[role]',
   '/blog/[slug]',
   '/chat/[sessionId]',
   '/chat/agents/[id]',

@@ -274,7 +274,7 @@ What has actually been seen by a person is in the Status table above. This secti
 ## 10. Gaps and dependencies
 
 - **Brief says adapters cover password, social, passkey and SSO; the code has one provider adapter (Clerk).** Affects: All apps; provider independence. Evidence: packages/platform/identity/src/types.ts:1; factory.ts:47-52. Work needed: Add a second adapter or restate the requirement as 'one adapter behind the port'.
-- **No record of how each app renders the denial notice.** Affects: Desktop, Mobile, CLI, VS Code, Chrome. Evidence: brief S89.01 lists status n/a for every app. Work needed: Trace each client's handling of ACCOUNT_UNAVAILABLE and add tests.
+- **Mobile, VS Code and the CLI show the denial as a sentence, not a screen.** Affects: Mobile, CLI, VS Code. Evidence: row `account-standing` in audit/ledger/feature-surface-map.json (web and desktop replace the product with apps/web/features/auth/AccountStandingGate.tsx; Chrome disables the composer behind a gate with the recovery link). Work needed: an appeal or recovery link on VS Code and the CLI, and a screen instead of an alert on mobile.
 - **The status cache lives 5 minutes (apps/web/lib/server/request-context-cache.ts:10,64-86) and is cleared only by invalidateAccountStatusCache(userId); a lock or suspension written without that call takes up to 5 minutes to take effect. Which lock and suspend write paths call the invalidation was not traced.** Affects: Time between a lock and its effect. Evidence: apps/web/lib/api-auth.ts:245 uses getCachedAccountStatus; apps/web/lib/server/request-context-cache.ts:10,64-86. Work needed: Trace the lock/suspend writers for invalidateAccountStatusCache calls and test the delay.
 
 **Depends on**
@@ -300,7 +300,6 @@ What has actually been seen by a person is in the Status table above. This secti
 ## Unknown
 
 - Whether sso/clerk-enterprise-connections.ts is part of the adapter surface the brief describes (file not opened).
-- How each non-web app displays an ACCOUNT_UNAVAILABLE response.
 - Which lock and suspend write paths call invalidateAccountStatusCache (the 5 minute TTL itself is known).
 - Production value of ACCOUNT_STATUS_FAIL_OPEN.
 - Whether Local mode requires sign-in on each app.
