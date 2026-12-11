@@ -1,3 +1,5 @@
+import { PRODUCT_ANALYTICS_SURFACES, type ProductAnalyticsSurface } from '@agiworkforce/types';
+
 export const USAGE_WORKLOADS = ['chat', 'work', 'research', 'code', 'browser'] as const;
 export type UsageWorkload = (typeof USAGE_WORKLOADS)[number];
 
@@ -5,6 +7,8 @@ export interface UsageAttribution {
   workload?: UsageWorkload | null;
   projectId?: string | null;
   sessionId?: string | null;
+  /** The app the request came from, so cost rows and the staff overview can say which surface used what. */
+  surface?: ProductAnalyticsSurface | null;
 }
 
 export { usageWorkloadLabel } from '@agiworkforce/types';
@@ -24,6 +28,9 @@ export function normalizeUsageAttribution(value: unknown): Required<UsageAttribu
       : null,
     projectId: attributionId(source['projectId']),
     sessionId: attributionId(source['sessionId']),
+    surface: PRODUCT_ANALYTICS_SURFACES.includes(source['surface'] as ProductAnalyticsSurface)
+      ? (source['surface'] as ProductAnalyticsSurface)
+      : null,
   };
 }
 

@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+type ImportedModuleType0 = typeof import('@/lib/security-audit');
 import { NextRequest } from 'next/server';
 
 vi.mock('server-only', () => ({}));
@@ -10,6 +11,9 @@ const mocks = vi.hoisted(() => ({
   requireCsrfToken: vi.fn(),
   setFlagOverride: vi.fn(),
   removeFlagOverride: vi.fn(),
+  recordAuditEvent: vi.fn(async () => undefined),
+  logSecurityEvent: vi.fn(async () => undefined),
+  listFlagOverrides: vi.fn(),
 }));
 
 vi.mock('@/lib/logger', () => ({
@@ -20,6 +24,7 @@ vi.mock('@/lib/logger', () => ({
   logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },
 }));
 vi.mock('@/lib/api-auth', () => ({
+  getCookieSessionAuthUser: vi.fn(),
   getClerkAuthorizedParties: vi.fn(),
   getOptionalAuthUser: vi.fn(),
   getSuspendedAccountUser: vi.fn(),
@@ -59,7 +64,33 @@ vi.mock('@/lib/csrf', () => ({
   verifyCsrfToken: vi.fn(),
   requireCsrfToken: mocks.requireCsrfToken,
 }));
+vi.mock('@/lib/security-audit', async (importOriginal) => ({
+  ...(await importOriginal<ImportedModuleType0>()),
+  recordAuditEvent: mocks.recordAuditEvent,
+  logSecurityEvent: mocks.logSecurityEvent,
+}));
+vi.mock('@/lib/feature-flags/flag-store', () => ({
+  UnreadableFlagDefinitionsError: vi.fn(),
+  getActiveFlagDefinitions: vi.fn(),
+  getSubjectOverrides: vi.fn(),
+  heldFlagDefinitions: vi.fn(),
+  listFlagDefinitions: vi.fn(),
+  resetFlagDefinitionCache: vi.fn(),
+  restoreFlagDefinition: vi.fn(),
+  archiveFlagDefinition: vi.fn(),
+  archiveStaleFlagDefinition: vi.fn(),
+  deleteFlagOverride: vi.fn(),
+  ensureFlagDefinition: vi.fn(),
+  getFlagDefinition: vi.fn(),
+  insertFlagDefinition: vi.fn(),
+  listFlagOverrides: mocks.listFlagOverrides,
+  setFlagKillSwitch: vi.fn(),
+  updateFlagDefinition: vi.fn(),
+  upsertFlagOverride: vi.fn(),
+}));
 vi.mock('@/lib/feature-flags/flag-admin-service', () => ({
+  KILL_SWITCH_ENGAGED: vi.fn(),
+  KILL_SWITCH_RELEASED: vi.fn(),
   BILLING_UPGRADES_CLOSED_STATUS: 'upgrades_closed',
   BILLING_UPGRADES_OPENED_STATUS: 'upgrades_opened',
   archiveFlag: vi.fn(),
@@ -76,14 +107,36 @@ vi.mock('@/lib/feature-flags/flag-admin-service', () => ({
 }));
 
 import { createError } from '@/lib/errors';
+import { flagOverrideResource } from '@/features/admin/lib/step-up-resources';
+import { STEP_UP_TOKEN_HEADER } from '@/lib/server/step-up-auth';
+import { createStepUpGrant } from '@/lib/server/step-up/grant-token';
 import { DELETE, PUT } from '../route';
 
 const OPERATOR = 'operator_1';
 
-function request(method: string, body: unknown): NextRequest {
+function proof(resourceId: string): Record<string, string> {
+  const { token } = createStepUpGrant({
+    userId: OPERATOR,
+    action: 'admin.flag_change',
+    resourceId,
+    method: 'first_factor',
+  });
+  return { [STEP_UP_TOKEN_HEADER]: token };
+}
+
+function request(method: string, body: unknown, proofForOverride?: string | null): NextRequest {
+  const { subject, subjectId } = body as { subject: string; subjectId: string };
+  // The proof names the flag, whose override and which account, as the page sends it.
+  const proofFor =
+    proofForOverride === undefined
+      ? flagOverrideResource('chat.canvas', subject, subjectId)
+      : proofForOverride;
   return new NextRequest('http://localhost/api/admin/feature-flags/chat.canvas/overrides', {
     method,
-    headers: { 'content-type': 'application/json' },
+    headers: {
+      'content-type': 'application/json',
+      ...(proofFor === null ? {} : proof(proofFor)),
+    },
     body: JSON.stringify(body),
   });
 }
@@ -95,6 +148,8 @@ function context(key = 'chat.canvas') {
 beforeEach(() => {
   vi.clearAllMocks();
   vi.stubEnv('AGI_PLATFORM_ADMIN_USER_IDS', OPERATOR);
+  vi.stubEnv('CSRF_SECRET', 'overrides-route-test-secret-of-at-least-32-bytes');
+  mocks.listFlagOverrides.mockResolvedValue([]);
   mocks.getClerkAuthUser.mockResolvedValue({ userId: OPERATOR });
   mocks.assertAccountActive.mockResolvedValue(undefined);
   mocks.withRateLimit.mockResolvedValue(null);
@@ -199,6 +254,74 @@ describe('DELETE /api/admin/feature-flags/[key]/overrides', () => {
       'chat.canvas',
       'user',
       'user_42',
+    );
+  });
+});
+
+describe('step-up on override changes', () => {
+  const override = { subject: 'user', subjectId: 'user_42', variant: 'on' };
+
+  it('refuses a set or a removal without a fresh proof and changes nothing', async () => {
+    const set = await PUT(request('PUT', override, null), context());
+    const remove = await DELETE(
+      request('DELETE', { subject: 'user', subjectId: 'user_42' }, null),
+      context(),
+    );
+
+    expect([set.status, remove.status]).toEqual([403, 403]);
+    expect(await set.json()).toMatchObject({ error: { code: 'STEP_UP_REQUIRED' } });
+    expect(mocks.setFlagOverride).not.toHaveBeenCalled();
+    expect(mocks.removeFlagOverride).not.toHaveBeenCalled();
+  });
+
+  it('refuses a proof minted for a different flag', async () => {
+    const response = await PUT(
+      request('PUT', override, flagOverrideResource('chat.other', 'user', 'user_42')),
+      context(),
+    );
+
+    expect(response.status).toBe(403);
+    expect(mocks.setFlagOverride).not.toHaveBeenCalled();
+  });
+
+  it('refuses a proof minted for another account or another kind of subject', async () => {
+    for (const resource of [
+      flagOverrideResource('chat.canvas', 'user', 'user_43'),
+      flagOverrideResource('chat.canvas', 'workspace', 'user_42'),
+      'chat.canvas',
+    ]) {
+      expect((await PUT(request('PUT', override, resource), context())).status).toBe(403);
+      expect(
+        (
+          await DELETE(
+            request('DELETE', { subject: 'user', subjectId: 'user_42' }, resource),
+            context(),
+          )
+        ).status,
+      ).toBe(403);
+    }
+    expect(mocks.setFlagOverride).not.toHaveBeenCalled();
+    expect(mocks.removeFlagOverride).not.toHaveBeenCalled();
+  });
+
+  it('records the variant an override replaced and the one it wrote, with the role', async () => {
+    mocks.listFlagOverrides.mockResolvedValue([
+      { subject: 'user', subjectId: 'user_42', variant: 'off' },
+    ]);
+
+    await PUT(request('PUT', override), context());
+
+    expect(mocks.logSecurityEvent).toHaveBeenCalledWith(
+      expect.objectContaining({
+        userId: OPERATOR,
+        details: expect.objectContaining({
+          action: 'flag_override_set',
+          actorRole: 'platform_admin',
+          before: ['variant="off"'],
+          after: ['variant="on"'],
+        }),
+      }),
+      { required: true },
     );
   });
 });

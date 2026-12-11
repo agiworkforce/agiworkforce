@@ -3,13 +3,13 @@ import { getModelsForProvider } from '@agiworkforce/types';
 
 import { createPerplexityAdapter } from '../index';
 
-const perplexityFastModel = getModelsForProvider('perplexity', { includeDeprecated: true }).find(
-  (model) => model.qualityTier === 'fast',
-);
-if (!perplexityFastModel) {
-  throw new Error('The canonical Perplexity fast-tier fixture must exist');
-}
-const PERPLEXITY_FAST_MODEL_ID = perplexityFastModel.id;
+// The adapter forwards whichever model the caller names. The catalog lists no
+// Perplexity row since the provider's chat API ended, so the wire tests use a
+// registry row when one exists and a placeholder name otherwise.
+const PERPLEXITY_FAST_MODEL_ID =
+  getModelsForProvider('perplexity', { includeDeprecated: true }).find(
+    (model) => model.qualityTier === 'fast',
+  )?.id ?? 'fixture-perplexity-model';
 
 describe('createPerplexityAdapter', () => {
   it('returns adapter with id="perplexity" and label="Perplexity"', () => {

@@ -268,6 +268,7 @@ import {
 } from '@agiworkforce/provider-protocol';
 import { CreditService, ledgerCentsFromMicrousd } from '@/lib/services/credit-service';
 import { SubscriptionService } from '@/lib/services/subscription-service';
+import { servesTestAccountWithoutMonthlyLedger } from '@/lib/services/entitlement-resolution';
 import { FREE_TRIAL_MODEL } from '@/lib/free-trial-config';
 import {
   FREE_BUDGET_REACHED_ERROR_CLASS,
@@ -7330,11 +7331,21 @@ async function processAdmittedRequest(
   if (freeTrialEnabled) {
     estimatedCostMicrousd = 0;
   } else {
-    let existingBalance = await timePhase(
-      CHAT_TURN_PHASE.creditCheck,
-      async () =>
-        creditBalancePromise ?? CreditService.getBalance((await scopedDbPromise).db, userId),
+    // A registered test account's plan override has no subscriptions row, so no
+    // monthly ledger: the entitlement owner confirms it, and the rolling windows
+    // in the reservation below stay its limit.
+    const monthlyLedgerExempt = await servesTestAccountWithoutMonthlyLedger(
+      (await scopedDbPromise).db,
+      userId,
+      subscription,
     );
+    let existingBalance = monthlyLedgerExempt
+      ? null
+      : await timePhase(
+          CHAT_TURN_PHASE.creditCheck,
+          async () =>
+            creditBalancePromise ?? CreditService.getBalance((await scopedDbPromise).db, userId),
+        );
 
     logger.debug(
       {
@@ -7347,7 +7358,7 @@ async function processAdmittedRequest(
       'Credit balance check',
     );
 
-    if (!existingBalance || !existingBalance.account_id) {
+    if (!monthlyLedgerExempt && (!existingBalance || !existingBalance.account_id)) {
       logger.info(
         { userId: userId, subscriptionId: subscription.id, planTier: subscription.plan_tier },
         'No credit account found, allocating credits for subscription period',
@@ -7388,18 +7399,20 @@ async function processAdmittedRequest(
       }
     }
 
-    if (billingPeriodLapsed(subscription, existingBalance)) {
+    if (!monthlyLedgerExempt && billingPeriodLapsed(subscription, existingBalance)) {
       return { ok: false, response: handleBillingPeriodLapsed(subscription) };
     }
 
-    const hasCredits = await timePhase(CHAT_TURN_PHASE.creditCheck, async () =>
-      CreditService.checkAvailableMicrousd(
-        (await scopedDbPromise).db,
-        userId,
-        estimatedCostMicrousd,
-        existingBalance,
-      ),
-    );
+    const hasCredits =
+      monthlyLedgerExempt ||
+      (await timePhase(CHAT_TURN_PHASE.creditCheck, async () =>
+        CreditService.checkAvailableMicrousd(
+          (await scopedDbPromise).db,
+          userId,
+          estimatedCostMicrousd,
+          existingBalance,
+        ),
+      ));
 
     logger.debug(
       {
@@ -7593,6 +7606,7 @@ async function processAdmittedRequest(
             }),
             projectId: conversationProjectId,
             sessionId: chatRequest.conversation_id ?? null,
+            surface: chatSurface === 'unknown' ? null : chatSurface,
           },
           ...(auth.apiKeyId ? { apiKeyId: auth.apiKeyId } : {}),
           ...(chatRequest.conversation_id ? { conversationId: chatRequest.conversation_id } : {}),

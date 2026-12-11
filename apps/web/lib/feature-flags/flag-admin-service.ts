@@ -1,12 +1,15 @@
 import 'server-only';
 import { isPlatformLeverKey } from './platform-lever-key';
+import { isRouteOverrideFlagKey } from './route-override-key';
 
 import { ADS_STANDING_OVERRIDE_KEYS, adsFlagDefinition } from '@/lib/ads/flags';
 
 import { createError } from '@/lib/errors';
 import { recordAuditEvent } from '@/lib/security-audit';
 
+import { advisoryTargetingRefusal } from './advisory-flag-scope';
 import { BILLING_UPGRADES_OPEN_FLAG_KEY, billingUpgradesOpenDefinition } from './billing-upgrades';
+import { USAGE_PROMOTIONS_FLAG_KEY, usagePromotionsDefinition } from './usage-promotions';
 import { CLOUD_COMPUTER_FLAG_KEY, cloudComputerFlagDefinition } from './cloud-computer';
 import {
   STORE_TEST_PURCHASES_FLAG_KEY,
@@ -98,6 +101,16 @@ function refusePlatformLever(key: string): void {
       'This is a platform lever. Change it from the platform levers control, which checks its confirmation and deployment pin.',
     );
   }
+  if (isRouteOverrideFlagKey(key)) {
+    throw createError.conflict(
+      'This is a route override. Change it from the routing control, which checks its health gate, confirmation and step-up.',
+    );
+  }
+}
+
+function refuseAdvisoryTargeting(input: FlagDefinitionInput): void {
+  const refusal = advisoryTargetingRefusal(input);
+  if (refusal) throw createError.conflict(refusal);
 }
 
 export async function createFlag(
@@ -105,6 +118,7 @@ export async function createFlag(
   input: FlagDefinitionInput,
 ): Promise<FlagDefinition> {
   refusePlatformLever(input.key);
+  refuseAdvisoryTargeting(input);
   const created = await insertFlagDefinition(input);
   if (!created) throw createError.conflict(`A flag named ${input.key} already exists`);
   await auditFlagChange(actor, created, 'created', COMPARED_FIELDS);
@@ -117,6 +131,7 @@ export async function updateFlag(
   expectedVersion: number,
 ): Promise<FlagDefinition> {
   refusePlatformLever(input.key);
+  refuseAdvisoryTargeting(input);
   const before = await getFlagDefinition(input.key);
   if (!before || before.archivedAt !== null)
     throw createError.notFound('No active flag by that name');
@@ -184,12 +199,44 @@ export async function setBillingUpgradesOpen(
   actor: AdminActor,
   open: boolean,
 ): Promise<FlagDefinition> {
-  const prepared = await ensureFlagDefinition(billingUpgradesOpenDefinition());
+  return setGlobalSwitch(actor, {
+    definition: billingUpgradesOpenDefinition(),
+    key: BILLING_UPGRADES_OPEN_FLAG_KEY,
+    on: open,
+    status: open ? BILLING_UPGRADES_OPENED_STATUS : BILLING_UPGRADES_CLOSED_STATUS,
+  });
+}
+
+export const USAGE_PROMOTIONS_ON_STATUS = 'usage_promotions_on';
+export const USAGE_PROMOTIONS_OFF_STATUS = 'usage_promotions_off';
+
+/**
+ * The master switch for usage-limit promotions: off, no banked reset can be used
+ * and no uplift raises a limit, whatever the promotions and grants say.
+ */
+export async function setUsagePromotionsOn(
+  actor: AdminActor,
+  on: boolean,
+): Promise<FlagDefinition> {
+  return setGlobalSwitch(actor, {
+    definition: usagePromotionsDefinition(),
+    key: USAGE_PROMOTIONS_FLAG_KEY,
+    on,
+    status: on ? USAGE_PROMOTIONS_ON_STATUS : USAGE_PROMOTIONS_OFF_STATUS,
+  });
+}
+
+/** One platform-wide on/off flag with its own console control, changed and audited the same way. */
+async function setGlobalSwitch(
+  actor: AdminActor,
+  input: { definition: FlagDefinitionInput; key: string; on: boolean; status: string },
+): Promise<FlagDefinition> {
+  const prepared = await ensureFlagDefinition(input.definition);
   if (!prepared) {
     throw createError.internal('The switch could not be prepared. Nothing was changed.');
   }
-  const defaultVariant = open ? FLAG_ON_VARIANT : FLAG_OFF_VARIANT;
-  const killSwitch = open ? false : prepared.killSwitch;
+  const defaultVariant = input.on ? FLAG_ON_VARIANT : FLAG_OFF_VARIANT;
+  const killSwitch = input.on ? false : prepared.killSwitch;
   if (prepared.defaultVariant === defaultVariant && prepared.killSwitch === killSwitch) {
     return prepared;
   }
@@ -212,10 +259,10 @@ export async function setBillingUpgradesOpen(
     surface: FLAG_ADMIN_SURFACE,
     detail: {
       resourceType: FLAG_RESOURCE_TYPE,
-      resourceId: BILLING_UPGRADES_OPEN_FLAG_KEY,
-      status: open ? BILLING_UPGRADES_OPENED_STATUS : BILLING_UPGRADES_CLOSED_STATUS,
+      resourceId: input.key,
+      status: input.status,
       changedKeys: changedFields(prepared, { ...stored, defaultVariant, killSwitch }),
-      enabled: open,
+      enabled: input.on,
       version: String(updated.version),
     },
   });

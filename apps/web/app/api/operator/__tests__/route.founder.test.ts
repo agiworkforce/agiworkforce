@@ -42,6 +42,25 @@ vi.mock('@/lib/security-audit', async (importOriginal) => ({
   logRateLimitExceeded: vi.fn(),
 }));
 
+const db = vi.hoisted(() => {
+  const handle = {
+    query: vi.fn(async () => []),
+    execute: vi.fn(async () => 0),
+    transaction: vi.fn(async (fn: (tx: unknown) => Promise<unknown>) => fn(handle)),
+  };
+  return handle;
+});
+vi.mock('@/lib/server/neon-db', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  getNeonDb: () => db,
+}));
+
+const stepUp = vi.hoisted(() => ({ requireStepUp: vi.fn(async () => ({})) }));
+vi.mock('@/lib/server/step-up-auth', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  requireStepUp: stepUp.requireStepUp,
+}));
+
 const storage = vi.hoisted(() => ({ getPrivateObject: vi.fn() }));
 vi.mock('@/lib/server/object-storage', () => storage);
 
@@ -82,6 +101,10 @@ import { PLATFORM_ADMIN_ENV_VAR } from '@/features/admin/lib/platform-admin-acce
 process.env[PLATFORM_ADMIN_ENV_VAR] = 'operator_1';
 
 import { NextRequest } from 'next/server';
+import {
+  grantBankedResetResource,
+  spendBankedResetResource,
+} from '@/features/admin/lib/step-up-resources';
 import { GET, POST } from '../route';
 
 type GateModule = typeof import('@/lib/server/account-security/gate');
@@ -119,7 +142,7 @@ describe('staff access to user content is audited', () => {
     expect(audits[0]).toMatchObject({
       userId: 'operator_1',
       eventType: 'data_accessed',
-      detail: { resourceType: 'feedback', count: 2 },
+      detail: { resourceType: 'feedback', count: 2, actorRole: 'platform_admin' },
     });
   });
 
@@ -132,7 +155,11 @@ describe('staff access to user content is audited', () => {
     expect(res.status).toBe(200);
     expect(audits[0]).toMatchObject({
       eventType: 'data_accessed',
-      detail: { resourceType: 'feedback_screenshot', resourceId: 'feedback/user_1/shot.png' },
+      detail: {
+        resourceType: 'feedback_screenshot',
+        resourceId: 'feedback/user_1/shot.png',
+        actorRole: 'platform_admin',
+      },
     });
   });
 
@@ -143,7 +170,13 @@ describe('staff access to user content is audited', () => {
     expect(res.status).toBe(200);
     expect(audits[0]).toMatchObject({
       eventType: 'data_accessed',
-      detail: { resourceType: 'account', resourceId: 'user_1', targetUserId: 'user_1' },
+      detail: {
+        resourceType: 'account',
+        resourceId: 'user_1',
+        targetUserId: 'user_1',
+        scope: 'full',
+        actorRole: 'platform_admin',
+      },
     });
   });
 
@@ -244,14 +277,27 @@ describe('banked resets', () => {
       }),
     );
     expect(res.status).toBe(200);
-    expect(accounts.grantOperatorBankedResets).toHaveBeenCalledWith({
-      userId: 'user_1',
-      promotionId: 'goodwill',
-      count: 2,
-    });
+    expect(accounts.grantOperatorBankedResets).toHaveBeenCalledWith(
+      { userId: 'user_1', promotionId: 'goodwill', count: 2 },
+      db,
+    );
+    expect(stepUp.requireStepUp).toHaveBeenCalledWith(
+      expect.objectContaining({
+        action: 'admin.usage_reset',
+        resourceId: grantBankedResetResource('user_1', 'goodwill', 2),
+      }),
+    );
     expect(audits[0]).toMatchObject({
       eventType: 'usage_limit_reset_applied',
-      detail: { targetUserId: 'user_1', resourceId: 'goodwill', count: 2, status: 'granted' },
+      detail: {
+        targetUserId: 'user_1',
+        resourceId: 'goodwill',
+        count: 2,
+        status: 'granted',
+        actorRole: 'platform_admin',
+        changesBefore: ['banked_resets_granted=0'],
+        changesAfter: ['banked_resets_granted=2'],
+      },
     });
   });
 
@@ -262,11 +308,22 @@ describe('banked resets', () => {
     });
     const res = await POST(post({ action: 'use-banked-reset', userId: 'user_1' }));
     expect(res.status).toBe(200);
+    expect(stepUp.requireStepUp).toHaveBeenCalledWith(
+      expect.objectContaining({
+        action: 'admin.usage_reset',
+        resourceId: spendBankedResetResource('user_1'),
+      }),
+    );
     await expect(res.json()).resolves.toMatchObject({ status: 'refused', reason: 'no_reset' });
     expect(audits[0]).toMatchObject({
       eventType: 'usage_limit_reset_applied',
       outcome: 'denied',
-      detail: { targetUserId: 'user_1', status: 'refused', reason: 'no_reset' },
+      detail: {
+        targetUserId: 'user_1',
+        status: 'refused',
+        reason: 'no_reset',
+        actorRole: 'platform_admin',
+      },
     });
   });
 });

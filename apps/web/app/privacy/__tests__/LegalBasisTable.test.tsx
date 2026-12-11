@@ -52,7 +52,7 @@ describe('privacy legal-basis section', () => {
     });
     const rows = within(table).getAllByRole('row').slice(1);
 
-    expect(rows).toHaveLength(12);
+    expect(rows).toHaveLength(13);
     for (const row of rows) {
       expect(within(row).getAllByRole('rowheader')).toHaveLength(1);
       expect(within(row).getAllByRole('cell')).toHaveLength(2);

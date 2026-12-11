@@ -95,6 +95,7 @@ const cloudModules = [
   'free-quota',
   'free-model-promotion',
   'account-deletion',
+  'account-standing',
   'adult-eligibility',
   'terms-acceptance',
   'device-authorization',
@@ -132,6 +133,7 @@ const cloudModules = [
   'mcp-tool-name',
   'tool-access-setting',
   'work-mode-headers',
+  'staff-console',
   'ads',
 ];
 

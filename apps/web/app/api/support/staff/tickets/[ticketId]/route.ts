@@ -2,7 +2,8 @@ import 'server-only';
 
 import { NextResponse, type NextRequest } from 'next/server';
 
-import { requirePlatformAdmin } from '@/lib/auth-guards';
+import { actorRoleOf, guardFirst } from '@/app/api/admin/staff-actor';
+import { requireStaffCapability } from '@/lib/auth-guards';
 import { requireCsrfToken } from '@/lib/csrf';
 import { withErrorHandler } from '@/lib/error-handler';
 import { createError } from '@/lib/errors';
@@ -52,12 +53,12 @@ async function ticketIdFrom(context: RouteContext): Promise<string> {
 
 async function audit(
   request: NextRequest,
-  staffUserId: string,
+  actor: { userId: string; actorRole: string },
   thread: StaffTicketThread,
   status: 'read' | 'replied',
 ): Promise<void> {
   await recordAuditEvent({
-    userId: staffUserId,
+    userId: actor.userId,
     eventType: 'data_accessed',
     request,
     detail: {
@@ -66,12 +67,14 @@ async function audit(
       targetUserId: thread.ticket.userId,
       count: thread.replies.length,
       status,
+      actorRole: actor.actorRole,
     },
   });
 }
 
 async function handleRead(request: NextRequest, context: RouteContext) {
-  const { userId } = await requirePlatformAdmin(request);
+  const auth = await guardFirst(request, () => requireStaffCapability(request, 'tickets.manage'));
+  const { userId } = auth;
 
   const limited = await withRateLimit(request, 'admin-operator', `user:${userId}`);
   if (limited) return limited;
@@ -79,7 +82,7 @@ async function handleRead(request: NextRequest, context: RouteContext) {
   const ticketId = await ticketIdFrom(context);
   try {
     const thread = await readTicketForStaff(ticketId, userId);
-    await audit(request, userId, thread, 'read');
+    await audit(request, { userId, actorRole: actorRoleOf(auth) }, thread, 'read');
     return NextResponse.json(thread, { headers: { 'cache-control': 'no-store' } });
   } catch (error) {
     translate(error);
@@ -87,7 +90,8 @@ async function handleRead(request: NextRequest, context: RouteContext) {
 }
 
 async function handleReply(request: NextRequest, context: RouteContext) {
-  const { userId } = await requirePlatformAdmin(request);
+  const auth = await guardFirst(request, () => requireStaffCapability(request, 'tickets.manage'));
+  const { userId } = auth;
 
   const csrfResponse = await requireCsrfToken(request);
   if (csrfResponse) return csrfResponse;
@@ -108,7 +112,7 @@ async function handleReply(request: NextRequest, context: RouteContext) {
       message: parsed.data.reply,
       resolve: parsed.data.resolve,
     });
-    await audit(request, userId, thread, 'replied');
+    await audit(request, { userId, actorRole: actorRoleOf(auth) }, thread, 'replied');
     return NextResponse.json(thread, { status: 201, headers: { 'cache-control': 'no-store' } });
   } catch (error) {
     translate(error);
@@ -116,7 +120,8 @@ async function handleReply(request: NextRequest, context: RouteContext) {
 }
 
 async function handleMove(request: NextRequest, context: RouteContext) {
-  const { userId } = await requirePlatformAdmin(request);
+  const auth = await guardFirst(request, () => requireStaffCapability(request, 'tickets.manage'));
+  const { userId } = auth;
 
   const csrfResponse = await requireCsrfToken(request);
   if (csrfResponse) return csrfResponse;
@@ -146,6 +151,7 @@ async function handleMove(request: NextRequest, context: RouteContext) {
         resourceId: thread.ticket.id,
         targetUserId: thread.ticket.userId,
         status: 'moved',
+        actorRole: actorRoleOf(auth),
         changesBefore: [previous],
         changesAfter: [thread.ticket.status],
       },

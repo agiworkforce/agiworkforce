@@ -15,6 +15,8 @@ import {
 } from '@agiworkforce/types';
 import { z } from 'zod';
 
+import { TARGETABLE_DEVICE_CLASSES, TARGETABLE_OPERATING_SYSTEMS } from '@/lib/advisory-dimensions';
+
 export const FLAG_OFF_VARIANT = 'off';
 export const FLAG_ON_VARIANT = 'on';
 
@@ -74,6 +76,19 @@ export const FlagConditionsSchema = z
     regions: TargetValues.optional(),
     countries: z.array(z.string().regex(COUNTRY_PATTERN)).max(250).optional(),
     surfaces: TargetValues.optional(),
+    /**
+     * Advisory dimensions (D-2026-12-08-14): read from the request, which the caller controls.
+     * `unknown` is not a value a rule can name, so a request whose device could not be told
+     * matches no rule that lists one. Ignored on flags another control owns.
+     */
+    deviceClasses: z
+      .array(z.enum(TARGETABLE_DEVICE_CLASSES))
+      .max(TARGETABLE_DEVICE_CLASSES.length)
+      .optional(),
+    operatingSystems: z
+      .array(z.enum(TARGETABLE_OPERATING_SYSTEMS))
+      .max(TARGETABLE_OPERATING_SYSTEMS.length)
+      .optional(),
     /** Staff of this deployment, as its own dimension: a role list is the customer's, not ours. */
     internalStaffOnly: z.boolean().optional(),
     clientVersion: z

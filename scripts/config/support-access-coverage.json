@@ -80,6 +80,10 @@
       "serves": "platform_only",
       "reason": "Route cache and latency counters."
     },
+    "apps/web/app/api/admin/overview/route.ts": {
+      "serves": "platform_only",
+      "reason": "Aggregate counts and totals for the staff overview; no tenant row or content is returned."
+    },
     "apps/web/app/api/admin/platform-levers/route.ts": {
       "serves": "platform_only",
       "reason": "Platform levers that used to be deployment variables, their stored values and who changed them last. No tenant row is read."
@@ -124,6 +128,14 @@
       "serves": "platform_only",
       "reason": "Provider fallback rates and the routing kill switches."
     },
+    "apps/web/app/api/admin/routing/proposals/route.ts": {
+      "serves": "platform_only",
+      "reason": "Routing-change proposals between staff, about provider routes only; no tenant row is read."
+    },
+    "apps/web/app/api/admin/routing/route.ts": {
+      "serves": "platform_only",
+      "reason": "Route order, health and overrides per model; platform configuration with no tenant row."
+    },
     "apps/web/app/api/admin/security/route.ts": {
       "serves": "platform_only",
       "reason": "Security event counts, tenant lockdown and the workspace key posture. The key material itself resolves through the break-glass gate in organization-encryption-keys."
@@ -136,6 +148,18 @@
       "serves": "platform_only",
       "reason": "Service level indicators."
     },
+    "apps/web/app/api/admin/settings/route.ts": {
+      "serves": "platform_only",
+      "reason": "The governed platform settings registry: typed operating values, their source and last change; no tenant row is read."
+    },
+    "apps/web/app/api/admin/staff-roles/limits/route.ts": {
+      "serves": "platform_only",
+      "reason": "Staff action limits, which are platform configuration; no tenant row is read."
+    },
+    "apps/web/app/api/admin/staff-roles/route.ts": {
+      "serves": "platform_only",
+      "reason": "Who holds which staff role; staff identities only, no tenant row."
+    },
     "apps/web/app/api/admin/support-access/route.ts": {
       "serves": "platform_only",
       "reason": "The grant register itself: requesting, approving, revoking and verifying the trail. It reads no workspace data."
@@ -143,6 +167,10 @@
     "apps/web/app/api/admin/takedown/route.ts": {
       "serves": "submitted_to_platform",
       "reason": "A share or artifact its owner published to the open web, looked up by the public token anyone already holds."
+    },
+    "apps/web/app/api/admin/test-accounts/route.ts": {
+      "serves": "platform_only",
+      "reason": "The registry of internal test accounts and their plan overrides; no customer account or content."
     },
     "apps/web/app/api/admin/upgrade-access/codes/route.ts": {
       "serves": "platform_only",

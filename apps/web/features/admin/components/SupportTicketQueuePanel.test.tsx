@@ -178,6 +178,7 @@ describe('SupportTicketQueuePanel', () => {
         CUSTOMER_REPLY,
         { ...CUSTOMER_REPLY, id: 'reply-2', isStaff: true, message: 'Re-queued, fixed.' },
       ],
+      emailed: true,
     };
     mocks.fetch.mockResolvedValueOnce(jsonResponse({ tickets: [TICKET], nextOffset: null }));
     mocks.fetch.mockResolvedValueOnce(jsonResponse({ ticket: TICKET, replies: [CUSTOMER_REPLY] }));
@@ -202,6 +203,34 @@ describe('SupportTicketQueuePanel', () => {
     expect(JSON.parse(String(init.body))).toEqual({ reply: 'Re-queued, fixed.', resolve: true });
   });
 
+  it('says so when the reply was saved but no email left', async () => {
+    const user = userEvent.setup();
+    const answered = {
+      ticket: { ...TICKET, status: 'in_progress' },
+      replies: [
+        CUSTOMER_REPLY,
+        { ...CUSTOMER_REPLY, id: 'reply-2', isStaff: true, message: 'Looking into it.' },
+      ],
+      emailed: false,
+    };
+    mocks.fetch.mockResolvedValueOnce(jsonResponse({ tickets: [TICKET], nextOffset: null }));
+    mocks.fetch.mockResolvedValueOnce(jsonResponse({ ticket: TICKET, replies: [CUSTOMER_REPLY] }));
+    mocks.fetch.mockResolvedValueOnce(jsonResponse(answered, 201));
+    render(<SupportTicketQueuePanel />);
+
+    await user.click(await screen.findByRole('button', { name: /Export never arrives/ }));
+    await user.type(
+      await screen.findByRole('textbox', { name: 'Reply to the customer' }),
+      'Looking into it.',
+    );
+    await user.click(screen.getByRole('button', { name: 'Send reply' }));
+
+    expect(await screen.findByText('Looking into it.')).toBeVisible();
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'the email to the customer did not go out',
+    );
+    expect(screen.getByRole('status')).not.toHaveTextContent('emailed to the contact address');
+  });
   it('keeps the draft and shows why when a reply is refused', async () => {
     const user = userEvent.setup();
     mocks.fetch.mockResolvedValueOnce(jsonResponse({ tickets: [TICKET], nextOffset: null }));
@@ -258,6 +287,47 @@ describe('SupportTicketQueuePanel', () => {
 
     expect(await screen.findByRole('button', { name: /Export never arrives/ })).toHaveTextContent(
       'In progress',
+    );
+  });
+
+  it('offers a staff role neither escalation nor access recovery, and links to its own accounts page', async () => {
+    const user = userEvent.setup();
+    mocks.fetch.mockResolvedValueOnce(jsonResponse({ tickets: [TICKET], nextOffset: null }));
+    mocks.fetch.mockResolvedValueOnce(jsonResponse({ ticket: TICKET, replies: [CUSTOMER_REPLY] }));
+    render(
+      <SupportTicketQueuePanel
+        scope={{
+          canEscalate: false,
+          canRecover: false,
+          accountsPath: '/admin/staff/support',
+          accountsHash: '',
+        }}
+      />,
+    );
+
+    await user.click(await screen.findByRole('button', { name: /Export never arrives/ }));
+
+    expect(await screen.findByText(CUSTOMER_REPLY.message)).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Escalate' })).not.toBeInTheDocument();
+    expect(screen.queryByText('Escalation summary for engineering')).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Account actions' })).toHaveAttribute(
+      'href',
+      '/admin/staff/support?account=user_customer',
+    );
+  });
+
+  it('keeps escalation and the CEO account link for the CEO', async () => {
+    const user = userEvent.setup();
+    mocks.fetch.mockResolvedValueOnce(jsonResponse({ tickets: [TICKET], nextOffset: null }));
+    mocks.fetch.mockResolvedValueOnce(jsonResponse({ ticket: TICKET, replies: [CUSTOMER_REPLY] }));
+    render(<SupportTicketQueuePanel />);
+
+    await user.click(await screen.findByRole('button', { name: /Export never arrives/ }));
+
+    expect(await screen.findByRole('button', { name: 'Escalate' })).toBeVisible();
+    expect(screen.getByRole('link', { name: 'Account actions' })).toHaveAttribute(
+      'href',
+      '/admin?account=user_customer#accounts',
     );
   });
 });

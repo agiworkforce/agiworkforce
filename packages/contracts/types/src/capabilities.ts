@@ -302,7 +302,7 @@ export const DISCOVERABLE_SURFACE_CAPABILITIES: Readonly<
     availability: Object.freeze({
       web: isCapabilityEnabled('web', 'canUsePlugins'),
       desktop: isCapabilityEnabled('desktop', 'canUsePlugins'),
-      mobile: false,
+      mobile: isCapabilityEnabled('mobile', 'canUsePlugins'),
       cli: false,
       vscode: false,
       chrome: false,

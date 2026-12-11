@@ -148,6 +148,23 @@ describe('sendPushToUser, dead tokens', () => {
     expect(result.invalidated).toBe(0);
     expect(mocks.execute).not.toHaveBeenCalled();
   });
+
+  it('logs each refusal reason so missing credentials are visible', async () => {
+    const { logger } = await import('@/lib/logger');
+    mocks.query.mockResolvedValue([{ push_token: TOKEN_A }, { push_token: TOKEN_B }]);
+    expoReturns([
+      { status: 'error', details: { error: 'InvalidCredentials' } },
+      { status: 'error', details: { error: 'InvalidCredentials' } },
+    ]);
+
+    const result = await sendPushToUser('user-1', { title: 'Done', body: 'x' });
+
+    expect(result.sent).toBe(0);
+    expect(logger.warn).toHaveBeenCalledWith(
+      { userId: 'user-1', refused: { InvalidCredentials: 2 } },
+      '[push] Expo refused messages',
+    );
+  });
 });
 
 describe('sendPushToUser, never throws', () => {

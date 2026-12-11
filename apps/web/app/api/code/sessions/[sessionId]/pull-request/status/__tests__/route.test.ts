@@ -80,6 +80,7 @@ vi.mock('@/lib/services/cloud-code-session-service', () => ({
   writeCloudCodeNotebookFile: vi.fn(),
   CloudCodeNotFoundError: class CloudCodeNotFoundError extends Error {},
   CloudCodeUnavailableError: class CloudCodeUnavailableError extends Error {},
+  CloudCodeGithubAccessError: class CloudCodeGithubAccessError extends Error {},
   CloudCodeValidationError: class CloudCodeValidationError extends Error {},
   readCloudCodeSessionPullRequestStatus: mocks.readCloudCodeSessionPullRequestStatus,
 }));

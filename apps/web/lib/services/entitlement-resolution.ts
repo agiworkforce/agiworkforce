@@ -8,12 +8,15 @@ import {
   isBillingPlanTier,
   isEntitledSubscriptionStatusForTier,
   isFreeBillingPlanTier,
+  isFreeOfChargePlanTier,
   isPerSeatBillingPlan,
+  isSelfServeIndividualPlanTier,
   isUnrecognizedBillingPlanError,
   requireBillingPlanTier,
   subscriptionPlanTierOf,
   type BillingPlanTier,
   type CapabilityDenialReason,
+  type SelfServeIndividualPlanTier,
 } from '@agiworkforce/types';
 import { logger } from '@/lib/logger';
 import { recordCapabilityDenial } from '@/lib/observability/denials';
@@ -340,7 +343,13 @@ export async function ensureSeatMemberCreditAccount(
   }
 }
 
-export type EntitlementSource = 'subscription' | 'seat' | 'none';
+/**
+ * `test_account` is a plan override on a registered test account
+ * (D-2026-12-08-07): no subscriptions row, no payment-provider record and no
+ * credit ledger stands behind it, so nothing about it outlives the registry
+ * entry.
+ */
+export type EntitlementSource = 'subscription' | 'seat' | 'test_account' | 'none';
 
 /**
  * What one account is entitled to, as one object. Every entitlement question
@@ -390,6 +399,12 @@ export interface EntitlementResolutionOptions {
    * free row as their plan. A person with no membership keeps their own plan.
    */
   throwOnSeatLookupError?: boolean;
+  /**
+   * Off to ask what the account's own billing is, as the test-account registry
+   * does before it lets an override be set: the override itself must never
+   * make an account look like a real customer, or like one that is not.
+   */
+  includeTestAccountOverride?: boolean;
 }
 
 function bundleFrom(
@@ -524,12 +539,223 @@ async function withOwnerSeat(userId: string, own: SubscriptionInfo): Promise<Sub
 }
 
 /**
+ * What makes an account a real customer, as its own billing resolves without
+ * any test-account override: an entitlement on a tier the catalog does not call
+ * free of charge, held itself or through a workspace seat; an own row on such a
+ * tier even once it has lapsed; or a payment-provider identifier. Purchases are
+ * the other half, read by `REAL_CUSTOMER_PURCHASE_MARKERS_SQL`.
+ */
+export function isRealCustomerEntitlement(bundle: EntitlementBundle): boolean {
+  const subscription = bundle.subscription;
+  return (
+    bundle.source === 'seat' ||
+    !isFreeOfChargePlanTier(bundle.plan) ||
+    (subscription !== null && !isFreeOfChargePlanTier(subscription.plan_tier)) ||
+    Boolean(subscription?.stripe_subscription_id) ||
+    Boolean(subscription?.apple_original_transaction_id) ||
+    Boolean(subscription?.google_purchase_token)
+  );
+}
+
+/** `$1` is the account. True when it has bought credits, on the web or in a store. */
+export const REAL_CUSTOMER_PURCHASE_MARKERS_SQL = `select
+  exists (select 1 from public.credit_transactions t
+           where t.user_id = $1 and t.transaction_type = 'purchase') as purchase,
+  exists (select 1 from public.expiring_credit_purchases e where e.user_id = $1) as credit_purchase`;
+
+/**
+ * Whether an account's own resolution leaves room for a test-account plan
+ * override: not a real customer, and no own row on any plan but Free (a Local
+ * or BYOK row is the person's own choice of how to run, which an override
+ * would silently replace). The write path and the read path ask this one rule.
+ */
+export function canCarryTestAccountPlanOverride(own: EntitlementBundle): boolean {
+  if (isRealCustomerEntitlement(own)) return false;
+  return own.subscription === null || isFreeBillingPlanTier(own.subscription.plan_tier);
+}
+
+/** The plans a test account may be served as: the self-serve individual plans of the catalog. */
+export function isTestAccountPlanOverrideTier(
+  value: string | null | undefined,
+): value is SelfServeIndividualPlanTier {
+  return isSelfServeIndividualPlanTier(value);
+}
+
+/** Marks the subscription a test-account override synthesises; never a `subscriptions` row id. */
+export const TEST_ACCOUNT_SUBSCRIPTION_ID_PREFIX = 'test-account:';
+
+// The registry entry, read with the purchase markers in one statement so the
+// override and the check that no purchase exists come from one snapshot. An
+// override with no expiry, or one that has passed, is no override: the clock is
+// the database's, so no instance can disagree about it.
+const TEST_ACCOUNT_PLAN_OVERRIDE_SQL = `
+  select entry.id, entry.plan_override
+    from public.test_accounts entry
+   where entry.user_id = $1
+     and entry.removed_at is null
+     and entry.plan_override is not null
+     and entry.override_expires_at > now()
+     and not exists (select 1 from public.credit_transactions t
+                      where t.user_id = $1 and t.transaction_type = 'purchase')
+     and not exists (select 1 from public.expiring_credit_purchases e where e.user_id = $1)
+   limit 1`;
+
+// Postgres: undefined column, undefined table. The override columns arrive in
+// migration 0471; before it is applied there is simply no override.
+const OVERRIDE_SCHEMA_ABSENT_CODES = new Set(['42703', '42P01']);
+
+function postgresCode(error: unknown): string | null {
+  const code = (error as { code?: unknown } | null)?.code;
+  return typeof code === 'string' ? code : null;
+}
+
+// Every plan check of a free account asks whether it carries an override, and
+// almost none do. The registry is small and changes by a CEO action, so each
+// instance keeps the set of accounts that hold a live override for a few
+// seconds and an ordinary account is answered from memory, with no database
+// read. An account in the set still gets the exact read above (the purchase
+// check included), so the set only ever narrows who is asked. A write through
+// the registry clears it on that instance; another instance sees the change
+// within the lifetime below, and an override is never served past its own
+// database-clock expiry because the exact read re-checks it.
+const OVERRIDE_INDEX_SQL = `
+  select entry.user_id
+    from public.test_accounts entry
+   where entry.removed_at is null
+     and entry.plan_override is not null
+     and entry.override_expires_at > now()`;
+const OVERRIDE_INDEX_TTL_MS = 15_000;
+const OVERRIDE_INDEX_FAILURE_TTL_MS = 5_000;
+
+let overrideIndex: { ids: ReadonlySet<string>; expiresAt: number } | null = null;
+let overrideIndexLoad: Promise<ReadonlySet<string>> | null = null;
+
+/** Forget the cached set of override holders: called after every registry write. */
+export function invalidateTestAccountOverrideIndex(): void {
+  overrideIndex = null;
+}
+
+async function loadOverrideIndex(): Promise<ReadonlySet<string>> {
+  if (overrideIndex && overrideIndex.expiresAt > Date.now()) return overrideIndex.ids;
+  overrideIndexLoad ??= (async () => {
+    try {
+      const rows = await getNeonDb().query<{ user_id: string }>(OVERRIDE_INDEX_SQL);
+      const ids = new Set(rows.map((row) => row.user_id));
+      overrideIndex = { ids, expiresAt: Date.now() + OVERRIDE_INDEX_TTL_MS };
+      return ids;
+    } catch (error) {
+      if (!OVERRIDE_SCHEMA_ABSENT_CODES.has(postgresCode(error) ?? '')) {
+        logger.warn({ error }, 'Test account override index read failed; own billing applies');
+      }
+      const ids: ReadonlySet<string> = new Set();
+      overrideIndex = { ids, expiresAt: Date.now() + OVERRIDE_INDEX_FAILURE_TTL_MS };
+      return ids;
+    } finally {
+      overrideIndexLoad = null;
+    }
+  })();
+  return overrideIndexLoad;
+}
+
+/**
+ * The plan a registered test account is served as, or null. Read on the
+ * service connection: callers pass a customer-scoped handle, and the registry
+ * is not readable as the customer. A read that fails yields no override, so a
+ * registry fault can only ever leave an account on its own billing.
+ */
+async function readTestAccountPlanOverride(
+  userId: string,
+): Promise<{ testAccountId: string; tier: SelfServeIndividualPlanTier } | null> {
+  if (!(await loadOverrideIndex()).has(userId)) return null;
+  try {
+    const [row] = await getNeonDb().query<{ id: string; plan_override: string | null }>(
+      TEST_ACCOUNT_PLAN_OVERRIDE_SQL,
+      [userId],
+    );
+    if (!row || !isTestAccountPlanOverrideTier(row.plan_override)) return null;
+    return { testAccountId: row.id, tier: row.plan_override };
+  } catch (error) {
+    if (!OVERRIDE_SCHEMA_ABSENT_CODES.has(postgresCode(error) ?? '')) {
+      logger.warn({ error, userId }, 'Test account override read failed; own billing applies');
+    }
+    return null;
+  }
+}
+
+/**
+ * The plan override for a free account that is a registered test account, or
+ * null when its own resolution stands. The override never replaces a real
+ * customer's billing, whatever the registry says.
+ */
+async function testAccountOverride(
+  userId: string,
+  own: EntitlementBundle,
+): Promise<EntitlementBundle | null> {
+  if (!canCarryTestAccountPlanOverride(own)) return null;
+  const override = await readTestAccountPlanOverride(userId);
+  if (!override) return null;
+
+  const now = new Date();
+  const periodEnd = new Date(now);
+  periodEnd.setUTCDate(periodEnd.getUTCDate() + 30);
+  return bundleFrom(
+    userId,
+    {
+      id: `${TEST_ACCOUNT_SUBSCRIPTION_ID_PREFIX}${override.testAccountId}`,
+      user_id: userId,
+      plan_tier: override.tier,
+      status: 'active',
+      current_period_start: now,
+      current_period_end: periodEnd,
+      cancel_at_period_end: false,
+      stripe_subscription_id: null,
+      stripe_price_id: null,
+      apple_original_transaction_id: null,
+      google_purchase_token: null,
+      plan_catalog_version: null,
+    },
+    'test_account',
+    true,
+  );
+}
+
+/**
+ * Whether a metered turn for this subscription skips the monthly credit ledger
+ * (its allocation and its monthly-limit refusal). Only a plan override on a
+ * registered test account does: nothing stands behind it in `subscriptions`, so
+ * no ledger row can be keyed to it, and the five-hour and weekly windows stay
+ * its limit. The answer is the entitlement owner's, re-resolved here: the id
+ * prefix only spares every other account the extra read, it never decides.
+ */
+export async function servesTestAccountWithoutMonthlyLedger(
+  db: DatabaseAdapter,
+  userId: string,
+  subscription: Pick<SubscriptionInfo, 'id' | 'user_id' | 'plan_tier'>,
+): Promise<boolean> {
+  if (!subscription.id.startsWith(TEST_ACCOUNT_SUBSCRIPTION_ID_PREFIX)) return false;
+  if (subscription.user_id !== userId) return false;
+  try {
+    const bundle = await resolveEntitlementBundle(db, userId);
+    return (
+      bundle.source === 'test_account' &&
+      bundle.subscription?.id === subscription.id &&
+      bundle.plan === subscription.plan_tier
+    );
+  } catch (error) {
+    logger.warn({ error, userId }, 'Test account override re-check failed; the ledger applies');
+    return false;
+  }
+}
+
+/**
  * The one entitlement-resolution entry point. A team member holds no
  * `subscriptions` row of their own, so precedence is: the user's own entitled
  * paid row, then a seat (the active workspace's first, then the earliest-joined
  * organization) that has a seat-bearing plan, an entitled owner subscription
  * and a seat for them within `licensed_seats`, then the user's own lapsed or
- * free row, then none.
+ * free row, then none. Last, a registered test account with no billing of its
+ * own is served as its plan override, unless the question is what the person
+ * holds in their own right (`includeSeats: false`) or the seat lookup failed.
  */
 export async function resolveEntitlementBundle(
   db: DatabaseAdapter,
@@ -557,7 +783,13 @@ export async function resolveEntitlementBundle(
     return settleOnOwn();
   }
 
-  if (!seat) return settleOnOwn();
+  if (!seat) {
+    if (options.includeTestAccountOverride === false) return settleOnOwn();
+    const base = own
+      ? buildBundle(userId, own, 'subscription', ownEntitled)
+      : buildBundle(userId, null, 'none', false);
+    return (await testAccountOverride(userId, base)) ?? settleOnOwn();
+  }
   await ensureSeatMemberCreditAccount(db, seat);
   return bundleFrom(userId, seat, 'seat', true);
 }

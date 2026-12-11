@@ -8,6 +8,9 @@ import {
   parsePlatformAdminIds,
 } from '@/features/admin/lib/platform-admin-access';
 
+import { roleHasCapability, type Capability } from '@/features/admin/lib/staff-capabilities';
+import { resolveStaffContext, type StaffContext } from '@/lib/server/staff-access';
+
 import { assertAccountActive, getClerkAuthUser, type AuthResult } from './api-auth';
 import { createError } from './errors';
 import { logger } from './logger';
@@ -47,4 +50,43 @@ export async function requirePlatformAdmin(request: NextRequest): Promise<AuthRe
 
   await assertAccountActive(authResult.userId);
   return authResult;
+}
+
+export interface StaffAuthResult extends AuthResult {
+  /** Who the staff console resolved this account to, for the audit record and the limits. */
+  staff: StaffContext;
+}
+
+/**
+ * Require a platform operator, or a staff member whose role holds `capability`.
+ * The CEO (the platform allowlist) holds every capability. Staff additionally
+ * need a verified company email, an active role row and an active account, all
+ * read on this request (see `resolveStaffContext`).
+ *
+ * Every refusal is a 404, as for `requirePlatformAdmin`, so a customer or a staff
+ * member without the capability cannot confirm the surface exists. CSRF stays the
+ * caller's job, as it is for the platform-admin routes.
+ *
+ * @throws {AppError} 401 if not authenticated, 404 if not allowed
+ */
+export async function requireStaffCapability(
+  request: NextRequest,
+  capability: Capability,
+): Promise<StaffAuthResult> {
+  const authResult = await getClerkAuthUser(request);
+
+  // A desktop device token is a different trust boundary from the browser
+  // session these surfaces are built for.
+  if (authResult.surfaceClass === 'developer') {
+    throw createError.notFound('Not found.');
+  }
+
+  const staff = await resolveStaffContext(authResult.userId, authResult.sessionIdentity?.subject);
+  if (!staff) throw createError.notFound('Not found.');
+  if (staff.kind === 'staff' && !roleHasCapability(staff.role, capability)) {
+    throw createError.notFound('Not found.');
+  }
+
+  await assertAccountActive(authResult.userId);
+  return { ...authResult, staff };
 }

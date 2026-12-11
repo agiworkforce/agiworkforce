@@ -6,6 +6,12 @@ const mocks = vi.hoisted(() => ({ getCsrfToken: vi.fn() }));
 vi.mock('@/lib/client/csrf', () => ({ getCsrfToken: mocks.getCsrfToken }));
 
 const mockFetch = vi.fn();
+const withStepUp = vi.fn(
+  async (
+    send: (headers: Record<string, string>) => Promise<Response>,
+    _resourceId?: string | null,
+  ) => send({ 'x-step-up-token': 'proof' }),
+);
 
 describe('admin security client', () => {
   beforeEach(() => {
@@ -54,18 +60,29 @@ describe('admin security client', () => {
     );
 
     await expect(
-      performAdminAccountAction('session-token', 'suspend-user', 'user-target', 'Confirmed abuse'),
+      performAdminAccountAction(
+        'session-token',
+        'suspend-user',
+        'user-target',
+        'Confirmed abuse',
+        withStepUp,
+      ),
     ).resolves.toEqual({ message: 'User suspended', account_status: 'suspended' });
 
     expect(mockFetch).toHaveBeenCalledWith('/api/admin/security?action=suspend-user', {
       method: 'POST',
       headers: {
+        'x-step-up-token': 'proof',
         Authorization: 'Bearer session-token',
         'Content-Type': 'application/json',
         'x-csrf-token': 'csrf-token',
       },
       body: JSON.stringify({ userId: 'user-target', reason: 'Confirmed abuse' }),
     });
+    expect(withStepUp).toHaveBeenCalledWith(
+      expect.any(Function),
+      'account-status|suspend-user|user-target',
+    );
   });
 
   it('surfaces the structured server error without leaking an unreadable object', async () => {
@@ -77,7 +94,13 @@ describe('admin security client', () => {
     );
 
     await expect(
-      performAdminAccountAction('session-token', 'ban-user', 'user-self', 'test reason'),
+      performAdminAccountAction(
+        'session-token',
+        'ban-user',
+        'user-self',
+        'test reason',
+        withStepUp,
+      ),
     ).rejects.toThrow('Cannot modify your own account');
   });
 });

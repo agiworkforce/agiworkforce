@@ -7,6 +7,7 @@ import { requireAdultEligibility } from '@/lib/server/require-adult-eligibility'
 import { requireCurrentTermsAcceptance } from '@/lib/server/require-current-terms';
 import { sessionExpiredRedirect } from '@/lib/server/session-expired';
 import ProductRuntimeProviders from '../ProductRuntimeProviders';
+import { refusedAccountScreen } from '@/features/auth/RefusedAccountScreen';
 
 export const dynamic = 'force-dynamic';
 
@@ -19,6 +20,9 @@ export default async function QuickAskLayout({ children }: { children: ReactNode
   if (!userId) {
     return redirect(sessionExpiredRedirect(redirectTo));
   }
+
+  const refused = await refusedAccountScreen(userId);
+  if (refused) return refused;
 
   await requireCurrentTermsAcceptance(userId, redirectTo);
 

@@ -88,7 +88,8 @@ instructions create is in `audit/` (rows named below); calls still waiting on th
 - **D-2026-11-30-12 Newest versions only (2026-11-30).** The catalog keeps only the newest model of
   each family. An older version is retired through `retired-models.json`, which keeps history
   readable, once its successor has passed the model gate; a working model is not removed before
-  that.
+  that. A model with a published shutdown date within two months leaves at once instead
+  (D-2026-12-09-01, `2026-12-09-two-month-shutdown-window.md`).
 
 ## Media, skills and tools
 
