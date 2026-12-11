@@ -513,6 +513,11 @@ export interface StaffTicketThread {
   replies: SupportTicketReply[];
 }
 
+export interface StaffTicketReplyResult extends StaffTicketThread {
+  /** Whether the reply also left as an email to the ticket's contact address. */
+  emailed: boolean;
+}
+
 export function statusAfterStaffReply(from: TicketStatus, resolve: boolean): TicketStatus {
   if (resolve) return 'resolved';
   return from === 'open' ? 'in_progress' : from;

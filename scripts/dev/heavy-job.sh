@@ -2,7 +2,9 @@
 # usage: scripts/dev/heavy-job.sh <cmd...>
 # Heavy local jobs (builds, full suites, tsc, cargo, dev servers, browsers, emulators, git push)
 # share machine-wide slots: one per 32 GB of RAM, at least one; AGI_HEAVY_SLOTS overrides. Waits
-# for free memory before starting. Not re-entrant: never call it from inside a command it runs.
+# for free memory before starting. A machine with AGI_UNLOCKED_MACHINE_GB (default 64) or more of
+# RAM runs the command at once, with no slot and no wait. Not re-entrant: never call it from
+# inside a command it runs.
 exec python3 -c '
 import fcntl, os, re, subprocess, sys, time
 
@@ -43,6 +45,9 @@ def slot_count():
     if override.isdigit() and int(override) > 0:
         return int(override)
     return max(1, int(machine_gb() // 32))
+
+if machine_gb() >= float(os.environ.get("AGI_UNLOCKED_MACHINE_GB", "64")):
+    raise SystemExit(subprocess.run(sys.argv[1:]).returncode)
 
 need = float(os.environ.get("AGI_HEAVY_MIN_FREE_GB", "3"))
 paths = ["/tmp/agi-heavy.kernel.lock"] + ["/tmp/agi-heavy.kernel.lock.%d" % i for i in range(2, slot_count() + 1)]

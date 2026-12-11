@@ -1,4 +1,4 @@
-import { formatCredits } from '@agiworkforce/types';
+import { formatCredits, getBillingPlanPricing, isBillingPlanTier } from '@agiworkforce/types';
 
 const CENTS_PER_DOLLAR = 100;
 const MONEY_FRACTION_DIGITS = 2;
@@ -25,6 +25,11 @@ export const NONE = 'none';
 
 /** A value the registry does not answer for. Never substitute a guess for it. */
 export const UNKNOWN = 'Unknown';
+
+/** A plan's product name ("Basic", "Ultra"); an id the catalog does not know is shown as stored. */
+export function formatPlanLabel(plan: string): string {
+  return isBillingPlanTier(plan) ? getBillingPlanPricing(plan).label : plan;
+}
 
 export function formatCents(cents: number | null | undefined): string {
   if (cents === null || cents === undefined || !Number.isFinite(cents)) return NOT_RECORDED;

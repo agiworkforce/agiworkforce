@@ -33,9 +33,24 @@ import {
 import { PolicyVersionsLink } from '@shared/components/legal/PolicyVersionsLink';
 import { ERASED_TABLE_COUNT } from '@/lib/legal/published-counts';
 import { PUBLISHED_RETENTION_CRON_TIMES } from '@/lib/legal/published-cron-schedules';
+import {
+  PRODUCT_ANALYTICS_RETENTION_KEY,
+  settingDefinition,
+} from '@/features/admin/lib/settings-definitions';
 
 const STATUTORY_RECORD_RETENTION_YEARS = Math.round(STATUTORY_RECORD_RETENTION_DAYS / 365.25);
 const METERING_EVIDENCE_RETENTION_YEARS = Math.round(METERING_EVIDENCE_RETENTION_DAYS / 365.25);
+
+/** The page states the bounds the console enforces, read from the setting, so they cannot drift. */
+function analyticsRetentionBounds(): { min: number; max: number; initial: number } {
+  const definition = settingDefinition(PRODUCT_ANALYTICS_RETENTION_KEY);
+  if (definition?.type !== 'integer' || definition.default === null) {
+    throw new Error(PRODUCT_ANALYTICS_RETENTION_KEY);
+  }
+  return { min: definition.min, max: definition.max, initial: definition.default };
+}
+const ANALYTICS_RETENTION_DAYS = analyticsRetentionBounds();
+const ANALYTICS_RETENTION_MAX_YEARS = Math.round(ANALYTICS_RETENTION_DAYS.max / 365.25);
 
 export const metadata = buildMetadata({
   title: 'Privacy policy',
@@ -621,8 +636,15 @@ const BASIS_LEDGER: readonly LedgerRow[] = [
         <strong>Data used:</strong> aggregated page views on this site, and product usage events
         from the AGI apps on web, desktop, mobile, Chrome, VS Code and the command line, recorded
         against your account: that a response was stopped or regenerated, that a suggested edit was
-        accepted or dismissed, and similar product steps, with fixed labels such as your plan or the
-        model provider. They never carry your messages, code, files or file names.
+        accepted or dismissed, and similar product steps, with labels from fixed lists such as your
+        plan or the model provider. When an app sends us events, our server also adds two coarse
+        labels, worked out from what that request states about where it came from: the kind of
+        device (desktop, mobile or tablet) and the operating system family (Windows, macOS, Linux,
+        iOS, Android or ChromeOS). A label is left empty when the request does not say. No version
+        number is kept, and the raw user-agent is not stored with the event. We use the stored
+        labels only to count how the product is used, such as how many people use it on a phone, and
+        they never decide what your plan includes, what you pay, your usage limits or any security
+        check. Events never carry your messages, code, files or file names.
         <br />
         <strong>Basis:</strong> <strong>your consent.</strong> Nothing loads or is recorded until
         you give it, and the gate fails closed: if your choice cannot be read, analytics stays off.
@@ -630,6 +652,20 @@ const BASIS_LEDGER: readonly LedgerRow[] = [
         covered page views only, so the app events need you to allow analytics again. Change it any
         time from Settings in any AGI app or on the data rights page; a workspace administrator can
         also turn it off for every member.
+      </>
+    ),
+  },
+  {
+    label: 'Releasing new features in stages',
+    value: (
+      <>
+        <strong>Data used:</strong> the same two coarse labels, the kind of device and the operating
+        system family, read from a request when it arrives and not stored.
+        <br />
+        <strong>Basis:</strong> <strong>legitimate interests.</strong> A new feature can be offered
+        to some devices before others so a fault reaches fewer people. It does not depend on your
+        analytics choice, and it never decides what your plan includes, what you pay, your usage
+        limits or any security check.
       </>
     ),
   },
@@ -826,6 +862,23 @@ const RETENTION_LEDGER: readonly LedgerRow[] = [
           /privacy/requests
         </PageLink>{' '}
         and we will remove it.
+      </>
+    ),
+  },
+  {
+    label: 'Product analytics events',
+    value: (
+      <>
+        <strong>Retention:</strong> deleted once they are older than the analytics retention period
+        we set: {ANALYTICS_RETENTION_DAYS.initial} days unless we set another, which can be from{' '}
+        {ANALYTICS_RETENTION_DAYS.min} day to {ANALYTICS_RETENTION_DAYS.max.toLocaleString('en-US')}{' '}
+        days (about {ANALYTICS_RETENTION_MAX_YEARS} years). Daily totals across all accounts are
+        kept. Deleting your account deletes your events sooner.
+        <br />
+        <strong>Enforced by:</strong> a scheduled job every night deletes events older than the
+        period. If the period cannot be read that night, the job deletes nothing rather than guess,
+        and a later run deletes what is due. Account deletion erases your events with the rest of
+        your account.
       </>
     ),
   },

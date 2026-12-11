@@ -1,6 +1,7 @@
 import 'server-only';
 
 import { randomUUID } from 'node:crypto';
+import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 import { creditsFromMicrousd } from '@agiworkforce/types';
 
 import { createError } from '@/lib/errors';
@@ -15,7 +16,9 @@ import {
 } from '@/lib/services/usage-limit-promotion-service';
 
 const DAY_MS = 86_400_000;
-const ACCOUNT_ACTIVITY_LIMIT = 10;
+/** The most ledger rows one lookup returns; the ledger is read newest first and never paged past this. */
+export const ACCOUNT_LEDGER_LIMIT = 50;
+const LEDGER_SOURCE_MAX_CHARS = 80;
 const ACCOUNT_RESET_LIMIT = 20;
 export const MAX_OPERATOR_RESETS_PER_GRANT = 10;
 const OPERATOR_RESET_PREFIX = 'operator-';
@@ -29,10 +32,18 @@ export interface FounderAccountReset {
   source: string;
 }
 
-export interface FounderAccountActivity {
+/**
+ * One row of the account's credit ledger. `credits` is signed as the ledger
+ * stores it (a deduction is negative). `source` is the machine reason a write
+ * recorded, such as `operator_dashboard_reset`; no actor id and no free text a
+ * user typed is carried.
+ */
+export interface FounderAccountLedgerEntry {
+  id: string;
   type: string;
   credits: number;
   description: string | null;
+  source: string | null;
   at: string;
 }
 
@@ -49,7 +60,7 @@ export interface FounderAccount {
   periodEnd: string | null;
   bankedResets: number;
   resets: FounderAccountReset[];
-  activity: FounderAccountActivity[];
+  ledger: FounderAccountLedgerEntry[];
   feedbackCount: number;
   openTickets: number;
   workspaces: FounderAccountWorkspace[];
@@ -109,7 +120,7 @@ export async function lookupFounderAccount(query: string): Promise<FounderAccoun
   );
   if (!profile) return null;
 
-  const [resets, activity, counts, workspaces, upgradeOverride] = await Promise.all([
+  const [resets, ledger, counts, workspaces, upgradeOverride] = await Promise.all([
     db.query<{
       id: string;
       promotion_id: string;
@@ -126,17 +137,20 @@ export async function lookupFounderAccount(query: string): Promise<FounderAccoun
       [profile.id, ACCOUNT_RESET_LIMIT],
     ),
     db.query<{
+      id: string;
       transaction_type: string;
       amount_microusd: string | number;
       description: string | null;
+      source: string | null;
       created_at: string | Date;
     }>(
-      `select transaction_type, amount_microusd, description, created_at
+      `select id, transaction_type, amount_microusd, description,
+              metadata ->> 'reason' as source, created_at
          from public.credit_transactions
         where user_id = $1
-        order by created_at desc
+        order by created_at desc, id desc
         limit $2`,
-      [profile.id, ACCOUNT_ACTIVITY_LIMIT],
+      [profile.id, ACCOUNT_LEDGER_LIMIT],
     ),
     db.query<{ feedback: number | string; open_tickets: number | string }>(
       `select (select count(*) from public.feedback where user_id = $1) as feedback,
@@ -192,10 +206,12 @@ export async function lookupFounderAccount(query: string): Promise<FounderAccoun
         ? 'operator'
         : (reset.reference_id.split(':')[0] ?? reset.reference_id),
     })),
-    activity: activity.map((row) => ({
+    ledger: ledger.map((row) => ({
+      id: row.id,
       type: row.transaction_type,
       credits: creditsFromMicrousd(Number(row.amount_microusd)),
       description: row.description,
+      source: row.source ? row.source.slice(0, LEDGER_SOURCE_MAX_CHARS) : null,
       at: new Date(row.created_at).toISOString(),
     })),
     feedbackCount: Number(counts[0]?.feedback) || 0,
@@ -239,12 +255,15 @@ export interface OperatorResetGrant {
  * they carry its validity, plan list and cost ceiling like any other reset.
  * Each call has its own reference, so two grants never collapse into one.
  */
-export async function grantOperatorBankedResets(input: {
-  userId: string;
-  promotionId: string;
-  count: number;
-  nowMs?: number;
-}): Promise<OperatorResetGrant> {
+export async function grantOperatorBankedResets(
+  input: {
+    userId: string;
+    promotionId: string;
+    count: number;
+    nowMs?: number;
+  },
+  db: DatabaseAdapter = getNeonDb(),
+): Promise<OperatorResetGrant> {
   if (!Number.isInteger(input.count) || input.count < 1) {
     throw createError.validation('Give at least one reset.');
   }
@@ -259,7 +278,6 @@ export async function grantOperatorBankedResets(input: {
   if (!promotion) {
     throw createError.validation('Choose an enabled reset promotion to draw the resets from.');
   }
-  const db = getNeonDb();
   const [profile] = await db.query<{ id: string }>(`select id from public.profiles where id = $1`, [
     input.userId,
   ]);
@@ -281,8 +299,10 @@ export async function grantOperatorBankedResets(input: {
 }
 
 /** Uses one of the account's banked resets for them, under the same rules as their own tap. */
-export async function applyBankedResetForAccount(userId: string): Promise<ApplyResetOutcome> {
-  const db = getNeonDb();
+export async function applyBankedResetForAccount(
+  userId: string,
+  db: DatabaseAdapter = getNeonDb(),
+): Promise<ApplyResetOutcome> {
   const { planTier, caps } = await readAccountLimitCaps(db, userId);
   return applyUsageLimitReset(db, {
     userId,

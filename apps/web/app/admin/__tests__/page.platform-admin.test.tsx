@@ -1,5 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+vi.mock('@/features/auth/RefusedAccountScreen', () => ({
+  refusedAccountScreen: async () => null,
+}));
+
 vi.mock('server-only', () => ({}));
 
 const {
@@ -47,11 +51,23 @@ class RedirectSignal extends Error {
   }
 }
 
+class NotFoundSignal extends Error {}
+
 vi.mock('next/navigation', () => ({
   redirect: (destination: string) => {
     mockRedirect(destination);
     throw new RedirectSignal(destination);
   },
+  notFound: () => {
+    throw new NotFoundSignal('NEXT_NOT_FOUND');
+  },
+}));
+
+const { mockResolveStaff } = vi.hoisted(() => ({ mockResolveStaff: vi.fn() }));
+vi.mock('@/lib/server/staff-access', () => ({
+  STAFF_IDENTITY_CACHE_TTL_MS: vi.fn(),
+  clearStaffIdentityCache: vi.fn(),
+  resolveStaffContext: (...args: unknown[]) => mockResolveStaff(...args),
 }));
 
 vi.mock('@/features/admin', async (importOriginal) => ({
@@ -68,6 +84,7 @@ type AdminModule = typeof import('@/features/admin');
 
 const OPERATOR_ID = 'user_platform_operator_1';
 const ORG_OWNER_ID = 'user_org_owner_1';
+const STAFF_ID = 'user_staff_1';
 
 const originalAllowlist = process.env[PLATFORM_ADMIN_ENV_VAR];
 
@@ -80,11 +97,23 @@ async function renderPage(): Promise<{ redirectedTo: string | null; rendered: un
   }
 }
 
-async function renderLayout(): Promise<{ redirectedTo: string | null; rendered: unknown }> {
+async function renderLayout(): Promise<{
+  redirectedTo: string | null;
+  rendered: unknown;
+  notFound: boolean;
+}> {
   try {
-    return { redirectedTo: null, rendered: await AdminLayout({ children: 'admin segment' }) };
+    return {
+      redirectedTo: null,
+      rendered: await AdminLayout({ children: 'admin segment' }),
+      notFound: false,
+    };
   } catch (error) {
-    if (error instanceof RedirectSignal) return { redirectedTo: error.destination, rendered: null };
+    if (error instanceof RedirectSignal) {
+      return { redirectedTo: error.destination, rendered: null, notFound: false };
+    }
+    if (error instanceof NotFoundSignal)
+      return { redirectedTo: null, rendered: null, notFound: true };
     throw error;
   }
 }
@@ -96,6 +125,7 @@ beforeEach(() => {
   mockAdultEligibility.mockResolvedValue('confirmed');
   mockAssertAccountActive.mockResolvedValue(undefined);
   mockGetUser.mockResolvedValue({ publicMetadata: {} });
+  mockResolveStaff.mockReset().mockResolvedValue(null);
 });
 
 afterEach(() => {
@@ -114,6 +144,14 @@ describe('/admin console platform-operator gate', () => {
 
     expect(redirectedTo).toBe('/');
     expect(rendered).toBeNull();
+  });
+
+  it('answers 404 to a staff member, whose console is their own role page', async () => {
+    mockAuth.mockResolvedValue({ userId: STAFF_ID });
+    mockResolveStaff.mockResolvedValue({ kind: 'staff', role: 'finance', email: 'a@company.test' });
+
+    await expect(AdminPage()).rejects.toBeInstanceOf(NotFoundSignal);
+    expect(mockRedirect).not.toHaveBeenCalled();
   });
 
   it('sends everyone home when no operator allowlist is configured', async () => {
@@ -160,11 +198,37 @@ describe('/admin segment layout admits operators and org admins', () => {
     expect(rendered).toMatchObject({ props: { children: 'admin segment' } });
   });
 
-  it('sends away a caller who is neither an operator nor an org admin', async () => {
+  it('answers 404 to a caller who is neither an operator, a staff member nor an org admin', async () => {
     mockAuth.mockResolvedValue({ userId: ORG_OWNER_ID });
     mockGetUser.mockResolvedValue({ publicMetadata: { role: 'member' } });
 
-    expect((await renderLayout()).redirectedTo).toBe('/');
+    const { notFound, redirectedTo, rendered } = await renderLayout();
+
+    expect(notFound).toBe(true);
+    expect(redirectedTo).toBeNull();
+    expect(rendered).toBeNull();
+    expect(mockResolveStaff).toHaveBeenCalledWith(ORG_OWNER_ID, ORG_OWNER_ID);
+  });
+
+  it('admits a staff member who holds no org role, so their own role page can render', async () => {
+    mockAuth.mockResolvedValue({ userId: STAFF_ID });
+    mockGetUser.mockResolvedValue({ publicMetadata: { role: 'member' } });
+    mockResolveStaff.mockResolvedValue({ kind: 'staff', role: 'support', email: 'a@company.test' });
+
+    const { notFound, rendered } = await renderLayout();
+
+    expect(notFound).toBe(false);
+    expect(rendered).toMatchObject({ props: { children: 'admin segment' } });
+  });
+
+  it('does not look up staff standing for an operator or an org admin', async () => {
+    mockAuth.mockResolvedValue({ userId: OPERATOR_ID });
+    await renderLayout();
+    mockAuth.mockResolvedValue({ userId: ORG_OWNER_ID });
+    mockGetUser.mockResolvedValue({ publicMetadata: { role: 'owner' } });
+    await renderLayout();
+
+    expect(mockResolveStaff).not.toHaveBeenCalled();
   });
 
   it('sends away an operator whose own account is suspended', async () => {
