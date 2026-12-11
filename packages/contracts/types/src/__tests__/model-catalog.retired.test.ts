@@ -2,11 +2,13 @@ import { describe, expect, it } from 'vitest';
 import { listRetiredModels } from '@agiworkforce/model-registry';
 
 import {
+  describeRetiredModel,
   getModelMetadataById,
   getRetiredModelMetadataById,
   isCurrentModel,
   listChatModels,
   modelDisplayNameById,
+  resolveRetiredModelSuccessor,
 } from '../model-catalog';
 
 const preserved = listRetiredModels().filter((record) => record.metadataPreserved);
@@ -54,5 +56,42 @@ describe('retired model metadata', () => {
     expect(modelDisplayNameById(record.id)).toBe(record.displayName);
     expect(modelDisplayNameById('not-a-model-id')).toBe('not-a-model-id');
     expect(modelDisplayNameById(null)).toBeNull();
+  });
+});
+
+describe('retired model successor and notice', () => {
+  const succeeded = preserved.filter((record) => record.replacedBy);
+
+  it('has a retirement with a named successor to read', () => {
+    expect(succeeded.length).toBeGreaterThan(0);
+  });
+
+  it('resolves every named successor to a model the live catalogue has', () => {
+    const unresolved = succeeded
+      .filter((record) => {
+        const successor = resolveRetiredModelSuccessor(record.id);
+        return !successor || !getModelMetadataById(successor);
+      })
+      .map((record) => record.id);
+    expect(unresolved).toEqual([]);
+  });
+
+  it('names the successor in one line only when the surface can offer it', () => {
+    const record = succeeded[0]!;
+    const successorName = getModelMetadataById(resolveRetiredModelSuccessor(record.id)!)!.name;
+    const offered = describeRetiredModel(record.id, () => true);
+    expect(offered?.text).toBe(
+      `${record.displayName}, which this chat used, has been retired. Its successor is ${successorName}.`,
+    );
+    expect(offered?.text).not.toContain('\n');
+
+    const withheld = describeRetiredModel(record.id, () => false);
+    expect(withheld).toMatchObject({ successorId: null, successorName: null });
+    expect(withheld?.text).toBe(`${record.displayName}, which this chat used, has been retired.`);
+    expect(describeRetiredModel(record.id)?.successorId).toBeNull();
+  });
+
+  it('describes nothing for a model that was never retired', () => {
+    expect(describeRetiredModel(listChatModels()[0]!.id, () => true)).toBeNull();
   });
 });

@@ -404,6 +404,31 @@ export async function canBeginSharedAccountSignIn(secrets: vscode.SecretStorage)
   );
 }
 
+/**
+ * An explicit sign-out leaves a marker that stops the editor borrowing the
+ * CLI's old session on its own. A person asking to sign in again is the one
+ * case that must go through the CLI, so that the editor and the agent end up
+ * on one account: signed out and no leftover session, with the marker allowed.
+ */
+export async function canBeginExplicitCliSignIn(secrets: vscode.SecretStorage): Promise<boolean> {
+  if ((await getEditorAccountAuthState(secrets)).status !== 'signed-out') return false;
+  if (await getAccountRefreshToken(secrets)) return false;
+  const shared = await secrets.get(SHARED_ACCOUNT_SESSION_KEY);
+  return shared === undefined || shared === SHARED_ACCOUNT_DISABLED;
+}
+
+/**
+ * Called once the CLI has confirmed a fresh sign-in the person approved, so the
+ * editor may adopt that session. A real borrowed session is never touched.
+ */
+export async function liftSharedAccountDisable(secrets: vscode.SecretStorage): Promise<void> {
+  await runExclusive(secrets, async () => {
+    if ((await secrets.get(SHARED_ACCOUNT_SESSION_KEY)) === SHARED_ACCOUNT_DISABLED) {
+      await secrets.delete(SHARED_ACCOUNT_SESSION_KEY);
+    }
+  });
+}
+
 interface AccountSessionCustody {
   generation: number;
   renewal: { generation: number; promise: Promise<AccountSessionRenewal> } | undefined;
@@ -820,6 +845,9 @@ export function validateEndpointUrl(raw: string): string | undefined {
   } catch {
     return undefined;
   }
+
+  // `ftp://localhost` and `ws://localhost` are loopback too, but not an API the CLI can use.
+  if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return undefined;
 
   const isHttps = parsed.protocol === 'https:';
   // URL.hostname keeps the brackets on IPv6 literals, so '::1' would never match.

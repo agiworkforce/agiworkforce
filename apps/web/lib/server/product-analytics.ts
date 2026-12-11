@@ -19,6 +19,10 @@ import { readSurfaceHint } from '@/lib/free-chat-surface-policy';
 import { logger } from '@/lib/logger';
 import { readLatestConsent } from '@/lib/server/consent-records';
 import { getNeonDb } from '@/lib/server/neon-db';
+import {
+  storedDimensionLabels,
+  type AdvisoryRequestDimensions,
+} from '@/lib/server/request-context-dimensions';
 import { workspacesPermitProductAnalytics } from '@/lib/services/organization-policy-gate';
 
 export interface ProductAnalyticsSubject {
@@ -41,21 +45,29 @@ export async function isProductAnalyticsAllowed(userId: string): Promise<boolean
  * Writes the batch only if the consent ledger says so, and answers with what it
  * wrote. The gate is read here rather than at the caller so that no emitter,
  * on any surface, can be the reason an event is collected without consent.
+ *
+ * `dimensions` are the advisory device class and operating-system family the
+ * ingesting request carried (D-2026-12-08-14). Only a caller that holds the
+ * request can pass them; an event raised without one stores null, which the
+ * staff breakdown reads as unknown.
  */
 export async function recordProductAnalyticsEvents(
   subject: ProductAnalyticsSubject,
   events: readonly ProductAnalyticsEvent[],
+  dimensions?: AdvisoryRequestDimensions,
 ): Promise<number> {
   if (events.length === 0) return 0;
   if (!(await isProductAnalyticsAllowed(subject.userId))) return 0;
 
   const db = getNeonDb();
+  const labels = storedDimensionLabels(dimensions);
   let written = 0;
   for (const event of events) {
     await db.execute(
       `insert into public.product_analytics_events
-         (user_id, organization_id, event_name, surface, outcome, properties, occurred_at)
-       values ($1, $2::uuid, $3, $4, $5, $6::jsonb, $7)`,
+         (user_id, organization_id, event_name, surface, outcome, properties, occurred_at,
+          client_device_class, client_os)
+       values ($1, $2::uuid, $3, $4, $5, $6::jsonb, $7, $8, $9)`,
       [
         subject.userId,
         subject.organizationId ?? null,
@@ -64,6 +76,8 @@ export async function recordProductAnalyticsEvents(
         event.outcome ?? null,
         JSON.stringify(event.properties ?? {}),
         event.occurredAt,
+        labels.deviceClass,
+        labels.os,
       ],
     );
     written += 1;

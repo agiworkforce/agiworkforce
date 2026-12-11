@@ -2,7 +2,7 @@
 
 import { readFileSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { dirname, join } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const NOTICES = join(ROOT, 'THIRD_PARTY_LICENSES.md');
@@ -70,15 +70,94 @@ function normalizeUpstream(rawUpstream) {
   return rawUpstream.toLowerCase().replace(GIT_REF_PATH_SEGMENT, '/');
 }
 
-function classify(rawLicense) {
-  const spdx = (rawLicense.replace(/[`*[\]]/g, '').match(/[A-Za-z0-9.+-]+/) || [''])[0];
-  if (DENIED.has(spdx)) return { spdx, verdict: 'denied' };
-  if (ALLOWED.has(spdx)) return { spdx, verdict: 'allowed' };
-  if (REVIEW.has(spdx)) return { spdx, verdict: 'review' };
-  return { spdx, verdict: 'unknown' };
+const VERDICT_RANK = { allowed: 0, review: 1, unknown: 2, denied: 3 };
+const LICENSE_ID = /^[A-Za-z0-9][A-Za-z0-9.+-]*$/;
+const EXPRESSION_TOKEN = /\s*(\(|\)|[A-Za-z0-9][A-Za-z0-9.+-]*|\S)/y;
+
+function verdictOf(id) {
+  if (DENIED.has(id)) return 'denied';
+  if (ALLOWED.has(id)) return 'allowed';
+  if (REVIEW.has(id)) return 'review';
+  return 'unknown';
 }
 
-function scanNotices(text) {
+function tokenize(text) {
+  const tokens = [];
+  EXPRESSION_TOKEN.lastIndex = 0;
+  let match;
+  while (EXPRESSION_TOKEN.lastIndex < text.length && (match = EXPRESSION_TOKEN.exec(text))) {
+    tokens.push({ value: match[1], end: EXPRESSION_TOKEN.lastIndex });
+  }
+  return tokens;
+}
+
+/**
+ * Reads the longest SPDX expression (`id`, `id WITH exception`, `a AND b`, `a OR b`, parentheses)
+ * at the start of the token list. Returns the license ids it names and where it stopped, or null
+ * when the value does not start with a well-formed expression.
+ */
+function readExpression(tokens) {
+  let at = 0;
+  const ids = [];
+  const term = () => {
+    const token = tokens[at];
+    if (!token) return false;
+    if (token.value === '(') {
+      at += 1;
+      if (!expression() || tokens[at]?.value !== ')') return false;
+      at += 1;
+      return true;
+    }
+    if (!LICENSE_ID.test(token.value) || ['AND', 'OR', 'WITH'].includes(token.value)) return false;
+    ids.push(token.value);
+    at += 1;
+    if (tokens[at]?.value === 'WITH') {
+      if (!LICENSE_ID.test(tokens[at + 1]?.value ?? '')) return false;
+      at += 2;
+    }
+    return true;
+  };
+  const expression = () => {
+    if (!term()) return false;
+    while (tokens[at]?.value === 'AND' || tokens[at]?.value === 'OR') {
+      at += 1;
+      if (!term()) return false;
+    }
+    return true;
+  };
+  return expression() ? { ids, next: at } : null;
+}
+
+/**
+ * Classifies the whole declared value, not its first token. Every license the expression names is
+ * judged and the worst verdict wins, whichever operator joins them: a dual license is recorded as
+ * the one this repository takes, so `MIT OR GPL-3.0` is refused like `MIT AND GPL-3.0`. After the
+ * expression only a parenthesised note may follow, and a denied or review id named anywhere in the
+ * value, the note included, still decides the verdict.
+ */
+export function classify(rawLicense) {
+  const text = rawLicense.replace(/[`*[\]]/g, '').trim();
+  const tokens = tokenize(text);
+  const parsed = readExpression(tokens);
+  const rest = parsed ? tokens.slice(parsed.next) : tokens;
+  const wellFormed =
+    parsed !== null &&
+    (rest.length === 0 || (rest[0].value === '(' && rest[rest.length - 1].value === ')'));
+
+  let worst = { spdx: text, verdict: wellFormed ? 'allowed' : 'unknown' };
+  const judge = (id, verdict) => {
+    if (VERDICT_RANK[verdict] > VERDICT_RANK[worst.verdict]) worst = { spdx: id, verdict };
+  };
+  for (const id of parsed?.ids ?? []) judge(id, verdictOf(id));
+  for (const { value } of tokens) {
+    if (DENIED.has(value)) judge(value, 'denied');
+    else if (REVIEW.has(value)) judge(value, 'review');
+  }
+  if (worst.verdict === 'unknown') worst.spdx = text;
+  return worst;
+}
+
+export function scanNotices(text) {
   const violations = [];
   const warnings = [];
   const blocks = text.split(/\n## /).slice(1);
@@ -153,10 +232,10 @@ function main() {
   if (violations.length) {
     console.error(`\n✗ license-gate: ${violations.length} violation(s)\n`);
     for (const v of violations) console.error(`  - ${v}`);
-    console.error('\nPolicy: docs/strategy/11-execution-playbook.md §0\n');
+    console.error('\nPolicy: the ALLOWED and DENIED lists in scripts/check-licenses.mjs\n');
     process.exit(1);
   }
   console.log('✓ license-gate: all attributed ports carry an allowed license');
 }
 
-main();
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main();

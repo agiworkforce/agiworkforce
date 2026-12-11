@@ -10,7 +10,12 @@ const promotions = vi.hoisted(() => ({
 }));
 vi.mock('@/lib/services/usage-limit-promotion-service', () => promotions);
 
-import { grantOperatorBankedResets, applyBankedResetForAccount } from '../founder-accounts';
+import {
+  ACCOUNT_LEDGER_LIMIT,
+  applyBankedResetForAccount,
+  grantOperatorBankedResets,
+  lookupFounderAccount,
+} from '../founder-accounts';
 
 const RESET_PROMOTION = {
   id: 'goodwill',
@@ -92,5 +97,82 @@ describe('applyBankedResetForAccount', () => {
     ];
     expect(input).toMatchObject({ userId: 'user_1', planTier: 'plus', caps, grantId: null });
     expect(String(input['applyKey'])).toMatch(/^operator:/);
+  });
+});
+
+describe('the account credit ledger', () => {
+  const PROFILE = {
+    id: 'user_1',
+    email: 'ada@example.com',
+    display_name: 'Ada',
+    account_status: 'active',
+    created_at: '2026-11-01T00:00:00.000Z',
+    plan_tier: 'plus',
+    subscription_status: 'active',
+    credits_allocated_microusd: '10000000',
+    credits_used_microusd: '4000000',
+    period_end: '2026-12-01T00:00:00.000Z',
+  };
+
+  function answerLookup(ledgerRows: unknown[]) {
+    db.query.mockImplementation(async (sql: string) => {
+      if (sql.includes('from public.profiles p')) return [PROFILE];
+      if (sql.includes('from public.credit_transactions')) return ledgerRows;
+      if (sql.includes('from public.feedback')) return [{ feedback: 0, open_tickets: 0 }];
+      return [];
+    });
+  }
+
+  it('reads the ledger newest first, with a stable tie-break, and never more than the bound', async () => {
+    answerLookup([]);
+    await lookupFounderAccount('user_1');
+    const call = db.query.mock.calls.find(([sql]) =>
+      String(sql).includes('from public.credit_transactions'),
+    ) as [string, unknown[]];
+    expect(call[0]).toMatch(/order by created_at desc, id desc/);
+    expect(call[0]).not.toMatch(/select \*/);
+    expect(call[1]).toEqual(['user_1', ACCOUNT_LEDGER_LIMIT]);
+    expect(ACCOUNT_LEDGER_LIMIT).toBe(50);
+  });
+
+  it('returns each row by id with its signed amount and machine reason, and nothing else', async () => {
+    answerLookup([
+      {
+        id: 'tx_2',
+        transaction_type: 'bonus',
+        amount_microusd: '100000',
+        description: 'Goodwill',
+        source: null,
+        created_at: '2026-11-21T00:00:00.000Z',
+      },
+      {
+        id: 'tx_1',
+        transaction_type: 'deduction',
+        amount_microusd: '-50000',
+        description: null,
+        source: 'x'.repeat(200),
+        created_at: '2026-11-20T00:00:00.000Z',
+      },
+    ]);
+    const account = await lookupFounderAccount('user_1');
+    expect(account?.ledger.map((entry) => entry.id)).toEqual(['tx_2', 'tx_1']);
+    expect(account?.ledger[1]).toMatchObject({ type: 'deduction', credits: -10 });
+    expect(account?.ledger[1]?.source).toHaveLength(80);
+    expect(Object.keys(account?.ledger[0] ?? {}).sort()).toEqual(
+      ['at', 'credits', 'description', 'id', 'source', 'type'].sort(),
+    );
+  });
+});
+
+describe('writes on a handed-in database handle', () => {
+  it('banks resets on the handle it is given, not the shared one', async () => {
+    const handle = { query: vi.fn(), execute: vi.fn() };
+    handle.query.mockResolvedValueOnce([{ id: 'user_1' }]).mockResolvedValueOnce([{ id: 'g1' }]);
+    await grantOperatorBankedResets(
+      { userId: 'user_1', promotionId: 'goodwill', count: 1 },
+      handle as never,
+    );
+    expect(handle.query).toHaveBeenCalledTimes(2);
+    expect(db.query).not.toHaveBeenCalled();
   });
 });

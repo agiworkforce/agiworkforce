@@ -1,4 +1,3 @@
-
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -42,6 +41,14 @@ const BASE_URL_ENVS: Partial<Record<ProviderAdapterId, string>> = {
 };
 
 const DYNAMIC_CATALOG: ReadonlySet<ProviderAdapterId> = new Set(['open_router']);
+
+/**
+ * Keyed providers the catalog lists no chat model for, so the live smoke
+ * reports them as "no model available". Perplexity's chat API ended and its
+ * rows were retired with it (CLIENTS-PERPLEXITY-CHAT-PROVIDER-RESIDUE-01). A
+ * provider leaves this set when the catalog lists a model for it again.
+ */
+const NO_CATALOG_MODEL: ReadonlySet<ProviderAdapterId> = new Set(['perplexity']);
 
 function loadEnvKeys(): Map<string, string> {
   const path =
@@ -235,6 +242,13 @@ describe('live smoke wiring', () => {
       const providerId = id as ProviderAdapterId;
       expect(envNames.length, `${providerId} lists no env var`).toBeGreaterThan(0);
       if (DYNAMIC_CATALOG.has(providerId)) continue;
+      if (NO_CATALOG_MODEL.has(providerId)) {
+        expect(
+          cheapestModelFor(providerId),
+          `${providerId} has a catalog model again; remove it from NO_CATALOG_MODEL`,
+        ).toBeUndefined();
+        continue;
+      }
       expect(
         cheapestModelFor(providerId),
         `${providerId} has no streaming model in models.json`,

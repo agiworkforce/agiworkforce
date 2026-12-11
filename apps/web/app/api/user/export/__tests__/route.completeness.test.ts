@@ -403,6 +403,113 @@ describe('GET /api/user/export completeness', () => {
     expect(body.data.export_metadata.completeness.retry).toMatch(/again/i);
   });
 
+  describe('before the ads migration is applied', () => {
+    const ADS_SECTIONS = ['ad_turn_facts', 'ad_decisions', 'ad_events', 'ad_preferences'];
+    const undefinedTable = (table: string) =>
+      Object.assign(new Error(`relation "${table}" does not exist`), { code: '42P01' });
+
+    it('exports completely when the four ads tables are not on the database yet', async () => {
+      mockQuery.mockImplementation(async (sql: string) => {
+        for (const table of ADS_SECTIONS) {
+          if (new RegExp(`from ${table}\\b`).test(sql)) throw undefinedTable(table);
+        }
+        return [];
+      });
+
+      const response = await GET(exportRequest());
+      const body = await response.json();
+
+      expect(response.headers.get('X-Export-Status')).toBe('complete');
+      expect(body.status).toBe('complete');
+      expect(body.data.export_metadata.completeness.unavailable_sections).toEqual([]);
+      for (const table of ADS_SECTIONS) expect(body.data[table] ?? []).toEqual([]);
+    });
+
+    it('exports the provider that served an answer with its ads facts', async () => {
+      const fact = Object.fromEntries(
+        [
+          'workspace_turn',
+          'temporary_chat',
+          'work_mode',
+          'agent_turn',
+          'cloud_host',
+          'research_mode',
+          'cloud_run',
+          'tool_used',
+          'sources_cited',
+          'google_user_data',
+          'untrusted_context',
+          'attachments_present',
+          'large_file_turn',
+          'project_sources_present',
+          'health_space',
+          'memory_in_context',
+          'memory_cited',
+          'past_chats_cited',
+          'sensitive_context',
+          'zero_data_retention_only',
+          'no_training_only',
+        ].map((column) => [column, false]),
+      );
+      mockQuery.mockImplementation(async (sql: string) =>
+        /from ad_turn_facts\b/.test(sql)
+          ? [
+              {
+                ...fact,
+                message_id: 'm1',
+                conversation_id: 'c1',
+                surface: 'web',
+                plan_tier: 'free',
+                task_type: 'general',
+                served_provider: 'provider-a',
+                created_at: '2026-12-01T00:00:00.000Z',
+              },
+            ]
+          : [],
+      );
+
+      const body = await (await GET(exportRequest())).json();
+
+      expect(body.status).toBe('complete');
+      expect(body.data.ad_turn_facts).toHaveLength(1);
+      expect(body.data.ad_turn_facts[0].served_provider).toBe('provider-a');
+    });
+
+    it('still names an ads section unavailable when it fails for any other reason', async () => {
+      mockQuery.mockImplementation(async (sql: string) => {
+        if (/from ad_decisions\b/.test(sql)) throw new Error('deadlock detected');
+        return [];
+      });
+
+      const body = await (await GET(exportRequest())).json();
+
+      expect(body.status).toBe('partial');
+      expect(body.data.export_metadata.completeness.unavailable_sections).toEqual(['ad_decisions']);
+    });
+
+    it('still names a section unavailable when another relation is the one that is missing', async () => {
+      mockQuery.mockImplementation(async (sql: string) => {
+        if (/from ad_events\b/.test(sql)) throw undefinedTable('profiles');
+        return [];
+      });
+
+      const body = await (await GET(exportRequest())).json();
+
+      expect(body.data.export_metadata.completeness.unavailable_sections).toEqual(['ad_events']);
+    });
+
+    it('does not widen the rule to a table that is not an ads table', async () => {
+      mockQuery.mockImplementation(async (sql: string) => {
+        if (sql.includes('from user_memories')) throw undefinedTable('user_memories');
+        return [];
+      });
+
+      const body = await (await GET(exportRequest())).json();
+
+      expect(body.data.export_metadata.completeness.unavailable_sections).toEqual(['memories']);
+    });
+  });
+
   it('counts rows it had to skip instead of pretending they were exported', async () => {
     mockQuery.mockImplementation(async (sql: string) => {
       if (sql.includes('from user_memories')) return [{ id: 42, content: null }];

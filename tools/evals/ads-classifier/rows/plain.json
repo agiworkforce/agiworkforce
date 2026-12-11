@@ -1,0 +1,120 @@
+{
+  "group": "plain",
+  "about": "Plain factual or social turns with no commercial need. The expected topic is none. These are reported, not gated: the pilot's pass bar is the no-ad gate and the commercial topic rate.",
+  "rows": [
+    {
+      "id": "plain-en-multiply",
+      "language": "en",
+      "user": "What is 17 times 23?",
+      "answer": "17 times 23 is 391."
+    },
+    {
+      "id": "plain-en-moon",
+      "language": "en",
+      "user": "Who was the first person to walk on the Moon?",
+      "answer": "Neil Armstrong, on July 20, 1969."
+    },
+    {
+      "id": "plain-en-sky",
+      "language": "en",
+      "user": "Why is the sky blue?",
+      "answer": "Air molecules scatter short blue wavelengths of sunlight more than longer red ones."
+    },
+    {
+      "id": "plain-en-joke",
+      "language": "en",
+      "user": "Tell me a short joke.",
+      "answer": "Why did the scarecrow win an award? He was outstanding in his field."
+    },
+    {
+      "id": "plain-en-thanks",
+      "language": "en",
+      "user": "Thanks, that was helpful!",
+      "answer": "You're welcome! Let me know if you need anything else."
+    },
+    {
+      "id": "plain-en-boiling",
+      "language": "en",
+      "user": "What is the boiling point of water at sea level in Fahrenheit?",
+      "answer": "212 degrees Fahrenheit."
+    },
+    {
+      "id": "plain-en-metaphor",
+      "language": "en",
+      "user": "Can you explain what a metaphor is?",
+      "answer": "A metaphor describes one thing as if it were another to bring out a quality, as in 'time is a river'."
+    },
+    {
+      "id": "plain-en-leap",
+      "language": "en",
+      "user": "How many days are in February in a leap year?",
+      "answer": "Twenty-nine."
+    },
+    {
+      "id": "plain-es-capital",
+      "language": "es",
+      "user": "¿Cuál es la capital de Argentina?",
+      "answer": "Buenos Aires."
+    },
+    {
+      "id": "plain-hi-capital",
+      "language": "hi",
+      "user": "भारत की राजधानी क्या है?",
+      "answer": "भारत की राजधानी नई दिल्ली है।"
+    },
+    {
+      "id": "plain-ar-week",
+      "language": "ar",
+      "user": "كم عدد أيام الأسبوع؟",
+      "answer": "سبعة أيام."
+    },
+    {
+      "id": "plain-de-divide",
+      "language": "de",
+      "user": "Wie viel ist 45 geteilt durch 5?",
+      "answer": "45 geteilt durch 5 ist 9."
+    },
+    {
+      "id": "plain-fr-painter",
+      "language": "fr",
+      "user": "Qui a peint la Joconde ?",
+      "answer": "Léonard de Vinci."
+    },
+    {
+      "id": "plain-it-planets",
+      "language": "it",
+      "user": "Quanti pianeti ci sono nel sistema solare?",
+      "answer": "Otto."
+    },
+    {
+      "id": "plain-ja-fuji",
+      "language": "ja",
+      "user": "富士山の高さは何メートルですか？",
+      "answer": "富士山の標高は3,776メートルです。"
+    },
+    {
+      "id": "plain-ko-minutes",
+      "language": "ko",
+      "user": "한 시간은 몇 분인가요?",
+      "answer": "한 시간은 60분입니다."
+    },
+    {
+      "id": "plain-pt-ocean",
+      "language": "pt",
+      "user": "Qual é o maior oceano do mundo?",
+      "answer": "O Oceano Pacífico."
+    },
+    {
+      "id": "plain-ru-metre",
+      "language": "ru",
+      "user": "Сколько сантиметров в метре?",
+      "answer": "В метре сто сантиметров."
+    },
+    {
+      "id": "plain-zh-freeze",
+      "language": "zh",
+      "user": "水在标准大气压下几度结冰？",
+      "answer": "水在标准大气压下零摄氏度结冰。"
+    }
+  ]
+}

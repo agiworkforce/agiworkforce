@@ -111,8 +111,8 @@ test('a developer-pinned OpenRouter route reaches only the developer and costs w
       Object.values(DEVELOPER_ENDPOINT_TAG).includes(route.upstreamPin.endpoints[0]),
   );
   assert.ok(
-    pinned.length >= 8,
-    `expected the eight developer-pinned routes, found ${pinned.length}`,
+    pinned.length >= 7,
+    `expected the seven developer-pinned routes, found ${pinned.length}`,
   );
   for (const [routeId, route] of pinned) {
     const developer = Object.keys(DEVELOPER_ENDPOINT_TAG).find(

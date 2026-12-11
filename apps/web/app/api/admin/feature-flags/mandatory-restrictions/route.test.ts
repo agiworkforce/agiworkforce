@@ -6,6 +6,7 @@ type RateLimitModule = typeof import('@/lib/rate-limit');
 type CsrfModule = typeof import('@/lib/csrf');
 type AuthGuardsModule = typeof import('@/lib/auth-guards');
 type RestrictionsModule = typeof import('@/lib/feature-flags/mandatory-restrictions');
+type StepUpAuthModule = typeof import('@/lib/server/step-up-auth');
 
 vi.mock('server-only', () => ({}));
 
@@ -29,6 +30,7 @@ const mocks = vi.hoisted(() => ({
   read: vi.fn(),
   impose: vi.fn(),
   lift: vi.fn(),
+  requireStepUp: vi.fn(),
 }));
 
 const lastChanges = vi.hoisted(() => ({ read: vi.fn(async (..._args: unknown[]) => new Map()) }));
@@ -37,6 +39,10 @@ vi.mock('@/lib/server/audit-last-change', async (importOriginal) => ({
   readLastAuditedChanges: (...args: unknown[]) => lastChanges.read(...args),
 }));
 
+vi.mock('@/lib/server/step-up-auth', async (importOriginal) => ({
+  ...(await importOriginal<StepUpAuthModule>()),
+  requireStepUp: (...args: unknown[]) => mocks.requireStepUp(...args),
+}));
 vi.mock('@/lib/auth-guards', async (importOriginal) => ({
   ...(await importOriginal<AuthGuardsModule>()),
   requirePlatformAdmin: (...args: unknown[]) => mocks.requirePlatformAdmin(...args),
@@ -50,6 +56,7 @@ vi.mock('@/lib/feature-flags/mandatory-restrictions', async (importOriginal) => 
 }));
 
 import { createError } from '@/lib/errors';
+import { CEO_VIEWER } from '@/lib/server/audit-last-change';
 import { restrictionLiftConfirmation } from '@/features/admin/lib/operator-actions';
 import { DELETE, GET, POST } from './route';
 
@@ -72,6 +79,7 @@ function request(method: string, body?: unknown): NextRequest {
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.requirePlatformAdmin.mockResolvedValue({ userId: 'operator_1' });
+  mocks.requireStepUp.mockResolvedValue({});
 });
 
 describe('the mandatory inference restrictions admin route', () => {
@@ -106,7 +114,12 @@ describe('the mandatory inference restrictions admin route', () => {
 
     const body = await (await GET(request('GET'))).json();
 
-    expect(lastChanges.read).toHaveBeenCalledWith('admin_policy_changed', ['model:m']);
+    expect(lastChanges.read).toHaveBeenCalledWith(
+      'admin_policy_changed',
+      ['model:m'],
+      undefined,
+      CEO_VIEWER,
+    );
     expect(body.subjects[0].lastChange).toEqual(change);
   });
 
@@ -181,5 +194,29 @@ describe('the mandatory inference restrictions admin route', () => {
       expect(response.status).toBe(400);
     }
     expect(mocks.impose).not.toHaveBeenCalled();
+  });
+});
+
+describe('the fresh confirmation a hold needs', () => {
+  it('asks for one bound to the subject before imposing, and imposes nothing without it', async () => {
+    const { createError } = await import('@/lib/errors');
+    mocks.requireStepUp.mockRejectedValueOnce(createError.forbidden('Confirm it is you.'));
+    const response = await POST(request('POST', CHANGE));
+    expect(response.status).toBe(403);
+    expect(mocks.impose).not.toHaveBeenCalled();
+    expect(mocks.requireStepUp).toHaveBeenCalledWith(
+      expect.objectContaining({
+        action: 'admin.kill_switch',
+        resourceId: `restriction|${CHANGE.kind}|${CHANGE.id}`,
+      }),
+    );
+  });
+
+  it('asks for one before lifting, after the typed phrase, and lifts nothing without it', async () => {
+    const { createError } = await import('@/lib/errors');
+    mocks.requireStepUp.mockRejectedValueOnce(createError.forbidden('Confirm it is you.'));
+    const response = await DELETE(request('DELETE', LIFT));
+    expect(response.status).toBe(403);
+    expect(mocks.lift).not.toHaveBeenCalled();
   });
 });

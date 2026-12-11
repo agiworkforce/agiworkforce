@@ -5,6 +5,8 @@ import path from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 
+import ts from 'typescript';
+
 import {
   collectReachable,
   collectWorkspacePackageAliases,
@@ -636,11 +638,145 @@ const MENU_SURFACE_ROOTS = [
   'packages/ui',
 ];
 
-const MENU_ROLE_ATTRIBUTE = /(?<!\[)\brole=(?:"menu"|'menu'|\{\s*['"]menu['"]\s*\})/u;
+/**
+ * Keyboard proof is read from the syntax tree, so a hook named in a comment or a string, called
+ * from another function, or behind a constant false condition does not count. A panel's own
+ * component must call the hook. Two module-wide floors stay as they were: a Radix import (the
+ * primitive brings the whole contract) and an executable 'Escape' literal for a dialog (the
+ * minimal "answers some key" floor).
+ */
+function parseTsx(source, fileName) {
+  return ts.createSourceFile(fileName, source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+}
 
-export function menuPanelHonoursKeyboard(source) {
-  if (!MENU_ROLE_ATTRIBUTE.test(source)) return true;
-  return /\buseMenuKeyboard\b/u.test(source) || /@radix-ui\//u.test(source);
+function someDescendant(root, test) {
+  let found = false;
+  const visit = (node) => {
+    if (found) return;
+    if (test(node)) found = true;
+    else ts.forEachChild(node, visit);
+  };
+  visit(root);
+  return found;
+}
+
+function literalText(node) {
+  if (!node) return null;
+  if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) return node.text;
+  if (ts.isJsxExpression(node)) return literalText(node.expression);
+  if (ts.isParenthesizedExpression(node)) return literalText(node.expression);
+  return null;
+}
+
+function roleClaims(sourceFile, roles) {
+  const claims = [];
+  const visit = (node) => {
+    if (
+      ts.isJsxAttribute(node) &&
+      node.name.getText(sourceFile) === 'role' &&
+      roles.has(literalText(node.initializer))
+    ) {
+      claims.push(node);
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(sourceFile);
+  return claims;
+}
+
+function outermostFunction(node) {
+  let owner = node.getSourceFile();
+  for (let current = node.parent; current; current = current.parent) {
+    if (ts.isFunctionLike(current)) owner = current;
+  }
+  return owner;
+}
+
+function nearestFunction(node) {
+  for (let current = node.parent; current; current = current.parent) {
+    if (ts.isFunctionLike(current)) return current;
+  }
+  return node.getSourceFile();
+}
+
+function isConstantFalse(node) {
+  const inner = ts.isParenthesizedExpression(node) ? node.expression : node;
+  return (
+    inner.kind === ts.SyntaxKind.FalseKeyword ||
+    inner.kind === ts.SyntaxKind.NullKeyword ||
+    (ts.isNumericLiteral(inner) && Number(inner.text) === 0)
+  );
+}
+
+function isReachable(node, owner) {
+  for (let child = node, parent = node.parent; parent && child !== owner;) {
+    if (
+      ts.isIfStatement(parent) &&
+      child === parent.thenStatement &&
+      isConstantFalse(parent.expression)
+    ) {
+      return false;
+    }
+    if (
+      ts.isConditionalExpression(parent) &&
+      child === parent.whenTrue &&
+      isConstantFalse(parent.condition)
+    ) {
+      return false;
+    }
+    if (
+      ts.isBinaryExpression(parent) &&
+      child === parent.right &&
+      parent.operatorToken.kind === ts.SyntaxKind.AmpersandAmpersandToken &&
+      isConstantFalse(parent.left)
+    ) {
+      return false;
+    }
+    child = parent;
+    parent = parent.parent;
+  }
+  return true;
+}
+
+function ownerCallsHook(owner, hook) {
+  return someDescendant(
+    owner,
+    (node) =>
+      ts.isCallExpression(node) &&
+      ts.isIdentifier(node.expression) &&
+      node.expression.text === hook &&
+      nearestFunction(node) === owner &&
+      isReachable(node, owner),
+  );
+}
+
+function importsRadix(sourceFile) {
+  return sourceFile.statements.some(
+    (statement) =>
+      (ts.isImportDeclaration(statement) || ts.isExportDeclaration(statement)) &&
+      statement.moduleSpecifier &&
+      ts.isStringLiteral(statement.moduleSpecifier) &&
+      statement.moduleSpecifier.text.startsWith('@radix-ui/'),
+  );
+}
+
+function hasEscapeLiteral(sourceFile) {
+  return someDescendant(sourceFile, (node) => literalText(node) === 'Escape');
+}
+
+function everyPanelOwnerCalls(sourceFile, claims, hook) {
+  return [...new Set(claims.map(outermostFunction))].every((owner) => ownerCallsHook(owner, hook));
+}
+
+const MENU_ROLES = new Set(['menu']);
+const DIALOG_ROLES = new Set(['dialog', 'alertdialog']);
+
+export function menuPanelHonoursKeyboard(source, fileName = 'panel.tsx') {
+  if (!/\brole=/u.test(source)) return true;
+  const sourceFile = parseTsx(source, fileName);
+  const claims = roleClaims(sourceFile, MENU_ROLES);
+  if (claims.length === 0) return true;
+  return importsRadix(sourceFile) || everyPanelOwnerCalls(sourceFile, claims, 'useMenuKeyboard');
 }
 
 /**
@@ -656,7 +792,7 @@ export function checkMenusHonourKeyboardContract() {
   for (const root of MENU_SURFACE_ROOTS) {
     for (const file of productFiles(root)) {
       if (!/\.tsx$/u.test(file)) continue;
-      if (menuPanelHonoursKeyboard(readSource(file))) continue;
+      if (menuPanelHonoursKeyboard(fs.readFileSync(absolute(file), 'utf8'), file)) continue;
       violations.push({
         id: file,
         detail:
@@ -669,14 +805,15 @@ export function checkMenusHonourKeyboardContract() {
   return violations;
 }
 
-const DIALOG_ROLE_ATTRIBUTE = /(?<!\[)\brole=(?:"(?:alert)?dialog"|'(?:alert)?dialog')/u;
-
-export function dialogPanelAnswersTheKeyboard(source) {
-  if (!DIALOG_ROLE_ATTRIBUTE.test(source)) return true;
+export function dialogPanelAnswersTheKeyboard(source, fileName = 'panel.tsx') {
+  if (!/\brole=/u.test(source)) return true;
+  const sourceFile = parseTsx(source, fileName);
+  const claims = roleClaims(sourceFile, DIALOG_ROLES);
+  if (claims.length === 0) return true;
   return (
-    /\buseDialogKeyboard\b/u.test(source) ||
-    /@radix-ui\//u.test(source) ||
-    /['"]Escape['"]/u.test(source)
+    importsRadix(sourceFile) ||
+    hasEscapeLiteral(sourceFile) ||
+    everyPanelOwnerCalls(sourceFile, claims, 'useDialogKeyboard')
   );
 }
 
@@ -693,7 +830,7 @@ export function checkDialogsAnswerTheKeyboard() {
   for (const root of MENU_SURFACE_ROOTS) {
     for (const file of productFiles(root)) {
       if (!/\.tsx$/u.test(file)) continue;
-      if (dialogPanelAnswersTheKeyboard(readSource(file))) continue;
+      if (dialogPanelAnswersTheKeyboard(fs.readFileSync(absolute(file), 'utf8'), file)) continue;
       violations.push({
         id: file,
         detail:

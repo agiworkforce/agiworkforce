@@ -43,6 +43,11 @@ export interface ContextTrimResult {
    * chat instead of compacting it. Nothing was trimmed, summarised or sent.
    */
   contextFull?: true;
+  /**
+   * The history fits, and has passed the share of the plan's budget at which
+   * a new chat is offered. Nothing was trimmed; the turn is sent whole.
+   */
+  contextAlmostFull?: true;
   /** Which bound set `budgetTokens` when the plan's budget was applied. */
   limitedBy?: ChatContextBound;
 }

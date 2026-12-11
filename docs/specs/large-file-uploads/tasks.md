@@ -109,7 +109,7 @@ upload and upload contract files and their tests; `apps/web/app/api/files/upload
 `apps/web/app/api/user/export/route.ts`; `apps/web/lib/chat-attachment-policy.ts`,
 `attachment-allowance.ts`, `chat-attachment-completion.ts`,
 `upload-transport.ts`; `use-attachments.ts`, `composer-attachment-limits.ts`,
-`web-auth-store.ts`; the mobile `services/api.ts`, `lib/v1FeatureFlags.ts`,
+`web-auth-store.ts`; the mobile `apps/mobile/services/api.ts`, `lib/v1FeatureFlags.ts`,
 `src/features/chat/upload/` and `attachmentValidation.ts`; `pnpm-lock.yaml`
 and `audit/registers/known-flaws.md`. A package that edits one of these edits
 the file as it stands in the tree.
@@ -1397,7 +1397,7 @@ the redirect, with `FEATURES.largeChatFiles` true or false. A disk download
 through the file system download API with the token was rejected for the
 first version: the pinned transport refuses a response from an unpinned
 storage host, and React Native replays the request's credentials on the
-second hop before that check runs (`services/secureFetch.ts`,
+second hop before that check runs (`apps/mobile/services/secureFetch.ts`,
 `redirectVerdict` and `checkResponseOrigin`), and the app has no configured
 storage host to check the second hop against. The Library's share alert
 (`features/library/index.tsx`, "Could not open this file") now shows the
@@ -1410,7 +1410,7 @@ blob" and "no file request carries x-agi-client-capabilities" in
 leaves `secureFetch` in `file-download-wire-headers.test.ts`, the Library share
 cases in `LibraryActionMenus.test.tsx`, the file row cases in
 `GeneratedFileRowsRefusal.test.tsx` and the no-Retry cases in the viewer
-tests; what stays for this package is the flag half of the header case. No request in `services/api.ts`, which carries
+tests; what stays for this package is the flag half of the header case. No request in `apps/mobile/services/api.ts`, which carries
 `platformRequestHeaders()`, names `/api/files/:id` (checked on 2026-11-15).
 
 Tested locally (Jest in chunks): no capability header with the flag false;

@@ -16,7 +16,7 @@ revision: "f51d16e747"
 ---
 # F100-06 Invoices, refunds and disputes
 
-Shows a person their recent Stripe invoices and receipts, lets them request a refund on a payment, and applies refunds and card disputes to the plan and credits. Simple cases refund automatically; the rest go to staff, including every plan payment that seat members on a Team plan drew on this billing period. A won dispute restores the plan and credits; a lost one ends the held plan.
+Shows a person their recent Stripe invoices and receipts, lets them request a refund on a payment, and applies refunds and card disputes to the plan and credits. Simple cases refund automatically; the rest go to staff, including every plan payment that seat members on a Team plan drew on this billing period (apps/web/lib/services/billing-refund-service.ts:586-588). A won dispute restores the plan and credits; a lost one ends the held plan.
 
 Area: [100. Commercial and administrative components](README.md). Requirement items: [S100.18](../../10-requirements/capabilities/100-commercial-and-administrative-components.md#s10018), [S100.19](../../10-requirements/capabilities/100-commercial-and-administrative-components.md#s10019).
 

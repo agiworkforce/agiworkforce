@@ -6,6 +6,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
+import { parseSource, typescript, walkNodes } from './comment-scan.mjs';
+
 export const SCAN_ROOTS = ['apps/web', 'packages'];
 
 export const BASELINE_FILE = path.join('scripts', 'lib', 'prompt-layer-assembly-baseline.json');
@@ -30,8 +32,7 @@ const MESSAGE_CONTENT = /\bcontent\s*[:,}]/u;
 
 const LITERAL_WINDOW = 200;
 
-const RESOLVER_IMPORT =
-  /from\s+(['"])(?:@\/lib\/prompts\/instruction-precedence|@agiworkforce\/context)\1/u;
+const RESOLVER_MODULES = new Set(['@/lib/prompts/instruction-precedence', '@agiworkforce/context']);
 
 const RESOLVER_SYMBOLS = [
   'orderInstructionBlocks',
@@ -67,8 +68,58 @@ export function assemblesSystemMessage(source) {
   return false;
 }
 
-export function resolvesLayers(source) {
-  return RESOLVER_IMPORT.test(source) && RESOLVER_SYMBOLS.some((symbol) => source.includes(symbol));
+/**
+ * The local names a value import binds to a resolver symbol, and the namespaces
+ * a resolver module is imported under. A type-only import resolves nothing.
+ */
+function resolverBindings(sourceFile) {
+  const ts = typescript();
+  const functions = new Set();
+  const namespaces = new Set();
+  for (const statement of sourceFile.statements) {
+    if (!ts.isImportDeclaration(statement)) continue;
+    if (!ts.isStringLiteral(statement.moduleSpecifier)) continue;
+    if (!RESOLVER_MODULES.has(statement.moduleSpecifier.text)) continue;
+    const clause = statement.importClause;
+    if (!clause || clause.isTypeOnly || !clause.namedBindings) continue;
+    if (ts.isNamespaceImport(clause.namedBindings)) {
+      namespaces.add(clause.namedBindings.name.text);
+      continue;
+    }
+    for (const element of clause.namedBindings.elements) {
+      if (element.isTypeOnly) continue;
+      const imported = (element.propertyName ?? element.name).text;
+      if (RESOLVER_SYMBOLS.includes(imported)) functions.add(element.name.text);
+    }
+  }
+  return { functions, namespaces };
+}
+
+/**
+ * A file resolves the layers when it calls a resolver it imported: an import
+ * nothing calls, a commented import, or the symbol's name in text decides nothing.
+ */
+export function resolvesLayers(source, fileName = 'source.ts') {
+  if (!RESOLVER_SYMBOLS.some((symbol) => source.includes(symbol))) return false;
+  const ts = typescript();
+  const sourceFile = parseSource(source, fileName);
+  const { functions, namespaces } = resolverBindings(sourceFile);
+  if (functions.size === 0 && namespaces.size === 0) return false;
+  let calls = false;
+  walkNodes(sourceFile, (node) => {
+    if (calls || !ts.isCallExpression(node)) return;
+    const callee = node.expression;
+    if (ts.isIdentifier(callee) && functions.has(callee.text)) calls = true;
+    if (
+      ts.isPropertyAccessExpression(callee) &&
+      ts.isIdentifier(callee.expression) &&
+      namespaces.has(callee.expression.text) &&
+      RESOLVER_SYMBOLS.includes(callee.name.text)
+    ) {
+      calls = true;
+    }
+  });
+  return calls;
 }
 
 export function assemblySites(repoRoot, roots = SCAN_ROOTS) {
@@ -78,7 +129,7 @@ export function assemblySites(repoRoot, roots = SCAN_ROOTS) {
       const relative = path.posix.join(root, file.split(path.sep).join('/'));
       const source = fs.readFileSync(path.join(repoRoot, root, file), 'utf8');
       if (!assemblesSystemMessage(source)) continue;
-      sites.push({ file: relative, resolved: resolvesLayers(source) });
+      sites.push({ file: relative, resolved: resolvesLayers(source, relative) });
     }
   }
   return sites.sort((left, right) => left.file.localeCompare(right.file));

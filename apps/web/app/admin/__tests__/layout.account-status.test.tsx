@@ -1,5 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+vi.mock('@/features/auth/RefusedAccountScreen', () => ({
+  refusedAccountScreen: async () => null,
+}));
+
 vi.mock('server-only', () => ({}));
 
 const {
@@ -28,11 +32,20 @@ class RedirectSignal extends Error {
     super(`NEXT_REDIRECT:${destination}`);
   }
 }
+class NotFoundSignal extends Error {}
 vi.mock('next/navigation', () => ({
   redirect: (destination: string) => {
     mockRedirect(destination);
     throw new RedirectSignal(destination);
   },
+  notFound: () => {
+    throw new NotFoundSignal('NEXT_NOT_FOUND');
+  },
+}));
+vi.mock('@/lib/server/staff-access', () => ({
+  STAFF_IDENTITY_CACHE_TTL_MS: vi.fn(),
+  clearStaffIdentityCache: vi.fn(),
+  resolveStaffContext: vi.fn(async () => null),
 }));
 
 vi.mock('@/lib/logger', async (importOriginal) => ({
@@ -40,6 +53,12 @@ vi.mock('@/lib/logger', async (importOriginal) => ({
   logger: { info: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn() },
 }));
 vi.mock('@/lib/api-auth', () => ({
+  getClerkAuthUser: vi.fn(),
+  getClerkAuthorizedParties: vi.fn(),
+  getCookieSessionAuthUser: vi.fn(),
+  getOptionalAuthUser: vi.fn(),
+  getSuspendedAccountUser: vi.fn(),
+  isAccountUnavailableError: vi.fn(),
   assertAccountActive: (...args: unknown[]) => mockAssertAccountActive(...args),
 }));
 vi.mock('@/lib/server/require-current-terms', () => ({
@@ -56,12 +75,20 @@ import { createError } from '@/lib/errors';
 const ADMIN_ID = 'user_admin_1';
 const CHILDREN = 'admin console body';
 
-async function renderLayout(): Promise<{ redirectedTo: string | null; rendered: unknown }> {
+async function renderLayout(): Promise<{
+  redirectedTo: string | null;
+  rendered: unknown;
+  notFound: boolean;
+}> {
   try {
     const rendered = await AdminLayout({ children: CHILDREN });
-    return { redirectedTo: null, rendered };
+    return { redirectedTo: null, rendered, notFound: false };
   } catch (error) {
-    if (error instanceof RedirectSignal) return { redirectedTo: error.destination, rendered: null };
+    if (error instanceof RedirectSignal) {
+      return { redirectedTo: error.destination, rendered: null, notFound: false };
+    }
+    if (error instanceof NotFoundSignal)
+      return { redirectedTo: null, rendered: null, notFound: true };
     throw error;
   }
 }
@@ -114,12 +141,13 @@ describe('admin layout account-status gate', () => {
     expect(mockAssertAccountActive).not.toHaveBeenCalled();
   });
 
-  it('still sends a non-admin home before any status read', async () => {
+  it('answers 404 to someone with no admin, staff or org-admin standing, before any status read', async () => {
     mockGetUser.mockResolvedValue({ publicMetadata: { role: 'member' } });
 
-    const { redirectedTo } = await renderLayout();
+    const { notFound, redirectedTo } = await renderLayout();
 
-    expect(redirectedTo).toBe('/');
+    expect(notFound).toBe(true);
+    expect(redirectedTo).toBeNull();
     expect(mockAssertAccountActive).not.toHaveBeenCalled();
   });
 

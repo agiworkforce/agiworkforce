@@ -1,6 +1,7 @@
 import { MEMORY_FACT_EXTRACTION_SYSTEM_PROMPT } from '@agiworkforce/agent-core';
 import { SENSITIVE_MEMORY_SUBJECTS } from '@agiworkforce/context';
 
+import { ADS_CLASSIFIER_V1, ADS_CLASSIFIER_V2 } from './ads-classifier-prompt';
 import { PRODUCT_NAME } from '@/lib/legal-constants';
 import { ROUTING_FLAG_KEYS } from '@/lib/feature-flags/routing-flags';
 import {
@@ -301,6 +302,14 @@ export const PROMPT_MANIFEST = {
     kind: 'product',
     pinnedVersion: 1,
     versions: [{ version: 1, text: ROUTING_RESPONSE_ASSESSMENT_V1 }],
+  },
+  'ads.classifier': {
+    kind: 'product',
+    pinnedVersion: 2,
+    versions: [
+      { version: 1, text: ADS_CLASSIFIER_V1 },
+      { version: 2, text: ADS_CLASSIFIER_V2 },
+    ],
   },
 } as const satisfies Readonly<Record<string, PromptEntry>>;
 

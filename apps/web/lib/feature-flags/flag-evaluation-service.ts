@@ -7,8 +7,10 @@ import {
   isPlatformAdmin,
 } from '@/features/admin/lib/platform-admin-access';
 import { managedCloudDataRegion } from '@/lib/server/data-region';
+import { deriveAdvisoryRequestDimensions } from '@/lib/server/request-context-dimensions';
 
-import { evaluateFlags, type FlagEvaluation, type FlagSubject } from './evaluate-flags';
+import { evaluateFlagsWithAdvisoryScope } from './advisory-flag-scope';
+import type { FlagEvaluation, FlagSubject } from './evaluate-flags';
 import {
   getActiveFlagDefinitions,
   getSubjectOverrides,
@@ -44,12 +46,22 @@ function requestClientVersion(request: Request): string | null {
   );
 }
 
+/** Advisory only (D-2026-12-08-14): `evaluateFlagsWithAdvisoryScope` withholds these from owned flags. */
+function advisoryFlagFacts(
+  request: Request,
+  surface: string | null,
+): Pick<FlagSubject, 'deviceClass' | 'os'> {
+  const { deviceClass, os } = deriveAdvisoryRequestDimensions(request.headers, surface);
+  return { deviceClass, os };
+}
+
 export function buildFlagSubject(request: Request, facts: FlagSubjectFacts): FlagSubject {
   return {
     ...facts,
     region: managedCloudDataRegion(),
     country: headerCountry(request),
     clientVersion: requestClientVersion(request),
+    ...advisoryFlagFacts(request, facts.surface),
     internalStaff: isPlatformAdmin(facts.userId, process.env[PLATFORM_ADMIN_ENV_VAR]),
   };
 }
@@ -86,5 +98,5 @@ export async function evaluateFlagsForSubject(
   ) {
     throw new Error('Stored flag override does not name a declared variant');
   }
-  return evaluateFlags(definitions, subject, overrides, nowMs);
+  return evaluateFlagsWithAdvisoryScope(definitions, subject, overrides, nowMs);
 }

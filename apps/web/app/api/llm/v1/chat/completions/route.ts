@@ -17,6 +17,7 @@ import {
 import { addFallbackReasonHeader, addModelEscalationHeaders } from '@/lib/chat-fallback-reason';
 import { addAppliedEffortHeaders } from '@agiworkforce/types';
 import { addSecretRedactionNoticeHeader } from '@agiworkforce/cloud-contracts';
+import { addContextWindowNoticeHeader } from '@agiworkforce/cloud-contracts';
 import { addAttachmentTruncationHeader } from '@agiworkforce/cloud-contracts';
 import { addProjectSourcesHeader } from '@/lib/chat-project-sources';
 import { addRouteLaneHeader } from '@/lib/services/free-lane/plan';
@@ -850,6 +851,7 @@ async function dispatchChatCompletions(
         requestedEffort: processed.chatRequest?.effort ?? processed.requestedEffort ?? null,
       });
       addSecretRedactionNoticeHeader(researchHeaders, processed);
+      addContextWindowNoticeHeader(researchHeaders, processed);
       addAttachmentTruncationHeader(researchHeaders, processed);
       addProjectSourcesHeader(researchHeaders, processed);
       addRouteLaneHeader(researchHeaders, processed);
@@ -1010,6 +1012,7 @@ async function dispatchChatCompletions(
           requestedEffort: processed.chatRequest?.effort ?? processed.requestedEffort ?? null,
         });
         addSecretRedactionNoticeHeader(headers, processed);
+        addContextWindowNoticeHeader(headers, processed);
         addAttachmentTruncationHeader(headers, processed);
         addProjectSourcesHeader(headers, processed);
         addRouteLaneHeader(headers, processed);

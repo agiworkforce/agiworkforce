@@ -11,6 +11,8 @@ import { createError, isAppError, type AppError } from '@/lib/errors';
 import { withErrorHandler } from '@/lib/error-handler';
 import { requirePlatformAdmin } from '@/lib/auth-guards';
 import { readJsonBody } from '@/lib/read-json-body';
+import { requireStepUp } from '@/lib/server/step-up-auth';
+import { accountStatusResource } from '@/features/admin/lib/step-up-resources';
 import { setCachedAccountStatus } from '@/lib/server/request-context-cache';
 import { getIdentityProvider } from '@/lib/server/identity';
 import {
@@ -265,6 +267,16 @@ async function changeAccountStatus(
   if (targetUserId === adminUserId) {
     throw createError.badRequest('Cannot modify your own account').asUserSafe();
   }
+
+  // Sign-in for a person on every app turns on this, so the proof names the change
+  // and the account, like a usage reset or a credit grant.
+  await requireStepUp({
+    userId: adminUserId,
+    action: 'admin.account_status',
+    resourceId: accountStatusResource(action, targetUserId),
+    request,
+    endpoint: `/api/admin/security?action=${action}`,
+  });
 
   await logSecurityEvent(
     {
