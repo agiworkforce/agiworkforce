@@ -3902,69 +3902,6 @@
     "message": "Keep paired",
     "description": "Button that dismisses the unpair question and leaves the desktop app paired."
   },
-  "welcomeScope": {
-    "message": "Browser actions and limits"
-  },
-  "welcomeTitle": {
-    "message": "AGI, beside every page you open",
-    "description": "Heading of the post-install page."
-  },
-  "welcomeLead": {
-    "message": "Ask about the tab you are on with any model you choose, or let AGI click through a task on sites you approve.",
-    "description": "Intro under the post-install heading."
-  },
-  "welcomePinTitle": {
-    "message": "Pin AGI to the toolbar",
-    "description": "Post-install step heading."
-  },
-  "welcomeSignInAction": {
-    "message": "Sign in",
-    "description": "Post-install button that starts sign-in."
-  },
-  "welcomeSignedIn": {
-    "message": "Signed in",
-    "description": "Shown on the sign-in step once the person is signed in."
-  },
-  "welcomeCanTitle": {
-    "message": "What AGI can do",
-    "description": "Post-install section heading."
-  },
-  "welcomeCan1": {
-    "message": "Read the page you are on, only when you ask.",
-    "description": "Post-install capability."
-  },
-  "welcomeCan2": {
-    "message": "Click, type and navigate on sites you approve.",
-    "description": "Post-install capability."
-  },
-  "welcomeCan3": {
-    "message": "Run saved prompts, recorded steps and schedules.",
-    "description": "Post-install capability."
-  },
-  "welcomeCannotTitle": {
-    "message": "What AGI will not do",
-    "description": "Post-install section heading."
-  },
-  "welcomeCannot1": {
-    "message": "Act on a site you have not approved.",
-    "description": "Post-install limit."
-  },
-  "welcomeCannot2": {
-    "message": "Type a password or payment detail without asking you first.",
-    "description": "Post-install limit."
-  },
-  "welcomeCannot3": {
-    "message": "Keep going when you press Stop.",
-    "description": "Post-install limit."
-  },
-  "welcomeTryAction": {
-    "message": "Open side panel",
-    "description": "Post-install button that records the welcome page as read and opens the side panel."
-  },
-  "welcomeTryFailed": {
-    "message": "Chrome did not open the panel. Use the toolbar icon or press the shortcut shown in Options.",
-    "description": "Post-install error when the panel could not be opened."
-  },
   "obPinTitle": {
     "message": "Pin AGI to keep it in your toolbar",
     "description": "In-panel pin prompt text."
@@ -4051,140 +3988,21 @@
     "message": "A task is waiting for your approval. Select to review it.",
     "description": "Chrome notification body when a task waits for approval."
   },
-  "welcomeSignInOpened": {
-    "message": "Finish signing in in the tab that opened, then come back here.",
-    "description": "Post-install status after sign-in opens."
-  },
-  "welcomeSignInFailed": {
-    "message": "Sign-in didn’t open. Try again.",
-    "description": "Post-install error when sign-in fails to open."
-  },
-  "welcomePinned": {
-    "message": "Pinned",
-    "description": "Shown on the pin step once the extension is on the toolbar."
-  },
-  "welcomeDataTitle": {
-    "message": "How AGI handles your data",
-    "description": "Post-install section heading."
-  },
-  "welcomeInjection": {
-    "message": "Websites, emails and documents can hide instructions that try to trick an AI into acting against you. Review what AGI is about to do on sensitive sites.",
-    "description": "Post-install prompt-injection warning."
-  },
-  "welcomeLearnMore": {
-    "message": "Security guidance",
-    "description": "Link to the security page."
-  },
-  "welcomeStepsTitle": {
-    "message": "Set up in three steps",
-    "description": "Visually hidden heading for the post-install checklist."
-  },
-  "welcomeSignInTitle": {
-    "message": "Sign in to AGI",
-    "description": "First post-install step heading."
-  },
-  "welcomeSignInHint": {
-    "message": "Sign-in opens in a new tab. Come back here when you’re done.",
-    "description": "Explains what happens when the person selects Sign in."
-  },
-  "welcomeTryTitle": {
-    "message": "Try AGI on a page",
-    "description": "Third post-install step heading."
-  },
-  "welcomeTryHint": {
-    "message": "AGI summarizes the tab beside it, the one shown on the right.",
-    "description": "Lead-in above the copyable example prompt."
-  },
-  "welcomeTryOpened": {
-    "message": "Side panel opened",
-    "description": "Shown on the third step once the side panel has been opened from this page."
-  },
-  "welcomeAllDone": {
-    "message": "All three steps are done",
-    "description": "Checklist summary once every post-install step is done."
-  },
-  "welcomePinHint": {
-    "message": "Select Extensions in Chrome’s toolbar, then the pin next to AGI Extension. Or open the side panel from here.",
-    "description": "Instructions on the pin step of the post-install page."
-  },
-  "welcomeToolbarExtensions": {
-    "message": "Extensions",
-    "description": "Title of Chrome’s Extensions menu, drawn in the pin instructions."
-  },
-  "welcomeTried": {
-    "message": "Done",
-    "description": "Shown on the third step once a starter prompt was tried."
-  },
-  "welcomeSafetyTitle": {
-    "message": "Use AGI safely",
-    "description": "Heading of the safety section on the post-install page."
-  },
-  "welcomeSafetyLead": {
-    "message": "AGI reads pages and can act on sites you approve. These habits keep that safe.",
-    "description": "Intro under the safety heading."
-  },
-  "welcomeSafetyReadTitle": {
-    "message": "It reads pages when you ask",
-    "description": "Safety habit heading."
-  },
-  "welcomeSafetyReadBody": {
-    "message": "AGI reads the page you have open only when you ask, and acts only on sites you approve.",
-    "description": "Safety habit text."
-  },
-  "welcomeSafetyInjectionTitle": {
-    "message": "Watch for hidden instructions",
-    "description": "Safety habit heading."
-  },
-  "welcomeSafetyInjectionBody": {
-    "message": "Pages, emails and documents can hide instructions meant to trick AI. Press Stop if AGI does something you didn’t ask for.",
-    "description": "Safety habit text."
-  },
-  "welcomeSafetyTrustedTitle": {
-    "message": "Start with sites you trust",
-    "description": "Safety habit heading."
-  },
-  "welcomeSafetyTrustedBody": {
-    "message": "Approve familiar sites first while you learn how AGI works.",
-    "description": "Safety habit text."
-  },
-  "welcomeSafetyApproveTitle": {
-    "message": "Approve sensitive steps",
-    "description": "Safety habit heading."
-  },
-  "welcomeSafetyApproveBody": {
-    "message": "AGI asks before typing a password or payment detail. Check each request before you approve it.",
-    "description": "Safety habit text."
-  },
-  "welcomePrivacyLink": {
-    "message": "Read the privacy policy",
-    "description": "Link from the post-install page to the privacy policy."
-  },
-  "welcomeShortcut": {
-    "message": "Shortcut",
-    "description": "Label before the keyboard shortcut that opens the side panel."
-  },
-  "welcomeSignedInAs": {
-    "message": "Signed in as $EMAIL$",
-    "description": "Shown on the sign-in step once signed in, with the account email.",
-    "placeholders": {
-      "email": { "content": "$1", "example": "you@example.com" }
-    }
-  },
-  "welcomeProgress": {
-    "message": "$DONE$ of $TOTAL$ done",
-    "description": "Checklist summary on the post-install page.",
-    "placeholders": {
-      "done": { "content": "$1", "example": "1" },
-      "total": { "content": "$2", "example": "3" }
-    }
-  },
   "obReviewText": {
-    "message": "Review how AGI handles your data and what it can do.",
-    "description": "In-panel prompt on first run or after the data handling text changes."
+    "message": "Before you start, here is what AGI can reach and what it keeps.",
+    "description": "In-panel note on first run or after the data handling text changes, above the list of data handling disclosures."
+  },
+  "obReviewLabel": {
+    "message": "Before you start",
+    "description": "Accessible name of the in-panel note that lists how AGI handles data."
   },
   "obReviewAction": {
-    "message": "Review",
-    "description": "Button that opens the welcome page."
+    "message": "Got it",
+    "description": "Button that records that the person read the data handling notes in the panel."
+  },
+  "obReviewDetails": {
+    "message": "Read the details",
+    "description": "Button that opens the privacy section of the settings page with the full data handling text."
   },
   "obTourTabsText": {
     "message": "AGI reads a page only when you attach it or ask it to act there.",
@@ -5956,49 +5774,5 @@
   },
   "errorScreenRetry": { "message": "Try again" },
   "spMentionSkills": { "message": "Skills" },
-  "spMentionSkillDetail": { "message": "Skill" },
-  "welcomeSummarizeTab": { "message": "Summarize this tab" },
-  "welcomeNoWebTab": {
-    "message": "Open any website in this window, then come back here to try AGI on it."
-  },
-  "welcomeMoreTitle": { "message": "More to try" },
-  "welcomeMore1": { "message": "Compare this page with my other open tabs" },
-  "welcomeMore2": { "message": "Summarize this YouTube video" },
-  "welcomeMore3": { "message": "Fill in this form for me, and ask before you submit" },
-  "welcomeMore4": { "message": "Draft a reply to this email" },
-  "welcomeCopyPrompt": { "message": "Copy prompt" },
-  "welcomePromptCopied": { "message": "Copied. Paste it into the side panel on any page." },
-  "welcomeCopyFailed": { "message": "Could not copy. Select the prompt and copy it instead." },
-  "welcomeSignInFirst": { "message": "Sign in first" },
-  "welcomeSummarizeFailed": {
-    "message": "The summary did not start. Open the side panel from the toolbar and try again."
-  },
-  "welcomeBenefitsLabel": { "message": "What your account brings" },
-  "welcomeBenefitSync": {
-    "message": "Your chats, projects and memory stay in sync with AGI on the web, desktop and phone"
-  },
-  "welcomeBenefitModels": { "message": "Pick any model your plan includes" },
-  "welcomeBenefitPages": { "message": "Ask about pages and act on sites you approve" },
-  "welcomeCopyPromptNamed": {
-    "message": "Copy prompt: $PROMPT$",
-    "placeholders": { "prompt": { "content": "$1" } }
-  },
-  "welcomeSummarizeStarted": {
-    "message": "Switched to $TITLE$. AGI is summarizing it in the side panel.",
-    "placeholders": { "title": { "content": "$1" } }
-  },
-  "welcomeOpenWith": { "message": "Open it any time with" },
-  "welcomeMomentPageCaption": { "message": "The tab you are on" },
-  "welcomeMomentPanelHint": { "message": "AGI reads this page only when you ask." },
-  "welcomeMomentRequest": { "message": "Summarize this tab" },
-  "welcomeMomentAnyHost": { "message": "Any website" },
-  "welcomeMomentAnyTitle": { "message": "A page you have open" },
-  "welcomeMomentCaptionAny": {
-    "message": "Open a website, and AGI works beside it in the side panel"
-  },
-  "welcomeMomentCaption": {
-    "message": "Your open tab on $HOST$, with AGI in the side panel",
-    "placeholders": { "host": { "content": "$1" } }
-  },
-  "welcomeMomentModel": { "message": "Auto" }
+  "spMentionSkillDetail": { "message": "Skill" }
 }

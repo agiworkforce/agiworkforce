@@ -913,6 +913,7 @@ try {
         kind: element?.dataset['kind'],
         label: element?.getAttribute('aria-label'),
         actions: buttons.map((b) => b.textContent?.trim()),
+        disclosures: element?.querySelectorAll('.sp-onboarding-disclosures li').length ?? 0,
         legacyOverlay: Boolean(document.getElementById('sp-onboarding-overlay')),
       };
     });
@@ -920,72 +921,27 @@ try {
       prompt.role !== 'note' ||
       prompt.kind !== 'review' ||
       !prompt.label ||
-      prompt.actions.length !== 1 ||
+      prompt.actions.join() !== 'Got it,Read the details' ||
+      prompt.disclosures === 0 ||
       prompt.legacyOverlay
     ) {
       fail(`onboarding: review prompt contract failed ${JSON.stringify(prompt)}`);
     }
-    const welcome = context.waitForEvent('page', { timeout: 8000 });
-    await page.locator('#sp-onboarding-prompt button:not([hidden])').click();
-    const welcomePage = await welcome;
-    await welcomePage.waitForLoadState('domcontentloaded');
-    if (!welcomePage.url().endsWith('/src/welcome.html')) {
-      fail(`onboarding: Review opened ${welcomePage.url()} instead of the welcome page`);
-    }
-    const closed = await page.evaluate(
-      () => document.getElementById('sp-onboarding-prompt')?.classList.contains('visible') ?? false,
+    await page.getByRole('button', { name: 'Got it', exact: true }).click();
+    await page.waitForFunction(
+      async () =>
+        document.getElementById('sp-onboarding-prompt')?.classList.contains('visible') === false &&
+        Boolean(
+          (await chrome.storage.local.get('agi_onboarding_disclosures'))[
+            'agi_onboarding_disclosures'
+          ],
+        ),
     );
-    if (closed) fail('onboarding: review prompt stayed visible after Review');
-    const start = welcomePage.getByRole('button', { name: 'Open side panel', exact: true });
-    await welcomePage.getByRole('heading', { name: 'Set up AGI in Chrome', level: 1 }).waitFor();
-    const steps = await welcomePage
-      .locator('ol.wl-steps > li')
-      .evaluateAll((items) => items.map((item) => item.id));
-    if (steps.join() !== 'wl-step-sign-in,wl-step-pin,wl-step-try') {
-      fail(`onboarding: welcome steps out of order ${JSON.stringify(steps)}`);
+    const tabs = await context.pages();
+    if (tabs.some((tab) => tab.url().includes('/src/welcome.html'))) {
+      fail('onboarding: a welcome page opened');
     }
-    await welcomePage.bringToFront();
-    for (const colorScheme of ['light', 'dark']) {
-      await welcomePage.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
-      for (const width of [1440, 1024, 390, 320]) {
-        await welcomePage.setViewportSize({ width, height: 900 });
-        const layout = await welcomePage.evaluate(async () => {
-          await new Promise((resolve) =>
-            requestAnimationFrame(() => requestAnimationFrame(resolve)),
-          );
-          const targets = [...document.querySelectorAll('main button, main summary')]
-            .filter((node) => node.getClientRects().length > 0)
-            .map((node) => node.getBoundingClientRect().height);
-          return {
-            overflow: document.documentElement.scrollWidth - window.innerWidth,
-            mainCount: document.querySelectorAll('main').length,
-            smallestTarget: Math.min(...targets),
-          };
-        });
-        if (layout.mainCount !== 1 || layout.overflow > 0 || layout.smallestTarget < 44) {
-          fail(`onboarding: welcome layout at ${width}px: ${JSON.stringify(layout)}`);
-        }
-        await captureScreenshot(
-          welcomePage,
-          `agi-chrome-exact-welcome-${width}-${colorScheme}.png`,
-          {
-            fullPage: true,
-          },
-        );
-      }
-    }
-    const dataDisclosure = welcomePage
-      .locator('summary')
-      .filter({ hasText: 'How AGI handles your data' })
-      .first();
-    await dataDisclosure.press('Enter');
-    await welcomePage.getByRole('link', { name: 'Security guidance' }).waitFor();
-    await start.click();
-    await welcomePage.getByText('Side panel opened', { exact: true }).waitFor();
-    console.log(
-      '\n[onboarding] reviewPrompt=note welcomePage=opened layout=ok disclosure=keyboard sidePanel=opened',
-    );
-    await welcomePage.close();
+    console.log('\n[onboarding] reviewPrompt=note disclosures=inline acknowledged=panel');
     await page.close();
   }
 

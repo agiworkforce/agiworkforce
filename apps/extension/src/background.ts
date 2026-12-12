@@ -453,7 +453,6 @@ import {
 } from './features/background/editable-selection';
 import { readNetworkEntries } from './features/browser-tools/networkCapture';
 import { sendChromeHeartbeatIfDue } from './features/cloud-bridge/deviceHeartbeat';
-import { WELCOME_PAGE_PATH } from './features/onboarding/paths';
 import { createTaskNotifier, isSidePanelInFocus } from './background/task-notifications';
 import { flushAutomationAuditOutbox } from './features/observability/automationAudit';
 import {
@@ -8381,12 +8380,9 @@ function releaseUnapprovedSiteAccess(): void {
 
 chrome.runtime.onStartup.addListener(releaseUnapprovedSiteAccess);
 
-chrome.runtime.onInstalled.addListener((details) => {
+chrome.runtime.onInstalled.addListener(() => {
   void rebuildContextMenus();
   releaseUnapprovedSiteAccess();
-  if (details.reason === 'install') {
-    void chrome.tabs.create({ url: chrome.runtime.getURL(WELCOME_PAGE_PATH) });
-  }
 });
 
 function sendNativeMessage(message: Record<string, unknown>): Promise<void> {

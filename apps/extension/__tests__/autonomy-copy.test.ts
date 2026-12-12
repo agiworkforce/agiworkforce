@@ -50,18 +50,3 @@ describe('what the autonomy copy says about purchases', () => {
     expect(listing).not.toMatch(/uploads, downloads, sign-ins, purchases/);
   });
 });
-
-describe('what the welcome page says AGI will not do', () => {
-  it('does not promise to refuse a password or payment field the code asks about', () => {
-    const requirement = approvalRequirement({
-      toolName: 'type',
-      args: { index: 2, text: 'secret' },
-      pageUrl: 'https://login.example/',
-      targetSignature: 'input|input|password||Password',
-    });
-    expect(requirement).toMatchObject({ alwaysAsk: true, reason: 'sensitive_input' });
-    expect(messages['welcomeCannot2']!.message).toBe(
-      'Type a password or payment detail without asking you first.',
-    );
-  });
-});

@@ -58,7 +58,6 @@ const LOCALIZED_SOURCES = [
   'src/features/options/preference-rows.ts',
   'src/features/options/read-aloud-row.ts',
   'src/features/options/shortcuts-section.ts',
-  'src/features/onboarding/welcome-page.ts',
   'src/features/side-panel/onboardingPrompt.ts',
   'src/background/task-notifications.ts',
   'src/features/side-panel/autofillSummary.ts',

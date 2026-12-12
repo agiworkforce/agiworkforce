@@ -107,7 +107,7 @@ describe('site access left over from "Allow once"', () => {
       /^chrome\.runtime\.onStartup\.addListener\(releaseUnapprovedSiteAccess\);$/m,
     );
     expect(background).toMatch(
-      /chrome\.runtime\.onInstalled\.addListener\(\(details\) => \{\s*void rebuildContextMenus\(\);\s*releaseUnapprovedSiteAccess\(\);/,
+      /chrome\.runtime\.onInstalled\.addListener\(\(\) => \{\s*void rebuildContextMenus\(\);\s*releaseUnapprovedSiteAccess\(\);/,
     );
     expect(background).toMatch(
       /releaseUnapprovedHostPermissions\(chromeHostPermissionReconcileDeps\(readUserSiteAllowlist\)\)/,
