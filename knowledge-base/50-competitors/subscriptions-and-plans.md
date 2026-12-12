@@ -49,7 +49,7 @@ Each capability below is traced: competitor evidence from Claude, ChatGPT and Ge
 | [CAP-subscriptions-and-plans-29](#cap-subscriptions-and-plans-29) | Local mode and BYOK at no charge | partly | partly | unknown | partly built | not verified |  |
 | [CAP-subscriptions-and-plans-30](#cap-subscriptions-and-plans-30) | Grandfathered plan versions and price-change notice | unknown | unknown | partly | partly built | code inspected only |  |
 | [CAP-subscriptions-and-plans-31](#cap-subscriptions-and-plans-31) | Ads on lower plans | unknown | yes | unknown | not built | not verified |  |
-| [CAP-subscriptions-and-plans-32](#cap-subscriptions-and-plans-32) | What the Free plan includes | yes | yes | yes | unknown | not traced | All three leaders have this: AGI not traced |
+| [CAP-subscriptions-and-plans-32](#cap-subscriptions-and-plans-32) | What the Free plan includes | yes | yes | yes | built | not traced |  |
 | [CAP-subscriptions-and-plans-33](#cap-subscriptions-and-plans-33) | Free plan context window size | unknown | yes | yes | unknown | not traced |  |
 | [CAP-subscriptions-and-plans-34](#cap-subscriptions-and-plans-34) | Low-priced entry paid tier | no | yes | yes | unknown | not traced |  |
 | [CAP-subscriptions-and-plans-35](#cap-subscriptions-and-plans-35) | Plan shared with family members | unknown | unknown | yes | unknown | not traced |  |
@@ -1251,9 +1251,18 @@ The exact feature bundle and models a Free account gets on each product.
   - [https://support.google.com/gemini/answer/16275805](https://support.google.com/gemini/answer/16275805) (checked 2026-12-07): Free has baseline usage, 32k context and, on every plan, Canvas, Deep Research, Connected apps, Skills, image generation, music, slides, audio overviews and screen automation; video, Daily brief and scheduled actions need Plus or higher. Plans: Free.
   - [https://support.google.com/gemini/answer/18648722](https://support.google.com/gemini/answer/18648722) (checked 2026-12-07): Free chats use Auto and tasks use Hydrogen. Plans: Free.
 
-**All three leaders have this.** AGI code has not been traced for it yet, so whether it is a build-now item is unknown.
+**AGI status as of 2026-12-12: built.** Basis: re-traced against main on 2026-12-12.
 
-**AGI status as of no trace date: unknown.** Basis: not traced: the study found this capability after the 2026-11-24 trace and no AGI code was read for it.
+Entry point: /pricing Free tier and compare table; Settings > Usage on Free Size of the work: small.
+
+- web: built: Free plan in the billing catalog (label Free, $0), pricing page Free tier with feature list and compare rows (usage, models, media availability per plan), free media category inclusion via freeMediaPlanIncludes
+- mobile: built: Free plan usage and billing screens in settings (cloud-usage Free branch, cloud-billing upgrade)
+- desktop: shows hosted web app
+- cli: built: usage summary distinguishes Free (is_free) from paid plans
+- chrome: not found (no plan feature list; free trial client only)
+- vscode: not found
+
+- Code (re-traced 2026-12-12): `packages/contracts/types/src/billing-catalog.ts:177`; `packages/contracts/types/src/billing-catalog.ts:518`; `apps/web/app/pricing/page.tsx:159`; `apps/web/app/pricing/page.tsx:915`; `packages/ui/i18n/locales/en/pricing.json:134`; `apps/web/app/api/models/free-quota/route.ts`; `apps/mobile/src/features/settings/cloud-usage/index.tsx:962`; `apps/cli/src/usage_summary.rs:121`
 
 **AGI requirement.** Not yet written: the first catalogue did not list this capability. Write the requirement, acceptance criteria and verification when it is planned.
 

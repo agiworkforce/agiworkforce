@@ -8,7 +8,7 @@ archive. Run this only to repeat the merge from the archive:
 
 <study-dir> holds matrix/matrix-working.json, research/*.jsonl and agi-code/*.jsonl. <verified-dir> holds
 verified-*.jsonl: capabilities all three leaders offer that were re-traced against main on 2026-12-12 (these
-override the study's AGI status). Without it the study's own status is used for every row.
+override the study's AGI status, for study-added capabilities too, matched by topic and position). Without it the study's own status is used for every row.
 
 What it does, per capability of the 31 original topics: adds a "gemini" block (has, product, evidence with
 url, says, plans, checked), applies claude_change and chatgpt_change corrections, records an "agi" status and a
@@ -142,10 +142,11 @@ def main():
                 "scope_notes": "This topic did not exist in the first catalogue. Every capability here is study-added: competitor evidence only, with no AGI requirement or implementation trace yet.",
                 "capabilities": [], "unresolved_product_choices": [], "could_not_establish": []}}
             topics.append(t); by_slug[slug] = t
+        new_id = f"CAP-{slug}-{len(by_slug[slug]['trace']['capabilities']) + 1:02d}"  # position in the topic, as for the 31 original topics
         cap = {"name": " ".join(n["name"].split()), "what_it_is": " ".join(n["what_it_is"].split()),
                "claude": block(n["claude"]), "chatgpt": block(n["chatgpt"]), "gemini": block(n["gemini"]),
                "study_added": True, "requirement": None, "current": None, "gap": "", "acceptance_criteria": [], "verification": None,
-               "agi": {"status": "unknown", "as_of": None, "basis": NOT_TRACED}}
+               "agi": agi_of(new_id) if new_id in verified else {"status": "unknown", "as_of": None, "basis": NOT_TRACED}}
         cap["leaders_all_three"] = all(cap[p]["has"] == "yes" for p in ("claude", "chatgpt", "gemini"))
         by_slug[slug]["trace"]["capabilities"].append(cap)
         stats["new_capabilities"] += 1

@@ -23,7 +23,7 @@ revision: "f51d16e747"
 
 **Plugins tab.** A Plugins section lists available and installed plugins.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile missing, CLI done, VS Code done, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, CLI done, VS Code done, Chrome missing
 - Seen in a real run: Web PASS
 - Feature: [F054-01 Customize area and tabs](../../20-features/054-plugin-marketplace-and-customization/F054-01-customize-area-and-tabs.md)
 - Competitor trace: CAP-connectors-apps-and-extensions-23

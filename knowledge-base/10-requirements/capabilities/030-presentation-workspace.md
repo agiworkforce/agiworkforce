@@ -153,7 +153,7 @@ revision: "f51d16e747"
 
 **Selection-based AI edits.** The user selects part of a slide and asks the AI to change only that part.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web missing, Desktop missing, Mobile missing, CLI missing, VS Code missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop missing, Mobile missing, CLI missing, VS Code missing, Chrome missing
 - Feature: [F030-07 AI edits to slides](../../20-features/030-presentation-workspace/F030-07-ai-edits-to-slides.md)
 - Competitor trace: CAP-artifacts-and-documents-04
 
@@ -221,7 +221,7 @@ revision: "f51d16e747"
 
 **Export to PDF.** The user can download a deck as a PDF with one page per slide.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web missing, Desktop missing, Mobile missing, CLI missing, VS Code missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop missing, Mobile missing, CLI missing, VS Code missing, Chrome missing
 - Feature: [F030-10 Export](../../20-features/030-presentation-workspace/F030-10-export.md)
 - Competitor trace: CAP-artifacts-and-documents-07, CAP-artifacts-and-documents-10
 

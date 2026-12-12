@@ -736,13 +736,13 @@ revision: "f51d16e747"
 
 ## GAP-F003-08-NOTBUILT
 
-**Terms acceptance and age check: not built on Web, Desktop, CLI, VS Code, Chrome**
+**Terms acceptance and age check: not built on Desktop, CLI, VS Code, Chrome**
 
 - Kind: not built on an app (read in the code; source: capability ledger)
-- Apps: Web, Desktop, CLI, VS Code, Chrome
+- Apps: Desktop, CLI, VS Code, Chrome
 - Features: [F003-08](../../20-features/003-authentication-and-onboarding-screens/F003-08-terms-acceptance-and-age-check.md)
 - Requirement items: S3.20
-- Detail: Web: S3.20; Desktop: S3.20; CLI: S3.20; VS Code: S3.20; Chrome: S3.20
+- Detail: Desktop: S3.20; CLI: S3.20; VS Code: S3.20; Chrome: S3.20
 
 ## GAP-F003-08-PARTLY
 

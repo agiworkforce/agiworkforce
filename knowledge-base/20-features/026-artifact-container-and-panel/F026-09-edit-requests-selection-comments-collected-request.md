@@ -6,7 +6,7 @@ aliases: ["Edit requests: selection, comments, collected requests", "Request edi
 area: "26 Artifact container and panel"
 available_on: ["web", "desktop", "mobile"]
 implementation: {web: "partial", desktop: "partial", mobile: "partial", cli: "missing", vscode: "missing", chrome: "missing"}
-verification: {web: "n/a", desktop: "n/a", mobile: "n/a", cli: "n/a", vscode: "n/a", chrome: "n/a"}
+verification: {web: "not seen by a person", desktop: "n/a", mobile: "n/a", cli: "n/a", vscode: "n/a", chrome: "n/a"}
 requirement_items: ["S26.17", "S26.18", "S26.19"]
 depends_on: ["surface:web", "surface:desktop", "surface:mobile", "mode:cloud", "mode:local", "mode:own-key", "SYS-chat-turn-pipeline", "SYS-files-artifacts-and-storage", "SYS-data-model-and-migrations", "SYS-shared-ui-and-design", "SYS-security-and-privacy"]
 basis: "code inspection"
@@ -26,7 +26,7 @@ Two separate questions: is the code there, and has a person seen it work. "Seen 
 
 | App | In the code: this page's reading, 2026-11-24 | In the code: ledger audit, 2026-09-26 and later updates | Seen working by a person |
 |---|---|---|---|
-| Web | partly built **(disagrees with the ledger on whether it exists)** | not built | n/a |
+| Web | partly built | partly built | not seen by a person |
 | Desktop | partly built **(disagrees with the ledger on whether it exists)** | not built | n/a |
 | Mobile | partly built **(disagrees with the ledger on whether it exists)** | not built | n/a |
 | CLI | not built | not built | n/a |

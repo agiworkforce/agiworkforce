@@ -131,7 +131,7 @@ revision: "f51d16e747"
 
 **Temporary-chat control.** Before or during a new chat the user can switch it to a temporary chat that is not kept in history.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, CLI done, VS Code missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, CLI done, VS Code missing, Chrome done
 - Feature: [F012-08 Temporary chat](../../20-features/012-new-chat-experience/F012-08-temporary-chat.md)
 - Competitor trace: CAP-conversations-and-history-13
 

@@ -137,7 +137,7 @@ revision: "f51d16e747"
 
 **Selection-based edit request.** The user selects part of an artifact and asks the assistant to change just that part, and the artifact is revised.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web missing, Desktop missing, Mobile missing, CLI missing, VS Code missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop missing, Mobile missing, CLI missing, VS Code missing, Chrome missing
 - Feature: [F026-09 Edit requests: selection, comments, collected requests (not built per brief)](../../20-features/026-artifact-container-and-panel/F026-09-edit-requests-selection-comments-collected-request.md)
 - Competitor trace: CAP-artifacts-and-documents-04
 

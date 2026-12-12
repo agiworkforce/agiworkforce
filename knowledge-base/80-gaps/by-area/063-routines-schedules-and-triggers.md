@@ -1167,13 +1167,13 @@ revision: "f51d16e747"
 
 ## GAP-F063-06-NOTBUILT
 
-**Run now and run results: not built on CLI, Chrome**
+**Run now and run results: not built on Chrome**
 
 - Kind: not built on an app (read in the code; source: capability ledger)
-- Apps: CLI, Chrome
+- Apps: Chrome
 - Features: [F063-06](../../20-features/063-routines-schedules-and-triggers/F063-06-run-now-and-run-results.md)
-- Requirement items: S63.19, S63.22
-- Detail: CLI: S63.19; Chrome: S63.22
+- Requirement items: S63.22
+- Detail: Chrome: S63.22
 
 ## GAP-F063-07-01
 
@@ -1264,7 +1264,7 @@ revision: "f51d16e747"
 - Apps: Web, Desktop, Mobile, CLI, VS Code, Chrome
 - Features: [F063-07](../../20-features/063-routines-schedules-and-triggers/F063-07-pause-resume-edit-delete-share.md)
 - Requirement items: S63.25, S63.26, S63.28, S63.29
-- Detail: Web: S63.25, S63.28; Desktop: S63.25, S63.28; Mobile: S63.29, S63.25, S63.28; CLI: S63.26, S63.29, S63.25, S63.28; VS Code: S63.25, S63.28; Chrome: S63.26, S63.29, S63.25, S63.28
+- Detail: Web: S63.25, S63.28; Desktop: S63.25, S63.28; Mobile: S63.29, S63.25, S63.28; CLI: S63.29, S63.25, S63.28; VS Code: S63.25, S63.28; Chrome: S63.26, S63.29, S63.25, S63.28
 
 ## GAP-F063-08-01
 

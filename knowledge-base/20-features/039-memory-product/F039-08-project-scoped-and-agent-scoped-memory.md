@@ -5,7 +5,7 @@ title: "Project-scoped and agent-scoped memory"
 aliases: ["Project memory", "Folder memory (desktop Tauri)", "PROJECT MEMORIES (mobile)", "Use memories from outside this project", "uses_global_memory", "S39.24", "S39.25", "Agent-specific memory"]
 area: "39 Memory product"
 available_on: ["web", "desktop", "mobile", "cli"]
-implementation: {web: "partial", desktop: "partial", mobile: "partial", cli: "partial", vscode: "missing", chrome: "missing"}
+implementation: {web: "built", desktop: "partial", mobile: "partial", cli: "partial", vscode: "missing", chrome: "missing"}
 verification: {web: "not seen by a person", desktop: "not seen by a person", mobile: "n/a", cli: "not seen by a person", vscode: "n/a", chrome: "n/a"}
 requirement_items: ["S39.24", "S39.25"]
 depends_on: ["SYS-memory-projects-and-context", "SYS-data-model-and-migrations", "SYS-authorization-and-workspaces", "SYS-chat-turn-pipeline", "SYS-sync-and-continuity", "surface:web", "surface:mobile", "surface:cli", "surface:desktop", "mode:cloud", "table:user_memories", "table:user_projects", "api:GET /api/memory", "api:POST /api/memory", "file:apps/web/lib/services/managed-memory-context-service.ts", "F039-09", "F039-12"]
@@ -26,7 +26,7 @@ Two separate questions: is the code there, and has a person seen it work. "Seen 
 
 | App | In the code: this page's reading, 2026-11-24 | In the code: ledger audit, 2026-09-26 and later updates | Seen working by a person |
 |---|---|---|---|
-| Web | partly built | partly built | not seen by a person |
+| Web | partly built (this page lists unfinished parts) | built | not seen by a person |
 | Desktop | partly built | partly built | not seen by a person |
 | Mobile | partly built **(disagrees with the ledger on whether it exists)** | not built | n/a |
 | CLI | partly built | partly built | not seen by a person |

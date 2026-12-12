@@ -220,7 +220,7 @@ revision: "f51d16e747"
 
 **Recorded-demonstration creation.** A user can create a skill by recording a demonstration of the task.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web missing, Desktop missing, Mobile missing, VS Code missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web missing, Desktop done, Mobile missing, VS Code missing, Chrome missing
 - Feature: [F053-11 Recorded skills (demonstration and voice teaching)](../../20-features/053-skill-creation-and-management/F053-11-recorded-skills-demonstration-and-voice-teaching.md)
 - Competitor trace: CAP-connectors-apps-and-extensions-20
 
@@ -228,7 +228,7 @@ revision: "f51d16e747"
 
 **Screen-and-voice teaching flow.** A user can teach a skill by showing the screen and narrating with voice.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web missing, Desktop missing, Mobile missing, CLI missing, VS Code missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web missing, Desktop done, Mobile missing, CLI missing, VS Code missing, Chrome missing
 - Feature: [F053-11 Recorded skills (demonstration and voice teaching)](../../20-features/053-skill-creation-and-management/F053-11-recorded-skills-demonstration-and-voice-teaching.md)
 - Competitor trace: CAP-connectors-apps-and-extensions-20
 

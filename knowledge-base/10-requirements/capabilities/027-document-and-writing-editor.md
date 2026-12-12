@@ -22,7 +22,7 @@ revision: "f51d16e747"
 
 **Structured rich-text editor.** Documents open in a structured rich-text editor where formatting is edited visually (not as raw source).
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web missing, Desktop missing, Mobile missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop missing, Mobile missing, Chrome missing
 - Feature: [F027-03 Rich text editing, find and word count](../../20-features/027-document-and-writing-editor/F027-03-rich-text-editing-find-and-word-count.md)
 - Competitor trace: CAP-artifacts-and-documents-06
 

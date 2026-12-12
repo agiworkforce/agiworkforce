@@ -245,7 +245,7 @@ revision: "f51d16e747"
 - Apps: Mobile, CLI, Chrome
 - Features: [F054-01](../../20-features/054-plugin-marketplace-and-customization/F054-01-customize-area-and-tabs.md)
 - Requirement items: S54.01, S54.02, S54.03
-- Detail: Mobile: S54.01, S54.02; CLI: S54.01; Chrome: S54.01, S54.02, S54.03
+- Detail: Mobile: S54.01; CLI: S54.01; Chrome: S54.01, S54.02, S54.03
 
 ## GAP-F054-02-01
 

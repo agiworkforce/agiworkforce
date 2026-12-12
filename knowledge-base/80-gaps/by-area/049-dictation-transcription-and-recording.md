@@ -7,7 +7,7 @@ revision: "f51d16e747"
 ---
 # Gaps: 49. Dictation, transcription, and recording
 
-97 open gaps that touch this area. Area page: [20-features/049-dictation-transcription-and-recording](../../20-features/049-dictation-transcription-and-recording/README.md).
+98 open gaps that touch this area. Area page: [20-features/049-dictation-transcription-and-recording](../../20-features/049-dictation-transcription-and-recording/README.md).
 
 ## CMP-C714
 
@@ -420,6 +420,16 @@ revision: "f51d16e747"
 - Features: [F049-01](../../20-features/049-dictation-transcription-and-recording/F049-01-dictate-into-the-message-box.md)
 - Detail: Affects: Web, desktop. Work needed: Verify and add a notice if absent.
 - Evidence: brief S49.17
+
+## GAP-F049-01-NOTBUILT
+
+**Dictate into the message box: not built on VS Code**
+
+- Kind: not built on an app (read in the code; source: capability ledger)
+- Apps: VS Code
+- Features: [F049-01](../../20-features/049-dictation-transcription-and-recording/F049-01-dictate-into-the-message-box.md)
+- Requirement items: S49.05, S49.30
+- Detail: VS Code: S49.05, S49.30
 
 ## GAP-F049-01-PARTLY
 

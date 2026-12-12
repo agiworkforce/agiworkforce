@@ -761,13 +761,13 @@ revision: "f51d16e747"
 
 ## GAP-F039-08-NOTBUILT
 
-**Project-scoped and agent-scoped memory: not built on Web, Desktop, CLI, VS Code, Chrome**
+**Project-scoped and agent-scoped memory: not built on Desktop, CLI, VS Code, Chrome**
 
 - Kind: not built on an app (read in the code; source: capability ledger)
-- Apps: Web, Desktop, CLI, VS Code, Chrome
+- Apps: Desktop, CLI, VS Code, Chrome
 - Features: [F039-08](../../20-features/039-memory-product/F039-08-project-scoped-and-agent-scoped-memory.md)
 - Requirement items: S39.24, S39.25
-- Detail: Web: S39.25; Desktop: S39.25; CLI: S39.25; VS Code: S39.24, S39.25; Chrome: S39.24, S39.25
+- Detail: Desktop: S39.25; CLI: S39.25; VS Code: S39.24, S39.25; Chrome: S39.24, S39.25
 
 ## GAP-F039-09-01
 

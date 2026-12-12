@@ -26,7 +26,7 @@ This area lets the assistant read and act on the web pages a person has open. A 
 | [F064-07](F064-07-open-pages-and-manage-tabs.md) | Open pages and manage tabs | no | partly | no | partly | partly | partly |
 | [F064-08](F064-08-act-on-a-website.md) | Act on a website | no | partly | no | partly | partly | built |
 | [F064-09](F064-09-see-and-control-a-run.md) | See and control a run | no | partly | no | built | built | built |
-| [F064-10](F064-10-hand-off-sign-in-human-checks-and-takeover.md) | Hand off sign-in, human checks and takeover | no | no | no | no | no | partly |
+| [F064-10](F064-10-hand-off-sign-in-human-checks-and-takeover.md) | Hand off sign-in, human checks and takeover | no | no | no | no | no | built |
 | [F064-11](F064-11-approve-downloads-and-uploads.md) | Approve downloads and uploads | no | partly | no | no | n/a | built |
 | [F064-12](F064-12-website-permissions-and-browser-data.md) | Website permissions and browser data | no | partly | no | no | no | partly |
 

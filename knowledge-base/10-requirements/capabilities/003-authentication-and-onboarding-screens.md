@@ -166,7 +166,7 @@ revision: "f51d16e747"
 
 **Age or eligibility verification where applicable.** Where age limits apply, the user must confirm age or eligibility before use, and under-age users are blocked or restricted.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web missing, Desktop missing, Mobile done, CLI missing, VS Code missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop missing, Mobile done, CLI missing, VS Code missing, Chrome missing
 - Feature: [F003-08 Terms acceptance and age check](../../20-features/003-authentication-and-onboarding-screens/F003-08-terms-acceptance-and-age-check.md)
 - Competitor trace: CAP-account-and-sign-in-16, CAP-account-and-sign-in-17
 
