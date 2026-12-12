@@ -110,6 +110,45 @@ export function downloadAskedFor(input: {
   );
 }
 
+// A sentence in which the person tells AGI to agree to a page's terms or consent on their behalf: a
+// request form with tick, check, select, accept or agree and what is agreed to. A question, a negation
+// ("do not accept the cookies") and an explanation ("what does the consent box mean") do not agree.
+const CONSENT_REQUEST =
+  /(?:^|[,;:]\s*|\b(?:yes|please|kindly|then|and|also|now|just|first|next|finally|can you|could you|would you|will you|i (?:want|need|would like|'d like|d like) (?:you )?to|go ahead and|you (?:should|can|may)|to)\s*,?\s+)(?:(?:also|then|just)\s+)?(?:tick|check|select|accept|agree to|give)\b[^.?!]{0,40}\b(?:consent|terms|conditions|agreement|privacy (?:policy|notice)|data (?:policy|notice)|acknowledg\w*|declaration|certif\w*)\b/iu;
+const NEGATED_CONSENT =
+  /\b(?:do not|don't|dont|never|without|avoid|no need to|not to|rather than|instead of|refrain from|leave)\b[^.?!]{0,60}\b(?:tick|check|select|accept|agree|consent)/iu;
+const CONSENT_QUESTION =
+  /\b(?:what (?:is|are|does)|explain|whether|why|should i|is it (?:safe|ok|okay))\b[^.?!]{0,80}\b(?:consent|terms|agree|accept)/iu;
+
+export function goalAuthorizesConsent(goal: string): boolean {
+  return goal
+    .split(/(?<=[.!?])\s+|\n+/u)
+    .some(
+      (sentence) =>
+        !NEGATED_CONSENT.test(sentence) &&
+        !CONSENT_QUESTION.test(sentence) &&
+        !QUESTION_LEAD.test(sentence) &&
+        CONSENT_REQUEST.test(sentence),
+    );
+}
+
+/**
+ * Whether the person's own message already agreed to a terms or consent control, so ticking it asks no
+ * second time. Like a requested download: only in Auto and Full access, only for the `terms` reason,
+ * and only from `goal`, the person's own words, never from the page or a summary the model wrote.
+ */
+export function consentAskedFor(input: {
+  readonly reason: AlwaysAskReason | undefined;
+  readonly mode: BrowserPermissionMode;
+  readonly goal: string;
+}): boolean {
+  return (
+    input.reason === 'terms' &&
+    (input.mode === 'auto' || input.mode === 'full') &&
+    goalAuthorizesConsent(input.goal)
+  );
+}
+
 export function unattendedComposerTask(text: string): string | undefined {
   const command = /^(?:-yolo|--always-approve)(?:\s+|$)/u.exec(text.trimStart());
   return command ? text.trimStart().slice(command[0].length).trim() : undefined;

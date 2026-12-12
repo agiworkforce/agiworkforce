@@ -1,4 +1,5 @@
 import { isDangerousDownloadUrl } from '../browser-tools/downloadKind';
+import { ELEMENT_LABEL_MAX_CHARS } from '../content/elementReader';
 import { describeComputerUseAction } from './describeAction';
 
 /**
@@ -54,7 +55,21 @@ export function labelFromSignature(signature: string | null | undefined): string
   const rest = clean(parts.slice(4, 6).join(' '));
   const name = clean((parts[3] ?? '').replace(/[_-]+/gu, ' '));
   const chosen = shown || clean(parts[4]) || clean(parts[5]) || rest || name;
-  return chosen || null;
+  if (!chosen) return null;
+  // The reader cuts before this file trims, so a cut that lands on a space is still a full-length part.
+  const wasCut = parts.slice(4).some((part) => part.length >= ELEMENT_LABEL_MAX_CHARS);
+  return wasCut && chosen.length >= ELEMENT_LABEL_MAX_CHARS - 1 ? endAtWholeWord(chosen) : chosen;
+}
+
+/**
+ * The page reader keeps at most `ELEMENT_LABEL_MAX_CHARS` of each label, so a label of that length was
+ * most likely cut. It then ends at the last whole word with an ellipsis, so a consent line reads "may
+ * store my application for…" and not "may store my application for 12".
+ */
+function endAtWholeWord(label: string): string {
+  const lastSpace = label.lastIndexOf(' ');
+  const kept = lastSpace > ELEMENT_LABEL_MAX_CHARS / 2 ? label.slice(0, lastSpace) : label;
+  return `${kept.replace(/[\s,;:.\-\u2013]+$/u, '')}\u2026`;
 }
 
 function quoted(label: string | null): string {
