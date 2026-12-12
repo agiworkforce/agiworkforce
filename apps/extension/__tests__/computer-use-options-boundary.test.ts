@@ -17,12 +17,13 @@ describe('computer-use options trust boundary', () => {
 
   it('discloses CDP, approved-site scope, default approval, and the bounded driver', () => {
     expect(options).toContain('Chrome DevTools Protocol (CDP)');
-    expect(options).toContain('only after you start a run on an approved site');
+    expect(options).toContain('only after you start a run on a site your approval covers');
     expect(options).toContain('${AUTO_MODE_DISCLOSURE} Computer use uses');
     expect(AUTO_MODE_DISCLOSURE).toContain('Auto is the default');
     expect(AUTO_MODE_DISCLOSURE).toContain('asks before it sends or posts');
     expect(AUTO_MODE_DISCLOSURE).toContain('submits personal details');
-    expect(AUTO_MODE_DISCLOSURE).toContain('on approved sites only');
+    expect(AUTO_MODE_DISCLOSURE).toContain('covered by the one approval');
+    expect(AUTO_MODE_DISCLOSURE).toContain('sites you blocked are never read, used or listed');
     expect(options).toContain('does not expose an unrestricted CDP developer mode');
   });
 

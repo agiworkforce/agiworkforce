@@ -573,7 +573,7 @@
         "chrome"
       ],
       "description": "What the Chrome extension does, how it automates the browser and what to use without it.",
-      "updated": "2026-11-30",
+      "updated": "2026-12-10",
       "source": "content/support/chrome-extension.md",
       "onPhone": true,
       "chunks": [
@@ -589,7 +589,7 @@
           "ordinal": 1,
           "heading": "What the extension does",
           "headingPath": "The Chrome extension › What the extension does",
-          "text": "It opens AGI in a browser side panel next to the page you are reading, with a\nkeyboard command to open the panel and another to capture the current page into\nthe conversation. Its host permissions are limited to agiworkforce.com, the AGI\nAPI and localhost, so it talks to AGI and to nothing else by default."
+          "text": "It opens AGI in a browser side panel next to the page you are reading, with a\nkeyboard command to open the panel and another to capture the current page into\nthe conversation. It holds access to every website from the moment you install\nit, and Chrome's site-access setting can still limit it. A site you block is\nnever read or acted on."
         },
         {
           "id": "chrome-extension#2",

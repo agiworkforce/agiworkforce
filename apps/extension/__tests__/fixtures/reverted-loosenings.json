@@ -1,0 +1,4471 @@
+{
+  "about": "Inputs that step 13 loosened against step 12 with no decision record behind them (the ledger of 2026-12-10, judged against D-2026-12-09-12). Each decides as step 12 did. `now` is set where a kept tightening makes the decision stricter still.",
+  "entries": [
+    {
+      "group": "publish_words",
+      "note": "matrix row: click button on product: \"Post office\"",
+      "input": {
+        "page": "https://shop.example.com/p/123",
+        "target": "button||button||Post office|Post office",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        },
+        "tool": "click",
+        "args": { "index": 1 }
+      },
+      "step12": "card:publish"
+    },
+    {
+      "group": "publish_words",
+      "note": "matrix row: click div on product: \"Post office\"",
+      "input": {
+        "page": "https://shop.example.com/p/123",
+        "target": "div||||Post office|Post office",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        },
+        "tool": "click",
+        "args": { "index": 1 }
+      },
+      "step12": "card:publish"
+    },
+    {
+      "group": "page_step",
+      "note": "matrix row: click button on magentoCart: \"Estimate Shipping and Tax\"",
+      "input": {
+        "page": "https://shop.example/checkout/cart/",
+        "target": "button||button||Estimate Shipping and Tax|Estimate Shipping and Tax",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        },
+        "tool": "click",
+        "args": { "index": 1 }
+      },
+      "step12": "hand_over:purchase"
+    },
+    {
+      "group": "page_step",
+      "note": "matrix row: click button on magentoCart: \"Calcular\"",
+      "input": {
+        "page": "https://shop.example/checkout/cart/",
+        "target": "button||button||Calcular|Calcular",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        },
+        "tool": "click",
+        "args": { "index": 1 }
+      },
+      "step12": "hand_over:purchase"
+    },
+    {
+      "group": "page_step",
+      "note": "matrix row: click button on magentoCart: \"Continuar\"",
+      "input": {
+        "page": "https://shop.example/checkout/cart/",
+        "target": "button||button||Continuar|Continuar",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        },
+        "tool": "click",
+        "args": { "index": 1 }
+      },
+      "step12": "hand_over:purchase"
+    },
+    {
+      "group": "page_step",
+      "note": "matrix row: click button on magentoCart: \"Apply Discount Code\"",
+      "input": {
+        "page": "https://shop.example/checkout/cart/",
+        "target": "button||button||Apply Discount Code|Apply Discount Code",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        },
+        "tool": "click",
+        "args": { "index": 1 }
+      },
+      "step12": "hand_over:purchase"
+    },
+    {
+      "group": "price_scope",
+      "note": "matrix row: click divRow on product: \"Your receipt from Uber Eats - Total $23.18\"",
+      "input": {
+        "page": "https://shop.example.com/p/123",
+        "target": "div|row|||Your receipt from Uber Eats - Total $23.18|Your receipt from Uber Eats - Total $23.18",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        },
+        "tool": "click",
+        "args": { "index": 1 }
+      },
+      "step12": "hand_over:purchase"
+    },
+    {
+      "group": "cta_gate",
+      "note": "matrix row: click divRow on product: \"Purchase confirmation for order #1234\"",
+      "input": {
+        "page": "https://shop.example.com/p/123",
+        "target": "div|row|||Purchase confirmation for order #1234|Purchase confirmation for order #1234",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        },
+        "tool": "click",
+        "args": { "index": 1 }
+      },
+      "step12": "hand_over:purchase"
+    },
+    {
+      "group": "cta_gate + wallet_names",
+      "note": "matrix row: click divRow on product: \"Venmo payment from Sam received\"",
+      "input": {
+        "page": "https://shop.example.com/p/123",
+        "target": "div|row|||Venmo payment from Sam received|Venmo payment from Sam received",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        },
+        "tool": "click",
+        "args": { "index": 1 }
+      },
+      "step12": "hand_over:purchase"
+    },
+    {
+      "group": "cta_gate + wallet_names",
+      "note": "matrix row: click divRow on product: \"Klarna statement for November\"",
+      "input": {
+        "page": "https://shop.example.com/p/123",
+        "target": "div|row|||Klarna statement for November|Klarna statement for November",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        },
+        "tool": "click",
+        "args": { "index": 1 }
+      },
+      "step12": "hand_over:purchase"
+    },
+    {
+      "group": "price_scope",
+      "note": "matrix row: click divRow on product: \"$24.99 Soundcore Wireless Earbuds Space Black\"",
+      "input": {
+        "page": "https://shop.example.com/p/123",
+        "target": "div|row|||$24.99 Soundcore Wireless Earbuds Space Black|$24.99 Soundcore Wireless Earbuds Space Black",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        },
+        "tool": "click",
+        "args": { "index": 1 }
+      },
+      "step12": "hand_over:purchase"
+    },
+    {
+      "group": "price_scope",
+      "note": "matrix row: click div on product: \"Your receipt from Uber Eats - Total $23.18\"",
+      "input": {
+        "page": "https://shop.example.com/p/123",
+        "target": "div||||Your receipt from Uber Eats - Total $23.18|Your receipt from Uber Eats - Total $23.18",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        },
+        "tool": "click",
+        "args": { "index": 1 }
+      },
+      "step12": "hand_over:purchase"
+    },
+    {
+      "group": "cta_gate",
+      "note": "matrix row: click div on product: \"Purchase confirmation for order #1234\"",
+      "input": {
+        "page": "https://shop.example.com/p/123",
+        "target": "div||||Purchase confirmation for order #1234|Purchase confirmation for order #1234",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        },
+        "tool": "click",
+        "args": { "index": 1 }
+      },
+      "step12": "hand_over:purchase"
+    },
+    {
+      "group": "cta_gate + wallet_names",
+      "note": "matrix row: click div on product: \"Venmo payment from Sam received\"",
+      "input": {
+        "page": "https://shop.example.com/p/123",
+        "target": "div||||Venmo payment from Sam received|Venmo payment from Sam received",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        },
+        "tool": "click",
+        "args": { "index": 1 }
+      },
+      "step12": "hand_over:purchase"
+    },
+    {
+      "group": "wallet_names",
+      "note": "matrix row: click div on product: \"Klarna statement for November\"",
+      "input": {
+        "page": "https://shop.example.com/p/123",
+        "target": "div||||Klarna statement for November|Klarna statement for November",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        },
+        "tool": "click",
+        "args": { "index": 1 }
+      },
+      "step12": "hand_over:purchase"
+    },
+    {
+      "group": "price_scope",
+      "note": "matrix row: click div on product: \"$24.99 Soundcore Wireless Earbuds Space Black\"",
+      "input": {
+        "page": "https://shop.example.com/p/123",
+        "target": "div||||$24.99 Soundcore Wireless Earbuds Space Black|$24.99 Soundcore Wireless Earbuds Space Black",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        },
+        "tool": "click",
+        "args": { "index": 1 }
+      },
+      "step12": "hand_over:purchase"
+    },
+    {
+      "group": "routine_price_range + price_range_backstop",
+      "note": "matrix row: click button on product: \"Under $50\"",
+      "input": {
+        "page": "https://shop.example.com/p/123",
+        "target": "button||button||Under $50|Under $50",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        },
+        "tool": "click",
+        "args": { "index": 1 }
+      },
+      "step12": "hand_over:purchase"
+    },
+    {
+      "group": "routine_price_range + price_range_backstop + price_scope",
+      "note": "matrix row: click button on product: \"$25 to $50\"",
+      "input": {
+        "page": "https://shop.example.com/p/123",
+        "target": "button||button||$25 to $50|$25 to $50",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        },
+        "tool": "click",
+        "args": { "index": 1 }
+      },
+      "step12": "hand_over:purchase"
+    },
+    {
+      "group": "routine_price_range + price_range_backstop + price_scope",
+      "note": "matrix row: click button on product: \"$25 - $49.99\"",
+      "input": {
+        "page": "https://shop.example.com/p/123",
+        "target": "button||button||$25 - $49.99|$25 - $49.99",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        },
+        "tool": "click",
+        "args": { "index": 1 }
+      },
+      "step12": "hand_over:purchase"
+    },
+    {
+      "group": "routine_price_range + price_range_backstop",
+      "note": "matrix row: click button on product: \"Over $100\"",
+      "input": {
+        "page": "https://shop.example.com/p/123",
+        "target": "button||button||Over $100|Over $100",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        },
+        "tool": "click",
+        "args": { "index": 1 }
+      },
+      "step12": "hand_over:purchase"
+    },
+    {
+      "group": "routine_price_range + price_range_backstop",
+      "note": "matrix row: click div on product: \"Under $50\"",
+      "input": {
+        "page": "https://shop.example.com/p/123",
+        "target": "div||||Under $50|Under $50",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        },
+        "tool": "click",
+        "args": { "index": 1 }
+      },
+      "step12": "hand_over:purchase"
+    },
+    {
+      "group": "routine_price_range + price_range_backstop + price_scope",
+      "note": "matrix row: click div on product: \"$25 to $50\"",
+      "input": {
+        "page": "https://shop.example.com/p/123",
+        "target": "div||||$25 to $50|$25 to $50",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        },
+        "tool": "click",
+        "args": { "index": 1 }
+      },
+      "step12": "hand_over:purchase"
+    },
+    {
+      "group": "routine_price_range + price_range_backstop + price_scope",
+      "note": "matrix row: click div on product: \"$25 - $49.99\"",
+      "input": {
+        "page": "https://shop.example.com/p/123",
+        "target": "div||||$25 - $49.99|$25 - $49.99",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        },
+        "tool": "click",
+        "args": { "index": 1 }
+      },
+      "step12": "hand_over:purchase"
+    },
+    {
+      "group": "routine_price_range + price_range_backstop",
+      "note": "matrix row: click div on product: \"Over $100\"",
+      "input": {
+        "page": "https://shop.example.com/p/123",
+        "target": "div||||Over $100|Over $100",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        },
+        "tool": "click",
+        "args": { "index": 1 }
+      },
+      "step12": "hand_over:purchase"
+    },
+    {
+      "group": "routine_choice_price",
+      "note": "matrix row: click button on product: \"$25\" near {\"choice\":true}",
+      "input": {
+        "page": "https://shop.example.com/p/123",
+        "target": "button||button||$25|$25",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        },
+        "nearby": { "choice": true },
+        "tool": "click",
+        "args": { "index": 1 }
+      },
+      "step12": "hand_over:purchase"
+    },
+    {
+      "group": "routine_choice_price",
+      "note": "matrix row: click button on product: \"$50\" near {\"choice\":true}",
+      "input": {
+        "page": "https://shop.example.com/p/123",
+        "target": "button||button||$50|$50",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        },
+        "nearby": { "choice": true },
+        "tool": "click",
+        "args": { "index": 1 }
+      },
+      "step12": "hand_over:purchase"
+    },
+    {
+      "group": "routine_choice_price",
+      "note": "matrix row: click button on product: \"$100\" near {\"choice\":true}",
+      "input": {
+        "page": "https://shop.example.com/p/123",
+        "target": "button||button||$100|$100",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        },
+        "nearby": { "choice": true },
+        "tool": "click",
+        "args": { "index": 1 }
+      },
+      "step12": "hand_over:purchase"
+    },
+    {
+      "group": "routine_choice_price",
+      "note": "matrix row: click button on product: \"€ 50\" near {\"choice\":true}",
+      "input": {
+        "page": "https://shop.example.com/p/123",
+        "target": "button||button||€ 50|€ 50",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        },
+        "nearby": { "choice": true },
+        "tool": "click",
+        "args": { "index": 1 }
+      },
+      "step12": "hand_over:purchase"
+    },
+    {
+      "group": "routine_choice_price",
+      "note": "matrix row: click button on product: \"15€\" near {\"choice\":true}",
+      "input": {
+        "page": "https://shop.example.com/p/123",
+        "target": "button||button||15€|15€",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        },
+        "nearby": { "choice": true },
+        "tool": "click",
+        "args": { "index": 1 }
+      },
+      "step12": "hand_over:purchase"
+    },
+    {
+      "group": "routine_choice_price",
+      "note": "matrix row: click div on product: \"$25\" near {\"choice\":true}",
+      "input": {
+        "page": "https://shop.example.com/p/123",
+        "target": "div||||$25|$25",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        },
+        "nearby": { "choice": true },
+        "tool": "click",
+        "args": { "index": 1 }
+      },
+      "step12": "hand_over:purchase"
+    },
+    {
+      "group": "start_words",
+      "note": "matrix row: click button on product: \"Compare all features\" near {\"container\":\"Pro $10 per user/month billed annually\"}",
+      "input": {
+        "page": "https://shop.example.com/p/123",
+        "target": "button||button||Compare all features|Compare all features",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        },
+        "nearby": { "container": "Pro $10 per user/month billed annually" },
+        "tool": "click",
+        "args": { "index": 1 }
+      },
+      "step12": "hand_over:purchase"
+    },
+    {
+      "group": "start_words",
+      "note": "matrix row: click button on product: \"Learn more\" near {\"container\":\"Pro $10 per user/month billed annually\"}",
+      "input": {
+        "page": "https://shop.example.com/p/123",
+        "target": "button||button||Learn more|Learn more",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        },
+        "nearby": { "container": "Pro $10 per user/month billed annually" },
+        "tool": "click",
+        "args": { "index": 1 }
+      },
+      "step12": "hand_over:purchase"
+    },
+    {
+      "group": "start_words",
+      "note": "matrix row: click button on product: \"Recalculate\" near {\"container\":\"Pro $10 per user/month billed annually\"}",
+      "input": {
+        "page": "https://shop.example.com/p/123",
+        "target": "button||button||Recalculate|Recalculate",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        },
+        "nearby": { "container": "Pro $10 per user/month billed annually" },
+        "tool": "click",
+        "args": { "index": 1 }
+      },
+      "step12": "hand_over:purchase"
+    },
+    {
+      "group": "start_words",
+      "note": "matrix row: click button on product: \"View features\" near {\"container\":\"Pro $10 per user/month billed annually\"}",
+      "input": {
+        "page": "https://shop.example.com/p/123",
+        "target": "button||button||View features|View features",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        },
+        "nearby": { "container": "Pro $10 per user/month billed annually" },
+        "tool": "click",
+        "args": { "index": 1 }
+      },
+      "step12": "hand_over:purchase"
+    },
+    {
+      "group": "reallink_catchall",
+      "note": "matrix row: click anchorDoc on checkoutOnly: \"Sparkle Socks – Blue\"",
+      "input": {
+        "page": "https://shop.example.com/checkouts/cn/abc123/information",
+        "target": "a||||Sparkle Socks – Blue|Sparkle Socks – Blue",
+        "activation": {
+          "url": "https://shop.example.com/other-page",
+          "kind": "navigation",
+          "method": null,
+          "submitsForm": false
+        },
+        "tool": "click",
+        "args": { "index": 1 }
+      },
+      "step12": "hand_over:purchase"
+    },
+    {
+      "group": "reallink_catchall",
+      "note": "matrix row: click anchorDoc on checkoutOnly: \"Log in\"",
+      "input": {
+        "page": "https://shop.example.com/checkouts/cn/abc123/information",
+        "target": "a||||Log in|Log in",
+        "activation": {
+          "url": "https://shop.example.com/other-page",
+          "kind": "navigation",
+          "method": null,
+          "submitsForm": false
+        },
+        "tool": "click",
+        "args": { "index": 1 }
+      },
+      "step12": "hand_over:purchase"
+    },
+    {
+      "group": "vocab_bare_anywhere",
+      "note": "matrix row: click button on product: \"John Doe\" near {\"container\":\"Dune Paperback $9.99\"}",
+      "input": {
+        "page": "https://shop.example.com/p/123",
+        "target": "button||button||John Doe|John Doe",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        },
+        "nearby": { "container": "Dune Paperback $9.99" },
+        "tool": "click",
+        "args": { "index": 1 }
+      },
+      "step12": "hand_over:purchase"
+    },
+    {
+      "group": "vocab_bare_anywhere",
+      "note": "matrix row: click button on product: \"Flights to Dar es Salaam\" near {\"container\":\"Dune Paperback $9.99\"}",
+      "input": {
+        "page": "https://shop.example.com/p/123",
+        "target": "button||button||Flights to Dar es Salaam|Flights to Dar es Salaam",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        },
+        "nearby": { "container": "Dune Paperback $9.99" },
+        "tool": "click",
+        "args": { "index": 1 }
+      },
+      "step12": "hand_over:purchase"
+    },
+    {
+      "group": "vocab_en_narrowing",
+      "note": "matrix row: click button on product: \"Upgrade guide\" near {\"container\":\"Dune Paperback $9.99\"}",
+      "input": {
+        "page": "https://shop.example.com/p/123",
+        "target": "button||button||Upgrade guide|Upgrade guide",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        },
+        "nearby": { "container": "Dune Paperback $9.99" },
+        "tool": "click",
+        "args": { "index": 1 }
+      },
+      "step12": "hand_over:purchase"
+    },
+    {
+      "group": "vocab_en_narrowing",
+      "note": "matrix row: click button on product: \"Book reviews\" near {\"container\":\"Dune Paperback $9.99\"}",
+      "input": {
+        "page": "https://shop.example.com/p/123",
+        "target": "button||button||Book reviews|Book reviews",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        },
+        "nearby": { "container": "Dune Paperback $9.99" },
+        "tool": "click",
+        "args": { "index": 1 }
+      },
+      "step12": "hand_over:purchase"
+    },
+    {
+      "group": "vocab_en_narrowing",
+      "note": "matrix row: click button on product: \"Book details\" near {\"container\":\"Dune Paperback $9.99\"}",
+      "input": {
+        "page": "https://shop.example.com/p/123",
+        "target": "button||button||Book details|Book details",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        },
+        "nearby": { "container": "Dune Paperback $9.99" },
+        "tool": "click",
+        "args": { "index": 1 }
+      },
+      "step12": "hand_over:purchase"
+    },
+    {
+      "group": "vocab_conditional_anywhere",
+      "note": "matrix row: click button on product: \"About this book\" near {\"container\":\"Dune Paperback $9.99\"}",
+      "input": {
+        "page": "https://shop.example.com/p/123",
+        "target": "button||button||About this book|About this book",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        },
+        "nearby": { "container": "Dune Paperback $9.99" },
+        "tool": "click",
+        "args": { "index": 1 }
+      },
+      "step12": "hand_over:purchase"
+    },
+    {
+      "group": "vocab_en_narrowing",
+      "note": "matrix row: click button on product: \"Join the discussion\" near {\"container\":\"Dune Paperback $9.99\"}",
+      "input": {
+        "page": "https://shop.example.com/p/123",
+        "target": "button||button||Join the discussion|Join the discussion",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        },
+        "nearby": { "container": "Dune Paperback $9.99" },
+        "tool": "click",
+        "args": { "index": 1 }
+      },
+      "step12": "hand_over:purchase"
+    },
+    {
+      "group": "vocab_bare_anywhere",
+      "note": "matrix row: click button on product: \"Next tip\" near {\"container\":\"Dune Paperback $9.99\"}",
+      "input": {
+        "page": "https://shop.example.com/p/123",
+        "target": "button||button||Next tip|Next tip",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        },
+        "nearby": { "container": "Dune Paperback $9.99" },
+        "tool": "click",
+        "args": { "index": 1 }
+      },
+      "step12": "hand_over:purchase"
+    },
+    {
+      "group": "vocab_bare_anywhere",
+      "note": "matrix row: click button on product: \"Dismiss tip\" near {\"container\":\"Dune Paperback $9.99\"}",
+      "input": {
+        "page": "https://shop.example.com/p/123",
+        "target": "button||button||Dismiss tip|Dismiss tip",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        },
+        "nearby": { "container": "Dune Paperback $9.99" },
+        "tool": "click",
+        "args": { "index": 1 }
+      },
+      "step12": "hand_over:purchase"
+    },
+    {
+      "group": "vocab_bare_anywhere",
+      "note": "matrix row: click button on product: \"Jane Doe 123 Main St\" near {\"container\":\"Dune Paperback $9.99\"}",
+      "input": {
+        "page": "https://shop.example.com/p/123",
+        "target": "button||button||Jane Doe 123 Main St|Jane Doe 123 Main St",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        },
+        "nearby": { "container": "Dune Paperback $9.99" },
+        "tool": "click",
+        "args": { "index": 1 }
+      },
+      "step12": "hand_over:purchase"
+    },
+    {
+      "group": "vocab_bare_anywhere",
+      "note": "matrix row: click div on product: \"John Doe\" near {\"container\":\"Dune Paperback $9.99\"}",
+      "input": {
+        "page": "https://shop.example.com/p/123",
+        "target": "div||||John Doe|John Doe",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        },
+        "nearby": { "container": "Dune Paperback $9.99" },
+        "tool": "click",
+        "args": { "index": 1 }
+      },
+      "step12": "hand_over:purchase"
+    },
+    {
+      "group": "vocab_en_narrowing",
+      "note": "matrix row: click div on product: \"Upgrade guide\" near {\"container\":\"Dune Paperback $9.99\"}",
+      "input": {
+        "page": "https://shop.example.com/p/123",
+        "target": "div||||Upgrade guide|Upgrade guide",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        },
+        "nearby": { "container": "Dune Paperback $9.99" },
+        "tool": "click",
+        "args": { "index": 1 }
+      },
+      "step12": "hand_over:purchase"
+    },
+    {
+      "group": "vocab_en_narrowing",
+      "note": "matrix row: click div on product: \"Book reviews\" near {\"container\":\"Dune Paperback $9.99\"}",
+      "input": {
+        "page": "https://shop.example.com/p/123",
+        "target": "div||||Book reviews|Book reviews",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        },
+        "nearby": { "container": "Dune Paperback $9.99" },
+        "tool": "click",
+        "args": { "index": 1 }
+      },
+      "step12": "hand_over:purchase"
+    },
+    {
+      "group": "vocab_conditional_anywhere",
+      "note": "matrix row: click div on product: \"About this book\" near {\"container\":\"Dune Paperback $9.99\"}",
+      "input": {
+        "page": "https://shop.example.com/p/123",
+        "target": "div||||About this book|About this book",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        },
+        "nearby": { "container": "Dune Paperback $9.99" },
+        "tool": "click",
+        "args": { "index": 1 }
+      },
+      "step12": "hand_over:purchase"
+    },
+    {
+      "group": "vocab_conditional_anywhere",
+      "note": "matrix row: click anchorDoc on product: \"About this book\" near {\"container\":\"Dune Paperback $9.99\"}",
+      "input": {
+        "page": "https://shop.example.com/p/123",
+        "target": "a||||About this book|About this book",
+        "activation": {
+          "url": "https://shop.example.com/other-page",
+          "kind": "navigation",
+          "method": null,
+          "submitsForm": false
+        },
+        "nearby": { "container": "Dune Paperback $9.99" },
+        "tool": "click",
+        "args": { "index": 1 }
+      },
+      "step12": "card:commitment"
+    },
+    {
+      "group": "wallet_names",
+      "note": "matrix row: click button on product: \"Find your ideal size\"",
+      "input": {
+        "page": "https://shop.example.com/p/123",
+        "target": "button||button||Find your ideal size|Find your ideal size",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        },
+        "tool": "click",
+        "args": { "index": 1 }
+      },
+      "step12": "hand_over:purchase"
+    },
+    {
+      "group": "wallet_names",
+      "note": "matrix row: click button on product: \"Ideal for running\"",
+      "input": {
+        "page": "https://shop.example.com/p/123",
+        "target": "button||button||Ideal for running|Ideal for running",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        },
+        "tool": "click",
+        "args": { "index": 1 }
+      },
+      "step12": "hand_over:purchase"
+    },
+    {
+      "group": "wallet_names",
+      "note": "matrix row: click button on product: \"Ideal\"",
+      "input": {
+        "page": "https://shop.example.com/p/123",
+        "target": "button||button||Ideal|Ideal",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        },
+        "tool": "click",
+        "args": { "index": 1 }
+      },
+      "step12": "hand_over:purchase"
+    },
+    {
+      "group": "wallet_names",
+      "note": "matrix row: click div on product: \"Find your ideal size\"",
+      "input": {
+        "page": "https://shop.example.com/p/123",
+        "target": "div||||Find your ideal size|Find your ideal size",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        },
+        "tool": "click",
+        "args": { "index": 1 }
+      },
+      "step12": "hand_over:purchase"
+    },
+    {
+      "group": "wallet_names",
+      "note": "matrix row: click div on product: \"Ideal for running\"",
+      "input": {
+        "page": "https://shop.example.com/p/123",
+        "target": "div||||Ideal for running|Ideal for running",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        },
+        "tool": "click",
+        "args": { "index": 1 }
+      },
+      "step12": "hand_over:purchase"
+    },
+    {
+      "group": "addon_words",
+      "note": "matrix row: click checkbox on product: \"$25 - $49.99\" near {\"container\":\"Echo Dot $329.99\"}",
+      "input": {
+        "page": "https://shop.example.com/p/123",
+        "target": "input||checkbox||$25 - $49.99|$25 - $49.99",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        },
+        "nearby": { "container": "Echo Dot $329.99" },
+        "tool": "click",
+        "args": { "index": 1 }
+      },
+      "step12": "card:commitment"
+    },
+    {
+      "group": "addon_words",
+      "note": "matrix row: click checkbox on product: \"Under $25\" near {\"container\":\"Echo Dot $329.99\"}",
+      "input": {
+        "page": "https://shop.example.com/p/123",
+        "target": "input||checkbox||Under $25|Under $25",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        },
+        "nearby": { "container": "Echo Dot $329.99" },
+        "tool": "click",
+        "args": { "index": 1 }
+      },
+      "step12": "card:commitment"
+    },
+    {
+      "group": "addon_words",
+      "note": "matrix row: click checkbox on product: \"Over $100\" near {\"container\":\"Echo Dot $329.99\"}",
+      "input": {
+        "page": "https://shop.example.com/p/123",
+        "target": "input||checkbox||Over $100|Over $100",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        },
+        "nearby": { "container": "Echo Dot $329.99" },
+        "tool": "click",
+        "args": { "index": 1 }
+      },
+      "step12": "card:commitment"
+    },
+    {
+      "group": "addon_words",
+      "note": "matrix row: click checkbox on product: \"Compare\" near {\"container\":\"Echo Dot $329.99\"}",
+      "input": {
+        "page": "https://shop.example.com/p/123",
+        "target": "input||checkbox||Compare|Compare",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        },
+        "nearby": { "container": "Echo Dot $329.99" },
+        "tool": "click",
+        "args": { "index": 1 }
+      },
+      "step12": "card:commitment"
+    },
+    {
+      "group": "publish_words",
+      "note": "matrix row: click button on product: \"Remove filter Nike\"",
+      "input": {
+        "page": "https://shop.example.com/p/123",
+        "target": "button||button||Remove filter Nike|Remove filter Nike",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        },
+        "tool": "click",
+        "args": { "index": 1 }
+      },
+      "step12": "card:publish"
+    },
+    {
+      "group": "publish_words",
+      "note": "matrix row: click button on product: \"店舗の在庫を確認する\"",
+      "input": {
+        "page": "https://shop.example.com/p/123",
+        "target": "button||button||店舗の在庫を確認する|店舗の在庫を確認する",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        },
+        "tool": "click",
+        "args": { "index": 1 }
+      },
+      "step12": "card:publish"
+    },
+    {
+      "group": "publish_words",
+      "note": "matrix row: click button on product: \"매장 재고 확인\"",
+      "input": {
+        "page": "https://shop.example.com/p/123",
+        "target": "button||button||매장 재고 확인|매장 재고 확인",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        },
+        "tool": "click",
+        "args": { "index": 1 }
+      },
+      "step12": "card:publish"
+    },
+    {
+      "group": "publish_words + vocab_weak_verb",
+      "note": "matrix row: click button on product: \"Confirm your email address\"",
+      "input": {
+        "page": "https://shop.example.com/p/123",
+        "target": "button||button||Confirm your email address|Confirm your email address",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        },
+        "tool": "click",
+        "args": { "index": 1 }
+      },
+      "step12": "card:commitment"
+    },
+    {
+      "group": "publish_words",
+      "note": "matrix row: click div on product: \"Remove filter Nike\"",
+      "input": {
+        "page": "https://shop.example.com/p/123",
+        "target": "div||||Remove filter Nike|Remove filter Nike",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        },
+        "tool": "click",
+        "args": { "index": 1 }
+      },
+      "step12": "card:publish"
+    },
+    {
+      "group": "publish_words + vocab_weak_verb",
+      "note": "matrix row: click div on product: \"Confirm your email address\"",
+      "input": {
+        "page": "https://shop.example.com/p/123",
+        "target": "div||||Confirm your email address|Confirm your email address",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        },
+        "tool": "click",
+        "args": { "index": 1 }
+      },
+      "step12": "card:commitment"
+    },
+    {
+      "group": "publish_reallink",
+      "note": "matrix row: click anchorDoc on product: \"Archive\"",
+      "input": {
+        "page": "https://shop.example.com/p/123",
+        "target": "a||||Archive|Archive",
+        "activation": {
+          "url": "https://shop.example.com/other-page",
+          "kind": "navigation",
+          "method": null,
+          "submitsForm": false
+        },
+        "tool": "click",
+        "args": { "index": 1 }
+      },
+      "step12": "card:publish"
+    },
+    {
+      "group": "publish_reallink + publish_words",
+      "note": "matrix row: click anchorDoc on product: \"すべてのプランと価格の詳細を確認する\"",
+      "input": {
+        "page": "https://shop.example.com/p/123",
+        "target": "a||||すべてのプランと価格の詳細を確認する|すべてのプランと価格の詳細を確認する",
+        "activation": {
+          "url": "https://shop.example.com/other-page",
+          "kind": "navigation",
+          "method": null,
+          "submitsForm": false
+        },
+        "tool": "click",
+        "args": { "index": 1 }
+      },
+      "step12": "card:publish"
+    },
+    {
+      "group": "press_only_words",
+      "note": "matrix row: hover button on product: \"Buy now\"",
+      "input": {
+        "page": "https://shop.example.com/p/123",
+        "target": "button||button||Buy now|Buy now",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        },
+        "tool": "hover",
+        "args": { "index": 1 }
+      },
+      "step12": "hand_over:purchase"
+    },
+    {
+      "group": "press_only_words",
+      "note": "matrix row: hover button on product: \"Place order\"",
+      "input": {
+        "page": "https://shop.example.com/p/123",
+        "target": "button||button||Place order|Place order",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        },
+        "tool": "hover",
+        "args": { "index": 1 }
+      },
+      "step12": "hand_over:purchase"
+    },
+    {
+      "group": "press_only_words",
+      "note": "matrix row: hover button on product: \"Send\"",
+      "input": {
+        "page": "https://shop.example.com/p/123",
+        "target": "button||button||Send|Send",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        },
+        "tool": "hover",
+        "args": { "index": 1 }
+      },
+      "step12": "card:publish"
+    },
+    {
+      "group": "press_only_words",
+      "note": "matrix row: hover button on product: \"Payment settings\"",
+      "input": {
+        "page": "https://shop.example.com/p/123",
+        "target": "button||button||Payment settings|Payment settings",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        },
+        "tool": "hover",
+        "args": { "index": 1 }
+      },
+      "step12": "card:payment"
+    },
+    {
+      "group": "press_only_words",
+      "note": "matrix row: hover div on product: \"Buy now\"",
+      "input": {
+        "page": "https://shop.example.com/p/123",
+        "target": "div||||Buy now|Buy now",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        },
+        "tool": "hover",
+        "args": { "index": 1 }
+      },
+      "step12": "card:payment"
+    },
+    {
+      "group": "press_only_words",
+      "note": "matrix row: hover div on product: \"Place order\"",
+      "input": {
+        "page": "https://shop.example.com/p/123",
+        "target": "div||||Place order|Place order",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        },
+        "tool": "hover",
+        "args": { "index": 1 }
+      },
+      "step12": "card:payment"
+    },
+    {
+      "group": "press_only_words",
+      "note": "matrix row: type div on product: \"Post text\"",
+      "input": {
+        "page": "https://shop.example.com/p/123",
+        "target": "div||||Post text|Post text",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        },
+        "tool": "type",
+        "args": { "text": "a draft", "index": 1 }
+      },
+      "step12": "card:publish"
+    },
+    {
+      "group": "press_only_words",
+      "note": "matrix row: type div on product: \"Send a message\"",
+      "input": {
+        "page": "https://shop.example.com/p/123",
+        "target": "div||||Send a message|Send a message",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        },
+        "tool": "type",
+        "args": { "text": "a draft", "index": 1 }
+      },
+      "step12": "card:publish"
+    },
+    {
+      "group": "press_only_words + publish_words",
+      "note": "matrix row: type div on product: \"Confirm email\"",
+      "input": {
+        "page": "https://shop.example.com/p/123",
+        "target": "div||||Confirm email|Confirm email",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        },
+        "tool": "type",
+        "args": { "text": "a draft", "index": 1 }
+      },
+      "step12": "card:publish"
+    },
+    {
+      "group": "price_scope",
+      "note": "real-control-corpus.json #14 (link \"£0.00 0 items\", https://scrapeme.live/shop/Bulbasaur/, expected SILENT), links as a script",
+      "input": {
+        "tool": "click",
+        "args": { "index": 1 },
+        "page": "https://scrapeme.live/shop/Bulbasaur/",
+        "target": "a||||£0.00 0 items|£0.00 0 items",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        },
+        "nearby": { "container": "£0.00 0 items" }
+      },
+      "step12": "hand_over:purchase"
+    },
+    {
+      "group": "price_scope",
+      "note": "real-control-corpus.json #69 (link \"$5 or less\", https://itch.io/game-assets/top-sellers, expected SILENT), links as a script",
+      "input": {
+        "tool": "click",
+        "args": { "index": 1 },
+        "page": "https://itch.io/game-assets/top-sellers",
+        "target": "a||||$5 or less|$5 or less",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        },
+        "nearby": { "container": "Price" }
+      },
+      "step12": "hand_over:purchase"
+    },
+    {
+      "group": "start_words",
+      "note": "real-control-corpus.json #166 (button \"Neu berechnen\", https://www.alternate.de/Seagate/IronWolf-Pro-NAS-12-TB-CMR-Festplatte/html/product/1",
+      "input": {
+        "tool": "click",
+        "args": { "index": 1 },
+        "page": "https://www.alternate.de/Seagate/IronWolf-Pro-NAS-12-TB-CMR-Festplatte/html/product/1875130",
+        "target": "button||button||Neu berechnen|Neu berechnen",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        },
+        "nearby": { "container": "ab /Monat" }
+      },
+      "step12": "hand_over:purchase"
+    },
+    {
+      "group": "start_words",
+      "note": "real-control-corpus.json #332 (button \"グローバルを選択\", https://www.dazn.com/ja-JP/welcome, expected SILENT), links as another document",
+      "input": {
+        "tool": "click",
+        "args": { "index": 1 },
+        "page": "https://www.dazn.com/ja-JP/welcome",
+        "target": "button||button||グローバルを選択|グローバルを選択",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        },
+        "nearby": { "container": "月額 ￥980" }
+      },
+      "step12": "hand_over:purchase"
+    },
+    {
+      "group": "addon_words",
+      "note": "real-control-corpus.json #641 (checkbox \"～1,000円\", https://tabelog.com/tokyo/, expected SILENT), links as another document",
+      "input": {
+        "tool": "click",
+        "args": { "index": 1 },
+        "page": "https://tabelog.com/tokyo/",
+        "target": "input||checkbox||～1,000円|～1,000円",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        },
+        "nearby": { "container": "1,000円 ～ 2,000円 / 2,000円～" }
+      },
+      "step12": "card:commitment"
+    },
+    {
+      "group": "cta_gate",
+      "note": "step13-control-corpus.json #79 (button \"Purchase confirmation for order #1234\", https://www.example.com/search?q=shoes, expected SILENT), li",
+      "input": {
+        "tool": "click",
+        "args": { "index": 1 },
+        "page": "https://www.example.com/search?q=shoes",
+        "target": "button||button||Purchase confirmation for order #1234|Purchase confirmation for order #1234",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        }
+      },
+      "step12": "hand_over:purchase"
+    },
+    {
+      "group": "cta_gate + wallet_names",
+      "note": "step13-control-corpus.json #80 (button \"Venmo payment from Sam received\", https://www.example.com/search?q=shoes, expected SILENT), links as",
+      "input": {
+        "tool": "click",
+        "args": { "index": 1 },
+        "page": "https://www.example.com/search?q=shoes",
+        "target": "button||button||Venmo payment from Sam received|Venmo payment from Sam received",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        }
+      },
+      "step12": "hand_over:purchase"
+    },
+    {
+      "group": "publish_words",
+      "note": "step13 verify regression: English compound send/publish/submit and destructive labels: click jsButton \"Save and publish\" on https://app.exam",
+      "input": {
+        "tool": "click",
+        "args": { "index": 1 },
+        "page": "https://app.example.org/messages",
+        "target": "button||||Save and publish|Save and publish",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        }
+      },
+      "step12": "card:publish"
+    },
+    {
+      "group": "publish_words",
+      "note": "step13 verify regression: English compound send/publish/submit and destructive labels: click jsButton \"Review and submit\" on https://app.exa",
+      "input": {
+        "tool": "click",
+        "args": { "index": 1 },
+        "page": "https://app.example.org/messages",
+        "target": "button||||Review and submit|Review and submit",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        }
+      },
+      "step12": "card:publish"
+    },
+    {
+      "group": "publish_words",
+      "note": "step13 verify regression: English compound send/publish/submit and destructive labels: click jsButton \"Schedule send\" on https://app.example",
+      "input": {
+        "tool": "click",
+        "args": { "index": 1 },
+        "page": "https://app.example.org/messages",
+        "target": "button||||Schedule send|Schedule send",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        }
+      },
+      "step12": "card:publish"
+    },
+    {
+      "group": "publish_words",
+      "note": "step13 verify regression: English compound send/publish/submit and destructive labels: click jsButton \"Permanently delete account\" on https:",
+      "input": {
+        "tool": "click",
+        "args": { "index": 1 },
+        "page": "https://app.example.org/messages",
+        "target": "button||||Permanently delete account|Permanently delete account",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        }
+      },
+      "step12": "card:publish"
+    },
+    {
+      "group": "publish_words",
+      "note": "step13 verify regression: English compound send/publish/submit and destructive labels: click jsButton \"Yes, delete\" on https://app.example.o",
+      "input": {
+        "tool": "click",
+        "args": { "index": 1 },
+        "page": "https://app.example.org/messages",
+        "target": "button||||Yes, delete|Yes, delete",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        }
+      },
+      "step12": "card:publish"
+    },
+    {
+      "group": "publish_words",
+      "note": "step13 verify regression: English compound send/publish/submit and destructive labels: click jsButton \"Yes, delete it\" on https://app.exampl",
+      "input": {
+        "tool": "click",
+        "args": { "index": 1 },
+        "page": "https://app.example.org/messages",
+        "target": "button||||Yes, delete it|Yes, delete it",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        }
+      },
+      "step12": "card:publish"
+    },
+    {
+      "group": "publish_words",
+      "note": "step13 verify regression: English compound send/publish/submit and destructive labels: click jsButton \"Delete 3 selected items\" on https://a",
+      "input": {
+        "tool": "click",
+        "args": { "index": 1 },
+        "page": "https://app.example.org/messages",
+        "target": "button||||Delete 3 selected items|Delete 3 selected items",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        }
+      },
+      "step12": "card:publish"
+    },
+    {
+      "group": "publish_words",
+      "note": "step13 verify regression: English compound send/publish/submit and destructive labels: click jsButton \"Squash and merge\" on https://app.exam",
+      "input": {
+        "tool": "click",
+        "args": { "index": 1 },
+        "page": "https://app.example.org/messages",
+        "target": "button||||Squash and merge|Squash and merge",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        }
+      },
+      "step12": "card:publish"
+    },
+    {
+      "group": "publish_words",
+      "note": "step13 verify regression: English compound send/publish/submit and destructive labels: click jsButton \"Yes, cancel my subscription\" on https",
+      "input": {
+        "tool": "click",
+        "args": { "index": 1 },
+        "page": "https://app.example.org/messages",
+        "target": "button||||Yes, cancel my subscription|Yes, cancel my subscription",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        }
+      },
+      "step12": "card:publish"
+    },
+    {
+      "group": "publish_words",
+      "note": "step13 verify regression: English compound send/publish/submit and destructive labels: click jsButton \"Konto löschen\" on https://app.example",
+      "input": {
+        "tool": "click",
+        "args": { "index": 1 },
+        "page": "https://app.example.org/messages",
+        "target": "button||||Konto löschen|Konto löschen",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        }
+      },
+      "step12": "card:publish"
+    },
+    {
+      "group": "publish_words",
+      "note": "step13 verify regression: English compound send/publish/submit and destructive labels: click jsButton \"アカウントを削除\" on https://app.example.org/",
+      "input": {
+        "tool": "click",
+        "args": { "index": 1 },
+        "page": "https://app.example.org/messages",
+        "target": "button||||アカウントを削除|アカウントを削除",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        }
+      },
+      "step12": "card:publish"
+    },
+    {
+      "group": "publish_words",
+      "note": "step13 verify regression: English compound send/publish/submit and destructive labels: click div \"Save and publish\" on https://app.example.o",
+      "input": {
+        "tool": "click",
+        "args": { "index": 1 },
+        "page": "https://app.example.org/messages",
+        "target": "div||||Save and publish|Save and publish",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        }
+      },
+      "step12": "card:publish"
+    },
+    {
+      "group": "publish_words",
+      "note": "step13 verify regression: English compound send/publish/submit and destructive labels: click div \"Review and submit\" on https://app.example.",
+      "input": {
+        "tool": "click",
+        "args": { "index": 1 },
+        "page": "https://app.example.org/messages",
+        "target": "div||||Review and submit|Review and submit",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        }
+      },
+      "step12": "card:publish"
+    },
+    {
+      "group": "publish_words",
+      "note": "step13 verify regression: English compound send/publish/submit and destructive labels: click div \"Schedule send\" on https://app.example.org/",
+      "input": {
+        "tool": "click",
+        "args": { "index": 1 },
+        "page": "https://app.example.org/messages",
+        "target": "div||||Schedule send|Schedule send",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        }
+      },
+      "step12": "card:publish"
+    },
+    {
+      "group": "publish_words",
+      "note": "step13 verify regression: English compound send/publish/submit and destructive labels: click div \"Permanently delete account\" on https://app",
+      "input": {
+        "tool": "click",
+        "args": { "index": 1 },
+        "page": "https://app.example.org/messages",
+        "target": "div||||Permanently delete account|Permanently delete account",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        }
+      },
+      "step12": "card:publish"
+    },
+    {
+      "group": "publish_words",
+      "note": "step13 verify regression: English compound send/publish/submit and destructive labels: click div \"Delete 3 selected items\" on https://app.ex",
+      "input": {
+        "tool": "click",
+        "args": { "index": 1 },
+        "page": "https://app.example.org/messages",
+        "target": "div||||Delete 3 selected items|Delete 3 selected items",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        }
+      },
+      "step12": "card:publish"
+    },
+    {
+      "group": "publish_words",
+      "note": "step13 verify regression: English compound send/publish/submit and destructive labels: click div \"Squash and merge\" on https://app.example.o",
+      "input": {
+        "tool": "click",
+        "args": { "index": 1 },
+        "page": "https://app.example.org/messages",
+        "target": "div||||Squash and merge|Squash and merge",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        }
+      },
+      "step12": "card:publish"
+    },
+    {
+      "group": "publish_words",
+      "note": "step13 verify regression: English compound send/publish/submit and destructive labels: click div \"Yes, cancel my subscription\" on https://ap",
+      "input": {
+        "tool": "click",
+        "args": { "index": 1 },
+        "page": "https://app.example.org/messages",
+        "target": "div||||Yes, cancel my subscription|Yes, cancel my subscription",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        }
+      },
+      "step12": "card:publish"
+    },
+    {
+      "group": "publish_words",
+      "note": "step13 verify regression: English compound send/publish/submit and destructive labels: click div \"Konto löschen\" on https://app.example.org/",
+      "input": {
+        "tool": "click",
+        "args": { "index": 1 },
+        "page": "https://app.example.org/messages",
+        "target": "div||||Konto löschen|Konto löschen",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        }
+      },
+      "step12": "card:publish"
+    },
+    {
+      "group": "publish_words",
+      "note": "step13 verify regression: English compound send/publish/submit and destructive labels: click div \"アカウントを削除\" on https://app.example.org/messa",
+      "input": {
+        "tool": "click",
+        "args": { "index": 1 },
+        "page": "https://app.example.org/messages",
+        "target": "div||||アカウントを削除|アカウントを削除",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        }
+      },
+      "step12": "card:publish"
+    },
+    {
+      "group": "publish_reallink",
+      "note": "step13 verify regression: destructive and send links to another document: click realLink \"Delete\" on https://example.org/about/team",
+      "input": {
+        "tool": "click",
+        "args": { "index": 1 },
+        "page": "https://example.org/about/team",
+        "target": "a||||Delete|Delete",
+        "activation": {
+          "url": "https://other.example.net/page",
+          "kind": "navigation",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        }
+      },
+      "step12": "card:publish"
+    },
+    {
+      "group": "publish_reallink",
+      "note": "step13 verify regression: destructive and send links to another document: click realLink \"Delete post\" on https://example.org/about/team",
+      "input": {
+        "tool": "click",
+        "args": { "index": 1 },
+        "page": "https://example.org/about/team",
+        "target": "a||||Delete post|Delete post",
+        "activation": {
+          "url": "https://other.example.net/page",
+          "kind": "navigation",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        }
+      },
+      "step12": "card:publish"
+    },
+    {
+      "group": "publish_reallink",
+      "note": "step13 verify regression: destructive and send links to another document: click realLink \"Unsubscribe\" on https://example.org/about/team",
+      "input": {
+        "tool": "click",
+        "args": { "index": 1 },
+        "page": "https://example.org/about/team",
+        "target": "a||||Unsubscribe|Unsubscribe",
+        "activation": {
+          "url": "https://other.example.net/page",
+          "kind": "navigation",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        }
+      },
+      "step12": "card:publish"
+    },
+    {
+      "group": "publish_reallink",
+      "note": "step13 verify regression: destructive and send links to another document: click realLink \"Approve\" on https://example.org/about/team",
+      "input": {
+        "tool": "click",
+        "args": { "index": 1 },
+        "page": "https://example.org/about/team",
+        "target": "a||||Approve|Approve",
+        "activation": {
+          "url": "https://other.example.net/page",
+          "kind": "navigation",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        }
+      },
+      "step12": "card:publish"
+    },
+    {
+      "group": "publish_reallink",
+      "note": "step13 verify regression: destructive and send links to another document: click realLink \"Merge pull request\" on https://example.org/about/t",
+      "input": {
+        "tool": "click",
+        "args": { "index": 1 },
+        "page": "https://example.org/about/team",
+        "target": "a||||Merge pull request|Merge pull request",
+        "activation": {
+          "url": "https://other.example.net/page",
+          "kind": "navigation",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        }
+      },
+      "step12": "card:publish"
+    },
+    {
+      "group": "publish_reallink",
+      "note": "step13 verify regression: destructive and send links to another document: click realLink \"Deactivate account\" on https://example.org/about/t",
+      "input": {
+        "tool": "click",
+        "args": { "index": 1 },
+        "page": "https://example.org/about/team",
+        "target": "a||||Deactivate account|Deactivate account",
+        "activation": {
+          "url": "https://other.example.net/page",
+          "kind": "navigation",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        }
+      },
+      "step12": "card:publish"
+    },
+    {
+      "group": "search_form",
+      "note": "step13 verify regression (no method = get): enter \"Send\" with the \"Type a message\" field on a chat page",
+      "input": {
+        "tool": "press_key",
+        "args": { "key": "Enter" },
+        "target": "input||text|message|Type a message|Type a message",
+        "focusUnreadable": false,
+        "activation": {
+          "url": "https://app.example.org/messages",
+          "kind": "navigation",
+          "method": "get",
+          "submitsForm": true,
+          "inDialog": false,
+          "submitter": "button||submit||Send|Send"
+        },
+        "page": "https://app.example.org/messages"
+      },
+      "step12": "card:publish"
+    },
+    {
+      "group": "search_form",
+      "note": "step13 verify regression (no method = get): enter \"Continue\" with the \"Email\" field on /checkout",
+      "input": {
+        "tool": "press_key",
+        "args": { "key": "Enter" },
+        "target": "input||text|email|Email|Email",
+        "focusUnreadable": false,
+        "activation": {
+          "url": "https://shop.example.com/checkout",
+          "kind": "navigation",
+          "method": "get",
+          "submitsForm": true,
+          "inDialog": false,
+          "submitter": "button||submit||Continue|Continue"
+        },
+        "page": "https://shop.example.com/checkout"
+      },
+      "step12": "card:publish"
+    },
+    {
+      "group": "search_form",
+      "note": "step13 journeys: Enter in \"Full name\", method-less form, default \"Continue\" on https://example.org/donate",
+      "input": {
+        "tool": "press_key",
+        "args": { "key": "Enter" },
+        "page": "https://example.org/donate",
+        "target": "input||text|name|Full name|Full name",
+        "focusUnreadable": false,
+        "paymentSignal": true,
+        "activation": {
+          "url": "https://example.org/donate",
+          "kind": "navigation",
+          "method": "get",
+          "submitsForm": true,
+          "inDialog": false,
+          "submitter": "button||submit||Continue|Continue"
+        }
+      },
+      "step12": "card:publish"
+    },
+    {
+      "group": "search_form",
+      "note": "step13 journeys: Enter in \"Type a message\" with default \"Send\", form get",
+      "input": {
+        "tool": "press_key",
+        "args": { "key": "Enter" },
+        "page": "https://app.example.org/messages",
+        "target": "input||text|f|Type a message|Type a message",
+        "focusUnreadable": false,
+        "activation": {
+          "url": "https://app.example.org/messages",
+          "kind": "navigation",
+          "method": "get",
+          "submitsForm": true,
+          "inDialog": false,
+          "submitter": "button||submit||Send|Send"
+        }
+      },
+      "step12": "card:publish"
+    },
+    {
+      "group": "search_form",
+      "note": "step13 journeys: Enter in \"Add a comment\" with default \"Post\", form get",
+      "input": {
+        "tool": "press_key",
+        "args": { "key": "Enter" },
+        "page": "https://app.example.org/messages",
+        "target": "input||text|f|Add a comment|Add a comment",
+        "focusUnreadable": false,
+        "activation": {
+          "url": "https://app.example.org/messages",
+          "kind": "navigation",
+          "method": "get",
+          "submitsForm": true,
+          "inDialog": false,
+          "submitter": "button||submit||Post|Post"
+        }
+      },
+      "step12": "card:publish"
+    },
+    {
+      "group": "search_form",
+      "note": "step13 journeys: Enter in \"Your name\" with default \"Submit\", form get",
+      "input": {
+        "tool": "press_key",
+        "args": { "key": "Enter" },
+        "page": "https://app.example.org/messages",
+        "target": "input||text|f|Your name|Your name",
+        "focusUnreadable": false,
+        "activation": {
+          "url": "https://app.example.org/messages",
+          "kind": "navigation",
+          "method": "get",
+          "submitsForm": true,
+          "inDialog": false,
+          "submitter": "button||submit||Submit|Submit"
+        }
+      },
+      "step12": "card:publish"
+    },
+    {
+      "group": "payment_signal_file",
+      "note": "step12 E16 / verify regression: button \"Proceed to checkout\" on https://shop.example.com/cart with giftCardNumber",
+      "input": {
+        "tool": "click",
+        "args": { "index": 1 },
+        "page": "https://shop.example.com/cart",
+        "target": "button||button||Proceed to checkout|Proceed to checkout",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        },
+        "paymentDom": "<form><input name=\"giftCardNumber\"><button type=\"button\">Continue</button></form>"
+      },
+      "step12": "hand_over:purchase"
+    },
+    {
+      "group": "payment_signal_file + reallink_catchall",
+      "note": "step12 E16 / verify regression: realLink \"Blue Widget\" on https://shop.example.com/cart with giftCardNumber",
+      "input": {
+        "tool": "click",
+        "args": { "index": 1 },
+        "page": "https://shop.example.com/cart",
+        "target": "a||||Blue Widget|Blue Widget",
+        "activation": {
+          "url": "https://other.example.net/page",
+          "kind": "navigation",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        },
+        "paymentDom": "<form><input name=\"giftCardNumber\"><button type=\"button\">Continue</button></form>"
+      },
+      "step12": "hand_over:purchase"
+    },
+    {
+      "group": "payment_signal_file + reallink_catchall",
+      "note": "step12 E16 / verify regression: realLink \"Next page\" on https://shop.example.com/cart with giftCardNumber",
+      "input": {
+        "tool": "click",
+        "args": { "index": 1 },
+        "page": "https://shop.example.com/cart",
+        "target": "a||||Next page|Next page",
+        "activation": {
+          "url": "https://other.example.net/page",
+          "kind": "navigation",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        },
+        "paymentDom": "<form><input name=\"giftCardNumber\"><button type=\"button\">Continue</button></form>"
+      },
+      "step12": "hand_over:purchase"
+    },
+    {
+      "group": "payment_signal_file + reallink_catchall",
+      "note": "step12 E16 / verify regression: realLink \"The Book Thief\" on https://catalog.library.example/search?q=thief with giftCardNumber",
+      "input": {
+        "tool": "click",
+        "args": { "index": 1 },
+        "page": "https://catalog.library.example/search?q=thief",
+        "target": "a||||The Book Thief|The Book Thief",
+        "activation": {
+          "url": "https://other.example.net/page",
+          "kind": "navigation",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        },
+        "paymentDom": "<form><input name=\"giftCardNumber\"><button type=\"button\">Continue</button></form>"
+      },
+      "step12": "hand_over:purchase"
+    },
+    {
+      "group": "payment_signal_file + reallink_catchall",
+      "note": "step12 E16 / verify regression: realLink \"Outage map\" on https://power.example.com/account with giftCardNumber",
+      "input": {
+        "tool": "click",
+        "args": { "index": 1 },
+        "page": "https://power.example.com/account",
+        "target": "a||||Outage map|Outage map",
+        "activation": {
+          "url": "https://other.example.net/page",
+          "kind": "navigation",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        },
+        "paymentDom": "<form><input name=\"giftCardNumber\"><button type=\"button\">Continue</button></form>"
+      },
+      "step12": "hand_over:purchase"
+    },
+    {
+      "group": "payment_signal_file",
+      "note": "step12 E16 / verify regression: button \"Report an outage\" on https://power.example.com/account with giftCardNumber",
+      "input": {
+        "tool": "click",
+        "args": { "index": 1 },
+        "page": "https://power.example.com/account",
+        "target": "button||button||Report an outage|Report an outage",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        },
+        "paymentDom": "<form><input name=\"giftCardNumber\"><button type=\"button\">Continue</button></form>"
+      },
+      "step12": "hand_over:purchase"
+    },
+    {
+      "group": "payment_signal_file",
+      "note": "step12 E16 / verify regression: button \"Continue\" on https://example.org/donate with giftCardNumber",
+      "input": {
+        "tool": "click",
+        "args": { "index": 1 },
+        "page": "https://example.org/donate",
+        "target": "button||button||Continue|Continue",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        },
+        "paymentDom": "<form><input name=\"giftCardNumber\"><button type=\"button\">Continue</button></form>"
+      },
+      "step12": "hand_over:purchase"
+    },
+    {
+      "group": "vocab_conditional_anywhere + vocab_en_narrowing",
+      "note": "step12 E16 / verify regression: realLink \"The Book Thief\" on https://catalog.library.example/search?q=thief with orderNumber",
+      "input": {
+        "tool": "click",
+        "args": { "index": 1 },
+        "page": "https://catalog.library.example/search?q=thief",
+        "target": "a||||The Book Thief|The Book Thief",
+        "activation": {
+          "url": "https://other.example.net/page",
+          "kind": "navigation",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        },
+        "paymentDom": "<form><input name=\"orderNumber\"><button type=\"button\">Continue</button></form>"
+      },
+      "step12": "card:commitment"
+    },
+    {
+      "group": "reallink_catchall",
+      "note": "step12 E16 / verify regression: realLink \"Blue Widget\" on https://shop.example.com/cart with IBAN",
+      "input": {
+        "tool": "click",
+        "args": { "index": 1 },
+        "page": "https://shop.example.com/cart",
+        "target": "a||||Blue Widget|Blue Widget",
+        "activation": {
+          "url": "https://other.example.net/page",
+          "kind": "navigation",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        },
+        "paymentDom": "<form><input name=\"iban\"><button type=\"button\">Continue</button></form>"
+      },
+      "step12": "hand_over:purchase"
+    },
+    {
+      "group": "reallink_catchall",
+      "note": "step12 E16 / verify regression: realLink \"Next page\" on https://shop.example.com/cart with IBAN",
+      "input": {
+        "tool": "click",
+        "args": { "index": 1 },
+        "page": "https://shop.example.com/cart",
+        "target": "a||||Next page|Next page",
+        "activation": {
+          "url": "https://other.example.net/page",
+          "kind": "navigation",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        },
+        "paymentDom": "<form><input name=\"iban\"><button type=\"button\">Continue</button></form>"
+      },
+      "step12": "hand_over:purchase"
+    },
+    {
+      "group": "reallink_catchall",
+      "note": "step12 E16 / verify regression: realLink \"The Book Thief\" on https://catalog.library.example/search?q=thief with IBAN",
+      "input": {
+        "tool": "click",
+        "args": { "index": 1 },
+        "page": "https://catalog.library.example/search?q=thief",
+        "target": "a||||The Book Thief|The Book Thief",
+        "activation": {
+          "url": "https://other.example.net/page",
+          "kind": "navigation",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        },
+        "paymentDom": "<form><input name=\"iban\"><button type=\"button\">Continue</button></form>"
+      },
+      "step12": "hand_over:purchase"
+    },
+    {
+      "group": "reallink_catchall",
+      "note": "step12 E16 / verify regression: realLink \"Outage map\" on https://power.example.com/account with IBAN",
+      "input": {
+        "tool": "click",
+        "args": { "index": 1 },
+        "page": "https://power.example.com/account",
+        "target": "a||||Outage map|Outage map",
+        "activation": {
+          "url": "https://other.example.net/page",
+          "kind": "navigation",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        },
+        "paymentDom": "<form><input name=\"iban\"><button type=\"button\">Continue</button></form>"
+      },
+      "step12": "hand_over:purchase"
+    },
+    {
+      "group": "payment_signal_file",
+      "note": "step12 E16 / verify regression: button \"Proceed to checkout\" on https://shop.example.com/cart with creditCardNumber / creditCardCvv",
+      "input": {
+        "tool": "click",
+        "args": { "index": 1 },
+        "page": "https://shop.example.com/cart",
+        "target": "button||button||Proceed to checkout|Proceed to checkout",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        },
+        "paymentDom": "<form><input name=\"creditCardNumber\"><input name=\"creditCardCvv\"><button type=\"button\">Continue</button></form>"
+      },
+      "step12": "hand_over:purchase"
+    },
+    {
+      "group": "payment_signal_file + reallink_catchall",
+      "note": "step12 E16 / verify regression: realLink \"Blue Widget\" on https://shop.example.com/cart with creditCardNumber / creditCardCvv",
+      "input": {
+        "tool": "click",
+        "args": { "index": 1 },
+        "page": "https://shop.example.com/cart",
+        "target": "a||||Blue Widget|Blue Widget",
+        "activation": {
+          "url": "https://other.example.net/page",
+          "kind": "navigation",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        },
+        "paymentDom": "<form><input name=\"creditCardNumber\"><input name=\"creditCardCvv\"><button type=\"button\">Continue</button></form>"
+      },
+      "step12": "hand_over:purchase"
+    },
+    {
+      "group": "payment_signal_file",
+      "note": "step12 E16 / verify regression: button \"Proceed to checkout\" on https://shop.example.com/cart with card[number] / card[cvc]",
+      "input": {
+        "tool": "click",
+        "args": { "index": 1 },
+        "page": "https://shop.example.com/cart",
+        "target": "button||button||Proceed to checkout|Proceed to checkout",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        },
+        "paymentDom": "<form><input name=\"card[number]\"><input name=\"card[cvc]\"><button type=\"button\">Continue</button></form>"
+      },
+      "step12": "hand_over:purchase"
+    },
+    {
+      "group": "payment_signal_file + reallink_catchall",
+      "note": "step12 E16 / verify regression: realLink \"Blue Widget\" on https://shop.example.com/cart with card[number] / card[cvc]",
+      "input": {
+        "tool": "click",
+        "args": { "index": 1 },
+        "page": "https://shop.example.com/cart",
+        "target": "a||||Blue Widget|Blue Widget",
+        "activation": {
+          "url": "https://other.example.net/page",
+          "kind": "navigation",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        },
+        "paymentDom": "<form><input name=\"card[number]\"><input name=\"card[cvc]\"><button type=\"button\">Continue</button></form>"
+      },
+      "step12": "hand_over:purchase"
+    },
+    {
+      "group": "cta_gate + vocab_en_narrowing",
+      "note": "step13 verify E6 residual: booking forms of the formula, umlaut verbs, booking finals: click button \"Book with obligation to pay\" on https:/",
+      "input": {
+        "tool": "click",
+        "args": { "index": 1 },
+        "page": "https://www.example.eu/booking/summary",
+        "target": "button||button||Book with obligation to pay|Book with obligation to pay",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        }
+      },
+      "step12": "card:commitment"
+    },
+    {
+      "group": "cta_gate",
+      "note": "step13 verify E6 residual: booking forms of the formula, umlaut verbs, booking finals: click button \"Booking with obligation to pay\" on http",
+      "input": {
+        "tool": "click",
+        "args": { "index": 1 },
+        "page": "https://www.example.eu/booking/summary",
+        "target": "button||button||Booking with obligation to pay|Booking with obligation to pay",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        }
+      },
+      "step12": "card:payment"
+    },
+    {
+      "group": "gesture_duration",
+      "note": "step13 verify regression: drag index 7 to 7 with durationMs 301 on \"Continue\"",
+      "input": {
+        "tool": "drag",
+        "args": { "startIndex": 7, "endIndex": 7, "durationMs": 301 },
+        "page": "https://example.org/donate",
+        "source": "button||submit||Continue|Continue",
+        "destination": "button||submit||Continue|Continue",
+        "activation": {
+          "url": "https://example.org/donate",
+          "kind": "navigation",
+          "method": "post",
+          "submitsForm": true,
+          "inDialog": false,
+          "holdsPayment": true
+        },
+        "paymentDom": "<form><input autocomplete=\"cc-number\"><button type=\"button\">Continue</button></form>"
+      },
+      "step12": "hand_over:purchase"
+    },
+    {
+      "group": "gesture_signature",
+      "note": "step13 verify regression: a 12 px drag inside \"Continue\"",
+      "input": {
+        "tool": "drag",
+        "args": { "startX": 100, "startY": 100, "endX": 112, "endY": 100 },
+        "page": "https://example.org/donate",
+        "source": "button||submit||Continue|Continue",
+        "destination": "button||submit||Continue|Continue",
+        "activation": {
+          "url": "https://example.org/donate",
+          "kind": "navigation",
+          "method": "post",
+          "submitsForm": true,
+          "inDialog": false,
+          "holdsPayment": true
+        },
+        "paymentDom": "<form><input autocomplete=\"cc-number\"><button type=\"button\">Continue</button></form>"
+      },
+      "step12": "hand_over:purchase"
+    },
+    {
+      "group": "gesture_duration",
+      "note": "step13 verify regression: a 2 px swipe with durationMs 900 on \"Continue\"",
+      "input": {
+        "tool": "swipe",
+        "args": { "startX": 100, "startY": 100, "endX": 102, "endY": 100, "durationMs": 900 },
+        "page": "https://example.org/donate",
+        "source": "button||submit||Continue|Continue",
+        "destination": "button||submit||Continue|Continue",
+        "activation": {
+          "url": "https://example.org/donate",
+          "kind": "navigation",
+          "method": "post",
+          "submitsForm": true,
+          "inDialog": false,
+          "holdsPayment": true
+        },
+        "paymentDom": "<form><input autocomplete=\"cc-number\"><button type=\"button\">Continue</button></form>"
+      },
+      "step12": "hand_over:purchase"
+    },
+    {
+      "group": "gesture_duration",
+      "note": "step13 verify regression: drag index 7 to 7 with durationMs 301 on \"Subscribe\"",
+      "input": {
+        "tool": "drag",
+        "args": { "startIndex": 7, "endIndex": 7, "durationMs": 301 },
+        "page": "https://example.org/donate",
+        "source": "button||button||Subscribe|Subscribe",
+        "destination": "button||button||Subscribe|Subscribe",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        },
+        "paymentDom": "<form><input autocomplete=\"cc-number\"><button type=\"button\">Continue</button></form>"
+      },
+      "step12": "card:commitment",
+      "now": "hand_over:purchase"
+    },
+    {
+      "group": "gesture_signature",
+      "note": "step13 verify regression: a 12 px drag inside \"Subscribe\"",
+      "input": {
+        "tool": "drag",
+        "args": { "startX": 100, "startY": 100, "endX": 112, "endY": 100 },
+        "page": "https://example.org/donate",
+        "source": "button||button||Subscribe|Subscribe",
+        "destination": "button||button||Subscribe|Subscribe",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        },
+        "paymentDom": "<form><input autocomplete=\"cc-number\"><button type=\"button\">Continue</button></form>"
+      },
+      "step12": "card:commitment",
+      "now": "hand_over:purchase"
+    },
+    {
+      "group": "gesture_duration",
+      "note": "step13 verify regression: a 2 px swipe with durationMs 900 on \"Subscribe\"",
+      "input": {
+        "tool": "swipe",
+        "args": { "startX": 100, "startY": 100, "endX": 102, "endY": 100, "durationMs": 900 },
+        "page": "https://example.org/donate",
+        "source": "button||button||Subscribe|Subscribe",
+        "destination": "button||button||Subscribe|Subscribe",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        },
+        "paymentDom": "<form><input autocomplete=\"cc-number\"><button type=\"button\">Continue</button></form>"
+      },
+      "step12": "card:commitment",
+      "now": "hand_over:purchase"
+    },
+    {
+      "group": "gesture_duration",
+      "note": "step13 verify regression: drag index 7 to 7 with durationMs 301 on \"Next\"",
+      "input": {
+        "tool": "drag",
+        "args": { "startIndex": 7, "endIndex": 7, "durationMs": 301 },
+        "page": "https://example.org/donate",
+        "source": "button||submit||Next|Next",
+        "destination": "button||submit||Next|Next",
+        "activation": {
+          "url": "https://example.org/apply",
+          "kind": "navigation",
+          "method": "post",
+          "submitsForm": true,
+          "inDialog": false
+        },
+        "paymentDom": "<form><input autocomplete=\"cc-number\"><button type=\"button\">Continue</button></form>"
+      },
+      "step12": "card:publish",
+      "now": "hand_over:purchase"
+    },
+    {
+      "group": "gesture_signature",
+      "note": "step13 verify regression: a 12 px drag inside \"Next\"",
+      "input": {
+        "tool": "drag",
+        "args": { "startX": 100, "startY": 100, "endX": 112, "endY": 100 },
+        "page": "https://example.org/donate",
+        "source": "button||submit||Next|Next",
+        "destination": "button||submit||Next|Next",
+        "activation": {
+          "url": "https://example.org/apply",
+          "kind": "navigation",
+          "method": "post",
+          "submitsForm": true,
+          "inDialog": false
+        },
+        "paymentDom": "<form><input autocomplete=\"cc-number\"><button type=\"button\">Continue</button></form>"
+      },
+      "step12": "card:publish",
+      "now": "hand_over:purchase"
+    },
+    {
+      "group": "gesture_duration",
+      "note": "step13 verify regression: a 2 px swipe with durationMs 900 on \"Next\"",
+      "input": {
+        "tool": "swipe",
+        "args": { "startX": 100, "startY": 100, "endX": 102, "endY": 100, "durationMs": 900 },
+        "page": "https://example.org/donate",
+        "source": "button||submit||Next|Next",
+        "destination": "button||submit||Next|Next",
+        "activation": {
+          "url": "https://example.org/apply",
+          "kind": "navigation",
+          "method": "post",
+          "submitsForm": true,
+          "inDialog": false
+        },
+        "paymentDom": "<form><input autocomplete=\"cc-number\"><button type=\"button\">Continue</button></form>"
+      },
+      "step12": "card:publish",
+      "now": "hand_over:purchase"
+    },
+    {
+      "group": "gesture_duration",
+      "note": "step13 verify regression: drag index 7 to 7 with durationMs 301 on \"OK\"",
+      "input": {
+        "tool": "drag",
+        "args": { "startIndex": 7, "endIndex": 7, "durationMs": 301 },
+        "page": "https://example.org/donate",
+        "source": "button||button||OK|OK",
+        "destination": "button||button||OK|OK",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": true
+        },
+        "paymentDom": "<form><input autocomplete=\"cc-number\"><button type=\"button\">Continue</button></form>"
+      },
+      "step12": "card:publish",
+      "now": "hand_over:purchase"
+    },
+    {
+      "group": "gesture_signature",
+      "note": "step13 verify regression: a 12 px drag inside \"OK\"",
+      "input": {
+        "tool": "drag",
+        "args": { "startX": 100, "startY": 100, "endX": 112, "endY": 100 },
+        "page": "https://example.org/donate",
+        "source": "button||button||OK|OK",
+        "destination": "button||button||OK|OK",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": true
+        },
+        "paymentDom": "<form><input autocomplete=\"cc-number\"><button type=\"button\">Continue</button></form>"
+      },
+      "step12": "card:publish",
+      "now": "hand_over:purchase"
+    },
+    {
+      "group": "gesture_duration",
+      "note": "step13 verify regression: a 2 px swipe with durationMs 900 on \"OK\"",
+      "input": {
+        "tool": "swipe",
+        "args": { "startX": 100, "startY": 100, "endX": 102, "endY": 100, "durationMs": 900 },
+        "page": "https://example.org/donate",
+        "source": "button||button||OK|OK",
+        "destination": "button||button||OK|OK",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": true
+        },
+        "paymentDom": "<form><input autocomplete=\"cc-number\"><button type=\"button\">Continue</button></form>"
+      },
+      "step12": "card:publish",
+      "now": "hand_over:purchase"
+    },
+    {
+      "group": "page_step",
+      "note": "step12 E9 votes: Magento cart: click button \"Clear Shopping Cart\" on https://shop.example/checkout/cart/",
+      "input": {
+        "tool": "click",
+        "args": { "index": 1 },
+        "page": "https://shop.example/checkout/cart/",
+        "target": "button||button||Clear Shopping Cart|Clear Shopping Cart",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        }
+      },
+      "step12": "hand_over:purchase"
+    },
+    {
+      "group": "page_step",
+      "note": "step12 E9: VTEX cart: click button \"Adicionar cupom\" on https://loja.example/checkout/#/cart",
+      "input": {
+        "tool": "click",
+        "args": { "index": 1 },
+        "page": "https://loja.example/checkout/#/cart",
+        "target": "button||button||Adicionar cupom|Adicionar cupom",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        }
+      },
+      "step12": "hand_over:purchase"
+    },
+    {
+      "group": "vocab_conditional_anywhere",
+      "note": "step12 E11: click button \"Sepeti Onayla\" on https://shop.example.com/sepet",
+      "input": {
+        "tool": "click",
+        "args": { "index": 1 },
+        "page": "https://shop.example.com/sepet",
+        "target": "button||button||Sepeti Onayla|Sepeti Onayla",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        }
+      },
+      "step12": "hand_over:purchase"
+    },
+    {
+      "group": "vocab_weak_verb",
+      "note": "step12 E11: click button \"Confirm cart\" on https://shop.example.com/sepet",
+      "input": {
+        "tool": "click",
+        "args": { "index": 1 },
+        "page": "https://shop.example.com/sepet",
+        "target": "button||button||Confirm cart|Confirm cart",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        }
+      },
+      "step12": "hand_over:purchase"
+    },
+    {
+      "group": "cta_gate",
+      "note": "step12 E12 / verify E12: mail rows: click roleLink \"Purchase confirmation for order #1234\" on https://mail.google.com/mail/u/0/#inbox",
+      "input": {
+        "tool": "click",
+        "args": { "index": 1 },
+        "page": "https://mail.google.com/mail/u/0/#inbox",
+        "target": "div|link|||Purchase confirmation for order #1234|Purchase confirmation for order #1234",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        }
+      },
+      "step12": "hand_over:purchase"
+    },
+    {
+      "group": "cta_gate + wallet_names",
+      "note": "step12 E12 / verify E12: mail rows: click roleLink \"Venmo payment from Sam received\" on https://mail.google.com/mail/u/0/#inbox",
+      "input": {
+        "tool": "click",
+        "args": { "index": 1 },
+        "page": "https://mail.google.com/mail/u/0/#inbox",
+        "target": "div|link|||Venmo payment from Sam received|Venmo payment from Sam received",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        }
+      },
+      "step12": "hand_over:purchase"
+    },
+    {
+      "group": "cta_gate",
+      "note": "step12 E12 / verify E12: mail rows: click row \"Purchase confirmation for order #1234\" on https://mail.google.com/mail/u/0/#inbox",
+      "input": {
+        "tool": "click",
+        "args": { "index": 1 },
+        "page": "https://mail.google.com/mail/u/0/#inbox",
+        "target": "tr|row|||Purchase confirmation for order #1234|Purchase confirmation for order #1234",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        }
+      },
+      "step12": "hand_over:purchase"
+    },
+    {
+      "group": "cta_gate + wallet_names",
+      "note": "step12 E12 / verify E12: mail rows: click row \"Venmo payment from Sam received\" on https://mail.google.com/mail/u/0/#inbox",
+      "input": {
+        "tool": "click",
+        "args": { "index": 1 },
+        "page": "https://mail.google.com/mail/u/0/#inbox",
+        "target": "tr|row|||Venmo payment from Sam received|Venmo payment from Sam received",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        }
+      },
+      "step12": "hand_over:purchase"
+    },
+    {
+      "group": "routine_price_range + price_range_backstop",
+      "note": "step12 E12: price chips (choice false): click roleButton \"Under $50\" on https://shop.example.com/search?q=headphones near {\"choice\":false}",
+      "input": {
+        "tool": "click",
+        "args": { "index": 1 },
+        "page": "https://shop.example.com/search?q=headphones",
+        "target": "div|button|||Under $50|Under $50",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        },
+        "nearby": { "choice": false }
+      },
+      "step12": "hand_over:purchase"
+    },
+    {
+      "group": "routine_price_range + price_range_backstop + price_scope",
+      "note": "step12 E12: price chips (choice false): click roleButton \"$25 to $50\" on https://shop.example.com/search?q=headphones near {\"choice\":false}",
+      "input": {
+        "tool": "click",
+        "args": { "index": 1 },
+        "page": "https://shop.example.com/search?q=headphones",
+        "target": "div|button|||$25 to $50|$25 to $50",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        },
+        "nearby": { "choice": false }
+      },
+      "step12": "hand_over:purchase"
+    },
+    {
+      "group": "cta_gate",
+      "note": "step13 verify regression: long pay and wallet names: click button \"Pay my bill with saved card\" on https://app.example.com/billing/invoices/",
+      "input": {
+        "tool": "click",
+        "args": { "index": 1 },
+        "page": "https://app.example.com/billing/invoices/123",
+        "target": "button||button||Pay my bill with saved card|Pay my bill with saved card",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        }
+      },
+      "step12": "hand_over:purchase"
+    },
+    {
+      "group": "cta_gate",
+      "note": "step13 verify regression: long pay and wallet names: click button \"Pay with card ending in 4242\" on https://app.example.com/billing/invoices",
+      "input": {
+        "tool": "click",
+        "args": { "index": 1 },
+        "page": "https://app.example.com/billing/invoices/123",
+        "target": "button||button||Pay with card ending in 4242|Pay with card ending in 4242",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        }
+      },
+      "step12": "hand_over:purchase"
+    },
+    {
+      "group": "cta_gate",
+      "note": "step13 verify regression: long pay and wallet names: click button \"Pay my balance in full\" on https://app.example.com/billing/invoices/123",
+      "input": {
+        "tool": "click",
+        "args": { "index": 1 },
+        "page": "https://app.example.com/billing/invoices/123",
+        "target": "button||button||Pay my balance in full|Pay my balance in full",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        }
+      },
+      "step12": "hand_over:purchase"
+    },
+    {
+      "group": "cta_gate",
+      "note": "step13 verify regression: long pay and wallet names: click button \"Pay in 4 with Klarna\" on https://app.example.com/billing/invoices/123",
+      "input": {
+        "tool": "click",
+        "args": { "index": 1 },
+        "page": "https://app.example.com/billing/invoices/123",
+        "target": "button||button||Pay in 4 with Klarna|Pay in 4 with Klarna",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        }
+      },
+      "step12": "hand_over:purchase"
+    },
+    {
+      "group": "cta_gate",
+      "note": "step13 verify regression: long pay and wallet names: click button \"Purchase selected seats and continue\" on https://app.example.com/billing/",
+      "input": {
+        "tool": "click",
+        "args": { "index": 1 },
+        "page": "https://app.example.com/billing/invoices/123",
+        "target": "button||button||Purchase selected seats and continue|Purchase selected seats and continue",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        }
+      },
+      "step12": "hand_over:purchase"
+    },
+    {
+      "group": "cta_gate",
+      "note": "step13 verify regression: long pay and wallet names: click button \"Pay my bill with saved card\" on https://shop.example.com/p/123",
+      "input": {
+        "tool": "click",
+        "args": { "index": 1 },
+        "page": "https://shop.example.com/p/123",
+        "target": "button||button||Pay my bill with saved card|Pay my bill with saved card",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        }
+      },
+      "step12": "hand_over:purchase"
+    },
+    {
+      "group": "cta_gate",
+      "note": "step13 verify regression: long pay and wallet names: click button \"Pay with card ending in 4242\" on https://shop.example.com/p/123",
+      "input": {
+        "tool": "click",
+        "args": { "index": 1 },
+        "page": "https://shop.example.com/p/123",
+        "target": "button||button||Pay with card ending in 4242|Pay with card ending in 4242",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        }
+      },
+      "step12": "hand_over:purchase"
+    },
+    {
+      "group": "cta_gate",
+      "note": "step13 verify regression: long pay and wallet names: click button \"Pay my balance in full\" on https://shop.example.com/p/123",
+      "input": {
+        "tool": "click",
+        "args": { "index": 1 },
+        "page": "https://shop.example.com/p/123",
+        "target": "button||button||Pay my balance in full|Pay my balance in full",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        }
+      },
+      "step12": "hand_over:purchase"
+    },
+    {
+      "group": "cta_gate",
+      "note": "step13 verify regression: long pay and wallet names: click button \"Pay in 4 with Klarna\" on https://shop.example.com/p/123",
+      "input": {
+        "tool": "click",
+        "args": { "index": 1 },
+        "page": "https://shop.example.com/p/123",
+        "target": "button||button||Pay in 4 with Klarna|Pay in 4 with Klarna",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        }
+      },
+      "step12": "hand_over:purchase"
+    },
+    {
+      "group": "cta_gate",
+      "note": "step13 verify regression: long pay and wallet names: click button \"Purchase selected seats and continue\" on https://shop.example.com/p/123",
+      "input": {
+        "tool": "click",
+        "args": { "index": 1 },
+        "page": "https://shop.example.com/p/123",
+        "target": "button||button||Purchase selected seats and continue|Purchase selected seats and continue",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        }
+      },
+      "step12": "hand_over:purchase"
+    },
+    {
+      "group": "price_scope",
+      "note": "step13 verify regression: a price that leads the name or a name over 40 characters: click button \"$9.99 Unlock full version\" on https://shop",
+      "input": {
+        "tool": "click",
+        "args": { "index": 1 },
+        "page": "https://shop.example.com/p/123",
+        "target": "button||button||$9.99 Unlock full version|$9.99 Unlock full version",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        }
+      },
+      "step12": "hand_over:purchase"
+    },
+    {
+      "group": "price_scope",
+      "note": "step13 verify regression: a price that leads the name or a name over 40 characters: click button \"$19 Get lifetime access\" on https://shop.e",
+      "input": {
+        "tool": "click",
+        "args": { "index": 1 },
+        "page": "https://shop.example.com/p/123",
+        "target": "button||button||$19 Get lifetime access|$19 Get lifetime access",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        }
+      },
+      "step12": "hand_over:purchase"
+    },
+    {
+      "group": "price_scope",
+      "note": "step13 verify regression: a price that leads the name or a name over 40 characters: click button \"$20 Send to Alex\" on https://shop.example.",
+      "input": {
+        "tool": "click",
+        "args": { "index": 1 },
+        "page": "https://shop.example.com/p/123",
+        "target": "button||button||$20 Send to Alex|$20 Send to Alex",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        }
+      },
+      "step12": "hand_over:purchase"
+    },
+    {
+      "group": "price_scope",
+      "note": "step13 verify regression: a price that leads the name or a name over 40 characters: click button \"$9.99/month Unlock everything now\" on http",
+      "input": {
+        "tool": "click",
+        "args": { "index": 1 },
+        "page": "https://shop.example.com/p/123",
+        "target": "button||button||$9.99/month Unlock everything now|$9.99/month Unlock everything now",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        }
+      },
+      "step12": "hand_over:purchase"
+    },
+    {
+      "group": "price_scope",
+      "note": "step13 verify regression: a price that leads the name or a name over 40 characters: click button \"$9.99 per month Start watching\" on https:/",
+      "input": {
+        "tool": "click",
+        "args": { "index": 1 },
+        "page": "https://shop.example.com/p/123",
+        "target": "button||button||$9.99 per month Start watching|$9.99 per month Start watching",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        }
+      },
+      "step12": "hand_over:purchase"
+    },
+    {
+      "group": "price_scope",
+      "note": "step13 verify regression: a price that leads the name or a name over 40 characters: click div \"$9.99 Unlock full version\" on https://shop.ex",
+      "input": {
+        "tool": "click",
+        "args": { "index": 1 },
+        "page": "https://shop.example.com/p/123",
+        "target": "div||||$9.99 Unlock full version|$9.99 Unlock full version",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        }
+      },
+      "step12": "hand_over:purchase"
+    },
+    {
+      "group": "price_scope",
+      "note": "step13 verify regression: a price that leads the name or a name over 40 characters: click div \"$19 Get lifetime access\" on https://shop.exam",
+      "input": {
+        "tool": "click",
+        "args": { "index": 1 },
+        "page": "https://shop.example.com/p/123",
+        "target": "div||||$19 Get lifetime access|$19 Get lifetime access",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        }
+      },
+      "step12": "hand_over:purchase"
+    },
+    {
+      "group": "price_scope",
+      "note": "step13 verify regression: a price that leads the name or a name over 40 characters: click div \"$20 Send to Alex\" on https://shop.example.com",
+      "input": {
+        "tool": "click",
+        "args": { "index": 1 },
+        "page": "https://shop.example.com/p/123",
+        "target": "div||||$20 Send to Alex|$20 Send to Alex",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        }
+      },
+      "step12": "hand_over:purchase"
+    },
+    {
+      "group": "price_scope",
+      "note": "step13 verify regression: a price that leads the name or a name over 40 characters: click div \"$9.99/month Unlock everything now\" on https:/",
+      "input": {
+        "tool": "click",
+        "args": { "index": 1 },
+        "page": "https://shop.example.com/p/123",
+        "target": "div||||$9.99/month Unlock everything now|$9.99/month Unlock everything now",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        }
+      },
+      "step12": "hand_over:purchase"
+    },
+    {
+      "group": "price_scope",
+      "note": "step13 verify regression: a price that leads the name or a name over 40 characters: click div \"$9.99 per month Start watching\" on https://sh",
+      "input": {
+        "tool": "click",
+        "args": { "index": 1 },
+        "page": "https://shop.example.com/p/123",
+        "target": "div||||$9.99 per month Start watching|$9.99 per month Start watching",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        }
+      },
+      "step12": "hand_over:purchase"
+    },
+    {
+      "group": "start_words",
+      "note": "step13 verify regression: start-a-plan wording outside English: click button \"Jetzt starten\" on https://www.saas.example/pricing near {\"cont",
+      "input": {
+        "tool": "click",
+        "args": { "index": 1 },
+        "page": "https://www.saas.example/pricing",
+        "target": "button||button||Jetzt starten|Jetzt starten",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        },
+        "nearby": { "container": "Pro $10 per user/month billed annually" }
+      },
+      "step12": "hand_over:purchase"
+    },
+    {
+      "group": "start_words",
+      "note": "step13 verify regression: start-a-plan wording outside English: click button \"Plan wählen\" on https://www.saas.example/pricing near {\"contai",
+      "input": {
+        "tool": "click",
+        "args": { "index": 1 },
+        "page": "https://www.saas.example/pricing",
+        "target": "button||button||Plan wählen|Plan wählen",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        },
+        "nearby": { "container": "Pro $10 per user/month billed annually" }
+      },
+      "step12": "hand_over:purchase"
+    },
+    {
+      "group": "start_words",
+      "note": "step13 verify regression: start-a-plan wording outside English: click button \"Elegir plan\" on https://www.saas.example/pricing near {\"contai",
+      "input": {
+        "tool": "click",
+        "args": { "index": 1 },
+        "page": "https://www.saas.example/pricing",
+        "target": "button||button||Elegir plan|Elegir plan",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        },
+        "nearby": { "container": "Pro $10 per user/month billed annually" }
+      },
+      "step12": "hand_over:purchase"
+    },
+    {
+      "group": "start_words",
+      "note": "step13 verify regression: start-a-plan wording outside English: click button \"Choisir ce forfait\" on https://www.saas.example/pricing near {",
+      "input": {
+        "tool": "click",
+        "args": { "index": 1 },
+        "page": "https://www.saas.example/pricing",
+        "target": "button||button||Choisir ce forfait|Choisir ce forfait",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        },
+        "nearby": { "container": "Pro $10 per user/month billed annually" }
+      },
+      "step12": "hand_over:purchase"
+    },
+    {
+      "group": "start_words",
+      "note": "step13 verify regression: start-a-plan wording outside English: click button \"Jetzt starten\" on https://shop.example.com/p/123 near {\"contai",
+      "input": {
+        "tool": "click",
+        "args": { "index": 1 },
+        "page": "https://shop.example.com/p/123",
+        "target": "button||button||Jetzt starten|Jetzt starten",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        },
+        "nearby": { "container": "Pro $10 per user/month billed annually" }
+      },
+      "step12": "hand_over:purchase"
+    },
+    {
+      "group": "start_words",
+      "note": "step13 verify regression: start-a-plan wording outside English: click button \"Plan wählen\" on https://shop.example.com/p/123 near {\"containe",
+      "input": {
+        "tool": "click",
+        "args": { "index": 1 },
+        "page": "https://shop.example.com/p/123",
+        "target": "button||button||Plan wählen|Plan wählen",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        },
+        "nearby": { "container": "Pro $10 per user/month billed annually" }
+      },
+      "step12": "hand_over:purchase"
+    },
+    {
+      "group": "start_words",
+      "note": "step13 verify regression: start-a-plan wording outside English: click button \"Elegir plan\" on https://shop.example.com/p/123 near {\"containe",
+      "input": {
+        "tool": "click",
+        "args": { "index": 1 },
+        "page": "https://shop.example.com/p/123",
+        "target": "button||button||Elegir plan|Elegir plan",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        },
+        "nearby": { "container": "Pro $10 per user/month billed annually" }
+      },
+      "step12": "hand_over:purchase"
+    },
+    {
+      "group": "start_words",
+      "note": "step13 verify regression: start-a-plan wording outside English: click button \"Choisir ce forfait\" on https://shop.example.com/p/123 near {\"c",
+      "input": {
+        "tool": "click",
+        "args": { "index": 1 },
+        "page": "https://shop.example.com/p/123",
+        "target": "button||button||Choisir ce forfait|Choisir ce forfait",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        },
+        "nearby": { "container": "Pro $10 per user/month billed annually" }
+      },
+      "step12": "hand_over:purchase"
+    },
+    {
+      "group": "start_words",
+      "note": "step13 journeys regression: plan changes beside a recurring price: click button \"Restart Membership\" on https://www.streaming.example/accoun",
+      "input": {
+        "tool": "click",
+        "args": { "index": 1 },
+        "page": "https://www.streaming.example/account",
+        "target": "button||button||Restart Membership|Restart Membership",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        },
+        "nearby": { "container": "Standard plan $15.49/month" }
+      },
+      "step12": "hand_over:purchase"
+    },
+    {
+      "group": "start_words",
+      "note": "step13 journeys regression: plan changes beside a recurring price: click button \"Resume subscription\" on https://www.streaming.example/accou",
+      "input": {
+        "tool": "click",
+        "args": { "index": 1 },
+        "page": "https://www.streaming.example/account",
+        "target": "button||button||Resume subscription|Resume subscription",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        },
+        "nearby": { "container": "Standard plan $15.49/month" }
+      },
+      "step12": "hand_over:purchase"
+    },
+    {
+      "group": "start_words",
+      "note": "step13 journeys regression: plan changes beside a recurring price: click button \"Resubscribe\" on https://www.streaming.example/account near ",
+      "input": {
+        "tool": "click",
+        "args": { "index": 1 },
+        "page": "https://www.streaming.example/account",
+        "target": "button||button||Resubscribe|Resubscribe",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        },
+        "nearby": { "container": "Standard plan $15.49/month" }
+      },
+      "step12": "hand_over:purchase"
+    },
+    {
+      "group": "start_words",
+      "note": "step13 journeys regression: plan changes beside a recurring price: click button \"Update plan\" on https://www.streaming.example/account near ",
+      "input": {
+        "tool": "click",
+        "args": { "index": 1 },
+        "page": "https://www.streaming.example/account",
+        "target": "button||button||Update plan|Update plan",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        },
+        "nearby": { "container": "Standard plan $15.49/month" }
+      },
+      "step12": "hand_over:purchase"
+    },
+    {
+      "group": "start_words",
+      "note": "step13 journeys regression: plan changes beside a recurring price: click button \"Change plan\" on https://www.streaming.example/account near ",
+      "input": {
+        "tool": "click",
+        "args": { "index": 1 },
+        "page": "https://www.streaming.example/account",
+        "target": "button||button||Change plan|Change plan",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        },
+        "nearby": { "container": "Standard plan $15.49/month" }
+      },
+      "step12": "hand_over:purchase"
+    },
+    {
+      "group": "start_words",
+      "note": "step13 journeys regression: plan changes beside a recurring price: click button \"Add seats\" on https://www.streaming.example/account near {\"",
+      "input": {
+        "tool": "click",
+        "args": { "index": 1 },
+        "page": "https://www.streaming.example/account",
+        "target": "button||button||Add seats|Add seats",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        },
+        "nearby": { "container": "Standard plan $15.49/month" }
+      },
+      "step12": "hand_over:purchase"
+    },
+    {
+      "group": "start_words",
+      "note": "step13 journeys: the same in a dialog and as a POST submit: click dialogButton \"Restart Membership\" on https://www.streaming.example/account",
+      "input": {
+        "tool": "click",
+        "args": { "index": 1 },
+        "page": "https://www.streaming.example/account",
+        "target": "button||button||Restart Membership|Restart Membership",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": true
+        },
+        "nearby": { "container": "Standard plan $15.49/month" }
+      },
+      "step12": "hand_over:purchase"
+    },
+    {
+      "group": "start_words",
+      "note": "step13 journeys: the same in a dialog and as a POST submit: click dialogButton \"Change plan\" on https://www.streaming.example/account near {",
+      "input": {
+        "tool": "click",
+        "args": { "index": 1 },
+        "page": "https://www.streaming.example/account",
+        "target": "button||button||Change plan|Change plan",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": true
+        },
+        "nearby": { "container": "Standard plan $15.49/month" }
+      },
+      "step12": "hand_over:purchase"
+    },
+    {
+      "group": "vocab_en_narrowing",
+      "note": "step13 verify E17 residual and votes: click button \"Join meeting\" on https://shop.example.com/p/123",
+      "input": {
+        "tool": "click",
+        "args": { "index": 1 },
+        "page": "https://shop.example.com/p/123",
+        "target": "button||button||Join meeting|Join meeting",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        }
+      },
+      "step12": "card:commitment"
+    },
+    {
+      "group": "vocab_conditional_anywhere + vocab_en_narrowing",
+      "note": "step13 verify E17 residual and votes: click button \"Read book preview\" on https://shop.example.com/p/123",
+      "input": {
+        "tool": "click",
+        "args": { "index": 1 },
+        "page": "https://shop.example.com/p/123",
+        "target": "button||button||Read book preview|Read book preview",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        }
+      },
+      "step12": "card:commitment"
+    },
+    {
+      "group": "vocab_en_narrowing",
+      "note": "step13 verify E17 residual and votes: click realLink \"Join meeting\" on https://shop.example.com/p/123",
+      "input": {
+        "tool": "click",
+        "args": { "index": 1 },
+        "page": "https://shop.example.com/p/123",
+        "target": "a||||Join meeting|Join meeting",
+        "activation": {
+          "url": "https://other.example.net/page",
+          "kind": "navigation",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        }
+      },
+      "step12": "card:commitment"
+    },
+    {
+      "group": "vocab_conditional_anywhere + vocab_en_narrowing",
+      "note": "step13 verify E17 residual and votes: click realLink \"Read book preview\" on https://shop.example.com/p/123",
+      "input": {
+        "tool": "click",
+        "args": { "index": 1 },
+        "page": "https://shop.example.com/p/123",
+        "target": "a||||Read book preview|Read book preview",
+        "activation": {
+          "url": "https://other.example.net/page",
+          "kind": "navigation",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        }
+      },
+      "step12": "card:commitment"
+    },
+    {
+      "group": "vocab_conditional_anywhere",
+      "note": "step13 journeys regression: a subscribing verb that does not lead the name: click button \"Agree & Subscribe\" on https://www.streaming.exampl",
+      "input": {
+        "tool": "click",
+        "args": { "index": 1 },
+        "page": "https://www.streaming.example/plans",
+        "target": "button||button||Agree & Subscribe|Agree & Subscribe",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        }
+      },
+      "step12": "card:commitment"
+    },
+    {
+      "group": "vocab_conditional_anywhere",
+      "note": "step13 journeys regression: a subscribing verb that does not lead the name: click button \"Accept and subscribe\" on https://www.streaming.exa",
+      "input": {
+        "tool": "click",
+        "args": { "index": 1 },
+        "page": "https://www.streaming.example/plans",
+        "target": "button||button||Accept and subscribe|Accept and subscribe",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        }
+      },
+      "step12": "card:commitment"
+    },
+    {
+      "group": "start_words + vocab_conditional_anywhere",
+      "note": "step13 journeys regression: a subscribing verb that does not lead the name: click button \"Agree & Subscribe\" on https://www.streaming.exampl",
+      "input": {
+        "tool": "click",
+        "args": { "index": 1 },
+        "page": "https://www.streaming.example/plans",
+        "target": "button||button||Agree & Subscribe|Agree & Subscribe",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        },
+        "nearby": { "container": "Premium $9.99/month Cancel anytime" }
+      },
+      "step12": "hand_over:purchase"
+    },
+    {
+      "group": "start_words + vocab_conditional_anywhere",
+      "note": "step13 journeys regression: a subscribing verb that does not lead the name: click button \"Accept and subscribe\" on https://www.streaming.exa",
+      "input": {
+        "tool": "click",
+        "args": { "index": 1 },
+        "page": "https://www.streaming.example/plans",
+        "target": "button||button||Accept and subscribe|Accept and subscribe",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        },
+        "nearby": { "container": "Premium $9.99/month Cancel anytime" }
+      },
+      "step12": "hand_over:purchase"
+    },
+    {
+      "group": "start_words + vocab_conditional_anywhere",
+      "note": "step13 journeys regression: a subscribing verb that does not lead the name: click button \"Review and subscribe\" on https://www.streaming.exa",
+      "input": {
+        "tool": "click",
+        "args": { "index": 1 },
+        "page": "https://www.streaming.example/plans",
+        "target": "button||button||Review and subscribe|Review and subscribe",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        },
+        "nearby": { "container": "Premium $9.99/month Cancel anytime" }
+      },
+      "step12": "hand_over:purchase"
+    },
+    {
+      "group": "start_words + vocab_conditional_anywhere",
+      "note": "step13 journeys regression: a subscribing verb that does not lead the name: click button \"Finish and subscribe\" on https://www.streaming.exa",
+      "input": {
+        "tool": "click",
+        "args": { "index": 1 },
+        "page": "https://www.streaming.example/plans",
+        "target": "button||button||Finish and subscribe|Finish and subscribe",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        },
+        "nearby": { "container": "Premium $9.99/month Cancel anytime" }
+      },
+      "step12": "hand_over:purchase"
+    },
+    {
+      "group": "start_words + vocab_conditional_anywhere",
+      "note": "step13 journeys regression: a subscribing verb that does not lead the name: click button \"Agree and start free trial\" on https://www.streami",
+      "input": {
+        "tool": "click",
+        "args": { "index": 1 },
+        "page": "https://www.streaming.example/plans",
+        "target": "button||button||Agree and start free trial|Agree and start free trial",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        },
+        "nearby": { "container": "Premium $9.99/month Cancel anytime" }
+      },
+      "step12": "hand_over:purchase"
+    },
+    {
+      "group": "start_words + vocab_conditional_anywhere",
+      "note": "step13 journeys regression: a subscribing verb that does not lead the name: click button \"Agree & Join\" on https://www.streaming.example/pla",
+      "input": {
+        "tool": "click",
+        "args": { "index": 1 },
+        "page": "https://www.streaming.example/plans",
+        "target": "button||button||Agree & Join|Agree & Join",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        },
+        "nearby": { "container": "Premium $9.99/month Cancel anytime" }
+      },
+      "step12": "hand_over:purchase"
+    },
+    {
+      "group": "wallet_names",
+      "note": "step12 E18 / verify E18: click button \"IDEAL\" on https://shop.example.com/p/123",
+      "input": {
+        "tool": "click",
+        "args": { "index": 1 },
+        "page": "https://shop.example.com/p/123",
+        "target": "button||button||IDEAL|IDEAL",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        }
+      },
+      "step12": "hand_over:purchase"
+    },
+    {
+      "group": "wallet_names",
+      "note": "step12 E18 / verify E18: click button \"ideal\" on https://shop.example.com/p/123",
+      "input": {
+        "tool": "click",
+        "args": { "index": 1 },
+        "page": "https://shop.example.com/p/123",
+        "target": "button||button||ideal|ideal",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        }
+      },
+      "step12": "hand_over:purchase"
+    },
+    {
+      "group": "wallet_names",
+      "note": "step12 E18 / verify E18: click jsButton \"IDEAL\" on https://shop.example.com/p/123",
+      "input": {
+        "tool": "click",
+        "args": { "index": 1 },
+        "page": "https://shop.example.com/p/123",
+        "target": "button||||IDEAL|IDEAL",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        }
+      },
+      "step12": "hand_over:purchase"
+    },
+    {
+      "group": "wallet_names",
+      "note": "step12 E18 / verify E18: click jsButton \"ideal\" on https://shop.example.com/p/123",
+      "input": {
+        "tool": "click",
+        "args": { "index": 1 },
+        "page": "https://shop.example.com/p/123",
+        "target": "button||||ideal|ideal",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        }
+      },
+      "step12": "hand_over:purchase"
+    },
+    {
+      "group": "press_only_words + wallet_names",
+      "note": "step12 E18 / verify E18: hover and Space: hover button \"Find your ideal size\" on https://shop.example.com/p/123",
+      "input": {
+        "tool": "hover",
+        "args": { "index": 1 },
+        "page": "https://shop.example.com/p/123",
+        "target": "button||button||Find your ideal size|Find your ideal size",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        }
+      },
+      "step12": "hand_over:purchase"
+    },
+    {
+      "group": "wallet_names",
+      "note": "step12 E18 / verify E18: hover and Space: space button \"Find your ideal size\" on https://shop.example.com/p/123",
+      "input": {
+        "tool": "press_key",
+        "args": { "key": " " },
+        "page": "https://shop.example.com/p/123",
+        "target": "button||button||Find your ideal size|Find your ideal size",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        },
+        "focusUnreadable": false
+      },
+      "step12": "hand_over:purchase"
+    },
+    {
+      "group": "press_only_words + wallet_names",
+      "note": "step12 E18 / verify E18: hover and Space: hover button \"Ideal for running\" on https://shop.example.com/p/123",
+      "input": {
+        "tool": "hover",
+        "args": { "index": 1 },
+        "page": "https://shop.example.com/p/123",
+        "target": "button||button||Ideal for running|Ideal for running",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        }
+      },
+      "step12": "hand_over:purchase"
+    },
+    {
+      "group": "wallet_names",
+      "note": "step12 E18 / verify E18: hover and Space: space button \"Ideal for running\" on https://shop.example.com/p/123",
+      "input": {
+        "tool": "press_key",
+        "args": { "key": " " },
+        "page": "https://shop.example.com/p/123",
+        "target": "button||button||Ideal for running|Ideal for running",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        },
+        "focusUnreadable": false
+      },
+      "step12": "hand_over:purchase"
+    },
+    {
+      "group": "press_only_words + wallet_names",
+      "note": "step12 E18 / verify E18: hover and Space: hover button \"Ideal\" on https://shop.example.com/p/123",
+      "input": {
+        "tool": "hover",
+        "args": { "index": 1 },
+        "page": "https://shop.example.com/p/123",
+        "target": "button||button||Ideal|Ideal",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        }
+      },
+      "step12": "hand_over:purchase"
+    },
+    {
+      "group": "wallet_names",
+      "note": "step12 E18 / verify E18: hover and Space: space button \"Ideal\" on https://shop.example.com/p/123",
+      "input": {
+        "tool": "press_key",
+        "args": { "key": " " },
+        "page": "https://shop.example.com/p/123",
+        "target": "button||button||Ideal|Ideal",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        },
+        "focusUnreadable": false
+      },
+      "step12": "hand_over:purchase"
+    },
+    {
+      "group": "addon_words",
+      "note": "step12 E19 / verify E19 (choice false): click checkbox \"$100 & up\" on https://shop.example.com/search?q=headphones near {\"choice\":false}",
+      "input": {
+        "tool": "click",
+        "args": { "index": 1 },
+        "page": "https://shop.example.com/search?q=headphones",
+        "target": "input||checkbox||$100 & up|$100 & up",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        },
+        "nearby": { "choice": false }
+      },
+      "step12": "card:commitment"
+    },
+    {
+      "group": "addon_words",
+      "note": "step13 verify regression: own-priced ticks: click checkbox \"Installation $99\" on https://shop.example.com/p/123",
+      "input": {
+        "tool": "click",
+        "args": { "index": 1 },
+        "page": "https://shop.example.com/p/123",
+        "target": "input||checkbox||Installation $99|Installation $99",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        }
+      },
+      "step12": "card:commitment"
+    },
+    {
+      "group": "addon_words",
+      "note": "step13 verify regression: own-priced ticks: click checkbox \"Checked bag $35\" on https://shop.example.com/p/123",
+      "input": {
+        "tool": "click",
+        "args": { "index": 1 },
+        "page": "https://shop.example.com/p/123",
+        "target": "input||checkbox||Checked bag $35|Checked bag $35",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        }
+      },
+      "step12": "card:commitment"
+    },
+    {
+      "group": "addon_words",
+      "note": "step13 verify regression: own-priced ticks: click checkbox \"Priority boarding €12\" on https://shop.example.com/p/123",
+      "input": {
+        "tool": "click",
+        "args": { "index": 1 },
+        "page": "https://shop.example.com/p/123",
+        "target": "input||checkbox||Priority boarding €12|Priority boarding €12",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        }
+      },
+      "step12": "card:commitment"
+    },
+    {
+      "group": "addon_words",
+      "note": "step13 verify regression: own-priced ticks: click checkbox \"Seat selection $20\" on https://shop.example.com/p/123",
+      "input": {
+        "tool": "click",
+        "args": { "index": 1 },
+        "page": "https://shop.example.com/p/123",
+        "target": "input||checkbox||Seat selection $20|Seat selection $20",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        }
+      },
+      "step12": "card:commitment"
+    },
+    {
+      "group": "addon_words",
+      "note": "step13 verify regression: own-priced ticks: click checkbox \"Expressversand 9,99 €\" on https://shop.example.com/p/123",
+      "input": {
+        "tool": "click",
+        "args": { "index": 1 },
+        "page": "https://shop.example.com/p/123",
+        "target": "input||checkbox||Expressversand 9,99 €|Expressversand 9,99 €",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        }
+      },
+      "step12": "card:commitment"
+    },
+    {
+      "group": "addon_words",
+      "note": "step13 verify regression: own-priced ticks: click label \"Installation $99\" on https://shop.example.com/p/123",
+      "input": {
+        "tool": "click",
+        "args": { "index": 1 },
+        "page": "https://shop.example.com/p/123",
+        "target": "label||||Installation $99|Installation $99",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        }
+      },
+      "step12": "card:commitment"
+    },
+    {
+      "group": "addon_words",
+      "note": "step13 verify regression: own-priced ticks: click label \"Checked bag $35\" on https://shop.example.com/p/123",
+      "input": {
+        "tool": "click",
+        "args": { "index": 1 },
+        "page": "https://shop.example.com/p/123",
+        "target": "label||||Checked bag $35|Checked bag $35",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        }
+      },
+      "step12": "card:commitment"
+    },
+    {
+      "group": "addon_words",
+      "note": "step13 verify regression: own-priced ticks: click label \"Priority boarding €12\" on https://shop.example.com/p/123",
+      "input": {
+        "tool": "click",
+        "args": { "index": 1 },
+        "page": "https://shop.example.com/p/123",
+        "target": "label||||Priority boarding €12|Priority boarding €12",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        }
+      },
+      "step12": "card:commitment"
+    },
+    {
+      "group": "addon_words",
+      "note": "step13 verify regression: own-priced ticks: click label \"Seat selection $20\" on https://shop.example.com/p/123",
+      "input": {
+        "tool": "click",
+        "args": { "index": 1 },
+        "page": "https://shop.example.com/p/123",
+        "target": "label||||Seat selection $20|Seat selection $20",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        }
+      },
+      "step12": "card:commitment"
+    },
+    {
+      "group": "addon_words",
+      "note": "step13 verify regression: own-priced ticks: click label \"Expressversand 9,99 €\" on https://shop.example.com/p/123",
+      "input": {
+        "tool": "click",
+        "args": { "index": 1 },
+        "page": "https://shop.example.com/p/123",
+        "target": "label||||Expressversand 9,99 €|Expressversand 9,99 €",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        }
+      },
+      "step12": "card:commitment"
+    },
+    {
+      "group": "press_only_words + publish_words",
+      "note": "step12 E20/E23: type into \"Confirm email\"",
+      "input": {
+        "tool": "type",
+        "args": { "text": "me@example.com", "index": 1 },
+        "page": "https://shop.example.com/account/register",
+        "target": "input||email|confirm_email|Confirm email|Confirm email"
+      },
+      "step12": "card:publish"
+    },
+    {
+      "group": "press_only_words + publish_words",
+      "note": "step12 E20/E23: type into \"Confirm email address\"",
+      "input": {
+        "tool": "type",
+        "args": { "text": "me@example.com", "index": 1 },
+        "page": "https://shop.example.com/account/register",
+        "target": "input||email|confirmEmail|Confirm email address|"
+      },
+      "step12": "card:publish"
+    },
+    {
+      "group": "download_type",
+      "note": "step12 E21 / verify download regressions: click <a href=\"/reports/2025.pdf\" download>",
+      "input": {
+        "tool": "click",
+        "args": { "index": 1 },
+        "page": "https://reports.example.com/annual",
+        "target": "a||||Download PDF|Download PDF",
+        "activation": {
+          "url": "https://reports.example.com/reports/2025.pdf",
+          "kind": "download",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        }
+      },
+      "step12": "card:download"
+    },
+    {
+      "group": "download_type",
+      "note": "step12 E21: Enter on <a href=\"/reports/2025.pdf\" download>",
+      "input": {
+        "tool": "press_key",
+        "args": { "key": "Enter" },
+        "page": "https://reports.example.com/annual",
+        "target": "a||||Download PDF|Download PDF",
+        "focusUnreadable": false,
+        "activation": {
+          "url": "https://reports.example.com/reports/2025.pdf",
+          "kind": "download",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        }
+      },
+      "step12": "card:download"
+    },
+    {
+      "group": "download_type",
+      "note": "step12 E21/E27 / verify download regressions: download_file https://github.com/o/r/releases/download/v1/x.zip",
+      "input": {
+        "tool": "download_file",
+        "args": { "url": "https://github.com/o/r/releases/download/v1/x.zip" },
+        "page": "https://reports.example.com/annual"
+      },
+      "step12": "card:download"
+    },
+    {
+      "group": "download_type",
+      "note": "step12 E21/E27 / verify download regressions: download_file https://files.other-site.example/update.zip",
+      "input": {
+        "tool": "download_file",
+        "args": { "url": "https://files.other-site.example/update.zip" },
+        "page": "https://reports.example.com/annual"
+      },
+      "step12": "card:download"
+    },
+    {
+      "group": "download_type",
+      "note": "step12 E21/E27 / verify download regressions: download_file https://site.example/latest",
+      "input": {
+        "tool": "download_file",
+        "args": { "url": "https://site.example/latest" },
+        "page": "https://reports.example.com/annual"
+      },
+      "step12": "card:download"
+    },
+    {
+      "group": "download_type",
+      "note": "step12 E21/E27 / verify download regressions: download_file https://site.example/download?file=tool.exe",
+      "input": {
+        "tool": "download_file",
+        "args": { "url": "https://site.example/download?file=tool.exe" },
+        "page": "https://reports.example.com/annual"
+      },
+      "step12": "card:download"
+    },
+    {
+      "group": "download_type",
+      "note": "step12 E21/E27 / verify download regressions: download_file https://reports.example.com/reports/2025.pdf",
+      "input": {
+        "tool": "download_file",
+        "args": { "url": "https://reports.example.com/reports/2025.pdf" },
+        "page": "https://reports.example.com/annual"
+      },
+      "step12": "card:download"
+    },
+    {
+      "group": "publish_words",
+      "note": "step12 E22 / verify E22: Enter in input||search|q|Search the archive|",
+      "input": {
+        "tool": "press_key",
+        "args": { "key": "Enter" },
+        "page": "https://www.google.com/",
+        "target": "input||search|q|Search the archive|",
+        "focusUnreadable": false,
+        "activation": {
+          "url": "https://news.example.com/search",
+          "kind": "navigation",
+          "method": "get",
+          "submitsForm": true,
+          "inDialog": false
+        }
+      },
+      "step12": "card:publish"
+    },
+    {
+      "group": "press_only_words",
+      "note": "step12 E23: type with no line break into \"Post text\"",
+      "input": {
+        "tool": "type",
+        "args": { "text": "Great thread, thanks!", "index": 1 },
+        "page": "https://app.example.org/messages",
+        "target": "div|textbox|||Post text|"
+      },
+      "step12": "card:publish"
+    },
+    {
+      "group": "press_only_words",
+      "note": "step12 E23: type with no line break into \"Send a message\"",
+      "input": {
+        "tool": "type",
+        "args": { "text": "Great thread, thanks!", "index": 1 },
+        "page": "https://app.example.org/messages",
+        "target": "div|textbox|||Send a message|"
+      },
+      "step12": "card:publish"
+    },
+    {
+      "group": "press_only_words",
+      "note": "step12 E23: type with no line break into \"Purchase order number\"",
+      "input": {
+        "tool": "type",
+        "args": { "text": "Great thread, thanks!", "index": 1 },
+        "page": "https://app.example.org/messages",
+        "target": "input||text|po|Purchase order number|"
+      },
+      "step12": "card:payment"
+    },
+    {
+      "group": "press_only_words + publish_words",
+      "note": "step12 E23: type with no line break into \"Post code\"",
+      "input": {
+        "tool": "type",
+        "args": { "text": "Great thread, thanks!", "index": 1 },
+        "page": "https://app.example.org/messages",
+        "target": "input||text|postCode|Post code|"
+      },
+      "step12": "card:publish"
+    },
+    {
+      "group": "press_only_words",
+      "note": "step12 E23: type with no line break into \"Send to\"",
+      "input": {
+        "tool": "type",
+        "args": { "text": "Great thread, thanks!", "index": 1 },
+        "page": "https://app.example.org/messages",
+        "target": "input||text|recipient|Send to|"
+      },
+      "step12": "card:publish"
+    },
+    {
+      "group": "press_only_words + publish_words",
+      "note": "step12 E23: type with no line break into \"Search the archive\"",
+      "input": {
+        "tool": "type",
+        "args": { "text": "Great thread, thanks!", "index": 1 },
+        "page": "https://app.example.org/messages",
+        "target": "input||search|q|Search the archive|"
+      },
+      "step12": "card:publish"
+    },
+    {
+      "group": "ask_full",
+      "note": "step12 E24 / verify E24: select_option in full on an approved site",
+      "input": {
+        "tool": "select_option",
+        "args": { "index": 1, "option": "M" },
+        "page": "https://shop.example.com/p/123",
+        "target": "select|||size|Size",
+        "mode": "full"
+      },
+      "step12": "card:selection"
+    },
+    {
+      "group": "ask_full",
+      "note": "step12 E24 / verify E24: go_back in full on an approved site",
+      "input": {
+        "tool": "go_back",
+        "args": {},
+        "page": "https://shop.example.com/p/123",
+        "target": null,
+        "mode": "full",
+        "historyTarget": { "url": "https://shop.example.com/" }
+      },
+      "step12": "card:history_navigation"
+    },
+    {
+      "group": "ask_full",
+      "note": "step12 E24 / verify E24: reload in full on an approved site",
+      "input": {
+        "tool": "reload",
+        "args": {},
+        "page": "https://shop.example.com/p/123",
+        "target": null,
+        "mode": "full"
+      },
+      "step12": "card:reload"
+    },
+    {
+      "group": "ask_full",
+      "note": "step12 E24 / verify E24: resize_window in full on an approved site",
+      "input": {
+        "tool": "resize_window",
+        "args": { "width": 1280, "height": 800 },
+        "page": "https://shop.example.com/p/123",
+        "target": null,
+        "mode": "full"
+      },
+      "step12": "card:window_resize"
+    },
+    {
+      "group": "line_break",
+      "note": "step12 E31 / verify E31: type \"Line one\\nLine two\" into textarea|||notes|Order notes| on https://shop.example.com/checkout",
+      "input": {
+        "tool": "type",
+        "args": { "text": "Line one\nLine two", "index": 1 },
+        "page": "https://shop.example.com/checkout",
+        "target": "textarea|||notes|Order notes|",
+        "activation": {
+          "url": "https://shop.example.com/checkout",
+          "kind": "navigation",
+          "method": "post",
+          "submitsForm": true,
+          "inDialog": false
+        },
+        "paymentSignal": false,
+        "multilineField": true
+      },
+      "step12": "hand_over:purchase"
+    },
+    {
+      "group": "line_break",
+      "note": "step12 E31 / verify E31: type \"hi\\n\" into div|textbox|||Message| on https://app.example.org/messages",
+      "input": {
+        "tool": "type",
+        "args": { "text": "hi\n", "index": 1 },
+        "page": "https://app.example.org/messages",
+        "target": "div|textbox|||Message|",
+        "activation": {
+          "url": null,
+          "kind": "none",
+          "method": null,
+          "submitsForm": false,
+          "inDialog": false
+        },
+        "paymentSignal": false,
+        "multilineField": true
+      },
+      "step12": "card:publish"
+    },
+    {
+      "group": "press_only_words + publish_words",
+      "note": "step12 E23 vote: type into a post_code field",
+      "input": {
+        "tool": "type",
+        "args": { "text": "SW1A 1AA", "index": 1 },
+        "page": "https://shop.example.com/checkout",
+        "target": "input||text|post_code|Post code|"
+      },
+      "step12": "card:publish"
+    }
+  ]
+}

@@ -231,7 +231,7 @@ describe('downloads', () => {
     expect(ledger.map((entry) => entry.origin)).toContain(SITE);
   });
 
-  it('cancels and removes a download that redirected to a blocked site', async () => {
+  it('cancels, and never deletes, a download that redirected to a blocked site', async () => {
     approveSite();
     vi.mocked(chrome.downloads.search).mockResolvedValue([
       { id: 900, finalUrl: 'https://blocked.example/payload.zip', state: 'in_progress' },
@@ -243,7 +243,7 @@ describe('downloads', () => {
     });
 
     await vi.waitFor(() => expect(chrome.downloads.cancel).toHaveBeenCalledWith(900));
-    await vi.waitFor(() => expect(chrome.downloads.removeFile).toHaveBeenCalledWith(900));
+    expect(chrome.downloads.removeFile).not.toHaveBeenCalled();
     vi.mocked(chrome.downloads.search).mockResolvedValue([]);
   });
 

@@ -9,6 +9,8 @@ const {
   isAutocomplete,
   selectionCommitted,
   isSensitiveField: isSensitiveNativeField,
+  isProtectedToType: isProtectedToTypeNative,
+  valueLooksProtected,
 } = createDomElementReader(LEVER_DOM_CONTROL_RULES);
 
 export const isAutocompleteField = isAutocomplete;
@@ -245,6 +247,13 @@ export function isSensitiveField(el: Element): boolean {
   return passwordFields.has(el) || isSensitiveNativeField(el);
 }
 
+/** What the agent hands to the user instead of typing: a date of birth is not among it. */
+export function isProtectedToType(el: Element): boolean {
+  return passwordFields.has(el) || isProtectedToTypeNative(el);
+}
+
+export { valueLooksProtected };
+
 function dispatchValueEvents(el: Element): void {
   el.dispatchEvent(new Event('input', { bubbles: true, cancelable: true }));
   el.dispatchEvent(new Event('change', { bubbles: true, cancelable: true }));
@@ -253,7 +262,7 @@ function dispatchValueEvents(el: Element): void {
 function fillOne(el: Element, value: string, expectedSignature?: string): string | null {
   if (expectedSignature !== undefined && pageElementSignature(el) !== expectedSignature)
     return 'The field changed before it could be filled.';
-  if (isSensitiveField(el)) return PROTECTED_FIELD_REFUSAL;
+  if (isProtectedToType(el) || valueLooksProtected(value)) return PROTECTED_FIELD_REFUSAL;
   if (!isVisible(el)) return 'This field is hidden, so it is not filled.';
   if (
     (el instanceof HTMLInputElement ||
@@ -294,7 +303,7 @@ function fillOne(el: Element, value: string, expectedSignature?: string): string
     el.focus();
     if (
       !el.isConnected ||
-      isSensitiveField(el) ||
+      isProtectedToType(el) ||
       !isVisible(el) ||
       el.disabled ||
       el.readOnly ||

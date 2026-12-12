@@ -21,7 +21,8 @@ const harness = vi.hoisted(() => {
   > = [];
   const connectListeners: Array<(port: unknown) => void> = [];
   const event = () => ({ addListener: vi.fn(), removeListener: vi.fn() });
-  const localStore: Record<string, unknown> = {};
+  // The user's one approval to work on websites is on record: no page tool reaches a page without it.
+  const localStore: Record<string, unknown> = { agi_cu_all_sites_approval: true };
   const area = (store: Record<string, unknown>) => ({
     QUOTA_BYTES: 10 * 1024 * 1024,
     get: vi.fn(

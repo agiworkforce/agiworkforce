@@ -2,12 +2,13 @@
 // Validates the packaged Chrome manifest and refuses a release that acquires a
 // permission the published extension did not already hold.
 
-import { readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 
 import {
+  blanketHostDecisionViolations,
   manifestSchemaViolations,
   permissionDiff,
   permissionDiffViolations,
@@ -29,6 +30,12 @@ function main() {
   );
   const manifest = readManifest(manifestPath);
 
+  const recorded = JSON.parse(readFileSync(BASELINE_PATH, 'utf8'));
+  const recordedBlanketHosts = recorded.install_time_blanket_hosts?.hosts ?? [];
+  const keptBlanketHosts = recordedBlanketHosts.filter((host) =>
+    (manifest.host_permissions ?? []).includes(host),
+  );
+
   if (process.argv.includes('--write-baseline')) {
     const baseline = {
       description:
@@ -38,6 +45,17 @@ function main() {
       optional_permissions: manifest.optional_permissions ?? [],
       optional_host_permissions: manifest.optional_host_permissions ?? [],
       approved: [],
+      // A standing product decision, not a per-release approval, so it survives
+      // the rewrite that clears `approved`, but only for hosts the published
+      // manifest still holds.
+      ...(keptBlanketHosts.length > 0
+        ? {
+            install_time_blanket_hosts: {
+              ...recorded.install_time_blanket_hosts,
+              hosts: keptBlanketHosts,
+            },
+          }
+        : {}),
     };
     writeFileSync(BASELINE_PATH, `${JSON.stringify(baseline, null, 2)}\n`);
     console.log(`Wrote ${path.relative(REPO_ROOT, BASELINE_PATH)}`);
@@ -47,9 +65,12 @@ function main() {
   // The built manifest gains the configured Clerk origins, so only the source
   // manifest is diffed; the packaged one is schema-checked as shipped bytes.
   const schemaOnly = process.argv.includes('--schema-only');
-  const baseline = schemaOnly ? null : JSON.parse(readFileSync(BASELINE_PATH, 'utf8'));
+  const baseline = schemaOnly ? null : recorded;
   const violations = [
-    ...manifestSchemaViolations(manifest),
+    ...manifestSchemaViolations(manifest, { installTimeBlanketHosts: recordedBlanketHosts }),
+    ...blanketHostDecisionViolations(recorded.install_time_blanket_hosts, (decision) =>
+      existsSync(path.join(REPO_ROOT, decision)),
+    ),
     ...(baseline === null
       ? []
       : permissionDiffViolations(permissionDiff(baseline, manifest), baseline.approved ?? [])),

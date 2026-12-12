@@ -303,3 +303,41 @@ describe('owned caller checkpoint recovery', () => {
     expect(dispatch).not.toHaveBeenCalled();
   });
 });
+
+describe('the gate before each caller action', () => {
+  it('is told which call it is about to allow, so a read can be held to the lower bar', async () => {
+    const seen: string[] = [];
+    const call = (id: string, name: string) => ({
+      id,
+      type: 'function' as const,
+      function: { name, arguments: '{}' },
+    });
+    const checkpoint = {
+      calls: [call('call-read', 'browser_read_page'), call('call-task', 'browser_task')],
+    } as unknown as Parameters<
+      typeof import('../src/features/cloud-bridge/callerToolExecution').executeOwnedCallerToolCalls
+    >[0]['checkpoint'];
+    const { executeOwnedCallerToolCalls } =
+      await import('../src/features/cloud-bridge/callerToolExecution');
+    const claimed = new Set<string>();
+    const custody = {
+      claimAction: async () => null,
+      completeAction: async (_cp: unknown, value: { tool_call_id: string; content: string }) => {
+        claimed.add(value.tool_call_id);
+        return value;
+      },
+    } as unknown as Parameters<typeof executeOwnedCallerToolCalls>[0]['custody'];
+    await executeOwnedCallerToolCalls({
+      checkpoint,
+      custody,
+      beforeAction: async (next) => {
+        seen.push(next.function.name);
+      },
+      dispatch: async (calls) => ({
+        status: 'resolved',
+        results: [{ toolCallId: calls[0]!.id, content: 'ok' }],
+      }),
+    });
+    expect(seen).toEqual(['browser_read_page', 'browser_task']);
+  });
+});

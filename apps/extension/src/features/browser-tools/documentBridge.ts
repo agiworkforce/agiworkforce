@@ -105,3 +105,54 @@ export async function sendPageDocumentMessage(
     return chrome.tabs.sendMessage(reference.tabId, message, options);
   }
 }
+
+/**
+ * The saved task only accepts a form observation of the document it was admitted on.
+ * A page read after a single-page site moved its address is a newer view of the same
+ * tab: it answers the question but is not saved as that task's observation, so a later
+ * form fill asks for a fresh read of the page instead.
+ */
+/**
+ * The form observation a chat turn carries. Only one the turn's browser context owns travels: a turn with
+ * no browser context (a Free plan, which gets answers about the page and no browser tools) carries none,
+ * so the page is still read and answered about and nothing is left to be admitted.
+ */
+export function observationToSend(
+  observation: FormObservationReference | undefined,
+  context: { tabId: number; url: string; documentId?: string } | undefined,
+): FormObservationReference | undefined {
+  return observationOwnedByContext(observation, context) ?? undefined;
+}
+
+/**
+ * The worker's side: a turn's form observation is admitted only against the browser context it arrives
+ * with. No context (a plan with no browser tools) means there is nothing to admit and the turn is answered
+ * without it; a context that does not own the observation is refused, as it always was.
+ */
+export function admitFormObservation(
+  raw: unknown,
+  context: { tabId: number; url: string; documentId?: string } | undefined,
+): FormObservationReference | undefined {
+  if (raw === undefined || context === undefined) return undefined;
+  const parsed = parseFormObservationReference(raw);
+  if (
+    !parsed ||
+    parsed.tabId !== context.tabId ||
+    parsed.url !== context.url ||
+    parsed.documentId !== context.documentId
+  )
+    throw new Error('The original form observation could not be admitted.');
+  return parsed;
+}
+
+export function observationOwnedByContext(
+  observation: FormObservationReference | undefined,
+  context: { tabId: number; url: string; documentId?: string } | undefined,
+): FormObservationReference | null {
+  if (!observation || !context || context.documentId === undefined) return null;
+  return observation.tabId === context.tabId &&
+    observation.url === context.url &&
+    observation.documentId === context.documentId
+    ? observation
+    : null;
+}

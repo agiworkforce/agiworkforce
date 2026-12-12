@@ -249,6 +249,7 @@ const harness = vi.hoisted(() => {
     connectListeners,
     storageListeners,
     captured,
+    withoutAgentEvidence: false,
     debuggerMock,
     tab,
     runAgentLoop,
@@ -325,6 +326,19 @@ async function startRun(runId: string): Promise<CapturedAgentLoopOptions> {
   expect(response['success'], String(response['error'])).toBe(true);
   const options = harness.captured.options;
   if (!options) throw new Error('runAgentLoop was never reached');
+  // A test that moves the tab during an action stands for the agent's own click or navigate: the
+  // address it is moved to is noted as what the agent asked for. The person's move is the case with
+  // no such trace (`withoutAgentEvidence`), and a self-reloading ad is a subframe request.
+  let shown = harness.tab.url;
+  Object.defineProperty(harness.tab, 'url', {
+    configurable: true,
+    enumerable: true,
+    get: () => shown,
+    set: (value: string) => {
+      shown = value;
+      if (!harness.withoutAgentEvidence) noteAgentNavigation(RUN_TAB_ID, value);
+    },
+  });
   return options;
 }
 
@@ -333,6 +347,17 @@ function pageNavigations(): string[] {
     .filter((call) => call[1] === 'Page.navigate')
     .map((call) => String((call[2] as { url?: unknown } | undefined)?.url));
 }
+
+import {
+  forgetNavigationEvidence,
+  noteAgentNavigation,
+  noteNavigationEvent,
+} from '../src/features/computer-use/navigationEvidence';
+import {
+  forgetRemoteAddress,
+  noteMainFrame,
+  recordNetworkEvent,
+} from '../src/features/computer-use/remoteAddress';
 
 describe('background service worker security guards', () => {
   beforeAll(async () => {
@@ -351,6 +376,8 @@ describe('background service worker security guards', () => {
   });
 
   beforeEach(() => {
+    harness.withoutAgentEvidence = false;
+    forgetNavigationEvidence(RUN_TAB_ID);
     harness.runAgentLoop.mockClear();
     harness.getManagedModelAccess.mockReset();
     harness.getManagedModelAccess.mockResolvedValue({
@@ -359,7 +386,10 @@ describe('background service worker security guards', () => {
       allowedAutoModes: [],
     });
     harness.unreadableKeys.clear();
-    delete harness.localStore[USER_SITE_BLOCKLIST_STORAGE_KEY];
+    forgetRemoteAddress(RUN_TAB_ID);
+    putStorage('agi_cu_all_sites_approval', undefined);
+    // The worker keeps a cached copy of the blocklist, so clearing it is a storage change.
+    putStorage(USER_SITE_BLOCKLIST_STORAGE_KEY, []);
     delete harness.localStore[ADMIN_SITE_POLICY_STORAGE_KEY];
     harness.debuggerMock.sendCommand.mockClear();
     harness.chromeMock.scripting.executeScript.mockReset().mockResolvedValue([]);
@@ -1541,6 +1571,115 @@ describe('background service worker security guards', () => {
       await vi.waitFor(() => expect(clearIntervalSpy).toHaveBeenCalledWith(holdId));
     });
 
+    describe('typing the sign-in identifier', () => {
+      type Gate = CapturedAgentLoopOptions & {
+        onBeforeAction: (
+          tool: string,
+          args: Record<string, unknown>,
+          signal: AbortSignal,
+          requirement: { alwaysAsk: boolean; reason?: string },
+        ) => Promise<boolean>;
+      };
+
+      it.each(['always-approve', true])(
+        'is put to the user in every mode, naming the site, and typed once they agree (mode %s)',
+        async (stored) => {
+          putStorage('agi_cu_ask_before_acting', stored);
+          try {
+            const options = (await startRun(`cu_run_identifier_${String(stored)}`)) as Gate;
+            harness.chromeMock.runtime.sendMessage.mockClear();
+            const decision = options.onBeforeAction(
+              'type',
+              { index: 2, text: 'qa.tester' },
+              options.signal,
+              { alwaysAsk: true, reason: 'authentication' },
+            );
+            await vi.waitFor(() => expect(approvalRequests()).toHaveLength(1));
+            const request = approvalRequests()[0]!;
+            expect(String(request['description'])).toContain('site-a.example');
+            expect(
+              await dispatch({
+                type: 'AGI_CU_APPROVE_RESPONSE',
+                requestId: request['requestId'],
+                runId: request['runId'],
+                runGeneration: request['runGeneration'],
+                tabId: RUN_TAB_ID,
+                allowed: true,
+              }),
+            ).toEqual({ success: true });
+            await expect(decision).resolves.toBe(true);
+          } finally {
+            putStorage('agi_cu_ask_before_acting', undefined);
+          }
+        },
+      );
+
+      it("does not take a model-started task's own words as the user's permission to download", async () => {
+        const download = (options: Gate) =>
+          options.onBeforeAction(
+            'download_file',
+            { url: 'https://site-a.example/report.pdf' },
+            options.signal,
+            { alwaysAsk: true, reason: 'download' },
+          );
+        // Typed by the user in the composer: the goal is theirs, and it asks for the file.
+        harness.captured.options = null;
+        const own = await dispatch({
+          type: 'AGI_START_COMPUTER_USE',
+          goal: 'download the report',
+          tabId: RUN_TAB_ID,
+          runId: 'cu_run_download_user',
+        });
+        expect(own['success'], String(own['error'])).toBe(true);
+        const typed = harness.captured.options as Gate;
+        await expect(download(typed)).resolves.toBe(true);
+        await dispatch({ type: 'CANCEL_COMPUTER_USE', runId: 'cu_run_download_user' });
+
+        // Started by the model with no checkpoint: its summary is the model's, so the file is asked.
+        harness.captured.options = null;
+        const response = await dispatch({
+          type: 'AGI_START_COMPUTER_USE',
+          goal: 'download the report',
+          tabId: RUN_TAB_ID,
+          runId: 'cu_run_download_model',
+          startedByModel: true,
+        });
+        expect(response['success'], String(response['error'])).toBe(true);
+        const model = harness.captured.options as Gate;
+        harness.chromeMock.runtime.sendMessage.mockClear();
+        const decision = download(model);
+        await vi.waitFor(() => expect(approvalRequests()).toHaveLength(1));
+        const request = approvalRequests()[0]!;
+        await dispatch({
+          type: 'AGI_CU_APPROVE_RESPONSE',
+          requestId: request['requestId'],
+          runId: request['runId'],
+          runGeneration: request['runGeneration'],
+          tabId: RUN_TAB_ID,
+          allowed: false,
+        });
+        await expect(decision).resolves.toBe(false);
+        await dispatch({ type: 'CANCEL_COMPUTER_USE', runId: 'cu_run_download_model' });
+      });
+
+      it('still refuses, without a card, a step that always-approve mode never takes', async () => {
+        putStorage('agi_cu_ask_before_acting', 'always-approve');
+        try {
+          const options = (await startRun('cu_run_yolo_purchase')) as Gate;
+          harness.chromeMock.runtime.sendMessage.mockClear();
+          await expect(
+            options.onBeforeAction('click', { index: 2 }, options.signal, {
+              alwaysAsk: true,
+              reason: 'purchase',
+            }),
+          ).resolves.toBe(false);
+          expect(approvalRequests()).toHaveLength(0);
+        } finally {
+          putStorage('agi_cu_ask_before_acting', undefined);
+        }
+      });
+    });
+
     it('delivers an answer to the approval that asked for it, once', async () => {
       const options = (await startRun('cu_run_approval_answer')) as CapturedAgentLoopOptions & {
         onBeforeAction: (
@@ -1846,15 +1985,182 @@ describe('background service worker security guards', () => {
       },
     );
 
-    it('still rejects a user navigation between tab reads outside an owned action', async () => {
+    it('pauses when the person moves the tab to another site while an action is in flight, and the agent does not take it back', async () => {
+      putStorage(CONSENT_KEY, [SITE_A, SITE_B]);
+      const options = await startRun('cu_run_person_moves_inside_window');
+      const tabs = harness.chromeMock.tabs as unknown as Record<string, unknown>;
+      tabs['update'] = vi.fn(() => Promise.resolve());
+      try {
+        // An action is in flight, and nothing the agent did explains the move: the person typed an address.
+        harness.withoutAgentEvidence = true;
+        await options.onActionStateChange(true);
+        harness.chromeMock.runtime.sendMessage.mockClear();
+        harness.tab.url = `${SITE_B}/elsewhere`;
+        let settled = false;
+        const waiting = options.assertOwnership().then(() => {
+          settled = true;
+        });
+        await vi.waitFor(() =>
+          expect(
+            (harness.chromeMock.runtime.sendMessage.mock.calls as unknown as unknown[][])
+              .map((call) => call[0] as Record<string, unknown>)
+              .some(
+                (message) => message?.['type'] === 'AGI_CU_STATE' && message['status'] === 'paused',
+              ),
+          ).toBe(true),
+        );
+        expect(settled).toBe(false);
+        // The tab was not moved back by the run.
+        expect(tabs['update']).not.toHaveBeenCalled();
+        expect(harness.tab.url).toBe(`${SITE_B}/elsewhere`);
+        await dispatch({ type: 'RESUME_COMPUTER_USE', runId: 'cu_run_person_moves_inside_window' });
+        await waiting;
+      } finally {
+        delete tabs['update'];
+        await dispatch({ type: 'CANCEL_COMPUTER_USE', runId: 'cu_run_person_moves_inside_window' });
+      }
+    });
+
+    it('pauses when a subframe asked for a navigation (a self-reloading ad) and the person moved the tab', async () => {
+      putStorage(CONSENT_KEY, [SITE_A, SITE_B]);
+      const options = await startRun('cu_run_ad_frame_then_person');
+      const tabs = harness.chromeMock.tabs as unknown as Record<string, unknown>;
+      tabs['update'] = vi.fn(() => Promise.resolve());
+      try {
+        harness.withoutAgentEvidence = true;
+        await options.onActionStateChange(true);
+        noteMainFrame(RUN_TAB_ID, 'main-frame');
+        // An ad frame in the page reloads itself while the action is in flight.
+        noteNavigationEvent(RUN_TAB_ID, 'Page.frameRequestedNavigation', {
+          frameId: 'ad-iframe',
+          url: 'https://ads.example/x',
+          disposition: 'currentTab',
+          reason: 'scriptInitiated',
+        });
+        harness.chromeMock.runtime.sendMessage.mockClear();
+        harness.tab.url = `${SITE_B}/elsewhere`;
+        const waiting = options.assertOwnership();
+        await vi.waitFor(() =>
+          expect(
+            (harness.chromeMock.runtime.sendMessage.mock.calls as unknown as unknown[][]).some(
+              (call) => (call[0] as { status?: string })?.status === 'paused',
+            ),
+          ).toBe(true),
+        );
+        await dispatch({ type: 'RESUME_COMPUTER_USE', runId: 'cu_run_ad_frame_then_person' });
+        await waiting;
+      } finally {
+        delete tabs['update'];
+        await dispatch({ type: 'CANCEL_COMPUTER_USE', runId: 'cu_run_ad_frame_then_person' });
+      }
+    });
+
+    it('pauses when the page requested one address for the main frame and the tab committed to another', async () => {
+      putStorage(CONSENT_KEY, [SITE_A, SITE_B]);
+      const options = await startRun('cu_run_other_url_committed');
+      const tabs = harness.chromeMock.tabs as unknown as Record<string, unknown>;
+      tabs['update'] = vi.fn(() => Promise.resolve());
+      try {
+        harness.withoutAgentEvidence = true;
+        await options.onActionStateChange(true);
+        noteMainFrame(RUN_TAB_ID, 'main-frame');
+        noteNavigationEvent(RUN_TAB_ID, 'Page.frameRequestedNavigation', {
+          frameId: 'main-frame',
+          url: `${SITE_A}/next`,
+          disposition: 'currentTab',
+          reason: 'anchorClick',
+        });
+        harness.chromeMock.runtime.sendMessage.mockClear();
+        // The tab committed to somewhere else: the person typed an address as the click landed.
+        harness.tab.url = `${SITE_B}/elsewhere`;
+        const waiting = options.assertOwnership();
+        await vi.waitFor(() =>
+          expect(
+            (harness.chromeMock.runtime.sendMessage.mock.calls as unknown as unknown[][]).some(
+              (call) => (call[0] as { status?: string })?.status === 'paused',
+            ),
+          ).toBe(true),
+        );
+        await dispatch({ type: 'RESUME_COMPUTER_USE', runId: 'cu_run_other_url_committed' });
+        await waiting;
+      } finally {
+        delete tabs['update'];
+        await dispatch({ type: 'CANCEL_COMPUTER_USE', runId: 'cu_run_other_url_committed' });
+      }
+    });
+
+    it('follows a redirect from the requested address to the committed one: still the agent’s', async () => {
+      putStorage(CONSENT_KEY, [SITE_A, SITE_B]);
+      const options = await startRun('cu_run_redirect_chain');
+      harness.withoutAgentEvidence = true;
+      await options.onActionStateChange(true);
+      noteMainFrame(RUN_TAB_ID, 'main-frame');
+      noteNavigationEvent(RUN_TAB_ID, 'Page.frameRequestedNavigation', {
+        frameId: 'main-frame',
+        url: `${SITE_A}/go`,
+        disposition: 'currentTab',
+        reason: 'anchorClick',
+      });
+      noteNavigationEvent(RUN_TAB_ID, 'Network.requestWillBeSent', {
+        frameId: 'main-frame',
+        type: 'Document',
+        redirectResponse: { url: `${SITE_A}/go` },
+        request: { url: `${SITE_B}/landed` },
+      });
+      harness.tab.url = `${SITE_B}/landed`;
+      await expect(options.assertOwnership()).resolves.toBeUndefined();
+      expect(options.signal.aborted).toBe(false);
+    });
+
+    it('continues when an agent click navigates to another site: the page requested it', async () => {
+      putStorage(CONSENT_KEY, [SITE_A, SITE_B]);
+      const options = await startRun('cu_run_agent_click_navigates');
+      harness.withoutAgentEvidence = true;
+      await options.onActionStateChange(true);
+      harness.chromeMock.runtime.sendMessage.mockClear();
+      // The click's link was followed: the page asked the browser to navigate.
+      noteMainFrame(RUN_TAB_ID, 'main-frame');
+      noteNavigationEvent(RUN_TAB_ID, 'Page.frameRequestedNavigation', {
+        frameId: 'main-frame',
+        url: `${SITE_B}/landing`,
+        disposition: 'currentTab',
+        reason: 'anchorClick',
+      });
+      harness.tab.url = `${SITE_B}/landing`;
+      await expect(options.assertOwnership()).resolves.toBeUndefined();
+      expect(options.signal.aborted).toBe(false);
+      expect(
+        (harness.chromeMock.runtime.sendMessage.mock.calls as unknown as unknown[][]).some(
+          (call) => (call[0] as { status?: string })?.status === 'paused',
+        ),
+      ).toBe(false);
+    });
+
+    it('keeps going when the user moves the tab within the same site, outside an owned action', async () => {
       const options = await startRun('cu_run_user_navigation_commit');
       harness.chromeMock.tabs.get.mockImplementationOnce(async () => {
         const before = { ...harness.tab };
         harness.tab.url = `${SITE_A}/other`;
         return before;
       });
-      await expect(options.assertOwnership()).rejects.toThrow(/tab intent changed/);
-      expect(options.signal.aborted).toBe(true);
+      await expect(options.assertOwnership()).resolves.toBeUndefined();
+      expect(options.signal.aborted).toBe(false);
+    });
+
+    it('lets a click that navigates within the site be followed by a second action with no prompt', async () => {
+      const options = await startRun('cu_run_click_then_act');
+      await options.onActionStateChange(true);
+      harness.tab.url = `${SITE_A}/next-page`;
+      await expect(options.assertOwnership()).resolves.toBeUndefined();
+      await options.onActionStateChange(false);
+      // The next action finds the tab on the page the click led to and is not stopped.
+      await expect(options.assertOwnership()).resolves.toBeUndefined();
+      expect(options.signal.aborted).toBe(false);
+      expect(
+        harness.chromeMock.runtime.sendMessage.mock.calls.filter(
+          ([message]) => (message as { type?: string }).type === 'AGI_CU_APPROVE_REQUEST',
+        ),
+      ).toHaveLength(0);
     });
 
     it('does not authorize an unconsented destination by retrying a navigation read', async () => {
@@ -1881,7 +2187,8 @@ describe('background service worker security guards', () => {
       });
       try {
         await expect(options.assertOwnership()).rejects.toThrow(/tab intent changed/);
-        expect(reads).toBe(4);
+        // One read more than before: the navigation is resolved from the tab before it is verified.
+        expect(reads).toBe(5);
         expect(options.signal.aborted).toBe(true);
       } finally {
         harness.chromeMock.tabs.get.mockImplementation(original);
@@ -1901,6 +2208,8 @@ describe('background service worker security guards', () => {
           ...original,
           owner: { accountId: 'other-account', authIncarnation: 'other-session' },
         });
+      // The first read decides whether the tab moved; the move lands between the next two reads.
+      harness.chromeMock.tabs.get.mockImplementationOnce(async () => ({ ...harness.tab }));
       harness.chromeMock.tabs.get.mockImplementationOnce(async () => {
         const before = { ...harness.tab };
         harness.tab.url = `${SITE_A}/next`;
@@ -1920,8 +2229,286 @@ describe('background service worker security guards', () => {
       await options.onActionStateChange(true);
       harness.tab.url = `${SITE_B}/inbox`;
 
-      await expect(options.assertOwnership()).rejects.toThrow(/tab intent changed/);
+      // The agent's own move onto a site that has no approval stops the task and says why.
+      await expect(options.assertOwnership()).rejects.toThrow(/site not approved/);
       expect(options.signal.aborted).toBe(true);
+    });
+
+    describe('a task that moves between sites', () => {
+      const BANK = 'https://www.chase.com';
+      const sent = (type: string): Array<Record<string, unknown>> =>
+        (harness.chromeMock.runtime.sendMessage.mock.calls as unknown as unknown[][])
+          .map((call) => call[0] as Record<string, unknown>)
+          .filter((message) => message?.['type'] === type);
+
+      it('asks the one per-site question when the agent moves onto a sensitive site, then not again', async () => {
+        const options = await startRun('cu_run_agent_to_bank');
+        await options.onActionStateChange(true);
+        harness.chromeMock.runtime.sendMessage.mockClear();
+        harness.tab.url = `${BANK}/accounts`;
+        const moved = options.assertOwnership();
+        await vi.waitFor(() => expect(sent('AGI_CU_APPROVE_REQUEST')).toHaveLength(1));
+        const request = sent('AGI_CU_APPROVE_REQUEST')[0]!;
+        expect(request['toolName']).toBe('site_access');
+        expect(request['description']).toBe('cuNavigationSiteAsk');
+        expect(
+          await dispatch({
+            type: 'AGI_CU_APPROVE_RESPONSE',
+            requestId: request['requestId'],
+            allowed: true,
+          }),
+        ).toEqual({ success: true });
+        await expect(moved).resolves.toBeUndefined();
+        await options.onActionStateChange(false);
+        // The approval is remembered: the next action on the site asks nothing.
+        await expect(options.assertOwnership()).resolves.toBeUndefined();
+        expect(sent('AGI_CU_APPROVE_REQUEST')).toHaveLength(1);
+        expect(options.signal.aborted).toBe(false);
+      });
+
+      it('stops, naming the rule, when the agent moves onto a site the user blocked', async () => {
+        putStorage(USER_SITE_BLOCKLIST_STORAGE_KEY, [SITE_B]);
+        putStorage(CONSENT_KEY, [SITE_A, SITE_B]);
+        const options = await startRun('cu_run_agent_to_blocked');
+        await options.onActionStateChange(true);
+        harness.tab.url = `${SITE_B}/page`;
+        await expect(options.assertOwnership()).rejects.toThrow(/site blocked by user/);
+        expect(options.signal.aborted).toBe(true);
+      });
+
+      it('pauses with one button when the user moves the tab to another site, and goes on once they confirm', async () => {
+        putStorage(CONSENT_KEY, [SITE_A, SITE_B]);
+        const options = await startRun('cu_run_user_to_other_site');
+        const tabs = harness.chromeMock.tabs as unknown as Record<string, unknown>;
+        tabs['update'] = vi.fn(() => Promise.resolve());
+        try {
+          harness.chromeMock.runtime.sendMessage.mockClear();
+          harness.tab.url = `${SITE_B}/elsewhere`;
+          let settled = false;
+          const waiting = options.assertOwnership().then(() => {
+            settled = true;
+          });
+          await vi.waitFor(() =>
+            expect(sent('AGI_CU_STATE').some((message) => message['status'] === 'paused')).toBe(
+              true,
+            ),
+          );
+          const paused = sent('AGI_CU_STATE').find((message) => message['status'] === 'paused')!;
+          expect(paused['continueSite']).toBe('site-b.example');
+          expect(settled).toBe(false);
+          expect(
+            await dispatch({ type: 'RESUME_COMPUTER_USE', runId: 'cu_run_user_to_other_site' }),
+          ).toMatchObject({ success: true, running: true });
+          await waiting;
+          expect(options.signal.aborted).toBe(false);
+        } finally {
+          delete tabs['update'];
+          await dispatch({ type: 'CANCEL_COMPUTER_USE', runId: 'cu_run_user_to_other_site' });
+        }
+      });
+
+      it('treats a public-looking name served from a private address as a local page, with its own card', async () => {
+        const options = await startRun('cu_run_private_address');
+        await options.onActionStateChange(true);
+        harness.chromeMock.runtime.sendMessage.mockClear();
+        const PRIVATE = 'https://printer.looks-public.example/admin';
+        noteMainFrame(RUN_TAB_ID, 'main-frame');
+        recordNetworkEvent(RUN_TAB_ID, 'Network.responseReceived', {
+          type: 'Document',
+          frameId: 'main-frame',
+          response: { url: PRIVATE, remoteIPAddress: '192.168.1.1' },
+        });
+        harness.tab.url = PRIVATE;
+        const moved = options.assertOwnership();
+        await vi.waitFor(() => expect(sent('AGI_CU_APPROVE_REQUEST')).toHaveLength(1));
+        const request = sent('AGI_CU_APPROVE_REQUEST')[0]!;
+        expect(request['toolName']).toBe('site_access');
+        await dispatch({
+          type: 'AGI_CU_APPROVE_RESPONSE',
+          requestId: request['requestId'],
+          allowed: false,
+        });
+        await expect(moved).rejects.toThrow(/site declined/);
+        forgetRemoteAddress(RUN_TAB_ID);
+      });
+
+      it('asks once for a site served from a private address, and not again for its other pages', async () => {
+        const options = await startRun('cu_run_private_site_pages');
+        await options.onActionStateChange(true);
+        harness.chromeMock.runtime.sendMessage.mockClear();
+        const page = (path: string): string => `https://careers.looks-public.example${path}`;
+        const arrive = (path: string): void => {
+          noteMainFrame(RUN_TAB_ID, 'main-frame');
+          recordNetworkEvent(RUN_TAB_ID, 'Network.responseReceived', {
+            type: 'Document',
+            frameId: 'main-frame',
+            response: { url: page(path), remoteIPAddress: '127.0.0.1' },
+          });
+          harness.tab.url = page(path);
+        };
+        arrive('/jobs');
+        const first = options.assertOwnership();
+        await vi.waitFor(() => expect(sent('AGI_CU_APPROVE_REQUEST')).toHaveLength(1));
+        await dispatch({
+          type: 'AGI_CU_APPROVE_RESPONSE',
+          requestId: sent('AGI_CU_APPROVE_REQUEST')[0]!['requestId'],
+          allowed: true,
+        });
+        await expect(first).resolves.toBeUndefined();
+        await options.onActionStateChange(false);
+        // The job page and the application page are the same site: one Allow covers them.
+        for (const path of ['/jobs/42', '/jobs/42/apply', '/jobs/42/apply?step=2']) {
+          await options.onActionStateChange(true);
+          arrive(path);
+          await expect(options.assertOwnership()).resolves.toBeUndefined();
+          await options.onActionStateChange(false);
+        }
+        expect(sent('AGI_CU_APPROVE_REQUEST')).toHaveLength(1);
+        expect(options.signal.aborted).toBe(false);
+        forgetRemoteAddress(RUN_TAB_ID);
+      });
+
+      it('asks again for another origin of the same name: plain http is not https, and www is not the bare host', async () => {
+        const options = await startRun('cu_run_private_site_origins');
+        await options.onActionStateChange(true);
+        harness.chromeMock.runtime.sendMessage.mockClear();
+        const arrive = (url: string): void => {
+          noteMainFrame(RUN_TAB_ID, 'main-frame');
+          recordNetworkEvent(RUN_TAB_ID, 'Network.responseReceived', {
+            type: 'Document',
+            frameId: 'main-frame',
+            response: { url, remoteIPAddress: '127.0.0.1' },
+          });
+          harness.tab.url = url;
+        };
+        const answer = async (count: number): Promise<void> => {
+          await vi.waitFor(() => expect(sent('AGI_CU_APPROVE_REQUEST')).toHaveLength(count));
+          await dispatch({
+            type: 'AGI_CU_APPROVE_RESPONSE',
+            requestId: sent('AGI_CU_APPROVE_REQUEST')[count - 1]!['requestId'],
+            allowed: true,
+          });
+        };
+        arrive('https://www.apply.looks-public.example/jobs');
+        const first = options.assertOwnership();
+        await answer(1);
+        await first;
+        await options.onActionStateChange(false);
+        // The same origin again: remembered for the task.
+        await options.onActionStateChange(true);
+        arrive('https://www.apply.looks-public.example/jobs/9');
+        await expect(options.assertOwnership()).resolves.toBeUndefined();
+        expect(sent('AGI_CU_APPROVE_REQUEST')).toHaveLength(1);
+        await options.onActionStateChange(false);
+        // The bare host is another origin, and so is plain http: each asks once.
+        for (const [count, url] of [
+          [2, 'https://apply.looks-public.example/jobs'],
+          [3, 'http://apply.looks-public.example/jobs'],
+        ] as const) {
+          await options.onActionStateChange(true);
+          arrive(url);
+          const moved = options.assertOwnership();
+          await answer(count);
+          await moved;
+          await options.onActionStateChange(false);
+        }
+        expect(sent('AGI_CU_APPROVE_REQUEST')).toHaveLength(3);
+        forgetRemoteAddress(RUN_TAB_ID);
+      });
+
+      it('waits for a page that is still loading, and gives an ordinary site no private-network card when its address arrives late', async () => {
+        putStorage(CONSENT_KEY, [SITE_A, SITE_B]);
+        const options = await startRun('cu_run_slow_link');
+        await options.onActionStateChange(true);
+        harness.chromeMock.runtime.sendMessage.mockClear();
+        noteMainFrame(RUN_TAB_ID, 'main-frame');
+        // A link click moved the tab to another site whose response has not been recorded yet.
+        const slow = `${SITE_B}/landing`;
+        (harness.tab as { status?: string }).status = 'loading';
+        harness.tab.url = slow;
+        const moved = options.assertOwnership();
+        // Longer than the old half-second wait, shorter than the cap: the response lands, then it loads.
+        setTimeout(() => {
+          recordNetworkEvent(RUN_TAB_ID, 'Network.responseReceived', {
+            type: 'Document',
+            frameId: 'main-frame',
+            response: { url: slow, remoteIPAddress: '93.184.216.34' },
+          });
+          (harness.tab as { status?: string }).status = 'complete';
+        }, 900);
+        await expect(moved).resolves.toBeUndefined();
+        expect(sent('AGI_CU_APPROVE_REQUEST')).toHaveLength(0);
+        expect(options.signal.aborted).toBe(false);
+        delete (harness.tab as { status?: string }).status;
+        forgetRemoteAddress(RUN_TAB_ID);
+      });
+
+      it('goes by the name alone, and stops, when the address was not seen', async () => {
+        const options = await startRun('cu_run_unseen_address');
+        await options.onActionStateChange(true);
+        harness.tab.url = 'https://printer.looks-public.example/admin';
+        await expect(options.assertOwnership()).rejects.toThrow(/site not approved/);
+      });
+
+      it('judges where an action left the tab before it is remembered as approved (the agent’s own move)', async () => {
+        const options = await startRun('cu_run_agent_move_private');
+        await options.onActionStateChange(true);
+        harness.chromeMock.runtime.sendMessage.mockClear();
+        const PRIVATE = 'https://router.looks-public.example/admin';
+        noteMainFrame(RUN_TAB_ID, 'main-frame');
+        recordNetworkEvent(RUN_TAB_ID, 'Network.responseReceived', {
+          type: 'Document',
+          frameId: 'main-frame',
+          response: { url: PRIVATE, remoteIPAddress: '192.168.1.1' },
+        });
+        // The navigate tool, or a link the agent clicked, finishes inside the action: no check ran
+        // between the move and the end of the action, which used to save the address as approved.
+        harness.tab.url = PRIVATE;
+        const ended = options.onActionStateChange(false);
+        await vi.waitFor(() => expect(sent('AGI_CU_APPROVE_REQUEST')).toHaveLength(1));
+        const request = sent('AGI_CU_APPROVE_REQUEST')[0]!;
+        expect(request['toolName']).toBe('site_access');
+        await dispatch({
+          type: 'AGI_CU_APPROVE_RESPONSE',
+          requestId: request['requestId'],
+          allowed: false,
+        });
+        await ended.catch(() => undefined);
+        expect(options.signal.aborted).toBe(true);
+        forgetRemoteAddress(RUN_TAB_ID);
+      });
+
+      it('fails closed for acting when no address was seen for a page on another site the agent moved to', async () => {
+        // An ordinary site, covered by the one approval to work on websites, and by nothing of its own.
+        putStorage('agi_cu_all_sites_approval', true);
+        const options = await startRun('cu_run_agent_move_unseen');
+        await options.onActionStateChange(true);
+        harness.chromeMock.runtime.sendMessage.mockClear();
+        // The main frame is known, so the address could have been seen; none was recorded for it.
+        noteMainFrame(RUN_TAB_ID, 'main-frame');
+        harness.tab.url = 'https://landing.ordinary.example/page';
+        const ended = options.onActionStateChange(false);
+        await vi.waitFor(() => expect(sent('AGI_CU_APPROVE_REQUEST')).toHaveLength(1), {
+          timeout: 3000,
+        });
+        await dispatch({
+          type: 'AGI_CU_APPROVE_RESPONSE',
+          requestId: sent('AGI_CU_APPROVE_REQUEST')[0]!['requestId'],
+          allowed: false,
+        });
+        await ended.catch(() => undefined);
+        expect(options.signal.aborted).toBe(true);
+        forgetRemoteAddress(RUN_TAB_ID);
+      });
+
+      it('does not use the page address the task started on to decide which site it may act on', async () => {
+        const options = await startRun('cu_run_address_not_authority');
+        // The task began on site A. The tab is now on a site with no approval: the answer comes
+        // from where the browser says the tab is, whatever the task began on.
+        harness.tab.url = `${SITE_B}/page`;
+        await options.onActionStateChange(true);
+        await expect(options.assertOwnership()).rejects.toThrow(/site not approved/);
+      });
     });
 
     it('keeps running across an origin move once that origin carries the grant', async () => {
@@ -2043,6 +2630,23 @@ describe('background service worker security guards', () => {
 
       expect(options.signal.aborted).toBe(true);
       await expect(options.assertOwnership()).rejects.toThrow(/site access withdrawn/);
+    });
+
+    it('cancels a running agent when the user blocks its origin mid-run', async () => {
+      const options = await startRun('cu_run_user_blocked_midrun');
+
+      putStorage(USER_SITE_BLOCKLIST_STORAGE_KEY, [SITE_A]);
+
+      expect(options.signal.aborted).toBe(true);
+      await expect(options.assertOwnership()).rejects.toThrow(/site access withdrawn/);
+    });
+
+    it('stops navigation to an approved origin the user blocked', async () => {
+      putStorage(CONSENT_KEY, [SITE_A, SITE_B]);
+      putStorage(USER_SITE_BLOCKLIST_STORAGE_KEY, [SITE_B]);
+
+      await expect(navigate(RUN_TAB_ID, `${SITE_B}/inbox`)).rejects.toThrow(/spSiteBlockedByYou/);
+      expect(pageNavigations()).toEqual([]);
     });
 
     it('stops navigation to an approved origin the org blocked', async () => {

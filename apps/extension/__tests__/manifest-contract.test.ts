@@ -61,6 +61,8 @@ const EXPECTED_HOST_PERMISSIONS = [
   'http://127.0.0.1/*',
   'https://agiworkforce.com/*',
   'https://api.agiworkforce.com/*',
+  'http://*/*',
+  'https://*/*',
 ];
 
 describe('Chrome manifest trust contract', () => {
@@ -72,15 +74,15 @@ describe('Chrome manifest trust contract', () => {
     expect(manifest['permissions']).toEqual(EXPECTED_PERMISSIONS);
   });
 
-  it('installs with host access to loopback and AGI only', () => {
+  it('installs with host access to every website, which the all-sites content script already warns about', () => {
     expect(manifest['host_permissions']).toEqual(EXPECTED_HOST_PERMISSIONS);
+    const contentScripts = manifest['content_scripts'] as Array<{ matches?: string[] }>;
+    // The install warning does not grow: the content script already matches both patterns.
+    expect(contentScripts[0]?.matches).toEqual(['http://*/*', 'https://*/*']);
   });
 
-  it('keeps every other origin behind an optional grant Chrome itself asks for', () => {
-    expect(manifest['optional_host_permissions']).toEqual(['http://*/*', 'https://*/*']);
-    for (const pattern of EXPECTED_HOST_PERMISSIONS) {
-      expect(manifest['optional_host_permissions']).not.toContain(pattern);
-    }
+  it('declares no optional host grant, so site access is held from install and Chrome’s site-access setting can still limit it', () => {
+    expect(manifest['optional_host_permissions']).toBeUndefined();
   });
 
   it('asks for browsing history only as an optional grant the user turns on', () => {
@@ -118,7 +120,6 @@ describe('Chrome manifest trust contract', () => {
       expect(listing, `no store justification for "${host}"`).toContain(`\`${host}\``);
     }
     expect(listing).toContain('## Single purpose');
-    expect(listing).toContain('optional_host_permissions');
   });
 
   it('justifies the all-sites content script, which is the install warning users see', () => {

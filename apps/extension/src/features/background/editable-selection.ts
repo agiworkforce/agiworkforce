@@ -1,6 +1,7 @@
 import { evaluateSitePolicy, sitePolicyDenialMessage } from '@agiworkforce/types';
 import { readAdminSitePolicy, readUserSiteAllowlist } from '../site-policy/store';
 import { t } from '../../i18n';
+import { urlBlockedBy } from '../site-policy/blockMatch';
 import { readUserSiteBlocklist } from '../site-policy/userBlocklist';
 import { normalizeApprovedSiteOrigin } from '../options/site-allowlist';
 import { sendPageDocumentMessage } from '../browser-tools/documentBridge';
@@ -25,7 +26,7 @@ async function assertInlineSite(url: string): Promise<void> {
     !origin ||
     parsed.username ||
     parsed.password ||
-    (await readUserSiteBlocklist(undefined, { failClosed: true })).includes(origin)
+    urlBlockedBy(origin, await readUserSiteBlocklist(undefined, { failClosed: true }))
   )
     throw new Error('This site is blocked for selected-text editing.');
   const evaluation = evaluateSitePolicy(

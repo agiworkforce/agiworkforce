@@ -7,6 +7,7 @@ import { test } from 'node:test';
 import { extractStrings, looksBinary, readableText, scanText } from './artifact-scan.mjs';
 import { diffEntitlements, entitlementViolations, parseEntitlements } from './entitlements.mjs';
 import {
+  blanketHostDecisionViolations,
   manifestSchemaViolations,
   permissionDiff,
   permissionDiffViolations,
@@ -184,6 +185,44 @@ test('a malformed or over-reaching manifest fails schema validation', () => {
     manifestSchemaViolations(manifest({ host_permissions: ['<all_urls>'] })).some((violation) =>
       violation.includes('blanket grant'),
     ),
+  );
+  const everySite = manifest({ host_permissions: ['http://*/*', 'https://*/*'] });
+  assert.equal(
+    manifestSchemaViolations(everySite).filter((violation) => violation.includes('blanket grant'))
+      .length,
+    2,
+  );
+  assert.deepEqual(
+    manifestSchemaViolations(everySite, { installTimeBlanketHosts: ['http://*/*', 'https://*/*'] }),
+    [],
+  );
+  assert.equal(
+    manifestSchemaViolations(everySite, { installTimeBlanketHosts: ['https://*/*'] }).length,
+    1,
+  );
+  assert.ok(
+    manifestSchemaViolations(manifest({ host_permissions: ['<all_urls>'] }), {
+      installTimeBlanketHosts: ['<all_urls>', 'http://*/*', 'https://*/*'],
+    }).some((violation) => violation.includes('blanket grant')),
+  );
+  for (const pattern of [
+    '*://*/*',
+    'https://*/',
+    'https://*',
+    'ws://*/*',
+    'file://*/*',
+    'HTTPS://*/*',
+  ]) {
+    assert.ok(
+      manifestSchemaViolations(manifest({ host_permissions: [pattern] })).some((violation) =>
+        violation.includes('blanket grant'),
+      ),
+      pattern,
+    );
+  }
+  assert.deepEqual(
+    manifestSchemaViolations(manifest({ host_permissions: ['https://*.example.com/*'] })),
+    [],
   );
   assert.ok(
     manifestSchemaViolations(
@@ -702,4 +741,34 @@ test('one or more pinned P-256 keys pass the key guard', () => {
   const rotation = installer(`${P256_PUBLIC_KEY}\n${P256_PUBLIC_KEY}`);
   assert.equal(pinnedReleaseKeys(rotation).length, 2);
   assert.deepEqual(pinnedReleaseKeyFailures(rotation), []);
+});
+
+test('the install-time blanket hosts must name a decision record that exists', () => {
+  const exists = (decision) => decision === 'docs/decisions/2026-12-09-example.md';
+  const hosts = ['http://*/*', 'https://*/*'];
+  assert.deepEqual(blanketHostDecisionViolations(undefined, exists), []);
+  assert.deepEqual(blanketHostDecisionViolations({ hosts: [] }, exists), []);
+  assert.deepEqual(
+    blanketHostDecisionViolations(
+      { hosts, decision: 'docs/decisions/2026-12-09-example.md' },
+      exists,
+    ),
+    [],
+  );
+  assert.match(
+    blanketHostDecisionViolations({ hosts }, exists)[0],
+    /must name its decision record/u,
+  );
+  assert.match(
+    blanketHostDecisionViolations({ hosts, decision: 'docs/work/note.md' }, exists)[0],
+    /must name its decision record/u,
+  );
+  assert.match(
+    blanketHostDecisionViolations({ hosts, decision: '../docs/decisions/x.md' }, exists)[0],
+    /must name its decision record/u,
+  );
+  assert.match(
+    blanketHostDecisionViolations({ hosts, decision: 'docs/decisions/missing.md' }, exists)[0],
+    /does not exist/u,
+  );
 });

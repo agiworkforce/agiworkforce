@@ -7,6 +7,11 @@ export type ComputerUseCancellationReason =
   | 'debugger_detached'
   | 'panel_closed'
   | 'site_access_withdrawn'
+  | 'site_blocked_by_user'
+  | 'site_blocked_by_policy'
+  | 'site_declined'
+  | 'site_local_page'
+  | 'site_not_approved'
   | 'superseded'
   | 'tab_intent_changed'
   | 'tab_removed'
@@ -26,7 +31,11 @@ export interface ComputerUseRunLease {
   readonly initialCredential: string;
   readonly controller: AbortController;
   tabIntentUrl: string;
+  /** The origins (scheme, host and port) the person allowed during this task: asked once each. */
+  readonly approvedSites: Set<string>;
   actionInFlight: boolean;
+  /** When the action now in flight, or the last one, began. */
+  actionStartedAt: number;
   lastActionEndedAt: number;
   completion: Promise<unknown> | null;
   takeover: ComputerUseTakeover | null;
@@ -104,10 +113,12 @@ export class ComputerUseRunCoordinator {
       },
       ...(input.windowId === undefined ? {} : { windowId: input.windowId }),
       tabIntentUrl: input.tabIntentUrl,
+      approvedSites: new Set<string>(),
       authOwner: input.authOwner,
       initialCredential: input.credential,
       controller: new AbortController(),
       actionInFlight: false,
+      actionStartedAt: 0,
       lastActionEndedAt: 0,
       completion: null,
       takeover: null,
@@ -155,6 +166,7 @@ export class ComputerUseRunCoordinator {
   setActionInFlight(lease: ComputerUseRunLease, active: boolean): void {
     this.assertCurrent(lease);
     lease.actionInFlight = active;
+    if (active) lease.actionStartedAt = Date.now();
     if (!active) {
       lease.lastActionEndedAt = Date.now();
       const state = this.targets.get(lease);

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
+import { getModelMetadataById } from '@agiworkforce/types';
 import { join } from 'node:path';
 import {
   CHAT_MODEL_TYPES,
@@ -264,5 +265,70 @@ describe('managed model picker', () => {
 
     expect(getManagedOutboundEffort(modelId, undefined, gatedEffort, 'free')).toBe(entitlement.cap);
     expect(getManagedOutboundEffort(modelId, undefined, gatedEffort, 'pro')).toBe(gatedEffort);
+  });
+});
+
+describe('a saved model pick that has been retired', () => {
+  const registry = JSON.parse(
+    readFileSync(
+      join(
+        __dirname,
+        '..',
+        '..',
+        '..',
+        'packages',
+        'ai',
+        'model-registry',
+        'generated',
+        'registry.json',
+      ),
+      'utf8',
+    ),
+  ) as { retiredModels: Record<string, { replacedBy?: string | null }> };
+  const retired = Object.entries(registry.retiredModels).find(
+    ([, record]) => record.replacedBy && getModelMetadataById(record.replacedBy),
+  );
+
+  it('moves to the model that replaces it when the account is offered that model, and says so', async () => {
+    const { resolveSavedModelPick } =
+      await import('../src/features/cloud-bridge/managedModelPicker');
+    expect(retired, 'the catalog records no retired model with a live replacement').toBeDefined();
+    const [retiredId, record] = retired!;
+    const replacementId = record.replacedBy!;
+    const offered = {
+      subscriptionTier: 'max',
+      modelIds: [replacementId],
+      allowedAutoModes: [],
+    };
+    const pick = resolveSavedModelPick(retiredId, offered);
+    expect(pick.selection).toBe(replacementId);
+    expect(pick.retired?.replacement).toBe(getModelMetadataById(replacementId)?.name);
+  });
+
+  it('falls back to Auto when the replacement is not offered to the account', async () => {
+    const { resolveSavedModelPick } =
+      await import('../src/features/cloud-bridge/managedModelPicker');
+    const [retiredId] = retired!;
+    const pick = resolveSavedModelPick(retiredId, {
+      subscriptionTier: 'free',
+      modelIds: [],
+      allowedAutoModes: [],
+    });
+    expect(pick.selection).toBe('auto');
+    expect(pick.retired?.name).toBeTruthy();
+    expect(pick.retired?.replacement).toBeUndefined();
+  });
+
+  it('falls back to Auto for an unknown or no longer offered id, keeps Auto and offered picks, and waits for the account', async () => {
+    const { resolveSavedModelPick } =
+      await import('../src/features/cloud-bridge/managedModelPicker');
+    const access = { subscriptionTier: 'pro', modelIds: [admittedModel], allowedAutoModes: [] };
+    expect(resolveSavedModelPick('provider/removed', access)).toEqual({ selection: 'auto' });
+    expect(resolveSavedModelPick('auto', access)).toEqual({ selection: 'auto' });
+    expect(resolveSavedModelPick(admittedModel, access)).toEqual({ selection: admittedModel });
+    // Until the account's models are known, the saved pick stands.
+    expect(resolveSavedModelPick('provider/removed', null)).toEqual({
+      selection: 'provider/removed',
+    });
   });
 });

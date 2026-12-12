@@ -365,6 +365,18 @@ function formatRelative(iso: string | null, now: number): string {
   return '';
 }
 
+/**
+ * The "Next ..." part of a schedule's line. A next run that is already behind us is due, not "13 days ago":
+ * a past time after "Next" reads as if the schedule had stopped.
+ */
+export function scheduleNextText(iso: string | null, now: number): string {
+  if (!iso) return '';
+  const timestamp = Date.parse(iso);
+  if (!Number.isFinite(timestamp)) return '';
+  if (timestamp <= now) return t('spSchedulesNextDue');
+  return t('spSchedulesNext', [formatRelative(iso, now)]);
+}
+
 type ScheduleFormRecurrence = 'once' | 'daily' | 'weekly' | 'monthly';
 
 const SCHEDULE_FIELDS = ManagedCloudScheduleMutationSchema.shape;
@@ -877,12 +889,9 @@ export function buildSchedulesSection(
       row.appendChild(el('div', { class: 'sp-schedule-description' }, schedule.description));
     }
 
-    const next = formatRelative(schedule.nextExecutionAt, now);
+    const next = scheduleNextText(schedule.nextExecutionAt, now);
     const last = formatRelative(schedule.lastExecutedAt, now);
-    const sub = [
-      next ? t('spSchedulesNext', [next]) : '',
-      last ? t('spSchedulesLast', [last]) : t('spSchedulesNeverRun'),
-    ]
+    const sub = [next, last ? t('spSchedulesLast', [last]) : t('spSchedulesNeverRun')]
       .filter(Boolean)
       .join(' · ');
     row.appendChild(el('div', { class: 'sp-schedule-sub' }, sub));

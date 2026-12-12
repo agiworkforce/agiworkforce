@@ -90,13 +90,18 @@ describe('one-time site grants', () => {
     );
   });
 
-  it('does not stretch a one-time grant to uploads or downloads', async () => {
+  it('does not stretch a one-time grant to uploads, and covers a download the task starts there', async () => {
     const assertSiteAccess = vi
       .spyOn(sitePolicy, 'assertSiteAccess')
       .mockRejectedValue(new Error('not approved'));
     addOneTimeSiteGrant('site_once_test-grant-a', ACME, true);
-    await expect(authorizeBrowserToolCapability(`${ACME}/form`, 'download')).rejects.toThrow(
+    await expect(authorizeBrowserToolCapability(`${ACME}/form`, 'upload')).rejects.toThrow(
       'not approved',
+    );
+    expect(assertSiteAccess).toHaveBeenCalledOnce();
+    // Acting on the site includes downloading from it: the same grant covers it.
+    await expect(authorizeBrowserToolCapability(`${ACME}/form`, 'download')).resolves.toMatchObject(
+      { origin: ACME },
     );
     expect(assertSiteAccess).toHaveBeenCalledOnce();
   });

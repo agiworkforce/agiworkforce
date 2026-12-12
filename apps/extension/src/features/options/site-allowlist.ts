@@ -4,7 +4,10 @@ export function normalizeApprovedSiteOrigin(value: unknown): string | null {
   try {
     const parsed = new URL(value.trim());
     if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return null;
-    return parsed.origin;
+    // "example.com." is example.com: one name, one origin, whichever way it was typed.
+    return parsed.hostname.endsWith('.') && !parsed.hostname.startsWith('[')
+      ? `${parsed.protocol}//${parsed.hostname.slice(0, -1)}${parsed.port ? `:${parsed.port}` : ''}`
+      : parsed.origin;
   } catch {
     return null;
   }

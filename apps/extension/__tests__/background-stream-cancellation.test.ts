@@ -160,6 +160,7 @@ vi.mock('../src/features/cloud-bridge/callerConversationAuthority', async (impor
 vi.mock('../src/features/browser-tools/tabAuthority', async (importOriginal) => ({
   ...(await importOriginal<TabAuthorityModule>()),
   authorizeBrowserToolTab: harness.authorizeTab,
+  authorizeBrowserReadTab: harness.authorizeTab,
 }));
 
 vi.mock('../src/features/cloud-bridge/managedRunControl', async (importOriginal) => ({

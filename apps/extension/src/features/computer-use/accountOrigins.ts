@@ -1,6 +1,8 @@
 import { configuredAgiWebOrigin } from '../../lib/webOrigin';
 import { normalizeApprovedSiteOrigin } from '../options/site-allowlist';
 
+import { isLocalHostName } from './hostClass';
+
 const LOOPBACK_HOSTS: ReadonlySet<string> = new Set(['localhost', '127.0.0.1', '[::1]']);
 
 export const ACCOUNT_ORIGIN_REFUSAL =
@@ -29,17 +31,39 @@ function patternCovers(pattern: HostPattern, url: URL): boolean {
   const host = url.hostname.toLowerCase();
   const hostMatches = pattern.host.startsWith('*.')
     ? host.endsWith(pattern.host.slice(1))
-    : pattern.host === host;
+    : pattern.host === host || host === `www.${pattern.host}` || host === `app.${pattern.host}`;
   return hostMatches && (pattern.port === null || pattern.port === url.port);
+}
+
+/** The product's own site under any of its front-door names: the bare host, `www.` and `app.`. */
+function sameProductHost(origin: string, productOrigin: string | null | undefined): boolean {
+  if (!productOrigin) return false;
+  try {
+    const url = new URL(origin);
+    const product = new URL(productOrigin);
+    if (url.protocol !== product.protocol || url.port !== product.port) return false;
+    return (
+      url.hostname === product.hostname ||
+      url.hostname === `www.${product.hostname}` ||
+      url.hostname === `app.${product.hostname}`
+    );
+  } catch {
+    return false;
+  }
 }
 
 function runtimeManifest(): ManifestHostPermissions {
   return chrome.runtime.getManifest() as ManifestHostPermissions;
 }
 
+/**
+ * Whether an origin is a page on this machine or inside a private network (see
+ * {@link isLocalHostName}). The name is historical: it covers every local form, not only the
+ * three loopback names Chrome grants at install.
+ */
 export function isLoopbackOrigin(origin: string): boolean {
   const normalized = normalizeApprovedSiteOrigin(origin);
-  return normalized !== null && LOOPBACK_HOSTS.has(new URL(normalized).hostname);
+  return normalized !== null && isLocalHostName(new URL(normalized).hostname);
 }
 
 /**
@@ -55,7 +79,7 @@ export function isExtensionAccountOrigin(
 ): boolean {
   const normalized = normalizeApprovedSiteOrigin(origin);
   if (!normalized) return false;
-  if (normalized === configuredAgiWebOrigin()) return true;
+  if (sameProductHost(normalized, configuredAgiWebOrigin())) return true;
   let patterns: readonly string[];
   try {
     patterns = manifest().host_permissions ?? [];

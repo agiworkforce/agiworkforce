@@ -1,3 +1,4 @@
+import { sameTurnPage } from '../computer-use/siteAccess';
 import { type BrowserReviewFrame } from '../computer-use/reviewFrames';
 import {
   applyAgentActivityEvent,
@@ -89,7 +90,7 @@ export interface SidePanelChatMessage {
   runtime?: 'managed-cloud' | 'local';
   errorText?: string;
   streamCancellation?: 'pending' | 'unconfirmed';
-  errorAction?: 'switch-model';
+  errorAction?: 'switch-model' | 'open-settings';
   errorRecovery?: ManagedQuotaRecovery;
   /**
    * Client-generated UUID reused as the server's `assistant_message_id` and the
@@ -629,7 +630,7 @@ export function applyStreamFailure(
   streamId: string,
   errorText: string,
   timestamp = Date.now(),
-  errorAction?: 'switch-model',
+  errorAction?: 'switch-model' | 'open-settings',
   errorRecovery?: ManagedQuotaRecovery,
 ): void {
   const existing = messages.find((message) => message.id === streamId);
@@ -737,4 +738,19 @@ export function pageContextStillDescribes(
   if (!source || source.chosen) return true;
   if (typeof tabId !== 'number') return false;
   return source.tabId === tabId && source.url === url;
+}
+
+/**
+ * Whether a turn that was admitted beside one page may still read the page the
+ * tab shows. Unlike {@link pageContextStillDescribes}, which guards a snapshot of
+ * text that goes stale with any address change, a turn's subject is the page the
+ * person is on: the same tab on the same origin, wherever its address has moved.
+ */
+export function turnPageStillDescribes(
+  source: PageContextSource | null,
+  tabId: number | undefined,
+  url: string,
+): boolean {
+  if (!source || source.chosen) return true;
+  return sameTurnPage(source, { id: tabId, windowId: source.windowId, url });
 }

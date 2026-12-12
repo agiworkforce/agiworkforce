@@ -13,7 +13,8 @@ import {
   isCrucialAction,
 } from '../src/features/computer-use/crucialActions';
 
-const PAGE = 'https://shop.example/cart';
+// A neutral page: a cart is a checkout page, which the policy treats as taking payment.
+const PAGE = 'https://shop.example/catalog';
 
 function button(label: string): string {
   return `button|button|submit||${label}`;
@@ -203,6 +204,14 @@ describe('Auto acts without asking and stops for crucial actions', () => {
     await expect(
       asks('auto', {
         toolName: 'download_file',
+        // A download the person's own words did not ask for asks first, a program included.
+        args: { url: 'https://shop.example/installer.exe' },
+        pageUrl: PAGE,
+      }),
+    ).resolves.toBe(true);
+    await expect(
+      asks('auto', {
+        toolName: 'download_file',
         args: { url: 'https://shop.example/invoice.pdf' },
         pageUrl: PAGE,
       }),
@@ -264,6 +273,10 @@ describe('Auto acts without asking and stops for crucial actions', () => {
     await expect(asks('ask', navigate)).resolves.toBe(true);
     await expect(asks('full', navigate, true)).resolves.toBe(false);
     await expect(asks('full', navigate, false)).resolves.toBe(true);
+    // Full access asks for the always-ask steps Auto runs (no record names them routine in Full access).
+    await expect(asks('auto', { toolName: 'reload', args: {}, pageUrl: PAGE }, true)).resolves.toBe(
+      false,
+    );
     await expect(asks('full', { toolName: 'reload', args: {}, pageUrl: PAGE }, true)).resolves.toBe(
       true,
     );

@@ -67,6 +67,7 @@ describe('browser approval card focus', () => {
 
     card.element.querySelector<HTMLButtonElement>('.sp-cu-approval-deny')!.click();
 
-    expect(resolve).toHaveBeenCalledWith('skip', undefined);
+    // The deny button is the one way to say no: the answer carries that, a dismissal does not.
+    expect(resolve).toHaveBeenCalledWith('skip', undefined, true);
   });
 });

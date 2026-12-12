@@ -69,11 +69,101 @@ describe('caller site access requests', () => {
     const start = source.indexOf("message.type === 'REQUEST_CALLER_SITE_ACCESS'");
     const handler = source.slice(start, source.indexOf("'CHAT_TOOL_HANDOFF'", start));
     const added = handler.indexOf('localToolHandoffs.add(streamId);');
-    const asked = handler.indexOf("requestBrowserSiteAccess(streamId, 'act')");
+    const asked = handler.indexOf('requestBrowserSiteAccess(streamId, scope)');
     const released = handler.indexOf('localToolHandoffs.delete(streamId);');
     expect(added).toBeGreaterThan(-1);
     expect(added).toBeLessThan(asked);
     expect(handler.indexOf('.finally(')).toBeLessThan(released);
     expect(released).toBeGreaterThan(asked);
+  });
+});
+
+describe('the site access card tells a decline from a dismissal', () => {
+  const start = source.indexOf('const access = await new Promise<BrowserSiteAccess>');
+  const card = source.slice(start, source.indexOf('releaseBrowserTurnControls(streamId);', start));
+
+  it('reports only the Decline button as declined', () => {
+    const declined = card.slice(card.indexOf("if (choice === 'decline') {"));
+    expect(declined.slice(0, declined.indexOf('return;'))).toContain("status: 'declined'");
+    const dismissal = card.slice(
+      card.indexOf('const dismiss = (): void =>'),
+      card.indexOf('pendingSiteGrants.add(dismiss);'),
+    );
+    expect(dismissal).toContain("status: 'dismissed'");
+    expect(dismissal).not.toContain("'declined'");
+  });
+
+  it('keeps a refusal by Chrome apart from a refusal by the user', () => {
+    expect(card).toContain('chromeRefusedAccess(origin, host)');
+    expect(card).not.toContain("status: 'declined', origin, reason: t('spBrowserAccessRefused'");
+  });
+});
+
+describe('the caller site access reply', () => {
+  const start = source.indexOf("message.type === 'REQUEST_CALLER_SITE_ACCESS'");
+  const handler = source.slice(start, source.indexOf("'CHAT_TOOL_HANDOFF'", start));
+
+  it('answers every request that belongs to this panel with a status and a reason', () => {
+    expect(handler).not.toMatch(/sendResponse\((?:true|false)\)/);
+    expect(handler).toContain("request['scope'] === 'read'");
+  });
+});
+
+describe('the worker gate before a caller action', () => {
+  const background = readFileSync(
+    join(dirname(fileURLToPath(import.meta.url)), '../src/background.ts'),
+    'utf8',
+  );
+  const gate = background.slice(
+    background.indexOf('async function assertOwnedCallerBrowserAction('),
+    background.indexOf('async function resumeOwnedManagedRun('),
+  );
+
+  it('lets a read reach the access prompt on a page admitted without a document identity', () => {
+    expect(gate).toContain("scope === 'act' && !browserContext.documentId");
+  });
+
+  it('holds a read to the read bar and every other call to the browser-control bar', () => {
+    expect(gate).toContain('authorizeBrowserReadTab(browserContext.tabId)');
+    expect(gate).toContain('authorizeBrowserToolTab(browserContext.tabId)');
+    expect(background).toContain('callerCallScope(call)');
+    const callerGate = readFileSync(
+      join(dirname(fileURLToPath(import.meta.url)), '../src/features/cloud-bridge/callerGate.ts'),
+      'utf8',
+    );
+    expect(callerGate).toContain("call?.function.name === CHAT_READ_PAGE_TOOL ? 'read' : 'act'");
+  });
+
+  it('reports a refusal in its own words instead of a recovery failure', () => {
+    expect(background).toContain('throw callerGateFailure(error)');
+  });
+});
+
+describe('a turn that is waiting for the user', () => {
+  const cancellation = source.slice(
+    source.indexOf('async function requestStreamCancellation('),
+    source.indexOf('function stopManagedChatKeepalive('),
+  );
+  const access = source.slice(
+    source.indexOf('async function requestBrowserSiteAccess('),
+    source.indexOf('function pageChipLabel(') > 0
+      ? source.indexOf('async function requestBrowserSiteAccess(') + 20000
+      : undefined,
+  );
+
+  it('is not ended by the inactivity watchdog while its site card is open', () => {
+    expect(access).toContain('const holdsWatchdogMark = localToolHandoffs.has(streamId);');
+    expect(access).toContain('localToolHandoffs.add(streamId);');
+    expect(access.indexOf('localToolHandoffs.add(streamId);')).toBeLessThan(
+      access.indexOf('const access = await new Promise<BrowserSiteAccess>'),
+    );
+    expect(access).toContain('localToolHandoffs.delete(streamId);');
+  });
+
+  it('treats stopping a turn the worker never saw as done, not as a failure with an internal sentence', () => {
+    expect(cancellation).toContain('const neverSent = pendingManagedAdmissions.has(streamId);');
+    expect(cancellation).toContain('neverSent &&');
+    expect(cancellation).toContain('response?.error === NO_ACTIVE_STREAM');
+    expect(source).toContain("const NO_ACTIVE_STREAM = 'No active stream for id';");
   });
 });

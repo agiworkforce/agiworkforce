@@ -1,9 +1,11 @@
 import { t } from '../../i18n';
+import { blockRefusal } from '../site-policy/blockMatch';
 import { el } from '../side-panel/dom';
 import {
   blockSite,
-  blockedSiteOrigin,
+  blockedSiteHost,
   readUserSiteBlocklist,
+  resetUserSiteBlocklist,
   unblockSite,
 } from '../site-policy/userBlocklist';
 
@@ -11,12 +13,16 @@ export interface BlockedSitesStore {
   read(): Promise<string[]>;
   block(origin: string): Promise<string[]>;
   unblock(origin: string): Promise<string[]>;
+  /** Rewrites the list as a clean empty one; the way out of a damaged value. */
+  reset(): Promise<string[]>;
 }
 
 const CHROME_BLOCKED_SITES: BlockedSitesStore = {
-  read: () => readUserSiteBlocklist(),
+  // Read strictly: a damaged value is an error here, not an empty list, so it can be reset.
+  read: () => readUserSiteBlocklist(undefined, { failClosed: true }),
   block: (origin) => blockSite(origin),
   unblock: (origin) => unblockSite(origin),
+  reset: () => resetUserSiteBlocklist(),
 };
 
 export interface BlockedSitesSection {
@@ -27,6 +33,9 @@ export interface BlockedSitesSection {
   loaded: Promise<void>;
   refresh(): Promise<void>;
 }
+
+/** How long the reset question stays open before a press counts as a first press again. */
+export const RESET_CONFIRMATION_MS = 8000;
 
 export function createBlockedSitesSection(
   store: BlockedSitesStore = CHROME_BLOCKED_SITES,
@@ -69,6 +78,48 @@ export function createBlockedSitesSection(
     'aria-labelledby': 'opt-blocked-sites-label',
   });
   text.appendChild(list);
+  const reset = el(
+    'button',
+    { type: 'button', class: 'opt-btn-secondary', id: 'opt-blocked-sites-reset' },
+    t('optBlockedSitesReset'),
+  );
+  let resetArmed = false;
+  let resetTimer: ReturnType<typeof setTimeout> | undefined;
+  const disarmReset = (): void => {
+    resetArmed = false;
+    if (resetTimer !== undefined) clearTimeout(resetTimer);
+    resetTimer = undefined;
+    reset.textContent = t('optBlockedSitesReset');
+  };
+  reset.addEventListener('click', () => {
+    // Two presses, the first naming what is lost: the whole list goes, including any entry that
+    // cannot be read. The question expires, so a press long after it is a first press again.
+    if (!resetArmed) {
+      resetArmed = true;
+      status.textContent = t('optBlockedSitesResetConfirm');
+      reset.textContent = t('optBlockedSitesResetNow');
+      resetTimer = setTimeout(() => {
+        disarmReset();
+        status.textContent = '';
+      }, RESET_CONFIRMATION_MS);
+      return;
+    }
+    disarmReset();
+    reset.disabled = true;
+    void store
+      .reset()
+      .then((next) => {
+        render(next);
+        status.textContent = t('optBlockedSitesResetDone');
+      })
+      .catch(() => {
+        status.textContent = t('optSaveFailed');
+      })
+      .finally(() => {
+        reset.disabled = false;
+      });
+  });
+  text.appendChild(reset);
 
   const render = (origins: readonly string[]): void => {
     list.textContent = '';
@@ -108,9 +159,15 @@ export function createBlockedSitesSection(
 
   form.addEventListener('submit', (event) => {
     event.preventDefault();
-    const origin = blockedSiteOrigin(input.value);
+    const origin = blockedSiteHost(input.value);
     if (!origin) {
       status.textContent = t('optBlockedSitesInvalid');
+      return;
+    }
+    // A whole public suffix ("com", "co.uk") would block every site under it: refused with the reason.
+    const refusal = blockRefusal(origin);
+    if (refusal) {
+      status.textContent = refusal;
       return;
     }
     add.disabled = true;
@@ -130,6 +187,15 @@ export function createBlockedSitesSection(
   });
 
   element.appendChild(text);
-  const refresh = (): Promise<void> => store.read().then(render);
+  const refresh = (): Promise<void> =>
+    store
+      .read()
+      .then(render)
+      .catch(() => {
+        // A list that cannot be read is not shown as empty: it is said to be unreadable, and the reset
+        // below is the way out.
+        list.textContent = '';
+        status.textContent = t('optBlockedSitesUnreadable');
+      });
   return { element, input, list, status, loaded: refresh(), refresh };
 }

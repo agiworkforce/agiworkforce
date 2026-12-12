@@ -1,6 +1,16 @@
 import { webDomainAllowed, type WebDomainRules } from '@agiworkforce/cloud-contracts';
 import { authorizeBrowserToolCapability, authorizeBrowserToolTab } from './tabAuthority';
 import { awaitCdpOperation, throwIfCdpCancelled } from '../computer-use/debuggerSession';
+import { evaluateSiteAccess } from '../site-policy/store';
+import { isUserBlockedSite } from '../site-policy/userBlocklist';
+import {
+  isDangerousDownloadItem,
+  isDangerousDownloadUrl,
+  notifyDownloadOutcome,
+  notifyDownloadStopped,
+  type DownloadAnswer,
+  type DownloadQuestion,
+} from './downloadKind';
 
 export const DOWNLOAD_LEDGER_STORAGE_KEY = 'agi_session_downloads';
 export const DOWNLOAD_LEDGER_LIMIT = 50;
@@ -121,12 +131,14 @@ async function refreshDownload(
     const [item] = await chrome.downloads.search({ id });
     await assertCurrent?.();
     if (!item || item.id !== id || item.url !== existing.url) return null;
+    // The ledger entry is read again after the search: a note written while it ran stays.
+    const current = ledger.get(id) ?? existing;
     const record: DownloadRecord = {
-      ...existing,
-      filename: item.filename || existing.filename,
-      state: stateFromDelta(item.state) ?? existing.state,
-      bytesReceived: item.bytesReceived ?? existing.bytesReceived,
-      totalBytes: item.totalBytes ?? existing.totalBytes,
+      ...current,
+      filename: item.filename || current.filename,
+      state: stateFromDelta(item.state) ?? current.state,
+      bytesReceived: item.bytesReceived ?? current.bytesReceived,
+      totalBytes: item.totalBytes ?? current.totalBytes,
       ...(item.error ? { error: item.error } : {}),
     };
     put(record);
@@ -260,6 +272,8 @@ export async function resolveDownloadUrl(rawUrl: string, tabUrl: string): Promis
 }
 
 export interface DownloadStartOptions {
+  /** The question to put to the person when the file turns out to be a program or a script. */
+  readonly ask?: (question: DownloadQuestion, signal?: AbortSignal) => Promise<DownloadAnswer>;
   readonly signal?: AbortSignal;
   readonly assertCurrent?: () => void | Promise<void>;
 }
@@ -305,7 +319,9 @@ export async function startBrowserToolDownload(
     await assertCurrent();
     const startedAt = Date.now();
     const id = await chrome.downloads.download({ url, conflictAction: 'uniquify' });
-    if (siteRules) guardFinalDownloadUrl(id, siteRules);
+    // Whatever the first address was, the file comes from where the redirects end: that address is
+    // held to the person's block list, the organisation's policy and the workspace's rules.
+    guardFinalDownloadUrl(id, siteRules, url, options.ask, options.signal);
     try {
       await assertCurrent();
     } catch (error) {
@@ -334,40 +350,145 @@ export async function startBrowserToolDownload(
 }
 
 /**
- * A download can redirect to another site before a byte is saved. Chrome
- * reports the final address on the item; one the workspace blocks is cancelled
- * and its partial file removed, so nothing from that site stays on disk.
+ * A download can redirect to another site before a byte is saved. Chrome reports the final address, the
+ * file name it chose and the media type on the item. A site the workspace or the person blocks ends a
+ * download that is still coming in (cancelled; a file that had already finished is never deleted, it is
+ * left where it is and the receipt says so). A file that turns out to be a program or a script (by the
+ * final address, the name Chrome saved it under or its media type) when the address that was asked for
+ * did not look like one is paused and put to the person on one card that names the file and the site
+ * (`ask`); yes resumes it, an explicit no cancels it, and anything else leaves it paused. Nothing is
+ * deleted, and the receipt and a notice say what became of it.
  */
-export function guardFinalDownloadUrl(id: number, rules: WebDomainRules): void {
+export function guardFinalDownloadUrl(
+  id: number,
+  rules?: WebDomainRules,
+  requestedUrl?: string,
+  ask?: (question: DownloadQuestion, signal?: AbortSignal) => Promise<DownloadAnswer>,
+  signal?: AbortSignal,
+): void {
+  if (!chrome.downloads?.onChanged?.addListener || !chrome.downloads.search) return;
   let settled = false;
-  const refuse = async () => {
+  let held = false;
+  const latest: { filename?: string; finalUrl?: string; mime?: string } = {};
+  // The address that was asked for looked like a program: the person was asked about exactly that.
+  const askedAboutCode = requestedUrl !== undefined && isDangerousDownloadUrl(requestedUrl);
+  const note = (error: string, state?: DownloadRecord['state']): void => {
+    // Read again at the moment of writing: a refresh that was in flight must not put back an older copy.
+    const known = ledger.get(id);
+    if (known) put({ ...known, ...(state ? { state } : {}), error });
+  };
+  const refuse = async (reason: string) => {
     settled = true;
     chrome.downloads.onChanged.removeListener(onChanged);
-    await chrome.downloads.cancel(id).catch(() => undefined);
-    await chrome.downloads.removeFile(id).catch(() => undefined);
-    await chrome.downloads.erase({ id }).catch(() => undefined);
-  };
-  const judge = (finalUrl: string | undefined, done: boolean) => {
-    if (settled) return;
-    if (finalUrl && !webDomainAllowed(rules, finalUrl)) {
-      void refuse();
+    // A completed download is never removed: cancelling does nothing to it and deleting it would be
+    // permanent. It stays, and the receipt and the notice say where it came from.
+    const [item] = await chrome.downloads.search({ id }).catch(() => []);
+    if (item?.state === 'complete') {
+      note(
+        `${reason} It had already finished downloading, so it was left in place and not opened.`,
+      );
+      if (latest.finalUrl) notifyDownloadOutcome('kept', '', new URL(latest.finalUrl).hostname);
       return;
     }
-    if (done) {
+    await chrome.downloads.cancel(id).catch(() => undefined);
+    // The entry stays, and the ledger says why, so the receipt tells the model and the person the
+    // truth ("stopped: the file came from a site you blocked") and not "still downloading".
+    note(reason, 'interrupted');
+    // The person is told as well: a download that stops without a word is a download nobody can explain.
+    if (latest.finalUrl) notifyDownloadStopped(latest.finalUrl);
+  };
+  // Where the redirects end decides, but only a block ends a download the task started: a CDN or a
+  // signed-storage address is not on any list and is where the file lives. The person's block list,
+  // the workspace's rules and an explicit organisation denial stop it; "not on the allowlist" does not.
+  const refusal = async (finalUrl: string): Promise<string | null> => {
+    if (rules && !webDomainAllowed(rules, finalUrl))
+      return 'The file came from a site your workspace does not allow.';
+    if (await isUserBlockedSite(finalUrl)) return 'The file came from a site you blocked.';
+    const evaluation = await evaluateSiteAccess(finalUrl, 'download');
+    if (!evaluation.allowed && evaluation.reason !== 'not-allowlisted')
+      return 'The file came from a site your organization does not allow downloads from.';
+    return null;
+  };
+  const hold = async () => {
+    held = true;
+    // A file that had already finished cannot be paused: the notice and the receipt then say it is
+    // there, unopened, and not that it was paused.
+    const paused = await Promise.resolve()
+      .then(() => chrome.downloads.pause(id))
+      .then(
+        () => true,
+        () => false,
+      );
+    const name =
+      latest.filename?.split(/[/\\]/u).pop() ||
+      (latest.finalUrl ? new URL(latest.finalUrl).pathname.split('/').pop() : '') ||
+      'a file';
+    const host = latest.finalUrl ? new URL(latest.finalUrl).hostname : '';
+    if (!paused) {
+      note(
+        `The file is a program or a script (${name}) and has finished downloading. It was not opened: ask the person before it is.`,
+      );
+      notifyDownloadOutcome('found', name, host);
+      return;
+    }
+    note(`Paused: the file is a program or a script (${name}). The person is being asked.`);
+    const answer = await (
+      ask?.({ name, host, code: true }, signal) ?? Promise.resolve<DownloadAnswer>('unanswered')
+    ).catch((): DownloadAnswer => 'unanswered');
+    if (answer === 'allow') {
+      await Promise.resolve()
+        .then(() => chrome.downloads.resume(id))
+        .catch(() => undefined);
+      note('The person allowed this program or script; the download was resumed.');
+    } else if (answer === 'decline') {
       settled = true;
       chrome.downloads.onChanged.removeListener(onChanged);
+      await chrome.downloads.cancel(id).catch(() => undefined);
+      note(
+        'The person said no to this program or script; the download was cancelled.',
+        'interrupted',
+      );
+      notifyDownloadOutcome('declined', name, host);
+    } else {
+      note(
+        `Paused: the file is a program or a script (${name}) and nobody answered. It stays paused.`,
+      );
+      notifyDownloadOutcome('unanswered', name, host);
     }
+  };
+  const judge = (done: boolean) => {
+    if (settled) return;
+    const finish = () => {
+      if (done && !settled) {
+        settled = true;
+        chrome.downloads.onChanged.removeListener(onChanged);
+      }
+    };
+    if (!held && !askedAboutCode && isDangerousDownloadItem(latest)) void hold();
+    if (latest.finalUrl) {
+      void refusal(latest.finalUrl)
+        .catch(() => 'The final address of the file could not be checked.')
+        .then((reason) => {
+          if (reason && !settled) void refuse(reason);
+          else finish();
+        });
+      return;
+    }
+    finish();
   };
   const onChanged = (delta: chrome.downloads.DownloadDelta) => {
     if (delta.id !== id) return;
-    judge(
-      delta.finalUrl?.current,
-      delta.state?.current !== undefined && delta.state.current !== 'in_progress',
-    );
+    if (delta.finalUrl?.current) latest.finalUrl = delta.finalUrl.current;
+    if (delta.filename?.current) latest.filename = delta.filename.current;
+    if (delta.mime?.current) latest.mime = delta.mime.current;
+    judge(delta.state?.current !== undefined && delta.state.current !== 'in_progress');
   };
   chrome.downloads.onChanged.addListener(onChanged);
   void chrome.downloads.search({ id }).then(([item]) => {
-    judge(item?.finalUrl, item?.state !== undefined && item.state !== 'in_progress');
+    if (item?.finalUrl) latest.finalUrl = item.finalUrl;
+    if (item?.filename) latest.filename = item.filename;
+    if (item?.mime) latest.mime = item.mime;
+    judge(item?.state !== undefined && item.state !== 'in_progress');
   });
 }
 
@@ -423,9 +544,12 @@ export async function revealDownload(id: number): Promise<void> {
 
 export function formatDownloadRecord(record: DownloadRecord): string {
   const name = record.filename.split(/[\\/]/).pop() || record.url;
-  if (record.state === 'complete') return `Downloaded ${name} (${record.totalBytes} bytes).`;
+  // A note the extension wrote (a program waiting for the person, a block, a no) is part of every state:
+  // a paused file is not "still in progress" and a kept one is not simply "downloaded".
+  const note = record.error ? ` ${record.error}` : '';
+  if (record.state === 'complete') return `Downloaded ${name} (${record.totalBytes} bytes).${note}`;
   if (record.state === 'interrupted') {
     return `Download of ${name} was interrupted${record.error ? `: ${record.error}` : ''}.`;
   }
-  return `Started downloading ${name}. It is still in progress.`;
+  return `Started downloading ${name}.${note || ' It is still in progress.'}`;
 }

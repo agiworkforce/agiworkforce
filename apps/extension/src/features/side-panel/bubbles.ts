@@ -60,6 +60,13 @@ import {
   stopSpeaking,
 } from '../read-aloud';
 import { t, tPlural } from '../../i18n';
+import {
+  finishedSummary,
+  groupRepeatedSteps,
+  searchQuery,
+  stepDurationMs,
+  type ActivityItem,
+} from './activityGrouping';
 import { renderMarkdownInto } from './markdown';
 import { el, formatTime } from './dom';
 import {
@@ -83,7 +90,8 @@ import { buildConnectorInputForm, type ConnectorInputBinding } from './connector
 import { buildAgiWorkPlanReview, type AgiWorkPlanReviewBinding } from './agiWorkPlanReview';
 import { buildImageViewerButton } from './mediaViewer';
 import { USER_TAKEOVER_MAX_MINUTES } from '../computer-use/runOwnership';
-import { startApprovalArming } from './approvalArming';
+import { armGrantButtons } from './approvalArming';
+import { isBlockedSiteRefusal } from './blockedRefusal';
 
 type ChatMessage = SidePanelChatMessage;
 export type ManagedApprovalDecision = 'approved' | 'rejected';
@@ -316,11 +324,26 @@ function buildErrorFooter(
   quotaRecovery?: QuotaRecoveryControl,
 ): HTMLElement | null {
   if (!msg.error || !msg.errorText) return null;
+  // Whatever raised it, an error that says the site is blocked offers the setting, not Retry.
+  const action = isBlockedSiteRefusal(msg.errorText) ? 'open-settings' : msg.errorAction;
 
   const footer = el('div', { class: 'sp-bubble-error-footer', role: 'alert' });
   footer.appendChild(el('div', { class: 'sp-bubble-error-text' }, msg.errorText));
 
-  if (onRetry) footer.appendChild(buildRetryButton(msg, onRetry));
+  // Trying again cannot work until the site is unblocked: the way on is the setting, not Retry.
+  if (onRetry && action !== 'open-settings') footer.appendChild(buildRetryButton(msg, onRetry));
+  if (action === 'open-settings') {
+    const settingsBtn = el(
+      'button',
+      { class: 'sp-bubble-retry-btn', type: 'button' },
+      t('spBubbleOpenSettings'),
+    ) as HTMLButtonElement;
+    settingsBtn.addEventListener('click', (event) => {
+      event.stopPropagation();
+      void chrome.runtime.openOptionsPage?.();
+    });
+    footer.appendChild(settingsBtn);
+  }
   if (msg.errorAction === 'switch-model' && onSwitchModel) {
     const switchBtn = el(
       'button',
@@ -853,6 +876,47 @@ function activityEntrySummary(entry: AgentActivityEntry): string {
   return entry.message;
 }
 
+/** A finished search names what it searched, and a running one says so, instead of a bare title. */
+function stepRowSummary(entry: AgentActivityEntry): string {
+  const summary = activityEntrySummary(entry);
+  const query = searchQuery(entry);
+  if (!query) return summary;
+  const status = activityEntryStatus(entry);
+  return `${status === 'completed' ? finishedSummary(summary) : summary}: ${query}`;
+}
+
+function buildGroupedActivityStep(item: Extract<ActivityItem, { kind: 'group' }>): HTMLElement {
+  const count = item.search
+    ? tPlural('spActivitySearches', item.count)
+    : tPlural('spActivitySteps', item.count);
+  const label = `${finishedSummary(item.summary)} · ${count}`;
+  const step = document.createElement(item.queries.length > 0 ? 'details' : 'div');
+  step.className = 'sp-agent-step sp-agent-step--completed';
+  const row = document.createElement(item.queries.length > 0 ? 'summary' : 'div');
+  if (item.queries.length === 0) row.className = 'sp-agent-step__row';
+  const first = item.entries[0];
+  row.appendChild(
+    renderIcon(
+      first?.kind === 'tool' ? toolIcon(first.name) : CircleCheck,
+      14,
+      'sp-agent-step__icon',
+    ),
+  );
+  row.appendChild(el('span', { class: 'sp-agent-step__summary' }, label));
+  if (item.queries.length > 0) row.appendChild(renderIcon(ChevronRight, 11));
+  step.appendChild(row);
+  if (item.queries.length > 0) {
+    step.appendChild(
+      el(
+        'div',
+        { class: 'sp-agent-step__detail' },
+        item.queries.map((query) => `• ${query}`).join('\n'),
+      ),
+    );
+  }
+  return step;
+}
+
 function formattedJson(value: unknown): string {
   if (value === undefined) return '';
   try {
@@ -1110,9 +1174,11 @@ function buildAgentActivityStep(
               ? Globe
               : entry.kind === 'artifact'
                 ? FileText
-                : Clock;
+                : entry.kind === 'progress' && status === 'completed'
+                  ? CircleCheck
+                  : Clock;
   row.appendChild(renderIcon(icon, 14, 'sp-agent-step__icon'));
-  row.appendChild(el('span', { class: 'sp-agent-step__summary' }, activityEntrySummary(entry)));
+  row.appendChild(el('span', { class: 'sp-agent-step__summary' }, stepRowSummary(entry)));
   if (status === 'cancelled' || status === 'failed') {
     row.appendChild(
       el(
@@ -1124,10 +1190,12 @@ function buildAgentActivityStep(
       ),
     );
   }
-  if (entry.kind === 'tool' && entry.elapsedMs !== undefined) {
-    row.appendChild(
-      el('span', { class: 'sp-agent-step__elapsed' }, formatElapsed(entry.elapsedMs)),
-    );
+  const durationMs =
+    status === 'completed' || (entry.kind === 'tool' && entry.elapsedMs !== undefined)
+      ? stepDurationMs(entry)
+      : undefined;
+  if (durationMs !== undefined) {
+    row.appendChild(el('span', { class: 'sp-agent-step__elapsed' }, formatElapsed(durationMs)));
   }
   if (hasDetails) row.appendChild(renderIcon(ChevronRight, 11));
   step.appendChild(row);
@@ -1149,7 +1217,23 @@ function buildAgentActivityStep(
   return step;
 }
 
-function activityStatusLabel(activity: AgentActivityState, elapsedLabel: string): string {
+/**
+ * A run whose last step went through is an answer, not a failure: steps that failed on the way (a retry,
+ * a page that took a second try) are counted in the line, and "Finished with errors" is kept for a run
+ * that ended on a failed step.
+ */
+export function partialRunEndedWell(activity: AgentActivityState): boolean {
+  const tools = activity.entries.filter(
+    (entry): entry is AgentActivityToolEntry => entry.kind === 'tool',
+  );
+  return (
+    activity.status === 'partial' &&
+    tools.some((entry) => entry.status === 'failed') &&
+    tools[tools.length - 1]?.status !== 'failed'
+  );
+}
+
+export function activityStatusLabel(activity: AgentActivityState, elapsedLabel: string): string {
   const tools = activity.entries.filter(
     (entry): entry is AgentActivityToolEntry => entry.kind === 'tool',
   );
@@ -1170,6 +1254,15 @@ function activityStatusLabel(activity: AgentActivityState, elapsedLabel: string)
     case 'completed':
       return t('spActivityWorkedFor', [elapsedLabel]);
     case 'partial': {
+      if (partialRunEndedWell(activity))
+        return (
+          t('spActivityWorkedFor', [elapsedLabel]) +
+          ' · ' +
+          tPlural(
+            'spBrowserFailedAttempts',
+            tools.filter((entry) => entry.status === 'failed').length,
+          )
+        );
       const failedBrowserSteps = tools.filter(
         (entry) => entry.category === 'computer-use' && entry.status === 'failed',
       ).length;
@@ -1192,6 +1285,7 @@ function activityStatusLabel(activity: AgentActivityState, elapsedLabel: string)
 
 function activityStatusIcon(activity: AgentActivityState, needsUser: boolean): string {
   if (activity.status === 'failed' || activity.status === 'cancelled') return CircleX;
+  if (partialRunEndedWell(activity)) return CircleCheck;
   if (activity.status === 'partial') return CircleAlert;
   if (activity.status === 'completed') return CircleCheck;
   if (activity.status === 'awaiting-device') return Monitor;
@@ -1218,6 +1312,7 @@ function buildAgentActivityEl(
   options: BubbleInteractionOptions,
   browserActivity?: AgentActivityState,
   messageStartedAtMs?: number,
+  messageDurationMs?: number,
 ): HTMLElement {
   const settledActivity =
     storedActivity.status === 'completed' ||
@@ -1254,6 +1349,10 @@ function buildAgentActivityEl(
         ['failed', 'cancelled', 'partial'].includes(browserActivity.status)
           ? { status: 'partial' }
           : {}),
+        // The person has the page: the run is paused, and its clock stops with it.
+        ...(primary.status === 'running' && browserActivity.status === 'paused'
+          ? { status: 'paused' }
+          : {}),
         entries: [...primary.entries, ...browserActivity.entries].sort(
           (a, b) =>
             ('startedAtMs' in a ? a.startedAtMs : a.emittedAtMs) -
@@ -1263,11 +1362,17 @@ function buildAgentActivityEl(
     : primary;
   const details = el('details', { class: 'sp-agent-activity', 'data-status': activity.status });
   const summary = document.createElement('summary');
-  const elapsed = Math.max(
-    0,
-    (activity.completedAtMs ??
-      (activity.status === 'running' ? Date.now() : activity.updatedAtMs)) - activity.startedAtMs,
-  );
+  // A finished message states one duration, the same one its footer states and a restored chat
+  // keeps; the entries' own clocks are only for a run that is still going.
+  const elapsed =
+    activity.status === 'completed' && messageDurationMs !== undefined
+      ? messageDurationMs
+      : Math.max(
+          0,
+          (activity.completedAtMs ??
+            (activity.status === 'running' ? Date.now() : activity.updatedAtMs)) -
+            activity.startedAtMs,
+        );
   const needsUser =
     activity.status === 'awaiting-approval' ||
     activity.entries.some(
@@ -1291,7 +1396,12 @@ function buildAgentActivityEl(
   details.appendChild(summary);
 
   const timeline = el('div', { class: 'sp-agent-activity__timeline' });
-  for (const entry of activity.entries) {
+  for (const item of groupRepeatedSteps(activity.entries)) {
+    if (item.kind === 'group') {
+      timeline.appendChild(buildGroupedActivityStep(item));
+      continue;
+    }
+    const entry = item.entry;
     timeline.appendChild(
       buildAgentActivityStep(
         entry,
@@ -1343,6 +1453,7 @@ export function buildBubbleWithTools(
         { ...activityOptions, onResolveApproval: undefined },
         undefined,
         messageStartedAtMs,
+        msg.streaming ? undefined : msg.durationMs,
       ),
     );
   if (msg.agentActivity)
@@ -1352,6 +1463,7 @@ export function buildBubbleWithTools(
         activityOptions,
         msg.browserActivity,
         messageStartedAtMs,
+        msg.streaming ? undefined : msg.durationMs,
       ),
     );
   if (msg.role === 'assistant' && options.browserControls)
@@ -1403,8 +1515,14 @@ export type SiteGrantChoice = 'once' | 'always' | 'decline';
 export function buildSiteGrantCard(options: {
   host: string;
   scope: SiteGrantScope;
+  /** Offer "Allow for this task". Off where a one-time grant would not let the task run. */
+  allowOnce?: boolean;
+  /** Offer "Always allow on this site", which approves the site and keeps the answer. */
+  allowAlways?: boolean;
   onDecide: (choice: SiteGrantChoice) => void;
 }): HTMLElement {
+  const allowOnce = options.allowOnce !== false;
+  const allowAlways = options.allowAlways ?? options.scope === 'act';
   const titleId = `sp-browser-grant-${crypto.randomUUID()}`;
   const card = document.createElement('div');
   card.className = 'sp-agent-approval sp-browser-grant';
@@ -1414,7 +1532,10 @@ export function buildSiteGrantCard(options: {
   const title = document.createElement('div');
   title.className = 'sp-agent-approval__summary';
   title.id = titleId;
-  title.textContent = t('spBrowserAccessTitle', [options.host]);
+  title.textContent =
+    options.scope === 'act'
+      ? t('spBrowserAccessTitle', [options.host])
+      : t('spBrowserReadTitle', [options.host]);
   const body = document.createElement('div');
   body.className = 'sp-browser-grant__body';
   body.textContent =
@@ -1422,25 +1543,31 @@ export function buildSiteGrantCard(options: {
   const actions = document.createElement('div');
   actions.className = 'sp-agent-approval__actions';
   const choices: Array<[SiteGrantChoice, string, boolean]> = [
-    ['once', t('spBrowserAccessOnce'), true],
-    ...(options.scope === 'act'
-      ? [['always', t('spBrowserAccessAlways'), false] as [SiteGrantChoice, string, boolean]]
+    ...(allowOnce
+      ? [['once', t('spBrowserAccessOnce'), true] as [SiteGrantChoice, string, boolean]]
+      : []),
+    ...(allowAlways
+      ? [['always', t('spBrowserAccessAlways'), !allowOnce] as [SiteGrantChoice, string, boolean]]
       : []),
     ['decline', t('spBrowserAccessDecline'), false],
   ];
-  const armed = startApprovalArming();
+  let decided = false;
+  const grantButtons: HTMLButtonElement[] = [];
   for (const [choice, label, primary] of choices) {
     const button = document.createElement('button');
     button.type = 'button';
     button.className = `sp-agent-approval__button${primary ? ' sp-agent-approval__button--approve' : ''}`;
     button.textContent = label;
+    if (choice !== 'decline') grantButtons.push(button);
     button.addEventListener('click', () => {
       if (choice !== 'decline' && !armed()) return;
+      decided = true;
       for (const peer of actions.querySelectorAll('button')) peer.disabled = true;
       options.onDecide(choice);
     });
     actions.appendChild(button);
   }
+  const armed = armGrantButtons(grantButtons, () => decided);
   card.append(title, body, actions);
   return card;
 }
@@ -1472,19 +1599,23 @@ export function buildHistorySearchCard(options: {
     [true, t('spHistorySearchAllow')],
     [false, t('spBrowserAccessDecline')],
   ];
-  const armed = startApprovalArming();
+  let decided = false;
+  const grantButtons: HTMLButtonElement[] = [];
   for (const [allow, label] of choices) {
     const button = document.createElement('button');
     button.type = 'button';
     button.className = `sp-agent-approval__button${allow ? ' sp-agent-approval__button--approve' : ''}`;
     button.textContent = label;
+    if (allow) grantButtons.push(button);
     button.addEventListener('click', () => {
       if (allow && !armed()) return;
+      decided = true;
       for (const peer of actions.querySelectorAll('button')) peer.disabled = true;
       options.onDecide(allow);
     });
     actions.appendChild(button);
   }
+  const armed = armGrantButtons(grantButtons, () => decided);
   card.append(title, scope, body, actions);
   return card;
 }
@@ -1512,19 +1643,23 @@ export function buildBrowserTaskStartCard(options: {
     [true, t('spBrowserTaskStartAction')],
     [false, t('spBrowserAccessDecline')],
   ];
-  const armed = startApprovalArming();
+  let decided = false;
+  const grantButtons: HTMLButtonElement[] = [];
   for (const [start, label] of choices) {
     const button = document.createElement('button');
     button.type = 'button';
     button.className = `sp-agent-approval__button${start ? ' sp-agent-approval__button--approve' : ''}`;
     button.textContent = label;
+    if (start) grantButtons.push(button);
     button.addEventListener('click', () => {
       if (start && !armed()) return;
+      decided = true;
       for (const peer of actions.querySelectorAll('button')) peer.disabled = true;
       options.onDecide(start);
     });
     actions.appendChild(button);
   }
+  const armed = armGrantButtons(grantButtons, () => decided);
   card.append(title, goal, actions);
   return card;
 }
@@ -1533,7 +1668,7 @@ export interface BrowserTurnControls {
   element: HTMLElement;
   cards: HTMLElement;
   setRunning(running: boolean): void;
-  setPaused(reason: string | null): void;
+  setPaused(reason: string | null, continueSite?: string): void;
   setScreenshot(dataUrl: string, toolCallId?: string): void;
   screenshotForStep(toolCallId: string): HTMLElement | null;
   screenshotGallery: HTMLElement;
@@ -1596,8 +1731,14 @@ export function buildBrowserTurnControls(handlers: {
   bar.append(notice, toggle);
   element.append(bar, error, cards, shot);
   let paused = false;
+  // Set while the task waits because the tab moved to another site: one line, one button.
+  let continueSite: string | undefined;
   const render = (): void => {
-    toggle.textContent = paused ? t('spBrowserHandBack') : t('spBrowserTakeOver');
+    toggle.textContent = paused
+      ? continueSite
+        ? t('spBrowserContinueOnSite', [continueSite])
+        : t('spBrowserHandBack')
+      : t('spBrowserTakeOver');
     toggle.title = paused
       ? t('spBrowserHandBackTitle')
       : t('spBrowserTakeOverTitle', [USER_TAKEOVER_MAX_MINUTES]);
@@ -1622,13 +1763,16 @@ export function buildBrowserTurnControls(handlers: {
       bar.hidden = !running;
       if (!running) {
         paused = false;
+        continueSite = undefined;
         notice.textContent = '';
         render();
       }
     },
-    setPaused(reason) {
+    setPaused(reason, site) {
       paused = reason !== null;
-      notice.textContent = reason === null ? '' : t('spBrowserPausedNotice', [reason]);
+      continueSite = paused ? site : undefined;
+      notice.textContent =
+        reason === null ? '' : continueSite ? reason : t('spBrowserPausedNotice', [reason]);
       render();
       if (paused) toggle.focus();
     },

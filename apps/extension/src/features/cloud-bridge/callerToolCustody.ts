@@ -1,5 +1,5 @@
 import { parseTaskTabScope, type TaskTabScope } from '../browser-tools/taskTabScope';
-import { CHAT_BROWSER_TASK_TOOL } from '../computer-use/chatBrowserTools';
+import { CHAT_BROWSER_TASK_TOOL, CHAT_READ_PAGE_TOOL } from '../computer-use/chatBrowserTools';
 import {
   parseFormObservationReference,
   type FormObservationReference,
@@ -213,6 +213,29 @@ function ownedTaskContext(
   if (!original?.documentId || !next.documentId || next.windowId !== original.windowId)
     return refuse('The completed browser task context does not belong to its original window.');
   return next;
+}
+
+/**
+ * The calls whose completion may move the task's page identity: a finished browser task, which
+ * lands where it ended, and a page read, which looks at the document that is open now.
+ */
+function mayMovePage(name: string | undefined): boolean {
+  return name === CHAT_BROWSER_TASK_TOOL || name === CHAT_READ_PAGE_TOOL;
+}
+
+/**
+ * A read may re-base the task only onto a tab the task owns: the one it began on or one in its
+ * saved tab scope. Any other tab, or another window, is not the task's page to adopt.
+ */
+function readMayAdopt(
+  binding: CallerToolCustodyBinding,
+  tabs: TaskTabScope | undefined,
+  next: CallerBrowserContext,
+): boolean {
+  return (
+    next.windowId === binding.browserContext?.windowId &&
+    (next.tabId === binding.browserContext.tabId || !!tabs?.some((tab) => tab.tabId === next.tabId))
+  );
 }
 
 function ownedTaskTabs(
@@ -435,8 +458,10 @@ function parseStore(value: unknown, quotaBytes: number): CustodyStore {
             return refuse('Saved individual browser action receipt is invalid.');
           let browserContext: CallerBrowserContext | undefined;
           if (rawAction['browserContext'] !== undefined) {
-            if (step.calls[index]?.function.name !== CHAT_BROWSER_TASK_TOOL)
-              return refuse('Only a completed browser task can promote a page context.');
+            if (!mayMovePage(step.calls[index]?.function.name))
+              return refuse(
+                'Only a completed browser task or a page read can move the page context.',
+              );
             browserContext = ownedTaskContext(
               entry.binding.browserContext,
               rawAction['browserContext'],
@@ -729,16 +754,41 @@ export function createChromeCallerToolCustody(
           let nextContext: CallerBrowserContext | undefined;
           if (browserContext !== undefined) {
             const call = step.calls.find((call) => call.id === parsed.data.tool_call_id);
-            if (call?.function.name !== CHAT_BROWSER_TASK_TOOL)
-              return refuse('Only a completed browser task can promote a page context.');
+            if (!mayMovePage(call?.function.name))
+              return refuse(
+                'Only a completed browser task or a page read can move the page context.',
+              );
             nextContext = ownedTaskContext(entry.binding.browserContext, browserContext);
+            if (
+              call?.function.name === CHAT_READ_PAGE_TOOL &&
+              !readMayAdopt(entry.binding, entry.taskTabs, nextContext)
+            )
+              return refuse('A page read can only move the task onto one of its own tabs.');
           }
           if (taskTabs !== undefined && !nextContext)
             return refuse('Task tabs have no native completion context.');
-          const nextTabs =
+          let nextTabs =
             taskTabs === undefined
               ? undefined
               : ownedTaskTabs(entry.binding, nextContext, taskTabs, entry.taskTabs);
+          // A read that lands on a new document updates that tab's entry in the task's tab scope.
+          if (
+            nextContext &&
+            nextTabs === undefined &&
+            entry.taskTabs &&
+            step.calls.find((call) => call.id === parsed.data.tool_call_id)?.function.name ===
+              CHAT_READ_PAGE_TOOL
+          )
+            nextTabs = ownedTaskTabs(
+              entry.binding,
+              nextContext,
+              entry.taskTabs.map((tab) =>
+                tab.tabId === nextContext!.tabId
+                  ? { ...tab, url: nextContext!.url, documentId: nextContext!.documentId! }
+                  : tab,
+              ),
+              entry.taskTabs,
+            );
           const checkedObservation =
             observation === undefined || observation === null
               ? observation

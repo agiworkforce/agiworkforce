@@ -74,7 +74,13 @@ function bridge(sendMessage = vi.fn(async () => undefined)) {
     }),
     TOOL_CALL_ID_MAX_LENGTH,
     CHAT_BROWSER_TASK_TOOL,
-    chrome: { runtime: { sendMessage } },
+    chrome: {
+      runtime: { sendMessage },
+      // The task's own tab is read by id; it is in the window the task began in.
+      tabs: {
+        get: vi.fn(async (id: number) => ({ id, windowId: 3, url: 'https://example.test/' })),
+      },
+    },
     normalizeManagedCloudOwner,
     sameManagedCloudOwner,
     isChatBrowserToolTier,
