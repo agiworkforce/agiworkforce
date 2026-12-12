@@ -78,6 +78,11 @@ import {
   clearAutofillProfile,
   saveAutofillProfile,
 } from './features/content/autofill/profile-storage';
+import { guardStartup } from './features/surface/errorScreen';
+
+/** True once this script has run to its end; an error before that shows the branded error screen. */
+let optionsScriptLoaded = false;
+guardStartup(() => optionsScriptLoaded);
 
 const DEV_BEARER_KEY = 'agi_dev_bearer_token';
 
@@ -2145,3 +2150,5 @@ function buildPage(): void {
 }
 
 buildPage();
+
+optionsScriptLoaded = true;
