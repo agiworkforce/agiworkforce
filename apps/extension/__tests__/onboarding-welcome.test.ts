@@ -283,139 +283,207 @@ describe('slim onboarding prompt', () => {
 });
 
 describe('welcome page', () => {
+  const TAB = { id: 9, windowId: 1, title: 'The dialog element', host: 'developer.mozilla.org' };
+
   function deps(overrides: Partial<WelcomeDependencies> = {}): WelcomeDependencies {
     return {
       isSignedIn: async () => false,
       accountEmail: async () => null,
       signIn: vi.fn(async () => undefined),
       isPinned: async () => false,
+      isSidePanelOpen: async () => false,
       isAcknowledged: async () => false,
+      hasTried: async () => false,
+      recentWebTab: async () => TAB,
+      summarizeTab: vi.fn(async () => undefined),
       openSidePanel: vi.fn(async () => undefined),
       openShortcut: async () => '',
       copyText: vi.fn(async () => undefined),
       acknowledge: vi.fn(),
+      markTried: vi.fn(),
+      watch: vi.fn(),
       ...overrides,
     };
   }
 
-  const stateOf = (page: { element: HTMLElement }, id: string) =>
-    page.element.querySelector<HTMLElement>(`#wl-step-${id}`)!.dataset['state'];
+  const tab = (page: { element: HTMLElement }, id: string) =>
+    page.element.querySelector<HTMLButtonElement>(`#wl-tab-${id}`)!;
+  const panel = (page: { element: HTMLElement }, id: string) =>
+    page.element.querySelector<HTMLElement>(`#wl-step-${id}`)!;
 
   beforeEach(() => chromeWith({}));
 
   it('lists every data handling disclosure the panel used to show', async () => {
     const page = buildWelcomePage(deps());
     await page.loaded;
-    document.body.appendChild(page.element);
     const labels = [...page.element.querySelectorAll('.wl-details summary')].map(
       (n) => n.textContent,
     );
     expect(labels).toEqual(DATA_HANDLING_DISCLOSURES.map((entry) => entry.label));
   });
 
-  it('orders the steps sign in, pin, then try, as one ordered list', async () => {
+  it('lays the steps out as a vertical tab list beside a stage, sign in, pin, then try', async () => {
     const page = buildWelcomePage(deps());
     await page.loaded;
-    const steps = [...page.element.querySelectorAll('ol.wl-steps > li')].map((li) => li.id);
-    expect(steps).toEqual(['wl-step-sign-in', 'wl-step-pin', 'wl-step-try']);
-    expect(page.element.querySelector('.wl-setup > h2')?.textContent).toBe('welcomeStepsTitle');
-    for (const li of page.element.querySelectorAll('ol.wl-steps > li')) {
-      expect(li.querySelector('h3')?.textContent).toBeTruthy();
+    const list = page.element.querySelector('[role="tablist"]')!;
+    expect(list.getAttribute('aria-orientation')).toBe('vertical');
+    expect([...list.querySelectorAll('[role="tab"]')].map((node) => node.id)).toEqual([
+      'wl-tab-sign-in',
+      'wl-tab-pin',
+      'wl-tab-try',
+    ]);
+    for (const id of ['sign-in', 'pin', 'try']) {
+      expect(panel(page, id).getAttribute('role')).toBe('tabpanel');
+      expect(panel(page, id).getAttribute('aria-labelledby')).toBe(`wl-tab-${id}`);
     }
   });
 
-  it('makes sign-in the current, primary step while signed out', async () => {
+  it('opens on sign-in while signed out, with the account benefits and one primary action', async () => {
     const page = buildWelcomePage(deps());
     await page.loaded;
-    expect(stateOf(page, 'sign-in')).toBe('current');
-    expect(page.element.querySelector('#wl-step-sign-in')!.getAttribute('aria-current')).toBe(
-      'step',
-    );
-    expect(stateOf(page, 'pin')).toBe('todo');
-    expect(stateOf(page, 'try')).toBe('todo');
+    expect(tab(page, 'sign-in').dataset['state']).toBe('current');
+    expect(tab(page, 'sign-in').getAttribute('aria-selected')).toBe('true');
+    expect(panel(page, 'sign-in').hidden).toBe(false);
+    expect(panel(page, 'pin').hidden).toBe(true);
+    expect(panel(page, 'sign-in').querySelectorAll('.wl-benefit')).toHaveLength(3);
     expect(
-      [...page.element.querySelectorAll('.wl-action-primary:not([hidden])')].map((b) => b.id),
+      [...panel(page, 'sign-in').querySelectorAll('.wl-action-primary:not([hidden])')].map(
+        (node) => node.id,
+      ),
     ).toEqual(['wl-login']);
-    expect(page.element.querySelector('.wl-progress')!.textContent).toBe('welcomeProgress');
   });
 
-  it('marks sign-in done and moves the primary action to the side panel once signed in', async () => {
-    const page = buildWelcomePage(deps({ isSignedIn: async () => true }));
-    await page.loaded;
-    expect(stateOf(page, 'sign-in')).toBe('done');
-    expect(page.element.querySelector<HTMLButtonElement>('#wl-login')!.hidden).toBe(true);
-    expect(page.element.querySelector('#wl-step-sign-in .wl-step-done')!.textContent).toBe(
-      'welcomeSignedIn',
+  it('marks sign-in done with the account and moves the stage to pinning', async () => {
+    const page = buildWelcomePage(
+      deps({ isSignedIn: async () => true, accountEmail: async () => 'you@example.com' }),
     );
-    expect(stateOf(page, 'pin')).toBe('current');
-    expect(
-      [...page.element.querySelectorAll('.wl-action-primary:not([hidden])')].map((b) => b.id),
-    ).toEqual(['wl-open']);
+    await page.loaded;
+    await flush();
+    expect(tab(page, 'sign-in').dataset['state']).toBe('done');
+    expect(tab(page, 'sign-in').textContent).toContain('welcomeSignedInAs');
+    expect(tab(page, 'pin').getAttribute('aria-selected')).toBe('true');
+    expect(panel(page, 'pin').querySelector('.wl-toolbar')).not.toBeNull();
+    expect(page.element.querySelector('#wl-open')!.classList.contains('wl-action-primary')).toBe(
+      true,
+    );
   });
 
-  it('reflects the live pin state and keeps the instructions when Chrome cannot tell', async () => {
-    const pinnedPage = buildWelcomePage(
+  it('counts the pin step done when the icon is pinned or the panel is already open', async () => {
+    const pinned = buildWelcomePage(
       deps({ isSignedIn: async () => true, isPinned: async () => true }),
     );
-    await pinnedPage.loaded;
-    expect(stateOf(pinnedPage, 'pin')).toBe('done');
-    expect(pinnedPage.element.querySelector<HTMLElement>('.wl-pin-steps')!.hidden).toBe(true);
-    expect(stateOf(pinnedPage, 'try')).toBe('current');
-
-    const unknown = buildWelcomePage(deps({ isPinned: async () => null }));
-    await unknown.loaded;
-    expect(stateOf(unknown, 'pin')).not.toBe('done');
-    expect(unknown.element.querySelector<HTMLElement>('.wl-pin-steps')!.hidden).toBe(false);
+    await pinned.loaded;
+    expect(tab(pinned, 'pin').dataset['state']).toBe('done');
+    expect(tab(pinned, 'try').getAttribute('aria-selected')).toBe('true');
+    const open = buildWelcomePage(
+      deps({ isSignedIn: async () => true, isSidePanelOpen: async () => true }),
+    );
+    await open.loaded;
+    expect(tab(open, 'pin').dataset['state']).toBe('done');
   });
 
-  it('shows every step done for a returning person who already opened the panel', async () => {
+  it('offers the most recent web tab and summarizes it in one click', async () => {
+    const summarizeTab = vi.fn(async () => undefined);
+    const acknowledge = vi.fn();
+    const markTried = vi.fn();
     const page = buildWelcomePage(
       deps({
         isSignedIn: async () => true,
         isPinned: async () => true,
-        isAcknowledged: async () => true,
+        summarizeTab,
+        acknowledge,
+        markTried,
       }),
     );
     await page.loaded;
-    expect(['sign-in', 'pin', 'try'].map((id) => stateOf(page, id))).toEqual([
-      'done',
-      'done',
-      'done',
-    ]);
-    expect(page.element.querySelector('[aria-current]')).toBeNull();
-    expect(page.element.querySelector('.wl-progress')!.textContent).toBe('welcomeAllDone');
+    const card = panel(page, 'try').querySelector<HTMLElement>('.wl-tab-card')!;
+    expect(card.hidden).toBe(false);
+    expect(card.querySelector('.wl-tab-card-title')?.textContent).toBe(TAB.title);
+    expect(card.querySelector('.wl-tab-card-host')?.textContent).toBe(TAB.host);
+    page.element.querySelector<HTMLButtonElement>('#wl-summarize')!.click();
+    await flush();
+    expect(acknowledge).toHaveBeenCalled();
+    expect(summarizeTab).toHaveBeenCalledWith(TAB);
+    expect(markTried).toHaveBeenCalled();
+    expect(tab(page, 'try').dataset['state']).toBe('done');
+    expect(panel(page, 'try').querySelector('[role="status"]')?.textContent).toBe(
+      'welcomeSummarizeStarted',
+    );
   });
 
-  it('acknowledges before opening the side panel, and says so when Chrome refuses', async () => {
-    const order: string[] = [];
+  it('says what went wrong when the summary cannot start, and keeps the step open', async () => {
     const page = buildWelcomePage(
       deps({
-        acknowledge: () => order.push('ack'),
-        openSidePanel: async () => {
-          order.push('open');
-          throw new Error('needs a gesture');
-        },
+        isSignedIn: async () => true,
+        isPinned: async () => true,
+        summarizeTab: vi.fn(async () => {
+          throw new Error('refused');
+        }),
       }),
     );
     await page.loaded;
-    page.element.querySelector<HTMLButtonElement>('#wl-open')!.click();
+    page.element.querySelector<HTMLButtonElement>('#wl-summarize')!.click();
     await flush();
-    expect(order).toEqual(['ack', 'open']);
-    expect(page.element.textContent).toContain('welcomeTryFailed');
-    expect(stateOf(page, 'try')).not.toBe('done');
+    expect(panel(page, 'try').querySelector('[role="status"]')?.textContent).toBe(
+      'welcomeSummarizeFailed',
+    );
+    expect(tab(page, 'try').dataset['state']).not.toBe('done');
   });
 
-  it('marks the last step done once the side panel opens', async () => {
+  it('asks for a website when no ordinary tab is open, and needs sign-in before summarizing', async () => {
+    const empty = buildWelcomePage(deps({ recentWebTab: async () => null }));
+    await empty.loaded;
+    expect(panel(empty, 'try').querySelector<HTMLElement>('.wl-tab-card')!.hidden).toBe(true);
+    expect(panel(empty, 'try').querySelector<HTMLElement>('.wl-tab-card-empty')!.hidden).toBe(
+      false,
+    );
+    const signedOut = buildWelcomePage(deps());
+    await signedOut.loaded;
+    expect(signedOut.element.querySelector<HTMLButtonElement>('#wl-summarize')!.disabled).toBe(
+      true,
+    );
+  });
+
+  it('copies each "More to try" prompt and says whether it worked', async () => {
+    const copyText = vi.fn(async () => undefined);
+    const page = buildWelcomePage(deps({ copyText }));
+    await page.loaded;
+    const rows = panel(page, 'try').querySelectorAll('.wl-more-row');
+    expect(rows).toHaveLength(4);
+    rows[1]!.querySelector<HTMLButtonElement>('.wl-copy')!.click();
+    await flush();
+    expect(copyText).toHaveBeenCalledWith('welcomeMore2');
+    const statuses = [...panel(page, 'try').querySelectorAll('[role="status"]')];
+    expect(statuses.at(-1)?.textContent).toBe('welcomePromptCopied');
+    copyText.mockRejectedValueOnce(new Error('denied'));
+    rows[0]!.querySelector<HTMLButtonElement>('.wl-copy')!.click();
+    await flush();
+    expect(statuses.at(-1)?.textContent).toBe('welcomeCopyFailed');
+  });
+
+  it('moves between steps with the arrow keys, as a tab list should', async () => {
+    const page = buildWelcomePage(deps());
+    await page.loaded;
+    document.body.appendChild(page.element);
+    const list = page.element.querySelector<HTMLElement>('[role="tablist"]')!;
+    list.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+    expect(tab(page, 'pin').getAttribute('aria-selected')).toBe('true');
+    expect(document.activeElement).toBe(tab(page, 'pin'));
+    list.dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true }));
+    expect(tab(page, 'try').getAttribute('aria-selected')).toBe('true');
+  });
+
+  it('shows every step done for a returning person who already tried AGI', async () => {
     const page = buildWelcomePage(
-      deps({ isSignedIn: async () => true, isPinned: async () => true }),
+      deps({
+        isSignedIn: async () => true,
+        isPinned: async () => true,
+        hasTried: async () => true,
+      }),
     );
     await page.loaded;
-    page.element.querySelector<HTMLButtonElement>('#wl-open')!.click();
-    await flush();
-    expect(stateOf(page, 'try')).toBe('done');
-    expect(page.element.querySelector('#wl-step-try .wl-step-done')!.textContent).toBe(
-      'welcomeTryOpened',
-    );
+    for (const id of ['sign-in', 'pin', 'try']) expect(tab(page, id).dataset['state']).toBe('done');
+    expect(page.element.querySelector('.wl-progress')!.textContent).toBe('welcomeAllDone');
   });
 
   it('keeps the injection warning with a link to the security page', async () => {
@@ -424,22 +492,6 @@ describe('welcome page', () => {
     expect(page.element.querySelector<HTMLAnchorElement>('.wl-warning a')!.href).toMatch(
       /\/security$/,
     );
-  });
-
-  it('has no settings link, a decorative mark beside the wordmark and a coded panel preview', async () => {
-    const page = buildWelcomePage(deps());
-    await page.loaded;
-    expect(page.element.querySelector('.wl-settings')).toBeNull();
-    const images = [...page.element.querySelectorAll('img')];
-    expect(images).toHaveLength(1);
-    expect(images[0]!.alt).toBe('');
-    expect(page.element.querySelector('.wl-wordmark')?.textContent).toBe('AGI Extension');
-    const preview = page.element.querySelector('.wl-preview')!;
-    expect(preview.getAttribute('role')).toBe('img');
-    expect(preview.getAttribute('aria-label')).toBe('welcomePreviewLabel');
-    expect(preview.querySelector('.wl-pv-user')?.textContent).toBe('welcomeExamplePrompt');
-    expect(preview.querySelectorAll('.wl-pv-reply li')).toHaveLength(3);
-    expect(preview.textContent).not.toMatch(/\d{1,2}:\d{2}/);
   });
 
   it('shows the bound side panel shortcut as keycaps, and nothing when none is bound', async () => {
@@ -466,82 +518,13 @@ describe('welcome page', () => {
     expect(shortcutKeys('')).toEqual([]);
   });
 
-  it('names the signed-in account when the extension knows it', async () => {
-    const page = buildWelcomePage(
-      deps({ isSignedIn: async () => true, accountEmail: async () => 'you@example.com' }),
-    );
-    await page.loaded;
-    expect(page.element.querySelector('#wl-step-sign-in .wl-step-done')!.textContent).toBe(
-      'welcomeSignedInAs',
-    );
-    const unknown = buildWelcomePage(deps({ isSignedIn: async () => true }));
-    await unknown.loaded;
-    expect(unknown.element.querySelector('#wl-step-sign-in .wl-step-done')!.textContent).toBe(
-      'welcomeSignedIn',
-    );
-  });
-
-  it('collapses every done step to its title and result', async () => {
-    const page = buildWelcomePage(
-      deps({
-        isSignedIn: async () => true,
-        isPinned: async () => true,
-        isAcknowledged: async () => true,
-      }),
-    );
-    await page.loaded;
-    for (const id of ['sign-in', 'pin', 'try']) {
-      const visible = [
-        ...page.element.querySelectorAll<HTMLElement>(`#wl-step-${id} .wl-step-body > *`),
-      ]
-        .filter((child) => !child.hidden && child.textContent)
-        .map((child) => child.className);
-      expect(visible).toEqual(['wl-step-title', 'wl-step-done']);
-    }
-  });
-
-  it('copies the example on request and reports it', async () => {
-    const copyText = vi.fn(async () => undefined);
-    const page = buildWelcomePage(deps({ copyText }));
-    await page.loaded;
-    const copy = page.element.querySelector<HTMLButtonElement>('.wl-copy')!;
-    expect(copyText).not.toHaveBeenCalled();
-    copy.click();
-    await flush();
-    expect(copyText).toHaveBeenCalledWith('welcomeExamplePrompt');
-    expect(page.element.querySelector('.wl-copy-status')?.textContent).toBe('welcomeCopied');
-  });
-
-  it('updates the pin step before sign-in resolves and ignores stale reads', async () => {
-    let settleFirstRead!: (signedIn: boolean) => void;
-    let settleSecondRead!: (signedIn: boolean) => void;
-    const firstRead = new Promise<boolean>((resolveAuth) => {
-      settleFirstRead = resolveAuth;
-    });
-    const secondRead = new Promise<boolean>((resolveAuth) => {
-      settleSecondRead = resolveAuth;
-    });
-    const isSignedIn = vi.fn().mockReturnValueOnce(firstRead).mockReturnValue(secondRead);
-    const page = buildWelcomePage(deps({ isSignedIn, isPinned: async () => true }));
-    await flush();
-    expect(stateOf(page, 'pin')).toBe('done');
-
-    window.dispatchEvent(new Event('focus'));
-    settleSecondRead(false);
-    await flush();
-    settleFirstRead(true);
-    await page.loaded;
-    expect(page.element.querySelector<HTMLButtonElement>('#wl-login')!.hidden).toBe(false);
-  });
-
-  it('keeps feedback when sign-in opens and the person returns still signed out', async () => {
+  it('has no settings link, a decorative mark beside the wordmark and no fake browser chrome', async () => {
     const page = buildWelcomePage(deps());
     await page.loaded;
-    page.element.querySelector<HTMLButtonElement>('#wl-login')!.click();
-    await flush();
-    window.dispatchEvent(new Event('focus'));
-    await flush();
-    expect(page.element.textContent).toContain('welcomeSignInOpened');
+    expect(page.element.querySelector('.wl-settings')).toBeNull();
+    expect(page.element.querySelector('.wl-wordmark')?.textContent).toBe('AGI Extension');
+    for (const image of page.element.querySelectorAll('img')) expect(image.alt).toBe('');
+    expect(page.element.textContent).not.toMatch(/\d{1,2}:\d{2}\s?(AM|PM)/);
   });
 });
 
