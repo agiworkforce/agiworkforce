@@ -69,7 +69,7 @@ Status for AGI: **has** (found in code and strings), **partial**, **missing**.
 | Saved prompts library                                              | Claude, Merlin                                        | has                                                                                                    |
 | Workflow recording, schedules, automations                         | Claude, Perplexity                                    | has                                                                                                    |
 | Deep Research mode                                                 | Claude, Perplexity, ChatGPT                           | has (model-menu mode behind `canUseDeepResearch`, 2026-12-12)                                          |
-| Image generation                                                   | ChatGPT, Merlin                                       | missing                                                                                                |
+| Image generation                                                   | ChatGPT, Merlin                                       | has on paid plans (image cards in managed chat, `ae31410507`)                                          |
 | Dictation                                                          | all                                                   | has                                                                                                    |
 | Spoken voice mode                                                  | ChatGPT, Perplexity                                   | missing in the extension (server has `/api/voice/live`)                                                |
 | Read aloud                                                         | Claude, ChatGPT                                       | has                                                                                                    |
@@ -99,7 +99,14 @@ Status for AGI: **has** (found in code and strings), **partial**, **missing**.
 - Merlin's usage line showed `NaN%`, and its only task answered that no page was open while one was.
 - Claude needs a paid plan before anything works; the panel says so instead of offering a free path.
 
-## 5. What this note does not settle
+## 5. The same task in every product
+
+On 2026-12-12 every product was given the same practice job application and resume. Claude (paid)
+filled and submitted it; ChatGPT, Perplexity and Gemini (free plans) only advised; Merlin (paid)
+found no accessible tab. Results and the requirements they set are in
+`docs/specs/chrome-leader-parity/spec.md`.
+
+## 6. What this note does not settle
 
 - Whether AGI's panel should embed the web app like the three leaders (architecture decision).
 - Plan gating for Deep Research, voice mode and image generation on the extension (product decision).
