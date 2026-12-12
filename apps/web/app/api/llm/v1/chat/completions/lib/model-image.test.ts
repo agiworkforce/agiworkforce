@@ -25,6 +25,21 @@ function base64Length(bytes: number): number {
   return Math.ceil(bytes / 3) * 4;
 }
 
+/**
+ * Fixed pixels for the truncation cases. Random noise changes every run, and
+ * about one random JPEG in twelve still decodes strictly once its end marker is
+ * cut, which made those cases fail at random; seed 1 is one that does not.
+ */
+function seededNoise(width: number, height: number, seed = 1) {
+  const data = Buffer.alloc(width * height * 3);
+  let state = seed >>> 0;
+  for (let index = 0; index < data.length; index++) {
+    state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
+    data[index] = state >>> 24;
+  }
+  return sharp(data, { raw: { width, height, channels: 3 } });
+}
+
 function noise(width: number, height: number) {
   return sharp({
     create: {
@@ -276,7 +291,7 @@ describe('a picture whose header reads but whose data does not', () => {
   });
 
   it('repairs a JPEG that lacks only its end marker, every pixel present', async () => {
-    const whole = await noise(320, 240).jpeg().toBuffer();
+    const whole = await seededNoise(320, 240).jpeg().toBuffer();
     const noEnd = whole.subarray(0, whole.length - 2);
     expect(await decodesStrictly(noEnd)).toBe(false);
     expect(await checkModelImageDecode(noEnd)).toBe('repairable');
@@ -290,7 +305,7 @@ describe('a picture whose header reads but whose data does not', () => {
   });
 
   it('still refuses a JPEG cut off inside its scan data', async () => {
-    const whole = await noise(320, 240).jpeg().toBuffer();
+    const whole = await seededNoise(320, 240).jpeg().toBuffer();
     const cut = whole.subarray(0, Math.floor(whole.length * 0.6));
     expect(await checkModelImageDecode(cut)).toBe('unreadable');
     await expect(prepareModelImage(cut, 'photo.jpg')).rejects.toEqual(
