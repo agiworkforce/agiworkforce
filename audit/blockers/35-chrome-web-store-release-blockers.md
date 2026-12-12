@@ -64,7 +64,7 @@ the second:
   reason MANUAL_CONFIRMATION_REQUIRED, warning BROAD_HOST_USAGE, because
   `apps/extension/scripts/publish-chrome-web-store.mjs` sends `blockOnWarnings: true`. The flag and
   the manifest's all-sites host declarations are unchanged since that tag
-  (EXT-STORE-PUBLISH-BLOCKS-ON-WARNINGS-01, EXT-CONTENT-SCRIPT-ALL-SITES-01). It needs a decision:
+  (EXT-STORE-PUBLISH-BLOCKS-ON-WARNINGS-01). It needs a decision:
   narrow the host declarations, or accept store warnings deliberately through a reviewed change to
   the pinned flag. Whether the store raises the warning again after the hand-uploaded 0.0.5 is
   unknown.
