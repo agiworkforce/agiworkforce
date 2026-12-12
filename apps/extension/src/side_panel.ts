@@ -447,6 +447,7 @@ import {
   Check,
   Plug,
   Sparkles,
+  Navigation,
   Ellipsis,
   ChevronDown,
   renderIcon,
@@ -4546,6 +4547,27 @@ function injectStyles(): void {
       transition: background var(--duration-instant);
     }
     .sp-attachment-doc-retry:hover { background: var(--agi-ext-hover); }
+    .sp-attachment-inline {
+      gap: 6px;
+      max-width: 100%;
+      min-height: 0;
+      height: var(--control-sm);
+      padding: 0 2px 0 8px;
+    }
+    .sp-attachment-inline .sp-attachment-doc-name { font-weight: 400; color: var(--agi-ext-text-muted); }
+    .sp-attachment-inline .sp-attachment-remove {
+      position: static;
+      width: 20px;
+      height: 20px;
+      border: 0;
+      border-radius: var(--corner-control);
+      background: transparent;
+    }
+    .sp-attachment-inline .sp-attachment-remove:hover {
+      border-color: transparent;
+      background: var(--agi-ext-hover);
+      color: var(--agi-ext-text);
+    }
     .sp-attachment-notice {
       flex: 1 1 100%;
       color: var(--agi-ext-danger-text);
@@ -5182,6 +5204,7 @@ function injectStyles(): void {
       inset: -4px 0 0;
     }
     .sp-autonomy-chip:hover { background: var(--agi-ext-hover); filter: none; }
+    .sp-autonomy-chevron { display: inline-flex; color: var(--agi-ext-text-muted); }
     .sp-autonomy-chip[data-mode='full'] {
       border-color: var(--agi-ext-warning-border);
       background: var(--agi-ext-warning-bg);
@@ -5428,6 +5451,8 @@ function injectStyles(): void {
     }
     #sp-model-selector-btn:hover,
     #sp-model-selector-btn[aria-expanded='true'] { background: var(--agi-ext-hover); }
+    .sp-model-chevron { display: inline-flex; flex-shrink: 0; color: var(--agi-ext-text-muted); }
+    #sp-model-effort-badge:not(:empty)::before { content: '·'; margin-inline-end: 6px; }
     #sp-model-badge {
       max-width: 132px;
       padding: 0;
@@ -5447,6 +5472,7 @@ function injectStyles(): void {
       min-width: 0;
       overflow: hidden;
       text-overflow: ellipsis;
+      text-transform: capitalize;
       color: var(--agi-ext-text-muted);
       font-size: var(--type-body-size);
       line-height: var(--type-body-height);
@@ -5465,21 +5491,22 @@ function injectStyles(): void {
 
     .sp-autonomy-chip {
       justify-content: center;
-      gap: 0;
-      width: var(--control-sm);
+      gap: 2px;
       height: var(--control-sm);
-      padding: 0;
-      border: 1px solid var(--agi-ext-border);
+      padding: 0 6px 0 8px;
+      border: 0;
       border-radius: var(--corner-field);
       background: transparent;
       color: var(--agi-ext-text-muted);
+      font-size: var(--type-body-size);
+      line-height: var(--type-body-height);
+      font-weight: 400;
     }
     .sp-autonomy-chip[data-mode='full'] {
-      border-color: var(--agi-ext-warning-border);
       background: transparent;
       color: var(--agi-ext-warning-text);
     }
-    .sp-autonomy-chip:hover { filter: none; background: var(--agi-ext-hover); }
+    .sp-autonomy-chip:hover { filter: none; background: var(--agi-ext-hover); color: var(--agi-ext-text); }
     #sp-autonomy-icon { display: inline-flex; }
     .sp-autonomy-option { align-items: flex-start; }
     .sp-autonomy-option-copy strong { font-size: var(--type-body-size); line-height: var(--type-body-height); font-weight: 500; }
@@ -12470,27 +12497,29 @@ function renderPageSharingChip(bar: HTMLElement): void {
   if (hasExplicitPageContext()) return;
   const host = currentPageHostname;
   if (!host) return;
+  const status =
+    pageSharingState === 'sharing'
+      ? callerToolsAllowedForPlan()
+        ? t('spPageSharedStatus')
+        : t('spPageSharedStatusFree')
+      : pageSharingState === 'sensitive'
+        ? t('spPageShareSensitiveStatus')
+        : t('spPageShareNeedsAccess');
+  // A page that is simply shared is one quiet line inside the composer row, like the open-tab chip of
+  // the other browser assistants; its status is the tooltip and the accessible name. A page that
+  // needs an answer keeps the card, which holds its buttons.
+  const inline = pageSharingState === 'sharing';
   const chip = el('div', {
-    class: 'sp-attachment-chip sp-attachment-doc sp-attachment-page sp-attachment-shared',
-    title: host,
+    class: `sp-attachment-chip sp-attachment-doc sp-attachment-page sp-attachment-shared${inline ? ' sp-attachment-inline' : ''}`,
+    title: `${host} \u00b7 ${status}`,
   });
   const icon = el('span', { class: 'sp-attachment-doc-icon', 'aria-hidden': 'true' });
-  icon.appendChild(renderIcon(Globe, 16));
+  icon.appendChild(renderIcon(Globe, inline ? 14 : 16));
   chip.appendChild(icon);
   const copy = el('div', { class: 'sp-attachment-doc-copy' });
   copy.appendChild(el('span', { class: 'sp-attachment-doc-name' }, host));
   copy.appendChild(
-    el(
-      'span',
-      { class: 'sp-attachment-doc-status' },
-      pageSharingState === 'sharing'
-        ? callerToolsAllowedForPlan()
-          ? t('spPageSharedStatus')
-          : t('spPageSharedStatusFree')
-        : pageSharingState === 'sensitive'
-          ? t('spPageShareSensitiveStatus')
-          : t('spPageShareNeedsAccess'),
-    ),
+    el('span', { class: inline ? 'sp-visually-hidden' : 'sp-attachment-doc-status' }, status),
   );
   chip.appendChild(copy);
   if (pageSharingState === 'sensitive') {
@@ -12549,8 +12578,9 @@ function renderPageSharingChip(bar: HTMLElement): void {
       title: t('spPageShareRemove', [host]),
       'aria-label': t('spPageShareRemove', [host]),
     },
-    '×',
+    inline ? '' : '×',
   );
+  if (inline) remove.appendChild(renderIcon(X, 14));
   remove.addEventListener('click', () => {
     void activePageQuery()
       .then((query) => chrome.tabs.query(query))
@@ -12678,7 +12708,9 @@ function buildUI(): void {
   modelModeBadge.id = 'sp-model-mode-badge';
   modelModeBadge.textContent = t('spAgiWork');
   modelModeBadge.hidden = true;
-  modelSelectorBtn.replaceChildren(modelBadge, modelEffortBadge, modelModeBadge);
+  const modelChevron = el('span', { class: 'sp-model-chevron', 'aria-hidden': 'true' });
+  modelChevron.appendChild(renderIcon(ChevronDown, 14));
+  modelSelectorBtn.replaceChildren(modelBadge, modelEffortBadge, modelModeBadge, modelChevron);
   const modelDropdownEl = el('div', {
     id: 'sp-model-dropdown',
     role: 'menu',
@@ -17544,8 +17576,9 @@ function buildUI(): void {
     'aria-expanded': 'false',
   }) as HTMLButtonElement;
   const autonomyIcon = el('span', { id: 'sp-autonomy-icon' });
-  autonomyIcon.appendChild(renderIcon(Shield, 15));
-  autonomyChip.appendChild(autonomyIcon);
+  const autonomyChevron = el('span', { class: 'sp-autonomy-chevron', 'aria-hidden': 'true' });
+  autonomyChevron.appendChild(renderIcon(ChevronDown, 12));
+  autonomyChip.append(autonomyIcon, autonomyChevron);
 
   const autonomyControl = el('div', { class: 'sp-autonomy-control' });
   const autonomyPopover = el('div', {
@@ -17577,7 +17610,7 @@ function buildUI(): void {
     type: 'button',
     role: 'menuitemradio',
   }) as HTMLButtonElement;
-  autoOption.appendChild(renderIcon(Sparkles, 15));
+  autoOption.appendChild(renderIcon(Navigation, 15));
   const autoCopy = el('span', { class: 'sp-autonomy-option-copy' });
   autoCopy.appendChild(el('strong', {}, t('spAutonomyAuto')));
   autoCopy.appendChild(el('small', {}, t('spAutonomyAutoDescription')));
@@ -17632,7 +17665,7 @@ function buildUI(): void {
     mode: BrowserPermissionMode;
     option: HTMLButtonElement;
     check: HTMLElement;
-    icon: typeof Shield;
+    label: string;
     tooltip: string;
     aria: string;
   }> = [
@@ -17640,7 +17673,7 @@ function buildUI(): void {
       mode: 'ask',
       option: askFirstOption,
       check: askFirstCheck,
-      icon: Shield,
+      label: t('spAutonomyAskFirst'),
       tooltip: t('spAutonomyAskFirstTooltip'),
       aria: t('spAutonomyAskFirstAria'),
     },
@@ -17648,7 +17681,7 @@ function buildUI(): void {
       mode: 'auto',
       option: autoOption,
       check: autoCheck,
-      icon: Sparkles,
+      label: t('spAutonomyAuto'),
       tooltip: t('spAutonomyAutoTooltip'),
       aria: t('spAutonomyAutoAria'),
     },
@@ -17656,7 +17689,7 @@ function buildUI(): void {
       mode: 'full',
       option: fullAccessOption,
       check: fullAccessCheck,
-      icon: Zap,
+      label: t('spAutonomyFullAccess'),
       tooltip: t('spAutonomyFullAccessTooltip'),
       aria: t('spAutonomyFullAccessAria'),
     },
@@ -17664,7 +17697,7 @@ function buildUI(): void {
       mode: 'yolo',
       option: yoloOption,
       check: yoloCheck,
-      icon: Zap,
+      label: t('spAutonomyYolo'),
       tooltip: t('spAutonomyYoloTooltip'),
       aria: t('spAutonomyYoloAria'),
     },
@@ -17678,8 +17711,7 @@ function buildUI(): void {
       clearChildren(entry.check);
       if (selected) {
         entry.check.appendChild(renderIcon(Check, 12));
-        clearChildren(autonomyIcon);
-        autonomyIcon.appendChild(renderIcon(entry.icon, 15));
+        autonomyIcon.textContent = entry.label;
         autonomyChip.title = entry.tooltip;
         autonomyChip.setAttribute('aria-label', entry.aria);
       }
