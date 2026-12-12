@@ -454,6 +454,7 @@ import {
   Ellipsis,
   ChevronDown,
   Search,
+  Lightbulb,
   Cpu,
   Cloud,
   DollarSign,
@@ -570,7 +571,6 @@ import {
   openClerkSignIn,
 } from './features/cloud-bridge/clerkAuth';
 import {
-  agiWorkUnlockPlanLabel,
   getManagedCapabilityLabel,
   getManagedModelBadgeLabel,
   getManagedModelPickerOptions,
@@ -5426,6 +5426,39 @@ function injectStyles(): void {
       color: var(--agi-ext-text-muted);
       font-size: var(--type-body-size);
     }
+    .sp-picker-option-row {
+      width: 100%;
+      min-height: 44px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 0 12px;
+      border: 0;
+      background: transparent;
+      color: var(--agi-ext-text);
+      font: inherit;
+      font-size: var(--type-body-size);
+      text-align: start;
+      cursor: pointer;
+    }
+    .sp-picker-option-row:hover { background: var(--agi-ext-hover); }
+    .sp-picker-option-row:focus-visible { outline: 2px solid var(--agi-ext-focus); outline-offset: -2px; }
+    .sp-picker-option-label { flex: 1; min-width: 0; }
+    .sp-picker-option-value {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      color: var(--agi-ext-text-muted);
+    }
+    .sp-picker-option-row[data-option='effort'] .sp-picker-option-value { text-transform: capitalize; }
+    .sp-picker-option-row .agi-icon { flex-shrink: 0; color: var(--agi-ext-text-muted); transition: transform var(--duration-quick); }
+    .sp-picker-option-row[aria-expanded='true'] .agi-icon { transform: rotate(180deg); }
+    .sp-picker-options .sp-picker-chips { padding: 4px 12px 12px; flex-wrap: wrap; overflow: visible; }
+    .sp-picker-options .sp-menu-toggle-desc { display: none; }
+    .sp-picker-options .sp-menu-toggle-row { min-height: 44px; padding: 0 12px; align-items: center; }
+    .sp-picker-options + .sp-picker-search { margin-top: 12px; }
+    .sp-picker-options { margin: 0 12px; }
     .sp-picker-options .sp-menu-heading { padding: 12px 12px 4px; }
     .sp-picker-effort { display: flex; flex-wrap: wrap; gap: 6px; padding: 4px 12px 12px; }
     .sp-picker-group .sp-picker-effort { border-top: 0; }
@@ -5445,7 +5478,8 @@ function injectStyles(): void {
     .sp-picker-effort .sp-model-option-check { display: none; }
     .sp-picker-options .sp-menu-toggle-row { padding: 10px 12px; }
     @media (prefers-reduced-motion: reduce) {
-      .sp-picker-disclosure .agi-icon { transition: none; }
+      .sp-picker-disclosure .agi-icon,
+      .sp-picker-option-row .agi-icon { transition: none; }
     }
     .sp-model-option,
     .sp-attach-menu-item,
@@ -13072,15 +13106,47 @@ function buildUI(): void {
 
   // The section of the picker the settings helpers write into, so they land in its Options group.
   let pickerSection: HTMLElement = modelDropdownEl;
+  // Effort and the filters are collapsed rows at the top of the picker that open their choices below.
+  let expandedPickerOption: 'effort' | 'filters' | null = null;
+  function pickerOptionRow(
+    option: 'effort' | 'filters',
+    label: string,
+    value: string,
+    expanded: boolean,
+  ): HTMLElement {
+    const row = el('button', {
+      class: 'sp-picker-option-row',
+      type: 'button',
+      'aria-expanded': String(expanded),
+      'aria-controls': `sp-picker-${option}-choices`,
+      'data-option': option,
+    });
+    row.appendChild(el('span', { class: 'sp-picker-option-label' }, label));
+    row.appendChild(el('span', { class: 'sp-picker-option-value' }, value));
+    row.appendChild(renderIcon(ChevronDown, 16));
+    row.addEventListener('click', () => {
+      expandedPickerOption = expanded ? null : option;
+      renderModelDropdown();
+      modelDropdownEl
+        .querySelector<HTMLButtonElement>(`.sp-picker-option-row[data-option="${option}"]`)
+        ?.focus();
+    });
+    return row;
+  }
   function appendEffortSection(): void {
     const state = currentEffortState();
     if (state.status !== 'ready' || state.effort === undefined) return;
-    pickerSection.appendChild(el('div', { class: 'sp-menu-heading' }, t('spEffortHeading')));
     const effortChips = el('div', {
       class: 'sp-picker-effort',
       role: 'group',
       'aria-label': t('spEffortHeading'),
+      id: 'sp-picker-effort-choices',
     });
+    const expanded = expandedPickerOption === 'effort';
+    pickerSection.appendChild(
+      pickerOptionRow('effort', t('spEffortHeading'), EFFORT_LABEL[state.effort], expanded),
+    );
+    if (!expanded) return;
     pickerSection.appendChild(effortChips);
     const defaultEffort = state.modelId ? resolveModelEffort(state.modelId, undefined) : undefined;
     for (const option of state.options) {
@@ -13122,87 +13188,6 @@ function buildUI(): void {
       row.appendChild(el('span', { class: 'sp-effort-option-badge' }, unlockPlanLabel));
       effortChips.appendChild(row);
     }
-  }
-
-  function appendToggleRow(
-    id: string,
-    label: string,
-    description: string,
-    checked: boolean,
-    onChange: (next: boolean) => void,
-    disabled = false,
-  ): void {
-    const row = el('div', { class: 'sp-menu-toggle-row' });
-    const copy = el('div', { class: 'sp-menu-toggle-copy' });
-    copy.appendChild(el('label', { class: 'sp-menu-toggle-label', for: id }, label));
-    copy.appendChild(el('span', { class: 'sp-menu-toggle-desc' }, description));
-    row.appendChild(copy);
-    const input = el('input', {
-      id,
-      class: 'sp-menu-toggle',
-      type: 'checkbox',
-      role: 'menuitemcheckbox',
-      'data-active': String(checked),
-      'aria-checked': String(checked),
-    }) as HTMLInputElement;
-    input.checked = checked;
-    input.disabled = disabled;
-    input.setAttribute('aria-label', label);
-    input.addEventListener('change', () => onChange(input.checked));
-    row.appendChild(input);
-    pickerSection.appendChild(row);
-  }
-
-  function appendWorkModeRow(): void {
-    if (!managedModelAccess) return;
-    if (canUseBillingPlanCapability(managedModelAccess.subscriptionTier, 'agi_work')) {
-      appendToggleRow(
-        'sp-agi-work-toggle',
-        t('spAgiWork'),
-        t('spAgiWorkDescription'),
-        _ctx.workMode === 'agiwork',
-        (next) => {
-          _ctx.workMode = next ? 'agiwork' : 'chat';
-          if (next) _ctx.research = false;
-          renderModelDropdown();
-          renderModelTrigger();
-        },
-      );
-      return;
-    }
-    const unlockPlanLabel = agiWorkUnlockPlanLabel();
-    if (!unlockPlanLabel) return;
-    const gatedCopy = t('spAgiWorkGated', [unlockPlanLabel]);
-    const row = el('div', {
-      class: 'sp-menu-toggle-row',
-      'aria-disabled': 'true',
-      title: gatedCopy,
-    });
-    const copy = el('div', { class: 'sp-menu-toggle-copy' });
-    copy.appendChild(el('span', { class: 'sp-menu-toggle-label' }, t('spAgiWork')));
-    copy.appendChild(el('span', { class: 'sp-menu-toggle-desc' }, gatedCopy));
-    row.appendChild(copy);
-    row.appendChild(el('span', { class: 'sp-effort-option-badge' }, unlockPlanLabel));
-    pickerSection.appendChild(row);
-  }
-
-  function appendResearchRow(): void {
-    if (!managedModelAccess || !capabilityAllowed(capabilityDocument, 'canUseDeepResearch')) {
-      if (_ctx.research) _ctx.research = false;
-      return;
-    }
-    appendToggleRow(
-      'sp-deep-research-toggle',
-      t('spDeepResearch'),
-      t('spDeepResearchDescription'),
-      _ctx.research,
-      (next) => {
-        _ctx.research = next;
-        if (next) _ctx.workMode = 'chat';
-        renderModelDropdown();
-        renderModelTrigger();
-      },
-    );
   }
 
   function applyQuickMode(next: boolean): void {
@@ -13253,6 +13238,115 @@ function buildUI(): void {
     head.appendChild(close);
     modelDropdownEl.appendChild(head);
 
+    const buildFilterChips = (): HTMLElement => {
+      const chips = el('div', {
+        class: 'sp-picker-chips',
+        id: 'sp-picker-filters-choices',
+        role: 'group',
+        'aria-label': t('spModelsFiltersLabel'),
+      });
+      const FILTER_ICON = {
+        instant: Zap,
+        economy: DollarSign,
+        images: Eye,
+        files: FileText,
+      } as const;
+      for (const filter of MODEL_PICKER_FILTER_IDS) {
+        const on = modelPickerFilters.includes(filter);
+        const chip = el('button', {
+          class: 'sp-picker-chip',
+          type: 'button',
+          'aria-pressed': String(on),
+        });
+        chip.appendChild(renderIcon(FILTER_ICON[filter], 14));
+        chip.appendChild(el('span', {}, MODEL_PICKER_FILTER_LABEL[filter]));
+        chip.addEventListener('click', () => {
+          modelPickerFilters = on
+            ? modelPickerFilters.filter((active) => active !== filter)
+            : [...modelPickerFilters, filter];
+          renderModelDropdown();
+          modelDropdownEl
+            .querySelectorAll<HTMLButtonElement>('.sp-picker-chip')
+            [MODEL_PICKER_FILTER_IDS.indexOf(filter)]?.focus();
+        });
+        chips.appendChild(chip);
+      }
+      // Quick is how Auto routes, not a model, but it narrows the choice the same way: one chip here.
+      if (isAutoModeModelId(_ctx.selectedModel) && canUseManagedQuickRouting(managedModelAccess)) {
+        const quick = el('button', {
+          class: 'sp-picker-chip',
+          type: 'button',
+          'aria-pressed': String(_ctx.quickMode),
+          title: t('spQuickModeDescription'),
+          'data-quick': 'true',
+        });
+        quick.appendChild(renderIcon(Clock, 14));
+        quick.appendChild(el('span', {}, t('spQuickMode')));
+        quick.addEventListener('click', () => {
+          applyQuickMode(!_ctx.quickMode);
+          modelDropdownEl.querySelector<HTMLButtonElement>('.sp-picker-chip[data-quick]')?.focus();
+        });
+        chips.appendChild(quick);
+      }
+      return chips;
+    };
+
+    const manualPick =
+      _ctx.selectedModel !== 'auto' && !_ctx.selectedModel.startsWith('auto-')
+        ? _ctx.selectedModel
+        : null;
+    const defaultSet = newChatModelSelection !== 'auto';
+    const options = el('div', { class: 'sp-picker-group sp-picker-options' });
+    modelDropdownEl.appendChild(options);
+    if ((manualPick !== null && manualPick !== newChatModelSelection) || defaultSet) {
+      const useDefault = manualPick !== null && manualPick !== newChatModelSelection;
+      const preference = el('button', {
+        class: 'sp-model-option',
+        id: 'sp-model-default-action',
+        type: 'button',
+        role: 'menuitem',
+      });
+      preference.appendChild(
+        el(
+          'span',
+          { class: 'sp-model-option-name' },
+          useDefault ? t('spModelUseForNew') : t('spModelNewChatsAuto'),
+        ),
+      );
+      preference.addEventListener('click', () => {
+        newChatModelSelection = useDefault ? manualPick! : 'auto';
+        if (useDefault)
+          chrome.storage.local
+            .set({ [DEFAULT_MODEL_STORAGE_KEY]: newChatModelSelection })
+            .catch(() => undefined);
+        else chrome.storage.local.remove(DEFAULT_MODEL_STORAGE_KEY).catch(() => undefined);
+        renderModelDropdown();
+      });
+      options.appendChild(preference);
+    }
+    pickerSection = options;
+    try {
+      appendEffortSection();
+      const activeFilters = [
+        ...modelPickerFilters.map((filter) => MODEL_PICKER_FILTER_LABEL[filter]),
+        ...(isAutoModeModelId(_ctx.selectedModel) &&
+        canUseManagedQuickRouting(managedModelAccess) &&
+        _ctx.quickMode
+          ? [t('spQuickMode')]
+          : []),
+      ];
+      const filterValue =
+        activeFilters.length > 0 ? activeFilters.join(', ') : t('spModelsFiltersNone');
+      const filtersOpen = expandedPickerOption === 'filters';
+      options.appendChild(
+        pickerOptionRow('filters', t('spModelsFiltersLabel'), filterValue, filtersOpen),
+      );
+      if (filtersOpen) options.appendChild(buildFilterChips());
+    } finally {
+      pickerSection = modelDropdownEl;
+    }
+    if (options.childElementCount === 0) options.remove();
+
     const search = el('label', { class: 'sp-picker-search' });
     search.appendChild(renderIcon(Search, 16));
     const input = el('input', {
@@ -13272,39 +13366,6 @@ function buildUI(): void {
     });
     search.appendChild(input);
     modelDropdownEl.appendChild(search);
-
-    const chips = el('div', {
-      class: 'sp-picker-chips',
-      role: 'group',
-      'aria-label': t('spModelsFiltersLabel'),
-    });
-    const FILTER_ICON = {
-      instant: Zap,
-      economy: DollarSign,
-      images: Eye,
-      files: FileText,
-    } as const;
-    for (const filter of MODEL_PICKER_FILTER_IDS) {
-      const on = modelPickerFilters.includes(filter);
-      const chip = el('button', {
-        class: 'sp-picker-chip',
-        type: 'button',
-        'aria-pressed': String(on),
-      });
-      chip.appendChild(renderIcon(FILTER_ICON[filter], 14));
-      chip.appendChild(el('span', {}, MODEL_PICKER_FILTER_LABEL[filter]));
-      chip.addEventListener('click', () => {
-        modelPickerFilters = on
-          ? modelPickerFilters.filter((active) => active !== filter)
-          : [...modelPickerFilters, filter];
-        renderModelDropdown();
-        modelDropdownEl
-          .querySelectorAll<HTMLButtonElement>('.sp-picker-chip')
-          [MODEL_PICKER_FILTER_IDS.indexOf(filter)]?.focus();
-      });
-      chips.appendChild(chip);
-    }
-    modelDropdownEl.appendChild(chips);
 
     const list = el('div', {
       class: 'sp-picker-list',
@@ -13395,76 +13456,6 @@ function buildUI(): void {
           }
       }
     }
-
-    const manualPick =
-      _ctx.selectedModel !== 'auto' && !_ctx.selectedModel.startsWith('auto-')
-        ? _ctx.selectedModel
-        : null;
-    const defaultSet = newChatModelSelection !== 'auto';
-    const options = el('div', { class: 'sp-picker-group sp-picker-options' });
-    list.appendChild(options);
-    if ((manualPick !== null && manualPick !== newChatModelSelection) || defaultSet) {
-      const useDefault = manualPick !== null && manualPick !== newChatModelSelection;
-      const preference = el('button', {
-        class: 'sp-model-option',
-        id: 'sp-model-default-action',
-        type: 'button',
-        role: 'menuitem',
-      });
-      preference.appendChild(
-        el(
-          'span',
-          { class: 'sp-model-option-name' },
-          useDefault ? t('spModelUseForNew') : t('spModelNewChatsAuto'),
-        ),
-      );
-      preference.addEventListener('click', () => {
-        newChatModelSelection = useDefault ? manualPick! : 'auto';
-        if (useDefault)
-          chrome.storage.local
-            .set({ [DEFAULT_MODEL_STORAGE_KEY]: newChatModelSelection })
-            .catch(() => undefined);
-        else chrome.storage.local.remove(DEFAULT_MODEL_STORAGE_KEY).catch(() => undefined);
-        renderModelDropdown();
-      });
-      options.appendChild(preference);
-    }
-    pickerSection = options;
-    try {
-      appendEffortSection();
-      const quickEligible =
-        isAutoModeModelId(_ctx.selectedModel) && canUseManagedQuickRouting(managedModelAccess);
-      appendToggleRow(
-        'sp-quick-mode-toggle',
-        t('spQuickMode'),
-        t('spQuickModeDescription'),
-        quickEligible && _ctx.quickMode,
-        applyQuickMode,
-        !quickEligible,
-      );
-      const reasoning = getModelReasoning(_ctx.selectedModel);
-      if (
-        reasoning.capable &&
-        reasoning.canDisableThinking !== false &&
-        reasoning.control !== 'none'
-      )
-        appendToggleRow(
-          'sp-thinking-toggle',
-          t('spThinking'),
-          t('spThinkingDescription'),
-          _ctx.thinkingEnabled,
-          (next) => {
-            _ctx.thinkingEnabled = next;
-            chrome.storage.local.set({ agi_thinking_enabled: next }).catch(() => {});
-            renderModelDropdown();
-          },
-        );
-      appendWorkModeRow();
-      appendResearchRow();
-    } finally {
-      pickerSection = modelDropdownEl;
-    }
-    if (options.childElementCount === 0) options.remove();
   }
   function renderModelTrigger(): void {
     updateModelBadge(_ctx.selectedModel);
@@ -17652,6 +17643,74 @@ function buildUI(): void {
     }
   });
 
+  // The + menu holds what changes how the next answer is made; the model picker holds models only.
+  const modeItem = (
+    id: string,
+    icon: string,
+    label: string,
+    hint: string,
+    onToggle: () => void,
+  ): { item: HTMLButtonElement; set(checked: boolean, hidden: boolean): void } => {
+    const item = el('button', {
+      class: 'sp-attach-menu-item',
+      id,
+      type: 'button',
+      role: 'menuitemcheckbox',
+      'aria-checked': 'false',
+      title: hint,
+    }) as HTMLButtonElement;
+    item.appendChild(renderIcon(icon, 16));
+    const text = el('span', { class: 'sp-attach-menu-label' });
+    text.appendChild(el('span', {}, label));
+    text.appendChild(el('span', { class: 'sp-attach-menu-hint' }, hint));
+    item.appendChild(text);
+    item.appendChild(el('span', { class: 'sp-attach-menu-check' }));
+    item.addEventListener('click', () => {
+      attachMenu.classList.remove('open');
+      attachBtn.setAttribute('aria-expanded', 'false');
+      onToggle();
+      inputEl.focus();
+    });
+    return {
+      item,
+      set(checked, hidden) {
+        item.hidden = hidden;
+        item.setAttribute('aria-checked', String(checked));
+      },
+    };
+  };
+  const researchMode = modeItem(
+    'sp-deep-research-item',
+    Search,
+    t('spDeepResearch'),
+    t('spDeepResearchDescription'),
+    () => {
+      _ctx.research = !_ctx.research;
+      if (_ctx.research) _ctx.workMode = 'chat';
+      renderModelTrigger();
+    },
+  );
+  const thinkingMode = modeItem(
+    'sp-thinking-item',
+    Lightbulb,
+    t('spThinking'),
+    t('spThinkingDescription'),
+    () => {
+      _ctx.thinkingEnabled = !_ctx.thinkingEnabled;
+      chrome.storage.local.set({ agi_thinking_enabled: _ctx.thinkingEnabled }).catch(() => {});
+    },
+  );
+  const renderModeItems = (): void => {
+    const researchAllowed =
+      managedModelAccess !== null && capabilityAllowed(capabilityDocument, 'canUseDeepResearch');
+    if (!researchAllowed && _ctx.research) _ctx.research = false;
+    researchMode.set(_ctx.research, !researchAllowed);
+    const reasoning = getModelReasoning(_ctx.selectedModel);
+    const thinkingOffered =
+      reasoning.capable && reasoning.canDisableThinking !== false && reasoning.control !== 'none';
+    thinkingMode.set(_ctx.thinkingEnabled, !thinkingOffered);
+  };
+
   const attachMenuItems = [
     fileItem,
     screenshotItem,
@@ -17662,6 +17721,8 @@ function buildUI(): void {
     videoItem,
     skillsItem,
     connectorsItem,
+    researchMode.item,
+    thinkingMode.item,
     sharingItem,
     temporaryItem,
   ];
@@ -17693,6 +17754,7 @@ function buildUI(): void {
   attachBtn.addEventListener('click', (e) => {
     e.stopPropagation();
     renderVideoModeItem();
+    renderModeItems();
     const isOpen = attachMenu.classList.toggle('open');
     attachBtn.setAttribute('aria-expanded', String(isOpen));
     if (isOpen) attachMenuItems.find((item) => !item.hidden && !item.disabled)?.focus();
