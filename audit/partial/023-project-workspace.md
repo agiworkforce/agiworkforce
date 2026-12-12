@@ -157,11 +157,13 @@ Code: `apps/web/app/api/connectors/google-drive/picker/route.ts:17-17`, `apps/mo
 
 | Surface | Status | What is left | Gap |
 | --- | --- | --- | --- |
-| web | missing | Not built on this surface. |  |
+| web | partial | Only three project defaults exist (code execution, research, one skill); web search, connectors and other modes are not project defaults. | ui |
 | desktop | missing | Not built on this surface. |  |
 | mobile | missing | Not built on this surface. |  |
 | vscode | missing | Not built on this surface. |  |
 | chrome | missing | Not built on this surface. |  |
+
+Code: `apps/web/features/projects/components/ProjectSettingsDialog.tsx:27-27`, `packages/contracts/cloud-contracts/src/projects.ts:20-20`, `apps/web/features/projects/hooks/use-project-chat-defaults.ts:8-8`
 
 ## S23.20: Project search.
 

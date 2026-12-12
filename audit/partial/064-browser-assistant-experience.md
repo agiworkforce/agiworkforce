@@ -154,6 +154,30 @@ Code: `apps/desktop/electron/browser/commandGate.ts:265-278`, `apps/desktop/elec
 | cli | missing | Not built on this surface. |  |
 | vscode | missing | Not built on this surface. |  |
 
+## S64.23: Take over.
+
+- Done when: The user takes over the browser mid-task without ending the assistant's run.
+- Wave: 3
+- Already works on: web, desktop, chrome
+
+| Surface | Status | What is left | Gap |
+| --- | --- | --- | --- |
+| mobile | missing | Not built on this surface. |  |
+| cli | missing | Not built on this surface. |  |
+| vscode | missing | Not built on this surface. |  |
+
+## S64.24: Return control to agent.
+
+- Done when: After taking over, the user hands control back and the assistant continues the same task.
+- Wave: 3
+- Already works on: web, desktop, chrome
+
+| Surface | Status | What is left | Gap |
+| --- | --- | --- | --- |
+| mobile | missing | Not built on this surface. |  |
+| cli | missing | Not built on this surface. |  |
+| vscode | missing | Not built on this surface. |  |
+
 ## S64.25: Pause/stop.
 
 - Done when: The user can pause or stop the assistant's browser task at any moment.

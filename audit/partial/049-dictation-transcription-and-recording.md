@@ -6,26 +6,6 @@ resolved, mark its cells `done` with evidence in `audit/ledger/ecosystem-capabil
 `pnpm audit:worklist`. The item then leaves this file, and the file is deleted when
 nothing is left.
 
-## S49.01: Composer dictation.
-
-- Done when: A microphone control in the composer turns speech into text in the message field.
-- Wave: 3
-- Already works on: web, desktop, mobile, cli, chrome
-
-| Surface | Status | What is left | Gap |
-| --- | --- | --- | --- |
-| vscode | missing | Not built on this surface. |  |
-
-## S49.02: Editable transcription before send.
-
-- Done when: The dictated transcript lands in the message field where the user can edit it before sending.
-- Wave: 3
-- Already works on: web, desktop, mobile, cli, chrome
-
-| Surface | Status | What is left | Gap |
-| --- | --- | --- | --- |
-| vscode | missing | Not built on this surface. |  |
-
 ## S49.03: Dictation language selection.
 
 - Done when: The user can choose the dictation language, and recognition uses it.

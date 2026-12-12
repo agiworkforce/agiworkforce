@@ -22,11 +22,10 @@ nothing is left.
 
 - Done when: A Plugins section lists available and installed plugins.
 - Wave: 3
-- Already works on: web, desktop, cli, vscode
+- Already works on: web, desktop, mobile, cli, vscode
 
 | Surface | Status | What is left | Gap |
 | --- | --- | --- | --- |
-| mobile | missing | Not built on this surface. |  |
 | chrome | missing | Not built on this surface. |  |
 
 ## S54.03: Skills tab.

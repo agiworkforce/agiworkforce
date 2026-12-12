@@ -191,6 +191,33 @@ Code: `apps/mobile/src/features/skills/SkillsScreen.tsx:789-789`, `apps/web/lib/
 | vscode | missing | Not built on this surface. |  |
 | chrome | missing | Not built on this surface. |  |
 
+## S53.27: Recorded-demonstration creation.
+
+- Done when: A user can create a skill by recording a demonstration of the task.
+- Wave: 3
+- Already works on: desktop
+
+| Surface | Status | What is left | Gap |
+| --- | --- | --- | --- |
+| web | missing | Not built on this surface. |  |
+| mobile | missing | Not built on this surface. |  |
+| vscode | missing | Not built on this surface. |  |
+| chrome | missing | Not built on this surface. |  |
+
+## S53.28: Screen-and-voice teaching flow.
+
+- Done when: A user can teach a skill by showing the screen and narrating with voice.
+- Wave: 3
+- Already works on: desktop
+
+| Surface | Status | What is left | Gap |
+| --- | --- | --- | --- |
+| web | missing | Not built on this surface. |  |
+| mobile | missing | Not built on this surface. |  |
+| cli | missing | Not built on this surface. |  |
+| vscode | missing | Not built on this surface. |  |
+| chrome | missing | Not built on this surface. |  |
+
 ## S53.36: Permission and provenance summary.
 
 - Done when: A skill shows a summary of the permissions it uses and where it came from.

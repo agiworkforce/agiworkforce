@@ -10,13 +10,12 @@ nothing is left.
 
 - Done when: The user can start a temporary chat (or make new chats temporary by default) from the chat surface.
 - Wave: 3
-- Already works on: web, desktop, mobile
+- Already works on: web, desktop, mobile, chrome
 
 | Surface | Status | What is left | Gap |
 | --- | --- | --- | --- |
 | cli | missing | Not built on this surface. |  |
 | vscode | missing | Not built on this surface. |  |
-| chrome | missing | Not built on this surface. |  |
 
 ## S41.02: Visible temporary-mode banner.
 
