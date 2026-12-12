@@ -135,6 +135,10 @@ import {
   sitePolicyDenialMessage,
   formatUsageResetIn,
   getModelMetadataById,
+  MODEL_PICKER_FILTER_IDS,
+  MODEL_PICKER_FILTER_LABEL,
+  modelMatchesPickerFilters,
+  type ModelPickerFilterId,
   isFreeBillingPlanTier,
   normalizeBillingPlanTier,
   getModelReasoning,
@@ -443,13 +447,17 @@ import {
   Shield,
   X,
   Play,
-  ChevronRight,
   Check,
   Plug,
   Sparkles,
   Navigation,
   Ellipsis,
   ChevronDown,
+  Search,
+  Cpu,
+  Cloud,
+  DollarSign,
+  Eye,
   renderIcon,
 } from './assets/icons';
 import {
@@ -5259,6 +5267,186 @@ function injectStyles(): void {
       box-shadow: var(--agi-ext-elevation-3);
     }
     #sp-model-dropdown { margin-top: 8px; min-width: min(232px, calc(100vw - 24px)); }
+    /* The model picker: a sheet across the bottom of the panel, laid out as on AGI Mobile. */
+    #sp-model-dropdown {
+      padding: 0 0 12px;
+      border-radius: var(--corner-panel);
+      border-color: var(--agi-ext-border-strong);
+      background: var(--agi-ext-bg);
+      box-shadow: var(--agi-ext-elevation-4), 0 0 0 100vmax var(--agi-ext-scrim);
+    }
+    .sp-picker-head {
+      position: sticky;
+      top: 0;
+      z-index: 1;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 12px 12px 10px;
+      background: var(--agi-ext-bg);
+    }
+    .sp-picker-head-spacer { width: 32px; flex-shrink: 0; }
+    .sp-picker-title {
+      flex: 1;
+      margin: 0;
+      text-align: center;
+      color: var(--agi-ext-text);
+      font-size: var(--type-body-size);
+      line-height: var(--type-body-height);
+      font-weight: 600;
+    }
+    .sp-picker-close {
+      width: 32px;
+      height: 32px;
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border: 0;
+      border-radius: var(--corner-pill);
+      background: var(--agi-ext-hover);
+      color: var(--agi-ext-text-muted);
+      cursor: pointer;
+      transition: color var(--duration-instant), background var(--duration-instant);
+    }
+    .sp-picker-close:hover { color: var(--agi-ext-text); }
+    .sp-picker-search {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 40px;
+      margin: 0 12px 10px;
+      padding: 0 14px;
+      border: 1px solid var(--agi-ext-border);
+      border-radius: var(--corner-pill);
+      background: var(--agi-ext-surface);
+      color: var(--agi-ext-text-muted);
+    }
+    .sp-picker-search:focus-within { border-color: var(--agi-ext-focus); }
+    .sp-picker-search input {
+      flex: 1;
+      min-width: 0;
+      border: 0;
+      outline: none;
+      background: transparent;
+      color: var(--agi-ext-text);
+      font: inherit;
+      font-size: var(--type-body-size);
+    }
+    .sp-picker-search input::placeholder { color: var(--agi-ext-text-placeholder); }
+    .sp-picker-chips {
+      display: flex;
+      gap: 6px;
+      padding: 0 12px 12px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .sp-picker-chip {
+      display: inline-flex;
+      flex-shrink: 0;
+      align-items: center;
+      gap: 6px;
+      min-height: 32px;
+      padding: 0 12px;
+      border: 0;
+      border-radius: var(--corner-pill);
+      background: var(--agi-ext-surface);
+      color: var(--agi-ext-text);
+      font: inherit;
+      font-size: var(--type-label-size);
+      cursor: pointer;
+      transition: background var(--duration-instant), color var(--duration-instant);
+    }
+    .sp-picker-chip[aria-pressed='true'] { background: var(--agi-ext-primary); color: var(--agi-ext-on-primary); }
+    .sp-picker-chip:focus-visible,
+    .sp-picker-close:focus-visible,
+    .sp-picker-disclosure:focus-visible { outline: 2px solid var(--agi-ext-focus); outline-offset: 2px; }
+    .sp-picker-list { display: flex; flex-direction: column; gap: 10px; padding: 0 12px; }
+    .sp-picker-group {
+      overflow: hidden;
+      border-radius: var(--corner-surface);
+      background: var(--agi-ext-surface);
+    }
+    .sp-picker-group > * + * { border-top: 1px solid var(--agi-ext-border); }
+    .sp-picker-group .sp-model-option {
+      width: 100%;
+      min-height: 48px;
+      padding: 8px 12px;
+      border-radius: 0;
+      gap: 12px;
+    }
+    .sp-picker-group .sp-model-option-logo,
+    .sp-picker-group .sp-model-option-logo-placeholder { width: 20px; height: 20px; }
+    .sp-picker-group .sp-model-option-name {
+      color: var(--agi-ext-text);
+      font-size: var(--type-body-size);
+      line-height: var(--type-body-height);
+    }
+    .sp-model-option-mark {
+      width: 20px;
+      height: 20px;
+      flex-shrink: 0;
+      background-color: var(--agi-ext-text);
+      -webkit-mask: var(--sp-provider-mark) center / contain no-repeat;
+      mask: var(--sp-provider-mark) center / contain no-repeat;
+    }
+    .sp-model-auto-mark {
+      width: 32px;
+      height: 32px;
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: var(--corner-control);
+      background: var(--agi-ext-hover);
+      color: var(--agi-ext-text);
+    }
+    .sp-picker-group .sp-model-option-check { color: var(--agi-ext-text); }
+    .sp-picker-group .sp-model-option-auto { border-bottom: 0; margin-bottom: 0; }
+    .sp-picker-line { display: flex; align-items: stretch; }
+    .sp-picker-line > .sp-model-option { flex: 1; min-width: 0; }
+    .sp-picker-disclosure {
+      width: 44px;
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border: 0;
+      background: transparent;
+      color: var(--agi-ext-text-muted);
+      cursor: pointer;
+    }
+    .sp-picker-disclosure .agi-icon { transition: transform var(--duration-quick); }
+    .sp-picker-disclosure[aria-expanded='true'] .agi-icon { transform: rotate(180deg); }
+    .sp-picker-disclosure:hover { color: var(--agi-ext-text); background: var(--agi-ext-hover); }
+    .sp-picker-group .sp-picker-nested { padding-inline-start: 44px; }
+    .sp-picker-empty {
+      padding: 28px 12px;
+      text-align: center;
+      color: var(--agi-ext-text-muted);
+      font-size: var(--type-body-size);
+    }
+    .sp-picker-options .sp-menu-heading { padding: 12px 12px 4px; }
+    .sp-picker-effort { display: flex; flex-wrap: wrap; gap: 6px; padding: 4px 12px 12px; }
+    .sp-picker-group .sp-picker-effort { border-top: 0; }
+    .sp-picker-effort .sp-effort-option {
+      width: auto;
+      min-height: 32px;
+      gap: 6px;
+      padding: 0 12px;
+      border: 1px solid var(--agi-ext-border);
+      border-radius: var(--corner-pill);
+    }
+    .sp-picker-effort .sp-effort-option[aria-checked='true'] {
+      border-color: var(--agi-ext-primary);
+      background: var(--agi-ext-primary);
+      color: var(--agi-ext-on-primary);
+    }
+    .sp-picker-effort .sp-model-option-check { display: none; }
+    .sp-picker-options .sp-menu-toggle-row { padding: 10px 12px; }
+    @media (prefers-reduced-motion: reduce) {
+      .sp-picker-disclosure .agi-icon { transition: none; }
+    }
     .sp-model-option,
     .sp-attach-menu-item,
     .sp-slash-item { border-radius: var(--corner-field); }
@@ -12714,9 +12902,9 @@ function buildUI(): void {
     role: 'menu',
     'aria-label': t('spModelsMenuLabel'),
   });
-  let modelCatalogueOpen = false;
   let modelSearchQuery = '';
-  let modelCapabilityFilter: string | null = null;
+  let modelPickerFilters: ModelPickerFilterId[] = [];
+  const openModelLines = new Set<string>();
 
   const BUNDLED_PROVIDER_ICON_IDS: ReadonlySet<string> = new Set([
     'agi-cloud',
@@ -12740,6 +12928,22 @@ function buildUI(): void {
   ]);
 
   const GENERIC_PROVIDER_ICON_ID = 'custom-openai-compatible';
+  // Providers whose bundled file is the company's own mark; the rest are generated stand-ins, so the
+  // picker shows them as AGI Mobile does, a neutral tile with the provider's name.
+  const PROVIDER_MARK_IDS: ReadonlySet<string> = new Set([
+    'anthropic',
+    'deepseek',
+    'google',
+    'lmstudio',
+    'mistral',
+    'moonshot',
+    'nvidia_nim',
+    'ollama',
+    'openai',
+    'perplexity',
+    'qwen',
+    'zhipu',
+  ]);
 
   function resolveProviderLogoUrl(providerId: string): string | undefined {
     try {
@@ -12784,46 +12988,45 @@ function buildUI(): void {
     );
 
     if (isAuto) {
-      opt.appendChild(el('div', { class: 'sp-model-auto-dot' }));
-    } else if (m.provider) {
+      const mark = el('span', { class: 'sp-model-auto-mark', 'aria-hidden': 'true' });
+      mark.appendChild(renderIcon(Cpu, 16));
+      opt.appendChild(mark);
+    } else if (m.provider && PROVIDER_MARK_IDS.has(m.provider)) {
+      // The provider's mark in the text colour, as AGI Mobile draws it: the bundled logo is a mask.
+      const mark = el('span', { class: 'sp-model-option-mark', 'aria-hidden': 'true' });
       const logoUrl = resolveProviderLogoUrl(m.provider);
-      if (logoUrl) {
-        const img = el('img', {
-          class: 'sp-model-option-logo',
-          src: logoUrl,
-          alt: m.provider,
-          width: '16',
-          height: '16',
-        }) as HTMLImageElement;
-        img.addEventListener('error', () => {
-          const genericUrl = resolveProviderLogoUrl(GENERIC_PROVIDER_ICON_ID);
-          if (genericUrl && img.src !== genericUrl) {
-            img.src = genericUrl;
-            return;
-          }
-          const ph = el('div', { class: 'sp-model-option-logo-placeholder' });
-          img.replaceWith(ph);
-        });
-        opt.appendChild(img);
-      } else {
-        opt.appendChild(el('div', { class: 'sp-model-option-logo-placeholder' }));
-      }
+      if (logoUrl) mark.style.setProperty('--sp-provider-mark', `url("${logoUrl}")`);
+      opt.appendChild(mark);
     } else {
-      opt.appendChild(el('div', { class: 'sp-model-option-logo-placeholder' }));
+      const tile = el('span', { class: 'sp-model-auto-mark', 'aria-hidden': 'true' });
+      tile.appendChild(renderIcon(Cloud, 16));
+      opt.appendChild(tile);
     }
 
     const textBlock = el('div', { class: 'sp-model-option-text' });
     textBlock.appendChild(el('span', { class: 'sp-model-option-name' }, m.label));
-    const sublabel = isAuto
-      ? t('spModelAutoDescription')
-      : [
-          m.speed ? modelSpeedLabel(m.speed) : undefined,
-          m.description ?? getManagedCapabilityLabel(m),
-        ]
-          .filter(Boolean)
-          .join(' · ');
-    if (sublabel) {
-      textBlock.appendChild(el('span', { class: 'sp-model-option-sublabel' }, sublabel));
+    // A row shows the name alone, as on AGI Mobile; Auto says what it does, and a model's speed and
+    // use are its tooltip.
+    if (isAuto) {
+      textBlock.appendChild(
+        el('span', { class: 'sp-model-option-sublabel' }, t('spModelAutoDescription')),
+      );
+    } else {
+      if (!m.provider || !PROVIDER_MARK_IDS.has(m.provider))
+        textBlock.appendChild(
+          el(
+            'span',
+            { class: 'sp-model-option-sublabel' },
+            modelGroupHeading(m.provider ?? UNKNOWN_PROVIDER_KEY),
+          ),
+        );
+      const detail = [
+        m.speed ? modelSpeedLabel(m.speed) : undefined,
+        m.description ?? getManagedCapabilityLabel(m),
+      ]
+        .filter(Boolean)
+        .join(' · ');
+      if (detail) opt.title = detail;
     }
     opt.appendChild(textBlock);
 
@@ -12843,9 +13046,8 @@ function buildUI(): void {
     opt.appendChild(checkCell);
     opt.addEventListener('click', () => {
       applyModelSelection(m.value);
-      modelCatalogueOpen = false;
       modelSearchQuery = '';
-      modelCapabilityFilter = null;
+      modelPickerFilters = [];
       closeModelDropdown();
       modelSelectorBtn.focus();
     });
@@ -12868,16 +13070,18 @@ function buildUI(): void {
     );
   }
 
-  function appendModelRows(options: ManagedModelPickerOption[]): void {
-    for (const option of options) {
-      modelDropdownEl.appendChild(buildModelOptionRow(option, _ctx.selectedModel === option.value));
-    }
-  }
-
+  // The section of the picker the settings helpers write into, so they land in its Options group.
+  let pickerSection: HTMLElement = modelDropdownEl;
   function appendEffortSection(): void {
     const state = currentEffortState();
     if (state.status !== 'ready' || state.effort === undefined) return;
-    modelDropdownEl.appendChild(el('div', { class: 'sp-menu-heading' }, t('spEffortHeading')));
+    pickerSection.appendChild(el('div', { class: 'sp-menu-heading' }, t('spEffortHeading')));
+    const effortChips = el('div', {
+      class: 'sp-picker-effort',
+      role: 'group',
+      'aria-label': t('spEffortHeading'),
+    });
+    pickerSection.appendChild(effortChips);
     const defaultEffort = state.modelId ? resolveModelEffort(state.modelId, undefined) : undefined;
     for (const option of state.options) {
       const isSelected = option === state.effort;
@@ -12902,7 +13106,7 @@ function buildUI(): void {
         refreshEffortUI();
         saveMessages();
       });
-      modelDropdownEl.appendChild(row);
+      effortChips.appendChild(row);
     }
     const unlockPlanLabel = state.unlockPlanLabel;
     if (!unlockPlanLabel) return;
@@ -12916,7 +13120,7 @@ function buildUI(): void {
       });
       row.appendChild(el('span', { class: 'sp-effort-option-label' }, EFFORT_LABEL[option]));
       row.appendChild(el('span', { class: 'sp-effort-option-badge' }, unlockPlanLabel));
-      modelDropdownEl.appendChild(row);
+      effortChips.appendChild(row);
     }
   }
 
@@ -12946,7 +13150,7 @@ function buildUI(): void {
     input.setAttribute('aria-label', label);
     input.addEventListener('change', () => onChange(input.checked));
     row.appendChild(input);
-    modelDropdownEl.appendChild(row);
+    pickerSection.appendChild(row);
   }
 
   function appendWorkModeRow(): void {
@@ -12979,7 +13183,7 @@ function buildUI(): void {
     copy.appendChild(el('span', { class: 'sp-menu-toggle-desc' }, gatedCopy));
     row.appendChild(copy);
     row.appendChild(el('span', { class: 'sp-effort-option-badge' }, unlockPlanLabel));
-    modelDropdownEl.appendChild(row);
+    pickerSection.appendChild(row);
   }
 
   function appendResearchRow(): void {
@@ -13030,18 +13234,166 @@ function buildUI(): void {
         )
       : [];
     const catalogue = [...menu.all, ...lockedModels];
-    modelDropdownEl.appendChild(
-      buildModelOptionRow(menu.auto, _ctx.selectedModel === menu.auto.value),
+
+    const head = el('div', { class: 'sp-picker-head' });
+    head.appendChild(el('span', { class: 'sp-picker-head-spacer', 'aria-hidden': 'true' }));
+    head.appendChild(
+      el('h2', { class: 'sp-picker-title', id: 'sp-picker-title' }, t('spModelsTitle')),
     );
-    if (menu.current) appendModelRows([menu.current]);
-    if (menu.recommended.length > 0 && !modelCatalogueOpen) {
-      modelDropdownEl.appendChild(
-        el('div', { class: 'sp-menu-heading' }, t('spModelsRecommended')),
-      );
-      appendModelRows(menu.recommended);
+    const close = el('button', {
+      class: 'sp-picker-close',
+      type: 'button',
+      'aria-label': t('spModelsClose'),
+    });
+    close.appendChild(renderIcon(X, 16));
+    close.addEventListener('click', () => {
+      closeModelDropdown();
+      modelSelectorBtn.focus();
+    });
+    head.appendChild(close);
+    modelDropdownEl.appendChild(head);
+
+    const search = el('label', { class: 'sp-picker-search' });
+    search.appendChild(renderIcon(Search, 16));
+    const input = el('input', {
+      id: 'sp-model-search',
+      type: 'search',
+      placeholder: t('spModelsSearch'),
+      'aria-label': t('spModelsSearch'),
+      autocomplete: 'off',
+    }) as HTMLInputElement;
+    input.value = modelSearchQuery;
+    input.addEventListener('input', () => {
+      modelSearchQuery = input.value;
+      renderModelDropdown();
+      const replacement = modelDropdownEl.querySelector<HTMLInputElement>('#sp-model-search');
+      replacement?.focus();
+      replacement?.setSelectionRange(modelSearchQuery.length, modelSearchQuery.length);
+    });
+    search.appendChild(input);
+    modelDropdownEl.appendChild(search);
+
+    const chips = el('div', {
+      class: 'sp-picker-chips',
+      role: 'group',
+      'aria-label': t('spModelsFiltersLabel'),
+    });
+    const FILTER_ICON = {
+      instant: Zap,
+      economy: DollarSign,
+      images: Eye,
+      files: FileText,
+    } as const;
+    for (const filter of MODEL_PICKER_FILTER_IDS) {
+      const on = modelPickerFilters.includes(filter);
+      const chip = el('button', {
+        class: 'sp-picker-chip',
+        type: 'button',
+        'aria-pressed': String(on),
+      });
+      chip.appendChild(renderIcon(FILTER_ICON[filter], 14));
+      chip.appendChild(el('span', {}, MODEL_PICKER_FILTER_LABEL[filter]));
+      chip.addEventListener('click', () => {
+        modelPickerFilters = on
+          ? modelPickerFilters.filter((active) => active !== filter)
+          : [...modelPickerFilters, filter];
+        renderModelDropdown();
+        modelDropdownEl
+          .querySelectorAll<HTMLButtonElement>('.sp-picker-chip')
+          [MODEL_PICKER_FILTER_IDS.indexOf(filter)]?.focus();
+      });
+      chips.appendChild(chip);
     }
+    modelDropdownEl.appendChild(chips);
+
+    const list = el('div', {
+      class: 'sp-picker-list',
+      role: 'group',
+      'aria-labelledby': 'sp-picker-title',
+    });
+    modelDropdownEl.appendChild(list);
+    const group = (): HTMLElement => {
+      const box = el('div', { class: 'sp-picker-group' });
+      list.appendChild(box);
+      return box;
+    };
+
     if (managedModelAccess === null) {
-      modelDropdownEl.appendChild(el('div', { class: 'sp-menu-note' }, t('spModelsSignedOut')));
+      list.appendChild(el('div', { class: 'sp-menu-note' }, t('spModelsSignedOut')));
+    }
+
+    const narrowing = modelSearchQuery.trim() !== '' || modelPickerFilters.length > 0;
+    if (!narrowing) {
+      group().appendChild(buildModelOptionRow(menu.auto, _ctx.selectedModel === menu.auto.value));
+    }
+
+    if (narrowing) {
+      const matches = filterManagedModelOptions(catalogue, modelSearchQuery, null).filter(
+        (option) => modelMatchesPickerFilters(option.value, modelPickerFilters),
+      );
+      if (matches.length === 0) {
+        list.appendChild(el('div', { class: 'sp-picker-empty' }, t('spModelsNoMatch')));
+      } else {
+        const box = group();
+        for (const option of matches)
+          box.appendChild(buildModelOptionRow(option, option.value === _ctx.selectedModel));
+      }
+    } else if (catalogue.length > 0) {
+      const lines = new Map<string, ManagedModelPickerOption[]>();
+      for (const option of catalogue) {
+        const key = option.provider ?? UNKNOWN_PROVIDER_KEY;
+        const line = lines.get(key);
+        if (line) line.push(option);
+        else lines.set(key, [option]);
+      }
+      const order = [
+        ...PROVIDERS_IN_ORDER.filter((key) => lines.has(key)),
+        ...[...lines.keys()].filter((key) => !PROVIDERS_IN_ORDER.includes(key)),
+      ];
+      const recommended = new Set(menu.recommended.map((option) => option.value));
+      const box = group();
+      for (const key of order) {
+        const line = lines.get(key)!;
+        const usable = line.filter((option) => !option.lockLabel);
+        const lead =
+          line.find((option) => option.value === _ctx.selectedModel) ??
+          usable.find((option) => recommended.has(option.value)) ??
+          usable[0] ??
+          line[0]!;
+        const others = line.filter((option) => option !== lead);
+        const expanded = openModelLines.has(key);
+        const row = el('div', { class: 'sp-picker-line' });
+        row.appendChild(buildModelOptionRow(lead, lead.value === _ctx.selectedModel));
+        if (others.length > 0) {
+          const more = el('button', {
+            class: 'sp-picker-disclosure',
+            type: 'button',
+            'aria-expanded': String(expanded),
+            'aria-label': t('spModelsMoreFrom', [modelGroupHeading(key)]),
+          });
+          more.appendChild(renderIcon(ChevronDown, 16));
+          more.addEventListener('click', (event) => {
+            event.stopPropagation();
+            if (expanded) openModelLines.delete(key);
+            else openModelLines.add(key);
+            renderModelDropdown();
+            modelDropdownEl
+              .querySelector<HTMLButtonElement>(
+                `.sp-picker-disclosure[data-line="${CSS.escape(key)}"]`,
+              )
+              ?.focus();
+          });
+          more.dataset['line'] = key;
+          row.appendChild(more);
+        }
+        box.appendChild(row);
+        if (expanded)
+          for (const option of others) {
+            const nested = buildModelOptionRow(option, option.value === _ctx.selectedModel);
+            nested.classList.add('sp-picker-nested');
+            box.appendChild(nested);
+          }
+      }
     }
 
     const manualPick =
@@ -13049,6 +13401,8 @@ function buildUI(): void {
         ? _ctx.selectedModel
         : null;
     const defaultSet = newChatModelSelection !== 'auto';
+    const options = el('div', { class: 'sp-picker-group sp-picker-options' });
+    list.appendChild(options);
     if ((manualPick !== null && manualPick !== newChatModelSelection) || defaultSet) {
       const useDefault = manualPick !== null && manualPick !== newChatModelSelection;
       const preference = el('button', {
@@ -13073,78 +13427,10 @@ function buildUI(): void {
         else chrome.storage.local.remove(DEFAULT_MODEL_STORAGE_KEY).catch(() => undefined);
         renderModelDropdown();
       });
-      modelDropdownEl.appendChild(preference);
+      options.appendChild(preference);
     }
-
-    if (catalogue.length > 0) {
-      const allButton = el('button', {
-        class: 'sp-model-option',
-        type: 'button',
-        role: 'menuitem',
-        'aria-expanded': String(modelCatalogueOpen),
-      });
-      allButton.appendChild(
-        el(
-          'span',
-          { class: 'sp-model-option-name' },
-          modelCatalogueOpen
-            ? t('spModelsBack')
-            : t('spAllModels', [String(menu.remainingCount + lockedModels.length)]),
-        ),
-      );
-      allButton.appendChild(renderIcon(ChevronRight, 12));
-      allButton.addEventListener('click', () => {
-        modelCatalogueOpen = !modelCatalogueOpen;
-        modelSearchQuery = '';
-        modelCapabilityFilter = null;
-        renderModelDropdown();
-        modelDropdownEl.querySelector<HTMLInputElement>('#sp-model-search')?.focus();
-      });
-      modelDropdownEl.appendChild(allButton);
-    }
-
-    if (modelCatalogueOpen) {
-      const search = el('input', {
-        id: 'sp-model-search',
-        class: 'sp-wf-form-input',
-        type: 'search',
-        placeholder: t('spModelsSearch'),
-        'aria-label': t('spModelsSearch'),
-      }) as HTMLInputElement;
-      search.value = modelSearchQuery;
-      search.addEventListener('input', () => {
-        modelSearchQuery = search.value;
-        renderModelDropdown();
-        const replacement = modelDropdownEl.querySelector<HTMLInputElement>('#sp-model-search');
-        replacement?.focus();
-      });
-      modelDropdownEl.appendChild(search);
-      const capability = el('select', {
-        class: 'sp-wf-form-select',
-        'aria-label': t('spModelsCapability'),
-      }) as HTMLSelectElement;
-      capability.appendChild(el('option', { value: '' }, t('spModelsCapability')));
-      const labels = {
-        vision: t('spModelsVision'),
-        thinking: t('spModelsReasoning'),
-        tools: t('spModelsTools'),
-        search: t('spModelsSearchCapability'),
-        codeExecution: t('spModelsCode'),
-        imageGen: t('spModelsImages'),
-        videoGen: t('spModelsVideo'),
-      } as const;
-      const available = new Set(catalogue.flatMap((option) => option.capabilityKeys ?? []));
-      for (const key of available)
-        capability.appendChild(el('option', { value: key }, labels[key]));
-      capability.value = modelCapabilityFilter ?? '';
-      capability.addEventListener('change', () => {
-        modelCapabilityFilter = capability.value || null;
-        renderModelDropdown();
-      });
-      modelDropdownEl.appendChild(capability);
-    }
-
-    const appendSettings = (): void => {
+    pickerSection = options;
+    try {
       appendEffortSection();
       const quickEligible =
         isAutoModeModelId(_ctx.selectedModel) && canUseManagedQuickRouting(managedModelAccess);
@@ -13175,45 +13461,10 @@ function buildUI(): void {
         );
       appendWorkModeRow();
       appendResearchRow();
-    };
-
-    if (!modelCatalogueOpen) {
-      appendSettings();
-      return;
+    } finally {
+      pickerSection = modelDropdownEl;
     }
-    const allModels = filterManagedModelOptions(catalogue, modelSearchQuery, modelCapabilityFilter);
-    if (allModels.length === 0) {
-      modelDropdownEl.appendChild(el('div', { class: 'sp-menu-note' }, t('spModelsNoMatch')));
-      appendSettings();
-      return;
-    }
-
-    const grouped = new Map<string, ManagedModelPickerOption[]>();
-    for (const option of allModels) {
-      const providerKey = option.provider ?? UNKNOWN_PROVIDER_KEY;
-      const bucket = grouped.get(providerKey);
-      if (bucket) bucket.push(option);
-      else grouped.set(providerKey, [option]);
-    }
-
-    const rendered = new Set<string>();
-    for (const providerKey of PROVIDERS_IN_ORDER) {
-      const options = grouped.get(providerKey);
-      if (!options || options.length === 0) continue;
-      rendered.add(providerKey);
-      modelDropdownEl.appendChild(
-        el('div', { class: 'sp-model-group-header' }, modelGroupHeading(providerKey)),
-      );
-      appendModelRows(options);
-    }
-    for (const [providerKey, options] of grouped.entries()) {
-      if (rendered.has(providerKey)) continue;
-      modelDropdownEl.appendChild(
-        el('div', { class: 'sp-model-group-header' }, modelGroupHeading(providerKey)),
-      );
-      appendModelRows(options);
-    }
-    appendSettings();
+    if (options.childElementCount === 0) options.remove();
   }
   function renderModelTrigger(): void {
     updateModelBadge(_ctx.selectedModel);
@@ -13242,30 +13493,17 @@ function buildUI(): void {
     renderModelDropdown();
     renderModelTrigger();
   };
+  // The picker is a sheet across the bottom of the panel, as on AGI Mobile and in Perplexity's panel.
   function positionModelDropdown(): void {
-    const trigger = modelSelectorBtn.getBoundingClientRect();
-    const viewportPadding = 12;
-    modelDropdownEl.style.maxWidth = `${window.innerWidth - viewportPadding * 2}px`;
-    const menuWidth = modelDropdownEl.getBoundingClientRect().width;
-    const left = Math.max(
-      viewportPadding,
-      Math.min(trigger.left, window.innerWidth - menuWidth - viewportPadding),
-    );
-    const gap = 6;
-    const availableBelow = Math.max(0, window.innerHeight - trigger.bottom - viewportPadding);
-    const availableAbove = Math.max(0, trigger.top - viewportPadding);
-    const openBelow = availableBelow >= 220 || availableBelow >= availableAbove;
-    const available = openBelow ? availableBelow : availableAbove;
+    const edge = 8;
     modelDropdownEl.style.position = 'fixed';
-    modelDropdownEl.style.top = openBelow ? `${trigger.bottom + gap}px` : 'auto';
-    modelDropdownEl.style.right = 'auto';
-    modelDropdownEl.style.bottom = openBelow
-      ? 'auto'
-      : `${window.innerHeight - trigger.top + gap}px`;
-    modelDropdownEl.style.left = `${left}px`;
+    modelDropdownEl.style.left = `${edge}px`;
+    modelDropdownEl.style.right = `${edge}px`;
+    modelDropdownEl.style.bottom = `${edge}px`;
+    modelDropdownEl.style.top = 'auto';
     modelDropdownEl.style.marginTop = '0';
-    // The menu takes the room the panel has, so Quick and the rest of the list are not below a fold.
-    modelDropdownEl.style.maxHeight = `${Math.max(160, Math.min(640, available - gap))}px`;
+    modelDropdownEl.style.maxWidth = 'none';
+    modelDropdownEl.style.maxHeight = `${Math.max(240, Math.min(680, window.innerHeight - 56))}px`;
   }
   modelSelectorBtn.addEventListener('click', (e) => {
     e.stopPropagation();
