@@ -7,7 +7,7 @@ Last updated: 2026-12-05
 The claims ledger for video and launch content: per feature and surface, what the evidence says
 and whether it may be demonstrated under the claims gate in [README.md](README.md). Re-read the
 ledger before relying on a row; a newer record may have moved it. Read on 2026-12-05 from
-`audit/ledger/verification-records.jsonl` (178 records on the combined launch branch) and
+`audit/ledger/verification-records.jsonl` (178 records at that reading; 362 on `origin/main` on 2026-12-12, not re-read for the rows below) and
 `knowledge-base/70-qa/start-here/free-launch-readiness.md`.
 
 Citation form: `record id, outcome, date tested, build`. Evidence levels use the repository's

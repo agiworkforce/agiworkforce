@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Platform lead
-Last updated: 2026-10-05
+Last updated: 2026-12-12
 
 The web app is deployed on Vercel. This drill proves it also boots and serves
 outside it, in a plain OCI container with no platform services at all, so that
@@ -108,8 +108,9 @@ uses, and the adapter reaches it through a dynamic import.
 
 ## What the drill asserts
 
-1. `/api/health` answers 200. Stripe is absent, so the payload is `degraded`,
-   which is a 200; the database and environment probes must both pass.
+1. `/api/health` answers 503. The workflow labels this "health route without core
+   platform services": the container has none, so the route reports not ready, and the
+   drill asserts that the app serves its own health route and gives that answer.
 2. `/` answers 200 for a signed-out visitor.
 3. `/settings` answers 307 to `/login`.
 4. `POST /api/llm/v1/chat/completions` with no credentials answers 401, which is

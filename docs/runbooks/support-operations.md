@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Platform lead
-Last updated: 2026-12-04
+Last updated: 2026-12-12
 
 How a support request reaches a person, how it is prioritised, escalated and
 answered, and what support may say. Written for whoever answers support, and
@@ -134,7 +134,7 @@ platform's own health has a separate severity ladder in
 
 1. **Customer to support.** Email, a ticket, or a handoff (section 1).
 2. **Support to engineering.** A platform operator escalates the ticket with a
-   summary a responder can act on: `POST /api/support/tickets/{id}/escalate`,
+   summary a responder can act on: `POST /api/support/tickets/{ticketId}/escalate`,
    operator only, CSRF-checked. A closed ticket or an empty summary is refused.
    The escalation gets its own reference id, and an open ticket moves to in
    progress so it leaves the unattended queue.

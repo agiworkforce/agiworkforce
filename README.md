@@ -167,14 +167,15 @@ plus a per-request explain view.
 
 ## Tech stack
 
-- **Frontend**: React 19 + TypeScript 5.9 (desktop, web), React Native 0.86 /
-  Expo 57 (mobile), Tailwind CSS 4, Radix UI, Framer Motion, Zustand 5,
+- **Frontend**: React 19 + TypeScript 7 (desktop, web; 5.9 in the other
+  packages), React Native 0.86 / Expo 57 (mobile), Tailwind CSS 4 (web,
+  desktop; 3 in mobile), Radix UI, Framer Motion, Zustand 5,
   Expo Router (mobile), Next.js App Router (web),
   Monaco Editor, xterm.js, Mermaid/KaTeX/react-markdown, i18next.
 - **Desktop**: the public macOS application is an Electron 44 shell over the
   shared React client. The repository also retains the Rust/Tauri 2 shell
   for internal value; it is not a second public Desktop product.
-- **Native and local runtime**: Rust (editions 2021 and 2024, toolchain 1.94.0),
+- **Native and local runtime**: Rust (editions 2021 and 2024, toolchain 1.99.1),
   enigo/rdev/xcap, portable-pty, git2, cpal, keyring (OS credential store),
   reqwest, and tokio support the retained native shell and released CLI.
 - **Services**: Express 5 (signaling server), Clerk (web auth), Stripe
@@ -183,7 +184,7 @@ plus a per-request explain view.
   deployment), Pino (logging).
 - **CLI**: Rust with clap 4, ratatui, rustyline, syntect, crossterm.
 - **Build and CI**: pnpm 10, Vite 8, GitHub Actions, Playwright, Vitest,
-  ESLint 9 + Prettier, Husky + lint-staged + commitlint.
+  ESLint 9 and 10 + Prettier, Husky + lint-staged + commitlint.
 
 `apps/web/db/neon` is an immutable, contiguous migration chain checked
 against `public.schema_migrations` by exact SHA-256. The runner reads
@@ -199,7 +200,7 @@ verification (`pnpm db:rls-probe -- --target local|ci|branch`).
 | --------------------------------- | ------- |
 | Node.js                           | 24      |
 | pnpm                              | 10.34.7 |
-| Rust                              | 1.94.0  |
+| Rust                              | 1.99.1  |
 | Xcode (macOS, for mobile/desktop) | Latest  |
 | Android SDK (for mobile)          | Latest  |
 
@@ -216,7 +217,7 @@ pnpm install
 pnpm --filter @agiworkforce/desktop dev:electron
 
 # Retained internal Tauri host
-rustup install 1.94.0 && rustup default 1.94.0
+rustup install 1.99.1 && rustup default 1.99.1
 brew install llvm tesseract   # macOS, only if working on retained OCR code
 pnpm dev:desktop
 
@@ -347,9 +348,9 @@ vulnerability privately through GitHub's advisory flow: [`SECURITY.md`](SECURITY
 
 **Active development, pre-v1.0 MVP.** The long-form surface order lives in
 [`docs/product/requirements.md`](docs/product/requirements.md); day-to-day
-sequencing follows the ordered release gate in
-[`audit/prior-audits/parity-implementation-matrix.md`](audit/prior-audits/parity-implementation-matrix.md),
-tracked per capability, row by row. Managed Cloud is in public alpha and open
+sequencing follows the ordered work list in
+[`audit/plan/waves.md`](audit/plan/waves.md); the capability-by-capability record
+is [`audit/prior-audits/parity-implementation-matrix.md`](audit/prior-audits/parity-implementation-matrix.md). Managed Cloud is in public alpha and open
 by default (founder decision, 2026-06-27); metering and abuse controls must
 keep pace with public usage, but no longer gate access.
 
