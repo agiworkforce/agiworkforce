@@ -2067,7 +2067,11 @@
           }
         },
         "vscode": {
-          "absent": "A VS Code webview has no microphone, so the editor cannot record audio at all."
+          "reach": {
+            "via": "import",
+            "entry": "apps/extension-vscode/src/features/sidebar-webview/dictationCapturePage.ts",
+            "mount": "apps/extension-vscode/src/features/sidebar-webview/ChatStateManager.ts"
+          }
         },
         "chrome": {
           "reach": {
@@ -3227,10 +3231,6 @@
         }
       },
       "ledgerDisagreements": {
-        "web": {
-          "kind": "ledger-has-no-support",
-          "reason": "Unresolved: every mapped ledger criterion that has a cell on this surface is missing or n/a, while this cell locates reachable code. Both can hold; nothing was changed."
-        },
         "desktop": {
           "kind": "ledger-says-present",
           "reason": "Unresolved: at least one mapped ledger criterion is done or partial on this surface, while this cell says the feature is absent. A code-reading pass has to decide which is stale; nothing was changed."
@@ -3732,10 +3732,6 @@
         }
       },
       "ledgerDisagreements": {
-        "web": {
-          "kind": "ledger-has-no-support",
-          "reason": "Unresolved: every mapped ledger criterion that has a cell on this surface is missing or n/a, while this cell locates reachable code. Both can hold; nothing was changed."
-        },
         "desktop": {
           "kind": "ledger-has-no-support",
           "reason": "Unresolved: every mapped ledger criterion that has a cell on this surface is missing or n/a, while this cell locates reachable code. Both can hold; nothing was changed."
