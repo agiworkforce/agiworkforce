@@ -1,6 +1,6 @@
 {
  "built_on": "2026-12-12",
- "built_at_commit": "9778992ac1",
+ "built_at_commit": "cb81f3d3f7",
  "content_read_on": "2026-11-24",
  "content_read_at_commit": "f51d16e747",
  "documents": [
@@ -15129,7 +15129,7 @@
    "type": "qa-method",
    "title": "Free launch readiness",
    "path": "70-qa/start-here/free-launch-readiness.md",
-   "words": 2898,
+   "words": 2886,
    "has_metadata": true,
    "last_reviewed": "2026-12-12",
    "revision": "2a321c7b5f"

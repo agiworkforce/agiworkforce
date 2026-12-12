@@ -21,7 +21,7 @@ Re-read against `audit/registers/known-flaws.md` on this branch, `audit/blockers
 - **Records after 2026-12-05.** The ledger holds visual QA records dated 2026-12-06 for every app besides Web (Desktop 5, Mobile 8, CLI 6, Chrome 5, VS Code 3), many on Free accounts and read from screenshots, so they show screens, not whole journeys. They are added to the cells below. Nothing is seen working in production.
 - **Production.** Production migrations are applied through 0469 (2026-12-09, `scripts/config/production-migrations-applied.json`), and deploys were recorded on 2026-12-06, 2026-12-07 and 2026-12-09. The commit production serves was not read today, so "not in production" for the wave 3 web fixes below is unknown, not true. The `Deploy Production Surfaces` workflow is still disabled.
 - **Site labels** (`apps/web/lib/surface-status.ts`): Web, CLI, VS Code and Chrome say Available now; Desktop and Mobile say Coming soon. Desktop has no release (blocker 38, re-checked 2026-12-12). Source versions: Chrome 0.0.6, VS Code 0.0.2, CLI 0.0.11, Desktop 0.0.1; the Store and Marketplace versions were not read.
-- **Open rows confirmed still open** in the register: the shared Free stop (`BILLING-FREE-SHARED-STOP-MULTI-ACCOUNT-01`, High), the serialising counter, the unverified image offer, the alert retry window, the organic-trip question, `CLIENTS-SERVED-MODEL-AND-LIMIT-FRAMES-WEB-ONLY-01`, `FREE-QUOTA-FIRST-UNVERIFIED-LIVE-01`, `MOBILE-FREE-LIBRARY-QUOTA-UX-01`, `VSCODE-FREE-ACCOUNT-STATUS-CREDITS-01`, `DEV-LOCAL-ENV-PRODUCTION-STORAGE-01` and `EXT-CRX-KEY-MISSING-BLOCKS-CLERK-SYNC-01`.
+- **Open rows confirmed still open** in the register: the shared Free stop (`BILLING-FREE-SHARED-STOP-MULTI-ACCOUNT-01`, High), the serialising counter, the unverified image offer, the alert retry window, the organic-trip question, `CLIENTS-SERVED-MODEL-AND-LIMIT-FRAMES-WEB-ONLY-01`, `MOBILE-FREE-LIBRARY-QUOTA-UX-01`, `VSCODE-FREE-ACCOUNT-STATUS-CREDITS-01`, `DEV-LOCAL-ENV-PRODUCTION-STORAGE-01` and `EXT-CRX-KEY-MISSING-BLOCKS-CLERK-SYNC-01`.
 - **CI.** The last 24 runs of `CI` on main were 8 passed, 3 failed and 13 cancelled (read with `gh run list` on 2026-12-12). The 2026-12-04 figure of 18 of 24 was a different count; cancelled runs include ones the merge queue superseded.
 
 ## Levels
@@ -83,7 +83,7 @@ In plain words, with the row that tracks each. "On this branch" means fixed in s
 | Uploads get basic checks only; nothing scans them for malware. | All Cloud apps | D-2026-12-01-10 |
 | The Desktop app and the mobile apps cannot be downloaded yet. | Desktop, Mobile | Build and release row above |
 
-Also open behind the scenes, with no visible symptom yet: the provider-funded Free route has never served a live turn (FREE-QUOTA-FIRST-UNVERIFIED-LIVE-01); a server-side refusal of Free image requests was never exercised (BILLING-FREE-IMAGE-OFFER-ADMISSION-UNVERIFIED-01); whether ordinary use trips the shared stop was never measured (BILLING-FREE-STOP-ORGANIC-TRIP-UNVERIFIED-01).
+Also open behind the scenes, with no visible symptom yet: a server-side refusal of Free image requests was never exercised (BILLING-FREE-IMAGE-OFFER-ADMISSION-UNVERIFIED-01); whether ordinary use trips the shared stop was never measured (BILLING-FREE-STOP-ORGANIC-TRIP-UNVERIFIED-01).
 
 ## Next checks, in order
 
