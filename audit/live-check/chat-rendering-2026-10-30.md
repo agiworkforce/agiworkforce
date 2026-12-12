@@ -2,7 +2,7 @@
 
 Status: Web and integration repairs verified; remaining provider, prompt and surface acceptance open
 Owner: Web chat + shared rendering + settings/agents maintainers
-Last verified: 2026-11-01
+Last verified: 2026-12-12 (open items rechecked against known-flaws; code not rerun)
 Purpose: Track the owner's rendering QA and selected notification/agent recommendations, verified causes, evidence and release boundaries.
 Retention: Delete when pending acceptance is completed or transferred to existing defect owners; Git and the original chat retain dated evidence.
 
@@ -594,6 +594,13 @@ Existing defect owners are reused:
   and truncation work remains in the existing compound row.
 
 No duplicate defect rows or separate execution plan were created.
+
+Recheck on 2026-12-12: all three rows above are still present in
+`audit/registers/known-flaws.md`, so those items stay with their owners. The
+remaining catalog work, the global already-consented web-push endpoint repair
+(NEW-UX-01) and the native, installed VS Code, Android, VoiceOver and TalkBack
+checks have no known-flaws row and need either a row or a live run. The
+shipped repairs in this file are history; Git keeps them.
 
 ## Earlier publication hold
 
