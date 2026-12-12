@@ -1,4 +1,4 @@
-import type { AlwaysAskReason } from './approvalPolicy';
+import type { ActionApprovalRequirement, AlwaysAskReason } from './approvalPolicy';
 
 export const ASK_BEFORE_ACTING_KEY = 'agi_cu_ask_before_acting';
 
@@ -90,19 +90,121 @@ export function downloadsAskedFor(mode: BrowserPermissionMode, goal: string): bo
   return mode === 'auto' && goalAuthorizesDownload(goal);
 }
 
-export function downloadAskedFor(input: {
-  readonly reason: AlwaysAskReason | undefined;
-  readonly toolName: string;
-  readonly mode: BrowserPermissionMode;
-  readonly url: unknown;
-  readonly goal: string;
-}): boolean {
-  return (
-    input.reason === 'download' &&
-    input.toolName === 'download_file' &&
-    downloadsAskedFor(input.mode, input.goal) &&
-    !isDangerousDownloadUrl(input.url)
+// What a person's own message can say to answer one of Auto's questions before it is asked
+// (owner direction 2026-12-12, D-2026-12-12-04). Each answer is a request form (an imperative,
+// "please", "then", "can you", "I want you to", "go ahead and") with the verb. A negation of that kind
+// of step anywhere in the message ("don't submit yet", "delete nothing", "do it fully autonomously but
+// don't submit") vetoes it, even beside a request for full autonomy; a question, an explanation, a
+// condition ("if it looks fine, submit", "only after I check") and quoted text (an email that says
+// "please submit") answer nothing.
+const REQUEST_LEAD = String.raw`(?:^|[,;:]\s*|\b(?:yes|ok|okay|please|kindly|then|and|also|now|just|first|next|finally|can you|could you|would you|will you|i (?:want|need|would like|'d like|d like) (?:you )?to|go ahead and|feel free to|you (?:should|can|may)|to)\s*,?\s+)(?:(?:also|then|just|go ahead and)\s+)?`;
+
+interface StepWords {
+  /** The verbs that ask for the step, as a request. */
+  readonly request: RegExp;
+  /** The same verbs, for a negation of the step anywhere in the message. */
+  readonly verbs: string;
+  /** A request to work fully autonomously answers it too. */
+  readonly blanket: boolean;
+}
+
+const stepWords = (verbs: string, blanket: boolean, object = ''): StepWords => ({
+  request: new RegExp(`${REQUEST_LEAD}(?:${verbs})\\b${object}`, 'iu'),
+  verbs,
+  blanket,
+});
+
+const SUBMIT_WORDS = stepWords(
+  String.raw`submit|send|apply|post|publish|register|sign up`,
+  true,
+  String.raw`(?!\s+(?:a\s+|the\s+)?(?:filters?|coupon|code|promo|discount|changes|settings|theme)\b)`,
+);
+const SIGN_IN_WORDS = stepWords(
+  String.raw`sign in|log in|login|sign into|log into|use my (?:account|login|session)|enter (?:my )?(?:username|user name|email|e-mail)`,
+  true,
+);
+const ACCESS_WORDS = stepWords(
+  String.raw`authori[sz]e|grant (?:it |the app |them )?access|allow (?:it|the app|access)|connect (?:my|the|it)|share (?:it|the|this) with|change (?:the )?(?:permission|role|sharing)`,
+  true,
+);
+const DELETE_WORDS = stepWords(
+  String.raw`delete|remove|trash|erase|wipe|discard|cancel|unsubscribe|deactivate|terminate|revoke|uninstall|close (?:my|the) account`,
+  false,
+);
+const DOWNLOAD_VERBS = String.raw`download|save|export|install`;
+
+const BLANKET_AUTONOMY =
+  /\b(?:fully autonomous(?:ly)?|full autonomy|autonomously|without asking(?: me)?|without (?:any )?(?:questions|confirmation)|(?:don'?t|do not|no need to) (?:ask|confirm|check with) (?:me|first|anything)|no (?:questions|confirmations?) (?:needed|necessary)|you (?:don'?t|do not) need to (?:ask|confirm))\b/iu;
+const NEGATED_AUTONOMY =
+  /\b(?:do not|don't|dont|never|not)\b[^.?!]{0,40}\bwithout (?:asking|questions|confirmation)\b/iu;
+const EXPLAINS =
+  /\b(?:what (?:happens|is|are|does)|explain|whether|why|should i|how (?:do|to|can|should|would)|check (?:if|whether)|see (?:if|whether)|find out (?:if|whether))\b/iu;
+const CONDITIONAL =
+  /\b(?:if|unless|only after|only if|only once|once i|after i (?:check|review|look|approve|confirm)|let me (?:look|check|review|see)|wait for me)\b|\b(?:is|are|isn'?t|aren'?t)\s+(?:not\s+)?needed\b|\bnot needed\b/iu;
+const NEGATORS = String.raw`do not|don't|dont|never|not|no need to|avoid|without|stop before|before (?:you|i)|until|unless|refrain from|rather than|instead of`;
+
+function ownSentences(goal: string): string[] {
+  // Quoted text is someone else's words, an email or a page the person is pointing at.
+  const unquoted = goal.replace(/"[^"]*"|“[^”]*”|«[^»]*»/gu, ' ');
+  return unquoted.split(/(?<=[.!?])\s+|\n+/u).filter((sentence) => sentence.trim().length > 0);
+}
+
+function vetoes(goal: string, verbs: string): boolean {
+  const before = new RegExp(`\\b(?:${NEGATORS})\\b[^.?!]{0,60}\\b(?:${verbs})`, 'iu');
+  const after = new RegExp(
+    `\\b(?:${verbs})\\w*\\s+(?:nothing|none|no)\\b|\\b(?:${verbs})\\w*\\b[^.?!]{0,20}\\b(?:yet|later)\\b`,
+    'iu',
   );
+  return ownSentences(goal).some((sentence) => before.test(sentence) || after.test(sentence));
+}
+
+function requests(goal: string, request: RegExp): boolean {
+  return ownSentences(goal).some(
+    (sentence) =>
+      !EXPLAINS.test(sentence) &&
+      !CONDITIONAL.test(sentence) &&
+      !QUESTION_LEAD.test(sentence) &&
+      request.test(sentence),
+  );
+}
+
+export function goalAllowsAutonomy(goal: string): boolean {
+  return ownSentences(goal).some(
+    (sentence) =>
+      !NEGATED_AUTONOMY.test(sentence) &&
+      !CONDITIONAL.test(sentence) &&
+      BLANKET_AUTONOMY.test(sentence),
+  );
+}
+
+function answers(goal: string, words: StepWords, autonomous: boolean): boolean {
+  if (vetoes(goal, words.verbs)) return false;
+  return requests(goal, words.request) || (words.blanket && autonomous);
+}
+
+/**
+ * Whether the person's own message already answers every question this step would ask in Auto. A
+ * payment or a purchase is never answered this way, nor a protected field; a delete only by a request
+ * to delete (D-2026-12-09-12 keeps permanent removal on the person's explicit word); the rest by the
+ * matching request or by a request to work fully autonomously, and a negation of the step anywhere in
+ * the message wins. Only `goal`, the person's own words, counts: never the page, a tool result or a
+ * summary the model wrote.
+ */
+export function ownWordsAllow(requirement: ActionApprovalRequirement, goal: string): boolean {
+  const reason = requirement.reason;
+  if (!requirement.alwaysAsk || !reason || goal.trim() === '') return false;
+  if (['purchase', 'commitment', 'payment', 'sensitive_input'].includes(reason)) return false;
+  const autonomous = goalAllowsAutonomy(goal);
+  const answered: boolean[] = [];
+  if (requirement.destructive) answered.push(answers(goal, DELETE_WORDS, autonomous));
+  if (requirement.finalSubmit) answered.push(answers(goal, SUBMIT_WORDS, autonomous));
+  if (requirement.runsCode)
+    answered.push(!vetoes(goal, DOWNLOAD_VERBS) && (goalAuthorizesDownload(goal) || autonomous));
+  if (reason === 'authentication') answered.push(answers(goal, SIGN_IN_WORDS, autonomous));
+  if (reason === 'authorization' || reason === 'permission_change')
+    answered.push(answers(goal, ACCESS_WORDS, autonomous));
+  if (reason === 'sensitive_site' || requirement.siteClass !== undefined) answered.push(autonomous);
+  return answered.length > 0 && answered.every(Boolean);
 }
 
 export function unattendedComposerTask(text: string): string | undefined {

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { approvalRequirement } from '../src/features/computer-use/approvalPolicy';
 import { labelFromSignature } from '../src/features/computer-use/approvalWording';
+import { ownWordsAllow } from '../src/features/computer-use/askBeforeActing';
 import { asksInAutoMode } from '../src/features/computer-use/crucialActions';
 import { BROWSER_TOOL_DEFINITIONS } from '../src/features/computer-use/browserToolDefinitions';
 import { ELEMENT_LABEL_MAX_CHARS } from '../src/features/content/elementReader';
@@ -51,9 +52,56 @@ describe('Auto acts on its own and stops only when a step looks unsafe', () => {
       },
     });
 
-  it('submits, sends and posts without asking', () => {
-    for (const label of ['Submit application', 'Send', 'Post', 'Apply now'])
+  // D-2026-12-12-04: the final send asks once, unless the person's own message already said so.
+  it('asks once before the final submit, send or post, and not before Next or Continue', () => {
+    for (const label of ['Submit application', 'Send', 'Post', 'Apply now']) {
+      expect(press(label).finalSubmit, label).toBe(true);
+      expect(asksInAutoMode(press(label)), label).toBe(true);
+    }
+    for (const label of ['Next', 'Continue', 'Save and continue'])
       expect(asksInAutoMode(press(label)), label).toBe(false);
+  });
+
+  it("lets the person's own words answer the final-submit question", () => {
+    const submit = press('Submit application');
+    for (const goal of [
+      'Apply to this job for me with my resume below.',
+      'Fill it in, then submit the application.',
+      'Do the whole thing fully autonomously.',
+    ])
+      expect(ownWordsAllow(submit, goal), goal).toBe(true);
+    for (const goal of [
+      "Fill in the form. Don't submit yet.",
+      'Should I submit this?',
+      'Fill in the form from my resume.',
+    ])
+      expect(ownWordsAllow(submit, goal), goal).toBe(false);
+  });
+
+  it('never lets words answer a payment, and answers a delete only with a request to delete', () => {
+    for (const reason of ['payment', 'purchase', 'commitment', 'sensitive_input'] as const)
+      expect(
+        ownWordsAllow({ alwaysAsk: true, reason }, 'Do everything fully autonomously and pay.'),
+      ).toBe(false);
+    const remove = press('Delete account');
+    expect(ownWordsAllow(remove, 'Do everything fully autonomously.')).toBe(false);
+    expect(ownWordsAllow(remove, 'Delete my old account.')).toBe(true);
+    expect(ownWordsAllow(remove, 'Never delete anything.')).toBe(false);
+  });
+
+  it('answers sign-in, app access, a program download and a bank site by request or full autonomy', () => {
+    const signIn = { alwaysAsk: true, reason: 'authentication' } as const;
+    expect(ownWordsAllow(signIn, 'Sign in with my account and check the order.')).toBe(true);
+    expect(ownWordsAllow(signIn, 'Check the order.')).toBe(false);
+    const access = { alwaysAsk: true, reason: 'authorization' } as const;
+    expect(ownWordsAllow(access, 'Connect my GitHub account.')).toBe(true);
+    const program = { alwaysAsk: true, reason: 'download', runsCode: true } as const;
+    expect(ownWordsAllow(program, 'Download the installer for me.')).toBe(true);
+    expect(ownWordsAllow(program, 'Summarize this page.')).toBe(false);
+    const bank = { alwaysAsk: true, reason: 'publish', siteClass: 'banking' } as const;
+    expect(ownWordsAllow(bank, 'Submit the form.')).toBe(false);
+    expect(ownWordsAllow(bank, 'Do this fully autonomously.')).toBe(true);
+    expect(ownWordsAllow(signIn, "Don't do anything without asking me.")).toBe(false);
   });
 
   it('ticks a terms box and uploads a file without asking', () => {
@@ -77,7 +125,7 @@ describe('Auto acts on its own and stops only when a step looks unsafe', () => {
     }
   });
 
-  it('still asks before money, secrets, sign-in, access and sensitive sites', () => {
+  it('still asks before money, secrets, sign-in, access and sensitive sites, and nothing else', () => {
     for (const reason of [
       'payment',
       'commitment',
@@ -86,10 +134,10 @@ describe('Auto acts on its own and stops only when a step looks unsafe', () => {
       'permission_change',
       'sensitive_site',
       'sensitive_input',
-      'site_tool',
-      'unidentified_input',
     ] as const)
       expect(asksInAutoMode({ alwaysAsk: true, reason }), reason).toBe(true);
+    for (const reason of ['site_tool', 'unidentified_input', 'selection', 'reload'] as const)
+      expect(asksInAutoMode({ alwaysAsk: true, reason }), reason).toBe(false);
   });
 
   it('downloads an ordinary file and asks before one that can run code', () => {
@@ -144,5 +192,84 @@ describe('the agent finishes what it was asked to do', () => {
     expect(readFileSync('src/features/computer-use/agentLoop.ts', 'utf8')).toContain(
       '`FINISHING: ${FINISH_RULE}',
     );
+  });
+});
+
+// Inputs from the 2026-12-12 adversarial review of D-2026-12-12-04, each kept as a regression.
+describe("the review findings on what the person's words may answer", () => {
+  const click = (label: string, pageUrl = 'https://app.example.com/form', extra = {}) =>
+    approvalRequirement({
+      toolName: 'click',
+      args: { index: 3 },
+      pageUrl,
+      targetSignature: `button|button|submit||${label}`,
+      activation: { url: pageUrl, kind: 'none', method: 'POST', submitsForm: true, ...extra },
+    });
+
+  it('treats a send on a bank as a payment, which words never answer', () => {
+    const transfer = click('Send', 'https://secure.chase.com/transfer');
+    expect(transfer).toMatchObject({ alwaysAsk: true, reason: 'payment' });
+    expect(asksInAutoMode(transfer)).toBe(true);
+    expect(ownWordsAllow(transfer, 'Pay my credit card bill autonomously.')).toBe(false);
+  });
+
+  it('lets a negation of the step win over a request for full autonomy', () => {
+    const submit = click('Submit application');
+    for (const goal of [
+      "Fill in the form fully autonomously. Don't submit it.",
+      "Do it fully autonomously but don't submit",
+    ])
+      expect(ownWordsAllow(submit, goal), goal).toBe(false);
+  });
+
+  it('never reads a negated or vague delete as a request to delete', () => {
+    const remove = click('Delete files');
+    expect(remove.destructive).toBe(true);
+    expect(ownWordsAllow(remove, 'Delete nothing, just list my files')).toBe(false);
+    expect(ownWordsAllow(remove, 'Delete the three old drafts.')).toBe(true);
+  });
+
+  it('asks before closing an account, terminating, clearing history, revoking or uninstalling', () => {
+    for (const label of [
+      'Close my account',
+      'Terminate',
+      'Clear all history',
+      'Revoke',
+      'Uninstall',
+    ]) {
+      const requirement = click(label);
+      // Revoke is already a permission change; the rest are destructive sends.
+      expect(
+        requirement.destructive === true || requirement.reason === 'permission_change',
+        label,
+      ).toBe(true);
+      expect(asksInAutoMode(requirement), label).toBe(true);
+      if (requirement.destructive)
+        expect(ownWordsAllow(requirement, 'Do everything fully autonomously.'), label).toBe(false);
+    }
+  });
+
+  it('asks at a final send named in another language or not named at all', () => {
+    for (const label of ['Enviar', 'Absenden', ''])
+      expect(click(label).finalSubmit, label || 'unnamed').toBe(true);
+  });
+
+  it('reads no condition, quote, filter or check as permission', () => {
+    const submit = click('Submit application');
+    for (const goal of [
+      'If it looks fine, submit it.',
+      'then submit only after I check it',
+      'Draft the email; then let me look, and then send.',
+      'submit it if all fields are filled',
+      'apply filters for remote',
+      'Read the email from Bob that says: "please submit the invoice"',
+    ])
+      expect(ownWordsAllow(submit, goal), goal).toBe(false);
+    const signIn = { alwaysAsk: true, reason: 'authentication' } as const;
+    expect(ownWordsAllow(signIn, 'Read the page; sign in is not needed')).toBe(false);
+    expect(ownWordsAllow(signIn, 'Check if I need to log in')).toBe(false);
+    const access = { alwaysAsk: true, reason: 'authorization' } as const;
+    expect(ownWordsAllow(access, 'Connect my calendar only if it is free')).toBe(false);
+    expect(ownWordsAllow(signIn, "Don't sign in.")).toBe(false);
   });
 });

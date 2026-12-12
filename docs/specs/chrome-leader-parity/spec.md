@@ -109,6 +109,13 @@ approval card (27.9 s from the first field to Submit; 75 s in all, R5). The prom
 request to apply includes pressing Submit is `FINISH_RULE` in `browserToolDefinitions.ts`, sent by
 the panel's page guidance and the browser agent's system prompt.
 
+**R4b. Few questions, answered by the person's own words.** P0. Done on this branch (D-2026-12-12-04).
+Auto asks only before a payment, a delete, the final send, a program download, app access, signing
+in and a sensitive site; the person's message can answer each first, except a payment (never) and a
+delete (only a request to delete). Acceptance: "Apply to this job for me" fills and submits with no
+card; "Fill in the form, don't submit yet" fills and stops; "Delete my account" deletes, "do it fully
+autonomously" alone does not.
+
 **R5. Fill a 12-field form at least as fast as Claude.** P1. Open.
 Claude filled 12 fields in about 16 s; AGI took about 31 s. The job autofill fast path covers only
 Greenhouse, Lever, Ashby and LinkedIn hosts.

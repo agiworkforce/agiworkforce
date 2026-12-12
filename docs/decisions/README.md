@@ -53,7 +53,7 @@ its date; a later record or the code can supersede it):
 - `2026-12-09-two-month-shutdown-window.md` (D-2026-12-09-01: a model with a published shutdown within two calendar months leaves now; narrows D-2026-11-30-12)
 - `2026-12-09-workspace-memory-per-member.md` (D-2026-12-09-02 to 04: a workspace with no policy restricts nothing, a member's memory switch is per workspace and starts off, a member who is not in the workspace reads it closed on every handle, and their stored switches go when the membership ends; supersedes migration 0164's "off until an admin enables it")
 - `2026-12-09-extension-all-sites-at-install.md` (D-2026-12-09-10 to 13: the Chrome extension holds every http and https site as a required permission from install, nothing is read before the first-run Continue, what still asks and what the agent never does, and the update test that gates the release)
-- `2026-12-12-extension-autonomous-auto.md` (D-2026-12-12-01 to 03: the Chrome extension offers two permission modes, Auto and Ask first, and Auto completes a task on its own, stopping only for money, secrets, sign-in, access, sensitive sites, deletion and code; releases accept the store's broad host warning)
+- `2026-12-12-extension-autonomous-auto.md` (D-2026-12-12-01 to 04: the Chrome extension offers two permission modes, Auto and Ask first; Auto asks only before payments, deleting, the final send, program downloads, app access, signing in and sensitive sites, and the person's own words can answer first; releases accept the store's broad host warning)
 - `wire-or-cut.md`
 
 Archived source material:

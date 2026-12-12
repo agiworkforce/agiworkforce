@@ -78,16 +78,21 @@ describe('Auto acts on its own and stops only when a step looks unsafe', () => {
   it.each([
     ['a point inside a frame from another site', { x: 10, y: 10 }],
     ['an index whose element is gone', { index: 4 }],
-  ])('asks before clicking %s, whose target cannot be identified', async (_label, args) => {
-    const input = { toolName: 'click', args, pageUrl: PAGE, targetSignature: null };
-    expect(approvalRequirement(input)).toEqual({ alwaysAsk: true, reason: 'unidentified_input' });
-    expect(isCrucialAction(approvalRequirement(input))).toBe(false);
-    await expect(asks('auto', input)).resolves.toBe(true);
-    await expect(asks('ask', input, true)).resolves.toBe(true);
-  });
+  ])(
+    'clicks %s in Auto, and Ask first asks, though its target cannot be identified',
+    async (_label, args) => {
+      const input = { toolName: 'click', args, pageUrl: PAGE, targetSignature: null };
+      expect(approvalRequirement(input)).toEqual({ alwaysAsk: true, reason: 'unidentified_input' });
+      expect(isCrucialAction(approvalRequirement(input))).toBe(false);
+      // D-2026-12-12-04: Auto asks only before payments, deletes, final sends, programs, access, sign-in
+      // and sensitive sites.
+      await expect(asks('auto', input)).resolves.toBe(false);
+      await expect(asks('ask', input, true)).resolves.toBe(true);
+    },
+  );
 
   it.each(['hover', 'drag', 'swipe'])(
-    'asks before a %s whose target cannot be identified',
+    'runs a %s in Auto whose target cannot be identified',
     async (toolName) => {
       await expect(
         asks('auto', {
@@ -98,19 +103,19 @@ describe('Auto acts on its own and stops only when a step looks unsafe', () => {
           sourceSignature: null,
           destinationSignature: null,
         }),
-      ).resolves.toBe(true);
+      ).resolves.toBe(false);
     },
   );
 
-  it('asks before clicking a control that has no readable label', async () => {
-    await expect(
-      asks('auto', {
-        toolName: 'click',
-        args: { x: 10, y: 10 },
-        pageUrl: PAGE,
-        targetSignature: 'canvas||||',
-      }),
-    ).resolves.toBe(true);
+  it('clicks a control that has no readable label in Auto, and Ask first asks', async () => {
+    const input = {
+      toolName: 'click',
+      args: { x: 10, y: 10 },
+      pageUrl: PAGE,
+      targetSignature: 'canvas||||',
+    };
+    await expect(asks('auto', input)).resolves.toBe(false);
+    await expect(asks('ask', input)).resolves.toBe(true);
   });
 
   it('is the classification the background passes as the Auto stop', () => {
@@ -130,17 +135,26 @@ describe('Auto acts on its own and stops only when a step looks unsafe', () => {
     await expect(asks('auto', input)).resolves.toBe(true);
   });
 
-  // Owner direction 2026-12-12: Auto finishes the task on its own, as Claude's Auto does.
+  // D-2026-12-12-04: the final send asks once in Auto, unless the person's own words already said so.
   it.each([
     ['sending', button('Send')],
     ['posting', button('Post')],
     ['submitting a form', button('Submit application')],
+  ])('asks once before %s, the final send', async (_label, targetSignature) => {
+    const input = { toolName: 'click', args: { index: 7 }, pageUrl: PAGE, targetSignature };
+    expect(approvalRequirement(input)).toMatchObject({ alwaysAsk: true, finalSubmit: true });
+    await expect(asks('auto', input)).resolves.toBe(true);
+    await expect(asks('ask', input)).resolves.toBe(true);
+  });
+
+  it.each([
     ['accepting terms', button('I agree to the terms')],
+    ['moving to the next step', button('Next')],
+    ['continuing', button('Continue')],
   ])('acts without asking when %s, and Ask first still asks', async (_label, targetSignature) => {
     const input = { toolName: 'click', args: { index: 7 }, pageUrl: PAGE, targetSignature };
-    expect(approvalRequirement(input).alwaysAsk).toBe(true);
+    expect(approvalRequirement(input).finalSubmit).toBeUndefined();
     await expect(asks('auto', input)).resolves.toBe(false);
-    await expect(asks('ask', input)).resolves.toBe(true);
   });
 
   it.each([
@@ -254,18 +268,16 @@ describe('Auto acts on its own and stops only when a step looks unsafe', () => {
     await expect(asks('ask', input, true)).resolves.toBe(true);
   });
 
-  it.each(['auto', 'ask'] as const)(
-    'asks in %s before every tool the website supplies, whatever it declares',
-    async (mode) => {
-      const input = {
-        toolName: 'call_site_tool',
-        args: { name: 'save_draft', arguments: {} },
-        pageUrl: PAGE,
-      };
-      expect(crucialActionCategory(approvalRequirement(input))).toBe('unverified_effect');
-      await expect(asks(mode, input, true)).resolves.toBe(true);
-    },
-  );
+  it('runs a website-supplied tool in Auto and asks first in Ask first', async () => {
+    const input = {
+      toolName: 'call_site_tool',
+      args: { name: 'save_draft', arguments: {} },
+      pageUrl: PAGE,
+    };
+    expect(crucialActionCategory(approvalRequirement(input))).toBe('unverified_effect');
+    await expect(asks('auto', input, true)).resolves.toBe(false);
+    await expect(asks('ask', input, true)).resolves.toBe(true);
+  });
 
   it('keeps Ask first asking for everything Auto runs', async () => {
     const navigate = {

@@ -6,7 +6,7 @@ import {
 } from '../src/features/computer-use/approvalPolicy';
 import {
   actionNeedsApproval,
-  downloadAskedFor,
+  ownWordsAllow,
   goalAuthorizesDownload,
   type BrowserPermissionMode,
 } from '../src/features/computer-use/askBeforeActing';
@@ -97,11 +97,16 @@ describe('a routine five-step task on an ordinary site after the one approval', 
 });
 
 describe('what stops a task before a consequential step', () => {
-  // Owner direction 2026-12-12: Auto finishes the task, as Claude's Auto does; Ask first confirms.
-  it('submits a form in Auto and asks in Ask first, however the button is named', async () => {
-    for (const label of ['Apply', 'Next', 'Continue', 'Submit application']) {
+  // D-2026-12-12-04: Auto moves through Next and Continue and asks once at the final send.
+  it('asks once at the final send in Auto, moves through the steps before it, and Ask first asks', async () => {
+    for (const label of ['Next', 'Continue']) {
       const input = { ...submitControl, targetSignature: `button|button|submit||${label}` };
       expect(await asks('auto', input), label).toBe(false);
+      expect(await asks('ask', input), label).toBe(true);
+    }
+    for (const label of ['Apply', 'Submit application']) {
+      const input = { ...submitControl, targetSignature: `button|button|submit||${label}` };
+      expect(await asks('auto', input), label).toBe(true);
       expect(await asks('ask', input), label).toBe(true);
     }
   });
@@ -120,8 +125,8 @@ describe('what stops a task before a consequential step', () => {
     expect(await asks('yolo', submitControl)).toBe(true);
   });
 
-  it('sends and accepts terms in Auto, and still stops before deleting, signing in or buying', async () => {
-    for (const label of ['Send', 'I agree to the terms'])
+  it('accepts terms in Auto, and still stops before sending, deleting, signing in or buying', async () => {
+    for (const label of ['I agree to the terms'])
       expect(
         await asks('auto', {
           toolName: 'click',
@@ -131,7 +136,7 @@ describe('what stops a task before a consequential step', () => {
         }),
         label,
       ).toBe(false);
-    for (const label of ['Delete account', 'Sign in', 'Place order'])
+    for (const label of ['Send', 'Delete account', 'Sign in', 'Place order'])
       expect(
         await asks('auto', {
           toolName: 'click',
@@ -178,25 +183,25 @@ describe('a download the user’s own message asks for', () => {
     ).toBe(false);
   });
 
-  it('proceeds for a document the request asked for, and asks anyway for a file that can run code', () => {
-    const asked = (url: string, goal: string, mode: 'auto' | 'ask' | 'yolo' = 'auto') =>
-      downloadAskedFor({
-        reason: 'download',
-        toolName: 'download_file',
-        mode,
-        url,
+  // D-2026-12-12-04: a program asks in Auto unless the person's own message asked for the download.
+  it('downloads a program the request asked for, and asks for one it did not', () => {
+    const program = (url: string, goal: string) =>
+      ownWordsAllow(
+        approvalRequirement({ toolName: 'download_file', args: { url }, pageUrl: SITE }),
         goal,
-      });
-    const goal = 'Download the PDF of my statement';
-    expect(asked('https://example.org/statement.pdf', goal)).toBe(true);
-    // Never for code, whatever the request says, and never for the name a query or a fragment gives.
-    expect(asked('https://example.org/setup.exe', goal)).toBe(false);
-    expect(asked('https://example.org/get?file=setup.exe', goal)).toBe(false);
-    expect(asked('https://example.org/get#filename=tool.msi', goal)).toBe(false);
-    // Not when the request did not ask, not in Ask first and not in YOLO (which does not ask).
-    expect(asked('https://example.org/statement.pdf', 'Summarize this page')).toBe(false);
-    expect(asked('https://example.org/statement.pdf', goal, 'ask')).toBe(false);
-    expect(asked('https://example.org/statement.pdf', goal, 'yolo')).toBe(false);
+      );
+    const goal = 'Download the installer for me';
+    for (const url of [
+      'https://example.org/setup.exe',
+      'https://example.org/get?file=setup.exe',
+      'https://example.org/get#filename=tool.msi',
+    ]) {
+      expect(
+        approvalRequirement({ toolName: 'download_file', args: { url }, pageUrl: SITE }),
+      ).toMatchObject({ runsCode: true });
+      expect(program(url, goal), url).toBe(true);
+      expect(program(url, 'Summarize this page'), url).toBe(false);
+    }
   });
 });
 

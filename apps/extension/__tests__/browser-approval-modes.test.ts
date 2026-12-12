@@ -18,7 +18,7 @@ import {
 import {
   actionNeedsApproval,
   consentAskedFor,
-  downloadAskedFor,
+  ownWordsAllow,
   submitAskedFor,
   type BrowserPermissionMode,
 } from '../src/features/computer-use/askBeforeActing';
@@ -96,7 +96,7 @@ function harness(initialMode: BrowserPermissionMode, siteApproved = true, goal =
     asksInAutoMode,
     // What the worker reads to tell consent or a download the person asked for from one the model chose.
     consentAskedFor,
-    downloadAskedFor,
+    ownWordsAllow,
     submitAskedFor,
     isolatedQuote,
     userAuthoredGoalText,
@@ -209,12 +209,15 @@ describe('production browser approval of a download', () => {
     await expect(decision).resolves.toBe(true);
   });
 
-  it('asks anyway for a file that can run code, even when the person asked for a download', async () => {
+  it('downloads a program the person asked for, and asks for one nobody asked for', async () => {
     for (const url of [
       'https://shop.example/setup.exe',
       'https://shop.example/get?file=tool.msi',
     ]) {
-      const test = harness('auto', true, ASKED);
+      const asked = harness('auto', true, ASKED);
+      await expect(asked.decide('download_file', { url })).resolves.toBe(true);
+      expect(asked.sent, url).toHaveLength(0);
+      const test = harness('auto', true, 'Summarize this page');
       const decision = test.decide('download_file', { url });
       await vi.waitFor(() => expect(test.sent, url).toHaveLength(1));
       test.answer(true);
@@ -255,9 +258,12 @@ describe('production browser approval honors the per-call contract in every mode
     await expect(decision).resolves.toBe(true);
   });
 
-  it.each(['auto', 'ask'] as const)('%s asks before a website-supplied tool runs', async (mode) => {
+  it('Auto runs a website-supplied tool and Ask first asks before it', async () => {
+    const auto = harness('auto');
+    await expect(auto.decide('call_site_tool', SITE_TOOL)).resolves.toBe(true);
+    expect(auto.sent).toHaveLength(0);
     for (const [toolName, args] of [['call_site_tool', SITE_TOOL]] as const) {
-      const test = harness(mode);
+      const test = harness('ask');
       const decision = test.decide(toolName, args);
       await vi.waitFor(() => expect(test.sent).toHaveLength(1));
       expect(test.sent[0]).toMatchObject({
@@ -269,12 +275,17 @@ describe('production browser approval honors the per-call contract in every mode
     }
   });
 
-  it('Auto sends without a prompt and Ask first asks', async () => {
-    const auto = harness('auto');
-    await expect(auto.decide('click', { index: 7 }, 'button|button|submit||Send')).resolves.toBe(
+  it('Auto asks once before a send nobody asked for, and sends one the person asked for', async () => {
+    const auto = harness('auto', true, 'Summarize this page');
+    const asked = auto.decide('click', { index: 7 }, 'button|button|submit||Send');
+    await vi.waitFor(() => expect(auto.sent).toHaveLength(1));
+    auto.answer(true);
+    await expect(asked).resolves.toBe(true);
+    const told = harness('auto', true, 'Reply to the thread and send it');
+    await expect(told.decide('click', { index: 7 }, 'button|button|submit||Send')).resolves.toBe(
       true,
     );
-    expect(auto.sent).toHaveLength(0);
+    expect(told.sent).toHaveLength(0);
     const ask = harness('ask');
     const decision = ask.decide('click', { index: 7 }, 'button|button|submit||Send');
     await vi.waitFor(() => expect(ask.sent).toHaveLength(1));
@@ -295,7 +306,7 @@ describe('production browser approval honors the per-call contract in every mode
   });
 
   it('does not run a website-supplied tool the user denied', async () => {
-    const test = harness('auto');
+    const test = harness('ask');
     const decision = test.decide('call_site_tool', SITE_TOOL);
     await vi.waitFor(() => expect(test.sent).toHaveLength(1));
     test.answer(false);
@@ -304,7 +315,7 @@ describe('production browser approval honors the per-call contract in every mode
 
   it('treats an unanswered request as denied when it expires', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
-    const test = harness('auto');
+    const test = harness('ask');
     const decision = test.decide('call_site_tool', SITE_TOOL);
     await vi.waitFor(() => expect(test.sent).toHaveLength(1));
     await vi.advanceTimersByTimeAsync(APPROVAL_TIMEOUT_MS);
@@ -313,7 +324,7 @@ describe('production browser approval honors the per-call contract in every mode
   });
 
   it('never turns one site-tool approval into permission for the rest of the task', async () => {
-    const test = harness('auto');
+    const test = harness('ask');
     const first = test.decide('call_site_tool', SITE_TOOL);
     await vi.waitFor(() => expect(test.sent).toHaveLength(1));
     test.answer(true, true);
