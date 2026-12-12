@@ -30,9 +30,11 @@ const source = readFileSync(
 );
 const program = ts.createSourceFile('side_panel.ts', source, ts.ScriptTarget.Latest, true);
 let renderer: ts.FunctionDeclaration | undefined;
+let optionRow: ts.FunctionDeclaration | undefined;
 let outsideClick: ts.CallExpression | undefined;
 function findMountedPicker(node: ts.Node): void {
   if (ts.isFunctionDeclaration(node) && node.name?.text === 'renderModelDropdown') renderer = node;
+  if (ts.isFunctionDeclaration(node) && node.name?.text === 'pickerOptionRow') optionRow = node;
   if (
     ts.isCallExpression(node) &&
     node.expression.getText(program) === 'document.addEventListener' &&
@@ -44,9 +46,10 @@ function findMountedPicker(node: ts.Node): void {
   ts.forEachChild(node, findMountedPicker);
 }
 findMountedPicker(program);
-if (!renderer || !outsideClick)
+if (!renderer || !outsideClick || !optionRow)
   throw new Error('Production model picker event handlers were not found');
 const rendererSource = renderer.getText(program);
+const optionRowSource = optionRow.getText(program);
 const outsideClickSource = outsideClick.getText(program);
 const cleanup: Array<() => void> = [];
 
@@ -107,6 +110,7 @@ function harness() {
     Eye: null,
     FileText: null,
     ChevronDown: null,
+    Clock: null,
     appendEffortSection: vi.fn(),
     appendToggleRow: vi.fn(),
     appendWorkModeRow: vi.fn(),
@@ -120,7 +124,8 @@ function harness() {
   };
   const compiled = ts.transpileModule(
     `let modelSearchQuery = ''; let modelPickerFilters = []; let pickerSection = modelDropdownEl;
-    ${rendererSource}\n${outsideClickSource};
+    let expandedPickerOption = null;
+    ${optionRowSource}\n${rendererSource}\n${outsideClickSource};
     renderModelDropdown(); return { filters: () => modelPickerFilters };`,
     { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.None } },
   );
@@ -128,9 +133,13 @@ function harness() {
   const api = new Function(...Object.keys(dependencies), compiled.outputText)(
     ...Object.values(dependencies),
   ) as { filters(): string[] };
+  const openFilters = () =>
+    dropdown
+      .querySelector<HTMLButtonElement>('.sp-picker-option-row[data-option="filters"]')!
+      .click();
   const chip = (index: number) =>
     dropdown.querySelectorAll<HTMLButtonElement>('.sp-picker-chip')[index]!;
-  return { wrap, trigger, dropdown, chip, api };
+  return { wrap, trigger, dropdown, chip, openFilters, api };
 }
 
 afterEach(() => {
@@ -141,6 +150,8 @@ afterEach(() => {
 describe('mounted model picker rebuild events', () => {
   it('stays open when a filter chip rebuilds the sheet under the click', () => {
     const test = harness();
+    test.openFilters();
+    expect(test.dropdown.classList.contains('open')).toBe(true);
     const original = test.chip(2);
     let targetWasDetached = false;
     const observer = (event: MouseEvent): void => {
