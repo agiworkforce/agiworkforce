@@ -91,7 +91,6 @@ describe('host input cleanup authority', () => {
     'site',
     'control',
     'url',
-    'tab',
   ] as const)('refuses unsafe %s cleanup', async (unsafe) => {
     const test = harness();
     if (unsafe === 'owner')
@@ -103,8 +102,14 @@ describe('host input cleanup authority', () => {
     if (unsafe === 'site') test.state.approved = false;
     if (unsafe === 'control') test.state.granted = false;
     if (unsafe === 'url') test.state.url = 'https://approved.example/another';
-    if (unsafe === 'tab') test.state.activeTab = 43;
     await expect(test.run(test.lease)).rejects.toThrow();
+  });
+
+  it('cleans up the task tab while the person has another tab in front', async () => {
+    // Tasks run in the background, so the task tab need not be the active one.
+    const test = harness();
+    test.state.activeTab = 43;
+    await expect(test.run(test.lease)).resolves.toBeUndefined();
   });
 
   it('refuses a newer start generation arriving during identity verification', async () => {

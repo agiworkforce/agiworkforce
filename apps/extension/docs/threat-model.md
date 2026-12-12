@@ -487,8 +487,22 @@ pending delete.
   random run id, a monotonic run generation, the target tab/window/exact URL
   intent, and the Managed Cloud account plus auth-session incarnation. Those
   values are reasserted before every cloud and CDP cycle; a replacement account,
-  sign-out, superseding run, panel close/clear/Stop, target-tab removal, active-tab
-  switch, or non-agent URL change aborts the lease.
+  sign-out, superseding run, panel close/clear/Stop, target-tab removal, a move
+  of the target tab to another window, or non-agent URL change aborts the lease.
+- A task runs in the background. It is bound to its own tab id, not to the tab in
+  front, and drives that tab through the debugger (input, script and
+  `Page.captureScreenshot`), which works while the tab is not visible; on attach
+  it turns on focus emulation and an active page lifecycle so typing and
+  screenshots work there. No task path brings a tab forward, focuses or flashes a
+  window, or uses `captureVisibleTab`: admission no longer requires the target to
+  be the active tab, hand back does not reactivate it, `switch_tab` changes which
+  tab the task works in without changing the one in front, and `open_tab` opens
+  its tab with `active: false` inside the task's tab group in the task's window.
+  [`browser-task-background-focus.test.ts`](../__tests__/browser-task-background-focus.test.ts)
+  fails on any such call. Progress, approvals and take-over stay in the side
+  panel and the in-page dock of the task's tab. The paired Desktop's
+  `nativeBrowserDriver` still works on the foreground tab of the focused window
+  and opens its tabs in front; that path moves with the Desktop host.
 - The trusted panel generates that run id before asking the worker for admission
   and shows Stop immediately. A matching Stop, Clear, or panel teardown therefore
   invalidates a deferred tab/auth/storage admission before it can become a lease;

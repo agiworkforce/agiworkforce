@@ -4852,12 +4852,6 @@ async function assertComputerUseInputCleanupOwnership(
   if (!isOriginApprovedForBrowserTasks(origin) || !(await hasBrowserControlConsent(origin)))
     throw new Error('Browser input cleanup no longer has site and control consent.');
   assertGeneration();
-  if (lease.windowId !== undefined) {
-    const activeTabs = await chrome.tabs.query({ active: true, windowId: lease.windowId });
-    assertGeneration();
-    if (activeTabs[0]?.id !== lease.tabId)
-      throw new Error('The original browser tab is no longer active.');
-  }
   const current = await getManagedCloudAuthContext(true);
   assertGeneration();
   if (
@@ -6818,20 +6812,8 @@ async function handleMessageAsync(
         );
       }
 
-      if (cuTab.windowId !== undefined) {
-        let activeTab: chrome.tabs.Tab | undefined;
-        try {
-          [activeTab] = await chrome.tabs.query({ active: true, windowId: cuTab.windowId });
-        } catch {
-          return failStart('AGI_START_COMPUTER_USE: active tab could not be verified');
-        }
-        if (startWasCancelled()) {
-          return failStart('AGI_START_COMPUTER_USE: superseded or cancelled before admission');
-        }
-        if (activeTab?.id !== cuTabId) {
-          return failStart('AGI_START_COMPUTER_USE: target tab is no longer active');
-        }
-      }
+      // A task is bound to its own tab, not to the tab in front: it runs in the background through the
+      // debugger, so the person can keep using another tab and nothing is brought forward for it.
 
       let authContext: Awaited<ReturnType<typeof getManagedCloudAuthContext>>;
       try {
@@ -6901,19 +6883,14 @@ async function handleMessageAsync(
         await callerTask?.assertPage(cuTabId);
         const currentTarget = await authorizeBrowserToolTab(cuTabId);
         if (startWasCancelled()) throw new Error('The browser task start was cancelled.');
-        let latest = await chrome.tabs.get(cuTabId);
-        // A task a chat started is bound to its tab, not to the one in front: if the user clicked to
-        // another tab of that window, the task's tab is brought forward rather than the task refused.
-        if (callerTask !== undefined && !latest.active && latest.url === cuTab!.url) {
-          await chrome.tabs.update(cuTabId, { active: true }).catch(() => undefined);
-          latest = await chrome.tabs.get(cuTabId);
-        }
+        // The task stays bound to its own tab whether or not the person moved to another one; it is
+        // never brought forward.
+        const latest = await chrome.tabs.get(cuTabId);
         if (
           startWasCancelled() ||
           currentTarget.url !== cuTab!.url ||
           latest.url !== cuTab!.url ||
-          latest.windowId !== cuTab!.windowId ||
-          !latest.active
+          latest.windowId !== cuTab!.windowId
         )
           throw new Error('The original browser task tab changed during admission.');
       };
@@ -7347,6 +7324,16 @@ async function handleMessageAsync(
                 if (!computerUseRuns.isCurrent(lease)) return;
                 computerUseStartGeneration += 1;
                 cancelActiveComputerUseRun('tab_intent_changed', lease.runId);
+              },
+              // Only into the task's own group in the task's window: grouping into a group in
+              // another window would move the tab out of the task's window.
+              groupCreatedTab: async (tabId) => {
+                if (!chrome.tabGroups) return;
+                const [group] = await chrome.tabGroups.query({
+                  title: TAB_GROUP_NAME,
+                  windowId: lease.windowId,
+                });
+                if (group) await chrome.tabs.group({ tabIds: [tabId], groupId: group.id });
               },
             })
           : undefined;
@@ -7832,7 +7819,6 @@ async function handleMessageAsync(
       computerUseRuns.commitTabIntent(lease, handedBackUrl);
       computerUseRuns.endTakeover(lease);
       watchComputerUseUserInput(lease.tabId, true);
-      void chrome.tabs.update(lease.tabId, { active: true }).catch(() => undefined);
       broadcastComputerUseForCurrentRun(lease, { type: 'AGI_CU_STATE', status: 'running' });
       return {
         success: true,
