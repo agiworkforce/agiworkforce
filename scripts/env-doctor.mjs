@@ -588,6 +588,20 @@ function checkExampleContracts() {
       for (const name of result.keys) documented.add(name);
     }
 
+    // A local file is a subset of the full contract: local development never
+    // needs a variable the production example does not list.
+    if (contract.developmentExample !== contract.productionExample) {
+      const full = parsed.get(contract.productionExample)?.keys;
+      const local = parsed.get(contract.developmentExample)?.keys;
+      for (const name of local ?? []) {
+        if (full && !full.has(name)) {
+          errors.push(
+            `${contract.developmentExample}: ${name} is not in ${contract.productionExample}`,
+          );
+        }
+      }
+    }
+
     for (const name of contract.documentedKeys ?? []) {
       if (!documentedByScope.get(scope)?.has(name)) {
         errors.push(`${scope}: runtime-composed key ${name} is documented in no example file`);
