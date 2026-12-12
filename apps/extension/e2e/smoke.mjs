@@ -937,15 +937,12 @@ try {
     );
     if (closed) fail('onboarding: review prompt stayed visible after Review');
     const start = welcomePage.getByRole('button', { name: 'Open side panel', exact: true });
-    await welcomePage.getByRole('heading', { name: 'AGI is ready in Chrome', level: 1 }).waitFor();
-    const capture = welcomePage.getByRole('img', { name: /pinned AGI extension/i });
-    await capture.waitFor();
-    const naturalSize = await capture.evaluate(async (image) => {
-      await image.decode();
-      return [image.naturalWidth, image.naturalHeight];
-    });
-    if (naturalSize[0] !== 2560 || naturalSize[1] !== 1600) {
-      fail(`onboarding: the native Chrome capture was replaced (${naturalSize.join(' × ')})`);
+    await welcomePage.getByRole('heading', { name: 'Set up AGI in Chrome', level: 1 }).waitFor();
+    const steps = await welcomePage
+      .locator('ol.wl-steps > li')
+      .evaluateAll((items) => items.map((item) => item.id));
+    if (steps.join() !== 'wl-step-sign-in,wl-step-pin,wl-step-try') {
+      fail(`onboarding: welcome steps out of order ${JSON.stringify(steps)}`);
     }
     await welcomePage.bringToFront();
     for (const colorScheme of ['light', 'dark']) {
@@ -956,20 +953,16 @@ try {
           await new Promise((resolve) =>
             requestAnimationFrame(() => requestAnimationFrame(resolve)),
           );
-          const browser = document.querySelector('.wl-preview > img')?.getBoundingClientRect();
+          const targets = [...document.querySelectorAll('main button, main summary')]
+            .filter((node) => node.getClientRects().length > 0)
+            .map((node) => node.getBoundingClientRect().height);
           return {
             overflow: document.documentElement.scrollWidth - window.innerWidth,
-            mainWidth: document.querySelector('main')?.getBoundingClientRect().width ?? 0,
             mainCount: document.querySelectorAll('main').length,
-            ratio: browser ? (browser.width - 2) / (browser.height - 2) : 0,
+            smallestTarget: Math.min(...targets),
           };
         });
-        if (
-          layout.mainCount !== 1 ||
-          layout.overflow > 0 ||
-          Math.abs(layout.ratio - 1.6) > 0.01 ||
-          (width === 1440 && layout.mainWidth < width * 0.85)
-        ) {
+        if (layout.mainCount !== 1 || layout.overflow > 0 || layout.smallestTarget < 44) {
           fail(`onboarding: welcome layout at ${width}px: ${JSON.stringify(layout)}`);
         }
         await captureScreenshot(
@@ -988,9 +981,7 @@ try {
     await dataDisclosure.press('Enter');
     await welcomePage.getByRole('link', { name: 'Security guidance' }).waitFor();
     await start.click();
-    await welcomePage
-      .getByText('The side panel is open. Switch to a webpage to get started.')
-      .waitFor();
+    await welcomePage.getByText('Side panel opened', { exact: true }).waitFor();
     console.log(
       '\n[onboarding] reviewPrompt=note welcomePage=opened layout=ok disclosure=keyboard sidePanel=opened',
     );
