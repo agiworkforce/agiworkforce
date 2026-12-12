@@ -797,15 +797,13 @@ describe('suggested follow-ups under a finished Cloud answer', () => {
     expect(mockMessageListProps.footer?.props.cached).toEqual(['When is the launch?']);
   });
 
-  it('steps aside while the person types a message and comes back when the box is empty', () => {
+  it('tells the suggestions while the person types, so they drop them for this answer', () => {
     seedCloudAnswer({ followUpSuggestions: ['What does research cost?'] });
     render(<ChatScreen />);
-    expect(mockMessageListProps.footer).toBeTruthy();
+    expect(mockMessageListProps.footer?.props.typing).toBe(false);
 
     act(() => mockComposerProps.onHasTextChange?.(true));
-    expect(mockMessageListProps.footer).toBeNull();
-
-    act(() => mockComposerProps.onHasTextChange?.(false));
+    expect(mockMessageListProps.footer?.props.typing).toBe(true);
     expect(mockMessageListProps.footer?.props.cached).toEqual(['What does research cost?']);
   });
 

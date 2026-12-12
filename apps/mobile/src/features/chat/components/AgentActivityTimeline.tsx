@@ -31,11 +31,12 @@ import {
   Square,
   Terminal,
 } from 'lucide-react-native';
-import type {
-  AgentActivityArtifactEntry,
-  AgentActivityEntry,
-  AgentActivityState,
-  AgentActivityToolEntry,
+import {
+  isLocalPlaceholderActivityEntry,
+  type AgentActivityArtifactEntry,
+  type AgentActivityEntry,
+  type AgentActivityState,
+  type AgentActivityToolEntry,
 } from '@agiworkforce/client-runtime';
 import {
   TOOL_STATUS_PRESENTATION,
@@ -54,6 +55,7 @@ import {
   settledActivityStatus,
 } from '@agiworkforce/unified-chat/activity-status';
 import { humanizeToolErrorText } from '@agiworkforce/unified-chat/tool-failure';
+import { WAITING_ACTIVITY_LABEL } from '@agiworkforce/unified-chat/thinking-duration';
 import {
   SCREEN_STEP_ACTIONS,
   categoryToKind,
@@ -185,6 +187,9 @@ function latestActiveSummary(
       (entry.kind === 'tool' || entry.kind === 'progress') &&
       (entry.status === 'running' || entry.status === 'awaiting-approval')
     ) {
+      // The start placeholder stands in until the run has a step; its own
+      // summary ("Preparing") is never what the reader sees, as on the web.
+      if (isLocalPlaceholderActivityEntry(entry)) return WAITING_ACTIVITY_LABEL;
       const asked =
         entry.kind === 'tool'
           ? askedToolName(
