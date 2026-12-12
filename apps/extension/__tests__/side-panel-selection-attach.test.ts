@@ -27,7 +27,9 @@ function text(key: string, substitutions: string[] = []): string {
 
 type ScriptResult = { text: string; truncated: boolean } | 'form-field' | null;
 
-function setup(options: { streaming?: boolean; result?: ScriptResult } = {}) {
+function setup(
+  options: { streaming?: boolean; result?: ScriptResult; refusal?: string | null } = {},
+) {
   const ctx = {
     isStreaming: options.streaming ?? false,
     conversationGeneration: 1,
@@ -51,8 +53,9 @@ function setup(options: { streaming?: boolean; result?: ScriptResult } = {}) {
     _ctx: ctx,
     activePageQuery: async () => ({ active: true }),
     pageChipLabel: () => 'example.com',
-    isUserBlockedSite: async () => false,
-    evaluateSiteAccess: async () => ({ allowed: true }),
+    isRestrictedPageUrl: (url: string) => url.startsWith('https://chromewebstore.google.com/'),
+    pageReadRefusal: vi.fn(async () => options.refusal ?? null),
+    describePageContextFailure: (message: string) => `read failed: ${message}`,
     t: text,
     readVisibleSelection: () => null,
     MAX_PAGE_TEXT_CHARACTERS: 1000,
@@ -70,7 +73,7 @@ function setup(options: { streaming?: boolean; result?: ScriptResult } = {}) {
   const api = new Function(...Object.keys(dependencies), compiled.outputText)(
     ...Object.values(dependencies),
   ) as { run(): Promise<void>; notice(): string | null };
-  return { ...api, ctx, editableRewrites, executeScript };
+  return { ...api, ctx, editableRewrites, executeScript, dependencies };
 }
 
 afterEach(() => {
@@ -98,6 +101,26 @@ describe('adding selected text to the composer', () => {
     await h.run();
     expect(h.ctx.pendingPageContext).toBe('Quarterly revenue grew.');
     expect(h.editableRewrites.cancel).toHaveBeenCalledOnce();
+  });
+
+  it('holds the selection to the page-read gate and says what that gate needs', async () => {
+    const h = setup({
+      refusal: 'AGI needs your approval to work on websites.',
+      result: { text: 'Hidden passage.', truncated: false },
+    });
+    await h.run();
+    expect(h.dependencies.pageReadRefusal).toHaveBeenCalledWith(TAB);
+    expect(h.notice()).toBe('AGI needs your approval to work on websites.');
+    expect(h.executeScript).not.toHaveBeenCalled();
+    expect(h.ctx.pendingPageContext).toBeNull();
+  });
+
+  it('adds the selection on an ordinary site the page-read gate allows, with no settings step', async () => {
+    const h = setup({ result: { text: 'Coral reefs host many species.', truncated: false } });
+    await h.run();
+    expect(h.ctx.pendingPageContext).toBe('Coral reefs host many species.');
+    expect(h.notice()).toBeNull();
+    expect(text('spSelectionSiteNotApproved')).toBe('spSelectionSiteNotApproved');
   });
 
   it('says why nothing happened while a reply is streaming, and keeps the offer', async () => {

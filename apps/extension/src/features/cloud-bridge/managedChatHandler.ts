@@ -71,9 +71,11 @@ import type { ChromeManagedRoutingMetadata } from '../../types';
 import type { ToolDefinition } from '../computer-use/browserToolDefinitions';
 import {
   MAX_CHAT_TOOL_RESULT_CHARS,
+  CHAT_BROWSER_TASK_TOOL,
   CHAT_READ_PAGE_TOOL,
   planAllowsChatBrowserTools,
 } from '../computer-use/chatBrowserTools';
+import { offersPageActions, requestsPageAction } from './pageActionIntent';
 import type { ToolCall, CallerToolContinuation } from '../computer-use/toolHandoff';
 import { CallerToolCustodyError, type ChromeCallerToolCustody } from './callerToolCustody';
 import type { CallerBrowserContext } from './callerBrowserContext';
@@ -816,6 +818,10 @@ export async function executeChromeManagedChat(
   await dependencies.onRouting?.(routingResult);
 
   const goal = request.text.trim();
+  // The user's own words ask for something to happen in the open tab (scroll, type, click, open):
+  // that is done with the page tools in the tab they are looking at, so no hosted search rides
+  // along to answer it from somewhere else instead.
+  const pageActionRequested = offersPageActions(initialTools) && requestsPageAction(goal);
   const reviewsPlan =
     request.workMode === 'agiwork' &&
     request.completionMode !== 'unattended' &&
@@ -834,7 +840,10 @@ export async function executeChromeManagedChat(
     // way to fetch a page rides along: it would raise its own server approval for a site the tab is
     // already on. Web search stays. The server is told "no" outright, so it does not infer a fetch
     // from the wording of the message.
-    ...(routedModelSearches && request.webSearch !== false && request.workMode !== 'agiwork'
+    ...(routedModelSearches &&
+    request.webSearch !== false &&
+    request.workMode !== 'agiwork' &&
+    !pageActionRequested
       ? initialTools.length > 0
         ? { webSearch: true, webFetch: false }
         : { webSearch: true, webFetch: true }
@@ -859,6 +868,8 @@ export async function executeChromeManagedChat(
     const guidance = sidePanelPageGuidance({
       pageAttached: Boolean(request.pageContext),
       readTool: tools.some((tool) => tool.function.name === CHAT_READ_PAGE_TOOL),
+      actTool: tools.some((tool) => tool.function.name === CHAT_BROWSER_TASK_TOOL),
+      actionRequested: pageActionRequested,
     });
     if (guidance) messages.unshift({ role: 'system', content: guidance });
   }

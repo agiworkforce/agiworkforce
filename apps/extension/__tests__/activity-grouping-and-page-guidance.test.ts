@@ -99,6 +99,22 @@ describe('what the model is told about the panel', () => {
     expect(sidePanelPageGuidance({ pageAttached: false, readTool: false })).toBeNull();
   });
 
+  it('tells it to do a requested page action in the tab, not answer it from text or a search', () => {
+    const asked = sidePanelPageGuidance({
+      pageAttached: true,
+      readTool: true,
+      actTool: true,
+      actionRequested: true,
+    })!;
+    expect(asked).toContain('Do it there with browser_task');
+    expect(asked).toMatch(/reading the text or searching the web does not do it/);
+    const offered = sidePanelPageGuidance({ pageAttached: false, readTool: true, actTool: true })!;
+    expect(offered).toContain('do it in the tab with browser_task');
+    expect(sidePanelPageGuidance({ pageAttached: true, readTool: true })).not.toContain(
+      'browser_task',
+    );
+  });
+
   it('carries no address or title, which belong to the page and are data', () => {
     for (const input of [
       { pageAttached: true, readTool: true },

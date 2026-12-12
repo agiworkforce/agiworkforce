@@ -61,6 +61,7 @@ type OnBeforeAction = (
 function harness(initialMode: BrowserPermissionMode, siteApproved = true, goal = '') {
   let permissionMode = initialMode;
   let runCurrent = true;
+  let selectorSignatures: string[] = [];
   const pendingComputerUseApprovals = new Map<
     string,
     (message: unknown, sender: unknown) => void
@@ -117,6 +118,7 @@ function harness(initialMode: BrowserPermissionMode, siteApproved = true, goal =
     approvalWording,
     labelFromSignature,
     getFocusedFieldSignature: async () => null,
+    getSelectorMatchSignatures: async () => selectorSignatures,
     notifyBrowserTask: vi.fn(async () => true),
     notificationTarget: undefined,
   };
@@ -164,7 +166,11 @@ function harness(initialMode: BrowserPermissionMode, siteApproved = true, goal =
   const endRun = () => {
     runCurrent = false;
   };
+  const matchSelector = (signatures: string[]) => {
+    selectorSignatures = signatures;
+  };
   return {
+    matchSelector,
     decide,
     answer,
     sent,
@@ -411,5 +417,36 @@ describe('production browser approval of a download a page started', () => {
     const test = harness('yolo');
     await expect(test.askAboutDownload(QUESTION)).resolves.toBe('unanswered');
     expect(test.sent).toHaveLength(0);
+  });
+});
+
+describe('the approval card for a step given a CSS selector', () => {
+  const selector = '#mw-content-text a[title="Coral Sea"]';
+  const link = 'a|link||Coral Sea||Coral Sea|Coral Sea';
+
+  it('names the link by the words it shows and keeps the selector in its details', async () => {
+    const test = harness('ask');
+    test.matchSelector([link, link]);
+    const decision = test.decide('click', { selector });
+    await vi.waitFor(() => expect(test.sent).toHaveLength(1));
+    const request = test.sent[0] as unknown as Record<string, string>;
+    expect(request['title']).toContain('Coral Sea');
+    expect(request['title']).not.toContain('#mw-content-text');
+    expect(request['description']).not.toContain('#mw-content-text');
+    expect(request['details']).toBe(selector);
+    test.answer(false, false, true);
+    await expect(decision).resolves.toBe(false);
+  });
+
+  it('names no control when the matches show different labels', async () => {
+    const test = harness('ask');
+    test.matchSelector([link, 'a|link||Tasman Sea||Tasman Sea|Tasman Sea']);
+    const decision = test.decide('click', { selector: 'a.sea' });
+    await vi.waitFor(() => expect(test.sent).toHaveLength(1));
+    const request = test.sent[0] as unknown as Record<string, string>;
+    expect(request['title']).not.toMatch(/Coral Sea|Tasman Sea/);
+    expect(request['details']).toBe('a.sea');
+    test.answer(false, false, true);
+    await expect(decision).resolves.toBe(false);
   });
 });

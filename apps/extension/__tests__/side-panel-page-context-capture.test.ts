@@ -276,6 +276,7 @@ function captureHarness(blocked: string[] = []) {
     PAGE_CONTEXT_CHANGED_REASON: 'The page changed while it was being read.',
     PAGE_CONTEXT_LOADING_REASON: 'This page is still loading. Wait for it to finish and try again.',
     describePageContextFailure: (message: string) => message,
+    isRestrictedPageUrl,
     activePageQuery: async () => ({ active: true, currentWindow: true }),
     isUserBlockedSite: async (url: string) => blocked.includes(new URL(url).origin),
     pageReadRefusal: async (tab: { url?: string }) =>

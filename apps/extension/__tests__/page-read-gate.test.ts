@@ -10,6 +10,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
 import { describe, expect, it, vi } from 'vitest';
+import { isRestrictedPageUrl } from '../src/features/side-panel/surface-policy';
 
 const source = readFileSync(
   join(dirname(fileURLToPath(import.meta.url)), '../src/side_panel.ts'),
@@ -58,6 +59,7 @@ function harness(options: Options = {}) {
     ACCOUNT_ORIGIN_REFUSAL: 'account',
     t: (key: string) => key,
     describePageContextFailure: (message: string) => message,
+    isRestrictedPageUrl,
     normalizeApprovedSiteOrigin: (origin: string) => origin,
     isExtensionAccountOrigin: () => options.account === true,
     isUserBlockedSite: async () => options.blocked === true,

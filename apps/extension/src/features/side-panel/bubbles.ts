@@ -1519,6 +1519,8 @@ export function buildSiteGrantCard(options: {
   allowOnce?: boolean;
   /** Offer "Always allow on this site", which approves the site and keeps the answer. */
   allowAlways?: boolean;
+  /** Chrome has not granted this site yet, so an Allow choice is followed by Chrome's own prompt. */
+  chromeWillAsk?: boolean;
   onDecide: (choice: SiteGrantChoice) => void;
 }): HTMLElement {
   const allowOnce = options.allowOnce !== false;
@@ -1538,8 +1540,12 @@ export function buildSiteGrantCard(options: {
       : t('spBrowserReadTitle', [options.host]);
   const body = document.createElement('div');
   body.className = 'sp-browser-grant__body';
-  body.textContent =
+  const scopeBody =
     options.scope === 'act' ? t('spBrowserAccessActBody') : t('spBrowserAccessReadBody');
+  // The one step that is not this card is named on it, so Chrome's prompt is expected, not a surprise.
+  body.textContent = options.chromeWillAsk
+    ? `${scopeBody} ${t('spBrowserAccessChromeNext')}`
+    : scopeBody;
   const actions = document.createElement('div');
   actions.className = 'sp-agent-approval__actions';
   const choices: Array<[SiteGrantChoice, string, boolean]> = [
@@ -1563,6 +1569,9 @@ export function buildSiteGrantCard(options: {
       if (choice !== 'decline' && !armed()) return;
       decided = true;
       for (const peer of actions.querySelectorAll('button')) peer.disabled = true;
+      // The buttons wait on Chrome's prompt now; the card says where the answer goes.
+      if (choice !== 'decline' && options.chromeWillAsk)
+        body.textContent = t('spBrowserAccessChromeAsking');
       options.onDecide(choice);
     });
     actions.appendChild(button);

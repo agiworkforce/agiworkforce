@@ -214,6 +214,10 @@ describe('Chrome Managed Cloud routing', () => {
       'Now add the phone number 555-0142 and submit the form.',
       'Click the apply button and fill in my details.',
       'Open the first job, then go to its application page.',
+      'Scroll down to the "Ecology" section on this page and quote its first sentence.',
+      'Find "coral bleaching" on this page.',
+      'Search the page for the word reef.',
+      'Type "Komodo dragon" into the search box and run the search.',
     ])('treats "%s" as acting on the page', (text) => {
       expect(requestsPageAction(text)).toBe(true);
       expect(routingTaskTypeForPageTurn('simple_chat', { tools, text })).toBe('agentic');

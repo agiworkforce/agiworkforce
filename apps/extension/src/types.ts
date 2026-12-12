@@ -1207,6 +1207,8 @@ export interface ComputerUseApprovalRequestMessage extends BaseMessage {
   tabId: number;
   toolName: string;
   description: string;
+  /** The selector the step was given, folded under the card; never its title. */
+  details?: string;
   uploadBinding?: BrowserUploadBinding;
 }
 

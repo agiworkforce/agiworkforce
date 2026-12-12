@@ -1,6 +1,7 @@
 import { readPageDocument, sendPageDocumentMessage } from '../browser-tools/documentBridge';
 import { MAX_PAGE_TEXT_CHARACTERS } from '../content/in-page-panel/pageActions';
 import type { SidePanelChatMessage } from './chat-state';
+import { isChromeScriptingRefusal } from './surface-policy';
 
 export function formObservationReference(capture: {
   source: { tabId?: number; url: string };
@@ -58,8 +59,11 @@ export async function readTabObservation(
  * on any route.
  */
 export function isRetryableReadFailure(message: string): boolean {
-  return !/page changed|no tab with id|chrome:\/\/|extension gallery|chrome-untrusted|view-source|cannot access|host permission|must request permission/i.test(
-    message,
+  return (
+    !isChromeScriptingRefusal(message) &&
+    !/page changed|no tab with id|cannot access|host permission|must request permission/i.test(
+      message,
+    )
   );
 }
 

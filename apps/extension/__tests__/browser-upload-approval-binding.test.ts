@@ -104,6 +104,7 @@ function harness() {
     approvalWording,
     labelFromSignature,
     getFocusedFieldSignature: async () => null,
+    getSelectorMatchSignatures: async () => [],
     notifyBrowserTask,
     notificationTarget: { conversationId: 'conversation-a', owner },
   };
