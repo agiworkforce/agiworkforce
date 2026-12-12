@@ -926,9 +926,14 @@ function validateScheduleInput(
   });
 }
 
+/**
+ * Schedules that still hold a place in the plan allowance. A completed or expired
+ * schedule can never be edited or turned back on, so it no longer counts.
+ */
 export async function countSchedules(db: DatabaseAdapter, userId: string): Promise<number> {
   const [row] = await db.query<{ count: string }>(
-    `select count(*)::text as count from scheduled_tasks where user_id = $1`,
+    `select count(*)::text as count from scheduled_tasks
+      where user_id = $1 and status not in ('completed', 'expired')`,
     [userId],
   );
   const parsed = Number.parseInt(row?.count ?? '0', 10);
