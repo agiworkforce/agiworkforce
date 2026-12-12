@@ -198,7 +198,7 @@ IDs are rows in audit/registers/known-flaws.md; the register is the owner of sta
 | EXT-HISTORY-FORK-MESSAGE-IDENTITY-01, EXT-HISTORY-BROWSER-SETTLEMENT-01, EXT-MEMORY-OWNER-RESULT-01: history branch identity, task-state settlement and memory lifetime fixes verified in Chrome per the register; other hosts' runtime checks pending | Medium | [seen working] in Chrome, per register |
 | CLIENT-MODEL-NOT-AVAILABLE-RECOVERY-01: Chrome drops the required plan on `model_not_available`; the owner wants a plan gate everywhere | Medium | [code] |
 | EXT-FREE-LIMIT-NOTICE-COPY-01: at the Free limit the failed turn shows the server's four-sentence copy (it offers an own key Chrome does not have, and the waitlist) with Retry beside Upgrade, and the gate card covers its last lines at 420 px | Low | [seen working] 2026-12-04 |
-| EXT-STREAM-TABLE-RETENTION-01, EXT-SHORTCUT-SCHEDULING-ENTRY-01, EXT-CHAT-DELETE-RECOVERY-COPY-01, EXT-WEBMCP-DISCOVERY-WIRING-01, EXT-APPROVAL-HISTORY-SOURCE-01, EXT-SENSITIVE-SITE-READ-APPROVAL-01, EXT-HISTORY-OMITS-CARDS-01, EXT-ACCOUNT-GATE-REFUSAL-OFFERS-PLANS-01, EXT-UNINSTALL-LEAVES-DESKTOP-PAIRED-01 | Low | [code] |
+| EXT-STREAM-TABLE-RETENTION-01, EXT-SHORTCUT-SCHEDULING-ENTRY-01, EXT-WEBMCP-DISCOVERY-WIRING-01, EXT-APPROVAL-HISTORY-SOURCE-01, EXT-SENSITIVE-SITE-READ-APPROVAL-01, EXT-HISTORY-OMITS-CARDS-01, EXT-ACCOUNT-GATE-REFUSAL-OFFERS-PLANS-01, EXT-UNINSTALL-LEAVES-DESKTOP-PAIRED-01 | Low | [code] |
 | EXT-UI-HARDCODED-ENGLISH-01: about 160 visible strings skip the locale catalog; only `en` ships | Low | [code] |
 
 ## How to verify
