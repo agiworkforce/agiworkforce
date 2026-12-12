@@ -1,5 +1,7 @@
 # Cross-product flows
 
+Checked 2026-12-12 against origin/main `241fadb64b`: sampled, not re-traced link by link. The file reference `managed-office-file-service.ts:156` has moved (the file is `apps/web/lib/services/managed-office-file-service.ts`; re-find the report tool's input schema before relying on a line number). The `(0284)` id used for the Slack routine and CLI schedule failures has no row in `audit/registers/known-flaws.md`; it is an unowned reference. `/continue-with-cloud` still exists in `apps/cli/src/claude_parity.rs` and "Start on Desktop" is still in `apps/mobile/src/features/companion/components/DispatchTaskComposer.tsx`. No flow below is marked done.
+
 From the code audit of `21d4395`. Each flow takes the status of its weakest link. Remove a flow when every link works end to end; delete this file when none are left.
 
 These are the 30 end-to-end journeys from the inventory's cross-product section, traced link by link, plus the Chrome side panel to web continuation added on 2026-12-05 from a runtime record: 31 flows. This section is single-pass. "Working" below means working in code; runtime evidence added on 2026-12-05 from `audit/ledger/verification-records.jsonl` is named where it exists. The per-persona journeys that chain these flows, with an evidence level per step, are in `docs/product/demo-journeys.md`, Persona journeys.

@@ -1,5 +1,7 @@
 # AGI Workforce Public Website Audit, 2026-10-03
 
+> Checked 2026-12-12: still open work, owned by this file and the aggregate row `WEB-PUBLIC-SITE-AUDIT-2026-10-03` in `audit/registers/known-flaws.md`. The "State at 01bf81b433" column describes the 2026-10-03 production commit, not the current tree; no row was re-verified against current code in this pass. The table lists 54 rows while the register row says 57 open (12 P1, 33 P2, 12 P3); reconcile the count when the rows are next re-verified.
+
 Status: Current
 Owner: Founder + web lead
 Last updated: 2026-10-04

@@ -1,5 +1,7 @@
 # Production follow-up
 
+> Checked 2026-12-12 against origin/main 241fadb64b. Historical gate check as of 2026-09-22, not a list of open work. The production commit and migration it reports are stale; read them from the deployment platform. Open launch gates live in `audit/blockers/` and `audit/decisions/founder-actions.md`.
+
 Status: Historical working set of the September web launch preparation; not updated since 2026-09-22
 Owner: Website launch preparation
 Last updated: 2026-09-22

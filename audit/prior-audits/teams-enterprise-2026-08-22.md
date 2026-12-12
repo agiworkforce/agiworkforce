@@ -1,5 +1,7 @@
 # Teams & Enterprise: Control Plane Plan
 
+> Checked 2026-12-12 against origin/main 241fadb64b. Historical plan as of 2026-08-22 (commit `0d4e6986a`), not a list of open work. Wave 1 to 3 landed per its own headings; every status is stale and must be re-verified in the tree. Open Team and Enterprise decisions live in `audit/decisions/founder-actions.md` (SSO, self-serve Team checkout) and open defects in `audit/registers/known-flaws.md`.
+
 Status: Paused plan; every status is as cited at `0d4e6986a` (2026-08-22) and not re-verified since
 Owner: Enterprise/platform lead
 Last updated: 2026-08-22
