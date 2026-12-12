@@ -221,7 +221,12 @@ or a decision that is his; **Lead** steps can be run from this repository with
     caller-tool checkpoints of `0397_caller_tool_checkpoints.sql` that browser
     tools write in a chat saved to the account. Still owed before submission:
     `CLERK_AUTHORIZED_PARTIES` with the extension origin (step 8, which needs
-    the store item id; production still runs without it) and
+    the store item id). Whether production has the variable set cannot be
+    settled from the repository as of 2026-12-12: it is a Vercel environment
+    variable, it is not among the GitHub variables or secrets listed by
+    `gh variable list` and `gh secret list`, and `audit/decisions/founder-actions.md`
+    still lists "the `CLERK_AUTHORIZED_PARTIES` check on the production web
+    deployment" as open. Check it with `vercel env ls production`. Also owed:
     `CWS_EXTENSION_ID` for the renderer (step 9). The production workflow runs
     `pnpm db:migrate -- verify` and refuses to deploy over a pending
     migration. In order, at a time the owner chooses, because a production

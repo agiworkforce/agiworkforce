@@ -17,8 +17,9 @@ migrations, then `vercel promote` and verification. The ordered recipe is
 `docs/runbooks/release-rollback.md`. `/api/version` on the production origin reports the
 commit and migration high-water mark it serves.
 
-Production's database is recorded as migrated through 0469 (`scripts/config/production-migrations-applied.json`,
-recorded 2026-12-09); migrations 0470 and later are in the repository and not recorded as applied. `main` merges
+What production's database has applied is recorded in `scripts/config/production-migrations-applied.json`
+(`appliedThrough`, `recordedAt`, `ledgerCommit`), which owns that fact. As of 2026-12-12, migrations 0470 to 0473
+exist in `apps/web/db/neon` and are not recorded as applied. `main` merges
 through the merge queue (see "Merge queue"). The sections below describe the contract the
 disabled workflows enforce, and what re-enabling them restores; they are not the path
 production takes today.
@@ -76,12 +77,11 @@ the migration runner rejects pending or drifted migrations. A coordinated source
 dependency in `scripts/config/migration-dependency-allowlist.json` never updates
 the production high-water mark or waives this deployment gate.
 
-Production is recorded as migrated through 0469 as of 2026-12-09; migrations 0470 and later are
-not recorded as applied, so check the record before promoting code that reads one. A later
-migration that code reads (0463 was the Free hold cap, in `audit/decisions/founder-actions.md`)
-is applied before that code is promoted, never after.
+Read `scripts/config/production-migrations-applied.json` before promoting code that reads a migration newer
+than its `appliedThrough`; as of 2026-12-12 that covers 0470 to 0473. A migration that code reads is applied
+before that code is promoted, never after.
 
-The recovery-batch store requires migration 0394, which is below the 469 record and so
+The recovery-batch store requires migration 0394, which is below the `appliedThrough` record and so
 already applied. Migration 0394 invalidates unacknowledged pending recovery-code batches; existing enrolled
 recovery keys survive. A publication carrying `Deployment: hold` leaves the
 production database and serving artifact unchanged while normal CI still runs.
