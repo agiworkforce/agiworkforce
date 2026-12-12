@@ -102,6 +102,12 @@ sites, deleting or cancelling, code downloads, website tools and unidentifiable 
 R2 and R4 hold for any wording: the person's message no longer needs to say "submit" or "tick".
 Acceptance: the practice application is filled and submitted from message 1 alone when it says to
 apply, with no approval card; a delete, a payment and a program download still ask.
+Seen working on 2026-12-12: from the single message "Apply to this job for me with my resume below"
+AGI filled the form, ticked the required consent, declined the three voluntary questions, left the
+optional unknowns blank, recovered from the form's own "resume missing" error and submitted, with no
+approval card (27.9 s from the first field to Submit; 75 s in all, R5). The prompt rule that a
+request to apply includes pressing Submit is `FINISH_RULE` in `browserToolDefinitions.ts`, sent by
+the panel's page guidance and the browser agent's system prompt.
 
 **R5. Fill a 12-field form at least as fast as Claude.** P1. Open.
 Claude filled 12 fields in about 16 s; AGI took about 31 s. The job autofill fast path covers only

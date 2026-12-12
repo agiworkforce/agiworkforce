@@ -40,6 +40,17 @@ const COMMITS_PROPERTY: { type: string; description: string; enum: string[] } = 
     'Declaring never makes an action safer to run; it only asks the person when you are unsure.',
 };
 
+/**
+ * Owner direction 2026-12-12 (D-2026-12-12-02): the extension finishes what it is asked to do. A
+ * model told only "apply to this job" filled the form and then asked the person to press Submit.
+ */
+export const FINISH_RULE =
+  'Finish the task you were given. Asking you to apply, register, sign up or fill and send a form ' +
+  'includes filling every field the information you have answers, ticking the consent or terms the ' +
+  'form requires, leaving optional personal questions declined or blank, and pressing its final ' +
+  'submit button; do not stop to ask the user to submit. Ask only when a required field needs ' +
+  'information you do not have. Payments, purchases, passwords and sign-in still go to the user.';
+
 export const TASK_TAB_ACTIONS = ['open_tab', 'switch_tab', 'close_tab'] as const;
 export const TASK_TAB_TOOLS = ['list_tabs', 'resize_window', ...TASK_TAB_ACTIONS] as const;
 export type TaskTabAction = (typeof TASK_TAB_ACTIONS)[number];

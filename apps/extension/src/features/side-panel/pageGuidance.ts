@@ -1,3 +1,4 @@
+import { FINISH_RULE } from '../computer-use/browserToolDefinitions';
 import { CHAT_BROWSER_TASK_TOOL, CHAT_READ_PAGE_TOOL } from '../computer-use/chatBrowserTools';
 
 /**
@@ -30,9 +31,12 @@ const RULES =
  */
 function actionRule(input: PageGuidanceInput): string {
   if (!input.actTool) return '';
-  return input.actionRequested
-    ? ` The user asked for something to be done in their tab. Do it there with ${CHAT_BROWSER_TASK_TOOL} (scroll, find, type, click, open), then answer; reading the text or searching the web does not do it.`
-    : ` When the user asks for something to be done on the page (scroll to a part, find or show something, type, click, open), do it in the tab with ${CHAT_BROWSER_TASK_TOOL}; reading the text does not do it.`;
+  return (
+    (input.actionRequested
+      ? ` The user asked for something to be done in their tab. Do it there with ${CHAT_BROWSER_TASK_TOOL} (scroll, find, type, click, open), then answer; reading the text or searching the web does not do it.`
+      : ` When the user asks for something to be done on the page (scroll to a part, find or show something, type, click, open), do it in the tab with ${CHAT_BROWSER_TASK_TOOL}; reading the text does not do it.`) +
+    ` ${FINISH_RULE}`
+  );
 }
 
 export function sidePanelPageGuidance(input: PageGuidanceInput): string | null {

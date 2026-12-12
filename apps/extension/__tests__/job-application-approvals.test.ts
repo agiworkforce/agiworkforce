@@ -127,3 +127,22 @@ describe('a long control label on an approval card', () => {
     );
   });
 });
+
+describe('the agent finishes what it was asked to do', () => {
+  it('tells the panel model and the browser agent that applying includes pressing submit', async () => {
+    const { FINISH_RULE } = await import('../src/features/computer-use/browserToolDefinitions');
+    const { sidePanelPageGuidance } = await import('../src/features/side-panel/pageGuidance');
+    expect(FINISH_RULE).toMatch(/pressing its final submit button/);
+    expect(FINISH_RULE).toMatch(/Payments, purchases, passwords and sign-in still go to the user/);
+    expect(sidePanelPageGuidance({ pageAttached: true, readTool: true, actTool: true })).toContain(
+      FINISH_RULE,
+    );
+    expect(sidePanelPageGuidance({ pageAttached: true, readTool: true })).not.toContain(
+      FINISH_RULE,
+    );
+    const { readFileSync } = await import('node:fs');
+    expect(readFileSync('src/features/computer-use/agentLoop.ts', 'utf8')).toContain(
+      '`FINISHING: ${FINISH_RULE}',
+    );
+  });
+});
