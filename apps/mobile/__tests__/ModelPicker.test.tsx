@@ -1,4 +1,14 @@
 /* eslint-disable @typescript-eslint/no-require-imports */
+let mockHideTurnedOffProviders = false;
+jest.mock('@/src/features/model-picker/providerConsentVisibility', () => {
+  const actual = jest.requireActual('@/src/features/model-picker/providerConsentVisibility');
+  return {
+    ...actual,
+    withoutTurnedOffProviders: (models: readonly { id: string; surface: string }[]) =>
+      mockHideTurnedOffProviders ? actual.withoutTurnedOffProviders(models) : models,
+  };
+});
+
 jest.mock('@/src/features/billing/nativePurchaseAvailability', () => ({
   NATIVE_PURCHASES_AVAILABLE: true,
 }));
@@ -1323,6 +1333,24 @@ describe('ModelPickerSheet', () => {
     expect(queryByTestId('model-picker-effort-description')).toBeNull();
   });
 
+  it('lists no model whose provider is turned off, also when searching for it', () => {
+    mockHideTurnedOffProviders = true;
+    try {
+      useWaitlistStore.setState({ cloudUnlocked: true });
+      useTierStore.setState({ tier: 'max' });
+      const turnedOff = requireMobileCloudModel(
+        (model) => isChineseHqProvider(getModelMetadataById(model.id)?.provider ?? ''),
+        'model from a provider that needs its own consent',
+      );
+      const { queryByTestId, getByPlaceholderText } = renderPicker({ modelScope: 'cloud' });
+      expect(queryByTestId(`model-row-${turnedOff.id}`)).toBeNull();
+      fireEvent.changeText(getByPlaceholderText(/search/i), turnedOff.name);
+      expect(queryByTestId(`model-row-${turnedOff.id}`)).toBeNull();
+    } finally {
+      mockHideTurnedOffProviders = false;
+    }
+  });
+
   it('shows a thinking toggle and no effort selector for a thinking_toggle model', () => {
     useWaitlistStore.setState({ cloudUnlocked: true });
     useTierStore.setState({ tier: 'max' });
@@ -1330,12 +1358,7 @@ describe('ModelPickerSheet', () => {
     const { queryByTestId, getByLabelText } = renderPicker({ modelScope: 'cloud' });
 
     expect(queryByTestId('model-picker-effort-selector')).toBeNull();
-    const turnedOff = isChineseHqProvider(
-      getModelMetadataById(THINKING_TOGGLE_MODEL.id)?.provider ?? '',
-    )
-      ? ', turned off for your account'
-      : '';
-    fireEvent.press(getByLabelText(`${THINKING_TOGGLE_MODEL.name}, selected${turnedOff}`));
+    fireEvent.press(getByLabelText(`${THINKING_TOGGLE_MODEL.name}, selected`));
     expect(getByLabelText(`Thinking mode for ${THINKING_TOGGLE_MODEL.name}`)).toBeTruthy();
   });
 
