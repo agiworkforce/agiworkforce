@@ -3906,11 +3906,11 @@
     "message": "Browser actions and limits"
   },
   "welcomeTitle": {
-    "message": "AGI is ready in Chrome",
+    "message": "Set up AGI in Chrome",
     "description": "Heading of the post-install page."
   },
   "welcomeLead": {
-    "message": "Open the side panel to ask about the tab you’re on, compare tabs, or get help on a site you approve.",
+    "message": "Three short steps, then ask AGI about any page you have open",
     "description": "Intro under the post-install heading."
   },
   "welcomePinTitle": {
@@ -3918,11 +3918,11 @@
     "description": "Post-install step heading."
   },
   "welcomePinStepExtensions": {
-    "message": "Open Extensions in Chrome’s toolbar.",
+    "message": "Select Extensions in Chrome’s toolbar",
     "description": "First step to pin the extension."
   },
   "welcomePinStepSelect": {
-    "message": "Select the pin next to AGI Extension.",
+    "message": "Select the pin next to AGI Extension",
     "description": "Second step to pin the extension."
   },
   "welcomeSignInAction": {
@@ -3930,8 +3930,8 @@
     "description": "Post-install button that starts sign-in."
   },
   "welcomeSignedIn": {
-    "message": "You are signed in.",
-    "description": "Post-install status once signed in."
+    "message": "Signed in",
+    "description": "Shown on the sign-in step once the person is signed in."
   },
   "welcomeCanTitle": {
     "message": "What AGI can do",
@@ -3967,51 +3967,27 @@
   },
   "welcomeTryAction": {
     "message": "Open side panel",
-    "description": "Post-install button that confirms the page was read and opens the side panel."
+    "description": "Post-install button that records the welcome page as read and opens the side panel."
   },
   "welcomeTryFailed": {
     "message": "Chrome did not open the panel. Use the toolbar icon or press the shortcut shown in Options.",
     "description": "Post-install error when the panel could not be opened."
   },
-  "welcomeSettings": {
-    "message": "Settings",
-    "description": "Post-install link to the Options page."
-  },
-  "welcomeSettingsFailed": {
-    "message": "Chrome couldn’t open Settings. Try again or use the extension menu.",
-    "description": "Post-install error when Chrome refuses to open the Options page."
-  },
-  "welcomeExampleTitle": {
-    "message": "Try your first prompt",
-    "description": "Heading above the copyable example in extension setup."
-  },
-  "welcomeExampleInstruction": {
-    "message": "Open a webpage and ask in the side panel. AGI reads the page you have open when you ask; there is nothing to attach.",
-    "description": "Instructions for trying the example prompt on another tab."
-  },
   "welcomeExamplePrompt": {
-    "message": "Summarize the main points on this page.",
+    "message": "Summarize the main points on this page",
     "description": "An example prompt the user can copy to the clipboard."
   },
   "welcomeCopyPrompt": {
-    "message": "Copy prompt",
-    "description": "Button that copies the first-run example."
+    "message": "Copy",
+    "description": "Button that copies the first-run example prompt."
   },
   "welcomeCopyFailed": {
     "message": "Chrome couldn’t copy the prompt. You can select and copy it here.",
     "description": "Feedback when the clipboard is unavailable."
   },
   "welcomeCopied": {
-    "message": "Prompt copied.",
+    "message": "Prompt copied",
     "description": "Feedback after copying the example prompt."
-  },
-  "welcomePreviewAlt": {
-    "message": "A travel policy is open in Chrome. The pinned AGI extension answers a question in the browser’s side panel on the right.",
-    "description": "Alternative text for the extension product screenshot."
-  },
-  "welcomePreviewCaption": {
-    "message": "AGI answering from the open tab in a 1280 × 800 Chrome window, with a 360 px side panel",
-    "description": "Caption below the extension product screenshot."
   },
   "obPinTitle": {
     "message": "Pin AGI to keep it in your toolbar",
@@ -4104,12 +4080,12 @@
     "description": "Post-install status after sign-in opens."
   },
   "welcomeSignInFailed": {
-    "message": "Sign-in could not be opened. Please try again.",
+    "message": "Sign-in didn’t open. Try again.",
     "description": "Post-install error when sign-in fails to open."
   },
   "welcomePinned": {
-    "message": "AGI is pinned to your toolbar.",
-    "description": "Post-install status when the extension is pinned."
+    "message": "Pinned",
+    "description": "Shown on the pin step once the extension is on the toolbar."
   },
   "welcomeDataTitle": {
     "message": "How AGI handles your data",
@@ -4123,9 +4099,76 @@
     "message": "Security guidance",
     "description": "Link to the security page."
   },
-  "welcomeReady": {
-    "message": "The side panel is open. Switch to a webpage to get started.",
-    "description": "Post-install status after the panel opened."
+  "welcomeStepsTitle": {
+    "message": "Setup steps",
+    "description": "Visually hidden heading for the post-install checklist."
+  },
+  "welcomeSignInTitle": {
+    "message": "Sign in to AGI",
+    "description": "First post-install step heading."
+  },
+  "welcomeSignInHint": {
+    "message": "Sign-in opens in a new tab. Come back here when you’re done.",
+    "description": "Explains what happens when the person selects Sign in."
+  },
+  "welcomeTryTitle": {
+    "message": "Ask about a page",
+    "description": "Third post-install step heading."
+  },
+  "welcomeTryHint": {
+    "message": "Open the side panel on any page, then try",
+    "description": "Lead-in above the copyable example prompt."
+  },
+  "welcomeTryOpened": {
+    "message": "Side panel opened",
+    "description": "Shown on the third step once the side panel has been opened from this page."
+  },
+  "welcomeAllDone": {
+    "message": "All three steps are done",
+    "description": "Checklist summary once every post-install step is done."
+  },
+  "welcomeShortcut": {
+    "message": "Shortcut",
+    "description": "Label before the keyboard shortcut that opens the side panel."
+  },
+  "welcomePreviewLabel": {
+    "message": "The AGI side panel summarizing the open page in three points",
+    "description": "Accessible description of the side panel preview on the post-install page."
+  },
+  "welcomePreviewPageTitle": {
+    "message": "How sleep shapes memory",
+    "description": "Title of the sample article in the side panel preview."
+  },
+  "welcomePreviewReplyIntro": {
+    "message": "The article makes three main points:",
+    "description": "First line of the sample answer in the side panel preview."
+  },
+  "welcomePreviewReplyPoint1": {
+    "message": "Sleep moves new memories into long-term storage.",
+    "description": "Sample answer point in the side panel preview."
+  },
+  "welcomePreviewReplyPoint2": {
+    "message": "Deep sleep helps with facts, and dream sleep helps with skills.",
+    "description": "Sample answer point in the side panel preview."
+  },
+  "welcomePreviewReplyPoint3": {
+    "message": "A short night after learning makes recall worse.",
+    "description": "Sample answer point in the side panel preview."
+  },
+  "welcomeSignedInAs": {
+    "message": "Signed in as $EMAIL$",
+    "description": "Shown on the sign-in step once signed in, with the account email.",
+    "placeholders": {
+      "email": { "content": "$1", "example": "you@example.com" }
+    }
+  },
+  "welcomeProgress": {
+    "message": "$DONE$ of $TOTAL$ done",
+    "description": "Checklist summary on the post-install page.",
+    "placeholders": {
+      "done": { "content": "$1", "example": "1" },
+      "total": { "content": "$2", "example": "3" }
+    }
   },
   "obReviewText": {
     "message": "Review how AGI handles your data and what it can do.",

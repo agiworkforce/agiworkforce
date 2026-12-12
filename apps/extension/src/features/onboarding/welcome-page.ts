@@ -1,16 +1,20 @@
-import previewUrl from '@agiworkforce/design-tokens/chrome-side-panel.webp';
-import { Check, ChevronDown, Copy, renderIcon, Settings } from '../../assets/icons';
+import { PRODUCT_NAMES } from '@agiworkforce/types';
+import { Check, ChevronDown, Copy, renderIcon } from '../../assets/icons';
 import { t } from '../../i18n';
 import { agiWebUrl } from '../../lib/webOrigin';
 import { DATA_HANDLING_DISCLOSURES } from '../privacy/dataHandling';
 import { el } from '../side-panel/dom';
+import { buildSidePanelPreview } from './side-panel-preview';
+import { ExtensionsGlyph, PinGlyph } from './toolbar-glyphs';
 
 export interface WelcomeDependencies {
   isSignedIn(): Promise<boolean>;
+  accountEmail(): Promise<string | null>;
   signIn(): Promise<void>;
   isPinned(): Promise<boolean | null>;
+  isAcknowledged(): Promise<boolean>;
   openSidePanel(): Promise<void>;
-  openSettings(): Promise<void>;
+  openShortcut(): Promise<string>;
   copyText(text: string): Promise<void>;
   acknowledge(): void;
 }
@@ -18,6 +22,14 @@ export interface WelcomeDependencies {
 export interface WelcomePage {
   element: HTMLElement;
   loaded: Promise<void>;
+}
+
+type StepState = 'done' | 'current' | 'todo';
+
+interface Step {
+  item: HTMLLIElement;
+  doneLabel: HTMLElement;
+  setState(state: StepState): void;
 }
 
 function disclosure(label: string, className: string, ...content: HTMLElement[]): HTMLElement {
@@ -39,6 +51,7 @@ function bindAction(
   action: () => Promise<void>,
   failureMessage: string,
   successMessage = '',
+  onSuccess: () => void = () => {},
 ): void {
   button.addEventListener('click', () => {
     if (button.disabled) return;
@@ -48,6 +61,7 @@ function bindAction(
       try {
         await action();
         status.textContent = successMessage;
+        onSuccess();
       } catch {
         status.textContent = failureMessage;
       } finally {
@@ -57,54 +71,99 @@ function bindAction(
   });
 }
 
-export function buildWelcomePage(dependencies: WelcomeDependencies): WelcomePage {
-  const settingsStatus = el('p', { class: 'wl-status wl-settings-status', role: 'status' });
-  const settingsButton = el(
-    'button',
-    { class: 'wl-settings', type: 'button' },
-    renderIcon(Settings, 16),
-    t('welcomeSettings'),
+function step(
+  id: string,
+  index: number,
+  title: string,
+  doneText: string,
+  ...body: HTMLElement[]
+): Step {
+  const marker = el(
+    'span',
+    { class: 'wl-step-marker', 'aria-hidden': 'true' },
+    el('span', { class: 'wl-step-number' }, String(index)),
+    el('span', { class: 'wl-step-check' }, renderIcon(Check, 16)),
   );
-  bindAction(settingsButton, settingsStatus, dependencies.openSettings, t('welcomeSettingsFailed'));
-  const bar = el(
-    'div',
-    { class: 'wl-bar' },
-    el('img', { src: '../icons/agi-symbol.png', width: '32', height: '32', alt: '' }),
-    settingsButton,
+  const doneLabel = el('p', { class: 'wl-step-done' }, doneText);
+  const item = el(
+    'li',
+    { class: 'wl-step', id: `wl-step-${id}`, 'data-state': 'todo' },
+    marker,
+    el(
+      'div',
+      { class: 'wl-step-body' },
+      el('h3', { class: 'wl-step-title' }, title),
+      doneLabel,
+      ...body,
+    ),
   );
+  return {
+    item,
+    doneLabel,
+    setState(state) {
+      item.dataset['state'] = state;
+      if (state === 'current') item.setAttribute('aria-current', 'step');
+      else item.removeAttribute('aria-current');
+    },
+  };
+}
 
+const MAC_MODIFIERS = new Set(['⌃', '⌥', '⇧', '⌘']);
+
+export function shortcutKeys(shortcut: string): string[] {
+  const trimmed = shortcut.trim();
+  if (!trimmed) return [];
+  if (trimmed.includes('+')) return trimmed.split('+').filter(Boolean);
+  const keys = Array.from(trimmed);
+  const firstKey = keys.findIndex((key) => !MAC_MODIFIERS.has(key));
+  if (firstKey < 0) return keys;
+  return [...keys.slice(0, firstKey), keys.slice(firstKey).join('')];
+}
+
+function setEmphasis(button: HTMLButtonElement, primary: boolean): void {
+  button.classList.toggle('wl-action-primary', primary);
+  button.classList.toggle('wl-action-secondary', !primary);
+}
+
+export function buildWelcomePage(dependencies: WelcomeDependencies): WelcomePage {
   const signInStatus = el('p', { class: 'wl-status', role: 'status' });
   const signInButton = el(
     'button',
-    { class: 'wl-action wl-action-secondary', type: 'button', id: 'wl-login' },
+    { class: 'wl-action wl-action-primary', type: 'button', id: 'wl-login' },
     t('welcomeSignInAction'),
   );
-  signInButton.hidden = true;
-  bindAction(
-    signInButton,
+  const signInHint = el('p', { class: 'wl-step-hint' }, t('welcomeSignInHint'));
+  const signInActions = el('div', { class: 'wl-step-actions' }, signInButton);
+  const signInStep = step(
+    'sign-in',
+    1,
+    t('welcomeSignInTitle'),
+    t('welcomeSignedIn'),
+    signInHint,
+    signInActions,
     signInStatus,
-    dependencies.signIn,
-    t('welcomeSignInFailed'),
-    t('welcomeSignInOpened'),
   );
-  const startStatus = el('p', { class: 'wl-status', role: 'status' });
-  const startButton = el(
-    'button',
-    { class: 'wl-action wl-action-primary', type: 'button', id: 'wl-open' },
-    t('welcomeTryAction'),
+
+  const pinInstructions = el(
+    'ol',
+    { class: 'wl-pin-steps' },
+    el(
+      'li',
+      {},
+      el('span', { class: 'wl-glyph' }, renderIcon(ExtensionsGlyph, 16)),
+      el('span', {}, t('welcomePinStepExtensions')),
+    ),
+    el(
+      'li',
+      {},
+      el('span', { class: 'wl-glyph' }, renderIcon(PinGlyph, 16)),
+      el('span', {}, t('welcomePinStepSelect')),
+    ),
   );
-  bindAction(
-    startButton,
-    startStatus,
-    () => {
-      dependencies.acknowledge();
-      return dependencies.openSidePanel();
-    },
-    t('welcomeTryFailed'),
-    t('welcomeReady'),
-  );
+  const pinStep = step('pin', 2, t('welcomePinTitle'), t('welcomePinned'), pinInstructions);
+
   const examplePrompt = t('welcomeExamplePrompt');
-  const exampleStatus = el('p', { class: 'wl-status', role: 'status' });
+  const copyStatus = el('p', { class: 'wl-status wl-copy-status', role: 'status' });
   const copyButton = el(
     'button',
     { class: 'wl-copy', type: 'button' },
@@ -113,60 +172,61 @@ export function buildWelcomePage(dependencies: WelcomeDependencies): WelcomePage
   );
   bindAction(
     copyButton,
-    exampleStatus,
+    copyStatus,
     () => dependencies.copyText(examplePrompt),
     t('welcomeCopyFailed'),
     t('welcomeCopied'),
   );
-  const example = el(
-    'section',
-    { class: 'wl-example', 'aria-labelledby': 'wl-example-title' },
-    el('h2', { id: 'wl-example-title' }, t('welcomeExampleTitle')),
-    el('p', { class: 'wl-guide-copy' }, t('welcomeExampleInstruction')),
-    el('div', { class: 'wl-example-prompt' }, el('p', {}, examplePrompt), copyButton),
-    exampleStatus,
+  const openStatus = el('p', { class: 'wl-status', role: 'status' });
+  const openButton = el(
+    'button',
+    { class: 'wl-action wl-action-secondary', type: 'button', id: 'wl-open' },
+    t('welcomeTryAction'),
+  );
+  const shortcutKeysElement = el('span', { class: 'wl-keys' });
+  const shortcut = el(
+    'p',
+    { class: 'wl-shortcut' },
+    el('span', {}, t('welcomeShortcut')),
+    shortcutKeysElement,
+  );
+  shortcut.hidden = true;
+  const tryDetails = [
+    el('p', { class: 'wl-step-hint' }, t('welcomeTryHint')),
+    el(
+      'div',
+      { class: 'wl-prompt' },
+      el('p', { class: 'wl-prompt-text' }, examplePrompt),
+      copyButton,
+    ),
+    copyStatus,
+    el('div', { class: 'wl-step-actions' }, openButton, shortcut),
+    openStatus,
+  ];
+  const tryStep = step('try', 3, t('welcomeTryTitle'), t('welcomeTryOpened'), ...tryDetails);
+
+  const progress = el('p', { class: 'wl-progress', role: 'status' });
+  const brand = el(
+    'div',
+    { class: 'wl-brand' },
+    el('img', { src: '../icons/agi-symbol.png', width: '28', height: '28', alt: '' }),
+    el('span', { class: 'wl-wordmark' }, PRODUCT_NAMES.extension),
   );
   const header = el(
     'header',
     { class: 'wl-header' },
     el('h1', { class: 'wl-title' }, t('welcomeTitle')),
     el('p', { class: 'wl-lead' }, t('welcomeLead')),
-    el('div', { class: 'wl-actions' }, startButton, signInButton),
-    startStatus,
-    signInStatus,
-  );
-  const preview = el(
-    'figure',
-    { class: 'wl-preview' },
-    el('img', { src: previewUrl, width: '2560', height: '1600', alt: t('welcomePreviewAlt') }),
-    el('figcaption', {}, t('welcomePreviewCaption')),
-  );
-
-  const pinInstructions = list('ol', [t('welcomePinStepExtensions'), t('welcomePinStepSelect')]);
-  const pinStatus = el(
-    'p',
-    { class: 'wl-pin-status', role: 'status' },
-    renderIcon(Check, 16),
-    t('welcomePinned'),
-  );
-  pinStatus.hidden = true;
-  const pin = el(
-    'section',
-    { class: 'wl-pin', 'aria-labelledby': 'wl-pin-title' },
-    el('h2', { id: 'wl-pin-title' }, t('welcomePinTitle')),
-    pinInstructions,
-    pinStatus,
   );
 
   const scope = disclosure(
     t('welcomeScope'),
     'wl-section',
-    el('h2', {}, t('welcomeCanTitle')),
+    el('h3', {}, t('welcomeCanTitle')),
     list('ul', [t('welcomeCan1'), t('welcomeCan2'), t('welcomeCan3')]),
-    el('h2', {}, t('welcomeCannotTitle')),
+    el('h3', {}, t('welcomeCannotTitle')),
     list('ul', [t('welcomeCannot1'), t('welcomeCannot2'), t('welcomeCannot3')]),
   );
-
   const security = el(
     'p',
     { class: 'wl-warning' },
@@ -193,45 +253,129 @@ export function buildWelcomePage(dependencies: WelcomeDependencies): WelcomePage
   const element = el(
     'main',
     { class: 'wl-page' },
-    bar,
-    settingsStatus,
-    el('div', { class: 'wl-setup' }, header, preview),
+    brand,
     el(
       'div',
       { class: 'wl-guide' },
-      el('div', { class: 'wl-first-steps' }, example, pin),
+      header,
+      el(
+        'section',
+        { class: 'wl-setup', 'aria-labelledby': 'wl-steps-title' },
+        el('h2', { class: 'wl-sr-only', id: 'wl-steps-title' }, t('welcomeStepsTitle')),
+        progress,
+        el('ol', { class: 'wl-steps' }, signInStep.item, pinStep.item, tryStep.item),
+      ),
       el('div', { class: 'wl-disclosures' }, scope, data),
     ),
+    buildSidePanelPreview(examplePrompt),
   );
 
+  let signedIn = false;
+  let pinned: boolean | null = null;
+  let panelOpened = false;
+  let email: string | null = null;
+
+  const render = (): void => {
+    const done = [signedIn, pinned === true, panelOpened];
+    const current = done.indexOf(false);
+    [signInStep, pinStep, tryStep].forEach((entry, index) => {
+      entry.setState(done[index] ? 'done' : index === current ? 'current' : 'todo');
+    });
+    signInActions.hidden = signedIn;
+    signInButton.hidden = signedIn;
+    signInHint.hidden = signedIn;
+    pinInstructions.hidden = pinned === true;
+    for (const detail of tryDetails) detail.hidden = panelOpened;
+    signInStep.doneLabel.textContent = email
+      ? t('welcomeSignedInAs', [email])
+      : t('welcomeSignedIn');
+    setEmphasis(openButton, signedIn);
+    const count = done.filter(Boolean).length;
+    const summary =
+      count === done.length
+        ? t('welcomeAllDone')
+        : t('welcomeProgress', [String(count), String(done.length)]);
+    if (progress.textContent !== summary) progress.textContent = summary;
+  };
+
+  bindAction(
+    signInButton,
+    signInStatus,
+    dependencies.signIn,
+    t('welcomeSignInFailed'),
+    t('welcomeSignInOpened'),
+  );
+  bindAction(
+    openButton,
+    openStatus,
+    () => {
+      dependencies.acknowledge();
+      return dependencies.openSidePanel();
+    },
+    t('welcomeTryFailed'),
+    '',
+    () => {
+      panelOpened = true;
+      render();
+    },
+  );
+
+  render();
+
   let refreshGeneration = 0;
-  let wasSignedIn = false;
   const refresh = async (): Promise<void> => {
     const generation = ++refreshGeneration;
     await Promise.all([
       dependencies
         .isSignedIn()
         .catch(() => false)
-        .then((signedIn) => {
+        .then((value) => {
           if (generation !== refreshGeneration) return;
-          signInButton.hidden = signedIn;
-          if (signedIn) signInStatus.textContent = t('welcomeSignedIn');
-          else if (wasSignedIn) signInStatus.textContent = '';
-          wasSignedIn = signedIn;
+          if (value && !signedIn) signInStatus.textContent = '';
+          signedIn = value;
+          render();
+          if (!value) {
+            email = null;
+            return;
+          }
+          return dependencies
+            .accountEmail()
+            .catch(() => null)
+            .then((address) => {
+              if (generation !== refreshGeneration) return;
+              email = address;
+              render();
+            });
         }),
       dependencies
         .isPinned()
         .catch(() => null)
-        .then((pinned) => {
+        .then((value) => {
           if (generation !== refreshGeneration) return;
-          pinInstructions.hidden = pinned === true;
-          pinStatus.hidden = pinned !== true;
+          pinned = value;
+          render();
+        }),
+      dependencies
+        .isAcknowledged()
+        .catch(() => false)
+        .then((value) => {
+          if (generation !== refreshGeneration) return;
+          panelOpened = panelOpened || value;
+          render();
         }),
     ]);
   };
   window.addEventListener('focus', () => {
     void refresh();
   });
+  void dependencies
+    .openShortcut()
+    .catch(() => '')
+    .then((value) => {
+      const keys = shortcutKeys(value);
+      shortcutKeysElement.replaceChildren(...keys.map((key) => el('kbd', {}, key)));
+      shortcut.hidden = keys.length === 0;
+    });
 
   return { element, loaded: refresh() };
 }
