@@ -2220,33 +2220,34 @@ fn answer_details(
     turn: &crate::agent::TurnResult,
     elapsed: std::time::Duration,
 ) -> String {
-    let mut parts = vec![
-        crate::model_catalog::display_name(model),
-        format!(
+    let mut parts = vec![crate::model_catalog::display_name(model)];
+    // A Managed turn states no token or credit receipt: the plan's usage in
+    // percent follows it as a notice (decision E52). Local and own-key turns,
+    // which the person's machine or provider bills, keep their figures.
+    let managed = !turn.managed_request_ids.is_empty();
+    if !managed {
+        parts.push(format!(
             "{} in · {} out",
             crate::output::format_tokens(turn.input_tokens),
             crate::output::format_tokens(turn.output_tokens)
-        ),
-    ];
-    // Prompt caching is billed too, so a short turn with a large cache write
-    // otherwise shows a price its in and out counts do not explain.
-    if turn.cache_creation_tokens > 0 {
-        parts.push(format!(
-            "{} cache write",
-            crate::output::format_tokens(turn.cache_creation_tokens)
         ));
-    }
-    if turn.cache_read_tokens > 0 {
-        parts.push(format!(
-            "{} cache read",
-            crate::output::format_tokens(turn.cache_read_tokens)
-        ));
-    }
-    // A Managed Cloud turn is followed by the plan usage in percent (decision
-    // E52). The catalog estimate here read as a charge the plan never makes, so
-    // it is shown only for turns nothing else prices.
-    if turn.cost_usd > 0.0 && !turn.via_subscription && turn.managed_request_ids.is_empty() {
-        parts.push(crate::output::format_session_credits(turn.cost_usd));
+        // Prompt caching is billed too, so a short turn with a large cache
+        // write otherwise shows a price its in and out counts do not explain.
+        if turn.cache_creation_tokens > 0 {
+            parts.push(format!(
+                "{} cache write",
+                crate::output::format_tokens(turn.cache_creation_tokens)
+            ));
+        }
+        if turn.cache_read_tokens > 0 {
+            parts.push(format!(
+                "{} cache read",
+                crate::output::format_tokens(turn.cache_read_tokens)
+            ));
+        }
+        if turn.cost_usd > 0.0 && !turn.via_subscription {
+            parts.push(crate::output::format_session_credits(turn.cost_usd));
+        }
     }
     parts.push(crate::output::format_duration_ms(elapsed.as_millis() as u64));
     parts.join(" · ")
@@ -9208,13 +9209,13 @@ mod tests {
     }
 
     #[test]
-    fn a_managed_turn_leaves_pricing_to_the_billed_line() {
-        let managed = answer_details(
-            "fixture-model",
-            &turn_costing(0.002, vec!["req_1".to_string()]),
-            std::time::Duration::from_secs(2),
-        );
+    fn a_managed_turn_shows_no_token_or_credit_receipt() {
+        let mut turn = turn_costing(0.002, vec!["req_1".to_string()]);
+        turn.cache_creation_tokens = 28_815;
+        let managed = answer_details("fixture-model", &turn, std::time::Duration::from_secs(2));
         assert!(!managed.contains("credit"), "{managed}");
+        assert!(!managed.contains(" in · "), "{managed}");
+        assert!(!managed.contains("cache"), "{managed}");
         let own_key = answer_details(
             "fixture-model",
             &turn_costing(0.002, Vec::new()),
@@ -9225,7 +9226,7 @@ mod tests {
 
     #[test]
     fn a_turn_line_names_prompt_cache_tokens_it_was_billed_for() {
-        let mut turn = turn_costing(0.0, vec!["req_1".to_string()]);
+        let mut turn = turn_costing(0.0, Vec::new());
         let plain = answer_details("fixture-model", &turn, std::time::Duration::from_secs(1));
         assert!(!plain.contains("cache"), "{plain}");
         turn.cache_creation_tokens = 11_369;
