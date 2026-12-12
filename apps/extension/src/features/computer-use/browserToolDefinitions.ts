@@ -32,9 +32,9 @@ const COMMITS_PROPERTY: { type: string; description: string; enum: string[] } = 
   description:
     'Declare, from what the control and its surroundings say and show, what this action commits. ' +
     'money: it pays, buys, donates, tips, tops up, bids or charges anything. ' +
-    'order: it places or confirms an order, booking, reservation or application. ' +
+    'order: it places or confirms an order, booking or reservation. ' +
     'recurring: it starts or renews a subscription, membership, trial, plan or auto-renewal. ' +
-    'message: it sends, posts, publishes or submits something to another person or site. ' +
+    'message: it sends, posts, publishes or submits something to another person or site, a job, school or other application included. ' +
     'none: it only navigates or changes what is shown or chosen (a link, a filter, a size, a quantity, adding to a cart, a coupon, opening or closing something). ' +
     'unknown: you cannot tell. When a control might charge, order, subscribe or send, declare that, never none. ' +
     'Declaring never makes an action safer to run; it only asks the person when you are unsure.',

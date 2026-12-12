@@ -1,7 +1,7 @@
 import { MAX_CONTEXT_HTML_CHARS, sanitizePageText } from '../../background/policy';
 import { MAX_DOM_ELEMENTS_FOR_EXTRACTION } from '../../dom-helpers';
 import { createDomTargetHelpers } from '../content/domTargets';
-import { createDomElementReader } from '../content/elementReader';
+import { ELEMENT_LABEL_MAX_CHARS, createDomElementReader } from '../content/elementReader';
 import { LEVER_DOM_CONTROL_RULES } from '../content/autofill/lever';
 import { MAX_ELEMENT_NAME_CHARS, MAX_ELEMENT_OPTIONS } from '../content/pageElements';
 import {
@@ -77,7 +77,7 @@ export {
 } from '@agiworkforce/client-runtime/observation-history';
 
 const DOM_SUMMARY_MAX_CHARS = 8_000;
-export const ELEMENT_LABEL_MAX_CHARS = 60;
+export { ELEMENT_LABEL_MAX_CHARS };
 const AUTOCOMPLETE_WAIT_TIMEOUT_MS = 3_000;
 const AUTOCOMPLETE_POLL_INTERVAL_MS = 50;
 

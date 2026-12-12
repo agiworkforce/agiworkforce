@@ -17,6 +17,7 @@ import {
 } from '../src/features/computer-use/approvalPolicy';
 import {
   actionNeedsApproval,
+  consentAskedFor,
   downloadAskedFor,
   type BrowserPermissionMode,
 } from '../src/features/computer-use/askBeforeActing';
@@ -92,7 +93,8 @@ function harness(initialMode: BrowserPermissionMode, siteApproved = true, goal =
       },
     },
     asksInAutoMode,
-    // What the worker reads to tell a download the person asked for from one the model chose.
+    // What the worker reads to tell consent or a download the person asked for from one the model chose.
+    consentAskedFor,
     downloadAskedFor,
     isolatedQuote,
     userAuthoredGoalText,

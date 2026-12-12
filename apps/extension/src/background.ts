@@ -181,6 +181,7 @@ import {
 import {
   ASK_BEFORE_ACTING_KEY,
   actionNeedsApproval,
+  consentAskedFor,
   downloadAskedFor,
   downloadsAskedFor,
   readBrowserPermissionMode,
@@ -6983,6 +6984,15 @@ async function handleMessageAsync(
         requirement: ActionApprovalRequirement,
       ): Promise<boolean> => {
         const permissionMode = await liveMode.refresh();
+        const ownWords = userAuthoredGoalText(
+          cuGoal,
+          startedByModel,
+          typeof cuMsg.userRequest === 'string' ? cuMsg.userRequest.slice(0, 4000) : undefined,
+        );
+        // The person's own message already agreed to these terms ("yes, tick the consent box"),
+        // so the box is ticked without asking that question a second time.
+        if (consentAskedFor({ reason: requirement.reason, mode: permissionMode, goal: ownWords }))
+          return true;
         // The user's own message asked for this download, so that message is the authorization.
         // A file the agent decides to fetch by itself still asks.
         // Only the user's own words count, never a summary the model wrote, never in YOLO (which
@@ -6995,11 +7005,7 @@ async function handleMessageAsync(
             toolName,
             mode: permissionMode,
             url: args['url'],
-            goal: userAuthoredGoalText(
-              cuGoal,
-              startedByModel,
-              typeof cuMsg.userRequest === 'string' ? cuMsg.userRequest.slice(0, 4000) : undefined,
-            ),
+            goal: ownWords,
           })
         )
           return true;
