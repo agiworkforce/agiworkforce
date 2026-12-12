@@ -156,6 +156,19 @@ impl InteractionMode {
             Self::FullAuto => ui_mode_full_auto(),
         }
     }
+
+    /// The mode's colour as text on the terminal's own background, such as the
+    /// composer prompt. `color` is a badge fill: the default mode's is the
+    /// status bar grey, which drew the prompt glyph at about 1.3 to 1 on a dark
+    /// terminal. The default mode's prompt takes the terminal's own text colour;
+    /// the others keep their hue, made readable on the terminal's background.
+    fn text_color(self) -> Color {
+        use crate::tui::terminal_palette::{readable_on, terminal_ground};
+        match self {
+            Self::Chat => Color::Reset,
+            _ => readable_on(self.color(), terminal_ground()),
+        }
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -2229,10 +2242,9 @@ fn answer_details(
             crate::output::format_tokens(turn.cache_read_tokens)
         ));
     }
-    // A Managed Cloud turn is followed by the amount the account was actually
-    // billed ("This turn: … credits billed"). The catalog estimate here read
-    // as a second, different charge for the same turn, so it is shown only for
-    // turns nothing else prices.
+    // A Managed Cloud turn is followed by the plan usage in percent (decision
+    // E52). The catalog estimate here read as a charge the plan never makes, so
+    // it is shown only for turns nothing else prices.
     if turn.cost_usd > 0.0 && !turn.via_subscription && turn.managed_request_ids.is_empty() {
         parts.push(crate::output::format_session_credits(turn.cost_usd));
     }
@@ -3357,13 +3369,13 @@ fn render_input(frame: &mut ratatui::Frame, area: Rect, app: &TuiApp) {
     if !app.staged_images.is_empty() {
         leading.push(Line::from(Span::styled(
             attachment_chip_line(&app.staged_images),
-            Style::default().fg(app.mode.color()),
+            Style::default().fg(app.mode.text_color()),
         )));
     }
     if !app.generated_images.is_empty() {
         leading.push(Line::from(Span::styled(
             generated_chip_line(&app.generated_images),
-            Style::default().fg(app.mode.color()),
+            Style::default().fg(app.mode.text_color()),
         )));
     }
 
@@ -3373,7 +3385,7 @@ fn render_input(frame: &mut ratatui::Frame, area: Rect, app: &TuiApp) {
             Span::styled(
                 prompt_char,
                 Style::default()
-                    .fg(app.mode.color())
+                    .fg(app.mode.text_color())
                     .add_modifier(Modifier::BOLD),
             ),
             Span::styled(
@@ -3400,7 +3412,7 @@ fn render_input(frame: &mut ratatui::Frame, area: Rect, app: &TuiApp) {
     // Multiline: split input by '\n' and render each line.
     let style = Style::default();
     let prompt_style = Style::default()
-        .fg(app.mode.color())
+        .fg(app.mode.text_color())
         .add_modifier(Modifier::BOLD);
 
     let (rows, cursor_row, cursor_col) = composer_layout(
@@ -3977,9 +3989,26 @@ fn render_status_bar(frame: &mut ratatui::Frame, area: Rect, ctx: &FrameCtx) {
 
     let mut bar_line = Line::from(spans);
     sanitize_terminal_line(&mut bar_line);
+    readable_on_status_bar(&mut bar_line);
     let bar =
         Paragraph::new(bar_line).style(Style::default().bg(ui_status_bar_bg()).fg(ui_on_dark()));
     frame.render_widget(bar, area);
+}
+
+/// Text drawn straight on the status bar takes the bar's fill as its ground:
+/// the muted, accent and state colours were made for the terminal background
+/// and read at about 3.7 to 1 on the dark bar. A span with its own fill (the
+/// mode badge) already chose its pair.
+fn readable_on_status_bar(line: &mut Line<'_>) {
+    use crate::tui::terminal_palette::{readable_on, status_bar_bg_rgb};
+    let ground = status_bar_bg_rgb();
+    for span in &mut line.spans {
+        if span.style.bg.is_none() {
+            if let Some(fg) = span.style.fg {
+                span.style.fg = Some(readable_on(fg, ground));
+            }
+        }
+    }
 }
 
 /// Render the 2-second mode-cycle banner across the top of the chat area.
@@ -9081,11 +9110,10 @@ async fn send_message_with_prompt(
             if !turn.managed_request_ids.is_empty() {
                 let request_ids = turn.managed_request_ids.clone();
                 tokio::spawn(async move {
-                    if let Some(billed) = crate::usage_summary::billed_turn(&request_ids).await {
-                        crate::tui::push_tui_notice(format!(
-                            "This turn: {}",
-                            crate::usage_summary::render_billed_turn(&billed)
-                        ));
+                    if let Some(usage) =
+                        crate::usage_summary::plan_usage_after_turn(&request_ids).await
+                    {
+                        crate::tui::push_tui_notice(usage);
                     }
                 });
             }

@@ -237,16 +237,8 @@ pub struct TurnSettlement {
     pub credits: Option<f64>,
 }
 
-#[derive(Debug, Clone, Default, PartialEq)]
-pub struct BilledTurn {
-    pub credits: f64,
-    pub settled: usize,
-    pub pending: usize,
-    pub unavailable: usize,
-}
-
 enum TurnSettlementOutcome {
-    Settled(f64),
+    Settled,
     Pending,
     Unavailable,
 }
@@ -461,7 +453,7 @@ async fn settle_turn_request(jwt: &str, request_id: &str) -> TurnSettlementOutco
         }
         match fetch_turn_settlement(jwt, request_id).await {
             Ok(settlement) if settlement.status == "settled" => {
-                return TurnSettlementOutcome::Settled(settlement.credits.unwrap_or(0.0));
+                return TurnSettlementOutcome::Settled;
             }
             Ok(_) => continue,
             Err(_) => return TurnSettlementOutcome::Unavailable,
@@ -470,7 +462,13 @@ async fn settle_turn_request(jwt: &str, request_id: &str) -> TurnSettlementOutco
     TurnSettlementOutcome::Pending
 }
 
-pub async fn billed_turn(request_ids: &[String]) -> Option<BilledTurn> {
+/// The plan usage a Managed turn leaves behind, in percent of each window and
+/// its reset (decision E52): a Managed session shows no credit or token
+/// receipt. Waits for the turn's requests to settle so the share includes
+/// this turn, then reads the account's usage once. `None` for a turn with no
+/// Managed request, a Free account (which sees no meters), or a server that
+/// could not be read.
+pub async fn plan_usage_after_turn(request_ids: &[String]) -> Option<String> {
     if request_ids.is_empty() {
         return None;
     }
@@ -483,39 +481,41 @@ pub async fn billed_turn(request_ids: &[String]) -> Option<BilledTurn> {
             .map(|request_id| settle_turn_request(&jwt, request_id)),
     )
     .await;
-    let mut billed = BilledTurn::default();
-    for outcome in outcomes {
-        match outcome {
-            TurnSettlementOutcome::Settled(credits) => {
-                billed.credits += credits;
-                billed.settled += 1;
-            }
-            TurnSettlementOutcome::Pending => billed.pending += 1,
-            TurnSettlementOutcome::Unavailable => billed.unavailable += 1,
-        }
-    }
-    Some(billed)
+    let unsettled = outcomes
+        .iter()
+        .any(|outcome| !matches!(outcome, TurnSettlementOutcome::Settled));
+    let usage = fetch_account_usage(&jwt).await.ok()?;
+    let brief = render_plan_usage_brief(&usage, Utc::now())?;
+    Some(if unsettled {
+        format!("{brief} (this turn may not be counted yet)")
+    } else {
+        brief
+    })
 }
 
-pub fn render_billed_turn(billed: &BilledTurn) -> String {
-    if billed.settled == 0 {
-        return "billed credits are not available yet, run `agi usage` later".to_string();
+/// One line of plan usage for a turn footer: the shortest window the plan has
+/// with its reset, then the weekly share. `None` for a Free or unrecognised
+/// plan, which shows no meter.
+pub fn render_plan_usage_brief(usage: &AccountUsage, now: DateTime<Utc>) -> Option<String> {
+    if !usage.is_metered() {
+        return None;
     }
-    let open = billed.pending + billed.unavailable;
-    // A turn the plan covered settles at no credits, which says nothing of its cost.
-    let credits = if billed.credits > 0.0 {
-        format_credits(billed.credits)
+    let mut parts = Vec::new();
+    if usage.has_window("session") {
+        parts.push(format!(
+            "5-hour window {:.0}% used{}",
+            usage.session_usage_percentage,
+            reset_suffix(usage.session_reset_at.as_deref(), now)
+        ));
+        parts.push(format!("weekly {:.0}%", usage.weekly_usage_percentage));
     } else {
-        "no credits".to_string()
-    };
-    if open == 0 {
-        format!("{credits} billed")
-    } else {
-        format!(
-            "{credits} billed so far, {} not settled yet",
-            request_count(open as u64)
-        )
+        parts.push(format!(
+            "weekly {:.0}% used{}",
+            usage.weekly_usage_percentage,
+            reset_suffix(usage.weekly_reset_at.as_deref(), now)
+        ));
     }
+    Some(format!("Plan usage: {}", parts.join("; ")))
 }
 
 pub async fn fetch_usage_history(jwt: &str) -> Result<UsageHistory, UsageFetchError> {
@@ -811,18 +811,21 @@ pub fn render_account_usage(usage: &AccountUsage, now: DateTime<Utc>) -> Vec<Str
     ));
     if usage.has_window("weeklyFlagship") {
         lines.push(percent_line(
-            "Proprietary models",
+            "Advanced models",
             usage.flagship_weekly_usage_percentage,
             usage.flagship_weekly_reset_at.as_deref(),
             now,
         ));
     }
-    match usage.purchased() {
-        Some(purchased) => {
-            lines.push(purchased_line(purchased));
-            lines.push(format!("  Add credits: {}", web_link(BILLING_PATH)));
-        }
-        None => lines.push("  Credits: not reported by this server".to_string()),
+    // Purchased credits are a balance the account holds, so they show only when
+    // there is one; a Managed plan otherwise states usage in percent alone, with
+    // no "0 credits" line and no line about what the server did not report
+    // (decision E52).
+    if let Some(purchased) = usage
+        .purchased()
+        .filter(|purchased| purchased.remaining.is_some_and(|remaining| remaining > 0.0))
+    {
+        lines.push(purchased_line(purchased));
     }
 
     if !usage.has_usage_remaining {
@@ -1204,10 +1207,7 @@ mod tests {
             "{rendered}"
         );
         assert!(rendered.contains("Monthly: 42% used"), "{rendered}");
-        assert!(
-            rendered.contains("Proprietary models: 3% used"),
-            "{rendered}"
-        );
+        assert!(rendered.contains("Advanced models: 3% used"), "{rendered}");
         assert!(
             rendered.contains("Purchased credits: 120.5 credits, overage on"),
             "{rendered}"
@@ -1235,10 +1235,7 @@ mod tests {
         let usage = parse_account_usage(body).expect("an older summary must still parse");
         let rendered = render_account_usage(&usage, fixture_now()).join("\n");
         assert!(!rendered.contains("5-hour window"), "{rendered}");
-        assert!(
-            rendered.contains("Proprietary models: 0% used"),
-            "{rendered}"
-        );
+        assert!(rendered.contains("Advanced models: 0% used"), "{rendered}");
         assert!(
             rendered.contains("Purchased credits: 80 credits"),
             "{rendered}"
@@ -1267,11 +1264,30 @@ mod tests {
         assert!(usage.credits.is_none());
         let rendered = render_account_usage(&usage, fixture_now()).join("\n");
         assert!(rendered.contains("Monthly: 61% used"), "{rendered}");
-        assert!(
-            rendered.contains("Credits: not reported by this server"),
-            "{rendered}"
-        );
-        assert!(!rendered.contains("0 credits"), "{rendered}");
+        assert!(!rendered.contains("not reported"), "{rendered}");
+        assert!(!rendered.contains("credits"), "{rendered}");
+    }
+
+    #[test]
+    fn a_paid_plan_with_no_purchased_balance_shows_no_credit_line() {
+        let body = r#"{
+            "plan_tier": "enterprise",
+            "usage_percentage": 7,
+            "has_usage_remaining": true,
+            "session_usage_percentage": 20,
+            "weekly_usage_percentage": 0,
+            "credits": {
+                "monthly": { "allowance": 10000, "used": 700, "remaining": 9300, "reset_at": null },
+                "weekly": { "allowance": 2500, "used": 0, "remaining": 2500, "reset_at": null },
+                "five_hour": { "allowance": 1250, "used": 250, "remaining": 1000, "reset_at": null },
+                "flagship_weekly": null,
+                "purchased": { "remaining": 0, "overage_enabled": false }
+            }
+        }"#;
+        let usage = parse_account_usage(body).expect("summary parses");
+        let rendered = render_account_usage(&usage, fixture_now()).join("\n");
+        assert!(rendered.contains("Monthly: 7% used"), "{rendered}");
+        assert!(!rendered.contains("credit"), "{rendered}");
     }
 
     fn free_usage(body_patch: impl FnOnce(&mut serde_json::Value)) -> AccountUsage {
@@ -1773,40 +1789,50 @@ mod tests {
         }
     }
 
-    #[test]
-    fn a_settled_turn_states_the_credits_it_was_billed() {
-        let billed = |credits, settled, pending, unavailable| {
-            render_billed_turn(&BilledTurn {
-                credits,
-                settled,
-                pending,
-                unavailable,
-            })
-        };
-        assert_eq!(billed(1.25, 2, 0, 0), "1.25 credits billed");
-        assert_eq!(billed(1.0, 1, 0, 0), "1 credit billed");
-        assert_eq!(billed(0.0, 1, 0, 0), "no credits billed");
-        assert_eq!(
-            billed(0.0, 1, 1, 0),
-            "no credits billed so far, 1 request not settled yet"
-        );
-        assert_eq!(
-            billed(0.5, 1, 1, 0),
-            "0.5 credits billed so far, 1 request not settled yet"
-        );
-        assert_eq!(
-            billed(3.0, 1, 1, 1),
-            "3 credits billed so far, 2 requests not settled yet"
-        );
-        assert_eq!(
-            billed(0.0, 0, 2, 0),
-            "billed credits are not available yet, run `agi usage` later"
-        );
+    #[tokio::test]
+    async fn a_turn_with_no_managed_request_reports_no_plan_usage() {
+        assert_eq!(plan_usage_after_turn(&[]).await, None);
     }
 
-    #[tokio::test]
-    async fn a_turn_with_no_managed_request_reports_no_bill() {
-        assert_eq!(billed_turn(&[]).await, None);
+    fn paid_usage(session_window: bool) -> AccountUsage {
+        let windows = if session_window {
+            r#"["session", "weekly", "monthly"]"#
+        } else {
+            r#"["weekly", "monthly"]"#
+        };
+        parse_account_usage(&format!(
+            r#"{{
+                "plan_tier": "pro",
+                "usage_percentage": 7,
+                "usage_reset_at": null,
+                "has_usage_remaining": true,
+                "session_usage_percentage": 21,
+                "session_reset_at": "2026-12-12T03:00:00Z",
+                "weekly_usage_percentage": 3,
+                "weekly_reset_at": "2026-12-15T00:00:00Z",
+                "usage_windows": {windows}
+            }}"#
+        ))
+        .expect("usage parses")
+    }
+
+    #[test]
+    fn a_managed_turn_footer_states_plan_usage_in_percent_and_no_credits() {
+        let now = DateTime::parse_from_rfc3339("2026-12-12T01:00:00Z")
+            .expect("time")
+            .with_timezone(&Utc);
+        let brief =
+            render_plan_usage_brief(&paid_usage(true), now).expect("a paid plan has a meter");
+        assert_eq!(
+            brief,
+            "Plan usage: 5-hour window 21% used, resets in 2h 0m; weekly 3%"
+        );
+        assert!(!brief.contains("credit"), "{brief}");
+        let weekly_only = render_plan_usage_brief(&paid_usage(false), now).expect("meter");
+        assert!(
+            weekly_only.starts_with("Plan usage: weekly 3% used, resets in "),
+            "{weekly_only}"
+        );
     }
 
     fn history_fixture() -> &'static str {
