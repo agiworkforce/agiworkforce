@@ -4379,7 +4379,7 @@ function injectStyles(): void {
       bottom: calc(100% + 6px);
       left: 0;
       min-width: 190px;
-      background: var(--agi-ext-surface);
+      background: var(--agi-ext-raised);
       border: 1px solid var(--agi-ext-border);
       border-radius: var(--corner-field);
       padding: 4px;
@@ -4430,7 +4430,7 @@ function injectStyles(): void {
       font-family: inherit;
       text-align: left;
     }
-    .sp-attach-menu-item:hover { background: var(--agi-ext-hover); color: var(--agi-ext-text); }
+    .sp-attach-menu-item:hover { background: var(--agi-ext-raised-hover); color: var(--agi-ext-text); }
     .sp-attach-file-input { display: none; }
 
     /* ── Other tabs the user can point at ── */
@@ -5140,11 +5140,12 @@ function injectStyles(): void {
       min-height: 84px;
       padding: 10px 10px 6px;
       gap: 6px;
-      border-color: var(--agi-ext-border-control);
+      border-color: var(--agi-ext-border);
       border-radius: var(--corner-panel);
-      background: var(--agi-ext-surface);
+      background: var(--agi-ext-raised);
       box-shadow: none;
     }
+    #sp-composer-shell:focus-within { border-color: var(--agi-ext-border-strong); }
     #sp-input-row { align-items: stretch; }
     #sp-input {
       min-height: 40px;
@@ -17331,9 +17332,8 @@ function buildUI(): void {
   temporaryItem.appendChild(renderIcon(Clock, 16));
   const temporaryItemText = el('span', { class: 'sp-attach-menu-label' });
   temporaryItemText.appendChild(el('span', {}, t('spTemporaryChatLabel')));
-  temporaryItemText.appendChild(
-    el('span', { class: 'sp-attach-menu-hint' }, t('spTemporaryChatExplanation')),
-  );
+  // A menu row is its label alone; what it does is the tooltip.
+  temporaryItem.title = `${t('spTemporaryChatExplanation')} ${t('spTemporaryChatRetention')}`;
   temporaryItem.appendChild(temporaryItemText);
   temporaryItem.appendChild(el('span', { class: 'sp-attach-menu-check' }));
   temporaryItem.addEventListener('click', () => {
@@ -17361,9 +17361,7 @@ function buildUI(): void {
   sharingItem.appendChild(renderIcon(Globe, 16));
   const sharingItemText = el('span', { class: 'sp-attach-menu-label' });
   sharingItemText.appendChild(el('span', {}, t('spPageShareToggle')));
-  sharingItemText.appendChild(
-    el('span', { class: 'sp-attach-menu-hint' }, t('spPageShareToggleHint')),
-  );
+  sharingItem.title = t('spPageShareToggleHint');
   sharingItem.appendChild(sharingItemText);
   const sharingItemCheck = el('span', { class: 'sp-attach-menu-check' });
   sharingItem.appendChild(sharingItemCheck);
@@ -17662,7 +17660,6 @@ function buildUI(): void {
     item.appendChild(renderIcon(icon, 16));
     const text = el('span', { class: 'sp-attach-menu-label' });
     text.appendChild(el('span', {}, label));
-    text.appendChild(el('span', { class: 'sp-attach-menu-hint' }, hint));
     item.appendChild(text);
     item.appendChild(el('span', { class: 'sp-attach-menu-check' }));
     item.addEventListener('click', () => {
