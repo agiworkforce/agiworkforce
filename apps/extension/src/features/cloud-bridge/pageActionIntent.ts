@@ -39,8 +39,10 @@ const LIGHT_TASK_TYPES: ReadonlySet<RoutingTaskType> = new Set(['simple_chat', '
 /**
  * The intent the extension states to the routing contract. A turn that offers page actions and
  * asks for one needs a model that handles tools well, so a light classification is raised to the
- * agentic task type. It names a task type, never a model: which model serves it stays with the
- * routing contract.
+ * browser-action task type, the one a request the classifier already reads as an action gets.
+ * (The general agentic type asks the chat runtime for tool discovery, which it does not declare,
+ * so a model the user named was refused for "find this on the page".) It names a task type, never
+ * a model: which model serves it stays with the routing contract.
  */
 export function routingTaskTypeForPageTurn(
   classified: RoutingTaskType,
@@ -54,5 +56,7 @@ export function routingTaskTypeForPageTurn(
   if (!LIGHT_TASK_TYPES.has(classified)) return classified;
   // Two or more pages on one message is a comparison, which a light model answers badly.
   if ((input.pageCount ?? 0) >= 2) return 'reasoning';
-  return offersPageActions(input.tools) && requestsPageAction(input.text) ? 'agentic' : classified;
+  return offersPageActions(input.tools) && requestsPageAction(input.text)
+    ? 'computer-use'
+    : classified;
 }
