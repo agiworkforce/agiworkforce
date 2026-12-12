@@ -6968,7 +6968,7 @@ fn approval_callback(
                 summary: request.summary.clone(),
                 detail: request.shown_detail().join("\n"),
                 risk_level: Some(risk.level),
-                reversible: Some(risk.reversible),
+                reversible: risk.reversible,
                 proposed_content: request
                     .proposal
                     .clone()
@@ -10573,7 +10573,13 @@ mod tests {
         // fields alone left an editor's approval card asking the user to judge
         // `rm -rf build` and `ls` by eye.
         assert_eq!(notification.params["riskLevel"], "medium");
-        assert_eq!(notification.params["reversible"], false);
+        // `cargo test` writes build output the CLI does not model, so it makes
+        // no reversibility claim rather than "cannot be undone".
+        assert!(
+            notification.params["reversible"].is_null(),
+            "{}",
+            notification.params["reversible"]
+        );
         assert_eq!(
             notification.params["proposedExecpolicyAmendment"],
             serde_json::json!(["cargo", "test"]),
