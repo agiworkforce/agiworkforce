@@ -62,10 +62,10 @@ the second:
   reason MANUAL_CONFIRMATION_REQUIRED, warning BROAD_HOST_USAGE, because
   `apps/extension/scripts/publish-chrome-web-store.mjs` sends `blockOnWarnings: true`. The flag and
   the manifest's all-sites host declarations are unchanged since that tag
-  (EXT-STORE-PUBLISH-BLOCKS-ON-WARNINGS-01, EXT-CONTENT-SCRIPT-ALL-SITES-01). It needs a decision:
-  narrow the host declarations, or accept store warnings deliberately through a reviewed change to
-  the pinned flag. Whether the store raises the warning again after the hand-uploaded 0.0.5 is
-  unknown.
+  (EXT-CONTENT-SCRIPT-ALL-SITES-01). Decided 2026-12-12 (D-2026-12-12-03): the owner keeps broad
+  access, and the publish script now submits with warnings blocked first and resubmits past the broad
+  host warning only; any other warning still stops the release. Not yet exercised against the store:
+  the next tagged run is the first.
 
 ### Local rehearsal, 2026-12-04 (wave 8)
 
@@ -113,11 +113,7 @@ These were open on 2026-11-11 and are closed now:
 
 Engineering:
 
-1. Decide EXT-STORE-PUBLISH-BLOCKS-ON-WARNINGS-01 with the reviewers: narrow the all-sites
-   content script and optional hosts (EXT-CONTENT-SCRIPT-ALL-SITES-01, a manifest permission
-   change that also updates the threat model, the listing and the baseline and needs
-   security-privacy-reviewer), or accept the store's warning through a reviewed change to the
-   pinned `blockOnWarnings` flag. Until one lands, the tagged publish stops at the store.
+1. Done 2026-12-12 (D-2026-12-12-03): the publish script accepts the broad host warning alone.
 2. Merge this branch, then push `v-ext-0.0.6` from the merged commit when the owner asks.
 3. Run the release rows above on the tagged ZIP once production is ready (founder steps 2 to 4).
 
