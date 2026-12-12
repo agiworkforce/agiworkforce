@@ -386,6 +386,37 @@ describe('side panel Stop confirmation', () => {
     expect(sheet.querySelector('.sp-memory-list')?.childElementCount).toBe(0);
   });
 
+  it("offers the account's skills in the @ menu and applies the one picked", async () => {
+    chromeMock.skillReply = async () =>
+      new Response(
+        JSON.stringify({
+          skills: [
+            { name: 'release-notes', description: 'Write release notes', source: 'personal' },
+          ],
+        }),
+        { status: 200 },
+      );
+    const input = document.getElementById('sp-input') as HTMLTextAreaElement;
+    input.focus();
+    input.value = 'Draft this @rel';
+    input.setSelectionRange(input.value.length, input.value.length);
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    const menu = document.getElementById('sp-mention-menu')!;
+    await vi.waitFor(() => expect(menu.textContent).toContain('release-notes'));
+    expect(menu.textContent).toContain(catalog.spMentionSkills.message);
+    const option = [...menu.querySelectorAll<HTMLButtonElement>('[role="option"]')].find((node) =>
+      node.textContent?.includes('release-notes'),
+    )!;
+    option.click();
+    expect(input.value).toBe('Draft this ');
+    expect(menu.classList.contains('visible')).toBe(false);
+    await vi.waitFor(() =>
+      expect(document.getElementById('sp-attachment-bar')?.textContent ?? '').toContain(
+        'release-notes',
+      ),
+    );
+  });
+
   it.each([true, false])('discards a retired Skills response (success=%s)', async (success) => {
     let reply!: (response: Response) => void;
     chromeMock.skillReply = () => new Promise((resolve) => (reply = resolve));

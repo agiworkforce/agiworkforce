@@ -16184,12 +16184,14 @@ function buildUI(): void {
   });
   type MentionOption =
     | { kind: 'tab'; tab: BrowserContextTabReference; label: string; detail: string }
+    | { kind: 'skill'; skill: string; label: string; detail: string }
     | { kind: 'project'; project: ActiveProjectSelection; label: string; detail: string };
   let mentionOptions: MentionOption[] = [];
   let mentionActive = 0;
   let mentionStart = -1;
   let mentionGeneration = 0;
   let mentionTabs: BrowserContextTabReference[] = [];
+  let mentionSkills: readonly AccountSkill[] = [];
   const mentionProjects = createOwnedProjectCatalog();
 
   const mentionOpen = (): boolean => mentionOptions.length > 0;
@@ -16218,7 +16220,11 @@ function buildUI(): void {
           el(
             'div',
             { class: 'sp-mention-heading', role: 'presentation' },
-            option.kind === 'tab' ? t('spMentionTabs') : t('spMentionProjects'),
+            option.kind === 'tab'
+              ? t('spMentionTabs')
+              : option.kind === 'skill'
+                ? t('spMentionSkills')
+                : t('spMentionProjects'),
           ),
         );
       }
@@ -16247,6 +16253,7 @@ function buildUI(): void {
     mentionGeneration += 1;
     mentionOptions = [];
     mentionTabs = [];
+    mentionSkills = [];
     mentionProjects.clear();
     mentionActive = 0;
     mentionStart = -1;
@@ -16270,7 +16277,19 @@ function buildUI(): void {
           ? [{ kind: 'project', project, label: project.name, detail: t('spMentionProjectDetail') }]
           : [],
       );
-    mentionOptions = [...tabOptions, ...projectOptions];
+    const skillOptions = mentionSkills.flatMap((skill): MentionOption[] =>
+      matchesQuery(skill.name, skill.description ?? '')
+        ? [
+            {
+              kind: 'skill',
+              skill: skill.name,
+              label: skill.name,
+              detail: skill.description || t('spMentionSkillDetail'),
+            },
+          ]
+        : [],
+    );
+    mentionOptions = [...tabOptions, ...skillOptions, ...projectOptions];
     if (mentionActive >= mentionOptions.length) mentionActive = 0;
     renderMentionMenu();
   }
@@ -16306,6 +16325,21 @@ function buildUI(): void {
         recomputeMentionOptions();
       }),
     );
+    void (async () => {
+      const auth = await getManagedCloudAuthContext();
+      if (!auth || !sameManagedCloudOwner(auth.owner, owner)) return [];
+      return fetchOwnSkills(auth.token);
+    })()
+      .catch(() => [] as AccountSkill[])
+      .then((skills) => {
+        if (
+          generation !== mentionGeneration ||
+          !sameManagedCloudOwner(owner, _ctx.managedCloudOwner)
+        )
+          return;
+        mentionSkills = skills;
+        recomputeMentionOptions();
+      });
     void listChromeProjects().then((result) => {
       if (
         generation !== mentionGeneration ||
@@ -16335,6 +16369,13 @@ function buildUI(): void {
       return;
     }
     closeMentionMenu();
+    if (option.kind === 'skill') {
+      replaceComposerRange(inputEl, mention.start, mention.end, '');
+      composerSkill = option.skill;
+      updateAttachmentPreview();
+      updateSendButton();
+      return;
+    }
     if (option.kind === 'project') {
       replaceComposerRange(inputEl, mention.start, mention.end, '');
       updateSendButton();

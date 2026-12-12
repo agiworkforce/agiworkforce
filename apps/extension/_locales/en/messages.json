@@ -5903,5 +5903,7 @@
   "errorScreenBody": {
     "message": "Something stopped this page from loading. Try again to continue."
   },
-  "errorScreenRetry": { "message": "Try again" }
+  "errorScreenRetry": { "message": "Try again" },
+  "spMentionSkills": { "message": "Skills" },
+  "spMentionSkillDetail": { "message": "Skill" }
 }
