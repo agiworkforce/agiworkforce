@@ -1536,7 +1536,7 @@ ${current}`
       : undefined;
   const effortPanelOpen =
     effortValue !== undefined && !dictating && effortOpenForModel === selectedModel;
-  const multiline = isMultiline && !dictating && !effortPanelOpen;
+  const multiline = isMultiline && !dictating;
   const livePreview =
     dictating && cleanupVoiceDictation(liveTranscript) ? mergeTranscript(text, liveTranscript) : '';
   const holdToTalkOffered = voiceAllowed && voiceHoldAvailable;
@@ -2071,13 +2071,13 @@ ${current}`
           {/* Attachments sit inside the card, above the text, as they do in
               ChatGPT and Claude (founder, 2026-11-14). The dictation pill has
               no room for them, so they stay above it while recording. */}
-          {dictating || effortPanelOpen ? null : attachmentStrip}
+          {dictating ? null : attachmentStrip}
 
           <View
             onLayout={handleTextBlockLayout}
             style={{
               alignSelf: 'stretch',
-              display: dictating || effortPanelOpen ? 'none' : 'flex',
+              display: dictating ? 'none' : 'flex',
             }}
           >
             {/* Android 14 scales large text sizes non-linearly, so one line's
@@ -2195,7 +2195,7 @@ ${current}`
           <View
             testID="chat.composer.mic"
             style={
-              dictating || effortPanelOpen
+              dictating
                 ? { display: 'none' }
                 : {
                     flexDirection: 'row',
