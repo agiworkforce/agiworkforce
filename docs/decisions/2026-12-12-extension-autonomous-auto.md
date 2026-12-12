@@ -1,0 +1,51 @@
+# The Chrome extension acts on its own in Auto, with two permission modes
+
+Status: Current
+Owner: Founder
+Last updated: 2026-12-12
+
+The founder's direction of 2026-12-12 on how often the Chrome extension stops to ask during a
+browser task. Until this record the extension offered four modes (Ask first, Auto, Full access and
+YOLO), and Auto, the default, still stopped before every form submit, send, post, upload, terms box,
+unrequested download and tab close.
+
+The founder's words, 2026-12-12: "I want it to be fully autonomous, that is what I want my extension
+to be, not a tool to keep on asking questions, also check the permission modes of other extensions
+and only keep few options."
+
+Seen for this record on 2026-12-12, in each product's own panel or settings: Claude in Chrome
+offers two modes in its composer, Manual ("asks before using new tools or opening new sites") and
+Auto ("runs on its own and pauses to ask if anything looks unsafe"), with Auto selected; in the
+same session Claude's Auto filled and submitted a practice job application, ticking its consent box,
+without a question. Perplexity offers one setting, "Let Computer use your local browsers", shown as
+"Ask for permission", plus a per-site list. Evidence:
+`docs/specs/chrome-leader-parity/spec.md` and the owner's QA folder
+(`competitor-extensions/40-modes/`).
+
+## Decisions
+
+- **D-2026-12-12-01 Two modes: Auto, the default, and Ask first.** The composer menu and Options
+  offer Auto and Ask first only. Full access is removed; its stored value reads as Auto, which now
+  asks before fewer steps than Full access did. YOLO stays as the unattended run mode that the
+  `-yolo` and `--always-approve` composer commands start; it is shown only while it is the mode,
+  never offered as a choice, and it still never takes a step that would ask.
+- **D-2026-12-12-02 What Auto does on its own, and what still stops it.** Auto completes the task:
+  it navigates, clicks, types, fills and submits forms, sends and posts, uploads a file the person
+  attached, ticks the terms or consent a form needs, downloads a file that cannot run code, and opens,
+  switches and closes its tabs, without a question. It still asks before a payment or a subscription,
+  signing in, granting access, changing a permission, a step on a sensitive site (a bank, a health
+  portal, an identity provider, a password manager or a local address), deleting, removing,
+  unsubscribing, deactivating or cancelling something of the person's, a download that can run code
+  or whose address cannot be read, a download a page pushes that the agent did not start, a tool the
+  website supplies, and an input it cannot identify. It never completes a purchase and never types a
+  password, a card number, a security code, a one-time code or a government identifier; those are
+  handed to the person in every mode. Ask first confirms every step that acts. Text on a page never
+  grants any of this. This replaces, in D-2026-12-09-12, the rules that a submitted form, a send, a
+  terms box, an upload and an unrequested download ask in Auto.
+
+## Where it is enforced
+
+`asksInAutoMode` in `apps/extension/src/features/computer-use/crucialActions.ts` lists what Auto
+stops for; `approvalRequirement` in `approvalPolicy.ts` marks a destructive control, a download that
+can run code and a step on a sensitive-class site; `askBeforeActing.ts` owns the modes. Tests:
+`auto-permission-mode.test.ts`, `job-application-approvals.test.ts`, `browser-approval-modes.test.ts`.
