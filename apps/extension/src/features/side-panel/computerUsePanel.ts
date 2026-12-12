@@ -598,6 +598,19 @@ export const COMPUTER_USE_PANEL_CSS = `
     margin-bottom: 4px;
   }
 
+  .sp-cu-approval-details {
+    color: var(--agi-ext-text-muted);
+    font-size: var(--type-caption-size);
+    margin-bottom: 8px;
+  }
+  .sp-cu-approval-details summary { cursor: pointer; }
+  .sp-cu-approval-details code {
+    display: block;
+    margin-top: 4px;
+    white-space: pre-wrap;
+    word-break: break-all;
+  }
+
   .sp-cu-approval-desc {
     color: var(--agi-ext-text-muted);
     font-size: var(--type-caption-size);
@@ -876,6 +889,8 @@ export interface BrowserApprovalCardOptions {
   /** The label of the approving button; the other is Skip. */
   allowLabel?: string;
   description: string;
+  /** Technical detail of the target (the selector the step was given), shown folded under the card. */
+  details?: string;
   canAllowForTask: boolean;
   upload?: { binding: BrowserUploadBinding; assertCurrent: () => void | Promise<void> };
   isCurrent: (binding: BrowserUploadBinding) => boolean;
@@ -1092,6 +1107,16 @@ export function buildBrowserApprovalCard(options: BrowserApprovalCardOptions): B
   btns.appendChild(denyBtn);
   card.appendChild(cardTitle);
   card.appendChild(cardDesc);
+  if (options.details) {
+    const details = document.createElement('details');
+    details.className = 'sp-cu-approval-details';
+    const summary = document.createElement('summary');
+    summary.textContent = 'Details';
+    const code = document.createElement('code');
+    code.textContent = options.details;
+    details.append(summary, code);
+    card.appendChild(details);
+  }
   if (fileInput && filePreview) {
     card.appendChild(fileInput);
     card.appendChild(filePreview);

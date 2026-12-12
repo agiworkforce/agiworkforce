@@ -8,7 +8,7 @@ import type { ToolDefinition } from '../computer-use/browserToolDefinitions';
  * question about what a page says is not an action, whatever tools the turn was offered.
  */
 const ACTION_VERBS =
-  /\b(click|tap|press|type|enter|fill(?:\s+(?:in|out))?|submit|select|choose|uncheck|tick|apply|book|buy|order|purchase|reserve|schedule|sign\s?up|register|log\s?in|sign\s?in|go\s+to|navigate|open|scroll|add\s+(?:it\s+)?to|check\s?out|send|post|upload|download)\b/iu;
+  /\b(click|tap|press|type|enter|fill(?:\s+(?:in|out))?|submit|select|choose|uncheck|tick|apply|book|buy|order|purchase|reserve|schedule|sign\s?up|register|log\s?in|sign\s?in|go\s+to|navigate|open|scroll|add\s+(?:it\s+)?to|check\s?out|send|post|upload|download|highlight|jump\s+to|(?:find|search|look)\s+(?:for\s+)?.{1,80}?\s+(?:on|in)\s+(?:this|the)\s+(?:page|tab|article)|search\s+(?:this|the)\s+(?:page|tab|article))\b/iu;
 
 const QUESTION_LEAD =
   /^\s*(what|which|who|where|when|why|how\s+(?:many|much|long|old)|is|are|does|do|can\s+you\s+(?:tell|summari[sz]e|explain)|tell\s+me|summari[sz]e|explain|list|describe|read)\b/iu;

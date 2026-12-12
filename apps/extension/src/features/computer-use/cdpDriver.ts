@@ -1113,6 +1113,40 @@ export async function getTargetSignature(
   );
 }
 
+const MAX_SELECTOR_MATCH_SIGNATURES = 12;
+
+/**
+ * The signatures of the controls a selector matches, for naming the target on an approval card when
+ * the selector does not name one element (the same link appears twice in an article). Nothing acts
+ * on these; the caller shows a label only when every match carries the same one.
+ */
+export async function getSelectorMatchSignatures(
+  tabId: number,
+  selector: string,
+  signal?: AbortSignal,
+): Promise<string[]> {
+  return withDebugger(
+    tabId,
+    async () => {
+      const result = await sendCommand<CdpObjectResult>(
+        tabId,
+        'Runtime.evaluate',
+        {
+          expression: `(() => { let found; try { found = document.querySelectorAll(${toScriptLiteral(selector)}); } catch { return []; } const control = ${CONTROL_OF_ELEMENT_JS}; const signature = ${ELEMENT_SIGNATURE_JS}; return Array.from(found).slice(0, ${MAX_SELECTOR_MATCH_SIGNATURES}).map((el) => { const target = control(el); return target ? signature(target) : null; }).filter((value) => typeof value === 'string'); })()`,
+          returnByValue: true,
+        },
+        signal,
+      );
+      if (result.exceptionDetails) return [];
+      const value = result.result.value;
+      return Array.isArray(value)
+        ? value.filter((entry): entry is string => typeof entry === 'string')
+        : [];
+    },
+    signal,
+  );
+}
+
 /** Whether the element the selector names is a field the user must fill in. True when unsure. */
 export async function isProtectedFieldTarget(
   tabId: number,

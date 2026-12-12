@@ -836,7 +836,7 @@ describe('the card for the one approval to work on websites', () => {
     await vi.waitFor(() => expect(card().classList.contains('visible')).toBe(false));
   });
 
-  it('says in one line that Chrome did not give access when the request is never answered', async () => {
+  it('says where to answer while Chrome is still asking, and that it did not allow it once it says no', async () => {
     await chromeMock.storage.local.remove([
       'agi_cu_all_sites_approval',
       'agi_all_sites_card_dismissed',
@@ -847,11 +847,18 @@ describe('the card for the one approval to work on websites', () => {
       await vi.waitFor(() => expect(card().classList.contains('visible')).toBe(true));
       vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
       (document.getElementById('sp-access-card-allow') as HTMLButtonElement).click();
+      // Chrome's prompt is open: the card says so at once, and again after the wait, with the
+      // way to grant it by hand; it never claims Chrome refused while the prompt is still open.
+      const body = (): string => document.getElementById('sp-access-card-body')?.textContent ?? '';
+      expect(body()).toContain("Choose Allow in Chrome's prompt");
+      expect((document.getElementById('sp-access-card-allow') as HTMLButtonElement).disabled).toBe(
+        true,
+      );
       vi.advanceTimersByTime(4_100);
       vi.useRealTimers();
-      expect(document.getElementById('sp-access-card-body')?.textContent).toContain(
-        'Chrome did not allow it',
-      );
+      expect(body()).toContain("Choose Allow in Chrome's prompt");
+      expect(body()).toContain('chrome://extensions');
+      expect(body()).not.toContain('Chrome did not allow it');
       // The same button stays, and nothing was recorded.
       expect(document.getElementById('sp-access-card-allow')).not.toBeNull();
       expect(
@@ -861,6 +868,29 @@ describe('the card for the one approval to work on websites', () => {
       ).toBeUndefined();
     } finally {
       vi.useRealTimers();
+      chromeMock.permissions.request.mockImplementation(async () => true);
+    }
+  });
+
+  it('says Chrome did not allow it when the person answers no in Chrome', async () => {
+    await chromeMock.storage.local.remove([
+      'agi_cu_all_sites_approval',
+      'agi_all_sites_card_dismissed',
+    ]);
+    chromeMock.permissions.request.mockImplementation(async () => false);
+    try {
+      await openPanel({ hostPermission: false, page: PAGE });
+      await vi.waitFor(() => expect(card().classList.contains('visible')).toBe(true));
+      (document.getElementById('sp-access-card-allow') as HTMLButtonElement).click();
+      await vi.waitFor(() =>
+        expect(document.getElementById('sp-access-card-body')?.textContent).toContain(
+          'Chrome did not allow it',
+        ),
+      );
+      expect((document.getElementById('sp-access-card-allow') as HTMLButtonElement).disabled).toBe(
+        false,
+      );
+    } finally {
       chromeMock.permissions.request.mockImplementation(async () => true);
     }
   });

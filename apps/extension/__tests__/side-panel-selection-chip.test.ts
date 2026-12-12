@@ -223,15 +223,17 @@ function chatMessages(): Array<Record<string, unknown>> {
 const selectionItem = (): HTMLButtonElement =>
   document.getElementById('sp-attach-selection-item') as HTMLButtonElement;
 
-async function approveSite(origins: string[]): Promise<void> {
-  await chromeMock.storage.local.set({ agi_site_allowlist: origins });
+// Adding a selection reads part of the page, so it is held to the page-read gate: the one approval
+// to work on websites, given in the panel, covers an ordinary site; no per-site settings entry.
+async function approveWebsites(approved: boolean): Promise<void> {
+  await chromeMock.storage.local.set({ agi_cu_all_sites_approval: approved });
 }
 
 describe('a highlighted passage on the active tab', () => {
   it('is never read or attached just because the panel gains focus', async () => {
     await import('../src/side_panel');
     await vi.waitFor(() => expect((byId('sp-input') as HTMLTextAreaElement).disabled).toBe(false));
-    await approveSite(['https://example.com']);
+    await approveWebsites(true);
     offerSelection('Revenue grew 12% in the third quarter.');
     chromeMock.scripting.executeScript.mockClear();
 
@@ -276,19 +278,21 @@ describe('a highlighted passage on the active tab', () => {
     expect(selectionChip()).toBeNull();
   });
 
-  it('is never read from a site the user has not approved', async () => {
-    await approveSite([]);
+  it('is not read before the one approval to work on websites; the panel asks for it and then reads', async () => {
+    document.getElementById('sp-new-chat-btn')!.click();
+    await approveWebsites(false);
     chromeMock.scripting.executeScript.mockClear();
-    offerSelection('Account number 12345678.');
+    offerSelection('The reef hosts many species.');
     selectionItem().click();
-    await vi.waitFor(() =>
-      expect(byId('sp-attachment-bar').textContent).toContain(
-        'Approve example.com in Extension settings to add text selected there.',
-      ),
-    );
+    // The approval is asked in the panel itself, in one step: no trip to Extension settings.
+    await vi.waitFor(() => expect(byId('sp-access-card').classList.contains('visible')).toBe(true));
+    expect(byId('sp-attachment-bar').textContent).not.toContain('Extension settings');
     expect(chromeMock.scripting.executeScript).not.toHaveBeenCalled();
     expect(selectionChip()).toBeNull();
-    await approveSite(['https://example.com']);
+    await approveWebsites(true);
+    await vi.waitFor(() => expect(selectionChip()).not.toBeNull(), { timeout: 3_000 });
+    expect(selectionChip()!.textContent).toContain('The reef hosts many species.');
+    selectionChip()!.querySelector<HTMLButtonElement>('.sp-attachment-remove')!.click();
   });
 
   it('says so when the page has no readable selection', async () => {

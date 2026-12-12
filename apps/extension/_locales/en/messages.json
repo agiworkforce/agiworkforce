@@ -4237,16 +4237,6 @@
     "message": "Wait for the reply to finish, then add the selected text.",
     "description": "Composer notice when Add selected text is used while an answer is still streaming"
   },
-  "spSelectionSiteNotApproved": {
-    "message": "Approve $HOST$ in Extension settings to add text selected there.",
-    "description": "Composer notice when Add selected text is used on a site that is not on the approved-sites list",
-    "placeholders": {
-      "host": {
-        "content": "$1",
-        "example": "example.com"
-      }
-    }
-  },
   "spSelectionChipTitle": {
     "message": "Selected text · $HOST$",
     "description": "Name of the composer chip and the sent-message disclosure for a passage highlighted on the active tab",
@@ -5816,6 +5806,18 @@
   "spAllSitesLimitedBody": {
     "message": "Press the button, or set Site access to On all sites at chrome://extensions.",
     "description": "Body of the card when Chrome limits site access"
+  },
+  "spBrowserAccessChromeNext": {
+    "message": "Chrome then asks once in its own prompt.",
+    "description": "Added to the site access card when Chrome has not granted the site yet, so the user expects Chrome's own permission prompt after choosing Allow"
+  },
+  "spBrowserAccessChromeAsking": {
+    "message": "Chrome is asking you now. Choose Allow in Chrome's prompt at the top of the window, or Cancel there to keep things as they are.",
+    "description": "Site access card body after the user chose Allow, while Chrome's own permission prompt is open"
+  },
+  "spAllSitesChromeAsking": {
+    "message": "Chrome is asking for access now. Choose Allow in Chrome's prompt at the top of the window. If you don't see it, set Site access to On all sites at chrome://extensions.",
+    "description": "Access card body while Chrome's own permission prompt is open after the user pressed Allow all websites"
   },
   "spAllSitesNeededNext": {
     "message": "AGI needs your approval to work on websites. Press Allow all websites in the panel, then ask again.",

@@ -1,4 +1,4 @@
-import { CHAT_READ_PAGE_TOOL } from '../computer-use/chatBrowserTools';
+import { CHAT_BROWSER_TASK_TOOL, CHAT_READ_PAGE_TOOL } from '../computer-use/chatBrowserTools';
 
 /**
  * What the model is told about the panel it is answering in. Without it a model
@@ -12,12 +12,28 @@ export interface PageGuidanceInput {
   readonly pageAttached: boolean;
   /** The read tool is offered on this turn, which the plan and the site decide. */
   readonly readTool: boolean;
+  /** The tool that acts in the tab is offered on this turn. */
+  readonly actTool?: boolean;
+  /** The user's own words ask for something to happen on the page (scroll, type, click, open). */
+  readonly actionRequested?: boolean;
 }
 
 const RULES =
   'Answer from that page first. Search the web only if the user asks or the page lacks the answer. ' +
   "If reading it is refused or declined, say why and what the user can do; otherwise never say you cannot see the user's page or screen. " +
   'The open page is read with the browser tool, never by fetching its address as a web page.';
+
+/**
+ * Read from the page, an action is still not done: a model that quoted the section it was asked to
+ * scroll to, or searched the web for the page a search box would have opened, left the tab where
+ * it was. The action is done in the tab, and the answer says what was done there.
+ */
+function actionRule(input: PageGuidanceInput): string {
+  if (!input.actTool) return '';
+  return input.actionRequested
+    ? ` The user asked for something to be done in their tab. Do it there with ${CHAT_BROWSER_TASK_TOOL} (scroll, find, type, click, open), then answer; reading the text or searching the web does not do it.`
+    : ` When the user asks for something to be done on the page (scroll to a part, find or show something, type, click, open), do it in the tab with ${CHAT_BROWSER_TASK_TOOL}; reading the text does not do it.`;
+}
 
 export function sidePanelPageGuidance(input: PageGuidanceInput): string | null {
   if (input.pageAttached) {
@@ -27,7 +43,8 @@ export function sidePanelPageGuidance(input: PageGuidanceInput): string | null {
       `is on screen are about it. ${RULES}` +
       (input.readTool
         ? ` Call ${CHAT_READ_PAGE_TOOL} only if the attached text is not enough.`
-        : '')
+        : '') +
+      actionRule(input)
     );
   }
   if (input.readTool) {
@@ -35,7 +52,8 @@ export function sidePanelPageGuidance(input: PageGuidanceInput): string | null {
       'The user is using a browser side panel beside the web page they have open, and you can ' +
       `read it with ${CHAT_READ_PAGE_TOOL}. When a request could be about that page (this page, ` +
       'a listing, a job, a form, a document they attached to match against it, or what is on ' +
-      `screen), call ${CHAT_READ_PAGE_TOOL} first. ${RULES}`
+      `screen), call ${CHAT_READ_PAGE_TOOL} first. ${RULES}` +
+      actionRule(input)
     );
   }
   return null;

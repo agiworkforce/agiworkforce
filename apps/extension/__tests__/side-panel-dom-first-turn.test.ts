@@ -83,6 +83,8 @@ function harness() {
     PAGE_CONTEXT_EMPTY_REASON: 'Empty page',
     PAGE_CONTEXT_LOADING_REASON: 'Loading page',
     setThinkingLabel: vi.fn(),
+    refersToPageSelection: () => false,
+    selectionOnSharedPage: async () => null,
     pageReference: (value: typeof CAPTURE.source) => ({ url: value.url, title: value.title }),
     renderMessages: vi.fn(),
     showThinking: vi.fn(),

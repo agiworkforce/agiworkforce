@@ -516,8 +516,17 @@ pending delete.
   listed by its origin alone, with no title, path, query or fragment
   ([`tabListing.ts`](src/features/native-bridge/tabListing.ts)).
 - Page selection reaches a message only when the user picks Add selected text
-  in the panel's plus menu, on an approved site, or uses a right-click entry on
-  the selection. Focusing the panel reads nothing from the page.
+  in the panel's plus menu, uses a right-click entry on the selection, or, on a
+  message that already shares the open page, the user's own words point at
+  their selection ("the text I selected", "the highlighted paragraph"). Add
+  selected text is held to the page-read gate (`pageReadRefusal`): the one
+  approval to work on websites, asked for in the panel when it is missing, the
+  user's blocklist, the organization's policy, and the local-page and
+  sensitive-site rules. A selection named by the user's words is read only after
+  the page itself was read through that gate, from the same tab and address,
+  never from a form field, and is fenced as `selected_text` beside the page text,
+  so it adds no data the turn was not already sending. Focusing the panel reads
+  nothing from the page.
 - Scheduled tasks created from a page origin are rechecked against the allowlist
   at fire time and removed if that origin is no longer allowed. Extension-UI
   tasks use a distinct origin sentinel.
@@ -787,7 +796,9 @@ existed before the extension's changes of 2026-12-09: a block was stored and com
 first version, so the same host over http, or on another port, was not blocked. The tab row draws the host's initial and
 loads no icon: a page-chosen icon address fetched from the extension page would tell that site the row was opened. The
 hosted page fetch is not offered, and the server is told so, while browser tools are offered for the turn, so a second
-route to a page the tab is already on cannot raise its own approval; web search stays. The `scroll` tool's `toEnd` option
+route to a page the tab is already on cannot raise its own approval; web search stays, except on a turn whose own words ask
+for something to be done in the tab (scroll, find, type, click, open, `requestsPageAction`), which carries no hosted search
+either, so the request is done in the tab rather than answered from elsewhere. The `scroll` tool's `toEnd` option
 scrolls a list that loads as it is reached to its end (capped, with a nudge for a trigger that only fires on the way in) and
 reports how much loaded.
 

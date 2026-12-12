@@ -265,6 +265,8 @@ function harness(activePersistenceEntry?: {
     renderModelNotice: vi.fn(),
     takeComposerDocuments: () => pendingDocuments.splice(0),
     turnAttachmentDescriptors: () => [],
+    refersToPageSelection: () => false,
+    selectionOnSharedPage: async () => null,
     pageReference: (source: unknown) => source,
     turnPayloadByMessageId: new Map(),
     hasUnconfirmedStreamCancellation: () => false,

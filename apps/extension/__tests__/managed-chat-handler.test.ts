@@ -836,6 +836,22 @@ describe('executeChromeManagedChat', () => {
       const searches = getModelMetadataById(PAID_ECONOMY_MODEL)?.capabilities.search === true;
       expect(options.webSearch).toBe(searches ? true : undefined);
     });
+
+    it('sends no hosted search when the user asks for something to be done in the tab', async () => {
+      const deps = dependencies();
+      await executeChromeManagedChat(
+        {
+          id: 'stream-act-in-tab',
+          text: 'Type "Komodo dragon" into the search box on this page and run the search.',
+          modelSelection: PAID_ECONOMY_MODEL,
+          tools: chatBrowserToolDefinitions('act'),
+        },
+        deps,
+      );
+      const [, , options] = vi.mocked(deps.streamChat).mock.calls[0]!;
+      expect(options.webSearch).toBeUndefined();
+      expect(options.webFetch).toBe(false);
+    });
   });
 
   it('preserves a scheduler-owned idempotency key across dispatch', async () => {

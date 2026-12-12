@@ -41,7 +41,7 @@ const BROWSER_TASK_DEFINITION: ToolDefinition = {
   function: {
     name: CHAT_BROWSER_TASK_TOOL,
     description:
-      'Console/network diagnostics, navigation, controls, files. Routine fields: browser_fill_form first.',
+      'Act in the tab: scroll, find, click, type, navigate, files, console/network. Routine fields: browser_fill_form first.',
     parameters: {
       type: 'object',
       properties: {

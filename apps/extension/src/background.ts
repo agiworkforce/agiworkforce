@@ -191,6 +191,7 @@ import { BrowserAgentSiteTools } from './features/tools/browserAgentSiteTools';
 import {
   ensureOnDetachListener,
   getFocusedFieldSignature,
+  getSelectorMatchSignatures,
   getTargetSignature,
   servedAddressOfMainDocument,
 } from './features/computer-use/cdpDriver';
@@ -4234,7 +4235,17 @@ const startupAdminSitePolicyOwner = adminSitePolicyPublication.claim();
 /** The user's blocked sites, kept current so the approval question can stay synchronous. */
 let userBlocklistCache: readonly string[] | null = null;
 
+// The one approval to work on websites, read with the lists below: a dormant worker woken by a
+// browser-task start must not decide against a value it has not read yet, or the first task after
+// every idle period is refused as "not on the approved-sites list".
+let allSitesApprovalCache = false;
+
 const siteAllowlistReady: Promise<void> = Promise.all([
+  readAllSitesApproval()
+    .then((approved) => {
+      allSitesApprovalCache = approved;
+    })
+    .catch(() => {}),
   chrome.storage.local
     .get(USER_SITE_BLOCKLIST_STORAGE_KEY)
     .then((stored) => {
@@ -4322,10 +4333,6 @@ function isOriginApprovedForAutomation(origin: string): boolean {
  * websites, which covers ordinary sites only and never overrides an organization's policy. The
  * in-page assistant and recorded shortcuts keep asking the allowlist alone.
  */
-let allSitesApprovalCache = false;
-void readAllSitesApproval().then((approved) => {
-  allSitesApprovalCache = approved;
-});
 
 function isOriginApprovedForBrowserTasks(origin: string): boolean {
   // Until the blocklist has been read, nothing is approved: it outranks every approval.
@@ -7057,13 +7064,38 @@ async function handleMessageAsync(
             host = '';
           }
           let controlLabel: string | null = null;
+          const selector =
+            typeof args['selector'] === 'string' && args['selector'].length > 0
+              ? args['selector']
+              : null;
           try {
             const index = args['index'];
+            const pointer = toolName === 'click' || toolName === 'hover';
+            const x = args['x'];
+            const y = args['y'];
+            // A pointer step names the element it lands on: by index, by selector or by point. Only a
+            // key or typing step without one lands on whatever holds focus.
             controlLabel = labelFromSignature(
               typeof index === 'number'
                 ? await getTargetSignature(lease.tabId, { index }, signal)
-                : await getFocusedFieldSignature(lease.tabId, signal),
+                : pointer && selector
+                  ? await getTargetSignature(lease.tabId, selector, signal)
+                  : pointer && typeof x === 'number' && typeof y === 'number'
+                    ? await getTargetSignature(lease.tabId, { x, y }, signal)
+                    : pointer
+                      ? null
+                      : await getFocusedFieldSignature(lease.tabId, signal),
             );
+            // A selector that matches the same control more than once (a link repeated in an
+            // article) is still named, but only when every match shows the same label.
+            if (!controlLabel && pointer && selector) {
+              const labels = new Set(
+                (await getSelectorMatchSignatures(lease.tabId, selector, signal))
+                  .map((signature) => labelFromSignature(signature))
+                  .filter((label): label is string => Boolean(label)),
+              );
+              if (labels.size === 1) controlLabel = [...labels][0]!;
+            }
           } catch {
             controlLabel = null;
           }
@@ -7094,6 +7126,9 @@ async function handleMessageAsync(
               : wording.title,
             allowLabel: identifierEntry ? 'Type it' : wording.allowLabel,
             description,
+            // The selector the step was given stays available under the card's details for anyone
+            // who wants to check it; the card itself names the control in plain words.
+            ...(selector ? { details: selector.slice(0, 300) } : {}),
             canAllowForTask: !requirement.alwaysAsk,
             ...(uploadBinding ? { uploadBinding } : {}),
           });

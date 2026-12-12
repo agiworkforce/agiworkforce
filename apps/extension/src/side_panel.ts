@@ -248,6 +248,7 @@ import {
   decidePageSharing,
   readPageSharingEnabled,
   refersToOpenPage,
+  refersToPageSelection,
   writePageSharingEnabled,
   type PageSharingState,
 } from './features/side-panel/pageSharing';
@@ -258,11 +259,7 @@ import {
   type SiteAccessScope,
   type SiteAccessStatus,
 } from './features/computer-use/siteAccess';
-import {
-  evaluateSiteAccess,
-  loadSitePolicyInput,
-  readUserSiteAllowlist,
-} from './features/site-policy/store';
+import { loadSitePolicyInput, readUserSiteAllowlist } from './features/site-policy/store';
 import { isUserBlockedSite, readUserSiteBlocklist } from './features/site-policy/userBlocklist';
 import { requestReadGrant, type ReadGrant } from './features/side-panel/readGrant';
 import { readChromeLinkedPage } from './features/cloud-bridge/pageContextClient';
@@ -405,6 +402,7 @@ import {
 } from './features/privacy/cloudMirroring';
 import {
   getChromeSurfaceAvailability,
+  isChromeScriptingRefusal,
   isRestrictedPageUrl,
 } from './features/side-panel/surface-policy';
 import {
@@ -1241,7 +1239,16 @@ function managedTurnPersistencePayload(streamId: string): {
     return temporaryId && UUID_PATTERN.test(temporaryId) ? { conversationId: temporaryId } : {};
   }
   const assistantMessageId = assistantCloudIdByStreamId.get(streamId);
-  const cloudConversationId = activePersistenceEntry?.cloudSync?.conversationId;
+  // The mirror mints the cloud id before its create reaches the server (`createAcknowledged:
+  // false`), so a create that failed offline leaves an id the server has never seen. Naming it
+  // would make the server refuse the turn ("Conversation not found"); until the create is
+  // acknowledged the turn goes without it and the mirror stays authoritative.
+  const cloudSync = activePersistenceEntry?.cloudSync;
+  const cloudConversationId =
+    cloudSync?.createAcknowledged === true ||
+    (cloudSync?.createAcknowledged === undefined && cloudSync?.organizationId !== undefined)
+      ? cloudSync.conversationId
+      : undefined;
   return {
     ...(assistantMessageId && UUID_PATTERN.test(assistantMessageId) ? { assistantMessageId } : {}),
     ...(cloudConversationId && UUID_PATTERN.test(cloudConversationId)
@@ -6780,9 +6787,7 @@ function readFailureForModel(reason: string): string {
 
 function describePageContextFailure(message: string): string {
   if (/no tab with id/i.test(message)) return t('spAttachmentTabClosed');
-  if (/chrome:\/\/|extension gallery|chrome-untrusted|view-source/i.test(message)) {
-    return PAGE_CONTEXT_BLOCKED_REASON;
-  }
+  if (isChromeScriptingRefusal(message)) return PAGE_CONTEXT_BLOCKED_REASON;
   if (/cannot access|host permission|must request permission/i.test(message)) {
     return PAGE_CONTEXT_DENIED_REASON;
   }
@@ -6903,7 +6908,12 @@ async function capturePageContext(
       : (await chrome.tabs.query(await activePageQuery()))[0];
     if (!tab?.id || !tab.url) return { ok: false, reason: 'No readable website tab is open.' };
     const url = new URL(tab.url);
-    if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password)
+    if (
+      !['http:', 'https:'].includes(url.protocol) ||
+      url.username ||
+      url.password ||
+      isRestrictedPageUrl(tab.url)
+    )
       return { ok: false, reason: PAGE_CONTEXT_BLOCKED_REASON };
     const refusal = await pageReadRefusal(tab, gate);
     if (refusal) return { ok: false, reason: refusal };
@@ -7224,10 +7234,10 @@ async function reconcileStoredCancellation(
 }
 
 const NO_ACTIVE_STREAM = 'No active stream for id';
+const STREAM_CANCELLATION_CONFIRMING_TEXT =
+  'Local streaming stopped. Confirming AGI Cloud cancellation…';
 
 async function requestStreamCancellation(streamId: string): Promise<void> {
-  // A turn still waiting on the panel (a card, a page read) was never sent to the worker.
-  const neverSent = pendingManagedAdmissions.has(streamId);
   const previous = pendingStreamCancellations.get(streamId);
   if (previous && !ownsStreamCancellation(previous))
     throw new Error('The cancellation belongs to another chat.');
@@ -7268,7 +7278,7 @@ async function requestStreamCancellation(streamId: string): Promise<void> {
   assistant.streaming = false;
   assistant.streamCancellation = 'pending';
   assistant.error = true;
-  assistant.errorText = 'Local streaming stopped. Confirming AGI Cloud cancellation…';
+  assistant.errorText = STREAM_CANCELLATION_CONFIRMING_TEXT;
   _ctx.needsMessageRebuild = true;
   saveMessages();
   renderMessages();
@@ -7284,10 +7294,11 @@ async function requestStreamCancellation(streamId: string): Promise<void> {
   const showCancellationFailure = (error: string): void => {
     if (!finishPending() || !ownsStreamCancellation(cancellation)) return;
     assistant.streamCancellation = 'unconfirmed';
+    const sentence = /[.!?…]$/u.test(error.trim()) ? error.trim() : `${error.trim()}.`;
     applyStreamFailure(
       _ctx.messages,
       streamId,
-      `${error} Use Retry to retry Stop, or start a new chat.`,
+      `${sentence} Use Retry to retry Stop, or start a new chat.`,
     );
     _ctx.needsMessageRebuild = true;
     saveMessages();
@@ -7318,14 +7329,27 @@ async function requestStreamCancellation(streamId: string): Promise<void> {
         cancellationConfirmed?: boolean;
         cloudRun?: ManagedCloudAgentRunReference;
       }) => {
-        // A turn that was never sent has nothing running in the cloud: stopping it is done.
-        if (
-          response?.success !== true &&
-          response?.error === NO_ACTIVE_STREAM &&
-          neverSent &&
-          !cloudRun
-        ) {
+        // The worker holds no stream for this turn and no durable cloud run was started, so nothing
+        // is running anywhere to stop: a turn still waiting in the panel (a card, a page read, a
+        // Chrome permission prompt) was never sent, and a sent one has already ended in the worker.
+        if (response?.success !== true && response?.error === NO_ACTIVE_STREAM && !cloudRun) {
           if (!finishPending() || !ownsStreamCancellation(cancellation)) return;
+          // A turn that failed on its own (the inactivity watchdog) keeps its own reason, and its
+          // Retry sends the message again instead of retrying a Stop that has nothing to stop.
+          if (
+            assistant.error === true &&
+            typeof assistant.errorText === 'string' &&
+            assistant.errorText !== STREAM_CANCELLATION_CONFIRMING_TEXT
+          ) {
+            delete assistant.streamCancellation;
+            pendingStreamCancellations.delete(streamId);
+            clearStreamCancellationComposerNotice(streamId);
+            _ctx.needsMessageRebuild = true;
+            saveMessages();
+            renderMessages();
+            updateSendButton();
+            return;
+          }
           settleChatToolActivity(assistant, 'cancelled');
           settleObservedStreamCancellation(streamId);
           _ctx.needsMessageRebuild = true;
@@ -7462,7 +7486,10 @@ function armManagedStreamInactivityWatchdog(streamId: string): void {
       void requestStreamCancellation(streamId).catch(() => {
         logger.warn('Managed Cloud cancellation was not confirmed after stream inactivity.');
       });
-      handleStreamError(streamId, 'No AGI Cloud activity was received for 90 seconds.');
+      handleStreamError(
+        streamId,
+        'AGI Cloud sent nothing for 90 seconds, so this reply was stopped. Use Retry to send your message again.',
+      );
     }
   }, 90_000);
 }
@@ -7966,6 +7993,9 @@ function showInlineBrowserApproval(
       ? { allowLabel: message['allowLabel'].slice(0, 30) }
       : {}),
     description,
+    ...(typeof message['details'] === 'string' && message['details'].length > 0
+      ? { details: message['details'].slice(0, 300) }
+      : {}),
     canAllowForTask: message['canAllowForTask'] === true && toolName !== 'upload_file',
     ...(uploadBinding
       ? {
@@ -8529,6 +8559,7 @@ async function requestBrowserSiteAccess(
       // whose every step it then refuses; there the choice is to approve the site or decline.
       allowOnce: !sensitive && !(scope === 'act' && yoloMode),
       allowAlways: scope === 'act' || sensitive,
+      chromeWillAsk: !hadHostPermission,
       onDecide: (choice) => {
         if (choice === 'decline') {
           finish({
@@ -9837,7 +9868,8 @@ function sendMessage(text: string, displayText?: string, explicitBrowserTask = f
     (pageSharingState === 'sharing' ||
       // Before the user has agreed, a question about this page is decided again when it is sent, so
       // the Continue card can be put to them first.
-      (pageSharingState === 'needs-access' && refersToOpenPage(prompt))) &&
+      (pageSharingState === 'needs-access' &&
+        (refersToOpenPage(prompt) || refersToPageSelection(prompt)))) &&
     _ctx.pendingPageContext === null &&
     pendingBrowserContextTabs.length === 0 &&
     !editableRewrites.current()
@@ -10210,7 +10242,7 @@ function continueTurn(
         if (
           state === 'needs-access' &&
           payload.sitesApprovalAsked !== true &&
-          refersToOpenPage(payload.prompt)
+          (refersToOpenPage(payload.prompt) || refersToPageSelection(payload.prompt))
         ) {
           void awaitSitesApproval(streamId, decidedOrigin).then((approved) => {
             if (
@@ -10314,7 +10346,23 @@ function continueTurn(
         renderMessages();
         showThinking();
       }
-      postTurn(userMsg, payload, streamId, owner, quickMode, memoryCommand);
+      if (!capture.ok || !refersToPageSelection(payload.prompt)) {
+        postTurn(userMsg, payload, streamId, owner, quickMode, memoryCommand);
+        return;
+      }
+      // The user's words point at their selection on the page this turn already shares: the
+      // selection is read from that same page, under the same gate, and marked so the model
+      // answers about it rather than about the page as a whole.
+      void selectionOnSharedPage(capture.source).then((selected) => {
+        if (
+          _ctx.currentStreamId !== streamId ||
+          !sameManagedCloudOwner(owner, _ctx.managedCloudOwner)
+        )
+          return;
+        if (selected)
+          payload.pageText = [fencedToolResult('selected_text', selected), pageText].join('\n\n');
+        postTurn(userMsg, payload, streamId, owner, quickMode, memoryCommand);
+      });
     })
     .catch((err) => {
       console.error('[SidePanel] Failed to capture page context for chat:', err);
@@ -11694,6 +11742,32 @@ function showSelectionNotice(notice: string): void {
   updateAttachmentPreview();
 }
 
+// A selection named by the user's words rides beside the shared page text, inside the same
+// page-context budget.
+const MAX_NAMED_SELECTION_CHARACTERS = 8_000;
+
+/**
+ * The text the user has selected on a page the turn has just read, or null. It is read from the
+ * same tab and address the turn shares, top frame only, and never from a form field.
+ */
+async function selectionOnSharedPage(source: PageContextSource): Promise<string | null> {
+  if (typeof source.tabId !== 'number') return null;
+  try {
+    const [result] = await chrome.scripting.executeScript({
+      target: { tabId: source.tabId },
+      func: readVisibleSelection,
+      args: [MAX_NAMED_SELECTION_CHARACTERS],
+    });
+    const selection = result?.result as PageSelection | 'form-field' | null | undefined;
+    if (!selection || selection === 'form-field') return null;
+    const tab = await chrome.tabs.get(source.tabId);
+    if (tab.url !== source.url) return null;
+    return prepareSelectionContext(selection, source.url)?.text ?? null;
+  } catch {
+    return null;
+  }
+}
+
 async function attachPageSelection(): Promise<void> {
   if (managedCloudChatState !== 'ready') return;
   if (_ctx.isStreaming) return showSelectionNotice(t('spSelectionWhileReplying'));
@@ -11703,19 +11777,25 @@ async function attachPageSelection(): Promise<void> {
   try {
     [tab] = await chrome.tabs.query(await activePageQuery());
     if (!tab?.id || !tab.url) return showSelectionNotice('No readable website tab is open.');
-    const host = pageChipLabel(tab.url);
-    if (await isUserBlockedSite(tab.url))
-      return showSelectionNotice(t('spSiteBlockedByYou', [host]));
-    if (!(await evaluateSiteAccess(tab.url, 'automation')).allowed)
-      return showSelectionNotice(t('spSelectionSiteNotApproved', [host]));
+    if (isRestrictedPageUrl(tab.url)) return showSelectionNotice(PAGE_CONTEXT_BLOCKED_REASON);
+    // Adding a selection is reading part of the page, so it is held to the page-read gate: the
+    // one approval to work on websites (asked for here, in the panel, when it is missing), the
+    // user's blocklist, the organization's policy, and the local-page and sensitive-site rules.
+    const refusal = await pageReadRefusal(tab);
+    if (refusal) return showSelectionNotice(refusal);
+    if (generation !== _ctx.conversationGeneration) return;
     const [result] = await chrome.scripting.executeScript({
       target: { tabId: tab.id },
       func: readVisibleSelection,
       args: [MAX_PAGE_TEXT_CHARACTERS],
     });
     selection = (result?.result as PageSelection | 'form-field' | null | undefined) ?? null;
-  } catch {
-    return showSelectionNotice(PAGE_CONTEXT_BLOCKED_REASON);
+  } catch (error) {
+    return showSelectionNotice(
+      describePageContextFailure(
+        error instanceof Error ? error.message : 'Page access is unavailable.',
+      ),
+    );
   }
   if (!tab.id || !tab.url) return;
   if (selection === 'form-field') return showSelectionNotice(t('spSelectionInFormField'));
@@ -12051,7 +12131,13 @@ let accessCardShown: AccessCardState = 'hidden';
 // still answering can be granted later; this only keeps the button from staying silent.
 const ALL_SITES_ANSWER_WAIT_MS = 4_000;
 
-function paintAccessCard(state: AccessCardState, refused = false): void {
+type AccessCardNote = 'refused' | 'chrome-asking';
+// Chrome's own access prompt, raised by the card's button, has not been answered yet.
+let chromeAccessPromptOpen = false;
+
+function paintAccessCard(state: AccessCardState, note: AccessCardNote | null = null): void {
+  const refused = note === 'refused';
+  const chromeAsking = note === 'chrome-asking' || (note === null && chromeAccessPromptOpen);
   accessCardShown = state;
   const card = document.getElementById('sp-access-card');
   if (!card) return;
@@ -12072,12 +12158,19 @@ function paintAccessCard(state: AccessCardState, refused = false): void {
         : state === 'needed'
           ? t('spAllSitesNeededTitle')
           : t('spAllSitesTitle');
-  body.textContent = refused
-    ? `${state === 'held' ? '' : ' '}${t('optAllSitesRefused')}`
-    : state === 'held'
-      ? t('spAllSitesHeldBody')
-      : ` ${state === 'limited' ? t('spAllSitesLimitedBody') : t('spAllSitesBody')}`;
-  if (allow) allow.textContent = state === 'held' ? t('spAllSitesContinue') : t('spAllSitesAllow');
+  body.textContent = chromeAsking
+    ? ` ${t('spAllSitesChromeAsking')}`
+    : refused
+      ? `${state === 'held' ? '' : ' '}${t('optAllSitesRefused')}`
+      : state === 'held'
+        ? t('spAllSitesHeldBody')
+        : ` ${state === 'limited' ? t('spAllSitesLimitedBody') : t('spAllSitesBody')}`;
+  if (allow) {
+    allow.textContent = state === 'held' ? t('spAllSitesContinue') : t('spAllSitesAllow');
+    // While Chrome's own prompt is open the answer belongs there; a second click would only stack
+    // another request behind it.
+    (allow as HTMLButtonElement).disabled = chromeAsking;
+  }
   if (later) later.hidden = state === 'limited';
   // The data-handling review is folded into this card rather than stacked above it.
   if (review) review.hidden = state !== 'held' && state !== 'upgrade';
@@ -12190,23 +12283,28 @@ function allowAllWebsites(): void {
   // already held, Chrome answers at once and shows nothing.
   const asked = requestAllSitesPermission();
   const shownWhenAsked = accessCardShown;
+  const cardState = (): AccessCardState =>
+    accessCardForced ?? (shownWhenAsked === 'hidden' ? 'needed' : shownWhenAsked);
   let answered = false;
-  // A prompt Chrome never shows, or that the user closes, must not leave the button silent.
+  // Without Chrome's access, Chrome now shows its own prompt: the card says so at once, so the
+  // person knows where the answer goes. With access already held Chrome answers at once and shows
+  // nothing, so a card that only records agreement is not repainted. A prompt that is still open
+  // after a few seconds, or one Chrome never showed, keeps saying where to answer and how to grant
+  // it by hand; only an answer of No says Chrome did not allow it.
+  if (shownWhenAsked !== 'held') {
+    chromeAccessPromptOpen = true;
+    paintAccessCard(cardState(), 'chrome-asking');
+  }
   const waiting = setTimeout(() => {
     if (answered) return;
-    paintAccessCard(
-      shownWhenAsked === 'hidden' ? (accessCardForced ?? 'needed') : shownWhenAsked,
-      true,
-    );
+    paintAccessCard(cardState(), 'chrome-asking');
   }, ALL_SITES_ANSWER_WAIT_MS);
   void asked.then(async (granted) => {
     answered = true;
+    chromeAccessPromptOpen = false;
     clearTimeout(waiting);
     if (!granted && !(await hasAllSitesPermission())) {
-      paintAccessCard(
-        accessCardForced ?? (shownWhenAsked === 'hidden' ? 'needed' : shownWhenAsked),
-        true,
-      );
+      paintAccessCard(cardState(), 'refused');
       return;
     }
     await writeAllSitesApproval(true).catch(() => undefined);
