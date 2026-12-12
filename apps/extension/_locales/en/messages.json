@@ -3906,11 +3906,11 @@
     "message": "Browser actions and limits"
   },
   "welcomeTitle": {
-    "message": "Set up AGI in Chrome",
+    "message": "AGI, beside every page you open",
     "description": "Heading of the post-install page."
   },
   "welcomeLead": {
-    "message": "Three short steps, then ask AGI about any page you have open",
+    "message": "Ask about the tab you are on with any model you choose, or let AGI click through a task on sites you approve.",
     "description": "Intro under the post-install heading."
   },
   "welcomePinTitle": {
@@ -4076,7 +4076,7 @@
     "description": "Link to the security page."
   },
   "welcomeStepsTitle": {
-    "message": "Setup",
+    "message": "Set up in three steps",
     "description": "Visually hidden heading for the post-install checklist."
   },
   "welcomeSignInTitle": {
@@ -4092,7 +4092,7 @@
     "description": "Third post-install step heading."
   },
   "welcomeTryHint": {
-    "message": "Pick a page you have open, and AGI summarizes it in the side panel.",
+    "message": "AGI summarizes the tab beside it, the one shown on the right.",
     "description": "Lead-in above the copyable example prompt."
   },
   "welcomeTryOpened": {
@@ -4114,10 +4114,6 @@
   "welcomeTried": {
     "message": "Done",
     "description": "Shown on the third step once a starter prompt was tried."
-  },
-  "welcomeTriedDetail": {
-    "message": "You have tried AGI on a page.",
-    "description": "Shown on the third step's panel once a starter prompt was tried."
   },
   "welcomeSafetyTitle": {
     "message": "Use AGI safely",
@@ -5962,7 +5958,6 @@
   "spMentionSkills": { "message": "Skills" },
   "spMentionSkillDetail": { "message": "Skill" },
   "welcomeSummarizeTab": { "message": "Summarize this tab" },
-  "welcomeYourTab": { "message": "Your open tab" },
   "welcomeNoWebTab": {
     "message": "Open any website in this window, then come back here to try AGI on it."
   },
@@ -5991,5 +5986,19 @@
   "welcomeSummarizeStarted": {
     "message": "Switched to $TITLE$. AGI is summarizing it in the side panel.",
     "placeholders": { "title": { "content": "$1" } }
-  }
+  },
+  "welcomeOpenWith": { "message": "Open it any time with" },
+  "welcomeMomentPageCaption": { "message": "The tab you are on" },
+  "welcomeMomentPanelHint": { "message": "AGI reads this page only when you ask." },
+  "welcomeMomentRequest": { "message": "Summarize this tab" },
+  "welcomeMomentAnyHost": { "message": "Any website" },
+  "welcomeMomentAnyTitle": { "message": "A page you have open" },
+  "welcomeMomentCaptionAny": {
+    "message": "Open a website, and AGI works beside it in the side panel"
+  },
+  "welcomeMomentCaption": {
+    "message": "Your open tab on $HOST$, with AGI in the side panel",
+    "placeholders": { "host": { "content": "$1" } }
+  },
+  "welcomeMomentModel": { "message": "Auto" }
 }
