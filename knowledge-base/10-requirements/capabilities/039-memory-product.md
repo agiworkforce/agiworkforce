@@ -212,7 +212,7 @@ revision: "f51d16e747"
 
 **Agent-specific Memory.** A custom agent or assistant can keep its own memory, separate from the user's personal memory, and the user can review it.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web missing, Desktop missing, Mobile missing, CLI missing, VS Code missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop missing, Mobile missing, CLI missing, VS Code missing, Chrome missing
 - Feature: [F039-08 Project-scoped and agent-scoped memory](../../20-features/039-memory-product/F039-08-project-scoped-and-agent-scoped-memory.md)
 - Competitor trace: CAP-memory-and-personalization-17
 

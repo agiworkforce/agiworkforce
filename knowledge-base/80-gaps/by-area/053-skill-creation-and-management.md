@@ -864,13 +864,13 @@ revision: "f51d16e747"
 
 ## GAP-F053-11-NOTBUILT
 
-**Recorded skills (demonstration and voice teaching): not built on Mobile, VS Code, Chrome**
+**Recorded skills (demonstration and voice teaching): not built on Desktop, Mobile, VS Code, Chrome**
 
 - Kind: not built on an app (read in the code; source: capability ledger)
-- Apps: Mobile, VS Code, Chrome
+- Apps: Desktop, Mobile, VS Code, Chrome
 - Features: [F053-11](../../20-features/053-skill-creation-and-management/F053-11-recorded-skills-demonstration-and-voice-teaching.md)
 - Requirement items: S53.27, S53.28, S53.29, S53.30
-- Detail: Mobile: S53.27, S53.28, S53.29, S53.30; VS Code: S53.27, S53.28, S53.29, S53.30; Chrome: S53.27, S53.28, S53.29, S53.30
+- Detail: Desktop: S53.29, S53.30; Mobile: S53.27, S53.28, S53.29, S53.30; VS Code: S53.27, S53.28, S53.29, S53.30; Chrome: S53.27, S53.28, S53.29, S53.30
 
 ## GAP-F053-12-01
 

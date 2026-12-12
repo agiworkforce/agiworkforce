@@ -18,16 +18,16 @@ What has been documented, read in the code, tested by a person, and what is stil
 | Feature pages with all ten sections | 1148 |
 | Hands-on test items (item x app) | 7200 |
 | ...with a path whose labels are confirmed in the code | 5818 |
-| Built in the code (item x app) | 7215 |
+| Built in the code (item x app) | 7249 |
 | ...seen working by a person | 149 |
-| Open gaps linked to an area | 8547 |
+| Open gaps linked to an area | 8548 |
 
 ## By area
 
 | # | Area | Items | Features | Area page | Feature pages | Test items | Path confirmed | Built in code | Seen working | Gaps |
 |---:|---|---:|---:|---|---:|---:|---:|---:|---:|---:|
 | 2 | [Public website and acquisition screens](../20-features/002-public-website-and-acquisition-screens/README.md) | 40 | 12 | yes | 12 | 37 | 37 | 37 | 18 | 58 |
-| 3 | [Authentication and onboarding screens](../20-features/003-authentication-and-onboarding-screens/README.md) | 37 | 12 | yes | 12 | 96 | 85 | 96 | 0 | 102 |
+| 3 | [Authentication and onboarding screens](../20-features/003-authentication-and-onboarding-screens/README.md) | 37 | 12 | yes | 12 | 96 | 85 | 97 | 0 | 102 |
 | 4 | [Signed-in application destinations](../20-features/004-signed-in-application-destinations/README.md) | 44 | 15 | yes | 15 | 171 | 153 | 171 | 15 | 105 |
 | 5 | [Application shell and navigation components](../20-features/005-application-shell-and-navigation-components/README.md) | 40 | 12 | yes | 11 | 147 | 135 | 147 | 7 | 59 |
 | 6 | [Visual foundations and spacing conventions](../20-features/006-visual-foundations-and-spacing-conventions/README.md) | 35 | 12 | yes | 12 | 198 | 64 | 198 | 0 | 52 |
@@ -36,7 +36,7 @@ What has been documented, read in the code, tested by a person, and what is stil
 | 9 | [Compound interface components](../20-features/009-compound-interface-components/README.md) | 38 | 11 | yes | 11 | 152 | 133 | 152 | 0 | 76 |
 | 10 | [Modal and dialog inventory](../20-features/010-modal-and-dialog-inventory/README.md) | 48 | 12 | yes | 12 | 175 | 154 | 175 | 1 | 72 |
 | 11 | [Accessibility and localization components](../20-features/011-accessibility-and-localization-components/README.md) | 28 | 12 | yes | 12 | 112 | 71 | 112 | 0 | 84 |
-| 12 | [New-chat experience](../20-features/012-new-chat-experience/README.md) | 24 | 12 | yes | 12 | 104 | 72 | 104 | 3 | 72 |
+| 12 | [New-chat experience](../20-features/012-new-chat-experience/README.md) | 24 | 12 | yes | 12 | 104 | 72 | 105 | 3 | 72 |
 | 13 | [Composer text interaction](../20-features/013-composer-text-interaction/README.md) | 41 | 13 | yes | 13 | 167 | 145 | 167 | 4 | 87 |
 | 14 | [Attachment intake components](../20-features/014-attachment-intake-components/README.md) | 36 | 12 | yes | 12 | 118 | 87 | 118 | 7 | 102 |
 | 15 | [Model-selector interface](../20-features/015-model-selector-interface/README.md) | 35 | 12 | yes | 12 | 136 | 129 | 136 | 6 | 118 |
@@ -47,14 +47,14 @@ What has been documented, read in the code, tested by a person, and what is stil
 | 20 | [Markdown and text rendering](../20-features/020-markdown-and-text-rendering/README.md) | 30 | 9 | yes | 9 | 154 | 103 | 154 | 16 | 67 |
 | 21 | [Code blocks and executable code presentation](../20-features/021-code-blocks-and-executable-code-presentation/README.md) | 30 | 11 | yes | 11 | 81 | 64 | 81 | 2 | 93 |
 | 22 | [Rich answers and structured result widgets](../20-features/022-rich-answers-and-structured-result-widgets/README.md) | 38 | 11 | yes | 11 | 61 | 51 | 71 | 0 | 105 |
-| 23 | [Project workspace](../20-features/023-project-workspace/README.md) | 38 | 9 | yes | 9 | 84 | 77 | 84 | 5 | 108 |
+| 23 | [Project workspace](../20-features/023-project-workspace/README.md) | 38 | 9 | yes | 9 | 84 | 77 | 85 | 5 | 108 |
 | 24 | [Library and file-management experience](../20-features/024-library-and-file-management-experience/README.md) | 40 | 12 | yes | 12 | 48 | 47 | 48 | 7 | 93 |
 | 25 | [File previews and readers](../20-features/025-file-previews-and-readers/README.md) | 31 | 10 | yes | 10 | 46 | 40 | 46 | 3 | 79 |
-| 26 | [Artifact container and panel](../20-features/026-artifact-container-and-panel/README.md) | 40 | 10 | yes | 10 | 133 | 108 | 133 | 0 | 117 |
-| 27 | [Document and writing editor](../20-features/027-document-and-writing-editor/README.md) | 41 | 12 | yes | 12 | 58 | 41 | 58 | 0 | 98 |
+| 26 | [Artifact container and panel](../20-features/026-artifact-container-and-panel/README.md) | 40 | 10 | yes | 10 | 133 | 108 | 134 | 0 | 117 |
+| 27 | [Document and writing editor](../20-features/027-document-and-writing-editor/README.md) | 41 | 12 | yes | 12 | 58 | 41 | 59 | 0 | 98 |
 | 28 | [Code Canvas and application preview](../20-features/028-code-canvas-and-application-preview/README.md) | 32 | 12 | yes | 12 | 51 | 31 | 51 | 0 | 96 |
 | 29 | [Spreadsheet and data-analysis workspace](../20-features/029-spreadsheet-and-data-analysis-workspace/README.md) | 40 | 12 | yes | 12 | 30 | 23 | 30 | 0 | 74 |
-| 30 | [Presentation workspace](../20-features/030-presentation-workspace/README.md) | 33 | 12 | yes | 12 | 4 | 4 | 4 | 0 | 74 |
+| 30 | [Presentation workspace](../20-features/030-presentation-workspace/README.md) | 33 | 12 | yes | 12 | 4 | 4 | 6 | 0 | 74 |
 | 31 | [PDF and document-transformation products](../20-features/031-pdf-and-document-transformation-products/README.md) | 26 | 13 | yes | 12 | 30 | 19 | 31 | 0 | 65 |
 | 32 | [Design workspace](../20-features/032-design-workspace/README.md) | 34 | 12 | yes | 12 | 16 | 9 | 16 | 0 | 54 |
 | 33 | [Generated Sites and published applications](../20-features/033-generated-sites-and-published-applications/README.md) | 30 | 10 | yes | 10 | 50 | 31 | 50 | 0 | 92 |
@@ -63,9 +63,9 @@ What has been documented, read in the code, tested by a person, and what is stil
 | 36 | [Sources and grounding interface](../20-features/036-sources-and-grounding-interface/README.md) | 25 | 11 | yes | 11 | 43 | 39 | 43 | 0 | 75 |
 | 37 | [Notebook and knowledge-workspace product](../20-features/037-notebook-and-knowledge-workspace-product/README.md) | 39 | 12 | yes | 12 | 66 | 56 | 66 | 0 | 76 |
 | 38 | [Learning and study products](../20-features/038-learning-and-study-products/README.md) | 35 | 12 | yes | 12 | 9 | 9 | 9 | 3 | 67 |
-| 39 | [Memory product](../20-features/039-memory-product/README.md) | 32 | 12 | yes | 12 | 127 | 111 | 127 | 0 | 108 |
+| 39 | [Memory product](../20-features/039-memory-product/README.md) | 32 | 12 | yes | 12 | 127 | 111 | 128 | 0 | 108 |
 | 40 | [Instructions, preferences, and personal style](../20-features/040-instructions-preferences-and-personal-style/README.md) | 30 | 11 | yes | 11 | 120 | 102 | 120 | 0 | 88 |
-| 41 | [Temporary and private experiences](../20-features/041-temporary-and-private-experiences/README.md) | 20 | 11 | yes | 11 | 55 | 48 | 55 | 1 | 90 |
+| 41 | [Temporary and private experiences](../20-features/041-temporary-and-private-experiences/README.md) | 20 | 11 | yes | 11 | 55 | 48 | 56 | 1 | 90 |
 | 42 | [Proactive assistance, briefings, and reflection](../20-features/042-proactive-assistance-briefings-and-reflection/README.md) | 25 | 11 | yes | 11 | 39 | 39 | 39 | 0 | 88 |
 | 43 | [Image and visual understanding](../20-features/043-image-and-visual-understanding/README.md) | 20 | 9 | yes | 9 | 70 | 70 | 70 | 0 | 68 |
 | 44 | [Image-generation studio](../20-features/044-image-generation-studio/README.md) | 36 | 12 | yes | 12 | 76 | 56 | 76 | 0 | 95 |
@@ -73,12 +73,12 @@ What has been documented, read in the code, tested by a person, and what is stil
 | 46 | [Video-generation studio](../20-features/046-video-generation-studio/README.md) | 37 | 12 | yes | 12 | 37 | 37 | 37 | 0 | 67 |
 | 47 | [Video editing and media continuity](../20-features/047-video-editing-and-media-continuity/README.md) | 27 | 11 | yes | 11 | 0 | 0 | 0 | 0 | 58 |
 | 48 | [Voice conversation interface](../20-features/048-voice-conversation-interface/README.md) | 41 | 12 | yes | 12 | 97 | 79 | 97 | 0 | 112 |
-| 49 | [Dictation, transcription, and recording](../20-features/049-dictation-transcription-and-recording/README.md) | 30 | 11 | yes | 11 | 50 | 33 | 50 | 0 | 97 |
+| 49 | [Dictation, transcription, and recording](../20-features/049-dictation-transcription-and-recording/README.md) | 30 | 11 | yes | 11 | 50 | 33 | 52 | 0 | 98 |
 | 50 | [Audio overviews, speech generation, and music](../20-features/050-audio-overviews-speech-generation-and-music/README.md) | 32 | 12 | yes | 12 | 9 | 9 | 9 | 0 | 52 |
 | 51 | [Voice-agent builder and telephony extensions](../20-features/051-voice-agent-builder-and-telephony-extensions/README.md) | 25 | 11 | yes | 11 | 0 | 0 | 0 | 0 | 45 |
 | 52 | [Custom-assistant builder](../20-features/052-custom-assistant-builder/README.md) | 41 | 12 | yes | 12 | 13 | 8 | 13 | 0 | 77 |
-| 53 | [Skill creation and management](../20-features/053-skill-creation-and-management/README.md) | 36 | 12 | yes | 12 | 65 | 53 | 65 | 4 | 98 |
-| 54 | [Plugin marketplace and customization](../20-features/054-plugin-marketplace-and-customization/README.md) | 40 | 11 | yes | 11 | 92 | 87 | 92 | 7 | 100 |
+| 53 | [Skill creation and management](../20-features/053-skill-creation-and-management/README.md) | 36 | 12 | yes | 12 | 65 | 53 | 67 | 4 | 98 |
+| 54 | [Plugin marketplace and customization](../20-features/054-plugin-marketplace-and-customization/README.md) | 40 | 11 | yes | 11 | 92 | 87 | 93 | 7 | 100 |
 | 55 | [Connector setup and account management](../20-features/055-connector-setup-and-account-management/README.md) | 32 | 12 | yes | 12 | 80 | 65 | 80 | 4 | 98 |
 | 56 | [Concrete integration families](../20-features/056-concrete-integration-families/README.md) | 47 | 11 | yes | 11 | 219 | 169 | 219 | 0 | 106 |
 | 57 | [Tool catalog and invocation experience](../20-features/057-tool-catalog-and-invocation-experience/README.md) | 38 | 12 | yes | 12 | 165 | 95 | 165 | 0 | 76 |
@@ -87,11 +87,11 @@ What has been documented, read in the code, tested by a person, and what is stil
 | 60 | [Agentic work product](../20-features/060-agentic-work-product/README.md) | 34 | 11 | yes | 11 | 128 | 115 | 128 | 0 | 117 |
 | 61 | [Persistent agents and agent rosters](../20-features/061-persistent-agents-and-agent-rosters/README.md) | 24 | 9 | yes | 9 | 16 | 15 | 16 | 0 | 76 |
 | 62 | [Multi-agent and multi-model interfaces](../20-features/062-multi-agent-and-multi-model-interfaces/README.md) | 28 | 11 | yes | 11 | 43 | 40 | 43 | 0 | 80 |
-| 63 | [Routines, schedules, and triggers](../20-features/063-routines-schedules-and-triggers/README.md) | 35 | 9 | yes | 9 | 106 | 105 | 106 | 0 | 152 |
-| 64 | [Browser-assistant experience](../20-features/064-browser-assistant-experience/README.md) | 32 | 12 | yes | 12 | 55 | 44 | 55 | 0 | 122 |
-| 65 | [Computer-use experience](../20-features/065-computer-use-experience/README.md) | 29 | 2 | yes | 2 | 41 | 23 | 41 | 0 | 50 |
-| 66 | [Coding-workspace frontend](../20-features/066-coding-workspace-frontend/README.md) | 52 | 13 | yes | 12 | 91 | 86 | 91 | 0 | 102 |
-| 67 | [Coding capabilities and developer workflows](../20-features/067-coding-capabilities-and-developer-workflows/README.md) | 41 | 12 | yes | 11 | 159 | 145 | 159 | 0 | 97 |
+| 63 | [Routines, schedules, and triggers](../20-features/063-routines-schedules-and-triggers/README.md) | 35 | 9 | yes | 9 | 106 | 105 | 108 | 0 | 152 |
+| 64 | [Browser-assistant experience](../20-features/064-browser-assistant-experience/README.md) | 32 | 12 | yes | 12 | 55 | 44 | 61 | 0 | 122 |
+| 65 | [Computer-use experience](../20-features/065-computer-use-experience/README.md) | 29 | 2 | yes | 2 | 41 | 23 | 45 | 0 | 50 |
+| 66 | [Coding-workspace frontend](../20-features/066-coding-workspace-frontend/README.md) | 52 | 13 | yes | 12 | 91 | 86 | 98 | 0 | 102 |
+| 67 | [Coding capabilities and developer workflows](../20-features/067-coding-capabilities-and-developer-workflows/README.md) | 41 | 12 | yes | 11 | 159 | 145 | 160 | 0 | 97 |
 | 68 | [Session continuity and remote-session product](../20-features/068-session-continuity-and-remote-session-product/README.md) | 30 | 11 | yes | 11 | 86 | 64 | 86 | 0 | 94 |
 | 69 | [Web application](../20-features/069-web-application/README.md) | 20 | 12 | yes | 12 | 14 | 12 | 14 | 3 | 45 |
 | 70 | [Desktop application](../20-features/070-desktop-application/README.md) | 32 | 12 | yes | 12 | 24 | 20 | 24 | 2 | 79 |
@@ -136,9 +136,9 @@ What has been documented, read in the code, tested by a person, and what is stil
 ## Checks on this knowledge base
 
 - Pages: 2088 (0 without a metadata header).
-- Links checked: 28180; broken: 0.
-- References to project files checked: 37714; not found: 187 ({'00-start': 11, '20-features': 96, '30-surfaces': 12, '40-systems': 43, '50-competitors': 17, '60-engineering': 1, '70-qa': 7}).
+- Links checked: 28172; broken: 0.
+- References to project files checked: 37759; not found: 187 ({'00-start': 11, '20-features': 96, '30-surfaces': 12, '40-systems': 43, '50-competitors': 17, '60-engineering': 1, '70-qa': 7}).
 - Duplicate identifiers: 0.
-- Relationship map: 25122 nodes, 87873 edges.
+- Relationship map: 25126 nodes, 87894 edges.
 
 Details: [checks.json](checks.json).

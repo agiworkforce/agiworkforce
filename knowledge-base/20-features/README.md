@@ -11,7 +11,7 @@ revision: "f51d16e747"
 
 Machine-readable copy: [catalog.json](catalog.json). Identifier registry: [registry.json](registry.json).
 
-**Catalog and capability ledger, reconciled on 2026-12-05.** Against the ledger as it stands now, the catalog and the ledger differ on whether a feature exists on an app in 472 cells (473 was reported on 2026-11-24; the catalog file held 474). Each cell carries a class in `existence_resolution` in [catalog.json](catalog.json), and `existence_review` there holds the totals. The code is the owner of what exists (AGENTS.md section 2), so each class names the evidence used. Nothing here was run in an app; the highest level reached is statically checked, and a string found in a file is not a read of the feature.
+**Catalog and capability ledger, reconciled on 2026-12-05.** Against the ledger as it stands now, the catalog and the ledger differ on whether a feature exists on an app in 472 cells; on 2026-12-12 the ledger moved to agree with the page in 8 of them (re-trace of the leader study), which leaves 464 (473 was reported on 2026-11-24; the catalog file held 474). Each cell carries a class in `existence_resolution` in [catalog.json](catalog.json), and `existence_review` there holds the totals. The code is the owner of what exists (AGENTS.md section 2), so each class names the evidence used. Nothing here was run in an app; the highest level reached is statically checked, and a string found in a file is not a read of the feature.
 
 | Class | Cells | State | What it means | Catalog shows |
 |---|---:|---|---|---|
@@ -26,9 +26,9 @@ Machine-readable copy: [catalog.json](catalog.json). Identifier registry: [regis
 | ledger-states-no-reason | 1 | open | The ledger says not built, records no reason, and the page reads partly built from other items. | the page's value. Open |
 | unresolved-evidence-partly-found | 28 | open | Some of the ledger's cited strings are present and some are gone. | the page's value. Open: no side declared wrong |
 | ledger-strings-present-unread | 39 | open | The ledger cites code strings and they are present, but a string match does not show the feature exists on that app: some cite only web code for a non-web app. Not read per item. | the page's value. Open: no side declared wrong |
-| page-cites-existing-code | 340 | open | The page names code that exists today and the ledger cell is a bare "missing" with no evidence. The check was a file and string match, not a per-item read. | the page's value. Open: ledger fix proposed after a per-item read |
+| page-cites-existing-code | 332 | open | The page names code that exists today and the ledger cell is a bare "missing" with no evidence. The check was a file and string match, not a per-item read. | the page's value. Open: ledger fix proposed after a per-item read |
 
-60 cells are closed (the side that is right is known); 412 stay open. Only the classes that rest on a separate reader, on a ledger reason checked against the code, or on a page's own text are closed; the classes that rest on a string match are not. The status table on each feature page marks the open ones. The ledger fixes proposed by the closed classes are the 14 spot-check cells where the page was right and S38.08, S38.09, S38.14, S38.19 and S38.20, whose recorded reason the code contradicts.
+60 cells are closed (the side that is right is known); 404 stay open. Only the classes that rest on a separate reader, on a ledger reason checked against the code, or on a page's own text are closed; the classes that rest on a string match are not. The status table on each feature page marks the open ones. The ledger fixes proposed by the closed classes are the 14 spot-check cells where the page was right and S38.08, S38.09, S38.14, S38.19 and S38.20, whose recorded reason the code contradicts.
 
 The ledger column reads "not verified" in 87 cells whose ledger items are only "not verified" or "not built" with at least one "not verified". Of these, 33 are cells in the table above, 47 are cells where the page reads built or partly built (the catalog follows the page) and 7 are cells where the page says nothing (the catalog shows not built and the cell is open; they are listed in `existence_review.unverified_without_page_reading`).
 
@@ -66,7 +66,7 @@ The build reads this resolution from `data/existence-resolution.json` (`tools/01
 | [F003-05](003-authentication-and-onboarding-screens/F003-05-social-and-work-sign-in.md) | Social and work sign-in | built | built | partly | n/a | n/a | n/a |
 | [F003-06](003-authentication-and-onboarding-screens/F003-06-passkey-sign-in-and-passkey-setup.md) | Passkey sign-in and passkey setup | built | partly | partly | n/a | n/a | n/a |
 | [F003-07](003-authentication-and-onboarding-screens/F003-07-two-step-sign-in-and-recovery-codes.md) | Two-step sign-in and recovery codes | built | built | partly | n/a | n/a | n/a |
-| [F003-08](003-authentication-and-onboarding-screens/F003-08-terms-acceptance-and-age-check.md) | Terms acceptance and age check | partly | partly | built | no | no | partly |
+| [F003-08](003-authentication-and-onboarding-screens/F003-08-terms-acceptance-and-age-check.md) | Terms acceptance and age check | built | partly | built | no | no | partly |
 | [F003-09](003-authentication-and-onboarding-screens/F003-09-profile-and-first-chat-setup.md) | Profile and first-chat setup | partly | partly | partly | partly | built | partly |
 | [F003-10](003-authentication-and-onboarding-screens/F003-10-memory-apps-permissions-and-notifications-setup.md) | Memory, apps, permissions and notifications setup | partly | partly | partly | partly | partly | partly |
 | [F003-11](003-authentication-and-onboarding-screens/F003-11-pair-the-browser-extension-and-the-phone.md) | Pair the browser extension and the phone | n/a | built | built | n/a | built | built |
@@ -714,7 +714,7 @@ The build reads this resolution from `data/existence-resolution.json` (`tools/01
 | [F039-05](039-memory-product/F039-05-edit-delete-and-reset-memory.md) | Edit, delete and reset memory | built | built | built | partly | built | partly |
 | [F039-06](039-memory-product/F039-06-pin-correct-stale-facts-and-settle-conflicts.md) | Pin, correct stale facts and settle conflicts | built | built | built | partly | no | no |
 | [F039-07](039-memory-product/F039-07-summaries-of-what-the-assistant-knows.md) | Summaries of what the assistant knows | partly | partly | partly | no | no | no |
-| [F039-08](039-memory-product/F039-08-project-scoped-and-agent-scoped-memory.md) | Project-scoped and agent-scoped memory | partly | partly | partly | partly | no | no |
+| [F039-08](039-memory-product/F039-08-project-scoped-and-agent-scoped-memory.md) | Project-scoped and agent-scoped memory | built | partly | partly | partly | no | no |
 | [F039-09](039-memory-product/F039-09-work-and-organization-knowledge-kept-apart.md) | Work and organization knowledge kept apart | built | built | built | built | built | built |
 | [F039-10](039-memory-product/F039-10-import-and-export-memories.md) | Import and export memories | built | built | built | built | no | no |
 | [F039-11](039-memory-product/F039-11-capacity-display.md) | Capacity display | no | no | no | built | no | no |
@@ -1147,7 +1147,7 @@ The build reads this resolution from `data/existence-resolution.json` (`tools/01
 | [F063-03](063-routines-schedules-and-triggers/F063-03-what-a-run-may-use-sources-connectors-agent-model.md) | What a run may use: sources, connectors, agent, model | partly | partly | partly | partly | no | partly |
 | [F063-04](063-routines-schedules-and-triggers/F063-04-when-it-runs-one-time-repeating-time-zone-advanced.md) | When it runs: one-time, repeating, time zone, advanced rules | built | built | built | partly | n/a | partly |
 | [F063-05](063-routines-schedules-and-triggers/F063-05-event-triggers-and-webhooks.md) | Event triggers and webhooks | built | built | partly | built | n/a | no |
-| [F063-06](063-routines-schedules-and-triggers/F063-06-run-now-and-run-results.md) | Run now and run results | built | built | built | partly | built | partly |
+| [F063-06](063-routines-schedules-and-triggers/F063-06-run-now-and-run-results.md) | Run now and run results | built | built | built | built | built | partly |
 | [F063-07](063-routines-schedules-and-triggers/F063-07-pause-resume-edit-delete-share.md) | Pause, resume, edit, delete, share | partly | partly | partly | partly | partly | partly |
 | [F063-08](063-routines-schedules-and-triggers/F063-08-cost-and-safety-controls-caps-notifications-approv.md) | Cost and safety controls: caps, notifications, approvals | built | built | partly | partly | built | partly |
 | [F063-09](063-routines-schedules-and-triggers/F063-09-missed-runs-retries-and-held-runs.md) | Missed runs, retries and held runs | partly | partly | partly | partly | partly | partly |
@@ -1167,7 +1167,7 @@ The build reads this resolution from `data/existence-resolution.json` (`tools/01
 | [F064-07](064-browser-assistant-experience/F064-07-open-pages-and-manage-tabs.md) | Open pages and manage tabs | no | partly | no | partly | partly | partly |
 | [F064-08](064-browser-assistant-experience/F064-08-act-on-a-website.md) | Act on a website | no | partly | no | partly | partly | built |
 | [F064-09](064-browser-assistant-experience/F064-09-see-and-control-a-run.md) | See and control a run | no | partly | no | built | built | built |
-| [F064-10](064-browser-assistant-experience/F064-10-hand-off-sign-in-human-checks-and-takeover.md) | Hand off sign-in, human checks and takeover | no | no | no | no | no | partly |
+| [F064-10](064-browser-assistant-experience/F064-10-hand-off-sign-in-human-checks-and-takeover.md) | Hand off sign-in, human checks and takeover | no | no | no | no | no | built |
 | [F064-11](064-browser-assistant-experience/F064-11-approve-downloads-and-uploads.md) | Approve downloads and uploads | no | partly | no | no | n/a | built |
 | [F064-12](064-browser-assistant-experience/F064-12-website-permissions-and-browser-data.md) | Website permissions and browser data | no | partly | no | no | no | partly |
 

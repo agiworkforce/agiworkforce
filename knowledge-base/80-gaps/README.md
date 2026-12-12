@@ -7,7 +7,7 @@ revision: "f51d16e747"
 ---
 # Gap register
 
-10604 open gaps, each with an identifier, its source, the kind of evidence behind it, and the features and requirement items it affects. Machine-readable: [gaps.jsonl](gaps.jsonl). One page per product area is in [by-area/](by-area/).
+10605 open gaps, each with an identifier, its source, the kind of evidence behind it, and the features and requirement items it affects. Machine-readable: [gaps.jsonl](gaps.jsonl). One page per product area is in [by-area/](by-area/).
 
 | Kind of gap | Count | Evidence |
 |---|---:|---|
@@ -19,7 +19,7 @@ revision: "f51d16e747"
 | defect found by reading code | 296 | read in the code |
 | looks wrong in the code | 258 | read in the code |
 | problem seen in the running app | 237 | seen in a real run |
-| partly built | 200 | read in the code |
+| partly built | 201 | read in the code |
 
 ## Identifiers
 

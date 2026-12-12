@@ -15,7 +15,7 @@ revision: "f51d16e747"
 
 **Composer dictation.** A microphone control in the composer turns speech into text in the message field.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, CLI done, VS Code missing, Chrome done
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, CLI done, VS Code done, Chrome done
 - Seen in a real run: Web UI_ONLY
 - Feature: [F049-01 Dictate into the message box](../../20-features/049-dictation-transcription-and-recording/F049-01-dictate-into-the-message-box.md)
 - Competitor trace: CAP-voice-17, CAP-voice-20
@@ -24,7 +24,7 @@ revision: "f51d16e747"
 
 **Editable transcription before send.** The dictated transcript lands in the message field where the user can edit it before sending.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, CLI done, VS Code missing, Chrome done
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, CLI done, VS Code done, Chrome done
 - Feature: [F049-01 Dictate into the message box](../../20-features/049-dictation-transcription-and-recording/F049-01-dictate-into-the-message-box.md)
 - Competitor trace: CAP-voice-17
 

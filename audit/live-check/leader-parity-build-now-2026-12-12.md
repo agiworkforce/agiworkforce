@@ -1,6 +1,6 @@
 # Leader parity: build now
 
-Status: Open, 77 capabilities to build; 6 held off by decision
+Status: Open, 78 capabilities to build; 6 held off by decision
 Owner: Product and platform maintainers (each row names its surfaces)
 Last verified: 2026-12-12 (code read against origin/main 241fadb64b; the running product was not rechecked)
 Purpose: Capabilities that Claude, ChatGPT and Gemini all offer and AGI Workforce lacks or has only partly built.
@@ -14,7 +14,7 @@ work now, not backlog.
 
 A row closes when the capability is built with a reachable entry point on each surface that lacks it
 and checked (named level in the evidence record, `pnpm evidence:record`). Then delete the row. Delete
-this file when Open is empty. Source: the 2026-12-07 parity study (private archive), with the 118
+this file when Open is empty. Source: the 2026-12-07 parity study (private archive), with the 122
 all-three-leaders rows re-traced against code on 2026-12-12; those results override the study. A surface listed as lacking a capability may include one the tracer did not check; the evidence column says so where it matters.
 
 ## Open
@@ -203,6 +203,12 @@ Sizes: small is a focused change, medium spans a surface or a server module, lar
 | ------------------ | -------------------------------------------------- | ------------------------------------------------------------------------------------------------- | ----------------------------------------- | ----- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | scheduled-tasks-07 | Manage tasks: run now, pause, resume, edit, delete | Duplicate a task is not offered (the Copy icon in SchedulesPage is Copy link, S63.28).            | web, mobile, desktop, chrome, vscode      | small | `apps/web/features/schedules/components/SchedulesPage.tsx:645`, `apps/cli/src/schedules.rs:333`, `apps/cli/src/lib.rs:4585`                                     |
 | scheduled-tasks-22 | Plan limits and run caps                           | Mobile does not show how many scheduled tasks the plan allows (the server still refuses past it). | web, mobile, desktop, cli, chrome, vscode | small | `apps/web/app/api/schedules/route.ts:43`, `apps/web/features/schedules/components/SchedulesPage.tsx:159`, `packages/contracts/types/src/billing-catalog.ts:586` |
+
+### Responsive and devices (1)
+
+| ID                        | Capability   | What a user cannot do today                                                                              | Surfaces lacking it | Size  | Evidence                                                                                                                                                                                   |
+| ------------------------- | ------------ | -------------------------------------------------------------------------------------------------------- | ------------------- | ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| responsive-and-devices-05 | Desktop apps | No Windows or Linux desktop installer is published or configured (download page states no release date). | desktop             | large | `apps/desktop/electron-builder.yml:70`, `apps/web/app/download/DesktopDownloadAvailability.tsx:18`, `apps/web/app/download/use-desktop-release.ts:34`, `apps/desktop/electron/main.ts:350` |
 
 ### Conversations and history (1)
 

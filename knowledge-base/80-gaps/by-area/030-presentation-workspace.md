@@ -456,13 +456,13 @@ revision: "f51d16e747"
 
 ## GAP-F030-07-NOTBUILT
 
-**AI edits to slides: not built on CLI, VS Code, Chrome**
+**AI edits to slides: not built on Web, CLI, VS Code, Chrome**
 
 - Kind: not built on an app (read in the code; source: capability ledger)
-- Apps: CLI, VS Code, Chrome
+- Apps: Web, CLI, VS Code, Chrome
 - Features: [F030-07](../../20-features/030-presentation-workspace/F030-07-ai-edits-to-slides.md)
 - Requirement items: S30.20, S30.21, S30.22, S30.23
-- Detail: CLI: S30.20, S30.21, S30.22, S30.23; VS Code: S30.20, S30.21, S30.22, S30.23; Chrome: S30.20, S30.21, S30.22, S30.23
+- Detail: Web: S30.21, S30.22; CLI: S30.20, S30.21, S30.22, S30.23; VS Code: S30.20, S30.21, S30.22, S30.23; Chrome: S30.20, S30.21, S30.22, S30.23
 
 ## GAP-F030-08-01
 
@@ -609,7 +609,7 @@ revision: "f51d16e747"
 - Apps: Web, Desktop, Mobile, CLI, VS Code, Chrome
 - Features: [F030-10](../../20-features/030-presentation-workspace/F030-10-export.md)
 - Requirement items: S30.28, S30.29, S30.30
-- Detail: Web: S30.29, S30.30; Desktop: S30.29, S30.30; Mobile: S30.29, S30.30; CLI: S30.28, S30.29, S30.30; VS Code: S30.28, S30.29, S30.30; Chrome: S30.29, S30.30
+- Detail: Web: S30.30; Desktop: S30.29, S30.30; Mobile: S30.29, S30.30; CLI: S30.28, S30.29, S30.30; VS Code: S30.28, S30.29, S30.30; Chrome: S30.29, S30.30
 
 ## GAP-F030-11-01
 

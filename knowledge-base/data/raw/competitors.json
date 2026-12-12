@@ -63749,9 +63749,31 @@
               "acceptance_criteria": [],
               "verification": null,
               "agi": {
-                "status": "unknown",
-                "as_of": null,
-                "basis": "not traced: the study found this capability after the 2026-11-24 trace and no AGI code was read for it"
+                "status": "built",
+                "as_of": "2026-12-12",
+                "basis": "re-traced against main on 2026-12-12",
+                "surfaces": {
+                  "web": "built: Free plan in the billing catalog (label Free, $0), pricing page Free tier with feature list and compare rows (usage, models, media availability per plan), free media category inclusion via freeMediaPlanIncludes",
+                  "mobile": "built: Free plan usage and billing screens in settings (cloud-usage Free branch, cloud-billing upgrade)",
+                  "desktop": "shows hosted web app",
+                  "cli": "built: usage summary distinguishes Free (is_free) from paid plans",
+                  "chrome": "not found (no plan feature list; free trial client only)",
+                  "vscode": "not found"
+                },
+                "missing": "",
+                "evidence": [
+                  "packages/contracts/types/src/billing-catalog.ts:177",
+                  "packages/contracts/types/src/billing-catalog.ts:518",
+                  "apps/web/app/pricing/page.tsx:159",
+                  "apps/web/app/pricing/page.tsx:915",
+                  "packages/ui/i18n/locales/en/pricing.json:134",
+                  "apps/web/app/api/models/free-quota/route.ts",
+                  "apps/mobile/src/features/settings/cloud-usage/index.tsx:962",
+                  "apps/cli/src/usage_summary.rs:121"
+                ],
+                "entry_point": "/pricing Free tier and compare table; Settings > Usage on Free",
+                "size": "small",
+                "changed_since_study": false
               },
               "leaders_all_three": true
             },
@@ -66678,9 +66700,30 @@
               "acceptance_criteria": [],
               "verification": null,
               "agi": {
-                "status": "unknown",
-                "as_of": null,
-                "basis": "not traced: the study found this capability after the 2026-11-24 trace and no AGI code was read for it"
+                "status": "built",
+                "as_of": "2026-12-12",
+                "basis": "re-traced against main on 2026-12-12",
+                "surfaces": {
+                  "web": "built: Free has a short window of a day (plan windows catalog), daily media caps with remaining and resetsAt via /api/models/free-quota; at the limit an inline paywall card shows the reason, reset time, upgrade, BYOK and alternative-model options (resolveFreeLimitPaywallSlot). Settings > Usage on Free shows only an Upgrade button, no meter; no near-limit warning found",
+                  "mobile": "built: usageResetLine('free') states reset every day/week/month; shared limit-reached explainer; no live meter for Free",
+                  "desktop": "shows hosted web app",
+                  "cli": "built: usage summary maps free-trial and token-budget limit codes to usage_reset_at",
+                  "chrome": "partly built: free trial client surfaces the server resets_at",
+                  "vscode": "built: ChatStateManager carries the server resets_at into the error presentation"
+                },
+                "missing": "No near-limit warning and no remaining-share meter for Free accounts on web or mobile; Free usage screen offers only Upgrade.",
+                "evidence": [
+                  "apps/web/features/chat/lib/freeLimitRecovery.ts:90",
+                  "apps/web/app/api/models/free-quota/route.ts:35",
+                  "apps/web/lib/free-quota-authorization.ts:498",
+                  "apps/web/features/settings/sections/UsageSection.tsx:1333",
+                  "apps/mobile/src/features/settings/plans/usageResetLine.ts:14",
+                  "apps/cli/src/usage_summary.rs:297",
+                  "packages/ui/i18n/locales/en/pricing.json:210"
+                ],
+                "entry_point": "Limit paywall card in web chat; Settings > Usage",
+                "size": "small",
+                "changed_since_study": false
               },
               "leaders_all_three": true
             },
@@ -76366,9 +76409,29 @@
               "acceptance_criteria": [],
               "verification": null,
               "agi": {
-                "status": "unknown",
-                "as_of": null,
-                "basis": "not traced: the study found this capability after the 2026-11-24 trace and no AGI code was read for it"
+                "status": "built",
+                "as_of": "2026-12-12",
+                "basis": "re-traced against main on 2026-12-12",
+                "surfaces": {
+                  "web": "built: WebAppShell persistent collapsible sidebar (sidebarCollapsed in UI store), icon rail on tablet portrait, modal drawer on compact, Cmd/Ctrl+B toggle, sessions and projects listed with actions",
+                  "mobile": "built: drawer (DrawerContent) with pinned and recent conversations and projects",
+                  "desktop": "shows hosted web app",
+                  "cli": "not applicable (terminal; sessions resumable by command)",
+                  "chrome": "partly built: side panel keeps chat state and history share; no collapsible sidebar list found",
+                  "vscode": "built: sidebar webview with recent chats in the empty state plus native History view"
+                },
+                "missing": "",
+                "evidence": [
+                  "apps/web/shared/components/layout/WebAppShell.tsx:159",
+                  "apps/web/shared/components/layout/WebAppShell.tsx:452",
+                  "apps/web/shared/components/layout/WebAppShell.tsx:649",
+                  "apps/web/shared/components/layout/sidebar-session-rows.ts",
+                  "apps/mobile/src/features/drawer/components/DrawerContent.tsx:489",
+                  "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:2183"
+                ],
+                "entry_point": "Sidebar toggle in the web app shell header; Cmd/Ctrl+B; mobile drawer",
+                "size": "small",
+                "changed_since_study": false
               },
               "leaders_all_three": true
             },
@@ -78770,9 +78833,27 @@
               "acceptance_criteria": [],
               "verification": null,
               "agi": {
-                "status": "unknown",
-                "as_of": null,
-                "basis": "not traced: the study found this capability after the 2026-11-24 trace and no AGI code was read for it"
+                "status": "partly built",
+                "as_of": "2026-12-12",
+                "basis": "re-traced against main on 2026-12-12",
+                "surfaces": {
+                  "web": "built: /download page serves a signed and notarized macOS build (arm64 and x64) with SHA-256; Windows and Linux listed as not published",
+                  "mobile": "not applicable",
+                  "desktop": "partly built: Electron app loads the hosted web app; electron-builder config has only a mac target, no win or linux target",
+                  "cli": "not applicable",
+                  "chrome": "not applicable",
+                  "vscode": "not applicable"
+                },
+                "missing": "No Windows or Linux desktop installer is published or configured (download page states no release date).",
+                "evidence": [
+                  "apps/desktop/electron-builder.yml:70",
+                  "apps/web/app/download/DesktopDownloadAvailability.tsx:18",
+                  "apps/web/app/download/use-desktop-release.ts:34",
+                  "apps/desktop/electron/main.ts:350"
+                ],
+                "entry_point": "/download page",
+                "size": "large",
+                "changed_since_study": false
               },
               "leaders_all_three": true
             },

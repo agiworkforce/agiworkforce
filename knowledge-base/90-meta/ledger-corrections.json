@@ -113,17 +113,6 @@
    ]
   },
   {
-   "feature": "F012-08",
-   "name": "Temporary chat",
-   "app": "chrome",
-   "ledger_says": "missing",
-   "page_says": "built",
-   "quote": "Brief says Chrome is missing temporary chat, but the code has it; the brief is out of date",
-   "items": [
-    "S12.17"
-   ]
-  },
-  {
    "feature": "F012-11",
    "name": "Unsent draft restore",
    "app": "chrome",
@@ -681,19 +670,6 @@
   {
    "feature": "F026-09",
    "name": "Edit requests: selection, comments, collected requests (not built per brief)",
-   "app": "web",
-   "ledger_says": "missing",
-   "page_says": "partial",
-   "quote": "There is no queue of pending selection edits: each selection request is sent immediately.",
-   "items": [
-    "S26.17",
-    "S26.18",
-    "S26.19"
-   ]
-  },
-  {
-   "feature": "F026-09",
-   "name": "Edit requests: selection, comments, collected requests (not built per brief)",
    "app": "desktop",
    "ledger_says": "missing",
    "page_says": "partial",
@@ -752,19 +728,6 @@
    "quote": "Headings 5 and 6 are not listed. Affects: Web and mobile.",
    "items": [
     "S27.12"
-   ]
-  },
-  {
-   "feature": "F027-03",
-   "name": "Rich text editing, find and word count",
-   "app": "web",
-   "ledger_says": "missing",
-   "page_says": "partial",
-   "quote": "Find and replace: no code found in apps/web/features/chat/components/artifacts.",
-   "items": [
-    "S27.02",
-    "S27.13",
-    "S27.14"
    ]
   },
   {
@@ -1211,20 +1174,6 @@
     "S30.15",
     "S30.16",
     "S30.17"
-   ]
-  },
-  {
-   "feature": "F030-07",
-   "name": "AI edits to slides",
-   "app": "web",
-   "ledger_says": "missing",
-   "page_says": "partial",
-   "quote": "No whole-deck restructuring control",
-   "items": [
-    "S30.20",
-    "S30.21",
-    "S30.22",
-    "S30.23"
    ]
   },
   {
@@ -2106,17 +2055,6 @@
    ]
   },
   {
-   "feature": "F041-01",
-   "name": "Start a temporary chat",
-   "app": "chrome",
-   "ledger_says": "missing",
-   "page_says": "built",
-   "quote": "the code has a temporary chat in the Chrome side panel",
-   "items": [
-    "S41.01"
-   ]
-  },
-  {
    "feature": "F041-03",
    "name": "Memory and custom-instruction choices in temporary chat",
    "app": "chrome",
@@ -2401,21 +2339,6 @@
    "items": [
     "S47.15",
     "S47.16"
-   ]
-  },
-  {
-   "feature": "F049-01",
-   "name": "Dictate into the message box",
-   "app": "vscode",
-   "ledger_says": "missing",
-   "page_says": "partial",
-   "quote": "VS Code: not available in untrusted, remote, or local-model sessions",
-   "items": [
-    "S49.01",
-    "S49.02",
-    "S49.04",
-    "S49.05",
-    "S49.30"
    ]
   },
   {
@@ -3042,20 +2965,6 @@
    "ledger_says": "missing",
    "page_says": "partial",
    "quote": "Save-as-skill prompt and the draft_plugin tool path exist",
-   "items": [
-    "S53.27",
-    "S53.28",
-    "S53.29",
-    "S53.30"
-   ]
-  },
-  {
-   "feature": "F053-11",
-   "name": "Recorded skills (demonstration and voice teaching)",
-   "app": "desktop",
-   "ledger_says": "missing",
-   "page_says": "partial",
-   "quote": "the composer plus menu row 'Record a skill'",
    "items": [
     "S53.27",
     "S53.28",
@@ -3795,18 +3704,6 @@
     "S66.12",
     "S66.13",
     "S66.14"
-   ]
-  },
-  {
-   "feature": "F066-06",
-   "name": "Checkpoints and rewind",
-   "app": "web",
-   "ledger_says": "missing",
-   "page_says": "partial",
-   "quote": "Desktop and web in Electron: Review pane button 'Rewind to before this turn' per turn",
-   "items": [
-    "S66.22",
-    "S66.23"
    ]
   },
   {
@@ -5117,6 +5014,34 @@
    ]
   },
   {
+   "feature": "F064-10",
+   "name": "Hand off sign-in, human checks and takeover",
+   "app": "web",
+   "ledger_says": "partial",
+   "page_says": "missing",
+   "quote": "",
+   "items": [
+    "S64.21",
+    "S64.22",
+    "S64.23",
+    "S64.24"
+   ]
+  },
+  {
+   "feature": "F064-10",
+   "name": "Hand off sign-in, human checks and takeover",
+   "app": "desktop",
+   "ledger_says": "partial",
+   "page_says": "missing",
+   "quote": "",
+   "items": [
+    "S64.21",
+    "S64.22",
+    "S64.23",
+    "S64.24"
+   ]
+  },
+  {
    "feature": "F065-99",
    "name": "Other items in Computer-use experience",
    "app": "cli",
@@ -5227,6 +5152,19 @@
    "quote": "Mobile: no goal or bound control found",
    "items": [
     "S67.36"
+   ]
+  },
+  {
+   "feature": "F067-10",
+   "name": "Repository memory, instruction files and skills",
+   "app": "web",
+   "ledger_says": "partial",
+   "page_says": "missing",
+   "quote": "",
+   "items": [
+    "S67.37",
+    "S67.38",
+    "S67.39"
    ]
   },
   {
@@ -5472,13 +5410,6 @@
    "app": "desktop",
    "ledger_says": "built",
    "page_says": "partial"
-  },
-  {
-   "feature": "F003-08",
-   "name": "Terms acceptance and age check",
-   "app": "web",
-   "ledger_says": "partial",
-   "page_says": "built"
   },
   {
    "feature": "F003-08",
@@ -7896,6 +7827,13 @@
    "page_says": "partial"
   },
   {
+   "feature": "F039-08",
+   "name": "Project-scoped and agent-scoped memory",
+   "app": "web",
+   "ledger_says": "built",
+   "page_says": "partial"
+  },
+  {
    "feature": "F039-09",
    "name": "Work and organization knowledge kept apart",
    "app": "chrome",
@@ -9242,13 +9180,6 @@
   {
    "feature": "F063-06",
    "name": "Run now and run results",
-   "app": "cli",
-   "ledger_says": "partial",
-   "page_says": "built"
-  },
-  {
-   "feature": "F063-06",
-   "name": "Run now and run results",
    "app": "chrome",
    "ledger_says": "partial",
    "page_says": "built"
@@ -9277,6 +9208,13 @@
   {
    "feature": "F064-08",
    "name": "Act on a website",
+   "app": "chrome",
+   "ledger_says": "built",
+   "page_says": "partial"
+  },
+  {
+   "feature": "F064-10",
+   "name": "Hand off sign-in, human checks and takeover",
    "app": "chrome",
    "ledger_says": "built",
    "page_says": "partial"

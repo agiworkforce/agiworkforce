@@ -50,7 +50,7 @@ Each capability below is traced: competitor evidence from Claude, ChatGPT and Ge
 | [CAP-usage-limits-30](#cap-usage-limits-30) | Let connected apps spend plan usage | unknown | yes | unknown | partly built | not verified |  |
 | [CAP-usage-limits-31](#cap-usage-limits-31) | Usage report download and billing discrepancy report | unknown | partly | unknown | built | code inspected only |  |
 | [CAP-usage-limits-32](#cap-usage-limits-32) | Local and BYOK use outside managed windows | no | partly | unknown | partly built | not verified |  |
-| [CAP-usage-limits-33](#cap-usage-limits-33) | Free plan limit window and what is shown at the limit | yes | yes | yes | unknown | not traced | All three leaders have this: AGI not traced |
+| [CAP-usage-limits-33](#cap-usage-limits-33) | Free plan limit window and what is shown at the limit | yes | yes | yes | built | not traced |  |
 | [CAP-usage-limits-34](#cap-usage-limits-34) | Access to heavy features lost under high demand | unknown | yes | yes | unknown | not traced |  |
 
 ## CAP-usage-limits-01 Rolling session window (five hours)
@@ -1240,9 +1240,20 @@ How Free accounts are metered and what the app displays when the allowance is us
 - **Gemini apps: yes**
   - [https://support.google.com/gemini/answer/16275805](https://support.google.com/gemini/answer/16275805) (checked 2026-12-07): A five-hour refresh inside a weekly limit, a near-limit warning, a notice with the refresh time and no published prompt count. Plans: Free.
 
-**All three leaders have this.** AGI code has not been traced for it yet, so whether it is a build-now item is unknown.
+**AGI status as of 2026-12-12: built.** Basis: re-traced against main on 2026-12-12.
 
-**AGI status as of no trace date: unknown.** Basis: not traced: the study found this capability after the 2026-11-24 trace and no AGI code was read for it.
+Missing: No near-limit warning and no remaining-share meter for Free accounts on web or mobile; Free usage screen offers only Upgrade.
+
+Entry point: Limit paywall card in web chat; Settings > Usage Size of the work: small.
+
+- web: built: Free has a short window of a day (plan windows catalog), daily media caps with remaining and resetsAt via /api/models/free-quota; at the limit an inline paywall card shows the reason, reset time, upgrade, BYOK and alternative-model options (resolveFreeLimitPaywallSlot). Settings > Usage on Free shows only an Upgrade button, no meter; no near-limit warning found
+- mobile: built: usageResetLine('free') states reset every day/week/month; shared limit-reached explainer; no live meter for Free
+- desktop: shows hosted web app
+- cli: built: usage summary maps free-trial and token-budget limit codes to usage_reset_at
+- chrome: partly built: free trial client surfaces the server resets_at
+- vscode: built: ChatStateManager carries the server resets_at into the error presentation
+
+- Code (re-traced 2026-12-12): `apps/web/features/chat/lib/freeLimitRecovery.ts:90`; `apps/web/app/api/models/free-quota/route.ts:35`; `apps/web/lib/free-quota-authorization.ts:498`; `apps/web/features/settings/sections/UsageSection.tsx:1333`; `apps/mobile/src/features/settings/plans/usageResetLine.ts:14`; `apps/cli/src/usage_summary.rs:297`; `packages/ui/i18n/locales/en/pricing.json:210`
 
 **AGI requirement.** Not yet written: the first catalogue did not list this capability. Write the requirement, acceptance criteria and verification when it is planned.
 

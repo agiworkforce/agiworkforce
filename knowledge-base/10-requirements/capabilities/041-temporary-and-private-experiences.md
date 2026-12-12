@@ -15,7 +15,7 @@ revision: "f51d16e747"
 
 **Temporary-chat entry.** The user can start a temporary chat (or make new chats temporary by default) from the chat surface.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, CLI missing, VS Code missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, CLI missing, VS Code missing, Chrome done
 - Seen in a real run: Web PARTIAL
 - Feature: [F041-01 Start a temporary chat](../../20-features/041-temporary-and-private-experiences/F041-01-start-a-temporary-chat.md)
 - Competitor trace: CAP-conversations-and-history-13, CAP-privacy-and-data-controls-07

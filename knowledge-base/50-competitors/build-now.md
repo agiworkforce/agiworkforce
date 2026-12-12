@@ -9,17 +9,16 @@ revision: "f51d16e747"
 ---
 # Build now: capabilities all three leaders have
 
-The owner's rule of 2026-12-12: a capability is not required just because some leaders have it, but a capability that Claude, ChatGPT and Gemini all have and AGI lacks or has only in part is an immediate plan-and-build item. 172 of 1001 capabilities are offered by all three. Of those, 77 are **All three leaders have this: build now**: AGI is partly built or not built, as re-traced against main on 2026-12-12.
+The owner's rule of 2026-12-12: a capability is not required just because some leaders have it, but a capability that Claude, ChatGPT and Gemini all have and AGI lacks or has only in part is an immediate plan-and-build item. 172 of 1001 capabilities are offered by all three. Of those, 78 are **All three leaders have this: build now**: AGI is partly built or not built, as re-traced against main on 2026-12-12.
 
 | AGI status of the capabilities all three leaders have | Count |
 |---|---:|
-| built | 85 |
+| built | 88 |
 | not built | 2 |
 | off by decision | 6 |
-| partly built | 75 |
-| unknown | 4 |
+| partly built | 76 |
 
-Size of the build-now work (from the re-trace): large 15, medium 34, small 28.
+Size of the build-now work (from the re-trace): large 16, medium 34, small 28.
 
 Each row links to the capability, where the three sets of evidence, what is missing and where the code stands are given. "Built" capabilities are not listed here. Capabilities that AGI has off by decision need the owner to confirm or change the decision. Capabilities added by the study that all three leaders have, and whose AGI code has not been traced, are listed last.
 
@@ -157,6 +156,12 @@ Each row links to the capability, where the three sets of evidence, what is miss
 | [CAP-projects-03](projects.md#cap-projects-03) | Project files (knowledge) with limits | partly built | small | CLI and Chrome cannot manage project files; mobile shows no per-plan count; the upload fix is not seen working. |
 | [CAP-projects-16](projects.md#cap-projects-16) | Tools and modes inside projects | partly built | small | Only three default tools exist; web search, connectors and other modes are not project defaults. Mobile and desktop reach it through the same contract (not checked). |
 
+## [Responsive and devices](responsive-and-devices.md)
+
+| ID | Capability | AGI | Size | Missing |
+|---|---|---|---|---|
+| [CAP-responsive-and-devices-05](responsive-and-devices.md#cap-responsive-and-devices-05) | Desktop apps | partly built | large | No Windows or Linux desktop installer is published or configured (download page states no release date). |
+
 ## [Rich content rendering](rich-content-rendering.md)
 
 | ID | Capability | AGI | Size | Missing |
@@ -241,11 +246,8 @@ AGI has these off by an owner or product decision. The decision stands until the
 - [CAP-synchronization-and-continuity-13](synchronization-and-continuity.md#cap-synchronization-and-continuity-13): Remote Control: drive a session on your own computer from a phone or browser
 - [CAP-subscriptions-and-plans-05](subscriptions-and-plans.md#cap-subscriptions-and-plans-05): Buying or upgrading a paid plan
 
-## Not traced yet, all three leaders have them (4)
+## Not traced yet, all three leaders have them (0)
 
 Added by the study after the 2026-11-24 trace. No AGI code has been read for them, so whether they are build-now items is unknown.
 
-- [CAP-subscriptions-and-plans-32](subscriptions-and-plans.md#cap-subscriptions-and-plans-32): What the Free plan includes
-- [CAP-usage-limits-33](usage-limits.md#cap-usage-limits-33): Free plan limit window and what is shown at the limit
-- [CAP-layout-and-navigation-01](layout-and-navigation.md#cap-layout-and-navigation-01): Collapsible sidebar with chat history
-- [CAP-responsive-and-devices-05](responsive-and-devices.md#cap-responsive-and-devices-05): Desktop apps
+- none

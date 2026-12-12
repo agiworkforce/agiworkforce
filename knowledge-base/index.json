@@ -1,6 +1,6 @@
 {
  "built_on": "2026-12-12",
- "built_at_commit": "f447610b8f",
+ "built_at_commit": "8e789d5991",
  "content_read_on": "2026-11-24",
  "content_read_at_commit": "f51d16e747",
  "documents": [
@@ -1359,7 +1359,7 @@
    "type": "feature",
    "title": "Terms acceptance and age check",
    "path": "20-features/003-authentication-and-onboarding-screens/F003-08-terms-acceptance-and-age-check.md",
-   "words": 3785,
+   "words": 3779,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -2529,7 +2529,7 @@
    "type": "feature",
    "title": "Temporary chat",
    "path": "20-features/012-new-chat-experience/F012-08-temporary-chat.md",
-   "words": 3185,
+   "words": 3165,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -5679,7 +5679,7 @@
    "type": "feature",
    "title": "Project-scoped and agent-scoped memory",
    "path": "20-features/039-memory-product/F039-08-project-scoped-and-agent-scoped-memory.md",
-   "words": 3578,
+   "words": 3582,
    "has_metadata": true,
    "last_reviewed": "2026-11-30",
    "revision": "f51d16e747"
@@ -5859,7 +5859,7 @@
    "type": "feature",
    "title": "Start a temporary chat",
    "path": "20-features/041-temporary-and-private-experiences/F041-01-start-a-temporary-chat.md",
-   "words": 4257,
+   "words": 4237,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -6829,7 +6829,7 @@
    "type": "feature",
    "title": "Dictate into the message box",
    "path": "20-features/049-dictation-transcription-and-recording/F049-01-dictate-into-the-message-box.md",
-   "words": 4924,
+   "words": 4905,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -8569,7 +8569,7 @@
    "type": "feature",
    "title": "Run now and run results",
    "path": "20-features/063-routines-schedules-and-triggers/F063-06-run-now-and-run-results.md",
-   "words": 3396,
+   "words": 3390,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -8709,7 +8709,7 @@
    "type": "feature",
    "title": "Hand off sign-in, human checks and takeover",
    "path": "20-features/064-browser-assistant-experience/F064-10-hand-off-sign-in-human-checks-and-takeover.md",
-   "words": 2965,
+   "words": 3020,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -9009,7 +9009,7 @@
    "type": "feature",
    "title": "Repository memory, instruction files and skills",
    "path": "20-features/067-coding-capabilities-and-developer-workflows/F067-10-repository-memory-instruction-files-and-skills.md",
-   "words": 3473,
+   "words": 3489,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -13799,7 +13799,7 @@
    "type": "catalog",
    "title": "Feature catalog",
    "path": "20-features/README.md",
-   "words": 28102,
+   "words": 28124,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -14159,7 +14159,7 @@
    "type": "competitor-trace",
    "title": "Build now: capabilities all three leaders have",
    "path": "50-competitors/build-now.md",
-   "words": 3487,
+   "words": 3497,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -14259,7 +14259,7 @@
    "type": "competitor-trace",
    "title": "Layout and navigation",
    "path": "50-competitors/layout-and-navigation.md",
-   "words": 2749,
+   "words": 2827,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -14359,7 +14359,7 @@
    "type": "competitor-trace",
    "title": "Responsive and devices",
    "path": "50-competitors/responsive-and-devices.md",
-   "words": 2245,
+   "words": 2327,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -14429,7 +14429,7 @@
    "type": "competitor-trace",
    "title": "Subscriptions and plans",
    "path": "50-competitors/subscriptions-and-plans.md",
-   "words": 15300,
+   "words": 15366,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -14469,7 +14469,7 @@
    "type": "competitor-trace",
    "title": "Usage limits",
    "path": "50-competitors/usage-limits.md",
-   "words": 12607,
+   "words": 12723,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -14589,9 +14589,9 @@
    "type": "qa",
    "title": "QA: testing the apps like a person",
    "path": "70-qa/README.md",
-   "words": 1110,
+   "words": 1143,
    "has_metadata": true,
-   "last_reviewed": "2026-12-05",
+   "last_reviewed": "2026-12-12",
    "revision": ""
   },
   {
@@ -14919,9 +14919,9 @@
    "type": "plan",
    "title": "AGI Workforce product improvement plan",
    "path": "70-qa/product-improvement-plan.md",
-   "words": 11488,
+   "words": 11895,
    "has_metadata": true,
-   "last_reviewed": "2026-11-25",
+   "last_reviewed": "2026-12-12",
    "revision": "qa/web 76a905eb96"
   },
   {
@@ -15029,9 +15029,9 @@
    "type": "qa-method",
    "title": "Reference screenshots needed from ChatGPT and Claude",
    "path": "70-qa/screenshots-needed.md",
-   "words": 1419,
+   "words": 1521,
    "has_metadata": true,
-   "last_reviewed": "2026-11-25",
+   "last_reviewed": "2026-12-12",
    "revision": "deb9293924"
   },
   {
@@ -15119,7 +15119,7 @@
    "type": "qa-method",
    "title": "Controlling the apps on macOS",
    "path": "70-qa/start-here/controlling-apps-on-macos.md",
-   "words": 642,
+   "words": 687,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -15129,9 +15129,9 @@
    "type": "qa-method",
    "title": "Free launch readiness",
    "path": "70-qa/start-here/free-launch-readiness.md",
-   "words": 2390,
+   "words": 2898,
    "has_metadata": true,
-   "last_reviewed": "2026-12-05",
+   "last_reviewed": "2026-12-12",
    "revision": "2a321c7b5f"
   },
   {
@@ -15139,7 +15139,7 @@
    "type": "qa-method",
    "title": "How to test like a human",
    "path": "70-qa/start-here/how-to-test-like-a-human.md",
-   "words": 839,
+   "words": 886,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -15149,7 +15149,7 @@
    "type": "qa-method",
    "title": "The owner's rules",
    "path": "70-qa/start-here/rules.md",
-   "words": 619,
+   "words": 653,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -15159,9 +15159,9 @@
    "type": "qa-method",
    "title": "Where things stand",
    "path": "70-qa/start-here/where-things-stand.md",
-   "words": 1186,
+   "words": 1532,
    "has_metadata": true,
-   "last_reviewed": "2026-12-05",
+   "last_reviewed": "2026-12-12",
    "revision": "16bb58ce3b"
   },
   {
@@ -19719,7 +19719,7 @@
    "type": "gap-list",
    "title": "Gaps: Authentication and onboarding screens",
    "path": "80-gaps/by-area/003-authentication-and-onboarding-screens.md",
-   "words": 5770,
+   "words": 5766,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -19919,7 +19919,7 @@
    "type": "gap-list",
    "title": "Gaps: Project workspace",
    "path": "80-gaps/by-area/023-project-workspace.md",
-   "words": 6110,
+   "words": 6133,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -19949,7 +19949,7 @@
    "type": "gap-list",
    "title": "Gaps: Artifact container and panel",
    "path": "80-gaps/by-area/026-artifact-container-and-panel.md",
-   "words": 6412,
+   "words": 6417,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -19959,7 +19959,7 @@
    "type": "gap-list",
    "title": "Gaps: Document and writing editor",
    "path": "80-gaps/by-area/027-document-and-writing-editor.md",
-   "words": 5115,
+   "words": 5120,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -19989,7 +19989,7 @@
    "type": "gap-list",
    "title": "Gaps: Presentation workspace",
    "path": "80-gaps/by-area/030-presentation-workspace.md",
-   "words": 3918,
+   "words": 3922,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -20079,7 +20079,7 @@
    "type": "gap-list",
    "title": "Gaps: Memory product",
    "path": "80-gaps/by-area/039-memory-product.md",
-   "words": 5927,
+   "words": 5923,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -20179,7 +20179,7 @@
    "type": "gap-list",
    "title": "Gaps: Dictation, transcription, and recording",
    "path": "80-gaps/by-area/049-dictation-transcription-and-recording.md",
-   "words": 5300,
+   "words": 5344,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -20219,7 +20219,7 @@
    "type": "gap-list",
    "title": "Gaps: Skill creation and management",
    "path": "80-gaps/by-area/053-skill-creation-and-management.md",
-   "words": 5497,
+   "words": 5502,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -20229,7 +20229,7 @@
    "type": "gap-list",
    "title": "Gaps: Plugin marketplace and customization",
    "path": "80-gaps/by-area/054-plugin-marketplace-and-customization.md",
-   "words": 5815,
+   "words": 5814,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -20319,7 +20319,7 @@
    "type": "gap-list",
    "title": "Gaps: Routines, schedules, and triggers",
    "path": "80-gaps/by-area/063-routines-schedules-and-triggers.md",
-   "words": 8816,
+   "words": 8810,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -20329,7 +20329,7 @@
    "type": "gap-list",
    "title": "Gaps: Browser-assistant experience",
    "path": "80-gaps/by-area/064-browser-assistant-experience.md",
-   "words": 7268,
+   "words": 7263,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -20339,7 +20339,7 @@
    "type": "gap-list",
    "title": "Gaps: Computer-use experience",
    "path": "80-gaps/by-area/065-computer-use-experience.md",
-   "words": 3259,
+   "words": 3255,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -20349,7 +20349,7 @@
    "type": "gap-list",
    "title": "Gaps: Coding-workspace frontend",
    "path": "80-gaps/by-area/066-coding-workspace-frontend.md",
-   "words": 5949,
+   "words": 5996,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -20799,7 +20799,7 @@
    "type": "meta",
    "title": "Where the capability ledger and the feature pages disagree",
    "path": "90-meta/ledger-corrections.md",
-   "words": 32421,
+   "words": 32268,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"

@@ -3,7 +3,7 @@ id: "COMP-layout-and-navigation"
 type: "competitor-trace"
 title: "Layout and navigation"
 gemini_evidence_checked: "2026-12-07"
-basis: "official competitor pages (Claude and ChatGPT saved 2026-11-22, Gemini and the added capabilities read 2026-12-07); AGI status from code inspection"
+basis: "official competitor pages (Claude and ChatGPT saved 2026-11-22, Gemini and the added capabilities read 2026-12-07); AGI status from code inspection, re-traced 2026-12-12 where all three leaders have the capability"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
 ---
@@ -17,7 +17,7 @@ Each capability below is traced: competitor evidence from Claude, ChatGPT and Ge
 
 | ID | Capability | Claude | ChatGPT | Gemini | AGI today | Verified | Priority |
 |---|---|---|---|---|---|---|---|
-| [CAP-layout-and-navigation-01](#cap-layout-and-navigation-01) | Collapsible sidebar with chat history | yes | yes | yes | unknown | not traced | All three leaders have this: AGI not traced |
+| [CAP-layout-and-navigation-01](#cap-layout-and-navigation-01) | Collapsible sidebar with chat history | yes | yes | yes | built | not traced |  |
 | [CAP-layout-and-navigation-02](#cap-layout-and-navigation-02) | New chat control | yes | unknown | unknown | unknown | not traced |  |
 | [CAP-layout-and-navigation-03](#cap-layout-and-navigation-03) | Pin or star chats and projects in the sidebar | partly | unknown | yes | unknown | not traced |  |
 | [CAP-layout-and-navigation-04](#cap-layout-and-navigation-04) | Search overlay over chats, projects and files | yes | yes | partly | unknown | not traced |  |
@@ -44,9 +44,18 @@ A left panel lists recent chats and other destinations and can be opened or clos
 - **gemini.google.com web and mobile: yes**
   - [https://support.google.com/gemini/answer/13666746](https://support.google.com/gemini/answer/13666746) (checked 2026-12-07): A side panel shows pinned and recent chats and opens from the Menu icon at the top when hidden. Plans: Google Account.
 
-**All three leaders have this.** AGI code has not been traced for it yet, so whether it is a build-now item is unknown.
+**AGI status as of 2026-12-12: built.** Basis: re-traced against main on 2026-12-12.
 
-**AGI status as of no trace date: unknown.** Basis: not traced: the study found this capability after the 2026-11-24 trace and no AGI code was read for it.
+Entry point: Sidebar toggle in the web app shell header; Cmd/Ctrl+B; mobile drawer Size of the work: small.
+
+- web: built: WebAppShell persistent collapsible sidebar (sidebarCollapsed in UI store), icon rail on tablet portrait, modal drawer on compact, Cmd/Ctrl+B toggle, sessions and projects listed with actions
+- mobile: built: drawer (DrawerContent) with pinned and recent conversations and projects
+- desktop: shows hosted web app
+- cli: not applicable (terminal; sessions resumable by command)
+- chrome: partly built: side panel keeps chat state and history share; no collapsible sidebar list found
+- vscode: built: sidebar webview with recent chats in the empty state plus native History view
+
+- Code (re-traced 2026-12-12): `apps/web/shared/components/layout/WebAppShell.tsx:159`; `apps/web/shared/components/layout/WebAppShell.tsx:452`; `apps/web/shared/components/layout/WebAppShell.tsx:649`; `apps/web/shared/components/layout/sidebar-session-rows.ts`; `apps/mobile/src/features/drawer/components/DrawerContent.tsx:489`; `apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:2183`
 
 **AGI requirement.** Not yet written: the first catalogue did not list this capability. Write the requirement, acceptance criteria and verification when it is planned.
 

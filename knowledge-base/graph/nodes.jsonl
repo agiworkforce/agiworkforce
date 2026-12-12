@@ -4083,6 +4083,8 @@
 {"id": "api:POST /api/support/recovery", "type": "endpoint", "title": "", "path": ""}
 {"id": "file:apps/web/lib/server/terms.ts", "type": "file", "title": "apps/web/lib/server/terms.ts", "path": "apps/web/lib/server/terms.ts"}
 {"id": "file:apps/mobile/src/features/auth/store/termsAcceptanceStore.ts", "type": "file", "title": "apps/mobile/src/features/auth/store/termsAcceptanceStore.ts", "path": "apps/mobile/src/features/auth/store/termsAcceptanceStore.ts"}
+{"id": "file:apps/web/app/chat/layout.tsx", "type": "file", "title": "apps/web/app/chat/layout.tsx", "path": "apps/web/app/chat/layout.tsx"}
+{"id": "file:apps/web/lib/server/require-adult-eligibility.ts", "type": "file", "title": "apps/web/lib/server/require-adult-eligibility.ts", "path": "apps/web/lib/server/require-adult-eligibility.ts"}
 {"id": "file:apps/mobile/app/(public)/age-gate.tsx", "type": "file", "title": "apps/mobile/app/(public)/age-gate.tsx", "path": "apps/mobile/app/(public)/age-gate.tsx"}
 {"id": "file:apps/mobile/src/features/auth/services/ageGate.ts", "type": "file", "title": "apps/mobile/src/features/auth/services/ageGate.ts", "path": "apps/mobile/src/features/auth/services/ageGate.ts"}
 {"id": "file:apps/mobile/src/features/auth/services/rootRouting.ts", "type": "file", "title": "apps/mobile/src/features/auth/services/rootRouting.ts", "path": "apps/mobile/src/features/auth/services/rootRouting.ts"}
@@ -4091,7 +4093,6 @@
 {"id": "file:apps/web/features/auth/AgeConfirmationStep.tsx", "type": "file", "title": "apps/web/features/auth/AgeConfirmationStep.tsx", "path": "apps/web/features/auth/AgeConfirmationStep.tsx"}
 {"id": "file:apps/web/app/api/eligibility/route.ts", "type": "file", "title": "apps/web/app/api/eligibility/route.ts", "path": "apps/web/app/api/eligibility/route.ts"}
 {"id": "file:apps/web/lib/server/adult-eligibility.ts", "type": "file", "title": "apps/web/lib/server/adult-eligibility.ts", "path": "apps/web/lib/server/adult-eligibility.ts"}
-{"id": "file:apps/web/lib/server/require-adult-eligibility.ts", "type": "file", "title": "apps/web/lib/server/require-adult-eligibility.ts", "path": "apps/web/lib/server/require-adult-eligibility.ts"}
 {"id": "file:packages/contracts/types/src/account-eligibility.ts", "type": "file", "title": "packages/contracts/types/src/account-eligibility.ts", "path": "packages/contracts/types/src/account-eligibility.ts"}
 {"id": "file:apps/web/app/api/llm/v1/chat/completions/lib/auth-gate.ts", "type": "file", "title": "apps/web/app/api/llm/v1/chat/completions/lib/auth-gate.ts", "path": "apps/web/app/api/llm/v1/chat/completions/lib/auth-gate.ts"}
 {"id": "file:apps/web/app/api/auth/device/approve/route.ts", "type": "file", "title": "apps/web/app/api/auth/device/approve/route.ts", "path": "apps/web/app/api/auth/device/approve/route.ts"}
@@ -4210,7 +4211,6 @@
 {"id": "store:agi_paired_desktop", "type": "store", "title": "", "path": ""}
 {"id": "file:apps/mobile/src/features/settings/data-controls/localCloudSyncService.ts", "type": "file", "title": "apps/mobile/src/features/settings/data-controls/localCloudSyncService.ts", "path": "apps/mobile/src/features/settings/data-controls/localCloudSyncService.ts"}
 {"id": "file:apps/extension-vscode/src/features/sidebar-webview/ChatStateManager.ts", "type": "file", "title": "apps/extension-vscode/src/features/sidebar-webview/ChatStateManager.ts", "path": "apps/extension-vscode/src/features/sidebar-webview/ChatStateManager.ts"}
-{"id": "file:apps/web/app/chat/layout.tsx", "type": "file", "title": "apps/web/app/chat/layout.tsx", "path": "apps/web/app/chat/layout.tsx"}
 {"id": "file:apps/web/features/chat/guest/GuestChat.tsx", "type": "file", "title": "apps/web/features/chat/guest/GuestChat.tsx", "path": "apps/web/features/chat/guest/GuestChat.tsx"}
 {"id": "file:apps/web/features/chat/guest/GuestAgeStep.tsx", "type": "file", "title": "apps/web/features/chat/guest/GuestAgeStep.tsx", "path": "apps/web/features/chat/guest/GuestAgeStep.tsx"}
 {"id": "file:apps/web/features/chat/guest/guest-age-check.ts", "type": "file", "title": "apps/web/features/chat/guest/guest-age-check.ts", "path": "apps/web/features/chat/guest/guest-age-check.ts"}
@@ -8624,6 +8624,8 @@
 {"id": "api:POST /api/memory/summary", "type": "endpoint", "title": "", "path": ""}
 {"id": "api:GET /api/reflect", "type": "endpoint", "title": "", "path": ""}
 {"id": "F039-08", "type": "feature", "title": "Project-scoped and agent-scoped memory", "path": "20-features/039-memory-product/F039-08-project-scoped-and-agent-scoped-memory.md"}
+{"id": "file:apps/web/app/api/custom-agents/[id]/memory/route.ts", "type": "file", "title": "apps/web/app/api/custom-agents/[id]/memory/route.ts", "path": "apps/web/app/api/custom-agents/[id]/memory/route.ts"}
+{"id": "file:apps/web/features/agents/components/AgentThreadPanel.tsx", "type": "file", "title": "apps/web/features/agents/components/AgentThreadPanel.tsx", "path": "apps/web/features/agents/components/AgentThreadPanel.tsx"}
 {"id": "file:apps/mobile/src/features/projects/components/ProjectSettingsScreen.tsx", "type": "file", "title": "apps/mobile/src/features/projects/components/ProjectSettingsScreen.tsx", "path": "apps/mobile/src/features/projects/components/ProjectSettingsScreen.tsx"}
 {"id": "file:apps/cli/src/cloud/memory.rs", "type": "file", "title": "apps/cli/src/cloud/memory.rs", "path": "apps/cli/src/cloud/memory.rs"}
 {"id": "file:apps/desktop/src/features/chat/ProjectMemorySection.tsx", "type": "file", "title": "apps/desktop/src/features/chat/ProjectMemorySection.tsx", "path": "apps/desktop/src/features/chat/ProjectMemorySection.tsx"}
@@ -9370,6 +9372,7 @@
 {"id": "test:apps/web/__tests__/api/voice-transcribe.test.ts", "type": "test", "title": "apps/web/__tests__/api/voice-transcribe.test.ts", "path": "apps/web/__tests__/api/voice-transcribe.test.ts"}
 {"id": "test:apps/web/features/code/components/CodeUsageRing.test.tsx", "type": "test", "title": "apps/web/features/code/components/CodeUsageRing.test.tsx", "path": "apps/web/features/code/components/CodeUsageRing.test.tsx"}
 {"id": "F049-01", "type": "feature", "title": "Dictate into the message box", "path": "20-features/049-dictation-transcription-and-recording/F049-01-dictate-into-the-message-box.md"}
+{"id": "file:apps/extension-vscode/src/webview/dictation.ts", "type": "file", "title": "apps/extension-vscode/src/webview/dictation.ts", "path": "apps/extension-vscode/src/webview/dictation.ts"}
 {"id": "file:apps/web/features/chat/components/Composer/VoiceInputButton.tsx", "type": "file", "title": "apps/web/features/chat/components/Composer/VoiceInputButton.tsx", "path": "apps/web/features/chat/components/Composer/VoiceInputButton.tsx"}
 {"id": "file:apps/web/features/chat/lib/dictation-machine.ts", "type": "file", "title": "apps/web/features/chat/lib/dictation-machine.ts", "path": "apps/web/features/chat/lib/dictation-machine.ts"}
 {"id": "file:apps/desktop/electron/voiceDictation.ts", "type": "file", "title": "apps/desktop/electron/voiceDictation.ts", "path": "apps/desktop/electron/voiceDictation.ts"}
@@ -9739,11 +9742,11 @@
 {"id": "file:packages/contracts/cloud-contracts/src/plugin-marketplaces.ts", "type": "file", "title": "packages/contracts/cloud-contracts/src/plugin-marketplaces.ts", "path": "packages/contracts/cloud-contracts/src/plugin-marketplaces.ts"}
 {"id": "test:packages/tools/skills/src/__tests__/integrity.test.ts", "type": "test", "title": "packages/tools/skills/src/__tests__/integrity.test.ts", "path": "packages/tools/skills/src/__tests__/integrity.test.ts"}
 {"id": "F053-11", "type": "feature", "title": "Recorded skills (demonstration and voice teaching)", "path": "20-features/053-skill-creation-and-management/F053-11-recorded-skills-demonstration-and-voice-teaching.md"}
+{"id": "file:apps/web/features/skill-recorder/hooks/use-skill-recorder-entry.ts", "type": "file", "title": "apps/web/features/skill-recorder/hooks/use-skill-recorder-entry.ts", "path": "apps/web/features/skill-recorder/hooks/use-skill-recorder-entry.ts"}
 {"id": "file:apps/web/features/skill-recorder/components/SkillRecorder.tsx", "type": "file", "title": "apps/web/features/skill-recorder/components/SkillRecorder.tsx", "path": "apps/web/features/skill-recorder/components/SkillRecorder.tsx"}
 {"id": "file:apps/web/features/skill-recorder/lib/recorder-store.ts", "type": "file", "title": "apps/web/features/skill-recorder/lib/recorder-store.ts", "path": "apps/web/features/skill-recorder/lib/recorder-store.ts"}
 {"id": "file:apps/web/features/skill-recorder/lib/skill-capture-client.ts", "type": "file", "title": "apps/web/features/skill-recorder/lib/skill-capture-client.ts", "path": "apps/web/features/skill-recorder/lib/skill-capture-client.ts"}
 {"id": "file:apps/web/features/skill-recorder/lib/recording-files.ts", "type": "file", "title": "apps/web/features/skill-recorder/lib/recording-files.ts", "path": "apps/web/features/skill-recorder/lib/recording-files.ts"}
-{"id": "file:apps/web/features/skill-recorder/hooks/use-skill-recorder-entry.ts", "type": "file", "title": "apps/web/features/skill-recorder/hooks/use-skill-recorder-entry.ts", "path": "apps/web/features/skill-recorder/hooks/use-skill-recorder-entry.ts"}
 {"id": "file:packages/contracts/local-runtime/src/skill-capture.ts", "type": "file", "title": "packages/contracts/local-runtime/src/skill-capture.ts", "path": "packages/contracts/local-runtime/src/skill-capture.ts"}
 {"id": "file:apps/desktop/electron/runtime/skillCapture.ts", "type": "file", "title": "apps/desktop/electron/runtime/skillCapture.ts", "path": "apps/desktop/electron/runtime/skillCapture.ts"}
 {"id": "file:apps/web/features/skills/components/save-as-skill.ts", "type": "file", "title": "apps/web/features/skills/components/save-as-skill.ts", "path": "apps/web/features/skills/components/save-as-skill.ts"}
@@ -9758,9 +9761,10 @@
 {"id": "file:docs/product/surface-feature-matrix.json", "type": "file", "title": "docs/product/surface-feature-matrix.json", "path": "docs/product/surface-feature-matrix.json"}
 {"id": "file:scripts/scan-skills-with-vetting.mjs", "type": "file", "title": "scripts/scan-skills-with-vetting.mjs", "path": "scripts/scan-skills-with-vetting.mjs"}
 {"id": "F054-01", "type": "feature", "title": "Customize area and tabs", "path": "20-features/054-plugin-marketplace-and-customization/F054-01-customize-area-and-tabs.md"}
+{"id": "file:apps/mobile/src/features/customize/CustomizeScreen.tsx", "type": "file", "title": "apps/mobile/src/features/customize/CustomizeScreen.tsx", "path": "apps/mobile/src/features/customize/CustomizeScreen.tsx"}
+{"id": "file:apps/mobile/src/features/plugins/PluginsScreen.tsx", "type": "file", "title": "apps/mobile/src/features/plugins/PluginsScreen.tsx", "path": "apps/mobile/src/features/plugins/PluginsScreen.tsx"}
 {"id": "file:apps/web/app/chat/customize/page.test.tsx", "type": "file", "title": "apps/web/app/chat/customize/page.test.tsx", "path": "apps/web/app/chat/customize/page.test.tsx"}
 {"id": "file:apps/web/app/settings/[section]/page.tsx", "type": "file", "title": "apps/web/app/settings/[section]/page.tsx", "path": "apps/web/app/settings/[section]/page.tsx"}
-{"id": "file:apps/mobile/src/features/customize/CustomizeScreen.tsx", "type": "file", "title": "apps/mobile/src/features/customize/CustomizeScreen.tsx", "path": "apps/mobile/src/features/customize/CustomizeScreen.tsx"}
 {"id": "file:apps/mobile/app/(app)/customize/index.tsx", "type": "file", "title": "apps/mobile/app/(app)/customize/index.tsx", "path": "apps/mobile/app/(app)/customize/index.tsx"}
 {"id": "file:apps/desktop/electron/config.ts", "type": "file", "title": "apps/desktop/electron/config.ts", "path": "apps/desktop/electron/config.ts"}
 {"id": "file:apps/desktop/src/features/settings/tabs/Plugins/index.tsx", "type": "file", "title": "apps/desktop/src/features/settings/tabs/Plugins/index.tsx", "path": "apps/desktop/src/features/settings/tabs/Plugins/index.tsx"}
@@ -9780,7 +9784,6 @@
 {"id": "file:apps/web/features/plugins/server/directory/merge.ts", "type": "file", "title": "apps/web/features/plugins/server/directory/merge.ts", "path": "apps/web/features/plugins/server/directory/merge.ts"}
 {"id": "file:apps/web/features/directory/constants.ts", "type": "file", "title": "apps/web/features/directory/constants.ts", "path": "apps/web/features/directory/constants.ts"}
 {"id": "file:packages/contracts/cloud-contracts/src/plugin-directory.ts", "type": "file", "title": "packages/contracts/cloud-contracts/src/plugin-directory.ts", "path": "packages/contracts/cloud-contracts/src/plugin-directory.ts"}
-{"id": "file:apps/mobile/src/features/plugins/PluginsScreen.tsx", "type": "file", "title": "apps/mobile/src/features/plugins/PluginsScreen.tsx", "path": "apps/mobile/src/features/plugins/PluginsScreen.tsx"}
 {"id": "file:apps/mobile/src/features/plugins/service.ts", "type": "file", "title": "apps/mobile/src/features/plugins/service.ts", "path": "apps/mobile/src/features/plugins/service.ts"}
 {"id": "file:apps/mobile/src/features/plugins/pluginsModel.ts", "type": "file", "title": "apps/mobile/src/features/plugins/pluginsModel.ts", "path": "apps/mobile/src/features/plugins/pluginsModel.ts"}
 {"id": "file:apps/cli/src/cloud/marketplaces.rs", "type": "file", "title": "apps/cli/src/cloud/marketplaces.rs", "path": "apps/cli/src/cloud/marketplaces.rs"}
@@ -11014,9 +11017,9 @@
 {"id": "F066-06", "type": "feature", "title": "", "path": ""}
 {"id": "api:GET /api/code/sessions/[sessionId]/changes", "type": "endpoint", "title": "", "path": ""}
 {"id": "api:POST /api/code/sessions/[sessionId]/changes", "type": "endpoint", "title": "", "path": ""}
+{"id": "file:apps/web/features/code/components/LocalRewindChooser.tsx", "type": "file", "title": "apps/web/features/code/components/LocalRewindChooser.tsx", "path": "apps/web/features/code/components/LocalRewindChooser.tsx"}
 {"id": "file:apps/cli/src/agent/history.rs", "type": "file", "title": "apps/cli/src/agent/history.rs", "path": "apps/cli/src/agent/history.rs"}
 {"id": "file:apps/cli/src/agent/checkpoints.rs", "type": "file", "title": "apps/cli/src/agent/checkpoints.rs", "path": "apps/cli/src/agent/checkpoints.rs"}
-{"id": "file:apps/web/features/code/components/LocalRewindChooser.tsx", "type": "file", "title": "apps/web/features/code/components/LocalRewindChooser.tsx", "path": "apps/web/features/code/components/LocalRewindChooser.tsx"}
 {"id": "test:apps/desktop/electron/__tests__/developerSessionService.test.ts", "type": "test", "title": "apps/desktop/electron/__tests__/developerSessionService.test.ts", "path": "apps/desktop/electron/__tests__/developerSessionService.test.ts"}
 {"id": "test:apps/cli/src/agent/checkpoints/boundary_tests.rs", "type": "test", "title": "apps/cli/src/agent/checkpoints/boundary_tests.rs", "path": "apps/cli/src/agent/checkpoints/boundary_tests.rs"}
 {"id": "F066-07", "type": "feature", "title": "Plan mode, edit mode and permission control", "path": "20-features/066-coding-workspace-frontend/F066-07-plan-mode-edit-mode-and-permission-control.md"}
@@ -16557,7 +16560,7 @@
 {"id": "GAP-F003-07-02", "type": "gap", "title": "Enrolment depends on a server switch whose production value is unknown; if off, nobody can enrol.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F003-07-03", "type": "gap", "title": "CLI, VS Code and Chrome rely on the web page for the second factor; no in-app test shows this working.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F003-07-04", "type": "gap", "title": "Recovery is manual and the requester cannot see status.", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F003-08-NOTBUILT", "type": "gap", "title": "Terms acceptance and age check: not built on Web, Desktop, CLI, VS Code, Chrome", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F003-08-NOTBUILT", "type": "gap", "title": "Terms acceptance and age check: not built on Desktop, CLI, VS Code, Chrome", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F003-08-PARTLY", "type": "gap", "title": "Terms acceptance and age check: partly built on Chrome", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F003-08-01", "type": "gap", "title": "No binding Terms revision exists, so the re-prompt path is unexercised in production.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F003-08-02", "type": "gap", "title": "Brief says web and desktop have no age check, but the code has one; brief and code disagree.", "path": "80-gaps/gaps.jsonl"}
@@ -17765,8 +17768,8 @@
 {"id": "GAP-F023-03-02", "type": "gap", "title": "Brief rows disagree with code: web notes, CLI add-file, mobile artifacts tab exist.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F023-03-03", "type": "gap", "title": "VS Code turns do not carry project files.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F023-03-04", "type": "gap", "title": "Chrome has no chats, files or sources list.", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F023-04-NOTBUILT", "type": "gap", "title": "Instructions, memory and project defaults: not built on Web, Desktop, Mobile, CLI, VS Code, Chrome", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F023-04-PARTLY", "type": "gap", "title": "Instructions, memory and project defaults: partly built on Chrome", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F023-04-NOTBUILT", "type": "gap", "title": "Instructions, memory and project defaults: not built on Desktop, Mobile, CLI, VS Code, Chrome", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F023-04-PARTLY", "type": "gap", "title": "Instructions, memory and project defaults: partly built on Web, Chrome", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F023-04-01", "type": "gap", "title": "CLI cannot start chats in projects that have tool defaults.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F023-04-02", "type": "gap", "title": "Brief says web default tools missing but code exists.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F023-04-03", "type": "gap", "title": "No project-only switch on mobile (after create), CLI, VS Code, Chrome.", "path": "80-gaps/gaps.jsonl"}
@@ -17982,7 +17985,7 @@
 {"id": "GAP-F026-08-05", "type": "gap", "title": "Brief says rename is missing on every app; the web code and tests exist.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F026-08-06", "type": "gap", "title": "Local-origin artifacts can be sent to the Library from web without a privacy check in the menu code.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F026-08-07", "type": "gap", "title": "Chrome brief citation artifactsClient.ts:145 does not exist.", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F026-09-NOTBUILT", "type": "gap", "title": "Edit requests: selection, comments, collected requests (not built per brief): not built on CLI, VS Code, Chrome", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F026-09-NOTBUILT", "type": "gap", "title": "Edit requests: selection, comments, collected requests (not built per brief): not built on Web, CLI, VS Code, Chrome", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F026-09-01", "type": "gap", "title": "Brief marks all three items missing; web has them built, so the ledger is wrong.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F026-09-02", "type": "gap", "title": "No real queue of selection edits (S26.19 asks for collected requests).", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F026-09-03", "type": "gap", "title": "Mobile lacks selection edit and comments.", "path": "80-gaps/gaps.jsonl"}
@@ -18006,7 +18009,7 @@
 {"id": "GAP-F027-02-02", "type": "gap", "title": "No web outline test found.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F027-02-03", "type": "gap", "title": "Chrome has no outline.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F027-02-04", "type": "gap", "title": "Brief status for mobile says missing but code exists.", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F027-03-NOTBUILT", "type": "gap", "title": "Rich text editing, find and word count: not built on Mobile, Chrome", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F027-03-NOTBUILT", "type": "gap", "title": "Rich text editing, find and word count: not built on Web, Mobile, Chrome", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F027-03-01", "type": "gap", "title": "No find and replace.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F027-03-02", "type": "gap", "title": "No word or character count.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F027-03-03", "type": "gap", "title": "No visual editor on mobile.", "path": "80-gaps/gaps.jsonl"}
@@ -18239,7 +18242,7 @@
 {"id": "GAP-F030-06-02", "type": "gap", "title": "No presenter notes", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F030-06-03", "type": "gap", "title": "No speaker view with next slide and timer", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F030-06-04", "type": "gap", "title": "No presenting on Chrome, VS Code, desktop Tauri, CLI", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F030-07-NOTBUILT", "type": "gap", "title": "AI edits to slides: not built on CLI, VS Code, Chrome", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F030-07-NOTBUILT", "type": "gap", "title": "AI edits to slides: not built on Web, CLI, VS Code, Chrome", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F030-07-01", "type": "gap", "title": "No check that only the named slide changed", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F030-07-02", "type": "gap", "title": "No whole-deck restructuring control", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F030-07-03", "type": "gap", "title": "No deck AI edit on desktop Tauri, Chrome, VS Code, CLI", "path": "80-gaps/gaps.jsonl"}
@@ -18793,7 +18796,7 @@
 {"id": "GAP-F039-07-04", "type": "gap", "title": "Docs say web shows no summary", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F039-07-05", "type": "gap", "title": "Mobile footer says Generated though nothing is generated by a model", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F039-07-06", "type": "gap", "title": "Free-plan access to summary writes is unverified", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F039-08-NOTBUILT", "type": "gap", "title": "Project-scoped and agent-scoped memory: not built on Web, Desktop, CLI, VS Code, Chrome", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F039-08-NOTBUILT", "type": "gap", "title": "Project-scoped and agent-scoped memory: not built on Desktop, CLI, VS Code, Chrome", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F039-08-01", "type": "gap", "title": "CLI ignores a project's opt-out from global memory", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F039-08-02", "type": "gap", "title": "No agent-specific memory in any app", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F039-08-03", "type": "gap", "title": "Project memory missing in VS Code and Chrome", "path": "80-gaps/gaps.jsonl"}
@@ -19357,6 +19360,7 @@
 {"id": "GAP-F048-12-03", "type": "gap", "title": "No mobile control", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F048-12-04", "type": "gap", "title": "Remote dictation on the pairing page ignores Local/Cloud mode in the checks read", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F048-12-05", "type": "gap", "title": "Voice commands are text only; the code does not parse spoken commands specially", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F049-01-NOTBUILT", "type": "gap", "title": "Dictate into the message box: not built on VS Code", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F049-01-PARTLY", "type": "gap", "title": "Dictate into the message box: partly built on Web, Desktop, Mobile, Chrome", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F049-01-01", "type": "gap", "title": "Undo of inserted text is not verified in any app.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F049-01-02", "type": "gap", "title": "Brief says VS Code dictation missing but code and tests exist; the product matrix doc also says VS Code cannot record.", "path": "80-gaps/gaps.jsonl"}
@@ -19642,7 +19646,7 @@
 {"id": "GAP-F053-10-03", "type": "gap", "title": "No update notification.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F053-10-04", "type": "gap", "title": "Duplication is mobile-only and text-only.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F053-10-05", "type": "gap", "title": "Brief lists mobile as missing S53.26 but a template action exists.", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F053-11-NOTBUILT", "type": "gap", "title": "Recorded skills (demonstration and voice teaching): not built on Mobile, VS Code, Chrome", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F053-11-NOTBUILT", "type": "gap", "title": "Recorded skills (demonstration and voice teaching): not built on Desktop, Mobile, VS Code, Chrome", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F053-11-01", "type": "gap", "title": "No voice or narration capture.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F053-11-02", "type": "gap", "title": "No replay settings; recording is not a replayable script.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F053-11-03", "type": "gap", "title": "No example or template generation UI beyond save-as-skill and skill-creator.", "path": "80-gaps/gaps.jsonl"}
@@ -20272,7 +20276,7 @@
 {"id": "GAP-F063-05-06", "type": "gap", "title": "CLI daemon triggers and cloud triggers are two systems under one name", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F063-05-07", "type": "gap", "title": "Brief cites desktop config.ts and product-routes.ts for filters; they hold route lists", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F063-05-08", "type": "gap", "title": "Chrome and VS Code have no triggers", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F063-06-NOTBUILT", "type": "gap", "title": "Run now and run results: not built on CLI, Chrome", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F063-06-NOTBUILT", "type": "gap", "title": "Run now and run results: not built on Chrome", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F063-06-01", "type": "gap", "title": "Brief says CLI run missing; code has agi schedules run", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F063-06-02", "type": "gap", "title": "Brief says Chrome runs list missing; code has a Runs view", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F063-06-03", "type": "gap", "title": "Deferred execution after the allowance resets is not built", "path": "80-gaps/gaps.jsonl"}
@@ -20358,7 +20362,7 @@
 {"id": "GAP-F064-09-03", "type": "gap", "title": "No guaranteed structured end summary.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F064-09-04", "type": "gap", "title": "Mobile and plain web have none of this.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F064-09-05", "type": "gap", "title": "Brief says VS Code has timeline and stop 'done' but cites unrelated code.", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F064-10-NOTBUILT", "type": "gap", "title": "Hand off sign-in, human checks and takeover: not built on Web, Desktop, Mobile, CLI, VS Code, Chrome", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F064-10-NOTBUILT", "type": "gap", "title": "Hand off sign-in, human checks and takeover: not built on Web, Desktop, Mobile, CLI, VS Code", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F064-10-01", "type": "gap", "title": "No handoff on Desktop (browser), Web, Mobile, CLI or VS Code.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F064-10-02", "type": "gap", "title": "The brief lists Take over and Return control as missing for Chrome, though both are in the code.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F064-10-03", "type": "gap", "title": "Fixed 15-minute limit.", "path": "80-gaps/gaps.jsonl"}
@@ -20394,7 +20398,7 @@
 {"id": "GAP-F065-99-08", "type": "gap", "title": "Mobile remote dispatch needs live validation after relay redeploy", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F065-99-09", "type": "gap", "title": "Local mode behaviour is not defined in the code read", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F065-99-10", "type": "gap", "title": "Free plan treatment unknown", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F066-01-NOTBUILT", "type": "gap", "title": "Start a session in a folder, branch or worktree: not built on Web, Desktop, Mobile, CLI, VS Code", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F066-01-NOTBUILT", "type": "gap", "title": "Start a session in a folder, branch or worktree: not built on Mobile, CLI, VS Code", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F066-01-PARTLY", "type": "gap", "title": "Start a session in a folder, branch or worktree: partly built on Web, Desktop", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F066-01-01", "type": "gap", "title": "The brief says Desktop worktree picker and VS Code worktree are missing, but the code has both.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F066-01-02", "type": "gap", "title": "The brief's line references point at moved code (for example dispatcher.ts:704 is now shell_start).", "path": "80-gaps/gaps.jsonl"}
@@ -20423,7 +20427,7 @@
 {"id": "GAP-F066-04-04", "type": "gap", "title": "Command mode merges stderr into stdout.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F066-04-05", "type": "gap", "title": "No terminal tabs in the CLI.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F066-04-06", "type": "gap", "title": "Cloud terminal depends on undone switch-on and live check.", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F066-05-NOTBUILT", "type": "gap", "title": "Review the agent's changes: not built on Web, Desktop, Mobile, CLI, VS Code", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F066-05-NOTBUILT", "type": "gap", "title": "Review the agent's changes: not built on Desktop, Mobile, CLI, VS Code", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F066-05-PARTLY", "type": "gap", "title": "Review the agent's changes: partly built on Web", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F066-05-01", "type": "gap", "title": "Brief says inline comments and hunk accept or reject are missing on web and Desktop, and CLI/VS Code comments missing; the Desktop/web code has both. Still missing on CLI and VS Code for comments.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F066-05-02", "type": "gap", "title": "Discard also drops the person's own uncommitted edits and cannot be undone.", "path": "80-gaps/gaps.jsonl"}
@@ -20431,12 +20435,12 @@
 {"id": "GAP-F066-05-04", "type": "gap", "title": "Mobile computer-session diff view is flag-off.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F066-05-05", "type": "gap", "title": "Web status is 'partial' only for cloud gating, which the local Review does not depend on.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F066-06-NOTBUILT", "type": "gap", "title": "Checkpoints and rewind: not built on Mobile", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F066-06-PARTLY", "type": "gap", "title": "Checkpoints and rewind: partly built on Web", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F066-06-01", "type": "gap", "title": "Brief says Desktop missing; the code has checkpoint list, diff, revert, stage and rewind on Desktop.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F066-06-02", "type": "gap", "title": "doc: docs/decisions/wire-or-cut.md (2026-07-30) still says the VS Code checkpoint UI is cut, but showCheckpoints exists.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F066-06-03", "type": "gap", "title": "Typed /rewind <n> <mode> shows no confirmation.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F066-06-04", "type": "gap", "title": "Two checkpoint systems with different data and limits.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F066-06-05", "type": "gap", "title": "No checkpoints on web cloud sessions and mobile.", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F066-07-NOTBUILT", "type": "gap", "title": "Plan mode, edit mode and permission control: not built on Web", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F066-07-PARTLY", "type": "gap", "title": "Plan mode, edit mode and permission control: partly built on Web", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F066-07-01", "type": "gap", "title": "Cloud Plan mode has no plan-approval step; edits stay refused until the person changes mode.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F066-07-02", "type": "gap", "title": "Mobile has no Plan mode or per-session mode control in the code-session view.", "path": "80-gaps/gaps.jsonl"}

@@ -340,13 +340,13 @@ revision: "f51d16e747"
 
 ## GAP-F027-03-NOTBUILT
 
-**Rich text editing, find and word count: not built on Mobile, Chrome**
+**Rich text editing, find and word count: not built on Web, Mobile, Chrome**
 
 - Kind: not built on an app (read in the code; source: capability ledger)
-- Apps: Mobile, Chrome
+- Apps: Web, Mobile, Chrome
 - Features: [F027-03](../../20-features/027-document-and-writing-editor/F027-03-rich-text-editing-find-and-word-count.md)
 - Requirement items: S27.02, S27.13, S27.14
-- Detail: Mobile: S27.02, S27.13, S27.14; Chrome: S27.02, S27.13, S27.14
+- Detail: Web: S27.13, S27.14; Mobile: S27.02, S27.13, S27.14; Chrome: S27.02, S27.13, S27.14
 
 ## GAP-F027-04-01
 

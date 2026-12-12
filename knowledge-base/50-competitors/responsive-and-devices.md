@@ -3,7 +3,7 @@ id: "COMP-responsive-and-devices"
 type: "competitor-trace"
 title: "Responsive and devices"
 gemini_evidence_checked: "2026-12-07"
-basis: "official competitor pages (Claude and ChatGPT saved 2026-11-22, Gemini and the added capabilities read 2026-12-07); AGI status from code inspection"
+basis: "official competitor pages (Claude and ChatGPT saved 2026-11-22, Gemini and the added capabilities read 2026-12-07); AGI status from code inspection, re-traced 2026-12-12 where all three leaders have the capability"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
 ---
@@ -21,7 +21,7 @@ Each capability below is traced: competitor evidence from Claude, ChatGPT and Ge
 | [CAP-responsive-and-devices-02](#cap-responsive-and-devices-02) | Foldable and large-screen layouts | unknown | partly | unknown | unknown | not traced |  |
 | [CAP-responsive-and-devices-03](#cap-responsive-and-devices-03) | Web app on phone-width screens | unknown | unknown | unknown | unknown | not traced |  |
 | [CAP-responsive-and-devices-04](#cap-responsive-and-devices-04) | Installable web app (PWA) | unknown | unknown | unknown | unknown | not traced |  |
-| [CAP-responsive-and-devices-05](#cap-responsive-and-devices-05) | Desktop apps | yes | yes | yes | unknown | not traced | All three leaders have this: AGI not traced |
+| [CAP-responsive-and-devices-05](#cap-responsive-and-devices-05) | Desktop apps | yes | yes | yes | partly built | not traced | All three leaders have this: build now |
 | [CAP-responsive-and-devices-06](#cap-responsive-and-devices-06) | Home screen widgets | unknown | unknown | yes | unknown | not traced |  |
 | [CAP-responsive-and-devices-07](#cap-responsive-and-devices-07) | Smartwatch | yes | unknown | partly | unknown | not traced |  |
 | [CAP-responsive-and-devices-08](#cap-responsive-and-devices-08) | Car surfaces | unknown | unknown | yes | unknown | not traced |  |
@@ -110,9 +110,22 @@ Downloadable apps for macOS and Windows.
 - **Gemini desktop: yes**
   - [https://gemini.google/desktop/](https://gemini.google/desktop/) (checked 2026-12-07): Apps for Windows 10+ (x64, ARM64) and Apple Silicon Macs on macOS 15+. Plans: Google Account.
 
-**All three leaders have this.** AGI code has not been traced for it yet, so whether it is a build-now item is unknown.
+**All three leaders have this: build now.** AGI is partly built as of 2026-12-12.
 
-**AGI status as of no trace date: unknown.** Basis: not traced: the study found this capability after the 2026-11-24 trace and no AGI code was read for it.
+**AGI status as of 2026-12-12: partly built.** Basis: re-traced against main on 2026-12-12.
+
+Missing: No Windows or Linux desktop installer is published or configured (download page states no release date).
+
+Entry point: /download page Size of the work: large.
+
+- web: built: /download page serves a signed and notarized macOS build (arm64 and x64) with SHA-256; Windows and Linux listed as not published
+- mobile: not applicable
+- desktop: partly built: Electron app loads the hosted web app; electron-builder config has only a mac target, no win or linux target
+- cli: not applicable
+- chrome: not applicable
+- vscode: not applicable
+
+- Code (re-traced 2026-12-12): `apps/desktop/electron-builder.yml:70`; `apps/web/app/download/DesktopDownloadAvailability.tsx:18`; `apps/web/app/download/use-desktop-release.ts:34`; `apps/desktop/electron/main.ts:350`
 
 **AGI requirement.** Not yet written: the first catalogue did not list this capability. Write the requirement, acceptance criteria and verification when it is planned.
 

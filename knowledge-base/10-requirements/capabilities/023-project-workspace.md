@@ -153,7 +153,7 @@ revision: "f51d16e747"
 
 **Default tools and Skills.** A project can set which tools and Skills are on by default for chats in it.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web missing, Desktop missing, Mobile missing, CLI done, VS Code missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web partial, Desktop missing, Mobile missing, CLI done, VS Code missing, Chrome missing
 - Feature: [F023-04 Instructions, memory and project defaults](../../20-features/023-project-workspace/F023-04-instructions-memory-and-project-defaults.md)
 - Competitor trace: CAP-projects-16
 

@@ -762,22 +762,23 @@ revision: "f51d16e747"
 
 ## GAP-F023-04-NOTBUILT
 
-**Instructions, memory and project defaults: not built on Web, Desktop, Mobile, CLI, VS Code, Chrome**
+**Instructions, memory and project defaults: not built on Desktop, Mobile, CLI, VS Code, Chrome**
 
 - Kind: not built on an app (read in the code; source: capability ledger)
-- Apps: Web, Desktop, Mobile, CLI, VS Code, Chrome
+- Apps: Desktop, Mobile, CLI, VS Code, Chrome
 - Features: [F023-04](../../20-features/023-project-workspace/F023-04-instructions-memory-and-project-defaults.md)
 - Requirement items: S23.11, S23.17, S23.33
-- Detail: Web: S23.17; Desktop: S23.17; Mobile: S23.11, S23.17, S23.33; CLI: S23.33; VS Code: S23.11, S23.17, S23.33; Chrome: S23.11, S23.17, S23.33
+- Detail: Desktop: S23.17; Mobile: S23.11, S23.17, S23.33; CLI: S23.33; VS Code: S23.11, S23.17, S23.33; Chrome: S23.11, S23.17, S23.33
 
 ## GAP-F023-04-PARTLY
 
-**Instructions, memory and project defaults: partly built on Chrome**
+**Instructions, memory and project defaults: partly built on Web, Chrome**
 
 - Kind: partly built (read in the code; source: capability ledger)
-- Apps: Chrome
+- Apps: Web, Chrome
 - Features: [F023-04](../../20-features/023-project-workspace/F023-04-instructions-memory-and-project-defaults.md)
-- Requirement items: S23.09
+- Requirement items: S23.09, S23.17
+- Detail: Web S23.17: Only three project defaults exist (code execution, research, one skill); web search, connectors and other modes are not project defaults.
 
 ## GAP-F023-05-01
 
