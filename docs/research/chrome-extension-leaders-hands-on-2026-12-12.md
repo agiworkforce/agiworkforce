@@ -35,6 +35,14 @@ embedded model is an architecture decision, recorded as an open question, not de
 | ChatGPT    | Opens `chatgpt.com/work/extension/installed`                                         | Log in to ChatGPT                      | Setup card (open sidebar, pin, try sample work) beside a stage that follows the step; demos open sample content and pre-fill the prompt; first browser use asks "Allow ChatGPT to use your Chrome?" (Deny Esc, Allow Enter). First panel load showed a branded error, "ChatGPT hit a snag", with Try again |
 | Perplexity | Opens nothing; shows a small pop-up offering the side panel and its shortcut (Alt+A) | Blank until signed in                  | None beyond the pop-up                                                                                                                                                                                                                                                                                     |
 | Merlin     | Opens a sign-up page with an onboarding flag                                         | Feature carousel and Login with Merlin | Shortcut hint; asks for page-screenshot permission on demand                                                                                                                                                                                                                                               |
+| AGI        | Opens nothing (owner decision, 2026-12-12)                                           | Before you start note in the panel     | Data-handling notes with Got it and Read the details, then the tab and shortcut tour, then the pin prompt                                                                                                                                                                                                  |
+
+Gemini in Chrome is built into the browser and opens no page either. Its marketing page
+(gemini.google/overview/gemini-in-chrome) shows one looping product video per capability: a
+plain browser window, the side panel opening beside a real-looking page, the prompt typed in the
+composer, and the answer streaming in. Claude's Chrome page and store listing, and Merlin's
+listing, use the same pattern. ChatGPT and Perplexity publish no video. Frames of every video,
+sampled every 2 to 6 seconds: `~/agi-qa/evidence/competitor-videos/index.html`.
 
 ## 3. Capabilities seen, and AGI Extension today
 

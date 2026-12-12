@@ -103,14 +103,3 @@ describe('composer and header at narrow widths', () => {
     expect(cssRule('#sp-title-row')).toContain('min-height: var(--control-md);');
   });
 });
-
-describe('onboarding disclosures', () => {
-  it('puts each disclosure label on its own line above its body, as a summary of its details', () => {
-    const welcome = readFileSync(
-      join(APP_ROOT, 'src', 'features', 'onboarding', 'welcome-page.ts'),
-      'utf8',
-    );
-    expect(welcome).toContain("el('summary', {}, el('span', {}, label)");
-    expect(welcome).toContain("disclosure(label, 'wl-details', el('p', {}, body))");
-  });
-});

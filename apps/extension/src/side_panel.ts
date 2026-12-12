@@ -82,7 +82,6 @@ import {
   readTabObservation,
   readTabObservationByScript,
 } from './features/side-panel/pageObservation';
-import { WELCOME_PAGE_PATH } from './features/side-panel/onboarding';
 import { requestsPageAction } from './features/cloud-bridge/pageActionIntent';
 import {
   answerSaysOtherTabUnavailable,
@@ -4124,6 +4123,7 @@ function injectStyles(): void {
     #sp-onboarding-prompt > span { flex-basis: 100%; color: var(--agi-ext-text); }
     #sp-onboarding-prompt .sp-composer-notice-action { min-height: var(--control-lg); }
     #sp-onboarding-prompt .sp-composer-notice-action[aria-disabled='true'] { cursor: wait; }
+    .sp-onboarding-disclosures { flex-basis: 100%; margin: 0; padding-inline-start: 20px; display: grid; gap: 4px; color: var(--agi-ext-text-muted); }
     #sp-mic-notice { flex-wrap: wrap; justify-content: flex-end; color: var(--agi-ext-text); }
     #sp-mic-notice > span { flex-basis: 100%; }
     /* One neutral line at every severity: the sentence carries the meaning, so
@@ -17960,7 +17960,7 @@ function buildUI(): void {
   );
   accessCardReview.hidden = true;
   accessCardReview.addEventListener('click', () => {
-    void chrome.tabs.create({ url: chrome.runtime.getURL(WELCOME_PAGE_PATH) });
+    void openOptionsDestination(OPTIONS_DESTINATION.privacy);
   });
   accessCard.append(accessCardAllow, accessCardLater, accessCardReview);
   inputArea.appendChild(accessCard);
