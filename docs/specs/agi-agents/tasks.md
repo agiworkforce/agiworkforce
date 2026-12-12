@@ -1,8 +1,9 @@
 # AGI Agents: tasks
 
-Status: Phase 1 ready to start
+Status: Phase 1 work packages merged to main except WP10 (mobile); Phases 2 to 4 not started
+Checked: 2026-12-12 against origin/main `241fadb64b`
 Owner: Web platform (agent runtime)
-Last updated: 2026-11-30
+Last updated: 2026-12-12
 
 The executable plan for `docs/specs/agi-agents/README.md` ("the spec"). Order follows the founder's
 rule: what all five named products offer first (Phase 1), then what four of five offer (Phase 2),
@@ -10,6 +11,14 @@ then the rest (Phases 3 and 4). The tiers are in the spec's section 2. Each task
 migration, the tests that must fail before the change, the acceptance check in the running app and
 its dependencies. Paths in backticks exist on main at dbd4b74bcf; new files are written in plain
 text with their directory.
+
+## Status on 2026-12-12
+
+The per-package merge commits and the open items are in "Status on 2026-12-12" in the spec
+(`docs/specs/agi-agents/README.md`). In short: WP0 to WP9c and WP8 are merged on main (2026-11-30);
+WP10 (mobile thread, status and notifications) is not built; every Phase 2, 3 and 4 task below is
+open. The migration-number and `fin/dot-p0` notes below are history: 0454 to 0456 are used, and the
+Dot branch is merged. Phase 1 acceptance in the running app is not recorded as seen working.
 
 ## Rules for every task
 
