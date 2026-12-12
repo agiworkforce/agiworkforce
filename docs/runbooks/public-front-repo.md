@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Release owner
-Last updated: 2026-12-03
+Last updated: 2026-12-12
 
 > **Stop before step 2.** Since 2026-12-03 `agiworkforce/agiworkforce` is this source
 > repository (transferred from the owner's user account), not an empty name. Do not

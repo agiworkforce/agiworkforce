@@ -2,11 +2,11 @@
 
 Status: Current
 Owner: Platform/release
-Last updated: 2026-12-05
+Last updated: 2026-12-12
 
 ## Current state
 
-Read on 2026-12-05 with `gh workflow list --all`: `Deploy Production Surfaces`,
+Read on 2026-12-12 with `gh workflow list --all`: `Deploy Production Surfaces`,
 `Deploy Staging Web`, `Release Desktop` (retained Tauri) and `Build & Upload Windows
 Installer` are `disabled_manually`, so none runs on a merge. Every other workflow
 named in this file is active, `Deploy Signaling Server` among them. Production web is
@@ -17,8 +17,8 @@ migrations, then `vercel promote` and verification. The ordered recipe is
 `docs/runbooks/release-rollback.md`. `/api/version` on the production origin reports the
 commit and migration high-water mark it serves.
 
-Production's database is migrated through 0463 (`scripts/config/production-migrations-applied.json`,
-recorded 2026-12-05; a read-only status that day showed 0 pending and 0 drift). `main` merges
+Production's database is recorded as migrated through 0469 (`scripts/config/production-migrations-applied.json`,
+recorded 2026-12-09); migrations 0470 and later are in the repository and not recorded as applied. `main` merges
 through the merge queue (see "Merge queue"). The sections below describe the contract the
 disabled workflows enforce, and what re-enabling them restores; they are not the path
 production takes today.
@@ -76,11 +76,12 @@ the migration runner rejects pending or drifted migrations. A coordinated source
 dependency in `scripts/config/migration-dependency-allowlist.json` never updates
 the production high-water mark or waives this deployment gate.
 
-Production is migrated through 0463 as of 2026-12-05, so nothing is pending today. A later
+Production is recorded as migrated through 0469 as of 2026-12-09; migrations 0470 and later are
+not recorded as applied, so check the record before promoting code that reads one. A later
 migration that code reads (0463 was the Free hold cap, in `audit/decisions/founder-actions.md`)
 is applied before that code is promoted, never after.
 
-The recovery-batch store requires migration 0394, which is below the 463 record and so
+The recovery-batch store requires migration 0394, which is below the 469 record and so
 already applied. Migration 0394 invalidates unacknowledged pending recovery-code batches; existing enrolled
 recovery keys survive. A publication carrying `Deployment: hold` leaves the
 production database and serving artifact unchanged while normal CI still runs.
@@ -629,15 +630,15 @@ candidates in `turbo-cache`, so a second push re-runs only what changed. A guard
 uncommitted or untracked file elsewhere in the shared tree can no longer block
 someone else's push; CI enforces the same chain against the same commits.
 
-The chain and diff commands are overridable
-(`AGI_PREPUSH_CHAIN_CMD`, `AGI_PREPUSH_STATIC_CMD`, `AGI_PREPUSH_DIFF_CMD`,
-`AGI_PREPUSH_DIFF_CACHED_CMD`) for testing; the real hook runs the defaults:
+The chain, static and diff commands are overridable
+(`AGI_PREPUSH_CHAIN_CMD`, `AGI_PREPUSH_STATIC_CMD`, `AGI_PREPUSH_DIFF_CMD`) for testing; the real
+hook runs the defaults (the diff check covers the range from the upstream, or `HEAD~1`, to the
+candidate):
 
 ```bash
 pnpm check:llm-operability
 pnpm exec turbo run lint typecheck --affected --concurrency=2
-git diff --check
-git diff --cached --check
+git diff --check <upstream>
 ```
 
 ### Remote job runner (E2B)
@@ -653,7 +654,7 @@ GUI lanes stay on GitHub (`pnpm remote:list` prints which). Only committed objec
 do. A spend allowance applies: an agent runs it only when its brief names the run
 (`.agents/skills/agent-workforce/SKILL.md`, section 3).
 
-`AGI_PREPUSH_ON_TREE=1` restores the previous behavior, running the same three
-commands directly against the working tree. `SKIP_PRE_PUSH=1` remains an
+`AGI_PREPUSH_ON_TREE=1` restores the previous behavior, running the same checks directly against
+the working tree (there the last step is `git diff --check` and `git diff --cached --check`). `SKIP_PRE_PUSH=1` remains an
 emergency-only escape hatch and must be disclosed in the pull request or
 handoff.
