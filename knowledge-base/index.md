@@ -7,7 +7,7 @@ revision: "f51d16e747"
 ---
 # Index of every page
 
-2081 pages. Machine-readable: [index.json](index.json). Large generated sets are summarised, not listed.
+2088 pages. Machine-readable: [index.json](index.json). Large generated sets are summarised, not listed.
 
 ## area (106)
 
@@ -131,27 +131,34 @@ revision: "f51d16e747"
 
 - [AGI compared with Claude and ChatGPT](50-competitors/data/README.md) `DOC-50-competitors-data-readme`
 
-## competitor-trace (31)
+## competitor-trace (38)
 
+- [Accessibility](50-competitors/accessibility.md) `COMP-accessibility`
 - [Account and sign-in](50-competitors/account-and-sign-in.md) `COMP-account-and-sign-in`
 - [Agent actions](50-competitors/agent-actions.md) `COMP-agent-actions`
 - [Approvals and permissions](50-competitors/approvals-and-permissions.md) `COMP-approvals-and-permissions`
 - [Apps, install and updates](50-competitors/apps-and-install.md) `COMP-apps-and-install`
 - [Generated artifacts and documents](50-competitors/artifacts-and-documents.md) `COMP-artifacts-and-documents`
+- [Build now: capabilities all three leaders have](50-competitors/build-now.md) `COMP-build-now`
 - [Coding workflows](50-competitors/coding-workflows.md) `COMP-coding-workflows`
 - [Connectors, apps, plugins and skills](50-competitors/connectors-apps-and-extensions.md) `COMP-connectors-apps-and-extensions`
 - [Context management](50-competitors/context-management.md) `COMP-context-management`
 - [Conversations and history](50-competitors/conversations-and-history.md) `COMP-conversations-and-history`
 - [Editing, regeneration and branching](50-competitors/editing-regeneration-and-branching.md) `COMP-editing-regeneration-and-branching`
 - [Files and attachments](50-competitors/files-and-attachments.md) `COMP-files-and-attachments`
+- [Gems and skills](50-competitors/gems-and-skills.md) `COMP-gems-and-skills`
 - [Images and video](50-competitors/images-and-video.md) `COMP-images-and-video`
+- [Layout and navigation](50-competitors/layout-and-navigation.md) `COMP-layout-and-navigation`
 - [Memory and personalization](50-competitors/memory-and-personalization.md) `COMP-memory-and-personalization`
 - [Model selection](50-competitors/model-selection.md) `COMP-model-selection`
 - [Notifications](50-competitors/notifications.md) `COMP-notifications`
+- [Onboarding](50-competitors/onboarding.md) `COMP-onboarding`
+- [Performance and loading](50-competitors/performance-and-loading.md) `COMP-performance-and-loading`
 - [Privacy and data controls](50-competitors/privacy-and-data-controls.md) `COMP-privacy-and-data-controls`
 - [Projects](50-competitors/projects.md) `COMP-projects`
 - [Recovery behaviour](50-competitors/recovery-and-errors.md) `COMP-recovery-and-errors`
 - [Deep research](50-competitors/research.md) `COMP-research`
+- [Responsive and devices](50-competitors/responsive-and-devices.md) `COMP-responsive-and-devices`
 - [Rich content rendering](50-competitors/rich-content-rendering.md) `COMP-rich-content-rendering`
 - [Tasks and schedules](50-competitors/scheduled-tasks.md) `COMP-scheduled-tasks`
 - [Web search](50-competitors/search.md) `COMP-search`
