@@ -356,9 +356,9 @@
           "mount": "apps/extension/src/side_panel.ts",
           "ledger": {
             "items": 184,
-            "done": 86,
+            "done": 87,
             "partial": 3,
-            "missing": 85,
+            "missing": 84,
             "n/a": 10,
             "unverified": 0
           },
@@ -562,8 +562,8 @@
           "ledger": {
             "items": 38,
             "done": 22,
-            "partial": 1,
-            "missing": 7,
+            "partial": 2,
+            "missing": 6,
             "n/a": 8,
             "unverified": 0
           },
@@ -787,9 +787,9 @@
           "mount": "apps/web/app/gallery/GalleryClient.tsx",
           "ledger": {
             "items": 111,
-            "done": 62,
+            "done": 63,
             "partial": 0,
-            "missing": 39,
+            "missing": 38,
             "n/a": 9,
             "unverified": 1
           },
@@ -1105,9 +1105,9 @@
           "mount": "apps/web/app/api/memory/route.ts",
           "ledger": {
             "items": 62,
-            "done": 50,
+            "done": 51,
             "partial": 0,
-            "missing": 12,
+            "missing": 11,
             "n/a": 0,
             "unverified": 0
           },
@@ -3464,13 +3464,15 @@
           "verification": null
         },
         "vscode": {
-          "state": "absent",
-          "why": "A VS Code webview has no microphone, so the editor cannot record audio at all.",
+          "state": "present",
+          "via": "import",
+          "entry": "apps/extension-vscode/src/features/sidebar-webview/dictationCapturePage.ts",
+          "mount": "apps/extension-vscode/src/features/sidebar-webview/ChatStateManager.ts",
           "ledger": {
             "items": 71,
-            "done": 0,
+            "done": 2,
             "partial": 0,
-            "missing": 29,
+            "missing": 27,
             "n/a": 42,
             "unverified": 0
           },
@@ -3984,9 +3986,9 @@
           "mount": "apps/desktop/src/features/v3/DesktopShellV3.tsx",
           "ledger": {
             "items": 36,
-            "done": 17,
+            "done": 19,
             "partial": 0,
-            "missing": 19,
+            "missing": 17,
             "n/a": 0,
             "unverified": 0
           },
@@ -4150,9 +4152,9 @@
           "mount": "apps/mobile/app/(app)/_layout.tsx",
           "ledger": {
             "items": 40,
-            "done": 2,
+            "done": 3,
             "partial": 0,
-            "missing": 37,
+            "missing": 36,
             "n/a": 1,
             "unverified": 0
           },
@@ -4747,9 +4749,9 @@
           "mount": "apps/web/app/api/code/sessions/route.ts",
           "ledger": {
             "items": 111,
-            "done": 16,
-            "partial": 46,
-            "missing": 43,
+            "done": 19,
+            "partial": 50,
+            "missing": 36,
             "n/a": 6,
             "unverified": 0
           },
@@ -4762,9 +4764,9 @@
           "mount": "apps/desktop/electron/main.ts",
           "ledger": {
             "items": 110,
-            "done": 66,
+            "done": 67,
             "partial": 6,
-            "missing": 31,
+            "missing": 30,
             "n/a": 7,
             "unverified": 0
           },
@@ -4890,9 +4892,9 @@
           "settledBy": "A web path that reads a repository tree. apps/web/lib/github-app.ts reaches GitHub for pull requests, which is not the same as carrying repository context into a turn.",
           "ledger": {
             "items": 27,
-            "done": 0,
+            "done": 1,
             "partial": 13,
-            "missing": 14,
+            "missing": 13,
             "n/a": 0,
             "unverified": 0
           },
@@ -5125,9 +5127,9 @@
           "why": "Nothing under apps/web runs git; the web surface reads pull requests through the GitHub application instead.",
           "ledger": {
             "items": 9,
-            "done": 1,
+            "done": 2,
             "partial": 5,
-            "missing": 3,
+            "missing": 2,
             "n/a": 0,
             "unverified": 0
           },
@@ -5140,9 +5142,9 @@
           "mount": "apps/desktop/electron/runtime/dispatcher.ts",
           "ledger": {
             "items": 9,
-            "done": 6,
+            "done": 7,
             "partial": 0,
-            "missing": 3,
+            "missing": 2,
             "n/a": 0,
             "unverified": 0
           },
@@ -5379,9 +5381,9 @@
           "mount": "apps/web/features/desktop-host/index.ts",
           "ledger": {
             "items": 32,
-            "done": 0,
+            "done": 2,
             "partial": 0,
-            "missing": 20,
+            "missing": 18,
             "n/a": 12,
             "unverified": 0
           },
@@ -5392,9 +5394,9 @@
           "why": "The desktop renderer's browser automation module (apps/desktop/src/lib/browserAutomation.ts) was unreachable from the shell and was deleted.",
           "ledger": {
             "items": 32,
-            "done": 10,
+            "done": 12,
             "partial": 1,
-            "missing": 17,
+            "missing": 15,
             "n/a": 4,
             "unverified": 0
           },
@@ -5446,9 +5448,9 @@
           "settledBy": "apps/extension/src/features/browser-tools is a directory, not an entry point. A file in it that the surface's shell imports or routes to would settle this, naming both.",
           "ledger": {
             "items": 32,
-            "done": 21,
+            "done": 23,
             "partial": 0,
-            "missing": 9,
+            "missing": 7,
             "n/a": 2,
             "unverified": 0
           },
@@ -5980,9 +5982,9 @@
           "why": "The capability table records canUseDesktopAutomation false for web.",
           "ledger": {
             "items": 29,
-            "done": 2,
+            "done": 4,
             "partial": 0,
-            "missing": 26,
+            "missing": 24,
             "n/a": 1,
             "unverified": 0
           },
@@ -6049,9 +6051,9 @@
           "mount": "apps/extension/src/background.ts",
           "ledger": {
             "items": 29,
-            "done": 10,
+            "done": 12,
             "partial": 1,
-            "missing": 3,
+            "missing": 1,
             "n/a": 15,
             "unverified": 0
           },
@@ -6354,9 +6356,9 @@
           "mount": "apps/cli/src/lib.rs",
           "ledger": {
             "items": 4,
-            "done": 2,
+            "done": 3,
             "partial": 0,
-            "missing": 2,
+            "missing": 1,
             "n/a": 0,
             "unverified": 0
           },
@@ -6425,9 +6427,9 @@
           "mount": "apps/web/app/chat/layout.tsx",
           "ledger": {
             "items": 2,
-            "done": 0,
+            "done": 1,
             "partial": 0,
-            "missing": 2,
+            "missing": 1,
             "n/a": 0,
             "unverified": 0
           },

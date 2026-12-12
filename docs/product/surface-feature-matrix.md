@@ -69,7 +69,7 @@ and this matrix holds more, so there is no declared maturity to show for the res
 | Analyze | not in the feature registry | Unverified | Unverified | Unverified | Unverified | Unverified | Unverified | Unverified |
 | Image generation | general_availability | Present | Present | Unverified | Present | Absent | Absent | Present |
 | Video generation | general_availability | Present | Absent | Absent | Absent | Absent | Absent | Present |
-| Voice | general_availability | Present | Present | Present | Present | Absent | Present | Present |
+| Voice | general_availability | Present | Present | Present | Present | Present | Present | Present |
 | Camera | not in the feature registry | Unverified | Unverified | Present | Absent | Absent | Absent | Absent |
 | Screen sharing | not in the feature registry | Absent | Present | Absent | Absent | Absent | Unverified | Absent |
 | Operator route override (staff routing control) | not in the feature registry | Present | Absent | Absent | Absent | Absent | Absent | Present |
@@ -168,7 +168,7 @@ this document.
 - **mobile**: present. `apps/mobile/app/(app)/chat/[id].tsx`, reached by `apps/mobile/app/(app)/_layout.tsx` (route). Ledger: 184 mapped (131 done, 40 missing, 11 n/a, 2 unverified). Verified: pass on 2026-12-06 at 628f2cbcc9.
 - **cli**: present. `apps/cli/src/tui/tui_app.rs`, reached by `apps/cli/src/tui/mod.rs` (module). Ledger: 184 mapped (105 done, 66 missing, 13 n/a). Verified: no record.
 - **vscode**: present. `apps/extension-vscode/src/features/sidebar-webview/ChatStateManager.ts`, reached by `apps/extension-vscode/src/providers/chatEditorPanel.ts` (import). Ledger: 184 mapped (94 done, 72 missing, 16 n/a, 2 unverified). Verified: no record.
-- **chrome**: present. `apps/extension/src/features/side-panel/chat-state.ts`, reached by `apps/extension/src/side_panel.ts` (import). Ledger: 184 mapped (86 done, 3 partial, 85 missing, 10 n/a). Verified: pass on 2026-12-05 at 2a321c7b5f.
+- **chrome**: present. `apps/extension/src/features/side-panel/chat-state.ts`, reached by `apps/extension/src/side_panel.ts` (import). Ledger: 184 mapped (87 done, 3 partial, 84 missing, 10 n/a). Verified: pass on 2026-12-05 at 2a321c7b5f.
 - **api**: present. `apps/web/app/api/llm/v1/chat/completions/route.ts`, reached by `apps/web/app/layout.tsx` (route). Ledger: 184 mapped (20 done, 164 n/a). Verified: no record.
 
 ### History
@@ -183,7 +183,7 @@ this document.
 
 ### Projects
 
-- **web**: present. `apps/web/app/chat/projects/page.tsx`, reached by `apps/web/app/chat/projects/layout.tsx` (route). Ledger: 38 mapped (22 done, 1 partial, 7 missing, 8 n/a). Verified: no record.
+- **web**: present. `apps/web/app/chat/projects/page.tsx`, reached by `apps/web/app/chat/projects/layout.tsx` (route). Ledger: 38 mapped (22 done, 2 partial, 6 missing, 8 n/a). Verified: no record.
 - **desktop**: present. `apps/desktop/src/features/v3/AgiWorkProjects.tsx`, reached by `apps/desktop/src/features/v3/index.ts` (import). Ledger: 38 mapped (22 done, 1 partial, 7 missing, 8 n/a). Verified: no record.
 - **mobile**: present. `apps/mobile/app/(app)/(tabs)/projects.tsx`, reached by `apps/mobile/app/(app)/(tabs)/_layout.tsx` (route). Ledger: 38 mapped (10 done, 1 partial, 18 missing, 9 n/a). Verified: no record.
 - **cli**: present. `apps/cli/src/cloud/projects.rs`, reached by `apps/cli/src/cloud/mod.rs` (module). Ledger: 38 mapped (13 done, 16 missing, 9 n/a). Verified: no record.
@@ -193,7 +193,7 @@ this document.
 
 ### Files and artifacts
 
-- **web**: present. `apps/web/features/chat/stores/artifacts-store.ts`, reached by `apps/web/app/gallery/GalleryClient.tsx` (import). Ledger: 111 mapped (62 done, 39 missing, 9 n/a, 1 unverified). Verified: pass on 2026-11-28 at 8c944dbac4.
+- **web**: present. `apps/web/features/chat/stores/artifacts-store.ts`, reached by `apps/web/app/gallery/GalleryClient.tsx` (import). Ledger: 111 mapped (63 done, 38 missing, 9 n/a, 1 unverified). Verified: pass on 2026-11-28 at 8c944dbac4.
 - **desktop**: present. `apps/desktop/src/features/v3/AgiWorkArtifacts.tsx`, reached by `apps/desktop/src/features/v3/index.ts` (import). Ledger: 111 mapped (61 done, 40 missing, 9 n/a, 1 unverified). Verified: pass on 2026-12-06 at 628f2cbcc9.
 - **mobile**: present. `apps/mobile/app/(app)/artifacts/index.tsx`, reached by `apps/mobile/app/(app)/_layout.tsx` (route). Ledger: 111 mapped (38 done, 66 missing, 6 n/a, 1 unverified). Verified: no record.
 - **cli**: present. `apps/cli/src/cloud/artifacts.rs`, reached by `apps/cli/src/cloud/mod.rs` (module). Ledger: 111 mapped (16 done, 66 missing, 29 n/a). Verified: no record.
@@ -213,7 +213,7 @@ this document.
 
 ### Memory
 
-- **web**: present. `apps/web/lib/services/memory-write-service.ts`, reached by `apps/web/app/api/memory/route.ts` (import). Ledger: 62 mapped (50 done, 12 missing). Verified: partial on 2026-11-30 at b3d286b10b.
+- **web**: present. `apps/web/lib/services/memory-write-service.ts`, reached by `apps/web/app/api/memory/route.ts` (import). Ledger: 62 mapped (51 done, 11 missing). Verified: partial on 2026-11-30 at b3d286b10b.
 - **desktop**: present. `apps/desktop/src/api/cloudMemory.ts`, reached by `apps/desktop/src/features/settings/tabs/Memory.tsx` (import). Ledger: 62 mapped (50 done, 12 missing). Verified: no record.
 - **mobile**: present. `apps/mobile/app/(app)/settings/memory.tsx`, reached by `apps/mobile/app/(app)/_layout.tsx` (route). Ledger: 62 mapped (42 done, 17 missing, 3 n/a). Verified: no record.
 - **cli**: present. `apps/cli/src/cloud/memory.rs`, reached by `apps/cli/src/cloud/mod.rs` (module). Ledger: 62 mapped (42 done, 20 missing). Verified: no record.
@@ -377,7 +377,7 @@ this document.
 - **desktop**: present. `apps/desktop/electron/voiceDictation.ts`, reached by `apps/desktop/electron/main.ts` (import). Ledger: 71 mapped (36 done, 1 partial, 26 missing, 5 n/a, 3 unverified). Verified: no record.
 - **mobile**: present. `apps/mobile/app/(app)/voice.tsx`, reached by `apps/mobile/app/(app)/_layout.tsx` (route). Ledger: 71 mapped (34 done, 1 partial, 23 missing, 11 n/a, 2 unverified). Verified: no record.
 - **cli**: present. `apps/cli/src/voice.rs`, reached by `apps/cli/src/lib.rs` (module). Ledger: 71 mapped (25 done, 19 missing, 27 n/a). Verified: no record.
-- **vscode**: absent. A VS Code webview has no microphone, so the editor cannot record audio at all. Ledger: 71 mapped (29 missing, 42 n/a). Verified: no record.
+- **vscode**: present. `apps/extension-vscode/src/features/sidebar-webview/dictationCapturePage.ts`, reached by `apps/extension-vscode/src/features/sidebar-webview/ChatStateManager.ts` (import). Ledger: 71 mapped (2 done, 27 missing, 42 n/a). Verified: no record.
 - **chrome**: present. `apps/extension/src/features/side-panel/voice.ts`, reached by `apps/extension/src/side_panel.ts` (import). Ledger: 71 mapped (4 done, 23 missing, 43 n/a, 1 unverified). Verified: no record.
 - **api**: present. `apps/web/app/api/voice/live/sessions/route.ts`, reached by `apps/web/app/layout.tsx` (route). Ledger: 71 mapped (4 done, 3 missing, 64 n/a). Verified: no record.
 
@@ -414,7 +414,7 @@ this document.
 ### Skills
 
 - **web**: present. `apps/web/lib/services/skill-catalog-service.ts`, reached by `apps/web/app/api/skills/route.ts` (import). Ledger: 36 mapped (17 done, 19 missing). Verified: no record.
-- **desktop**: present. `apps/desktop/src/api/cloudSkills.ts`, reached by `apps/desktop/src/features/v3/DesktopShellV3.tsx` (import). Ledger: 36 mapped (17 done, 19 missing). Verified: no record.
+- **desktop**: present. `apps/desktop/src/api/cloudSkills.ts`, reached by `apps/desktop/src/features/v3/DesktopShellV3.tsx` (import). Ledger: 36 mapped (19 done, 17 missing). Verified: no record.
 - **mobile**: present. `apps/mobile/app/(app)/skills/index.tsx`, reached by `apps/mobile/app/(app)/_layout.tsx` (route). Ledger: 36 mapped (7 done, 1 partial, 27 missing, 1 n/a). Verified: no record.
 - **cli**: present. `apps/cli/src/skills.rs`, reached by `apps/cli/src/lib.rs` (module). Ledger: 36 mapped (12 done, 22 missing, 2 n/a). Verified: no record.
 - **vscode**: absent. Nothing under apps/extension-vscode/src installs or runs a skill. Ledger: 36 mapped (10 done, 26 missing). Verified: no record.
@@ -425,7 +425,7 @@ this document.
 
 - **web**: present. `apps/web/lib/services/plugin-lifecycle.ts`, reached by `apps/web/app/plugins/[id]/page.tsx` (import). Ledger: 40 mapped (33 done, 6 missing, 1 n/a). Verified: no record.
 - **desktop**: present. `apps/desktop/src/features/settings/cloud/CloudPluginsSection.tsx`, reached by `apps/desktop/src/features/settings/DesktopCloudSettingsModal.tsx` (import). Ledger: 40 mapped (33 done, 6 missing, 1 n/a). Verified: no record.
-- **mobile**: present. `apps/mobile/app/(app)/plugins/index.tsx`, reached by `apps/mobile/app/(app)/_layout.tsx` (route). Ledger: 40 mapped (2 done, 37 missing, 1 n/a). Verified: no record.
+- **mobile**: present. `apps/mobile/app/(app)/plugins/index.tsx`, reached by `apps/mobile/app/(app)/_layout.tsx` (route). Ledger: 40 mapped (3 done, 36 missing, 1 n/a). Verified: no record.
 - **cli**: present. `apps/cli/src/features/plugins/plugins.rs`, reached by `apps/cli/src/features/plugins/mod.rs` (module). Ledger: 40 mapped (17 done, 20 missing, 1 n/a, 2 unverified). Verified: no record.
 - **vscode**: absent. Nothing under apps/extension-vscode/src installs a plugin. Ledger: 40 mapped (5 done, 34 missing, 1 n/a). Verified: no record.
 - **chrome**: absent. Nothing under apps/extension/src installs a plugin. Ledger: 40 mapped (38 missing, 2 n/a). Verified: no record.
@@ -463,8 +463,8 @@ this document.
 
 ### Code sessions
 
-- **web**: present. `apps/web/lib/services/cloud-code-session-service.ts`, reached by `apps/web/app/api/code/sessions/route.ts` (import). Ledger: 111 mapped (16 done, 46 partial, 43 missing, 6 n/a). Verified: no record.
-- **desktop**: present. `apps/desktop/electron/runtime/developerSessionService.ts`, reached by `apps/desktop/electron/main.ts` (import). Ledger: 110 mapped (66 done, 6 partial, 31 missing, 7 n/a). Verified: no record.
+- **web**: present. `apps/web/lib/services/cloud-code-session-service.ts`, reached by `apps/web/app/api/code/sessions/route.ts` (import). Ledger: 111 mapped (19 done, 50 partial, 36 missing, 6 n/a). Verified: no record.
+- **desktop**: present. `apps/desktop/electron/runtime/developerSessionService.ts`, reached by `apps/desktop/electron/main.ts` (import). Ledger: 110 mapped (67 done, 6 partial, 30 missing, 7 n/a). Verified: no record.
 - **mobile**: present. `apps/mobile/app/(app)/companion/code/[threadId].tsx`, reached by `apps/mobile/app/(app)/_layout.tsx` (route). Ledger: 112 mapped (56 done, 50 missing, 6 n/a). Verified: no record.
 - **cli**: present. `apps/cli/src/sessions.rs`, reached by `apps/cli/src/lib.rs` (module). Ledger: 122 mapped (71 done, 41 missing, 10 n/a). Verified: no record.
 - **vscode**: present. `apps/extension-vscode/src/integrations/developerSessionHandoff.ts`, reached by `apps/extension-vscode/src/core/commandSetup.ts` (import). Ledger: 110 mapped (70 done, 2 partial, 26 missing, 12 n/a). Verified: no record.
@@ -473,7 +473,7 @@ this document.
 
 ### Repository context
 
-- **web**: unverified. Settled by: A web path that reads a repository tree. apps/web/lib/github-app.ts reaches GitHub for pull requests, which is not the same as carrying repository context into a turn. Ledger: 27 mapped (13 partial, 14 missing). Verified: no record.
+- **web**: unverified. Settled by: A web path that reads a repository tree. apps/web/lib/github-app.ts reaches GitHub for pull requests, which is not the same as carrying repository context into a turn. Ledger: 27 mapped (1 done, 13 partial, 13 missing). Verified: no record.
 - **desktop**: unverified. Settled by: apps/desktop/src/features/context-handoff is a directory, not an entry point. A file in it that the surface's shell imports or routes to would settle this, naming both. Ledger: 26 mapped (16 done, 10 missing). Verified: no record.
 - **mobile**: absent. Nothing under apps/mobile reads a repository; the capability table records canUseWorkingDirectory false for mobile. Ledger: 27 mapped (13 done, 14 missing). Verified: no record.
 - **cli**: unverified. Settled by: apps/cli/src/repo is a directory, not an entry point. A file in it that the surface's shell imports or routes to would settle this, naming both. Ledger: 32 mapped (16 done, 15 missing, 1 n/a). Verified: no record.
@@ -493,8 +493,8 @@ this document.
 
 ### Git
 
-- **web**: absent. Nothing under apps/web runs git; the web surface reads pull requests through the GitHub application instead. Ledger: 9 mapped (1 done, 5 partial, 3 missing). Verified: no record.
-- **desktop**: present. `apps/desktop/electron/runtime/gitService.ts`, reached by `apps/desktop/electron/runtime/dispatcher.ts` (import). Ledger: 9 mapped (6 done, 3 missing). Verified: no record.
+- **web**: absent. Nothing under apps/web runs git; the web surface reads pull requests through the GitHub application instead. Ledger: 9 mapped (2 done, 5 partial, 2 missing). Verified: no record.
+- **desktop**: present. `apps/desktop/electron/runtime/gitService.ts`, reached by `apps/desktop/electron/runtime/dispatcher.ts` (import). Ledger: 9 mapped (7 done, 2 missing). Verified: no record.
 - **mobile**: absent. Nothing under apps/mobile runs git. Ledger: 9 mapped (3 done, 6 missing). Verified: no record.
 - **cli**: present. `apps/cli/src/platform/runtime/git.rs`, reached by `apps/cli/src/platform/runtime/mod.rs` (module). Ledger: 11 mapped (5 done, 5 missing, 1 n/a). Verified: no record.
 - **vscode**: unverified. Settled by: An editor path that runs git itself. The editor shows diffs through its own decoration provider and delegates the repository to the local runtime, so whether it is a git client is not decidable from the tree. Ledger: 9 mapped (5 done, 4 missing). Verified: no record.
@@ -513,12 +513,12 @@ this document.
 
 ### Browser verification
 
-- **web**: present. `apps/web/features/desktop-host/components/BrowserToolsDialog.tsx`, reached by `apps/web/features/desktop-host/index.ts` (import). Ledger: 32 mapped (20 missing, 12 n/a). Verified: no record.
-- **desktop**: absent. The desktop renderer's browser automation module (apps/desktop/src/lib/browserAutomation.ts) was unreachable from the shell and was deleted. Ledger: 32 mapped (10 done, 1 partial, 17 missing, 4 n/a). Verified: no record.
+- **web**: present. `apps/web/features/desktop-host/components/BrowserToolsDialog.tsx`, reached by `apps/web/features/desktop-host/index.ts` (import). Ledger: 32 mapped (2 done, 18 missing, 12 n/a). Verified: no record.
+- **desktop**: absent. The desktop renderer's browser automation module (apps/desktop/src/lib/browserAutomation.ts) was unreachable from the shell and was deleted. Ledger: 32 mapped (12 done, 1 partial, 15 missing, 4 n/a). Verified: no record.
 - **mobile**: absent. The capability table records canUseBrowserAutomation false for mobile. Ledger: 32 mapped (4 done, 21 missing, 7 n/a). Verified: no record.
 - **cli**: present. `apps/cli/src/browser_bridge.rs`, reached by `apps/cli/src/lib.rs` (module). Ledger: 32 mapped (9 done, 14 missing, 9 n/a). Verified: no record.
 - **vscode**: absent. Nothing under apps/extension-vscode/src drives a browser. Ledger: 32 mapped (10 done, 9 missing, 13 n/a). Verified: no record.
-- **chrome**: unverified. Settled by: apps/extension/src/features/browser-tools is a directory, not an entry point. A file in it that the surface's shell imports or routes to would settle this, naming both. Ledger: 32 mapped (21 done, 9 missing, 2 n/a). Verified: no record.
+- **chrome**: unverified. Settled by: apps/extension/src/features/browser-tools is a directory, not an entry point. A file in it that the surface's shell imports or routes to would settle this, naming both. Ledger: 32 mapped (23 done, 7 missing, 2 n/a). Verified: no record.
 - **api**: unverified. Settled by: Whether the HTTP surface exposes browser tools to a third party, which the tool registry would answer. Ledger: 32 mapped (32 n/a). Verified: no record.
 
 ### Cloud tasks
@@ -563,12 +563,12 @@ this document.
 
 ### Computer use
 
-- **web**: absent. The capability table records canUseDesktopAutomation false for web. Ledger: 29 mapped (2 done, 26 missing, 1 n/a). Verified: no record.
+- **web**: absent. The capability table records canUseDesktopAutomation false for web. Ledger: 29 mapped (4 done, 24 missing, 1 n/a). Verified: no record.
 - **desktop**: present. `apps/desktop/electron/runtime/computerUseService.ts`, reached by `apps/desktop/electron/main.ts` (import). Ledger: 29 mapped (24 done, 3 missing, 2 n/a). Verified: no record.
 - **mobile**: absent. The capability table records canUseDesktopAutomation false for mobile. Ledger: 29 mapped (1 done, 1 partial, 27 n/a). Verified: no record.
 - **cli**: absent. Nothing under apps/cli/src drives the desktop; the CLI runs commands instead. Ledger: 29 mapped (1 done, 4 missing, 24 n/a). Verified: no record.
 - **vscode**: absent. Nothing under apps/extension-vscode/src drives the desktop. Ledger: 29 mapped (1 done, 28 n/a). Verified: no record.
-- **chrome**: present. `apps/extension/src/features/computer-use/approvalPolicy.ts`, reached by `apps/extension/src/background.ts` (import). Ledger: 29 mapped (10 done, 1 partial, 3 missing, 15 n/a). Verified: no record.
+- **chrome**: present. `apps/extension/src/features/computer-use/approvalPolicy.ts`, reached by `apps/extension/src/background.ts` (import). Ledger: 29 mapped (12 done, 1 partial, 1 missing, 15 n/a). Verified: no record.
 - **api**: absent. Driving a computer happens on the device; the HTTP surface carries the instruction, not the action. Ledger: 29 mapped (29 n/a). Verified: no record.
 
 ### Filesystem
@@ -596,14 +596,14 @@ this document.
 - **web**: present. `apps/web/app/chat/schedules/page.tsx`, reached by `apps/web/app/chat/layout.tsx` (route). Ledger: 4 mapped (4 done). Verified: no record.
 - **desktop**: present. `apps/desktop/src/features/v3/AgiWorkScheduled.tsx`, reached by `apps/desktop/src/features/v3/index.ts` (import). Ledger: 4 mapped (4 done). Verified: no record.
 - **mobile**: present. `apps/mobile/app/(app)/schedules/index.tsx`, reached by `apps/mobile/app/(app)/_layout.tsx` (route). Ledger: 4 mapped (4 done). Verified: no record.
-- **cli**: present. `apps/cli/src/schedules.rs`, reached by `apps/cli/src/lib.rs` (module). Ledger: 4 mapped (2 done, 2 missing). Verified: no record.
+- **cli**: present. `apps/cli/src/schedules.rs`, reached by `apps/cli/src/lib.rs` (module). Ledger: 4 mapped (3 done, 1 missing). Verified: no record.
 - **vscode**: present. `apps/extension-vscode/src/features/schedules/schedulesTree.ts`, reached by `apps/extension-vscode/src/features/schedules/index.ts` (import). Ledger: 4 mapped (1 done, 3 n/a). Verified: no record.
 - **chrome**: present. `apps/extension/src/features/side-panel/schedulesSection.ts`, reached by `apps/extension/src/options.ts` (import). Ledger: 4 mapped (1 done, 3 missing). Verified: no record.
 - **api**: present. `apps/web/lib/services/schedule-service.ts`, reached by `apps/web/app/api/schedules/route.ts` (import). Ledger: 4 mapped (4 n/a). Verified: no record.
 
 ### Agents
 
-- **web**: present. `apps/web/app/chat/agents/page.tsx`, reached by `apps/web/app/chat/layout.tsx` (route). Ledger: 2 mapped (2 missing). Verified: no record.
+- **web**: present. `apps/web/app/chat/agents/page.tsx`, reached by `apps/web/app/chat/layout.tsx` (route). Ledger: 2 mapped (1 done, 1 missing). Verified: no record.
 - **desktop**: present. `apps/web/app/chat/agents/page.tsx`, reached by `apps/web/app/chat/layout.tsx` (route). Ledger: 2 mapped (2 missing). Verified: no record.
 - **mobile**: present. `apps/mobile/app/(app)/agents/index.tsx`, reached by `apps/mobile/app/(app)/_layout.tsx` (route). Ledger: 2 mapped (2 missing). Verified: no record.
 - **cli**: absent. Nothing under apps/cli/src lists or talks to an account agent; phase 3 of docs/specs/agi-agents adds agi agents. Ledger: 2 mapped (1 done, 1 missing). Verified: no record.
