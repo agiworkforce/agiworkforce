@@ -3,6 +3,7 @@ import {
   submitChromeResponseRating,
 } from './features/cloud-bridge/responseRatingClient';
 import type { AnswerRatingBinding } from './features/side-panel/answerRating';
+import { guardStartup, showErrorScreen } from './features/surface/errorScreen';
 import {
   FOCUS_COMPOSER_MESSAGE,
   FOCUS_COMPOSER_STORAGE_KEY,
@@ -659,6 +660,10 @@ window.addEventListener('pagehide', () => cloudHistoryOwnerAbort.abort());
 let managedModelAccess: ManagedModelAccess | null = null;
 let cloudAccountRefreshGeneration = 0;
 let historyLoadedForOwner: ManagedCloudOwner | null = null;
+/** True once this script has run to its end; an error before that shows the branded error screen. */
+let panelScriptLoaded = false;
+guardStartup(() => panelScriptLoaded);
+
 let activePersistenceEntry: ConversationEntry | undefined;
 
 /**
@@ -18463,6 +18468,7 @@ Promise.all([
   })
   .catch((err) => {
     console.error('[SidePanel] Boot initialization failed:', err);
+    showErrorScreen();
   });
 
 async function probeBridgeStatus(): Promise<void> {
@@ -18979,3 +18985,5 @@ chrome.storage.onChanged.addListener((changes, area) => {
     void checkPendingContextHandoff();
   }
 });
+
+panelScriptLoaded = true;
