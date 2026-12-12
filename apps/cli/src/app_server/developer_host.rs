@@ -2169,8 +2169,8 @@ impl CliDeveloperSessionHost {
         requested_model: Option<&str>,
         requested_provider: Option<&str>,
     ) -> Result<(String, Option<String>), DeveloperSessionHostError> {
-        self.thread_start_route_with(account, requested_model, requested_provider, || {
-            configured_provider_has_key(&self.config)
+        self.thread_start_route_with(account, requested_model, requested_provider, |provider| {
+            provider_has_key(&self.config, provider)
         })
         .await
     }
@@ -2180,15 +2180,24 @@ impl CliDeveloperSessionHost {
         account: &models::AccountRoute,
         requested_model: Option<&str>,
         requested_provider: Option<&str>,
-        configured_key: impl FnOnce() -> bool,
+        has_key: impl Fn(&Provider) -> bool,
     ) -> Result<(String, Option<String>), DeveloperSessionHostError> {
         let model =
             thread_start_model(&self.config, account, requested_model, requested_provider).await?;
-        if requested_provider.is_some()
-            || !agiworkforce_model_registry::is_auto_routing_selection(&model)
-        {
+        if requested_provider.is_some() {
             return Ok((model, requested_provider.map(str::to_string)));
         }
+        if !agiworkforce_model_registry::is_auto_routing_selection(&model) {
+            let names_no_model = requested_model.is_none_or(|named| named.trim().is_empty());
+            if names_no_model && !account.signed_in() && !self.config.default.model_chosen {
+                return self.signed_out_default_route(model, &has_key).await;
+            }
+            return Ok((model, None));
+        }
+        let configured_key = || {
+            models::provider_from_name(&self.config.default.provider)
+                .is_some_and(|provider| has_key(&provider))
+        };
         match new_thread_auto_route(&self.config, account)? {
             NewThreadAutoRoute::Routed(agiworkforce_model_registry::TrustMode::Byok)
                 if !account.signed_in() && !configured_key() =>
@@ -2209,6 +2218,32 @@ impl CliDeveloperSessionHost {
                 Ok((model, Some(provider)))
             }
         }
+    }
+
+    /// A signed-out thread that named no model and has no saved choice starts
+    /// on the catalog default. When that default needs a provider key this
+    /// machine does not hold, it could never run: a local server that can
+    /// chat takes the thread instead, on this device, and with none the
+    /// thread is refused now as signed out rather than at its first send.
+    async fn signed_out_default_route(
+        &self,
+        model: String,
+        has_key: &impl Fn(&Provider) -> bool,
+    ) -> Result<(String, Option<String>), DeveloperSessionHostError> {
+        let Ok(provider) = models::resolve_selected_provider(&model, None) else {
+            return Ok((model, None));
+        };
+        if !needs_provider_key(&provider) || has_key(&provider) {
+            return Ok((model, None));
+        }
+        if let Some((local_provider, local_model)) =
+            crate::local_models::preferred_local_chat_model(&self.config).await
+        {
+            return Ok((local_model, Some(local_provider)));
+        }
+        Err(DeveloperSessionHostError::turn_refused(
+            crate::errors::CliError::AccountSignedOut { model }.turn_failure(),
+        ))
     }
 
     fn apply_auto_thread_model(
@@ -6733,11 +6768,35 @@ fn new_thread_auto_route(
     })
 }
 
-/// Whether the configured provider holds the key a BYOK Auto route needs.
-fn configured_provider_has_key(config: &CliConfig) -> bool {
-    models::provider_from_name(&config.default.provider).is_some_and(|provider| {
-        models::provider_dispatch::resolve_key(config, &provider).is_ok_and(|key| key.is_some())
-    })
+/// Whether this machine holds the key `provider` needs for a BYOK route.
+fn provider_has_key(config: &CliConfig, provider: &Provider) -> bool {
+    models::provider_dispatch::resolve_key(config, provider).is_ok_and(|key| key.is_some())
+}
+
+/// Whether a route on `provider` runs only with the person's own key: not the
+/// account's gateway and not a keyless server on this machine.
+fn needs_provider_key(provider: &Provider) -> bool {
+    match provider {
+        Provider::ManagedCloud
+        | Provider::Ollama(OllamaMode::Local)
+        | Provider::OpenAICompatible {
+            api_key_env: None, ..
+        }
+        | Provider::Custom {
+            api_key_env: None, ..
+        } => false,
+        Provider::Ollama(OllamaMode::Cloud)
+        | Provider::Anthropic
+        | Provider::Google
+        | Provider::OpenAICompatible {
+            api_key_env: Some(_),
+            ..
+        }
+        | Provider::Custom {
+            api_key_env: Some(_),
+            ..
+        } => true,
+    }
 }
 
 /// Auto asked of a session or provider that runs on this machine. Auto routes
@@ -8622,6 +8681,16 @@ mod tests {
         );
     }
 
+    /// A configuration whose default model is the person's saved choice. A
+    /// signed-out thread naming no model then starts on it as before, instead
+    /// of depending on whether the machine running the test serves a local
+    /// chat model.
+    fn saved_default_config() -> CliConfig {
+        let mut config = CliConfig::default();
+        config.default.model_chosen = true;
+        config
+    }
+
     fn unconfigured_host(
         ollama: &str,
         lmstudio: &str,
@@ -8656,10 +8725,10 @@ mod tests {
         let auto = crate::routing::profile::auto_selection(DeveloperRoutingProfile::Auto);
 
         let without_key = host
-            .thread_start_route_with(&signed_out, Some(auto), None, || false)
+            .thread_start_route_with(&signed_out, Some(auto), None, |_| false)
             .await;
         let with_key = host
-            .thread_start_route_with(&signed_out, Some(auto), None, || true)
+            .thread_start_route_with(&signed_out, Some(auto), None, |_| true)
             .await;
         server.abort();
 
@@ -8689,7 +8758,7 @@ mod tests {
                 &models::AccountRoute::with(false, None),
                 Some(auto),
                 None,
-                || false,
+                |_| false,
             )
             .await;
 
@@ -8713,12 +8782,86 @@ mod tests {
                 &models::AccountRoute::with(true, Some(crate::tier_cache::UserTier::Enterprise)),
                 Some(auto),
                 None,
-                || false,
+                |_| false,
             )
             .await;
         server.abort();
 
         assert_eq!(route.expect("the plan's route"), (auto.to_string(), None));
+    }
+
+    #[tokio::test]
+    async fn a_signed_out_thread_naming_no_model_runs_the_loaded_local_chat_model() {
+        let (base, server) = crate::local_models::tests::serve_local_fixture(
+            crate::local_models::tests::lmstudio_fixture(
+                crate::local_models::tests::LMSTUDIO_MIXED,
+            ),
+        )
+        .await;
+        let (host, _workspace, _store) =
+            unconfigured_host("http://127.0.0.1:1", &format!("{base}/v1"));
+        let signed_out = models::AccountRoute::with(false, None);
+        assert!(needs_provider_key(
+            &models::resolve_selected_provider(crate::model_catalog::default_model(), None)
+                .expect("the catalog default has a provider")
+        ));
+
+        let without_key = host
+            .thread_start_route_with(&signed_out, None, None, |_| false)
+            .await;
+        let blank = host
+            .thread_start_route_with(&signed_out, Some("  "), None, |_| false)
+            .await;
+        let with_key = host
+            .thread_start_route_with(&signed_out, None, None, |_| true)
+            .await;
+        server.abort();
+
+        let local = (
+            "b-chat-loaded-fixture".to_string(),
+            Some("lmstudio".to_string()),
+        );
+        assert_eq!(without_key.expect("a local route"), local);
+        assert_eq!(blank.expect("a local route"), local);
+        assert_eq!(
+            with_key.expect("the default on its key"),
+            (crate::model_catalog::default_model().to_string(), None)
+        );
+    }
+
+    #[tokio::test]
+    async fn a_signed_out_thread_naming_no_model_without_a_local_server_is_refused_as_signed_out() {
+        let (host, _workspace, _store) =
+            unconfigured_host("http://127.0.0.1:1", "http://127.0.0.1:1/v1");
+
+        let refused = host
+            .thread_start_route_with(&models::AccountRoute::with(false, None), None, None, |_| {
+                false
+            })
+            .await
+            .expect_err("nothing can run the default");
+
+        let failure = failure_of(&refused);
+        assert_eq!(failure.code, TurnFailureCode::AccountSignedOut);
+        assert_eq!(failure.action, TurnFailureAction::SignInAccount);
+        assert_eq!(refused.message(), failure.message);
+    }
+
+    #[tokio::test]
+    async fn a_signed_out_thread_with_a_saved_or_named_model_keeps_it() {
+        let (host, _workspace, _store) =
+            unconfigured_host("http://127.0.0.1:1", "http://127.0.0.1:1/v1");
+        let signed_out = models::AccountRoute::with(false, None);
+        let named = crate::model_catalog::default_model();
+
+        let route = host
+            .thread_start_route_with(&signed_out, Some(named), None, |_| false)
+            .await;
+
+        assert_eq!(
+            route.expect("a named model is the person's choice"),
+            (named.to_string(), None)
+        );
     }
 
     #[tokio::test]
@@ -11446,7 +11589,7 @@ mod tests {
         let workspace = std::env::current_dir().expect("workspace");
         let store = ManagedSessionStore::new(session_store.path().to_path_buf());
         let host = CliDeveloperSessionHost::new_with_store(
-            CliConfig::default(),
+            saved_default_config(),
             workspace.clone(),
             store.clone(),
             false,
@@ -12043,7 +12186,7 @@ mod tests {
 
         let host = Arc::new(
             CliDeveloperSessionHost::new_with_store(
-                CliConfig::default(),
+                saved_default_config(),
                 workspace.clone(),
                 ManagedSessionStore::new(session_store.path().to_path_buf()),
                 false,
@@ -12181,7 +12324,7 @@ mod tests {
             .expect("write invalid utf-8 context");
 
         let host = CliDeveloperSessionHost::new_with_store(
-            CliConfig::default(),
+            saved_default_config(),
             workspace.clone(),
             ManagedSessionStore::new(session_store.path().to_path_buf()),
             false,
@@ -12453,7 +12596,7 @@ mod tests {
 
     fn boundary_host(workspace: &Path, store: &Path) -> CliDeveloperSessionHost {
         CliDeveloperSessionHost::new_with_store(
-            CliConfig::default(),
+            saved_default_config(),
             workspace.to_path_buf(),
             ManagedSessionStore::new(store.to_path_buf()),
             false,
