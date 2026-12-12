@@ -5266,11 +5266,11 @@
     "description": "Autonomy chip while the agent acts on the task's sites and asks only before crucial actions"
   },
   "spAutonomyAutoDescription": {
-    "message": "Runs routine steps; asks before submitting, sending or signing in; never completes a purchase",
+    "message": "Runs routine steps and what your message asks for; asks before other sends or sign-ins; never completes a purchase",
     "description": "One-line description of the Auto permission mode"
   },
   "spAutonomyAutoTooltip": {
-    "message": "AGI does routine steps on websites without asking: read, click, type, scroll, navigate, tabs and fields. It never completes a purchase and hands it back to you. It stops and asks before it submits a form, sends or posts, deletes, signs in, enters credentials, accepts terms, grants access, downloads a file you did not ask for or closes a tab.",
+    "message": "AGI does routine steps on websites without asking: read, click, type, scroll, navigate, tabs and fields. It never completes a purchase and hands it back to you. It stops and asks before it submits a form, sends or posts, deletes, signs in, enters credentials, accepts terms, grants access, downloads a file or closes a tab, unless your own message asked it to submit that form, tick those terms or download that file.",
     "description": "Autonomy chip tooltip in Auto mode"
   },
   "spAutonomyAutoAria": {
