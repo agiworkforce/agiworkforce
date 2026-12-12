@@ -103,13 +103,85 @@ nothing is left.
 
 - Done when: Selecting text in a document shows a toolbar of actions for that selection.
 - Wave: 3
-- Already works on: vscode
+- Already works on: web, desktop, vscode
 
 | Surface | Status | What is left | Gap |
 | --- | --- | --- | --- |
-| web | missing | Not built on this surface. |  |
-| desktop | missing | Not built on this surface. |  |
 | mobile | missing | Not built on this surface. |  |
+
+## S27.16: Rewrite selection.
+
+- Done when: The user can select text in a document and ask for that selection to be rewritten in place.
+- Wave: 3
+
+| Surface | Status | What is left | Gap |
+| --- | --- | --- | --- |
+| web | partial | Only a free-text instruction on the selection plus a generic Improve action; no dedicated action for this operation | Only a free-text instruction on the selection plus a generic Improve action; no dedicated action for this operation |
+| desktop | partial | Only a free-text instruction on the selection plus a generic Improve action; no dedicated action for this operation | Only a free-text instruction on the selection plus a generic Improve action; no dedicated action for this operation |
+| mobile | missing | Not built on this surface. |  |
+| chrome | missing | Not built on this surface. |  |
+
+Code: `apps/web/features/chat/components/artifacts/ArtifactPreview.tsx:3298-3302`, `apps/web/features/chat/components/artifacts/ArtifactSelectionToolbar.tsx:278-278`
+
+## S27.17: Shorten selection.
+
+- Done when: The user can ask for a selected passage to be made shorter.
+- Wave: 3
+
+| Surface | Status | What is left | Gap |
+| --- | --- | --- | --- |
+| web | partial | Only a free-text instruction on the selection plus a generic Improve action; no dedicated action for this operation | Only a free-text instruction on the selection plus a generic Improve action; no dedicated action for this operation |
+| desktop | partial | Only a free-text instruction on the selection plus a generic Improve action; no dedicated action for this operation | Only a free-text instruction on the selection plus a generic Improve action; no dedicated action for this operation |
+| mobile | missing | Not built on this surface. |  |
+| vscode | missing | Not built on this surface. |  |
+| chrome | missing | Not built on this surface. |  |
+
+Code: `apps/web/features/chat/components/artifacts/ArtifactPreview.tsx:3298-3302`, `apps/web/features/chat/components/artifacts/ArtifactSelectionToolbar.tsx:278-278`
+
+## S27.18: Expand selection.
+
+- Done when: The user can ask for a selected passage to be expanded.
+- Wave: 3
+
+| Surface | Status | What is left | Gap |
+| --- | --- | --- | --- |
+| web | partial | Only a free-text instruction on the selection plus a generic Improve action; no dedicated action for this operation | Only a free-text instruction on the selection plus a generic Improve action; no dedicated action for this operation |
+| desktop | partial | Only a free-text instruction on the selection plus a generic Improve action; no dedicated action for this operation | Only a free-text instruction on the selection plus a generic Improve action; no dedicated action for this operation |
+| mobile | missing | Not built on this surface. |  |
+| vscode | missing | Not built on this surface. |  |
+| chrome | missing | Not built on this surface. |  |
+
+Code: `apps/web/features/chat/components/artifacts/ArtifactPreview.tsx:3298-3302`, `apps/web/features/chat/components/artifacts/ArtifactSelectionToolbar.tsx:278-278`
+
+## S27.19: Change tone.
+
+- Done when: The user can change the tone of a selected passage (e.g. formal, friendly).
+- Wave: 3
+
+| Surface | Status | What is left | Gap |
+| --- | --- | --- | --- |
+| web | partial | Only a free-text instruction on the selection plus a generic Improve action; no dedicated action for this operation | Only a free-text instruction on the selection plus a generic Improve action; no dedicated action for this operation |
+| desktop | partial | Only a free-text instruction on the selection plus a generic Improve action; no dedicated action for this operation | Only a free-text instruction on the selection plus a generic Improve action; no dedicated action for this operation |
+| mobile | missing | Not built on this surface. |  |
+| vscode | missing | Not built on this surface. |  |
+| chrome | missing | Not built on this surface. |  |
+
+Code: `apps/web/features/chat/components/artifacts/ArtifactPreview.tsx:3298-3302`, `apps/web/features/chat/components/artifacts/ArtifactSelectionToolbar.tsx:278-278`
+
+## S27.20: Adjust audience.
+
+- Done when: The user can adapt a selected passage for a chosen audience or reading level.
+- Wave: 3
+
+| Surface | Status | What is left | Gap |
+| --- | --- | --- | --- |
+| web | partial | Only a free-text instruction on the selection plus a generic Improve action; no dedicated action for this operation | Only a free-text instruction on the selection plus a generic Improve action; no dedicated action for this operation |
+| desktop | partial | Only a free-text instruction on the selection plus a generic Improve action; no dedicated action for this operation | Only a free-text instruction on the selection plus a generic Improve action; no dedicated action for this operation |
+| mobile | missing | Not built on this surface. |  |
+| vscode | missing | Not built on this surface. |  |
+| chrome | missing | Not built on this surface. |  |
+
+Code: `apps/web/features/chat/components/artifacts/ArtifactPreview.tsx:3298-3302`, `apps/web/features/chat/components/artifacts/ArtifactSelectionToolbar.tsx:278-278`
 
 ## S27.21: Translate selection.
 
@@ -119,10 +191,12 @@ nothing is left.
 
 | Surface | Status | What is left | Gap |
 | --- | --- | --- | --- |
-| web | missing | Not built on this surface. |  |
-| desktop | missing | Not built on this surface. |  |
+| web | partial | Only a free-text instruction on the selection plus a generic Improve action; no dedicated action for this operation | Only a free-text instruction on the selection plus a generic Improve action; no dedicated action for this operation |
+| desktop | partial | Only a free-text instruction on the selection plus a generic Improve action; no dedicated action for this operation | Only a free-text instruction on the selection plus a generic Improve action; no dedicated action for this operation |
 | mobile | missing | Not built on this surface. |  |
 | vscode | missing | Not built on this surface. |  |
+
+Code: `apps/web/features/chat/components/artifacts/ArtifactPreview.tsx:3298-3302`, `apps/web/features/chat/components/artifacts/ArtifactSelectionToolbar.tsx:278-278`
 
 ## S27.27: Autosave indicator.
 

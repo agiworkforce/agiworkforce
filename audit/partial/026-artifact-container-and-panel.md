@@ -164,11 +164,38 @@ nothing is left.
 
 - Done when: The user selects part of an artifact and asks the assistant to change just that part, and the artifact is revised.
 - Wave: 3
-- Already works on: web
+- Already works on: web, desktop
 
 | Surface | Status | What is left | Gap |
 | --- | --- | --- | --- |
-| desktop | missing | Not built on this surface. |  |
+| mobile | missing | Not built on this surface. |  |
+| cli | missing | Not built on this surface. |  |
+| vscode | missing | Not built on this surface. |  |
+| chrome | missing | Not built on this surface. |  |
+
+## S26.18: Inline comments.
+
+- Done when: The user can attach comments to specific places in an artifact and see them inline.
+- Wave: 3
+- Already works on: desktop
+
+| Surface | Status | What is left | Gap |
+| --- | --- | --- | --- |
+| web | missing | Not built on this surface. |  |
+| mobile | missing | Not built on this surface. |  |
+| cli | missing | Not built on this surface. |  |
+| vscode | missing | Not built on this surface. |  |
+| chrome | missing | Not built on this surface. |  |
+
+## S26.19: Pending edit-request collection.
+
+- Done when: Several requested changes to an artifact can be collected (e.g. from comments or selections) and sent to the assistant together.
+- Wave: 3
+- Already works on: desktop
+
+| Surface | Status | What is left | Gap |
+| --- | --- | --- | --- |
+| web | missing | Not built on this surface. |  |
 | mobile | missing | Not built on this surface. |  |
 | cli | missing | Not built on this surface. |  |
 | vscode | missing | Not built on this surface. |  |
@@ -223,11 +250,10 @@ nothing is left.
 
 - Done when: The user can save an artifact into their Library so it lives with their other files outside the chat.
 - Wave: 3
-- Already works on: web, desktop
+- Already works on: web, desktop, mobile
 
 | Surface | Status | What is left | Gap |
 | --- | --- | --- | --- |
-| mobile | missing | Not built on this surface. |  |
 | cli | missing | Not built on this surface. |  |
 | vscode | missing | Not built on this surface. |  |
 

@@ -1531,6 +1531,10 @@
         "vscode": {
           "kind": "ledger-says-present",
           "reason": "Unresolved: at least one mapped ledger criterion is done or partial on this surface, while this cell says the feature is absent. A code-reading pass has to decide which is stale; nothing was changed."
+        },
+        "mobile": {
+          "kind": "ledger-says-present",
+          "reason": "Unresolved: the 2026-12-12 existence review moved a mapped ledger criterion to done or partial on this surface from code evidence, while this cell says the feature is absent. A code-reading pass has to decide which is stale; nothing was changed."
         }
       }
     },
@@ -1706,6 +1710,14 @@
         "api": {
           "kind": "ledger-has-no-support",
           "reason": "Unresolved: every mapped ledger criterion that has a cell on this surface is missing or n/a, while this cell locates reachable code. Both can hold; nothing was changed."
+        },
+        "mobile": {
+          "kind": "ledger-says-present",
+          "reason": "Unresolved: the 2026-12-12 existence review moved a mapped ledger criterion to done or partial on this surface from code evidence, while this cell says the feature is absent. A code-reading pass has to decide which is stale; nothing was changed."
+        },
+        "vscode": {
+          "kind": "ledger-says-present",
+          "reason": "Unresolved: the 2026-12-12 existence review moved a mapped ledger criterion to done or partial on this surface from code evidence, while this cell says the feature is absent. A code-reading pass has to decide which is stale; nothing was changed."
         }
       }
     },
@@ -1956,6 +1968,10 @@
         "api": {
           "kind": "ledger-has-no-support",
           "reason": "Unresolved: every mapped ledger criterion that has a cell on this surface is missing or n/a, while this cell locates reachable code. Both can hold; nothing was changed."
+        },
+        "chrome": {
+          "kind": "ledger-says-present",
+          "reason": "Unresolved: the 2026-12-12 existence review moved a mapped ledger criterion to done or partial on this surface from code evidence, while this cell says the feature is absent. A code-reading pass has to decide which is stale; nothing was changed."
         }
       }
     },
@@ -3733,10 +3749,6 @@
       },
       "ledgerDisagreements": {
         "desktop": {
-          "kind": "ledger-has-no-support",
-          "reason": "Unresolved: every mapped ledger criterion that has a cell on this surface is missing or n/a, while this cell locates reachable code. Both can hold; nothing was changed."
-        },
-        "mobile": {
           "kind": "ledger-has-no-support",
           "reason": "Unresolved: every mapped ledger criterion that has a cell on this surface is missing or n/a, while this cell locates reachable code. Both can hold; nothing was changed."
         },

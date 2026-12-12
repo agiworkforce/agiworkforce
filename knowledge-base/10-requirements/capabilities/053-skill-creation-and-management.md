@@ -24,7 +24,7 @@ revision: "f51d16e747"
 
 **Installed Skills.** A user can see the list of skills installed/active for them.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, CLI done, VS Code done, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, CLI done, VS Code done, Chrome partial
 - Seen in a real run: Web PASS
 - Feature: [F053-01 Skill directory and installed list](../../20-features/053-skill-creation-and-management/F053-01-skill-directory-and-installed-list.md)
 - Competitor trace: CAP-connectors-apps-and-extensions-18
@@ -49,7 +49,7 @@ revision: "f51d16e747"
 
 **Organization Skills.** An organization can provide skills that all its members get.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web missing, Desktop missing, Mobile missing, CLI missing, VS Code missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile missing, CLI missing, VS Code missing, Chrome missing
 - Feature: [F053-08 Project and organisation scope](../../20-features/053-skill-creation-and-management/F053-08-project-and-organisation-scope.md)
 - Competitor trace: CAP-connectors-apps-and-extensions-21
 
@@ -65,7 +65,7 @@ revision: "f51d16e747"
 
 **Skill name and description.** Each skill shows its name and a description of what it does.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, CLI done, VS Code done, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, CLI done, VS Code done, Chrome partial
 - Seen in a real run: Web PASS
 - Feature: [F053-01 Skill directory and installed list](../../20-features/053-skill-creation-and-management/F053-01-skill-directory-and-installed-list.md)
 - Competitor trace: CAP-connectors-apps-and-extensions-18
@@ -89,7 +89,7 @@ revision: "f51d16e747"
 
 **Reference-file bundle.** A skill can bundle reference files that the model reads when the skill runs.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile missing, CLI done, VS Code done, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, CLI done, VS Code done, Chrome missing
 - Feature: [F053-07 Bundled files and scripts](../../20-features/053-skill-creation-and-management/F053-07-bundled-files-and-scripts.md)
 - Competitor trace: CAP-connectors-apps-and-extensions-18
 
@@ -97,7 +97,7 @@ revision: "f51d16e747"
 
 **Script bundle.** A skill can bundle scripts that run when the skill is used.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile missing, CLI done, VS Code done, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile partial, CLI done, VS Code done, Chrome missing
 - Feature: [F053-07 Bundled files and scripts](../../20-features/053-skill-creation-and-management/F053-07-bundled-files-and-scripts.md)
 - Competitor trace: CAP-connectors-apps-and-extensions-18
 
@@ -165,7 +165,7 @@ revision: "f51d16e747"
 
 **Enable/disable.** A user can turn an installed skill off and back on without deleting it.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile missing, CLI done, VS Code done, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, CLI done, VS Code done, Chrome missing
 - Seen in a real run: Web UI_ONLY
 - Feature: [F053-04 Install, turn on and off](../../20-features/053-skill-creation-and-management/F053-04-install-turn-on-and-off.md)
 - Competitor trace: CAP-connectors-apps-and-extensions-18
@@ -174,7 +174,7 @@ revision: "f51d16e747"
 
 **Upload/import.** A user can upload or import a skill file/package and use it.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile missing, CLI done, VS Code missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, CLI done, VS Code done, Chrome missing
 - Seen in a real run: Web UI_ONLY
 - Feature: [F053-06 Upload, import and export](../../20-features/053-skill-creation-and-management/F053-06-upload-import-and-export.md)
 - Competitor trace: CAP-connectors-apps-and-extensions-18
@@ -205,7 +205,7 @@ revision: "f51d16e747"
 
 **Organization sharing.** A user can share a skill with their organization.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web missing, Desktop missing, Mobile missing, CLI missing, VS Code missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile missing, CLI missing, VS Code missing, Chrome missing
 - Feature: [F053-08 Project and organisation scope](../../20-features/053-skill-creation-and-management/F053-08-project-and-organisation-scope.md)
 - Competitor trace: CAP-connectors-apps-and-extensions-21
 
@@ -244,7 +244,7 @@ revision: "f51d16e747"
 
 **Example-based template creation.** A user can create a skill from examples or a template, with the product generating the skill.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web missing, Desktop missing, Mobile missing, CLI missing, VS Code missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web partial, Desktop missing, Mobile missing, CLI missing, VS Code missing, Chrome missing
 - Feature: [F053-11 Recorded skills (demonstration and voice teaching)](../../20-features/053-skill-creation-and-management/F053-11-recorded-skills-demonstration-and-voice-teaching.md)
 - Competitor trace: CAP-connectors-apps-and-extensions-20
 

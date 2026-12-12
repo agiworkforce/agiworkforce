@@ -6,7 +6,7 @@ aliases: ["Citation chips", "Source chips", "Source preview card", "Sources cont
 area: "22 Rich answers and structured result widgets"
 available_on: ["web", "desktop", "mobile", "vscode", "chrome"]
 implementation: {web: "built", desktop: "built", mobile: "built", cli: "missing", vscode: "partial", chrome: "built"}
-verification: {web: "not seen by a person", desktop: "not seen by a person", mobile: "not seen by a person", cli: "n/a", vscode: "n/a", chrome: "not seen by a person"}
+verification: {web: "not seen by a person", desktop: "not seen by a person", mobile: "not seen by a person", cli: "n/a", vscode: "not seen by a person", chrome: "not seen by a person"}
 requirement_items: ["S22.01", "S22.02", "S22.03"]
 depends_on: ["SYS-chat-turn-pipeline", "SYS-execution-boundaries", "SYS-subscriptions-entitlements-and-usage", "SYS-security-and-privacy", "SYS-shared-ui-and-design", "surface:web", "surface:desktop", "surface:mobile", "surface:chrome", "surface:vscode", "surface:cli", "mode:cloud", "file:apps/web/lib/web-search/web-search-tool.ts"]
 basis: "code inspection"
@@ -30,11 +30,10 @@ Two separate questions: is the code there, and has a person seen it work. "Seen 
 | Desktop | built | built | not seen by a person |
 | Mobile | partly built (this page lists unfinished parts) | built | not seen by a person |
 | CLI | not built | not built | n/a |
-| VS Code | partly built **(disagrees with the ledger on whether it exists)** | not built | n/a |
+| VS Code | partly built | partly built | not seen by a person |
 | Chrome | built | built | not seen by a person |
 
 The first column was derived from this page's text by a second, cheaper pass and has not been validated item by item; the ledger column is the project's own record. Neither is a test result.
-Where the two disagree on whether the feature exists on an app, the case is listed in [ledger corrections](../../90-meta/ledger-corrections.md).
 
 ## 1. Purpose and user value
 

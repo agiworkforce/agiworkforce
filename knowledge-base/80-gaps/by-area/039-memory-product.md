@@ -7,7 +7,7 @@ revision: "f51d16e747"
 ---
 # Gaps: 39. Memory product
 
-108 open gaps that touch this area. Area page: [20-features/039-memory-product](../../20-features/039-memory-product/README.md).
+109 open gaps that touch this area. Area page: [20-features/039-memory-product](../../20-features/039-memory-product/README.md).
 
 ## CMP-C401
 
@@ -761,13 +761,23 @@ revision: "f51d16e747"
 
 ## GAP-F039-08-NOTBUILT
 
-**Project-scoped and agent-scoped memory: not built on Desktop, CLI, VS Code, Chrome**
+**Project-scoped and agent-scoped memory: not built on Desktop, Mobile, CLI, VS Code, Chrome**
 
 - Kind: not built on an app (read in the code; source: capability ledger)
-- Apps: Desktop, CLI, VS Code, Chrome
+- Apps: Desktop, Mobile, CLI, VS Code, Chrome
 - Features: [F039-08](../../20-features/039-memory-product/F039-08-project-scoped-and-agent-scoped-memory.md)
 - Requirement items: S39.24, S39.25
-- Detail: Desktop: S39.25; CLI: S39.25; VS Code: S39.24, S39.25; Chrome: S39.24, S39.25
+- Detail: Desktop: S39.25; Mobile: S39.25; CLI: S39.25; VS Code: S39.24, S39.25; Chrome: S39.24, S39.25
+
+## GAP-F039-08-PARTLY
+
+**Project-scoped and agent-scoped memory: partly built on Mobile**
+
+- Kind: partly built (read in the code; source: capability ledger)
+- Apps: Mobile
+- Features: [F039-08](../../20-features/039-memory-product/F039-08-project-scoped-and-agent-scoped-memory.md)
+- Requirement items: S39.24
+- Detail: Mobile S39.24: Project-only label shown; creating or confining a memory to a project from mobile not shown.
 
 ## GAP-F039-09-01
 

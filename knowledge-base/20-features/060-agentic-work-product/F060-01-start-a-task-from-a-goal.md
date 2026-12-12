@@ -6,7 +6,7 @@ aliases: ["Start a task from a goal", "AGI Work run", "Work mode (Chat | Work to
 area: "60 Agentic work product"
 available_on: ["web", "desktop", "mobile", "cli", "vscode", "chrome"]
 implementation: {web: "built", desktop: "built", mobile: "built", cli: "partial", vscode: "partial", chrome: "partial"}
-verification: {web: "not seen by a person", desktop: "not seen by a person", mobile: "not seen by a person", cli: "not seen by a person", vscode: "not seen by a person", chrome: "n/a"}
+verification: {web: "not seen by a person", desktop: "not seen by a person", mobile: "not seen by a person", cli: "not seen by a person", vscode: "not seen by a person", chrome: "not seen by a person"}
 requirement_items: ["S60.01", "S60.03", "S60.04"]
 depends_on: ["SYS-chat-turn-pipeline", "SYS-agents-tools-and-automation", "SYS-subscriptions-entitlements-and-usage", "SYS-model-catalog-and-routing", "SYS-execution-boundaries", "SYS-authentication-and-identity", "SYS-api-and-contracts", "mode:cloud", "plan:pro", "table:cloud_agent_runs", "table:work_plans", "api:POST /api/llm/v1/chat/completions", "F060-04", "F060-05"]
 basis: "code inspection"
@@ -31,10 +31,9 @@ Two separate questions: is the code there, and has a person seen it work. "Seen 
 | Mobile | partly built (this page lists unfinished parts) | built | not seen by a person |
 | CLI | partly built | partly built | not seen by a person |
 | VS Code | not built | partly built | not seen by a person |
-| Chrome | partly built **(disagrees with the ledger on whether it exists)** | not built | n/a |
+| Chrome | partly built | partly built | not seen by a person |
 
 The first column was derived from this page's text by a second, cheaper pass and has not been validated item by item; the ledger column is the project's own record. Neither is a test result.
-Where the two disagree on whether the feature exists on an app, the case is listed in [ledger corrections](../../90-meta/ledger-corrections.md).
 
 ## 1. Purpose and user value
 

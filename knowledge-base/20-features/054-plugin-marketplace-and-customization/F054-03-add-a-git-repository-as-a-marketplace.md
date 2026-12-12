@@ -5,8 +5,8 @@ title: "Add a git repository as a marketplace"
 aliases: ["Add marketplace", "Repository-backed marketplace", "Plugin marketplace source", "Sync marketplace", "agi marketplace add", "Add GitHub source", "S54.07", "POST /api/plugins/marketplaces"]
 area: "54 Plugin marketplace and customization"
 available_on: ["web", "desktop", "mobile", "cli", "vscode"]
-implementation: {web: "built", desktop: "built", mobile: "partial", cli: "built", vscode: "built", chrome: "missing"}
-verification: {web: "not seen by a person", desktop: "not seen by a person", mobile: "n/a", cli: "not seen by a person", vscode: "n/a", chrome: "n/a"}
+implementation: {web: "built", desktop: "built", mobile: "partial", cli: "built", vscode: "partial", chrome: "missing"}
+verification: {web: "not seen by a person", desktop: "not seen by a person", mobile: "not seen by a person", cli: "not seen by a person", vscode: "not seen by a person", chrome: "n/a"}
 requirement_items: ["S54.07"]
 depends_on: ["surface:web", "surface:desktop", "surface:cli", "surface:vscode", "surface:mobile", "mode:cloud", "api:POST /api/plugins/marketplaces", "api:GET /api/plugins/marketplaces", "api:POST /api/plugins/marketplace-installations", "table:plugin_marketplace_sources", "table:plugin_marketplace_entries", "file:apps/web/lib/services/plugin-marketplace-service.ts", "SYS-data-model-and-migrations", "SYS-security-and-privacy", "SYS-api-and-contracts"]
 basis: "code inspection"
@@ -28,13 +28,12 @@ Two separate questions: is the code there, and has a person seen it work. "Seen 
 |---|---|---|---|
 | Web | built | built | not seen by a person |
 | Desktop | built | built | not seen by a person |
-| Mobile | partly built **(disagrees with the ledger on whether it exists)** | not built | n/a |
+| Mobile | partly built | partly built | not seen by a person |
 | CLI | built | built | not seen by a person |
-| VS Code | built **(disagrees with the ledger on whether it exists)** | not built | n/a |
+| VS Code | built (this page lists unfinished parts) | partly built | not seen by a person |
 | Chrome | not built | not built | n/a |
 
 The first column was derived from this page's text by a second, cheaper pass and has not been validated item by item; the ledger column is the project's own record. Neither is a test result.
-Where the two disagree on whether the feature exists on an app, the case is listed in [ledger corrections](../../90-meta/ledger-corrections.md).
 
 ## 1. Purpose and user value
 

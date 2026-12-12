@@ -5,8 +5,8 @@ title: "Plugin detail: what it includes and what it needs"
 aliases: ["Plugin detail", "Plugin page", "What it includes", "Works with", "Publisher details", "Included skills, connectors, agents, commands, hooks", "Supported surfaces", "S54.12", "S54.13", "S54.14", "S54.15", "S54.16", "S54.17", "S54.18", "S54.20", "agi plugin info", "agi marketplace show"]
 area: "54 Plugin marketplace and customization"
 available_on: ["web", "desktop", "mobile", "cli", "vscode"]
-implementation: {web: "built", desktop: "built", mobile: "built", cli: "partial", vscode: "partial", chrome: "missing"}
-verification: {web: "partly seen (3 of 7)", desktop: "not seen by a person", mobile: "n/a", cli: "not seen by a person", vscode: "not seen by a person", chrome: "n/a"}
+implementation: {web: "built", desktop: "built", mobile: "partial", cli: "partial", vscode: "partial", chrome: "missing"}
+verification: {web: "partly seen (3 of 7)", desktop: "not seen by a person", mobile: "not seen by a person", cli: "not seen by a person", vscode: "not seen by a person", chrome: "n/a"}
 requirement_items: ["S54.12", "S54.13", "S54.14", "S54.15", "S54.16", "S54.17", "S54.18", "S54.20"]
 depends_on: ["surface:web", "surface:desktop", "surface:mobile", "surface:cli", "surface:vscode", "mode:cloud", "mode:local", "api:GET /api/plugins/{id}", "api:GET /api/plugins/{id}/scan", "api:GET /api/plugins/{id}/versions", "table:plugin_registry_entries", "table:plugin_marketplace_entries", "SYS-connectors-plugins-and-skills", "SYS-security-and-privacy", "SYS-agents-tools-and-automation", "F054-02"]
 basis: "code inspection"
@@ -28,13 +28,12 @@ Two separate questions: is the code there, and has a person seen it work. "Seen 
 |---|---|---|---|
 | Web | built | built | partly seen (3 of 7) |
 | Desktop | built | built | not seen by a person |
-| Mobile | built **(disagrees with the ledger on whether it exists)** | not built | n/a |
+| Mobile | built (this page lists unfinished parts) | partly built | not seen by a person |
 | CLI | partly built | partly built | not seen by a person |
 | VS Code | partly built | partly built | not seen by a person |
 | Chrome | not built | not built | n/a |
 
 The first column was derived from this page's text by a second, cheaper pass and has not been validated item by item; the ledger column is the project's own record. Neither is a test result.
-Where the two disagree on whether the feature exists on an app, the case is listed in [ledger corrections](../../90-meta/ledger-corrections.md).
 
 ## 1. Purpose and user value
 

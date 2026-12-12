@@ -304,9 +304,9 @@
           "mount": "apps/mobile/app/(app)/_layout.tsx",
           "ledger": {
             "items": 184,
-            "done": 131,
-            "partial": 0,
-            "missing": 40,
+            "done": 135,
+            "partial": 1,
+            "missing": 35,
             "n/a": 11,
             "unverified": 2
           },
@@ -326,9 +326,9 @@
           "mount": "apps/cli/src/tui/mod.rs",
           "ledger": {
             "items": 184,
-            "done": 105,
-            "partial": 0,
-            "missing": 66,
+            "done": 107,
+            "partial": 2,
+            "missing": 62,
             "n/a": 13,
             "unverified": 0
           },
@@ -341,9 +341,9 @@
           "mount": "apps/extension-vscode/src/providers/chatEditorPanel.ts",
           "ledger": {
             "items": 184,
-            "done": 94,
-            "partial": 0,
-            "missing": 72,
+            "done": 96,
+            "partial": 1,
+            "missing": 69,
             "n/a": 16,
             "unverified": 2
           },
@@ -356,9 +356,9 @@
           "mount": "apps/extension/src/side_panel.ts",
           "ledger": {
             "items": 184,
-            "done": 87,
+            "done": 91,
             "partial": 3,
-            "missing": 84,
+            "missing": 80,
             "n/a": 10,
             "unverified": 0
           },
@@ -591,9 +591,9 @@
           "mount": "apps/mobile/app/(app)/(tabs)/_layout.tsx",
           "ledger": {
             "items": 38,
-            "done": 10,
-            "partial": 1,
-            "missing": 18,
+            "done": 13,
+            "partial": 2,
+            "missing": 14,
             "n/a": 9,
             "unverified": 0
           },
@@ -809,9 +809,9 @@
           "mount": "apps/desktop/src/features/v3/index.ts",
           "ledger": {
             "items": 111,
-            "done": 61,
+            "done": 64,
             "partial": 0,
-            "missing": 40,
+            "missing": 37,
             "n/a": 9,
             "unverified": 1
           },
@@ -831,9 +831,9 @@
           "mount": "apps/mobile/app/(app)/_layout.tsx",
           "ledger": {
             "items": 111,
-            "done": 38,
-            "partial": 0,
-            "missing": 66,
+            "done": 43,
+            "partial": 4,
+            "missing": 57,
             "n/a": 6,
             "unverified": 1
           },
@@ -846,9 +846,9 @@
           "mount": "apps/cli/src/cloud/mod.rs",
           "ledger": {
             "items": 111,
-            "done": 16,
-            "partial": 0,
-            "missing": 66,
+            "done": 18,
+            "partial": 2,
+            "missing": 62,
             "n/a": 29,
             "unverified": 0
           },
@@ -876,9 +876,9 @@
           "mount": "apps/extension/src/side_panel.ts",
           "ledger": {
             "items": 111,
-            "done": 1,
+            "done": 3,
             "partial": 0,
-            "missing": 76,
+            "missing": 74,
             "n/a": 4,
             "unverified": 30
           },
@@ -964,9 +964,9 @@
           "mount": "apps/mobile/app/(app)/_layout.tsx",
           "ledger": {
             "items": 20,
-            "done": 3,
-            "partial": 0,
-            "missing": 16,
+            "done": 4,
+            "partial": 1,
+            "missing": 14,
             "n/a": 1,
             "unverified": 0
           },
@@ -1143,8 +1143,8 @@
           "ledger": {
             "items": 62,
             "done": 42,
-            "partial": 0,
-            "missing": 17,
+            "partial": 1,
+            "missing": 16,
             "n/a": 3,
             "unverified": 0
           },
@@ -1173,8 +1173,8 @@
           "ledger": {
             "items": 62,
             "done": 34,
-            "partial": 0,
-            "missing": 28,
+            "partial": 1,
+            "missing": 27,
             "n/a": 0,
             "unverified": 0
           },
@@ -1405,9 +1405,9 @@
           "mount": "apps/web/app/layout.tsx",
           "ledger": {
             "items": 34,
-            "done": 27,
-            "partial": 0,
-            "missing": 7,
+            "done": 28,
+            "partial": 1,
+            "missing": 5,
             "n/a": 0,
             "unverified": 0
           },
@@ -1420,9 +1420,9 @@
           "mount": "apps/desktop/src/features/v3/DesktopShellV3.tsx",
           "ledger": {
             "items": 34,
-            "done": 28,
-            "partial": 0,
-            "missing": 6,
+            "done": 29,
+            "partial": 1,
+            "missing": 4,
             "n/a": 0,
             "unverified": 0
           },
@@ -1435,9 +1435,9 @@
           "mount": "apps/mobile/app/(app)/_layout.tsx",
           "ledger": {
             "items": 34,
-            "done": 16,
+            "done": 18,
             "partial": 0,
-            "missing": 15,
+            "missing": 13,
             "n/a": 3,
             "unverified": 0
           },
@@ -1480,9 +1480,9 @@
           "mount": "apps/extension/src/background.ts",
           "ledger": {
             "items": 34,
-            "done": 2,
-            "partial": 0,
-            "missing": 21,
+            "done": 4,
+            "partial": 1,
+            "missing": 18,
             "n/a": 0,
             "unverified": 11
           },
@@ -1622,8 +1622,8 @@
           "ledger": {
             "items": 78,
             "done": 56,
-            "partial": 0,
-            "missing": 8,
+            "partial": 2,
+            "missing": 6,
             "n/a": 14,
             "unverified": 0
           },
@@ -1644,8 +1644,8 @@
           "ledger": {
             "items": 78,
             "done": 37,
-            "partial": 0,
-            "missing": 14,
+            "partial": 1,
+            "missing": 13,
             "n/a": 27,
             "unverified": 0
           },
@@ -1665,9 +1665,9 @@
           "mount": "apps/cli/src/lib.rs",
           "ledger": {
             "items": 78,
-            "done": 22,
+            "done": 23,
             "partial": 0,
-            "missing": 18,
+            "missing": 17,
             "n/a": 38,
             "unverified": 0
           },
@@ -2018,9 +2018,9 @@
           "mount": "apps/web/app/billing/layout.tsx",
           "ledger": {
             "items": 61,
-            "done": 58,
+            "done": 59,
             "partial": 0,
-            "missing": 3,
+            "missing": 2,
             "n/a": 0,
             "unverified": 0
           },
@@ -2039,8 +2039,8 @@
           "ledger": {
             "items": 61,
             "done": 58,
-            "partial": 0,
-            "missing": 3,
+            "partial": 1,
+            "missing": 2,
             "n/a": 0,
             "unverified": 0
           },
@@ -2060,9 +2060,9 @@
           "mount": "apps/mobile/app/(app)/_layout.tsx",
           "ledger": {
             "items": 61,
-            "done": 35,
+            "done": 36,
             "partial": 1,
-            "missing": 3,
+            "missing": 2,
             "n/a": 22,
             "unverified": 0
           },
@@ -2307,9 +2307,9 @@
           "settledBy": "A mobile screen that opens help. apps/mobile/app/(app)/feedback.tsx sends feedback, which is a different affordance.",
           "ledger": {
             "items": 5,
-            "done": 3,
+            "done": 4,
             "partial": 0,
-            "missing": 1,
+            "missing": 0,
             "n/a": 1,
             "unverified": 0
           },
@@ -2508,8 +2508,8 @@
           "ledger": {
             "items": 3,
             "done": 2,
-            "partial": 0,
-            "missing": 1,
+            "partial": 1,
+            "missing": 0,
             "n/a": 0,
             "unverified": 0
           },
@@ -2523,8 +2523,8 @@
           "ledger": {
             "items": 3,
             "done": 2,
-            "partial": 0,
-            "missing": 1,
+            "partial": 1,
+            "missing": 0,
             "n/a": 0,
             "unverified": 0
           },
@@ -2536,8 +2536,8 @@
           "ledger": {
             "items": 3,
             "done": 0,
-            "partial": 0,
-            "missing": 2,
+            "partial": 1,
+            "missing": 1,
             "n/a": 1,
             "unverified": 0
           },
@@ -2792,9 +2792,9 @@
           "mount": "apps/web/features/study/index.ts",
           "ledger": {
             "items": 35,
-            "done": 4,
-            "partial": 0,
-            "missing": 31,
+            "done": 15,
+            "partial": 3,
+            "missing": 17,
             "n/a": 0,
             "unverified": 0
           },
@@ -2805,9 +2805,9 @@
           "why": "Nothing under apps/desktop/src implements the study mode.",
           "ledger": {
             "items": 35,
-            "done": 4,
-            "partial": 0,
-            "missing": 31,
+            "done": 15,
+            "partial": 2,
+            "missing": 18,
             "n/a": 0,
             "unverified": 0
           },
@@ -2818,9 +2818,9 @@
           "why": "Nothing under apps/mobile implements the study mode.",
           "ledger": {
             "items": 35,
-            "done": 0,
-            "partial": 0,
-            "missing": 35,
+            "done": 18,
+            "partial": 4,
+            "missing": 13,
             "n/a": 0,
             "unverified": 0
           },
@@ -2832,8 +2832,8 @@
           "ledger": {
             "items": 35,
             "done": 1,
-            "partial": 0,
-            "missing": 34,
+            "partial": 3,
+            "missing": 31,
             "n/a": 0,
             "unverified": 0
           },
@@ -2845,8 +2845,8 @@
           "ledger": {
             "items": 35,
             "done": 0,
-            "partial": 0,
-            "missing": 35,
+            "partial": 4,
+            "missing": 31,
             "n/a": 0,
             "unverified": 0
           },
@@ -3227,9 +3227,9 @@
           "mount": "apps/web/app/api/media/video/cancel/route.ts",
           "ledger": {
             "items": 37,
-            "done": 12,
+            "done": 14,
             "partial": 0,
-            "missing": 19,
+            "missing": 17,
             "n/a": 6,
             "unverified": 0
           },
@@ -3240,9 +3240,9 @@
           "why": "Nothing under apps/desktop requests a video; the desktop composer does not carry the mode.",
           "ledger": {
             "items": 37,
-            "done": 12,
+            "done": 14,
             "partial": 0,
-            "missing": 19,
+            "missing": 17,
             "n/a": 6,
             "unverified": 0
           },
@@ -3292,9 +3292,9 @@
           "why": "Nothing under apps/extension/src requests a video.",
           "ledger": {
             "items": 37,
-            "done": 0,
+            "done": 5,
             "partial": 0,
-            "missing": 31,
+            "missing": 26,
             "n/a": 6,
             "unverified": 0
           },
@@ -3425,9 +3425,9 @@
           "mount": "apps/desktop/electron/main.ts",
           "ledger": {
             "items": 71,
-            "done": 36,
+            "done": 37,
             "partial": 1,
-            "missing": 26,
+            "missing": 25,
             "n/a": 5,
             "unverified": 3
           },
@@ -3456,8 +3456,8 @@
           "ledger": {
             "items": 71,
             "done": 25,
-            "partial": 0,
-            "missing": 19,
+            "partial": 1,
+            "missing": 18,
             "n/a": 27,
             "unverified": 0
           },
@@ -3470,9 +3470,9 @@
           "mount": "apps/extension-vscode/src/features/sidebar-webview/ChatStateManager.ts",
           "ledger": {
             "items": 71,
-            "done": 2,
-            "partial": 0,
-            "missing": 27,
+            "done": 5,
+            "partial": 2,
+            "missing": 22,
             "n/a": 42,
             "unverified": 0
           },
@@ -3485,9 +3485,9 @@
           "mount": "apps/extension/src/side_panel.ts",
           "ledger": {
             "items": 71,
-            "done": 4,
+            "done": 5,
             "partial": 0,
-            "missing": 23,
+            "missing": 22,
             "n/a": 43,
             "unverified": 1
           },
@@ -3971,9 +3971,9 @@
           "mount": "apps/web/app/api/skills/route.ts",
           "ledger": {
             "items": 36,
-            "done": 17,
-            "partial": 0,
-            "missing": 19,
+            "done": 19,
+            "partial": 1,
+            "missing": 16,
             "n/a": 0,
             "unverified": 0
           },
@@ -3986,9 +3986,9 @@
           "mount": "apps/desktop/src/features/v3/DesktopShellV3.tsx",
           "ledger": {
             "items": 36,
-            "done": 19,
+            "done": 21,
             "partial": 0,
-            "missing": 17,
+            "missing": 15,
             "n/a": 0,
             "unverified": 0
           },
@@ -4001,9 +4001,9 @@
           "mount": "apps/mobile/app/(app)/_layout.tsx",
           "ledger": {
             "items": 36,
-            "done": 7,
-            "partial": 1,
-            "missing": 27,
+            "done": 10,
+            "partial": 2,
+            "missing": 23,
             "n/a": 1,
             "unverified": 0
           },
@@ -4029,9 +4029,9 @@
           "why": "Nothing under apps/extension-vscode/src installs or runs a skill.",
           "ledger": {
             "items": 36,
-            "done": 10,
+            "done": 11,
             "partial": 0,
-            "missing": 26,
+            "missing": 25,
             "n/a": 0,
             "unverified": 0
           },
@@ -4043,8 +4043,8 @@
           "ledger": {
             "items": 36,
             "done": 1,
-            "partial": 0,
-            "missing": 35,
+            "partial": 2,
+            "missing": 33,
             "n/a": 0,
             "unverified": 0
           },
@@ -4123,8 +4123,8 @@
           "ledger": {
             "items": 40,
             "done": 33,
-            "partial": 0,
-            "missing": 6,
+            "partial": 1,
+            "missing": 5,
             "n/a": 1,
             "unverified": 0
           },
@@ -4138,8 +4138,8 @@
           "ledger": {
             "items": 40,
             "done": 33,
-            "partial": 0,
-            "missing": 6,
+            "partial": 1,
+            "missing": 5,
             "n/a": 1,
             "unverified": 0
           },
@@ -4152,9 +4152,9 @@
           "mount": "apps/mobile/app/(app)/_layout.tsx",
           "ledger": {
             "items": 40,
-            "done": 3,
-            "partial": 0,
-            "missing": 36,
+            "done": 21,
+            "partial": 6,
+            "missing": 12,
             "n/a": 1,
             "unverified": 0
           },
@@ -4167,9 +4167,9 @@
           "mount": "apps/cli/src/features/plugins/mod.rs",
           "ledger": {
             "items": 40,
-            "done": 17,
+            "done": 18,
             "partial": 0,
-            "missing": 20,
+            "missing": 19,
             "n/a": 1,
             "unverified": 2
           },
@@ -4180,9 +4180,9 @@
           "why": "Nothing under apps/extension-vscode/src installs a plugin.",
           "ledger": {
             "items": 40,
-            "done": 5,
-            "partial": 0,
-            "missing": 34,
+            "done": 8,
+            "partial": 3,
+            "missing": 28,
             "n/a": 1,
             "unverified": 0
           },
@@ -4313,9 +4313,9 @@
           "settledBy": "An editor path that dials an MCP server of its own. apps/extension-vscode/src/integrations/localRuntimeClient.ts reaches the CLI runtime, which owns the MCP connection; whether the editor is a client in its own right is not decidable from the tree.",
           "ledger": {
             "items": 28,
-            "done": 6,
-            "partial": 0,
-            "missing": 17,
+            "done": 9,
+            "partial": 3,
+            "missing": 11,
             "n/a": 5,
             "unverified": 0
           },
@@ -6427,9 +6427,9 @@
           "mount": "apps/web/app/chat/layout.tsx",
           "ledger": {
             "items": 2,
-            "done": 1,
+            "done": 2,
             "partial": 0,
-            "missing": 1,
+            "missing": 0,
             "n/a": 0,
             "unverified": 0
           },
@@ -6457,9 +6457,9 @@
           "mount": "apps/mobile/app/(app)/_layout.tsx",
           "ledger": {
             "items": 2,
-            "done": 0,
+            "done": 1,
             "partial": 0,
-            "missing": 2,
+            "missing": 1,
             "n/a": 0,
             "unverified": 0
           },

@@ -23,7 +23,7 @@ This area covers what people see beyond their own chats: public shared chats, a 
 | [F107-04](F107-04-public-gallery-of-user-work-artifacts-generated-ap.md) | Public gallery of user work (artifacts, generated apps, images and video) | no | no | no | n/a | n/a | n/a |
 | [F107-05](F107-05-creator-profiles-and-following.md) | Creator profiles and following | no | no | no | n/a | n/a | n/a |
 | [F107-06](F107-06-favorites-and-saved-items.md) | Favorites and saved items | no | no | no | n/a | n/a | n/a |
-| [F107-07](F107-07-shared-chats-read-copy-into-my-account-and-attribu.md) | Shared chats: read, copy into my account, and attribution | built | built | partly | partly | n/a | n/a |
+| [F107-07](F107-07-shared-chats-read-copy-into-my-account-and-attribu.md) | Shared chats: read, copy into my account, and attribution | built | built | built | partly | n/a | n/a |
 | [F107-08](F107-08-comments-blocking-and-muting.md) | Comments, blocking and muting | no | no | partly | n/a | n/a | n/a |
 | [F107-09](F107-09-reporting-harmful-content.md) | Reporting harmful content | built | built | built | no | no | no |
 | [F107-10](F107-10-sponsored-content-labels-and-paid-ranking-rules.md) | Sponsored content labels and paid ranking rules | n/a | n/a | n/a | n/a | n/a | n/a |

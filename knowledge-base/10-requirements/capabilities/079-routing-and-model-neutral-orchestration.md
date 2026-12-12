@@ -216,7 +216,7 @@ revision: "f51d16e747"
 
 **Actual-model attribution.** Each answer shows which model actually produced it.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, CLI done, VS Code missing, Chrome done
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, CLI done, VS Code done, Chrome done
 - Feature: [F079-08 Which model answered, and why](../../20-features/079-routing-and-model-neutral-orchestration/F079-08-which-model-answered-and-why.md)
 - Competitor trace: CAP-model-selection-05
 

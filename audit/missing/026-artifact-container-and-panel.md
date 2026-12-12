@@ -6,18 +6,6 @@ resolved, mark its cells `done` with evidence in `audit/ledger/ecosystem-capabil
 `pnpm audit:worklist`. The item then leaves this file, and the file is deleted when
 nothing is left.
 
-## S26.18: Inline comments.
-
-- Done when: The user can attach comments to specific places in an artifact and see them inline.
-- Wave: 4
-- Build on: web, desktop, mobile, cli, vscode, chrome
-
-## S26.19: Pending edit-request collection.
-
-- Done when: Several requested changes to an artifact can be collected (e.g. from comments or selections) and sent to the assistant together.
-- Wave: 4
-- Build on: web, desktop, mobile, cli, vscode, chrome
-
 ## S26.22: Compare versions.
 
 - Done when: The user can compare two versions of an artifact and see what changed between them.

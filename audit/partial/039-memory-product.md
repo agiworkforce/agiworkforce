@@ -150,9 +150,11 @@ nothing is left.
 
 | Surface | Status | What is left | Gap |
 | --- | --- | --- | --- |
-| mobile | missing | Not built on this surface. |  |
+| mobile | partial | Project-only label shown; creating or confining a memory to a project from mobile not shown. | Project-only label shown; creating or confining a memory to a project from mobile not shown. |
 | vscode | missing | Not built on this surface. |  |
 | chrome | missing | Not built on this surface. |  |
+
+Code: `apps/mobile/src/features/settings/components/MemoryItem.tsx:66-66`, `apps/mobile/src/features/memory/store.ts:92-92`
 
 ## S39.25: Agent-specific Memory.
 

@@ -10,14 +10,12 @@ nothing is left.
 
 - Done when: A user sees their custom assistants in one place and can open, edit or remove each.
 - Wave: 3
-- Already works on: cli
+- Already works on: web, mobile, cli
 - Needs a founder decision: true
 
 | Surface | Status | What is left | Gap |
 | --- | --- | --- | --- |
-| web | missing | Not built on this surface. |  |
 | desktop | missing | Not built on this surface. |  |
-| mobile | missing | Not built on this surface. |  |
 | vscode | missing | Not built on this surface. |  |
 | chrome | missing | Not built on this surface. |  |
 
@@ -25,28 +23,38 @@ nothing is left.
 
 - Done when: A user can create a new custom assistant from the product.
 - Wave: 3
-- Already works on: cli
+- Already works on: web, desktop, mobile, cli
 - Needs a founder decision: true
+
+| Surface | Status | What is left | Gap |
+| --- | --- | --- | --- |
+| vscode | missing | Not built on this surface. |  |
+| chrome | missing | Not built on this surface. |  |
+
+## S52.03: Guided conversational builder.
+
+- Done when: A user can build an assistant by chatting with a builder that fills in its configuration.
+- Wave: 3
 
 | Surface | Status | What is left | Gap |
 | --- | --- | --- | --- |
 | web | missing | Not built on this surface. |  |
 | desktop | missing | Not built on this surface. |  |
 | mobile | missing | Not built on this surface. |  |
+| cli | partial | One-shot draft from a typed description; not a conversational builder that fills a configuration over turns | One-shot draft from a typed description; not a conversational builder that fills a configuration over turns |
 | vscode | missing | Not built on this surface. |  |
 | chrome | missing | Not built on this surface. |  |
+
+Code: `apps/cli/src/agents.rs:779-779`
 
 ## S52.04: Direct configuration editor.
 
 - Done when: A user can edit an assistant's fields (name, instructions, model, tools) in a form or editor inside the product.
 - Wave: 3
-- Already works on: cli
+- Already works on: web, desktop, mobile, cli
 
 | Surface | Status | What is left | Gap |
 | --- | --- | --- | --- |
-| web | missing | Not built on this surface. |  |
-| desktop | missing | Not built on this surface. |  |
-| mobile | missing | Not built on this surface. |  |
 | vscode | missing | Not built on this surface. |  |
 | chrome | missing | Not built on this surface. |  |
 
@@ -54,13 +62,22 @@ nothing is left.
 
 - Done when: An assistant has a user-set name shown wherever it is listed or used.
 - Wave: 3
-- Already works on: cli
+- Already works on: web, desktop, mobile, cli
 
 | Surface | Status | What is left | Gap |
 | --- | --- | --- | --- |
-| web | missing | Not built on this surface. |  |
-| desktop | missing | Not built on this surface. |  |
-| mobile | missing | Not built on this surface. |  |
+| vscode | missing | Not built on this surface. |  |
+| chrome | missing | Not built on this surface. |  |
+
+## S52.07: Avatar or icon.
+
+- Done when: An assistant can carry an avatar, icon or colour that identifies it.
+- Wave: 3
+- Already works on: web, desktop, mobile
+
+| Surface | Status | What is left | Gap |
+| --- | --- | --- | --- |
+| cli | missing | Not built on this surface. |  |
 | vscode | missing | Not built on this surface. |  |
 | chrome | missing | Not built on this surface. |  |
 
@@ -68,13 +85,10 @@ nothing is left.
 
 - Done when: An assistant has a short description shown in lists.
 - Wave: 3
-- Already works on: cli
+- Already works on: web, desktop, mobile, cli
 
 | Surface | Status | What is left | Gap |
 | --- | --- | --- | --- |
-| web | missing | Not built on this surface. |  |
-| desktop | missing | Not built on this surface. |  |
-| mobile | missing | Not built on this surface. |  |
 | vscode | missing | Not built on this surface. |  |
 | chrome | missing | Not built on this surface. |  |
 
@@ -82,13 +96,38 @@ nothing is left.
 
 - Done when: An assistant has instructions that shape every conversation it runs.
 - Wave: 3
-- Already works on: cli
+- Already works on: web, desktop, mobile, cli
 
 | Surface | Status | What is left | Gap |
 | --- | --- | --- | --- |
-| web | missing | Not built on this surface. |  |
+| vscode | missing | Not built on this surface. |  |
+| chrome | missing | Not built on this surface. |  |
+
+## S52.11: Conversation starters.
+
+- Done when: An assistant shows starter prompts a user can click to begin a conversation.
+- Wave: 3
+- Already works on: web, desktop
+
+| Surface | Status | What is left | Gap |
+| --- | --- | --- | --- |
+| mobile | partial | Starters can be edited on mobile, but no mobile chat screen shows them as clickable prompts | Starters can be edited on mobile, but no mobile chat screen shows them as clickable prompts |
+| cli | missing | Not built on this surface. |  |
+| vscode | missing | Not built on this surface. |  |
+| chrome | missing | Not built on this surface. |  |
+
+Code: `apps/mobile/src/features/agents/components/AgentConfigSections.tsx:194-194`
+
+## S52.13: Reference-file upload.
+
+- Done when: A user can upload reference files that the assistant can read in every conversation.
+- Wave: 3
+- Already works on: web, mobile
+
+| Surface | Status | What is left | Gap |
+| --- | --- | --- | --- |
 | desktop | missing | Not built on this surface. |  |
-| mobile | missing | Not built on this surface. |  |
+| cli | missing | Not built on this surface. |  |
 | vscode | missing | Not built on this surface. |  |
 | chrome | missing | Not built on this surface. |  |
 
@@ -96,13 +135,10 @@ nothing is left.
 
 - Done when: An assistant can pin a preferred model that is used when it runs.
 - Wave: 3
-- Already works on: cli
+- Already works on: web, desktop, mobile, cli
 
 | Surface | Status | What is left | Gap |
 | --- | --- | --- | --- |
-| web | missing | Not built on this surface. |  |
-| desktop | missing | Not built on this surface. |  |
-| mobile | missing | Not built on this surface. |  |
 | vscode | missing | Not built on this surface. |  |
 | chrome | missing | Not built on this surface. |  |
 
@@ -110,13 +146,10 @@ nothing is left.
 
 - Done when: An assistant's configuration chooses which tools it may use.
 - Wave: 3
-- Already works on: cli
+- Already works on: web, desktop, mobile, cli
 
 | Surface | Status | What is left | Gap |
 | --- | --- | --- | --- |
-| web | missing | Not built on this surface. |  |
-| desktop | missing | Not built on this surface. |  |
-| mobile | missing | Not built on this surface. |  |
 | vscode | missing | Not built on this surface. |  |
 | chrome | missing | Not built on this surface. |  |
 
@@ -124,13 +157,10 @@ nothing is left.
 
 - Done when: An assistant's configuration can turn web search on or off for it.
 - Wave: 3
-- Already works on: cli
+- Already works on: web, desktop, mobile, cli
 
 | Surface | Status | What is left | Gap |
 | --- | --- | --- | --- |
-| web | missing | Not built on this surface. |  |
-| desktop | missing | Not built on this surface. |  |
-| mobile | missing | Not built on this surface. |  |
 | vscode | missing | Not built on this surface. |  |
 | chrome | missing | Not built on this surface. |  |
 
@@ -138,13 +168,22 @@ nothing is left.
 
 - Done when: An assistant's configuration can turn code execution on or off for it.
 - Wave: 3
-- Already works on: cli
+- Already works on: web, desktop, mobile, cli
 
 | Surface | Status | What is left | Gap |
 | --- | --- | --- | --- |
-| web | missing | Not built on this surface. |  |
-| desktop | missing | Not built on this surface. |  |
-| mobile | missing | Not built on this surface. |  |
+| vscode | missing | Not built on this surface. |  |
+| chrome | missing | Not built on this surface. |  |
+
+## S52.20: Media-generation enablement.
+
+- Done when: An assistant's configuration can turn image/media generation on or off for it.
+- Wave: 3
+- Already works on: web, desktop, mobile
+
+| Surface | Status | What is left | Gap |
+| --- | --- | --- | --- |
+| cli | missing | Not built on this surface. |  |
 | vscode | missing | Not built on this surface. |  |
 | chrome | missing | Not built on this surface. |  |
 
@@ -152,13 +191,90 @@ nothing is left.
 
 - Done when: An assistant's configuration selects which connectors it can use.
 - Wave: 3
-- Already works on: cli
+- Already works on: web, desktop, mobile, cli
 
 | Surface | Status | What is left | Gap |
 | --- | --- | --- | --- |
-| web | missing | Not built on this surface. |  |
+| vscode | missing | Not built on this surface. |  |
+| chrome | missing | Not built on this surface. |  |
+
+## S52.25: Sample prompts.
+
+- Done when: An assistant carries sample prompts shown to users.
+- Wave: 3
+
+| Surface | Status | What is left | Gap |
+| --- | --- | --- | --- |
+| web | partial | Only conversation starters; no separate sample-prompts field | Only conversation starters; no separate sample-prompts field |
+| desktop | partial | Only conversation starters; no separate sample-prompts field | Only conversation starters; no separate sample-prompts field |
+| mobile | partial | Only editable conversation starters, not shown to users on mobile; no sample-prompts field | Only editable conversation starters, not shown to users on mobile; no sample-prompts field |
+| cli | missing | Not built on this surface. |  |
+| vscode | missing | Not built on this surface. |  |
+| chrome | missing | Not built on this surface. |  |
+
+Code: `apps/web/features/agents/components/AgentConfigForm.tsx:511-511`, `apps/web/features/agents/components/AgentThreadIntro.tsx:16-16`, `apps/mobile/src/features/agents/components/AgentConfigSections.tsx:194-194`
+
+## S52.26: Output-format examples.
+
+- Done when: An assistant carries output-format examples it follows.
+- Wave: 3
+- Already works on: web, desktop, mobile
+
+| Surface | Status | What is left | Gap |
+| --- | --- | --- | --- |
+| cli | missing | Not built on this surface. |  |
+| vscode | missing | Not built on this surface. |  |
+| chrome | missing | Not built on this surface. |  |
+
+## S52.27: Draft save.
+
+- Done when: A builder can save an assistant as a draft without publishing it.
+- Wave: 3
+- Already works on: web, mobile
+
+| Surface | Status | What is left | Gap |
+| --- | --- | --- | --- |
 | desktop | missing | Not built on this surface. |  |
-| mobile | missing | Not built on this surface. |  |
+| cli | missing | Not built on this surface. |  |
+| vscode | missing | Not built on this surface. |  |
+| chrome | missing | Not built on this surface. |  |
+
+## S52.28: Publish.
+
+- Done when: A builder can publish an assistant so others (or they) can use the published version.
+- Wave: 3
+- Already works on: web, mobile
+
+| Surface | Status | What is left | Gap |
+| --- | --- | --- | --- |
+| desktop | missing | Not built on this surface. |  |
+| cli | missing | Not built on this surface. |  |
+| vscode | missing | Not built on this surface. |  |
+| chrome | missing | Not built on this surface. |  |
+
+## S52.29: Version history.
+
+- Done when: An assistant keeps a version history the builder can browse.
+- Wave: 3
+- Already works on: web, mobile
+
+| Surface | Status | What is left | Gap |
+| --- | --- | --- | --- |
+| desktop | missing | Not built on this surface. |  |
+| cli | missing | Not built on this surface. |  |
+| vscode | missing | Not built on this surface. |  |
+| chrome | missing | Not built on this surface. |  |
+
+## S52.30: Revert published version.
+
+- Done when: A builder can revert an assistant to an earlier published version.
+- Wave: 3
+- Already works on: web, mobile
+
+| Surface | Status | What is left | Gap |
+| --- | --- | --- | --- |
+| desktop | missing | Not built on this surface. |  |
+| cli | missing | Not built on this surface. |  |
 | vscode | missing | Not built on this surface. |  |
 | chrome | missing | Not built on this surface. |  |
 
@@ -166,13 +282,24 @@ nothing is left.
 
 - Done when: An assistant can be kept private to its creator.
 - Wave: 3
-- Already works on: cli
+- Already works on: web, mobile, cli
 
 | Surface | Status | What is left | Gap |
 | --- | --- | --- | --- |
-| web | missing | Not built on this surface. |  |
 | desktop | missing | Not built on this surface. |  |
-| mobile | missing | Not built on this surface. |  |
+| vscode | missing | Not built on this surface. |  |
+| chrome | missing | Not built on this surface. |  |
+
+## S52.32: Named-user access.
+
+- Done when: A builder can share an assistant with named people.
+- Wave: 3
+- Already works on: web, mobile
+
+| Surface | Status | What is left | Gap |
+| --- | --- | --- | --- |
+| desktop | missing | Not built on this surface. |  |
+| cli | missing | Not built on this surface. |  |
 | vscode | missing | Not built on this surface. |  |
 | chrome | missing | Not built on this surface. |  |
 
@@ -180,12 +307,34 @@ nothing is left.
 
 - Done when: A builder can make an assistant available to everyone in their workspace/organization.
 - Wave: 3
-- Already works on: cli
+- Already works on: web, mobile, cli
 
 | Surface | Status | What is left | Gap |
 | --- | --- | --- | --- |
-| web | missing | Not built on this surface. |  |
 | desktop | missing | Not built on this surface. |  |
-| mobile | missing | Not built on this surface. |  |
+| vscode | missing | Not built on this surface. |  |
+| chrome | missing | Not built on this surface. |  |
+
+## S52.37: Usage analytics.
+
+- Done when: A builder sees usage analytics for their assistant.
+- Wave: 3
+- Already works on: web, mobile
+
+| Surface | Status | What is left | Gap |
+| --- | --- | --- | --- |
+| desktop | missing | Not built on this surface. |  |
+| cli | missing | Not built on this surface. |  |
+| vscode | missing | Not built on this surface. |  |
+| chrome | missing | Not built on this surface. |  |
+
+## S52.39: Export or migration.
+
+- Done when: A user can export an assistant or migrate assistants in from/out to another product.
+- Wave: 3
+- Already works on: web, desktop, mobile
+
+| Surface | Status | What is left | Gap |
+| --- | --- | --- | --- |
 | vscode | missing | Not built on this surface. |  |
 | chrome | missing | Not built on this surface. |  |

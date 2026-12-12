@@ -6,7 +6,7 @@ aliases: ["Project memory", "Folder memory (desktop Tauri)", "PROJECT MEMORIES (
 area: "39 Memory product"
 available_on: ["web", "desktop", "mobile", "cli"]
 implementation: {web: "built", desktop: "partial", mobile: "partial", cli: "partial", vscode: "missing", chrome: "missing"}
-verification: {web: "not seen by a person", desktop: "not seen by a person", mobile: "n/a", cli: "not seen by a person", vscode: "n/a", chrome: "n/a"}
+verification: {web: "not seen by a person", desktop: "not seen by a person", mobile: "not seen by a person", cli: "not seen by a person", vscode: "n/a", chrome: "n/a"}
 requirement_items: ["S39.24", "S39.25"]
 depends_on: ["SYS-memory-projects-and-context", "SYS-data-model-and-migrations", "SYS-authorization-and-workspaces", "SYS-chat-turn-pipeline", "SYS-sync-and-continuity", "surface:web", "surface:mobile", "surface:cli", "surface:desktop", "mode:cloud", "table:user_memories", "table:user_projects", "api:GET /api/memory", "api:POST /api/memory", "file:apps/web/lib/services/managed-memory-context-service.ts", "F039-09", "F039-12"]
 basis: "code inspection"
@@ -28,13 +28,12 @@ Two separate questions: is the code there, and has a person seen it work. "Seen 
 |---|---|---|---|
 | Web | partly built (this page lists unfinished parts) | built | not seen by a person |
 | Desktop | partly built | partly built | not seen by a person |
-| Mobile | partly built **(disagrees with the ledger on whether it exists)** | not built | n/a |
+| Mobile | partly built | partly built | not seen by a person |
 | CLI | partly built | partly built | not seen by a person |
 | VS Code | not built | not built | n/a |
 | Chrome | not built | not built | n/a |
 
 The first column was derived from this page's text by a second, cheaper pass and has not been validated item by item; the ledger column is the project's own record. Neither is a test result.
-Where the two disagree on whether the feature exists on an app, the case is listed in [ledger corrections](../../90-meta/ledger-corrections.md).
 
 ## 1. Purpose and user value
 
