@@ -19,8 +19,6 @@ const agentLoop = readFileSync(
 const PURCHASE_COPY: Array<[string, string]> = [
   ['spAutonomyAutoTooltip', messages['spAutonomyAutoTooltip']!.message],
   ['spAutonomyAutoDescription', messages['spAutonomyAutoDescription']!.message],
-  ['spAutonomyFullAccessTooltip', messages['spAutonomyFullAccessTooltip']!.message],
-  ['spFullAccessNotice', messages['spFullAccessNotice']!.message],
   ['the unapproved-site hint', UNAPPROVED_SITE_DEFAULT_HINT],
   ['the browser-access disclosure', AUTO_MODE_DISCLOSURE],
 ];

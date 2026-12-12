@@ -24,15 +24,13 @@ export function approvedSiteDefaultToStored(value: ApprovedSiteDefault): boolean
 }
 
 export function parseApprovedSiteDefault(value: unknown): ApprovedSiteDefault {
-  return value === 'ask' || value === 'full' || value === 'yolo' ? value : 'auto';
+  return value === 'ask' || value === 'yolo' ? value : 'auto';
 }
 
 export function describeApprovedSiteDefault(value: ApprovedSiteDefault): string {
   if (value === 'yolo') return t('spAutonomyYoloTooltip');
   if (value === 'ask') return 'AGI asks before each action.';
-  if (value === 'full')
-    return 'AGI skips routine confirmations and still asks before protected actions.';
-  return 'AGI acts and asks only before crucial actions.';
+  return 'AGI acts on its own and asks only when a step looks unsafe.';
 }
 
 export interface SitePermissionPolicyStorage {
@@ -81,12 +79,12 @@ export function createSitePermissionPolicySection(
   for (const [value, optionLabel] of [
     ['auto', t('spAutonomyAuto')],
     ['ask', t('spAutonomyAskFirst')],
-    ['full', t('spAutonomyFullAccess')],
     ['yolo', t('spAutonomyYolo')],
   ] as const) {
     const option = document.createElement('option');
     option.value = value;
     option.textContent = optionLabel;
+    option.hidden = value === 'yolo';
     select.appendChild(option);
   }
   select.value = 'auto';

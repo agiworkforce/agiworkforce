@@ -2,25 +2,23 @@ import type { AlwaysAskReason } from './approvalPolicy';
 
 export const ASK_BEFORE_ACTING_KEY = 'agi_cu_ask_before_acting';
 
-export type BrowserPermissionMode = 'ask' | 'auto' | 'full' | 'yolo';
+export type BrowserPermissionMode = 'ask' | 'auto' | 'yolo';
 
 export const DEFAULT_BROWSER_PERMISSION_MODE: BrowserPermissionMode = 'auto';
 
 const AUTO_STORED_VALUE = 'auto';
 
-// The key predates Auto: true meant Ask first and false meant Full access, so
-// those stored values keep their meaning and anything else is the Auto default.
+// The key predates Auto: true meant Ask first. false was Full access, which asked before more steps
+// than Auto does now and was folded into it on 2026-12-12; it reads as Auto like any other value.
 export function readBrowserPermissionMode(stored: unknown): BrowserPermissionMode {
   if (stored === 'always-approve') return 'yolo';
   if (stored === true) return 'ask';
-  if (stored === false) return 'full';
   return DEFAULT_BROWSER_PERMISSION_MODE;
 }
 
 export function browserPermissionModeToStored(mode: BrowserPermissionMode): boolean | string {
   if (mode === 'yolo') return 'always-approve';
   if (mode === 'ask') return true;
-  if (mode === 'full') return false;
   return AUTO_STORED_VALUE;
 }
 
@@ -34,9 +32,8 @@ export interface ActionApprovalContext {
   siteApproved: () => Promise<boolean>;
 }
 
-// Full access promises to act without asking on approved sites only; a page
-// reached through a one-time grant or a navigation still asks. Auto acts on the
-// sites this task was given and stops only for a crucial action.
+// Auto acts on the sites this task was given and stops only for a step that looks unsafe
+// (`asksInAutoMode`); Ask first confirms every step that acts.
 export async function actionNeedsApproval(context: ActionApprovalContext): Promise<boolean> {
   if (context.mode === 'yolo') {
     return (
@@ -46,9 +43,7 @@ export async function actionNeedsApproval(context: ActionApprovalContext): Promi
   }
   if (context.alwaysAsk && (context.mode !== 'auto' || context.crucial)) return true;
   if (context.allowedForTask || context.readsOnly) return false;
-  if (context.mode === 'ask') return true;
-  if (context.mode === 'auto') return false;
-  return !(await context.siteApproved().catch(() => false));
+  return context.mode === 'ask';
 }
 
 import { isDangerousDownloadUrl } from '../browser-tools/downloadKind';
@@ -92,7 +87,7 @@ export function goalAuthorizesDownload(goal: string): boolean {
  * model wrote: `goal` is the person's own words.
  */
 export function downloadsAskedFor(mode: BrowserPermissionMode, goal: string): boolean {
-  return (mode === 'auto' || mode === 'full') && goalAuthorizesDownload(goal);
+  return mode === 'auto' && goalAuthorizesDownload(goal);
 }
 
 export function downloadAskedFor(input: {
@@ -107,86 +102,6 @@ export function downloadAskedFor(input: {
     input.toolName === 'download_file' &&
     downloadsAskedFor(input.mode, input.goal) &&
     !isDangerousDownloadUrl(input.url)
-  );
-}
-
-// A sentence in which the person tells AGI to agree to a page's terms or consent on their behalf: a
-// request form with tick, check, select, accept or agree and what is agreed to. A question, a negation
-// ("do not accept the cookies") and an explanation ("what does the consent box mean") do not agree.
-const CONSENT_REQUEST =
-  /(?:^|[,;:]\s*|\b(?:yes|please|kindly|then|and|also|now|just|first|next|finally|can you|could you|would you|will you|i (?:want|need|would like|'d like|d like) (?:you )?to|go ahead and|you (?:should|can|may)|to)\s*,?\s+)(?:(?:also|then|just)\s+)?(?:tick|check|select|accept|agree to|give)\b[^.?!]{0,40}\b(?:consent|terms|conditions|agreement|privacy (?:policy|notice)|data (?:policy|notice)|acknowledg\w*|declaration|certif\w*)\b/iu;
-const NEGATED_CONSENT =
-  /\b(?:do not|don't|dont|never|without|avoid|no need to|not to|rather than|instead of|refrain from|leave)\b[^.?!]{0,60}\b(?:tick|check|select|accept|agree|consent)/iu;
-const CONSENT_QUESTION =
-  /\b(?:what (?:is|are|does)|explain|whether|why|should i|is it (?:safe|ok|okay))\b[^.?!]{0,80}\b(?:consent|terms|agree|accept)/iu;
-
-export function goalAuthorizesConsent(goal: string): boolean {
-  return goal
-    .split(/(?<=[.!?])\s+|\n+/u)
-    .some(
-      (sentence) =>
-        !NEGATED_CONSENT.test(sentence) &&
-        !CONSENT_QUESTION.test(sentence) &&
-        !QUESTION_LEAD.test(sentence) &&
-        CONSENT_REQUEST.test(sentence),
-    );
-}
-
-/**
- * Whether the person's own message already agreed to a terms or consent control, so ticking it asks no
- * second time. Like a requested download: only in Auto and Full access, only for the `terms` reason,
- * and only from `goal`, the person's own words, never from the page or a summary the model wrote.
- */
-export function consentAskedFor(input: {
-  readonly reason: AlwaysAskReason | undefined;
-  readonly mode: BrowserPermissionMode;
-  readonly goal: string;
-}): boolean {
-  return (
-    input.reason === 'terms' &&
-    (input.mode === 'auto' || input.mode === 'full') &&
-    goalAuthorizesConsent(input.goal)
-  );
-}
-
-// A sentence in which the person tells AGI to send the form it is working on: a request form with
-// submit, send or apply and what is sent ("submit the application", "send it", "apply for me"). A
-// negation ("don't submit yet"), a question and an explanation do not ask.
-const SUBMIT_REQUEST =
-  /(?:^|[,;:]\s*|\b(?:yes|please|kindly|then|and|also|now|just|finally|can you|could you|would you|will you|i (?:want|need|would like|'d like|d like) (?:you )?to|go ahead and|you (?:should|can|may)|to)\s*,?\s+)(?:(?:also|then|just)\s+)?(?:submit|send|apply)\b(?:\s+(?:for|to)\s+(?:me|it|this|the job|this job|the role))?(?:\s+(?:it|this|that|the|my|your)\b[^.?!]{0,40})?/iu;
-const NEGATED_SUBMIT =
-  /\b(?:do not|don't|dont|never|without|avoid|no need to|not to|rather than|instead of|refrain from|before (?:you|i)|until)\b[^.?!]{0,60}\b(?:submit|send|apply)|\b(?:submit|send|apply)\w*\b[^.?!]{0,20}\b(?:yet|later)\b/iu;
-const SUBMIT_QUESTION =
-  /\b(?:what (?:happens|is|does)|explain|whether|why|should i|how (?:do|to|can))\b[^.?!]{0,80}\b(?:submit|send|apply)/iu;
-
-export function goalAuthorizesSubmit(goal: string): boolean {
-  return goal
-    .split(/(?<=[.!?])\s+|\n+/u)
-    .some(
-      (sentence) =>
-        !NEGATED_SUBMIT.test(sentence) &&
-        !SUBMIT_QUESTION.test(sentence) &&
-        !QUESTION_LEAD.test(sentence) &&
-        SUBMIT_REQUEST.test(sentence),
-    );
-}
-
-/**
- * Whether the person's own message already asked AGI to send this form, so pressing its send button
- * asks no second time. Only a plain form submission (`formSubmission`: no payment, no delete, no
- * sign-in, no dialog answer), only in Auto and Full access, and only from the person's own words.
- */
-export function submitAskedFor(input: {
-  readonly reason: AlwaysAskReason | undefined;
-  readonly formSubmission: boolean;
-  readonly mode: BrowserPermissionMode;
-  readonly goal: string;
-}): boolean {
-  return (
-    input.reason === 'publish' &&
-    input.formSubmission &&
-    (input.mode === 'auto' || input.mode === 'full') &&
-    goalAuthorizesSubmit(input.goal)
   );
 }
 

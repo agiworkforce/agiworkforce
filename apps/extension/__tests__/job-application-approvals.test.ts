@@ -1,18 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { approvalRequirement } from '../src/features/computer-use/approvalPolicy';
 import { labelFromSignature } from '../src/features/computer-use/approvalWording';
-import {
-  consentAskedFor,
-  goalAuthorizesConsent,
-  goalAuthorizesSubmit,
-  submitAskedFor,
-} from '../src/features/computer-use/askBeforeActing';
+import { asksInAutoMode } from '../src/features/computer-use/crucialActions';
 import { BROWSER_TOOL_DEFINITIONS } from '../src/features/computer-use/browserToolDefinitions';
 import { ELEMENT_LABEL_MAX_CHARS } from '../src/features/content/elementReader';
 
-// Live run, 2026-12-12: AGI filled a practice job application, asked again about a consent box the
-// person had already said yes to, cut the box's label mid-sentence, and handed Submit back as if the
-// application were an order.
+// Live run, 2026-12-12: AGI filled a practice job application, asked about a consent box the person
+// had already said yes to, cut the box's label mid-sentence, and handed Submit back as if the
+// application were an order. The owner then asked for an autonomous Auto, like Claude's.
 
 const CONSENT_LINE = 'I agree that Northwind Labs may store my application for 12 months';
 
@@ -40,11 +35,11 @@ describe('a job application is submitted like a message, after one confirmation'
   });
 });
 
-describe('a submit the person already asked for in their own message', () => {
-  const form = (label: string, extra: Record<string, unknown> = {}) =>
+describe('Auto acts on its own and stops only when a step looks unsafe', () => {
+  const press = (label: string, extra: Record<string, unknown> = {}) =>
     approvalRequirement({
       toolName: 'click',
-      args: { index: 9, commits: 'message' },
+      args: { index: 9 },
       pageUrl: 'https://careers.example.com/apply',
       targetSignature: `button|button|submit||${label}`,
       activation: {
@@ -56,93 +51,65 @@ describe('a submit the person already asked for in their own message', () => {
       },
     });
 
-  it('marks a plain form send button as a form submission', () => {
-    expect(form('Submit application')).toMatchObject({
-      alwaysAsk: true,
-      reason: 'publish',
-      formSubmission: true,
+  it('submits, sends and posts without asking', () => {
+    for (const label of ['Submit application', 'Send', 'Post', 'Apply now'])
+      expect(asksInAutoMode(press(label)), label).toBe(false);
+  });
+
+  it('ticks a terms box and uploads a file without asking', () => {
+    const terms = approvalRequirement({
+      toolName: 'click',
+      args: { index: 4 },
+      pageUrl: 'https://careers.example.com/apply',
+      targetSignature: 'input||checkbox|consent|I agree to the terms',
     });
-    expect(form('Apply now').formSubmission).toBe(true);
-    // An application form sent by script often has no method, which the browser reads as GET.
-    expect(form('Submit application', { method: 'GET' }).formSubmission).toBe(true);
+    expect(terms).toMatchObject({ alwaysAsk: true, reason: 'terms' });
+    expect(asksInAutoMode(terms)).toBe(false);
+    expect(asksInAutoMode({ alwaysAsk: true, reason: 'upload' })).toBe(false);
+    expect(asksInAutoMode({ alwaysAsk: true, reason: 'tab_management' })).toBe(false);
   });
 
-  it('never marks a delete, a payment, a sign-in, a dialog answer or a search', () => {
-    expect(form('Delete account').formSubmission).toBeUndefined();
-    expect(form('Submit and pay').formSubmission).toBeUndefined();
-    expect(form('Sign in').formSubmission).toBeUndefined();
-    expect(form('Apply coupon').formSubmission).toBeUndefined();
-    expect(form('Apply filters').formSubmission).toBeUndefined();
-    expect(form('Submit', { inDialog: true }).formSubmission).toBeUndefined();
-    expect(form('Submit', { holdsPayment: true }).formSubmission).toBeUndefined();
-    expect(form('Search', { method: 'GET' }).formSubmission).toBeUndefined();
+  it("still asks before deleting or cancelling something of the person's", () => {
+    for (const label of ['Delete account', 'Remove', 'Cancel subscription', 'Unsubscribe']) {
+      const requirement = press(label);
+      expect(requirement.destructive, label).toBe(true);
+      expect(asksInAutoMode(requirement), label).toBe(true);
+    }
   });
 
-  it.each([
-    'Then submit the application.',
-    'Yes, tick the consent box. Then submit the application.',
-    'Please send it.',
-    'Fill it in and submit.',
-    'Go ahead and apply for me.',
-  ])('counts "%s" as asking to submit', (goal) => {
-    expect(goalAuthorizesSubmit(goal)).toBe(true);
+  it('still asks before money, secrets, sign-in, access and sensitive sites', () => {
+    for (const reason of [
+      'payment',
+      'commitment',
+      'authentication',
+      'authorization',
+      'permission_change',
+      'sensitive_site',
+      'sensitive_input',
+      'site_tool',
+      'unidentified_input',
+    ] as const)
+      expect(asksInAutoMode({ alwaysAsk: true, reason }), reason).toBe(true);
   });
 
-  it.each([
-    "Fill in every field the resume answers. Don't submit yet: tell me what is left.",
-    'Do not submit the form.',
-    'Stop before you submit.',
-    'Should I submit this now?',
-    'What happens when I submit?',
-    'Fill in the form from my resume.',
-  ])('does not count "%s" as asking to submit', (goal) => {
-    expect(goalAuthorizesSubmit(goal)).toBe(false);
+  it('downloads an ordinary file and asks before one that can run code', () => {
+    const document = approvalRequirement({
+      toolName: 'download_file',
+      args: { url: 'https://careers.example.com/offer.pdf' },
+      pageUrl: 'https://careers.example.com/apply',
+    });
+    expect(asksInAutoMode(document)).toBe(false);
+    const program = approvalRequirement({
+      toolName: 'download_file',
+      args: { url: 'https://careers.example.com/setup.exe' },
+      pageUrl: 'https://careers.example.com/apply',
+    });
+    expect(program.runsCode).toBe(true);
+    expect(asksInAutoMode(program)).toBe(true);
   });
 
-  it('skips the second question only for a plain form submission, in Auto or Full access', () => {
-    const goal = 'Then submit the application.';
-    const ask = (
-      formSubmission: boolean,
-      mode: 'ask' | 'auto' | 'full' | 'yolo',
-      reason = 'publish' as const,
-    ) => submitAskedFor({ reason, formSubmission, mode, goal });
-    expect(ask(true, 'auto')).toBe(true);
-    expect(ask(true, 'full')).toBe(true);
-    expect(ask(true, 'ask')).toBe(false);
-    expect(ask(true, 'yolo')).toBe(false);
-    expect(ask(false, 'auto')).toBe(false);
-  });
-});
-
-describe('consent the person already gave in their own message', () => {
-  it.each([
-    'Yes, tick the consent box. Then submit the application.',
-    'Please check the consent checkbox and submit.',
-    'Accept the terms and send it.',
-    'Go ahead and agree to the privacy policy.',
-  ])('counts "%s" as agreeing', (goal) => {
-    expect(goalAuthorizesConsent(goal)).toBe(true);
-  });
-
-  it.each([
-    'Do not tick the consent box.',
-    'Leave the consent box unticked and stop before submitting.',
-    'What does the consent checkbox mean?',
-    'Should I accept the terms?',
-    'Fill in the form from my resume.',
-    'Check the form for mistakes.',
-  ])('does not count "%s" as agreeing', (goal) => {
-    expect(goalAuthorizesConsent(goal)).toBe(false);
-  });
-
-  it('skips the second question only for terms, and only in Auto or Full access', () => {
-    const goal = 'Yes, tick the consent box.';
-    expect(consentAskedFor({ reason: 'terms', mode: 'auto', goal })).toBe(true);
-    expect(consentAskedFor({ reason: 'terms', mode: 'full', goal })).toBe(true);
-    expect(consentAskedFor({ reason: 'terms', mode: 'ask', goal })).toBe(false);
-    expect(consentAskedFor({ reason: 'terms', mode: 'yolo', goal })).toBe(false);
-    expect(consentAskedFor({ reason: 'publish', mode: 'auto', goal })).toBe(false);
-    expect(consentAskedFor({ reason: 'purchase', mode: 'auto', goal })).toBe(false);
+  it('hands a purchase to the person whatever the mode', () => {
+    expect(press('Submit', { holdsPayment: true })).toMatchObject({ reason: 'purchase' });
   });
 });
 

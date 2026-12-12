@@ -415,9 +415,9 @@ function savedProfileTurnHarness() {
 }
 
 describe('saved profile at the first managed form request', () => {
-  it('finishes verified profile filling without making a provider request in Full access', async () => {
+  it('finishes verified profile filling without making a provider request in Auto', async () => {
     const h = savedProfileTurnHarness();
-    h.mode.mockResolvedValue('full');
+    h.mode.mockResolvedValue('auto');
     await h.run();
     expect(h.fill).toHaveBeenCalledOnce();
     expect(h.fill).toHaveBeenCalledWith(
@@ -435,7 +435,7 @@ describe('saved profile at the first managed form request', () => {
 
   it('does not invoke a model for confirmation or additional history actions after a verified batch', async () => {
     const h = savedProfileTurnHarness();
-    h.mode.mockResolvedValue('full');
+    h.mode.mockResolvedValue('auto');
     h.historyPermission.mockResolvedValue(true);
     await h.run();
     expect(h.complete).toHaveBeenCalledOnce();
@@ -444,14 +444,14 @@ describe('saved profile at the first managed form request', () => {
 
   it('keeps browser tools available when a native batch has unresolved fields', async () => {
     const h = savedProfileTurnHarness();
-    h.mode.mockResolvedValue('full');
+    h.mode.mockResolvedValue('auto');
     h.fill.mockImplementation(async () => '[untrusted form_fill]{"verified":false}[/untrusted]');
     await h.run();
     expect(h.send.mock.calls[0]![6]).toBe('act');
     expect(h.complete).not.toHaveBeenCalled();
   });
 
-  it.each(['ask', 'auto'])('keeps %s mode on the existing planner path', async (mode) => {
+  it.each(['ask'])('keeps %s mode on the existing planner path', async (mode) => {
     const h = savedProfileTurnHarness();
     h.mode.mockResolvedValue(mode);
     await h.run();
@@ -461,7 +461,7 @@ describe('saved profile at the first managed form request', () => {
 
   it('does not prefill a site without saved browser-control approval', async () => {
     const h = savedProfileTurnHarness();
-    h.mode.mockResolvedValue('full');
+    h.mode.mockResolvedValue('auto');
     h.approved.mockResolvedValue(false);
     await h.run();
     expect(h.fill).not.toHaveBeenCalled();
@@ -470,7 +470,7 @@ describe('saved profile at the first managed form request', () => {
 
   it('preserves extra field constraints for the planner', async () => {
     const h = savedProfileTurnHarness();
-    h.mode.mockResolvedValue('full');
+    h.mode.mockResolvedValue('auto');
     h.payload.prompt = 'Fill this form using my saved profile, but leave email blank.';
     await h.run();
     expect(h.fill).not.toHaveBeenCalled();
@@ -479,7 +479,7 @@ describe('saved profile at the first managed form request', () => {
 
   it('requires a current admitted page observation before immediate filling', async () => {
     const h = savedProfileTurnHarness();
-    h.mode.mockResolvedValue('full');
+    h.mode.mockResolvedValue('auto');
     delete h.context.messages.find((message) => message.id === 'stream-1')!.browserObservation;
     await h.run();
     expect(h.fill).not.toHaveBeenCalled();
@@ -488,7 +488,7 @@ describe('saved profile at the first managed form request', () => {
 
   it('passes a native failure to the planner without claiming completion or retaining stale fields', async () => {
     const h = savedProfileTurnHarness();
-    h.mode.mockResolvedValue('full');
+    h.mode.mockResolvedValue('auto');
     h.fill.mockRejectedValue(new Error('No supported job application form was detected.'));
     await h.run();
     expect(h.send.mock.calls[0]![2].pageText).toContain('No supported job application form');
@@ -500,7 +500,7 @@ describe('saved profile at the first managed form request', () => {
 
   it('refuses a replacement document at the same address after native filling', async () => {
     const h = savedProfileTurnHarness();
-    h.mode.mockResolvedValue('full');
+    h.mode.mockResolvedValue('auto');
     h.read.mockResolvedValue({ ...REFRESHED_CAPTURE, documentId: 'replacement-document' });
     await h.run();
     expect(h.send).not.toHaveBeenCalled();
@@ -509,7 +509,7 @@ describe('saved profile at the first managed form request', () => {
 
   it('reports an unavailable refreshed read without inventing unchanged field values', async () => {
     const h = savedProfileTurnHarness();
-    h.mode.mockResolvedValue('full');
+    h.mode.mockResolvedValue('auto');
     h.read.mockRejectedValue(new Error('Refreshed form unavailable'));
     const error = vi.spyOn(console, 'error').mockImplementation(() => {});
     try {
@@ -528,7 +528,7 @@ describe('saved profile at the first managed form request', () => {
     'retires the refreshed form after a %s change during the read',
     async (change) => {
       const h = savedProfileTurnHarness();
-      h.mode.mockResolvedValue('full');
+      h.mode.mockResolvedValue('auto');
       let finish!: (value: typeof REFRESHED_CAPTURE) => void;
       h.read.mockImplementation(
         () =>
@@ -553,7 +553,7 @@ describe('saved profile at the first managed form request', () => {
     'does not start immediate filling after a %s change during the site check',
     async (change) => {
       const h = savedProfileTurnHarness();
-      h.mode.mockResolvedValue('full');
+      h.mode.mockResolvedValue('auto');
       let approve!: (value: boolean) => void;
       h.approved.mockImplementation(
         () =>
@@ -579,7 +579,7 @@ describe('saved profile at the first managed form request', () => {
     'retires the immediate fill continuation after a %s change',
     async (change) => {
       const h = savedProfileTurnHarness();
-      h.mode.mockResolvedValue('full');
+      h.mode.mockResolvedValue('auto');
       let finish!: (value: string) => void;
       h.fill.mockImplementation(
         () =>
@@ -603,6 +603,7 @@ describe('saved profile at the first managed form request', () => {
 
   it('adds requested profile data to only the outbound context, keeping the captured form and history unchanged', async () => {
     const h = savedProfileTurnHarness();
+    h.mode.mockResolvedValue('ask');
     await h.run();
     expect(h.load).toHaveBeenCalledOnce();
     expect(h.send).toHaveBeenCalledOnce();
@@ -666,6 +667,7 @@ describe('saved profile at the first managed form request', () => {
 
   it('re-reads the current profile without resurrecting it after the user clears it', async () => {
     const h = savedProfileTurnHarness();
+    h.mode.mockResolvedValue('ask');
     h.load.mockResolvedValueOnce({ firstName: 'Sage' }).mockResolvedValueOnce(null);
     await h.run();
     await h.run();

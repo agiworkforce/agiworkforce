@@ -62,34 +62,30 @@ describe('options default site permission', () => {
     const storage = fakeStorage();
     const section = createSitePermissionPolicySection(storage);
     await section.loaded;
-    expect([...section.select.options].map((o) => o.value)).toEqual([
+    expect([...section.select.options].filter((o) => !o.hidden).map((o) => o.value)).toEqual([
       'auto',
       'ask',
-      'full',
-      'yolo',
     ]);
     expect(section.select.value).toBe('auto');
     expect(section.select.disabled).toBe(false);
   });
 
-  it('reflects a stored run-without-asking default', async () => {
+  it('reads a stored Full access choice as Auto, which it was folded into', async () => {
     const section = createSitePermissionPolicySection(
       fakeStorage({ [ASK_BEFORE_ACTING_KEY]: false }),
     );
     await section.loaded;
-    expect(section.select.value).toBe('full');
+    expect(section.select.value).toBe('auto');
     expect(section.status.textContent).toBe(
-      'AGI skips routine confirmations and still asks before protected actions.',
+      'AGI acts on its own and asks only when a step looks unsafe.',
     );
   });
 
   it('labels the modes consistently with the side panel', () => {
     const section = createSitePermissionPolicySection(fakeStorage());
-    expect([...section.select.options].map((o) => o.textContent)).toEqual([
+    expect([...section.select.options].filter((o) => !o.hidden).map((o) => o.textContent)).toEqual([
       'Auto',
       'Ask first',
-      'Full access',
-      'YOLO',
     ]);
     expect(section.element.textContent).not.toMatch(/without asking/i);
   });
@@ -101,11 +97,8 @@ describe('options default site permission', () => {
     expect(section.select.value).toBe('auto');
 
     for (const listener of storage.listeners)
-      listener({ [ASK_BEFORE_ACTING_KEY]: { newValue: false } });
-    expect(section.select.value).toBe('full');
-    expect(section.status.textContent).toBe(
-      'AGI skips routine confirmations and still asks before protected actions.',
-    );
+      listener({ [ASK_BEFORE_ACTING_KEY]: { newValue: 'always-approve' } });
+    expect(section.select.value).toBe('yolo');
 
     for (const listener of storage.listeners)
       listener({ [ASK_BEFORE_ACTING_KEY]: { newValue: true } });
@@ -121,12 +114,6 @@ describe('options default site permission', () => {
     const storage = fakeStorage();
     const section = createSitePermissionPolicySection(storage);
     await section.loaded;
-
-    section.select.value = 'full';
-    section.select.dispatchEvent(new Event('change'));
-    await Promise.resolve();
-    await Promise.resolve();
-    expect(storage.values[ASK_BEFORE_ACTING_KEY]).toBe(false);
 
     section.select.value = 'ask';
     section.select.dispatchEvent(new Event('change'));
@@ -147,7 +134,7 @@ describe('options default site permission', () => {
     await section.loaded;
     storage.failNextSet = true;
 
-    section.select.value = 'full';
+    section.select.value = 'ask';
     section.select.dispatchEvent(new Event('change'));
     await Promise.resolve();
     await Promise.resolve();
