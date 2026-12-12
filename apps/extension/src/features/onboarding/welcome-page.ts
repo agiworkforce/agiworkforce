@@ -1,16 +1,5 @@
 import { PRODUCT_NAMES } from '@agiworkforce/types';
-import {
-  Check,
-  ChevronDown,
-  CircleAlert,
-  Copy,
-  Ellipsis,
-  Globe,
-  MessageSquare,
-  renderIcon,
-  Shield,
-  Sparkles,
-} from '../../assets/icons';
+import { ArrowUp, Check, ChevronDown, Copy, Ellipsis, renderIcon } from '../../assets/icons';
 import { t } from '../../i18n';
 import { agiWebUrl } from '../../lib/webOrigin';
 import { DATA_HANDLING_DISCLOSURES } from '../privacy/dataHandling';
@@ -108,6 +97,11 @@ function setEmphasis(button: HTMLButtonElement, primary: boolean): void {
   button.classList.toggle('wl-action-secondary', !primary);
 }
 
+function keycaps(keys: readonly string[]): HTMLElement[] {
+  return keys.map((key) => el('kbd', {}, key));
+}
+
+/** A crop of Chrome's own toolbar and Extensions menu with the two targets marked. */
 function toolbarCrop(): HTMLElement {
   return el(
     'div',
@@ -115,8 +109,8 @@ function toolbarCrop(): HTMLElement {
     el(
       'div',
       { class: 'wl-tb-bar' },
-      el('span', { class: 'wl-tb-button is-target' }, renderIcon(ExtensionsGlyph, 20)),
-      el('span', { class: 'wl-tb-button' }, renderIcon(Ellipsis, 20)),
+      el('span', { class: 'wl-tb-button is-target' }, renderIcon(ExtensionsGlyph, 18)),
+      el('span', { class: 'wl-tb-button' }, renderIcon(Ellipsis, 18)),
     ),
     el(
       'div',
@@ -125,18 +119,84 @@ function toolbarCrop(): HTMLElement {
       el(
         'div',
         { class: 'wl-tb-row' },
-        el('img', { src: '../icons/agi-symbol.png', width: '20', height: '20', alt: '' }),
+        el('img', { src: '../icons/agi-symbol.png', width: '16', height: '16', alt: '' }),
         el('span', { class: 'wl-tb-name' }, PRODUCT_NAMES.extension),
-        el('span', { class: 'wl-tb-pin is-target' }, renderIcon(PinGlyph, 18)),
-        el('span', { class: 'wl-tb-more' }, renderIcon(Ellipsis, 18)),
+        el('span', { class: 'wl-tb-pin is-target' }, renderIcon(PinGlyph, 16)),
       ),
     ),
   );
 }
 
+/**
+ * The page's one rich moment: the person's own open tab, set as a page, with the AGI panel beside
+ * it holding the request the next click sends. Nothing in it is invented: the title and site are
+ * the real tab's, and the panel shows the composer before anything is asked.
+ */
+function buildMoment(): {
+  element: HTMLElement;
+  show(tab: RecentWebTab | null): void;
+} {
+  const host = el('p', { class: 'wl-page-host' });
+  const title = el('p', { class: 'wl-page-title' });
+  const chipTitle = el('span', { class: 'wl-chip-title' });
+  const page = el(
+    'div',
+    { class: 'wl-page-sheet' },
+    host,
+    title,
+    el('div', { class: 'wl-page-rule' }),
+    el('p', { class: 'wl-page-caption' }, t('welcomeMomentPageCaption')),
+  );
+  const panel = el(
+    'div',
+    { class: 'wl-panel' },
+    el(
+      'div',
+      { class: 'wl-panel-head' },
+      el('img', { src: '../icons/agi-symbol.png', width: '16', height: '16', alt: '' }),
+      el('span', { class: 'wl-panel-name' }, PRODUCT_NAMES.extension),
+      el('span', { class: 'wl-panel-model' }, t('welcomeMomentModel')),
+    ),
+    el(
+      'div',
+      { class: 'wl-panel-body' },
+      el('p', { class: 'wl-panel-hint' }, t('welcomeMomentPanelHint')),
+    ),
+    el(
+      'div',
+      { class: 'wl-composer' },
+      el('span', { class: 'wl-chip' }, el('span', { class: 'wl-chip-dot' }), chipTitle),
+      el(
+        'div',
+        { class: 'wl-composer-row' },
+        el('span', { class: 'wl-composer-text' }, t('welcomeMomentRequest')),
+        el('span', { class: 'wl-composer-send' }, renderIcon(ArrowUp, 14)),
+      ),
+    ),
+  );
+  const element = el(
+    'figure',
+    { class: 'wl-moment', 'aria-labelledby': 'wl-moment-caption' },
+    el('div', { class: 'wl-moment-stage' }, page, panel),
+    el('figcaption', { class: 'wl-moment-caption', id: 'wl-moment-caption' }),
+  );
+  const caption = element.querySelector<HTMLElement>('figcaption')!;
+  const show = (tab: RecentWebTab | null): void => {
+    host.textContent = tab ? tab.host : t('welcomeMomentAnyHost');
+    title.textContent = tab ? tab.title || tab.host : t('welcomeMomentAnyTitle');
+    chipTitle.textContent = tab ? tab.title || tab.host : t('welcomeMomentAnyTitle');
+    caption.textContent = tab
+      ? t('welcomeMomentCaption', [tab.host])
+      : t('welcomeMomentCaptionAny');
+  };
+  show(null);
+  return { element, show };
+}
+
 export function buildWelcomePage(dependencies: WelcomeDependencies): WelcomePage {
-  const tabs = new Map<StepId, HTMLButtonElement>();
-  const panels = new Map<StepId, HTMLElement>();
+  const heads = new Map<StepId, HTMLButtonElement>();
+  const bodies = new Map<StepId, HTMLElement>();
+  const items = new Map<StepId, HTMLElement>();
   const doneLabels = new Map<StepId, HTMLElement>();
   const titles: Record<StepId, string> = {
     'sign-in': t('welcomeSignInTitle'),
@@ -144,80 +204,29 @@ export function buildWelcomePage(dependencies: WelcomeDependencies): WelcomePage
     try: t('welcomeTryTitle'),
   };
 
-  const tabList = el('div', {
-    class: 'wl-step-tabs',
-    role: 'tablist',
-    'aria-orientation': 'vertical',
-    'aria-labelledby': 'wl-setup-title',
-  });
-  STEP_IDS.forEach((id, index) => {
-    const doneLabel = el('span', { class: 'wl-tab-done' });
-    doneLabels.set(id, doneLabel);
-    const tab = el(
-      'button',
-      {
-        class: 'wl-step-tab',
-        type: 'button',
-        role: 'tab',
-        id: `wl-tab-${id}`,
-        'aria-controls': `wl-step-${id}`,
-        'aria-selected': 'false',
-        tabindex: '-1',
-        'data-state': 'todo',
-      },
-      el(
-        'span',
-        { class: 'wl-step-marker', 'aria-hidden': 'true' },
-        el('span', { class: 'wl-step-number' }, String(index + 1)),
-        el('span', { class: 'wl-step-check' }, renderIcon(Check, 14)),
-      ),
-      el(
-        'span',
-        { class: 'wl-tab-text' },
-        el('span', { class: 'wl-tab-title' }, titles[id]),
-        doneLabel,
-      ),
-    );
-    tabs.set(id, tab);
-    tabList.append(tab);
-  });
-
   const signInStatus = el('p', { class: 'wl-status', role: 'status' });
   const signInButton = el(
     'button',
     { class: 'wl-action wl-action-primary', type: 'button', id: 'wl-login' },
     t('welcomeSignInAction'),
   );
-  const signInHint = el('p', { class: 'wl-stage-copy' }, t('welcomeSignInHint'));
-  const signInDone = el('p', { class: 'wl-stage-done' });
-  panels.set(
+  const signInHint = el('p', { class: 'wl-step-copy' }, t('welcomeSignInHint'));
+  const benefits = list('ul', [
+    t('welcomeBenefitSync'),
+    t('welcomeBenefitModels'),
+    t('welcomeBenefitPages'),
+  ]);
+  benefits.classList.add('wl-benefits');
+  benefits.setAttribute('aria-label', t('welcomeBenefitsLabel'));
+  bodies.set(
     'sign-in',
     el(
-      'section',
-      {
-        class: 'wl-stage-panel',
-        id: 'wl-step-sign-in',
-        role: 'tabpanel',
-        'aria-labelledby': 'wl-tab-sign-in',
-      },
-      el('h2', { class: 'wl-stage-title' }, titles['sign-in']),
+      'div',
+      { class: 'wl-step-body' },
       signInHint,
-      signInDone,
-      el('div', { class: 'wl-stage-actions' }, signInButton),
+      benefits,
+      el('div', { class: 'wl-step-actions' }, signInButton),
       signInStatus,
-      el(
-        'ul',
-        { class: 'wl-benefits', 'aria-label': t('welcomeBenefitsLabel') },
-        ...(
-          [
-            [MessageSquare, t('welcomeBenefitSync')],
-            [Sparkles, t('welcomeBenefitModels')],
-            [Globe, t('welcomeBenefitPages')],
-          ] as const
-        ).map(([icon, text]) =>
-          el('li', { class: 'wl-benefit' }, renderIcon(icon, 18), el('span', {}, text)),
-        ),
-      ),
     ),
   );
 
@@ -227,64 +236,36 @@ export function buildWelcomePage(dependencies: WelcomeDependencies): WelcomePage
     { class: 'wl-action wl-action-secondary', type: 'button', id: 'wl-open' },
     t('welcomeTryAction'),
   );
-  const shortcutKeysElement = el('span', { class: 'wl-keys' });
-  const shortcut = el(
-    'p',
-    { class: 'wl-shortcut' },
-    el('span', {}, t('welcomeShortcut')),
-    shortcutKeysElement,
-  );
+  const pinKeys = el('span', { class: 'wl-keys' });
+  const shortcut = el('p', { class: 'wl-shortcut' }, el('span', {}, t('welcomeShortcut')), pinKeys);
   shortcut.hidden = true;
-  const pinDone = el('p', { class: 'wl-stage-done' });
-  panels.set(
+  bodies.set(
     'pin',
     el(
-      'section',
-      {
-        class: 'wl-stage-panel',
-        id: 'wl-step-pin',
-        role: 'tabpanel',
-        'aria-labelledby': 'wl-tab-pin',
-      },
+      'div',
+      { class: 'wl-step-body' },
+      el('p', { class: 'wl-step-copy' }, t('welcomePinHint')),
       toolbarCrop(),
-      el('h2', { class: 'wl-stage-title' }, titles.pin),
-      el('p', { class: 'wl-stage-copy' }, t('welcomePinHint')),
-      pinDone,
-      el('div', { class: 'wl-stage-actions' }, openButton, shortcut),
+      el('div', { class: 'wl-step-actions' }, openButton, shortcut),
       openStatus,
     ),
   );
 
   const tryStatus = el('p', { class: 'wl-status', role: 'status' });
-  const tryDone = el('p', { class: 'wl-stage-done' });
+  const copyStatus = el('p', { class: 'wl-status', role: 'status' });
   let tried = false;
   let webTab: RecentWebTab | null = null;
-  const tabTitle = el('p', { class: 'wl-tab-card-title' });
-  const tabHost = el('p', { class: 'wl-tab-card-host' });
   const summarizeButton = el(
     'button',
     { class: 'wl-action wl-action-primary', type: 'button', id: 'wl-summarize' },
     t('welcomeSummarizeTab'),
   );
-  const tabCard = el(
-    'div',
-    { class: 'wl-tab-card' },
-    el('span', { class: 'wl-tab-card-icon' }, renderIcon(Globe, 20)),
-    el(
-      'div',
-      { class: 'wl-tab-card-text' },
-      el('p', { class: 'wl-tab-card-label' }, t('welcomeYourTab')),
-      tabTitle,
-      tabHost,
-    ),
-    summarizeButton,
-  );
-  const noTab = el('p', { class: 'wl-tab-card-empty' }, t('welcomeNoWebTab'));
-  const copyStatus = el('p', { class: 'wl-status', role: 'status' });
+  const noTab = el('p', { class: 'wl-step-copy wl-no-tab' }, t('welcomeNoWebTab'));
+  const tryHint = el('p', { class: 'wl-step-copy' }, t('welcomeTryHint'));
   const morePrompts = [t('welcomeMore1'), t('welcomeMore2'), t('welcomeMore3'), t('welcomeMore4')];
   const moreList = el(
     'ul',
-    { class: 'wl-more' },
+    { class: 'wl-more', 'aria-labelledby': 'wl-more-title' },
     ...morePrompts.map((prompt) => {
       const copy = el('button', {
         class: 'wl-copy',
@@ -312,59 +293,99 @@ export function buildWelcomePage(dependencies: WelcomeDependencies): WelcomePage
       );
     }),
   );
-  panels.set(
+  bodies.set(
     'try',
     el(
-      'section',
-      {
-        class: 'wl-stage-panel wl-stage-try',
-        id: 'wl-step-try',
-        role: 'tabpanel',
-        'aria-labelledby': 'wl-tab-try',
-      },
-      el('h2', { class: 'wl-stage-title' }, titles.try),
-      el('p', { class: 'wl-stage-copy' }, t('welcomeTryHint')),
-      tryDone,
-      tabCard,
+      'div',
+      { class: 'wl-step-body' },
+      tryHint,
       noTab,
+      el('div', { class: 'wl-step-actions' }, summarizeButton),
       tryStatus,
-      el('h3', { class: 'wl-more-title' }, t('welcomeMoreTitle')),
+      el('p', { class: 'wl-more-title', id: 'wl-more-title' }, t('welcomeMoreTitle')),
       moreList,
       copyStatus,
     ),
   );
 
-  const progressValue = el('span', { class: 'wl-progress-value' });
-  const progress = el('p', { class: 'wl-progress', role: 'status' });
-  const setup = el(
-    'nav',
-    { class: 'wl-setup', 'aria-labelledby': 'wl-setup-title' },
-    el('h2', { class: 'wl-setup-title', id: 'wl-setup-title' }, t('welcomeStepsTitle')),
-    el('div', { class: 'wl-progress-track', 'aria-hidden': 'true' }, progressValue),
-    progress,
-    tabList,
-  );
-  const stage = el('div', { class: 'wl-stage' }, ...panels.values());
+  const steps = el('ol', { class: 'wl-steps', 'aria-labelledby': 'wl-setup-title' });
+  STEP_IDS.forEach((id, index) => {
+    const doneLabel = el('span', { class: 'wl-step-done' });
+    doneLabels.set(id, doneLabel);
+    const body = bodies.get(id)!;
+    body.id = `wl-step-${id}-body`;
+    body.setAttribute('role', 'region');
+    body.setAttribute('aria-labelledby', `wl-step-${id}-head`);
+    const head = el(
+      'button',
+      {
+        class: 'wl-step-head',
+        type: 'button',
+        id: `wl-step-${id}-head`,
+        'aria-expanded': 'false',
+        'aria-controls': body.id,
+      },
+      el(
+        'span',
+        { class: 'wl-step-marker', 'aria-hidden': 'true' },
+        el('span', { class: 'wl-step-number' }, String(index + 1)),
+        el('span', { class: 'wl-step-check' }, renderIcon(Check, 12)),
+      ),
+      el(
+        'span',
+        { class: 'wl-step-text' },
+        el('span', { class: 'wl-step-title' }, titles[id]),
+        doneLabel,
+      ),
+      el('span', { class: 'wl-step-chevron', 'aria-hidden': 'true' }, renderIcon(ChevronDown, 16)),
+    );
+    heads.set(id, head);
+    const item = el(
+      'li',
+      { class: 'wl-step', id: `wl-step-${id}`, 'data-state': 'todo' },
+      el('h3', {}, head),
+      body,
+    );
+    items.set(id, item);
+    steps.append(item);
+  });
 
-  const brand = el(
-    'div',
-    { class: 'wl-brand' },
-    el('img', { src: '../icons/agi-symbol.png', width: '28', height: '28', alt: '' }),
-    el('span', { class: 'wl-wordmark' }, PRODUCT_NAMES.extension),
+  const progress = el('p', { class: 'wl-progress', role: 'status' });
+  const openWithKeys = el('span', { class: 'wl-keys' });
+  const openWith = el(
+    'p',
+    { class: 'wl-open-with' },
+    el('span', {}, t('welcomeOpenWith')),
+    openWithKeys,
   );
-  const header = el(
-    'header',
-    { class: 'wl-header' },
+  openWith.hidden = true;
+  const moment = buildMoment();
+
+  const intro = el(
+    'div',
+    { class: 'wl-intro' },
+    el(
+      'div',
+      { class: 'wl-brand' },
+      el('img', { src: '../icons/agi-symbol.png', width: '24', height: '24', alt: '' }),
+      el('span', { class: 'wl-wordmark' }, PRODUCT_NAMES.extension),
+    ),
     el('h1', { class: 'wl-title' }, t('welcomeTitle')),
     el('p', { class: 'wl-lead' }, t('welcomeLead')),
+    openWith,
+    el(
+      'div',
+      { class: 'wl-setup' },
+      el(
+        'div',
+        { class: 'wl-setup-head' },
+        el('h2', { class: 'wl-setup-title', id: 'wl-setup-title' }, t('welcomeStepsTitle')),
+        progress,
+      ),
+      steps,
+    ),
   );
 
-  const habits: Array<[string, string, string]> = [
-    [Globe, t('welcomeSafetyReadTitle'), t('welcomeSafetyReadBody')],
-    [CircleAlert, t('welcomeSafetyInjectionTitle'), t('welcomeSafetyInjectionBody')],
-    [Shield, t('welcomeSafetyTrustedTitle'), t('welcomeSafetyTrustedBody')],
-    [Check, t('welcomeSafetyApproveTitle'), t('welcomeSafetyApproveBody')],
-  ];
   const scope = disclosure(
     t('welcomeScope'),
     'wl-section',
@@ -391,32 +412,45 @@ export function buildWelcomePage(dependencies: WelcomeDependencies): WelcomePage
       disclosure(label, 'wl-details', el('p', {}, body)),
     ),
   );
+  const habits: Array<[string, string]> = [
+    [t('welcomeSafetyReadTitle'), t('welcomeSafetyReadBody')],
+    [t('welcomeSafetyInjectionTitle'), t('welcomeSafetyInjectionBody')],
+    [t('welcomeSafetyTrustedTitle'), t('welcomeSafetyTrustedBody')],
+    [t('welcomeSafetyApproveTitle'), t('welcomeSafetyApproveBody')],
+  ];
   const safety = el(
     'section',
     { class: 'wl-safety', 'aria-labelledby': 'wl-safety-title' },
-    el('h2', { class: 'wl-safety-title', id: 'wl-safety-title' }, t('welcomeSafetyTitle')),
-    el('p', { class: 'wl-safety-lead' }, t('welcomeSafetyLead')),
     el(
-      'ul',
-      { class: 'wl-habits' },
-      ...habits.map(([icon, title, body]) =>
-        el(
-          'li',
-          { class: 'wl-habit' },
-          renderIcon(icon, 20),
-          el('h3', { class: 'wl-habit-title' }, title),
-          el('p', { class: 'wl-habit-body' }, body),
+      'div',
+      { class: 'wl-safety-intro' },
+      el('h2', { class: 'wl-safety-title', id: 'wl-safety-title' }, t('welcomeSafetyTitle')),
+      el('p', { class: 'wl-safety-lead' }, t('welcomeSafetyLead')),
+    ),
+    el(
+      'div',
+      { class: 'wl-safety-body' },
+      el(
+        'ol',
+        { class: 'wl-habits' },
+        ...habits.map(([title, body]) =>
+          el(
+            'li',
+            { class: 'wl-habit' },
+            el('p', { class: 'wl-habit-title' }, title),
+            el('p', { class: 'wl-habit-body' }, body),
+          ),
         ),
       ),
-    ),
-    el('div', { class: 'wl-disclosures' }, scope, data),
-    el(
-      'p',
-      { class: 'wl-privacy-link' },
+      el('div', { class: 'wl-disclosures' }, scope, data),
       el(
-        'a',
-        { href: agiWebUrl('/privacy'), target: '_blank', rel: 'noreferrer noopener' },
-        t('welcomePrivacyLink'),
+        'p',
+        { class: 'wl-privacy-link' },
+        el(
+          'a',
+          { href: agiWebUrl('/privacy'), target: '_blank', rel: 'noreferrer noopener' },
+          t('welcomePrivacyLink'),
+        ),
       ),
     ),
   );
@@ -424,9 +458,7 @@ export function buildWelcomePage(dependencies: WelcomeDependencies): WelcomePage
   const element = el(
     'main',
     { class: 'wl-page' },
-    brand,
-    header,
-    el('div', { class: 'wl-flow' }, setup, stage),
+    el('div', { class: 'wl-hero' }, intro, moment.element),
     safety,
   );
 
@@ -436,38 +468,19 @@ export function buildWelcomePage(dependencies: WelcomeDependencies): WelcomePage
   let panelOpen = false;
   let panelOpenedHere = false;
   let acknowledged = false;
-  let selected: StepId | null = null;
+  let expanded: StepId | null = null;
   let followed: StepId | null = null;
 
-  const select = (id: StepId, focus = false): void => {
-    selected = id;
+  const expand = (id: StepId | null): void => {
+    expanded = id;
     for (const stepId of STEP_IDS) {
-      const isSelected = stepId === id;
-      const tab = tabs.get(stepId)!;
-      tab.setAttribute('aria-selected', String(isSelected));
-      tab.tabIndex = isSelected ? 0 : -1;
-      panels.get(stepId)!.hidden = !isSelected;
+      const open = stepId === id;
+      heads.get(stepId)!.setAttribute('aria-expanded', String(open));
+      bodies.get(stepId)!.hidden = !open;
     }
-    if (focus) tabs.get(id)!.focus();
   };
-
-  tabList.addEventListener('keydown', (event) => {
-    if (!selected) return;
-    const index = STEP_IDS.indexOf(selected);
-    const next: Record<string, number> = {
-      ArrowDown: (index + 1) % STEP_IDS.length,
-      ArrowRight: (index + 1) % STEP_IDS.length,
-      ArrowUp: (index + STEP_IDS.length - 1) % STEP_IDS.length,
-      ArrowLeft: (index + STEP_IDS.length - 1) % STEP_IDS.length,
-      Home: 0,
-      End: STEP_IDS.length - 1,
-    };
-    const target = next[event.key];
-    if (target === undefined) return;
-    event.preventDefault();
-    select(STEP_IDS[target]!, true);
-  });
-  for (const id of STEP_IDS) tabs.get(id)!.addEventListener('click', () => select(id));
+  for (const id of STEP_IDS)
+    heads.get(id)!.addEventListener('click', () => expand(expanded === id ? null : id));
 
   const render = (): void => {
     const done: Record<StepId, boolean> = {
@@ -478,11 +491,9 @@ export function buildWelcomePage(dependencies: WelcomeDependencies): WelcomePage
     const current = STEP_IDS.find((id) => !done[id]) ?? null;
     for (const id of STEP_IDS) {
       const state: StepState = done[id] ? 'done' : id === current ? 'current' : 'todo';
-      const tab = tabs.get(id)!;
-      tab.dataset['state'] = state;
-      panels.get(id)!.dataset['state'] = state;
-      if (state === 'current') tab.setAttribute('aria-current', 'step');
-      else tab.removeAttribute('aria-current');
+      items.get(id)!.dataset['state'] = state;
+      if (state === 'current') items.get(id)!.setAttribute('aria-current', 'step');
+      else items.get(id)!.removeAttribute('aria-current');
     }
 
     const signedInText = email ? t('welcomeSignedInAs', [email]) : t('welcomeSignedIn');
@@ -490,23 +501,18 @@ export function buildWelcomePage(dependencies: WelcomeDependencies): WelcomePage
     doneLabels.get('sign-in')!.textContent = done['sign-in'] ? signedInText : '';
     doneLabels.get('pin')!.textContent = done.pin ? pinText : '';
     doneLabels.get('try')!.textContent = done.try ? t('welcomeTried') : '';
-    signInDone.textContent = signedIn ? signedInText : '';
-    pinDone.textContent = done.pin ? pinText : '';
-    tryDone.textContent = done.try ? t('welcomeTriedDetail') : '';
     signInButton.hidden = signedIn;
     signInHint.hidden = signedIn;
+    benefits.hidden = signedIn;
     setEmphasis(openButton, signedIn && !done.pin);
-    tabCard.hidden = webTab === null;
     noTab.hidden = webTab !== null;
-    if (webTab) {
-      tabTitle.textContent = webTab.title || webTab.host;
-      tabHost.textContent = webTab.host;
-    }
+    tryHint.hidden = webTab === null;
+    summarizeButton.hidden = webTab === null;
     summarizeButton.disabled = !signedIn;
     summarizeButton.title = signedIn ? '' : t('welcomeSignInFirst');
+    moment.show(webTab);
 
     const count = STEP_IDS.filter((id) => done[id]).length;
-    progressValue.style.transform = `scaleX(${count / STEP_IDS.length})`;
     const summary =
       count === STEP_IDS.length
         ? t('welcomeAllDone')
@@ -516,7 +522,7 @@ export function buildWelcomePage(dependencies: WelcomeDependencies): WelcomePage
     const follow = current ?? 'try';
     if (followed !== follow) {
       followed = follow;
-      select(follow);
+      expand(follow);
     }
   };
 
@@ -642,8 +648,10 @@ export function buildWelcomePage(dependencies: WelcomeDependencies): WelcomePage
     .catch(() => '')
     .then((value) => {
       const keys = shortcutKeys(value);
-      shortcutKeysElement.replaceChildren(...keys.map((key) => el('kbd', {}, key)));
+      pinKeys.replaceChildren(...keycaps(keys));
+      openWithKeys.replaceChildren(...keycaps(keys));
       shortcut.hidden = keys.length === 0;
+      openWith.hidden = keys.length === 0;
     });
 
   return { element, loaded: refresh() };

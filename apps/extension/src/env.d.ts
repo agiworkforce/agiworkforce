@@ -31,3 +31,8 @@ declare module '*.png?inline' {
   const image: string;
   export default image;
 }
+
+declare module '*.woff2?url' {
+  const url: string;
+  export default url;
+}
