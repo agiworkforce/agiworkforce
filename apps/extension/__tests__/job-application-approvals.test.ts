@@ -4,6 +4,8 @@ import { labelFromSignature } from '../src/features/computer-use/approvalWording
 import {
   consentAskedFor,
   goalAuthorizesConsent,
+  goalAuthorizesSubmit,
+  submitAskedFor,
 } from '../src/features/computer-use/askBeforeActing';
 import { BROWSER_TOOL_DEFINITIONS } from '../src/features/computer-use/browserToolDefinitions';
 import { ELEMENT_LABEL_MAX_CHARS } from '../src/features/content/elementReader';
@@ -35,6 +37,78 @@ describe('a job application is submitted like a message, after one confirmation'
       targetSignature: 'button|button|submit||Submit application',
     });
     expect(requirement).toMatchObject({ alwaysAsk: true, reason: 'publish' });
+  });
+});
+
+describe('a submit the person already asked for in their own message', () => {
+  const form = (label: string, extra: Record<string, unknown> = {}) =>
+    approvalRequirement({
+      toolName: 'click',
+      args: { index: 9, commits: 'message' },
+      pageUrl: 'https://careers.example.com/apply',
+      targetSignature: `button|button|submit||${label}`,
+      activation: {
+        url: 'https://careers.example.com/apply',
+        kind: 'none',
+        method: 'POST',
+        submitsForm: true,
+        ...extra,
+      },
+    });
+
+  it('marks a plain form send button as a form submission', () => {
+    expect(form('Submit application')).toMatchObject({
+      alwaysAsk: true,
+      reason: 'publish',
+      formSubmission: true,
+    });
+    expect(form('Apply now').formSubmission).toBe(true);
+  });
+
+  it('never marks a delete, a payment, a sign-in, a dialog answer or a search', () => {
+    expect(form('Delete account').formSubmission).toBeUndefined();
+    expect(form('Submit and pay').formSubmission).toBeUndefined();
+    expect(form('Sign in').formSubmission).toBeUndefined();
+    expect(form('Apply coupon').formSubmission).toBeUndefined();
+    expect(form('Apply filters').formSubmission).toBeUndefined();
+    expect(form('Submit', { inDialog: true }).formSubmission).toBeUndefined();
+    expect(form('Submit', { holdsPayment: true }).formSubmission).toBeUndefined();
+    expect(form('Submit', { method: 'GET' }).formSubmission).toBeUndefined();
+  });
+
+  it.each([
+    'Then submit the application.',
+    'Yes, tick the consent box. Then submit the application.',
+    'Please send it.',
+    'Fill it in and submit.',
+    'Go ahead and apply for me.',
+  ])('counts "%s" as asking to submit', (goal) => {
+    expect(goalAuthorizesSubmit(goal)).toBe(true);
+  });
+
+  it.each([
+    "Fill in every field the resume answers. Don't submit yet: tell me what is left.",
+    'Do not submit the form.',
+    'Stop before you submit.',
+    'Should I submit this now?',
+    'What happens when I submit?',
+    'Fill in the form from my resume.',
+  ])('does not count "%s" as asking to submit', (goal) => {
+    expect(goalAuthorizesSubmit(goal)).toBe(false);
+  });
+
+  it('skips the second question only for a plain form submission, in Auto or Full access', () => {
+    const goal = 'Then submit the application.';
+    const ask = (
+      formSubmission: boolean,
+      mode: 'ask' | 'auto' | 'full' | 'yolo',
+      reason = 'publish' as const,
+    ) => submitAskedFor({ reason, formSubmission, mode, goal });
+    expect(ask(true, 'auto')).toBe(true);
+    expect(ask(true, 'full')).toBe(true);
+    expect(ask(true, 'ask')).toBe(false);
+    expect(ask(true, 'yolo')).toBe(false);
+    expect(ask(false, 'auto')).toBe(false);
   });
 });
 

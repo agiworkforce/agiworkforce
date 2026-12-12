@@ -19,6 +19,7 @@ import {
   actionNeedsApproval,
   consentAskedFor,
   downloadAskedFor,
+  submitAskedFor,
   type BrowserPermissionMode,
 } from '../src/features/computer-use/askBeforeActing';
 import { userAuthoredGoalText } from '../src/features/computer-use/chatBrowserTools';
@@ -96,6 +97,7 @@ function harness(initialMode: BrowserPermissionMode, siteApproved = true, goal =
     // What the worker reads to tell consent or a download the person asked for from one the model chose.
     consentAskedFor,
     downloadAskedFor,
+    submitAskedFor,
     isolatedQuote,
     userAuthoredGoalText,
     cuGoal: goal,

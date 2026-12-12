@@ -47,6 +47,12 @@ export interface ActionApprovalRequirement {
   readonly alwaysAsk: boolean;
   readonly reason?: AlwaysAskReason;
   readonly siteClass?: SensitiveSiteClass;
+  /**
+   * The step sends an ordinary form (a submit, apply or send button on a form that takes no payment),
+   * never a delete, a payment, a sign-in or an answer to a dialog. Only such a step may be authorized
+   * by the person's own request to submit it.
+   */
+  readonly formSubmission?: true;
 }
 
 /** What a click or Enter on the target would open, download or submit, read before approval. */
@@ -1389,7 +1395,43 @@ export function pairedDestinationRefusal(url: string | null | undefined): string
  * declared the action commits can only raise that decision (`tightenByDeclaration`), never lower it.
  */
 export function approvalRequirement(input: ActionApprovalInput): ActionApprovalRequirement {
-  return tightenByDeclaration(input, decide(input));
+  const decided = tightenByDeclaration(input, decide(input));
+  return decided.alwaysAsk && decided.reason === 'publish' && sendsPlainForm(input)
+    ? { ...decided, formSubmission: true }
+    : decided;
+}
+
+const FORM_SEND_LABEL =
+  /\b(submit|send|finish|complete)\b|\bapply\b(?!\s+(?:a\s+|the\s+)?(?:coupon|code|promo|discount|voucher|gift|filters?|changes|settings|theme))/i;
+const NOT_A_FORM_SEND =
+  /\b(delete|remove|trash|discard|archive|unsubscribe|deactivate|cancel|close|merge|approve|publish|post|transfer|withdraw|pay|buy|purchase|order|subscribe|sign ?(in|up|out)|log ?(in|out)|authori[sz]e|allow|grant|share|invite)\b/i;
+
+/**
+ * A press of a form's own send button: a click on it, or Enter in one of its fields, sending a form
+ * that is not a search and holds no payment, outside a dialog, with a send word on the button and no
+ * word of a delete, a payment, a sign-in, a permission or a public post.
+ */
+function sendsPlainForm(input: ActionApprovalInput): boolean {
+  const activation = input.activation;
+  if (
+    !activation ||
+    input.pagePaymentSignal === true ||
+    activation.submitsForm !== true ||
+    activation.holdsPayment === true ||
+    activation.inDialog === true ||
+    ['get', 'dialog'].includes((activation.method ?? '').toLowerCase())
+  )
+    return false;
+  const channel = channelOf(input.toolName);
+  const button =
+    channel === 'click' && input.args['button'] !== 'right'
+      ? parseSignature(input.targetSignature)
+      : channel === 'key' && pressesEnter(input)
+        ? parseSignature(activation.submitter)
+        : null;
+  if (!button || !isButtonLike(button)) return false;
+  const label = targetLabel(button);
+  return FORM_SEND_LABEL.test(label) && !NOT_A_FORM_SEND.test(label);
 }
 
 const COMMIT_STRICTNESS = (requirement: ActionApprovalRequirement): number =>
