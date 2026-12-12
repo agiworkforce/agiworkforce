@@ -80,7 +80,7 @@ import {
   StaleResultCounter,
 } from './taskNavigation';
 import type { ResolvedBrowserUpload } from './userFileUpload';
-import { getBrowserToolDefinitions, isTaskTabAction } from './browserToolDefinitions';
+import { FINISH_RULE, getBrowserToolDefinitions, isTaskTabAction } from './browserToolDefinitions';
 import type { TaskTabs, TaskTabPlan, TaskWindowResizePlan } from '../browser-tools/taskTabs';
 import type { BrowserAgentSiteTools, BrowserSiteToolPlan } from '../tools/browserAgentSiteTools';
 
@@ -1348,6 +1348,7 @@ export async function runAgentLoop(
         'PURCHASES: Never place an order, pay, donate or send money yourself. When the next ' +
         'step would complete a purchase or payment (a Place order, Submit order, Pay or Buy button), do not say you will click it: call ask_user_to_take_over so the user can ' +
         'check the amount and finish it.\n\n' +
+        `FINISHING: ${FINISH_RULE}\n\n` +
         'When the goal is accomplished, return a concise completion report with the observations the user requested. Do not ask what to do next or repeat completed actions.',
     };
 
