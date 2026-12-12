@@ -119,7 +119,7 @@ export function ReplySkeleton() {
         <Animated.View
           key={width}
           style={[
-            { height: 12, width, borderRadius: 6, backgroundColor: colors.surfaceElevated },
+            { height: 12, width, borderRadius: 6, backgroundColor: colors.surfaceHover },
             shimmerStyle,
           ]}
         />
