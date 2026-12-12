@@ -1940,6 +1940,28 @@ describe('streamFreeChat, model routing', () => {
     expect(body.work_mode).toBe('agiwork');
   });
 
+  it('asks the server for Deep Research only when the turn chose it', async () => {
+    fetchMock.mockResolvedValueOnce(
+      makeStreamResponse([
+        JSON.stringify({ choices: [{ delta: { content: 'ok' }, finish_reason: 'stop' }] }),
+      ]),
+    );
+    await collectChunks(
+      streamFreeChat(SAMPLE_MESSAGES, 'token', { model: FREE_TRIAL_MODEL, research: true }),
+    );
+    const [, researchOpts] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect((JSON.parse(researchOpts.body as string) as { research?: boolean }).research).toBe(true);
+
+    fetchMock.mockResolvedValueOnce(
+      makeStreamResponse([
+        JSON.stringify({ choices: [{ delta: { content: 'ok' }, finish_reason: 'stop' }] }),
+      ]),
+    );
+    await collectChunks(streamFreeChat(SAMPLE_MESSAGES, 'token', { model: FREE_TRIAL_MODEL }));
+    const [, plainOpts] = fetchMock.mock.calls[1] as [string, RequestInit];
+    expect(JSON.parse(plainOpts.body as string)).not.toHaveProperty('research');
+  });
+
   it('names the selected skill in the request body', async () => {
     fetchMock.mockResolvedValueOnce(
       makeStreamResponse([

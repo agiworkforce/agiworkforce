@@ -142,6 +142,7 @@ export interface ChromeManagedChatRequest {
   extendedThinking?: boolean;
   workMode?: 'chat' | 'agiwork';
   agiWorkPlan?: string[];
+  research?: boolean;
   webSearch?: boolean;
   currentModelKey?: string | null;
   previousTaskType?: RoutingTaskType | null;
@@ -850,6 +851,7 @@ export async function executeChromeManagedChat(
       : initialTools.length > 0
         ? { webFetch: false }
         : {}),
+    ...(request.research === true && request.workMode !== 'agiwork' ? { research: true } : {}),
     ...(request.conversationId ? { conversationId: request.conversationId } : {}),
     ...(request.assistantMessageId ? { assistantMessageId: request.assistantMessageId } : {}),
     ...(request.memoryCommand ? { memoryCommand: request.memoryCommand } : {}),

@@ -79,6 +79,7 @@ import { FREE_TRIAL_GATEWAY, type ManagedQuotaRecovery } from '../cloud-bridge/f
 import { validateAgiWebOrigin } from '../../lib/webOrigin';
 import { answerFiles, buildAnswerFiles, type AnswerFileAccess } from './generatedFiles';
 import { wirePopupMenu } from './menu';
+import { buildAnswerRating, type AnswerRatingBinding } from './answerRating';
 import { buildSourcesFooter, decorateCitations, sourceHost } from './sources';
 import { buildMapPreview } from './mapPreview';
 import {
@@ -120,6 +121,7 @@ export interface BubbleInteractionOptions {
   quotaRecovery?: QuotaRecoveryControl;
   onRegenerate?: (messageId: string, modelSelection?: string) => void;
   regenerateModels?: readonly RegenerateModelOption[];
+  rating?: AnswerRatingBinding;
   imagePreviews?: readonly string[];
   fileAccess?: AnswerFileAccess;
   onRespondToCard?: (cardId: string, payload: InteractiveCardResponsePayload) => void;
@@ -653,6 +655,9 @@ function buildActionRow(
     );
     if (msg.role === 'assistant' && !msg.error && isReadAloudSupported()) {
       actionRow.appendChild(buildReadAloudButton(copyText));
+    }
+    if (msg.role === 'assistant' && !msg.error && options.rating?.canRate(msg)) {
+      actionRow.appendChild(buildAnswerRating(msg, options.rating));
     }
   }
   if (options.onRegenerate && !msg.error && !msg.interrupted) {

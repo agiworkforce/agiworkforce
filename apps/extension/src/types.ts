@@ -486,6 +486,8 @@ export interface ChatMessageMessage extends BaseMessage {
   quickMode?: boolean;
   workMode?: 'chat' | 'agiwork';
   agiWorkPlan?: string[];
+  /** Deep Research: the server adds its research prompt and searches many sources. */
+  research?: boolean;
   webSearch?: boolean;
   effort?: Effort;
   currentModelKey?: string;

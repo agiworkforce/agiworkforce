@@ -68,6 +68,13 @@ import {
 } from './features/computer-use/approvalWording';
 import { openAssistantPanel, sidePanelAvailable } from './features/surface/assistantPanel';
 import {
+  FOCUS_COMPOSER_MESSAGE,
+  FOCUS_COMPOSER_STORAGE_KEY,
+  FOCUS_SIDE_PANEL_COMMAND,
+  STOP_ACTIVE_TURN_MESSAGE,
+  STOP_AGENT_COMMAND,
+} from './features/surface/panelCommands';
+import {
   classifySensitiveSite,
   describeApprovalReason,
   readsWithoutActing,
@@ -8426,15 +8433,52 @@ chrome.tabs.onUpdated.addListener((tabId, changeInfo) => {
   invalidateWebMCPToolsForNavigation(tabId);
 });
 
-chrome.commands.onCommand.addListener((command) => {
+chrome.commands.onCommand.addListener((command, tab) => {
   logger.debug('Command received', { command });
 
   switch (command) {
     case 'capture_page':
       captureCurrentPage();
       break;
+    case STOP_AGENT_COMMAND:
+      stopAgentFromShortcut();
+      break;
+    case FOCUS_SIDE_PANEL_COMMAND:
+      focusSidePanelFromShortcut(tab);
+      break;
   }
 });
+
+/** The Stop shortcut: ends a running browser task as its on-page Stop does, and stops the reply. */
+function stopAgentFromShortcut(): void {
+  const lease = computerUseRuns.getActive();
+  if (lease) {
+    computerUseStartGeneration += 1;
+    cancelActiveComputerUseRun('user_stopped', lease.runId);
+    watchComputerUseUserInput(lease.tabId, false);
+  }
+  void chrome.runtime.sendMessage({ type: STOP_ACTIVE_TURN_MESSAGE }).catch(() => undefined);
+}
+
+/**
+ * The focus shortcut: opens the panel in the window the shortcut was pressed in and puts the cursor
+ * in its composer. `sidePanel.open` is called first and synchronously, while the key press still
+ * counts as the user's gesture.
+ */
+function focusSidePanelFromShortcut(tab: chrome.tabs.Tab | undefined): void {
+  const opened =
+    typeof tab?.id === 'number'
+      ? openAssistantPanel({ tabId: tab.id, windowId: tab.windowId })
+      : typeof tab?.windowId === 'number'
+        ? openAssistantPanel({ windowId: tab.windowId })
+        : Promise.reject(new Error('No window for the focus shortcut'));
+  void chrome.storage.session
+    .set({ [FOCUS_COMPOSER_STORAGE_KEY]: Date.now() })
+    .catch(() => undefined);
+  void opened
+    .then(() => chrome.runtime.sendMessage({ type: FOCUS_COMPOSER_MESSAGE }))
+    .catch(() => undefined);
+}
 
 async function captureCurrentPage(): Promise<void> {
   if (!state.isNativeConnected) {
@@ -8761,6 +8805,9 @@ async function handleChatMessage(
           ? { agiWorkPlan: message.agiWorkPlan }
           : {}),
         ...(message.webSearch === false ? { webSearch: false } : {}),
+        ...(message.research === true && message.workMode !== 'agiwork'
+          ? { research: true as const }
+          : {}),
         currentModelKey: message.currentModelKey,
         previousTaskType: message.previousTaskType,
         conversationId: message.conversationId,

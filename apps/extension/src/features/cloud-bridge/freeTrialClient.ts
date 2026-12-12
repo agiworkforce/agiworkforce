@@ -818,6 +818,7 @@ export interface ManagedChatStreamOptions {
   workMode?: 'chat' | 'agiwork';
   agiWorkGoal?: string;
   agiWorkPlan?: readonly string[];
+  research?: boolean;
   webSearch?: boolean;
   webFetch?: boolean;
   approvalResume?: ToolApprovalResumeRequest;
@@ -1620,6 +1621,7 @@ export async function* streamFreeChat(
             ...(browserTimeZone() ? { client_timezone: browserTimeZone() } : {}),
             ...(options.memoryCommand ? { memory_command: options.memoryCommand } : {}),
             ...(options.skillName ? { skill_name: options.skillName } : {}),
+            ...(options.research ? { research: true } : {}),
             ...(options.webSearch ? { web_search: true } : {}),
             ...(options.webFetch !== undefined ? { web_fetch: options.webFetch } : {}),
             ...(options.extendedThinking ? { thinking_mode: true } : {}),
