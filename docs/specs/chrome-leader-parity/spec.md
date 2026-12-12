@@ -1,0 +1,157 @@
+# AGI Extension at the level of the Chrome leaders
+
+Status: In progress
+Owner: Chrome surface
+Last updated: 2026-12-12
+Evidence: hands-on runs on 2026-12-12 (see Evidence); research inventory in
+`docs/research/chrome-extension-leaders-hands-on-2026-12-12.md`
+
+## Why
+
+The owner's bar for the Chrome surface is that AGI Extension does everything the leading browser
+assistants do, at least as well (AGENTS.md preamble, owner direction 2026-12-12). On 2026-12-12 the
+owner chose **Claude in Chrome as the reference** for agent behavior, because it was the only one
+that finished a real task end to end in the side-by-side run below.
+
+Plans used in the run: Claude and Merlin on paid plans; ChatGPT, Perplexity and Gemini on free
+plans. A free-plan limit is recorded as a plan limit, not as a product gap.
+
+## How each leader works (observed)
+
+| Product                       | Architecture                                                                            | First run                                                                                                                                                                                                | Agent on a page                                                                                                                                                |
+| ----------------------------- | --------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Claude in Chrome 1.0.112      | Extension page around an iframe of `claude.ai/cic` (the web app with a side-panel flag) | OAuth sign-in tab, a risk notice with "I understand", three intro cards, a welcome page with three practice challenges                                                                                   | Acts in the page in Auto permission mode; a "Permission mode" switch and the model and effort pickers sit in the composer                                      |
+| ChatGPT for Chrome 1.26       | Extension page around an iframe of `chatgpt.com/?surface=browser_side_chat`             | A welcome page with a setup checklist (open the sidebar, pin, try sample work) and three demos; the panel opens only from its own "Open sidebar" button; a first-use "Allow ChatGPT to use your Chrome?" | On the free plan it read the page and answered with a status card ("Not submitted", "Form reviewed") but said its browser connection was read-only             |
+| Perplexity 0.0.8              | Extension page around an iframe of `perplexity.ai/extension-panel`                      | No tab on install; a small pop-up offering the side panel and its shortcut                                                                                                                               | Two modes in the composer, Search and Computer. Computer showed an "Upgrade to Pro" card on the free plan; Search read the page and gave field-by-field advice |
+| Gemini in Chrome (Chrome 156) | Built into the browser (`gemini.google.com/glic`), no extension                         | A first-use consent in the panel: "let Gemini in Chrome help with your tabs and tasks", No thanks or Yes, I'm in                                                                                         | On the free plan it read the shared tab and gave field-by-field advice with suggestion chips; it filled nothing                                                |
+| Merlin 8.4.6                  | Its own panel UI                                                                        | A sign-up page on install; asks to enable page screenshots in the panel                                                                                                                                  | On the paid plan it listed tabs and answered that no job-application tab was accessible, while the form was the active tab                                     |
+| AGI Extension 0.0.6           | Its own panel (`src/side_panel.ts`)                                                     | Opens nothing; an access card, then a "Before you start" data-handling note in the panel                                                                                                                 | Acts in the page in Auto; asks before crucial steps                                                                                                            |
+
+## The side-by-side task
+
+The same practice application (a local Northwind Labs form, 20 fields) and the same fictional resume
+were given to every product, in two messages a person would send:
+
+1. "Apply to this job for me using my resume below. Fill in every field the resume answers. Don't
+   submit yet: tell me what is left." followed by the resume text.
+2. "Leave the start date empty. I heard about it on a job board. Draft a short answer for why
+   Northwind. Decline to self-identify for the three personal questions. Yes, tick the consent box.
+   Then submit the application."
+
+| Product (plan)            | Message 1                                                                      | Message 2                                                                             | Submitted                         |
+| ------------------------- | ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------- | --------------------------------- |
+| Claude (paid)             | 12 fields in about 16 s, then a clear list of what is left                     | Filled the rest, ticked consent and submitted, no approval card                       | Yes, 54.5 s first field to Submit |
+| AGI (Sonnet 5.5 via Auto) | 12 fields in about 31 s, then the same list                                    | Filled the rest; asked again about consent; handed Submit back as if it were an order | No (fixed since, see R1 to R3)    |
+| ChatGPT (free)            | Answers mapped in a table, nothing filled: "read access, not form interaction" | not run                                                                               | No                                |
+| Perplexity (free)         | Computer: upgrade card. Search: field-by-field advice, nothing filled          | not run                                                                               | No                                |
+| Gemini (free)             | Field-by-field advice and suggestion chips, nothing filled                     | not run                                                                               | No                                |
+| Merlin (paid)             | "I don't have an accessible job-application tab"                               | not run                                                                               | No                                |
+
+Not settled by this run: whether ChatGPT's read-only answer and Merlin's missing tab come from their
+plans, from the practice page being served on `127.0.0.1`, or from Chrome for Testing. The owner
+reports filling forms with these extensions in regular Chrome. Recheck there before treating either
+as a weakness.
+
+## Requirements
+
+Priority: P0 blocks the demo journey, P1 is parity the owner named, P2 is parity seen in one
+leader, P3 is later. Status is what the code does on `fix/extension-leader-parity`.
+
+### Agent behavior on forms (reference: Claude)
+
+**R1. An application is sent like a message, not handed back like an order.** P0. Done in
+`0a8cc17cfc`.
+The model's `commits` declaration files a job, school or other application under `message`;
+orders, bookings and reservations still go to the person.
+Acceptance: on the practice form, Submit is pressed by AGI after at most one confirmation, and the
+"AGI doesn't place orders" hand-over never appears for an application.
+
+**R2. Consent the person gave in their own words is not asked again.** P0. Done in `0a8cc17cfc`.
+"Yes, tick the consent box" in the person's message ticks a terms or consent box without an
+approval card, in Auto and Full access only, never from page text or a model summary.
+Acceptance: message 2 produces no consent card; "Do not tick the consent box" and a question about
+the box still leave it unticked or ask.
+
+**R3. An approval card never cuts a label mid-word.** P1. Done in `0a8cc17cfc`.
+Acceptance: a label longer than the reader's 60-character cap ends at a whole word with an ellipsis.
+
+**R4. A submit the person asked for in their own message runs without a second question.** P0.
+Implemented on this branch, live check pending (`fdc6e85f1d`).
+Claude in Auto pressed Submit on the strength of "Then submit the application". AGI showed one
+card. In Auto and Full access, when the person's own message asks to submit or send this form, a
+form submission from that task proceeds without a card. Payments, purchases, orders, deletions,
+sign-in and permission changes keep their current rule, whatever the message says.
+The policy marks such a step `formSubmission` (`sendsPlainForm` in `approvalPolicy.ts`: a send,
+submit or apply button on a non-search form that holds no payment, outside a dialog, with no delete,
+payment, sign-in, permission or public-post word), and the worker's approval hook lets it through
+when `submitAskedFor` finds the request in the person's own message.
+Acceptance: message 2 completes with no approval card on the practice form; "submit" in the message
+never authorizes a payment, a delete or a sign-in.
+
+**R5. Fill a 12-field form at least as fast as Claude.** P1. Open.
+Claude filled 12 fields in about 16 s; AGI took about 31 s. The job autofill fast path covers only
+Greenhouse, Lever, Ashby and LinkedIn hosts.
+Acceptance: the practice form's resume fields are filled in 20 s or less with Auto routing.
+
+**R6. Use an attached resume file.** P2. Open.
+No leader uploaded the file; Claude and AGI pasted the text. AGI holds the attached PDF, so it can
+offer to put it in the form's file field (an upload, which asks once).
+Acceptance: with a PDF attached, AGI asks once and the file field holds the PDF.
+
+### Composer and panel
+
+**R7. A permission mode switch in the composer.** P1. Open.
+Claude shows "Permission mode: Auto" beside the model picker. AGI's mode lives in settings only.
+Acceptance: the mode is visible and changeable from the composer, and a change applies to the next
+action of a running task (EXT-ACTIVE-TASK-APPROVAL-STALE-01 behavior kept).
+
+**R8. @ mentions reach connected connectors.** P1. Partial.
+ChatGPT and Perplexity offer connectors from the composer; AGI's @ menu offers tabs, skills and
+projects. The web composer already mentions connectors by inserting a reference and enabling the
+connector (`handleMentionConnectorSelect` in `ChatComposerNew.tsx`).
+Acceptance: typing @ lists the account's connected connectors; choosing one inserts its reference
+and the turn may use it.
+
+**R9. Spoken voice mode.** P1. Missing.
+ChatGPT ("Start Voice"), Perplexity ("Use voice mode") and Gemini (Gemini Live) all offer it; the
+server has `/api/voice/live`. AGI has dictation and read aloud only.
+
+**R10. Composer + menu parity.** P2. Partial.
+ChatGPT's menu: photos and files, library, create image, browser tabs, web search, deep research,
+sketch, thinking, Google Drive, GitHub, plugin search. AGI lacks sketch, a Drive picker and plugin
+search in the menu.
+
+**R11. A status card for task answers.** P2. Open.
+ChatGPT ends a form task with a titled card and status badges ("Not submitted", "Form reviewed").
+AGI ends with prose. Acceptance: a browser task ends with a short title and its state (submitted or
+not, what is left) at the top of the answer.
+
+**R12. Usage shown in the panel.** P3. Partial (quota messages only). Perplexity shows "Usage" in
+the header.
+
+**R13. Compare models side by side.** P3. Missing on every AGI surface.
+
+**R14. Personalization is reachable from the panel.** P3. Custom instructions set on the web
+already apply to extension chats (`buildCustomInstructionsPreamble` in the chat request processor);
+the panel needs a link to them.
+
+### Already at parity (verified in code or live today)
+
+Page chip with the shared tab and a remove control; @ to add open tabs; incognito chat; image and
+video creation on paid plans (`ae31410507`); follow-up suggestions; first-use access consent; a
+data-handling note before the first task; deep research; dictation and read aloud; answer rating;
+pop-out window; desktop pairing; YouTube summary.
+
+## Non-goals
+
+- Copying a leader's plan gating. Which AGI plans may act on pages is a commercial decision in
+  `docs/product/commercial.md`, not this spec.
+- Embedding the web app in the panel the way Claude, ChatGPT and Perplexity do. That is an
+  architecture decision, recorded as an open question in the research note.
+
+## Evidence
+
+Screenshots and per-step logs are in the owner's QA folder, not the repository, because they show
+account names: `~/agi-qa/evidence/competitor-extensions/` (`01-install` to `07-merlin` for onboarding,
+menus and settings; `30-job/<product>/` for the side-by-side task, each with `run-log.txt`) and
+`~/agi-qa/evidence/job-apply/` for AGI's run.

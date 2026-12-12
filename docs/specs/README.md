@@ -15,6 +15,8 @@ ships, the spec goes away, git keeps it.
 - `agi-agents/`: persistent personal and team agents (identity, thread, memory, schedules,
   inbox, delegation); one `README.md` holding spec and plan, with `tasks.md`
 - `agi-code-cloud-parity/`: AGI Code cloud sessions at Claude's level
+- `chrome-leader-parity/`: AGI Extension at the level of Claude, ChatGPT, Perplexity, Gemini and
+  Merlin in Chrome; one `spec.md` with the side-by-side task and requirements R1 to R14
 - `ceo-dashboard/`: the founder console at `/admin`; one `README.md` holding spec, plan and status
   until phase 1 merges
 - `cloud-computer-agent/`: a persistent agent with its own cloud computer; one `README.md`
