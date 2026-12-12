@@ -2194,6 +2194,7 @@ export const MessageBubble = memo(function MessageBubble({
         awaitingApproval,
         producedNoVisibleOutput,
         rendersResearchPlan: Boolean(research),
+        rendersWorkPlan: (agiWorkPlan?.length ?? 0) > 0,
         hasStreamError: hasMessageStreamError(message),
         declinedSearch: endedByDecline,
         memoryCitationCount: memoryCitations?.count ?? 0,
