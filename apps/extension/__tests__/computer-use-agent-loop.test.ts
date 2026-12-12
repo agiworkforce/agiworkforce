@@ -816,7 +816,7 @@ describe('computer-use agent loop, one round-trip', () => {
       'download_file',
       { url: 'https://x.test/setup.exe' },
       undefined,
-      { alwaysAsk: true, reason: 'download' },
+      { alwaysAsk: true, reason: 'download', runsCode: true },
     );
   });
 

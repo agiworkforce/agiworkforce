@@ -1614,7 +1614,7 @@ describe('background service worker security guards', () => {
         },
       );
 
-      it("does not take a model-started task's own words as the user's permission to download", async () => {
+      it('downloads a document in Auto whoever started the task, and asks before a program', async () => {
         const download = (options: Gate) =>
           options.onBeforeAction(
             'download_file',
@@ -1635,7 +1635,7 @@ describe('background service worker security guards', () => {
         await expect(download(typed)).resolves.toBe(true);
         await dispatch({ type: 'CANCEL_COMPUTER_USE', runId: 'cu_run_download_user' });
 
-        // Started by the model with no checkpoint: its summary is the model's, so the file is asked.
+        // Started by the model: a document still proceeds in Auto (D-2026-12-12-02); a program asks.
         harness.captured.options = null;
         const response = await dispatch({
           type: 'AGI_START_COMPUTER_USE',
@@ -1646,8 +1646,14 @@ describe('background service worker security guards', () => {
         });
         expect(response['success'], String(response['error'])).toBe(true);
         const model = harness.captured.options as Gate;
+        await expect(download(model)).resolves.toBe(true);
         harness.chromeMock.runtime.sendMessage.mockClear();
-        const decision = download(model);
+        const decision = model.onBeforeAction(
+          'download_file',
+          { url: 'https://site-a.example/setup.exe' },
+          model.signal,
+          { alwaysAsk: true, reason: 'download', runsCode: true },
+        );
         await vi.waitFor(() => expect(approvalRequests()).toHaveLength(1));
         const request = approvalRequests()[0]!;
         await dispatch({

@@ -46,7 +46,7 @@ describe('approvalRequirement', () => {
   it('always asks before a download', () => {
     expect(
       approvalRequirement({ toolName: 'download_file', args: { url: 'x' }, pageUrl: plain }),
-    ).toEqual({ alwaysAsk: true, reason: 'download' });
+    ).toEqual({ alwaysAsk: true, reason: 'download', runsCode: true });
   });
 
   it('always asks for user-selected uploads even on ordinary sites with a known input', () => {
@@ -256,7 +256,7 @@ describe('approvalRequirement', () => {
         targetSignature: 'a||||Latest results',
         activation: activationOf('download'),
       }),
-    ).toEqual({ alwaysAsk: true, reason: 'download' });
+    ).toEqual({ alwaysAsk: true, reason: 'download', runsCode: true });
     expect(
       approvalRequirement({
         toolName: 'press_key',
@@ -265,7 +265,7 @@ describe('approvalRequirement', () => {
         targetSignature: 'a||||Latest results',
         activation: activationOf('download'),
       }),
-    ).toEqual({ alwaysAsk: true, reason: 'download' });
+    ).toEqual({ alwaysAsk: true, reason: 'download', runsCode: true });
     for (const activation of [activationOf('navigation'), activationOf('none'), undefined]) {
       expect(
         approvalRequirement({
@@ -537,7 +537,7 @@ describe('a keyboard send asks like the Send button', () => {
   const composer = 'div|textbox|||Message Body|';
 
   it.each([[[]], [['Control']], [['Meta']], [['Shift']]])(
-    'Enter in a message field asks like the Send button (modifiers %j)',
+    'Enter in a message field is a send like the Send button (modifiers %j)',
     (modifiers) => {
       const requirement = approvalRequirement({
         toolName: 'press_key',
@@ -546,7 +546,8 @@ describe('a keyboard send asks like the Send button', () => {
         targetSignature: composer,
       });
       expect(requirement).toEqual({ alwaysAsk: true, reason: 'publish' });
-      expect(asksInAutoMode(requirement)).toBe(true);
+      // Auto sends on its own (owner direction 2026-12-12); Ask first still asks.
+      expect(asksInAutoMode(requirement)).toBe(false);
     },
   );
 

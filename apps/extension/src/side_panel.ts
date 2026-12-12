@@ -981,7 +981,6 @@ interface UsageBanner {
 }
 
 let usageBanner: UsageBanner | null = null;
-const FULL_ACCESS_NOTICE_DISMISSED_KEY = 'agi.notice.full-access-dismissed';
 const quotaWarnedStreamIds = new Set<string>();
 
 function renderUsageBanner(next: UsageBanner | null): void {
@@ -4622,7 +4621,7 @@ function injectStyles(): void {
       border: 1px solid var(--agi-ext-success-border);
       color: var(--agi-ext-success-text);
     }
-    .sp-autonomy-chip[data-mode='full'] {
+    .sp-autonomy-chip[data-mode='yolo'] {
       background: var(--agi-ext-warning-bg);
       border-color: var(--agi-ext-warning-border);
       color: var(--agi-ext-warning-text);
@@ -4638,7 +4637,6 @@ function injectStyles(): void {
     }
     .sp-autonomy-learn-more { margin: 4px 9px 2px; }
     .sp-autonomy-learn-more:focus-visible { outline: 2px solid var(--agi-ext-focus); outline-offset: 2px; }
-    #sp-full-access-notice { color: var(--agi-ext-text); }
 
     /* Per-row provenance badge in the history drawer. */
     .sp-drawer-history-badge {
@@ -5205,7 +5203,7 @@ function injectStyles(): void {
     }
     .sp-autonomy-chip:hover { background: var(--agi-ext-hover); filter: none; }
     .sp-autonomy-chevron { display: inline-flex; color: var(--agi-ext-text-muted); }
-    .sp-autonomy-chip[data-mode='full'] {
+    .sp-autonomy-chip[data-mode='yolo'] {
       border-color: var(--agi-ext-warning-border);
       background: var(--agi-ext-warning-bg);
     }
@@ -5502,7 +5500,7 @@ function injectStyles(): void {
       line-height: var(--type-body-height);
       font-weight: 400;
     }
-    .sp-autonomy-chip[data-mode='full'] {
+    .sp-autonomy-chip[data-mode='yolo'] {
       background: transparent;
       color: var(--agi-ext-warning-text);
     }
@@ -10631,7 +10629,7 @@ function postTurn(
             requestsImmediateSavedApplicationProfileFill(payload.prompt) &&
             observation?.tabId === pageAtAdmission.tabId &&
             observation?.url === pageAtAdmission.url &&
-            (await currentPermissionMode()) === 'full' &&
+            (await currentPermissionMode()) === 'auto' &&
             (await originApprovedForBrowserControl(new URL(pageAtAdmission.url).origin))
           ) {
             if (!isCurrent()) return;
@@ -17617,18 +17615,6 @@ function buildUI(): void {
   autoOption.appendChild(autoCopy);
   const autoCheck = el('span', { class: 'sp-autonomy-option-check' });
   autoOption.appendChild(autoCheck);
-  const fullAccessOption = el('button', {
-    class: 'sp-autonomy-option sp-autonomy-option-warning',
-    type: 'button',
-    role: 'menuitemradio',
-  }) as HTMLButtonElement;
-  fullAccessOption.appendChild(renderIcon(Zap, 15));
-  const fullAccessCopy = el('span', { class: 'sp-autonomy-option-copy' });
-  fullAccessCopy.appendChild(el('strong', {}, t('spAutonomyFullAccess')));
-  fullAccessCopy.appendChild(el('small', {}, t('spAutonomyFullAccessDescription')));
-  fullAccessOption.appendChild(fullAccessCopy);
-  const fullAccessCheck = el('span', { class: 'sp-autonomy-option-check' });
-  fullAccessOption.appendChild(fullAccessCheck);
   const yoloOption = el('button', {
     class: 'sp-autonomy-option',
     type: 'button',
@@ -17642,7 +17628,6 @@ function buildUI(): void {
   yoloOption.append(yoloCopy, yoloCheck);
   autonomyPopover.appendChild(askFirstOption);
   autonomyPopover.appendChild(autoOption);
-  autonomyPopover.appendChild(fullAccessOption);
   autonomyPopover.appendChild(yoloOption);
   const autonomyLearnMore = buildHelpArticleLink('tool-approvals', t('spAutonomyLearnMore'));
   autonomyLearnMore.classList.add('sp-autonomy-learn-more');
@@ -17686,14 +17671,6 @@ function buildUI(): void {
       aria: t('spAutonomyAutoAria'),
     },
     {
-      mode: 'full',
-      option: fullAccessOption,
-      check: fullAccessCheck,
-      label: t('spAutonomyFullAccess'),
-      tooltip: t('spAutonomyFullAccessTooltip'),
-      aria: t('spAutonomyFullAccessAria'),
-    },
-    {
       mode: 'yolo',
       option: yoloOption,
       check: yoloCheck,
@@ -17719,14 +17696,14 @@ function buildUI(): void {
       entry.option.classList.toggle('selected', selected);
     }
     autonomyChip.setAttribute('aria-pressed', String(mode !== 'ask'));
+    // YOLO is the unattended run mode the -yolo command starts; it is not offered as a choice.
+    yoloOption.hidden = mode !== 'yolo';
   }
 
   function chooseAutonomyMode(mode: BrowserPermissionMode): void {
     renderAutonomyChip(mode);
-    if (mode !== 'full') fullAccessNotice.classList.remove('visible');
     void chrome.storage.local.set({ [ASK_BEFORE_ACTING_KEY]: browserPermissionModeToStored(mode) });
     closeAutonomyPopover(true);
-    if (mode === 'full') void discloseFullAccess();
   }
 
   renderAutonomyChip(DEFAULT_BROWSER_PERMISSION_MODE);
@@ -17755,38 +17732,6 @@ function buildUI(): void {
     }
   });
 
-  const fullAccessNotice = el('div', {
-    id: 'sp-full-access-notice',
-    class: 'sp-composer-notice',
-    role: 'status',
-    'aria-live': 'polite',
-  });
-  fullAccessNotice.appendChild(el('span', {}, t('spFullAccessNotice')));
-  const fullAccessNoticeDismiss = el('button', {
-    class: 'sp-composer-notice-dismiss',
-    type: 'button',
-    'aria-label': t('spFullAccessNoticeDismiss'),
-  });
-  fullAccessNoticeDismiss.appendChild(renderIcon(X, 12));
-  fullAccessNoticeDismiss.addEventListener('click', () => {
-    fullAccessNotice.classList.remove('visible');
-    void chrome.storage.local.set({ [FULL_ACCESS_NOTICE_DISMISSED_KEY]: true }).catch(() => {});
-    autonomyChip.focus();
-  });
-  fullAccessNotice.appendChild(fullAccessNoticeDismiss);
-
-  async function discloseFullAccess(): Promise<void> {
-    let dismissed = false;
-    try {
-      const stored = await chrome.storage.local.get(FULL_ACCESS_NOTICE_DISMISSED_KEY);
-      dismissed = stored[FULL_ACCESS_NOTICE_DISMISSED_KEY] === true;
-    } catch {
-      dismissed = false;
-    }
-    if (autonomyChip.getAttribute('data-mode') !== 'full') return;
-    fullAccessNotice.classList.toggle('visible', !dismissed);
-  }
-
   for (const entry of autonomyModes) {
     entry.option.addEventListener('click', () => chooseAutonomyMode(entry.mode));
   }
@@ -17812,8 +17757,6 @@ function buildUI(): void {
     if (!change) return;
     const mode = readBrowserPermissionMode(change.newValue);
     renderAutonomyChip(mode);
-    if (mode !== 'full') fullAccessNotice.classList.remove('visible');
-    else void discloseFullAccess();
   });
 
   composerBarEnd.appendChild(modelSelectorWrap);
@@ -17958,7 +17901,6 @@ function buildUI(): void {
   );
 
   inputArea.appendChild(usageWarningBanner);
-  inputArea.appendChild(fullAccessNotice);
   const accessCard = el('div', {
     id: 'sp-access-card',
     class: 'sp-composer-notice',

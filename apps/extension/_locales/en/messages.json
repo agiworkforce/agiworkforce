@@ -27,7 +27,9 @@
     "message": "Translate the selected text into $LANGUAGE$. If it is already in $LANGUAGE$, ask which language to use.",
     "description": "Draft prompt for translating selected browser text",
     "placeholders": {
-      "language": { "content": "$1" }
+      "language": {
+        "content": "$1"
+      }
     }
   },
   "spSelectionDraftOccupied": {
@@ -248,25 +250,13 @@
     "message": "Ask first",
     "description": "Autonomy chip while every browser action is confirmed first"
   },
-  "spAutonomyFullAccess": {
-    "message": "Full access",
-    "description": "Autonomy chip while the agent may act without asking"
-  },
   "spAutonomyAskFirstTooltip": {
     "message": "Every browser action is confirmed before it runs.",
     "description": "Autonomy chip tooltip while every browser action is confirmed first"
   },
-  "spAutonomyFullAccessTooltip": {
-    "message": "AGI acts on your approved sites without asking. It never completes a purchase and hands it back to you. It still asks before uploads, downloads, sign-ins and sensitive input.",
-    "description": "Autonomy chip tooltip while the agent may act without asking"
-  },
   "spAutonomyAskFirstAria": {
     "message": "Permission mode: ask before acting",
     "description": "Autonomy chip accessible name while every browser action is confirmed first"
-  },
-  "spAutonomyFullAccessAria": {
-    "message": "Permission mode: full access",
-    "description": "Autonomy chip accessible name while the agent may act without asking"
   },
   "spContextBtnAttached": {
     "message": "Page context attached, click to detach",
@@ -415,13 +405,17 @@
   "spAttachTabsSkipped_one": {
     "message": "$count$ tab could not be attached. Open Attach tabs to try again.",
     "placeholders": {
-      "count": { "content": "$1" }
+      "count": {
+        "content": "$1"
+      }
     }
   },
   "spAttachTabsSkipped_other": {
     "message": "$count$ tabs could not be attached. Open Attach tabs to try again.",
     "placeholders": {
-      "count": { "content": "$1" }
+      "count": {
+        "content": "$1"
+      }
     }
   },
   "spPageSnapshotFrom": {
@@ -442,7 +436,9 @@
     "message": "Refresh snapshot of $PAGE$",
     "description": "Accessible name of the button that updates one attached browser tab",
     "placeholders": {
-      "page": { "content": "$1" }
+      "page": {
+        "content": "$1"
+      }
     }
   },
   "spPageSnapshotRefreshed": {
@@ -812,10 +808,6 @@
   "spAutonomyAskFirstDescription": {
     "message": "Confirm every browser action before it runs",
     "description": "One-line description of the ask-first permission mode"
-  },
-  "spAutonomyFullAccessDescription": {
-    "message": "Act on approved sites without asking about each step",
-    "description": "One-line description of the full-access permission mode"
   },
   "spMenuPairing": {
     "message": "Desktop connection",
@@ -3374,7 +3366,9 @@
     "message": "This page hit an error: $MESSAGE$",
     "description": "Status when an artifact page's script failed while it ran",
     "placeholders": {
-      "message": { "content": "$1" }
+      "message": {
+        "content": "$1"
+      }
     }
   },
   "spArtifactRuntimeErrorFix": {
@@ -4082,14 +4076,6 @@
     "message": "Learn more",
     "description": "Link at the foot of the approval-mode menu to the tool approvals help article."
   },
-  "spFullAccessNotice": {
-    "message": "Full access: AGI acts on approved sites without asking and never completes a purchase. It still asks before uploads, downloads, sign-ins and sensitive input.",
-    "description": "One-time composer notice after choosing Full access. Lists only always-ask reasons approvalPolicy.ts enforces."
-  },
-  "spFullAccessNoticeDismiss": {
-    "message": "Dismiss the full access notice",
-    "description": "Accessible label of the X that closes the Full access notice for good."
-  },
   "spSelectionItem": {
     "message": "Add selected text",
     "description": "Plus-menu item that attaches the text highlighted on the current page to the next message"
@@ -4218,9 +4204,15 @@
     "message": "Looking at the page",
     "description": "Activity step while AGI takes a screenshot"
   },
-  "spBrowserStepTapping": { "message": "Tapping" },
-  "spBrowserStepDragging": { "message": "Dragging" },
-  "spBrowserStepSwiping": { "message": "Swiping" },
+  "spBrowserStepTapping": {
+    "message": "Tapping"
+  },
+  "spBrowserStepDragging": {
+    "message": "Dragging"
+  },
+  "spBrowserStepSwiping": {
+    "message": "Swiping"
+  },
   "spBrowserStepClicking": {
     "message": "Clicking",
     "description": "Activity step while AGI clicks on the page"
@@ -4417,7 +4409,9 @@
       }
     }
   },
-  "spBrowserRunControls": { "message": "Browser task controls" },
+  "spBrowserRunControls": {
+    "message": "Browser task controls"
+  },
   "spBrowserTakeOver": {
     "message": "Take over",
     "description": "Button that pauses AGI so the user can use the page"
@@ -5199,7 +5193,12 @@
   "dlFoundBody": {
     "message": "A file the task downloaded is a program or script ($NAME$). AGI did not open it. Check it before you run it.",
     "description": "Body of the notice shown when a finished download turned out to be a program or a script",
-    "placeholders": { "name": { "content": "$1", "example": "setup.exe" } }
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "setup.exe"
+      }
+    }
   },
   "dlHeldTitle": {
     "message": "A download was paused",
@@ -5208,12 +5207,22 @@
   "dlHeldBody": {
     "message": "A download turned out to be a program or script ($NAME$), so AGI paused it. Nothing was deleted or opened. Resume it from your downloads if you want it.",
     "description": "Body of the notice shown when a download the task started turned out to be a program or a script",
-    "placeholders": { "name": { "content": "$1", "example": "setup.exe" } }
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "setup.exe"
+      }
+    }
   },
   "dlStoppedBody": {
     "message": "AGI stopped a download from $HOST$ because that site is blocked.",
     "description": "Body of the notice shown when AGI stopped a download that it did not start",
-    "placeholders": { "host": { "content": "$1", "example": "bank.example" } }
+    "placeholders": {
+      "host": {
+        "content": "$1",
+        "example": "bank.example"
+      }
+    }
   },
   "optBlockedSitesAdd": {
     "message": "Block",
@@ -5266,15 +5275,15 @@
     "description": "Autonomy chip while the agent acts on the task's sites and asks only before crucial actions"
   },
   "spAutonomyAutoDescription": {
-    "message": "Runs routine steps and what your message asks for; asks before other sends or sign-ins; never completes a purchase",
+    "message": "Acts on its own and never completes a purchase; asks before payments, sign-ins, deleting or anything unsafe",
     "description": "One-line description of the Auto permission mode"
   },
   "spAutonomyAutoTooltip": {
-    "message": "AGI does routine steps on websites without asking: read, click, type, scroll, navigate, tabs and fields. It never completes a purchase and hands it back to you. It stops and asks before it submits a form, sends or posts, deletes, signs in, enters credentials, accepts terms, grants access, downloads a file or closes a tab, unless your own message asked it to submit that form, tick those terms or download that file.",
+    "message": "AGI does the whole task on its own: it reads, clicks, types, fills and submits forms, sends, uploads, accepts the terms a form needs, downloads files and manages tabs. It never completes a purchase and hands it back to you, as it does every password, card number and ID number. It asks before a payment or subscription, signing in, granting access, changing a permission, a sensitive site such as a bank, deleting or cancelling something of yours, or a download that can run code.",
     "description": "Autonomy chip tooltip in Auto mode"
   },
   "spAutonomyAutoAria": {
-    "message": "Permission mode: auto, asks before crucial actions",
+    "message": "Permission mode: auto, acts on its own",
     "description": "Autonomy chip accessible name in Auto mode"
   },
   "spChecklistProgress": {
@@ -5750,29 +5759,67 @@
     "message": "Page shared. Clicking and typing need a paid plan.",
     "description": "Status on the shared page chip for a Free account, which gets no browser actions"
   },
-  "spRateGood": { "message": "Good response" },
-  "spRateBad": { "message": "Bad response" },
-  "spRateRemove": { "message": "Remove rating" },
-  "spRateDetailsTitle": { "message": "What could be better?" },
-  "spRateCommentPlaceholder": { "message": "Add details (optional)" },
-  "spRateSend": { "message": "Send" },
-  "spRateClose": { "message": "Close" },
-  "spRateThanks": { "message": "Thanks. Your feedback was sent." },
-  "spRateFailed": { "message": "Could not send that. Please try again." },
-  "spRateSignIn": { "message": "Sign in to rate answers." },
-  "commandStopAgent": { "message": "Stop AGI" },
-  "commandFocusSidePanel": { "message": "Move focus to the AGI side panel" },
-  "optShortcutFocusPanel": { "message": "Move focus to the side panel" },
-  "optShortcutStopAgent": { "message": "Stop AGI" },
-  "spDeepResearch": { "message": "Deep Research" },
+  "spRateGood": {
+    "message": "Good response"
+  },
+  "spRateBad": {
+    "message": "Bad response"
+  },
+  "spRateRemove": {
+    "message": "Remove rating"
+  },
+  "spRateDetailsTitle": {
+    "message": "What could be better?"
+  },
+  "spRateCommentPlaceholder": {
+    "message": "Add details (optional)"
+  },
+  "spRateSend": {
+    "message": "Send"
+  },
+  "spRateClose": {
+    "message": "Close"
+  },
+  "spRateThanks": {
+    "message": "Thanks. Your feedback was sent."
+  },
+  "spRateFailed": {
+    "message": "Could not send that. Please try again."
+  },
+  "spRateSignIn": {
+    "message": "Sign in to rate answers."
+  },
+  "commandStopAgent": {
+    "message": "Stop AGI"
+  },
+  "commandFocusSidePanel": {
+    "message": "Move focus to the AGI side panel"
+  },
+  "optShortcutFocusPanel": {
+    "message": "Move focus to the side panel"
+  },
+  "optShortcutStopAgent": {
+    "message": "Stop AGI"
+  },
+  "spDeepResearch": {
+    "message": "Deep Research"
+  },
   "spDeepResearchDescription": {
     "message": "Searches many sources and writes a cited report. Takes longer than a normal answer."
   },
-  "errorScreenTitle": { "message": "AGI hit a problem" },
+  "errorScreenTitle": {
+    "message": "AGI hit a problem"
+  },
   "errorScreenBody": {
     "message": "Something stopped this page from loading. Try again to continue."
   },
-  "errorScreenRetry": { "message": "Try again" },
-  "spMentionSkills": { "message": "Skills" },
-  "spMentionSkillDetail": { "message": "Skill" }
+  "errorScreenRetry": {
+    "message": "Try again"
+  },
+  "spMentionSkills": {
+    "message": "Skills"
+  },
+  "spMentionSkillDetail": {
+    "message": "Skill"
+  }
 }

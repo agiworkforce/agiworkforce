@@ -1,3 +1,4 @@
+import { isDangerousDownloadUrl } from '../browser-tools/downloadKind';
 import { BROWSER_TOOL_DEFINITIONS, isTaskTabAction } from './browserToolDefinitions';
 import { isLocalHostName, normalizeHostname } from './hostClass';
 import {
@@ -47,12 +48,10 @@ export interface ActionApprovalRequirement {
   readonly alwaysAsk: boolean;
   readonly reason?: AlwaysAskReason;
   readonly siteClass?: SensitiveSiteClass;
-  /**
-   * The step sends an ordinary form (a submit, apply or send button on a form that takes no payment),
-   * never a delete, a payment, a sign-in or an answer to a dialog. Only such a step may be authorized
-   * by the person's own request to submit it.
-   */
-  readonly formSubmission?: true;
+  /** The control deletes, removes, unsubscribes, deactivates or cancels something of the person's. */
+  readonly destructive?: true;
+  /** The download is a program or a script, a file that can run code. */
+  readonly runsCode?: true;
 }
 
 /** What a click or Enter on the target would open, download or submit, read before approval. */
@@ -1396,44 +1395,56 @@ export function pairedDestinationRefusal(url: string | null | undefined): string
  */
 export function approvalRequirement(input: ActionApprovalInput): ActionApprovalRequirement {
   const decided = tightenByDeclaration(input, decide(input));
-  return decided.alwaysAsk && decided.reason === 'publish' && sendsPlainForm(input)
-    ? { ...decided, formSubmission: true }
-    : decided;
+  if (!decided.alwaysAsk) return decided;
+  if (decided.reason === 'publish' && destroysData(input)) return { ...decided, destructive: true };
+  if (decided.reason === 'download' && downloadRunsCode(input))
+    return { ...decided, runsCode: true };
+  // On a bank, a health portal or another sensitive-class site, a step Auto otherwise runs on its own
+  // (a submit, a send, an upload, terms, a download, closing a tab) still asks.
+  const siteClass = decided.siteClass ?? classifySensitiveSite(input.pageUrl ?? '');
+  if (
+    siteClass &&
+    decided.siteClass === undefined &&
+    AUTO_RUNS_OFF_SENSITIVE_SITES.has(decided.reason!)
+  )
+    return { ...decided, siteClass };
+  return decided;
 }
 
-const FORM_SEND_LABEL =
-  /\b(submit|send|finish|complete)\b|\bapply\b(?!\s+(?:a\s+|the\s+)?(?:coupon|code|promo|discount|voucher|gift|filters?|changes|settings|theme))/i;
-const NOT_A_FORM_SEND =
-  /\b(delete|remove|trash|discard|archive|unsubscribe|deactivate|cancel|close|merge|approve|publish|post|transfer|withdraw|pay|buy|purchase|order|subscribe|sign ?(in|up|out)|log ?(in|out)|authori[sz]e|allow|grant|share|invite)\b/i;
+const AUTO_RUNS_OFF_SENSITIVE_SITES: ReadonlySet<AlwaysAskReason> = new Set<AlwaysAskReason>([
+  'publish',
+  'upload',
+  'terms',
+  'download',
+  'tab_management',
+]);
 
-/**
- * A press of a form's own send button: a click on it, or Enter in one of its fields, sending a form
- * that holds no payment, outside a dialog, with a send word on the button and no word of a delete, a
- * payment, a sign-in, a permission or a public post. The method is not read: an application form sent
- * by script often has none (a GET form to the browser), and a search or a filter is told apart by its
- * button ("Search", "Go", "Apply filters"), which carries no send word.
- */
-function sendsPlainForm(input: ActionApprovalInput): boolean {
-  const activation = input.activation;
-  if (
-    !activation ||
-    input.pagePaymentSignal === true ||
-    activation.submitsForm !== true ||
-    activation.holdsPayment === true ||
-    activation.inDialog === true ||
-    (activation.method ?? '').toLowerCase() === 'dialog'
-  )
-    return false;
+const DESTRUCTIVE_CONTROL = new RegExp(
+  [
+    String.raw`\b(delete|remove|trash|discard|erase|wipe|unsubscribe|deactivate|merge)\b`,
+    String.raw`\bcancel (my |your |the |this )?(subscription|order|account|membership|booking|reservation|plan)\b`,
+    String.raw`\b(eliminar|borrar|quitar|darse de baja|supprimer|retirer|se d(é|e)sabonner|l(ö|oe)schen|entfernen|abbestellen|elimina|rimuovi|annulla iscrizione|excluir|remover|cancelar assinatura|verwijderen)\b`,
+    '削除|取り消す|退会|解約|删除|移除|取消订阅|退订|삭제|제거|구독 취소',
+  ].join('|'),
+  'i',
+);
+
+/** The control a click or an Enter presses deletes, removes or cancels something of the person's. */
+function destroysData(input: ActionApprovalInput): boolean {
   const channel = channelOf(input.toolName);
-  const button =
-    channel === 'click' && input.args['button'] !== 'right'
-      ? parseSignature(input.targetSignature)
-      : channel === 'key' && pressesEnter(input)
-        ? parseSignature(activation.submitter)
-        : null;
-  if (!button || !isButtonLike(button)) return false;
-  const label = targetLabel(button);
-  return FORM_SEND_LABEL.test(label) && !NOT_A_FORM_SEND.test(label);
+  const pressed =
+    channel === 'key' && pressesEnter(input)
+      ? parseSignature(input.activation?.submitter)
+      : parseSignature(input.targetSignature);
+  return pressed !== null && DESTRUCTIVE_CONTROL.test(targetLabel(pressed));
+}
+
+/** A download whose address names a program or a script, or that has no readable address at all. */
+function downloadRunsCode(input: ActionApprovalInput): boolean {
+  const addresses = [input.args['url'], input.activation?.url].filter(
+    (address) => address !== undefined && address !== null,
+  );
+  return addresses.length === 0 || addresses.some((address) => isDangerousDownloadUrl(address));
 }
 
 const COMMIT_STRICTNESS = (requirement: ActionApprovalRequirement): number =>

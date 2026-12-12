@@ -1209,7 +1209,6 @@ export function buildComputerUsePanel(): ComputerUsePanelAPI {
   const MODE_COPY: Record<BrowserPermissionMode, { label: string; tooltip: string }> = {
     ask: { label: t('spAutonomyAskFirst'), tooltip: t('spAutonomyAskFirstTooltip') },
     auto: { label: t('spAutonomyAuto'), tooltip: t('spAutonomyAutoTooltip') },
-    full: { label: t('spAutonomyFullAccess'), tooltip: t('spAutonomyFullAccessTooltip') },
     yolo: { label: t('spAutonomyYolo'), tooltip: t('spAutonomyYoloTooltip') },
   };
 
@@ -1219,10 +1218,12 @@ export function buildComputerUsePanel(): ComputerUsePanelAPI {
   const modeSelect = document.createElement('select');
   modeSelect.id = 'sp-cu-mode-select';
   modeSelect.setAttribute('aria-label', t('spAutonomyMenuHeading'));
-  for (const mode of ['ask', 'auto', 'full', 'yolo'] as const) {
+  for (const mode of ['auto', 'ask', 'yolo'] as const) {
     const option = document.createElement('option');
     option.value = mode;
     option.textContent = MODE_COPY[mode].label;
+    // YOLO is shown only while an unattended run holds it; it is not offered as a choice.
+    option.hidden = mode === 'yolo';
     modeSelect.appendChild(option);
   }
 

@@ -308,15 +308,14 @@ describe('4. a download is authorized only by the user’s own words', () => {
     expect(isDangerousDownloadUrl('https://x.org/statement.pdf')).toBe(false);
   });
 
-  it('is decided only in Auto and Full access, never YOLO, and only for a named download tool', () => {
+  it('is decided only in Auto, never YOLO, and only for a named download tool', () => {
     const asked = (
       toolName: string,
-      mode: 'ask' | 'auto' | 'full' | 'yolo',
+      mode: 'ask' | 'auto' | 'yolo',
       goal = 'Download my statement',
       url: unknown = 'https://x.org/statement.pdf',
     ) => downloadAskedFor({ reason: 'download', toolName, mode, url, goal });
     expect(asked('download_file', 'auto')).toBe(true);
-    expect(asked('download_file', 'full')).toBe(true);
     expect(asked('download_file', 'ask')).toBe(false);
     expect(asked('download_file', 'yolo')).toBe(false);
     expect(asked('click', 'auto')).toBe(false);

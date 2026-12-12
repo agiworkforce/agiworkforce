@@ -139,10 +139,12 @@ describe('a click that starts a download asks first (EXT-DOWNLOAD-CLICK-APPROVAL
       assertOwnership: async () => undefined,
     });
 
-    expect(onBeforeAction).toHaveBeenCalledWith('click', { index: 1 }, undefined, {
-      alwaysAsk: true,
-      reason: 'download',
-    });
+    expect(onBeforeAction).toHaveBeenCalledWith(
+      'click',
+      { index: 1 },
+      undefined,
+      expect.objectContaining({ alwaysAsk: true, reason: 'download' }),
+    );
     expect(harness.clicked).not.toHaveBeenCalled();
   });
 

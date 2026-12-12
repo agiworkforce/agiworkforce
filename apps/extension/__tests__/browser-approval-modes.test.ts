@@ -187,23 +187,22 @@ function harness(initialMode: BrowserPermissionMode, siteApproved = true, goal =
 
 const SITE_TOOL = { name: 'save_draft', arguments: {} };
 
-// D-2026-12-09-12: a download the person's own words did not ask for asks first; one they asked for
-// proceeds, except a file that can run code, which asks anyway. Run through the worker's real
-// `onBeforeAction`, so the check for what the person asked for is shown to be reached.
+// D-2026-12-12-02: in Auto a download the task starts proceeds, asked for or not, except a file that
+// can run code, which asks anyway; Ask first asks. Run through the worker's real `onBeforeAction`.
 describe('production browser approval of a download', () => {
   const ASKED = 'Download the PDF of my statement';
   const pdf = { url: 'https://shop.example/statement.pdf' };
 
-  it('proceeds without a request for a document the person asked for, in Auto and Full access', async () => {
-    for (const mode of ['auto', 'full'] as const) {
-      const test = harness(mode, true, ASKED);
+  it('downloads a document in Auto without a request, asked for or not', async () => {
+    for (const goal of [ASKED, 'Summarize this page']) {
+      const test = harness('auto', true, goal);
       await expect(test.decide('download_file', pdf)).resolves.toBe(true);
-      expect(test.sent, mode).toHaveLength(0);
+      expect(test.sent, goal).toHaveLength(0);
     }
   });
 
-  it('asks first for a document the person did not ask for', async () => {
-    const test = harness('auto', true, 'Summarize this page');
+  it('asks first for a download in Ask first', async () => {
+    const test = harness('ask', true, ASKED);
     const decision = test.decide('download_file', pdf);
     await vi.waitFor(() => expect(test.sent).toHaveLength(1));
     test.answer(true);
@@ -245,53 +244,46 @@ describe('production browser approval honors the per-call contract in every mode
     expect(test.sent).toHaveLength(0);
   });
 
-  it.each(['auto', 'ask', 'full'] as const)(
-    '%s asks before a website-supplied tool runs and before a tab closes',
-    async (mode) => {
-      for (const [toolName, args] of [
-        ['call_site_tool', SITE_TOOL],
-        ['close_tab', { tabId: 7 }],
-      ] as const) {
-        const test = harness(mode);
-        const decision = test.decide(toolName, args);
-        await vi.waitFor(() => expect(test.sent).toHaveLength(1));
-        expect(test.sent[0]).toMatchObject({
-          type: 'AGI_CU_APPROVE_REQUEST',
-          canAllowForTask: false,
-        });
-        test.answer(true);
-        await expect(decision).resolves.toBe(true);
-      }
-    },
-  );
+  it('Auto closes a tab without a prompt and Ask first asks', async () => {
+    const auto = harness('auto');
+    await expect(auto.decide('close_tab', { tabId: 7 })).resolves.toBe(true);
+    expect(auto.sent).toHaveLength(0);
+    const ask = harness('ask');
+    const decision = ask.decide('close_tab', { tabId: 7 });
+    await vi.waitFor(() => expect(ask.sent).toHaveLength(1));
+    ask.answer(true);
+    await expect(decision).resolves.toBe(true);
+  });
 
-  it.each(['auto', 'ask', 'full'] as const)(
-    '%s asks before a crucial step such as sending',
-    async (mode) => {
+  it.each(['auto', 'ask'] as const)('%s asks before a website-supplied tool runs', async (mode) => {
+    for (const [toolName, args] of [['call_site_tool', SITE_TOOL]] as const) {
       const test = harness(mode);
-      const decision = test.decide('click', { index: 7 }, 'button|button|submit||Send');
+      const decision = test.decide(toolName, args);
       await vi.waitFor(() => expect(test.sent).toHaveLength(1));
+      expect(test.sent[0]).toMatchObject({
+        type: 'AGI_CU_APPROVE_REQUEST',
+        canAllowForTask: false,
+      });
       test.answer(true);
       await expect(decision).resolves.toBe(true);
-    },
-  );
+    }
+  });
 
-  it('Full access acts without asking on an approved site and still asks elsewhere', async () => {
-    const approved = harness('full', true);
-    await expect(approved.decide('navigate', { url: 'https://shop.example/help' })).resolves.toBe(
+  it('Auto sends without a prompt and Ask first asks', async () => {
+    const auto = harness('auto');
+    await expect(auto.decide('click', { index: 7 }, 'button|button|submit||Send')).resolves.toBe(
       true,
     );
-    expect(approved.sent).toHaveLength(0);
-
-    const unapproved = harness('full', false);
-    const decision = unapproved.decide('navigate', { url: 'https://shop.example/help' });
-    await vi.waitFor(() => expect(unapproved.sent).toHaveLength(1));
-    unapproved.answer(true);
+    expect(auto.sent).toHaveLength(0);
+    const ask = harness('ask');
+    const decision = ask.decide('click', { index: 7 }, 'button|button|submit||Send');
+    await vi.waitFor(() => expect(ask.sent).toHaveLength(1));
+    ask.answer(true);
     await expect(decision).resolves.toBe(true);
   });
 
   it('applies a mode chosen while the task runs to the next action (EXT-ACTIVE-TASK-APPROVAL-STALE-01)', async () => {
-    const test = harness('full', true);
+    const test = harness('auto', true);
     await expect(test.decide('navigate', { url: 'https://shop.example/help' })).resolves.toBe(true);
     expect(test.sent).toHaveLength(0);
 
@@ -313,7 +305,7 @@ describe('production browser approval honors the per-call contract in every mode
   it('treats an unanswered request as denied when it expires', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     const test = harness('auto');
-    const decision = test.decide('close_tab', { tabId: 7 });
+    const decision = test.decide('call_site_tool', SITE_TOOL);
     await vi.waitFor(() => expect(test.sent).toHaveLength(1));
     await vi.advanceTimersByTimeAsync(APPROVAL_TIMEOUT_MS);
     await expect(decision).resolves.toBe(false);

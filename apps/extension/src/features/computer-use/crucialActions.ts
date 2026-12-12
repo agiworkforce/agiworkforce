@@ -41,6 +41,35 @@ export function isCrucialAction(requirement: ActionApprovalRequirement): boolean
   return crucialActionCategory(requirement) !== null;
 }
 
+/**
+ * What Auto, the default, still stops for (owner direction 2026-12-12: AGI acts on its own and pauses
+ * only when a step looks unsafe, as Claude's Auto does). It submits, sends, posts, uploads, ticks
+ * terms, downloads ordinary files and closes tabs without asking, except on a sensitive-class site. It
+ * asks before money moves, before a secret, a sign-in, a grant of access, a permission change or a
+ * sensitive site, before it deletes
+ * or cancels something of the person's, before a download that can run code, and for a website's own
+ * tool or an input it cannot identify. A purchase and a protected field are handed to the person
+ * before any question.
+ */
+const AUTO_ASKS: ReadonlySet<AlwaysAskReason> = new Set<AlwaysAskReason>([
+  'purchase',
+  'commitment',
+  'payment',
+  'sensitive_input',
+  'authentication',
+  'authorization',
+  'permission_change',
+  'sensitive_site',
+  'site_tool',
+  'unidentified_input',
+]);
+
 export function asksInAutoMode(requirement: ActionApprovalRequirement): boolean {
-  return isCrucialAction(requirement) || requirement.reason === 'unidentified_input';
+  if (!requirement.alwaysAsk || !requirement.reason) return false;
+  return (
+    AUTO_ASKS.has(requirement.reason) ||
+    requirement.destructive === true ||
+    requirement.runsCode === true ||
+    requirement.siteClass !== undefined
+  );
 }

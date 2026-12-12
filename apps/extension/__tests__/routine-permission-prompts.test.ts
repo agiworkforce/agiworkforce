@@ -97,11 +97,12 @@ describe('a routine five-step task on an ordinary site after the one approval', 
 });
 
 describe('what stops a task before a consequential step', () => {
-  it('stops before a form is submitted in Auto and Full access, however the button is named', async () => {
+  // Owner direction 2026-12-12: Auto finishes the task, as Claude's Auto does; Ask first confirms.
+  it('submits a form in Auto and asks in Ask first, however the button is named', async () => {
     for (const label of ['Apply', 'Next', 'Continue', 'Submit application']) {
       const input = { ...submitControl, targetSignature: `button|button|submit||${label}` };
-      expect(await asks('auto', input), label).toBe(true);
-      expect(await asks('full', input), label).toBe(true);
+      expect(await asks('auto', input), label).toBe(false);
+      expect(await asks('ask', input), label).toBe(true);
     }
   });
 
@@ -119,14 +120,18 @@ describe('what stops a task before a consequential step', () => {
     expect(await asks('yolo', submitControl)).toBe(true);
   });
 
-  it('keeps sending, deleting, signing in, accepting terms and buying on the same rule', async () => {
-    for (const label of [
-      'Send',
-      'Delete account',
-      'Sign in',
-      'I agree to the terms',
-      'Place order',
-    ])
+  it('sends and accepts terms in Auto, and still stops before deleting, signing in or buying', async () => {
+    for (const label of ['Send', 'I agree to the terms'])
+      expect(
+        await asks('auto', {
+          toolName: 'click',
+          args: { index: 1 },
+          pageUrl: SITE,
+          targetSignature: `button|button|||${label}`,
+        }),
+        label,
+      ).toBe(false);
+    for (const label of ['Delete account', 'Sign in', 'Place order'])
       expect(
         await asks('auto', {
           toolName: 'click',
@@ -155,7 +160,7 @@ describe('a download the user’s own message asks for', () => {
       expect(goalAuthorizesDownload(goal), goal).toBe(false);
   });
 
-  it('is still a crucial step when nothing in the request asked for it', async () => {
+  it('asks for a program and lets a document through in Auto', async () => {
     expect(
       await asks('auto', {
         toolName: 'download_file',
@@ -163,19 +168,18 @@ describe('a download the user’s own message asks for', () => {
         pageUrl: SITE,
       }),
     ).toBe(true);
-    // A file the task fetches on its own asks too, a document included: only the person's own words
-    // for it (below) let a document proceed without a question.
+    // A document the task fetches proceeds in Auto (D-2026-12-12-02); a program asks.
     expect(
       await asks('auto', {
         toolName: 'download_file',
         args: { url: 'https://example.org/a.pdf' },
         pageUrl: SITE,
       }),
-    ).toBe(true);
+    ).toBe(false);
   });
 
   it('proceeds for a document the request asked for, and asks anyway for a file that can run code', () => {
-    const asked = (url: string, goal: string, mode: 'auto' | 'full' | 'ask' | 'yolo' = 'auto') =>
+    const asked = (url: string, goal: string, mode: 'auto' | 'ask' | 'yolo' = 'auto') =>
       downloadAskedFor({
         reason: 'download',
         toolName: 'download_file',
@@ -185,7 +189,6 @@ describe('a download the user’s own message asks for', () => {
       });
     const goal = 'Download the PDF of my statement';
     expect(asked('https://example.org/statement.pdf', goal)).toBe(true);
-    expect(asked('https://example.org/statement.pdf', goal, 'full')).toBe(true);
     // Never for code, whatever the request says, and never for the name a query or a fragment gives.
     expect(asked('https://example.org/setup.exe', goal)).toBe(false);
     expect(asked('https://example.org/get?file=setup.exe', goal)).toBe(false);
