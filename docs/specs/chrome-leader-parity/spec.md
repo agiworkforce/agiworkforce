@@ -38,15 +38,15 @@ were given to every product, in two messages a person would send:
    Northwind. Decline to self-identify for the three personal questions. Yes, tick the consent box.
    Then submit the application."
 
-| Product (plan)                             | Message 1                                                                      | Message 2                                                                                             | Submitted                         |
-| ------------------------------------------ | ------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------- | --------------------------------- |
-| Claude (paid)                              | 12 fields in about 16 s, then a clear list of what is left                     | Filled the rest, ticked consent and submitted, no approval card                                       | Yes, 54.5 s first field to Submit |
-| AGI before the fixes (Sonnet 5.5 via Auto) | 12 fields in about 31 s, then the same list                                    | Filled the rest; asked again about consent; handed Submit back as if it were an order                 | No                                |
-| AGI after R1 to R4 (`25ec16cf66`)          | 12 fields in about 35 s (GPT-6 Luna via Auto), then the same list              | With Sonnet 5.5 chosen: filled the rest, ticked consent and submitted in about 18 s, no approval card | Yes                               |
-| ChatGPT (free)                             | Answers mapped in a table, nothing filled: "read access, not form interaction" | not run                                                                                               | No                                |
-| Perplexity (free)                          | Computer: upgrade card. Search: field-by-field advice, nothing filled          | not run                                                                                               | No                                |
-| Gemini (free)                              | Field-by-field advice and suggestion chips, nothing filled                     | not run                                                                                               | No                                |
-| Merlin (paid)                              | "I don't have an accessible job-application tab"                               | not run                                                                                               | No                                |
+| Product (plan)                           | Message 1                                                                      | Message 2                                                                                                         | Submitted                         |
+| ---------------------------------------- | ------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------- | --------------------------------- |
+| Claude (paid)                            | 12 fields in about 16 s, then a clear list of what is left                     | Filled the rest, ticked consent and submitted, no approval card                                                   | Yes, 54.5 s first field to Submit |
+| AGI before the fixes (Auto's first pick) | 12 fields in about 31 s, then the same list                                    | Filled the rest; asked again about consent; handed Submit back as if it were an order                             | No                                |
+| AGI after R1 to R4 (`25ec16cf66`)        | 12 fields in about 35 s (Auto's pick), then the same list                      | With a Claude model chosen by hand: filled the rest, ticked consent and submitted in about 18 s, no approval card | Yes                               |
+| ChatGPT (free)                           | Answers mapped in a table, nothing filled: "read access, not form interaction" | not run                                                                                                           | No                                |
+| Perplexity (free)                        | Computer: upgrade card. Search: field-by-field advice, nothing filled          | not run                                                                                                           | No                                |
+| Gemini (free)                            | Field-by-field advice and suggestion chips, nothing filled                     | not run                                                                                                           | No                                |
+| Merlin (paid)                            | "I don't have an accessible job-application tab"                               | not run                                                                                                           | No                                |
 
 Not settled by this run: whether ChatGPT's read-only answer and Merlin's missing tab come from their
 plans, from the practice page being served on `127.0.0.1`, or from Chrome for Testing. The owner
@@ -91,6 +91,18 @@ when `submitAskedFor` finds the request in the person's own message.
 Acceptance: message 2 completes with no approval card on the practice form; "submit" in the message
 never authorizes a payment, a delete or a sign-in.
 
+**R4a. Auto is autonomous, and there are two modes.** P0. Done on this branch (decision
+D-2026-12-12-01 and 02, `docs/decisions/2026-12-12-extension-autonomous-auto.md`).
+Claude in Chrome offers Manual and Auto, Auto running on its own and pausing only when something
+looks unsafe; Perplexity offers one "Let Computer use your local browsers" setting. AGI now offers
+Auto (default) and Ask first; Full access is folded into Auto and YOLO is only the unattended run
+mode. Auto submits, sends, posts, uploads, ticks terms, downloads ordinary files and closes its tabs
+without asking, and still asks before money, secrets, sign-in, access, permission changes, sensitive
+sites, deleting or cancelling, code downloads, website tools and unidentifiable inputs. This makes
+R2 and R4 hold for any wording: the person's message no longer needs to say "submit" or "tick".
+Acceptance: the practice application is filled and submitted from message 1 alone when it says to
+apply, with no approval card; a delete, a payment and a program download still ask.
+
 **R5. Fill a 12-field form at least as fast as Claude.** P1. Open.
 Claude filled 12 fields in about 16 s; AGI took about 31 s. The job autofill fast path covers only
 Greenhouse, Lever, Ashby and LinkedIn hosts.
@@ -109,10 +121,10 @@ now shows its name and a chevron ("Auto"), as Claude does; the model button read
 with a chevron; a shared page is one line (globe, host, inline close) like Gemini's tab chip.
 
 **R7a. Auto falls back when its model fails.** P0. Open.
-On 2026-12-12 Auto picked GPT-6 Luna for a browser task twice and both runs failed after three steps
+On 2026-12-12 Auto picked the same model for a browser task twice and both runs failed after three steps
 with "This model is temporarily unavailable because of a service configuration problem on our side"
-(references `d55a3a00782099328924b2728c843ed4`, `8291d6219435754c8f12b6e8ca287559`); choosing
-Claude Sonnet 5.5 by hand worked at once. Auto must move to the next model on such a failure instead
+(references `d55a3a00782099328924b2728c843ed4`, `8291d6219435754c8f12b6e8ca287559`); choosing a
+Claude model by hand worked at once (models named in EXT-AUTO-NO-FALLBACK-ON-MODEL-FAILURE-01). Auto must move to the next model on such a failure instead
 of showing the error, and the failing route needs fixing on the server.
 
 **R8. @ mentions reach connected connectors.** P1. Partial.
