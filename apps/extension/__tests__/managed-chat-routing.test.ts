@@ -206,6 +206,24 @@ describe('Chrome Managed Cloud routing', () => {
     });
   });
 
+  it('serves a page action on a model the user named, instead of refusing it as unroutable', () => {
+    const named = getRoutingSlotModel('browser_dom');
+    for (const text of [
+      'Find "closedby" on this page and scroll to where it is explained.',
+      'Click the apply button and fill in my details.',
+    ]) {
+      const decision = resolveChromeManagedChatRoute({
+        selection: named,
+        text,
+        subscriptionTier: 'enterprise',
+        history: [],
+        tools: [{ function: { name: CHAT_BROWSER_TASK_TOOL } }] as never,
+        admittedModelKeys: new Set([named]),
+      });
+      expect(decision.status, text).toBe('selected');
+    }
+  });
+
   describe('the intent a page turn states to routing', () => {
     const tools = [{ function: { name: CHAT_BROWSER_TASK_TOOL } }] as never;
     const readOnly = [{ function: { name: CHAT_READ_PAGE_TOOL } }] as never;
@@ -220,7 +238,7 @@ describe('Chrome Managed Cloud routing', () => {
       'Type "Komodo dragon" into the search box and run the search.',
     ])('treats "%s" as acting on the page', (text) => {
       expect(requestsPageAction(text)).toBe(true);
-      expect(routingTaskTypeForPageTurn('simple_chat', { tools, text })).toBe('agentic');
+      expect(routingTaskTypeForPageTurn('simple_chat', { tools, text })).toBe('computer-use');
     });
 
     it.each([
