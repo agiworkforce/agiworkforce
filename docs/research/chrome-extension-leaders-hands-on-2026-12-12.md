@@ -4,7 +4,7 @@ Status: Current research snapshot
 Owner: Product research
 Last updated: 2026-12-12
 Verified: 2026-12-12, by driving each store build in a separate test browser
-Coverage: Claude 1.0.112, ChatGPT 1.26.1207.11233, Perplexity 0.0.8 and Merlin 8.4.6, installed from the Chrome Web Store packages.
+Coverage: Claude in Chrome 1.0.112, ChatGPT 1.26.1207.11233, Perplexity 0.0.8 and Merlin 8.4.6, installed from the Chrome Web Store packages.
 
 This complements `chrome-extension-leaders-2026-12-09.md`, which was read from official pages and never drove a product. Here
 every row was **observed**: the store package was installed with its real extension id in Chrome for Testing 156, the owner signed
