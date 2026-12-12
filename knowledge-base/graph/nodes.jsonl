@@ -15486,6 +15486,10 @@
 {"id": "CAP-conversations-and-history-23", "type": "competitor capability", "title": "Shortcuts and unread marks for chat actions", "path": "50-competitors/conversations-and-history.md"}
 {"id": "CAP-conversations-and-history-24", "type": "competitor capability", "title": "Move a chat into or out of a project", "path": "50-competitors/conversations-and-history.md"}
 {"id": "CAP-conversations-and-history-25", "type": "competitor capability", "title": "Locked chats behind a PIN", "path": "50-competitors/conversations-and-history.md"}
+{"id": "CAP-conversations-and-history-26", "type": "competitor capability", "title": "My Stuff folder for generated media and reports", "path": "50-competitors/conversations-and-history.md"}
+{"id": "CAP-conversations-and-history-27", "type": "competitor capability", "title": "History retention setting with auto-delete period", "path": "50-competitors/conversations-and-history.md"}
+{"id": "CAP-conversations-and-history-28", "type": "competitor capability", "title": "Chat and attachment storage quota", "path": "50-competitors/conversations-and-history.md"}
+{"id": "CAP-conversations-and-history-29", "type": "competitor capability", "title": "Deleting a chat also removes what was created in it", "path": "50-competitors/conversations-and-history.md"}
 {"id": "CAP-editing-regeneration-and-branching-01", "type": "competitor capability", "title": "Edit a sent message and resubmit", "path": "50-competitors/editing-regeneration-and-branching.md"}
 {"id": "CAP-editing-regeneration-and-branching-02", "type": "competitor capability", "title": "Edit a sent message that has attachments", "path": "50-competitors/editing-regeneration-and-branching.md"}
 {"id": "CAP-editing-regeneration-and-branching-03", "type": "competitor capability", "title": "Versions of an edited message, with a pager", "path": "50-competitors/editing-regeneration-and-branching.md"}
@@ -15537,6 +15541,10 @@
 {"id": "CAP-model-selection-30", "type": "competitor capability", "title": "Model choice inside voice mode and other fixed-model features", "path": "50-competitors/model-selection.md"}
 {"id": "CAP-model-selection-31", "type": "competitor capability", "title": "Set model and effort from another device", "path": "50-competitors/model-selection.md"}
 {"id": "CAP-model-selection-32", "type": "competitor capability", "title": "Compare answers from several models", "path": "50-competitors/model-selection.md"}
+{"id": "CAP-model-selection-33", "type": "competitor capability", "title": "Compute-based usage limits with 5-hour refresh and weekly cap", "path": "50-competitors/model-selection.md"}
+{"id": "CAP-model-selection-34", "type": "competitor capability", "title": "Buy AI credits to continue past the plan limit", "path": "50-competitors/model-selection.md"}
+{"id": "CAP-model-selection-35", "type": "competitor capability", "title": "Deep Think reasoning mode", "path": "50-competitors/model-selection.md"}
+{"id": "CAP-model-selection-36", "type": "competitor capability", "title": "Separate model choice for Tasks", "path": "50-competitors/model-selection.md"}
 {"id": "CAP-streaming-and-response-states-01", "type": "competitor capability", "title": "Request accepted and first-words wait state", "path": "50-competitors/streaming-and-response-states.md"}
 {"id": "CAP-streaming-and-response-states-02", "type": "competitor capability", "title": "First-words speed", "path": "50-competitors/streaming-and-response-states.md"}
 {"id": "CAP-streaming-and-response-states-03", "type": "competitor capability", "title": "Streaming text display", "path": "50-competitors/streaming-and-response-states.md"}
@@ -15563,6 +15571,10 @@
 {"id": "CAP-streaming-and-response-states-24", "type": "competitor capability", "title": "Draft kept through errors and offline", "path": "50-competitors/streaming-and-response-states.md"}
 {"id": "CAP-streaming-and-response-states-25", "type": "competitor capability", "title": "Partial completion and cancelled-run states", "path": "50-competitors/streaming-and-response-states.md"}
 {"id": "CAP-streaming-and-response-states-26", "type": "competitor capability", "title": "Streaming and stop on local models", "path": "50-competitors/streaming-and-response-states.md"}
+{"id": "CAP-streaming-and-response-states-27", "type": "competitor capability", "title": "Edit a sent prompt and regenerate", "path": "50-competitors/streaming-and-response-states.md"}
+{"id": "CAP-streaming-and-response-states-28", "type": "competitor capability", "title": "Browse versions of a regenerated reply", "path": "50-competitors/streaming-and-response-states.md"}
+{"id": "CAP-streaming-and-response-states-29", "type": "competitor capability", "title": "Editable research plan before a long run", "path": "50-competitors/streaming-and-response-states.md"}
+{"id": "CAP-streaming-and-response-states-30", "type": "competitor capability", "title": "Interrupt setting for voice replies", "path": "50-competitors/streaming-and-response-states.md"}
 {"id": "CAP-context-management-01", "type": "competitor capability", "title": "Context window size by model and plan", "path": "50-competitors/context-management.md"}
 {"id": "CAP-context-management-02", "type": "competitor capability", "title": "Automatic summarising of older turns", "path": "50-competitors/context-management.md"}
 {"id": "CAP-context-management-03", "type": "competitor capability", "title": "Context-full notice and continue in a new chat", "path": "50-competitors/context-management.md"}
@@ -15616,6 +15628,8 @@
 {"id": "CAP-memory-and-personalization-27", "type": "competitor capability", "title": "Recap of recent activity (Reflect and year-end recap)", "path": "50-competitors/memory-and-personalization.md"}
 {"id": "CAP-memory-and-personalization-28", "type": "competitor capability", "title": "Memory using connected-app data, web search and domain memories", "path": "50-competitors/memory-and-personalization.md"}
 {"id": "CAP-memory-and-personalization-29", "type": "competitor capability", "title": "Same personalization with every model, and Local mode separation", "path": "50-competitors/memory-and-personalization.md"}
+{"id": "CAP-memory-and-personalization-30", "type": "competitor capability", "title": "Memory history of changes", "path": "50-competitors/memory-and-personalization.md"}
+{"id": "CAP-memory-and-personalization-31", "type": "competitor capability", "title": "Ask what the assistant knows about you", "path": "50-competitors/memory-and-personalization.md"}
 {"id": "CAP-projects-01", "type": "competitor capability", "title": "Create and manage a project", "path": "50-competitors/projects.md"}
 {"id": "CAP-projects-02", "type": "competitor capability", "title": "Project instructions", "path": "50-competitors/projects.md"}
 {"id": "CAP-projects-03", "type": "competitor capability", "title": "Project files (knowledge) with limits", "path": "50-competitors/projects.md"}
@@ -15642,6 +15656,8 @@
 {"id": "CAP-projects-24", "type": "competitor capability", "title": "Plan limits for projects", "path": "50-competitors/projects.md"}
 {"id": "CAP-projects-25", "type": "competitor capability", "title": "Project spend tags and usage analytics", "path": "50-competitors/projects.md"}
 {"id": "CAP-projects-26", "type": "competitor capability", "title": "Project data retention, deletion and compliance", "path": "50-competitors/projects.md"}
+{"id": "CAP-projects-27", "type": "competitor capability", "title": "Notebooks: sources, instructions and one continuous chat", "path": "50-competitors/projects.md"}
+{"id": "CAP-projects-28", "type": "competitor capability", "title": "Study notebooks with quizzes, flashcards and progress", "path": "50-competitors/projects.md"}
 {"id": "CAP-files-and-attachments-01", "type": "competitor capability", "title": "Attach files from the device picker", "path": "50-competitors/files-and-attachments.md"}
 {"id": "CAP-files-and-attachments-02", "type": "competitor capability", "title": "Drag, drop and paste intake", "path": "50-competitors/files-and-attachments.md"}
 {"id": "CAP-files-and-attachments-03", "type": "competitor capability", "title": "Supported file and image types", "path": "50-competitors/files-and-attachments.md"}
@@ -15672,6 +15688,9 @@
 {"id": "CAP-files-and-attachments-28", "type": "competitor capability", "title": "Share sheet and system hand-off to the app", "path": "50-competitors/files-and-attachments.md"}
 {"id": "CAP-files-and-attachments-29", "type": "competitor capability", "title": "Local mode attachments", "path": "50-competitors/files-and-attachments.md"}
 {"id": "CAP-files-and-attachments-30", "type": "competitor capability", "title": "Retention and privacy note for attached files", "path": "50-competitors/files-and-attachments.md"}
+{"id": "CAP-files-and-attachments-31", "type": "competitor capability", "title": "Import a code folder or GitHub repository into a chat", "path": "50-competitors/files-and-attachments.md"}
+{"id": "CAP-files-and-attachments-32", "type": "competitor capability", "title": "Import chat history from other AI products by ZIP", "path": "50-competitors/files-and-attachments.md"}
+{"id": "CAP-files-and-attachments-33", "type": "competitor capability", "title": "Upload a whole folder", "path": "50-competitors/files-and-attachments.md"}
 {"id": "CAP-artifacts-and-documents-01", "type": "competitor capability", "title": "Artifact side panel for standalone outputs", "path": "50-competitors/artifacts-and-documents.md"}
 {"id": "CAP-artifacts-and-documents-02", "type": "competitor capability", "title": "Live preview with source toggle (HTML, React, SVG, Mermaid, Markdown)", "path": "50-competitors/artifacts-and-documents.md"}
 {"id": "CAP-artifacts-and-documents-03", "type": "competitor capability", "title": "Artifact versions, restore and compare", "path": "50-competitors/artifacts-and-documents.md"}
@@ -15699,6 +15718,11 @@
 {"id": "CAP-artifacts-and-documents-25", "type": "competitor capability", "title": "Canvas for writing and code in chat", "path": "50-competitors/artifacts-and-documents.md"}
 {"id": "CAP-artifacts-and-documents-26", "type": "competitor capability", "title": "Plan limits and usage cost of generated files", "path": "50-competitors/artifacts-and-documents.md"}
 {"id": "CAP-artifacts-and-documents-27", "type": "competitor capability", "title": "Generated file deliverables from agent runs", "path": "50-competitors/artifacts-and-documents.md"}
+{"id": "CAP-artifacts-and-documents-28", "type": "competitor capability", "title": "Create menu: slides, infographics, quizzes, audio overviews and web pages from a document", "path": "50-competitors/artifacts-and-documents.md"}
+{"id": "CAP-artifacts-and-documents-29", "type": "competitor capability", "title": "Sheets canvas: interactive mini-app on spreadsheet data", "path": "50-competitors/artifacts-and-documents.md"}
+{"id": "CAP-artifacts-and-documents-30", "type": "competitor capability", "title": "Export code to Colab or Replit and draft a reply in Gmail", "path": "50-competitors/artifacts-and-documents.md"}
+{"id": "CAP-artifacts-and-documents-31", "type": "competitor capability", "title": "Pin an active document at the top of a chat", "path": "50-competitors/artifacts-and-documents.md"}
+{"id": "CAP-artifacts-and-documents-32", "type": "competitor capability", "title": "Share a Canvas creation to Google Classroom", "path": "50-competitors/artifacts-and-documents.md"}
 {"id": "CAP-rich-content-rendering-01", "type": "competitor capability", "title": "Core Markdown text", "path": "50-competitors/rich-content-rendering.md"}
 {"id": "CAP-rich-content-rendering-02", "type": "competitor capability", "title": "Streaming Markdown and unclosed fences", "path": "50-competitors/rich-content-rendering.md"}
 {"id": "CAP-rich-content-rendering-03", "type": "competitor capability", "title": "Safe rendering of embedded markup and links", "path": "50-competitors/rich-content-rendering.md"}
@@ -15725,6 +15749,12 @@
 {"id": "CAP-rich-content-rendering-24", "type": "competitor capability", "title": "Interactive learning visuals", "path": "50-competitors/rich-content-rendering.md"}
 {"id": "CAP-rich-content-rendering-25", "type": "competitor capability", "title": "Terminal and editor rendering", "path": "50-competitors/rich-content-rendering.md"}
 {"id": "CAP-rich-content-rendering-26", "type": "competitor capability", "title": "Rendering with no network and clear boundaries", "path": "50-competitors/rich-content-rendering.md"}
+{"id": "CAP-rich-content-rendering-27", "type": "competitor capability", "title": "Generated interface per answer (visual layout and dynamic view)", "path": "50-competitors/rich-content-rendering.md"}
+{"id": "CAP-rich-content-rendering-28", "type": "competitor capability", "title": "Interleaved images and timelines in answers", "path": "50-competitors/rich-content-rendering.md"}
+{"id": "CAP-rich-content-rendering-29", "type": "competitor capability", "title": "Video Overviews", "path": "50-competitors/rich-content-rendering.md"}
+{"id": "CAP-rich-content-rendering-30", "type": "competitor capability", "title": "Deep Research reports with charts, diagrams and simulators", "path": "50-competitors/rich-content-rendering.md"}
+{"id": "CAP-rich-content-rendering-31", "type": "competitor capability", "title": "Maps and weather cards while talking", "path": "50-competitors/rich-content-rendering.md"}
+{"id": "CAP-rich-content-rendering-32", "type": "competitor capability", "title": "Podcast-style Audio Overview of a report", "path": "50-competitors/rich-content-rendering.md"}
 {"id": "CAP-search-01", "type": "competitor capability", "title": "Automatic web search with inline citations", "path": "50-competitors/search.md"}
 {"id": "CAP-search-02", "type": "competitor capability", "title": "Search on/off control in the composer", "path": "50-competitors/search.md"}
 {"id": "CAP-search-03", "type": "competitor capability", "title": "Sources list and panel", "path": "50-competitors/search.md"}
@@ -15753,6 +15783,8 @@
 {"id": "CAP-search-26", "type": "competitor capability", "title": "Search approval and the Local-mode boundary", "path": "50-competitors/search.md"}
 {"id": "CAP-search-27", "type": "competitor capability", "title": "Search from the browser address bar and browsing history", "path": "50-competitors/search.md"}
 {"id": "CAP-search-28", "type": "competitor capability", "title": "Publisher control over search crawling", "path": "50-competitors/search.md"}
+{"id": "CAP-search-29", "type": "competitor capability", "title": "Research report audio overview and custom visuals", "path": "50-competitors/search.md"}
+{"id": "CAP-search-30", "type": "competitor capability", "title": "Place cards, interactive map and Export to Google Maps", "path": "50-competitors/search.md"}
 {"id": "CAP-research-01", "type": "competitor capability", "title": "Start a deep research run", "path": "50-competitors/research.md"}
 {"id": "CAP-research-02", "type": "competitor capability", "title": "Review and edit the research plan before it runs", "path": "50-competitors/research.md"}
 {"id": "CAP-research-03", "type": "competitor capability", "title": "Clarifying questions before research", "path": "50-competitors/research.md"}
@@ -15781,6 +15813,9 @@
 {"id": "CAP-research-26", "type": "competitor capability", "title": "Completion notice and scheduled research", "path": "50-competitors/research.md"}
 {"id": "CAP-research-27", "type": "competitor capability", "title": "Report to interactive page and other outputs", "path": "50-competitors/research.md"}
 {"id": "CAP-research-28", "type": "competitor capability", "title": "Specialist research: science, clinical and shopping", "path": "50-competitors/research.md"}
+{"id": "CAP-research-29", "type": "competitor capability", "title": "Double-check a reply against Google Search", "path": "50-competitors/research.md"}
+{"id": "CAP-research-30", "type": "competitor capability", "title": "Notebooks as Deep Research sources", "path": "50-competitors/research.md"}
+{"id": "CAP-research-31", "type": "competitor capability", "title": "Interactive visuals and simulators inside research reports", "path": "50-competitors/research.md"}
 {"id": "CAP-tools-and-code-execution-01", "type": "competitor capability", "title": "Sandboxed code execution in chat", "path": "50-competitors/tools-and-code-execution.md"}
 {"id": "CAP-tools-and-code-execution-02", "type": "competitor capability", "title": "Code execution and file creation switch with admin control", "path": "50-competitors/tools-and-code-execution.md"}
 {"id": "CAP-tools-and-code-execution-03", "type": "competitor capability", "title": "Network access control for the sandbox", "path": "50-competitors/tools-and-code-execution.md"}
@@ -15842,6 +15877,8 @@
 {"id": "CAP-connectors-apps-and-extensions-31", "type": "competitor capability", "title": "Connect the assistant inside other apps (add-ins, Slack, Teams)", "path": "50-competitors/connectors-apps-and-extensions.md"}
 {"id": "CAP-connectors-apps-and-extensions-32", "type": "competitor capability", "title": "Health and bank account connections", "path": "50-competitors/connectors-apps-and-extensions.md"}
 {"id": "CAP-connectors-apps-and-extensions-33", "type": "competitor capability", "title": "Developer mode and Apps SDK for building connectors", "path": "50-competitors/connectors-apps-and-extensions.md"}
+{"id": "CAP-connectors-apps-and-extensions-34", "type": "competitor capability", "title": "Personal Intelligence across Gmail, Photos, YouTube and Search", "path": "50-competitors/connectors-apps-and-extensions.md"}
+{"id": "CAP-connectors-apps-and-extensions-35", "type": "competitor capability", "title": "Phone, messaging and device connected apps", "path": "50-competitors/connectors-apps-and-extensions.md"}
 {"id": "CAP-agent-actions-01", "type": "competitor capability", "title": "Delegated multi-step task mode", "path": "50-competitors/agent-actions.md"}
 {"id": "CAP-agent-actions-02", "type": "competitor capability", "title": "Plan review, questions and approvals during a run", "path": "50-competitors/agent-actions.md"}
 {"id": "CAP-agent-actions-03", "type": "competitor capability", "title": "Run progress, steering, pause, stop and retry", "path": "50-competitors/agent-actions.md"}
@@ -15870,6 +15907,10 @@
 {"id": "CAP-agent-actions-26", "type": "competitor capability", "title": "Visible agent activity, replay and receipts", "path": "50-competitors/agent-actions.md"}
 {"id": "CAP-agent-actions-27", "type": "competitor capability", "title": "Send a task from phone or web to your own computer", "path": "50-competitors/agent-actions.md"}
 {"id": "CAP-agent-actions-28", "type": "competitor capability", "title": "Usage accounting and limits for agent runs", "path": "50-competitors/agent-actions.md"}
+{"id": "CAP-agent-actions-29", "type": "competitor capability", "title": "Phone screen automation of Android apps", "path": "50-competitors/agent-actions.md"}
+{"id": "CAP-agent-actions-30", "type": "competitor capability", "title": "Assistant places phone calls to businesses", "path": "50-competitors/agent-actions.md"}
+{"id": "CAP-agent-actions-31", "type": "competitor capability", "title": "Start a task by text message or email", "path": "50-competitors/agent-actions.md"}
+{"id": "CAP-agent-actions-32", "type": "competitor capability", "title": "Checkout with a staged purchase and price cap", "path": "50-competitors/agent-actions.md"}
 {"id": "CAP-approvals-and-permissions-01", "type": "competitor capability", "title": "Per-action approval card (allow once or deny)", "path": "50-competitors/approvals-and-permissions.md"}
 {"id": "CAP-approvals-and-permissions-02", "type": "competitor capability", "title": "Remember a choice (this chat, always) and revoke it", "path": "50-competitors/approvals-and-permissions.md"}
 {"id": "CAP-approvals-and-permissions-03", "type": "competitor capability", "title": "Permission modes picker", "path": "50-competitors/approvals-and-permissions.md"}
@@ -15899,6 +15940,7 @@
 {"id": "CAP-approvals-and-permissions-27", "type": "competitor capability", "title": "Subagent and teammate permission inheritance", "path": "50-competitors/approvals-and-permissions.md"}
 {"id": "CAP-approvals-and-permissions-28", "type": "competitor capability", "title": "Trust check for project servers and imports", "path": "50-competitors/approvals-and-permissions.md"}
 {"id": "CAP-approvals-and-permissions-29", "type": "competitor capability", "title": "Admin controls over approvals", "path": "50-competitors/approvals-and-permissions.md"}
+{"id": "CAP-approvals-and-permissions-30", "type": "competitor capability", "title": "Temporary backups of files the agent changes", "path": "50-competitors/approvals-and-permissions.md"}
 {"id": "CAP-voice-01", "type": "competitor capability", "title": "Live voice conversation", "path": "50-competitors/voice.md"}
 {"id": "CAP-voice-02", "type": "competitor capability", "title": "Voice and text in one thread", "path": "50-competitors/voice.md"}
 {"id": "CAP-voice-03", "type": "competitor capability", "title": "Hands-free and push-to-talk modes", "path": "50-competitors/voice.md"}
@@ -15929,6 +15971,7 @@
 {"id": "CAP-voice-28", "type": "competitor capability", "title": "Audio file upload and transcription", "path": "50-competitors/voice.md"}
 {"id": "CAP-voice-29", "type": "competitor capability", "title": "Pronunciation help", "path": "50-competitors/voice.md"}
 {"id": "CAP-voice-30", "type": "competitor capability", "title": "Microphone and speaker choice", "path": "50-competitors/voice.md"}
+{"id": "CAP-voice-31", "type": "competitor capability", "title": "Audio Overviews (podcast-style spoken summaries)", "path": "50-competitors/voice.md"}
 {"id": "CAP-images-and-video-01", "type": "competitor capability", "title": "Image input: ask about one or several images", "path": "50-competitors/images-and-video.md"}
 {"id": "CAP-images-and-video-02", "type": "competitor capability", "title": "Image formats, size limits and count", "path": "50-competitors/images-and-video.md"}
 {"id": "CAP-images-and-video-03", "type": "competitor capability", "title": "Screenshot capture into the chat", "path": "50-competitors/images-and-video.md"}
@@ -15956,6 +15999,9 @@
 {"id": "CAP-images-and-video-25", "type": "competitor capability", "title": "Images in the coding tools", "path": "50-competitors/images-and-video.md"}
 {"id": "CAP-images-and-video-26", "type": "competitor capability", "title": "Virtual try-on and shopping images", "path": "50-competitors/images-and-video.md"}
 {"id": "CAP-images-and-video-27", "type": "competitor capability", "title": "Image and video work in Local mode and on-device", "path": "50-competitors/images-and-video.md"}
+{"id": "CAP-images-and-video-28", "type": "competitor capability", "title": "Video Overviews", "path": "50-competitors/images-and-video.md"}
+{"id": "CAP-images-and-video-29", "type": "competitor capability", "title": "Music generation", "path": "50-competitors/images-and-video.md"}
+{"id": "CAP-images-and-video-30", "type": "competitor capability", "title": "Personalised images from your photo library", "path": "50-competitors/images-and-video.md"}
 {"id": "CAP-coding-workflows-01", "type": "competitor capability", "title": "Code blocks in chat", "path": "50-competitors/coding-workflows.md"}
 {"id": "CAP-coding-workflows-02", "type": "competitor capability", "title": "Run code from chat", "path": "50-competitors/coding-workflows.md"}
 {"id": "CAP-coding-workflows-03", "type": "competitor capability", "title": "Code preview and artifacts beside the chat", "path": "50-competitors/coding-workflows.md"}
@@ -16013,6 +16059,7 @@
 {"id": "CAP-scheduled-tasks-27", "type": "competitor capability", "title": "Isolated worktree or repository for scheduled coding runs", "path": "50-competitors/scheduled-tasks.md"}
 {"id": "CAP-scheduled-tasks-28", "type": "competitor capability", "title": "Run in CI on a schedule", "path": "50-competitors/scheduled-tasks.md"}
 {"id": "CAP-scheduled-tasks-29", "type": "competitor capability", "title": "Always-on proactive agent (dots)", "path": "50-competitors/scheduled-tasks.md"}
+{"id": "CAP-scheduled-tasks-30", "type": "competitor capability", "title": "Daily Brief morning digest", "path": "50-competitors/scheduled-tasks.md"}
 {"id": "CAP-notifications-01", "type": "competitor capability", "title": "Alert when a reply finishes while you are away", "path": "50-competitors/notifications.md"}
 {"id": "CAP-notifications-02", "type": "competitor capability", "title": "Choose when completion alerts appear", "path": "50-competitors/notifications.md"}
 {"id": "CAP-notifications-03", "type": "competitor capability", "title": "Separate alerts for permission requests and questions", "path": "50-competitors/notifications.md"}
@@ -16043,6 +16090,7 @@
 {"id": "CAP-notifications-28", "type": "competitor capability", "title": "Plugin and extension notifications and toasts", "path": "50-competitors/notifications.md"}
 {"id": "CAP-notifications-29", "type": "competitor capability", "title": "Workspace webhook notifications", "path": "50-competitors/notifications.md"}
 {"id": "CAP-notifications-30", "type": "competitor capability", "title": "Mobile notification settings and OS permission", "path": "50-competitors/notifications.md"}
+{"id": "CAP-notifications-31", "type": "competitor capability", "title": "Text or email the assistant to hand it tasks", "path": "50-competitors/notifications.md"}
 {"id": "CAP-sharing-and-collaboration-01", "type": "competitor capability", "title": "Share a chat as a public snapshot link", "path": "50-competitors/sharing-and-collaboration.md"}
 {"id": "CAP-sharing-and-collaboration-02", "type": "competitor capability", "title": "Update a shared snapshot", "path": "50-competitors/sharing-and-collaboration.md"}
 {"id": "CAP-sharing-and-collaboration-03", "type": "competitor capability", "title": "Revoke a link and manage all shared links", "path": "50-competitors/sharing-and-collaboration.md"}
@@ -16072,6 +16120,7 @@
 {"id": "CAP-sharing-and-collaboration-27", "type": "competitor capability", "title": "Share a coding session as a read-only snapshot", "path": "50-competitors/sharing-and-collaboration.md"}
 {"id": "CAP-sharing-and-collaboration-28", "type": "competitor capability", "title": "Group chats and mentions of people", "path": "50-competitors/sharing-and-collaboration.md"}
 {"id": "CAP-sharing-and-collaboration-29", "type": "competitor capability", "title": "Shareable public profile", "path": "50-competitors/sharing-and-collaboration.md"}
+{"id": "CAP-sharing-and-collaboration-30", "type": "competitor capability", "title": "Copy a shared Canvas into your own account", "path": "50-competitors/sharing-and-collaboration.md"}
 {"id": "CAP-synchronization-and-continuity-01", "type": "competitor capability", "title": "Chat history follows the account", "path": "50-competitors/synchronization-and-continuity.md"}
 {"id": "CAP-synchronization-and-continuity-02", "type": "competitor capability", "title": "Settings and personalization follow the account", "path": "50-competitors/synchronization-and-continuity.md"}
 {"id": "CAP-synchronization-and-continuity-03", "type": "competitor capability", "title": "Memory follows the account", "path": "50-competitors/synchronization-and-continuity.md"}
@@ -16099,6 +16148,7 @@
 {"id": "CAP-synchronization-and-continuity-25", "type": "competitor capability", "title": "Account skills and plugins sync into the coding tool", "path": "50-competitors/synchronization-and-continuity.md"}
 {"id": "CAP-synchronization-and-continuity-26", "type": "competitor capability", "title": "Admin controls for Remote Control and trusted devices", "path": "50-competitors/synchronization-and-continuity.md"}
 {"id": "CAP-synchronization-and-continuity-27", "type": "competitor capability", "title": "Move or import conversations between accounts", "path": "50-competitors/synchronization-and-continuity.md"}
+{"id": "CAP-synchronization-and-continuity-28", "type": "competitor capability", "title": "Import chat history and memory from other AI apps", "path": "50-competitors/synchronization-and-continuity.md"}
 {"id": "CAP-settings-01", "type": "competitor capability", "title": "Color theme (light, dark, system)", "path": "50-competitors/settings.md"}
 {"id": "CAP-settings-02", "type": "competitor capability", "title": "Accent color", "path": "50-competitors/settings.md"}
 {"id": "CAP-settings-03", "type": "competitor capability", "title": "Chat font and dyslexia-friendly font", "path": "50-competitors/settings.md"}
@@ -16128,6 +16178,8 @@
 {"id": "CAP-settings-27", "type": "competitor capability", "title": "Clear local data", "path": "50-competitors/settings.md"}
 {"id": "CAP-settings-28", "type": "competitor capability", "title": "Screen reader and accessible output mode", "path": "50-competitors/settings.md"}
 {"id": "CAP-settings-29", "type": "competitor capability", "title": "Launch at login and desktop startup", "path": "50-competitors/settings.md"}
+{"id": "CAP-settings-30", "type": "competitor capability", "title": "Auto-delete chat history after a set time", "path": "50-competitors/settings.md"}
+{"id": "CAP-settings-31", "type": "competitor capability", "title": "Customize menu for responses and connected apps", "path": "50-competitors/settings.md"}
 {"id": "CAP-privacy-and-data-controls-01", "type": "competitor capability", "title": "Training opt-out for personal content", "path": "50-competitors/privacy-and-data-controls.md"}
 {"id": "CAP-privacy-and-data-controls-02", "type": "competitor capability", "title": "Training exceptions: feedback, safety flags and trusted programs", "path": "50-competitors/privacy-and-data-controls.md"}
 {"id": "CAP-privacy-and-data-controls-03", "type": "competitor capability", "title": "Business and workspace data not trained on by default", "path": "50-competitors/privacy-and-data-controls.md"}
@@ -16162,6 +16214,9 @@
 {"id": "CAP-privacy-and-data-controls-32", "type": "competitor capability", "title": "Admin audit log and compliance export", "path": "50-competitors/privacy-and-data-controls.md"}
 {"id": "CAP-privacy-and-data-controls-33", "type": "competitor capability", "title": "Browser and computer agent data handling", "path": "50-competitors/privacy-and-data-controls.md"}
 {"id": "CAP-privacy-and-data-controls-34", "type": "competitor capability", "title": "Secret and payment-data protection", "path": "50-competitors/privacy-and-data-controls.md"}
+{"id": "CAP-privacy-and-data-controls-35", "type": "competitor capability", "title": "Auto-delete period for saved activity", "path": "50-competitors/privacy-and-data-controls.md"}
+{"id": "CAP-privacy-and-data-controls-36", "type": "competitor capability", "title": "History off switch with brief retention", "path": "50-competitors/privacy-and-data-controls.md"}
+{"id": "CAP-privacy-and-data-controls-37", "type": "competitor capability", "title": "Human review disclosure with three-year retention", "path": "50-competitors/privacy-and-data-controls.md"}
 {"id": "CAP-subscriptions-and-plans-01", "type": "competitor capability", "title": "Free plan with limited usage", "path": "50-competitors/subscriptions-and-plans.md"}
 {"id": "CAP-subscriptions-and-plans-02", "type": "competitor capability", "title": "Individual paid plan ladder", "path": "50-competitors/subscriptions-and-plans.md"}
 {"id": "CAP-subscriptions-and-plans-03", "type": "competitor capability", "title": "Annual billing for individual plans", "path": "50-competitors/subscriptions-and-plans.md"}
@@ -16193,6 +16248,12 @@
 {"id": "CAP-subscriptions-and-plans-29", "type": "competitor capability", "title": "Local mode and BYOK at no charge", "path": "50-competitors/subscriptions-and-plans.md"}
 {"id": "CAP-subscriptions-and-plans-30", "type": "competitor capability", "title": "Grandfathered plan versions and price-change notice", "path": "50-competitors/subscriptions-and-plans.md"}
 {"id": "CAP-subscriptions-and-plans-31", "type": "competitor capability", "title": "Ads on lower plans", "path": "50-competitors/subscriptions-and-plans.md"}
+{"id": "CAP-subscriptions-and-plans-32", "type": "competitor capability", "title": "What the Free plan includes", "path": "50-competitors/subscriptions-and-plans.md"}
+{"id": "CAP-subscriptions-and-plans-33", "type": "competitor capability", "title": "Free plan context window size", "path": "50-competitors/subscriptions-and-plans.md"}
+{"id": "CAP-subscriptions-and-plans-34", "type": "competitor capability", "title": "Low-priced entry paid tier", "path": "50-competitors/subscriptions-and-plans.md"}
+{"id": "CAP-subscriptions-and-plans-35", "type": "competitor capability", "title": "Plan shared with family members", "path": "50-competitors/subscriptions-and-plans.md"}
+{"id": "CAP-subscriptions-and-plans-36", "type": "competitor capability", "title": "Plan bundled with storage and other services", "path": "50-competitors/subscriptions-and-plans.md"}
+{"id": "CAP-subscriptions-and-plans-37", "type": "competitor capability", "title": "Free plan upload limits", "path": "50-competitors/subscriptions-and-plans.md"}
 {"id": "CAP-usage-limits-01", "type": "competitor capability", "title": "Rolling session window (five hours)", "path": "50-competitors/usage-limits.md"}
 {"id": "CAP-usage-limits-02", "type": "competitor capability", "title": "Weekly all-model window", "path": "50-competitors/usage-limits.md"}
 {"id": "CAP-usage-limits-03", "type": "competitor capability", "title": "Separate weekly cap for the top model family", "path": "50-competitors/usage-limits.md"}
@@ -16225,6 +16286,8 @@
 {"id": "CAP-usage-limits-30", "type": "competitor capability", "title": "Let connected apps spend plan usage", "path": "50-competitors/usage-limits.md"}
 {"id": "CAP-usage-limits-31", "type": "competitor capability", "title": "Usage report download and billing discrepancy report", "path": "50-competitors/usage-limits.md"}
 {"id": "CAP-usage-limits-32", "type": "competitor capability", "title": "Local and BYOK use outside managed windows", "path": "50-competitors/usage-limits.md"}
+{"id": "CAP-usage-limits-33", "type": "competitor capability", "title": "Free plan limit window and what is shown at the limit", "path": "50-competitors/usage-limits.md"}
+{"id": "CAP-usage-limits-34", "type": "competitor capability", "title": "Access to heavy features lost under high demand", "path": "50-competitors/usage-limits.md"}
 {"id": "CAP-recovery-and-errors-01", "type": "competitor capability", "title": "Retry a failed answer in place", "path": "50-competitors/recovery-and-errors.md"}
 {"id": "CAP-recovery-and-errors-02", "type": "competitor capability", "title": "Regenerate with the same or another model", "path": "50-competitors/recovery-and-errors.md"}
 {"id": "CAP-recovery-and-errors-03", "type": "competitor capability", "title": "Regenerate with web search", "path": "50-competitors/recovery-and-errors.md"}
@@ -16253,6 +16316,10 @@
 {"id": "CAP-recovery-and-errors-26", "type": "competitor capability", "title": "Retry after a connection error on voice and dictation", "path": "50-competitors/recovery-and-errors.md"}
 {"id": "CAP-recovery-and-errors-27", "type": "competitor capability", "title": "Local model failure and offline recovery", "path": "50-competitors/recovery-and-errors.md"}
 {"id": "CAP-recovery-and-errors-28", "type": "competitor capability", "title": "Restart a stalled project conversation", "path": "50-competitors/recovery-and-errors.md"}
+{"id": "CAP-recovery-and-errors-29", "type": "competitor capability", "title": "Edit an earlier prompt to regenerate", "path": "50-competitors/recovery-and-errors.md"}
+{"id": "CAP-recovery-and-errors-30", "type": "competitor capability", "title": "View other versions of an answer", "path": "50-competitors/recovery-and-errors.md"}
+{"id": "CAP-recovery-and-errors-31", "type": "competitor capability", "title": "Branch a chat from a response", "path": "50-competitors/recovery-and-errors.md"}
+{"id": "CAP-recovery-and-errors-32", "type": "competitor capability", "title": "Gemini storage limit blocks file upload until history is deleted", "path": "50-competitors/recovery-and-errors.md"}
 {"id": "CAP-account-and-sign-in-01", "type": "competitor capability", "title": "Passwordless email sign-in", "path": "50-competitors/account-and-sign-in.md"}
 {"id": "CAP-account-and-sign-in-02", "type": "competitor capability", "title": "Email and password sign-in, reset and add password", "path": "50-competitors/account-and-sign-in.md"}
 {"id": "CAP-account-and-sign-in-03", "type": "competitor capability", "title": "Social sign-in (Google, Apple, Microsoft, GitHub)", "path": "50-competitors/account-and-sign-in.md"}
@@ -16280,6 +16347,7 @@
 {"id": "CAP-account-and-sign-in-25", "type": "competitor capability", "title": "Use the assistant account to sign in elsewhere", "path": "50-competitors/account-and-sign-in.md"}
 {"id": "CAP-account-and-sign-in-26", "type": "competitor capability", "title": "Linked sign-in methods, security history and device lock", "path": "50-competitors/account-and-sign-in.md"}
 {"id": "CAP-account-and-sign-in-27", "type": "competitor capability", "title": "Supported regions and one-person-per-account rule", "path": "50-competitors/account-and-sign-in.md"}
+{"id": "CAP-account-and-sign-in-28", "type": "competitor capability", "title": "Supervised under-13 access with a parent switch", "path": "50-competitors/account-and-sign-in.md"}
 {"id": "CAP-teams-and-admin-01", "type": "competitor capability", "title": "Workspace with members and invitations", "path": "50-competitors/teams-and-admin.md"}
 {"id": "CAP-teams-and-admin-02", "type": "competitor capability", "title": "Built-in roles and role changes", "path": "50-competitors/teams-and-admin.md"}
 {"id": "CAP-teams-and-admin-03", "type": "competitor capability", "title": "Primary owner and ownership transfer", "path": "50-competitors/teams-and-admin.md"}
@@ -16308,6 +16376,8 @@
 {"id": "CAP-teams-and-admin-26", "type": "competitor capability", "title": "Organization memory and workspace-wide instructions", "path": "50-competitors/teams-and-admin.md"}
 {"id": "CAP-teams-and-admin-27", "type": "competitor capability", "title": "Company gateway and corporate-managed inference", "path": "50-competitors/teams-and-admin.md"}
 {"id": "CAP-teams-and-admin-28", "type": "competitor capability", "title": "Member removal, leaving and workspace wind-down", "path": "50-competitors/teams-and-admin.md"}
+{"id": "CAP-teams-and-admin-29", "type": "competitor capability", "title": "Admin switch for temporary chats and user chat deletion", "path": "50-competitors/teams-and-admin.md"}
+{"id": "CAP-teams-and-admin-30", "type": "competitor capability", "title": "Under-18 feature availability table for Workspace education", "path": "50-competitors/teams-and-admin.md"}
 {"id": "CAP-apps-and-install-01", "type": "competitor capability", "title": "Desktop app for macOS, Windows and Linux", "path": "50-competitors/apps-and-install.md"}
 {"id": "CAP-apps-and-install-02", "type": "competitor capability", "title": "Signed installer and public download page", "path": "50-competitors/apps-and-install.md"}
 {"id": "CAP-apps-and-install-03", "type": "competitor capability", "title": "Desktop automatic update and Check for Updates", "path": "50-competitors/apps-and-install.md"}
@@ -16338,6 +16408,60 @@
 {"id": "CAP-apps-and-install-28", "type": "competitor capability", "title": "Launch at login and background behaviour", "path": "50-competitors/apps-and-install.md"}
 {"id": "CAP-apps-and-install-29", "type": "competitor capability", "title": "Hardware controls and macropads", "path": "50-competitors/apps-and-install.md"}
 {"id": "CAP-apps-and-install-30", "type": "competitor capability", "title": "Local model install and storage on the device", "path": "50-competitors/apps-and-install.md"}
+{"id": "CAP-gems-and-skills-01", "type": "competitor capability", "title": "Skills replacing Gems (reusable instructions with files)", "path": "50-competitors/gems-and-skills.md"}
+{"id": "CAP-gems-and-skills-02", "type": "competitor capability", "title": "Gems (custom assistants with knowledge files) being retired", "path": "50-competitors/gems-and-skills.md"}
+{"id": "CAP-layout-and-navigation-01", "type": "competitor capability", "title": "Collapsible sidebar with chat history", "path": "50-competitors/layout-and-navigation.md"}
+{"id": "CAP-layout-and-navigation-02", "type": "competitor capability", "title": "New chat control", "path": "50-competitors/layout-and-navigation.md"}
+{"id": "CAP-layout-and-navigation-03", "type": "competitor capability", "title": "Pin or star chats and projects in the sidebar", "path": "50-competitors/layout-and-navigation.md"}
+{"id": "CAP-layout-and-navigation-04", "type": "competitor capability", "title": "Search overlay over chats, projects and files", "path": "50-competitors/layout-and-navigation.md"}
+{"id": "CAP-layout-and-navigation-05", "type": "competitor capability", "title": "Command palette actions", "path": "50-competitors/layout-and-navigation.md"}
+{"id": "CAP-layout-and-navigation-06", "type": "competitor capability", "title": "Keyboard shortcut list in the product", "path": "50-competitors/layout-and-navigation.md"}
+{"id": "CAP-layout-and-navigation-07", "type": "competitor capability", "title": "Shortcut to show or hide the sidebar", "path": "50-competitors/layout-and-navigation.md"}
+{"id": "CAP-layout-and-navigation-08", "type": "competitor capability", "title": "Chats and background tasks in one list", "path": "50-competitors/layout-and-navigation.md"}
+{"id": "CAP-layout-and-navigation-09", "type": "competitor capability", "title": "Side-by-side canvas or artifact panel", "path": "50-competitors/layout-and-navigation.md"}
+{"id": "CAP-layout-and-navigation-10", "type": "competitor capability", "title": "Pop-out or dock the assistant panel", "path": "50-competitors/layout-and-navigation.md"}
+{"id": "CAP-layout-and-navigation-11", "type": "competitor capability", "title": "Home or empty state with prompt suggestions", "path": "50-competitors/layout-and-navigation.md"}
+{"id": "CAP-layout-and-navigation-12", "type": "competitor capability", "title": "Header controls (model picker, share, more menu)", "path": "50-competitors/layout-and-navigation.md"}
+{"id": "CAP-layout-and-navigation-13", "type": "competitor capability", "title": "Branch off a side conversation", "path": "50-competitors/layout-and-navigation.md"}
+{"id": "CAP-onboarding-01", "type": "competitor capability", "title": "Account sign-up options", "path": "50-competitors/onboarding.md"}
+{"id": "CAP-onboarding-02", "type": "competitor capability", "title": "Use without an account", "path": "50-competitors/onboarding.md"}
+{"id": "CAP-onboarding-03", "type": "competitor capability", "title": "Import memory from another assistant", "path": "50-competitors/onboarding.md"}
+{"id": "CAP-onboarding-04", "type": "competitor capability", "title": "Import chat history from another assistant", "path": "50-competitors/onboarding.md"}
+{"id": "CAP-onboarding-05", "type": "competitor capability", "title": "Starter prompts and example questions", "path": "50-competitors/onboarding.md"}
+{"id": "CAP-onboarding-06", "type": "competitor capability", "title": "First-run screens and guided tips", "path": "50-competitors/onboarding.md"}
+{"id": "CAP-onboarding-07", "type": "competitor capability", "title": "Name, role or personalization questions at start", "path": "50-competitors/onboarding.md"}
+{"id": "CAP-onboarding-08", "type": "competitor capability", "title": "Free-plan limit explained at start", "path": "50-competitors/onboarding.md"}
+{"id": "CAP-accessibility-01", "type": "competitor capability", "title": "Published accessibility conformance report", "path": "50-competitors/accessibility.md"}
+{"id": "CAP-accessibility-02", "type": "competitor capability", "title": "Screen reader support", "path": "50-competitors/accessibility.md"}
+{"id": "CAP-accessibility-03", "type": "competitor capability", "title": "Keyboard-only operation without traps", "path": "50-competitors/accessibility.md"}
+{"id": "CAP-accessibility-04", "type": "competitor capability", "title": "Plain-text screen reader mode in the terminal agent", "path": "50-competitors/accessibility.md"}
+{"id": "CAP-accessibility-05", "type": "competitor capability", "title": "Dyslexia-friendly or alternative interface fonts", "path": "50-competitors/accessibility.md"}
+{"id": "CAP-accessibility-06", "type": "competitor capability", "title": "Light, dark and system themes", "path": "50-competitors/accessibility.md"}
+{"id": "CAP-accessibility-07", "type": "competitor capability", "title": "Enlarged system text and reflow on phones", "path": "50-competitors/accessibility.md"}
+{"id": "CAP-accessibility-08", "type": "competitor capability", "title": "Reduced-motion respect", "path": "50-competitors/accessibility.md"}
+{"id": "CAP-accessibility-09", "type": "competitor capability", "title": "Read responses aloud", "path": "50-competitors/accessibility.md"}
+{"id": "CAP-accessibility-10", "type": "competitor capability", "title": "Audio description of the camera view", "path": "50-competitors/accessibility.md"}
+{"id": "CAP-accessibility-11", "type": "competitor capability", "title": "Voice dictation as an input method", "path": "50-competitors/accessibility.md"}
+{"id": "CAP-accessibility-12", "type": "competitor capability", "title": "Closed captions and language coverage", "path": "50-competitors/accessibility.md"}
+{"id": "CAP-performance-and-loading-01", "type": "competitor capability", "title": "Public status page with per-feature components", "path": "50-competitors/performance-and-loading.md"}
+{"id": "CAP-performance-and-loading-02", "type": "competitor capability", "title": "Subscribe to incident updates", "path": "50-competitors/performance-and-loading.md"}
+{"id": "CAP-performance-and-loading-03", "type": "competitor capability", "title": "Long task keeps running and notifies when done", "path": "50-competitors/performance-and-loading.md"}
+{"id": "CAP-performance-and-loading-04", "type": "competitor capability", "title": "Steer or interrupt a task while it runs", "path": "50-competitors/performance-and-loading.md"}
+{"id": "CAP-performance-and-loading-05", "type": "competitor capability", "title": "Visible progress while thinking, searching and running tools", "path": "50-competitors/performance-and-loading.md"}
+{"id": "CAP-performance-and-loading-06", "type": "competitor capability", "title": "Stop generating and resume after interruption", "path": "50-competitors/performance-and-loading.md"}
+{"id": "CAP-performance-and-loading-07", "type": "competitor capability", "title": "Progress display for image and video generation", "path": "50-competitors/performance-and-loading.md"}
+{"id": "CAP-performance-and-loading-08", "type": "competitor capability", "title": "Offline or poor-network behaviour", "path": "50-competitors/performance-and-loading.md"}
+{"id": "CAP-responsive-and-devices-01", "type": "competitor capability", "title": "Phone and tablet apps", "path": "50-competitors/responsive-and-devices.md"}
+{"id": "CAP-responsive-and-devices-02", "type": "competitor capability", "title": "Foldable and large-screen layouts", "path": "50-competitors/responsive-and-devices.md"}
+{"id": "CAP-responsive-and-devices-03", "type": "competitor capability", "title": "Web app on phone-width screens", "path": "50-competitors/responsive-and-devices.md"}
+{"id": "CAP-responsive-and-devices-04", "type": "competitor capability", "title": "Installable web app (PWA)", "path": "50-competitors/responsive-and-devices.md"}
+{"id": "CAP-responsive-and-devices-05", "type": "competitor capability", "title": "Desktop apps", "path": "50-competitors/responsive-and-devices.md"}
+{"id": "CAP-responsive-and-devices-06", "type": "competitor capability", "title": "Home screen widgets", "path": "50-competitors/responsive-and-devices.md"}
+{"id": "CAP-responsive-and-devices-07", "type": "competitor capability", "title": "Smartwatch", "path": "50-competitors/responsive-and-devices.md"}
+{"id": "CAP-responsive-and-devices-08", "type": "competitor capability", "title": "Car surfaces", "path": "50-competitors/responsive-and-devices.md"}
+{"id": "CAP-responsive-and-devices-09", "type": "competitor capability", "title": "TV and headset surfaces", "path": "50-competitors/responsive-and-devices.md"}
+{"id": "CAP-responsive-and-devices-10", "type": "competitor capability", "title": "Browser integration", "path": "50-competitors/responsive-and-devices.md"}
+{"id": "CAP-responsive-and-devices-11", "type": "competitor capability", "title": "Phone controls a computer session", "path": "50-competitors/responsive-and-devices.md"}
 {"id": "GAP-F002-01-01", "type": "gap", "title": "Behaviour for a present but invalid session cookie is not tested or documented", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F002-01-02", "type": "gap", "title": "Header shows signed-out buttons until the cookie is read after mount", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F002-01-03", "type": "gap", "title": "No end-to-end test drives the real sign-in and rewrite; only unit tests with a mocked identity layer are found", "path": "80-gaps/gaps.jsonl"}

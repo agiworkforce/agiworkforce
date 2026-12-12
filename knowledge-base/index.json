@@ -1,6 +1,6 @@
 {
- "built_on": "2026-12-11",
- "built_at_commit": "5c000e7620",
+ "built_on": "2026-12-12",
+ "built_at_commit": "f447610b8f",
  "content_read_on": "2026-11-24",
  "content_read_at_commit": "f51d16e747",
  "documents": [
@@ -2659,7 +2659,7 @@
    "type": "feature",
    "title": "Prompt history and prompt suggestions",
    "path": "20-features/013-composer-text-interaction/F013-08-prompt-history-and-prompt-suggestions.md",
-   "words": 2550,
+   "words": 2625,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -5689,7 +5689,7 @@
    "type": "feature",
    "title": "Work and organization knowledge kept apart",
    "path": "20-features/039-memory-product/F039-09-work-and-organization-knowledge-kept-apart.md",
-   "words": 3012,
+   "words": 3068,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -11119,7 +11119,7 @@
    "type": "feature",
    "title": "Sharing, publishing and memory",
    "path": "20-features/087-enterprise-administration-screens/F087-08-sharing-publishing-and-memory.md",
-   "words": 2608,
+   "words": 2727,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -11809,7 +11809,7 @@
    "type": "feature",
    "title": "Per-turn context assembly",
    "path": "20-features/093-search-retrieval-and-context-components/F093-01-per-turn-context-assembly.md",
-   "words": 3330,
+   "words": 3338,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -13889,7 +13889,7 @@
    "type": "system",
    "title": "Agents, tools and automation",
    "path": "40-systems/agents-tools-and-automation.md",
-   "words": 5476,
+   "words": 6049,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -13999,7 +13999,7 @@
    "type": "system",
    "title": "Memory, projects and context",
    "path": "40-systems/memory-projects-and-context.md",
-   "words": 5600,
+   "words": 5701,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -14089,7 +14089,17 @@
    "type": "index",
    "title": "Competitors to requirements",
    "path": "50-competitors/README.md",
-   "words": 297,
+   "words": 410,
+   "has_metadata": true,
+   "last_reviewed": "2026-11-24",
+   "revision": "f51d16e747"
+  },
+  {
+   "id": "COMP-accessibility",
+   "type": "competitor-trace",
+   "title": "Accessibility",
+   "path": "50-competitors/accessibility.md",
+   "words": 2465,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -14099,7 +14109,7 @@
    "type": "competitor-trace",
    "title": "Account and sign-in",
    "path": "50-competitors/account-and-sign-in.md",
-   "words": 9321,
+   "words": 11817,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -14109,7 +14119,7 @@
    "type": "competitor-trace",
    "title": "Agent actions",
    "path": "50-competitors/agent-actions.md",
-   "words": 10357,
+   "words": 14347,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -14119,7 +14129,7 @@
    "type": "competitor-trace",
    "title": "Approvals and permissions",
    "path": "50-competitors/approvals-and-permissions.md",
-   "words": 9261,
+   "words": 12095,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -14129,7 +14139,7 @@
    "type": "competitor-trace",
    "title": "Apps, install and updates",
    "path": "50-competitors/apps-and-install.md",
-   "words": 10605,
+   "words": 13751,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -14139,7 +14149,17 @@
    "type": "competitor-trace",
    "title": "Generated artifacts and documents",
    "path": "50-competitors/artifacts-and-documents.md",
-   "words": 9999,
+   "words": 13845,
+   "has_metadata": true,
+   "last_reviewed": "2026-11-24",
+   "revision": "f51d16e747"
+  },
+  {
+   "id": "COMP-build-now",
+   "type": "competitor-trace",
+   "title": "Build now: capabilities all three leaders have",
+   "path": "50-competitors/build-now.md",
+   "words": 3487,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -14149,7 +14169,7 @@
    "type": "competitor-trace",
    "title": "Coding workflows",
    "path": "50-competitors/coding-workflows.md",
-   "words": 9331,
+   "words": 12539,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -14159,7 +14179,7 @@
    "type": "competitor-trace",
    "title": "Connectors, apps, plugins and skills",
    "path": "50-competitors/connectors-apps-and-extensions.md",
-   "words": 11207,
+   "words": 15434,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -14169,7 +14189,7 @@
    "type": "competitor-trace",
    "title": "Context management",
    "path": "50-competitors/context-management.md",
-   "words": 8395,
+   "words": 10593,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -14179,7 +14199,7 @@
    "type": "competitor-trace",
    "title": "Conversations and history",
    "path": "50-competitors/conversations-and-history.md",
-   "words": 8381,
+   "words": 11225,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -14199,7 +14219,7 @@
    "type": "competitor-trace",
    "title": "Editing, regeneration and branching",
    "path": "50-competitors/editing-regeneration-and-branching.md",
-   "words": 7184,
+   "words": 8751,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -14209,7 +14229,17 @@
    "type": "competitor-trace",
    "title": "Files and attachments",
    "path": "50-competitors/files-and-attachments.md",
-   "words": 10230,
+   "words": 13301,
+   "has_metadata": true,
+   "last_reviewed": "2026-11-24",
+   "revision": "f51d16e747"
+  },
+  {
+   "id": "COMP-gems-and-skills",
+   "type": "competitor-trace",
+   "title": "Gems and skills",
+   "path": "50-competitors/gems-and-skills.md",
+   "words": 635,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -14219,7 +14249,17 @@
    "type": "competitor-trace",
    "title": "Images and video",
    "path": "50-competitors/images-and-video.md",
-   "words": 8835,
+   "words": 12107,
+   "has_metadata": true,
+   "last_reviewed": "2026-11-24",
+   "revision": "f51d16e747"
+  },
+  {
+   "id": "COMP-layout-and-navigation",
+   "type": "competitor-trace",
+   "title": "Layout and navigation",
+   "path": "50-competitors/layout-and-navigation.md",
+   "words": 2749,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -14229,7 +14269,7 @@
    "type": "competitor-trace",
    "title": "Memory and personalization",
    "path": "50-competitors/memory-and-personalization.md",
-   "words": 9686,
+   "words": 12870,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -14239,7 +14279,7 @@
    "type": "competitor-trace",
    "title": "Model selection",
    "path": "50-competitors/model-selection.md",
-   "words": 11424,
+   "words": 14820,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -14249,7 +14289,27 @@
    "type": "competitor-trace",
    "title": "Notifications",
    "path": "50-competitors/notifications.md",
-   "words": 7194,
+   "words": 9357,
+   "has_metadata": true,
+   "last_reviewed": "2026-11-24",
+   "revision": "f51d16e747"
+  },
+  {
+   "id": "COMP-onboarding",
+   "type": "competitor-trace",
+   "title": "Onboarding",
+   "path": "50-competitors/onboarding.md",
+   "words": 1779,
+   "has_metadata": true,
+   "last_reviewed": "2026-11-24",
+   "revision": "f51d16e747"
+  },
+  {
+   "id": "COMP-performance-and-loading",
+   "type": "competitor-trace",
+   "title": "Performance and loading",
+   "path": "50-competitors/performance-and-loading.md",
+   "words": 1716,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -14259,7 +14319,7 @@
    "type": "competitor-trace",
    "title": "Privacy and data controls",
    "path": "50-competitors/privacy-and-data-controls.md",
-   "words": 10552,
+   "words": 15028,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -14269,7 +14329,7 @@
    "type": "competitor-trace",
    "title": "Projects",
    "path": "50-competitors/projects.md",
-   "words": 9146,
+   "words": 11531,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -14279,7 +14339,7 @@
    "type": "competitor-trace",
    "title": "Recovery behaviour",
    "path": "50-competitors/recovery-and-errors.md",
-   "words": 7747,
+   "words": 10352,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -14289,7 +14349,17 @@
    "type": "competitor-trace",
    "title": "Deep research",
    "path": "50-competitors/research.md",
-   "words": 9615,
+   "words": 12835,
+   "has_metadata": true,
+   "last_reviewed": "2026-11-24",
+   "revision": "f51d16e747"
+  },
+  {
+   "id": "COMP-responsive-and-devices",
+   "type": "competitor-trace",
+   "title": "Responsive and devices",
+   "path": "50-competitors/responsive-and-devices.md",
+   "words": 2245,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -14299,7 +14369,7 @@
    "type": "competitor-trace",
    "title": "Rich content rendering",
    "path": "50-competitors/rich-content-rendering.md",
-   "words": 8626,
+   "words": 11473,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -14309,7 +14379,7 @@
    "type": "competitor-trace",
    "title": "Tasks and schedules",
    "path": "50-competitors/scheduled-tasks.md",
-   "words": 8341,
+   "words": 11430,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -14319,7 +14389,7 @@
    "type": "competitor-trace",
    "title": "Web search",
    "path": "50-competitors/search.md",
-   "words": 9003,
+   "words": 11782,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -14329,7 +14399,7 @@
    "type": "competitor-trace",
    "title": "Settings",
    "path": "50-competitors/settings.md",
-   "words": 7816,
+   "words": 10507,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -14339,7 +14409,7 @@
    "type": "competitor-trace",
    "title": "Sharing and collaboration",
    "path": "50-competitors/sharing-and-collaboration.md",
-   "words": 8677,
+   "words": 11172,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -14349,7 +14419,7 @@
    "type": "competitor-trace",
    "title": "Streaming and response states",
    "path": "50-competitors/streaming-and-response-states.md",
-   "words": 7613,
+   "words": 10004,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -14359,7 +14429,7 @@
    "type": "competitor-trace",
    "title": "Subscriptions and plans",
    "path": "50-competitors/subscriptions-and-plans.md",
-   "words": 10980,
+   "words": 15300,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -14369,7 +14439,7 @@
    "type": "competitor-trace",
    "title": "Synchronization and continuity",
    "path": "50-competitors/synchronization-and-continuity.md",
-   "words": 10044,
+   "words": 12327,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -14379,7 +14449,7 @@
    "type": "competitor-trace",
    "title": "Teams and admin",
    "path": "50-competitors/teams-and-admin.md",
-   "words": 7855,
+   "words": 9918,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -14389,7 +14459,7 @@
    "type": "competitor-trace",
    "title": "Tools and code execution",
    "path": "50-competitors/tools-and-code-execution.md",
-   "words": 8557,
+   "words": 11297,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -14399,7 +14469,7 @@
    "type": "competitor-trace",
    "title": "Usage limits",
    "path": "50-competitors/usage-limits.md",
-   "words": 9283,
+   "words": 12607,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -14409,7 +14479,7 @@
    "type": "competitor-trace",
    "title": "Voice",
    "path": "50-competitors/voice.md",
-   "words": 10116,
+   "words": 12929,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -14699,10 +14769,10 @@
    "type": "root-cause",
    "title": "XLSX: an Excel file with a formula cannot be created",
    "path": "70-qa/defects/root-causes/XLSX.md",
-   "words": 3832,
+   "words": 1346,
    "has_metadata": true,
-   "last_reviewed": "2026-11-24",
-   "revision": "f51d16e747"
+   "last_reviewed": "2026-12-09",
+   "revision": "67a88ff4ad"
   },
   {
    "id": "DOC-70-qa-design-revision-3-md",
@@ -20739,9 +20809,9 @@
    "type": "meta",
    "title": "Maintenance guide",
    "path": "90-meta/maintenance-guide.md",
-   "words": 1790,
+   "words": 1901,
    "has_metadata": true,
-   "last_reviewed": "2026-12-05",
+   "last_reviewed": "2026-12-12",
    "revision": ""
   },
   {
@@ -20789,9 +20859,9 @@
    "type": "readme",
    "title": "AGI Workforce knowledge base",
    "path": "README.md",
-   "words": 1168,
+   "words": 1251,
    "has_metadata": true,
-   "last_reviewed": "2026-11-24",
+   "last_reviewed": "2026-12-12",
    "revision": ""
   },
   {
@@ -20809,7 +20879,7 @@
    "type": "index",
    "title": "Index of every page",
    "path": "index.md",
-   "words": 3191,
+   "words": 3226,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"

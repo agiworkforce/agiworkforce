@@ -135,10 +135,10 @@ What has been documented, read in the code, tested by a person, and what is stil
 
 ## Checks on this knowledge base
 
-- Pages: 2081 (0 without a metadata header).
-- Links checked: 28014; broken: 0.
-- References to project files checked: 37296; not found: 187 ({'00-start': 11, '20-features': 96, '30-surfaces': 12, '40-systems': 46, '50-competitors': 14, '60-engineering': 1, '70-qa': 7}).
+- Pages: 2088 (0 without a metadata header).
+- Links checked: 28180; broken: 0.
+- References to project files checked: 37714; not found: 187 ({'00-start': 11, '20-features': 96, '30-surfaces': 12, '40-systems': 43, '50-competitors': 17, '60-engineering': 1, '70-qa': 7}).
 - Duplicate identifiers: 0.
-- Relationship map: 24998 nodes, 87873 edges.
+- Relationship map: 25122 nodes, 87873 edges.
 
 Details: [checks.json](checks.json).

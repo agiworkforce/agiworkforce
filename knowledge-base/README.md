@@ -2,7 +2,7 @@
 id: 'KB-README'
 type: 'readme'
 title: 'AGI Workforce knowledge base'
-last_reviewed: '2026-11-24'
+last_reviewed: '2026-12-12'
 ---
 
 # AGI Workforce knowledge base
@@ -24,7 +24,7 @@ It answers, for any feature: what it is, why it exists, how a person uses it, ho
 | A requirement                                                                      | [10-requirements/README.md](10-requirements/README.md)                  |
 | One app                                                                            | [30-surfaces/](30-surfaces/)                                            |
 | A subsystem (models, providers, local inference, subscription, sign-in, data, ...) | [40-systems/](40-systems/)                                              |
-| How Claude and ChatGPT do something, and what that requires of us                  | [50-competitors/README.md](50-competitors/README.md)                    |
+| How Claude, ChatGPT and Gemini do something, what that requires of us, and what to build now | [50-competitors/README.md](50-competitors/README.md), [build-now.md](50-competitors/build-now.md) |
 | Setup, configuration, build, deploy, release, recovery                             | [60-engineering/](60-engineering/)                                      |
 | How to test by hand, the test plans, results and defects                           | [70-qa/README.md](70-qa/README.md)                                      |
 | Whether Free is ready to launch on each app, and what a Free user can hit today    | [70-qa/start-here/free-launch-readiness.md](70-qa/start-here/free-launch-readiness.md) |
@@ -41,7 +41,7 @@ It answers, for any feature: what it is, why it exists, how a person uses it, ho
 | `20-features`            | The feature catalog and one page per feature, grouped by product area                                        | `F013-02`, `AREA-013`               |
 | `30-surfaces`            | One page per app                                                                                             | `SURF-web`                          |
 | `40-systems`             | Cross-cutting subsystems                                                                                     | `SYS-local-inference`               |
-| `50-competitors`         | Claude and ChatGPT evidence traced to requirements, plus the comparison data                                 | `CAP-memory-and-personalization-03` |
+| `50-competitors`         | Claude, ChatGPT and Gemini evidence traced to requirements, the capabilities all three have that AGI lacks, plus the comparison data | `CAP-memory-and-personalization-03` |
 | `60-engineering`         | Setup, configuration, build and test, deployment, release, migrations, monitoring, troubleshooting, recovery | `ENG-deployment`                    |
 | `70-qa`                  | Hands-on test method, setup per app, test plans, result sheets, defects                                      | `PLAN-web-013`                      |
 | `80-gaps`                | The gap register                                                                                             | `GAP-F013-02-01`                    |
@@ -67,15 +67,16 @@ It answers, for any feature: what it is, why it exists, how a person uses it, ho
 
 ## State
 
-The pages were written from the code as it stood at commit `f51d16e747` on 2026-11-24. The lists of requirement items, gaps and test items were rebuilt the same day from the capability ledger after 27 items were added to it; the nine features that hold those new items have a list page only, not a ten-section page.
+The pages were written from the code as it stood at commit `f51d16e747` on 2026-11-24. The competitor pages were extended on 2026-12-12 with Gemini evidence (official pages read 2026-12-07), AGI status as of its trace date, and the capabilities all three leaders have re-traced against main on 2026-12-12. The lists of requirement items, gaps and test items were rebuilt the same day from the capability ledger after 27 items were added to it; the nine features that hold those new items have a list page only, not a ten-section page.
 
 | | Count |
 |---|---:|
-| Pages | 2080 |
-| Features with a stable identifier | 1157 |
+| Pages | 2088 |
+| Features with a stable identifier | 1158 |
 | Features with a ten-section page | 1148 |
-| Requirement items, each placed in one feature | 3466 |
-| Competitor capabilities traced to requirements | 877 in 31 topics |
+| Requirement items, each placed in one feature | 3468 |
+| Competitor capabilities | 1001 in 37 topics: 877 traced to requirements on 2026-11-24, 124 added by the three-leader study of 2026-12-07 (no requirement yet) |
+| Capabilities all three leaders have that AGI lacks or has in part (build now, as of 2026-12-12) | 77 |
 | System, app and engineering pages | 37 |
 | Hands-on test items (item and app) | 7200 |
 | Open gaps | 10607 |

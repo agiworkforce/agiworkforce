@@ -3,8 +3,9 @@ id: "COMP-connectors-apps-and-extensions"
 type: "competitor-trace"
 title: "Connectors, apps, plugins and skills"
 competitor_evidence_reviewed: "2026-11-22"
+gemini_evidence_checked: "2026-12-07"
 claude_evidence_updated: "2026-12-07"
-basis: "official competitor pages saved 2026-11-22; AGI status from code inspection"
+basis: "official competitor pages (Claude and ChatGPT saved 2026-11-22, Gemini and the added capabilities read 2026-12-07); AGI status from code inspection, re-traced 2026-12-12 where all three leaders have the capability"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
 ---
@@ -14,55 +15,78 @@ Claude and ChatGPT both document a connector directory, custom MCP connectors, p
 
 **How the products divide this topic.** Claude (chat product, support.claude.com): connectors directory, custom remote MCP connectors, Google and Microsoft 365 connectors, interactive connectors, skills, plugins, org marketplaces. Claude Code (code.claude.com) is the separate coding tool: MCP via claude mcp add and .mcp.json with local, project and user scopes, /plugin, SKILL.md, managed MCP. It connects to the chat product by one-way sync of account skills, plugins and connectors (v2.1.273 and later, signed-in account only). ChatGPT (help.openai.com, chatgpt.com/pricing): apps now called plugins in Settings > Plugins, permission levels, custom MCP, skills, plugin directory, custom GPTs being retired (11 Dec 2026). Codex (learn.chatgpt.com) is the separate coding tool: skills in .agents/skills, app-server apps and marketplaces; it shares the plugin directory with ChatGPT. Plan limits: ChatGPT custom MCP with writes is web-only for Business and Enterprise/Edu; Pro is read/fetch only; Free and Go cannot create plugins or use plugin extensions; Claude Free gets one custom connector; skill sharing, org marketplaces and scanning are Team/Enterprise. ChatGPT skills plan scope differs between pricing page (all individual plans) and the skills help page (Business/Enterprise/Edu/Healthcare). Catalogue rows are from 2026-11-22 pages; review date 2026-11-22.
 
-Each capability below is traced: competitor evidence, AGI requirement, current implementation, gap, acceptance criteria, verification. Competitor behaviour comes only from the cited pages, reviewed 2026-11-22. Claude lines marked as read on the live page were added on 2026-12-07 from the official pages as they stood that day; every other line is as saved.
+Each capability below is traced: competitor evidence from Claude, ChatGPT and Gemini, AGI requirement, current implementation, gap, acceptance criteria, verification. Claude and ChatGPT behaviour comes from the pages saved 2026-11-22; Gemini behaviour, and every capability marked as added by the study, from official pages read on 2026-12-07. A capability that all three leaders have and AGI lacks or has only in part is marked **All three leaders have this: build now** (see [build-now.md](build-now.md)). Claude lines marked as read on the live page were added on 2026-12-07 from the official pages as they stood that day; every other line is as saved.
 
-| ID | Capability | Claude | ChatGPT | AGI today | Verified |
-|---|---|---|---|---|---|
-| [CAP-connectors-apps-and-extensions-01](#cap-connectors-apps-and-extensions-01) | Connector directory with search, categories and detail | yes | yes | partly built | seen failing by a person |
-| [CAP-connectors-apps-and-extensions-02](#cap-connectors-apps-and-extensions-02) | Plan, release and admin gating of connectors | partly | yes | partly built | seen working by a person |
-| [CAP-connectors-apps-and-extensions-03](#cap-connectors-apps-and-extensions-03) | Connect an outside app with the user's own sign-in | yes | yes | partly built | not verified |
-| [CAP-connectors-apps-and-extensions-04](#cap-connectors-apps-and-extensions-04) | Google Workspace connectors | yes | yes | partly built | not verified |
-| [CAP-connectors-apps-and-extensions-05](#cap-connectors-apps-and-extensions-05) | Microsoft 365 connectors | yes | yes | partly built | code inspected only |
-| [CAP-connectors-apps-and-extensions-06](#cap-connectors-apps-and-extensions-06) | GitHub and developer-tool connectors | yes | yes | partly built | seen failing by a person |
-| [CAP-connectors-apps-and-extensions-07](#cap-connectors-apps-and-extensions-07) | Custom connectors through a remote MCP server | yes | partly | partly built | not verified |
-| [CAP-connectors-apps-and-extensions-08](#cap-connectors-apps-and-extensions-08) | Custom connector sign-in choices | yes | partly | partly built | code inspected only |
-| [CAP-connectors-apps-and-extensions-09](#cap-connectors-apps-and-extensions-09) | Reach private-network MCP servers | partly | yes | not built | not verified |
-| [CAP-connectors-apps-and-extensions-10](#cap-connectors-apps-and-extensions-10) | Per-chat connector toggles and tool access mode | yes | partly | built | code inspected only |
-| [CAP-connectors-apps-and-extensions-11](#cap-connectors-apps-and-extensions-11) | Approval and per-tool permission for connector actions | yes | yes | partly built | code inspected only |
-| [CAP-connectors-apps-and-extensions-12](#cap-connectors-apps-and-extensions-12) | Admin controls over connectors and MCP servers | yes | yes | partly built | code inspected only |
-| [CAP-connectors-apps-and-extensions-13](#cap-connectors-apps-and-extensions-13) | More than one account per connector | unknown | yes | partly built | not verified |
-| [CAP-connectors-apps-and-extensions-14](#cap-connectors-apps-and-extensions-14) | Interactive connector apps inside chat | yes | yes | partly built | code inspected only |
-| [CAP-connectors-apps-and-extensions-15](#cap-connectors-apps-and-extensions-15) | @ mention and proactive suggestion of connected apps | yes | yes | partly built | code inspected only |
-| [CAP-connectors-apps-and-extensions-16](#cap-connectors-apps-and-extensions-16) | Connected apps inside other features | yes | yes | partly built | not verified |
-| [CAP-connectors-apps-and-extensions-17](#cap-connectors-apps-and-extensions-17) | Local MCP servers and desktop extensions | yes | partly | partly built | not verified |
-| [CAP-connectors-apps-and-extensions-18](#cap-connectors-apps-and-extensions-18) | Skills: create, upload, enable and delete | yes | yes | partly built | not verified |
-| [CAP-connectors-apps-and-extensions-19](#cap-connectors-apps-and-extensions-19) | Skill invocation: by name and automatic | yes | yes | built | code inspected only |
-| [CAP-connectors-apps-and-extensions-20](#cap-connectors-apps-and-extensions-20) | Create a skill from a conversation, recording or template | yes | yes | partly built | not verified |
-| [CAP-connectors-apps-and-extensions-21](#cap-connectors-apps-and-extensions-21) | Share and publish skills to teammates | yes | yes | partly built | not verified |
-| [CAP-connectors-apps-and-extensions-22](#cap-connectors-apps-and-extensions-22) | Security scan of skills and plugins | yes | yes | partly built | not verified |
-| [CAP-connectors-apps-and-extensions-23](#cap-connectors-apps-and-extensions-23) | Plugins: bundles of skills, connectors and commands | yes | yes | partly built | not verified |
-| [CAP-connectors-apps-and-extensions-24](#cap-connectors-apps-and-extensions-24) | Plugin marketplaces and admin distribution | yes | yes | partly built | not verified |
-| [CAP-connectors-apps-and-extensions-25](#cap-connectors-apps-and-extensions-25) | Build a plugin by conversation | yes | yes | built | not verified |
-| [CAP-connectors-apps-and-extensions-26](#cap-connectors-apps-and-extensions-26) | Coding-tool MCP, plugin and skill configuration (CLI, VS Code) | yes | yes | partly built | code inspected only |
-| [CAP-connectors-apps-and-extensions-27](#cap-connectors-apps-and-extensions-27) | Account sync of skills, plugins and connectors into the coding tool | yes | yes | partly built | not verified |
-| [CAP-connectors-apps-and-extensions-28](#cap-connectors-apps-and-extensions-28) | Custom assistants (custom GPTs) and migration to plugins | unknown | partly | partly built | not verified |
-| [CAP-connectors-apps-and-extensions-29](#cap-connectors-apps-and-extensions-29) | Partner and role plugin packs | yes | yes | partly built | not verified |
-| [CAP-connectors-apps-and-extensions-30](#cap-connectors-apps-and-extensions-30) | Publisher submission and directory safety policy | yes | yes | partly built | not verified |
-| [CAP-connectors-apps-and-extensions-31](#cap-connectors-apps-and-extensions-31) | Connect the assistant inside other apps (add-ins, Slack, Teams) | yes | yes | partly built | not verified |
-| [CAP-connectors-apps-and-extensions-32](#cap-connectors-apps-and-extensions-32) | Health and bank account connections | yes | yes | partly built | not verified |
-| [CAP-connectors-apps-and-extensions-33](#cap-connectors-apps-and-extensions-33) | Developer mode and Apps SDK for building connectors | partly | yes | partly built | not verified |
+| ID | Capability | Claude | ChatGPT | Gemini | AGI today | Verified | Priority |
+|---|---|---|---|---|---|---|---|
+| [CAP-connectors-apps-and-extensions-01](#cap-connectors-apps-and-extensions-01) | Connector directory with search, categories and detail | yes | yes | yes | partly built | seen failing by a person | All three leaders have this: build now |
+| [CAP-connectors-apps-and-extensions-02](#cap-connectors-apps-and-extensions-02) | Plan, release and admin gating of connectors | partly | yes | partly | partly built | seen working by a person |  |
+| [CAP-connectors-apps-and-extensions-03](#cap-connectors-apps-and-extensions-03) | Connect an outside app with the user's own sign-in | yes | yes | yes | partly built | not verified | All three leaders have this: build now |
+| [CAP-connectors-apps-and-extensions-04](#cap-connectors-apps-and-extensions-04) | Google Workspace connectors | yes | yes | yes | off by decision | not verified | All three leaders have this: owner decision needed |
+| [CAP-connectors-apps-and-extensions-05](#cap-connectors-apps-and-extensions-05) | Microsoft 365 connectors | yes | yes | no | partly built | code inspected only |  |
+| [CAP-connectors-apps-and-extensions-06](#cap-connectors-apps-and-extensions-06) | GitHub and developer-tool connectors | yes | yes | yes | partly built | seen failing by a person | All three leaders have this: build now |
+| [CAP-connectors-apps-and-extensions-07](#cap-connectors-apps-and-extensions-07) | Custom connectors through a remote MCP server | yes | partly | yes | partly built | not verified |  |
+| [CAP-connectors-apps-and-extensions-08](#cap-connectors-apps-and-extensions-08) | Custom connector sign-in choices | yes | partly | unknown | partly built | code inspected only |  |
+| [CAP-connectors-apps-and-extensions-09](#cap-connectors-apps-and-extensions-09) | Reach private-network MCP servers | partly | yes | unknown | not built | not verified |  |
+| [CAP-connectors-apps-and-extensions-10](#cap-connectors-apps-and-extensions-10) | Per-chat connector toggles and tool access mode | yes | partly | unknown | built | code inspected only |  |
+| [CAP-connectors-apps-and-extensions-11](#cap-connectors-apps-and-extensions-11) | Approval and per-tool permission for connector actions | yes | yes | partly | partly built | code inspected only |  |
+| [CAP-connectors-apps-and-extensions-12](#cap-connectors-apps-and-extensions-12) | Admin controls over connectors and MCP servers | yes | yes | partly | partly built | code inspected only |  |
+| [CAP-connectors-apps-and-extensions-13](#cap-connectors-apps-and-extensions-13) | More than one account per connector | unknown | yes | unknown | off by decision | not verified |  |
+| [CAP-connectors-apps-and-extensions-14](#cap-connectors-apps-and-extensions-14) | Interactive connector apps inside chat | yes | yes | partly | partly built | code inspected only |  |
+| [CAP-connectors-apps-and-extensions-15](#cap-connectors-apps-and-extensions-15) | @ mention and proactive suggestion of connected apps | yes | yes | yes | partly built | code inspected only | All three leaders have this: build now |
+| [CAP-connectors-apps-and-extensions-16](#cap-connectors-apps-and-extensions-16) | Connected apps inside other features | yes | yes | yes | partly built | not verified | All three leaders have this: build now |
+| [CAP-connectors-apps-and-extensions-17](#cap-connectors-apps-and-extensions-17) | Local MCP servers and desktop extensions | yes | partly | unknown | partly built | not verified |  |
+| [CAP-connectors-apps-and-extensions-18](#cap-connectors-apps-and-extensions-18) | Skills: create, upload, enable and delete | yes | yes | yes | built | not verified |  |
+| [CAP-connectors-apps-and-extensions-19](#cap-connectors-apps-and-extensions-19) | Skill invocation: by name and automatic | yes | yes | yes | built | code inspected only |  |
+| [CAP-connectors-apps-and-extensions-20](#cap-connectors-apps-and-extensions-20) | Create a skill from a conversation, recording or template | yes | yes | yes | built | not verified |  |
+| [CAP-connectors-apps-and-extensions-21](#cap-connectors-apps-and-extensions-21) | Share and publish skills to teammates | yes | yes | partly | partly built | not verified |  |
+| [CAP-connectors-apps-and-extensions-22](#cap-connectors-apps-and-extensions-22) | Security scan of skills and plugins | yes | yes | unknown | partly built | not verified |  |
+| [CAP-connectors-apps-and-extensions-23](#cap-connectors-apps-and-extensions-23) | Plugins: bundles of skills, connectors and commands | yes | yes | yes | built | not verified |  |
+| [CAP-connectors-apps-and-extensions-24](#cap-connectors-apps-and-extensions-24) | Plugin marketplaces and admin distribution | yes | yes | partly | partly built | not verified |  |
+| [CAP-connectors-apps-and-extensions-25](#cap-connectors-apps-and-extensions-25) | Build a plugin by conversation | yes | yes | yes | built | not verified |  |
+| [CAP-connectors-apps-and-extensions-26](#cap-connectors-apps-and-extensions-26) | Coding-tool MCP, plugin and skill configuration (CLI, VS Code) | yes | yes | yes | partly built | code inspected only | All three leaders have this: build now |
+| [CAP-connectors-apps-and-extensions-27](#cap-connectors-apps-and-extensions-27) | Account sync of skills, plugins and connectors into the coding tool | yes | yes | partly | partly built | not verified |  |
+| [CAP-connectors-apps-and-extensions-28](#cap-connectors-apps-and-extensions-28) | Custom assistants (custom GPTs) and migration to plugins | unknown | partly | partly | partly built | not verified |  |
+| [CAP-connectors-apps-and-extensions-29](#cap-connectors-apps-and-extensions-29) | Partner and role plugin packs | yes | yes | partly | partly built | not verified |  |
+| [CAP-connectors-apps-and-extensions-30](#cap-connectors-apps-and-extensions-30) | Publisher submission and directory safety policy | yes | yes | partly | partly built | not verified |  |
+| [CAP-connectors-apps-and-extensions-31](#cap-connectors-apps-and-extensions-31) | Connect the assistant inside other apps (add-ins, Slack, Teams) | yes | yes | partly | partly built | not verified |  |
+| [CAP-connectors-apps-and-extensions-32](#cap-connectors-apps-and-extensions-32) | Health and bank account connections | yes | yes | no | partly built | not verified |  |
+| [CAP-connectors-apps-and-extensions-33](#cap-connectors-apps-and-extensions-33) | Developer mode and Apps SDK for building connectors | partly | yes | unknown | partly built | not verified |  |
+| [CAP-connectors-apps-and-extensions-34](#cap-connectors-apps-and-extensions-34) | Personal Intelligence across Gmail, Photos, YouTube and Search | unknown | unknown | yes | unknown | not traced |  |
+| [CAP-connectors-apps-and-extensions-35](#cap-connectors-apps-and-extensions-35) | Phone, messaging and device connected apps | unknown | unknown | yes | unknown | not traced |  |
 
 ## CAP-connectors-apps-and-extensions-01 Connector directory with search, categories and detail
 
 A browsable list of outside apps a user can connect, with details, state and tools.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/11176164-use-connectors-to-extend-claude-s-capabilities](https://support.claude.com/en/articles/11176164-use-connectors-to-extend-claude-s-capabilities): Browse connectors from the plus menu or Customize > Connectors; mobile install in beta Plans: All plans. Apps: web, desktop, ios, android.
   - [https://claude.com/docs/connectors/getting-started](https://claude.com/docs/connectors/getting-started) (read on the live page 2026-12-07; not in the saved catalogue): Directory listings carry a Verified or Community label; on Team and Enterprise a connector not yet added shows Request, and Owners add it for the team. Plans: Team, Enterprise. Apps: claude.ai, Desktop.
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/20001256-plugins-in-chatgpt](https://help.openai.com/en/articles/20001256-plugins-in-chatgpt): Sidebar Plugins page with Popular, New and Noteworthy, Public, Your workspace, Personal, Installed views Plans: All plans. Apps: web, desktop, ios, android.
+- **Gemini app: Customize > Connectors (web, mobile); phone screenshot IMG_1351: yes**
+  - [https://support.google.com/gemini/answer/13695044](https://support.google.com/gemini/answer/13695044) (checked 2026-12-07): Users add or disconnect apps under Customize or More then Connectors, and type @ in a prompt to pick one. Plans: Not plan-gated on the page.
+  - [https://workspaceupdates.googleblog.com/2026/10/an-easier-way-to-customize-how-gemini-works-for-you.html](https://workspaceupdates.googleblog.com/2026/10/an-easier-way-to-customize-how-gemini-works-for-you.html) (checked 2026-12-07): The Customize hub offers over 40 external services plus Google apps for all user tiers on web, mobile and the Windows and Mac desktop apps, from 2026-10-13. Plans: All tiers; mostly English in the US at launch.
+  - `docs/research/mobile-layout-2026-11-12/feature-comparison.md#IMG_1351` (checked 2026-11-12): Owner's phone screenshot IMG_1351 shows Connectors with search and a Customize page in the Gemini mobile app (observed 2026-11-12). Plans: Not recorded.
+
+**All three leaders have this: build now.** AGI is partly built as of 2026-12-12.
+
+**AGI status as of 2026-12-12: partly built.** Basis: re-traced against main on 2026-12-12.
+
+Missing: Only the 13 released connectors can be connected; the rest show Coming soon.
+
+Entry point: Settings > Connectors, or composer + menu > Connectors Size of the work: medium.
+
+- web: Directory, search, categories, details, connected list and disconnect exist (requirements table 'met'); non-released connectors are locked by lockConnectorDirectory; 'still being indexed' notice text exists; Add menu shows Open and Browse rows and custom row only when released
+- mobile: Connectors card in Customize
+- desktop: shows hosted web
+- cli: not checked
+- chrome: not checked
+- vscode: not checked
+
+- Code (re-traced 2026-12-12): `apps/web/features/connectors/hooks/useConnectorsSettingsAdapter.tsx:1300-1306`; `apps/web/features/directory/constants.ts:222`; `apps/web/features/chat/components/Composer/ComposerPlusMenu.tsx:1455-1473`; `packages/contracts/types/src/connector-release.ts:13`; `docs/product/requirements.md:1563`
 
 **AGI requirement** (stated requirement; source: docs/product/requirements.md section 16.7 (Directory, Search, Categories, Connected list, Details)). A signed-in user can browse, search and filter connectors, open a detail page showing publisher, operations and read or write scope, and see why one is unavailable (plan, admin, release state).
 
@@ -89,13 +113,17 @@ A browsable list of outside apps a user can connect, with details, state and too
 
 Which connectors a person can use depends on plan, release state and admin approval, and the directory says which.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: partly**
   - [https://support.claude.com/en/articles/10166901-use-google-workspace-connectors](https://support.claude.com/en/articles/10166901-use-google-workspace-connectors): All plans, but Team/Enterprise owner must enable first Plans: All plans; owner enables on Team/Enterprise. Apps: web, desktop.
   - [https://support.claude.com/en/articles/15537633-auto-connect-your-organization-s-apps-to-claude](https://support.claude.com/en/articles/15537633-auto-connect-your-organization-s-apps-to-claude) (read on the live page 2026-12-07): Auto-connect lists 32 connectors (counted from the page's list; the page states no total), including Slack, Notion, Atlassian and Figma; an admin authorizes once and members connect on first login. Plans: Team, Enterprise.
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/20001497-troubleshooting-plugins-and-apps-in-chatgpt](https://help.openai.com/en/articles/20001497-troubleshooting-plugins-and-apps-in-chatgpt): Directory shows statuses like Not available on your plan, Admin approval required, Requires workspace setup, Desktop only (row oh06:44 in catalogue; page listed under help.openai.com plugins troubleshooting) Plans: Varies by plan, region, workspace. Apps: web, desktop.
+- **Gemini app help centre table of connected apps: partly**
+  - [https://support.google.com/gemini/table/17434654](https://support.google.com/gemini/table/17434654) (checked 2026-12-07): Every listed app has account type (personal or any), minimum age, countries and languages, and Strava needs its own paid subscription; Google plan tier is not a column. Plans: Per app.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (seen working by a person).
 
 **AGI requirement** (stated requirement; source: docs/product/definition.md (owner decision 2026-10-22: connectors paid plans only; CONNECTOR_RELEASE_STATE) and memory note Free usage = Upgrade only). Every unavailable connector shows the exact reason. Free sees one Upgrade path with no meters. Connectors stay Coming soon until the release state is released, except the named released ids.
 
@@ -122,13 +150,33 @@ Which connectors a person can use depends on plan, release state and admin appro
 
 A user authorizes a service with OAuth or a key and the assistant only reaches what that person can reach.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/11176164-use-connectors-to-extend-claude-s-capabilities](https://support.claude.com/en/articles/11176164-use-connectors-to-extend-claude-s-capabilities): Connectors inherit the signed-in person's permissions Plans: All plans. Apps: web, desktop, ios, android.
   - [https://claude.com/changelog](https://claude.com/changelog) (read on the live page 2026-12-07; not in the saved catalogue): On 2026-12-01 auto-connect became generally available: members with matching accounts connect to supported apps on first use, with no sign-in screen.
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/11487775-connected-apps-in-chatgpt](https://help.openai.com/en/articles/11487775-connected-apps-in-chatgpt): Install plugin or connect app through provider authorization flow in Settings > Plugins Plans: Varies by plan, region, workspace. Apps: web, desktop, ios, android.
+- **Gemini app: yes**
+  - [https://workspaceupdates.googleblog.com/2026/10/an-easier-way-to-customize-how-gemini-works-for-you.html](https://workspaceupdates.googleblog.com/2026/10/an-easier-way-to-customize-how-gemini-works-for-you.html) (checked 2026-12-07): Users choose which apps to connect and can audit or disconnect permissions at any time. Plans: All tiers.
+  - [https://support.google.com/gemini/answer/13695044](https://support.google.com/gemini/answer/13695044) (checked 2026-12-07): Gemini needs the user's permission to reach personal information in Google services and connects an app when first used with @. Plans: Signed in; History on.
+
+**All three leaders have this: build now.** AGI is partly built as of 2026-12-12.
+
+**AGI status as of 2026-12-12: partly built.** Basis: re-traced against main on 2026-12-12.
+
+Missing: A person can sign in to only 13 apps (Notion, Linear, Jira and similar); Google, Microsoft and GitHub chat connectors are Coming soon. Vendor sign-off items are an owner action.
+
+Entry point: Settings > Connectors > Connect on a released app Size of the work: large.
+
+- web: OAuth start and callback routes work for the 13 released connectors; Gmail, Drive, Calendar, Microsoft 365 and GitHub are not released
+- mobile: services/connectors.ts
+- desktop: shows hosted web
+- cli: not checked
+- chrome: not checked
+- vscode: not checked
+
+- Code (re-traced 2026-12-12): `apps/web/app/api/connectors/oauth/start/route.ts:261`; `apps/web/app/api/connectors/oauth/callback/route.ts:153`; `packages/contracts/types/src/connector-release.ts:16-29`; `docs/product/requirements.md:1575`
 
 **AGI requirement** (stated requirement; source: docs/product/requirements.md section 16.7 (OAuth/custom auth, Disconnect/uninstall) and experience-contract.md (remote connection stays with the Cloud account)). Connect starts the real provider consent flow, stores the grant server-side, shows granted scopes and health, and supports reconnect, disconnect and revoke.
 
@@ -155,12 +203,32 @@ A user authorizes a service with OAuth or a key and the assistant only reaches w
 
 Gmail, Calendar and Drive connected for search, drafting and actions with citations.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/10166901-use-google-workspace-connectors](https://support.claude.com/en/articles/10166901-use-google-workspace-connectors): Search, draft and act on Gmail, Calendar, Drive; send, share, move asks approval outside Auto mode Plans: All plans. Apps: web, desktop.
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/11487775-connected-apps-in-chatgpt](https://help.openai.com/en/articles/11487775-connected-apps-in-chatgpt): Google apps need every permission approved; Docs, Sheets, Slides actions come through the Google Drive app (rows oh06:35, oh02:138) Plans: Plus, Pro, Business, Enterprise, Edu. Apps: web, desktop, ios, android.
+- **Gemini app (web); Gemini mobile for some: yes**
+  - [https://support.google.com/gemini/table/17434654](https://support.google.com/gemini/table/17434654) (checked 2026-12-07): A Google Workspace connected app covers Gmail, Calendar, Drive, Keep, Tasks and more for any account type, age 13 and over. Plans: Not plan-gated on the table.
+  - [https://support.google.com/gemini/answer/14143489](https://support.google.com/gemini/answer/14143489) (checked 2026-12-07): Related links in answers can include uploaded files or Workspace documents and emails. Plans: Signed in.
+
+**All three leaders have this; AGI has it off by decision.** The owner decides whether the decision stands.
+
+**AGI status as of 2026-12-12: off by decision.** Basis: re-traced against main on 2026-12-12.
+
+Missing: A person cannot connect Gmail, Calendar or Drive until CONNECTOR_RELEASE_STATE is set to released or those ids join the released list.
+
+Entry point: none found Size of the work: large.
+
+- web: gmail, google-calendar, google-drive are declared in the catalog but not in SELECTIVELY_RELEASED_CONNECTOR_IDS, so every start is refused as Coming soon
+- mobile: not checked
+- desktop: shows hosted web
+- cli: not checked
+- chrome: not checked
+- vscode: not checked
+
+- Code (re-traced 2026-12-12): `packages/contracts/types/src/connector-release.ts:14-29`; `apps/web/lib/connectors/catalog.ts:162-164`; `docs/product/definition.md:480`; `docs/product/requirements.md:1563`
 
 **AGI requirement** (stated requirement; source: docs/decisions/2026-09-27-founder-decisions.md D-2026-09-28-08 (Gmail send, reply and forward after approval every time)). Gmail, Calendar and Drive connect read and write, with an approval every time for send, share, move or delete.
 
@@ -186,12 +254,17 @@ Gmail, Calendar and Drive connected for search, drafting and actions with citati
 
 Outlook, OneDrive, SharePoint and Teams connected with the user's own permissions.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/12542951-set-up-the-microsoft-365-connector](https://support.claude.com/en/articles/12542951-set-up-the-microsoft-365-connector): Search work data with each user's permissions; read-only by default; writes ask to confirm Plans: Free, Pro, Max, Ultra, Team, Enterprise. Apps: web, ios, android.
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/11487775-connected-apps-in-chatgpt](https://help.openai.com/en/articles/11487775-connected-apps-in-chatgpt): SharePoint, Teams, Outlook apps; guest connection by tenant ID (rows oh02:199, oh03:34, oh06:45) Plans: Varies. Apps: web.
+- **Gemini app (Connected Apps list covers web, mobile and Windows): no**
+  - [https://support.google.com/gemini/table/17434654?hl=en](https://support.google.com/gemini/table/17434654?hl=en) (checked 2026-12-07): Google's Connected Apps availability table (the fetch flagged truncation) lists productivity apps alphabetically from Airtable to Zoho and the entries read, including its final rows ending at Viator, include no Microsoft, Outlook, OneDrive, SharePoint or Teams where they would sort. Plans: Personal accounts for most entries.
+  - [https://support.google.com/gemini/answer/17209137?hl=en](https://support.google.com/gemini/answer/17209137?hl=en) (checked 2026-12-07): The only generic route is a custom app added by MCP server URL, limited to the web app, English, US, 18+, personal accounts with History on; it names no Microsoft service. Plans: Free-tier eligibility only by age, region and History.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (inferred; source: competitor parity; D-2026-09-28-08 builds connectors the leaders ship). Connect Microsoft 365 with admin-controlled read and write tools, confirmation for sends, and a stated limit on file types.
 
@@ -217,12 +290,31 @@ Outlook, OneDrive, SharePoint and Teams connected with the user's own permission
 
 Repository, issue and ticket tools connected to chat or coding sessions.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/10167454-use-the-github-integration](https://support.claude.com/en/articles/10167454-use-the-github-integration): Add from GitHub picks files for context; private repos need the Claude GitHub App Apps: web, desktop.
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/11145903-connecting-github-to-chatgpt](https://help.openai.com/en/articles/11145903-connecting-github-to-chatgpt): GitHub connector with live read-only repo access, no synced index Apps: web.
+- **Gemini app on the web: yes**
+  - [https://support.google.com/gemini/table/17434654](https://support.google.com/gemini/table/17434654) (checked 2026-12-07): GitHub (any account, 18+, web) and Linear, Airtable, Miro, Monday.com and Dropbox are listed as connected apps. Plans: Not plan-gated on the table.
+
+**All three leaders have this: build now.** AGI is partly built as of 2026-12-12.
+
+**AGI status as of 2026-12-12: partly built.** Basis: re-traced against main on 2026-12-12.
+
+Missing: GitHub as a chat connector is Coming soon; GitHub Enterprise hosts and repo sync into projects are missing.
+
+Entry point: Code surface > Connect GitHub; Jira, Linear and similar in Settings > Connectors Size of the work: large.
+
+- web: GitHub connector tools exist (user-connector-tools.ts) but GitHub is not in the released list; AGI Code uses the GitHub App install route and opens public repositories by URL (commits 162427d405, 9b1b1692b4); SW-01 Contents permission is an owner action; Jira, Linear, Sentry, Datadog released
+- mobile: not checked
+- desktop: shows hosted web
+- cli: not checked
+- chrome: not checked
+- vscode: not checked
+
+- Code (re-traced 2026-12-12): `apps/web/lib/user-connector-tools.ts:2449`; `packages/contracts/types/src/connector-release.ts:16-29`; `apps/web/features/code/code-surface.ts:35`; `commit 162427d405`; `commit 9b1b1692b4`
 
 **AGI requirement** (inferred; source: competitor parity). GitHub and issue-tracker connectors let the assistant read repositories and tickets, and write only after approval.
 
@@ -248,13 +340,17 @@ Repository, issue and ticket tools connected to chat or coding sessions.
 
 A user or admin adds their own MCP server by URL and the assistant can use its tools.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp](https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp): Customize > Connectors > Add > Custom; Free limited to one; reached from Anthropic cloud on port 443 Plans: All plans (Free: one). Apps: web, desktop, ios, android.
   - [https://claude.com/changelog](https://claude.com/changelog) (read on the live page 2026-12-07; not in the saved catalogue): On 2026-11-24 MCP elicitation became generally available, letting a server ask for input by form or link, and an MCP tool call can start a background task in new chats and Claude Code on the web. Plans: Pro, Max, Ultra. Apps: claude.ai, Claude Code on the web.
 - **ChatGPT: partly**
   - [https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt](https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt): Plugins > Add custom MCP server; full write support web-only for Business and Enterprise/Edu; Pro read/fetch only; not on mobile Plans: Pro (read), Business, Enterprise, Edu. Apps: web.
+- **Gemini app (personal accounts): yes**
+  - [https://support.google.com/gemini/answer/13695044](https://support.google.com/gemini/answer/13695044) (checked 2026-12-07): A user can add personal or third-party apps by linking a Model Context Protocol server. Plans: Plan not stated.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (not verified).
 
 **AGI requirement** (stated requirement; source: docs/product/definition.md (owner decision 2026-10-22: custom MCP servers come with paid plans) and requirements.md 16.7 MCP servers). Paid users add a remote MCP server by URL with optional credentials; the count is capped by plan; discovered tools are reviewed before use; a failing server shows its reason.
 
@@ -281,12 +377,16 @@ A user or admin adds their own MCP server by URL and the assistant can use its t
 
 Choice of OAuth client identity, dynamic registration, fixed headers or no sign-in for a custom server.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp](https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp): Sign in now, when needed or no sign in; published identity, automatic registration or own client; fixed headers Apps: web, desktop.
 - **ChatGPT: partly**
   - [https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt](https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt): Custom MCP form asks for endpoint and authentication plus a risk acknowledgement Plans: Business, Enterprise, Edu. Apps: web.
+- **Gemini app: unknown**
+  - [https://support.google.com/gemini/answer/13695044](https://support.google.com/gemini/answer/13695044) (checked 2026-12-07): Custom MCP linking is mentioned but sign-in choices such as client identity or fixed headers are not described.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (inferred; source: competitor parity; definition.md says secrets stay in the OS credential store on host surfaces). Custom servers support OAuth with metadata discovery or dynamic registration, fixed header keys, and no-auth, with secrets stored in the credential store.
 
@@ -312,12 +412,16 @@ Choice of OAuth client identity, dynamic registration, fixed headers or no sign-
 
 A tunnel or allowed address range so a cloud assistant can reach a server not on the public internet.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: partly**
   - [https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp](https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp): Server must be public on HTTPS 443 or allowlist Anthropic IP ranges; local desktop servers are separate Apps: web, desktop, ios, android.
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt](https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt): Secure MCP Tunnel for private servers without public exposure Plans: Business, Enterprise, Edu. Apps: web.
+- **Gemini app: unknown**
+  - [https://support.google.com/gemini/answer/13695044](https://support.google.com/gemini/answer/13695044) (checked 2026-12-07): Reaching an MCP server on a private network through a tunnel is not described.
+
+**AGI status as of 2026-12-07: not built.** Basis: deep code read 2026-12-07 on code of 2026-12-04, re-checked for change on main. Web: not built.
 
 **AGI requirement** (inferred; source: competitor parity; AGENTS.md section 6 explicit execution boundaries). A private-network server is reachable only through a tunnel or published IP list, and the screen says which machine the data leaves.
 
@@ -342,12 +446,16 @@ A tunnel or allowed address range so a cloud assistant can reach a server not on
 
 Switch each connector on or off for one chat, and choose whether tools load all at once or on demand.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/11176164-use-connectors-to-extend-claude-s-capabilities](https://support.claude.com/en/articles/11176164-use-connectors-to-extend-claude-s-capabilities): Plus > Connectors toggles per conversation; Tool access Auto or On demand, suggested for ten or more Apps: web, desktop, ios, android.
 - **ChatGPT: partly**
   - [https://help.openai.com/en/articles/11487775-connected-apps-in-chatgpt](https://help.openai.com/en/articles/11487775-connected-apps-in-chatgpt): Invoke apps with @ or the plus menu; selection is per message (row oh03:43) Apps: web.
+- **Gemini app: unknown**
+  - [https://support.google.com/gemini/answer/13695044](https://support.google.com/gemini/answer/13695044) (checked 2026-12-07): Apps are picked per prompt with @ but per-chat on and off switches and a tool loading mode are not described.
+
+**AGI status as of 2026-11-24: built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (stated requirement; source: docs/product/requirements.md section 16.6 (Tool access mode, Load tools when needed)). Each connector can be switched off for one chat, and a tool access setting limits context cost when many are connected.
 
@@ -373,12 +481,16 @@ Switch each connector on or off for one chat, and choose whether tools load all 
 
 The assistant asks before it sends, books, buys or changes things, and users can set allow, ask or block per tool.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/11176164-use-connectors-to-extend-claude-s-capabilities](https://support.claude.com/en/articles/11176164-use-connectors-to-extend-claude-s-capabilities): Always ask before using a connector tool; confirm before booking or buying (row ch04:86) Apps: web, desktop.
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/20001495-managing-app-permissions-in-chatgpt](https://help.openai.com/en/articles/20001495-managing-app-permissions-in-chatgpt): Levels Always ask, Allow read, Allow low-risk, Allow all; approval card Deny, Allow once, Allow low-risk, Always allow; per account override Apps: web, ios, android.
+- **Gemini app: Connected Apps settings: partly**
+  - [https://support.google.com/gemini/answer/18766567](https://support.google.com/gemini/answer/18766567) (checked 2026-12-07): Each app action is Always allow or Always ask, Gemini asks before sending messages or email, deleting data or payments, and there is no Block level. Plans: Free to Ultra.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (stated requirement; source: docs/product/requirements.md section 9.7 (External connector writes need approval) and 16.7 (Per-tool permissions)). External connector writes always ask first; per-tool allow, ask or block; the approval card names the action and the connected account.
 
@@ -404,7 +516,7 @@ The assistant asks before it sends, books, buys or changes things, and users can
 
 Org admins allow or block connectors, set per-role tool permissions, and manage shared connections.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/13930458-set-up-role-based-permissions-on-enterprise-plans](https://support.claude.com/en/articles/13930458-set-up-role-based-permissions-on-enterprise-plans): Per-role tool permissions and individual or managed authorization per connector Plans: Enterprise. Apps: web.
@@ -412,6 +524,10 @@ Org admins allow or block connectors, set per-role tool permissions, and manage 
   - [https://claude.com/changelog](https://claude.com/changelog) (read on the live page 2026-12-07; not in the saved catalogue): On 2026-12-02 Owners on Team and Enterprise can restrict or block organization access from the Claude mobile apps. Plans: Team, Enterprise. Apps: ios, android.
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/11509118-admin-controls-security-and-compliance-for-plugins-and-apps](https://help.openai.com/en/articles/11509118-admin-controls-security-and-compliance-for-plugins-and-apps): Admins enable apps by role, choose allowed actions, refresh custom MCP tool lists Plans: Business, Enterprise, Edu. Apps: web.
+- **Workspace admin console: partly**
+  - [https://workspaceupdates.googleblog.com/2026/10/an-easier-way-to-customize-how-gemini-works-for-you.html](https://workspaceupdates.googleblog.com/2026/10/an-easier-way-to-customize-how-gemini-works-for-you.html) (checked 2026-12-07): Admins manage Google apps for Gemini under Generative AI, Gemini app, Apps, and third-party integrations through Marketplace app allowlists; per-role tool permissions are not described. Plans: Workspace.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (stated requirement; source: docs/product/requirements.md 16.7 (Admin/policy controls where applicable)). Admins can allow and block connectors and MCP servers, set read-only or custom actions per role, and let members use an admin-held connection without holding the credential.
 
@@ -437,12 +553,16 @@ Org admins allow or block connectors, set per-role tool permissions, and manage 
 
 Connecting several accounts of one app (for example two Slack workspaces) and choosing which is used.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: unknown**
   - no page found in the saved documentation
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/12525822-using-slack-in-chatgpt](https://help.openai.com/en/articles/12525822-using-slack-in-chatgpt): Settings > Plugins > Slack > Connect another account authorizes additional workspaces (catalogue row oh03:26) Plans: Plus, Pro, Business, Enterprise, Edu. Apps: web.
+- **Gemini app: unknown**
+  - [https://support.google.com/gemini/table/17434654](https://support.google.com/gemini/table/17434654) (checked 2026-12-07): The table gives one entry per app and does not mention several accounts of the same app.
+
+**AGI status as of 2026-12-07: off by decision.** Basis: deep code read 2026-12-07 on code of 2026-12-04, re-checked for change on main. Web: off by decision.
 
 **AGI requirement** (stated requirement; source: docs/product/experience-contract.md (Multiple connected identities)). Where a provider supports it, a user can connect several accounts, see which is selected, and revoke each; experience contract requires convergence across Cloud surfaces.
 
@@ -468,12 +588,16 @@ Connecting several accounts of one app (for example two Slack workspaces) and ch
 
 A connector returns a live panel (board, chart, design view) shown inline, in a side panel or full screen.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/13454812-use-interactive-connectors-in-claude](https://support.claude.com/en/articles/13454812-use-interactive-connectors-in-claude): Inline card, side panel or full screen with chat input still open; sandboxed iframe Apps: web, desktop, ios, android.
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/12515353-building-with-the-apps-sdk](https://help.openai.com/en/articles/12515353-building-with-the-apps-sdk): Apps SDK on MCP defines app logic and UI inside ChatGPT (catalogue row oh03:22) Plans: Business, Enterprise, Edu. Apps: web.
+- **Gemini Live in chat (Android and iOS): partly**
+  - [https://gemini.google/release-notes/](https://gemini.google/release-notes/) (checked 2026-12-07): On 2026-05-19 Gemini Live in chat was reported to connect to apps and show maps and weather cards while talking. Plans: Rolling out globally.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (inferred; source: competitor parity). A tool result that ships an MCP App renders in a sandbox with host-to-widget state, widget-to-host actions and viewer-specific authorization.
 
@@ -499,12 +623,31 @@ A connector returns a live panel (board, chart, design view) shown inline, in a 
 
 Pick an app or plugin with @, or have the assistant offer a connected app when relevant.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/14730684-how-claude-suggests-connected-apps](https://support.claude.com/en/articles/14730684-how-claude-suggests-connected-apps): Claude brings up a connected app unprompted when context fits Apps: web, desktop, ios, android.
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/11487775-connected-apps-in-chatgpt](https://help.openai.com/en/articles/11487775-connected-apps-in-chatgpt): Mention an app or plugin with @ or from the plus menu Apps: web.
+- **Gemini app: yes**
+  - [https://support.google.com/gemini/answer/13695044](https://support.google.com/gemini/answer/13695044) (checked 2026-12-07): Typing @ in the prompt picks an app and Gemini asks permission or connects it if it is not yet connected; for skills, / or @ both work. Plans: Signed in.
+
+**All three leaders have this: build now.** AGI is partly built as of 2026-12-12.
+
+**AGI status as of 2026-12-12: partly built.** Basis: re-traced against main on 2026-12-12.
+
+Missing: Suggestion cards for plugins are missing and unprompted suggestions (CAP-026) are partial-unwired.
+
+Entry point: Type @ in the web composer; new chat screen Size of the work: medium.
+
+- web: @ mention lists connected connectors (limit 6) in the composer; new-chat connector suggestions card
+- mobile: not checked
+- desktop: shows hosted web
+- cli: not checked
+- chrome: not checked
+- vscode: not checked
+
+- Code (re-traced 2026-12-12): `apps/web/features/chat/components/Composer/ChatComposerNew.tsx:3073-3077`; `apps/web/features/chat/components/Composer/ChatComposerNew.tsx:3260`; `apps/web/features/chat/components/NewChat/NewChatConnectorSuggestions.tsx:36`; `audit/registers/capability-gaps.csv:27`
 
 **AGI requirement** (inferred; source: competitor parity). @ lists apps, skills and connectors; the assistant may propose a connected app but never uses it without the user's connection and approvals.
 
@@ -529,12 +672,33 @@ Pick an app or plugin with @, or have the assistant offer a connected app when r
 
 Deep research, scheduled tasks, artifacts, projects and sites can read connected apps.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/17153992-what-are-artifacts-and-how-do-i-use-them](https://support.claude.com/en/articles/17153992-what-are-artifacts-and-how-do-i-use-them): Artifacts read and write Asana, Calendar, Slack, custom connectors after per-tool approval; each person connects own apps Plans: Pro, Max, Ultra, Team, Enterprise. Apps: web, desktop.
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/11487775-connected-apps-in-chatgpt](https://help.openai.com/en/articles/11487775-connected-apps-in-chatgpt): Apps can serve as deep research sources; conversations can subscribe to app updates (rows oh02:113, oh02:116) Apps: web.
+- **Gemini app: yes**
+  - [https://support.google.com/gemini/answer/15719111](https://support.google.com/gemini/answer/15719111) (checked 2026-12-07): Deep Research can use Gmail and Drive once Workspace is connected. Plans: All users.
+  - [https://support.google.com/gemini/answer/17094507](https://support.google.com/gemini/answer/17094507) (checked 2026-12-07): Tasks use connected apps including Workspace, Maps, Flights, YouTube, Wallet and Notebook. Plans: Free to Ultra.
+  - [https://support.google.com/gemini/answer/16316416](https://support.google.com/gemini/answer/16316416) (checked 2026-12-07): Scheduled actions that need other apps such as Workspace require them to be connected first. Plans: Personal or qualifying Workspace.
+
+**All three leaders have this: build now.** AGI is partly built as of 2026-12-12.
+
+**AGI status as of 2026-12-12: partly built.** Basis: re-traced against main on 2026-12-12.
+
+Missing: Published-app (artifact) connectors are blocked while connectors are Coming soon; the earlier 'schedule choice missing' note was wrong.
+
+Entry point: Schedule form, project settings, research Size of the work: medium.
+
+- web: Scheduled-task form has connector selection (ScheduleAccessFields); project connector defaults and research connector sources exist; published-app connectors exist behind connectorsReleased() and a plan gate
+- mobile: not checked
+- desktop: shows hosted web
+- cli: not checked
+- chrome: not checked
+- vscode: not checked
+
+- Code (re-traced 2026-12-12): `apps/web/features/schedules/components/ScheduleAccessFields.tsx:55`; `apps/web/features/schedules/components/ScheduleForm.tsx`; `apps/web/app/api/artifacts/runtime/[token]/connectors/route.ts`; `packages/contracts/types/src/connector-release.ts:16`
 
 **AGI requirement** (inferred; source: competitor parity; billing-catalog artifact_connectors feature). Connectors reach research, schedules and published apps only through the viewer's own connection with the same approvals; a schedule names which connectors it may use.
 
@@ -560,13 +724,17 @@ Deep research, scheduled tasks, artifacts, projects and sites can read connected
 
 Servers that run on the user's computer and reach local files and tools, installed as packages.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/10949351-getting-started-with-local-mcp-servers-on-claude-desktop](https://support.claude.com/en/articles/10949351-getting-started-with-local-mcp-servers-on-claude-desktop): Extensions directory one-click install; custom .mcpb file; secrets in OS keychain Apps: desktop.
   - [https://support.claude.com/en/articles/11725091-when-to-use-desktop-and-web-connectors](https://support.claude.com/en/articles/11725091-when-to-use-desktop-and-web-connectors): Desktop extensions run locally and exist only in Desktop and Claude Code Apps: desktop, cli.
 - **ChatGPT: partly**
   - [https://help.openai.com/en/articles/20001504-importing-and-syncing-plugin-marketplaces-from-github](https://help.openai.com/en/articles/20001504-importing-and-syncing-plugin-marketplaces-from-github): Plugins that declare MCP servers are labelled Desktop only and cannot run on web Apps: web, desktop.
+- **Gemini app: unknown**
+  - [https://support.google.com/gemini/answer/13695044](https://support.google.com/gemini/answer/13695044) (checked 2026-12-07): Local MCP servers and installable desktop extensions are not described; only linking an MCP server is.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (not verified).
 
 **AGI requirement** (stated requirement; source: docs/product/definition.md (Desktop connectors do not become Cloud credentials; installable extensions require provenance, scanning, removal)). Desktop-hosted local extensions and files stay with the trusted host; installable extensions need provenance, permission review, scanning, update and removal; secrets stay in the OS credential store.
 
@@ -592,7 +760,7 @@ Servers that run on the user's computer and reach local files and tools, install
 
 Reusable instruction folders (SKILL.md with scripts and files) a user manages and the model loads when relevant.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/12512180-use-skills-in-claude](https://support.claude.com/en/articles/12512180-use-skills-in-claude): Customize > Skills: upload ZIP, toggles, download, delete with confirmation; needs code execution Plans: Free, Pro, Max, Ultra, Team, Enterprise. Apps: web, desktop.
@@ -604,6 +772,24 @@ Reusable instruction folders (SKILL.md with scripts and files) a user manages an
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/20001066-skills-in-chatgpt](https://help.openai.com/en/articles/20001066-skills-in-chatgpt): Plugins > Skills tab: Installed, Created by me, Shared with me; create by chat, editor or upload Plans: Business, Enterprise, Edu, Healthcare (pricing page says all individual plans). Apps: web.
   - [https://learn.chatgpt.com/docs/build-skills.md](https://learn.chatgpt.com/docs/build-skills.md): SKILL.md folders in desktop, CLI and IDE (Codex), open agent skills standard Apps: desktop, cli, ide.
+- **Gemini app (web, Mac, mobile): yes**
+  - [https://support.google.com/gemini?p=pn_skills](https://support.google.com/gemini?p=pn_skills) (checked 2026-12-07): Skills can be built by Gemini, from a template or by uploading a SKILL.md, folder or zip, with files up to 100 MB, activated, edited, downloaded as a zip or deleted on the Skills page. Plans: 18+, signed in.
+  - [https://support.google.com/gemini/answer/16275805](https://support.google.com/gemini/answer/16275805) (checked 2026-12-07): The plan grid shows a checkmark for Skills in every column including no plan. Plans: Free, Plus, Pro, Ultra.
+
+**AGI status as of 2026-12-12: built.** Basis: re-traced against main on 2026-12-12.
+
+Missing: Edit with the assistant, bundled script run, live reload, skill tests and versions are not built.
+
+Entry point: Settings > Skills (web, mobile), Customize screen on mobile Size of the work: medium.
+
+- web: Skills API, SkillEditorDialog, upload rules and directory management
+- mobile: SkillsScreen imports a skill file (importSkillFile at SkillsScreen.tsx:727)
+- desktop: cloudSkills.ts mounted in the shell
+- cli: skills.rs create and list
+- chrome: not checked
+- vscode: not checked
+
+- Code (re-traced 2026-12-12): `apps/web/app/api/skills/route.ts:32`; `apps/web/features/skills/components/SkillEditorDialog.tsx`; `apps/mobile/src/features/skills/SkillsScreen.tsx:727`; `apps/mobile/src/features/skills/service.ts:208`; `apps/cli/src/skills.rs:1031`
 
 **AGI requirement** (stated requirement; source: AGENTS.md section 9 (removed files go to Trash first) and docs/product/experience-contract.md (Install, scan, approve, update, export, disable, remove)). A user creates, uploads, previews, enables, disables, downloads and deletes skills in the Agent Skills format, on every plan with a cloud chat entitlement; deletion goes to a recoverable state.
 
@@ -630,13 +816,17 @@ Reusable instruction folders (SKILL.md with scripts and files) a user manages an
 
 A user picks a skill with / or @, or the assistant loads one whose description matches.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude Code: yes**
   - [https://code.claude.com/docs/en/best-practices.md](https://code.claude.com/docs/en/best-practices.md): Skills in .claude/skills/<name>/SKILL.md; only name and description in context until needed; user-invoked only option Apps: cli.
   - [https://support.claude.com/en/articles/12512176-what-are-skills](https://support.claude.com/en/articles/12512176-what-are-skills): Claude loads skills through progressive disclosure when relevant (chat) Plans: All plans. Apps: web, desktop.
 - **ChatGPT and Codex: yes**
   - [https://learn.chatgpt.com/docs/build-skills.md](https://learn.chatgpt.com/docs/build-skills.md): @ in ChatGPT, $ or /skills in Codex; implicit invocation by description, can be disabled Apps: web, desktop, cli, ide.
+- **Gemini app: yes**
+  - [https://support.google.com/gemini?p=pn_skills](https://support.google.com/gemini?p=pn_skills) (checked 2026-12-07): Gemini can apply an active skill automatically and the user can pick one with / or @, combining several in one task. Plans: 18+, signed in.
+
+**AGI status as of 2026-11-24: built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (inferred; source: competitor parity). Explicit pick and automatic matching both work, with a setting to make a skill manual-only and a limit on how much context the skill list uses.
 
@@ -662,12 +852,29 @@ A user picks a skill with / or @, or the assistant loads one whose description m
 
 Make a skill by chatting with a skill creator, saving a finished reply, or recording a demonstration.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/12512198-how-to-create-custom-skills](https://support.claude.com/en/articles/12512198-how-to-create-custom-skills): Record screen, clicks and voice in Cowork on Mac; proposal card Save, Update or Dismiss; video and audio not kept Plans: Pro, Max, Ultra, Team. Apps: desktop.
 - **ChatGPT and Codex: yes**
   - [https://learn.chatgpt.com/docs/build-skills.md](https://learn.chatgpt.com/docs/build-skills.md): @skill-creator, or Record and Replay to draft a skill from a demonstration Apps: web, desktop, cli.
+- **Gemini app: yes**
+  - [https://support.google.com/gemini?p=pn_skills](https://support.google.com/gemini?p=pn_skills) (checked 2026-12-07): A skill can be made by describing it in a chat or task, from a recommended template or by upload; recording a demonstration is not mentioned. Plans: 18+, signed in.
+
+**AGI status as of 2026-12-12: built.** Basis: re-traced against main on 2026-12-12.
+
+Missing: Replay configuration is not built and the recorder works only in the Desktop app.
+
+Entry point: Message menu > Save as skill; Desktop composer menu > Record skill Size of the work: medium.
+
+- web: Save as skill from a message (save-as-skill.ts); Skill recorder row in composer menu on the Desktop host
+- mobile: not checked
+- desktop: screen and voice Skill recorder (Electron host only)
+- cli: /create-skill and /save-skill
+- chrome: not checked
+- vscode: not checked
+
+- Code (re-traced 2026-12-12): `apps/web/features/skills/components/save-as-skill.ts`; `apps/web/features/chat/components/messages/ChatMessageList.tsx:1643`; `apps/web/features/skill-recorder/hooks/use-skill-recorder-entry.ts:19-20`; `apps/web/features/chat/components/Composer/ComposerPlusMenu.tsx:149`; `apps/cli/src/app_server/surfaces.rs:1574`; `apps/cli/src/app_server/surfaces.rs:1585`
 
 **AGI requirement** (inferred; source: competitor parity). Skills can be authored by assistant, saved from a reply or recorded from a task, with consent and permission prompts before any recording and a reviewed preview before saving.
 
@@ -693,12 +900,16 @@ Make a skill by chatting with a skill creator, saving a finished reply, or recor
 
 Skills shared with named people or groups, or published to an organization as available, default or required.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/12512180-use-skills-in-claude](https://support.claude.com/en/articles/12512180-use-skills-in-claude): Share with people or groups, publish to org as Available, Installed by default or Required, with optional review Plans: Team, Enterprise. Apps: web, desktop.
 - **ChatGPT: yes**
   - [https://learn.chatgpt.com/docs/build-plugins.md](https://learn.chatgpt.com/docs/build-plugins.md): New plugins private by default, share needs Share plugins permission, directory listing needs Publish permission Plans: Enterprise. Apps: web.
+- **Gemini app on the web: partly**
+  - [https://support.google.com/gemini?p=pn_skills](https://support.google.com/gemini?p=pn_skills) (checked 2026-12-07): Owners and editors can share a skill by email with Viewer or Editor access and optional expiry; recipients get an inactive copy and organization-wide publishing is not described. Plans: Web app only.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (not verified).
 
 **AGI requirement** (inferred; source: competitor parity; commercial.md Team entitlements). Skills are private by default; sharing and org publishing follow Team or Enterprise controls and can be turned off by an admin.
 
@@ -724,7 +935,7 @@ Skills shared with named people or groups, or published to an organization as av
 
 Uploaded skills and plugins are scanned and blocked or flagged before they run.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/15927065-get-started-with-skill-and-plugin-scanning](https://support.claude.com/en/articles/15927065-get-started-with-skill-and-plugin-scanning): Pass, warn or fail scan on upload in about 1-2 minutes; fail blocks Plans: Enterprise. Apps: web.
@@ -732,6 +943,14 @@ Uploaded skills and plugins are scanned and blocked or flagged before they run.
   - [https://platform.claude.com/docs/en/agents-and-tools/agent-skills/overview](https://platform.claude.com/docs/en/agents-and-tools/agent-skills/overview) (read on the live page 2026-12-07; not in the saved catalogue): Enterprise skill content scanning covers custom skills uploaded in claude.ai and Cowork, not skills uploaded through the Skills API or Console. Plans: Enterprise. Apps: claude.ai, Cowork, API.
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/20001066-skills-in-chatgpt](https://help.openai.com/en/articles/20001066-skills-in-chatgpt): Uploads are scanned and may be marked Needs Review or Blocked Plans: Business, Enterprise, Edu, Healthcare. Apps: web.
+- **Gemini CLI extensions and Gemini app skills: unknown**
+  - [https://support.google.com/gemini?p=pn_skills](https://support.google.com/gemini?p=pn_skills) (checked 2026-12-07): The skills page does not cover scanning for safety.
+  - [https://geminicli.com/docs/extensions/](https://geminicli.com/docs/extensions/) (checked 2026-12-07): The extensions overview describes no scan or review of an extension and only links a best-practices guide and a publish guide. Plans: Not stated.
+  - [https://blog.google/products-and-platforms/products/gemini/automate-tasks-with-skills/](https://blog.google/products-and-platforms/products/gemini/automate-tasks-with-skills/) (checked 2026-12-07): The skills announcement mentions no security scan of a skill; check the Customize menu and the extension gallery listing flow. Plans: AI plans, 18+.
+
+The study marked this Gemini value as needing a hands-on check in the signed-in product.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (not verified).
 
 **AGI requirement** (stated requirement; source: docs/product/definition.md and experience-contract.md (installable extensions require scanning)). Every skill and plugin is scanned before enable, with a visible result and the reason it was blocked.
 
@@ -756,7 +975,7 @@ Uploaded skills and plugins are scanned and blocked or flagged before they run.
 
 A package that installs skills, connections, agents and commands together.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/13837440-use-plugins-in-claude](https://support.claude.com/en/articles/13837440-use-plugins-in-claude): Plugins bundle skills, connectors and sub-agents; hooks and sub-agents run only in Cowork and Code Plans: Pro, Max, Ultra, Team, Enterprise. Apps: web, desktop, cli.
@@ -764,6 +983,24 @@ A package that installs skills, connections, agents and commands together.
 - **ChatGPT: yes**
   - [https://learn.chatgpt.com/docs/plugins.md](https://learn.chatgpt.com/docs/plugins.md): One plugin directory serves Chat, Work and Codex; IDE extension does not support plugins Apps: web, desktop, ios, android, cli.
   - [https://chatgpt.com/pricing](https://chatgpt.com/pricing): Plugins can be used on every plan; creating and sharing not on Free Plans: Free, Go, Plus, Pro. Apps: web.
+- **Antigravity App and CLI (coding tools); the consumer chat has skills and Connected Apps but no bundles: yes**
+  - [https://antigravity.google/docs/features?tab=cli](https://antigravity.google/docs/features?tab=cli) (checked 2026-12-07): Plugins bundle skills, agents, rules, MCP servers and hooks into one installable unit, managed through the Marketplace or the /plugin command. Plans: Not stated.
+  - [https://geminicli.com/docs/extensions/](https://geminicli.com/docs/extensions/) (checked 2026-12-07): Legacy Gemini CLI extensions package prompts, MCP servers, custom commands, themes, hooks, sub-agents and skills. Plans: Not stated; Gemini CLI retired for unpaid and Google One users 2026-06-18.
+
+**AGI status as of 2026-12-12: built.** Basis: re-traced against main on 2026-12-12.
+
+Missing: Chrome has no plugin install and the CLI lacks plugin authoring commands; the old matrix conflict on mobile is wrong (screen is reachable).
+
+Entry point: Settings > Plugins on web; Customize > Plugins on mobile Size of the work: medium.
+
+- web: Plugin directory install and lifecycle
+- mobile: PluginsScreen reached from Customize (route /(app)/plugins, CustomizeScreen.tsx:47)
+- desktop: shows hosted web
+- cli: plugins.rs install
+- chrome: no install
+- vscode: plugin list and settings in capabilityManagement
+
+- Code (re-traced 2026-12-12): `apps/web/features/plugins/server/directory/install.ts:155`; `apps/mobile/src/features/customize/CustomizeScreen.tsx:44-47`; `apps/mobile/app/(app)/plugins/index.tsx:4`; `apps/cli/src/features/plugins/plugins.rs:475`; `apps/extension-vscode/src/features/surfaces/capabilityManagement.ts:327`
 
 **AGI requirement** (stated requirement; source: docs/product/experience-contract.md (Plugin migration: install, scan, approve, update, export, disable, remove)). Plugins are AGI-owned workflow packages that install, configure, enable, update, pin, export and remove, with a visible permission and compatibility summary.
 
@@ -790,7 +1027,7 @@ A package that installs skills, connections, agents and commands together.
 
 Directories and private catalogues, from GitHub or other repositories, with org assignment.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/13837433-manage-plugins-for-your-organization](https://support.claude.com/en/articles/13837433-manage-plugins-for-your-organization): Owners create marketplaces, sync from GitHub or GitLab, upload ZIPs under 200 MB Plans: Team, Enterprise. Apps: web, desktop.
@@ -802,6 +1039,11 @@ Directories and private catalogues, from GitHub or other repositories, with org 
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/20001504-importing-and-syncing-plugin-marketplaces-from-github](https://help.openai.com/en/articles/20001504-importing-and-syncing-plugin-marketplaces-from-github): Import marketplace catalogue from GitHub, daily sync, Sync now, last working version kept Plans: Business, Enterprise, Edu. Apps: web.
   - [https://help.openai.com/en/articles/11369540-using-codex-with-your-chatgpt-plan](https://help.openai.com/en/articles/11369540-using-codex-with-your-chatgpt-plan): Admins set plugins Available or Installed per role (catalogue row oh02:58) Plans: Business, Enterprise, Edu. Apps: web, desktop, ios, android.
+- **Gemini CLI extension gallery (not the consumer app): partly**
+  - [https://geminicli.com/docs/extensions/](https://geminicli.com/docs/extensions/) (checked 2026-12-07): Extensions install from a GitHub repository address or a local path and the page links a browsable gallery, but it describes no private catalogue or organisation assignment. Plans: Not stated.
+  - [https://geminicli.com/docs/cli/enterprise/](https://geminicli.com/docs/cli/enterprise/) (checked 2026-12-07): The enterprise page has an MCP allow list and policy tiers but no extension allow list or distribution to an organisation. Plans: Not stated.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (not verified).
 
 **AGI requirement** (inferred; source: competitor parity; definition.md Team and Enterprise controls). Admins add marketplaces and set each plugin as required, installed by default, available or hidden; changes reach every surface.
 
@@ -827,12 +1069,17 @@ Directories and private catalogues, from GitHub or other repositories, with org 
 
 An assistant helps write and edit a plugin from a description, with reference files.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/13837440-use-plugins-in-claude](https://support.claude.com/en/articles/13837440-use-plugins-in-claude): Plugin library and a Create plugin flow; Customize an installed plugin in Cowork Plans: Pro, Max, Ultra, Team, Enterprise. Apps: web, desktop.
 - **ChatGPT: yes**
   - [https://learn.chatgpt.com/docs/build-plugins.md](https://learn.chatgpt.com/docs/build-plugins.md): Mention Plugin Creator in Chat or Work; edit by conversation; creator and admins can edit Plans: Enterprise. Apps: web.
+- **Antigravity App and CLI (coding tools); the consumer chat can build skills by conversation but not plugins: yes**
+  - [https://antigravity.google/docs/slash-commands/](https://antigravity.google/docs/slash-commands/) (checked 2026-12-07): The /agy-customizations command loads a reference so the agent can create or fix rules, skills, plugins, hooks and MCP servers, and /learn turns session corrections into rules or skills after approval. Plans: Not stated.
+  - [https://support.google.com/gemini/answer/17094296?hl=en](https://support.google.com/gemini/answer/17094296?hl=en) (checked 2026-12-07): In the Gemini app a skill can be written from a description with Create with Gemini and edited in chat, and a skill can take reference files from Drive, Photos or notebooks. Plans: 18+, signed in; mobile, Mac and web.
+
+**AGI status as of 2026-11-24: built.** Basis: record of 2026-11-24 (not verified).
 
 **AGI requirement** (inferred; source: competitor parity). A user can ask the assistant to draft a plugin, see a preview card, then install or share it.
 
@@ -857,7 +1104,7 @@ An assistant helps write and edit a plugin from a description, with reference fi
 
 In the terminal and editor, MCP servers, plugins and skills are added by file or command with scopes and approval.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude Code: yes**
   - [https://code.claude.com/docs/en/mcp-quickstart.md](https://code.claude.com/docs/en/mcp-quickstart.md): MCP scopes local, project, user; project writes .mcp.json shared with the team Apps: cli.
@@ -867,6 +1114,26 @@ In the terminal and editor, MCP servers, plugins and skills are added by file or
   - [https://code.claude.com/docs/en/mcp](https://code.claude.com/docs/en/mcp) (read on the live page 2026-12-07; not in the saved catalogue): claude.ai connectors work in Claude Code but rank lowest in precedence; they can be disabled per project in /mcp or blocked by name or address pattern with deniedMcpServers. Apps: Claude Code.
 - **Codex: yes**
   - [https://learn.chatgpt.com/docs/app-server.md](https://learn.chatgpt.com/docs/app-server.md): Server status, OAuth login, plugin marketplaces and import of other agents' config Apps: cli, desktop, ide.
+- **Gemini CLI (not the consumer app): yes**
+  - [https://geminicli.com/docs/tools/mcp-server/](https://geminicli.com/docs/tools/mcp-server/) (checked 2026-12-07): MCP servers are added through settings.json or the gemini mcp add command with user or project scope, per-server trust, approve once or always, and include or exclude tool lists. Plans: Not stated on the page.
+  - [https://geminicli.com/docs/extensions/](https://geminicli.com/docs/extensions/) (checked 2026-12-07): Extensions bundle MCP servers, hooks, subagents and agent skills and install from a GitHub address or a local path. Plans: Not stated on the page.
+
+**All three leaders have this: build now.** AGI is partly built as of 2026-12-12.
+
+**AGI status as of 2026-12-12: partly built.** Basis: re-traced against main on 2026-12-12.
+
+Missing: CLI cannot add an MCP server from JSON or deny tools by list or cap MCP output; VS Code has no install scopes.
+
+Entry point: CLI mcp and plugin commands; VS Code settings Size of the work: medium.
+
+- web: not applicable
+- mobile: not applicable
+- desktop: not applicable
+- cli: MCP consent and plugins exist; no add-from-JSON, no deny lists, no MCP output limit found
+- chrome: not applicable
+- vscode: MCP, plugin and skill management in capabilityManagement; no install scopes or options dialog found
+
+- Code (re-traced 2026-12-12): `apps/cli/src/mcp/consent.rs:1`; `apps/cli/src/features/plugins/plugins.rs:475`; `apps/extension-vscode/src/features/surfaces/capabilityManagement.ts:903`
 
 **AGI requirement** (stated requirement; source: docs/product/definition.md (developer extension discovery is folder-aware; CLI and VS Code show same inventory)). CLI and VS Code show the same discovered MCP, skill and plugin inventory for a trusted workspace, project servers need approval before they start, and secrets stay in the credential store.
 
@@ -892,7 +1159,7 @@ In the terminal and editor, MCP servers, plugins and skills are added by file or
 
 Skills and plugins made in the chat product appear in the coding tool under the same account.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude and Claude Code: yes**
   - [https://support.claude.com/en/articles/12512180-use-skills-in-claude](https://support.claude.com/en/articles/12512180-use-skills-in-claude): Claude Code signed in with same account lists synced skills; one-way, about every 10 minutes Plans: Free, Pro, Max, Ultra, Team, Enterprise. Apps: cli.
@@ -901,6 +1168,13 @@ Skills and plugins made in the chat product appear in the coding tool under the 
   - [https://support.claude.com/en/articles/12512180-use-skills-in-claude](https://support.claude.com/en/articles/12512180-use-skills-in-claude) (read on the live page 2026-12-07): claude.ai skills sync one way, read-only, into Claude Code v2.1.273 or later, checked about every 10 minutes; not for API-key or cloud-provider sign-in; syncClaudeAiSkills turns it off. Plans: Free, Pro, Max, Ultra, Team, Enterprise. Apps: Claude Code.
 - **ChatGPT and Codex: yes**
   - [https://learn.chatgpt.com/docs/plugins.md](https://learn.chatgpt.com/docs/plugins.md): One plugin directory serves ChatGPT Chat and Work and Codex Apps: web, desktop, ios, android, cli.
+- **Antigravity App and CLI (coding tools); chat-to-coding-tool skill sync not documented: partly**
+  - [https://antigravity.google/docs/features?tab=cli](https://antigravity.google/docs/features?tab=cli) (checked 2026-12-07): Plugins installed in the Antigravity App also appear in the CLI, but the page describes no sync of chat-app skills or connectors into the coding tool. Plans: Not stated.
+  - [https://support.google.com/gemini/answer/18755601?hl=en](https://support.google.com/gemini/answer/18755601?hl=en) (checked 2026-12-07): The Antigravity space in the Gemini Mac app has a Customizations section for custom instructions or skills; whether skills made in Gemini chat appear there is not stated, so check Antigravity > Customizations after creating a skill in chat. Plans: Personal or eligible work account, 18+, English.
+
+The study marked this Gemini value as needing a hands-on check in the signed-in product.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (not verified).
 
 **AGI requirement** (stated requirement; source: docs/product/definition.md (two continuity domains; Desktop is the explicit bridge, no implicit merge)). Cloud-account skills and plugins may appear in the developer domain only by explicit, visible sync; host tools and credentials do not move to the Cloud.
 
@@ -925,13 +1199,19 @@ Skills and plugins made in the chat product appear in the coding tool under the 
 
 A user builds a named assistant with instructions, files, tools and sharing; ChatGPT is retiring its version in favour of plugins.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: unknown**
   - no page found in the saved documentation
 - **ChatGPT: partly**
   - [https://help.openai.com/en/articles/8554397-creating-and-editing-gpts](https://help.openai.com/en/articles/8554397-creating-and-editing-gpts): Free, Go, Plus, Pro cannot create new GPTs; retirement 11 Dec 2026 Plans: All plans. Apps: web.
   - [https://help.openai.com/en/articles/20001519-custom-gpt-retirement-and-migration-faq](https://help.openai.com/en/articles/20001519-custom-gpt-retirement-and-migration-faq): Migration turns instructions into a skill and knowledge files into reference files; custom actions and model do not transfer Plans: All plans. Apps: web.
+- **Gemini app: Gems being replaced by skills; phone screenshot IMG_1353: partly**
+  - [https://gemini.google/overview/gems/](https://gemini.google/overview/gems/) (checked 2026-12-07): Gems and skills serve similar purposes, Gems will be migrated automatically into skills, and support ends in November 2026 for personal accounts, March 2027 for Workspace business and June 2027 for education. Plans: Not plan-stated.
+  - [https://gemini.google/release-notes/](https://gemini.google/release-notes/) (checked 2026-12-07): On 2026-09-30 Skills were announced as the successor to Gems for users 18 and over. Plans: Global, 18+.
+  - `docs/research/mobile-layout-2026-11-12/feature-comparison.md#IMG_1353` (checked 2026-11-12): Owner's phone screenshot IMG_1353 shows the Gems list with All, Your and By Google tabs and a notice to create skills (observed 2026-11-12). Plans: Not recorded.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (not verified).
 
 **AGI requirement** (stated requirement; source: docs/product/definition.md and experience-contract.md (Custom GPT/GPT Store compatibility is migration input, not the target)). Reusable assistants are plugins and skills, not a GPT store; Custom GPTs are a migration source only.
 
@@ -957,12 +1237,16 @@ A user builds a named assistant with instructions, files, tools and sharing; Cha
 
 Curated plugins for sales, finance, legal, health, data and similar roles, from vendors and partners.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/16952184-set-up-salesforce-in-claude-for-your-organization](https://support.claude.com/en/articles/16952184-set-up-salesforce-in-claude-for-your-organization): Salesforce plugin with 37 sales skills; each CRM change proposed for review Plans: All paid plans (Salesforce-approved orgs). Apps: web, desktop.
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/20001256-plugins-in-chatgpt](https://help.openai.com/en/articles/20001256-plugins-in-chatgpt): Plugins bundle skills, apps, templates and extensions; OpenAI Verified label (row oh04:137) Plans: All plans. Apps: web, desktop, ios, android.
+- **Gemini app connected apps: partly**
+  - [https://support.google.com/gemini/table/17434654](https://support.google.com/gemini/table/17434654) (checked 2026-12-07): The table lists partner apps such as Adobe, Canva, Instacart, OpenTable, Shopify, Xero, Zillow and Ticketmaster, but not role-based packs. Plans: Per app.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (not verified).
 
 **AGI requirement** (proposed; source: competitor parity; unresolved which partners). Role packs are skills plus connectors built from licensed, pinned content, and appear in the directory with publisher identity.
 
@@ -987,12 +1271,16 @@ Curated plugins for sales, finance, legal, health, data and similar roles, from 
 
 Third parties submit MCP servers, skills and plugins and follow safety rules before they are listed.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/13145358-anthropic-software-directory-policy](https://support.claude.com/en/articles/13145358-anthropic-software-directory-policy): Rules on privacy, tool descriptions and unsupported categories; OAuth 2.0, tool annotations required
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/12515353-building-with-the-apps-sdk](https://help.openai.com/en/articles/12515353-building-with-the-apps-sdk): Submit to the app directory, featured placement for higher quality (row oh03:22) Plans: Business, Enterprise, Edu. Apps: web.
+- **Gemini CLI extension gallery (not the consumer app): partly**
+  - [https://geminicli.com/docs/extensions/](https://geminicli.com/docs/extensions/) (checked 2026-12-07): The overview links a publish-to-the-gallery guide and a secure-extension best-practices guide, which I did not read, so the listing rules and safety policy are unconfirmed. Plans: Not stated.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (not verified).
 
 **AGI requirement** (proposed; source: competitor parity; publisher identity is checked in the owner's review (decision 2026-09-27)). A submission flow checks tool annotations, OAuth, privacy link and test account, and admins can moderate, delist and report entries.
 
@@ -1017,12 +1305,17 @@ Third parties submit MCP servers, skills and plugins and follow safety rules bef
 
 The assistant lives in Office, Google Workspace, Slack or Teams and uses connectors and skills there.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/16951679-use-claude-in-google-docs-sheets-and-slides](https://support.claude.com/en/articles/16951679-use-claude-in-google-docs-sheets-and-slides): Sidebar in Docs, Sheets, Slides with connectors and model picker Apps: other.
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/20001063-chatgpt-for-excel-and-google-sheets](https://help.openai.com/en/articles/20001063-chatgpt-for-excel-and-google-sheets): Sidebar add-in with Skills and apps Plans: Free, Go, Plus, Pro, Business, Enterprise, Edu. Apps: other.
+- **Gemini in Gmail, Docs, Sheets, Drive, Slides (Workspace); Windows and Mac apps: partly**
+  - [https://gemini.google/subscriptions/](https://gemini.google/subscriptions/) (checked 2026-12-07): The plan table lists Gemini in Gmail with AI Plus and Gemini in Docs, Sheets, Drive and Slides with AI Pro and above. Plans: Plus: Gmail; Pro and Ultra: more apps.
+  - [https://gemini.google/release-notes/](https://gemini.google/release-notes/) (checked 2026-12-07): The Gemini Windows app connects to Gmail and Drive from 2026-09-10; Slack and Teams for the consumer app are not listed. Plans: Windows 10 or later.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (not verified).
 
 **AGI requirement** (proposed; source: competitor parity; not among the six AGI apps). Add-ins and chat-app assistants are separate surfaces that must use the same entitlement and connector approvals.
 
@@ -1046,12 +1339,17 @@ The assistant lives in Office, Google Workspace, Slack or Teams and uses connect
 
 Opt-in read-only connections to health records and bank accounts.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/18185620-use-personal-finance-in-claude](https://support.claude.com/en/articles/18185620-use-personal-finance-in-claude): Link banks via Plaid, read-only; US only; not in scheduled tasks Plans: Pro, Max, Ultra (US). Apps: web, desktop, ios, android.
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/20001497-troubleshooting-plugins-and-apps-in-chatgpt](https://help.openai.com/en/articles/20001497-troubleshooting-plugins-and-apps-in-chatgpt): Finances via Plaid (US) and health sources are separate connections (catalogue rows oh04:109, oh03:92) Apps: web, ios, android.
+- **Gemini app has neither health-record nor bank connections; the separate Fitbit app has US Public Preview medical-record linking: no**
+  - [https://blog.google/products-and-platforms/devices/fitbit/fitbit-personal-health-coach-updates-2026/](https://blog.google/products-and-platforms/devices/fitbit/fitbit-personal-health-coach-updates-2026/) (checked 2026-12-07): Google's post says US Public Preview users can link medical records (labs, medications, visits) through provider portals or CLEAR in the Fitbit app, not the Gemini app; it does not state whether it is read-only. Plans: US Public Preview; no plan stated.
+  - [https://support.google.com/gemini/table/17434654?hl=en](https://support.google.com/gemini/table/17434654?hl=en) (checked 2026-12-07): The Gemini Connected Apps table has no health-records or bank connection; health-adjacent entries are consumer services such as Zocdoc, Calm, Peloton and Strava, and Experian and Xero are the nearest finance entries. Plans: Personal accounts, 18+, US for most.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (not verified).
 
 **AGI requirement** (stated requirement; source: docs/decisions/2026-09-27-founder-decisions.md D-2026-09-28-08). Health and bank connections are opt-in, read-only, United States only, never saved to memory, and stay off until the owner signs the vendor agreement and a lawyer clears the rules.
 
@@ -1076,12 +1374,16 @@ Opt-in read-only connections to health records and bank accounts.
 
 A beta mode and SDK for building and testing custom connectors and apps.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: partly**
   - [https://support.claude.com/en/articles/10949351-getting-started-with-local-mcp-servers-on-claude-desktop](https://support.claude.com/en/articles/10949351-getting-started-with-local-mcp-servers-on-claude-desktop): Extension Developer setting installs a .mcpb file; logs in Developer settings Apps: desktop.
 - **ChatGPT: yes**
   - [https://chatgpt.com/pricing](https://chatgpt.com/pricing): Developer mode beta for advanced connector use Plans: Plus, Pro. Apps: web.
+- **Gemini app: unknown**
+  - [https://support.google.com/gemini/answer/13695044](https://support.google.com/gemini/answer/13695044) (checked 2026-12-07): Linking an MCP server is described for users; a developer mode or app SDK for building listed connectors is not.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (not verified).
 
 **AGI requirement** (proposed; source: competitor parity). A developer can try an unlisted connector and see schema and call logs without publishing it.
 
@@ -1100,6 +1402,40 @@ A beta mode and SDK for building and testing custom connectors and apps.
 1. Unlisted server shows tool schema and each call
 
 **Verification: not verified.** Not tested
+
+## CAP-connectors-apps-and-extensions-34 Personal Intelligence across Gmail, Photos, YouTube and Search
+
+An opt-in setting that lets the assistant reason over the user's own mail, photos, video history and search history.
+
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; evidence lines of this capability were read 2026-12-07)
+
+- **not checked: unknown**
+  - no official page found
+- **not checked: unknown**
+  - no official page found
+- **Gemini app (beta, US): yes**
+  - [https://gemini.google/release-notes/](https://gemini.google/release-notes/) (checked 2026-12-07): Personal Intelligence beta connects Gmail, Photos, YouTube and Search and is opt-in. Plans: Google AI Pro and Ultra, US, from 2026-01-20.
+
+**AGI status as of no trace date: unknown.** Basis: not traced: the study found this capability after the 2026-11-24 trace and no AGI code was read for it.
+
+**AGI requirement.** Not yet written: the first catalogue did not list this capability. Write the requirement, acceptance criteria and verification when it is planned.
+
+## CAP-connectors-apps-and-extensions-35 Phone, messaging and device connected apps
+
+The assistant calls, texts and uses on-phone apps such as Phone, Messages, WhatsApp, Spotify and Google Home from chat.
+
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; evidence lines of this capability were read 2026-12-07)
+
+- **not checked: unknown**
+  - no official page found
+- **not checked: unknown**
+  - no official page found
+- **Gemini mobile app: yes**
+  - [https://support.google.com/gemini/table/17434654](https://support.google.com/gemini/table/17434654) (checked 2026-12-07): Phone, Messages, WhatsApp, Device assistance, Spotify, Google Home and gallery apps are listed as connected apps for 13 and over. Plans: Not plan-gated on the table.
+
+**AGI status as of no trace date: unknown.** Basis: not traced: the study found this capability after the 2026-11-24 trace and no AGI code was read for it.
+
+**AGI requirement.** Not yet written: the first catalogue did not list this capability. Write the requirement, acceptance criteria and verification when it is planned.
 
 ## Unresolved product choices
 

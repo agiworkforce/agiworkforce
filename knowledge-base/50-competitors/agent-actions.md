@@ -3,7 +3,8 @@ id: "COMP-agent-actions"
 type: "competitor-trace"
 title: "Agent actions"
 competitor_evidence_reviewed: "2026-11-22"
-basis: "official competitor pages saved 2026-11-22; AGI status from code inspection"
+gemini_evidence_checked: "2026-12-07"
+basis: "official competitor pages (Claude and ChatGPT saved 2026-11-22, Gemini and the added capabilities read 2026-12-07); AGI status from code inspection, re-traced 2026-12-12 where all three leaders have the capability"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
 ---
@@ -13,49 +14,71 @@ Both leaders now offer delegated cloud agents (ChatGPT Work and dots, Claude Cow
 
 **How the products divide this topic.** Evidence read 2026-11-22 from the saved leader catalogue. Claude: Cowork (desktop, web, mobile, Chrome side panel), Claude in Chrome, cloud browser, computer use, Duet (research preview, US waitlist), Claude Tag in Slack. Claude Code is a separate coding tool (code.claude.com) with routines, cloud environments, agent view, teams, workflows and /goal; it connects to chat through the Chrome extension, Desktop and Slack. ChatGPT: Work (cloud or local), cloud browser, desktop built-in browser, Chrome extension, Computer Use, scheduled tasks, workspace agents and dots (always-on cloud agent). Many learn.chatgpt.com pages are shared by ChatGPT Work and Codex (the separate coding tool): subagents, goal mode and automations cover both; CLI and IDE rows are Codex only. ChatGPT agent mode is retired in favour of Work and the cloud browser. Claude Dispatch is closed to new users. Plan limits: ChatGPT cloud browser is paid plans only, Free and Go excluded; dots are Pro tiers, Business Premium and Enterprise, outside the EEA, UK and Switzerland, ages 18 and over. Claude cloud browser is Pro, Max and Ultra and not Team or Enterprise; Claude computer use is a preview or beta by plan. Most items are labelled rolling out, beta or preview, so availability varies by account.
 
-Each capability below is traced: competitor evidence, AGI requirement, current implementation, gap, acceptance criteria, verification. Competitor behaviour comes only from the cited pages, reviewed 2026-11-22.
+Each capability below is traced: competitor evidence from Claude, ChatGPT and Gemini, AGI requirement, current implementation, gap, acceptance criteria, verification. Claude and ChatGPT behaviour comes from the pages saved 2026-11-22; Gemini behaviour, and every capability marked as added by the study, from official pages read on 2026-12-07. A capability that all three leaders have and AGI lacks or has only in part is marked **All three leaders have this: build now** (see [build-now.md](build-now.md)).
 
-| ID | Capability | Claude | ChatGPT | AGI today | Verified |
-|---|---|---|---|---|---|
-| [CAP-agent-actions-01](#cap-agent-actions-01) | Delegated multi-step task mode | yes | yes | partly built | seen working by a person |
-| [CAP-agent-actions-02](#cap-agent-actions-02) | Plan review, questions and approvals during a run | yes | yes | built | seen working by a person |
-| [CAP-agent-actions-03](#cap-agent-actions-03) | Run progress, steering, pause, stop and retry | yes | yes | partly built | seen failing by a person |
-| [CAP-agent-actions-04](#cap-agent-actions-04) | Long-running work that continues when the device is off | yes | yes | partly built | seen failing by a person |
-| [CAP-agent-actions-05](#cap-agent-actions-05) | Choose where a task runs | partly | yes | partly built | code inspected only |
-| [CAP-agent-actions-06](#cap-agent-actions-06) | Parallel subagents and background agents | partly | yes | partly built | code inspected only |
-| [CAP-agent-actions-07](#cap-agent-actions-07) | Goal loop with a completion condition | partly | partly | not built | not verified |
-| [CAP-agent-actions-08](#cap-agent-actions-08) | Always-on personal agent | partly | yes | not built | not verified |
-| [CAP-agent-actions-09](#cap-agent-actions-09) | Custom and workspace agents | partly | yes | partly built | code inspected only |
-| [CAP-agent-actions-10](#cap-agent-actions-10) | Scheduled tasks and monitoring | yes | yes | partly built | seen working by a person |
-| [CAP-agent-actions-11](#cap-agent-actions-11) | Event-triggered tasks | partly | yes | partly built | code inspected only |
-| [CAP-agent-actions-12](#cap-agent-actions-12) | Cloud coding agents and environments | yes | yes | partly built | seen failing by a person |
-| [CAP-agent-actions-13](#cap-agent-actions-13) | Delegating from Slack | yes | yes | partly built | code inspected only |
-| [CAP-agent-actions-14](#cap-agent-actions-14) | Approval modes and per-tool permission levels | yes | yes | built | seen working by a person |
-| [CAP-agent-actions-15](#cap-agent-actions-15) | Cloud browser for the agent | yes | yes | not built | not verified |
-| [CAP-agent-actions-16](#cap-agent-actions-16) | Take over and hand back the browser or screen | yes | yes | partly built | code inspected only |
-| [CAP-agent-actions-17](#cap-agent-actions-17) | Sign-in and human-check handoff | yes | yes | partly built | code inspected only |
-| [CAP-agent-actions-18](#cap-agent-actions-18) | In-app browser pane the agent drives | yes | yes | partly built | code inspected only |
-| [CAP-agent-actions-19](#cap-agent-actions-19) | Agent acting in the user's own browser | yes | yes | built | code inspected only |
-| [CAP-agent-actions-20](#cap-agent-actions-20) | Website permissions, blocklists and consequential-action checks | yes | yes | partly built | code inspected only |
-| [CAP-agent-actions-21](#cap-agent-actions-21) | Site tools (pages that expose actions) | unknown | yes | partly built | code inspected only |
-| [CAP-agent-actions-22](#cap-agent-actions-22) | Recorded workflows, shortcuts and scheduled browser tasks | yes | unknown | partly built | code inspected only |
-| [CAP-agent-actions-23](#cap-agent-actions-23) | Computer use in desktop apps with per-app permission | yes | yes | partly built | code inspected only |
-| [CAP-agent-actions-24](#cap-agent-actions-24) | Computer use safety controls | yes | yes | partly built | code inspected only |
-| [CAP-agent-actions-25](#cap-agent-actions-25) | Admin controls for agent browsing, computer use and cloud | yes | yes | partly built | code inspected only |
-| [CAP-agent-actions-26](#cap-agent-actions-26) | Visible agent activity, replay and receipts | yes | yes | partly built | code inspected only |
-| [CAP-agent-actions-27](#cap-agent-actions-27) | Send a task from phone or web to your own computer | partly | yes | partly built | code inspected only |
-| [CAP-agent-actions-28](#cap-agent-actions-28) | Usage accounting and limits for agent runs | yes | yes | partly built | seen failing by a person |
+| ID | Capability | Claude | ChatGPT | Gemini | AGI today | Verified | Priority |
+|---|---|---|---|---|---|---|---|
+| [CAP-agent-actions-01](#cap-agent-actions-01) | Delegated multi-step task mode | yes | yes | yes | built | seen working by a person |  |
+| [CAP-agent-actions-02](#cap-agent-actions-02) | Plan review, questions and approvals during a run | yes | yes | yes | built | seen working by a person |  |
+| [CAP-agent-actions-03](#cap-agent-actions-03) | Run progress, steering, pause, stop and retry | yes | yes | partly | partly built | seen failing by a person |  |
+| [CAP-agent-actions-04](#cap-agent-actions-04) | Long-running work that continues when the device is off | yes | yes | partly | partly built | seen failing by a person |  |
+| [CAP-agent-actions-05](#cap-agent-actions-05) | Choose where a task runs | partly | yes | yes | partly built | code inspected only |  |
+| [CAP-agent-actions-06](#cap-agent-actions-06) | Parallel subagents and background agents | partly | yes | partly | partly built | code inspected only |  |
+| [CAP-agent-actions-07](#cap-agent-actions-07) | Goal loop with a completion condition | partly | partly | unknown | not built | not verified |  |
+| [CAP-agent-actions-08](#cap-agent-actions-08) | Always-on personal agent | partly | yes | yes | partly built | not verified |  |
+| [CAP-agent-actions-09](#cap-agent-actions-09) | Custom and workspace agents | partly | yes | partly | partly built | code inspected only |  |
+| [CAP-agent-actions-10](#cap-agent-actions-10) | Scheduled tasks and monitoring | yes | yes | yes | built | seen working by a person |  |
+| [CAP-agent-actions-11](#cap-agent-actions-11) | Event-triggered tasks | partly | yes | partly | partly built | code inspected only |  |
+| [CAP-agent-actions-12](#cap-agent-actions-12) | Cloud coding agents and environments | yes | yes | partly | partly built | seen failing by a person |  |
+| [CAP-agent-actions-13](#cap-agent-actions-13) | Delegating from Slack | yes | yes | partly | partly built | code inspected only |  |
+| [CAP-agent-actions-14](#cap-agent-actions-14) | Approval modes and per-tool permission levels | yes | yes | partly | built | seen working by a person |  |
+| [CAP-agent-actions-15](#cap-agent-actions-15) | Cloud browser for the agent | yes | yes | yes | off by decision | not verified | All three leaders have this: owner decision needed |
+| [CAP-agent-actions-16](#cap-agent-actions-16) | Take over and hand back the browser or screen | yes | yes | yes | built | code inspected only |  |
+| [CAP-agent-actions-17](#cap-agent-actions-17) | Sign-in and human-check handoff | yes | yes | partly | partly built | code inspected only |  |
+| [CAP-agent-actions-18](#cap-agent-actions-18) | In-app browser pane the agent drives | yes | yes | partly | partly built | code inspected only |  |
+| [CAP-agent-actions-19](#cap-agent-actions-19) | Agent acting in the user's own browser | yes | yes | yes | built | code inspected only |  |
+| [CAP-agent-actions-20](#cap-agent-actions-20) | Website permissions, blocklists and consequential-action checks | yes | yes | partly | partly built | code inspected only |  |
+| [CAP-agent-actions-21](#cap-agent-actions-21) | Site tools (pages that expose actions) | unknown | yes | unknown | partly built | code inspected only |  |
+| [CAP-agent-actions-22](#cap-agent-actions-22) | Recorded workflows, shortcuts and scheduled browser tasks | yes | unknown | unknown | partly built | code inspected only |  |
+| [CAP-agent-actions-23](#cap-agent-actions-23) | Computer use in desktop apps with per-app permission | yes | yes | yes | partly built | code inspected only | All three leaders have this: build now |
+| [CAP-agent-actions-24](#cap-agent-actions-24) | Computer use safety controls | yes | yes | partly | partly built | code inspected only |  |
+| [CAP-agent-actions-25](#cap-agent-actions-25) | Admin controls for agent browsing, computer use and cloud | yes | yes | partly | partly built | code inspected only |  |
+| [CAP-agent-actions-26](#cap-agent-actions-26) | Visible agent activity, replay and receipts | yes | yes | partly | partly built | code inspected only |  |
+| [CAP-agent-actions-27](#cap-agent-actions-27) | Send a task from phone or web to your own computer | partly | yes | yes | partly built | code inspected only |  |
+| [CAP-agent-actions-28](#cap-agent-actions-28) | Usage accounting and limits for agent runs | yes | yes | yes | partly built | seen failing by a person | All three leaders have this: build now |
+| [CAP-agent-actions-29](#cap-agent-actions-29) | Phone screen automation of Android apps | unknown | unknown | yes | unknown | not traced |  |
+| [CAP-agent-actions-30](#cap-agent-actions-30) | Assistant places phone calls to businesses | unknown | unknown | yes | unknown | not traced |  |
+| [CAP-agent-actions-31](#cap-agent-actions-31) | Start a task by text message or email | unknown | unknown | yes | unknown | not traced |  |
+| [CAP-agent-actions-32](#cap-agent-actions-32) | Checkout with a staged purchase and price cap | unknown | unknown | yes | unknown | not traced |  |
 
 ## CAP-agent-actions-01 Delegated multi-step task mode
 
 The user hands over an outcome, and the assistant plans and runs many steps with files, apps and tools, then returns finished deliverables.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude (Cowork): yes**
   - [https://support.claude.com/en/articles/13345190-get-started-with-claude-cowork](https://support.claude.com/en/articles/13345190-get-started-with-claude-cowork): Describe an outcome and Claude plans, runs code in an isolated cloud environment, coordinates sub-agents and delivers finished files (read 2026-11-22). Plans: Pro, Max, Ultra, Team, Enterprise. Apps: desktop, web, mobile, Chrome side panel.
 - **ChatGPT (Work): yes**
   - [https://help.openai.com/en/articles/20001275-chatgpt-work-and-codex](https://help.openai.com/en/articles/20001275-chatgpt-work-and-codex): Work agent does longer multi-step research and analysis and delivers documents, spreadsheets and presentations; cloud on web and mobile, local with files on desktop (read 2026-11-22). Plans: Eligible paid plans, Enterprise, Edu. Apps: web, iOS, Android, desktop.
+- **Gemini app: Tasks (web, mobile app, Mac app); formerly called Spark: yes**
+  - [https://support.google.com/gemini/answer/17094507](https://support.google.com/gemini/answer/17094507) (checked 2026-12-07): Tasks lets the user hand Gemini ongoing or multi-step goals from the chat box, and Gemini can create PDFs, Office files, spreadsheets, code, images and other files. Plans: Free in 190 countries (not EEA, Switzerland, UK, Nigeria); personal account, 18+, History on; limits rise with plan.
+  - [https://gemini.google/overview/agent/spark/](https://gemini.google/overview/agent/spark/) (checked 2026-12-07): The overview page says Tasks is free for adults and is reached by switching the chat toggle from Chat to Tasks. Plans: Free.
+
+**AGI status as of 2026-12-12: built.** Basis: re-traced against main on 2026-12-12.
+
+Missing: Free accounts cannot start Work (plan decision); the Chrome panel is not a full Work session; reload duplicates were not re-checked.
+
+Entry point: Composer Work switch (Premium and up) Size of the work: large.
+
+- web: Work mode in composer for Premium and up; locked press now shows an upgrade or notice (handleLockedWorkPress); Free gate follows D-2026-12-01 plan limits
+- mobile: WorkModeSwitch
+- desktop: shows hosted web
+- cli: not checked
+- chrome: panel does not run as a full Work session
+- vscode: not checked
+
+- Code (re-traced 2026-12-12): `apps/web/features/chat/components/Composer/ChatComposerNew.tsx:2956`; `packages/contracts/types/src/billing-catalog.ts:346`; `apps/mobile/src/features/chat/components/WorkModeSwitch.tsx:20`; `docs/product/requirements.md:474`
 
 **AGI requirement** (inferred; source: competitor parity; docs/product/definition.md says AGI keeps the one-home Chat and Work escalation). A Work mode on every app that has a cloud account lets the user start an agent run from an outcome and receive deliverables.
 
@@ -82,12 +105,17 @@ The user hands over an outcome, and the assistant plans and runs many steps with
 
 The agent shows a plan before acting, can pause to ask a question, and waits for approval of risky steps.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude (Claude in Chrome, Cowork): yes**
   - [https://support.claude.com/en/articles/12902446-claude-in-chrome-permissions-guide](https://support.claude.com/en/articles/12902446-claude-in-chrome-permissions-guide): In Manually approve mode the classic panel shows an approvable plan with the sites it will use; the Cowork panel asks Allow all for this website, Allow this time only or Deny (read 2026-11-22). Plans: Pro, Max, Ultra, Team, Enterprise. Apps: Chrome.
 - **ChatGPT (Work): yes**
   - [https://chatgpt.com/work/](https://chatgpt.com/work/): Plan mode gathers context, asks questions and proposes a step-by-step plan to approve or change (read 2026-11-22). Apps: desktop, web.
+- **Gemini app: Tasks; Chrome auto browse; Android screen automation: yes**
+  - [https://support.google.com/gemini/answer/17094507](https://support.google.com/gemini/answer/17094507) (checked 2026-12-07): After the prompt Gemini shows its planned steps, and sensitive actions such as sending messages, deleting data, purchases and sign-ins always need the user's confirmation. Plans: Free to Ultra.
+  - [https://support.google.com/chrome/answer/16821166](https://support.google.com/chrome/answer/16821166) (checked 2026-12-07): Chrome auto browse shows a plan and the user clicks Start Task. Plans: Plus, Pro or Ultra; US and India; desktop Chrome.
+
+**AGI status as of 2026-11-24: built.** Basis: record of 2026-11-24 (seen working by a person).
 
 **AGI requirement** (inferred; source: competitor parity; docs/product/requirements.md section 9.7 requires approval prompts that show action, target, risk and scope). Before an agent run acts, the user can review and edit the plan; the run pauses for questions and approvals and resumes with the answer.
 
@@ -113,12 +141,16 @@ The agent shows a plan before acting, can pause to ask a question, and waits for
 
 While a task runs the user sees steps, can redirect it, pause, resume, stop or retry a failed step.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude (Cowork): yes**
   - [https://claude.com/product/cowork](https://claude.com/product/cowork): Shows files opened, tools used and choices made, and you can redirect anytime (read 2026-11-22). Plans: Paid plans. Apps: desktop.
 - **ChatGPT (dots, Work): yes**
   - [https://learn.chatgpt.com/docs/dots/controls.md](https://learn.chatgpt.com/docs/dots/controls.md): Pause halts only the main task; delegated tasks are stopped in Activity and recurring ones in Scheduled; stopping does not undo completed actions (read 2026-11-22). Plans: Rolling out. Apps: desktop, web, iOS, Android.
+- **Gemini app: Tasks: partly**
+  - [https://support.google.com/gemini/answer/17094507](https://support.google.com/gemini/answer/17094507) (checked 2026-12-07): A running task shows steps in a work panel, accepts new instructions mid-task, can be stopped from the text box or Chrome side panel, and schedules can be paused; retrying a failed step is not described. Plans: Free to Ultra.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (seen failing by a person).
 
 **AGI requirement** (inferred; source: competitor parity). Every running task can be steered, paused, resumed and stopped, and stopping a run cancels it on the server and says what was already done.
 
@@ -144,12 +176,17 @@ While a task runs the user sees steps, can redirect it, pause, resume, stop or r
 
 A task runs on the provider's servers, keeps going when the app is closed, and can be followed from another device.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude (Cowork): yes**
   - [https://support.claude.com/en/articles/13345190-get-started-with-claude-cowork](https://support.claude.com/en/articles/13345190-get-started-with-claude-cowork): Cloud sessions run on Anthropic servers, follow the account across devices and keep working while away; local files, browser and computer need the desktop app open (read 2026-11-22). Plans: Pro, Max, Ultra, Team, Enterprise. Apps: desktop, web, mobile.
 - **ChatGPT (Work): yes**
   - [https://learn.chatgpt.com/docs/browser.md](https://learn.chatgpt.com/docs/browser.md): Work uses its own browser on a separate cloud computer and keeps working when you close your device (read 2026-11-22). Apps: web, iOS, Android.
+- **Gemini app: Tasks with remote browser; pages conflict: partly**
+  - [https://support.google.com/gemini/answer/17094507](https://support.google.com/gemini/answer/17094507) (checked 2026-12-07): The page says the remote browser keeps working if the device is closed, yet also that schedules will not run while the device is off and that local tasks need the device awake. Plans: Remote browser only option needs a Google AI subscription.
+  - [https://blog.google/intl/de-de/produkte/suchen-entdecken/gemini-app-io-2026/](https://blog.google/intl/de-de/produkte/suchen-entdecken/gemini-app-io-2026/) (checked 2026-12-07): Google's launch post says Spark runs in the cloud so it keeps working when the laptop is closed. Plans: US Ultra beta at launch, 2026-05-19.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (seen failing by a person).
 
 **AGI requirement** (inferred; source: competitor parity). Cloud tasks keep running when the user's device is off, show live progress, and notify on completion or when input is needed.
 
@@ -175,12 +212,16 @@ A task runs on the provider's servers, keeps going when the app is closed, and c
 
 The user picks cloud or their own computer for a task, and the product explains the difference.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude (Cowork): partly**
   - [https://support.claude.com/en/articles/15520349-use-claude-cowork-on-web-desktop-and-mobile](https://support.claude.com/en/articles/15520349-use-claude-cowork-on-web-desktop-and-mobile): Local files, browser use and computer use reach your machine only through Desktop; from Oct 6, 2026 new Pro, Max and Ultra tasks always run in the cloud and an Only on your computer choice was removed (read 2026-11-22). Plans: Pro, Max, Ultra. Apps: desktop, web, mobile.
 - **ChatGPT (Work): yes**
   - [https://learn.chatgpt.com/docs/get-started-with-work.md](https://learn.chatgpt.com/docs/get-started-with-work.md): Without local access, Local suits tasks needing the computer and Cloud suits ones such as scheduled website checks (read 2026-11-22). Apps: desktop.
+- **Gemini app: Tasks settings (Browser preferences): yes**
+  - [https://support.google.com/gemini/answer/18766567](https://support.google.com/gemini/answer/18766567) (checked 2026-12-07): Subscribers can pick Let Gemini decide, which uses desktop Chrome or a remote browser, or Remote browser only, which works when the device is unavailable. Plans: Choice needs a Google AI subscription.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (stated requirement; source: docs/product/definition.md and AGENTS.md section 6 (explicit execution boundaries; Local to cloud only by explicit consent)). The user sees where each task runs (device, AGI cloud, outside service) and can choose it where both exist; a task never moves across a trust boundary without consent.
 
@@ -206,13 +247,18 @@ The user picks cloud or their own computer for a task, and the product explains 
 
 One request splits into several agents working at once, with their own context, results and status.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude Code: partly**
   - [https://code.claude.com/docs/en/agents.md](https://code.claude.com/docs/en/agents.md): Five ways to run work in parallel: subagents, agent view, agent teams, dynamic workflows and projects; chat Cowork also coordinates sub-agents (read 2026-11-22). Apps: CLI, desktop, IDE.
   - [https://support.claude.com/en/articles/13345190-get-started-with-claude-cowork](https://support.claude.com/en/articles/13345190-get-started-with-claude-cowork): Cowork coordinates sub-agents and delivers finished files (read 2026-11-22). Plans: Pro, Max, Ultra, Team, Enterprise. Apps: desktop, web, mobile.
 - **ChatGPT (Work) and Codex: yes**
   - [https://learn.chatgpt.com/docs/agent-configuration/subagents.md](https://learn.chatgpt.com/docs/agent-configuration/subagents.md): In ChatGPT Work agents run in the hosted environment and the chat shows their activity; the subagents panel is read-only (read 2026-11-22). Custom agent files and CLI commands are Codex. Plans: Eligible accounts. Apps: web, desktop, CLI, IDE.
+- **Gemini app: Tasks: partly**
+  - [https://support.google.com/gemini/answer/17094507](https://support.google.com/gemini/answer/17094507) (checked 2026-12-07): Up to 15 tasks run at once, each in its own thread, but the page does not mention subagents inside one task. Plans: Limits rise with plan.
+  - [https://blog.google/intl/de-de/produkte/suchen-entdecken/gemini-app-io-2026/](https://blog.google/intl/de-de/produkte/suchen-entdecken/gemini-app-io-2026/) (checked 2026-12-07): Custom sub-agents were listed as coming over the summer of 2026. Plans: Announced 2026-05-19.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (inferred; source: competitor parity). A parent task can delegate to child agents, and the user can see each child, its role, status, result and cost.
 
@@ -238,12 +284,16 @@ One request splits into several agents working at once, with their own context, 
 
 The user states a completion condition and the agent keeps working, checking the condition after each turn, until it is met or judged impossible.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude Code (not the chat product): partly**
   - [https://code.claude.com/docs/en/goal.md](https://code.claude.com/docs/en/goal.md): A condition up to 4,000 characters; a fast model checks it after each turn; works in the CLI and Desktop; shows turns and token spend (read 2026-11-22). Apps: CLI, desktop.
 - **Codex (inside the ChatGPT desktop app): partly**
   - [https://learn.chatgpt.com/docs/long-running-work.md](https://learn.chatgpt.com/docs/long-running-work.md): Typing /goal in desktop, CLI or IDE starts a goal whose text is both first prompt and completion criteria; goals keep the same sandbox and approvals (read 2026-11-22). Apps: desktop, CLI, IDE.
+- **Gemini app: unknown**
+  - [https://support.google.com/gemini/answer/17094507](https://support.google.com/gemini/answer/17094507) (checked 2026-12-07): The page describes goals and mid-task steering but no completion-condition loop that re-checks after each turn.
+
+**AGI status as of 2026-12-07: not built.** Basis: deep code read 2026-12-07 on code of 2026-12-04, re-checked for change on main. Web: not built.
 
 **AGI requirement** (proposed; source: competitor parity in the coding tools only; docs/decisions/2026-09-27-founder-decisions.md says features neither leader offers are not built, but both offer this one). A task can carry an explicit completion condition that the agent checks before finishing, with a visible budget.
 
@@ -269,12 +319,17 @@ The user states a completion condition and the agent keeps working, checking the
 
 A persistent agent that follows up between conversations, delegates in the background, and reaches out with results.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude (Duet, research preview): partly**
   - [https://support.claude.com/en/articles/17631495-get-started-with-claude-duet](https://support.claude.com/en/articles/17631495-get-started-with-claude-duet): Message Claude like a person; it runs on its own cloud computer, keeps working after the app closes, and sends a morning brief; no model choice, cannot take over its browser (read 2026-11-22). Plans: Pro, Max, Ultra (US, waitlist). Apps: iOS, Android.
 - **ChatGPT (dots): yes**
   - [https://learn.chatgpt.com/docs/dots.md](https://learn.chatgpt.com/docs/dots.md): Always-on cloud agent that runs even when your computer is off, uses background agents and reaches out with results; Pro tiers, Business Premium, Enterprise; ages 18 and over outside EEA, UK, Switzerland (read 2026-11-22). Plans: Pro 100/200/500, Business Premium, Enterprise. Apps: iOS, Android, desktop, web.
+- **Gemini app: Tasks (Spark), plus Daily Brief: yes**
+  - [https://blog.google/intl/de-de/produkte/suchen-entdecken/gemini-app-io-2026/](https://blog.google/intl/de-de/produkte/suchen-entdecken/gemini-app-io-2026/) (checked 2026-12-07): Spark is described as a personal agent that works around the clock in the cloud and Daily Brief is a morning digest built from linked apps. Plans: Spark US Ultra beta at launch; Daily Brief US for Plus, Pro, Ultra.
+  - [https://gemini.google/release-notes/](https://gemini.google/release-notes/) (checked 2026-12-07): Release notes say Tasks became free in the US, India, Canada, Australia, Japan and Korea on 2026-11-17 and that Gemini can be texted or emailed to start Tasks. Plans: Free; US 18+ for text and email entry.
+
+**AGI status as of 2026-12-07: partly built.** Basis: deep code read 2026-12-07 on code of 2026-12-04, re-checked for change on main. Web: partly built.
 
 **AGI requirement** (proposed; source: competitor parity). Not decided; if built, an always-on agent runs only in Managed Cloud, shows its own rules for acting without asking, and can be paused or deleted.
 
@@ -298,12 +353,17 @@ A persistent agent that follows up between conversations, delegates in the backg
 
 Users or teams build named agents with instructions, tools and schedules, share them, and start them from chat, Slack or an API call.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude (plugins) and Claude Code (subagent files): partly**
   - [https://support.claude.com/en/articles/13345190-get-started-with-claude-cowork](https://support.claude.com/en/articles/13345190-get-started-with-claude-cowork): Plugins bundle skills, connectors and sub-agents, saved to the account and used in chat, Claude Code and Cowork (read 2026-11-22). Plans: Pro, Max, Ultra, Team, Enterprise. Apps: desktop, web.
 - **ChatGPT (workspace agents): yes**
   - [https://help.openai.com/en/articles/20001143-chatgpt-workspace-agents-for-enterprise-and-business](https://help.openai.com/en/articles/20001143-chatgpt-workspace-agents-for-enterprise-and-business): Build from template or conversation, preview, schedule, API trigger that returns 202 with a conversation URL, run by @ mention, version history, analytics (read 2026-11-22). Plans: Business, Enterprise. Apps: web, Slack.
+- **Gemini app: Skills and Tasks; custom sub-agents announced: partly**
+  - [https://support.google.com/gemini?p=pn_skills](https://support.google.com/gemini?p=pn_skills) (checked 2026-12-07): Skills are reusable instructions and files that Gemini or the user applies in chats and tasks, shareable by email on web, and Tasks and schedules run them; named agents with their own schedules and API start are not described. Plans: 18+, signed in; web sharing.
+  - [https://blog.google/intl/de-de/produkte/suchen-entdecken/gemini-app-io-2026/](https://blog.google/intl/de-de/produkte/suchen-entdecken/gemini-app-io-2026/) (checked 2026-12-07): Custom sub-agents were listed as an upcoming summer 2026 feature. Plans: Announced 2026-05-19.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (inferred; source: competitor parity). Users can build, version, share and trigger custom agents; an agent can only use the connectors and actions its owner allowed.
 
@@ -329,12 +389,29 @@ Users or teams build named agents with instructions, tools and schedules, share 
 
 Prompts that run once or on a repeat, in the cloud, with run history, notifications and tasks that watch for changes.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude (Cowork) and Claude Code: yes**
   - [https://support.claude.com/en/articles/13854387-schedule-recurring-tasks-in-claude-cowork](https://support.claude.com/en/articles/13854387-schedule-recurring-tasks-in-claude-cowork): Hourly, daily, weekly, weekdays or on demand; each run is its own session; runs remotely even with the computer off; a Scheduled page to pause, resume, run now, edit (read 2026-11-22). Claude Code has separate cloud routines, desktop schedules and /loop. Plans: Pro, Max, Ultra, Team, Enterprise. Apps: desktop, web, mobile.
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/10291617-scheduled-tasks-in-chatgpt](https://help.openai.com/en/articles/10291617-scheduled-tasks-in-chatgpt): One-time, recurring and monitoring tasks that notify on changes and stop at an end condition, managed from a Scheduled page (read 2026-11-22). Plans: Free, Go, Plus, Pro, Business, Enterprise, Edu. Apps: web, iOS, Android.
+- **Gemini app: Tasks schedules and monitors; chat scheduled actions: yes**
+  - [https://support.google.com/gemini/answer/17094710](https://support.google.com/gemini/answer/17094710) (checked 2026-12-07): Task schedules can be time-based, Gmail monitors or topic monitors and live on a Scheduled page with Active, Paused and Completed sections. Plans: Pro/Ultra all types; Free/Plus time-based once a day.
+
+**AGI status as of 2026-12-12: built.** Basis: re-traced against main on 2026-12-12.
+
+Missing: Pause until a date, duplicate, deferred run after allowance reset, team shared tasks and per-routine effort (ruled out by D-2026-09-27-02) are not built.
+
+Entry point: Chat > Schedules Size of the work: medium.
+
+- web: Schedules page, form, card with pause and resume, cron runner route
+- mobile: ScheduleTriggersScreen
+- desktop: shows hosted web
+- cli: not checked
+- chrome: not checked
+- vscode: not checked
+
+- Code (re-traced 2026-12-12): `apps/web/features/schedules/components/SchedulesPage.tsx:546`; `apps/web/features/schedules/components/ScheduleCard.tsx:20`; `apps/web/features/schedules/components/ScheduleForm.tsx:709`; `apps/web/app/api/cron/run-schedules/route.ts:11`; `docs/decisions/2026-09-27-founder-decisions.md:76`
 
 **AGI requirement** (stated requirement; source: docs/product/requirements.md section 20 (cloud routine, run history, pause, resume, delete, notification, permission review)). Users create, run now, pause, edit and delete schedules; runs ask for approval when needed; missed runs are explained.
 
@@ -361,12 +438,16 @@ Prompts that run once or on a repeat, in the cloud, with run history, notificati
 
 A task starts when something happens in a connected service (new email, Slack message, pull request, webhook).
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude Code (routines): partly**
   - [https://code.claude.com/docs/en/routines.md](https://code.claude.com/docs/en/routines.md): Cloud tasks start from a schedule, an API call with bearer token, or GitHub pull request, release and issue events, with filters (read 2026-11-22). Plans: Pro, Max, Ultra, Team, Enterprise. Apps: web, CLI, desktop.
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/10291617-scheduled-tasks-in-chatgpt](https://help.openai.com/en/articles/10291617-scheduled-tasks-in-chatgpt): Tasks run on new Gmail mail, Slack channel messages or GitHub pull request activity, with Trigger, Condition and Prompt; approvals may pause them (read 2026-11-22). Plans: Plus, Pro, Business, Enterprise, Edu. Apps: web, iOS, Android.
+- **Gemini app: Tasks monitors: partly**
+  - [https://support.google.com/gemini/answer/17094710](https://support.google.com/gemini/answer/17094710) (checked 2026-12-07): A task can start from a matching Gmail message or a news, finance, sports or local-events monitor, but Slack, code-host and webhook triggers are not listed. Plans: AI Pro or Ultra.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (stated requirement; source: docs/product/requirements.md section 20 (automations) and ledger S63.15 to S63.17). A task can start from a connected-service event or a signed webhook, with filters, and obeys the same approvals as other runs.
 
@@ -392,12 +473,17 @@ A task starts when something happens in a connected service (new email, Slack me
 
 Coding tasks run in a hosted environment with repositories, network access level and secrets, reachable from phone and web.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude Code (cloud sessions, routines): yes**
   - [https://code.claude.com/docs/en/cloud-environments.md](https://code.claude.com/docs/en/cloud-environments.md): Each cloud session runs in an environment with configurable network access, variables, network secrets and a setup script; used by desktop, mobile, web and CLI (read 2026-11-22). Plans: Pro, Max, Ultra, Team, Enterprise. Apps: web, desktop, iOS, Android, CLI.
 - **Codex cloud, started from ChatGPT dots: yes**
   - [https://learn.chatgpt.com/docs/dots/tasks-and-memory.md](https://learn.chatgpt.com/docs/dots/tasks-and-memory.md): A dot can start cloud coding tasks in a Codex cloud environment you have already set up; your computer can be offline (read 2026-11-22). Apps: desktop, web, iOS, Android.
+- **Gemini app for macOS (Antigravity coding agent); Jules and Antigravity apps not read: partly**
+  - [https://gemini.google/release-notes/](https://gemini.google/release-notes/) (checked 2026-12-07): On 2026-10-13 the Mac Gemini app gained the ability to start an Antigravity coding agent from chat for personal and eligible work accounts. Plans: English, 18+, where Antigravity is supported.
+  - [https://blog.google/innovation-and-ai/technology/developers-tools/google-io-2026-developer-highlights/](https://blog.google/innovation-and-ai/technology/developers-tools/google-io-2026-developer-highlights/) (checked 2026-12-07): Antigravity 2.0 runs parallel agents on desktop with a CLI and SDK, and AI Studio is driven by the Antigravity agent; hosted repo environments for phone use are not described. Plans: Antigravity limits scale with Google AI plan.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (seen failing by a person).
 
 **AGI requirement** (inferred; source: competitor parity). Cloud coding tasks run in a sandbox with a chosen network level, repository and optional secrets, and results come back as a branch or pull request.
 
@@ -423,13 +509,17 @@ Coding tasks run in a hosted environment with repositories, network access level
 
 Tag the assistant in a Slack channel to delegate work; it replies in thread with progress and can follow up.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude (Claude Tag) and Claude Code: yes**
   - [https://support.claude.com/en/articles/15594475-what-is-claude-tag](https://support.claude.com/en/articles/15594475-what-is-claude-tag): Tag @Claude in Slack channels to do work; it keeps channel context, schedules follow-ups and checks in proactively (read 2026-11-22). Plans: Team, Enterprise. Apps: Slack.
   - [https://code.claude.com/docs/en/slack.md](https://code.claude.com/docs/en/slack.md): Code and Chat routing modes start a Claude Code session from a mention (read 2026-11-22). Plans: Pro, Max, Ultra. Apps: Slack.
 - **ChatGPT (workspace agents): yes**
   - [https://help.openai.com/en/articles/20001143-chatgpt-workspace-agents-for-enterprise-and-business](https://help.openai.com/en/articles/20001143-chatgpt-workspace-agents-for-enterprise-and-business): Add the agents app to a channel, connect an agent with its own handle, and choose reply to every message or only on mention (read 2026-11-22). Plans: Business, Enterprise. Apps: Slack.
+- **Gemini Enterprise app for Slack (business product, not the consumer Gemini app): partly**
+  - [https://docs.cloud.google.com/gemini/enterprise/docs/configure-slack-app](https://docs.cloud.google.com/gemini/enterprise/docs/configure-slack-app) (checked 2026-12-07): Users can mention the app in a channel or thread, it reacts to confirm and answers privately with follow-ups in direct messages, but it supports search only and the page says it does not run data store actions or delegate tasks to agents. Plans: Gemini Enterprise licence, Slack AI add-on.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (inferred; source: competitor parity). Mentioning the assistant in Slack starts a run under the channel's tools and approvals, with approve and cancel in Slack.
 
@@ -455,12 +545,16 @@ Tag the assistant in a Slack channel to delegate work; it replies in thread with
 
 The user chooses whether the agent asks for every action, only risky ones, or none, and sets permission per tool or connector.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude (Cowork, Claude in Chrome): yes**
   - [https://support.claude.com/en/articles/13345190-get-started-with-claude-cowork](https://support.claude.com/en/articles/13345190-get-started-with-claude-cowork): Manual asks before each action, Auto reviews each action with a safety check, Skip does no checks; connector tools can be Always allow, Needs approval, Always ask or Blocked (read 2026-11-22). Plans: Pro, Max, Ultra, Team, Enterprise. Apps: desktop, web.
 - **ChatGPT (Work): yes**
   - [https://learn.chatgpt.com/docs/enterprise/chatgpt-work-cloud-security.md](https://learn.chatgpt.com/docs/enterprise/chatgpt-work-cloud-security.md): App permissions choose when ChatGPT asks: Always ask, Any changes, Important actions or Never ask; some high-risk actions can still be blocked (read 2026-11-22). Plans: Business, Enterprise, Edu. Apps: web, desktop, iOS, Android.
+- **Gemini app: Tasks settings (web, mobile, Mac): partly**
+  - [https://support.google.com/gemini/answer/18766567](https://support.google.com/gemini/answer/18766567) (checked 2026-12-07): Each connected-app action is set to Always allow or Always ask and the browser is set the same way; there is no accept-edits or plan mode picker and no per-tool Block level for connected apps. Plans: Free to Ultra.
+
+**AGI status as of 2026-11-24: built.** Basis: record of 2026-11-24 (seen working by a person).
 
 **AGI requirement** (stated requirement; source: docs/product/requirements.md section 9.7 and section 21.4 (high-impact confirmations, no sensitive action without approval)). Three approval modes plus per-tool Allow, Ask or Deny, enforced in a tool-call gate; some actions always ask in every mode.
 
@@ -486,12 +580,32 @@ The user chooses whether the agent asks for every action, only risky ones, or no
 
 The agent uses its own hosted browser on a server, so it can read, click and type on sites while the user's device is off.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/18442783-use-the-cloud-browser-in-claude](https://support.claude.com/en/articles/18442783-use-the-cloud-browser-in-claude): Claude browses in a server-side browser shown as a card in chat; not on Free, Team or Enterprise (read 2026-11-22). Plans: Pro, Max, Ultra (beta). Apps: web, desktop, iOS, Android.
 - **ChatGPT (Work): yes**
   - [https://help.openai.com/en/articles/20001280-using-cloud-browser-in-chatgpt](https://help.openai.com/en/articles/20001280-using-cloud-browser-in-chatgpt): Work gets its own remote browser to read pages, click and fill forms; it keeps running after the user leaves and pauses for input, sign-in or confirmation (read 2026-11-22). Plans: Plus, Pro, Business, Enterprise, Edu. Apps: web, iOS, Android.
+- **Gemini app: Tasks remote browser (mobile and web): yes**
+  - [https://support.google.com/gemini/answer/17094507](https://support.google.com/gemini/answer/17094507) (checked 2026-12-07): Gemini can use a cloud remote browser, watch it with View live, and the user can delete saved remote-browser data. Plans: Remote browser only needs a Google AI subscription per the permissions page.
+  - [https://support.google.com/gemini/answer/18766567](https://support.google.com/gemini/answer/18766567) (checked 2026-12-07): Sign-in cookies may be kept for later remote-browser sessions and are removed after inactivity or by Delete remote browser data. Plans: Google AI subscription for remote-only mode.
+
+**All three leaders have this; AGI has it off by decision.** The owner decides whether the decision stands.
+
+**AGI status as of 2026-12-12: off by decision.** Basis: re-traced against main on 2026-12-12.
+
+Missing: A normal account cannot give an agent a cloud browser; cloud Work only searches and reads pages.
+
+Entry point: none found (flag override only) Size of the work: large.
+
+- web: Hosted E2B computer with its own Chrome for custom agents exists but flag computer.agent_home stays off for everyone but a user override until launch; Max plan only
+- mobile: none
+- desktop: local browser pane only
+- cli: not checked
+- chrome: not checked
+- vscode: not checked
+
+- Code (re-traced 2026-12-12): `apps/web/lib/feature-flags/cloud-computer.ts:6`; `apps/web/lib/feature-flags/cloud-computer.ts:16-30`; `apps/web/lib/agents/computer-availability.ts:21`; `packages/contracts/types/src/billing-catalog.ts:371`; `docs/decisions/2026-11-30-recorded-founder-instructions.md:166`
 
 **AGI requirement** (inferred; source: competitor parity). Cloud agents can browse in a hosted browser with per-site permission and a visible replay.
 
@@ -515,12 +629,29 @@ The agent uses its own hosted browser on a server, so it can read, click and typ
 
 The user takes control of the agent's browser or computer to finish a step, then returns control and the agent continues.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/18442783-use-the-cloud-browser-in-claude](https://support.claude.com/en/articles/18442783-use-the-cloud-browser-in-claude): Take control to sign in or finish a step; Hand back returns control; control also returns on a time limit (read 2026-11-22). Plans: Pro, Max, Ultra (beta). Apps: web, desktop, mobile.
 - **ChatGPT (Work, dots): yes**
   - [https://learn.chatgpt.com/docs/browser.md](https://learn.chatgpt.com/docs/browser.md): If blocked you can take control of Work's computer on mobile and desktop (read 2026-11-22). Apps: web, iOS, Android.
+- **Gemini app: Tasks remote browser; Chrome auto browse; Android screen automation: yes**
+  - [https://support.google.com/gemini/answer/17094507](https://support.google.com/gemini/answer/17094507) (checked 2026-12-07): For remote-browser tasks the user clicks View live, Take over task, finishes the step and returns with Go back to Gemini. Plans: Free to Ultra.
+  - [https://support.google.com/chrome/answer/16821166](https://support.google.com/chrome/answer/16821166) (checked 2026-12-07): In Chrome the user can take over at any time and give the task back with Resume or Give back task. Plans: Plus, Pro or Ultra; US and India; desktop.
+  - [https://support.google.com/gemini/answer/16940971](https://support.google.com/gemini/answer/16940971) (checked 2026-12-07): Android screen automation lets the user take control, but not yet on Pixel 10 or Galaxy S26 phones. Plans: Beta; select phones, US, UK, India, Japan, South Korea.
+
+**AGI status as of 2026-12-12: built.** Basis: re-traced against main on 2026-12-12.
+
+Entry point: Desktop app during a computer-use run; Chrome side panel during a browser task Size of the work: small.
+
+- web: Desktop host control bar shows Take over / Hand back (ComputerUseControlBar.tsx:47-54), mounted by DesktopHostMount
+- mobile: n/a (no local screen)
+- desktop: built, macOS only
+- cli: n/a
+- chrome: built: side panel has Take over and Continue buttons (computerUsePanel.ts:1264-1278)
+- vscode: not checked
+
+- Code (re-traced 2026-12-12): `apps/web/features/desktop-host/components/ComputerUseControlBar.tsx:47`; `apps/extension/src/features/side-panel/computerUsePanel.ts:1272`; `apps/extension/src/features/side-panel/computerUsePanel.ts:1280`
 
 **AGI requirement** (stated requirement; source: docs/product/requirements.md section 21.4 (manual takeover path)). The user can take over a running browser or computer task, then hand back without ending the run.
 
@@ -546,12 +677,17 @@ The user takes control of the agent's browser or computer to finish a step, then
 
 When a site needs a login or a CAPTCHA, the agent pauses so the user can finish it, ideally without the model seeing the credentials.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude (Claude in Chrome): yes**
   - [https://support.claude.com/en/articles/12012173-get-started-with-claude-in-chrome](https://support.claude.com/en/articles/12012173-get-started-with-claude-in-chrome): Claude can ask 1Password for a login approved by biometrics without seeing the password or code; beta on macOS (read 2026-11-22). Claude Code in Chrome pauses for logins or CAPTCHAs. Plans: Paid plans. Apps: Chrome.
 - **ChatGPT (Work cloud browser): yes**
   - [https://help.openai.com/en/articles/20001280-using-cloud-browser-in-chatgpt](https://help.openai.com/en/articles/20001280-using-cloud-browser-in-chatgpt): A secure form sends credentials straight to the remote browser, unseen by the model and not stored; a review model checks for phishing first; 2FA supported (read 2026-11-22). Plans: Paid plans. Apps: web, iOS, Android.
+- **Gemini app: Tasks; Chrome auto browse: partly**
+  - [https://support.google.com/gemini/answer/17094507](https://support.google.com/gemini/answer/17094507) (checked 2026-12-07): On a sign-in page Gemini asks the user to confirm Sign in with Google or Google Password Manager, otherwise the user takes over; CAPTCHA handling is not covered. Plans: Free to Ultra.
+  - [https://support.google.com/chrome/answer/16821166](https://support.google.com/chrome/answer/16821166) (checked 2026-12-07): Google says it does not share passwords with Gemini and CAPTCHA is not covered. Plans: Plus, Pro or Ultra; desktop.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (stated requirement; source: docs/product/requirements.md section 21.4 (no sensitive action without approval; manual takeover path)). The agent pauses at sign-in or human checks, never solves a CAPTCHA, and credentials never enter model context.
 
@@ -577,12 +713,17 @@ When a site needs a login or a CAPTCHA, the agent pauses so the user can finish 
 
 A browser inside the desktop app, shared with the assistant, with tabs, its own profile, and clear-data controls.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude (Cowork): yes**
   - [https://support.claude.com/en/articles/16607400-use-the-built-in-browser-in-claude-cowork](https://support.claude.com/en/articles/16607400-use-the-built-in-browser-in-claude-cowork): Cowork opens a browser in the side panel; Claude navigates, reads, clicks, types and fills forms while you watch; cookies can be imported from other browsers; asks permission the first time on a site (read 2026-11-22). Plans: Pro, Max, Ultra, Team, Enterprise (beta). Apps: desktop, web and mobile when Desktop is online.
 - **ChatGPT desktop app (Work and Codex): yes**
   - [https://learn.chatgpt.com/docs/browser.md](https://learn.chatgpt.com/docs/browser.md): Built-in browser with its own profile, tabs, annotation and site permissions; Work and Codex open pages, click, type and verify with @Browser; it cannot automate file uploads (read 2026-11-22). Apps: desktop.
+- **Gemini app for Mac; Gemini in Chrome side panel: partly**
+  - [https://gemini.google/release-notes/](https://gemini.google/release-notes/) (checked 2026-12-07): On 2026-11-19 the Mac app gained computer use that clicks and types across apps and sites in its own window and pauses for logins and payments. Plans: English, Plus, Pro or Ultra, personal accounts, US.
+  - [https://support.google.com/gemini/answer/18766567](https://support.google.com/gemini/answer/18766567) (checked 2026-12-07): A Delete remote browser data control clears saved sign-in cookies; a tabbed in-app browser with its own profile is not described.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (inferred; source: competitor parity). The desktop app has a browser pane the agent can drive, with site allow and block lists and clear-data controls.
 
@@ -608,13 +749,17 @@ A browser inside the desktop app, shared with the assistant, with tabs, its own 
 
 A browser extension lets the assistant read and act in the user's regular tabs and signed-in sites.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude (Claude in Chrome); also Claude Code through the same extension: yes**
   - [https://support.claude.com/en/articles/12012173-get-started-with-claude-in-chrome](https://support.claude.com/en/articles/12012173-get-started-with-claude-in-chrome): A Chrome-only extension lets Claude read, click, type, navigate and fill forms, with multi-tab control in a tab group and background tasks (read 2026-11-22). Plans: Pro, Max, Ultra, Team, Enterprise. Apps: Chrome.
   - [https://code.claude.com/docs/en/chrome.md](https://code.claude.com/docs/en/chrome.md): Claude Code connects through the extension to share logged-in state (read 2026-11-22). Plans: Pro, Max, Ultra, Team, Enterprise. Apps: CLI, VS Code, Chrome.
 - **ChatGPT (Work, Codex) with the browser extension: yes**
   - [https://learn.chatgpt.com/docs/chrome-extension.md](https://learn.chatgpt.com/docs/chrome-extension.md): Extension for Chrome, Edge, Brave, Opera and Vivaldi lets ChatGPT read and act in regular tabs and signed-in sites from the desktop app (read 2026-11-22). Apps: desktop, Chrome.
+- **Gemini in Chrome auto browse (desktop Chrome only): yes**
+  - [https://support.google.com/chrome/answer/16821166](https://support.google.com/chrome/answer/16821166) (checked 2026-12-07): Auto browse works in the user's desktop Chrome, can use sites they are signed into, and is not available on iPhone or iPad. Plans: Plus, Pro or Ultra; personal account, 18+, US and India; rolling out.
+
+**AGI status as of 2026-11-24: built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (stated requirement; source: docs/product/requirements.md Chrome section (page automation, ask and act modes, per-site prompts, prompt-injection defenses) and definition.md (Chrome is Cloud-only)). The Chrome extension runs multi-step browser tasks in the user's tabs with visible state, and also serves the desktop and CLI agents.
 
@@ -640,12 +785,17 @@ A browser extension lets the assistant read and act in the user's regular tabs a
 
 The user decides which sites the agent may use, with blocked categories and extra confirmation before payments or deletion.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude (Claude in Chrome): yes**
   - [https://support.claude.com/en/articles/12902446-claude-in-chrome-permissions-guide](https://support.claude.com/en/articles/12902446-claude-in-chrome-permissions-guide): Changing permissions, authorizations, sensitive input and permanent deletion need approval in every mode; Claude never makes purchases or creates accounts (read 2026-11-22). Plans: Pro, Max, Ultra, Team, Enterprise. Apps: Chrome.
 - **ChatGPT desktop app and Work cloud browser: yes**
   - [https://learn.chatgpt.com/docs/browser.md](https://learn.chatgpt.com/docs/browser.md): Per-site permissions with exceptions; confirmation for submitting data, purchases, permission changes or deletion; org can restrict (read 2026-11-22). Apps: desktop, web.
+- **Gemini in Chrome auto browse; Tasks: partly**
+  - [https://support.google.com/chrome/answer/16821166](https://support.google.com/chrome/answer/16821166) (checked 2026-12-07): Gemini limits itself to sites relevant to the task, asks before sending messages, submitting forms, modifying data or scheduling, and hands back financial steps; a site blocklist is not described. Plans: Plus, Pro or Ultra; US and India.
+  - [https://support.google.com/gemini/answer/18766567](https://support.google.com/gemini/answer/18766567) (checked 2026-12-07): The permissions page describes no website-level restrictions or blocklists.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (stated requirement; source: docs/product/requirements.md section 21.4 (site and app prompts, allow and block lists, high-impact confirmations, logs and audit trail)). Per-site allow, decline and block lists, high-impact confirmation, and an audit trail on every browser surface.
 
@@ -671,12 +821,16 @@ The user decides which sites the agent may use, with blocked categories and extr
 
 A website exposes predefined actions that the agent calls instead of clicking through the page.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: unknown**
   - no page found in the saved documentation
 - **ChatGPT desktop app (Work and Codex): yes**
   - [https://learn.chatgpt.com/docs/webmcp.md](https://learn.chatgpt.com/docs/webmcp.md): Sites expose actions through the proposed WebMCP standard; each call gets a safety review (read 2026-11-22). Plans: Preview. Apps: desktop.
+- **Gemini in Chrome (no confirmed support): unknown**
+  - [https://developer.chrome.com/docs/ai/webmcp](https://developer.chrome.com/docs/ai/webmcp) (checked 2026-12-07): WebMCP is a proposed standard in origin trial from Chrome 149 and the page does not say Gemini in Chrome or the Gemini app calls site tools today.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (inferred; source: competitor parity (ChatGPT only)). The agent may call page-declared tools with approval; each call is reviewed and logged.
 
@@ -701,12 +855,16 @@ A website exposes predefined actions that the agent calls instead of clicking th
 
 The user records or saves a browser routine as a shortcut and can schedule it.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude (Claude in Chrome): yes**
   - [https://support.claude.com/en/articles/12012173-get-started-with-claude-in-chrome](https://support.claude.com/en/articles/12012173-get-started-with-claude-in-chrome): Record browser steps and save them as a shortcut Claude replays, but only in the classic panel; shortcuts can run on a daily, weekly, monthly or annual schedule (read 2026-11-22). Plans: Paid plans. Apps: Chrome.
 - **ChatGPT: unknown**
   - no page found in the saved documentation
+- **Gemini app and Chrome: unknown**
+  - [https://support.google.com/chrome/answer/16821166](https://support.google.com/chrome/answer/16821166) (checked 2026-12-07): Saved browser workflows or recorded shortcuts are not covered; skills and scheduled tasks exist elsewhere.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (inferred; source: competitor parity (Claude only)). Saved shortcuts run in the browser, and recorded steps can be scheduled.
 
@@ -731,12 +889,32 @@ The user records or saves a browser routine as a shortcut and can schedule it.
 
 The assistant sees the screen and clicks and types in desktop apps after the user approves each app.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude (Cowork, Claude Code): yes**
   - [https://support.claude.com/en/articles/14128542-let-claude-use-your-computer-in-cowork](https://support.claude.com/en/articles/14128542-let-claude-use-your-computer-in-cowork): Claude clicks, types and opens apps on macOS and Windows in Desktop when no connector exists; order of preference is connectors, then browser, then screen (read 2026-11-22). Plans: Pro, Max, Ultra (beta Team, Enterprise). Apps: desktop; web and mobile when Desktop is open.
 - **ChatGPT desktop app (Work and Codex): yes**
   - [https://learn.chatgpt.com/docs/computer-use.md](https://learn.chatgpt.com/docs/computer-use.md): ChatGPT can see and operate graphical interfaces on macOS or Windows; asks before using an app; Always allow remembers an app and can be revoked (read 2026-11-22). Apps: desktop.
+- **Gemini app for Mac only (computer use): yes**
+  - [https://gemini.google/release-notes/](https://gemini.google/release-notes/) (checked 2026-12-07): Computer use clicks, types and fills forms across Mac apps and websites in the Gemini window and pauses for logins and payments. Plans: English, Plus, Pro or Ultra, personal accounts, 18+, US; Free not listed.
+  - [https://support.google.com/gemini/answer/18766567](https://support.google.com/gemini/answer/18766567) (checked 2026-12-07): Each Mac app is on an Allowed apps or Blocked apps list and Always allow in a thread adds the app to Allowed. Plans: Mac app.
+
+**All three leaders have this: build now.** AGI is partly built as of 2026-12-12.
+
+**AGI status as of 2026-12-12: partly built.** Basis: re-traced against main on 2026-12-12.
+
+Missing: A Windows user cannot use computer use; no native file-dialog support seen.
+
+Entry point: Desktop app Settings, Computer use (macOS) Size of the work: large.
+
+- web: Per-app approval gate runs before steps (computerUseSteps.ts:126)
+- mobile: not checked
+- desktop: macOS only: other platforms refused with 'supported on macOS only'
+- cli: not checked
+- chrome: browser only
+- vscode: not checked
+
+- Code (re-traced 2026-12-12): `apps/desktop/electron/runtime/computerUseService.ts:343`; `apps/desktop/electron/runtime/computerUseService.ts:352`; `apps/desktop/electron/runtime/computerUseSteps.ts:126`
 
 **AGI requirement** (stated requirement; source: docs/product/definition.md (precision order) and docs/product/requirements.md section 21.4). Prefer a connector, then browser automation, then screen control; screen control needs per-app permission, an allow list, a refuse list and a stop control.
 
@@ -762,12 +940,17 @@ The assistant sees the screen and clicks and types in desktop apps after the use
 
 Extra limits on screen control: background mode, view-only tiers for browsers, blocked categories, input arbitration, emergency stop.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude (Cowork): yes**
   - [https://support.claude.com/en/articles/14128542-let-claude-use-your-computer-in-cowork](https://support.claude.com/en/articles/14128542-let-claude-use-your-computer-in-cowork): Browsers and many trading apps are view-only, terminals and editors click and scroll only; a user blocklist; background mode on macOS 15 and later (read 2026-11-22). Plans: Pro, Max, Ultra, Team, Enterprise. Apps: desktop.
 - **ChatGPT desktop app: yes**
   - [https://learn.chatgpt.com/docs/computer-use.md](https://learn.chatgpt.com/docs/computer-use.md): Cannot automate terminal apps or ChatGPT itself, cannot approve admin prompts; on macOS a scoped task can run in the background; you can stop or take over any time (read 2026-11-22). Apps: desktop.
+- **Gemini app for Mac: partly**
+  - [https://support.google.com/gemini/answer/18766567](https://support.google.com/gemini/answer/18766567) (checked 2026-12-07): A Blocked apps list that Gemini can never open exists; view-only browser tiers, input arbitration and an emergency stop are not described. Plans: Mac app.
+  - [https://support.google.com/gemini/answer/17208717](https://support.google.com/gemini/answer/17208717) (checked 2026-12-07): Gemini keeps temporary backups of changed Mac files for up to 24 hours and asks before deleting or sharing files. Plans: Mac app.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (stated requirement; source: docs/product/requirements.md section 21.4 (clear visible state, manual takeover)). The user can stop computer control at once, the agent yields on user input, and the screen state is always visible.
 
@@ -793,12 +976,17 @@ Extra limits on screen control: background mode, view-only tiers for browsers, b
 
 Administrators turn agent browsing, computer use and cloud computers on or off and restrict sites, uploads and downloads.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/13345190-get-started-with-claude-cowork](https://support.claude.com/en/articles/13345190-get-started-with-claude-cowork): Admins can disable Auto mode; Team and Enterprise owners can turn off web search for Cowork and Chat (read 2026-11-22). Plans: Team, Enterprise. Apps: web, desktop.
 - **ChatGPT (Work, Codex): yes**
   - [https://help.openai.com/en/articles/20001510-manage-browser-and-computer-use-in-your-enterprise-workspace](https://help.openai.com/en/articles/20001510-manage-browser-and-computer-use-in-your-enterprise-workspace): Admins set policies to disable the in-app browser, Browser Use or native-app control, with per-origin rules for access, uploads, downloads and developer access (read 2026-11-22). Plans: Enterprise. Apps: desktop.
+- **Gemini in Chrome; Workspace admin console: partly**
+  - [https://support.google.com/chrome/answer/16821166](https://support.google.com/chrome/answer/16821166) (checked 2026-12-07): Work accounts need an administrator to enable auto browse and school accounts cannot use it. Plans: Plus, Pro or Ultra personal; admin-enabled for work.
+  - [https://knowledge.workspace.google.com/admin/gemini/turn-google-apps-in-gemini-on-or-off](https://knowledge.workspace.google.com/admin/gemini/turn-google-apps-in-gemini-on-or-off) (checked 2026-12-07): Admins can switch the Workspace apps Gemini may use on or off; controls for tasks, computer use or uploads and downloads are not on that page. Plans: Workspace.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (inferred; source: competitor parity; entitlements belong to the one AGI Subscription). Workspace admins can switch Work, browser, computer use, schedules and event triggers on or off, and limit sites.
 
@@ -823,12 +1011,17 @@ Administrators turn agent browsing, computer use and cloud computers on or off a
 
 The user can see what the agent did: action list, screenshots, live view or replay.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude (Cowork): yes**
   - [https://claude.com/product/cowork](https://claude.com/product/cowork): Shows files opened, tools used and choices made (read 2026-11-22). Plans: Paid plans. Apps: desktop.
 - **ChatGPT (Work): yes**
   - [https://learn.chatgpt.com/docs/enterprise/chatgpt-work-overview.md](https://learn.chatgpt.com/docs/enterprise/chatgpt-work-overview.md): Users can inspect page screenshots and a browser replay in the conversation (read 2026-11-22). Plans: Business, Enterprise, Edu. Apps: web, desktop.
+- **Gemini app: Tasks; Chrome auto browse: partly**
+  - [https://support.google.com/gemini/answer/17094507](https://support.google.com/gemini/answer/17094507) (checked 2026-12-07): The work panel behind the progress chip lists steps, progress, skills, apps and files used or created, and View live shows the remote browser; formal receipts are not described. Plans: Free to Ultra.
+  - [https://support.google.com/chrome/answer/16821166](https://support.google.com/chrome/answer/16821166) (checked 2026-12-07): Chrome shows a task tab with progress and marks pages Gemini visited in Chrome history with an action icon. Plans: Plus, Pro or Ultra.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (stated requirement; source: docs/product/requirements.md section 21.4 (logs and audit trail, visible state)). Every browser or computer action leaves a visible record with its outcome, and the record is kept for audit.
 
@@ -853,12 +1046,16 @@ The user can see what the agent did: action list, screenshots, live view or repl
 
 The user directs work on their own computer from another device.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude (Dispatch, closed to new users) and Claude Code: partly**
   - [https://support.claude.com/en/articles/16761823-claude-cowork-and-chat-are-one-claude](https://support.claude.com/en/articles/16761823-claude-cowork-and-chat-are-one-claude): Dispatch remains for existing users and is unavailable to new ones (read 2026-11-22). Plans: Pro, Max, Ultra. Apps: desktop, iOS, Android.
 - **ChatGPT (dots with a connected computer): yes**
   - [https://learn.chatgpt.com/docs/dots/computers-and-apps.md](https://learn.chatgpt.com/docs/dots/computers-and-apps.md): Allow a dot to use a desktop computer from the app; the computer must be online with the app open (read 2026-11-22). Plans: Rolling out. Apps: desktop.
+- **Gemini app on phone or web to Gemini app on Mac: yes**
+  - [https://support.google.com/gemini/answer/17208717](https://support.google.com/gemini/answer/17208717) (checked 2026-12-07): With the same account and the same Wi-Fi or Bluetooth the user picks Task, Add, Computer and their Mac, then assigns tasks, speaks them and reads results. Plans: Not plan-stated; Mac setup and macOS terms accepted.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (stated requirement; source: docs/product/definition.md (trusted host stays authoritative for local access; Remote projection)). A paired computer receives tasks from another device and says clearly when it is offline.
 
@@ -883,12 +1080,32 @@ The user directs work on their own computer from another device.
 
 Agent runs count toward plan limits, with caps on spend and parallel runs.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude and Claude Code: yes**
   - [https://support.claude.com/en/articles/12902405-claude-in-chrome-troubleshooting](https://support.claude.com/en/articles/12902405-claude-in-chrome-troubleshooting): Browser tasks count toward plan usage limits, share limits with Claude and Claude Code and are more compute-intensive (read 2026-11-22). Plans: Pro, Max, Ultra, Team, Enterprise. Apps: Chrome.
 - **ChatGPT (dots, Work): yes**
   - [https://learn.chatgpt.com/docs/dots.md](https://learn.chatgpt.com/docs/dots.md): Dot chats do not count toward usage limits; delegated Work or Codex tasks do (read 2026-11-22). Plans: Rolling out. Apps: desktop, web, iOS, Android.
+- **Gemini app: Tasks and screen automation: yes**
+  - [https://support.google.com/gemini/answer/17094507](https://support.google.com/gemini/answer/17094507) (checked 2026-12-07): Tasks draw on compute-based usage limits that rise with higher Google AI plans and up to 15 run at once. Plans: Free to Ultra.
+  - [https://support.google.com/gemini/answer/16275805](https://support.google.com/gemini/answer/16275805) (checked 2026-12-07): Plans multiply a standard limit (Plus 2x, Pro 4x, Ultra 5x or 20x of Pro), refreshing every 5 hours up to a weekly cap, and subscribers can buy AI credits. Plans: Free standard; Plus 2x; Pro 4x; Ultra.
+
+**All three leaders have this: build now.** AGI is partly built as of 2026-12-12.
+
+**AGI status as of 2026-12-12: partly built.** Basis: re-traced against main on 2026-12-12.
+
+Missing: A user cannot set their own spend or time budget for an agent task (only scheduled tasks have a credit cap); held runs do not resume after an allowance reset (not found in code); Billing renewal text after a limit error is unverified.
+
+Entry point: Settings > Usage; Schedule form credit cap Size of the work: medium.
+
+- web: Plan usage windows shown in Settings, Usage; scheduled tasks have a credit cap (ScheduleForm.tsx:805); code runs have a fixed turn and time cap (code-runtime.ts:13); no user-set spend or time budget for chat or agent tasks
+- mobile: not checked
+- desktop: same as web
+- cli: not checked
+- chrome: not checked
+- vscode: not checked
+
+- Code (re-traced 2026-12-12): `apps/web/features/schedules/components/ScheduleForm.tsx:805`; `apps/web/features/settings/sections/UsageSection.tsx:1212`; `apps/web/features/code/code-runtime.ts:13`
 
 **AGI requirement** (stated requirement; source: established requirement of one AGI Subscription system for entitlements, usage, quotas and limits on every app; docs/product/commercial.md owns plan limits). Every agent run, trigger, schedule and sub-run is counted on the one AGI Subscription and shows a limit state; runs stop or wait at the limit.
 
@@ -909,6 +1126,75 @@ Agent runs count toward plan limits, with caps on spend and parallel runs.
 3. Free usage screens show only Upgrade, no meters.
 
 **Verification: seen failing by a person.** web-problems-seen-in-browser.csv W-19 subscribed: error says check Settings > Billing, but Billing shows Active with no period or renewal; W-16 and W-18 free: usage meter on the Free Upgrade page.
+
+## CAP-agent-actions-29 Phone screen automation of Android apps
+
+The assistant operates select apps on an on-device virtual phone to book rides, order food or tickets, shows a plan first, and leaves the final confirm to the user.
+
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; evidence lines of this capability were read 2026-12-07)
+
+- **not checked: unknown**
+  - no official page found
+- **not checked: unknown**
+  - no official page found
+- **Gemini app on select Android phones (beta): yes**
+  - [https://support.google.com/gemini/answer/16940971](https://support.google.com/gemini/answer/16940971) (checked 2026-12-07): Gemini runs multi-step tasks in select apps on a virtual phone, asks per app Always allow, Ask every time or Do not allow, shows a plan, and the user finishes the booking or order step. Plans: Personal account, 18+; Pixel 10 and 11, Galaxy S26 and newer foldables; US, UK, India, Japan, South Korea; plan grid shows Screen automation for every plan.
+  - [https://support.google.com/gemini/answer/16275805](https://support.google.com/gemini/answer/16275805) (checked 2026-12-07): The plan comparison shows Screen automation with a checkmark in every column. Plans: Free, Plus, Pro, Ultra.
+
+**AGI status as of no trace date: unknown.** Basis: not traced: the study found this capability after the 2026-11-24 trace and no AGI code was read for it.
+
+**AGI requirement.** Not yet written: the first catalogue did not list this capability. Write the requirement, acceptance criteria and verification when it is planned.
+
+## CAP-agent-actions-30 Assistant places phone calls to businesses
+
+The assistant phones businesses for the user, several at once, after the user approves the call plan.
+
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; evidence lines of this capability were read 2026-12-07)
+
+- **not checked: unknown**
+  - no official page found
+- **not checked: unknown**
+  - no official page found
+- **Gemini app (US): yes**
+  - [https://gemini.google/release-notes/](https://gemini.google/release-notes/) (checked 2026-12-07): On 2026-11-17 Gemini was reported to call US businesses for the user, including several shops at once, after the user approves the call plan. Plans: US; plan not specified.
+
+**AGI status as of no trace date: unknown.** Basis: not traced: the study found this capability after the 2026-11-24 trace and no AGI code was read for it.
+
+**AGI requirement.** Not yet written: the first catalogue did not list this capability. Write the requirement, acceptance criteria and verification when it is planned.
+
+## CAP-agent-actions-31 Start a task by text message or email
+
+The user texts the assistant or forwards an email to it to start or manage a task without opening the app.
+
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; evidence lines of this capability were read 2026-12-07)
+
+- **not checked: unknown**
+  - no official page found
+- **not checked: unknown**
+  - no official page found
+- **Gemini app (US): yes**
+  - [https://gemini.google/release-notes/](https://gemini.google/release-notes/) (checked 2026-12-07): On 2026-11-17 Texting Gemini through Google Messages or iMessage after phone verification, and Email Gemini by forwarding from Gmail, Apple Mail or Outlook, were listed for US adults. Plans: US, 18+; eligible carrier for text.
+
+**AGI status as of no trace date: unknown.** Basis: not traced: the study found this capability after the 2026-11-24 trace and no AGI code was read for it.
+
+**AGI requirement.** Not yet written: the first catalogue did not list this capability. Write the requirement, acceptance criteria and verification when it is planned.
+
+## CAP-agent-actions-32 Checkout with a staged purchase and price cap
+
+The agent stages a purchase within a price cap and completes checkout only after a one-tap user approval.
+
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; evidence lines of this capability were read 2026-12-07)
+
+- **not checked: unknown**
+  - no official page found
+- **not checked: unknown**
+  - no official page found
+- **Gemini app (web, Android, iOS; US): yes**
+  - [https://gemini.google/release-notes/](https://gemini.google/release-notes/) (checked 2026-12-07): On 2026-11-17 Checkout with Google Pay in Tasks was reported to stage purchases within a price cap and finish after an explicit one-tap approval. Plans: US, 18+.
+
+**AGI status as of no trace date: unknown.** Basis: not traced: the study found this capability after the 2026-11-24 trace and no AGI code was read for it.
+
+**AGI requirement.** Not yet written: the first catalogue did not list this capability. Write the requirement, acceptance criteria and verification when it is planned.
 
 ## Unresolved product choices
 
