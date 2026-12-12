@@ -1,10 +1,20 @@
 import { PRODUCT_NAMES } from '@agiworkforce/types';
-import { Check, ChevronDown, Copy, renderIcon } from '../../assets/icons';
+import {
+  Check,
+  ChevronDown,
+  CircleAlert,
+  Copy,
+  Ellipsis,
+  Globe,
+  MessageSquare,
+  renderIcon,
+  Shield,
+  Sparkles,
+} from '../../assets/icons';
 import { t } from '../../i18n';
 import { agiWebUrl } from '../../lib/webOrigin';
 import { DATA_HANDLING_DISCLOSURES } from '../privacy/dataHandling';
 import { el } from '../side-panel/dom';
-import { buildSidePanelPreview } from './side-panel-preview';
 import { ExtensionsGlyph, PinGlyph } from './toolbar-glyphs';
 
 export interface WelcomeDependencies {
@@ -12,11 +22,25 @@ export interface WelcomeDependencies {
   accountEmail(): Promise<string | null>;
   signIn(): Promise<void>;
   isPinned(): Promise<boolean | null>;
+  isSidePanelOpen(): Promise<boolean>;
   isAcknowledged(): Promise<boolean>;
+  hasTried(): Promise<boolean>;
+  recentWebTab(): Promise<RecentWebTab | null>;
+  summarizeTab(tab: RecentWebTab): Promise<void>;
   openSidePanel(): Promise<void>;
   openShortcut(): Promise<string>;
   copyText(text: string): Promise<void>;
   acknowledge(): void;
+  markTried(): void;
+  watch(onChange: () => void): void;
+}
+
+/** The ordinary web page a first prompt can run on: AGI cannot read its own extension pages. */
+export interface RecentWebTab {
+  id: number;
+  windowId: number;
+  title: string;
+  host: string;
 }
 
 export interface WelcomePage {
@@ -24,12 +48,20 @@ export interface WelcomePage {
   loaded: Promise<void>;
 }
 
+type StepId = 'sign-in' | 'pin' | 'try';
 type StepState = 'done' | 'current' | 'todo';
 
-interface Step {
-  item: HTMLLIElement;
-  doneLabel: HTMLElement;
-  setState(state: StepState): void;
+const STEP_IDS: readonly StepId[] = ['sign-in', 'pin', 'try'];
+const MAC_MODIFIERS = new Set(['⌃', '⌥', '⇧', '⌘']);
+
+export function shortcutKeys(shortcut: string): string[] {
+  const trimmed = shortcut.trim();
+  if (!trimmed) return [];
+  if (trimmed.includes('+')) return trimmed.split('+').filter(Boolean);
+  const keys = Array.from(trimmed);
+  const firstKey = keys.findIndex((key) => !MAC_MODIFIERS.has(key));
+  if (firstKey < 0) return keys;
+  return [...keys.slice(0, firstKey), keys.slice(firstKey).join('')];
 }
 
 function disclosure(label: string, className: string, ...content: HTMLElement[]): HTMLElement {
@@ -50,7 +82,7 @@ function bindAction(
   status: HTMLElement,
   action: () => Promise<void>,
   failureMessage: string,
-  successMessage = '',
+  successMessage: () => string = () => '',
   onSuccess: () => void = () => {},
 ): void {
   button.addEventListener('click', () => {
@@ -60,7 +92,7 @@ function bindAction(
     void (async () => {
       try {
         await action();
-        status.textContent = successMessage;
+        status.textContent = successMessage();
         onSuccess();
       } catch {
         status.textContent = failureMessage;
@@ -71,112 +103,124 @@ function bindAction(
   });
 }
 
-function step(
-  id: string,
-  index: number,
-  title: string,
-  doneText: string,
-  ...body: HTMLElement[]
-): Step {
-  const marker = el(
-    'span',
-    { class: 'wl-step-marker', 'aria-hidden': 'true' },
-    el('span', { class: 'wl-step-number' }, String(index)),
-    el('span', { class: 'wl-step-check' }, renderIcon(Check, 16)),
-  );
-  const doneLabel = el('p', { class: 'wl-step-done' }, doneText);
-  const item = el(
-    'li',
-    { class: 'wl-step', id: `wl-step-${id}`, 'data-state': 'todo' },
-    marker,
-    el(
-      'div',
-      { class: 'wl-step-body' },
-      el('h3', { class: 'wl-step-title' }, title),
-      doneLabel,
-      ...body,
-    ),
-  );
-  return {
-    item,
-    doneLabel,
-    setState(state) {
-      item.dataset['state'] = state;
-      if (state === 'current') item.setAttribute('aria-current', 'step');
-      else item.removeAttribute('aria-current');
-    },
-  };
-}
-
-const MAC_MODIFIERS = new Set(['⌃', '⌥', '⇧', '⌘']);
-
-export function shortcutKeys(shortcut: string): string[] {
-  const trimmed = shortcut.trim();
-  if (!trimmed) return [];
-  if (trimmed.includes('+')) return trimmed.split('+').filter(Boolean);
-  const keys = Array.from(trimmed);
-  const firstKey = keys.findIndex((key) => !MAC_MODIFIERS.has(key));
-  if (firstKey < 0) return keys;
-  return [...keys.slice(0, firstKey), keys.slice(firstKey).join('')];
-}
-
 function setEmphasis(button: HTMLButtonElement, primary: boolean): void {
   button.classList.toggle('wl-action-primary', primary);
   button.classList.toggle('wl-action-secondary', !primary);
 }
 
+function toolbarCrop(): HTMLElement {
+  return el(
+    'div',
+    { class: 'wl-toolbar', 'aria-hidden': 'true' },
+    el(
+      'div',
+      { class: 'wl-tb-bar' },
+      el('span', { class: 'wl-tb-button is-target' }, renderIcon(ExtensionsGlyph, 20)),
+      el('span', { class: 'wl-tb-button' }, renderIcon(Ellipsis, 20)),
+    ),
+    el(
+      'div',
+      { class: 'wl-tb-menu' },
+      el('p', { class: 'wl-tb-menu-title' }, t('welcomeToolbarExtensions')),
+      el(
+        'div',
+        { class: 'wl-tb-row' },
+        el('img', { src: '../icons/agi-symbol.png', width: '20', height: '20', alt: '' }),
+        el('span', { class: 'wl-tb-name' }, PRODUCT_NAMES.extension),
+        el('span', { class: 'wl-tb-pin is-target' }, renderIcon(PinGlyph, 18)),
+        el('span', { class: 'wl-tb-more' }, renderIcon(Ellipsis, 18)),
+      ),
+    ),
+  );
+}
+
 export function buildWelcomePage(dependencies: WelcomeDependencies): WelcomePage {
+  const tabs = new Map<StepId, HTMLButtonElement>();
+  const panels = new Map<StepId, HTMLElement>();
+  const doneLabels = new Map<StepId, HTMLElement>();
+  const titles: Record<StepId, string> = {
+    'sign-in': t('welcomeSignInTitle'),
+    pin: t('welcomePinTitle'),
+    try: t('welcomeTryTitle'),
+  };
+
+  const tabList = el('div', {
+    class: 'wl-step-tabs',
+    role: 'tablist',
+    'aria-orientation': 'vertical',
+    'aria-labelledby': 'wl-setup-title',
+  });
+  STEP_IDS.forEach((id, index) => {
+    const doneLabel = el('span', { class: 'wl-tab-done' });
+    doneLabels.set(id, doneLabel);
+    const tab = el(
+      'button',
+      {
+        class: 'wl-step-tab',
+        type: 'button',
+        role: 'tab',
+        id: `wl-tab-${id}`,
+        'aria-controls': `wl-step-${id}`,
+        'aria-selected': 'false',
+        tabindex: '-1',
+        'data-state': 'todo',
+      },
+      el(
+        'span',
+        { class: 'wl-step-marker', 'aria-hidden': 'true' },
+        el('span', { class: 'wl-step-number' }, String(index + 1)),
+        el('span', { class: 'wl-step-check' }, renderIcon(Check, 14)),
+      ),
+      el(
+        'span',
+        { class: 'wl-tab-text' },
+        el('span', { class: 'wl-tab-title' }, titles[id]),
+        doneLabel,
+      ),
+    );
+    tabs.set(id, tab);
+    tabList.append(tab);
+  });
+
   const signInStatus = el('p', { class: 'wl-status', role: 'status' });
   const signInButton = el(
     'button',
     { class: 'wl-action wl-action-primary', type: 'button', id: 'wl-login' },
     t('welcomeSignInAction'),
   );
-  const signInHint = el('p', { class: 'wl-step-hint' }, t('welcomeSignInHint'));
-  const signInActions = el('div', { class: 'wl-step-actions' }, signInButton);
-  const signInStep = step(
+  const signInHint = el('p', { class: 'wl-stage-copy' }, t('welcomeSignInHint'));
+  const signInDone = el('p', { class: 'wl-stage-done' });
+  panels.set(
     'sign-in',
-    1,
-    t('welcomeSignInTitle'),
-    t('welcomeSignedIn'),
-    signInHint,
-    signInActions,
-    signInStatus,
+    el(
+      'section',
+      {
+        class: 'wl-stage-panel',
+        id: 'wl-step-sign-in',
+        role: 'tabpanel',
+        'aria-labelledby': 'wl-tab-sign-in',
+      },
+      el('h2', { class: 'wl-stage-title' }, titles['sign-in']),
+      signInHint,
+      signInDone,
+      el('div', { class: 'wl-stage-actions' }, signInButton),
+      signInStatus,
+      el(
+        'ul',
+        { class: 'wl-benefits', 'aria-label': t('welcomeBenefitsLabel') },
+        ...(
+          [
+            [MessageSquare, t('welcomeBenefitSync')],
+            [Sparkles, t('welcomeBenefitModels')],
+            [Globe, t('welcomeBenefitPages')],
+          ] as const
+        ).map(([icon, text]) =>
+          el('li', { class: 'wl-benefit' }, renderIcon(icon, 18), el('span', {}, text)),
+        ),
+      ),
+    ),
   );
 
-  const pinInstructions = el(
-    'ol',
-    { class: 'wl-pin-steps' },
-    el(
-      'li',
-      {},
-      el('span', { class: 'wl-glyph' }, renderIcon(ExtensionsGlyph, 16)),
-      el('span', {}, t('welcomePinStepExtensions')),
-    ),
-    el(
-      'li',
-      {},
-      el('span', { class: 'wl-glyph' }, renderIcon(PinGlyph, 16)),
-      el('span', {}, t('welcomePinStepSelect')),
-    ),
-  );
-  const pinStep = step('pin', 2, t('welcomePinTitle'), t('welcomePinned'), pinInstructions);
-
-  const examplePrompt = t('welcomeExamplePrompt');
-  const copyStatus = el('p', { class: 'wl-status wl-copy-status', role: 'status' });
-  const copyButton = el(
-    'button',
-    { class: 'wl-copy', type: 'button' },
-    renderIcon(Copy, 16),
-    t('welcomeCopyPrompt'),
-  );
-  bindAction(
-    copyButton,
-    copyStatus,
-    () => dependencies.copyText(examplePrompt),
-    t('welcomeCopyFailed'),
-    t('welcomeCopied'),
-  );
   const openStatus = el('p', { class: 'wl-status', role: 'status' });
   const openButton = el(
     'button',
@@ -191,21 +235,117 @@ export function buildWelcomePage(dependencies: WelcomeDependencies): WelcomePage
     shortcutKeysElement,
   );
   shortcut.hidden = true;
-  const tryDetails = [
-    el('p', { class: 'wl-step-hint' }, t('welcomeTryHint')),
+  const pinDone = el('p', { class: 'wl-stage-done' });
+  panels.set(
+    'pin',
+    el(
+      'section',
+      {
+        class: 'wl-stage-panel',
+        id: 'wl-step-pin',
+        role: 'tabpanel',
+        'aria-labelledby': 'wl-tab-pin',
+      },
+      toolbarCrop(),
+      el('h2', { class: 'wl-stage-title' }, titles.pin),
+      el('p', { class: 'wl-stage-copy' }, t('welcomePinHint')),
+      pinDone,
+      el('div', { class: 'wl-stage-actions' }, openButton, shortcut),
+      openStatus,
+    ),
+  );
+
+  const tryStatus = el('p', { class: 'wl-status', role: 'status' });
+  const tryDone = el('p', { class: 'wl-stage-done' });
+  let tried = false;
+  let webTab: RecentWebTab | null = null;
+  const tabTitle = el('p', { class: 'wl-tab-card-title' });
+  const tabHost = el('p', { class: 'wl-tab-card-host' });
+  const summarizeButton = el(
+    'button',
+    { class: 'wl-action wl-action-primary', type: 'button', id: 'wl-summarize' },
+    t('welcomeSummarizeTab'),
+  );
+  const tabCard = el(
+    'div',
+    { class: 'wl-tab-card' },
+    el('span', { class: 'wl-tab-card-icon' }, renderIcon(Globe, 20)),
     el(
       'div',
-      { class: 'wl-prompt' },
-      el('p', { class: 'wl-prompt-text' }, examplePrompt),
-      copyButton,
+      { class: 'wl-tab-card-text' },
+      el('p', { class: 'wl-tab-card-label' }, t('welcomeYourTab')),
+      tabTitle,
+      tabHost,
     ),
-    copyStatus,
-    el('div', { class: 'wl-step-actions' }, openButton, shortcut),
-    openStatus,
-  ];
-  const tryStep = step('try', 3, t('welcomeTryTitle'), t('welcomeTryOpened'), ...tryDetails);
+    summarizeButton,
+  );
+  const noTab = el('p', { class: 'wl-tab-card-empty' }, t('welcomeNoWebTab'));
+  const copyStatus = el('p', { class: 'wl-status', role: 'status' });
+  const morePrompts = [t('welcomeMore1'), t('welcomeMore2'), t('welcomeMore3'), t('welcomeMore4')];
+  const moreList = el(
+    'ul',
+    { class: 'wl-more' },
+    ...morePrompts.map((prompt) => {
+      const copy = el('button', {
+        class: 'wl-copy',
+        type: 'button',
+        'aria-label': t('welcomeCopyPromptNamed', [prompt]),
+        title: t('welcomeCopyPrompt'),
+      });
+      copy.appendChild(renderIcon(Copy, 16));
+      copy.addEventListener('click', () => {
+        copyStatus.textContent = '';
+        void dependencies.copyText(prompt).then(
+          () => {
+            copyStatus.textContent = t('welcomePromptCopied');
+          },
+          () => {
+            copyStatus.textContent = t('welcomeCopyFailed');
+          },
+        );
+      });
+      return el(
+        'li',
+        { class: 'wl-more-row' },
+        el('span', { class: 'wl-more-text' }, prompt),
+        copy,
+      );
+    }),
+  );
+  panels.set(
+    'try',
+    el(
+      'section',
+      {
+        class: 'wl-stage-panel wl-stage-try',
+        id: 'wl-step-try',
+        role: 'tabpanel',
+        'aria-labelledby': 'wl-tab-try',
+      },
+      el('h2', { class: 'wl-stage-title' }, titles.try),
+      el('p', { class: 'wl-stage-copy' }, t('welcomeTryHint')),
+      tryDone,
+      tabCard,
+      noTab,
+      tryStatus,
+      el('h3', { class: 'wl-more-title' }, t('welcomeMoreTitle')),
+      moreList,
+      copyStatus,
+    ),
+  );
 
+  const progressValue = el('span', { class: 'wl-progress-value' });
   const progress = el('p', { class: 'wl-progress', role: 'status' });
+  const setup = el(
+    'nav',
+    { class: 'wl-setup', 'aria-labelledby': 'wl-setup-title' },
+    el('h2', { class: 'wl-setup-title', id: 'wl-setup-title' }, t('welcomeStepsTitle')),
+    el('div', { class: 'wl-progress-track', 'aria-hidden': 'true' }, progressValue),
+    progress,
+    tabList,
+  );
+  const stage = el('div', { class: 'wl-stage' }, ...panels.values());
+
   const brand = el(
     'div',
     { class: 'wl-brand' },
@@ -219,6 +359,12 @@ export function buildWelcomePage(dependencies: WelcomeDependencies): WelcomePage
     el('p', { class: 'wl-lead' }, t('welcomeLead')),
   );
 
+  const habits: Array<[string, string, string]> = [
+    [Globe, t('welcomeSafetyReadTitle'), t('welcomeSafetyReadBody')],
+    [CircleAlert, t('welcomeSafetyInjectionTitle'), t('welcomeSafetyInjectionBody')],
+    [Shield, t('welcomeSafetyTrustedTitle'), t('welcomeSafetyTrustedBody')],
+    [Check, t('welcomeSafetyApproveTitle'), t('welcomeSafetyApproveBody')],
+  ];
   const scope = disclosure(
     t('welcomeScope'),
     'wl-section',
@@ -233,11 +379,7 @@ export function buildWelcomePage(dependencies: WelcomeDependencies): WelcomePage
     `${t('welcomeInjection')} `,
     el(
       'a',
-      {
-        href: agiWebUrl('/security'),
-        target: '_blank',
-        rel: 'noreferrer noopener',
-      },
+      { href: agiWebUrl('/security'), target: '_blank', rel: 'noreferrer noopener' },
       t('welcomeLearnMore'),
     ),
   );
@@ -249,73 +391,160 @@ export function buildWelcomePage(dependencies: WelcomeDependencies): WelcomePage
       disclosure(label, 'wl-details', el('p', {}, body)),
     ),
   );
+  const safety = el(
+    'section',
+    { class: 'wl-safety', 'aria-labelledby': 'wl-safety-title' },
+    el('h2', { class: 'wl-safety-title', id: 'wl-safety-title' }, t('welcomeSafetyTitle')),
+    el('p', { class: 'wl-safety-lead' }, t('welcomeSafetyLead')),
+    el(
+      'ul',
+      { class: 'wl-habits' },
+      ...habits.map(([icon, title, body]) =>
+        el(
+          'li',
+          { class: 'wl-habit' },
+          renderIcon(icon, 20),
+          el('h3', { class: 'wl-habit-title' }, title),
+          el('p', { class: 'wl-habit-body' }, body),
+        ),
+      ),
+    ),
+    el('div', { class: 'wl-disclosures' }, scope, data),
+    el(
+      'p',
+      { class: 'wl-privacy-link' },
+      el(
+        'a',
+        { href: agiWebUrl('/privacy'), target: '_blank', rel: 'noreferrer noopener' },
+        t('welcomePrivacyLink'),
+      ),
+    ),
+  );
 
   const element = el(
     'main',
     { class: 'wl-page' },
     brand,
-    el(
-      'div',
-      { class: 'wl-guide' },
-      header,
-      el(
-        'section',
-        { class: 'wl-setup', 'aria-labelledby': 'wl-steps-title' },
-        el('h2', { class: 'wl-sr-only', id: 'wl-steps-title' }, t('welcomeStepsTitle')),
-        progress,
-        el('ol', { class: 'wl-steps' }, signInStep.item, pinStep.item, tryStep.item),
-      ),
-      el('div', { class: 'wl-disclosures' }, scope, data),
-    ),
-    buildSidePanelPreview(examplePrompt),
+    header,
+    el('div', { class: 'wl-flow' }, setup, stage),
+    safety,
   );
 
   let signedIn = false;
-  let pinned: boolean | null = null;
-  let panelOpened = false;
   let email: string | null = null;
+  let pinned: boolean | null = null;
+  let panelOpen = false;
+  let panelOpenedHere = false;
+  let acknowledged = false;
+  let selected: StepId | null = null;
+  let followed: StepId | null = null;
 
-  const render = (): void => {
-    const done = [signedIn, pinned === true, panelOpened];
-    const current = done.indexOf(false);
-    [signInStep, pinStep, tryStep].forEach((entry, index) => {
-      entry.setState(done[index] ? 'done' : index === current ? 'current' : 'todo');
-    });
-    signInActions.hidden = signedIn;
-    signInButton.hidden = signedIn;
-    signInHint.hidden = signedIn;
-    pinInstructions.hidden = pinned === true;
-    for (const detail of tryDetails) detail.hidden = panelOpened;
-    signInStep.doneLabel.textContent = email
-      ? t('welcomeSignedInAs', [email])
-      : t('welcomeSignedIn');
-    setEmphasis(openButton, signedIn);
-    const count = done.filter(Boolean).length;
-    const summary =
-      count === done.length
-        ? t('welcomeAllDone')
-        : t('welcomeProgress', [String(count), String(done.length)]);
-    if (progress.textContent !== summary) progress.textContent = summary;
+  const select = (id: StepId, focus = false): void => {
+    selected = id;
+    for (const stepId of STEP_IDS) {
+      const isSelected = stepId === id;
+      const tab = tabs.get(stepId)!;
+      tab.setAttribute('aria-selected', String(isSelected));
+      tab.tabIndex = isSelected ? 0 : -1;
+      panels.get(stepId)!.hidden = !isSelected;
+    }
+    if (focus) tabs.get(id)!.focus();
   };
 
-  bindAction(
-    signInButton,
-    signInStatus,
-    dependencies.signIn,
-    t('welcomeSignInFailed'),
+  tabList.addEventListener('keydown', (event) => {
+    if (!selected) return;
+    const index = STEP_IDS.indexOf(selected);
+    const next: Record<string, number> = {
+      ArrowDown: (index + 1) % STEP_IDS.length,
+      ArrowRight: (index + 1) % STEP_IDS.length,
+      ArrowUp: (index + STEP_IDS.length - 1) % STEP_IDS.length,
+      ArrowLeft: (index + STEP_IDS.length - 1) % STEP_IDS.length,
+      Home: 0,
+      End: STEP_IDS.length - 1,
+    };
+    const target = next[event.key];
+    if (target === undefined) return;
+    event.preventDefault();
+    select(STEP_IDS[target]!, true);
+  });
+  for (const id of STEP_IDS) tabs.get(id)!.addEventListener('click', () => select(id));
+
+  const render = (): void => {
+    const done: Record<StepId, boolean> = {
+      'sign-in': signedIn,
+      pin: pinned === true || panelOpen || panelOpenedHere || acknowledged,
+      try: tried,
+    };
+    const current = STEP_IDS.find((id) => !done[id]) ?? null;
+    for (const id of STEP_IDS) {
+      const state: StepState = done[id] ? 'done' : id === current ? 'current' : 'todo';
+      const tab = tabs.get(id)!;
+      tab.dataset['state'] = state;
+      panels.get(id)!.dataset['state'] = state;
+      if (state === 'current') tab.setAttribute('aria-current', 'step');
+      else tab.removeAttribute('aria-current');
+    }
+
+    const signedInText = email ? t('welcomeSignedInAs', [email]) : t('welcomeSignedIn');
+    const pinText = pinned === true ? t('welcomePinned') : t('welcomeTryOpened');
+    doneLabels.get('sign-in')!.textContent = done['sign-in'] ? signedInText : '';
+    doneLabels.get('pin')!.textContent = done.pin ? pinText : '';
+    doneLabels.get('try')!.textContent = done.try ? t('welcomeTried') : '';
+    signInDone.textContent = signedIn ? signedInText : '';
+    pinDone.textContent = done.pin ? pinText : '';
+    tryDone.textContent = done.try ? t('welcomeTriedDetail') : '';
+    signInButton.hidden = signedIn;
+    signInHint.hidden = signedIn;
+    setEmphasis(openButton, signedIn && !done.pin);
+    tabCard.hidden = webTab === null;
+    noTab.hidden = webTab !== null;
+    if (webTab) {
+      tabTitle.textContent = webTab.title || webTab.host;
+      tabHost.textContent = webTab.host;
+    }
+    summarizeButton.disabled = !signedIn;
+    summarizeButton.title = signedIn ? '' : t('welcomeSignInFirst');
+
+    const count = STEP_IDS.filter((id) => done[id]).length;
+    progressValue.style.transform = `scaleX(${count / STEP_IDS.length})`;
+    const summary =
+      count === STEP_IDS.length
+        ? t('welcomeAllDone')
+        : t('welcomeProgress', [String(count), String(STEP_IDS.length)]);
+    if (progress.textContent !== summary) progress.textContent = summary;
+
+    const follow = current ?? 'try';
+    if (followed !== follow) {
+      followed = follow;
+      select(follow);
+    }
+  };
+
+  const openPanel = async (): Promise<void> => {
+    dependencies.acknowledge();
+    await dependencies.openSidePanel();
+  };
+  bindAction(signInButton, signInStatus, dependencies.signIn, t('welcomeSignInFailed'), () =>
     t('welcomeSignInOpened'),
   );
+  bindAction(openButton, openStatus, openPanel, t('welcomeTryFailed'), undefined, () => {
+    panelOpenedHere = true;
+    render();
+  });
   bindAction(
-    openButton,
-    openStatus,
-    () => {
+    summarizeButton,
+    tryStatus,
+    async () => {
+      if (!webTab) throw new Error(t('welcomeNoWebTab'));
       dependencies.acknowledge();
-      return dependencies.openSidePanel();
+      await dependencies.summarizeTab(webTab);
     },
-    t('welcomeTryFailed'),
-    '',
+    t('welcomeSummarizeFailed'),
+    () => t('welcomeSummarizeStarted', [webTab?.title || webTab?.host || '']),
     () => {
-      panelOpened = true;
+      panelOpenedHere = true;
+      tried = true;
+      dependencies.markTried();
       render();
     },
   );
@@ -323,50 +552,90 @@ export function buildWelcomePage(dependencies: WelcomeDependencies): WelcomePage
   render();
 
   let refreshGeneration = 0;
-  const refresh = async (): Promise<void> => {
-    const generation = ++refreshGeneration;
-    await Promise.all([
-      dependencies
-        .isSignedIn()
-        .catch(() => false)
-        .then((value) => {
-          if (generation !== refreshGeneration) return;
-          if (value && !signedIn) signInStatus.textContent = '';
-          signedIn = value;
-          render();
-          if (!value) {
-            email = null;
-            return;
-          }
-          return dependencies
-            .accountEmail()
-            .catch(() => null)
-            .then((address) => {
-              if (generation !== refreshGeneration) return;
-              email = address;
-              render();
-            });
-        }),
+  let toolbarGeneration = 0;
+  let emailRequested = false;
+  const readToolbar = (isCurrent: () => boolean): Promise<unknown> =>
+    Promise.all([
       dependencies
         .isPinned()
         .catch(() => null)
         .then((value) => {
-          if (generation !== refreshGeneration) return;
+          if (!isCurrent()) return;
           pinned = value;
           render();
         }),
       dependencies
+        .isSidePanelOpen()
+        .catch(() => false)
+        .then((value) => {
+          if (!isCurrent()) return;
+          panelOpen = value;
+          render();
+        }),
+    ]);
+  const refreshToolbar = async (): Promise<void> => {
+    const generation = ++toolbarGeneration;
+    await readToolbar(() => generation === toolbarGeneration);
+  };
+  const refresh = async (): Promise<void> => {
+    const generation = ++refreshGeneration;
+    const current = (): boolean => generation === refreshGeneration;
+    const toolbar = ++toolbarGeneration;
+    await Promise.all([
+      dependencies
+        .isSignedIn()
+        .catch(() => false)
+        .then(async (value) => {
+          if (!current()) return;
+          if (value && !signedIn) signInStatus.textContent = '';
+          signedIn = value;
+          if (!value) {
+            email = null;
+            emailRequested = false;
+          }
+          render();
+          if (!value || emailRequested) return;
+          emailRequested = true;
+          const address = await dependencies.accountEmail().catch(() => null);
+          if (!current()) {
+            emailRequested = false;
+            return;
+          }
+          email = address;
+          render();
+        }),
+      readToolbar(() => toolbar === toolbarGeneration),
+      dependencies
         .isAcknowledged()
         .catch(() => false)
         .then((value) => {
-          if (generation !== refreshGeneration) return;
-          panelOpened = panelOpened || value;
+          if (!current()) return;
+          acknowledged = value;
+          render();
+        }),
+      dependencies
+        .hasTried()
+        .catch(() => false)
+        .then((value) => {
+          if (!current()) return;
+          tried = tried || value;
+          render();
+        }),
+      dependencies
+        .recentWebTab()
+        .catch(() => null)
+        .then((value) => {
+          if (!current()) return;
+          webTab = value;
           render();
         }),
     ]);
   };
   window.addEventListener('focus', () => {
     void refresh();
+  });
+  dependencies.watch(() => {
+    void refreshToolbar();
   });
   void dependencies
     .openShortcut()

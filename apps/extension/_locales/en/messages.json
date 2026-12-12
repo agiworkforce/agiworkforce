@@ -3917,14 +3917,6 @@
     "message": "Pin AGI to the toolbar",
     "description": "Post-install step heading."
   },
-  "welcomePinStepExtensions": {
-    "message": "Select Extensions in Chrome’s toolbar",
-    "description": "First step to pin the extension."
-  },
-  "welcomePinStepSelect": {
-    "message": "Select the pin next to AGI Extension",
-    "description": "Second step to pin the extension."
-  },
   "welcomeSignInAction": {
     "message": "Sign in",
     "description": "Post-install button that starts sign-in."
@@ -3972,22 +3964,6 @@
   "welcomeTryFailed": {
     "message": "Chrome did not open the panel. Use the toolbar icon or press the shortcut shown in Options.",
     "description": "Post-install error when the panel could not be opened."
-  },
-  "welcomeExamplePrompt": {
-    "message": "Summarize the main points on this page",
-    "description": "An example prompt the user can copy to the clipboard."
-  },
-  "welcomeCopyPrompt": {
-    "message": "Copy",
-    "description": "Button that copies the first-run example prompt."
-  },
-  "welcomeCopyFailed": {
-    "message": "Chrome couldn’t copy the prompt. You can select and copy it here.",
-    "description": "Feedback when the clipboard is unavailable."
-  },
-  "welcomeCopied": {
-    "message": "Prompt copied",
-    "description": "Feedback after copying the example prompt."
   },
   "obPinTitle": {
     "message": "Pin AGI to keep it in your toolbar",
@@ -4100,7 +4076,7 @@
     "description": "Link to the security page."
   },
   "welcomeStepsTitle": {
-    "message": "Setup steps",
+    "message": "Setup",
     "description": "Visually hidden heading for the post-install checklist."
   },
   "welcomeSignInTitle": {
@@ -4112,11 +4088,11 @@
     "description": "Explains what happens when the person selects Sign in."
   },
   "welcomeTryTitle": {
-    "message": "Ask about a page",
+    "message": "Try AGI on a page",
     "description": "Third post-install step heading."
   },
   "welcomeTryHint": {
-    "message": "Open the side panel on any page, then try",
+    "message": "Pick a page you have open, and AGI summarizes it in the side panel.",
     "description": "Lead-in above the copyable example prompt."
   },
   "welcomeTryOpened": {
@@ -4127,33 +4103,69 @@
     "message": "All three steps are done",
     "description": "Checklist summary once every post-install step is done."
   },
+  "welcomePinHint": {
+    "message": "Select Extensions in Chrome’s toolbar, then the pin next to AGI Extension. Or open the side panel from here.",
+    "description": "Instructions on the pin step of the post-install page."
+  },
+  "welcomeToolbarExtensions": {
+    "message": "Extensions",
+    "description": "Title of Chrome’s Extensions menu, drawn in the pin instructions."
+  },
+  "welcomeTried": {
+    "message": "Done",
+    "description": "Shown on the third step once a starter prompt was tried."
+  },
+  "welcomeTriedDetail": {
+    "message": "You have tried AGI on a page.",
+    "description": "Shown on the third step's panel once a starter prompt was tried."
+  },
+  "welcomeSafetyTitle": {
+    "message": "Use AGI safely",
+    "description": "Heading of the safety section on the post-install page."
+  },
+  "welcomeSafetyLead": {
+    "message": "AGI reads pages and can act on sites you approve. These habits keep that safe.",
+    "description": "Intro under the safety heading."
+  },
+  "welcomeSafetyReadTitle": {
+    "message": "It reads pages when you ask",
+    "description": "Safety habit heading."
+  },
+  "welcomeSafetyReadBody": {
+    "message": "AGI reads the page you have open only when you ask, and acts only on sites you approve.",
+    "description": "Safety habit text."
+  },
+  "welcomeSafetyInjectionTitle": {
+    "message": "Watch for hidden instructions",
+    "description": "Safety habit heading."
+  },
+  "welcomeSafetyInjectionBody": {
+    "message": "Pages, emails and documents can hide instructions meant to trick AI. Press Stop if AGI does something you didn’t ask for.",
+    "description": "Safety habit text."
+  },
+  "welcomeSafetyTrustedTitle": {
+    "message": "Start with sites you trust",
+    "description": "Safety habit heading."
+  },
+  "welcomeSafetyTrustedBody": {
+    "message": "Approve familiar sites first while you learn how AGI works.",
+    "description": "Safety habit text."
+  },
+  "welcomeSafetyApproveTitle": {
+    "message": "Approve sensitive steps",
+    "description": "Safety habit heading."
+  },
+  "welcomeSafetyApproveBody": {
+    "message": "AGI asks before typing a password or payment detail. Check each request before you approve it.",
+    "description": "Safety habit text."
+  },
+  "welcomePrivacyLink": {
+    "message": "Read the privacy policy",
+    "description": "Link from the post-install page to the privacy policy."
+  },
   "welcomeShortcut": {
     "message": "Shortcut",
     "description": "Label before the keyboard shortcut that opens the side panel."
-  },
-  "welcomePreviewLabel": {
-    "message": "The AGI side panel summarizing the open page in three points",
-    "description": "Accessible description of the side panel preview on the post-install page."
-  },
-  "welcomePreviewPageTitle": {
-    "message": "How sleep shapes memory",
-    "description": "Title of the sample article in the side panel preview."
-  },
-  "welcomePreviewReplyIntro": {
-    "message": "The article makes three main points:",
-    "description": "First line of the sample answer in the side panel preview."
-  },
-  "welcomePreviewReplyPoint1": {
-    "message": "Sleep moves new memories into long-term storage.",
-    "description": "Sample answer point in the side panel preview."
-  },
-  "welcomePreviewReplyPoint2": {
-    "message": "Deep sleep helps with facts, and dream sleep helps with skills.",
-    "description": "Sample answer point in the side panel preview."
-  },
-  "welcomePreviewReplyPoint3": {
-    "message": "A short night after learning makes recall worse.",
-    "description": "Sample answer point in the side panel preview."
   },
   "welcomeSignedInAs": {
     "message": "Signed in as $EMAIL$",
@@ -5948,5 +5960,36 @@
   },
   "errorScreenRetry": { "message": "Try again" },
   "spMentionSkills": { "message": "Skills" },
-  "spMentionSkillDetail": { "message": "Skill" }
+  "spMentionSkillDetail": { "message": "Skill" },
+  "welcomeSummarizeTab": { "message": "Summarize this tab" },
+  "welcomeYourTab": { "message": "Your open tab" },
+  "welcomeNoWebTab": {
+    "message": "Open any website in this window, then come back here to try AGI on it."
+  },
+  "welcomeMoreTitle": { "message": "More to try" },
+  "welcomeMore1": { "message": "Compare this page with my other open tabs" },
+  "welcomeMore2": { "message": "Summarize this YouTube video" },
+  "welcomeMore3": { "message": "Fill in this form for me, and ask before you submit" },
+  "welcomeMore4": { "message": "Draft a reply to this email" },
+  "welcomeCopyPrompt": { "message": "Copy prompt" },
+  "welcomePromptCopied": { "message": "Copied. Paste it into the side panel on any page." },
+  "welcomeCopyFailed": { "message": "Could not copy. Select the prompt and copy it instead." },
+  "welcomeSignInFirst": { "message": "Sign in first" },
+  "welcomeSummarizeFailed": {
+    "message": "The summary did not start. Open the side panel from the toolbar and try again."
+  },
+  "welcomeBenefitsLabel": { "message": "What your account brings" },
+  "welcomeBenefitSync": {
+    "message": "Your chats, projects and memory stay in sync with AGI on the web, desktop and phone"
+  },
+  "welcomeBenefitModels": { "message": "Pick any model your plan includes" },
+  "welcomeBenefitPages": { "message": "Ask about pages and act on sites you approve" },
+  "welcomeCopyPromptNamed": {
+    "message": "Copy prompt: $PROMPT$",
+    "placeholders": { "prompt": { "content": "$1" } }
+  },
+  "welcomeSummarizeStarted": {
+    "message": "Switched to $TITLE$. AGI is summarizing it in the side panel.",
+    "placeholders": { "title": { "content": "$1" } }
+  }
 }
