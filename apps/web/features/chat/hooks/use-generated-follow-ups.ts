@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { addCsrfHeaders } from '@/lib/client/csrf';
-import { FOLLOW_UP_SUGGESTIONS_IDLE_DELAY_MS } from '../lib/follow-up-timing';
+import { FOLLOW_UP_SUGGESTIONS_IDLE_DELAY_MS } from '@agiworkforce/unified-chat/follow-ups';
 
 const NO_SUGGESTIONS: readonly string[] = [];
 
@@ -40,7 +40,9 @@ function useIdleReveal(messageId: string | undefined, ready: boolean, typing: bo
  * mounted transcript from asking twice for the same turn. Nothing is asked
  * for, and nothing is shown, until the reader has been idle for the follow-up
  * delay after the answer settled; typing in the composer drops the answer's
- * suggestions for good, and leaving the chat cancels the wait.
+ * suggestions for good, and leaving the chat cancels the wait. `declined`
+ * reports that the server judged the answer to raise nothing to ask next, so
+ * no stand-in question should be shown for it either.
  */
 export function useGeneratedFollowUps(params: {
   conversationId: string | null | undefined;
@@ -49,7 +51,7 @@ export function useGeneratedFollowUps(params: {
   cached?: readonly string[] | undefined;
   typing?: boolean;
   generate?: boolean;
-}): { suggestions: readonly string[]; pending: boolean; revealed: boolean } {
+}): { suggestions: readonly string[]; pending: boolean; revealed: boolean; declined: boolean } {
   const {
     conversationId,
     messageId,
@@ -62,6 +64,7 @@ export function useGeneratedFollowUps(params: {
   const enabled = revealed && generate;
   const [suggestions, setSuggestions] = useState<readonly string[]>(cached ?? NO_SUGGESTIONS);
   const [pendingMessageId, setPendingMessageId] = useState<string | null>(null);
+  const [declinedMessageId, setDeclinedMessageId] = useState<string | null>(null);
   const requestedRef = useRef<string | null>(null);
 
   useEffect(() => {
@@ -88,11 +91,12 @@ export function useGeneratedFollowUps(params: {
           },
         );
         if (!response.ok) return;
-        const body = (await response.json()) as { suggestions?: unknown };
+        const body = (await response.json()) as { suggestions?: unknown; declined?: unknown };
         const next = Array.isArray(body.suggestions)
           ? body.suggestions.filter((entry): entry is string => typeof entry === 'string')
           : [];
         if (next.length > 0) setSuggestions(next);
+        else if (body.declined === true) setDeclinedMessageId(messageId);
       } catch {
         // The static matcher still renders; a failed nicety must not surface
         // as an error over an answer the reader already has.
@@ -114,5 +118,6 @@ export function useGeneratedFollowUps(params: {
     suggestions,
     revealed,
     pending: enabled && messageId !== undefined && pendingMessageId === messageId,
+    declined: messageId !== undefined && declinedMessageId === messageId,
   };
 }

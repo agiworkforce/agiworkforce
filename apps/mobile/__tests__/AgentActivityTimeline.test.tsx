@@ -2,7 +2,8 @@
 
 import React from 'react';
 import { fireEvent, render } from '@testing-library/react-native';
-import type { AgentActivityState } from '@agiworkforce/client-runtime';
+import { startAgentActivityLocally, type AgentActivityState } from '@agiworkforce/client-runtime';
+import { WAITING_ACTIVITY_LABEL } from '@agiworkforce/unified-chat/thinking-duration';
 
 jest.mock('@/src/ui/theme', () => {
   const actual = jest.requireActual('@/src/ui/theme/tokens');
@@ -206,6 +207,28 @@ describe('AgentActivityTimeline', () => {
 
     expect(onResolveApproval).toHaveBeenNthCalledWith(1, 'shell-1', 'approved', undefined);
     expect(onResolveApproval).toHaveBeenNthCalledWith(2, 'shell-1', 'rejected', undefined);
+  });
+
+  it('never reads the start placeholder back as a step', () => {
+    const placeholderOnly = startAgentActivityLocally({
+      sessionId: 'session-1',
+      turnId: 'turn-1',
+      startedAtMs: 1_000,
+      summary: 'Preparing',
+    });
+
+    expect(buildAgentActivitySummary(placeholderOnly, 1_200)).toBe(WAITING_ACTIVITY_LABEL);
+    expect(buildAgentActivitySummary(placeholderOnly, 4_000)).toBe(
+      `${WAITING_ACTIVITY_LABEL} · 3s`,
+    );
+    const retrying = startAgentActivityLocally({
+      sessionId: 'session-1',
+      turnId: 'turn-1',
+      startedAtMs: 1_000,
+      summary: 'Retrying',
+      isRetry: true,
+    });
+    expect(buildAgentActivitySummary(retrying, 1_200)).toBe('Retrying');
   });
 
   it('counts the seconds of a running turn in its one line', () => {

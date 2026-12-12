@@ -2,6 +2,7 @@ import {
   finishAgentActivityLocally,
   isGenerationProgressEntry,
   isLocalPlaceholderActivityEntry,
+  REASONING_PROGRESS_SUMMARY,
   type AgentActivityEntry,
   type AgentActivityState,
   type AgentActivityToolEntry,
@@ -106,6 +107,20 @@ export function hasUndecidedApproval(activity: Pick<AgentActivityState, 'entries
 export function isPlaceholderOnlyActivity(activity: Pick<AgentActivityState, 'entries'>): boolean {
   return activity.entries.every(
     (entry) => isLocalPlaceholderActivityEntry(entry) || isGenerationProgressEntry(entry),
+  );
+}
+
+/**
+ * The run has no step of its own and the answer is being written: the
+ * streaming text is the progress, so a row would only repeat it (the web's
+ * `hasOnlyAnswerProgress`).
+ */
+export function isAnswerOnlyActivity(activity: Pick<AgentActivityState, 'entries'>): boolean {
+  return (
+    isPlaceholderOnlyActivity(activity) &&
+    activity.entries.some(
+      (entry) => isGenerationProgressEntry(entry) && entry.summary !== REASONING_PROGRESS_SUMMARY,
+    )
   );
 }
 

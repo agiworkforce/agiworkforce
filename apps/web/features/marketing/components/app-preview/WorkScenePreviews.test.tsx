@@ -284,8 +284,12 @@ describe('Work run in the thread', () => {
     expectSource('packages/ui/unified-chat/src/components/AgentActivityTimeline.tsx', [
       "const AGI_WORK_RUNNING_PREFIX = 'Working for';",
       'return `${AGI_WORK_RUNNING_PREFIX} ${formatElapsedDuration(activity.startedAtMs, nowMs)}`;',
-      'return minutes > 0 ? `${minutes}m ${seconds}s` : `${seconds}s`;',
+      "} from '../lib/thinking-duration';",
       'data-testid="agi-work-plan-sentence"',
+    ]);
+    expectSource('packages/ui/unified-chat/src/lib/thinking-duration.ts', [
+      'export function formatElapsedDuration(startedAtMs: number, endedAtMs: number): string {',
+      'return minutes > 0 ? `${minutes}m ${seconds}s` : `${seconds}s`;',
     ]);
     expectSource('apps/web/app/api/llm/v1/chat/completions/lib/agiwork-plan.ts', [
       'summary: `${index + 1}. ${step.description}`,',
