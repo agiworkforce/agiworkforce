@@ -8881,18 +8881,25 @@ async fn send_until_interrupted(
         Outcome::Interrupted => OneShotTurn::Interrupted(partial()),
         Outcome::NoResponse => {
             session.cancel_turn(&partial()).await;
-            OneShotTurn::Finished(Err(anyhow::Error::new(errors::CliError::stream_error(
-                model.clone(),
-                format!(
-                    "{model} produced nothing in {}, so the turn was stopped. The model may \
-                     still be reading a very long prompt (a local model can take minutes) or \
-                     the provider is not answering; try a shorter prompt or another model",
-                    output::format_duration_ms(limit.as_millis() as u64)
-                ),
-                false,
-            ))))
+            OneShotTurn::Finished(Err(first_response_timeout_error(&model, limit)))
         }
     }
+}
+
+/// The error a one-shot turn ends with when the model produced nothing in
+/// `limit`. Not retryable: the turn is stopped, so its hint must not say it
+/// is retrying.
+fn first_response_timeout_error(model: &str, limit: std::time::Duration) -> anyhow::Error {
+    anyhow::Error::new(errors::CliError::stream_error(
+        model,
+        format!(
+            "{model} produced nothing in {}, so the turn was stopped. The model may still be \
+             reading a very long prompt (a local model can take minutes) or the provider is \
+             not answering; try a shorter prompt or another model",
+            output::format_duration_ms(limit.as_millis() as u64)
+        ),
+        false,
+    ))
 }
 
 /// The turn-end save never runs for a cancelled turn, so without this write
@@ -9840,6 +9847,21 @@ mod tests {
             notice.contains(&crate::output::format_duration_ms(45_000))
                 && notice.contains(&crate::output::format_duration_ms(300_000)),
             "{notice}"
+        );
+    }
+
+    #[test]
+    fn a_stopped_silent_turn_does_not_claim_it_is_retrying() {
+        let error = super::first_response_timeout_error(
+            "fixture-model",
+            std::time::Duration::from_secs(300),
+        );
+        let text = crate::errors::terminal_text(&error);
+        assert!(text.contains("produced nothing in"), "{text}");
+        assert!(!text.contains("Retrying automatically"), "{text}");
+        assert!(
+            !crate::errors::cli_cause(&error).is_some_and(|cause| cause.is_retryable()),
+            "{text}"
         );
     }
 
