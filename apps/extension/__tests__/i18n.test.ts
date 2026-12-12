@@ -30,6 +30,7 @@ const LOCALIZED_SOURCES = [
   'src/features/side-panel/voice.ts',
   'src/features/side-panel/chat-state.ts',
   'src/features/side-panel/bubbles.ts',
+  'src/features/side-panel/answerRating.ts',
   'src/features/side-panel/editableRewrite.ts',
   'src/features/side-panel/sources.ts',
   'src/features/side-panel/generatedFiles.ts',

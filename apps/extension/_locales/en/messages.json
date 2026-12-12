@@ -5880,5 +5880,23 @@
   "spPageSharedStatusFree": {
     "message": "Page shared. Clicking and typing need a paid plan.",
     "description": "Status on the shared page chip for a Free account, which gets no browser actions"
+  },
+  "spRateGood": { "message": "Good response" },
+  "spRateBad": { "message": "Bad response" },
+  "spRateRemove": { "message": "Remove rating" },
+  "spRateDetailsTitle": { "message": "What could be better?" },
+  "spRateCommentPlaceholder": { "message": "Add details (optional)" },
+  "spRateSend": { "message": "Send" },
+  "spRateClose": { "message": "Close" },
+  "spRateThanks": { "message": "Thanks. Your feedback was sent." },
+  "spRateFailed": { "message": "Could not send that. Please try again." },
+  "spRateSignIn": { "message": "Sign in to rate answers." },
+  "commandStopAgent": { "message": "Stop AGI" },
+  "commandFocusSidePanel": { "message": "Move focus to the AGI side panel" },
+  "optShortcutFocusPanel": { "message": "Move focus to the side panel" },
+  "optShortcutStopAgent": { "message": "Stop AGI" },
+  "spDeepResearch": { "message": "Deep Research" },
+  "spDeepResearchDescription": {
+    "message": "Searches many sources and writes a cited report. Takes longer than a normal answer."
   }
 }

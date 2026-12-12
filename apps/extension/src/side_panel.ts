@@ -1,3 +1,14 @@
+import {
+  removeChromeResponseRating,
+  submitChromeResponseRating,
+} from './features/cloud-bridge/responseRatingClient';
+import type { AnswerRatingBinding } from './features/side-panel/answerRating';
+import {
+  FOCUS_COMPOSER_MESSAGE,
+  FOCUS_COMPOSER_STORAGE_KEY,
+  FOCUS_COMPOSER_WINDOW_MS,
+  STOP_ACTIVE_TURN_MESSAGE,
+} from './features/surface/panelCommands';
 import { USER_TAKEOVER_MAX_MINUTES } from './features/computer-use/runOwnership';
 import { parseExplicitMemoryCommand } from '@agiworkforce/agent-core';
 import { trackComposerPointerFocus } from './lib/composer-focus';
@@ -27,11 +38,14 @@ import {
   MAX_CHAT_ATTACHMENT_BYTES,
   MAX_CHAT_ATTACHMENT_MESSAGE_BYTES,
   resolveChatAttachmentMimeType,
+  RESPONSE_RATING_REMOVE_FAILED,
+  RESPONSE_RATING_SEND_FAILED,
   TOOL_APPROVAL_GUIDANCE_MAX_LENGTH,
   type GeneratedFileWire,
   type ManagedCloudAgentRunReference,
   type ManagedCloudChatAttachment,
   type ManagedCloudChatAttachmentUploadPhase,
+  type ResponseRating,
 } from '@agiworkforce/cloud-contracts';
 import type { AgentEvent, AgentEventEnvelope } from '@agiworkforce/types/protocol';
 import {
@@ -646,6 +660,46 @@ let managedModelAccess: ManagedModelAccess | null = null;
 let cloudAccountRefreshGeneration = 0;
 let historyLoadedForOwner: ManagedCloudOwner | null = null;
 let activePersistenceEntry: ConversationEntry | undefined;
+
+/**
+ * Ratings of managed-cloud answers, keyed by the answer's cloud message id. Local answers are never
+ * rated: a rating is a managed-cloud write and a Local chat stays off the cloud.
+ */
+const answerRatings = new Map<string, ResponseRating>();
+const answerRatingBinding: AnswerRatingBinding = {
+  canRate: (message) =>
+    message.role === 'assistant' &&
+    message.runtime === 'managed-cloud' &&
+    !message.streaming &&
+    typeof message.cloudMessageId === 'string' &&
+    UUID_PATTERN.test(message.cloudMessageId),
+  ratingFor: (message) =>
+    message.cloudMessageId ? (answerRatings.get(message.cloudMessageId) ?? null) : null,
+  rate: async (message, rating, details) => {
+    const messageId = message.cloudMessageId;
+    if (!messageId) throw new Error(t('spRateFailed'));
+    const auth = await getManagedCloudAuthContext();
+    if (!auth?.token) throw new Error(t('spRateSignIn'));
+    const conversationId = activePersistenceEntry?.cloudSync?.conversationId;
+    if (rating === null) {
+      await removeChromeResponseRating(auth.token, messageId, RESPONSE_RATING_REMOVE_FAILED);
+      answerRatings.delete(messageId);
+      return;
+    }
+    await submitChromeResponseRating(
+      auth.token,
+      {
+        rating,
+        messageId,
+        ...(conversationId && UUID_PATTERN.test(conversationId) ? { conversationId } : {}),
+        ...(details?.reason ? { reason: details.reason } : {}),
+        ...(details?.comment ? { comment: details.comment } : {}),
+      },
+      RESPONSE_RATING_SEND_FAILED,
+    );
+    answerRatings.set(messageId, rating);
+  },
+};
 let activePersistenceReadGeneration = 0;
 
 type PersistencePresentation = {
@@ -1044,6 +1098,8 @@ export interface SharedSidePanelContext {
   thinkingEnabled: boolean;
   quickMode: boolean;
   workMode: 'chat' | 'agiwork';
+  /** Deep Research for the next turns; the server adds its research prompt and searches widely. */
+  research: boolean;
   conversationId: string;
   conversationScope: string | null;
   conversationGeneration: number;
@@ -1072,6 +1128,7 @@ function createSharedSidePanelContext(): SharedSidePanelContext {
     thinkingEnabled: false,
     quickMode: false,
     workMode: 'chat',
+    research: false,
     conversationId: createBrowserConversationId(),
     conversationScope: null,
     conversationGeneration: 0,
@@ -2643,6 +2700,81 @@ function injectStyles(): void {
        touch devices never hover at all, so Copy was unreachable there. */
     .sp-copy-btn:focus-visible { opacity: 1; }
     .sp-copy-btn.speaking { opacity: 1; color: var(--agi-ext-text); }
+    .sp-rating { display: inline-flex; align-items: center; gap: 2px; }
+    .sp-rate-btn.rated { opacity: 1; color: var(--agi-ext-text); }
+    .sp-rating-details {
+      flex-basis: 100%;
+      display: grid;
+      gap: 8px;
+      margin-top: 8px;
+      padding: 12px;
+      border: 1px solid var(--agi-ext-border);
+      border-radius: var(--corner-surface);
+      background: var(--agi-ext-surface);
+    }
+    .sp-rating-details__title { margin: 0; font-weight: 600; }
+    .sp-rating-details__reasons { display: flex; flex-wrap: wrap; gap: 4px; }
+    .sp-rating-chip {
+      min-height: 28px;
+      padding: 0 10px;
+      border: 1px solid var(--agi-ext-border-control);
+      border-radius: var(--corner-pill);
+      background: transparent;
+      color: var(--agi-ext-text);
+      font: inherit;
+      font-size: var(--type-caption-size);
+      cursor: pointer;
+    }
+    .sp-rating-chip[aria-pressed='true'] {
+      border-color: var(--agi-ext-primary);
+      background: var(--agi-ext-primary);
+      color: var(--agi-ext-on-primary);
+    }
+    .sp-rating-details__comment {
+      width: 100%;
+      box-sizing: border-box;
+      resize: vertical;
+      padding: 8px;
+      border: 1px solid var(--agi-ext-border-control);
+      border-radius: var(--corner-field);
+      background: var(--agi-ext-bg);
+      color: var(--agi-ext-text);
+      font: inherit;
+    }
+    .sp-rating-details__note,
+    .sp-rating-details__status {
+      margin: 0;
+      font-size: var(--type-caption-size);
+      line-height: var(--type-caption-height);
+      color: var(--agi-ext-text-muted);
+    }
+    .sp-rating-details__status:empty { display: none; }
+    .sp-rating-details__actions { display: flex; justify-content: flex-end; gap: 8px; }
+    .sp-rating-details__send,
+    .sp-rating-details__close {
+      min-height: 32px;
+      padding: 0 12px;
+      border-radius: var(--corner-control);
+      font: inherit;
+      cursor: pointer;
+    }
+    .sp-rating-details__send {
+      border: 1px solid transparent;
+      background: var(--agi-ext-primary);
+      color: var(--agi-ext-on-primary);
+    }
+    .sp-rating-details__close {
+      border: 1px solid var(--agi-ext-border-control);
+      background: transparent;
+      color: var(--agi-ext-text);
+    }
+    .sp-rating-chip:focus-visible,
+    .sp-rating-details__send:focus-visible,
+    .sp-rating-details__close:focus-visible,
+    .sp-rating-details__comment:focus-visible {
+      outline: 2px solid var(--agi-ext-focus);
+      outline-offset: 2px;
+    }
     @media (hover: none) {
       .sp-copy-btn { opacity: 1; }
     }
@@ -6303,6 +6435,7 @@ function renderMessages(): void {
               }),
           ...(msg.role === 'assistant'
             ? {
+                rating: answerRatingBinding,
                 browserControls:
                   browserControlsByMessageId.get(msg.id)?.element ??
                   finishedBrowserGalleries.get(msg)?.screenshotGallery ??
@@ -10638,6 +10771,12 @@ function sendChatTurn(
       quickMode: quickMode || undefined,
       ...(_ctx.workMode === 'agiwork' || payload.agiWorkPlan ? { workMode: 'agiwork' } : {}),
       ...(payload.agiWorkPlan ? { agiWorkPlan: payload.agiWorkPlan } : {}),
+      ...(_ctx.research &&
+      _ctx.workMode !== 'agiwork' &&
+      !payload.agiWorkPlan &&
+      capabilityAllowed(capabilityDocument, 'canUseDeepResearch')
+        ? { research: true }
+        : {}),
       ...(capabilityAllowed(capabilityDocument, 'canUseWebSearch') ? {} : { webSearch: false }),
       ...(memoryCommand ? { memoryCommand } : {}),
       ...(payload.skillName ? { skillName: payload.skillName } : {}),
@@ -12784,6 +12923,7 @@ function buildUI(): void {
         _ctx.workMode === 'agiwork',
         (next) => {
           _ctx.workMode = next ? 'agiwork' : 'chat';
+          if (next) _ctx.research = false;
           renderModelDropdown();
           renderModelTrigger();
         },
@@ -12804,6 +12944,25 @@ function buildUI(): void {
     row.appendChild(copy);
     row.appendChild(el('span', { class: 'sp-effort-option-badge' }, unlockPlanLabel));
     modelDropdownEl.appendChild(row);
+  }
+
+  function appendResearchRow(): void {
+    if (!managedModelAccess || !capabilityAllowed(capabilityDocument, 'canUseDeepResearch')) {
+      if (_ctx.research) _ctx.research = false;
+      return;
+    }
+    appendToggleRow(
+      'sp-deep-research-toggle',
+      t('spDeepResearch'),
+      t('spDeepResearchDescription'),
+      _ctx.research,
+      (next) => {
+        _ctx.research = next;
+        if (next) _ctx.workMode = 'chat';
+        renderModelDropdown();
+        renderModelTrigger();
+      },
+    );
   }
 
   function applyQuickMode(next: boolean): void {
@@ -12979,6 +13138,7 @@ function buildUI(): void {
           },
         );
       appendWorkModeRow();
+      appendResearchRow();
     };
 
     if (!modelCatalogueOpen) {
@@ -13026,7 +13186,8 @@ function buildUI(): void {
       state.status === 'ready' && state.effort !== undefined ? EFFORT_LABEL[state.effort] : '';
     modelEffortBadge.textContent = state.status === 'ready' ? effortLabel : '';
     modelEffortBadge.hidden = state.status !== 'ready';
-    modelModeBadge.hidden = _ctx.workMode !== 'agiwork';
+    modelModeBadge.textContent = _ctx.research ? t('spDeepResearch') : t('spAgiWork');
+    modelModeBadge.hidden = _ctx.workMode !== 'agiwork' && !_ctx.research;
     modelSelectorBtn.title = state.description;
     const modelLabel = getModelBadgeLabel(_ctx.selectedModel);
     const menuLabel =
@@ -17827,8 +17988,32 @@ function buildUI(): void {
   switchTab('chat');
 }
 
+/** Puts the cursor in the composer for the focus shortcut, and clears the request it answered. */
+function focusComposerFromShortcut(): void {
+  void chrome.storage.session.remove(FOCUS_COMPOSER_STORAGE_KEY).catch(() => undefined);
+  document.getElementById('sp-input')?.focus();
+}
+
+/** A panel the focus shortcut opened boots after the message went out; the stored request covers it. */
+async function takePendingComposerFocus(): Promise<void> {
+  const stored = await chrome.storage.session.get(FOCUS_COMPOSER_STORAGE_KEY).catch(() => ({}));
+  const at = (stored as Record<string, unknown>)[FOCUS_COMPOSER_STORAGE_KEY];
+  if (typeof at === 'number' && Date.now() - at < FOCUS_COMPOSER_WINDOW_MS)
+    focusComposerFromShortcut();
+}
+
 chrome.runtime.onMessage.addListener((msg: unknown) => {
   const envelope = msg as { type: string };
+
+  if (envelope.type === STOP_ACTIVE_TURN_MESSAGE) {
+    if (_ctx.isStreaming && stoppingStreamId === null) cancelCurrentManagedStream(true);
+    return;
+  }
+
+  if (envelope.type === FOCUS_COMPOSER_MESSAGE) {
+    focusComposerFromShortcut();
+    return;
+  }
 
   if (envelope.type === OPEN_BROWSER_CONVERSATION_MESSAGE) {
     const request = msg as { owner?: unknown; conversationId?: unknown };
@@ -18274,6 +18459,7 @@ Promise.all([
     checkPendingChat();
     void checkPendingContextHandoff();
     void checkPendingBackgroundResult();
+    void takePendingComposerFocus();
   })
   .catch((err) => {
     console.error('[SidePanel] Boot initialization failed:', err);

@@ -111,6 +111,17 @@ describe('Chrome manifest trust contract', () => {
     });
   });
 
+  it('offers stop and focus shortcuts without claiming more of the four suggested chords', () => {
+    const commands = manifest['commands'] as Record<
+      string,
+      { suggested_key?: unknown; description?: string }
+    >;
+    expect(commands['stop_agent']).toEqual({ description: '__MSG_commandStopAgent__' });
+    expect(commands['focus_side_panel']).toEqual({
+      description: '__MSG_commandFocusSidePanel__',
+    });
+  });
+
   it('carries a written justification for every permission it declares', () => {
     const listing = readFileSync(join(APP_ROOT, 'docs/chrome-web-store-listing.md'), 'utf8');
     for (const permission of EXPECTED_PERMISSIONS) {
