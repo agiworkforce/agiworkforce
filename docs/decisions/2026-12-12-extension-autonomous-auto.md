@@ -43,9 +43,19 @@ without a question. Perplexity offers one setting, "Let Computer use your local 
   grants any of this. This replaces, in D-2026-12-09-12, the rules that a submitted form, a send, a
   terms box, an upload and an unrequested download ask in Auto.
 
+- **D-2026-12-12-03 Releases accept the store's broad host warning.** The owner keeps all-sites
+  access ("yes I want broad access, I want as much automatic as possible", 2026-12-12), as Claude,
+  ChatGPT, Perplexity and Merlin hold it (each manifest read 2026-12-12). The publish script submits
+  with warnings blocked, and when the store holds the submission only for `BROAD_HOST_USAGE` it
+  resubmits once past it; any other warning still stops the release for a person. The review may take
+  longer. This closes EXT-STORE-PUBLISH-BLOCKS-ON-WARNINGS-01; narrowing the content script
+  (EXT-CONTENT-SCRIPT-ALL-SITES-01) is not required by it.
+
 ## Where it is enforced
 
 `asksInAutoMode` in `apps/extension/src/features/computer-use/crucialActions.ts` lists what Auto
 stops for; `approvalRequirement` in `approvalPolicy.ts` marks a destructive control, a download that
-can run code and a step on a sensitive-class site; `askBeforeActing.ts` owns the modes. Tests:
+can run code and a step on a sensitive-class site; `askBeforeActing.ts` owns the modes.
+`ACCEPTED_STORE_WARNINGS` in `apps/extension/scripts/publish-chrome-web-store.mjs`, pinned by
+`scripts/check-ci-guardrails.mjs`, holds the accepted store warning. Tests:
 `auto-permission-mode.test.ts`, `job-application-approvals.test.ts`, `browser-approval-modes.test.ts`.
