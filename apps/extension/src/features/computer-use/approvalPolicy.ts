@@ -1408,8 +1408,10 @@ const NOT_A_FORM_SEND =
 
 /**
  * A press of a form's own send button: a click on it, or Enter in one of its fields, sending a form
- * that is not a search and holds no payment, outside a dialog, with a send word on the button and no
- * word of a delete, a payment, a sign-in, a permission or a public post.
+ * that holds no payment, outside a dialog, with a send word on the button and no word of a delete, a
+ * payment, a sign-in, a permission or a public post. The method is not read: an application form sent
+ * by script often has none (a GET form to the browser), and a search or a filter is told apart by its
+ * button ("Search", "Go", "Apply filters"), which carries no send word.
  */
 function sendsPlainForm(input: ActionApprovalInput): boolean {
   const activation = input.activation;
@@ -1419,7 +1421,7 @@ function sendsPlainForm(input: ActionApprovalInput): boolean {
     activation.submitsForm !== true ||
     activation.holdsPayment === true ||
     activation.inDialog === true ||
-    ['get', 'dialog'].includes((activation.method ?? '').toLowerCase())
+    (activation.method ?? '').toLowerCase() === 'dialog'
   )
     return false;
   const channel = channelOf(input.toolName);
