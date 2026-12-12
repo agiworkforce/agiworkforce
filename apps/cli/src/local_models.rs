@@ -508,6 +508,33 @@ pub async fn first_chat_model(
     Err(no_chat_model(probe, &passed_over).into())
 }
 
+/// The chat model a run on this machine takes when nothing names a provider,
+/// as (provider, model): the first running server whose chosen chat model
+/// (see [`first_chat_model`]) is loaded, otherwise the first running server
+/// that has a chat model at all. `None` when no local server can chat.
+pub async fn preferred_local_chat_model(config: &CliConfig) -> Option<(String, String)> {
+    let client = local_client_builder()
+        .timeout(LOCAL_MODEL_TIMEOUT)
+        .build()
+        .ok()?;
+    let probes = discover_all_with_client(config, Ok(client.clone())).await;
+    let mut first_unloaded = None;
+    for probe in probes.iter().filter(|probe| probe.running) {
+        let Ok(model) = first_chat_model(&client, &probes, &probe.provider).await else {
+            continue;
+        };
+        if probe
+            .models
+            .iter()
+            .any(|candidate| candidate.id == model && candidate.loaded)
+        {
+            return Some((probe.provider.clone(), model));
+        }
+        first_unloaded.get_or_insert((probe.provider.clone(), model));
+    }
+    first_unloaded
+}
+
 /// Ollama's details for `model`, or `None` when they cannot be read.
 async fn ollama_show(
     client: &reqwest::Client,
