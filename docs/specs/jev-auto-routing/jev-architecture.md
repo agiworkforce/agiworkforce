@@ -4,6 +4,8 @@ Status: Discovery; product pilot not executed
 Owner: Website launch preparation
 Last updated: 2026-09-21
 
+Checked 2026-12-12 against origin/main: the response-budget slice is on main (`e71e220530`, `feat(web): add auto response assessment`; `apps/web/lib/services/model-rollout/semantic-response-assessment-service.ts`, flags in `apps/web/lib/feature-flags/routing-flags.ts`). Semantic model selection is still unbuilt. Status above is unchanged.
+
 Canonical existing proposal: [Jev Auto routing](spec.md).
 It is proposed architecture, not implemented product behavior. The former mandatory
 coding-agent Jev helper was removed on 2026-09-23 and remains separate from this proposal.

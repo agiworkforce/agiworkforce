@@ -2,7 +2,11 @@
 
 Status: Historical record of the September 2026 website launch preparation; not maintained
 Owner: Repository maintainers (technical design)
-Last updated: 2026-12-05
+Last updated: 2026-12-12
+
+Checked 2026-12-12: still historical and not deletable yet. Links to this directory remain in
+`audit/`, `docs/`, `.claude/agents/`, `docs/agent-context/non-md-artifact-status.json`,
+`scripts/check-non-md-artifacts.mjs` and two `tools/evals/semantic-decisions/suites/` files.
 
 This directory is not a current specification. It recorded, on 2026-09-19, an inventory of a
 competitor reference archive kept outside the repository and a hash baseline of the working

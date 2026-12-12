@@ -1,5 +1,8 @@
 # App Store listing: AGI Mobile (iOS)
 
+Checked 2026-12-12: every file named below exists on `origin/main`, `storePurchases.json` still sets
+`"nativePurchases": false`, and R-07 (no sales before 2027-01-01) is in the cited decision record.
+
 AGI Mobile version 1 is a free app with no in-app purchases:
 `apps/mobile/src/features/billing/storePurchases.json` sets `"nativePurchases": false`, so the
 app shows no purchase, upgrade or price, opens no StoreKit connection and links
