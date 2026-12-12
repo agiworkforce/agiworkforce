@@ -543,6 +543,9 @@ describe('page watch lifecycle', () => {
     approveSite();
     await startPageWatch(TAB_ID, 'user');
     expect(sentCommands.map((entry) => entry.method)).toEqual([
+      // Sent on attach so a task's tab works while it stays in the background.
+      'Emulation.setFocusEmulationEnabled',
+      'Page.setWebLifecycleState',
       'Runtime.enable',
       'Log.enable',
       'Network.enable',

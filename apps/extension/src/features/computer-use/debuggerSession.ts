@@ -73,6 +73,41 @@ function attachDebuggee(tabId: number): Promise<void> {
   });
 }
 
+/**
+ * A task drives its tab in the background, so the tab the person is looking at stays in front. A
+ * page in a background tab believes it is unfocused and may be frozen; these tell it otherwise for
+ * as long as the debugger is attached, so typing, focus and screenshots work there. Best effort: a
+ * page that refuses still gets the actions, and nothing here moves or focuses a tab or window.
+ */
+const BACKGROUND_PREPARE_TIMEOUT_MS = 2_000;
+
+function sendBestEffort(
+  tabId: number,
+  method: string,
+  params: Record<string, unknown>,
+): Promise<void> {
+  return new Promise((resolve) => {
+    const timer = setTimeout(resolve, BACKGROUND_PREPARE_TIMEOUT_MS);
+    const done = (): void => {
+      clearTimeout(timer);
+      resolve();
+    };
+    try {
+      chrome.debugger.sendCommand(debuggee(tabId), method, params, () => {
+        void chrome.runtime.lastError;
+        done();
+      });
+    } catch {
+      done();
+    }
+  });
+}
+
+async function prepareBackgroundTab(tabId: number): Promise<void> {
+  await sendBestEffort(tabId, 'Emulation.setFocusEmulationEnabled', { enabled: true });
+  await sendBestEffort(tabId, 'Page.setWebLifecycleState', { state: 'active' });
+}
+
 function detachDebuggee(tabId: number): Promise<void> {
   return new Promise((resolve) => {
     chrome.debugger.detach(debuggee(tabId), () => {
@@ -197,6 +232,7 @@ export async function acquireDebugger(tabId: number, signal?: AbortSignal): Prom
           await detachDebuggee(tabId);
           throw new Error('The original debugger acquisition was cancelled.');
         }
+        await prepareBackgroundTab(tabId);
         captured.attached = true;
       });
     }
