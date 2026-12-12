@@ -1217,7 +1217,7 @@ describe('ChatInput', () => {
       expect(local.queryByTestId('chat.composer.effort')).toBeNull();
     });
 
-    it('turns into the effort slider in place and back to the message on Done', () => {
+    it('opens the effort slider centered over the message and closes it on Done or the backdrop', () => {
       mockSelectedModel = effortModelId;
       mockAppMode = 'cloud';
       const { getByTestId, queryByTestId, queryByLabelText } = renderInput();
@@ -1225,13 +1225,14 @@ describe('ChatInput', () => {
       fireEvent.press(getByTestId('chat.composer.effort'));
 
       expect(getByTestId('chat.composer.effort-panel')).toBeTruthy();
-      expect(queryByLabelText('Message input')).toBeNull();
-      expect(queryByTestId('chat.composer.model')).toBeNull();
+      expect(queryByLabelText('Message input')).toBeTruthy();
 
       fireEvent.press(getByTestId('chat.composer.effort-done'));
-
       expect(queryByTestId('chat.composer.effort-panel')).toBeNull();
-      expect(queryByLabelText('Message input')).toBeTruthy();
+
+      fireEvent.press(getByTestId('chat.composer.effort'));
+      fireEvent.press(getByTestId('chat.composer.effort-backdrop', { includeHiddenElements: true }));
+      expect(queryByTestId('chat.composer.effort-panel')).toBeNull();
       expect(getByTestId('chat.composer.model')).toBeTruthy();
     });
   });
