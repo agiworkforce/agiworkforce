@@ -1,5 +1,7 @@
 # Checklist secondary verification
 
+> Checked 2026-12-12 against origin/main 241fadb64b. Historical review as of 2026-09-18, not a list of open work. The primary checklist it reviews is not in the repository. Its counts and false-positive findings are dated evidence; open defects live in `audit/registers/known-flaws.md`. It stays because `scripts/config/reference-integrity-allowlist.json` and `docs/specs/website-launch/source-baseline.json` name it.
+
 Date: 2026-09-18
 Primary audit reviewed: `checklist.audited.md`
 Primary audit baseline: `eb09a3242`

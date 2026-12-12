@@ -1,5 +1,7 @@
 # AGI Workforce Developer Surfaces Public Release Audit
 
+> Checked 2026-12-12: historical evidence as of 2026-09-14 (CLI 1.7.1, VS Code 0.3.0), not a list of open work and not re-verified against the current tree. Defects confirmed since are rows in `audit/registers/known-flaws.md`; product scope is in `audit/registers/capability-gaps.csv`. Re-verify a `DEV-*` finding before acting on it; delete it in the commit that fixes it.
+
 Status: Paused audit snapshot; current evidence through 2026-09-14
 Owner: CLI lead + VS Code extension lead
 Last updated: 2026-09-21

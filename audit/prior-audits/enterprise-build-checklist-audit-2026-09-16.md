@@ -1,5 +1,7 @@
 # AGI Workforce - Enterprise-Grade Master Build Checklist
 
+> Checked 2026-12-12 against origin/main 241fadb64b. Historical audit snapshot as of 2026-09-16, not a list of open work. Its Partial and Missing labels are frozen and stale; do not remediate from them. It stays only because `scripts/check-cross-version-matrix.mjs` and `.github/cross-version-matrix.json` read its section 109 pairs. Open work lives in `audit/registers/known-flaws.md`, `audit/ledger/` and `audit/decisions/founder-actions.md`.
+
 Status: Historical audit snapshot as of 2026-09-16, HEAD `bfc0ada75`
 Owner: Repository maintainers
 

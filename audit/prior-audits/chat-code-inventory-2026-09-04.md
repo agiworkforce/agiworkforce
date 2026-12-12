@@ -4,6 +4,12 @@ Status: Historical repository snapshot
 Owner: Repository maintainers
 Last updated: 2026-09-04
 
+Checked 2026-12-12: historical as of commit ce1391c49 and not a list of open work; paths and line
+numbers below have drifted. Current structure is in `ARCHITECTURE.md`, `docs/architecture/` and
+`knowledge-base/`; open chat defects are in `audit/registers/known-flaws.md`. Kept because
+`chat-parity-gap-matrix-2026-09-04.md` and `docs/work/public-readiness-audit-2026-11-22.md` cite
+it. The body was not rewritten.
+
 This inventory is pinned to the commit and date named below. It remains useful
 for provenance but does not establish current ownership, behavior, or gaps.
 

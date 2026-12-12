@@ -4,8 +4,14 @@ Status: Historical snapshot
 Owner: Product (founder) and the parity agents
 Last updated: 2026-09-04
 
+Checked 2026-12-12: historical as of 2026-09-04. This is not a list of open work and its waves
+are not a plan. Open chat work lives in `audit/registers/known-flaws.md`,
+`audit/registers/ui-gaps.csv` and `audit/plan/waves.md`. Kept because
+`audit/prior-audits/product-gaps-register.md`, `docs/work/public-readiness-audit-2026-11-22.md`
+and the `agiworkforce-design` skill cite it. The body was not rewritten.
+
 Superseded for current competitor behavior on 2026-09-21 by
-`chatgpt-claude-ecosystem-delta-2026-09-21.md`. Preserve this file as evidence
+`docs/research/chatgpt-claude-ecosystem-delta-2026-09-21.md`. Preserve this file as evidence
 of the measured September 4 products and AGI revision; do not treat its gap rows
 as current without re-verifying the implementation.
 

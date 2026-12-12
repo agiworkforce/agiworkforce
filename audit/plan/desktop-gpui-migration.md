@@ -3,6 +3,7 @@
 Status: In progress
 Owner: Desktop surface maintainers + Rust platform
 Last updated: 2026-11-18
+Checked: 2026-12-12 against origin/main `241fadb64b`. Sampled, not re-read in full. A `native-gpui` job now exists in `.github/workflows/ci.yml`, but no release-grade native run, accessibility sign-off or release routing switch is recorded, so every gate under "Remaining migration gates" stays open. The "initial repo-wide operability run" sentence there is a dated observation, not a current result.
 
 The active goal is a complete GPUI desktop application with the web application's
 product workflows and additional permissioned local implementation, using Claude,
