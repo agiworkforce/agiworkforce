@@ -64,6 +64,16 @@ pub(crate) struct ShellWord {
 }
 
 impl ShellWord {
+    /// A word with nothing in it decided at run time.
+    pub(crate) fn plain(text: String) -> ShellWord {
+        ShellWord {
+            raw: text.clone(),
+            from_expansion: vec![false; text.chars().count()],
+            text,
+            ..ShellWord::default()
+        }
+    }
+
     fn push(&mut self, character: char, from_expansion: bool) {
         self.text.push(character);
         self.from_expansion.push(from_expansion);
@@ -122,6 +132,129 @@ impl ShellWord {
         (literal && slash + 1 < characters.len()).then(|| characters[slash + 1..].iter().collect())
     }
 
+    /// The shell may drop this word (an unquoted expansion that comes out
+    /// empty, `"$@"` with no arguments) or split it in several, so the word
+    /// after it can stand where this one was and be read as its value or
+    /// option. A quoted expansion is one word whatever it holds.
+    pub(crate) fn may_change_word_count(&self) -> bool {
+        let expands = self
+            .from_expansion
+            .iter()
+            .any(|from_expansion| *from_expansion);
+        (expands && self.unquoted_expansion) || (self.quoted_expansion && self.expands_to_words())
+    }
+
+    /// An expansion inside double quotes that yields one word per element, so
+    /// it yields none when there are none: `"$@"`, `"${@}"`, `"${@#x}"`,
+    /// `"${@:+z}"`, `"${@:1}"`, `"${arr[@]}"`, `"${!prefix@}"`. Every spelling
+    /// names `@`, which is read wherever it stands in the expansion, because
+    /// the parameter operators after it (`#`, `%`, `/`, `:+`, `:1`) do not
+    /// bring the dropped word back.
+    fn expands_to_words(&self) -> bool {
+        self.text
+            .chars()
+            .zip(&self.from_expansion)
+            .any(|(character, from_expansion)| *from_expansion && character == '@')
+    }
+
+    /// The word as it would stand if every expansion in it came out empty:
+    /// `-C$UNSET` is `-C`, `$UNSET` and `"$@"` are no word at all (`None`).
+    pub(crate) fn as_if_expansions_were_empty(&self) -> Option<ShellWord> {
+        let text: String = self
+            .text
+            .chars()
+            .zip(&self.from_expansion)
+            .filter(|(_, from_expansion)| !**from_expansion)
+            .map(|(character, _)| character)
+            .collect();
+        (!text.is_empty()).then(|| ShellWord::plain(text))
+    }
+
+    /// Some of the text is decided at run time: a variable, a substitution or
+    /// a glob. A brace list is not, it is written out in the word.
+    pub(crate) fn has_run_time_text(&self) -> bool {
+        self.text
+            .chars()
+            .zip(&self.from_expansion)
+            .any(|(character, from_expansion)| *from_expansion && character != '{')
+    }
+
+    /// The word holds a brace list the shell expands into several words.
+    pub(crate) fn has_brace_list(&self) -> bool {
+        self.text
+            .chars()
+            .zip(&self.from_expansion)
+            .any(|(character, from_expansion)| *from_expansion && character == '{')
+    }
+
+    /// An unquoted glob and nothing else the shell composes: no variable,
+    /// substitution or brace list. A glob matches names that exist, so what
+    /// it can come out as is bounded by its pattern.
+    pub(crate) fn is_glob_only(&self) -> bool {
+        self.unquoted_expansion
+            && !self.quoted_expansion
+            && self.text.contains(['*', '?', '['])
+            && !self.text.contains(['$', '`', '{', LIFTED_SUBSTITUTION])
+    }
+
+    /// True when a glob word's pattern can match a name that is nothing but an
+    /// option: `-`, then letters and hyphens (`-f`, `-rf`, `--force`). The
+    /// pattern `*.log` cannot, because `.` is no option letter and getopt
+    /// refuses the name before the program acts on it; `*`, `-*`, `?f` and
+    /// `*f` can. A bracket class is read as able to match.
+    pub(crate) fn glob_may_match_an_option_name(&self) -> bool {
+        let mut first = true;
+        let mut chars = self.text.chars();
+        while let Some(character) = chars.next() {
+            let starts_with_dash = match character {
+                '*' | '?' => true,
+                '[' => {
+                    // A class matches one character; whether it holds `-` or
+                    // a letter is not worked out.
+                    for inner in chars.by_ref() {
+                        if inner == ']' {
+                            break;
+                        }
+                    }
+                    true
+                }
+                '\\' => return true,
+                '-' => true,
+                literal if literal.is_ascii_alphabetic() => !first,
+                _ => false,
+            };
+            if !starts_with_dash {
+                return false;
+            }
+            first = false;
+        }
+        !first
+    }
+
+    /// The word may come out as an option: an expansion, glob or brace list
+    /// stands first, so the word can start with `-`, or it is already written
+    /// as an option with a part the shell decides (`-r"$X"`, `$'-rf'`, whose
+    /// decoding shells disagree on).
+    pub(crate) fn may_become_option(&self) -> bool {
+        self.is_dynamic() && (self.starts_with_expansion() || self.text.starts_with('-'))
+    }
+
+    /// What follows the expansion the word starts with: `/etc/hosts` for
+    /// `$UNSET/etc/hosts`, which is the path itself when the variable is empty.
+    /// The whole text for a word that does not start with a variable or
+    /// substitution.
+    pub(crate) fn text_after_leading_variable(&self) -> String {
+        if !self.text.starts_with(['$', '`']) || !self.starts_with_expansion() {
+            return self.text.clone();
+        }
+        self.text
+            .chars()
+            .zip(&self.from_expansion)
+            .skip_while(|(_, from_expansion)| **from_expansion)
+            .map(|(character, _)| character)
+            .collect()
+    }
+
     /// True when the character `=` occurs outside any expansion.
     fn has_literal_equals(&self) -> bool {
         self.text
@@ -141,13 +274,16 @@ pub(crate) struct SimpleCommand {
     /// Something this reading cannot place: bash's `{name}>` descriptor,
     /// which other shells read as a word, a word after `&>`'s target, which
     /// dash and ksh read as a new command after `&`, or a parenthesis that
-    /// does not just close the command.
+    /// does not just close the command (the words after it are not read).
     pub(crate) unplaced: bool,
+    /// The targets of the redirections that write (`>`, `>>`, `>|`, `<>`,
+    /// `&>`), which are not words the program receives.
+    pub(crate) write_targets: Vec<ShellWord>,
 }
 
 impl SimpleCommand {
     /// The words after the leading `NAME=value` assignments, program first.
-    fn command_words(&self) -> &[ShellWord] {
+    pub(crate) fn command_words(&self) -> &[ShellWord] {
         let assignments = self
             .words
             .iter()
@@ -268,6 +404,8 @@ fn read_redirection(
         ['>', '>', ..] | ['>', '|', ..] | ['>', '&', ..] => (2, false),
         _ => (1, false),
     };
+    let writes = matches!(rest, ['>', ..] | ['&', '>', ..] | ['<', '>', ..]);
+    let duplicates = matches!(rest, ['>', '&', ..]);
     *index += length;
     skip_blanks(chars, index);
     let has_target = chars.get(*index).is_some_and(|character| {
@@ -276,7 +414,13 @@ fn read_redirection(
     if has_target {
         let target = read_word(chars, index)?;
         if here_string {
-            command.here_strings.push(target.text);
+            command.here_strings.push(target.text.clone());
+        }
+        // `>&2` and `>&-` duplicate a descriptor and name no file.
+        let names_a_descriptor =
+            duplicates && (target.text == "-" || target.text.chars().all(|c| c.is_ascii_digit()));
+        if writes && !names_a_descriptor {
+            command.write_targets.push(target);
         }
     }
     Ok(())
@@ -546,6 +690,153 @@ pub(crate) fn read_one_word(raw: &str) -> Option<ShellWord> {
     (index == chars.len() && !chars.is_empty()).then_some(word)
 }
 
+/// One leading `NAME=value` word.
+pub(crate) struct Assignment {
+    pub(crate) name: String,
+    /// What follows the `=`, quotes removed, expansions as written.
+    pub(crate) value: String,
+    /// The shell decides some of the value at run time.
+    pub(crate) dynamic: bool,
+}
+
+impl Assignment {
+    fn from_word(word: &ShellWord) -> Self {
+        let (name, value) = word.text.split_once('=').unwrap_or((&word.text, ""));
+        Self {
+            name: name
+                .split('[')
+                .next()
+                .unwrap_or(name)
+                .trim_end_matches('+')
+                .to_string(),
+            value: value.to_string(),
+            dynamic: word.is_dynamic(),
+        }
+    }
+}
+
+/// A segment that starts with `NAME=value` words: the assignments, and the
+/// command they are set for.
+pub(crate) struct AssignmentPrefix {
+    /// The assignments, in order.
+    pub(crate) assignments: Vec<Assignment>,
+    /// The program word the assignments are set for, quotes removed.
+    pub(crate) program: String,
+    /// The command after the assignments, as written: re-reading it gives the
+    /// same words, expansions still expansions. Redirections are not part of it.
+    pub(crate) command: String,
+}
+
+/// Split the leading `NAME=value` words off a segment. `None` when it has no
+/// assignment, is only assignments, or cannot be read as words.
+pub(crate) fn split_assignment_prefix(segment: &str) -> Option<AssignmentPrefix> {
+    let command = read_simple_command(segment.trim()).ok()?;
+    let assignments = command
+        .words
+        .iter()
+        .take_while(|word| super::argv::is_env_assignment(&word.raw))
+        .count();
+    let rest = &command.words[assignments..];
+    let program = rest.first()?;
+    (assignments > 0).then(|| AssignmentPrefix {
+        assignments: command.words[..assignments]
+            .iter()
+            .map(Assignment::from_word)
+            .collect(),
+        program: program.text.clone(),
+        command: join_raw(rest),
+    })
+}
+
+/// The assignments of a segment that is only `NAME=value` words, or
+/// `export`/`declare -x`/`typeset -x`/`readonly` followed by them: the
+/// variables the lines after it run with.
+pub(crate) fn assignments_set_for_later_commands(segment: &str) -> Vec<Assignment> {
+    let Ok(command) = read_simple_command(segment.trim()) else {
+        return Vec::new();
+    };
+    let words = &command.words;
+    let leading = words
+        .iter()
+        .take_while(|word| super::argv::is_env_assignment(&word.raw))
+        .count();
+    if leading == words.len() {
+        return words.iter().map(Assignment::from_word).collect();
+    }
+    if leading == 0
+        && words.first().is_some_and(|word| {
+            !word.is_dynamic()
+                && matches!(
+                    word.text.as_str(),
+                    "export" | "declare" | "typeset" | "readonly" | "local"
+                )
+        })
+    {
+        return words[1..]
+            .iter()
+            .filter(|word| super::argv::is_env_assignment(&word.raw))
+            .map(Assignment::from_word)
+            .collect();
+    }
+    Vec::new()
+}
+
+/// The words a brace list expands to, as the shell would produce them
+/// (`--no-verif{y,y}` is `--no-verify` twice, `{-c,x}` is `-c` and `x`). A word
+/// without a comma list is its own only expansion, and the expansion stops
+/// growing at a bound so a nested list cannot be made enormous.
+pub(crate) fn expand_braces(word: &str) -> Vec<String> {
+    const MAX_EXPANSIONS: usize = 256;
+    let chars: Vec<char> = word.chars().collect();
+    let Some(open) = chars.iter().position(|character| *character == '{') else {
+        return vec![word.to_string()];
+    };
+    let mut depth = 0usize;
+    let mut separators = Vec::new();
+    let mut close = None;
+    for (offset, character) in chars[open..].iter().enumerate() {
+        match character {
+            '{' => depth += 1,
+            '}' => {
+                depth -= 1;
+                if depth == 0 {
+                    close = Some(open + offset);
+                    break;
+                }
+            }
+            ',' if depth == 1 => separators.push(open + offset),
+            _ => {}
+        }
+    }
+    let Some(close) = close.filter(|_| !separators.is_empty()) else {
+        // `{}` and `{a}` expand to themselves; look past the brace.
+        let prefix: String = chars[..=open].iter().collect();
+        return expand_braces(&chars[open + 1..].iter().collect::<String>())
+            .into_iter()
+            .map(|rest| format!("{prefix}{rest}"))
+            .take(MAX_EXPANSIONS)
+            .collect();
+    };
+    let prefix: String = chars[..open].iter().collect();
+    let suffix: String = chars[close + 1..].iter().collect();
+    let mut bounds = vec![open];
+    bounds.extend(&separators);
+    bounds.push(close);
+    let mut expansions = Vec::new();
+    for pair in bounds.windows(2) {
+        let alternative: String = chars[pair[0] + 1..pair[1]].iter().collect();
+        for inner in expand_braces(&alternative) {
+            for tail in expand_braces(&suffix) {
+                expansions.push(format!("{prefix}{inner}{tail}"));
+                if expansions.len() >= MAX_EXPANSIONS {
+                    return expansions;
+                }
+            }
+        }
+    }
+    expansions
+}
+
 /// A wrapper's option grammar, as getopt reads it: options end at the first
 /// word that is not one, and any option outside these tables makes the
 /// command it runs unreadable, because whether it takes a value decides which
@@ -780,7 +1071,11 @@ fn is_wrapper_assignment(wrapper: &Wrapper, word: &ShellWord) -> bool {
 }
 
 /// `words` is the wrapper's own name followed by its arguments.
-fn wrapper_payload(wrapper: &Wrapper, words: &[ShellWord]) -> Result<Option<String>, Unread> {
+fn wrapper_payload(
+    wrapper: &Wrapper,
+    words: &[ShellWord],
+    environment: &mut Vec<Assignment>,
+) -> Result<Option<String>, Unread> {
     let unreadable = Err(Unread::Unreadable);
     let mut index = 1;
     while let Some(word) = words.get(index) {
@@ -829,6 +1124,7 @@ fn wrapper_payload(wrapper: &Wrapper, words: &[ShellWord]) -> Result<Option<Stri
         }
         let Some(letters) = token.strip_prefix('-') else {
             if wrapper.name == "sudo" && is_sudo_assignment(word) {
+                environment.push(Assignment::from_word(word));
                 index += 1;
                 continue;
             }
@@ -867,6 +1163,7 @@ fn wrapper_payload(wrapper: &Wrapper, words: &[ShellWord]) -> Result<Option<Stri
             return unreadable;
         }
         if is_wrapper_assignment(wrapper, word) {
+            environment.push(Assignment::from_word(word));
             index += 1;
             continue;
         }
@@ -1088,6 +1385,15 @@ pub(crate) fn wrapped_payload_checked(segment: &str) -> Result<Option<String>, (
 
 /// [`wrapped_payload_checked`], saying why a payload could not be named.
 pub(crate) fn read_wrapped_payload(segment: &str) -> Result<Option<String>, Unread> {
+    read_wrapped_payload_with_environment(segment, &mut Vec::new())
+}
+
+/// [`read_wrapped_payload`], also handing back the `NAME=value` words a
+/// wrapper such as `env` or `sudo` sets for the command it runs.
+pub(crate) fn read_wrapped_payload_with_environment(
+    segment: &str,
+    environment: &mut Vec<Assignment>,
+) -> Result<Option<String>, Unread> {
     let command = read_simple_command(segment.trim()).map_err(|()| Unread::Unparsed)?;
     let words = command.command_words();
     let Some(first) = words.first() else {
@@ -1124,7 +1430,7 @@ pub(crate) fn read_wrapped_payload(segment: &str) -> Result<Option<String>, Unre
     } else if name == "eval" {
         eval_payload(&words[1..])?
     } else if let Some(wrapper) = WRAPPERS.iter().find(|wrapper| wrapper.name == name) {
-        wrapper_payload(wrapper, words)?
+        wrapper_payload(wrapper, words, environment)?
     } else if super::command_shape::spawns_a_shell(&name) && words.len() > 1 {
         // su, runuser, pkexec and the like run a command, or a shell, by a
         // grammar not read here. The shells outside the grammars (pwsh, cmd,

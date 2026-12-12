@@ -88,6 +88,15 @@ const SHELL_BUILTINS: &[&str] = &[
 /// Split a command string into `(program, args)` when a shell would add
 /// nothing, otherwise `None`.
 pub(crate) fn parse_simple_command(command: &str) -> Option<(String, Vec<String>)> {
+    // A line the command classifier does not trust is not launched without a
+    // shell either: whitespace the shells and word splitting read differently
+    // (also after a backslash and in a comment), and a parenthesis glued to a
+    // word, which zsh reads as a glob qualifier.
+    if super::has_ambiguous_whitespace(command)
+        || !super::segments_with_unreadable_parenthesis(command).is_empty()
+    {
+        return None;
+    }
     let mut commands = plain_commands(command)?;
     if commands.len() != 1 {
         return None;
@@ -106,15 +115,24 @@ pub(crate) fn parse_simple_command(command: &str) -> Option<(String, Vec<String>
 }
 
 /// A leading `NAME=value` word is an environment assignment the shell applies
-/// to the command that follows, not a program.
+/// to the command that follows, not a program. bash and zsh also read
+/// `NAME+=value` and `NAME[subscript]=value` (`NAME[0]+=value`) as one, and run
+/// the command behind it.
 pub(crate) fn is_env_assignment(word: &str) -> bool {
-    match word.split_once('=') {
-        None => false,
-        Some((name, _)) => {
-            !name.is_empty()
-                && !name.starts_with(|c: char| c.is_ascii_digit())
-                && name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')
-        }
+    let is_name = |name: &str| {
+        !name.is_empty()
+            && !name.starts_with(|c: char| c.is_ascii_digit())
+            && name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')
+    };
+    // The first `=` ends the name part; a `[` or `+` after it is part of the
+    // value (`A=x[1]`, `A=b+=c`).
+    let Some((target, _)) = word.split_once('=') else {
+        return false;
+    };
+    let target = target.strip_suffix('+').unwrap_or(target);
+    match target.split_once('[') {
+        Some((name, subscript)) => subscript.ends_with(']') && is_name(name),
+        None => is_name(target),
     }
 }
 
@@ -230,5 +248,32 @@ mod tests {
                     .collect()
             ))
         );
+    }
+
+    /// The strict reader behind a direct launch fails closed at the same
+    /// lines the command classifier rates Dangerous: whitespace the shells and
+    /// the word splitting read differently, and a parenthesis glued to a word
+    /// (a zsh glob qualifier), where the program that runs is not the one the
+    /// words show.
+    #[test]
+    fn a_line_the_shells_read_differently_is_never_launched_directly() {
+        for command in [
+            "ls\u{a0}x",
+            "ls\u{b}x",
+            "ls\u{c}x",
+            "ls\u{2028}x",
+            "ls\u{3000}x",
+            "ls x\r",
+            "ls\rx",
+            "git status\r(N)",
+            "git log HEAD(N)",
+            "git log *(e:id:)",
+            "ls =(id)",
+            "ls \\\u{a0}x",
+            "ls # \u{a0}",
+            "ls #\r",
+        ] {
+            assert_eq!(argv(command), None, "should not be argv: {command:?}");
+        }
     }
 }
