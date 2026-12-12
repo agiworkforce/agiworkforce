@@ -520,6 +520,7 @@ import {
 } from './features/context-handoff';
 import {
   getManagedCloudAuthContext,
+  getManagedCloudAuthContextOrThrow,
   getManagedModelAccess,
   AccountUnavailableError,
   clearAuthToken,
@@ -15100,9 +15101,9 @@ function buildUI(): void {
     const refreshGeneration = ++cloudAccountRefreshGeneration;
     clearUsageResetTimer();
     clearAccountRetryTimer();
-    let authContext: Awaited<ReturnType<typeof getManagedCloudAuthContext>>;
+    let authContext: Awaited<ReturnType<typeof getManagedCloudAuthContextOrThrow>>;
     try {
-      authContext = await withTimeout(getManagedCloudAuthContext(forceAuthRefresh), 8_000);
+      authContext = await withTimeout(getManagedCloudAuthContextOrThrow(forceAuthRefresh), 8_000);
     } catch {
       if (refreshGeneration !== cloudAccountRefreshGeneration) return;
       managedModelAccess = null;

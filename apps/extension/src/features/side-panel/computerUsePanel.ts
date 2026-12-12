@@ -827,6 +827,8 @@ const BANNER_PRESENTATION: Record<PanelNoticeKind, { title: string; icon: string
 const CANCELLATION_REASON_COPY: Record<string, string> = {
   account_changed:
     'The signed-in AGI Cloud account changed, so the run was stopped. Sign in again and start the task again to continue.',
+  auth_unavailable:
+    'AGI could not confirm your AGI Cloud sign-in, so the run was stopped to be safe. Check your connection and start the task again.',
   debugger_detached:
     'You dismissed Chrome’s browser-debugging bar for this tab, so the run was stopped. Start the task again to let AGI continue; Chrome shows the bar while it has control.',
   panel_closed: 'The side panel closed, so the run was stopped.',

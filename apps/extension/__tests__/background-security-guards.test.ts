@@ -2195,6 +2195,40 @@ describe('background service worker security guards', () => {
       }
     });
 
+    it('keeps a running task when a page cannot read the session, and says the read failed', async () => {
+      const options = await startRun('cu_run_session_read_failed');
+      await options.onActionStateChange(true);
+      const client = await import('../src/features/cloud-bridge/freeTrialClient');
+      const context = vi
+        .spyOn(client, 'getManagedCloudAuthContextOrThrow')
+        .mockRejectedValueOnce(new client.ManagedCloudAuthUnavailableError(new Error('offline')));
+      try {
+        const reply = await dispatch({ type: 'GET_CLOUD_AUTH_TOKEN', refresh: false });
+        expect(reply).toMatchObject({ success: false });
+        expect(reply).not.toHaveProperty('token');
+        expect(options.signal.aborted).toBe(false);
+      } finally {
+        context.mockRestore();
+      }
+    });
+
+    it('stops a run it cannot confirm the account for, without calling it an account change', async () => {
+      const options = await startRun('cu_run_account_unreadable');
+      await options.onActionStateChange(true);
+      const client = await import('../src/features/cloud-bridge/freeTrialClient');
+      const context = vi
+        .spyOn(client, 'getManagedCloudAuthContextOrThrow')
+        .mockRejectedValue(new client.ManagedCloudAuthUnavailableError(new Error('offline')));
+      try {
+        await expect(options.assertOwnership()).rejects.toThrow();
+        expect(options.signal.aborted).toBe(true);
+        expect(String(options.signal.reason)).toMatch(/auth unavailable/);
+        expect(String(options.signal.reason)).not.toMatch(/account changed/);
+      } finally {
+        context.mockRestore();
+      }
+    });
+
     it('rechecks the account before re-authorizing a navigation snapshot', async () => {
       const options = await startRun('cu_run_account_navigation_commit');
       await options.onActionStateChange(true);
@@ -2202,7 +2236,7 @@ describe('background service worker security guards', () => {
       const original = await client.getManagedCloudAuthContext();
       if (!original) throw new Error('Expected the fixture account to be signed in.');
       const context = vi
-        .spyOn(client, 'getManagedCloudAuthContext')
+        .spyOn(client, 'getManagedCloudAuthContextOrThrow')
         .mockResolvedValueOnce(original)
         .mockResolvedValue({
           ...original,

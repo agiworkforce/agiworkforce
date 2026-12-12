@@ -388,7 +388,9 @@ import {
 } from './features/cloud-bridge/clerkAuth';
 import {
   getManagedCloudAuthContext,
+  getManagedCloudAuthContextOrThrow,
   getManagedModelAccess,
+  ManagedCloudAuthUnavailableError,
   streamFreeChat,
   FREE_TRIAL_GATEWAY,
   MANAGED_CHAT_MAX_INPUT_CHARS,
@@ -4463,7 +4465,16 @@ function rejectComputerUseOwnership(
 async function readComputerUseAuthContext(lease: ComputerUseRunLease) {
   computerUseRuns.assertCurrent(lease);
 
-  const context = await getManagedCloudAuthContext();
+  let context: Awaited<ReturnType<typeof getManagedCloudAuthContextOrThrow>>;
+  try {
+    context = await getManagedCloudAuthContextOrThrow();
+  } catch (error) {
+    computerUseRuns.assertCurrent(lease);
+    if (error instanceof ManagedCloudAuthUnavailableError) {
+      rejectComputerUseOwnership(lease, 'auth_unavailable');
+    }
+    throw error;
+  }
   computerUseRuns.assertCurrent(lease);
   if (
     !context ||
@@ -5490,7 +5501,13 @@ async function handleMessageAsync(
     case 'GET_CLOUD_AUTH_TOKEN': {
       const clerkRead = getFreshClerkAuthContext(message.refresh);
       await reconcileAccountOwnedTools(clerkRead);
-      const candidate = await getManagedCloudAuthContext(message.refresh, clerkRead);
+      let candidate: Awaited<ReturnType<typeof getManagedCloudAuthContextOrThrow>>;
+      try {
+        candidate = await getManagedCloudAuthContextOrThrow(message.refresh, clerkRead);
+      } catch (error) {
+        if (!(error instanceof ManagedCloudAuthUnavailableError)) throw error;
+        return { success: false, error: error.message } as ExtensionResponse;
+      }
       const context = candidate && !isRetiredManagedCloudOwner(candidate.owner) ? candidate : null;
       cancelComputerUseIfAuthChanged(context?.owner ?? null);
       observeMaintenanceOwner(context?.owner ?? null);

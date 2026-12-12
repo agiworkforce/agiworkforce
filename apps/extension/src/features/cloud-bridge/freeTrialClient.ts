@@ -400,17 +400,58 @@ async function developmentTokenOwner(token: string): Promise<ManagedCloudOwner> 
   };
 }
 
-export async function getManagedCloudAuthContext(
+export class ManagedCloudAuthUnavailableError extends Error {
+  readonly readError: unknown;
+
+  constructor(readError: unknown) {
+    super('The AGI Cloud sign-in could not be read. Try again.');
+    this.name = 'ManagedCloudAuthUnavailableError';
+    this.readError = readError;
+  }
+}
+
+export function getManagedCloudAuthContext(
   forceRefresh = false,
   clerkRead?: Promise<ManagedCloudAuthContext | null>,
 ): Promise<ManagedCloudAuthContext | null> {
+  return readManagedCloudAuthContext(forceRefresh, clerkRead, false);
+}
+
+/**
+ * Like getManagedCloudAuthContext, but a session that could not be read throws
+ * ManagedCloudAuthUnavailableError instead of reading as signed out, so a caller that
+ * would sign the person out or end their task can offer a retry instead.
+ */
+export function getManagedCloudAuthContextOrThrow(
+  forceRefresh = false,
+  clerkRead?: Promise<ManagedCloudAuthContext | null>,
+): Promise<ManagedCloudAuthContext | null> {
+  return readManagedCloudAuthContext(forceRefresh, clerkRead, true);
+}
+
+async function readManagedCloudAuthContext(
+  forceRefresh: boolean,
+  clerkRead: Promise<ManagedCloudAuthContext | null> | undefined,
+  strict: boolean,
+): Promise<ManagedCloudAuthContext | null> {
+  let readFailed = false;
+  let readError: unknown;
   try {
     const context = await (clerkRead ?? getFreshClerkAuthContext(forceRefresh));
     if (context) return context;
   } catch (error) {
     if (forceRefresh) throw error;
+    readFailed = true;
+    readError = error;
   }
 
+  const development = await developmentAuthContext();
+  if (development) return development;
+  if (strict && readFailed) throw new ManagedCloudAuthUnavailableError(readError);
+  return null;
+}
+
+async function developmentAuthContext(): Promise<ManagedCloudAuthContext | null> {
   if (!isDevBuild()) return null;
   try {
     if (typeof chrome === 'undefined' || !chrome.storage?.local) return null;
