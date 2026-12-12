@@ -63,6 +63,8 @@ describe('a submit the person already asked for in their own message', () => {
       formSubmission: true,
     });
     expect(form('Apply now').formSubmission).toBe(true);
+    // An application form sent by script often has no method, which the browser reads as GET.
+    expect(form('Submit application', { method: 'GET' }).formSubmission).toBe(true);
   });
 
   it('never marks a delete, a payment, a sign-in, a dialog answer or a search', () => {
@@ -73,7 +75,7 @@ describe('a submit the person already asked for in their own message', () => {
     expect(form('Apply filters').formSubmission).toBeUndefined();
     expect(form('Submit', { inDialog: true }).formSubmission).toBeUndefined();
     expect(form('Submit', { holdsPayment: true }).formSubmission).toBeUndefined();
-    expect(form('Submit', { method: 'GET' }).formSubmission).toBeUndefined();
+    expect(form('Search', { method: 'GET' }).formSubmission).toBeUndefined();
   });
 
   it.each([
