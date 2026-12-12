@@ -2169,6 +2169,19 @@ impl CliDeveloperSessionHost {
         requested_model: Option<&str>,
         requested_provider: Option<&str>,
     ) -> Result<(String, Option<String>), DeveloperSessionHostError> {
+        self.thread_start_route_with(account, requested_model, requested_provider, || {
+            configured_provider_has_key(&self.config)
+        })
+        .await
+    }
+
+    async fn thread_start_route_with(
+        &self,
+        account: &models::AccountRoute,
+        requested_model: Option<&str>,
+        requested_provider: Option<&str>,
+        configured_key: impl FnOnce() -> bool,
+    ) -> Result<(String, Option<String>), DeveloperSessionHostError> {
         let model =
             thread_start_model(&self.config, account, requested_model, requested_provider).await?;
         if requested_provider.is_some()
@@ -2177,6 +2190,18 @@ impl CliDeveloperSessionHost {
             return Ok((model, requested_provider.map(str::to_string)));
         }
         match new_thread_auto_route(&self.config, account)? {
+            NewThreadAutoRoute::Routed(agiworkforce_model_registry::TrustMode::Byok)
+                if !account.signed_in() && !configured_key() =>
+            {
+                // Signed out with no provider key, Auto has no cloud route it
+                // could run on. A local server that can chat keeps the thread
+                // on this device instead of stopping at a sign-in wall; the
+                // thread then reports its local provider and model.
+                match crate::local_models::preferred_local_chat_model(&self.config).await {
+                    Some((provider, local_model)) => Ok((local_model, Some(provider))),
+                    None => Ok((model, None)),
+                }
+            }
             NewThreadAutoRoute::Routed(_) => Ok((model, None)),
             NewThreadAutoRoute::Local(provider) => {
                 let model =
@@ -6708,6 +6733,13 @@ fn new_thread_auto_route(
     })
 }
 
+/// Whether the configured provider holds the key a BYOK Auto route needs.
+fn configured_provider_has_key(config: &CliConfig) -> bool {
+    models::provider_from_name(&config.default.provider).is_some_and(|provider| {
+        models::provider_dispatch::resolve_key(config, &provider).is_ok_and(|key| key.is_some())
+    })
+}
+
 /// Auto asked of a session or provider that runs on this machine. Auto routes
 /// within the Managed Cloud plan and does not choose among installed models,
 /// so the person is told which local model to pick instead.
@@ -8588,6 +8620,105 @@ mod tests {
                 Some("lmstudio".to_string())
             )
         );
+    }
+
+    fn unconfigured_host(
+        ollama: &str,
+        lmstudio: &str,
+    ) -> (
+        CliDeveloperSessionHost,
+        tempfile::TempDir,
+        tempfile::TempDir,
+    ) {
+        let workspace = tempdir().expect("workspace");
+        let store_dir = tempdir().expect("store");
+        let host = CliDeveloperSessionHost::new_with_store(
+            crate::local_models::tests::local_config(ollama, lmstudio),
+            workspace.path().to_path_buf(),
+            ManagedSessionStore::new(store_dir.path().to_path_buf()),
+            false,
+        )
+        .expect("host");
+        (host, workspace, store_dir)
+    }
+
+    #[tokio::test]
+    async fn signed_out_auto_without_a_key_runs_the_loaded_local_chat_model() {
+        let (base, server) = crate::local_models::tests::serve_local_fixture(
+            crate::local_models::tests::lmstudio_fixture(
+                crate::local_models::tests::LMSTUDIO_MIXED,
+            ),
+        )
+        .await;
+        let (host, _workspace, _store) =
+            unconfigured_host("http://127.0.0.1:1", &format!("{base}/v1"));
+        let signed_out = models::AccountRoute::with(false, None);
+        let auto = crate::routing::profile::auto_selection(DeveloperRoutingProfile::Auto);
+
+        let without_key = host
+            .thread_start_route_with(&signed_out, Some(auto), None, || false)
+            .await;
+        let with_key = host
+            .thread_start_route_with(&signed_out, Some(auto), None, || true)
+            .await;
+        server.abort();
+
+        assert_eq!(
+            without_key.expect("a local route"),
+            (
+                "b-chat-loaded-fixture".to_string(),
+                Some("lmstudio".to_string())
+            ),
+            "no cloud route can run, so Auto stays on this device"
+        );
+        assert_eq!(
+            with_key.expect("a BYOK route"),
+            (auto.to_string(), None),
+            "a provider key keeps BYOK Auto"
+        );
+    }
+
+    #[tokio::test]
+    async fn signed_out_auto_without_a_key_or_a_local_server_keeps_its_cloud_route() {
+        let (host, _workspace, _store) =
+            unconfigured_host("http://127.0.0.1:1", "http://127.0.0.1:1/v1");
+        let auto = crate::routing::profile::auto_selection(DeveloperRoutingProfile::Auto);
+
+        let route = host
+            .thread_start_route_with(
+                &models::AccountRoute::with(false, None),
+                Some(auto),
+                None,
+                || false,
+            )
+            .await;
+
+        assert_eq!(route.expect("a route"), (auto.to_string(), None));
+    }
+
+    #[tokio::test]
+    async fn signed_in_auto_never_falls_back_to_a_local_model() {
+        let (base, server) = crate::local_models::tests::serve_local_fixture(
+            crate::local_models::tests::lmstudio_fixture(
+                crate::local_models::tests::LMSTUDIO_MIXED,
+            ),
+        )
+        .await;
+        let (host, _workspace, _store) =
+            unconfigured_host("http://127.0.0.1:1", &format!("{base}/v1"));
+        let auto = crate::routing::profile::auto_selection(DeveloperRoutingProfile::Auto);
+
+        let route = host
+            .thread_start_route_with(
+                &models::AccountRoute::with(true, Some(crate::tier_cache::UserTier::Enterprise)),
+                Some(auto),
+                None,
+                || false,
+            )
+            .await;
+        server.abort();
+
+        assert_eq!(route.expect("the plan's route"), (auto.to_string(), None));
     }
 
     #[tokio::test]
