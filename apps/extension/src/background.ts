@@ -185,6 +185,7 @@ import {
   downloadAskedFor,
   downloadsAskedFor,
   readBrowserPermissionMode,
+  submitAskedFor,
   trackBrowserPermissionMode,
 } from './features/computer-use/askBeforeActing';
 import { asksInAutoMode } from './features/computer-use/crucialActions';
@@ -6984,14 +6985,30 @@ async function handleMessageAsync(
         requirement: ActionApprovalRequirement,
       ): Promise<boolean> => {
         const permissionMode = await liveMode.refresh();
-        const ownWords = userAuthoredGoalText(
-          cuGoal,
-          startedByModel,
-          typeof cuMsg.userRequest === 'string' ? cuMsg.userRequest.slice(0, 4000) : undefined,
-        );
+        const ownWords = (): string =>
+          userAuthoredGoalText(
+            cuGoal,
+            startedByModel,
+            typeof cuMsg.userRequest === 'string' ? cuMsg.userRequest.slice(0, 4000) : undefined,
+          );
         // The person's own message already agreed to these terms ("yes, tick the consent box"),
         // so the box is ticked without asking that question a second time.
-        if (consentAskedFor({ reason: requirement.reason, mode: permissionMode, goal: ownWords }))
+        if (
+          requirement.reason === 'terms' &&
+          consentAskedFor({ reason: requirement.reason, mode: permissionMode, goal: ownWords() })
+        )
+          return true;
+        // The person's own message asked to send this form ("then submit the application"), so its
+        // send button is pressed without asking again. A payment, a delete or a sign-in never is.
+        if (
+          requirement.formSubmission === true &&
+          submitAskedFor({
+            reason: requirement.reason,
+            formSubmission: true,
+            mode: permissionMode,
+            goal: ownWords(),
+          })
+        )
           return true;
         // The user's own message asked for this download, so that message is the authorization.
         // A file the agent decides to fetch by itself still asks.
@@ -7005,7 +7022,7 @@ async function handleMessageAsync(
             toolName,
             mode: permissionMode,
             url: args['url'],
-            goal: ownWords,
+            goal: ownWords(),
           })
         )
           return true;

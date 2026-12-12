@@ -149,6 +149,47 @@ export function consentAskedFor(input: {
   );
 }
 
+// A sentence in which the person tells AGI to send the form it is working on: a request form with
+// submit, send or apply and what is sent ("submit the application", "send it", "apply for me"). A
+// negation ("don't submit yet"), a question and an explanation do not ask.
+const SUBMIT_REQUEST =
+  /(?:^|[,;:]\s*|\b(?:yes|please|kindly|then|and|also|now|just|finally|can you|could you|would you|will you|i (?:want|need|would like|'d like|d like) (?:you )?to|go ahead and|you (?:should|can|may)|to)\s*,?\s+)(?:(?:also|then|just)\s+)?(?:submit|send|apply)\b(?:\s+(?:for|to)\s+(?:me|it|this|the job|this job|the role))?(?:\s+(?:it|this|that|the|my|your)\b[^.?!]{0,40})?/iu;
+const NEGATED_SUBMIT =
+  /\b(?:do not|don't|dont|never|without|avoid|no need to|not to|rather than|instead of|refrain from|before (?:you|i)|until)\b[^.?!]{0,60}\b(?:submit|send|apply)|\b(?:submit|send|apply)\w*\b[^.?!]{0,20}\b(?:yet|later)\b/iu;
+const SUBMIT_QUESTION =
+  /\b(?:what (?:happens|is|does)|explain|whether|why|should i|how (?:do|to|can))\b[^.?!]{0,80}\b(?:submit|send|apply)/iu;
+
+export function goalAuthorizesSubmit(goal: string): boolean {
+  return goal
+    .split(/(?<=[.!?])\s+|\n+/u)
+    .some(
+      (sentence) =>
+        !NEGATED_SUBMIT.test(sentence) &&
+        !SUBMIT_QUESTION.test(sentence) &&
+        !QUESTION_LEAD.test(sentence) &&
+        SUBMIT_REQUEST.test(sentence),
+    );
+}
+
+/**
+ * Whether the person's own message already asked AGI to send this form, so pressing its send button
+ * asks no second time. Only a plain form submission (`formSubmission`: no payment, no delete, no
+ * sign-in, no dialog answer), only in Auto and Full access, and only from the person's own words.
+ */
+export function submitAskedFor(input: {
+  readonly reason: AlwaysAskReason | undefined;
+  readonly formSubmission: boolean;
+  readonly mode: BrowserPermissionMode;
+  readonly goal: string;
+}): boolean {
+  return (
+    input.reason === 'publish' &&
+    input.formSubmission &&
+    (input.mode === 'auto' || input.mode === 'full') &&
+    goalAuthorizesSubmit(input.goal)
+  );
+}
+
 export function unattendedComposerTask(text: string): string | undefined {
   const command = /^(?:-yolo|--always-approve)(?:\s+|$)/u.exec(text.trimStart());
   return command ? text.trimStart().slice(command[0].length).trim() : undefined;
