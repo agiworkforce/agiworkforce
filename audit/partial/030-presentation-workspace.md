@@ -6,6 +6,20 @@ resolved, mark its cells `done` with evidence in `audit/ledger/ecosystem-capabil
 `pnpm audit:worklist`. The item then leaves this file, and the file is deleted when
 nothing is left.
 
+## S30.20: Selection-based AI edits.
+
+- Done when: The user selects part of a slide and asks the AI to change only that part.
+- Wave: 3
+- Already works on: web
+
+| Surface | Status | What is left | Gap |
+| --- | --- | --- | --- |
+| desktop | missing | Not built on this surface. |  |
+| mobile | missing | Not built on this surface. |  |
+| cli | missing | Not built on this surface. |  |
+| vscode | missing | Not built on this surface. |  |
+| chrome | missing | Not built on this surface. |  |
+
 ## S30.28: Export to PPTX.
 
 - Done when: The user can download the deck as a .pptx file.
@@ -16,3 +30,17 @@ nothing is left.
 | --- | --- | --- | --- |
 | cli | missing | Not built on this surface. |  |
 | vscode | missing | Not built on this surface. |  |
+
+## S30.29: Export to PDF.
+
+- Done when: The user can download a deck as a PDF with one page per slide.
+- Wave: 3
+- Already works on: web
+
+| Surface | Status | What is left | Gap |
+| --- | --- | --- | --- |
+| desktop | missing | Not built on this surface. |  |
+| mobile | missing | Not built on this surface. |  |
+| cli | missing | Not built on this surface. |  |
+| vscode | missing | Not built on this surface. |  |
+| chrome | missing | Not built on this surface. |  |

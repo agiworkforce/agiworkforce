@@ -15,6 +15,18 @@ nothing is left.
 | Surface | Status | What is left | Gap |
 | --- | --- | --- | --- |
 
+## S27.02: Structured rich-text editor.
+
+- Done when: Documents open in a structured rich-text editor where formatting is edited visually (not as raw source).
+- Wave: 3
+- Already works on: web
+
+| Surface | Status | What is left | Gap |
+| --- | --- | --- | --- |
+| desktop | missing | Not built on this surface. |  |
+| mobile | missing | Not built on this surface. |  |
+| chrome | missing | Not built on this surface. |  |
+
 ## S27.03: Markdown editing mode.
 
 - Done when: The user can switch a document to a Markdown source mode, edit the text and save it back as a new version.

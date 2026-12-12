@@ -108,12 +108,11 @@ nothing is left.
 
 - Done when: Before or during a new chat the user can switch it to a temporary chat that is not kept in history.
 - Wave: 3
-- Already works on: web, desktop, mobile, cli
+- Already works on: web, desktop, mobile, cli, chrome
 
 | Surface | Status | What is left | Gap |
 | --- | --- | --- | --- |
 | vscode | missing | Not built on this surface. |  |
-| chrome | missing | Not built on this surface. |  |
 
 ## S12.19: Default-workspace display.
 

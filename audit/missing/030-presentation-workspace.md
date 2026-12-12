@@ -120,12 +120,6 @@ nothing is left.
 - Wave: 4
 - Build on: cli, vscode
 
-## S30.20: Selection-based AI edits.
-
-- Done when: The user selects part of a slide and asks the AI to change only that part.
-- Wave: 4
-- Build on: web, desktop, mobile, cli, vscode, chrome
-
 ## S30.21: Rewrite an individual slide.
 
 - Done when: The user asks the AI to rewrite one slide and only that slide changes.
@@ -167,12 +161,6 @@ nothing is left.
 - Done when: While presenting, a speaker view shows notes, next slide and timer.
 - Wave: 4
 - Build on: web, desktop, mobile, vscode, chrome
-
-## S30.29: Export to PDF.
-
-- Done when: The user can download a deck as a PDF with one page per slide.
-- Wave: 4
-- Build on: web, desktop, mobile, cli, vscode, chrome
 
 ## S30.30: Export selected slides.
 

@@ -160,6 +160,20 @@ nothing is left.
 | Surface | Status | What is left | Gap |
 | --- | --- | --- | --- |
 
+## S26.17: Selection-based edit request.
+
+- Done when: The user selects part of an artifact and asks the assistant to change just that part, and the artifact is revised.
+- Wave: 3
+- Already works on: web
+
+| Surface | Status | What is left | Gap |
+| --- | --- | --- | --- |
+| desktop | missing | Not built on this surface. |  |
+| mobile | missing | Not built on this surface. |  |
+| cli | missing | Not built on this surface. |  |
+| vscode | missing | Not built on this surface. |  |
+| chrome | missing | Not built on this surface. |  |
+
 ## S26.20: Version selector.
 
 - Done when: The viewer shows which version of the artifact is displayed and lets the user pick any other version directly.

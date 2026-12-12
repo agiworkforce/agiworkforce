@@ -6,12 +6,6 @@ resolved, mark its cells `done` with evidence in `audit/ledger/ecosystem-capabil
 `pnpm audit:worklist`. The item then leaves this file, and the file is deleted when
 nothing is left.
 
-## S26.17: Selection-based edit request.
-
-- Done when: The user selects part of an artifact and asks the assistant to change just that part, and the artifact is revised.
-- Wave: 4
-- Build on: web, desktop, mobile, cli, vscode, chrome
-
 ## S26.18: Inline comments.
 
 - Done when: The user can attach comments to specific places in an artifact and see them inline.

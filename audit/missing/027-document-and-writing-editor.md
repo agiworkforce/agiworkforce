@@ -6,12 +6,6 @@ resolved, mark its cells `done` with evidence in `audit/ledger/ecosystem-capabil
 `pnpm audit:worklist`. The item then leaves this file, and the file is deleted when
 nothing is left.
 
-## S27.02: Structured rich-text editor.
-
-- Done when: Documents open in a structured rich-text editor where formatting is edited visually (not as raw source).
-- Wave: 4
-- Build on: web, desktop, mobile, chrome
-
 ## S27.04: Heading controls.
 
 - Done when: The editor offers controls to set heading levels on the current block.
