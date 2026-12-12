@@ -1,5 +1,19 @@
 import { describe, expect, it } from 'vitest';
-import { resolveChromeManagedChatRoute } from '../src/features/cloud-bridge/managedChatRouting';
+import { getRoutingSlotModel, listChatModels } from '@agiworkforce/types';
+import { resolveAutoRoute } from '@agiworkforce/routing';
+import {
+  CHROME_MANAGED_BROWSER_TASK_RUNTIME_PROFILE,
+  NO_ROUTE_MESSAGE,
+  resolveChromeManagedChatRoute,
+} from '../src/features/cloud-bridge/managedChatRouting';
+import {
+  requestsPageAction,
+  routingTaskTypeForPageTurn,
+} from '../src/features/cloud-bridge/pageActionIntent';
+import {
+  CHAT_BROWSER_TASK_TOOL,
+  CHAT_READ_PAGE_TOOL,
+} from '../src/features/computer-use/chatBrowserTools';
 
 describe('Chrome Managed Cloud routing', () => {
   it('resolves Auto through the Chrome managed-chat profile', () => {
@@ -76,6 +90,148 @@ describe('Chrome Managed Cloud routing', () => {
     expect(decision).toMatchObject({
       status: 'unavailable',
       code: 'unknown_selection',
+    });
+  });
+
+  describe('a browser-action turn on an account that lacks the model reserved for browser actions', () => {
+    const ACTION_TEXT =
+      'On this page, scroll to the Climate section and tell me the record high temperature.';
+
+    // An account whose models the browser-action route alone cannot use, but another route can.
+    function accountOnlyTheFallbackServes(text: string): {
+      admitted: ReadonlySet<string>;
+      id: string;
+    } {
+      for (const model of listChatModels()) {
+        const admitted = new Set([model.id]);
+        const direct = resolveAutoRoute({
+          selection: 'auto',
+          taskType: 'computer-use',
+          subscriptionTier: 'max_15x',
+          trustMode: 'managed_cloud',
+          runtimeProfileId: CHROME_MANAGED_BROWSER_TASK_RUNTIME_PROFILE,
+          admittedModelKeys: admitted,
+        });
+        if (direct.status === 'selected') continue;
+        const chain = resolveChromeManagedChatRoute({
+          selection: 'auto',
+          text,
+          subscriptionTier: 'max_15x',
+          history: [],
+          admittedModelKeys: admitted,
+        });
+        if (chain.status === 'selected') return { admitted, id: model.id };
+      }
+      throw new Error('no account in the catalog is served only by the fallback route');
+    }
+
+    it('still gets a route, from the models the account does have', () => {
+      const { admitted, id } = accountOnlyTheFallbackServes(ACTION_TEXT);
+      expect(id).not.toBe(getRoutingSlotModel('browser_dom'));
+      const decision = resolveChromeManagedChatRoute({
+        selection: 'auto',
+        text: ACTION_TEXT,
+        subscriptionTier: 'max_15x',
+        history: [],
+        admittedModelKeys: admitted,
+      });
+      expect(decision.status).toBe('selected');
+      if (decision.status === 'selected') expect(decision.modelKey).toBe(id);
+    });
+
+    it('takes the second turn of a chat that already acted to a model call', () => {
+      const text = 'Now add the phone number 555-0142 and click submit on the form.';
+      const { admitted, id } = accountOnlyTheFallbackServes(text);
+      const decision = resolveChromeManagedChatRoute({
+        selection: 'auto',
+        text,
+        subscriptionTier: 'max_15x',
+        history: [
+          { role: 'user', content: 'Fill this form, do not submit.' },
+          { role: 'assistant', content: 'Filled.' },
+        ],
+        currentModelKey: id,
+        previousTaskType: 'agentic',
+        admittedModelKeys: admitted,
+      });
+      expect(decision.status).toBe('selected');
+    });
+
+    it.each([false, true])(
+      'serves the second turn of the QA chat, which the routing contract alone refused (act tools: %s)',
+      (withTools) => {
+        // Turn 1 was served by the model the browser-action slot names. Turn 2 classifies as
+        // reasoning, whose preferred model this account does not have: that used to end the turn
+        // with "model … is not available for this account" and no model call.
+        const served = getRoutingSlotModel('browser_dom');
+        const text = 'Now add the phone number 555-0142 and submit the form.';
+        const request = {
+          selection: 'auto',
+          text,
+          subscriptionTier: 'max_15x',
+          history: [
+            { role: 'user' as const, content: 'Fill this form ... do not submit.' },
+            { role: 'assistant' as const, content: 'Filled.' },
+          ],
+          currentModelKey: served,
+          previousTaskType: 'agentic' as const,
+          admittedModelKeys: new Set([served]),
+          ...(withTools
+            ? { tools: [{ function: { name: CHAT_BROWSER_TASK_TOOL } }] as never }
+            : {}),
+        };
+        const decision = resolveChromeManagedChatRoute(request);
+        expect(decision.status).toBe('selected');
+        if (decision.status === 'selected') expect(decision.modelKey).toBe(served);
+      },
+    );
+
+    it('does not move a model the user named to another one', () => {
+      const served = getRoutingSlotModel('browser_dom');
+      const named = listChatModels().find((model) => model.id !== served)!;
+      const decision = resolveChromeManagedChatRoute({
+        selection: named.id,
+        text: 'Now add the phone number 555-0142 and submit the form.',
+        subscriptionTier: 'max_15x',
+        history: [],
+        admittedModelKeys: new Set([served]),
+      });
+      expect(decision.status).toBe('unavailable');
+    });
+
+    it('never puts a catalog id in the line the user reads when nothing qualifies', () => {
+      expect(NO_ROUTE_MESSAGE).not.toMatch(/[a-z]+-\d|gpt|claude|gemini|qwen|llama/i);
+      const reserved = getRoutingSlotModel('browser_dom');
+      expect(NO_ROUTE_MESSAGE).not.toContain(reserved);
+    });
+  });
+
+  describe('the intent a page turn states to routing', () => {
+    const tools = [{ function: { name: CHAT_BROWSER_TASK_TOOL } }] as never;
+    const readOnly = [{ function: { name: CHAT_READ_PAGE_TOOL } }] as never;
+
+    it.each([
+      'Now add the phone number 555-0142 and submit the form.',
+      'Click the apply button and fill in my details.',
+      'Open the first job, then go to its application page.',
+    ])('treats "%s" as acting on the page', (text) => {
+      expect(requestsPageAction(text)).toBe(true);
+      expect(routingTaskTypeForPageTurn('simple_chat', { tools, text })).toBe('agentic');
+    });
+
+    it.each([
+      'What jobs are listed on this page?',
+      'Summarize this article',
+      'Is the salary range on this page above 100k?',
+    ])('leaves "%s" as a question', (text) => {
+      expect(requestsPageAction(text)).toBe(false);
+      expect(routingTaskTypeForPageTurn('simple_chat', { tools, text })).toBe('simple_chat');
+    });
+
+    it('does not raise a turn that is only offered the read tool', () => {
+      expect(
+        routingTaskTypeForPageTurn('simple_chat', { tools: readOnly, text: 'Click the button.' }),
+      ).toBe('simple_chat');
     });
   });
 });

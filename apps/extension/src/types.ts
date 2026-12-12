@@ -471,6 +471,8 @@ export interface ChatMessageMessage extends BaseMessage {
   id: string;
   text: string;
   pageContext?: string;
+  /** How many pages ride on this message; two or more is a comparison. */
+  pageCount?: number;
   conversationHistory?: Array<{
     role: 'user' | 'assistant';
     content: string;
@@ -1073,6 +1075,10 @@ export interface FillObservedFormMessage extends Omit<BaseMessage, 'type'> {
   documentId: string;
   formSnapshotId: string;
   plan: FormFillPlan;
+  /** The sign-in identifier fields (username, email) the user confirmed typing, by selector; no other. */
+  confirmedIdentifiers?: string[];
+  /** Name the plan's fields by their visible labels and fill nothing. */
+  describeOnly?: boolean;
   owner: ManagedCloudOwner;
 }
 
@@ -1138,6 +1144,13 @@ export interface StartComputerUseMessage {
   selectedTabs?: readonly BrowserContextTabReference[];
   pageContext?: string;
   historyConversationId?: string;
+  /**
+   * The model started this task from a chat, whether or not a server continuation links it to a
+   * checkpoint. Its goal carries the model's own summary, which no approval may rest on.
+   */
+  startedByModel?: boolean;
+  /** What the user typed, apart from the model's goal; empty authorizes nothing. */
+  userRequest?: string;
   callerHandoff?: {
     handoffId: string;
     toolCallId: string;
@@ -1205,6 +1218,8 @@ export interface ComputerUseApprovalResponseMessage extends BaseMessage {
   tabId: number;
   allowed: boolean;
   forTask?: boolean;
+  /** The person pressed the deny button; a card that was dismissed or expired did not say no. */
+  denied?: boolean;
   uploadBinding?: BrowserUploadBinding;
   upload?: BrowserUploadedFileMetadata[];
 }

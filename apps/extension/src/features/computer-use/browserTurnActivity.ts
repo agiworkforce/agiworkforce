@@ -147,7 +147,12 @@ export class BrowserRunActivityTranslator {
     if (name === 'screenshot' && step.kind === 'tool_result')
       this.lastScreenshotCallId = toolCallId;
     const outcome = step.actionOutcome?.status;
-    const failed = step.kind !== 'tool_result' || outcome === 'refused' || outcome === 'failed';
+    // A step left to the person on purpose (a purchase, a protected field, a step YOLO never asks
+    // about) is not a failure: the header must not count it as one.
+    const failed =
+      step.kind !== 'tool_result' ||
+      (outcome === 'refused' && step.leftToPerson !== true) ||
+      outcome === 'failed';
     const output =
       name === 'type'
         ? null

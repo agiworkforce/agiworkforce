@@ -1,4 +1,6 @@
 import { agiWebUrl } from './lib/webOrigin';
+import { t } from './i18n';
+import { createLogoutControl, logoutHint } from './features/options/logout-control';
 import {
   browserShortcutsDependencies,
   createShortcutsSection,
@@ -39,8 +41,11 @@ import {
   AUTO_MODE_DISCLOSURE,
   createSitePermissionPolicySection,
 } from './features/options/site-permission-policy';
+import { createAllSitesRow } from './features/options/all-sites-row';
 import { createHistoryAccessRow } from './features/options/history-access-row';
+import { saveApprovedSites } from './features/options/allowlist-save';
 import { createBlockedSitesSection } from './features/options/blocked-sites-section';
+import { blockedHostOf, urlBlockedBy } from './features/site-policy/blockMatch';
 import {
   readUserSiteBlocklist,
   USER_SITE_BLOCKLIST_STORAGE_KEY,
@@ -1171,12 +1176,7 @@ async function loadAllowlist(): Promise<string[]> {
 }
 
 async function saveAllowlist(list: string[]): Promise<void> {
-  const approved = sanitizeApprovedSiteOrigins(list);
-  const blocked = await readUserSiteBlocklist();
-  await chrome.storage.local.set({
-    [SITE_ALLOWLIST_STORAGE_KEY]: approved,
-    [USER_SITE_BLOCKLIST_STORAGE_KEY]: blocked.filter((origin) => !approved.includes(origin)),
-  });
+  await saveApprovedSites(list);
 }
 
 function buildPage(): void {
@@ -1308,6 +1308,7 @@ function buildPage(): void {
   );
   browserControlBoundary.appendChild(browserControlBoundaryText);
   permSection.appendChild(browserControlBoundary);
+  permSection.appendChild(createAllSitesRow().element);
 
   const accessDetails = el('details', { class: 'opt-access-details' });
   accessDetails.appendChild(el('summary', {}, 'How browser access works'));
@@ -1315,7 +1316,7 @@ function buildPage(): void {
     el(
       'div',
       { class: 'opt-row-hint' },
-      `${AUTO_MODE_DISCLOSURE} Computer use uses Chrome DevTools Protocol (CDP) only after you start a run on an approved site that you have separately granted full browser control. The debugger stays attached for the run’s page observation and actions, then detaches when the run ends. AGI does not expose an unrestricted CDP developer mode.`,
+      `${AUTO_MODE_DISCLOSURE} Computer use uses Chrome DevTools Protocol (CDP) only after you start a run on a site your approval covers (the one approval you gave when you started, or one you gave that site). The debugger stays attached for the run’s page observation and actions, then detaches when the run ends. AGI does not expose an unrestricted CDP developer mode.`,
     ),
   );
   permSection.appendChild(accessDetails);
@@ -1436,7 +1437,7 @@ function buildPage(): void {
     for (const origin of origins) {
       const li = el('li', { class: 'opt-allowlist-item' });
       const approvedLabel = controlled.includes(origin)
-        ? `${origin}, browser control granted`
+        ? `${origin}, AGI can read and act here`
         : origin;
       const withheld = withheldBy(origin);
       const originSpan = el(
@@ -1581,10 +1582,20 @@ function buildPage(): void {
       consentOriginLine.textContent = origin;
       consentPrompt.hidden = false;
       addBtn.disabled = true;
-      const isBlocked = (await readUserSiteBlocklist()).includes(origin);
+      const blockedList = await readUserSiteBlocklist().catch(() => [] as string[]);
+      const covering = blockedList.find((entry) => urlBlockedBy(origin, [entry]));
+      if (covering !== undefined && covering !== blockedHostOf(origin)) {
+        // Blocked on another name: approving it would not lift that block, so it is refused here.
+        closeConsentPrompt();
+        setAllowlistStatus(
+          `${origin} is blocked because you blocked ${covering}. Remove that block first, then approve it.`,
+          true,
+        );
+        return;
+      }
       setAllowlistStatus(
-        isBlocked
-          ? `Granting browser control will remove ${origin} from your blocked sites.`
+        covering !== undefined
+          ? `Granting browser control will remove ${covering} from your blocked sites. That block covers every address under it (www., other subdomains, http, https and any port), so all of them are unblocked, not only ${origin}.`
           : `Confirm browser control for ${origin} to approve it.`,
       );
       consentGrantBtn.focus();
@@ -1700,39 +1711,20 @@ function buildPage(): void {
     }
 
     accountLeft.appendChild(el('div', { class: 'opt-row-label' }, 'Log out'));
-    accountLeft.appendChild(
-      el(
-        'div',
-        { class: 'opt-row-hint' },
-        'Remove your AGI account session and saved autofill profile from this device.',
-      ),
-    );
+    accountLeft.appendChild(el('div', { class: 'opt-row-hint' }, logoutHint(t)));
     accountRow.appendChild(accountLeft);
 
-    const logoutBtn = el('button', { class: 'opt-btn-danger', id: 'opt-logout-btn' }, 'Log out');
-    logoutBtn.addEventListener('click', async () => {
-      logoutBtn.textContent = 'Logging out…';
-      logoutBtn.disabled = true;
-      try {
-        const { webSessionEnded, profileCleared } = await signOutOfAccount();
+    const logout = createLogoutControl({
+      signOut: signOutOfAccount,
+      signedOut: () => {
         shortcutsSection?.accountChanged();
         renderAccountRow(false);
-        if (!webSessionEnded && !profileCleared) {
-          accountStatus.textContent =
-            'Signed out here. The web session could not be ended and the saved autofill profile could not be removed. Delete it from Autofill profile.';
-        } else if (!webSessionEnded) {
-          accountStatus.textContent = 'Signed out here. The web session could not be ended.';
-        } else if (!profileCleared) {
-          accountStatus.textContent =
-            'Signed out here. The saved autofill profile could not be removed. Delete it from Autofill profile.';
-        }
-      } catch {
-        logoutBtn.textContent = 'Error';
-        logoutBtn.disabled = false;
-      }
+      },
+      status: accountStatus,
+      t,
     });
-
-    accountRow.appendChild(logoutBtn);
+    accountRow.appendChild(logout.button);
+    accountRow.appendChild(logout.cancel);
     accountSection.appendChild(accountRow);
   };
 
@@ -2030,19 +2022,19 @@ function buildPage(): void {
       label: 'Help center',
       hint: 'Answers to the questions people ask most.',
       path: '/help',
-      cta: 'Open',
+      cta: 'Open help center',
     },
     {
       label: 'Documentation',
       hint: 'Guides for every surface, including this extension.',
       path: '/docs',
-      cta: 'Open',
+      cta: 'Open documentation',
     },
     {
       label: 'Contact support',
       hint: 'Reach a person about your account.',
       path: '/support',
-      cta: 'Open',
+      cta: 'Open support',
     },
   ];
 

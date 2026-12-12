@@ -25,6 +25,11 @@ export function createCdpInspectionFixture(url: string) {
       defaultContext = false;
       navigateDuringCreation = false;
     },
+    /** The tab loads another document: a new loader id and address, as a real navigation does. */
+    navigate(loaderId: string, nextUrl: string) {
+      frame.loaderId = loaderId;
+      frame.url = nextUrl;
+    },
     setDefaultContext(value: boolean) {
       defaultContext = value;
     },

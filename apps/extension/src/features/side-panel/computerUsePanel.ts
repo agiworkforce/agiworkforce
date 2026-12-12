@@ -819,6 +819,16 @@ const CANCELLATION_REASON_COPY: Record<string, string> = {
   panel_closed: 'The side panel closed, so the run was stopped.',
   site_access_withdrawn:
     'Access to this site was withdrawn, so the run was stopped. The site was removed from your approved sites, its browser control was revoked, or your administrator blocked it. Approve the site again in the Computer use tab, then start the task again.',
+  site_blocked_by_user:
+    'The page moved to a site you blocked, so the run was stopped before acting. Unblock the site in the extension options if you want AGI to work there.',
+  site_blocked_by_policy:
+    'The page moved to a site your administrator’s policy does not allow, so the run was stopped before acting.',
+  site_declined:
+    'You did not allow AGI to work on the site the page moved to, so the run was stopped.',
+  site_local_page:
+    'The page moved to a local or private-network page that has not been approved, so the run was stopped before acting.',
+  site_not_approved:
+    'The page moved to a site AGI has not been given access to, so the run was stopped before acting. Turn on “Let AGI work on any website” and start the task again.',
   superseded: 'A newer run replaced this one.',
   tab_intent_changed:
     'The tab left the page this run was approved for, so the run was stopped before acting. Go back to that page and start the task again.',
@@ -861,12 +871,21 @@ export type ComputerUseApprovalDecision = 'allow' | 'allow-for-task' | 'skip';
 
 export interface BrowserApprovalCardOptions {
   toolName: string;
+  /** The question the person reads; a plain sentence naming the control and the site. */
+  title?: string;
+  /** The label of the approving button; the other is Skip. */
+  allowLabel?: string;
   description: string;
   canAllowForTask: boolean;
   upload?: { binding: BrowserUploadBinding; assertCurrent: () => void | Promise<void> };
   isCurrent: (binding: BrowserUploadBinding) => boolean;
   onSettled?: (restoreFocus: boolean) => void;
-  resolve: (decision: ComputerUseApprovalDecision, upload?: BrowserUploadedFileMetadata[]) => void;
+  /** `denied` is true only when the person pressed the deny button: a dismissed or expired card is not a no. */
+  resolve: (
+    decision: ComputerUseApprovalDecision,
+    upload?: BrowserUploadedFileMetadata[],
+    denied?: boolean,
+  ) => void;
 }
 
 export interface BrowserApprovalCard {
@@ -878,7 +897,8 @@ export interface BrowserApprovalCard {
 let approvalCardSequence = 0;
 
 export function buildBrowserApprovalCard(options: BrowserApprovalCardOptions): BrowserApprovalCard {
-  const { toolName, description, canAllowForTask, resolve, upload } = options;
+  const { description, canAllowForTask, resolve, upload } = options;
+  const question = options.title ?? 'Approve this step?';
   const approvalId = ++approvalCardSequence;
   const card = document.createElement('div');
   card.className = 'sp-cu-approval';
@@ -889,7 +909,7 @@ export function buildBrowserApprovalCard(options: BrowserApprovalCardOptions): B
   const cardTitle = document.createElement('div');
   cardTitle.className = 'sp-cu-approval-title';
   cardTitle.id = `sp-cu-approval-title-${approvalId}`;
-  cardTitle.textContent = `Approve action: ${toolName}`;
+  cardTitle.textContent = question;
 
   const cardDesc = document.createElement('div');
   cardDesc.className = 'sp-cu-approval-desc';
@@ -901,19 +921,27 @@ export function buildBrowserApprovalCard(options: BrowserApprovalCardOptions): B
 
   const allowBtn = document.createElement('button');
   allowBtn.className = 'sp-cu-approval-allow';
-  allowBtn.textContent = 'Allow';
+  allowBtn.textContent = options.allowLabel ?? 'Allow';
 
   const allowForTaskBtn = document.createElement('button');
   allowForTaskBtn.className = 'sp-cu-approval-task';
   allowForTaskBtn.textContent = 'Allow for this task';
-  allowForTaskBtn.title = `Allow ${toolName} without asking again until this task ends.`;
+  allowForTaskBtn.title = 'Allow this kind of step without asking again until this task ends.';
 
   const denyBtn = document.createElement('button');
   denyBtn.className = 'sp-cu-approval-deny';
   denyBtn.textContent = 'Skip';
 
   let settled = false;
-  const armed = startApprovalArming();
+  // The buttons that grant something are disabled for the arming delay, visibly, so a press in that
+  // moment is refused with a sign and not swallowed. Their handlers are attached before the card is
+  // shown; only the delay stands between a press and its effect.
+  const armed = startApprovalArming(() => {
+    for (const grant of [allowBtn, allowForTaskBtn]) {
+      if (!settled && !(upload && grant === allowBtn)) grant.disabled = false;
+      grant.removeAttribute('aria-busy');
+    }
+  });
   let inspecting = false;
   let inspectionStarted = false;
   let selectedFiles: File[] = [];
@@ -955,7 +983,7 @@ export function buildBrowserApprovalCard(options: BrowserApprovalCardOptions): B
     allowBtn.disabled = true;
     allowForTaskBtn.disabled = true;
     denyBtn.disabled = true;
-    cardTitle.textContent = `Skipped (no response): ${toolName}`;
+    cardTitle.textContent = `Skipped (no response): ${question}`;
     cardDesc.textContent = upload
       ? `This approval expired. No file was sent to the website.${inspectionStarted ? ' Files may already have reached AGI Cloud for inspection.' : ''}`
       : `No answer came within ${APPROVAL_TIMEOUT_MS / 60_000} minutes, so this action was skipped.`;
@@ -969,6 +997,7 @@ export function buildBrowserApprovalCard(options: BrowserApprovalCardOptions): B
   function cleanup(
     decision: ComputerUseApprovalDecision,
     metadata?: BrowserUploadedFileMetadata[],
+    denied = false,
   ): void {
     if (settled) return;
     const shouldRestoreFocus = card.contains(document.activeElement);
@@ -994,7 +1023,8 @@ export function buildBrowserApprovalCard(options: BrowserApprovalCardOptions): B
       card.remove();
     }
     options.onSettled?.(shouldRestoreFocus && !card.isConnected);
-    resolve(decision, metadata);
+    if (denied) resolve(decision, metadata, true);
+    else resolve(decision, metadata);
   }
   const dismiss = (): void => cleanup('skip');
 
@@ -1047,7 +1077,12 @@ export function buildBrowserApprovalCard(options: BrowserApprovalCardOptions): B
       }
     })();
   });
-  denyBtn.addEventListener('click', () => cleanup('skip'));
+  denyBtn.addEventListener('click', () => cleanup('skip', undefined, true));
+  // Disabled, not merely ignored, until the card has been up long enough for a press to be meant.
+  for (const grant of [allowBtn, allowForTaskBtn]) {
+    grant.disabled = true;
+    grant.setAttribute('aria-busy', 'true');
+  }
   allowForTaskBtn.addEventListener('click', () => {
     if (armed() && !upload) cleanup('allow-for-task');
   });
@@ -1079,6 +1114,8 @@ export interface ComputerUsePanelAPI {
   showHandoffBanner(reason: string, kind?: PanelNoticeKind): void;
   hideHandoffBanner(): void;
   clearLog(): void;
+  /** Resolve every approval card still waiting as skipped and remove it. */
+  dismissApprovals(): void;
   isAskBeforeActing(): boolean;
   showApprovalCard(
     toolName: string,
@@ -1087,8 +1124,10 @@ export interface ComputerUsePanelAPI {
     resolve: (
       decision: ComputerUseApprovalDecision,
       upload?: BrowserUploadedFileMetadata[],
+      denied?: boolean,
     ) => void,
     upload?: { binding: BrowserUploadBinding; assertCurrent: () => void | Promise<void> },
+    wording?: { title?: string; allowLabel?: string },
   ): void;
   onRunAutofill(handler: () => void): void;
   onStartTask(handler: (goal: string) => void): void;
@@ -2074,8 +2113,10 @@ export function buildComputerUsePanel(): ComputerUsePanelAPI {
     resolve: (
       decision: ComputerUseApprovalDecision,
       upload?: BrowserUploadedFileMetadata[],
+      denied?: boolean,
     ) => void,
     upload?: { binding: BrowserUploadBinding; assertCurrent: () => void | Promise<void> },
+    wording?: { title?: string; allowLabel?: string },
   ): void {
     if (toolName === 'upload_file' && !upload) {
       showHandoffBanner(
@@ -2087,6 +2128,8 @@ export function buildComputerUsePanel(): ComputerUsePanelAPI {
     }
     const card = buildBrowserApprovalCard({
       toolName,
+      ...(wording?.title ? { title: wording.title } : {}),
+      ...(wording?.allowLabel ? { allowLabel: wording.allowLabel } : {}),
       description,
       canAllowForTask,
       ...(upload ? { upload } : {}),
@@ -2148,6 +2191,7 @@ export function buildComputerUsePanel(): ComputerUsePanelAPI {
     clearLog,
     isAskBeforeActing,
     showApprovalCard,
+    dismissApprovals: dismissPendingApprovals,
     onRunAutofill,
     onStartTask,
     onApproveSite,

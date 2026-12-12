@@ -283,11 +283,17 @@ function pickFiles(files: File[]): void {
   input.dispatchEvent(new Event('change', { bubbles: true }));
 }
 
-function captureScreenshot(dataUrl: string): void {
+/** The panel reads the page's tab through the read gate before it asks the worker for pixels. */
+async function flushCaptureGate(): Promise<void> {
+  for (let tick = 0; tick < 4; tick += 1) await new Promise((resolve) => setTimeout(resolve, 0));
+}
+
+function captureScreenshot(dataUrl: string): Promise<void> {
   chromeMock.screenshotDataUrl = dataUrl;
   const screenshotItem = document.getElementById('sp-attach-screenshot-item');
   if (!screenshotItem) throw new Error('screenshot menu item was never built');
   screenshotItem.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+  return flushCaptureGate();
 }
 
 const SETTLE_TIMEOUT_MS = 8_000;
@@ -386,7 +392,7 @@ describe('side panel composer attachment caps', () => {
 
   it('shows an actionable screenshot capture failure', async () => {
     chromeMock.screenshotError = 'Capture unavailable';
-    captureScreenshot('');
+    await captureScreenshot('');
 
     await settled(() => expect(noticeText()).toContain('Capture unavailable'));
     expect(pendingDataUrls()).toHaveLength(0);
@@ -476,11 +482,11 @@ describe('side panel composer attachment caps', () => {
 
   it('keeps the `+` menu screenshot inside the request byte budget', async () => {
     const halfBudget = Math.floor(MAX_CHAT_ATTACHMENT_MESSAGE_BYTES * 0.6);
-    captureScreenshot(dataUrlOfBytes(halfBudget));
+    await captureScreenshot(dataUrlOfBytes(halfBudget));
     await expectPendingCount(1);
     expect(noticeText()).toBe('');
 
-    captureScreenshot(dataUrlOfBytes(halfBudget));
+    await captureScreenshot(dataUrlOfBytes(halfBudget));
 
     expect(pendingDataUrls()).toHaveLength(1);
     expect(noticeText()).toContain('MB');
@@ -602,6 +608,7 @@ describe('image intake stays with its admitted account epoch', () => {
         chromeMock.deferScreenshots = true;
         const button = document.getElementById('sp-attach-screenshot-item') as HTMLButtonElement;
         button.click();
+        await flushCaptureGate();
         expect(chromeMock.screenshotReplies).toHaveLength(1);
         document.getElementById('sp-new-chat-btn')!.click();
         const blockedAfterReset = (document.getElementById('sp-attach-btn') as HTMLButtonElement)
@@ -612,6 +619,7 @@ describe('image intake stays with its admitted account epoch', () => {
           await new Promise((resolve) => setTimeout(resolve, 0));
         }
         (document.getElementById('sp-attach-screenshot-item') as HTMLButtonElement).click();
+        await flushCaptureGate();
         expect(chromeMock.screenshotReplies).toHaveLength(2);
         oldReply({ success: true, data: dataUrlOfBytes(16) });
         const blockedDuringNewIntake = (
@@ -657,6 +665,7 @@ describe('image intake stays with its admitted account epoch', () => {
       const admitted = pendingDataUrls();
       chromeMock.deferScreenshots = true;
       (document.getElementById('sp-attach-screenshot-item') as HTMLButtonElement).click();
+      await flushCaptureGate();
       await selectAdmittedModel();
       const blockedAfterSelection = (document.getElementById('sp-attach-btn') as HTMLButtonElement)
         .disabled;
@@ -670,6 +679,7 @@ describe('image intake stays with its admitted account epoch', () => {
       await selectAdmittedModel();
       chromeMock.deferScreenshots = true;
       (document.getElementById('sp-attach-screenshot-item') as HTMLButtonElement).click();
+      await flushCaptureGate();
       account.modelIds = [getRoutingSlotModel('vision_fast')];
       account.onChange!();
       await settled(() =>
@@ -702,6 +712,7 @@ describe('image intake stays with its admitted account epoch', () => {
         });
         chromeMock.deferScreenshots = true;
         (document.getElementById('sp-attach-screenshot-item') as HTMLButtonElement).click();
+        await flushCaptureGate();
         restore.click();
         await settled(() =>
           expect(document.getElementById('sp-messages')!.textContent).toContain(content),
@@ -746,6 +757,7 @@ describe('image intake stays with its admitted account epoch', () => {
       chromeMock.deferScreenshots = true;
       const button = document.getElementById('sp-attach-screenshot-item') as HTMLButtonElement;
       button.click();
+      await flushCaptureGate();
       expect(chromeMock.screenshotReplies).toHaveLength(1);
       await changeOwner('replacement-session');
       await changeOwner('session-fixture');
@@ -760,8 +772,10 @@ describe('image intake stays with its admitted account epoch', () => {
   it('ignores an old capture without releasing a new account intake', async () => {
     chromeMock.deferScreenshots = true;
     (document.getElementById('sp-attach-screenshot-item') as HTMLButtonElement).click();
+    await flushCaptureGate();
     await changeOwner('replacement-session');
     (document.getElementById('sp-attach-screenshot-item') as HTMLButtonElement).click();
+    await flushCaptureGate();
     expect(chromeMock.screenshotReplies).toHaveLength(2);
     chromeMock.screenshotReplies[0]!({ success: true, data: dataUrlOfBytes(16) });
     expect(pendingDataUrls()).toHaveLength(0);
@@ -789,6 +803,7 @@ describe('image intake stays with its admitted account epoch', () => {
   it('refuses capture while signed out or uploads are unavailable, including late results', async () => {
     chromeMock.deferScreenshots = true;
     (document.getElementById('sp-attach-screenshot-item') as HTMLButtonElement).click();
+    await flushCaptureGate();
     account.uploadsAllowed = false;
     account.onChange!();
     await expectReadyAccount();
@@ -796,10 +811,12 @@ describe('image intake stays with its admitted account epoch', () => {
     expect(pendingDataUrls()).toHaveLength(0);
     const requests = chromeMock.screenshotReplies.length;
     (document.getElementById('sp-attach-screenshot-item') as HTMLButtonElement).click();
+    await flushCaptureGate();
     expect(chromeMock.screenshotReplies).toHaveLength(requests);
     account.signedIn = false;
     await refreshAccount();
     (document.getElementById('sp-attach-screenshot-item') as HTMLButtonElement).click();
+    await flushCaptureGate();
     expect(chromeMock.screenshotReplies).toHaveLength(requests);
   });
 });

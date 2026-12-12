@@ -2,10 +2,11 @@ import { replayRecordedPages } from './features/shortcuts/recordedPages';
 import { parseTaskTabScope, type TaskTabScope } from './features/browser-tools/taskTabScope';
 import {
   isPageDocumentId,
-  parseFormObservationReference,
+  admitFormObservation,
   readPageDocument,
 } from './features/browser-tools/documentBridge';
 import { MAX_CALLER_TOOL_STEPS, TOOL_CALL_ID_MAX_LENGTH } from '@agiworkforce/cloud-contracts';
+import { recordingRefusalFor } from './features/computer-use/recordingGate';
 import { recoverCallerToolCheckpoint } from './features/cloud-bridge/callerToolExecution';
 import {
   captureCallerConversationContext,
@@ -52,9 +53,22 @@ import type {
 import { logger, originOfUrl, RateLimiter, withTimeout, sleep } from './utils';
 import { storageUtils } from './features/background/storageUtils';
 import { t } from './i18n';
-import { describeComputerUseAction } from './features/computer-use/describeAction';
+import {
+  BLOCKED_FRAME_MESSAGE,
+  FRAMES_UNCHECKED_MESSAGE,
+  anySiteBlocked,
+  blockedFrameAmong,
+  everyFrameAddress,
+} from './features/computer-use/blockedFrames';
+import { agentCausedNavigation } from './features/computer-use/navigationEvidence';
+import {
+  approvalWording,
+  isolatedQuote,
+  labelFromSignature,
+} from './features/computer-use/approvalWording';
 import { openAssistantPanel, sidePanelAvailable } from './features/surface/assistantPanel';
 import {
+  classifySensitiveSite,
   describeApprovalReason,
   readsWithoutActing,
   type ActionApprovalRequirement,
@@ -160,16 +174,26 @@ import {
 import {
   ASK_BEFORE_ACTING_KEY,
   actionNeedsApproval,
+  downloadAskedFor,
+  downloadsAskedFor,
   readBrowserPermissionMode,
   trackBrowserPermissionMode,
 } from './features/computer-use/askBeforeActing';
 import { asksInAutoMode } from './features/computer-use/crucialActions';
 import { restrictStorageToTrustedContexts } from './features/background/storageAccess';
 import { desktopTabSummary } from './features/native-bridge/tabListing';
-import { isExtensionAccountOrigin } from './features/computer-use/accountOrigins';
+import {
+  ACCOUNT_ORIGIN_REFUSAL,
+  isExtensionAccountOrigin,
+} from './features/computer-use/accountOrigins';
 import { TaskTabs, admitSelectedContextTabs } from './features/browser-tools/taskTabs';
 import { BrowserAgentSiteTools } from './features/tools/browserAgentSiteTools';
-import { ensureOnDetachListener, getTargetSignature } from './features/computer-use/cdpDriver';
+import {
+  ensureOnDetachListener,
+  getFocusedFieldSignature,
+  getTargetSignature,
+  servedAddressOfMainDocument,
+} from './features/computer-use/cdpDriver';
 import {
   parseBrowserUploadBinding,
   parseBrowserUploadedFilesMetadata,
@@ -190,15 +214,40 @@ import {
   type ComputerUseTakeover,
 } from './features/computer-use/runOwnership';
 import {
+  ALL_SITES_APPROVAL_STORAGE_KEY,
+  ALL_SITES_ORIGIN_PATTERNS,
+  writeAllSitesApproval,
+  allSitesApprovalCovers,
   BROWSER_CONTROL_CONSENT_STORAGE_KEY,
+  isOrdinaryWebsite,
+  readAllSitesApproval,
   browserControlConsentRequiredMessage,
   hasBrowserControlConsent,
+  grantBrowserControlConsent,
   originApprovedForBrowserControl,
   readBrowserControlConsent,
   removeBrowserControlHostPermission,
   sanitizeBrowserControlConsent,
+  writeSensitiveReadApproval,
 } from './features/computer-use/browserControlConsent';
 import { normalizeApprovedSiteOrigin } from './features/options/site-allowlist';
+import { USER_SITE_BLOCKLIST_STORAGE_KEY } from './features/site-policy/blocklistKey';
+import { callerSiteAccessOutcome, type SiteAccessScope } from './features/computer-use/siteAccess';
+import {
+  classifyNavigation,
+  hostOfUrl,
+  navigationCause,
+  sameSite,
+  siteOfUrl,
+  type NavigationStopRule,
+} from './features/computer-use/taskNavigation';
+import { planSiteAccessForUrl } from './features/computer-use/siteAccessFacts';
+import {
+  assertCallerActionPage,
+  assertCallerReadPage,
+  callerCallScope,
+  callerGateFailure,
+} from './features/cloud-bridge/callerGate';
 import {
   DISCOVERY_MESSAGE_TYPES,
   DOM_MUTATION_MESSAGE_TYPES,
@@ -252,6 +301,7 @@ import {
   isChatBrowserToolTier,
   CHAT_TOOL_HANDOFF_TIMEOUT_MS,
   MAX_CHAT_TOOL_CALLS_PER_HANDOFF,
+  userAuthoredGoalText,
 } from './features/computer-use/chatBrowserTools';
 import type { ToolCall } from './features/computer-use/toolHandoff';
 import {
@@ -260,6 +310,7 @@ import {
   isOneTimeSiteGrantId,
   listOneTimeSiteGrants,
   oneTimeGrantedOrigins,
+  removeOneTimeGrantsWhere,
   removeOneTimeSiteGrant,
 } from './features/computer-use/oneTimeSiteGrants';
 import {
@@ -284,6 +335,7 @@ import {
   nativeReconnectDelayMs,
   NATIVE_RECONNECT_MAX_ATTEMPTS,
 } from './features/native-bridge/reconnect';
+import { parseBlocklistStrict, urlBlockedBy } from './features/site-policy/blockMatch';
 import { isUserBlockedSite } from './features/site-policy/userBlocklist';
 import { parseManagedChatPortName } from './features/cloud-bridge/managedChatPort';
 import {
@@ -367,6 +419,7 @@ import {
 } from './features/browser-tools/pageWatch';
 import { readConsoleEntries } from './features/browser-tools/consoleCapture';
 import {
+  authorizeBrowserReadTab,
   authorizeBrowserToolTab,
   authorizeBrowserToolUrl,
   readAuthorizedBrowserTab,
@@ -680,7 +733,13 @@ function bindCallerBrowserTask(value: unknown, owner: ManagedCloudOwner, runId: 
       const page = saved.currentBrowserContext ?? saved.binding.browserContext;
       if (!page?.documentId || page.tabId !== tabId)
         throw new Error('The native task does not match its owned caller page.');
-      await readCallerBrowserContext(page, assertCurrent);
+      // The task starts from the page the tab is on now, so the document the model last read is not
+      // a precondition; the tab only has to be the task's own, in the task's window. Which site it is
+      // on is authorized separately, from the browser, by the caller of this check.
+      const tab = await chrome.tabs.get(tabId).catch(() => undefined);
+      assertCurrent();
+      if (!tab || tab.windowId !== page.windowId)
+        throw new Error('The native task does not match its owned caller page.');
     },
     attachCancellation(cancel: () => void) {
       if (!isCurrent()) {
@@ -703,6 +762,17 @@ function bindCallerBrowserTask(value: unknown, owner: ManagedCloudOwner, runId: 
       task.terminal = true;
     },
   };
+}
+
+/** Whether the user agreed to AGI working on websites: the one approval, or this site's own. */
+async function sitesApprovedForTools(pageUrl?: string): Promise<boolean> {
+  if (await readAllSitesApproval().catch(() => false)) return true;
+  if (!pageUrl) return false;
+  try {
+    return await originApprovedForBrowserControl(new URL(pageUrl).origin);
+  } catch {
+    return false;
+  }
 }
 
 function unansweredToolResults(calls: readonly ToolCall[], content: string) {
@@ -879,7 +949,9 @@ function resolveChatToolHandoff(message: ResolveChatToolsMessage): boolean {
       content: result.content,
       ...(pending.nativeTask?.context && pending.nativeTask.toolCallId === result.toolCallId
         ? { browserContext: pending.nativeTask.context, taskTabs: pending.nativeTask.taskTabs }
-        : {}),
+        : result.pageRebase
+          ? { browserContext: result.pageRebase }
+          : {}),
       ...(result.observation !== undefined ? { observation: result.observation } : {}),
     })),
     ...(tools.length ? { tools } : {}),
@@ -910,7 +982,7 @@ async function revokeOneTimeSiteGrant(grantId: string): Promise<void> {
       await removeBrowserControlHostPermission(origin);
     }
   }
-  cancelActiveRunUnlessOriginStillApproved(isOriginApprovedForAutomation);
+  cancelActiveRunUnlessOriginStillApproved(isOriginApprovedForBrowserTasks);
 }
 
 async function revokeAllOneTimeSiteGrants(): Promise<void> {
@@ -1086,10 +1158,18 @@ function handedBackPagesFor(message: StartComputerUseMessage): Set<string> | und
   return entry.pages;
 }
 
-function handComputerUseTabToUser(lease: ComputerUseRunLease, reason: string): Promise<void> {
+function handComputerUseTabToUser(
+  lease: ComputerUseRunLease,
+  reason: string,
+  options: { continueSite?: string } = {},
+): Promise<void> {
+  // A pause about a move to another site is one line with one button; the takeover limit
+  // still applies, it is just not spelled out there.
   const takeover = computerUseRuns.beginTakeover(
     lease,
-    `${reason.trim()} ${t('cuTakeoverLimit', [USER_TAKEOVER_MAX_MINUTES])}`,
+    options.continueSite
+      ? reason.trim()
+      : `${reason.trim()} ${t('cuTakeoverLimit', [USER_TAKEOVER_MAX_MINUTES])}`,
   );
   endTakeoverAfterLimit(lease, takeover);
   watchComputerUseUserInput(lease.tabId, true);
@@ -1097,6 +1177,7 @@ function handComputerUseTabToUser(lease: ComputerUseRunLease, reason: string): P
     type: 'AGI_CU_STATE',
     status: 'paused',
     reason: takeover.reason,
+    ...(options.continueSite ? { continueSite: options.continueSite } : {}),
   });
   return untilHandedBack(lease, takeover);
 }
@@ -4150,7 +4231,19 @@ const startupAdminSitePolicyOwner = adminSitePolicyPublication.claim();
 // Held rather than dropped: the message that wakes a dormant MV3 worker arrives
 // before this read resolves, and a floating promise left that first message
 // deciding against an empty set.
+/** The user's blocked sites, kept current so the approval question can stay synchronous. */
+let userBlocklistCache: readonly string[] | null = null;
+
 const siteAllowlistReady: Promise<void> = Promise.all([
+  chrome.storage.local
+    .get(USER_SITE_BLOCKLIST_STORAGE_KEY)
+    .then((stored) => {
+      // Read strictly, like every other reader: a damaged value is `null`, which approves nothing.
+      userBlocklistCache = parseBlocklistStrict(stored[USER_SITE_BLOCKLIST_STORAGE_KEY]);
+    })
+    .catch(() => {
+      userBlocklistCache = null;
+    }),
   chrome.storage.local
     .get(SITE_ALLOWLIST_STORAGE_KEY)
     .then((res) => {
@@ -4184,7 +4277,36 @@ const siteAllowlistReady: Promise<void> = Promise.all([
  * org's site policy can withhold, and a policy that cannot be read withholds
  * everything until it can.
  */
+let userBlocklistRefreshAt = 0;
+
+/**
+ * Reads the blocklist again when the last read failed. A read that failed at start approves nothing
+ * until it succeeds, and it is tried again on the next question (at most once a second), so one bad
+ * moment does not leave the worker denying everything until the list happens to change.
+ */
+function refreshUserBlocklistCache(): void {
+  const now = Date.now();
+  if (now - userBlocklistRefreshAt < 1000) return;
+  userBlocklistRefreshAt = now;
+  void chrome.storage.local
+    .get(USER_SITE_BLOCKLIST_STORAGE_KEY)
+    .then((stored) => {
+      userBlocklistCache = parseBlocklistStrict(stored[USER_SITE_BLOCKLIST_STORAGE_KEY]);
+    })
+    .catch(() => {
+      userBlocklistCache = null;
+    });
+}
+
 function isOriginApprovedForAutomation(origin: string): boolean {
+  // The user's block outranks every approval, on every path that asks this question: the in-page
+  // assistant, page access, the autofill profile and shortcut replay among them. Until the list has
+  // been read nothing is approved.
+  if (userBlocklistCache === null) {
+    refreshUserBlocklistCache();
+    return false;
+  }
+  if (urlBlockedBy(origin, userBlocklistCache)) return false;
   return evaluateSitePolicy(
     {
       admin: adminSitePolicyCache,
@@ -4194,6 +4316,54 @@ function isOriginApprovedForAutomation(origin: string): boolean {
     'automation',
   ).allowed;
 }
+
+/**
+ * Whether a browser task may run on this origin: the allowlist, or the one approval to work on
+ * websites, which covers ordinary sites only and never overrides an organization's policy. The
+ * in-page assistant and recorded shortcuts keep asking the allowlist alone.
+ */
+let allSitesApprovalCache = false;
+void readAllSitesApproval().then((approved) => {
+  allSitesApprovalCache = approved;
+});
+
+function isOriginApprovedForBrowserTasks(origin: string): boolean {
+  // Until the blocklist has been read, nothing is approved: it outranks every approval.
+  const normalized = normalizeApprovedSiteOrigin(origin);
+  if (userBlocklistCache === null) refreshUserBlocklistCache();
+  if (!normalized || userBlocklistCache === null || urlBlockedBy(normalized, userBlocklistCache))
+    return false;
+  if (isOriginApprovedForAutomation(origin)) return true;
+  if (!allSitesApprovalCache || !isOrdinaryWebsite(origin)) return false;
+  return evaluateSitePolicy(
+    { admin: adminSitePolicyCache, userAllowlist: [origin] },
+    origin,
+    'automation',
+  ).allowed;
+}
+
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area !== 'local' || !changes[USER_SITE_BLOCKLIST_STORAGE_KEY]) return;
+  userBlocklistCache = parseBlocklistStrict(changes[USER_SITE_BLOCKLIST_STORAGE_KEY].newValue);
+  // A grant for this task only, held in memory, does not outlive a block on its host.
+  removeOneTimeGrantsWhere((origin) => urlBlockedBy(origin, userBlocklistCache ?? []));
+  // A site blocked while a task runs on it ends that task.
+  cancelActiveRunUnlessOriginStillApproved(isOriginApprovedForBrowserTasks);
+});
+
+// When Chrome's own access is taken back, the approval goes with it, so granting Chrome access
+// again later does not silently bring the old approval back.
+chrome.permissions?.onRemoved?.addListener((removed) => {
+  const origins = removed.origins ?? [];
+  if (ALL_SITES_ORIGIN_PATTERNS.some((pattern) => origins.includes(pattern)))
+    void writeAllSitesApproval(false).catch(() => undefined);
+});
+
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area !== 'local' || !changes[ALL_SITES_APPROVAL_STORAGE_KEY]) return;
+  allSitesApprovalCache = changes[ALL_SITES_APPROVAL_STORAGE_KEY].newValue === true;
+  cancelActiveRunUnlessOriginStillApproved(isOriginApprovedForBrowserTasks);
+});
 
 function cancelActiveRunUnlessOriginStillApproved(
   isStillApproved: (origin: string) => boolean,
@@ -4215,7 +4385,7 @@ chrome.storage.onChanged.addListener((changes, area) => {
   const next = changes[SITE_ALLOWLIST_STORAGE_KEY].newValue;
   const previous = changes[SITE_ALLOWLIST_STORAGE_KEY].oldValue;
   siteAllowlistCache = new Set(Array.isArray(next) ? (next as string[]) : []);
-  cancelActiveRunUnlessOriginStillApproved(isOriginApprovedForAutomation);
+  cancelActiveRunUnlessOriginStillApproved(isOriginApprovedForBrowserTasks);
   const changed = changedOrigins(
     new Set(Array.isArray(previous) ? (previous as string[]) : []),
     siteAllowlistCache,
@@ -4237,7 +4407,7 @@ chrome.storage.onChanged.addListener((changes, area) => {
     .then((policy) => {
       adminSitePolicyPublication.publish(owner, () => {
         adminSitePolicyCache = policy;
-        cancelActiveRunUnlessOriginStillApproved(isOriginApprovedForAutomation);
+        cancelActiveRunUnlessOriginStillApproved(isOriginApprovedForBrowserTasks);
         cancelInPagePromptsOnUnapprovedOrigins();
         void notifyPageAccessChanged(() => true);
       });
@@ -4249,7 +4419,9 @@ chrome.storage.onChanged.addListener((changes, area) => {
   const consented = new Set(
     sanitizeBrowserControlConsent(changes[BROWSER_CONTROL_CONSENT_STORAGE_KEY].newValue),
   );
-  cancelActiveRunUnlessOriginStillApproved((origin) => consented.has(origin));
+  cancelActiveRunUnlessOriginStillApproved(
+    (origin) => consented.has(origin) || (allSitesApprovalCache && isOrdinaryWebsite(origin)),
+  );
 });
 
 let quickModeCache = false;
@@ -4266,7 +4438,7 @@ chrome.storage.onChanged.addListener((changes, area) => {
 
 function rejectComputerUseOwnership(
   lease: ComputerUseRunLease,
-  reason: Extract<ComputerUseCancellationReason, 'account_changed' | 'tab_intent_changed'>,
+  reason: ComputerUseCancellationReason,
 ): never {
   computerUseStartGeneration += 1;
   cancelActiveComputerUseRun(reason, lease.runId);
@@ -4291,8 +4463,258 @@ async function readComputerUseAuthContext(lease: ComputerUseRunLease) {
   return context;
 }
 
+const NAVIGATION_STOP_REASON: Record<NavigationStopRule, ComputerUseCancellationReason> = {
+  'blocked-by-user': 'site_blocked_by_user',
+  policy: 'site_blocked_by_policy',
+  'local-page': 'site_local_page',
+  'not-approved': 'site_not_approved',
+};
+
+/** One card for a sensitive-class or local site the task moved onto; the answer is remembered. */
+async function askLeaseSiteApproval(lease: ComputerUseRunLease, url: string): Promise<boolean> {
+  const signal = lease.controller.signal;
+  const requestId = `cu_approve_${crypto.randomUUID()}`;
+  broadcastComputerUseForCurrentRun(lease, {
+    type: 'AGI_CU_APPROVE_REQUEST',
+    requestId,
+    toolName: 'site_access',
+    title: t('cuNavigationSiteTitle', [hostOfUrl(url)]),
+    description: t('cuNavigationSiteAsk', [hostOfUrl(url)]),
+    canAllowForTask: false,
+  });
+  return new Promise<boolean>((resolve, reject) => {
+    let settled = false;
+    const cleanup = (): void => {
+      clearTimeout(timeout);
+      signal.removeEventListener('abort', onAbort);
+      if (pendingComputerUseApprovals.get(requestId) === listener)
+        pendingComputerUseApprovals.delete(requestId);
+    };
+    const onAbort = (): void => {
+      if (settled) return;
+      settled = true;
+      cleanup();
+      reject(
+        signal.reason instanceof Error
+          ? signal.reason
+          : new DOMException('Computer-use approval was cancelled', 'AbortError'),
+      );
+    };
+    const timeout = setTimeout(() => {
+      if (settled) return;
+      settled = true;
+      cleanup();
+      resolve(false);
+    }, APPROVAL_TIMEOUT_MS);
+    function listener(msg: unknown, sender: chrome.runtime.MessageSender): void {
+      if (
+        !isTrustedExtensionPageSender(
+          {
+            id: sender.id,
+            url: sender.url,
+            origin: sender.origin,
+            tabUrl: sender.tab?.url,
+            hasTab: sender.tab != null,
+          },
+          chrome.runtime.id,
+          chrome.runtime.getURL('/').replace(/\/+$/, ''),
+        )
+      )
+        return;
+      const record = msg as Record<string, unknown> | null;
+      if (
+        !record ||
+        typeof record !== 'object' ||
+        record['type'] !== 'AGI_CU_APPROVE_RESPONSE' ||
+        record['requestId'] !== requestId ||
+        settled
+      )
+        return;
+      settled = true;
+      cleanup();
+      resolve(record['allowed'] === true);
+    }
+    pendingComputerUseApprovals.set(requestId, listener);
+    signal.addEventListener('abort', onAbort, { once: true });
+    if (signal.aborted) onAbort();
+  });
+}
+
+/** Remembers the one approval a sensitive-class or local site gets, so it is not asked again. */
+async function rememberLeaseSiteApproval(url: string): Promise<void> {
+  const origin = normalizeApprovedSiteOrigin(new URL(url).origin);
+  if (!origin) throw new Error('Only http and https sites can be approved.');
+  const stored = await chrome.storage.local.get(SITE_ALLOWLIST_STORAGE_KEY);
+  const list = Array.isArray(stored[SITE_ALLOWLIST_STORAGE_KEY])
+    ? (stored[SITE_ALLOWLIST_STORAGE_KEY] as string[])
+    : [];
+  if (!list.includes(origin))
+    await chrome.storage.local.set({ [SITE_ALLOWLIST_STORAGE_KEY]: [...list, origin] });
+  siteAllowlistCache.add(origin);
+  await grantBrowserControlConsent(origin);
+  if (classifySensitiveSite(url) !== null) await writeSensitiveReadApproval(origin);
+}
+
+/**
+ * An address the agent is about to open itself. Before the tab moves, the destination is held to
+ * the rules that govern any site: an ordinary site under the one approval opens with no prompt,
+ * a sensitive-class or local site asks its one remembered question, and a refused site names the
+ * rule and leaves the tab where it is.
+ */
+/**
+ * What the per-task memory of an approved site is keyed by: the origin (scheme, host and port). A
+ * name approved over https is not approved over plain http, and `www.x` and `x` are different origins;
+ * each asks once.
+ */
+function originKeyOf(url: string): string | null {
+  try {
+    const parsed = new URL(url);
+    return parsed.protocol === 'http:' || parsed.protocol === 'https:' ? parsed.origin : null;
+  } catch {
+    return null;
+  }
+}
+
+async function resolveLeaseDestination(lease: ComputerUseRunLease, url: string): Promise<void> {
+  computerUseRuns.assertCurrent(lease);
+  const plan = await planSiteAccessForUrl(url, 'act');
+  computerUseRuns.assertCurrent(lease);
+  const verdict = classifyNavigation({
+    from: lease.tabIntentUrl,
+    to: url,
+    cause: 'agent',
+    plan,
+  });
+  const host = hostOfUrl(url);
+  switch (verdict.kind) {
+    case 'continue':
+      return;
+    case 'ask-site': {
+      // One answer covers this origin for the task, whichever of its pages is opened next.
+      const site = originKeyOf(url);
+      if (site && lease.approvedSites.has(site)) return;
+      if (!(await askLeaseSiteApproval(lease, url)))
+        throw new Error(t('cuNavigationDeclined', [host]));
+      await rememberLeaseSiteApproval(url);
+      computerUseRuns.assertCurrent(lease);
+      if (site) lease.approvedSites.add(site);
+      return;
+    }
+    case 'stop':
+      throw new Error(
+        verdict.rule === 'blocked-by-user'
+          ? t('spSiteBlockedByYou', [host])
+          : (verdict.message ??
+              (verdict.rule === 'policy'
+                ? t('cuNavigationPolicy', [host])
+                : verdict.rule === 'local-page'
+                  ? t('spSiteAccessLocalPageNext', [host])
+                  : t('spAllSitesNeededNext'))),
+      );
+    case 'hand-to-user':
+      throw new Error(ACCOUNT_ORIGIN_REFUSAL);
+    case 'pause':
+      return;
+  }
+}
+
+const leaseNavigationResolutions = new WeakMap<ComputerUseRunLease, Promise<void>>();
+
+/**
+ * Decides what a task does when its tab is on an address the task did not last commit to. The
+ * address is read from the browser now; the answer comes from the same site rules that decide
+ * where a task may start, plus who moved the tab: the agent's own click or form (keep going on
+ * an ordinary site, ask once on a sensitive or local one, stop on a blocked one) or the user
+ * (same site: keep going; another site: wait for one confirmation).
+ */
+function resolveLeaseNavigation(lease: ComputerUseRunLease): Promise<void> {
+  const running = leaseNavigationResolutions.get(lease);
+  if (running) return running;
+  const work = resolveLeaseNavigationOnce(lease).finally(() => {
+    if (leaseNavigationResolutions.get(lease) === work) leaseNavigationResolutions.delete(lease);
+  });
+  leaseNavigationResolutions.set(lease, work);
+  return work;
+}
+
+async function resolveLeaseNavigationOnce(lease: ComputerUseRunLease): Promise<void> {
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    computerUseRuns.assertCurrent(lease);
+    // While the user holds the page the agent is not acting; the hand-back commits where it is.
+    if (lease.takeover) return;
+    const tab = await chrome.tabs.get(lease.tabId).catch(() => undefined);
+    computerUseRuns.assertCurrent(lease);
+    const url = tab?.url;
+    if (!url || url === lease.tabIntentUrl) return;
+    if (siteOfUrl(url) === null) rejectComputerUseOwnership(lease, 'tab_intent_changed');
+    const cause = navigationCause(
+      lease,
+      Date.now(),
+      agentCausedNavigation(lease.tabId, lease.actionStartedAt, url),
+    );
+    // Where the document came from decides whether a public-looking name is a local page. After the
+    // agent's own move the address must be known: it is looked for briefly, and a page on another
+    // site whose address was observable but never seen is treated as local for acting, so it asks.
+    let served = await servedAddressOfMainDocument(lease.tabId, url);
+    // A page still loading has not answered yet: it is waited for, up to ten seconds, and a page that
+    // has finished gets half a second for its response to be recorded.
+    for (let beat = 0; beat < 100 && served === 'unseen' && cause === 'agent'; beat += 1) {
+      if (
+        beat >= 5 &&
+        (await chrome.tabs.get(lease.tabId).catch(() => undefined))?.status !== 'loading'
+      )
+        break;
+      await sleep(100);
+      computerUseRuns.assertCurrent(lease);
+      served = await servedAddressOfMainDocument(lease.tabId, url);
+    }
+    const unverified =
+      served === 'unseen' && cause === 'agent' && !sameSite(lease.tabIntentUrl, url);
+    const plan = await planSiteAccessForUrl(url, 'act', {
+      servedFromLocalAddress: served === 'local' || unverified,
+    });
+    computerUseRuns.assertCurrent(lease);
+    const verdict = classifyNavigation({ from: lease.tabIntentUrl, to: url, cause, plan });
+    const settled = await chrome.tabs.get(lease.tabId).catch(() => undefined);
+    computerUseRuns.assertCurrent(lease);
+    // The verdict belongs to the address it was made for; a tab that moved again is read again.
+    if (settled?.url !== url) continue;
+    switch (verdict.kind) {
+      case 'continue':
+        computerUseRuns.commitTabIntent(lease, url);
+        return;
+      case 'ask-site': {
+        // One answer covers this origin for the task, whichever of its pages is opened next.
+        const site = originKeyOf(url);
+        if (!site || !lease.approvedSites.has(site)) {
+          const allowed = await askLeaseSiteApproval(lease, url);
+          computerUseRuns.assertCurrent(lease);
+          if (!allowed) rejectComputerUseOwnership(lease, 'site_declined');
+          await rememberLeaseSiteApproval(url);
+          computerUseRuns.assertCurrent(lease);
+          if (site) lease.approvedSites.add(site);
+        }
+        computerUseRuns.commitTabIntent(lease, url);
+        return;
+      }
+      case 'stop':
+        return rejectComputerUseOwnership(lease, NAVIGATION_STOP_REASON[verdict.rule]);
+      case 'hand-to-user':
+        await handComputerUseTabToUser(lease, t('cuNavigationAccountReason'));
+        return;
+      case 'pause':
+        await handComputerUseTabToUser(lease, t('cuNavigationMovedReason', [hostOfUrl(url)]), {
+          continueSite: hostOfUrl(url),
+        });
+        return;
+    }
+  }
+  rejectComputerUseOwnership(lease, 'tab_intent_changed');
+}
+
 async function assertComputerUseOwnership(lease: ComputerUseRunLease): Promise<string> {
   let context = await readComputerUseAuthContext(lease);
+  await resolveLeaseNavigation(lease);
   const targetTabId = lease.tabId;
   let tab: chrome.tabs.Tab;
   try {
@@ -4323,7 +4745,8 @@ async function assertComputerUseOwnership(lease: ComputerUseRunLease): Promise<s
   } catch {
     rejectComputerUseOwnership(lease, 'tab_intent_changed');
   }
-  if (!isOriginApprovedForAutomation(origin)) {
+  await siteAllowlistReady;
+  if (!isOriginApprovedForBrowserTasks(origin)) {
     rejectComputerUseOwnership(lease, 'tab_intent_changed');
   }
 
@@ -4340,10 +4763,8 @@ async function assertComputerUseOwnership(lease: ComputerUseRunLease): Promise<s
     rejectComputerUseOwnership(lease, 'tab_intent_changed');
   }
 
-  if (!lease.actionInFlight && tab.url !== lease.tabIntentUrl) {
-    rejectComputerUseOwnership(lease, 'tab_intent_changed');
-  }
-
+  // Freshness is not decided here: a tab that moved was resolved above, from where the browser
+  // says it is now, and element numbers carry their own document identity.
   return context.token;
 }
 
@@ -4358,6 +4779,10 @@ async function updateComputerUseActionState(
   }
 
   try {
+    // Where the action left the tab is judged before it is remembered as approved: the agent's own
+    // moves (the navigate tool, a link it clicked) are not exempt from the checks a user's are.
+    await resolveLeaseNavigation(lease);
+    if (!computerUseRuns.isCurrent(lease)) return;
     const tab = await chrome.tabs.get(lease.tabId);
     if (!computerUseRuns.isCurrent(lease) || !tab.url) return;
     computerUseRuns.commitTabIntent(lease, tab.url);
@@ -4416,7 +4841,8 @@ async function assertComputerUseInputCleanupOwnership(
   )
     throw new Error('The original browser page changed before input cleanup.');
   const origin = new URL(tab.url).origin;
-  if (!isOriginApprovedForAutomation(origin) || !(await hasBrowserControlConsent(origin)))
+  await siteAllowlistReady;
+  if (!isOriginApprovedForBrowserTasks(origin) || !(await hasBrowserControlConsent(origin)))
     throw new Error('Browser input cleanup no longer has site and control consent.');
   assertGeneration();
   if (lease.windowId !== undefined) {
@@ -4985,6 +5411,14 @@ async function handleMessageAsync(
           message.replaceExisting !== undefined &&
           typeof message.replaceExisting !== 'boolean') ||
         (message.type === 'FILL_OBSERVED_FORM' && !isPageDocumentId(message.documentId)) ||
+        (message.type === 'FILL_OBSERVED_FORM' &&
+          ((message.confirmedIdentifiers !== undefined &&
+            (!Array.isArray(message.confirmedIdentifiers) ||
+              message.confirmedIdentifiers.length > 16 ||
+              message.confirmedIdentifiers.some(
+                (selector) => typeof selector !== 'string' || selector.length > 500,
+              ))) ||
+            (message.describeOnly !== undefined && typeof message.describeOnly !== 'boolean'))) ||
         (message.documentId !== undefined && !isPageDocumentId(message.documentId)) ||
         (!profile && !plan) ||
         !Number.isSafeInteger(message.tabId) ||
@@ -5071,6 +5505,9 @@ async function handleMessageAsync(
         observeMaintenanceOwner(null);
       }
       await revokeAllOneTimeSiteGrants();
+      // The approval to work on websites belongs to the person who gave it: signing out or
+      // switching accounts ends it, and the next account is asked.
+      await writeAllSitesApproval(false).catch(() => undefined);
       if (computerUseStarts.getPending()) {
         computerUseStartGeneration += 1;
         clearPendingComputerUseStart();
@@ -5656,6 +6093,23 @@ async function handleMessageAsync(
         } as ExtensionResponse;
       }
 
+      // Pixels of a page are a read of it: the same refusals and the same agreement as its text,
+      // decided here, where the capture is made, whoever asked (the panel, the in-page panel).
+      let authorizedUrl: string;
+      try {
+        authorizedUrl = (await authorizeBrowserReadTab(visibleTab.id)).url;
+        // A frame on a blocked site inside this allowed page is part of the picture. Every frame the
+        // browser has in the tab is asked where it is now (a redirected frame, one a script navigated
+        // and one in a shadow root included), not read from the page's own markup. A tab that shows
+        // Chrome's own error page has no frames to ask and is captured as it is.
+        const live = await everyFrameAddress(visibleTab.id);
+        if (await blockedFrameAmong(live.addresses))
+          return { success: false, error: BLOCKED_FRAME_MESSAGE } as ExtensionResponse;
+        if (!live.complete && (await anySiteBlocked()))
+          return { success: false, error: FRAMES_UNCHECKED_MESSAGE } as ExtensionResponse;
+      } catch (error) {
+        return { success: false, error: errorText(error) } as ExtensionResponse;
+      }
       try {
         const screenshotMsg = message as ExtensionMessage & {
           format?: 'png' | 'jpeg';
@@ -5667,7 +6121,9 @@ async function handleMessageAsync(
           ...(format === 'jpeg' ? { quality: screenshotMsg.quality ?? 90 } : {}),
         };
         const canvas = await chrome.tabs.captureVisibleTab(visibleTab.windowId, options);
-        if ((await visibleTabIn())?.id !== visibleTab.id) {
+        const after = await visibleTabIn();
+        // A page that was left for another address while the frame was taken is not handed back.
+        if (after?.id !== visibleTab.id || after.url !== authorizedUrl) {
           return {
             success: false,
             error: 'The tab changed while the screenshot was taken. Try again.',
@@ -6248,6 +6704,7 @@ async function handleMessageAsync(
 
     case 'AGI_START_COMPUTER_USE': {
       const cuMsg = message as StartComputerUseMessage;
+      const startedByModel = cuMsg.startedByModel === true || cuMsg.callerHandoff !== undefined;
       const cuTabId = cuMsg.tabId;
       const cuGoal = typeof cuMsg.goal === 'string' ? cuMsg.goal.trim() : '';
       const cuRunId =
@@ -6331,7 +6788,8 @@ async function handleMessageAsync(
       } catch {
         return failStart('AGI_START_COMPUTER_USE: invalid tab URL');
       }
-      if (!isOriginApprovedForAutomation(cuOrigin)) {
+      await siteAllowlistReady;
+      if (!isOriginApprovedForBrowserTasks(cuOrigin)) {
         return failStart(
           `AGI_START_COMPUTER_USE: tab origin "${cuOrigin}" is not on the site allowlist. ` +
             `${SITE_NOT_APPROVED_MESSAGE} Then start computer use again.`,
@@ -6436,7 +6894,13 @@ async function handleMessageAsync(
         await callerTask?.assertPage(cuTabId);
         const currentTarget = await authorizeBrowserToolTab(cuTabId);
         if (startWasCancelled()) throw new Error('The browser task start was cancelled.');
-        const latest = await chrome.tabs.get(cuTabId);
+        let latest = await chrome.tabs.get(cuTabId);
+        // A task a chat started is bound to its tab, not to the one in front: if the user clicked to
+        // another tab of that window, the task's tab is brought forward rather than the task refused.
+        if (callerTask !== undefined && !latest.active && latest.url === cuTab!.url) {
+          await chrome.tabs.update(cuTabId, { active: true }).catch(() => undefined);
+          latest = await chrome.tabs.get(cuTabId);
+        }
         if (
           startWasCancelled() ||
           currentTarget.url !== cuTab!.url ||
@@ -6512,6 +6976,26 @@ async function handleMessageAsync(
         requirement: ActionApprovalRequirement,
       ): Promise<boolean> => {
         const permissionMode = await liveMode.refresh();
+        // The user's own message asked for this download, so that message is the authorization.
+        // A file the agent decides to fetch by itself still asks.
+        // Only the user's own words count, never a summary the model wrote, never in YOLO (which
+        // does not ask, so it does not download), and never for a file that can run code.
+        if (
+          requirement.reason === 'download' &&
+          toolName === 'download_file' &&
+          downloadAskedFor({
+            reason: requirement.reason,
+            toolName,
+            mode: permissionMode,
+            url: args['url'],
+            goal: userAuthoredGoalText(
+              cuGoal,
+              startedByModel,
+              typeof cuMsg.userRequest === 'string' ? cuMsg.userRequest.slice(0, 4000) : undefined,
+            ),
+          })
+        )
+          return true;
         const needsApproval = await actionNeedsApproval({
           alwaysAsk: requirement.alwaysAsk,
           reason: requirement.reason,
@@ -6525,7 +7009,11 @@ async function handleMessageAsync(
           },
         });
         if (!needsApproval) return true;
-        if (permissionMode === 'yolo') return false;
+        // Typing the non-secret identifier (username, email) on a sign-in page asks once, in every
+        // mode: YOLO does not ask for the steps it refuses, but a request that is never shown is a
+        // refusal nobody can answer, so the one step the user can settle is always put to them.
+        const identifierEntry = toolName === 'type' && requirement.reason === 'authentication';
+        if (permissionMode === 'yolo' && !identifierEntry) return false;
         {
           const requestId = `cu_approve_${crypto.randomUUID()}`;
           let uploadBinding: BrowserUploadBinding | null = null;
@@ -6560,17 +7048,52 @@ async function handleMessageAsync(
             if (!uploadBinding) return false;
             approvedUploadFiles.delete(args);
           }
-          const action =
-            requirement.reason === 'sensitive_input'
-              ? 'Type into this field. The text is hidden here.'
-              : describeComputerUseAction(toolName, args);
-          const reason = describeApprovalReason(requirement);
+          // The card names the control by the label the page shows and the site in plain words: no
+          // element number, tool name or selector appears on it.
+          let host = '';
+          try {
+            host = new URL((await chrome.tabs.get(lease.tabId)).url ?? '').host;
+          } catch {
+            host = '';
+          }
+          let controlLabel: string | null = null;
+          try {
+            const index = args['index'];
+            controlLabel = labelFromSignature(
+              typeof index === 'number'
+                ? await getTargetSignature(lease.tabId, { index }, signal)
+                : await getFocusedFieldSignature(lease.tabId, signal),
+            );
+          } catch {
+            controlLabel = null;
+          }
+          let wording = approvalWording({
+            toolName,
+            args,
+            controlLabel,
+            host,
+            reason: describeApprovalReason(requirement),
+            ...(requirement.reason ? { reasonCode: requirement.reason } : {}),
+          });
+          if (requirement.reason === 'sensitive_input' && toolName === 'type')
+            wording = {
+              ...wording,
+              description: `${wording.description} The text is hidden here.`.trim(),
+            };
+          // The confirmation to type an identifier names the field and the site.
+          const description = identifierEntry
+            ? `${controlLabel ? `The ${isolatedQuote(controlLabel)} field` : 'A field'}${host ? ` on ${host}` : ''}. Only the identifier is typed; a password or code never is.`
+            : wording.description;
           void notifyBrowserTask('needs-input', notificationTarget);
           broadcastComputerUseForCurrentRun(lease, {
             type: 'AGI_CU_APPROVE_REQUEST',
             requestId,
             toolName,
-            description: reason ? `${reason} ${action}` : action,
+            title: identifierEntry
+              ? `Type into the sign-in form on ${host || 'this site'}?`
+              : wording.title,
+            allowLabel: identifierEntry ? 'Type it' : wording.allowLabel,
+            description,
             canAllowForTask: !requirement.alwaysAsk,
             ...(uploadBinding ? { uploadBinding } : {}),
           });
@@ -6656,6 +7179,81 @@ async function handleMessageAsync(
           });
           return decision;
         }
+      };
+
+      // One question about a download a page started that nobody asked for, or that is a program or a
+      // script: a card that names the file and the site. The download is already paused when this is
+      // asked. Yes resumes it, no cancels it, and no answer (the question times out or the task ends)
+      // leaves it paused; the caller tells the person which. YOLO does not ask, so it stays paused.
+      const askAboutDownload = async (
+        question: { name: string; host: string; code: boolean },
+        signal?: AbortSignal,
+      ): Promise<'allow' | 'decline' | 'unanswered'> => {
+        if ((await liveMode.refresh()) === 'yolo') return 'unanswered';
+        // A task that has ended has no panel to show the card in: the download stays paused.
+        if (!computerUseRuns.isCurrent(lease)) return 'unanswered';
+        const requestId = `cu_approve_${crypto.randomUUID()}`;
+        void notifyBrowserTask('needs-input', notificationTarget);
+        broadcastComputerUseForCurrentRun(lease, {
+          type: 'AGI_CU_APPROVE_REQUEST',
+          requestId,
+          toolName: 'download_file',
+          question: 'download',
+          title: `Download ${isolatedQuote(question.name)}${question.host ? ` from ${question.host}` : ''}?`,
+          allowLabel: 'Download',
+          description: question.code
+            ? 'This file is a program or a script, so it can run code once it is opened. It is paused and nothing is opened.'
+            : 'A page started this download and nothing asked for it. It is paused, and nothing is saved until you say yes.',
+          canAllowForTask: false,
+        });
+        return new Promise<'allow' | 'decline' | 'unanswered'>((resolve) => {
+          let settled = false;
+          const finish = (answer: 'allow' | 'decline' | 'unanswered'): void => {
+            if (settled) return;
+            settled = true;
+            clearTimeout(timeout);
+            signal?.removeEventListener('abort', onAbort);
+            if (pendingComputerUseApprovals.get(requestId) === listener)
+              pendingComputerUseApprovals.delete(requestId);
+            resolve(answer);
+          };
+          const onAbort = (): void => finish('unanswered');
+          const timeout = setTimeout(() => finish('unanswered'), APPROVAL_TIMEOUT_MS);
+          function listener(msg: unknown, sender: chrome.runtime.MessageSender): void {
+            if (
+              !isTrustedExtensionPageSender(
+                {
+                  id: sender.id,
+                  url: sender.url,
+                  origin: sender.origin,
+                  tabUrl: sender.tab?.url,
+                  hasTab: sender.tab != null,
+                },
+                chrome.runtime.id,
+                chrome.runtime.getURL('/').replace(/\/+$/, ''),
+              )
+            )
+              return;
+            if (
+              typeof msg === 'object' &&
+              msg !== null &&
+              (msg as Record<string, unknown>)['type'] === 'AGI_CU_APPROVE_RESPONSE' &&
+              (msg as Record<string, unknown>)['requestId'] === requestId
+            )
+              // Only the deny button is a no. A card that was dismissed (the task ended, the panel closed)
+              // or that expired answered nothing, and the download stays paused.
+              finish(
+                (msg as Record<string, unknown>)['allowed'] === true
+                  ? 'allow'
+                  : (msg as Record<string, unknown>)['denied'] === true
+                    ? 'decline'
+                    : 'unanswered',
+              );
+          }
+          pendingComputerUseApprovals.set(requestId, listener);
+          signal?.addEventListener('abort', onAbort, { once: true });
+          if (signal?.aborted) onAbort();
+        });
       };
 
       const resolveUploadFile = async (args: Record<string, unknown>) => {
@@ -6753,6 +7351,10 @@ async function handleMessageAsync(
           send: forwardToContentScript,
         }),
         currentTabId: () => lease.tabId,
+        sensitivePageApproved: (pageUrl) => {
+          const origin = normalizeApprovedSiteOrigin(pageUrl);
+          return origin === null ? Promise.resolve(false) : originApprovedForBrowserControl(origin);
+        },
         onDebuggerDetachedByUser: () => {
           computerUseStartGeneration += 1;
           cancelActiveComputerUseRun('debugger_detached', lease.runId);
@@ -6780,7 +7382,18 @@ async function handleMessageAsync(
             return pending.text;
           }),
         onBeforeAction,
+        askAboutDownload,
+        downloadsAskedFor: () =>
+          downloadsAskedFor(
+            liveMode.current,
+            userAuthoredGoalText(
+              cuGoal,
+              startedByModel,
+              typeof cuMsg.userRequest === 'string' ? cuMsg.userRequest.slice(0, 4000) : undefined,
+            ),
+          ),
         resolveUploadFile,
+        resolveDestination: (url) => resolveLeaseDestination(lease, url),
         onProgress: (step) => {
           broadcastComputerUseForCurrentRun(lease, { type: 'AGI_CU_STEP', step });
         },
@@ -7141,22 +7754,44 @@ async function handleMessageAsync(
       if (!computerUseRuns.isCurrent(lease)) {
         return { success: true, running: false } as ExtensionResponse;
       }
-      let handedBackOrigin: string | null = null;
-      try {
-        handedBackOrigin = handedBackUrl ? new URL(handedBackUrl).origin : null;
-      } catch {
-        handedBackOrigin = null;
-      }
-      const stillApproved =
-        handedBackOrigin !== null &&
-        isOriginApprovedForAutomation(handedBackOrigin) &&
-        (await hasBrowserControlConsent(handedBackOrigin).catch(() => false));
+      const handedBackPlan = handedBackUrl
+        ? await planSiteAccessForUrl(handedBackUrl, 'act', {
+            servedFromLocalAddress:
+              (await servedAddressOfMainDocument(lease.tabId, handedBackUrl)) === 'local',
+          }).catch(() => null)
+        : null;
       if (!computerUseRuns.isCurrent(lease)) {
         return { success: true, running: false } as ExtensionResponse;
       }
-      if (!stillApproved || !handedBackUrl) {
+      // The user has the page back: where they left it is decided by the same site rules as
+      // anywhere else, and a site that needs its one approval is asked about now.
+      let stoppedFor: ComputerUseCancellationReason | null = null;
+      if (!handedBackUrl || !handedBackPlan) stoppedFor = 'site_access_withdrawn';
+      else if (handedBackPlan.action === 'deny')
+        stoppedFor =
+          handedBackPlan.denial === 'account'
+            ? 'site_access_withdrawn'
+            : handedBackPlan.denial === 'blocked-by-user'
+              ? 'site_blocked_by_user'
+              : handedBackPlan.denial === 'policy'
+                ? 'site_blocked_by_policy'
+                : 'site_local_page';
+      else if (handedBackPlan.action === 'needs-approval') stoppedFor = 'site_not_approved';
+      else if (handedBackPlan.action === 'ask') {
+        try {
+          if (await askLeaseSiteApproval(lease, handedBackUrl)) {
+            await rememberLeaseSiteApproval(handedBackUrl);
+          } else stoppedFor = 'site_declined';
+        } catch {
+          stoppedFor = 'site_declined';
+        }
+        if (!computerUseRuns.isCurrent(lease)) {
+          return { success: true, running: false } as ExtensionResponse;
+        }
+      }
+      if (stoppedFor !== null || !handedBackUrl) {
         computerUseStartGeneration += 1;
-        cancelActiveComputerUseRun('site_access_withdrawn', lease.runId);
+        cancelActiveComputerUseRun(stoppedFor ?? 'site_access_withdrawn', lease.runId);
         return { success: true, running: false } as ExtensionResponse;
       }
       computerUseRuns.commitTabIntent(lease, handedBackUrl);
@@ -7309,14 +7944,14 @@ async function handleGetAccessibilityTree(tabId: number): Promise<ExtensionRespo
  * answers, has navigated, and the recording ends there with its steps kept.
  */
 async function recordingRefusal(url: string | undefined): Promise<string | null> {
-  const origin = normalizeShortcutStartUrl(url);
-  if (!origin || isExtensionAccountOrigin(origin))
-    return 'Only an eligible website can be recorded.';
-  if (await isUserBlockedSite(origin)) return 'Recording is disabled for this blocked site.';
   await siteAllowlistReady;
-  if (!isOriginApprovedForAutomation(origin))
-    return 'Approve this site in Permissions before recording.';
-  return null;
+  return recordingRefusalFor({
+    origin: normalizeShortcutStartUrl(url),
+    isAccountOrigin: isExtensionAccountOrigin,
+    isBlocked: isUserBlockedSite,
+    approvedByName: isOriginApprovedForAutomation,
+    allSitesCovers: allSitesApprovalCovers,
+  });
 }
 
 async function handleRecordingMessage(
@@ -7755,16 +8390,8 @@ chrome.tabs.onRemoved.addListener((tabId) => {
 chrome.tabs.onUpdated.addListener((tabId, changeInfo) => {
   if (!hasWatchedTabWork()) return;
   const lease = computerUseRuns.getActive();
-  if (
-    lease?.tabId === tabId &&
-    typeof changeInfo.url === 'string' &&
-    changeInfo.url !== lease.tabIntentUrl &&
-    !lease.actionInFlight &&
-    !lease.takeover
-  ) {
-    computerUseStartGeneration += 1;
-    cancelActiveComputerUseRun('tab_intent_changed', lease.runId);
-  }
+  // A task tab that moves is not a reason to end the task: the next action reads where the tab
+  // is and decides from the site rules and who moved it (see resolveLeaseNavigation).
   if (lease?.tabId === tabId && changeInfo.status === 'complete') {
     watchComputerUseUserInput(tabId, true);
   }
@@ -8050,18 +8677,9 @@ async function handleChatMessage(
               throw new DOMException('This browser task is no longer current.', 'AbortError');
             activeStream.controller.signal.throwIfAborted();
           });
-    const browserObservation =
-      message.browserObservation === undefined
-        ? undefined
-        : parseFormObservationReference(message.browserObservation);
-    if (
-      message.browserObservation !== undefined &&
-      (!browserObservation ||
-        browserObservation.tabId !== browserContext?.tabId ||
-        browserObservation.url !== browserContext.url ||
-        browserObservation.documentId !== browserContext.documentId)
-    )
-      throw new Error('The original form observation could not be admitted.');
+    // An observation travels only with the browser context that owns it. A turn that arrives with an
+    // observation and no context (a plan with no browser tools) is answered about the page without it.
+    const browserObservation = admitFormObservation(message.browserObservation, browserContext);
     const conversationContext = !delivery
       ? await captureCallerConversationContext(
           owner,
@@ -8105,7 +8723,13 @@ async function handleChatMessage(
         quickMode: message.quickMode,
         effort: message.effort,
         pageContext: message.pageContext,
+        ...(typeof message.pageCount === 'number' &&
+        Number.isSafeInteger(message.pageCount) &&
+        message.pageCount > 1
+          ? { pageCount: Math.min(message.pageCount, 10) }
+          : {}),
         systemPrompt,
+        ...(!delivery && turnCarriesPage ? { sidePanelPage: true as const } : {}),
         conversationHistory: message.conversationHistory,
         attachments: message.attachments,
         fileAttachments: message.fileAttachments,
@@ -8191,7 +8815,7 @@ async function handleChatMessage(
               done: false,
               quotaWarning,
             }),
-          beforeCallerAction: async (checkpoint) => {
+          beforeCallerAction: async (checkpoint, call) => {
             const saved = await readChromeCallerToolCustody(owner, checkpoint.run_id, () => {
               activeStream.controller.signal.throwIfAborted();
               if (
@@ -8208,12 +8832,23 @@ async function handleChatMessage(
               streamKey,
               activeStream,
               id,
-            );
+              callerCallScope(call),
+            ).catch((error: unknown) => {
+              throw callerGateFailure(error);
+            });
           },
-          onToolHandoff: (calls, checkpoint) =>
-            isCurrentManagedCloudOperation(activeChatStreams.get(streamKey), activeStream)
-              ? requestChatToolHandoff(activeStream, id, calls, checkpoint)
-              : Promise.resolve({ status: 'cancelled' }),
+          onToolHandoff: async (calls, checkpoint) => {
+            if (!isCurrentManagedCloudOperation(activeChatStreams.get(streamKey), activeStream))
+              return { status: 'cancelled' };
+            // Whatever path a call took to get here, nothing reaches the page before the user has
+            // agreed to AGI working on websites. The custody gate asks the same on its own path.
+            if (!(await sitesApprovedForTools(browserContext?.url)))
+              return {
+                status: 'resolved',
+                results: unansweredToolResults(calls, t('spAllSitesNeededNext')),
+              };
+            return requestChatToolHandoff(activeStream, id, calls, checkpoint);
+          },
         }),
         ...(!delivery && chatTools.length
           ? {
@@ -8425,6 +9060,7 @@ async function assertOwnedCallerBrowserAction(
   streamKey: string,
   active: ActiveChatStream,
   freshStreamId?: string,
+  scope: SiteAccessScope = 'act',
 ): Promise<void> {
   const assertCurrent = () => {
     active.controller.signal.throwIfAborted();
@@ -8435,7 +9071,9 @@ async function assertOwnedCallerBrowserAction(
       throw new Error('The browser task owner changed.');
   };
   const browserContext = saved.currentBrowserContext ?? saved.binding.browserContext;
-  if (!browserContext?.documentId)
+  // A page admitted on a site without Chrome access has no document identity yet, because it
+  // could not be read. Reading it must still reach the prompt that asks for that access.
+  if (!browserContext || (scope === 'act' && !browserContext.documentId))
     throw new Error('The original browser document could not be recovered.');
   await assertCallerConversationAuthority(
     saved.binding,
@@ -8460,36 +9098,60 @@ async function assertOwnedCallerBrowserAction(
     },
     active.controller.signal,
   );
-  await readCallerBrowserContext(browserContext, assertCurrent);
+  const reading = scope === 'read';
+  const taskTabIds = [browserContext.tabId, ...(saved.taskTabs ?? []).map((tab) => tab.tabId)];
+  const readPage = () =>
+    reading
+      ? assertCallerReadPage(browserContext, assertCurrent)
+      : assertCallerActionPage(browserContext, taskTabIds, assertCurrent).then(() => undefined);
+  const authorize = () =>
+    reading
+      ? authorizeBrowserReadTab(browserContext.tabId)
+      : authorizeBrowserToolTab(browserContext.tabId);
+  await readPage();
   let authorized;
   try {
-    authorized = await authorizeBrowserToolTab(browserContext.tabId);
+    authorized = await authorize();
   } catch (error) {
     if (!(error instanceof BrowserSitePermissionRequired)) throw error;
     if (!freshStreamId) throw new CallerToolCustodyError(error.message);
     assertCurrent();
-    const granted = await chrome.runtime.sendMessage({
-      type: 'REQUEST_CALLER_SITE_ACCESS',
-      clientInstanceId: active.clientInstanceId,
-      owner: active.owner,
-      id: freshStreamId,
-      tabId: browserContext.tabId,
-      url: browserContext.url,
-    });
+    let reply: unknown;
+    // The site asked about is the one the tab is on now, not the one the task began on.
+    const liveTab = await chrome.tabs.get(browserContext.tabId).catch(() => undefined);
     assertCurrent();
-    if (granted !== true)
-      throw new CallerToolCustodyError(
-        'Site access was not granted. No browser action was taken.',
-        {
-          declinedByUser: true,
-        },
-      );
-    await readCallerBrowserContext(browserContext, assertCurrent);
-    authorized = await authorizeBrowserToolTab(browserContext.tabId);
+    try {
+      reply = await chrome.runtime.sendMessage({
+        type: 'REQUEST_CALLER_SITE_ACCESS',
+        clientInstanceId: active.clientInstanceId,
+        owner: active.owner,
+        id: freshStreamId,
+        tabId: browserContext.tabId,
+        url: liveTab?.url ?? browserContext.url,
+        scope,
+      });
+    } catch {
+      reply = undefined;
+    }
+    assertCurrent();
+    const outcome = callerSiteAccessOutcome(reply, t('spSiteAccessDroppedNext'));
+    if (!outcome.proceed)
+      // Only a user who pressed Decline declined; every other ending has its own wording.
+      throw new CallerToolCustodyError(outcome.message, {
+        declinedByUser: outcome.declinedByUser,
+      });
+    await readPage();
+    authorized = await authorize();
   }
   assertCurrent();
-  if (authorized.url !== browserContext.url) throw new Error('The original browser site changed.');
-  await readCallerBrowserContext(browserContext, assertCurrent);
+  // A read stays on the site it was asked about. An action is authorized for the site the tab is
+  // on now (above) and is held back only if the document is not the one the model read.
+  if (
+    reading &&
+    normalizeApprovedSiteOrigin(authorized.url) !== normalizeApprovedSiteOrigin(browserContext.url)
+  )
+    throw new Error('The original browser site changed.');
+  await readPage();
 }
 
 async function resumeOwnedManagedRun(
@@ -8698,7 +9360,7 @@ async function resumeOwnedManagedRun(
         if (!current?.binding.historyConversationId)
           throw new Error('The original browser conversation could not be recovered.');
         savedCaller = current;
-        const ready = async () => {
+        const ready = async (call?: ToolCall) => {
           const latest = await readChromeCallerToolCustody(
             activeStream.owner,
             message.cloudRun.runId,
@@ -8712,7 +9374,11 @@ async function resumeOwnedManagedRun(
             message.historyConversationId,
             streamKey,
             activeStream,
-          );
+            undefined,
+            callerCallScope(call),
+          ).catch((error: unknown) => {
+            throw callerGateFailure(error);
+          });
         };
         if (posted.has(checkpoint.next_event_sequence))
           throw new Error(

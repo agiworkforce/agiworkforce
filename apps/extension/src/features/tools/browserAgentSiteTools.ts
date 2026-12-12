@@ -27,6 +27,9 @@ export interface BrowserAgentSiteToolsContext {
   readonly send: (tabId: number, message: ExtensionMessage) => Promise<ExtensionResponse>;
 }
 
+const SECRET_ARGUMENT =
+  /pass(?:word|code)|card.?number|cardnumber|\bcc[-_ ]?(?:num|number|csc|exp)|cvv|cvc|security.?code|iban|routing|one.?time|otp|\bssn\b|secret|api.?key|token/i;
+
 export class BrowserAgentSiteTools {
   private readonly plans = new WeakSet<BrowserSiteToolPlan>();
 
@@ -94,13 +97,23 @@ export class BrowserAgentSiteTools {
 
   async prepare(args: Record<string, unknown>): Promise<BrowserSiteToolPlan> {
     if (
-      Object.keys(args).some((key) => key !== 'name' && key !== 'arguments') ||
+      Object.keys(args).some((key) => key !== 'name' && key !== 'arguments' && key !== 'commits') ||
       typeof args['name'] !== 'string' ||
       !args['arguments'] ||
       typeof args['arguments'] !== 'object' ||
       Array.isArray(args['arguments'])
     )
       throw new Error('call_site_tool requires only a registered name and an arguments object.');
+    // A site tool is not a way to type a secret the extension would never type: a card, a password or a
+    // one-time code in its arguments is refused, as `type` refuses the same field.
+    if (
+      Object.keys(args['arguments'] as Record<string, unknown>).some((key) =>
+        SECRET_ARGUMENT.test(key),
+      )
+    )
+      throw new Error(
+        'A site tool cannot be given a password, a card number or a security code. Ask the user to enter it.',
+      );
     const serializedArgs = JSON.stringify(args['arguments']);
     if (new TextEncoder().encode(serializedArgs).byteLength > MAX_WEBMCP_SCHEMA_BYTES)
       throw new Error('The site-tool arguments exceed the browser message limit.');

@@ -230,9 +230,20 @@ describe('approvalRequirement', () => {
       ['button||||Publish post', 'publish'],
       ['button||||Revoke access', 'permission_change'],
     ] as const) {
-      expect(
-        approvalRequirement({ toolName, args: {}, pageUrl: plain, targetSignature }).reason,
-      ).toBe(reason);
+      const got = approvalRequirement({
+        toolName,
+        args: toolName === 'press_key' ? { key: 'Enter' } : {},
+        pageUrl: plain,
+        targetSignature,
+      }).reason;
+      // The word list for card numbers and keys is about what is typed: a click or a hover on such a
+      // field only focuses it, and typing into it is what asks.
+      const typedFieldWords =
+        reason === 'sensitive_input' && !targetSignature.includes('|password|');
+      // Hover is judged by the same words as a click (a hover can open a menu, a drop target or a tooltip
+      // that a script acts on); no decision record names it routine.
+      if (typedFieldWords && toolName !== 'press_key') expect(got).not.toBe('sensitive_input');
+      else expect(got).toBe(reason);
     }
   });
 
@@ -242,7 +253,7 @@ describe('approvalRequirement', () => {
         toolName: 'click',
         args: {},
         pageUrl: plain,
-        targetSignature: 'a||||Quarterly report',
+        targetSignature: 'a||||Latest results',
         activation: activationOf('download'),
       }),
     ).toEqual({ alwaysAsk: true, reason: 'download' });
@@ -251,7 +262,7 @@ describe('approvalRequirement', () => {
         toolName: 'press_key',
         args: { key: 'Enter' },
         pageUrl: plain,
-        targetSignature: 'a||||Quarterly report',
+        targetSignature: 'a||||Latest results',
         activation: activationOf('download'),
       }),
     ).toEqual({ alwaysAsk: true, reason: 'download' });
@@ -261,7 +272,7 @@ describe('approvalRequirement', () => {
           toolName: 'click',
           args: {},
           pageUrl: plain,
-          targetSignature: 'a||||Quarterly report',
+          targetSignature: 'a||||Latest results',
           activation,
         }),
       ).toEqual({ alwaysAsk: false });
@@ -340,7 +351,7 @@ describe('approvalRequirement', () => {
           targetSignature: 'button||||Weiter',
           activation: activationOf('none', true),
         }),
-      ).toEqual({ alwaysAsk: true, reason: 'payment' });
+      ).toEqual({ alwaysAsk: true, reason: 'purchase' });
       expect(
         approvalRequirement({
           toolName: 'click',
@@ -348,6 +359,17 @@ describe('approvalRequirement', () => {
           pageUrl: plain,
           targetSignature: 'button||||Weiter',
           activation: activationOf('none', true),
+        }),
+        // Sending a form is consequential on any page, whatever its button says ("Apply for me"
+        // still stops before the final submit); only a GET form, a search or a filter, is routine.
+      ).toEqual({ alwaysAsk: true, reason: 'publish' });
+      expect(
+        approvalRequirement({
+          toolName: 'click',
+          args: {},
+          pageUrl: plain,
+          targetSignature: 'button||||Search',
+          activation: { ...activationOf('none', true), method: 'GET' },
         }),
       ).toEqual({ alwaysAsk: false });
       expect(
@@ -377,7 +399,7 @@ describe('approvalRequirement', () => {
       ]) {
         expect(click('button||submit||Weiter', pageUrl)).toEqual({
           alwaysAsk: true,
-          reason: 'payment',
+          reason: 'purchase',
         });
         expect(
           approvalRequirement({
@@ -386,7 +408,7 @@ describe('approvalRequirement', () => {
             pageUrl,
             targetSignature: 'input||text|couponCode|Coupon',
           }),
-        ).toEqual({ alwaysAsk: true, reason: 'payment' });
+        ).toEqual({ alwaysAsk: true, reason: 'purchase' });
         expect(
           approvalRequirement({
             toolName: 'press_key',
@@ -394,7 +416,7 @@ describe('approvalRequirement', () => {
             pageUrl,
             targetSignature: 'button||submit||Weiter',
           }).reason,
-        ).toBe('payment');
+        ).toBe('purchase');
       }
     });
 
@@ -584,16 +606,19 @@ describe('a keyboard send asks like the Send button', () => {
     ).toEqual({ alwaysAsk: false });
   });
 
-  it('Enter in a text field of a form that names no action or method asks', () => {
-    expect(
+  it('Enter in a text field of a form asks, a GET form included when the field is not a search field', () => {
+    const enter = (method: 'get' | 'post') =>
       approvalRequirement({
         toolName: 'press_key',
         args: { key: 'Enter' },
         pageUrl: page,
         targetSignature: 'input||text||Message|',
-        activation: { url: page, kind: 'navigation', method: 'get', submitsForm: true },
-      }),
-    ).toEqual({ alwaysAsk: true, reason: 'publish' });
+        activation: { url: page, kind: 'navigation', method, submitsForm: true },
+      });
+    expect(enter('post')).toEqual({ alwaysAsk: true, reason: 'publish' });
+    // A form with no method attribute reports `get`, which is also what a script-submitted chat or
+    // application form looks like: the method does not make a text field a search box.
+    expect(enter('get')).toEqual({ alwaysAsk: true, reason: 'publish' });
   });
 
   it('Enter in a text box or combobox that is not a single-line search input asks', () => {
@@ -608,7 +633,7 @@ describe('a keyboard send asks like the Send button', () => {
       ).toEqual({ alwaysAsk: true, reason: 'publish' });
   });
 
-  it('Enter in a GET form asks unless the field is a search field', () => {
+  it('Enter in a GET form is a search only in a search field, not whatever the field is called', () => {
     const find = {
       url: 'https://library.example.com/find?query=',
       kind: 'navigation',
@@ -652,14 +677,12 @@ describe('a keyboard send asks like the Send button', () => {
     ).toEqual({ alwaysAsk: true, reason: 'sensitive_site', siteClass: 'banking' });
   });
 
-  it('typing a line break into an editor asks like Enter', () => {
+  it('typing a line break is decided as the Enter it can be, except in a native text area and a search field', () => {
     const typed = (targetSignature: string, text: string) =>
       approvalRequirement({ toolName: 'type', args: { text }, pageUrl: page, targetSignature });
+    // The driver refuses a line break in a single-line field; in an editor it is inserted, and what the
+    // editor does with it (a composer sends on Enter) is not known, so it asks as Enter does.
     expect(typed(composer, 'Sounds good\n')).toEqual({ alwaysAsk: true, reason: 'publish' });
-    expect(typed(composer, 'Line one\r\nLine two')).toEqual({
-      alwaysAsk: true,
-      reason: 'publish',
-    });
     expect(typed('input||text|subject|Subject|', 'Hello\n')).toEqual({
       alwaysAsk: true,
       reason: 'publish',

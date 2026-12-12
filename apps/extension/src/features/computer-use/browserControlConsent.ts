@@ -1,19 +1,23 @@
 import { normalizeApprovedSiteOrigin } from '../options/site-allowlist';
 import { hasOneTimeSiteGrant } from './oneTimeSiteGrants';
 import { readUserSiteAllowlist } from '../site-policy/store';
-import { ACCOUNT_ORIGIN_REFUSAL, isExtensionAccountOrigin } from './accountOrigins';
+import {
+  ACCOUNT_ORIGIN_REFUSAL,
+  isExtensionAccountOrigin,
+  isLoopbackOrigin,
+} from './accountOrigins';
+import { classifySensitiveSite } from './approvalPolicy';
+import { originBlockedByUser } from '../site-policy/blocklistKey';
 
 export const BROWSER_CONTROL_CONSENT_STORAGE_KEY = 'agi_cu_browser_control_consent';
 
-export const BROWSER_CONTROL_CONSENT_HEADLINE = 'This grants full DevTools-Protocol control';
+export const BROWSER_CONTROL_CONSENT_HEADLINE = 'AGI will be able to read and control this site';
 
 export const BROWSER_CONTROL_CONSENT_BODY =
-  'Approving browser control lets AGI attach the Chrome DevTools Protocol debugger to this origin ' +
-  'and click, type, navigate, read the page DOM, and take screenshots inside your signed-in ' +
-  'session there. Chrome shows a debugging banner while a run is attached. For most sites Chrome ' +
-  'also asks you to grant site access, which you can withdraw from chrome://extensions at any ' +
-  'time. Local addresses such as localhost are already allowed, so this approval is the only ' +
-  'check there. Grant this only on sites you trust with that session, and remove the site to ' +
+  'Approving a site lets AGI click, type, move between pages, read the page and take screenshots ' +
+  'in your signed-in session there while a task runs. Chrome shows a banner while AGI is working ' +
+  'in the tab. Local addresses such as localhost are already allowed, so this approval is the ' +
+  'only check there. Approve only sites you trust with that session, and remove the site to ' +
   'revoke it.';
 
 export interface BrowserControlConsentStorage {
@@ -132,21 +136,147 @@ export async function hasBrowserControlConsent(
   if (!normalized || isExtensionAccountOrigin(normalized)) return false;
   if (!hasOneTimeSiteGrant(normalized)) {
     const granted = await readBrowserControlConsent(storage);
-    if (!granted.includes(normalized)) return false;
+    if (!granted.includes(normalized) && !(await allSitesApprovalCovers(normalized, storage)))
+      return false;
   }
   return hasBrowserControlHostPermission(normalized, permissions);
+}
+
+/**
+ * The one approval a user gives during onboarding: AGI may work on ordinary websites. It is
+ * a record in this extension's own storage next to Chrome's own host grant, and it is only
+ * worth anything where both hold, which is why `hasBrowserControlConsent` still checks Chrome
+ * for the exact origin. It never covers the AGI account origins, a local page, or a site
+ * the product classes as sensitive; those keep their own approval.
+ */
+export const ALL_SITES_APPROVAL_STORAGE_KEY = 'agi_cu_all_sites_approval';
+export const ALL_SITES_CARD_DISMISSED_STORAGE_KEY = 'agi_all_sites_card_dismissed';
+export const ALL_SITES_ORIGIN_PATTERNS: readonly string[] = ['http://*/*', 'https://*/*'];
+
+export async function readAllSitesApproval(
+  storage: BrowserControlConsentStorage = chromeStorage(),
+): Promise<boolean> {
+  try {
+    return (
+      (await storage.get(ALL_SITES_APPROVAL_STORAGE_KEY))?.[ALL_SITES_APPROVAL_STORAGE_KEY] === true
+    );
+  } catch {
+    return false;
+  }
+}
+
+export async function writeAllSitesApproval(
+  approved: boolean,
+  storage: BrowserControlConsentStorage = chromeStorage(),
+): Promise<void> {
+  await storage.set({ [ALL_SITES_APPROVAL_STORAGE_KEY]: approved });
+}
+
+/** Whether an origin is an ordinary website, the only kind the one approval covers. */
+export function isOrdinaryWebsite(origin: string): boolean {
+  const normalized = normalizeApprovedSiteOrigin(origin);
+  return (
+    normalized !== null &&
+    !isExtensionAccountOrigin(normalized) &&
+    !isLoopbackOrigin(normalized) &&
+    classifySensitiveSite(normalized) === null
+  );
+}
+
+export async function allSitesApprovalCovers(
+  origin: string,
+  storage: BrowserControlConsentStorage = chromeStorage(),
+): Promise<boolean> {
+  // The user's blocklist outranks every approval, and is read at the moment of the question.
+  if (!isOrdinaryWebsite(origin)) return false;
+  if (await originBlockedByUser(origin, storage)) return false;
+  return readAllSitesApproval(storage);
+}
+
+/**
+ * Reading a sensitive-class site (banking, health, sign-in, password manager) is approved on
+ * its own, apart from controlling it: this list holds the sites the user let AGI read, and
+ * control approval covers reading too, but reading never grants control.
+ */
+export const SENSITIVE_READ_APPROVALS_STORAGE_KEY = 'agi_sensitive_read_sites';
+
+export async function readSensitiveReadApprovals(
+  storage: BrowserControlConsentStorage = chromeStorage(),
+): Promise<string[]> {
+  try {
+    const stored = await storage.get(SENSITIVE_READ_APPROVALS_STORAGE_KEY);
+    return sanitizeBrowserControlConsent(stored?.[SENSITIVE_READ_APPROVALS_STORAGE_KEY]);
+  } catch {
+    return [];
+  }
+}
+
+export async function writeSensitiveReadApproval(
+  origin: string,
+  storage: BrowserControlConsentStorage = chromeStorage(),
+): Promise<void> {
+  const normalized = normalizeApprovedSiteOrigin(origin);
+  if (!normalized || isExtensionAccountOrigin(normalized)) return;
+  const current = await readSensitiveReadApprovals(storage);
+  if (current.includes(normalized)) return;
+  await storage.set({
+    [SENSITIVE_READ_APPROVALS_STORAGE_KEY]: sanitizeBrowserControlConsent([...current, normalized]),
+  });
+}
+
+export async function originApprovedForSensitiveRead(
+  origin: string,
+  storage: BrowserControlConsentStorage = chromeStorage(),
+): Promise<boolean> {
+  const normalized = normalizeApprovedSiteOrigin(origin);
+  if (!normalized) return false;
+  if ((await readSensitiveReadApprovals(storage)).includes(normalized)) return true;
+  return originApprovedForBrowserControl(normalized).catch(() => false);
+}
+
+/**
+ * Asks Chrome for every http and https site at once. Call it first in a click handler:
+ * an earlier await spends the gesture and Chrome refuses.
+ */
+export function requestAllSitesPermission(
+  permissions: BrowserControlPermissions = chromePermissions(),
+): Promise<boolean> {
+  return permissions.request({ origins: [...ALL_SITES_ORIGIN_PATTERNS] }).catch(() => false);
+}
+
+export async function hasAllSitesPermission(
+  permissions: BrowserControlPermissions = chromePermissions(),
+): Promise<boolean> {
+  try {
+    return await permissions.contains({ origins: [...ALL_SITES_ORIGIN_PATTERNS] });
+  } catch {
+    return false;
+  }
+}
+
+export async function removeAllSitesPermission(
+  permissions: BrowserControlPermissions = chromePermissions(),
+): Promise<void> {
+  try {
+    await permissions.remove({ origins: [...ALL_SITES_ORIGIN_PATTERNS] });
+  } catch {
+    // A pattern Chrome will not remove stays; the record is what gates the run.
+  }
 }
 
 export async function originApprovedForBrowserControl(
   origin: string,
   readAllowlist: () => Promise<string[]> = readUserSiteAllowlist,
   consent: (origin: string) => Promise<boolean> = hasBrowserControlConsent,
+  allSites: (origin: string) => Promise<boolean> = (value) =>
+    allSitesApprovalCovers(value).catch(() => false),
 ): Promise<boolean> {
-  const [allowlist, controlled] = await Promise.all([
+  const [allowlist, controlled, everywhere] = await Promise.all([
     readAllowlist(),
     consent(origin).catch(() => false),
+    allSites(origin),
   ]);
-  return allowlist.includes(origin) && controlled;
+  return (allowlist.includes(origin) || everywhere) && controlled;
 }
 
 export async function grantBrowserControlConsent(

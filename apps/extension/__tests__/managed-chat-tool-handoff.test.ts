@@ -402,6 +402,47 @@ describe('executeChromeManagedChat tool continuation', () => {
     expect(onText.mock.calls.map(([text]) => text).join('')).toBe('Reading. It says hello.');
   });
 
+  it('puts a paragraph break between the words before a tool call and the answer after it', async () => {
+    const streamChat = vi
+      .fn<
+        (
+          messages: FreeTrialMessage[],
+          token: string,
+          options?: ManagedChatStreamOptions,
+        ) => AsyncGenerator<FreeTrialChunk>
+      >()
+      .mockImplementationOnce(() =>
+        stream(
+          { type: 'text', text: 'I filled the form without submitting.' },
+          { type: 'tool-handoff', calls: [readCall] },
+          { type: 'done' },
+        ),
+      )
+      .mockImplementationOnce(() =>
+        stream({ type: 'text', text: 'The form is filled in.' }, { type: 'done' }),
+      );
+    const onText = vi.fn();
+    await executeChromeManagedChat(
+      {
+        id: 'stream-1',
+        text: 'Fill it in',
+        modelSelection: 'auto',
+        tools: chatBrowserToolDefinitions('read'),
+      },
+      dependencies({
+        streamChat,
+        onText,
+        onToolHandoff: vi.fn(async () => ({
+          status: 'resolved' as const,
+          results: [{ toolCallId: 'call_1', content: 'Page text' }],
+        })),
+      }),
+    );
+    expect(onText.mock.calls.map(([text]) => text).join('')).toBe(
+      'I filled the form without submitting.\n\nThe form is filled in.',
+    );
+  });
+
   it('answers every handed-off call even when the executor returns fewer results', async () => {
     const streamChat = vi
       .fn()

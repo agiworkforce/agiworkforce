@@ -51,6 +51,65 @@ export async function actionNeedsApproval(context: ActionApprovalContext): Promi
   return !(await context.siteApproved().catch(() => false));
 }
 
+import { isDangerousDownloadUrl } from '../browser-tools/downloadKind';
+
+export { isDangerousDownloadUrl };
+
+/**
+ * A download the user's own message asks for is authorized by that message. Only the request
+ * counts: a file the agent decides to fetch by itself still asks.
+ */
+// A sentence in which the person asks for a file to be downloaded, saved or exported: a request form (an
+// imperative, "please", "can you", "I want to", "go and") with the verb and its object. A noun
+// ("the download page", "a safe download", "the download size"), a question about downloading, a
+// negation ("do not download anything") and an explanation ("how to export the data") do not ask.
+const DOWNLOAD_REQUEST =
+  /(?:^|[,;:]\s*|\b(?:please|kindly|then|and|also|now|just|first|next|finally|can you|could you|would you|will you|i (?:want|need|would like|wish|'d like|d like) (?:you )?to|help me|go ahead and|make sure (?:you|to)|you (?:should|must|can|may)|to)\s+)(?:(?:also|then|just)\s+)?(?:download\b(?!\s+(?:page|button|link|folder|manager|history|speed|bar|size|time|count|progress|status|error|rate|url|location|options?|section|area|menu|tab|icon)\b)|save (?:a |the |this |that |my |these |those )?(?:copy|file|files|pdf|report|statement|invoice|receipt|document|documents|attachment|attachments)\b|export (?:it|this|that|the|my|a)\b)/iu;
+const NEGATED_REQUEST =
+  /\b(?:do not|don't|dont|never|without|avoid|stop|no need to|not to|rather than|instead of|refrain from)\b[^.?!]{0,60}\b(?:download|save|export)/iu;
+const INFORMATIONAL =
+  /\b(?:how (?:to|do|can|should|would|could)|explain|whether|tell me (?:how|what|about|if|whether)|what (?:is|are|does)|why|is it (?:safe|ok|okay|possible))\b[^.?!]{0,80}\b(?:download|save|export)/iu;
+const QUESTION_LEAD =
+  /^\s*(?:is|are|was|were|does|did|do|what|which|how|why|where|when|who|whose|whats|what's)\b/iu;
+
+export function goalAuthorizesDownload(goal: string): boolean {
+  return goal
+    .split(/(?<=[.!?])\s+|\n+/u)
+    .some(
+      (sentence) =>
+        !NEGATED_REQUEST.test(sentence) &&
+        !INFORMATIONAL.test(sentence) &&
+        !QUESTION_LEAD.test(sentence) &&
+        DOWNLOAD_REQUEST.test(sentence),
+    );
+}
+
+/**
+ * Whether the person's own message asked for this download, so it proceeds without a question
+ * (D-2026-12-09-12). Only `download_file` is read here: its address is the model's argument and is
+ * checked by the same type rule as the file it ends in. Never in Ask first, never in YOLO (which does
+ * not ask, so it does not download), never for a file that can run code, and never from a summary the
+ * model wrote: `goal` is the person's own words.
+ */
+export function downloadsAskedFor(mode: BrowserPermissionMode, goal: string): boolean {
+  return (mode === 'auto' || mode === 'full') && goalAuthorizesDownload(goal);
+}
+
+export function downloadAskedFor(input: {
+  readonly reason: AlwaysAskReason | undefined;
+  readonly toolName: string;
+  readonly mode: BrowserPermissionMode;
+  readonly url: unknown;
+  readonly goal: string;
+}): boolean {
+  return (
+    input.reason === 'download' &&
+    input.toolName === 'download_file' &&
+    downloadsAskedFor(input.mode, input.goal) &&
+    !isDangerousDownloadUrl(input.url)
+  );
+}
+
 export function unattendedComposerTask(text: string): string | undefined {
   const command = /^(?:-yolo|--always-approve)(?:\s+|$)/u.exec(text.trimStart());
   return command ? text.trimStart().slice(command[0].length).trim() : undefined;

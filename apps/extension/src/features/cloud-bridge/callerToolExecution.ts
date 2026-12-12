@@ -2,6 +2,7 @@ import {
   CallerToolResumeRequestSchema,
   type CallerToolResumeRequest,
 } from '@agiworkforce/cloud-contracts';
+import { CHAT_READ_PAGE_TOOL } from '../computer-use/chatBrowserTools';
 import type { CallerToolContinuation, ToolCall } from '../computer-use/toolHandoff';
 import {
   createChromeCallerToolCustody,
@@ -10,6 +11,8 @@ import {
   type ChromeCallerToolCustody,
   type CallerToolCustodyStorage,
 } from './callerToolCustody';
+import { CallerPageChangedError, type CallerStaleStreak } from './callerGate';
+import { MAX_STALE_RESULTS, pageKeepsChangingMessage } from '../computer-use/taskNavigation';
 import type {
   ChromeManagedToolHandoffOutcome,
   ChromeManagedToolResult,
@@ -25,7 +28,9 @@ export async function executeOwnedCallerToolCalls(input: {
   dispatch: Dispatch;
   signal?: AbortSignal;
   completedCallIds?: readonly string[];
-  beforeAction?: () => Promise<void>;
+  beforeAction?: (call: ToolCall) => Promise<void>;
+  /** Counts consecutive "the page changed" results across the whole turn. */
+  staleStreak?: CallerStaleStreak;
 }): Promise<ChromeManagedToolHandoffOutcome> {
   const checkpoint = structuredClone(input.checkpoint);
   const completed = new Set(input.completedCallIds ?? []);
@@ -33,14 +38,42 @@ export async function executeOwnedCallerToolCalls(input: {
   for (const call of checkpoint.calls) {
     if (input.signal?.aborted) return { status: 'cancelled' };
     let checked = false;
+    // The page was replaced after the model read it: nothing runs, the receipt tells the model
+    // where the tab is now so it reads again, and three in a row with no action completing between
+    // them end the turn. The receipt is durable before the turn can end.
+    const recordStale = async (error: CallerPageChangedError, claimed: boolean): Promise<void> => {
+      if (!claimed && (await input.custody.claimAction(checkpoint, call.id)))
+        throw new CallerToolCustodyError('This browser action already has a receipt.');
+      const receipt = await input.custody.completeAction(checkpoint, {
+        tool_call_id: call.id,
+        content: error.message,
+      });
+      results.push({ toolCallId: receipt.tool_call_id, content: receipt.content });
+      if (input.staleStreak && input.staleStreak.hit(error.address) >= MAX_STALE_RESULTS)
+        throw new CallerToolCustodyError(pageKeepsChangingMessage(input.staleStreak.lastAddress));
+    };
     if (input.beforeAction && !completed.has(call.id)) {
-      await input.beforeAction();
+      try {
+        await input.beforeAction(structuredClone(call));
+      } catch (error) {
+        if (!(error instanceof CallerPageChangedError)) throw error;
+        await recordStale(error, false);
+        continue;
+      }
       checked = true;
     }
     if (input.signal?.aborted) return { status: 'cancelled' };
     let saved = await input.custody.claimAction(checkpoint, call.id);
     if (!saved) {
-      if (input.beforeAction && !checked) await input.beforeAction();
+      if (input.beforeAction && !checked) {
+        try {
+          await input.beforeAction(structuredClone(call));
+        } catch (error) {
+          if (!(error instanceof CallerPageChangedError)) throw error;
+          await recordStale(error, true);
+          continue;
+        }
+      }
       if (input.signal?.aborted) return { status: 'cancelled' };
       const outcome = await input.dispatch([structuredClone(call)], structuredClone(checkpoint));
       if (outcome.status === 'cancelled' || input.signal?.aborted) return { status: 'cancelled' };
@@ -56,6 +89,7 @@ export async function executeOwnedCallerToolCalls(input: {
         outcome.results[0].taskTabs,
       );
     }
+    if (call.function.name !== CHAT_READ_PAGE_TOOL) input.staleStreak?.reset();
     results.push({ toolCallId: saved.tool_call_id, content: saved.content });
   }
   return { status: 'resolved', results };
@@ -66,7 +100,7 @@ export async function recoverCallerToolCheckpoint(input: {
   checkpoint: CallerToolContinuation;
   dispatch: Dispatch;
   assertCurrent: () => void;
-  beforeAction: () => Promise<void>;
+  beforeAction: (call: ToolCall) => Promise<void>;
   signal?: AbortSignal;
   storage?: CallerToolCustodyStorage;
 }): Promise<CallerToolResumeRequest> {

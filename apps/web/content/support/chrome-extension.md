@@ -5,7 +5,7 @@ path: /chrome-extension
 category: surfaces
 tags: chrome, browser extension, browser companion, side panel, capture page, screenshot, tabs, browser automation, computer use
 platforms: chrome
-updated: 2026-11-30
+updated: 2026-12-10
 description: What the Chrome extension does, how it automates the browser and what to use without it.
 scope: public
 ---
@@ -20,8 +20,9 @@ The Chrome extension, agiworkforce, is {{STATUS.chrome}}. Open the
 
 It opens AGI in a browser side panel next to the page you are reading, with a
 keyboard command to open the panel and another to capture the current page into
-the conversation. Its host permissions are limited to agiworkforce.com, the AGI
-API and localhost, so it talks to AGI and to nothing else by default.
+the conversation. It holds access to every website from the moment you install
+it, and Chrome's site-access setting can still limit it. A site you block is
+never read or acted on.
 
 ## Browser automation
 
