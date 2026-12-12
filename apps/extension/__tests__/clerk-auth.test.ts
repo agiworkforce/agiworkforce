@@ -134,6 +134,22 @@ describe('Clerk Chrome Extension auth', () => {
       expect(createClerkClient).toHaveBeenCalledTimes(1);
     });
 
+    it('tells a session it could not read apart from a signed-out one when asked to', async () => {
+      const { getManagedCloudAuthContextOrThrow, ManagedCloudAuthUnavailableError } =
+        await import('../src/features/cloud-bridge/freeTrialClient');
+      const failure = new Error('ClerkJS: Network error');
+
+      const unreadable = getManagedCloudAuthContextOrThrow(false, Promise.reject(failure));
+      await expect(unreadable).rejects.toBeInstanceOf(ManagedCloudAuthUnavailableError);
+      await expect(unreadable).rejects.toMatchObject({ readError: failure });
+      await expect(
+        getManagedCloudAuthContextOrThrow(false, Promise.resolve(null)),
+      ).resolves.toBeNull();
+      await expect(getManagedCloudAuthContextOrThrow(true, Promise.reject(failure))).rejects.toBe(
+        failure,
+      );
+    });
+
     it.each([false, true])(
       'rejects obsolete creation before reading its session (signed out: %s)',
       async (signedOut) => {

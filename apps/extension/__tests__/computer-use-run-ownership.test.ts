@@ -144,7 +144,7 @@ describe('computer-use cancellation policy', () => {
 
   it('reasserts Managed Cloud owner and tab intent before credential egress', async () => {
     expect(backgroundSource).toMatch(
-      /const context = await getManagedCloudAuthContext\(\)[\s\S]*sameManagedCloudOwner\(lease\.authOwner, context\.owner\)/,
+      /context = await getManagedCloudAuthContextOrThrow\(\)[\s\S]*sameManagedCloudOwner\(lease\.authOwner, context\.owner\)/,
     );
     const program = ts.createSourceFile(
       'background.ts',

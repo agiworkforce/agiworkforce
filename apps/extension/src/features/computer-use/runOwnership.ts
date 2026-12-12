@@ -4,6 +4,7 @@ export const COMPUTER_USE_RUN_ID_PATTERN = /^cu_run_[A-Za-z0-9_-]{1,128}$/;
 
 export type ComputerUseCancellationReason =
   | 'account_changed'
+  | 'auth_unavailable'
   | 'debugger_detached'
   | 'panel_closed'
   | 'site_access_withdrawn'
