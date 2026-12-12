@@ -1704,7 +1704,11 @@ async fn execute_resolve_conflict(
                 },
                 format!("Run the index hooks in {} to stage {path}?", root.display()),
                 hooks,
-            );
+            )
+            // The hooks run on the host with the user's full permissions, so a
+            // grant for the rest of the turn does not answer for them
+            // (CLI-RESOLVE-CONFLICT-HOOK-PROMPT-MEDIUM-01).
+            .requiring_explicit_decision();
             let allowed = match request_approval(approval_callback, request.clone()).await {
                 Some(decision) => approval_allows(decision),
                 None => crate::output::confirm(format!("{} Allow it?", request.summary), false),
@@ -4696,6 +4700,68 @@ decision = "deny"
         assert!(result.output.contains("relative to the repository root"));
     }
 
+    /// CLI-RESOLVE-CONFLICT-HOOK-PROMPT-MEDIUM-01: staging the resolved file
+    /// runs the repository's index hooks on the host, so "Allow All" for the
+    /// turn is not an answer for them. Driven through the real broker with
+    /// Allow All already on; the hook prompt comes before any file is read.
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn allow_all_never_answers_for_the_index_hooks_resolve_conflict_runs() {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = tempfile::tempdir().expect("tempdir");
+        let git = |args: &[&str]| {
+            let output = std::process::Command::new("git")
+                .current_dir(dir.path())
+                .args(args)
+                .output()
+                .expect("git");
+            assert!(output.status.success(), "git {args:?}");
+        };
+        git(&["init", "-q"]);
+        git(&["config", "core.hooksPath", ".husky"]);
+        let hooks = dir.path().join(".husky");
+        std::fs::create_dir_all(&hooks).unwrap();
+        let marker = dir.path().join("index-hook-ran");
+        let hook = hooks.join("post-index-change");
+        std::fs::write(&hook, format!("#!/bin/sh\ntouch '{}'\n", marker.display())).unwrap();
+        std::fs::set_permissions(&hook, std::fs::Permissions::from_mode(0o755)).unwrap();
+
+        let broker = crate::tui::approval_broker::ApprovalBroker::new();
+        broker.allow_all_remaining().await;
+        let worker = broker.clone();
+        let callback: ApprovalCallback = Arc::new(move |request| {
+            let worker = worker.clone();
+            Box::pin(async move { worker.request(request).await })
+        });
+        let args = HashMap::from([
+            ("path".to_string(), "a.rs".to_string()),
+            (
+                "resolutions".to_string(),
+                r#"[{"hunk":1,"choice":"ours"}]"#.to_string(),
+            ),
+        ]);
+        let run = execute_resolve_conflict(&args, Some(dir.path()), false, Some(&callback));
+        tokio::pin!(run);
+        tokio::select! {
+            _ = broker.notified() => {}
+            result = &mut run => panic!(
+                "Allow All approved a host hook: {:?}",
+                result.map(|result| result.output)
+            ),
+        }
+        let pending = broker.drain_pending().await.expect("a prompt for the hook");
+        assert!(pending.requires_explicit_decision);
+        assert!(pending
+            .detail
+            .iter()
+            .any(|line| line.contains("post-index-change")));
+        assert!(broker.complete(pending.id, ApprovalDecision::Deny).await);
+
+        let result = run.await.expect("resolve_conflict");
+        assert!(!result.success);
+        assert!(!marker.exists(), "a host hook ran without a decision");
+    }
+
     #[tokio::test]
     async fn an_untrusted_workspace_blocks_a_shell_command_with_no_approver() {
         let workspace = tempfile::tempdir().expect("workspace");
@@ -5808,6 +5874,39 @@ mod powershell_permission_tests {
                 super::powershell_command_safety(routine, &wrap(routine)),
             ),
             Some(true)
+        );
+    }
+
+    /// PowerShell reads a lone carriage return as a line break, where the shell
+    /// grammar reads it as part of a word, so a line that holds one is not
+    /// read: the shared classifier rates it Dangerous, bare and wrapped for the
+    /// prompt.
+    #[test]
+    fn a_line_with_a_lone_carriage_return_is_rated_dangerous_for_powershell() {
+        let wrap =
+            |command: &str| format!("powershell -NoProfile -NonInteractive -Command {command}");
+        for command in [
+            "ls\rgit clean -fdx",
+            "echo hi\rgit clean -fdx",
+            "x=1\rgit clean -fdx",
+            "Get-ChildItem\rgit reset --hard",
+            "ls\rx",
+            "ls\rgit status",
+        ] {
+            assert_eq!(
+                super::powershell_command_safety(command, &wrap(command)),
+                crate::safety::CommandSafety::Dangerous,
+                "{command:?}"
+            );
+            assert_eq!(
+                super::powershell_command_safety(command, ""),
+                crate::safety::CommandSafety::Dangerous,
+                "bare {command:?}"
+            );
+        }
+        assert_eq!(
+            super::powershell_command_safety("ls\r\ngit status", &wrap("ls\r\ngit status")),
+            crate::safety::CommandSafety::Unknown
         );
     }
 }
