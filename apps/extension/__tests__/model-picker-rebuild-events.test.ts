@@ -11,6 +11,9 @@ import {
   getModelsForTierAndSurface,
   getProviderDisplayLabel,
   isAutoModeModelId,
+  MODEL_PICKER_FILTER_IDS,
+  MODEL_PICKER_FILTER_LABEL,
+  modelMatchesPickerFilters,
 } from '@agiworkforce/types';
 import {
   buildManagedModelPickerMenu,
@@ -87,9 +90,23 @@ function harness() {
     UNKNOWN_PROVIDER_KEY: 'unknown-provider',
     modelGroupHeading: getProviderDisplayLabel,
     buildModelOptionRow: makeRow,
-    appendModelRows: (rows: ManagedModelPickerOption[]) =>
-      rows.forEach((row) => dropdown.append(makeRow(row))),
     clearChildren: (element: HTMLElement) => element.replaceChildren(),
+    closeModelDropdown: () => {
+      dropdown.classList.remove('open');
+      trigger.setAttribute('aria-expanded', 'false');
+    },
+    MODEL_PICKER_FILTER_IDS,
+    MODEL_PICKER_FILTER_LABEL,
+    modelMatchesPickerFilters,
+    openModelLines: new Set<string>(),
+    CSS: { escape: (value: string) => value },
+    X: null,
+    Search: null,
+    Zap: null,
+    DollarSign: null,
+    Eye: null,
+    FileText: null,
+    ChevronDown: null,
     appendEffortSection: vi.fn(),
     appendToggleRow: vi.fn(),
     appendWorkModeRow: vi.fn(),
@@ -97,28 +114,23 @@ function harness() {
     applyQuickMode: vi.fn(),
     el,
     renderIcon: () => el('span'),
-    ChevronRight: null,
-    t: (key: string, substitutions: string[] = []) =>
-      key === 'spAllModels' ? `All models (${substitutions[0]})` : key,
+    t: (key: string) => key,
     chrome: { storage: { local: { set: async () => {} } } },
     document: doc,
   };
   const compiled = ts.transpileModule(
-    `let modelCatalogueOpen = false;
-    let modelSearchQuery = ''; let modelCapabilityFilter = null;
+    `let modelSearchQuery = ''; let modelPickerFilters = []; let pickerSection = modelDropdownEl;
     ${rendererSource}\n${outsideClickSource};
-    renderModelDropdown(); return { getAll: () => modelCatalogueOpen };`,
+    renderModelDropdown(); return { filters: () => modelPickerFilters };`,
     { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.None } },
   );
   // llm-guardrail-allow: executes repository-owned browser code inside this isolated test fixture.
   const api = new Function(...Object.keys(dependencies), compiled.outputText)(
     ...Object.values(dependencies),
-  ) as { getAll(): boolean };
-  const all = () =>
-    Array.from(dropdown.querySelectorAll<HTMLButtonElement>('button')).find((button) =>
-      button.textContent?.includes('All models'),
-    )!;
-  return { wrap, trigger, dropdown, all, api };
+  ) as { filters(): string[] };
+  const chip = (index: number) =>
+    dropdown.querySelectorAll<HTMLButtonElement>('.sp-picker-chip')[index]!;
+  return { wrap, trigger, dropdown, chip, api };
 }
 
 afterEach(() => {
@@ -127,9 +139,9 @@ afterEach(() => {
 });
 
 describe('mounted model picker rebuild events', () => {
-  it('keeps All models open when its original button is removed before the outside-click listener runs', () => {
+  it('stays open when a filter chip rebuilds the sheet under the click', () => {
     const test = harness();
-    const original = test.all();
+    const original = test.chip(2);
     let targetWasDetached = false;
     const observer = (event: MouseEvent): void => {
       if (event.target === original) targetWasDetached = !original.isConnected;
@@ -139,44 +151,35 @@ describe('mounted model picker rebuild events', () => {
     document.removeEventListener('click', observer);
 
     expect(targetWasDetached).toBe(true);
-    expect(test.api.getAll()).toBe(true);
+    expect(test.api.filters()).toEqual(['images']);
     expect(test.dropdown.classList.contains('open')).toBe(true);
     expect(test.trigger.getAttribute('aria-expanded')).toBe('true');
-    expect(test.dropdown.querySelector('#sp-model-search')).not.toBeNull();
+    expect(test.chip(2).getAttribute('aria-pressed')).toBe('true');
   });
 
-  it('keeps search and capability results open through rebuilding controls', () => {
+  it('keeps the search text, its focus and the open sheet through a rebuild', () => {
     const test = harness();
-    test.all().click();
     const search = test.dropdown.querySelector<HTMLInputElement>('#sp-model-search')!;
-    search.value = 'Anthropic';
+    search.value = 'Claude';
     search.dispatchEvent(new Event('input', { bubbles: true }));
     expect(search.isConnected).toBe(false);
     expect(test.dropdown.classList.contains('open')).toBe(true);
     const replacement = test.dropdown.querySelector<HTMLInputElement>('#sp-model-search')!;
-    expect(replacement.value).toBe('Anthropic');
+    expect(replacement.value).toBe('Claude');
     expect(document.activeElement).toBe(replacement);
-
-    const capability = test.dropdown.querySelector<HTMLSelectElement>('select')!;
-    capability.addEventListener('click', () => {
-      capability.value = 'tools';
-      capability.dispatchEvent(new Event('change', { bubbles: true }));
-    });
-    capability.click();
-    expect(capability.isConnected).toBe(false);
-    expect(test.dropdown.classList.contains('open')).toBe(true);
-    expect(test.dropdown.querySelector<HTMLSelectElement>('select')?.value).toBe('tools');
-    expect(test.dropdown.querySelector<HTMLInputElement>('#sp-model-search')?.value).toBe(
-      'Anthropic',
-    );
+    expect(test.dropdown.querySelectorAll('[data-model]').length).toBeGreaterThan(0);
   });
 
-  it('still closes the picker when a click starts outside the original menu path', () => {
+  it('closes from its close button and from a click outside the sheet', () => {
     const test = harness();
+    test.dropdown.querySelector<HTMLButtonElement>('.sp-picker-close')!.click();
+    expect(test.dropdown.classList.contains('open')).toBe(false);
+
+    const again = harness();
     const outside = el('button');
     document.body.append(outside);
     outside.click();
-    expect(test.dropdown.classList.contains('open')).toBe(false);
-    expect(test.trigger.getAttribute('aria-expanded')).toBe('false');
+    expect(again.dropdown.classList.contains('open')).toBe(false);
+    expect(again.trigger.getAttribute('aria-expanded')).toBe('false');
   });
 });

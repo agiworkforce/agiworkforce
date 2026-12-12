@@ -80,13 +80,14 @@ describe('composer and header at narrow widths', () => {
     expect(cssRule('#sp-model-effort-badge')).toContain('flex-shrink: 100;');
   });
 
-  it('lists the matching models before the effort and mode toggles while the catalogue is open', () => {
+  it('lists the models before the effort and mode settings, as AGI Mobile does', () => {
     const start = source.indexOf('function renderModelDropdown(): void {');
     const end = source.indexOf('function renderModelTrigger(): void {');
     const body = source.slice(start, end);
-    expect(body).toMatch(/if \(!modelCatalogueOpen\) \{\n\s+appendSettings\(\);\n\s+return;/);
-    expect(body.lastIndexOf('appendSettings();')).toBeGreaterThan(
-      body.indexOf('modelGroupHeading(providerKey)'),
+    expect(body.indexOf("class: 'sp-picker-search'")).toBeGreaterThan(-1);
+    expect(body.indexOf("class: 'sp-picker-chips'")).toBeGreaterThan(-1);
+    expect(body.indexOf('appendEffortSection();')).toBeGreaterThan(
+      body.indexOf("class: 'sp-picker-line'"),
     );
     expect(body.match(/appendEffortSection\(\);/g)).toHaveLength(1);
   });

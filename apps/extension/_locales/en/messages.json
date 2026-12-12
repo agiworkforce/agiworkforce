@@ -1693,10 +1693,6 @@
       }
     }
   },
-  "spModelsRecommended": {
-    "message": "Recommended",
-    "description": "Heading above the short list of models recommended for this plan in the model menu"
-  },
   "spModelSpeedVeryFast": {
     "message": "Fastest",
     "description": "Relative speed of a model in the model menu"
@@ -3061,43 +3057,8 @@
       }
     }
   },
-  "spAllModels": {
-    "message": "All models ($COUNT$)",
-    "placeholders": {
-      "count": {
-        "content": "$1"
-      }
-    }
-  },
-  "spModelsBack": {
-    "message": "Back to recommended models"
-  },
   "spModelsSearch": {
     "message": "Search models"
-  },
-  "spModelsCapability": {
-    "message": "All capabilities"
-  },
-  "spModelsVision": {
-    "message": "Vision"
-  },
-  "spModelsReasoning": {
-    "message": "Reasoning"
-  },
-  "spModelsTools": {
-    "message": "Tools"
-  },
-  "spModelsSearchCapability": {
-    "message": "Web search"
-  },
-  "spModelsCode": {
-    "message": "Code execution"
-  },
-  "spModelsImages": {
-    "message": "Image generation"
-  },
-  "spModelsVideo": {
-    "message": "Video generation"
   },
   "spModelsNoMatch": {
     "message": "No models match"
@@ -5821,5 +5782,26 @@
   },
   "spMentionSkillDetail": {
     "message": "Skill"
+  },
+  "spModelsTitle": {
+    "message": "Models",
+    "description": "Title of the model picker sheet"
+  },
+  "spModelsClose": {
+    "message": "Close model picker",
+    "description": "Accessible name of the model picker's close button"
+  },
+  "spModelsFiltersLabel": {
+    "message": "Filter models",
+    "description": "Accessible name of the model picker's filter chips"
+  },
+  "spModelsMoreFrom": {
+    "message": "More $PROVIDER$ models",
+    "description": "Button that shows the other models of one provider",
+    "placeholders": {
+      "provider": {
+        "content": "$1"
+      }
+    }
   }
 }
