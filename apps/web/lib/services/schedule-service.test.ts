@@ -338,6 +338,15 @@ describe('schedule service persistence', () => {
     expect(params).toEqual(['user-1']);
   });
 
+  it('leaves completed and expired schedules out of the plan count', async () => {
+    const query = vi.fn().mockResolvedValue([{ count: '0' }]);
+
+    await countSchedules(database(query), 'user-1');
+
+    const [sql] = query.mock.calls[0] as [string, unknown[]];
+    expect(sql).toMatch(/status not in \('completed', 'expired'\)/);
+  });
+
   it('lists only the owner schedules with bounded pagination', async () => {
     const query = vi.fn().mockResolvedValue([taskRow]);
 
