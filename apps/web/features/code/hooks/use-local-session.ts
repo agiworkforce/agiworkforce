@@ -27,6 +27,7 @@ import { toUserMessage } from '@/lib/user-error-message';
 import {
   EMPTY_LOCAL_TURN,
   LOCAL_CODE_COPY,
+  localRuntimeFailureMessage,
   localTurnChanges,
   localTurnIsRunning,
   type LocalApproval,
@@ -109,6 +110,12 @@ export interface LocalSessionState {
     decision: DeveloperApprovalDecision,
     note?: string,
   ) => Promise<void>;
+  /**
+   * Why the last answer to a pending request was not sent. It belongs to that
+   * request and is shown only while the request is still waiting, so an answer
+   * that lost a race with the request ending leaves nothing behind.
+   */
+  approvalError: { requestId: string; message: string } | null;
   /** Answer a question, or pass null to skip it, which the agent reads as no answer. */
   answerQuestion: (question: LocalQuestion, answer: string | null) => Promise<void>;
   /** Read the stored transcript again, as after a rewind cut it short. */
@@ -175,6 +182,12 @@ export function useLocalSession(
   const [turn, setTurn] = useState<LocalTurn>(EMPTY_LOCAL_TURN);
   const [changes, setChanges] = useState<LocalTurnChanges | null>(null);
   const [approvals, setApprovals] = useState<LocalApproval[]>([]);
+  const [approvalError, setApprovalError] = useState<{
+    requestId: string;
+    message: string;
+  } | null>(null);
+  const approvalsRef = useRef(approvals);
+  approvalsRef.current = approvals;
   const [questions, setQuestions] = useState<LocalQuestion[]>([]);
   const [queuePaused, setQueuePausedState] = useState(false);
   const [loading, setLoading] = useState(session !== null);
@@ -437,7 +450,7 @@ export function useLocalSession(
         }
         const held = cause instanceof DesktopRuntimeError && cause.code === 'thread-held';
         if (held) setHeldBy(toUserMessage(cause, LOCAL_CODE_COPY.heldByAnotherProgram));
-        else setError(toUserMessage(cause, LOCAL_CODE_COPY.turnFailed));
+        else setError(localRuntimeFailureMessage(cause, LOCAL_CODE_COPY.turnFailed));
         setTurn(withoutLiveTurn);
         if (enqueueFirst([message])) {
           pauseQueue(true);
@@ -925,6 +938,7 @@ export function useLocalSession(
       if (!rootId || !threadId) return;
       const commandPrefix =
         decision === 'always_allow_command' ? (approval.proposedCommandPrefix ?? null) : null;
+      setApprovalError((current) => (current?.requestId === approval.requestId ? null : current));
       try {
         await answerDeveloperApproval({
           rootId,
@@ -936,7 +950,14 @@ export function useLocalSession(
           ...(note ? { note } : {}),
         });
       } catch (cause: unknown) {
-        setError(toUserMessage(cause, LOCAL_CODE_COPY.turnFailed));
+        const stillWaiting = approvalsRef.current.some(
+          (pending) => pending.requestId === approval.requestId,
+        );
+        if (!stillWaiting) return;
+        setApprovalError({
+          requestId: approval.requestId,
+          message: toUserMessage(cause, LOCAL_CODE_COPY.turnFailed),
+        });
       }
     },
     [rootId, threadId],
@@ -991,6 +1012,11 @@ export function useLocalSession(
     recallQueued,
     stop,
     decideApproval,
+    approvalError:
+      approvalError !== null &&
+      approvals.some((pending) => pending.requestId === approvalError.requestId)
+        ? approvalError
+        : null,
     answerQuestion,
     reload,
     retryRead,
