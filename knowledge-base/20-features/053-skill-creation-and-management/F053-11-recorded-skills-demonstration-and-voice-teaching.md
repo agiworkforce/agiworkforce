@@ -6,7 +6,7 @@ aliases: ["Recorded skills (demonstration and voice teaching)", "Record a skill"
 area: "53 Skill creation and management"
 available_on: ["web", "desktop", "cli"]
 implementation: {web: "partial", desktop: "partial", mobile: "missing", cli: "partial", vscode: "missing", chrome: "missing"}
-verification: {web: "n/a", desktop: "not seen by a person", mobile: "n/a", cli: "n/a", vscode: "n/a", chrome: "n/a"}
+verification: {web: "not seen by a person", desktop: "not seen by a person", mobile: "n/a", cli: "n/a", vscode: "n/a", chrome: "n/a"}
 requirement_items: ["S53.27", "S53.28", "S53.29", "S53.30"]
 depends_on: ["SYS-voice-and-media", "SYS-files-artifacts-and-storage", "SYS-chat-turn-pipeline", "SYS-security-and-privacy", "SYS-execution-boundaries", "SYS-subscriptions-entitlements-and-usage", "F053-07", "surface:desktop", "surface:web", "surface:cli"]
 basis: "code inspection"
@@ -26,7 +26,7 @@ Two separate questions: is the code there, and has a person seen it work. "Seen 
 
 | App | In the code: this page's reading, 2026-11-24 | In the code: ledger audit, 2026-09-26 and later updates | Seen working by a person |
 |---|---|---|---|
-| Web | partly built **(disagrees with the ledger on whether it exists)** | not built | n/a |
+| Web | partly built | partly built | not seen by a person |
 | Desktop | partly built | partly built | not seen by a person |
 | Mobile | not built | not built | n/a |
 | CLI | partly built **(disagrees with the ledger on whether it exists)** | not built | n/a |

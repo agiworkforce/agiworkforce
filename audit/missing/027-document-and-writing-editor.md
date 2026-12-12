@@ -36,36 +36,6 @@ nothing is left.
 - Wave: 4
 - Build on: web, desktop, mobile, chrome
 
-## S27.16: Rewrite selection.
-
-- Done when: The user can select text in a document and ask for that selection to be rewritten in place.
-- Wave: 4
-- Build on: web, desktop, mobile, chrome
-
-## S27.17: Shorten selection.
-
-- Done when: The user can ask for a selected passage to be made shorter.
-- Wave: 4
-- Build on: web, desktop, mobile, vscode, chrome
-
-## S27.18: Expand selection.
-
-- Done when: The user can ask for a selected passage to be expanded.
-- Wave: 4
-- Build on: web, desktop, mobile, vscode, chrome
-
-## S27.19: Change tone.
-
-- Done when: The user can change the tone of a selected passage (e.g. formal, friendly).
-- Wave: 4
-- Build on: web, desktop, mobile, vscode, chrome
-
-## S27.20: Adjust audience.
-
-- Done when: The user can adapt a selected passage for a chosen audience or reading level.
-- Wave: 4
-- Build on: web, desktop, mobile, vscode, chrome
-
 ## S27.22: Suggest edits.
 
 - Done when: The assistant can propose edits to a document as suggestions instead of overwriting it.

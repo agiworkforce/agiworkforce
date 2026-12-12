@@ -149,7 +149,7 @@ revision: "f51d16e747"
 
 **Channel-based approvals.** When an agent needs approval, the request appears in a channel (Slack, Teams or email) and can be approved there.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web missing, Desktop missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done
 - Feature: [F106-07 Per-channel controls and approvals in Slack](../../20-features/106-office-collaboration-channel-and-email-surfaces/F106-07-per-channel-controls-and-approvals-in-slack.md)
 
 ## S106.21
@@ -163,14 +163,14 @@ revision: "f51d16e747"
 
 **Channel-specific permissions.** Admins or users can set what the agent may do per channel (which channels it may read, post in or act on).
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web missing, Desktop missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done
 - Feature: [F106-07 Per-channel controls and approvals in Slack](../../20-features/106-office-collaboration-channel-and-email-surfaces/F106-07-per-channel-controls-and-approvals-in-slack.md)
 
 ## S106.23
 
 **Conversation-to-session mapping.** Each channel conversation or thread maps to one persistent agent session, so follow-ups in the thread continue it.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web missing, Desktop missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done
 - Feature: [F106-08 Thread continuity](../../20-features/106-office-collaboration-channel-and-email-surfaces/F106-08-thread-continuity.md)
 
 ## S106.24

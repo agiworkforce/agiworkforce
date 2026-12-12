@@ -42,13 +42,11 @@ nothing is left.
 
 - Done when: A user can browse a public plugin marketplace and install from it.
 - Wave: 3
-- Already works on: web, desktop
+- Already works on: web, desktop, mobile, vscode
 - Needs a founder decision: true
 
 | Surface | Status | What is left | Gap |
 | --- | --- | --- | --- |
-| mobile | missing | Not built on this surface. |  |
-| vscode | missing | Not built on this surface. |  |
 | chrome | missing | Not built on this surface. |  |
 
 ## S54.06: Private organization marketplace.
@@ -59,10 +57,12 @@ nothing is left.
 
 | Surface | Status | What is left | Gap |
 | --- | --- | --- | --- |
-| mobile | missing | Not built on this surface. |  |
+| mobile | partial | members can see and toggle org plugins; creating/administering the private marketplace is not on mobile | members can see and toggle org plugins; creating/administering the private marketplace is not on mobile |
 | cli | missing | Not built on this surface. |  |
 | vscode | missing | Not built on this surface. |  |
 | chrome | missing | Not built on this surface. |  |
+
+Code: `apps/mobile/src/features/plugins/PluginSourcesScreen.tsx:214-255`
 
 ## S54.07: Repository-backed marketplace.
 
@@ -72,32 +72,63 @@ nothing is left.
 
 | Surface | Status | What is left | Gap |
 | --- | --- | --- | --- |
-| mobile | missing | Not built on this surface. |  |
-| vscode | missing | Not built on this surface. |  |
+| mobile | partial | add-marketplace form is gated behind FEATURES.pluginMarketplaceAdmin which is false | add-marketplace form is gated behind FEATURES.pluginMarketplaceAdmin which is false |
+| vscode | partial | installs a single plugin from a git URL/folder with sha256 pin; no add-a-repository-as-marketplace flow | installs a single plugin from a git URL/folder with sha256 pin; no add-a-repository-as-marketplace flow |
 | chrome | missing | Not built on this surface. |  |
+
+Code: `apps/mobile/src/features/plugins/PluginSourcesScreen.tsx:267-293`, `apps/mobile/lib/v1FeatureFlags.ts:32-32`, `apps/extension-vscode/src/features/surfaces/capabilityManagement.ts:325-351`
 
 ## S54.08: Search and filters.
 
 - Done when: A user can search the plugin catalogue and filter the results.
 - Wave: 3
-- Already works on: web, desktop
+- Already works on: web, desktop, mobile
 
 | Surface | Status | What is left | Gap |
 | --- | --- | --- | --- |
-| mobile | missing | Not built on this surface. |  |
-| vscode | missing | Not built on this surface. |  |
+| vscode | partial | text search only; no filters | text search only; no filters |
 | chrome | missing | Not built on this surface. |  |
+
+Code: `apps/extension-vscode/src/features/surfaces/accountMarketplace.ts:104-104`
 
 ## S54.09: Role/use-case categories.
 
 - Done when: Plugins are grouped into role or use-case categories a user can browse.
 - Wave: 3
-- Already works on: web, desktop
+- Already works on: web, desktop, mobile
 
 | Surface | Status | What is left | Gap |
 | --- | --- | --- | --- |
+| cli | missing | Not built on this surface. |  |
+| vscode | missing | Not built on this surface. |  |
+| chrome | missing | Not built on this surface. |  |
+
+## S54.10: Featured plugins.
+
+- Done when: The marketplace highlights featured plugins.
+- Wave: 3
+
+| Surface | Status | What is left | Gap |
+| --- | --- | --- | --- |
+| web | partial | a Popular plugins shelf by install rank only; no featured/curated highlight | a Popular plugins shelf by install rank only; no featured/curated highlight |
+| desktop | partial | a Popular plugins shelf by install rank only; no featured/curated highlight | a Popular plugins shelf by install rank only; no featured/curated highlight |
 | mobile | missing | Not built on this surface. |  |
 | cli | missing | Not built on this surface. |  |
+| vscode | missing | Not built on this surface. |  |
+| chrome | missing | Not built on this surface. |  |
+
+Code: `packages/ui/ui/src/directory/DirectoryPanel.tsx:971-974`
+
+## S54.11: Recommended plugins.
+
+- Done when: The marketplace recommends plugins for the user.
+- Wave: 3
+- Already works on: mobile, cli
+
+| Surface | Status | What is left | Gap |
+| --- | --- | --- | --- |
+| web | missing | Not built on this surface. |  |
+| desktop | missing | Not built on this surface. |  |
 | vscode | missing | Not built on this surface. |  |
 | chrome | missing | Not built on this surface. |  |
 
@@ -105,11 +136,10 @@ nothing is left.
 
 - Done when: A user can see details about a plugin's publisher.
 - Wave: 3
-- Already works on: web, desktop, cli
+- Already works on: web, desktop, mobile, cli
 
 | Surface | Status | What is left | Gap |
 | --- | --- | --- | --- |
-| mobile | missing | Not built on this surface. |  |
 | vscode | missing | Not built on this surface. |  |
 | chrome | missing | Not built on this surface. |  |
 
@@ -117,11 +147,10 @@ nothing is left.
 
 - Done when: A user can open a plugin's detail page.
 - Wave: 3
-- Already works on: web, desktop
+- Already works on: web, desktop, mobile
 
 | Surface | Status | What is left | Gap |
 | --- | --- | --- | --- |
-| mobile | missing | Not built on this surface. |  |
 | cli | missing | Not built on this surface. |  |
 | vscode | missing | Not built on this surface. |  |
 | chrome | missing | Not built on this surface. |  |
@@ -130,22 +159,20 @@ nothing is left.
 
 - Done when: A plugin shows the skills it includes, and they become usable when installed.
 - Wave: 3
-- Already works on: web, desktop, cli, vscode
+- Already works on: web, desktop, mobile, cli, vscode
 
 | Surface | Status | What is left | Gap |
 | --- | --- | --- | --- |
-| mobile | missing | Not built on this surface. |  |
 | chrome | missing | Not built on this surface. |  |
 
 ## S54.15: Included connectors.
 
 - Done when: A plugin shows the connectors it includes, and they work when installed.
 - Wave: 3
-- Already works on: web, desktop, cli
+- Already works on: web, desktop, mobile, cli
 
 | Surface | Status | What is left | Gap |
 | --- | --- | --- | --- |
-| mobile | missing | Not built on this surface. |  |
 | vscode | missing | Not built on this surface. |  |
 | chrome | missing | Not built on this surface. |  |
 
@@ -153,11 +180,10 @@ nothing is left.
 
 - Done when: A plugin shows the agents it includes, and they are usable when installed.
 - Wave: 3
-- Already works on: web, desktop, cli
+- Already works on: web, desktop, mobile, cli
 
 | Surface | Status | What is left | Gap |
 | --- | --- | --- | --- |
-| mobile | missing | Not built on this surface. |  |
 | vscode | missing | Not built on this surface. |  |
 | chrome | missing | Not built on this surface. |  |
 
@@ -169,9 +195,11 @@ nothing is left.
 
 | Surface | Status | What is left | Gap |
 | --- | --- | --- | --- |
-| mobile | missing | Not built on this surface. |  |
+| mobile | partial | only a count of commands is shown, not names; no evidence mobile cloud chats run them | only a count of commands is shown, not names; no evidence mobile cloud chats run them |
 | vscode | missing | Not built on this surface. |  |
 | chrome | missing | Not built on this surface. |  |
+
+Code: `apps/mobile/src/features/plugins/PluginDetailScreen.tsx:404-404`
 
 ## S54.18: Included hooks.
 
@@ -187,14 +215,15 @@ nothing is left.
 
 - Done when: Before and after installing, a user sees the permissions a plugin requires.
 - Wave: 3
-- Already works on: web, desktop
+- Already works on: web, desktop, mobile
 
 | Surface | Status | What is left | Gap |
 | --- | --- | --- | --- |
-| mobile | missing | Not built on this surface. |  |
 | cli | missing | Not built on this surface. |  |
-| vscode | missing | Not built on this surface. |  |
+| vscode | partial | permissions shown in marketplace picker before install; local git installs show only a generic warning; not shown after install | permissions shown in marketplace picker before install; local git installs show only a generic warning; not shown after install |
 | chrome | missing | Not built on this surface. |  |
+
+Code: `apps/extension-vscode/src/features/surfaces/accountMarketplace.ts:120-130`, `apps/extension-vscode/src/features/surfaces/capabilityManagement.ts:345-348`
 
 ## S54.20: Supported surfaces.
 
@@ -205,45 +234,45 @@ nothing is left.
 
 | Surface | Status | What is left | Gap |
 | --- | --- | --- | --- |
-| mobile | missing | Not built on this surface. |  |
+| mobile | partial | shows only an installable/not-on-mobile warning, not the list of supported surfaces | shows only an installable/not-on-mobile warning, not the list of supported surfaces |
 | cli | missing | Not built on this surface. |  |
 | vscode | missing | Not built on this surface. |  |
 | chrome | missing | Not built on this surface. |  |
+
+Code: `apps/mobile/src/features/plugins/pluginsModel.ts:119-131`
 
 ## S54.21: Install.
 
 - Done when: A user can install a plugin.
 - Wave: 3
-- Already works on: web, desktop, cli
+- Already works on: web, desktop, mobile, cli, vscode
 
 | Surface | Status | What is left | Gap |
 | --- | --- | --- | --- |
-| mobile | missing | Not built on this surface. |  |
-| vscode | missing | Not built on this surface. |  |
 | chrome | missing | Not built on this surface. |  |
 
 ## S54.22: Configure.
 
 - Done when: A user can configure an installed plugin's settings.
 - Wave: 3
-- Already works on: web, desktop
+- Already works on: web, desktop, vscode
 
 | Surface | Status | What is left | Gap |
 | --- | --- | --- | --- |
-| mobile | missing | Not built on this surface. |  |
+| mobile | partial | only chooses which skills load; no general plugin settings | only chooses which skills load; no general plugin settings |
 | cli | missing | Not built on this surface. |  |
-| vscode | missing | Not built on this surface. |  |
 | chrome | missing | Not built on this surface. |  |
+
+Code: `apps/mobile/src/features/plugins/PluginDetailScreen.tsx:548-556`, `apps/mobile/src/features/plugins/PluginDetailScreen.tsx:286-290`
 
 ## S54.23: Authenticate bundled connections.
 
 - Done when: A user can authenticate the connections a plugin bundles.
 - Wave: 3
-- Already works on: web, desktop, cli
+- Already works on: web, desktop, mobile, cli
 
 | Surface | Status | What is left | Gap |
 | --- | --- | --- | --- |
-| mobile | missing | Not built on this surface. |  |
 | vscode | missing | Not built on this surface. |  |
 | chrome | missing | Not built on this surface. |  |
 
@@ -251,22 +280,20 @@ nothing is left.
 
 - Done when: A user can turn an installed plugin off and on without uninstalling it.
 - Wave: 3
-- Already works on: web, desktop, cli, vscode
+- Already works on: web, desktop, mobile, cli, vscode
 
 | Surface | Status | What is left | Gap |
 | --- | --- | --- | --- |
-| mobile | missing | Not built on this surface. |  |
 | chrome | missing | Not built on this surface. |  |
 
 ## S54.25: Update.
 
 - Done when: A user can update an installed plugin to a newer version.
 - Wave: 3
-- Already works on: web, desktop, cli
+- Already works on: web, desktop, mobile, cli
 
 | Surface | Status | What is left | Gap |
 | --- | --- | --- | --- |
-| mobile | missing | Not built on this surface. |  |
 | vscode | missing | Not built on this surface. |  |
 | chrome | missing | Not built on this surface. |  |
 
@@ -278,9 +305,11 @@ nothing is left.
 
 | Surface | Status | What is left | Gap |
 | --- | --- | --- | --- |
-| mobile | missing | Not built on this surface. |  |
+| mobile | partial | can switch to a chosen version; no explicit pin that stops auto-updates | can switch to a chosen version; no explicit pin that stops auto-updates |
 | vscode | missing | Not built on this surface. |  |
 | chrome | missing | Not built on this surface. |  |
+
+Code: `apps/mobile/src/features/plugins/PluginDetailScreen.tsx:513-524`
 
 ## S54.27: Customize installed plugin.
 
@@ -311,11 +340,10 @@ nothing is left.
 
 - Done when: A user can uninstall a plugin.
 - Wave: 3
-- Already works on: web, desktop, cli
+- Already works on: web, desktop, mobile, cli
 
 | Surface | Status | What is left | Gap |
 | --- | --- | --- | --- |
-| mobile | missing | Not built on this surface. |  |
 | vscode | missing | Not built on this surface. |  |
 | chrome | missing | Not built on this surface. |  |
 
@@ -336,11 +364,10 @@ nothing is left.
 
 - Done when: A user can see a plugin's security-scan result.
 - Wave: 3
-- Already works on: web, desktop
+- Already works on: web, desktop, mobile
 
 | Surface | Status | What is left | Gap |
 | --- | --- | --- | --- |
-| mobile | missing | Not built on this surface. |  |
 | cli | missing | Not built on this surface. |  |
 | vscode | missing | Not built on this surface. |  |
 | chrome | missing | Not built on this surface. |  |
@@ -349,11 +376,10 @@ nothing is left.
 
 - Done when: The product warns when a plugin is not compatible with this surface or version.
 - Wave: 3
-- Already works on: web, desktop, cli
+- Already works on: web, desktop, mobile, cli
 
 | Surface | Status | What is left | Gap |
 | --- | --- | --- | --- |
-| mobile | missing | Not built on this surface. |  |
 | vscode | missing | Not built on this surface. |  |
 | chrome | missing | Not built on this surface. |  |
 
@@ -361,11 +387,10 @@ nothing is left.
 
 - Done when: When a plugin's dependency is missing, the product offers to fix it.
 - Wave: 3
-- Already works on: web, desktop
+- Already works on: web, desktop, mobile
 
 | Surface | Status | What is left | Gap |
 | --- | --- | --- | --- |
-| mobile | missing | Not built on this surface. |  |
 | cli | missing | Not built on this surface. |  |
 | vscode | missing | Not built on this surface. |  |
 | chrome | missing | Not built on this surface. |  |

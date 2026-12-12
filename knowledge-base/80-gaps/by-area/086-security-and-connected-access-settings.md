@@ -7,7 +7,7 @@ revision: "f51d16e747"
 ---
 # Gaps: 86. Security and connected-access settings
 
-103 open gaps that touch this area. Area page: [20-features/086-security-and-connected-access-settings](../../20-features/086-security-and-connected-access-settings/README.md).
+104 open gaps that touch this area. Area page: [20-features/086-security-and-connected-access-settings](../../20-features/086-security-and-connected-access-settings/README.md).
 
 ## CMP-C10
 
@@ -540,6 +540,16 @@ revision: "f51d16e747"
 - Detail: Affects: All. Work needed: Explain or unify in the UI.
 - Evidence: PasskeysSection.tsx merges two lists
 
+## GAP-F086-02-PARTLY
+
+**Passkeys: partly built on Mobile**
+
+- Kind: partly built (read in the code; source: capability ledger)
+- Apps: Mobile
+- Features: [F086-02](../../20-features/086-security-and-connected-access-settings/F086-02-passkeys.md)
+- Requirement items: S86.03
+- Detail: Mobile S86.03: list and remove in-app; add is handed to web and no rename found
+
 ## GAP-F086-03-01
 
 **Brief wants codes viewable; codes are shown once only.**
@@ -797,13 +807,13 @@ revision: "f51d16e747"
 
 ## GAP-F086-08-NOTBUILT
 
-**Connected accounts and their granted permissions: not built on Mobile, Chrome**
+**Connected accounts and their granted permissions: not built on Mobile, CLI, Chrome**
 
 - Kind: not built on an app (read in the code; source: capability ledger)
-- Apps: Mobile, Chrome
+- Apps: Mobile, CLI, Chrome
 - Features: [F086-08](../../20-features/086-security-and-connected-access-settings/F086-08-connected-accounts-and-their-granted-permissions.md)
 - Requirement items: S86.12, S86.13
-- Detail: Mobile: S86.13; Chrome: S86.12, S86.13
+- Detail: Mobile: S86.13; CLI: S86.13; Chrome: S86.12, S86.13
 
 ## GAP-F086-09-01
 

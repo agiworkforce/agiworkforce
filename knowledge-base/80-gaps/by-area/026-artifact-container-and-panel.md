@@ -943,13 +943,13 @@ revision: "f51d16e747"
 
 ## GAP-F026-08-NOTBUILT
 
-**Library, projects, copies, and handoff to another chat: not built on Web, Desktop, CLI, VS Code, Chrome**
+**Library, projects, copies, and handoff to another chat: not built on Web, Desktop, Mobile, CLI, VS Code, Chrome**
 
 - Kind: not built on an app (read in the code; source: capability ledger)
-- Apps: Web, Desktop, CLI, VS Code, Chrome
+- Apps: Web, Desktop, Mobile, CLI, VS Code, Chrome
 - Features: [F026-08](../../20-features/026-artifact-container-and-panel/F026-08-library-projects-copies-and-handoff-to-another-cha.md)
 - Requirement items: S26.24, S26.25, S26.26, S26.27, S26.28, S26.38
-- Detail: Web: S26.25; Desktop: S26.25; CLI: S26.24, S26.25, S26.26, S26.28; VS Code: S26.24, S26.25, S26.26, S26.27, S26.28, S26.38; Chrome: S26.25
+- Detail: Web: S26.25; Desktop: S26.25; Mobile: S26.24, S26.25, S26.27, S26.28, S26.38; CLI: S26.24, S26.25, S26.26, S26.28; VS Code: S26.24, S26.25, S26.26, S26.27, S26.28, S26.38; Chrome: S26.25
 
 ## GAP-F026-08-PARTLY
 

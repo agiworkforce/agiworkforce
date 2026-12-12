@@ -41,9 +41,3 @@ nothing is left.
 - Done when: The registry records batch/deferred processing availability and pricing per route and the product can submit batch work.
 - Wave: 5
 - Build on: web, desktop, mobile, cli, vscode, chrome, api
-
-## S76.36: Serving-speed options.
-
-- Done when: The registry records serving-speed options (priority/flex/standard tiers) per route and requests can choose one.
-- Wave: 5
-- Build on: web, desktop, mobile, cli, vscode, chrome, api

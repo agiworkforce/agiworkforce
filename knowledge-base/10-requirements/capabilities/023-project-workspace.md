@@ -185,7 +185,7 @@ revision: "f51d16e747"
 
 **Project members.** A project shows who can access it (owner and members) and a member can see a project is shared with them.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile missing, CLI missing, VS Code missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, CLI missing, VS Code missing, Chrome missing
 - Feature: [F023-07 Sharing, members and roles](../../20-features/023-project-workspace/F023-07-sharing-members-and-roles.md)
 - Competitor trace: CAP-projects-10, CAP-sharing-and-collaboration-16
 
@@ -193,7 +193,7 @@ revision: "f51d16e747"
 
 **Member roles.** Project members hold distinct roles (owner, can edit, can view, no access) that the server enforces.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile missing, CLI missing, VS Code missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, CLI missing, VS Code missing, Chrome missing
 - Feature: [F023-07 Sharing, members and roles](../../20-features/023-project-workspace/F023-07-sharing-members-and-roles.md)
 - Competitor trace: CAP-projects-10, CAP-projects-12, CAP-sharing-and-collaboration-16
 
@@ -201,7 +201,7 @@ revision: "f51d16e747"
 
 **Invite and remove members.** An owner or manager can add a person to a specific project and remove them from it.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile missing, CLI missing, VS Code missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile partial, CLI missing, VS Code missing, Chrome missing
 - Feature: [F023-07 Sharing, members and roles](../../20-features/023-project-workspace/F023-07-sharing-members-and-roles.md)
 - Competitor trace: CAP-projects-10, CAP-sharing-and-collaboration-16
 
@@ -292,7 +292,7 @@ revision: "f51d16e747"
 
 **Shared versus personal-context explanation.** Where a project is shared, the product explains which context is shared with members (instructions, files) and which stays personal (chats, memories).
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile missing, CLI missing, VS Code missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, CLI missing, VS Code missing, Chrome missing
 - Seen in a real run: Web UI_ONLY
 - Feature: [F023-07 Sharing, members and roles](../../20-features/023-project-workspace/F023-07-sharing-members-and-roles.md)
 - Competitor trace: CAP-projects-10, CAP-sharing-and-collaboration-16

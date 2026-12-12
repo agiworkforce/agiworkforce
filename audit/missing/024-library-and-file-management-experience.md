@@ -54,12 +54,6 @@ nothing is left.
 - Wave: 4
 - Build on: web, desktop, mobile, cli, vscode, chrome
 
-## S24.20: Multi-selection.
-
-- Done when: Users can select several Library items at once.
-- Wave: 4
-- Build on: web, desktop, mobile, cli, vscode, chrome
-
 ## S24.21: Batch download.
 
 - Done when: Users can download several selected files at once.
@@ -69,12 +63,6 @@ nothing is left.
 ## S24.22: Batch move.
 
 - Done when: Users can move several selected files at once.
-- Wave: 4
-- Build on: web, desktop, mobile, cli, vscode, chrome
-
-## S24.23: Batch delete.
-
-- Done when: Users can delete several selected files at once.
 - Wave: 4
 - Build on: web, desktop, mobile, cli, vscode, chrome
 

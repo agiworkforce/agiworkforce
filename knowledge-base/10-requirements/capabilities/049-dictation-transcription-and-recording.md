@@ -32,7 +32,7 @@ revision: "f51d16e747"
 
 **Dictation language selection.** The user can choose the dictation language, and recognition uses it.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, CLI done, VS Code missing, Chrome done
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, CLI done, VS Code done, Chrome done
 - Seen in a real run: Web UI_ONLY
 - Feature: [F049-02 Choose the dictation language](../../20-features/049-dictation-transcription-and-recording/F049-02-choose-the-dictation-language.md)
 - Competitor trace: CAP-voice-07, CAP-voice-19
@@ -65,7 +65,7 @@ revision: "f51d16e747"
 
 **Discard recording.** The user can discard a recording without inserting or sending anything.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, CLI done, VS Code missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, CLI done, VS Code done, Chrome missing
 - Feature: [F049-03 Stop, discard and retry a recording](../../20-features/049-dictation-transcription-and-recording/F049-03-stop-discard-and-retry-a-recording.md)
 - Competitor trace: CAP-voice-17
 
@@ -81,7 +81,7 @@ revision: "f51d16e747"
 
 **Batch transcription.** A whole recording or file can be transcribed in one non-streaming (batch) request.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, CLI done, VS Code missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, CLI done, VS Code done
 - Feature: [F049-04 Batch and file transcription](../../20-features/049-dictation-transcription-and-recording/F049-04-batch-and-file-transcription.md)
 - Competitor trace: CAP-voice-17
 
@@ -141,7 +141,7 @@ revision: "f51d16e747"
 
 **Recording notice and consent interface.** Before audio is captured, the user sees a notice of what is recorded and where it goes, and must agree.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web unverified, Desktop unverified, Mobile done, CLI done, VS Code missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web unverified, Desktop unverified, Mobile done, CLI done, VS Code partial, Chrome done
 - Feature: [F049-09 Recording notice and consent](../../20-features/049-dictation-transcription-and-recording/F049-09-recording-notice-and-consent.md)
 - Competitor trace: CAP-voice-24
 
@@ -203,7 +203,7 @@ revision: "f51d16e747"
 
 **Transcript export.** The user can export a recording transcript as a file.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, CLI missing, VS Code missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, CLI partial, VS Code partial, Chrome missing
 - Feature: [F049-08 Transcript export, audio download and recording retention](../../20-features/049-dictation-transcription-and-recording/F049-08-transcript-export-audio-download-and-recording-ret.md)
 
 ## S49.26
@@ -225,7 +225,7 @@ revision: "f51d16e747"
 
 **Desktop dictation into another application.** A global desktop shortcut dictates into whatever application is focused, not only the product window.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Desktop missing, Mobile missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Desktop done, Mobile missing, Chrome missing
 - Feature: [F049-10 Desktop dictation into other apps](../../20-features/049-dictation-transcription-and-recording/F049-10-desktop-dictation-into-other-apps.md)
 - Competitor trace: CAP-voice-22
 

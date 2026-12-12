@@ -11,7 +11,7 @@ revision: "f51d16e747"
 
 Machine-readable copy: [catalog.json](catalog.json). Identifier registry: [registry.json](registry.json).
 
-**Catalog and capability ledger, reconciled on 2026-12-05.** Against the ledger as it stands now, the catalog and the ledger differ on whether a feature exists on an app in 472 cells; on 2026-12-12 the ledger moved to agree with the page in 8 of them (re-trace of the leader study), which leaves 464 (473 was reported on 2026-11-24; the catalog file held 474). Each cell carries a class in `existence_resolution` in [catalog.json](catalog.json), and `existence_review` there holds the totals. The code is the owner of what exists (AGENTS.md section 2), so each class names the evidence used. Nothing here was run in an app; the highest level reached is statically checked, and a string found in a file is not a read of the feature.
+**Catalog and capability ledger, reconciled on 2026-12-05.** Against the ledger as it stands now, the catalog and the ledger differ on whether a feature exists on an app in 472 cells; on 2026-12-12 the ledger moved to agree with the page in 204 of them (re-trace of the leader study and an existence review), which leaves 268 (473 was reported on 2026-11-24; the catalog file held 474). Each cell carries a class in `existence_resolution` in [catalog.json](catalog.json), and `existence_review` there holds the totals. The code is the owner of what exists (AGENTS.md section 2), so each class names the evidence used. Nothing here was run in an app; the highest level reached is statically checked, and a string found in a file is not a read of the feature.
 
 | Class | Cells | State | What it means | Catalog shows |
 |---|---:|---|---|---|
@@ -26,9 +26,9 @@ Machine-readable copy: [catalog.json](catalog.json). Identifier registry: [regis
 | ledger-states-no-reason | 1 | open | The ledger says not built, records no reason, and the page reads partly built from other items. | the page's value. Open |
 | unresolved-evidence-partly-found | 28 | open | Some of the ledger's cited strings are present and some are gone. | the page's value. Open: no side declared wrong |
 | ledger-strings-present-unread | 39 | open | The ledger cites code strings and they are present, but a string match does not show the feature exists on that app: some cite only web code for a non-web app. Not read per item. | the page's value. Open: no side declared wrong |
-| page-cites-existing-code | 332 | open | The page names code that exists today and the ledger cell is a bare "missing" with no evidence. The check was a file and string match, not a per-item read. | the page's value. Open: ledger fix proposed after a per-item read |
+| page-cites-existing-code | 136 | open | The page names code that exists today and the ledger cell is a bare "missing" with no evidence. The check was a file and string match, not a per-item read. | the page's value. Open: ledger fix proposed after a per-item read |
 
-60 cells are closed (the side that is right is known); 404 stay open. Only the classes that rest on a separate reader, on a ledger reason checked against the code, or on a page's own text are closed; the classes that rest on a string match are not. The status table on each feature page marks the open ones. The ledger fixes proposed by the closed classes are the 14 spot-check cells where the page was right and S38.08, S38.09, S38.14, S38.19 and S38.20, whose recorded reason the code contradicts.
+60 cells are closed (the side that is right is known); 208 stay open. Only the classes that rest on a separate reader, on a ledger reason checked against the code, or on a page's own text are closed; the classes that rest on a string match are not. The status table on each feature page marks the open ones. The ledger fixes proposed by the closed classes are the 14 spot-check cells where the page was right and S38.08, S38.09, S38.14, S38.19 and S38.20, whose recorded reason the code contradicts.
 
 The ledger column reads "not verified" in 87 cells whose ledger items are only "not verified" or "not built" with at least one "not verified". Of these, 33 are cells in the table above, 47 are cells where the page reads built or partly built (the catalog follows the page) and 7 are cells where the page says nothing (the catalog shows not built and the cell is open; they are listed in `existence_review.unverified_without_page_reading`).
 
@@ -88,7 +88,7 @@ The build reads this resolution from `data/existence-resolution.json` (`tools/01
 | [F004-08](004-signed-in-application-destinations/F004-08-devices-and-remote-sessions.md) | Devices and remote sessions | partly | partly | built | partly | no | no |
 | [F004-09](004-signed-in-application-destinations/F004-09-library-artifacts-images-and-media-jobs.md) | Library, artifacts, images and media jobs | partly | partly | partly | partly | no | no |
 | [F004-10](004-signed-in-application-destinations/F004-10-shared-items.md) | Shared items | built | built | no | no | no | no |
-| [F004-11](004-signed-in-application-destinations/F004-11-agents-custom-assistants.md) | Agents (custom assistants) | built | built | built | no | no | no |
+| [F004-11](004-signed-in-application-destinations/F004-11-agents-custom-assistants.md) | Agents (custom assistants) | partly | partly | partly | no | no | no |
 | [F004-12](004-signed-in-application-destinations/F004-12-skills-plugins-and-connected-accounts.md) | Skills, plugins and connected accounts | built | built | partly | partly | built | no |
 | [F004-13](004-signed-in-application-destinations/F004-13-models-usage-billing-and-settings.md) | Models, usage, billing and settings | partly | partly | partly | partly | built | built |
 | [F004-14](004-signed-in-application-destinations/F004-14-workspace-admin-developer-console-and-help.md) | Workspace admin, developer console and help | built | built | built | partly | partly | no |
@@ -256,7 +256,7 @@ The build reads this resolution from `data/existence-resolution.json` (`tools/01
 | [F013-05](013-composer-text-interaction/F013-05-paste-handling.md) | Paste handling | built | built | partly | partly | partly | partly |
 | [F013-06](013-composer-text-interaction/F013-06-length-counter-and-context-warning.md) | Length counter and context warning | built | built | built | built | built | no |
 | [F013-07](013-composer-text-interaction/F013-07-drafts-autosave-recovery-isolation.md) | Drafts: autosave, recovery, isolation | built | built | built | partly | partly | partly |
-| [F013-08](013-composer-text-interaction/F013-08-prompt-history-and-prompt-suggestions.md) | Prompt history and prompt suggestions | partly | partly | partly | partly | built | no |
+| [F013-08](013-composer-text-interaction/F013-08-prompt-history-and-prompt-suggestions.md) | Prompt history and prompt suggestions | partly | partly | built | partly | built | no |
 | [F013-09](013-composer-text-interaction/F013-09-slash-commands-templates-and-skills.md) | Slash commands, templates and skills | built | built | partly | built | built | partly |
 | [F013-10](013-composer-text-interaction/F013-10-mentions-of-projects-files-folders-apps-tabs-and-a.md) | @ mentions of projects, files, folders, apps, tabs and agents | partly | partly | partly | partly | partly | partly |
 | [F013-11](013-composer-text-interaction/F013-11-context-chips-selected-sources-and-tools.md) | Context chips, selected sources and tools | built | built | built | partly | built | partly |
@@ -315,7 +315,7 @@ The build reads this resolution from `data/existence-resolution.json` (`tools/01
 | [F016-06](016-user-message-components/F016-06-resend-retry.md) | Resend / Retry | built | built | built | no | built | built |
 | [F016-07](016-user-message-components/F016-07-branch-from-here.md) | Branch from here | built | built | n/a | built | built | no |
 | [F016-08](016-user-message-components/F016-08-long-message-collapse.md) | Long message collapse | built | built | no | no | no | no |
-| [F016-09](016-user-message-components/F016-09-sending-state-queued-pending-draft.md) | Sending state: queued, pending, draft | built | built | built | built | partly | built |
+| [F016-09](016-user-message-components/F016-09-sending-state-queued-pending-draft.md) | Sending state: queued, pending, draft | built | built | built | partly | partly | partly |
 | [F016-10](016-user-message-components/F016-10-voice-and-imported-attribution.md) | Voice and imported attribution | no | no | no | built | no | no |
 | [F016-11](016-user-message-components/F016-11-group-author-and-message-link-not-built.md) | Group author and message link (not built) | partly | no | no | no | no | no |
 
@@ -328,7 +328,7 @@ The build reads this resolution from `data/existence-resolution.json` (`tools/01
 | [F017-01](017-assistant-message-components/F017-01-who-answered-and-live-status.md) | Who answered and live status | built | built | built | built | built | built |
 | [F017-02](017-assistant-message-components/F017-02-work-and-sources-shown-under-the-answer.md) | Work and sources shown under the answer | built | built | built | partly | partly | built |
 | [F017-03](017-assistant-message-components/F017-03-files-images-video-and-widgets-the-answer-made.md) | Files, images, video and widgets the answer made | partly | partly | partly | partly | no | partly |
-| [F017-04](017-assistant-message-components/F017-04-follow-up-suggestions.md) | Follow-up suggestions | partly | partly | partly | no | n/a | no |
+| [F017-04](017-assistant-message-components/F017-04-follow-up-suggestions.md) | Follow-up suggestions | partly | partly | built | no | n/a | no |
 | [F017-05](017-assistant-message-components/F017-05-copy-read-aloud-share-export-and-save.md) | Copy, read aloud, share, export and save | partly | partly | partly | partly | partly | partly |
 | [F017-06](017-assistant-message-components/F017-06-regenerate-retry-continue-branch-and-answer-versio.md) | Regenerate, retry, continue, branch and answer versions | built | built | built | partly | partly | partly |
 | [F017-07](017-assistant-message-components/F017-07-rewrite-the-answer-shorter-longer-tone-and-revise.md) | Rewrite the answer (shorter, longer, tone) and revise a selected part | no | no | partly | no | no | no |
@@ -408,7 +408,7 @@ The build reads this resolution from `data/existence-resolution.json` (`tools/01
 | [F022-07](022-rich-answers-and-structured-result-widgets/F022-07-drafts-contacts-and-tasks.md) | Drafts, contacts and tasks | partly | partly | partly | no | partly | partly |
 | [F022-08](022-rich-answers-and-structured-result-widgets/F022-08-approvals-and-questions.md) | Approvals and questions | built | built | partly | built | partly | partly |
 | [F022-09](022-rich-answers-and-structured-result-widgets/F022-09-tables-diagrams-and-mind-maps.md) | Tables, diagrams and mind maps | built | built | built | partly | partly | partly |
-| [F022-10](022-rich-answers-and-structured-result-widgets/F022-10-study-cards-and-quizzes.md) | Study cards and quizzes | built | partly | built | no | no | no |
+| [F022-10](022-rich-answers-and-structured-result-widgets/F022-10-study-cards-and-quizzes.md) | Study cards and quizzes | built | built | built | no | no | no |
 | [F022-11](022-rich-answers-and-structured-result-widgets/F022-11-live-previews-and-embedded-apps.md) | Live previews and embedded apps | built | built | partly | no | no | no |
 
 ## 23. Project workspace
@@ -454,7 +454,7 @@ The build reads this resolution from `data/existence-resolution.json` (`tools/01
 |---|---|---|---|---|---|---|---|
 | [F025-01](025-file-previews-and-readers/F025-01-read-a-pdf-and-move-through-its-pages.md) | Read a PDF and move through its pages | partly | partly | partly | n/a | no | no |
 | [F025-02](025-file-previews-and-readers/F025-02-read-plain-text-markdown-and-source-code.md) | Read plain text, Markdown and source code | built | built | n/a | built | built | no |
-| [F025-03](025-file-previews-and-readers/F025-03-preview-office-files-and-archives.md) | Preview Office files and archives | partly | partly | partly | built | no | no |
+| [F025-03](025-file-previews-and-readers/F025-03-preview-office-files-and-archives.md) | Preview Office files and archives | partly | partly | partly | partly | no | no |
 | [F025-04](025-file-previews-and-readers/F025-04-view-an-image.md) | View an image | built | built | built | n/a | no | built |
 | [F025-05](025-file-previews-and-readers/F025-05-play-audio-and-video-with-transcripts-and-timestam.md) | Play audio and video, with transcripts and timestamps | partly | partly | partly | no | no | partly |
 | [F025-06](025-file-previews-and-readers/F025-06-zoom-and-full-screen-view.md) | Zoom and full-screen view | built | built | built | n/a | no | no |
@@ -477,7 +477,7 @@ The build reads this resolution from `data/existence-resolution.json` (`tools/01
 | [F026-06](026-artifact-container-and-panel/F026-06-copy-and-export.md) | Copy and export | built | built | built | built | built | partly |
 | [F026-07](026-artifact-container-and-panel/F026-07-sharing-and-visibility.md) | Sharing and visibility | built | built | built | built | built | no |
 | [F026-08](026-artifact-container-and-panel/F026-08-library-projects-copies-and-handoff-to-another-cha.md) | Library, projects, copies, and handoff to another chat | partly | partly | partly | partly | no | partly |
-| [F026-09](026-artifact-container-and-panel/F026-09-edit-requests-selection-comments-collected-request.md) | Edit requests: selection, comments, collected requests (not built per brief) | partly | partly | partly | no | no | no |
+| [F026-09](026-artifact-container-and-panel/F026-09-edit-requests-selection-comments-collected-request.md) | Edit requests: selection, comments, collected requests (not built per brief) | partly | built | partly | no | no | no |
 | [F026-10](026-artifact-container-and-panel/F026-10-connected-data-status-refresh-and-artifact-usage-n.md) | Connected-data status, refresh, and artifact usage (not built per brief) | partly | partly | no | no | no | no |
 
 ## 27. Document and writing editor
@@ -493,7 +493,7 @@ The build reads this resolution from `data/existence-resolution.json` (`tools/01
 | [F027-05](027-document-and-writing-editor/F027-05-tables-and-images.md) | Tables and images | built | built | no | n/a | n/a | no |
 | [F027-06](027-document-and-writing-editor/F027-06-markdown-source-saving-and-undo.md) | Markdown source, saving and undo | built | built | partly | no | no | no |
 | [F027-07](027-document-and-writing-editor/F027-07-version-history.md) | Version history | built | built | built | no | no | no |
-| [F027-08](027-document-and-writing-editor/F027-08-selection-actions.md) | Selection actions | built | built | no | n/a | partly | partly |
+| [F027-08](027-document-and-writing-editor/F027-08-selection-actions.md) | Selection actions | partly | partly | no | n/a | partly | partly |
 | [F027-09](027-document-and-writing-editor/F027-09-suggestions-tracked-changes-comments-and-presence.md) | Suggestions, tracked changes, comments and presence | partly | partly | no | no | no | no |
 | [F027-10](027-document-and-writing-editor/F027-10-page-layout-print-templates-brand-and-citations.md) | Page layout, print, templates, brand and citations | partly | partly | no | n/a | n/a | no |
 | [F027-11](027-document-and-writing-editor/F027-11-export-and-save-out.md) | Export and save out | partly | partly | partly | partly | partly | no |
@@ -688,18 +688,18 @@ The build reads this resolution from `data/existence-resolution.json` (`tools/01
 
 | ID | Feature | Web | Desktop | Mobile | CLI | VS Code | Chrome |
 |---|---|---|---|---|---|---|---|
-| [F038-01](038-learning-and-study-products/F038-01-start-a-study-session.md) | Start a study session | built | built | partly | partly | partly | no |
+| [F038-01](038-learning-and-study-products/F038-01-start-a-study-session.md) | Start a study session | built | built | built | partly | partly | no |
 | [F038-02](038-learning-and-study-products/F038-02-course-material-for-the-session.md) | Course material for the session | partly | partly | no | no | no | no |
 | [F038-03](038-learning-and-study-products/F038-03-study-plan-and-diagnostic.md) | Study plan and diagnostic | partly | partly | no | no | no | no |
 | [F038-04](038-learning-and-study-products/F038-04-guided-teaching-style.md) | Guided teaching style | partly | partly | partly | partly | partly | no |
 | [F038-05](038-learning-and-study-products/F038-05-practice-questions-and-answer-feedback.md) | Practice questions and answer feedback | built | built | built | no | no | no |
-| [F038-06](038-learning-and-study-products/F038-06-quiz-question-types-and-quiz-editing.md) | Quiz question types and quiz editing | built | built | partly | no | no | no |
+| [F038-06](038-learning-and-study-products/F038-06-quiz-question-types-and-quiz-editing.md) | Quiz question types and quiz editing | partly | partly | partly | no | no | no |
 | [F038-07](038-learning-and-study-products/F038-07-flashcards.md) | Flashcards | built | built | partly | no | no | no |
 | [F038-08](038-learning-and-study-products/F038-08-progress-and-weak-topics.md) | Progress and weak topics | partly | partly | partly | no | no | no |
 | [F038-09](038-learning-and-study-products/F038-09-spoken-explanation-and-language-exercises.md) | Spoken explanation and language exercises | partly | partly | partly | partly | no | no |
 | [F038-10](038-learning-and-study-products/F038-10-narrated-and-illustrated-stories.md) | Narrated and illustrated stories | no | no | no | no | no | no |
-| [F038-11](038-learning-and-study-products/F038-11-print-and-share-study-materials.md) | Print and share study materials | partly | partly | no | no | no | no |
-| [F038-12](038-learning-and-study-products/F038-12-follow-up-questions-after-a-quiz.md) | Follow-up questions after a quiz | partly | partly | built | no | no | no |
+| [F038-11](038-learning-and-study-products/F038-11-print-and-share-study-materials.md) | Print and share study materials | built | built | no | no | no | no |
+| [F038-12](038-learning-and-study-products/F038-12-follow-up-questions-after-a-quiz.md) | Follow-up questions after a quiz | built | built | built | no | no | no |
 
 ## 39. Memory product
 
@@ -748,7 +748,7 @@ The build reads this resolution from `data/existence-resolution.json` (`tools/01
 | [F041-02](041-temporary-and-private-experiences/F041-02-temporary-mode-indicator-and-explainer.md) | Temporary-mode indicator and explainer | built | built | built | no | no | partly |
 | [F041-03](041-temporary-and-private-experiences/F041-03-memory-and-custom-instruction-choices-in-temporary.md) | Memory and custom-instruction choices in temporary chat | built | built | built | no | no | partly |
 | [F041-04](041-temporary-and-private-experiences/F041-04-plugins-and-connectors-in-temporary-chat.md) | Plugins and connectors in temporary chat | built | built | no | no | no | partly |
-| [F041-05](041-temporary-and-private-experiences/F041-05-files-and-generated-images-in-temporary-chats.md) | Files and generated images in temporary chats | built | built | partly | no | no | built |
+| [F041-05](041-temporary-and-private-experiences/F041-05-files-and-generated-images-in-temporary-chats.md) | Files and generated images in temporary chats | built | built | partly | no | no | partly |
 | [F041-06](041-temporary-and-private-experiences/F041-06-save-a-temporary-chat-to-history.md) | Save a temporary chat to history | built | built | partly | no | no | no |
 | [F041-07](041-temporary-and-private-experiences/F041-07-private-search-and-private-browsing-not-built.md) | Private search and private browsing (not built) | no | no | no | no | no | no |
 | [F041-08](041-temporary-and-private-experiences/F041-08-local-only-conversations-and-files.md) | Local-only conversations and files | no | no | built | built | partly | partly |
@@ -836,9 +836,9 @@ The build reads this resolution from `data/existence-resolution.json` (`tools/01
 | [F046-01](046-video-generation-studio/F046-01-write-a-prompt-and-pick-the-clip-options.md) | Write a prompt and pick the clip options | built | built | built | n/a | n/a | partly |
 | [F046-02](046-video-generation-studio/F046-02-cost-estimate.md) | Cost estimate | built | built | built | n/a | n/a | no |
 | [F046-03](046-video-generation-studio/F046-03-progress-and-stop.md) | Progress and stop | built | built | built | n/a | n/a | partly |
-| [F046-04](046-video-generation-studio/F046-04-try-again-after-a-failure.md) | Try again after a failure | built | built | built | n/a | n/a | partly |
-| [F046-05](046-video-generation-studio/F046-05-clip-library-playback-download-and-share.md) | Clip library, playback, download and share | partly | partly | built | n/a | n/a | built |
-| [F046-06](046-video-generation-studio/F046-06-start-from-an-image-or-video.md) | Start from an image or video | built | built | no | n/a | n/a | no |
+| [F046-04](046-video-generation-studio/F046-04-try-again-after-a-failure.md) | Try again after a failure | built | built | built | n/a | n/a | built |
+| [F046-05](046-video-generation-studio/F046-05-clip-library-playback-download-and-share.md) | Clip library, playback, download and share | partly | partly | built | n/a | n/a | partly |
+| [F046-06](046-video-generation-studio/F046-06-start-from-an-image-or-video.md) | Start from an image or video | partly | partly | no | n/a | n/a | no |
 | [F046-07](046-video-generation-studio/F046-07-reference-audio-and-frame-rate.md) | Reference audio and frame rate | no | no | no | n/a | n/a | no |
 | [F046-08](046-video-generation-studio/F046-08-style-presets-and-templates.md) | Style presets and templates | no | no | no | n/a | n/a | no |
 | [F046-09](046-video-generation-studio/F046-09-saved-characters-and-references.md) | Saved characters and references | partly | no | no | n/a | n/a | no |
@@ -898,7 +898,7 @@ The build reads this resolution from `data/existence-resolution.json` (`tools/01
 | [F049-07](049-dictation-transcription-and-recording/F049-07-meeting-recording-notes-and-follow-ups.md) | Meeting recording, notes and follow-ups | no | no | no | no | no | no |
 | [F049-08](049-dictation-transcription-and-recording/F049-08-transcript-export-audio-download-and-recording-ret.md) | Transcript export, audio download and recording retention | partly | partly | partly | partly | partly | no |
 | [F049-09](049-dictation-transcription-and-recording/F049-09-recording-notice-and-consent.md) | Recording notice and consent | no | partly | built | built | partly | built |
-| [F049-10](049-dictation-transcription-and-recording/F049-10-desktop-dictation-into-other-apps.md) | Desktop dictation into other apps | n/a | partly | no | n/a | n/a | no |
+| [F049-10](049-dictation-transcription-and-recording/F049-10-desktop-dictation-into-other-apps.md) | Desktop dictation into other apps | n/a | built | no | n/a | n/a | no |
 | [F049-11](049-dictation-transcription-and-recording/F049-11-spoken-rewrite-of-selected-text.md) | Spoken rewrite of selected text | no | no | no | no | no | no |
 
 ## 50. Audio overviews, speech generation, and music
@@ -945,12 +945,12 @@ The build reads this resolution from `data/existence-resolution.json` (`tools/01
 | ID | Feature | Web | Desktop | Mobile | CLI | VS Code | Chrome |
 |---|---|---|---|---|---|---|---|
 | [F052-01](052-custom-assistant-builder/F052-01-assistant-list-and-manage.md) | Assistant list and manage | built | partly | built | built | no | no |
-| [F052-02](052-custom-assistant-builder/F052-02-create-and-edit-an-assistant.md) | Create and edit an assistant | built | partly | built | built | no | no |
+| [F052-02](052-custom-assistant-builder/F052-02-create-and-edit-an-assistant.md) | Create and edit an assistant | built | built | built | built | no | no |
 | [F052-03](052-custom-assistant-builder/F052-03-guided-builder-live-preview-and-tool-testing.md) | Guided builder, live preview and tool testing | no | no | no | partly | no | no |
 | [F052-04](052-custom-assistant-builder/F052-04-identity-name-icon-colour-and-descriptions.md) | Identity: name, icon, colour and descriptions | partly | partly | partly | partly | no | no |
 | [F052-05](052-custom-assistant-builder/F052-05-instructions-starters-and-examples.md) | Instructions, starters and examples | partly | partly | partly | partly | no | no |
 | [F052-06](052-custom-assistant-builder/F052-06-knowledge-reference-files-and-connected-sources.md) | Knowledge: reference files and connected sources | partly | no | partly | no | no | no |
-| [F052-07](052-custom-assistant-builder/F052-07-model-and-tool-switches.md) | Model and tool switches | partly | partly | partly | partly | no | no |
+| [F052-07](052-custom-assistant-builder/F052-07-model-and-tool-switches.md) | Model and tool switches | built | built | built | partly | no | no |
 | [F052-08](052-custom-assistant-builder/F052-08-custom-actions-from-an-api-schema.md) | Custom actions from an API schema | no | no | no | no | no | no |
 | [F052-09](052-custom-assistant-builder/F052-09-drafts-publishing-and-versions.md) | Drafts, publishing and versions | built | no | built | no | no | no |
 | [F052-10](052-custom-assistant-builder/F052-10-who-can-use-it-sharing.md) | Who can use it (sharing) | partly | no | partly | partly | no | no |
@@ -984,13 +984,13 @@ The build reads this resolution from `data/existence-resolution.json` (`tools/01
 |---|---|---|---|---|---|---|---|
 | [F054-01](054-plugin-marketplace-and-customization/F054-01-customize-area-and-tabs.md) | Customize area and tabs | built | built | partly | partly | built | no |
 | [F054-02](054-plugin-marketplace-and-customization/F054-02-browse-and-search-the-marketplace.md) | Browse and search the marketplace | built | built | built | partly | partly | no |
-| [F054-03](054-plugin-marketplace-and-customization/F054-03-add-a-git-repository-as-a-marketplace.md) | Add a git repository as a marketplace | built | built | partly | built | built | no |
+| [F054-03](054-plugin-marketplace-and-customization/F054-03-add-a-git-repository-as-a-marketplace.md) | Add a git repository as a marketplace | built | built | partly | built | partly | no |
 | [F054-04](054-plugin-marketplace-and-customization/F054-04-organization-private-marketplace-and-admin-assignm.md) | Organization private marketplace and admin assignment | partly | partly | partly | no | no | no |
 | [F054-05](054-plugin-marketplace-and-customization/F054-05-featured-recommended-and-categories.md) | Featured, recommended and categories | partly | partly | partly | partly | no | no |
-| [F054-06](054-plugin-marketplace-and-customization/F054-06-plugin-detail-what-it-includes-and-what-it-needs.md) | Plugin detail: what it includes and what it needs | built | built | built | partly | partly | no |
+| [F054-06](054-plugin-marketplace-and-customization/F054-06-plugin-detail-what-it-includes-and-what-it-needs.md) | Plugin detail: what it includes and what it needs | built | built | partly | partly | partly | no |
 | [F054-07](054-plugin-marketplace-and-customization/F054-07-safety-before-install-permissions-scan-compatibili.md) | Safety before install: permissions, scan, compatibility, dependencies | built | built | built | partly | partly | no |
-| [F054-08](054-plugin-marketplace-and-customization/F054-08-install-configure-and-bundled-connections.md) | Install, configure and bundled connections | built | built | built | partly | partly | no |
-| [F054-09](054-plugin-marketplace-and-customization/F054-09-turn-off-update-pin-uninstall.md) | Turn off, update, pin, uninstall | built | built | built | built | partly | no |
+| [F054-08](054-plugin-marketplace-and-customization/F054-08-install-configure-and-bundled-connections.md) | Install, configure and bundled connections | built | built | partly | partly | partly | no |
+| [F054-09](054-plugin-marketplace-and-customization/F054-09-turn-off-update-pin-uninstall.md) | Turn off, update, pin, uninstall | built | built | partly | built | partly | no |
 | [F054-10](054-plugin-marketplace-and-customization/F054-10-customize-a-plugin-copy-its-skills.md) | Customize a plugin (copy its skills) | built | built | no | no | no | no |
 | [F054-11](054-plugin-marketplace-and-customization/F054-11-publish-review-and-moderate.md) | Publish, review and moderate | partly | partly | no | no | no | no |
 
@@ -1057,10 +1057,10 @@ The build reads this resolution from `data/existence-resolution.json` (`tools/01
 | ID | Feature | Web | Desktop | Mobile | CLI | VS Code | Chrome |
 |---|---|---|---|---|---|---|---|
 | [F058-01](058-mcp-and-interactive-extension-products/F058-01-see-your-servers-and-their-tools.md) | See your servers and their tools | built | built | partly | partly | partly | n/a |
-| [F058-02](058-mcp-and-interactive-extension-products/F058-02-add-a-server-remote-or-local.md) | Add a server (remote or local) | partly | partly | partly | built | built | no |
+| [F058-02](058-mcp-and-interactive-extension-products/F058-02-add-a-server-remote-or-local.md) | Add a server (remote or local) | partly | partly | partly | built | partly | no |
 | [F058-03](058-mcp-and-interactive-extension-products/F058-03-configure-a-server.md) | Configure a server | partly | partly | partly | built | partly | n/a |
 | [F058-04](058-mcp-and-interactive-extension-products/F058-04-test-a-connection-and-read-health-and-logs.md) | Test a connection and read health and logs | built | built | built | built | built | n/a |
-| [F058-05](058-mcp-and-interactive-extension-products/F058-05-turn-a-server-on-or-off.md) | Turn a server on or off | built | built | no | built | partly | n/a |
+| [F058-05](058-mcp-and-interactive-extension-products/F058-05-turn-a-server-on-or-off.md) | Turn a server on or off | built | built | no | built | built | n/a |
 | [F058-06](058-mcp-and-interactive-extension-products/F058-06-resources-and-prompts.md) | Resources and prompts | built | built | no | partly | partly | n/a |
 | [F058-07](058-mcp-and-interactive-extension-products/F058-07-organization-approved-server-catalog.md) | Organization-approved server catalog | built | built | n/a | n/a | n/a | n/a |
 | [F058-08](058-mcp-and-interactive-extension-products/F058-08-interactive-mcp-app-panels-in-chat.md) | Interactive MCP App panels in chat | built | built | no | n/a | no | no |
@@ -1541,13 +1541,13 @@ The build reads this resolution from `data/existence-resolution.json` (`tools/01
 
 | ID | Feature | Web | Desktop | Mobile | CLI | VS Code | Chrome |
 |---|---|---|---|---|---|---|---|
-| [F088-01](088-support-trust-and-policy-product/F088-01-help-centre-and-help-links.md) | Help centre and help links | built | built | partly | no | built | partly |
+| [F088-01](088-support-trust-and-policy-product/F088-01-help-centre-and-help-links.md) | Help centre and help links | built | built | built | no | built | partly |
 | [F088-02](088-support-trust-and-policy-product/F088-02-contact-support-and-support-tickets.md) | Contact support and support tickets | built | built | built | no | n/a | no |
 | [F088-03](088-support-trust-and-policy-product/F088-03-bug-reports-and-diagnostic-bundle.md) | Bug reports and diagnostic bundle | built | built | built | built | built | partly |
 | [F088-04](088-support-trust-and-policy-product/F088-04-product-feedback-and-feature-requests.md) | Product feedback and feature requests | built | built | built | built | built | no |
 | [F088-05](088-support-trust-and-policy-product/F088-05-reference-ids-for-failed-requests.md) | Reference ids for failed requests | built | built | built | built | built | built |
 | [F088-06](088-support-trust-and-policy-product/F088-06-service-status-incidents-and-maintenance-notices.md) | Service status, incidents and maintenance notices | partly | partly | partly | no | partly | no |
-| [F088-07](088-support-trust-and-policy-product/F088-07-release-and-model-retirement-notices-and-migration.md) | Release and model-retirement notices, and migration help | built | built | partly | built | no | no |
+| [F088-07](088-support-trust-and-policy-product/F088-07-release-and-model-retirement-notices-and-migration.md) | Release and model-retirement notices, and migration help | built | built | built | built | no | no |
 | [F088-08](088-support-trust-and-policy-product/F088-08-privacy-requests-cookie-choices-and-jurisdiction-n.md) | Privacy requests, cookie choices and jurisdiction notices | built | built | built | no | n/a | n/a |
 | [F088-09](088-support-trust-and-policy-product/F088-09-reports-and-appeals-content-copyright-safety-refus.md) | Reports and appeals (content, copyright, safety refusal, suspension) | built | built | partly | no | no | no |
 | [F088-10](088-support-trust-and-policy-product/F088-10-security-accessibility-and-policy-pages.md) | Security, accessibility and policy pages | partly | partly | no | no | no | no |
@@ -1830,7 +1830,7 @@ The build reads this resolution from `data/existence-resolution.json` (`tools/01
 | [F105-02](105-developer-platform-and-console/F105-02-api-keys.md) | API keys | built | built | n/a | n/a | n/a | n/a |
 | [F105-03](105-developer-platform-and-console/F105-03-service-accounts-workspace-admin.md) | Service accounts (workspace admin) | built | built | n/a | n/a | n/a | n/a |
 | [F105-04](105-developer-platform-and-console/F105-04-model-list-and-deprecation-notices.md) | Model list and deprecation notices | built | built | n/a | built | n/a | n/a |
-| [F105-05](105-developer-platform-and-console/F105-05-try-a-request-in-the-browser.md) | Try a request in the browser | partly | partly | n/a | n/a | n/a | n/a |
+| [F105-05](105-developer-platform-and-console/F105-05-try-a-request-in-the-browser.md) | Try a request in the browser | built | built | n/a | n/a | n/a | n/a |
 | [F105-06](105-developer-platform-and-console/F105-06-prompt-templates-versions-and-test-cases.md) | Prompt templates, versions and test cases | partly | partly | n/a | partly | n/a | n/a |
 | [F105-07](105-developer-platform-and-console/F105-07-request-logs-and-usage.md) | Request logs and usage | partly | partly | n/a | built | n/a | n/a |
 | [F105-08](105-developer-platform-and-console/F105-08-rate-limits-and-budget-caps.md) | Rate limits and budget caps | built | built | n/a | built | n/a | n/a |
@@ -1851,8 +1851,8 @@ The build reads this resolution from `data/existence-resolution.json` (`tools/01
 | [F106-04](106-office-collaboration-channel-and-email-surfaces/F106-04-handoff-between-host-apps-and-the-standalone-app.md) | Handoff between host apps and the standalone app | no | no | n/a | n/a | n/a | no |
 | [F106-05](106-office-collaboration-channel-and-email-surfaces/F106-05-slack-direct-message-assistant.md) | Slack direct-message assistant | partly | no | n/a | n/a | n/a | n/a |
 | [F106-06](106-office-collaboration-channel-and-email-surfaces/F106-06-slack-channel-agent-and-mention-to-task.md) | Slack channel agent and mention-to-task | partly | no | n/a | n/a | n/a | n/a |
-| [F106-07](106-office-collaboration-channel-and-email-surfaces/F106-07-per-channel-controls-and-approvals-in-slack.md) | Per-channel controls and approvals in Slack | partly | partly | n/a | n/a | n/a | n/a |
-| [F106-08](106-office-collaboration-channel-and-email-surfaces/F106-08-thread-continuity.md) | Thread continuity | partly | partly | n/a | n/a | n/a | n/a |
+| [F106-07](106-office-collaboration-channel-and-email-surfaces/F106-07-per-channel-controls-and-approvals-in-slack.md) | Per-channel controls and approvals in Slack | built | built | n/a | n/a | n/a | n/a |
+| [F106-08](106-office-collaboration-channel-and-email-surfaces/F106-08-thread-continuity.md) | Thread continuity | built | built | n/a | n/a | n/a | n/a |
 | [F106-09](106-office-collaboration-channel-and-email-surfaces/F106-09-microsoft-teams-assistant.md) | Microsoft Teams assistant | no | no | n/a | n/a | n/a | n/a |
 | [F106-10](106-office-collaboration-channel-and-email-surfaces/F106-10-email-to-agent.md) | Email-to-agent | no | no | n/a | n/a | n/a | n/a |
 | [F106-11](106-office-collaboration-channel-and-email-surfaces/F106-11-results-in-the-main-app.md) | Results in the main app | built | built | n/a | n/a | n/a | n/a |
@@ -1869,7 +1869,7 @@ The build reads this resolution from `data/existence-resolution.json` (`tools/01
 | [F107-04](107-discovery-social-and-public-content-products/F107-04-public-gallery-of-user-work-artifacts-generated-ap.md) | Public gallery of user work (artifacts, generated apps, images and video) | no | no | no | n/a | n/a | n/a |
 | [F107-05](107-discovery-social-and-public-content-products/F107-05-creator-profiles-and-following.md) | Creator profiles and following | no | no | no | n/a | n/a | n/a |
 | [F107-06](107-discovery-social-and-public-content-products/F107-06-favorites-and-saved-items.md) | Favorites and saved items | no | no | no | n/a | n/a | n/a |
-| [F107-07](107-discovery-social-and-public-content-products/F107-07-shared-chats-read-copy-into-my-account-and-attribu.md) | Shared chats: read, copy into my account, and attribution | built | built | partly | partly | n/a | n/a |
+| [F107-07](107-discovery-social-and-public-content-products/F107-07-shared-chats-read-copy-into-my-account-and-attribu.md) | Shared chats: read, copy into my account, and attribution | built | built | built | partly | n/a | n/a |
 | [F107-08](107-discovery-social-and-public-content-products/F107-08-comments-blocking-and-muting.md) | Comments, blocking and muting | no | no | partly | n/a | n/a | n/a |
 | [F107-09](107-discovery-social-and-public-content-products/F107-09-reporting-harmful-content.md) | Reporting harmful content | built | built | built | no | no | no |
 | [F107-10](107-discovery-social-and-public-content-products/F107-10-sponsored-content-labels-and-paid-ranking-rules.md) | Sponsored content labels and paid ranking rules | n/a | n/a | n/a | n/a | n/a | n/a |

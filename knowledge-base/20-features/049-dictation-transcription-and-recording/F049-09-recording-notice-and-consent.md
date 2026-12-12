@@ -6,7 +6,7 @@ aliases: ["Recording notice", "Microphone notice", "Voice onboarding sheet", "Re
 area: "49 Dictation, transcription, and recording"
 available_on: ["desktop", "mobile", "cli", "vscode", "chrome"]
 implementation: {web: "missing", desktop: "partial", mobile: "built", cli: "built", vscode: "partial", chrome: "built"}
-verification: {web: "not seen by a person", desktop: "not seen by a person", mobile: "not seen by a person", cli: "not seen by a person", vscode: "n/a", chrome: "n/a"}
+verification: {web: "not seen by a person", desktop: "not seen by a person", mobile: "not seen by a person", cli: "not seen by a person", vscode: "not seen by a person", chrome: "not seen by a person"}
 requirement_items: ["S49.17"]
 depends_on: ["SYS-voice-and-media", "SYS-security-and-privacy", "SYS-execution-boundaries", "SYS-local-inference", "surface:mobile", "surface:chrome", "surface:cli", "surface:vscode", "surface:web", "surface:desktop", "store:settings-store", "mode:local", "mode:own-key", "mode:cloud"]
 basis: "code inspection"
@@ -30,11 +30,10 @@ Two separate questions: is the code there, and has a person seen it work. "Seen 
 | Desktop | partly built | not verified | not seen by a person |
 | Mobile | built | built | not seen by a person |
 | CLI | built | built | not seen by a person |
-| VS Code | partly built **(disagrees with the ledger on whether it exists)** | not built | n/a |
-| Chrome | built **(disagrees with the ledger on whether it exists)** | not built | n/a |
+| VS Code | partly built | partly built | not seen by a person |
+| Chrome | built | built | not seen by a person |
 
 The first column was derived from this page's text by a second, cheaper pass and has not been validated item by item; the ledger column is the project's own record. Neither is a test result.
-Where the two disagree on whether the feature exists on an app, the case is listed in [ledger corrections](../../90-meta/ledger-corrections.md).
 
 ## 1. Purpose and user value
 

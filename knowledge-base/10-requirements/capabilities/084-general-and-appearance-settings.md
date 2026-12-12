@@ -142,7 +142,7 @@ revision: "f51d16e747"
 
 **Sound effects.** The user can turn interface sound effects on or off.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web missing, Desktop missing, Mobile missing, CLI missing, VS Code missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web missing, Desktop partial, Mobile missing, CLI missing, VS Code missing, Chrome missing
 - Feature: [F084-08 Sound effects and haptics](../../20-features/084-general-and-appearance-settings/F084-08-sound-effects-and-haptics.md)
 
 ## S84.17

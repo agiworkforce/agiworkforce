@@ -105,7 +105,7 @@ revision: "f51d16e747"
 
 **Input-modality badges.** Models show which inputs they accept (e.g. images, audio) as badges.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, CLI done, VS Code missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, CLI done, VS Code missing, Chrome partial
 - Seen in a real run: Web UI_ONLY
 - Feature: [F015-07 Capability and cost badges](../../20-features/015-model-selector-interface/F015-07-capability-and-cost-badges.md)
 

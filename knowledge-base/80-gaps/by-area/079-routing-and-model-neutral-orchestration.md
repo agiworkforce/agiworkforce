@@ -7,7 +7,7 @@ revision: "f51d16e747"
 ---
 # Gaps: 79. Routing and model-neutral orchestration
 
-95 open gaps that touch this area. Area page: [20-features/079-routing-and-model-neutral-orchestration](../../20-features/079-routing-and-model-neutral-orchestration/README.md).
+96 open gaps that touch this area. Area page: [20-features/079-routing-and-model-neutral-orchestration](../../20-features/079-routing-and-model-neutral-orchestration/README.md).
 
 ## CMP-C117
 
@@ -764,6 +764,16 @@ revision: "f51d16e747"
 - Features: [F079-08](../../20-features/079-routing-and-model-neutral-orchestration/F079-08-which-model-answered-and-why.md)
 - Detail: Affects: Mobile, Desktop Local. Work needed: Establish what Local shows.
 - Evidence: request-processor.ts:4876
+
+## GAP-F079-08-NOTBUILT
+
+**Which model answered, and why: not built on VS Code**
+
+- Kind: not built on an app (read in the code; source: capability ledger)
+- Apps: VS Code
+- Features: [F079-08](../../20-features/079-routing-and-model-neutral-orchestration/F079-08-which-model-answered-and-why.md)
+- Requirement items: S79.26
+- Detail: VS Code: S79.26
 
 ## GAP-F079-09-01
 

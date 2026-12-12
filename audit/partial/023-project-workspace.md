@@ -181,11 +181,10 @@ Code: `apps/web/features/projects/components/ProjectSettingsDialog.tsx:27-27`, `
 
 - Done when: A project shows who can access it (owner and members) and a member can see a project is shared with them.
 - Wave: 3
-- Already works on: web, desktop
+- Already works on: web, desktop, mobile
 
 | Surface | Status | What is left | Gap |
 | --- | --- | --- | --- |
-| mobile | missing | Not built on this surface. |  |
 | cli | missing | Not built on this surface. |  |
 | vscode | missing | Not built on this surface. |  |
 | chrome | missing | Not built on this surface. |  |
@@ -194,11 +193,10 @@ Code: `apps/web/features/projects/components/ProjectSettingsDialog.tsx:27-27`, `
 
 - Done when: Project members hold distinct roles (owner, can edit, can view, no access) that the server enforces.
 - Wave: 3
-- Already works on: web, desktop
+- Already works on: web, desktop, mobile
 
 | Surface | Status | What is left | Gap |
 | --- | --- | --- | --- |
-| mobile | missing | Not built on this surface. |  |
 | cli | missing | Not built on this surface. |  |
 | vscode | missing | Not built on this surface. |  |
 | chrome | missing | Not built on this surface. |  |
@@ -211,10 +209,12 @@ Code: `apps/web/features/projects/components/ProjectSettingsDialog.tsx:27-27`, `
 
 | Surface | Status | What is left | Gap |
 | --- | --- | --- | --- |
-| mobile | missing | Not built on this surface. |  |
+| mobile | partial | no add-a-person flow; removal only by setting access to none | no add-a-person flow; removal only by setting access to none |
 | cli | missing | Not built on this surface. |  |
 | vscode | missing | Not built on this surface. |  |
 | chrome | missing | Not built on this surface. |  |
+
+Code: `apps/mobile/src/features/projects/components/ProjectMembersSection.tsx:271-282`, `apps/mobile/src/features/projects/projectSharing.ts:96-102`
 
 ## S23.24: Shared Project links.
 
@@ -280,11 +280,10 @@ Code: `apps/web/features/projects/components/ProjectSettingsDialog.tsx:27-27`, `
 
 - Done when: Where a project is shared, the product explains which context is shared with members (instructions, files) and which stays personal (chats, memories).
 - Wave: 3
-- Already works on: web, desktop
+- Already works on: web, desktop, mobile
 
 | Surface | Status | What is left | Gap |
 | --- | --- | --- | --- |
-| mobile | missing | Not built on this surface. |  |
 | cli | missing | Not built on this surface. |  |
 | vscode | missing | Not built on this surface. |  |
 | chrome | missing | Not built on this surface. |  |

@@ -7,7 +7,7 @@ revision: "f51d16e747"
 ---
 # Gaps: 49. Dictation, transcription, and recording
 
-98 open gaps that touch this area. Area page: [20-features/049-dictation-transcription-and-recording](../../20-features/049-dictation-transcription-and-recording/README.md).
+99 open gaps that touch this area. Area page: [20-features/049-dictation-transcription-and-recording](../../20-features/049-dictation-transcription-and-recording/README.md).
 
 ## CMP-C714
 
@@ -523,13 +523,13 @@ revision: "f51d16e747"
 
 ## GAP-F049-03-NOTBUILT
 
-**Stop, discard and retry a recording: not built on Web, Desktop, Mobile, CLI**
+**Stop, discard and retry a recording: not built on Web, Desktop, Mobile, CLI, VS Code**
 
 - Kind: not built on an app (read in the code; source: capability ledger)
-- Apps: Web, Desktop, Mobile, CLI
+- Apps: Web, Desktop, Mobile, CLI, VS Code
 - Features: [F049-03](../../20-features/049-dictation-transcription-and-recording/F049-03-stop-discard-and-retry-a-recording.md)
-- Requirement items: S49.18, S49.19
-- Detail: Web: S49.18, S49.19; Desktop: S49.18, S49.19; Mobile: S49.18; CLI: S49.18
+- Requirement items: S49.06, S49.18, S49.19
+- Detail: Web: S49.18, S49.19; Desktop: S49.18, S49.19; Mobile: S49.18; CLI: S49.18; VS Code: S49.06, S49.18, S49.19
 
 ## GAP-F049-04-01
 
@@ -578,13 +578,13 @@ revision: "f51d16e747"
 
 ## GAP-F049-04-NOTBUILT
 
-**Batch and file transcription: not built on Web, Desktop, CLI, Chrome**
+**Batch and file transcription: not built on Web, Desktop, CLI, VS Code, Chrome**
 
 - Kind: not built on an app (read in the code; source: capability ledger)
-- Apps: Web, Desktop, CLI, Chrome
+- Apps: Web, Desktop, CLI, VS Code, Chrome
 - Features: [F049-04](../../20-features/049-dictation-transcription-and-recording/F049-04-batch-and-file-transcription.md)
 - Requirement items: S49.08
-- Detail: Web: S49.08; Desktop: S49.08; CLI: S49.08; Chrome: S49.08
+- Detail: Web: S49.08; Desktop: S49.08; CLI: S49.08; VS Code: S49.08; Chrome: S49.08
 
 ## GAP-F049-05-01
 
@@ -771,13 +771,23 @@ revision: "f51d16e747"
 
 ## GAP-F049-08-NOTBUILT
 
-**Transcript export, audio download and recording retention: not built on Web, Desktop, Mobile, Chrome**
+**Transcript export, audio download and recording retention: not built on Web, Desktop, Mobile, CLI, VS Code, Chrome**
 
 - Kind: not built on an app (read in the code; source: capability ledger)
-- Apps: Web, Desktop, Mobile, Chrome
+- Apps: Web, Desktop, Mobile, CLI, VS Code, Chrome
 - Features: [F049-08](../../20-features/049-dictation-transcription-and-recording/F049-08-transcript-export-audio-download-and-recording-ret.md)
 - Requirement items: S49.25, S49.26
-- Detail: Web: S49.26; Desktop: S49.26; Mobile: S49.26; Chrome: S49.25, S49.26
+- Detail: Web: S49.26; Desktop: S49.26; Mobile: S49.26; CLI: S49.26; VS Code: S49.26; Chrome: S49.25, S49.26
+
+## GAP-F049-08-PARTLY
+
+**Transcript export, audio download and recording retention: partly built on CLI, VS Code**
+
+- Kind: partly built (read in the code; source: capability ledger)
+- Apps: CLI, VS Code
+- Features: [F049-08](../../20-features/049-dictation-transcription-and-recording/F049-08-transcript-export-audio-download-and-recording-ret.md)
+- Requirement items: S49.25
+- Detail: CLI S49.25: Exports the whole conversation, not a recording transcript as its own file | VS Code S49.25: Exports the whole conversation, not a recording transcript as its own file
 
 ## GAP-F049-09-01
 
@@ -826,12 +836,13 @@ revision: "f51d16e747"
 
 ## GAP-F049-09-PARTLY
 
-**Recording notice and consent: partly built on Web, Desktop**
+**Recording notice and consent: partly built on Web, Desktop, VS Code**
 
 - Kind: partly built (read in the code; source: capability ledger)
-- Apps: Web, Desktop
+- Apps: Web, Desktop, VS Code
 - Features: [F049-09](../../20-features/049-dictation-transcription-and-recording/F049-09-recording-notice-and-consent.md)
 - Requirement items: S49.17
+- Detail: VS Code S49.17: Notice is shown before recording but there is no explicit agree or decline control, and it is not remembered as consent
 
 ## GAP-F049-10-01
 

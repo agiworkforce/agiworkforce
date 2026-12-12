@@ -6,18 +6,6 @@ resolved, mark its cells `done` with evidence in `audit/ledger/ecosystem-capabil
 `pnpm audit:worklist`. The item then leaves this file, and the file is deleted when
 nothing is left.
 
-## S42.02: Briefing topics.
-
-- Done when: The user chooses the topics the briefing covers.
-- Wave: 4
-- Build on: web, desktop, mobile, cli, vscode, chrome
-
-## S42.03: Selected connected sources.
-
-- Done when: The user picks which connected sources (mail, calendar, apps) the briefing reads.
-- Wave: 4
-- Build on: web, desktop, mobile, cli, vscode, chrome
-
 ## S42.05: Briefing home.
 
 - Done when: A briefing home shows today's briefing.

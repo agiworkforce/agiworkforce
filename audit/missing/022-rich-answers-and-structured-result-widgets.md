@@ -84,12 +84,6 @@ nothing is left.
 - Wave: 4
 - Build on: web, desktop, mobile, cli, vscode, chrome
 
-## S22.26: Message draft widgets.
-
-- Done when: A chat/SMS/Slack message draft renders as a message widget with copy/send.
-- Wave: 4
-- Build on: web, desktop, mobile, cli, vscode, chrome
-
 ## S22.27: Task and issue cards.
 
 - Done when: Tasks/issues (e.g. Linear, GitHub, Jira) render as task/issue cards with status and link.

@@ -1,6 +1,6 @@
 {
  "built_on": "2026-12-12",
- "built_at_commit": "cb81f3d3f7",
+ "built_at_commit": "aeb34d5463",
  "content_read_on": "2026-11-24",
  "content_read_at_commit": "f51d16e747",
  "features": [
@@ -2220,22 +2220,11 @@
     "web": "partial",
     "desktop": "partial",
     "mobile": "built",
-    "cli": "missing",
+    "cli": "partial",
     "vscode": "missing",
     "chrome": "missing"
    },
-   "existence_disagrees_with_ledger_on": [
-    "cli"
-   ],
-   "existence_resolution": {
-    "cli": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "partial",
-     "final": "partial",
-     "static_check": "file-found"
-    }
-   },
+   "existence_disagrees_with_ledger_on": [],
    "page_lists_unfinished_parts_on": [
     "mobile"
    ],
@@ -2251,7 +2240,7 @@
     "web": "not seen by a person",
     "desktop": "not seen by a person",
     "mobile": "not seen by a person",
-    "cli": "n/a",
+    "cli": "not seen by a person",
     "vscode": "n/a",
     "chrome": "n/a"
    },
@@ -2436,50 +2425,26 @@
    "area": "4",
    "area_title": "Signed-in application destinations",
    "implementation": {
-    "web": "built",
-    "desktop": "built",
-    "mobile": "built",
+    "web": "partial",
+    "desktop": "partial",
+    "mobile": "partial",
     "cli": "missing",
     "vscode": "missing",
     "chrome": "missing"
    },
    "implementation_basis": "capability ledger as read on 2026-12-05, rolled up from its cells; where the feature page's reading of 2026-11-24 differs on whether the feature exists on an app, existence_resolution in catalog.json names the side the catalog follows and why",
    "implementation_ledger_audit": {
-    "web": "missing",
-    "desktop": "missing",
-    "mobile": "missing",
+    "web": "partial",
+    "desktop": "partial",
+    "mobile": "partial",
     "cli": "built",
     "vscode": "missing",
     "chrome": "missing"
    },
    "existence_disagrees_with_ledger_on": [
-    "web",
-    "desktop",
-    "mobile",
     "cli"
    ],
    "existence_resolution": {
-    "web": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "built",
-     "final": "built",
-     "static_check": "string-found"
-    },
-    "desktop": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "built",
-     "final": "built",
-     "static_check": "string-found"
-    },
-    "mobile": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "built",
-     "final": "built",
-     "static_check": "string-found"
-    },
     "cli": {
      "class": "ledger-strings-present-unread",
      "ledger": "built",
@@ -2488,7 +2453,11 @@
      "strings_present": "4 of 4"
     }
    },
-   "page_lists_unfinished_parts_on": [],
+   "page_lists_unfinished_parts_on": [
+    "web",
+    "desktop",
+    "mobile"
+   ],
    "implementation_page_reading": {
     "web": "built",
     "desktop": "built",
@@ -2498,9 +2467,9 @@
     "chrome": "missing"
    },
    "verification": {
-    "web": "n/a",
-    "desktop": "n/a",
-    "mobile": "n/a",
+    "web": "not seen by a person",
+    "desktop": "not seen by a person",
+    "mobile": "not seen by a person",
     "cli": "not seen by a person",
     "vscode": "n/a",
     "chrome": "n/a"
@@ -3181,21 +3150,10 @@
     "desktop": "partial",
     "mobile": "partial",
     "cli": "built",
-    "vscode": "missing",
+    "vscode": "partial",
     "chrome": "partial"
    },
-   "existence_disagrees_with_ledger_on": [
-    "vscode"
-   ],
-   "existence_resolution": {
-    "vscode": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "partial",
-     "final": "partial",
-     "static_check": "string-found"
-    }
-   },
+   "existence_disagrees_with_ledger_on": [],
    "page_lists_unfinished_parts_on": [
     "cli"
    ],
@@ -3212,7 +3170,7 @@
     "desktop": "not seen by a person",
     "mobile": "not seen by a person",
     "cli": "not seen by a person",
-    "vscode": "n/a",
+    "vscode": "not seen by a person",
     "chrome": "not seen by a person"
    },
    "available_on": [
@@ -5628,20 +5586,9 @@
     "mobile": "built",
     "cli": "n/a",
     "vscode": "missing",
-    "chrome": "missing"
+    "chrome": "partial"
    },
-   "existence_disagrees_with_ledger_on": [
-    "chrome"
-   ],
-   "existence_resolution": {
-    "chrome": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "partial",
-     "final": "partial",
-     "static_check": "string-found"
-    }
-   },
+   "existence_disagrees_with_ledger_on": [],
    "page_lists_unfinished_parts_on": [],
    "implementation_page_reading": {
     "web": "built",
@@ -5657,7 +5604,7 @@
     "mobile": "not seen by a person",
     "cli": "n/a",
     "vscode": "n/a",
-    "chrome": "n/a"
+    "chrome": "not seen by a person"
    },
    "available_on": [
     "web",
@@ -6268,23 +6215,12 @@
    "implementation_ledger_audit": {
     "web": "partial",
     "desktop": "built",
-    "mobile": "missing",
+    "mobile": "built",
     "cli": "partial",
     "vscode": "built",
     "chrome": "n/a"
    },
-   "existence_disagrees_with_ledger_on": [
-    "mobile"
-   ],
-   "existence_resolution": {
-    "mobile": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "built",
-     "final": "built",
-     "static_check": "string-found"
-    }
-   },
+   "existence_disagrees_with_ledger_on": [],
    "page_lists_unfinished_parts_on": [
     "vscode"
    ],
@@ -6299,7 +6235,7 @@
    "verification": {
     "web": "not seen by a person",
     "desktop": "not seen by a person",
-    "mobile": "n/a",
+    "mobile": "not seen by a person",
     "cli": "not seen by a person",
     "vscode": "not seen by a person",
     "chrome": "n/a"
@@ -6967,31 +6903,12 @@
    "implementation_ledger_audit": {
     "web": "built",
     "desktop": "built",
-    "mobile": "missing",
+    "mobile": "built",
     "cli": "partial",
     "vscode": "partial",
-    "chrome": "missing"
+    "chrome": "partial"
    },
-   "existence_disagrees_with_ledger_on": [
-    "mobile",
-    "chrome"
-   ],
-   "existence_resolution": {
-    "mobile": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "built",
-     "final": "built",
-     "static_check": "string-found"
-    },
-    "chrome": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "partial",
-     "final": "partial",
-     "static_check": "string-found"
-    }
-   },
+   "existence_disagrees_with_ledger_on": [],
    "page_lists_unfinished_parts_on": [],
    "implementation_page_reading": {
     "web": "built",
@@ -7004,10 +6921,10 @@
    "verification": {
     "web": "not seen by a person",
     "desktop": "not seen by a person",
-    "mobile": "n/a",
+    "mobile": "not seen by a person",
     "cli": "not seen by a person",
     "vscode": "not seen by a person",
-    "chrome": "n/a"
+    "chrome": "not seen by a person"
    },
    "available_on": [
     "web",
@@ -9259,20 +9176,9 @@
     "mobile": "built",
     "cli": "missing",
     "vscode": "built",
-    "chrome": "missing"
+    "chrome": "built"
    },
-   "existence_disagrees_with_ledger_on": [
-    "chrome"
-   ],
-   "existence_resolution": {
-    "chrome": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "built",
-     "final": "built",
-     "static_check": "string-found"
-    }
-   },
+   "existence_disagrees_with_ledger_on": [],
    "page_lists_unfinished_parts_on": [],
    "implementation_page_reading": {
     "web": "built",
@@ -9288,7 +9194,7 @@
     "mobile": "not seen by a person",
     "cli": "n/a",
     "vscode": "not seen by a person",
-    "chrome": "n/a"
+    "chrome": "not seen by a person"
    },
    "available_on": [
     "web",
@@ -9823,30 +9729,11 @@
     "web": "built",
     "desktop": "built",
     "mobile": "built",
-    "cli": "missing",
-    "vscode": "missing",
+    "cli": "partial",
+    "vscode": "partial",
     "chrome": "partial"
    },
-   "existence_disagrees_with_ledger_on": [
-    "cli",
-    "vscode"
-   ],
-   "existence_resolution": {
-    "cli": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "partial",
-     "final": "partial",
-     "static_check": "string-found"
-    },
-    "vscode": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "partial",
-     "final": "partial",
-     "static_check": "string-found"
-    }
-   },
+   "existence_disagrees_with_ledger_on": [],
    "page_lists_unfinished_parts_on": [],
    "implementation_page_reading": {
     "web": "built",
@@ -9860,8 +9747,8 @@
     "web": "seen failing",
     "desktop": "not seen by a person",
     "mobile": "not seen by a person",
-    "cli": "n/a",
-    "vscode": "n/a",
+    "cli": "not seen by a person",
+    "vscode": "not seen by a person",
     "chrome": "not seen by a person"
    },
    "available_on": [
@@ -9898,7 +9785,7 @@
    "implementation": {
     "web": "partial",
     "desktop": "partial",
-    "mobile": "partial",
+    "mobile": "built",
     "cli": "partial",
     "vscode": "built",
     "chrome": "missing"
@@ -9907,24 +9794,15 @@
    "implementation_ledger_audit": {
     "web": "partial",
     "desktop": "partial",
-    "mobile": "missing",
+    "mobile": "built",
     "cli": "partial",
     "vscode": "built",
     "chrome": "missing"
    },
-   "existence_disagrees_with_ledger_on": [
+   "existence_disagrees_with_ledger_on": [],
+   "page_lists_unfinished_parts_on": [
     "mobile"
    ],
-   "existence_resolution": {
-    "mobile": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "partial",
-     "final": "partial",
-     "static_check": "file-found"
-    }
-   },
-   "page_lists_unfinished_parts_on": [],
    "implementation_page_reading": {
     "web": "partial",
     "desktop": "partial",
@@ -9936,7 +9814,7 @@
    "verification": {
     "web": "not seen by a person",
     "desktop": "not seen by a person",
-    "mobile": "n/a",
+    "mobile": "not seen by a person",
     "cli": "not seen by a person",
     "vscode": "not seen by a person",
     "chrome": "n/a"
@@ -10050,23 +9928,12 @@
    "implementation_ledger_audit": {
     "web": "partial",
     "desktop": "partial",
-    "mobile": "missing",
+    "mobile": "partial",
     "cli": "partial",
     "vscode": "partial",
     "chrome": "partial"
    },
-   "existence_disagrees_with_ledger_on": [
-    "mobile"
-   ],
-   "existence_resolution": {
-    "mobile": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "partial",
-     "final": "partial",
-     "static_check": "string-found"
-    }
-   },
+   "existence_disagrees_with_ledger_on": [],
    "page_lists_unfinished_parts_on": [],
    "implementation_page_reading": {
     "web": "partial",
@@ -10079,7 +9946,7 @@
    "verification": {
     "web": "not seen by a person",
     "desktop": "not seen by a person",
-    "mobile": "n/a",
+    "mobile": "not seen by a person",
     "cli": "not seen by a person",
     "vscode": "not seen by a person",
     "chrome": "not seen by a person"
@@ -10414,23 +10281,12 @@
    "implementation_ledger_audit": {
     "web": "built",
     "desktop": "built",
-    "mobile": "missing",
+    "mobile": "partial",
     "cli": "built",
     "vscode": "built",
     "chrome": "built"
    },
-   "existence_disagrees_with_ledger_on": [
-    "mobile"
-   ],
-   "existence_resolution": {
-    "mobile": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "partial",
-     "final": "partial",
-     "static_check": "file-found"
-    }
-   },
+   "existence_disagrees_with_ledger_on": [],
    "page_lists_unfinished_parts_on": [
     "cli",
     "vscode",
@@ -10447,7 +10303,7 @@
    "verification": {
     "web": "not seen by a person",
     "desktop": "not seen by a person",
-    "mobile": "n/a",
+    "mobile": "not seen by a person",
     "cli": "not seen by a person",
     "vscode": "not seen by a person",
     "chrome": "not seen by a person"
@@ -11576,21 +11432,13 @@
     "mobile": "missing",
     "cli": "partial",
     "vscode": "partial",
-    "chrome": "missing"
+    "chrome": "partial"
    },
    "existence_disagrees_with_ledger_on": [
-    "mobile",
-    "chrome"
+    "mobile"
    ],
    "existence_resolution": {
     "mobile": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "partial",
-     "final": "partial",
-     "static_check": "string-found"
-    },
-    "chrome": {
      "class": "page-cites-existing-code",
      "ledger": "missing",
      "page": "partial",
@@ -11613,7 +11461,7 @@
     "mobile": "n/a",
     "cli": "not seen by a person",
     "vscode": "not seen by a person",
-    "chrome": "n/a"
+    "chrome": "not seen by a person"
    },
    "available_on": [
     "web",
@@ -12140,23 +11988,12 @@
    "implementation_ledger_audit": {
     "web": "built",
     "desktop": "built",
-    "mobile": "missing",
+    "mobile": "partial",
     "cli": "missing",
     "vscode": "missing",
     "chrome": "partial"
    },
-   "existence_disagrees_with_ledger_on": [
-    "mobile"
-   ],
-   "existence_resolution": {
-    "mobile": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "partial",
-     "final": "partial",
-     "static_check": "string-found"
-    }
-   },
+   "existence_disagrees_with_ledger_on": [],
    "page_lists_unfinished_parts_on": [
     "web",
     "desktop",
@@ -12173,7 +12010,7 @@
    "verification": {
     "web": "not seen by a person",
     "desktop": "not seen by a person",
-    "mobile": "n/a",
+    "mobile": "not seen by a person",
     "cli": "n/a",
     "vscode": "n/a",
     "chrome": "not seen by a person"
@@ -12218,20 +12055,9 @@
     "mobile": "built",
     "cli": "missing",
     "vscode": "missing",
-    "chrome": "missing"
+    "chrome": "built"
    },
-   "existence_disagrees_with_ledger_on": [
-    "chrome"
-   ],
-   "existence_resolution": {
-    "chrome": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "built",
-     "final": "built",
-     "static_check": "string-found"
-    }
-   },
+   "existence_disagrees_with_ledger_on": [],
    "page_lists_unfinished_parts_on": [],
    "implementation_page_reading": {
     "web": "built",
@@ -12247,7 +12073,7 @@
     "mobile": "not seen by a person",
     "cli": "n/a",
     "vscode": "n/a",
-    "chrome": "n/a"
+    "chrome": "not seen by a person"
    },
    "available_on": [
     "web",
@@ -12553,41 +12379,24 @@
     "web": "built",
     "desktop": "built",
     "mobile": "built",
-    "cli": "built",
+    "cli": "partial",
     "vscode": "partial",
-    "chrome": "built"
+    "chrome": "partial"
    },
    "implementation_basis": "capability ledger as read on 2026-12-05, rolled up from its cells; where the feature page's reading of 2026-11-24 differs on whether the feature exists on an app, existence_resolution in catalog.json names the side the catalog follows and why",
    "implementation_ledger_audit": {
     "web": "built",
     "desktop": "built",
     "mobile": "built",
-    "cli": "missing",
+    "cli": "partial",
     "vscode": "partial",
-    "chrome": "missing"
+    "chrome": "partial"
    },
-   "existence_disagrees_with_ledger_on": [
-    "cli",
-    "chrome"
-   ],
-   "existence_resolution": {
-    "cli": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "built",
-     "final": "built",
-     "static_check": "string-found"
-    },
-    "chrome": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "built",
-     "final": "built",
-     "static_check": "string-found"
-    }
-   },
+   "existence_disagrees_with_ledger_on": [],
    "page_lists_unfinished_parts_on": [
-    "vscode"
+    "cli",
+    "vscode",
+    "chrome"
    ],
    "implementation_page_reading": {
     "web": "built",
@@ -12601,9 +12410,9 @@
     "web": "not seen by a person",
     "desktop": "not seen by a person",
     "mobile": "not seen by a person",
-    "cli": "n/a",
+    "cli": "not seen by a person",
     "vscode": "not seen by a person",
-    "chrome": "n/a"
+    "chrome": "not seen by a person"
    },
    "available_on": [
     "web",
@@ -12989,7 +12798,7 @@
    "implementation": {
     "web": "partial",
     "desktop": "partial",
-    "mobile": "partial",
+    "mobile": "built",
     "cli": "missing",
     "vscode": "n/a",
     "chrome": "missing"
@@ -12998,24 +12807,15 @@
    "implementation_ledger_audit": {
     "web": "partial",
     "desktop": "partial",
-    "mobile": "missing",
+    "mobile": "built",
     "cli": "missing",
     "vscode": "n/a",
     "chrome": "missing"
    },
-   "existence_disagrees_with_ledger_on": [
+   "existence_disagrees_with_ledger_on": [],
+   "page_lists_unfinished_parts_on": [
     "mobile"
    ],
-   "existence_resolution": {
-    "mobile": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "partial",
-     "final": "partial",
-     "static_check": "string-found"
-    }
-   },
-   "page_lists_unfinished_parts_on": [],
    "implementation_page_reading": {
     "web": "partial",
     "desktop": "partial",
@@ -13027,7 +12827,7 @@
    "verification": {
     "web": "not seen by a person",
     "desktop": "not seen by a person",
-    "mobile": "n/a",
+    "mobile": "not seen by a person",
     "cli": "n/a",
     "vscode": "n/a",
     "chrome": "n/a"
@@ -14375,31 +14175,12 @@
    "implementation_ledger_audit": {
     "web": "built",
     "desktop": "built",
-    "mobile": "missing",
+    "mobile": "built",
     "cli": "missing",
     "vscode": "missing",
-    "chrome": "missing"
+    "chrome": "built"
    },
-   "existence_disagrees_with_ledger_on": [
-    "mobile",
-    "chrome"
-   ],
-   "existence_resolution": {
-    "mobile": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "built",
-     "final": "built",
-     "static_check": "string-found"
-    },
-    "chrome": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "built",
-     "final": "built",
-     "static_check": "string-found"
-    }
-   },
+   "existence_disagrees_with_ledger_on": [],
    "page_lists_unfinished_parts_on": [],
    "implementation_page_reading": {
     "web": "built",
@@ -14412,10 +14193,10 @@
    "verification": {
     "web": "not seen by a person",
     "desktop": "not seen by a person",
-    "mobile": "n/a",
+    "mobile": "not seen by a person",
     "cli": "n/a",
     "vscode": "n/a",
-    "chrome": "n/a"
+    "chrome": "not seen by a person"
    },
    "available_on": [
     "web",
@@ -14809,20 +14590,9 @@
     "mobile": "built",
     "cli": "built",
     "vscode": "missing",
-    "chrome": "missing"
+    "chrome": "built"
    },
-   "existence_disagrees_with_ledger_on": [
-    "chrome"
-   ],
-   "existence_resolution": {
-    "chrome": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "built",
-     "final": "built",
-     "static_check": "string-found"
-    }
-   },
+   "existence_disagrees_with_ledger_on": [],
    "page_lists_unfinished_parts_on": [],
    "implementation_page_reading": {
     "web": "built",
@@ -14838,7 +14608,7 @@
     "mobile": "not seen by a person",
     "cli": "not seen by a person",
     "vscode": "n/a",
-    "chrome": "n/a"
+    "chrome": "not seen by a person"
    },
    "available_on": [
     "web",
@@ -14884,20 +14654,9 @@
     "mobile": "built",
     "cli": "partial",
     "vscode": "partial",
-    "chrome": "missing"
+    "chrome": "partial"
    },
-   "existence_disagrees_with_ledger_on": [
-    "chrome"
-   ],
-   "existence_resolution": {
-    "chrome": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "partial",
-     "final": "partial",
-     "static_check": "string-found"
-    }
-   },
+   "existence_disagrees_with_ledger_on": [],
    "page_lists_unfinished_parts_on": [],
    "implementation_page_reading": {
     "web": "built",
@@ -14913,7 +14672,7 @@
     "mobile": "not seen by a person",
     "cli": "not seen by a person",
     "vscode": "not seen by a person",
-    "chrome": "n/a"
+    "chrome": "not seen by a person"
    },
    "available_on": [
     "web",
@@ -15086,23 +14845,12 @@
    "implementation_ledger_audit": {
     "web": "partial",
     "desktop": "partial",
-    "mobile": "missing",
+    "mobile": "partial",
     "cli": "missing",
     "vscode": "partial",
     "chrome": "missing"
    },
-   "existence_disagrees_with_ledger_on": [
-    "mobile"
-   ],
-   "existence_resolution": {
-    "mobile": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "partial",
-     "final": "partial",
-     "static_check": "string-found"
-    }
-   },
+   "existence_disagrees_with_ledger_on": [],
    "page_lists_unfinished_parts_on": [],
    "implementation_page_reading": {
     "web": "partial",
@@ -15115,7 +14863,7 @@
    "verification": {
     "web": "not seen by a person",
     "desktop": "not seen by a person",
-    "mobile": "n/a",
+    "mobile": "not seen by a person",
     "cli": "n/a",
     "vscode": "not seen by a person",
     "chrome": "n/a"
@@ -15293,20 +15041,9 @@
     "mobile": "partial",
     "cli": "partial",
     "vscode": "partial",
-    "chrome": "missing"
+    "chrome": "partial"
    },
-   "existence_disagrees_with_ledger_on": [
-    "chrome"
-   ],
-   "existence_resolution": {
-    "chrome": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "partial",
-     "final": "partial",
-     "static_check": "string-found"
-    }
-   },
+   "existence_disagrees_with_ledger_on": [],
    "page_lists_unfinished_parts_on": [],
    "implementation_page_reading": {
     "web": "partial",
@@ -15322,7 +15059,7 @@
     "mobile": "not seen by a person",
     "cli": "not seen by a person",
     "vscode": "not seen by a person",
-    "chrome": "n/a"
+    "chrome": "not seen by a person"
    },
    "available_on": [
     "web",
@@ -15515,41 +15252,14 @@
    },
    "implementation_basis": "capability ledger as read on 2026-12-05, rolled up from its cells; where the feature page's reading of 2026-11-24 differs on whether the feature exists on an app, existence_resolution in catalog.json names the side the catalog follows and why",
    "implementation_ledger_audit": {
-    "web": "missing",
-    "desktop": "missing",
-    "mobile": "missing",
+    "web": "partial",
+    "desktop": "partial",
+    "mobile": "partial",
     "cli": "missing",
     "vscode": "missing",
     "chrome": "missing"
    },
-   "existence_disagrees_with_ledger_on": [
-    "web",
-    "desktop",
-    "mobile"
-   ],
-   "existence_resolution": {
-    "web": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "partial",
-     "final": "partial",
-     "static_check": "string-found"
-    },
-    "desktop": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "partial",
-     "final": "partial",
-     "static_check": "string-found"
-    },
-    "mobile": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "partial",
-     "final": "partial",
-     "static_check": "string-found"
-    }
-   },
+   "existence_disagrees_with_ledger_on": [],
    "page_lists_unfinished_parts_on": [],
    "implementation_page_reading": {
     "web": "partial",
@@ -15560,9 +15270,9 @@
     "chrome": "missing"
    },
    "verification": {
-    "web": "n/a",
-    "desktop": "n/a",
-    "mobile": "n/a",
+    "web": "not seen by a person",
+    "desktop": "not seen by a person",
+    "mobile": "not seen by a person",
     "cli": "n/a",
     "vscode": "n/a",
     "chrome": "n/a"
@@ -15613,21 +15323,10 @@
     "desktop": "built",
     "mobile": "built",
     "cli": "missing",
-    "vscode": "missing",
+    "vscode": "partial",
     "chrome": "built"
    },
-   "existence_disagrees_with_ledger_on": [
-    "vscode"
-   ],
-   "existence_resolution": {
-    "vscode": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "partial",
-     "final": "partial",
-     "static_check": "string-found"
-    }
-   },
+   "existence_disagrees_with_ledger_on": [],
    "page_lists_unfinished_parts_on": [
     "mobile"
    ],
@@ -15644,7 +15343,7 @@
     "desktop": "not seen by a person",
     "mobile": "not seen by a person",
     "cli": "n/a",
-    "vscode": "n/a",
+    "vscode": "not seen by a person",
     "chrome": "not seen by a person"
    },
    "available_on": [
@@ -15693,22 +15392,13 @@
    "implementation_ledger_audit": {
     "web": "partial",
     "desktop": "partial",
-    "mobile": "missing",
+    "mobile": "partial",
     "cli": "missing",
     "vscode": "missing",
     "chrome": "missing"
    },
-   "existence_disagrees_with_ledger_on": [
-    "mobile"
-   ],
+   "existence_disagrees_with_ledger_on": [],
    "existence_resolution": {
-    "mobile": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "partial",
-     "final": "partial",
-     "static_check": "string-found"
-    },
     "chrome": {
      "class": "spot-check-page-right",
      "ledger": "missing",
@@ -15729,7 +15419,7 @@
    "verification": {
     "web": "not seen by a person",
     "desktop": "not seen by a person",
-    "mobile": "n/a",
+    "mobile": "not seen by a person",
     "cli": "n/a",
     "vscode": "n/a",
     "chrome": "n/a"
@@ -16077,39 +15767,12 @@
    "implementation_ledger_audit": {
     "web": "partial",
     "desktop": "partial",
-    "mobile": "missing",
+    "mobile": "partial",
     "cli": "missing",
-    "vscode": "missing",
-    "chrome": "missing"
+    "vscode": "partial",
+    "chrome": "partial"
    },
-   "existence_disagrees_with_ledger_on": [
-    "mobile",
-    "vscode",
-    "chrome"
-   ],
-   "existence_resolution": {
-    "mobile": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "partial",
-     "final": "partial",
-     "static_check": "string-found"
-    },
-    "vscode": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "partial",
-     "final": "partial",
-     "static_check": "string-found"
-    },
-    "chrome": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "partial",
-     "final": "partial",
-     "static_check": "string-found"
-    }
-   },
+   "existence_disagrees_with_ledger_on": [],
    "page_lists_unfinished_parts_on": [],
    "implementation_page_reading": {
     "web": "partial",
@@ -16122,10 +15785,10 @@
    "verification": {
     "web": "not seen by a person",
     "desktop": "not seen by a person",
-    "mobile": "n/a",
+    "mobile": "not seen by a person",
     "cli": "n/a",
-    "vscode": "n/a",
-    "chrome": "n/a"
+    "vscode": "not seen by a person",
+    "chrome": "not seen by a person"
    },
    "available_on": [
     "web",
@@ -16252,20 +15915,9 @@
     "mobile": "built",
     "cli": "partial",
     "vscode": "partial",
-    "chrome": "missing"
+    "chrome": "partial"
    },
-   "existence_disagrees_with_ledger_on": [
-    "chrome"
-   ],
-   "existence_resolution": {
-    "chrome": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "partial",
-     "final": "partial",
-     "static_check": "string-found"
-    }
-   },
+   "existence_disagrees_with_ledger_on": [],
    "page_lists_unfinished_parts_on": [],
    "implementation_page_reading": {
     "web": "built",
@@ -16281,7 +15933,7 @@
     "mobile": "not seen by a person",
     "cli": "not seen by a person",
     "vscode": "not seen by a person",
-    "chrome": "n/a"
+    "chrome": "not seen by a person"
    },
    "available_on": [
     "web",
@@ -16321,7 +15973,7 @@
    "area_title": "Rich answers and structured result widgets",
    "implementation": {
     "web": "built",
-    "desktop": "partial",
+    "desktop": "built",
     "mobile": "built",
     "cli": "missing",
     "vscode": "missing",
@@ -16330,26 +15982,16 @@
    "implementation_basis": "capability ledger as read on 2026-12-05, rolled up from its cells; where the feature page's reading of 2026-11-24 differs on whether the feature exists on an app, existence_resolution in catalog.json names the side the catalog follows and why",
    "implementation_ledger_audit": {
     "web": "built",
-    "desktop": "missing",
+    "desktop": "built",
     "mobile": "built",
     "cli": "missing",
     "vscode": "missing",
     "chrome": "missing"
    },
-   "existence_disagrees_with_ledger_on": [
-    "desktop"
-   ],
-   "existence_resolution": {
-    "desktop": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "partial",
-     "final": "partial",
-     "static_check": "string-found"
-    }
-   },
+   "existence_disagrees_with_ledger_on": [],
    "page_lists_unfinished_parts_on": [
-    "web"
+    "web",
+    "desktop"
    ],
    "implementation_page_reading": {
     "web": "partial",
@@ -16361,7 +16003,7 @@
    },
    "verification": {
     "web": "not seen by a person",
-    "desktop": "n/a",
+    "desktop": "not seen by a person",
     "mobile": "not seen by a person",
     "cli": "n/a",
     "vscode": "n/a",
@@ -16915,23 +16557,12 @@
    "implementation_ledger_audit": {
     "web": "partial",
     "desktop": "partial",
-    "mobile": "missing",
+    "mobile": "partial",
     "cli": "missing",
     "vscode": "missing",
     "chrome": "missing"
    },
-   "existence_disagrees_with_ledger_on": [
-    "mobile"
-   ],
-   "existence_resolution": {
-    "mobile": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "partial",
-     "final": "partial",
-     "static_check": "string-found"
-    }
-   },
+   "existence_disagrees_with_ledger_on": [],
    "page_lists_unfinished_parts_on": [],
    "implementation_page_reading": {
     "web": "partial",
@@ -16944,7 +16575,7 @@
    "verification": {
     "web": "not seen by a person",
     "desktop": "not seen by a person",
-    "mobile": "n/a",
+    "mobile": "not seen by a person",
     "cli": "n/a",
     "vscode": "n/a",
     "chrome": "n/a"
@@ -17406,23 +17037,12 @@
    "implementation_ledger_audit": {
     "web": "partial",
     "desktop": "partial",
-    "mobile": "missing",
+    "mobile": "partial",
     "cli": "missing",
     "vscode": "missing",
     "chrome": "missing"
    },
-   "existence_disagrees_with_ledger_on": [
-    "mobile"
-   ],
-   "existence_resolution": {
-    "mobile": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "partial",
-     "final": "partial",
-     "static_check": "string-found"
-    }
-   },
+   "existence_disagrees_with_ledger_on": [],
    "page_lists_unfinished_parts_on": [],
    "implementation_page_reading": {
     "web": "partial",
@@ -17435,7 +17055,7 @@
    "verification": {
     "web": "not seen by a person",
     "desktop": "not seen by a person",
-    "mobile": "n/a",
+    "mobile": "not seen by a person",
     "cli": "n/a",
     "vscode": "n/a",
     "chrome": "n/a"
@@ -17483,23 +17103,12 @@
    "implementation_ledger_audit": {
     "web": "missing",
     "desktop": "missing",
-    "mobile": "missing",
+    "mobile": "partial",
     "cli": "missing",
     "vscode": "missing",
     "chrome": "missing"
    },
-   "existence_disagrees_with_ledger_on": [
-    "mobile"
-   ],
-   "existence_resolution": {
-    "mobile": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "partial",
-     "final": "partial",
-     "static_check": "string-found"
-    }
-   },
+   "existence_disagrees_with_ledger_on": [],
    "page_lists_unfinished_parts_on": [],
    "implementation_page_reading": {
     "web": "missing",
@@ -17512,7 +17121,7 @@
    "verification": {
     "web": "n/a",
     "desktop": "n/a",
-    "mobile": "n/a",
+    "mobile": "not seen by a person",
     "cli": "n/a",
     "vscode": "n/a",
     "chrome": "n/a"
@@ -17931,23 +17540,12 @@
    "implementation_ledger_audit": {
     "web": "partial",
     "desktop": "partial",
-    "mobile": "missing",
+    "mobile": "partial",
     "cli": "n/a",
     "vscode": "missing",
     "chrome": "missing"
    },
-   "existence_disagrees_with_ledger_on": [
-    "mobile"
-   ],
-   "existence_resolution": {
-    "mobile": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "partial",
-     "final": "partial",
-     "static_check": "string-found"
-    }
-   },
+   "existence_disagrees_with_ledger_on": [],
    "page_lists_unfinished_parts_on": [],
    "implementation_page_reading": {
     "web": "partial",
@@ -17960,7 +17558,7 @@
    "verification": {
     "web": "not seen by a person",
     "desktop": "not seen by a person",
-    "mobile": "n/a",
+    "mobile": "not seen by a person",
     "cli": "n/a",
     "vscode": "n/a",
     "chrome": "n/a"
@@ -18070,7 +17668,7 @@
     "web": "partial",
     "desktop": "partial",
     "mobile": "partial",
-    "cli": "built",
+    "cli": "partial",
     "vscode": "missing",
     "chrome": "missing"
    },
@@ -18078,32 +17676,15 @@
    "implementation_ledger_audit": {
     "web": "partial",
     "desktop": "partial",
-    "mobile": "missing",
-    "cli": "missing",
+    "mobile": "partial",
+    "cli": "partial",
     "vscode": "missing",
     "chrome": "missing"
    },
-   "existence_disagrees_with_ledger_on": [
-    "mobile",
+   "existence_disagrees_with_ledger_on": [],
+   "page_lists_unfinished_parts_on": [
     "cli"
    ],
-   "existence_resolution": {
-    "mobile": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "partial",
-     "final": "partial",
-     "static_check": "string-found"
-    },
-    "cli": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "built",
-     "final": "built",
-     "static_check": "file-found"
-    }
-   },
-   "page_lists_unfinished_parts_on": [],
    "implementation_page_reading": {
     "web": "partial",
     "desktop": "partial",
@@ -18115,8 +17696,8 @@
    "verification": {
     "web": "not seen by a person",
     "desktop": "not seen by a person",
-    "mobile": "n/a",
-    "cli": "n/a",
+    "mobile": "not seen by a person",
+    "cli": "not seen by a person",
     "vscode": "n/a",
     "chrome": "n/a"
    },
@@ -18164,20 +17745,9 @@
     "mobile": "built",
     "cli": "n/a",
     "vscode": "missing",
-    "chrome": "missing"
+    "chrome": "built"
    },
-   "existence_disagrees_with_ledger_on": [
-    "chrome"
-   ],
-   "existence_resolution": {
-    "chrome": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "built",
-     "final": "built",
-     "static_check": "string-found"
-    }
-   },
+   "existence_disagrees_with_ledger_on": [],
    "page_lists_unfinished_parts_on": [],
    "implementation_page_reading": {
     "web": "built",
@@ -18193,7 +17763,7 @@
     "mobile": "not seen by a person",
     "cli": "n/a",
     "vscode": "n/a",
-    "chrome": "n/a"
+    "chrome": "not seen by a person"
    },
    "available_on": [
     "web",
@@ -18240,20 +17810,9 @@
     "mobile": "partial",
     "cli": "missing",
     "vscode": "missing",
-    "chrome": "missing"
+    "chrome": "partial"
    },
-   "existence_disagrees_with_ledger_on": [
-    "chrome"
-   ],
-   "existence_resolution": {
-    "chrome": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "partial",
-     "final": "partial",
-     "static_check": "string-found"
-    }
-   },
+   "existence_disagrees_with_ledger_on": [],
    "page_lists_unfinished_parts_on": [],
    "implementation_page_reading": {
     "web": "partial",
@@ -18269,7 +17828,7 @@
     "mobile": "not seen by a person",
     "cli": "n/a",
     "vscode": "n/a",
-    "chrome": "n/a"
+    "chrome": "not seen by a person"
    },
    "available_on": [
     "web",
@@ -18586,22 +18145,11 @@
     "web": "partial",
     "desktop": "partial",
     "mobile": "partial",
-    "cli": "missing",
+    "cli": "built",
     "vscode": "missing",
     "chrome": "missing"
    },
-   "existence_disagrees_with_ledger_on": [
-    "cli"
-   ],
-   "existence_resolution": {
-    "cli": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "built",
-     "final": "built",
-     "static_check": "string-found"
-    }
-   },
+   "existence_disagrees_with_ledger_on": [],
    "page_lists_unfinished_parts_on": [],
    "implementation_page_reading": {
     "web": "partial",
@@ -18615,7 +18163,7 @@
     "web": "not seen by a person",
     "desktop": "not seen by a person",
     "mobile": "not seen by a person",
-    "cli": "n/a",
+    "cli": "not seen by a person",
     "vscode": "n/a",
     "chrome": "n/a"
    },
@@ -19199,23 +18747,12 @@
    "implementation_ledger_audit": {
     "web": "partial",
     "desktop": "partial",
-    "mobile": "missing",
+    "mobile": "partial",
     "cli": "partial",
     "vscode": "missing",
     "chrome": "partial"
    },
-   "existence_disagrees_with_ledger_on": [
-    "mobile"
-   ],
-   "existence_resolution": {
-    "mobile": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "partial",
-     "final": "partial",
-     "static_check": "string-found"
-    }
-   },
+   "existence_disagrees_with_ledger_on": [],
    "page_lists_unfinished_parts_on": [],
    "implementation_page_reading": {
     "web": "partial",
@@ -19228,7 +18765,7 @@
    "verification": {
     "web": "not seen by a person",
     "desktop": "not seen by a person",
-    "mobile": "n/a",
+    "mobile": "not seen by a person",
     "cli": "not seen by a person",
     "vscode": "n/a",
     "chrome": "not seen by a person"
@@ -19270,7 +18807,7 @@
    "area_title": "Artifact container and panel",
    "implementation": {
     "web": "partial",
-    "desktop": "partial",
+    "desktop": "built",
     "mobile": "partial",
     "cli": "missing",
     "vscode": "missing",
@@ -19279,24 +18816,16 @@
    "implementation_basis": "capability ledger as read on 2026-12-05, rolled up from its cells; where the feature page's reading of 2026-11-24 differs on whether the feature exists on an app, existence_resolution in catalog.json names the side the catalog follows and why",
    "implementation_ledger_audit": {
     "web": "partial",
-    "desktop": "missing",
+    "desktop": "built",
     "mobile": "missing",
     "cli": "missing",
     "vscode": "missing",
     "chrome": "missing"
    },
    "existence_disagrees_with_ledger_on": [
-    "desktop",
     "mobile"
    ],
    "existence_resolution": {
-    "desktop": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "partial",
-     "final": "partial",
-     "static_check": "string-found"
-    },
     "mobile": {
      "class": "page-cites-existing-code",
      "ledger": "missing",
@@ -19305,7 +18834,9 @@
      "static_check": "string-found"
     }
    },
-   "page_lists_unfinished_parts_on": [],
+   "page_lists_unfinished_parts_on": [
+    "desktop"
+   ],
    "implementation_page_reading": {
     "web": "partial",
     "desktop": "partial",
@@ -19316,7 +18847,7 @@
    },
    "verification": {
     "web": "not seen by a person",
-    "desktop": "n/a",
+    "desktop": "not seen by a person",
     "mobile": "n/a",
     "cli": "n/a",
     "vscode": "n/a",
@@ -19964,8 +19495,8 @@
    "area": "27",
    "area_title": "Document and writing editor",
    "implementation": {
-    "web": "built",
-    "desktop": "built",
+    "web": "partial",
+    "desktop": "partial",
     "mobile": "missing",
     "cli": "n/a",
     "vscode": "partial",
@@ -19973,34 +19504,18 @@
    },
    "implementation_basis": "capability ledger as read on 2026-12-05, rolled up from its cells; where the feature page's reading of 2026-11-24 differs on whether the feature exists on an app, existence_resolution in catalog.json names the side the catalog follows and why",
    "implementation_ledger_audit": {
-    "web": "missing",
-    "desktop": "missing",
+    "web": "partial",
+    "desktop": "partial",
     "mobile": "missing",
     "cli": "n/a",
     "vscode": "partial",
     "chrome": "partial"
    },
-   "existence_disagrees_with_ledger_on": [
+   "existence_disagrees_with_ledger_on": [],
+   "page_lists_unfinished_parts_on": [
     "web",
     "desktop"
    ],
-   "existence_resolution": {
-    "web": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "built",
-     "final": "built",
-     "static_check": "string-found"
-    },
-    "desktop": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "built",
-     "final": "built",
-     "static_check": "string-found"
-    }
-   },
-   "page_lists_unfinished_parts_on": [],
    "implementation_page_reading": {
     "web": "built",
     "desktop": "built",
@@ -20010,8 +19525,8 @@
     "chrome": "partial"
    },
    "verification": {
-    "web": "n/a",
-    "desktop": "n/a",
+    "web": "not seen by a person",
+    "desktop": "not seen by a person",
     "mobile": "n/a",
     "cli": "n/a",
     "vscode": "not seen by a person",
@@ -22216,24 +21731,16 @@
    "implementation_ledger_audit": {
     "web": "missing",
     "desktop": "missing",
-    "mobile": "missing",
+    "mobile": "built",
     "cli": "missing",
     "vscode": "missing",
     "chrome": "missing"
    },
    "existence_disagrees_with_ledger_on": [
-    "web",
-    "mobile"
+    "web"
    ],
    "existence_resolution": {
     "web": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "built",
-     "final": "built",
-     "static_check": "string-found"
-    },
-    "mobile": {
      "class": "page-cites-existing-code",
      "ledger": "missing",
      "page": "built",
@@ -22253,7 +21760,7 @@
    "verification": {
     "web": "n/a",
     "desktop": "n/a",
-    "mobile": "n/a",
+    "mobile": "not seen by a person",
     "cli": "n/a",
     "vscode": "n/a",
     "chrome": "n/a"
@@ -22298,25 +21805,14 @@
    },
    "implementation_basis": "capability ledger as read on 2026-12-05, rolled up from its cells; where the feature page's reading of 2026-11-24 differs on whether the feature exists on an app, existence_resolution in catalog.json names the side the catalog follows and why",
    "implementation_ledger_audit": {
-    "web": "missing",
+    "web": "built",
     "desktop": "missing",
     "mobile": "missing",
     "cli": "missing",
     "vscode": "missing",
     "chrome": "missing"
    },
-   "existence_disagrees_with_ledger_on": [
-    "web"
-   ],
-   "existence_resolution": {
-    "web": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "built",
-     "final": "built",
-     "static_check": "string-found"
-    }
-   },
+   "existence_disagrees_with_ledger_on": [],
    "page_lists_unfinished_parts_on": [],
    "implementation_page_reading": {
     "web": "built",
@@ -22327,7 +21823,7 @@
     "chrome": "missing"
    },
    "verification": {
-    "web": "n/a",
+    "web": "not seen by a person",
     "desktop": "n/a",
     "mobile": "n/a",
     "cli": "n/a",
@@ -22374,33 +21870,14 @@
    },
    "implementation_basis": "capability ledger as read on 2026-12-05, rolled up from its cells; where the feature page's reading of 2026-11-24 differs on whether the feature exists on an app, existence_resolution in catalog.json names the side the catalog follows and why",
    "implementation_ledger_audit": {
-    "web": "missing",
+    "web": "partial",
     "desktop": "missing",
-    "mobile": "missing",
+    "mobile": "partial",
     "cli": "missing",
     "vscode": "missing",
     "chrome": "missing"
    },
-   "existence_disagrees_with_ledger_on": [
-    "web",
-    "mobile"
-   ],
-   "existence_resolution": {
-    "web": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "partial",
-     "final": "partial",
-     "static_check": "string-found"
-    },
-    "mobile": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "partial",
-     "final": "partial",
-     "static_check": "string-found"
-    }
-   },
+   "existence_disagrees_with_ledger_on": [],
    "page_lists_unfinished_parts_on": [],
    "implementation_page_reading": {
     "web": "partial",
@@ -22411,9 +21888,9 @@
     "chrome": "missing"
    },
    "verification": {
-    "web": "n/a",
+    "web": "not seen by a person",
     "desktop": "n/a",
-    "mobile": "n/a",
+    "mobile": "not seen by a person",
     "cli": "n/a",
     "vscode": "n/a",
     "chrome": "n/a"
@@ -22590,32 +22067,13 @@
    "implementation_basis": "capability ledger as read on 2026-12-05, rolled up from its cells; where the feature page's reading of 2026-11-24 differs on whether the feature exists on an app, existence_resolution in catalog.json names the side the catalog follows and why",
    "implementation_ledger_audit": {
     "web": "partial",
-    "desktop": "missing",
-    "mobile": "missing",
+    "desktop": "partial",
+    "mobile": "partial",
     "cli": "missing",
     "vscode": "missing",
     "chrome": "missing"
    },
-   "existence_disagrees_with_ledger_on": [
-    "desktop",
-    "mobile"
-   ],
-   "existence_resolution": {
-    "desktop": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "partial",
-     "final": "partial",
-     "static_check": "string-found"
-    },
-    "mobile": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "partial",
-     "final": "partial",
-     "static_check": "string-found"
-    }
-   },
+   "existence_disagrees_with_ledger_on": [],
    "page_lists_unfinished_parts_on": [],
    "implementation_page_reading": {
     "web": "partial",
@@ -22627,8 +22085,8 @@
    },
    "verification": {
     "web": "not seen by a person",
-    "desktop": "n/a",
-    "mobile": "n/a",
+    "desktop": "not seen by a person",
+    "mobile": "not seen by a person",
     "cli": "n/a",
     "vscode": "n/a",
     "chrome": "n/a"
@@ -22670,33 +22128,14 @@
    },
    "implementation_basis": "capability ledger as read on 2026-12-05, rolled up from its cells; where the feature page's reading of 2026-11-24 differs on whether the feature exists on an app, existence_resolution in catalog.json names the side the catalog follows and why",
    "implementation_ledger_audit": {
-    "web": "missing",
-    "desktop": "missing",
+    "web": "built",
+    "desktop": "built",
     "mobile": "missing",
     "cli": "missing",
     "vscode": "missing",
     "chrome": "missing"
    },
-   "existence_disagrees_with_ledger_on": [
-    "web",
-    "desktop"
-   ],
-   "existence_resolution": {
-    "web": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "built",
-     "final": "built",
-     "static_check": "string-found"
-    },
-    "desktop": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "built",
-     "final": "built",
-     "static_check": "string-found"
-    }
-   },
+   "existence_disagrees_with_ledger_on": [],
    "page_lists_unfinished_parts_on": [],
    "implementation_page_reading": {
     "web": "built",
@@ -22707,8 +22146,8 @@
     "chrome": "missing"
    },
    "verification": {
-    "web": "n/a",
-    "desktop": "n/a",
+    "web": "not seen by a person",
+    "desktop": "not seen by a person",
     "mobile": "n/a",
     "cli": "n/a",
     "vscode": "n/a",
@@ -22873,41 +22312,14 @@
    },
    "implementation_basis": "capability ledger as read on 2026-12-05, rolled up from its cells; where the feature page's reading of 2026-11-24 differs on whether the feature exists on an app, existence_resolution in catalog.json names the side the catalog follows and why",
    "implementation_ledger_audit": {
-    "web": "missing",
-    "desktop": "missing",
-    "mobile": "missing",
+    "web": "built",
+    "desktop": "built",
+    "mobile": "partial",
     "cli": "missing",
     "vscode": "missing",
     "chrome": "missing"
    },
-   "existence_disagrees_with_ledger_on": [
-    "web",
-    "desktop",
-    "mobile"
-   ],
-   "existence_resolution": {
-    "web": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "built",
-     "final": "built",
-     "static_check": "string-found"
-    },
-    "desktop": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "built",
-     "final": "built",
-     "static_check": "string-found"
-    },
-    "mobile": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "partial",
-     "final": "partial",
-     "static_check": "string-found"
-    }
-   },
+   "existence_disagrees_with_ledger_on": [],
    "page_lists_unfinished_parts_on": [],
    "implementation_page_reading": {
     "web": "built",
@@ -22918,9 +22330,9 @@
     "chrome": "missing"
    },
    "verification": {
-    "web": "n/a",
-    "desktop": "n/a",
-    "mobile": "n/a",
+    "web": "not seen by a person",
+    "desktop": "not seen by a person",
+    "mobile": "not seen by a person",
     "cli": "n/a",
     "vscode": "n/a",
     "chrome": "n/a"
@@ -28413,7 +27825,7 @@
    "implementation": {
     "web": "built",
     "desktop": "built",
-    "mobile": "partial",
+    "mobile": "built",
     "cli": "partial",
     "vscode": "partial",
     "chrome": "missing"
@@ -28422,32 +27834,15 @@
    "implementation_ledger_audit": {
     "web": "built",
     "desktop": "built",
-    "mobile": "missing",
+    "mobile": "built",
     "cli": "partial",
-    "vscode": "missing",
+    "vscode": "partial",
     "chrome": "missing"
    },
-   "existence_disagrees_with_ledger_on": [
-    "mobile",
-    "vscode"
+   "existence_disagrees_with_ledger_on": [],
+   "page_lists_unfinished_parts_on": [
+    "mobile"
    ],
-   "existence_resolution": {
-    "mobile": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "partial",
-     "final": "partial",
-     "static_check": "string-found"
-    },
-    "vscode": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "partial",
-     "final": "partial",
-     "static_check": "string-found"
-    }
-   },
-   "page_lists_unfinished_parts_on": [],
    "implementation_page_reading": {
     "web": "built",
     "desktop": "built",
@@ -28459,9 +27854,9 @@
    "verification": {
     "web": "seen failing",
     "desktop": "not seen by a person",
-    "mobile": "n/a",
+    "mobile": "not seen by a person",
     "cli": "not seen by a person",
-    "vscode": "n/a",
+    "vscode": "not seen by a person",
     "chrome": "n/a"
    },
    "available_on": [
@@ -28502,24 +27897,15 @@
    },
    "implementation_basis": "capability ledger as read on 2026-12-05, rolled up from its cells; where the feature page's reading of 2026-11-24 differs on whether the feature exists on an app, existence_resolution in catalog.json names the side the catalog follows and why",
    "implementation_ledger_audit": {
-    "web": "missing",
+    "web": "partial",
     "desktop": "missing",
     "mobile": "missing",
     "cli": "missing",
     "vscode": "missing",
     "chrome": "missing"
    },
-   "existence_disagrees_with_ledger_on": [
-    "web"
-   ],
+   "existence_disagrees_with_ledger_on": [],
    "existence_resolution": {
-    "web": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "partial",
-     "final": "partial",
-     "static_check": "string-found"
-    },
     "desktop": {
      "class": "spot-check-page-right",
      "ledger": "missing",
@@ -28538,7 +27924,7 @@
     "chrome": "missing"
    },
    "verification": {
-    "web": "n/a",
+    "web": "not seen by a person",
     "desktop": "n/a",
     "mobile": "n/a",
     "cli": "n/a",
@@ -28577,33 +27963,14 @@
    },
    "implementation_basis": "capability ledger as read on 2026-12-05, rolled up from its cells; where the feature page's reading of 2026-11-24 differs on whether the feature exists on an app, existence_resolution in catalog.json names the side the catalog follows and why",
    "implementation_ledger_audit": {
-    "web": "missing",
-    "desktop": "missing",
+    "web": "partial",
+    "desktop": "partial",
     "mobile": "missing",
     "cli": "missing",
     "vscode": "missing",
     "chrome": "missing"
    },
-   "existence_disagrees_with_ledger_on": [
-    "web",
-    "desktop"
-   ],
-   "existence_resolution": {
-    "web": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "partial",
-     "final": "partial",
-     "static_check": "string-found"
-    },
-    "desktop": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "partial",
-     "final": "partial",
-     "static_check": "string-found"
-    }
-   },
+   "existence_disagrees_with_ledger_on": [],
    "page_lists_unfinished_parts_on": [],
    "implementation_page_reading": {
     "web": "partial",
@@ -28614,8 +27981,8 @@
     "chrome": "missing"
    },
    "verification": {
-    "web": "n/a",
-    "desktop": "n/a",
+    "web": "not seen by a person",
+    "desktop": "not seen by a person",
     "mobile": "n/a",
     "cli": "n/a",
     "vscode": "n/a",
@@ -28658,16 +28025,12 @@
    "implementation_ledger_audit": {
     "web": "missing",
     "desktop": "missing",
-    "mobile": "missing",
-    "cli": "missing",
-    "vscode": "missing",
+    "mobile": "partial",
+    "cli": "partial",
+    "vscode": "partial",
     "chrome": "missing"
    },
-   "existence_disagrees_with_ledger_on": [
-    "mobile",
-    "cli",
-    "vscode"
-   ],
+   "existence_disagrees_with_ledger_on": [],
    "existence_resolution": {
     "web": {
      "class": "ledger-reason-stale",
@@ -28682,27 +28045,6 @@
      "page": "partial",
      "final": "partial",
      "contradicted_by": "apps/web/features/study/components/StudyPage.tsx:56 (sends the CSRF token); apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts:4900 (reads the study instruction)"
-    },
-    "mobile": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "partial",
-     "final": "partial",
-     "static_check": "file-found"
-    },
-    "cli": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "partial",
-     "final": "partial",
-     "static_check": "string-found"
-    },
-    "vscode": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "partial",
-     "final": "partial",
-     "static_check": "string-found"
     }
    },
    "page_lists_unfinished_parts_on": [],
@@ -28717,9 +28059,9 @@
    "verification": {
     "web": "n/a",
     "desktop": "n/a",
-    "mobile": "n/a",
-    "cli": "n/a",
-    "vscode": "n/a",
+    "mobile": "not seen by a person",
+    "cli": "not seen by a person",
+    "vscode": "not seen by a person",
     "chrome": "n/a"
    },
    "available_on": [
@@ -28767,14 +28109,12 @@
    "implementation_ledger_audit": {
     "web": "missing",
     "desktop": "missing",
-    "mobile": "missing",
+    "mobile": "built",
     "cli": "missing",
     "vscode": "missing",
     "chrome": "missing"
    },
-   "existence_disagrees_with_ledger_on": [
-    "mobile"
-   ],
+   "existence_disagrees_with_ledger_on": [],
    "existence_resolution": {
     "web": {
      "class": "ledger-reason-stale",
@@ -28789,13 +28129,6 @@
      "page": "built",
      "final": "built",
      "contradicted_by": "apps/web/features/study/components/StudyPage.tsx:56 (sends the CSRF token); apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts:4900 (reads the study instruction)"
-    },
-    "mobile": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "built",
-     "final": "built",
-     "static_check": "string-found"
     }
    },
    "page_lists_unfinished_parts_on": [],
@@ -28810,7 +28143,7 @@
    "verification": {
     "web": "n/a",
     "desktop": "n/a",
-    "mobile": "n/a",
+    "mobile": "not seen by a person",
     "cli": "n/a",
     "vscode": "n/a",
     "chrome": "n/a"
@@ -28843,8 +28176,8 @@
    "area": "38",
    "area_title": "Learning and study products",
    "implementation": {
-    "web": "built",
-    "desktop": "built",
+    "web": "partial",
+    "desktop": "partial",
     "mobile": "partial",
     "cli": "missing",
     "vscode": "missing",
@@ -28852,42 +28185,18 @@
    },
    "implementation_basis": "capability ledger as read on 2026-12-05, rolled up from its cells; where the feature page's reading of 2026-11-24 differs on whether the feature exists on an app, existence_resolution in catalog.json names the side the catalog follows and why",
    "implementation_ledger_audit": {
-    "web": "missing",
-    "desktop": "missing",
-    "mobile": "missing",
+    "web": "partial",
+    "desktop": "partial",
+    "mobile": "partial",
     "cli": "missing",
     "vscode": "missing",
     "chrome": "missing"
    },
-   "existence_disagrees_with_ledger_on": [
+   "existence_disagrees_with_ledger_on": [],
+   "page_lists_unfinished_parts_on": [
     "web",
-    "desktop",
-    "mobile"
+    "desktop"
    ],
-   "existence_resolution": {
-    "web": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "built",
-     "final": "built",
-     "static_check": "string-found"
-    },
-    "desktop": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "built",
-     "final": "built",
-     "static_check": "string-found"
-    },
-    "mobile": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "partial",
-     "final": "partial",
-     "static_check": "string-found"
-    }
-   },
-   "page_lists_unfinished_parts_on": [],
    "implementation_page_reading": {
     "web": "built",
     "desktop": "built",
@@ -28897,9 +28206,9 @@
     "chrome": "missing"
    },
    "verification": {
-    "web": "n/a",
-    "desktop": "n/a",
-    "mobile": "n/a",
+    "web": "not seen by a person",
+    "desktop": "not seen by a person",
+    "mobile": "not seen by a person",
     "cli": "n/a",
     "vscode": "n/a",
     "chrome": "n/a"
@@ -28948,41 +28257,14 @@
    },
    "implementation_basis": "capability ledger as read on 2026-12-05, rolled up from its cells; where the feature page's reading of 2026-11-24 differs on whether the feature exists on an app, existence_resolution in catalog.json names the side the catalog follows and why",
    "implementation_ledger_audit": {
-    "web": "missing",
-    "desktop": "missing",
-    "mobile": "missing",
+    "web": "built",
+    "desktop": "built",
+    "mobile": "partial",
     "cli": "missing",
     "vscode": "missing",
     "chrome": "missing"
    },
-   "existence_disagrees_with_ledger_on": [
-    "web",
-    "desktop",
-    "mobile"
-   ],
-   "existence_resolution": {
-    "web": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "built",
-     "final": "built",
-     "static_check": "string-found"
-    },
-    "desktop": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "built",
-     "final": "built",
-     "static_check": "string-found"
-    },
-    "mobile": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "partial",
-     "final": "partial",
-     "static_check": "string-found"
-    }
-   },
+   "existence_disagrees_with_ledger_on": [],
    "page_lists_unfinished_parts_on": [],
    "implementation_page_reading": {
     "web": "built",
@@ -28993,9 +28275,9 @@
     "chrome": "missing"
    },
    "verification": {
-    "web": "n/a",
-    "desktop": "n/a",
-    "mobile": "n/a",
+    "web": "not seen by a person",
+    "desktop": "not seen by a person",
+    "mobile": "not seen by a person",
     "cli": "n/a",
     "vscode": "n/a",
     "chrome": "n/a"
@@ -29124,41 +28406,17 @@
    },
    "implementation_basis": "capability ledger as read on 2026-12-05, rolled up from its cells; where the feature page's reading of 2026-11-24 differs on whether the feature exists on an app, existence_resolution in catalog.json names the side the catalog follows and why",
    "implementation_ledger_audit": {
-    "web": "missing",
-    "desktop": "missing",
-    "mobile": "missing",
+    "web": "partial",
+    "desktop": "partial",
+    "mobile": "partial",
     "cli": "missing",
     "vscode": "missing",
     "chrome": "missing"
    },
    "existence_disagrees_with_ledger_on": [
-    "web",
-    "desktop",
-    "mobile",
     "cli"
    ],
    "existence_resolution": {
-    "web": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "partial",
-     "final": "partial",
-     "static_check": "string-found"
-    },
-    "desktop": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "partial",
-     "final": "partial",
-     "static_check": "string-found"
-    },
-    "mobile": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "partial",
-     "final": "partial",
-     "static_check": "string-found"
-    },
     "cli": {
      "class": "page-cites-existing-code",
      "ledger": "missing",
@@ -29177,9 +28435,9 @@
     "chrome": "missing"
    },
    "verification": {
-    "web": "n/a",
-    "desktop": "n/a",
-    "mobile": "n/a",
+    "web": "not seen by a person",
+    "desktop": "not seen by a person",
+    "mobile": "not seen by a person",
     "cli": "n/a",
     "vscode": "n/a",
     "chrome": "n/a"
@@ -29265,8 +28523,8 @@
    "area": "38",
    "area_title": "Learning and study products",
    "implementation": {
-    "web": "partial",
-    "desktop": "partial",
+    "web": "built",
+    "desktop": "built",
     "mobile": "missing",
     "cli": "missing",
     "vscode": "missing",
@@ -29274,34 +28532,18 @@
    },
    "implementation_basis": "capability ledger as read on 2026-12-05, rolled up from its cells; where the feature page's reading of 2026-11-24 differs on whether the feature exists on an app, existence_resolution in catalog.json names the side the catalog follows and why",
    "implementation_ledger_audit": {
-    "web": "missing",
-    "desktop": "missing",
+    "web": "built",
+    "desktop": "built",
     "mobile": "missing",
     "cli": "missing",
     "vscode": "missing",
     "chrome": "missing"
    },
-   "existence_disagrees_with_ledger_on": [
+   "existence_disagrees_with_ledger_on": [],
+   "page_lists_unfinished_parts_on": [
     "web",
     "desktop"
    ],
-   "existence_resolution": {
-    "web": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "partial",
-     "final": "partial",
-     "static_check": "string-found"
-    },
-    "desktop": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "partial",
-     "final": "partial",
-     "static_check": "string-found"
-    }
-   },
-   "page_lists_unfinished_parts_on": [],
    "implementation_page_reading": {
     "web": "partial",
     "desktop": "partial",
@@ -29311,8 +28553,8 @@
     "chrome": "missing"
    },
    "verification": {
-    "web": "n/a",
-    "desktop": "n/a",
+    "web": "not seen by a person",
+    "desktop": "not seen by a person",
     "mobile": "n/a",
     "cli": "n/a",
     "vscode": "n/a",
@@ -29343,8 +28585,8 @@
    "area": "38",
    "area_title": "Learning and study products",
    "implementation": {
-    "web": "partial",
-    "desktop": "partial",
+    "web": "built",
+    "desktop": "built",
     "mobile": "built",
     "cli": "missing",
     "vscode": "missing",
@@ -29352,42 +28594,18 @@
    },
    "implementation_basis": "capability ledger as read on 2026-12-05, rolled up from its cells; where the feature page's reading of 2026-11-24 differs on whether the feature exists on an app, existence_resolution in catalog.json names the side the catalog follows and why",
    "implementation_ledger_audit": {
-    "web": "missing",
-    "desktop": "missing",
-    "mobile": "missing",
+    "web": "built",
+    "desktop": "built",
+    "mobile": "built",
     "cli": "missing",
     "vscode": "missing",
     "chrome": "missing"
    },
-   "existence_disagrees_with_ledger_on": [
+   "existence_disagrees_with_ledger_on": [],
+   "page_lists_unfinished_parts_on": [
     "web",
-    "desktop",
-    "mobile"
+    "desktop"
    ],
-   "existence_resolution": {
-    "web": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "partial",
-     "final": "partial",
-     "static_check": "string-found"
-    },
-    "desktop": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "partial",
-     "final": "partial",
-     "static_check": "string-found"
-    },
-    "mobile": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "built",
-     "final": "built",
-     "static_check": "string-found"
-    }
-   },
-   "page_lists_unfinished_parts_on": [],
    "implementation_page_reading": {
     "web": "partial",
     "desktop": "partial",
@@ -29397,9 +28615,9 @@
     "chrome": "missing"
    },
    "verification": {
-    "web": "n/a",
-    "desktop": "n/a",
-    "mobile": "n/a",
+    "web": "not seen by a person",
+    "desktop": "not seen by a person",
+    "mobile": "not seen by a person",
     "cli": "n/a",
     "vscode": "n/a",
     "chrome": "n/a"
@@ -29926,23 +29144,12 @@
    "implementation_ledger_audit": {
     "web": "built",
     "desktop": "partial",
-    "mobile": "missing",
+    "mobile": "partial",
     "cli": "partial",
     "vscode": "missing",
     "chrome": "missing"
    },
-   "existence_disagrees_with_ledger_on": [
-    "mobile"
-   ],
-   "existence_resolution": {
-    "mobile": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "partial",
-     "final": "partial",
-     "static_check": "string-found"
-    }
-   },
+   "existence_disagrees_with_ledger_on": [],
    "page_lists_unfinished_parts_on": [
     "web"
    ],
@@ -29957,7 +29164,7 @@
    "verification": {
     "web": "not seen by a person",
     "desktop": "not seen by a person",
-    "mobile": "n/a",
+    "mobile": "not seen by a person",
     "cli": "not seen by a person",
     "vscode": "n/a",
     "chrome": "n/a"
@@ -30861,21 +30068,10 @@
     "desktop": "built",
     "mobile": "missing",
     "cli": "built",
-    "vscode": "missing",
+    "vscode": "partial",
     "chrome": "missing"
    },
-   "existence_disagrees_with_ledger_on": [
-    "vscode"
-   ],
-   "existence_resolution": {
-    "vscode": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "partial",
-     "final": "partial",
-     "static_check": "string-found"
-    }
-   },
+   "existence_disagrees_with_ledger_on": [],
    "page_lists_unfinished_parts_on": [],
    "implementation_page_reading": {
     "web": "built",
@@ -30890,7 +30086,7 @@
     "desktop": "not seen by a person",
     "mobile": "n/a",
     "cli": "not seen by a person",
-    "vscode": "n/a",
+    "vscode": "not seen by a person",
     "chrome": "n/a"
    },
    "available_on": [
@@ -31208,20 +30404,9 @@
     "mobile": "built",
     "cli": "missing",
     "vscode": "missing",
-    "chrome": "missing"
+    "chrome": "partial"
    },
-   "existence_disagrees_with_ledger_on": [
-    "chrome"
-   ],
-   "existence_resolution": {
-    "chrome": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "partial",
-     "final": "partial",
-     "static_check": "string-found"
-    }
-   },
+   "existence_disagrees_with_ledger_on": [],
    "page_lists_unfinished_parts_on": [
     "mobile"
    ],
@@ -31239,7 +30424,7 @@
     "mobile": "not seen by a person",
     "cli": "n/a",
     "vscode": "n/a",
-    "chrome": "n/a"
+    "chrome": "not seen by a person"
    },
    "available_on": [
     "web",
@@ -31283,20 +30468,9 @@
     "mobile": "missing",
     "cli": "missing",
     "vscode": "missing",
-    "chrome": "missing"
+    "chrome": "partial"
    },
-   "existence_disagrees_with_ledger_on": [
-    "chrome"
-   ],
-   "existence_resolution": {
-    "chrome": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "partial",
-     "final": "partial",
-     "static_check": "string-found"
-    }
-   },
+   "existence_disagrees_with_ledger_on": [],
    "page_lists_unfinished_parts_on": [
     "web"
    ],
@@ -31314,7 +30488,7 @@
     "mobile": "n/a",
     "cli": "n/a",
     "vscode": "n/a",
-    "chrome": "n/a"
+    "chrome": "not seen by a person"
    },
    "available_on": [
     "web",
@@ -31349,7 +30523,7 @@
     "mobile": "partial",
     "cli": "missing",
     "vscode": "missing",
-    "chrome": "built"
+    "chrome": "partial"
    },
    "implementation_basis": "capability ledger as read on 2026-12-05, rolled up from its cells; where the feature page's reading of 2026-11-24 differs on whether the feature exists on an app, existence_resolution in catalog.json names the side the catalog follows and why",
    "implementation_ledger_audit": {
@@ -31358,22 +30532,12 @@
     "mobile": "partial",
     "cli": "missing",
     "vscode": "missing",
-    "chrome": "missing"
+    "chrome": "partial"
    },
-   "existence_disagrees_with_ledger_on": [
-    "chrome"
-   ],
-   "existence_resolution": {
-    "chrome": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "built",
-     "final": "built",
-     "static_check": "string-found"
-    }
-   },
+   "existence_disagrees_with_ledger_on": [],
    "page_lists_unfinished_parts_on": [
-    "web"
+    "web",
+    "chrome"
    ],
    "implementation_page_reading": {
     "web": "partial",
@@ -31389,7 +30553,7 @@
     "mobile": "not seen by a person",
     "cli": "n/a",
     "vscode": "n/a",
-    "chrome": "n/a"
+    "chrome": "not seen by a person"
    },
    "available_on": [
     "web",
@@ -31889,15 +31053,13 @@
    "implementation_basis": "capability ledger as read on 2026-12-05, rolled up from its cells; where the feature page's reading of 2026-11-24 differs on whether the feature exists on an app, existence_resolution in catalog.json names the side the catalog follows and why",
    "implementation_ledger_audit": {
     "web": "missing",
-    "desktop": "missing",
+    "desktop": "partial",
     "mobile": "missing",
     "cli": "missing",
     "vscode": "missing",
     "chrome": "missing"
    },
-   "existence_disagrees_with_ledger_on": [
-    "desktop"
-   ],
+   "existence_disagrees_with_ledger_on": [],
    "existence_resolution": {
     "web": {
      "class": "spot-check-page-right",
@@ -31905,13 +31067,6 @@
      "page": "partial",
      "final": "partial",
      "decided_by": "spot check of 2026-11-24 (90-meta/ledger-corrections.json)"
-    },
-    "desktop": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "partial",
-     "final": "partial",
-     "static_check": "string-found"
     }
    },
    "page_lists_unfinished_parts_on": [],
@@ -31925,7 +31080,7 @@
    },
    "verification": {
     "web": "n/a",
-    "desktop": "n/a",
+    "desktop": "not seen by a person",
     "mobile": "n/a",
     "cli": "n/a",
     "vscode": "n/a",
@@ -34004,23 +33159,12 @@
    "implementation_ledger_audit": {
     "web": "built",
     "desktop": "built",
-    "mobile": "missing",
+    "mobile": "built",
     "cli": "missing",
     "vscode": "n/a",
     "chrome": "missing"
    },
-   "existence_disagrees_with_ledger_on": [
-    "mobile"
-   ],
-   "existence_resolution": {
-    "mobile": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "built",
-     "final": "built",
-     "static_check": "string-found"
-    }
-   },
+   "existence_disagrees_with_ledger_on": [],
    "page_lists_unfinished_parts_on": [],
    "implementation_page_reading": {
     "web": "built",
@@ -34033,7 +33177,7 @@
    "verification": {
     "web": "not seen by a person",
     "desktop": "not seen by a person",
-    "mobile": "n/a",
+    "mobile": "not seen by a person",
     "cli": "n/a",
     "vscode": "n/a",
     "chrome": "n/a"
@@ -34081,23 +33225,12 @@
    "implementation_ledger_audit": {
     "web": "partial",
     "desktop": "partial",
-    "mobile": "missing",
+    "mobile": "partial",
     "cli": "n/a",
     "vscode": "n/a",
     "chrome": "missing"
    },
-   "existence_disagrees_with_ledger_on": [
-    "mobile"
-   ],
-   "existence_resolution": {
-    "mobile": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "partial",
-     "final": "partial",
-     "static_check": "string-found"
-    }
-   },
+   "existence_disagrees_with_ledger_on": [],
    "page_lists_unfinished_parts_on": [],
    "implementation_page_reading": {
     "web": "partial",
@@ -34110,7 +33243,7 @@
    "verification": {
     "web": "not seen by a person",
     "desktop": "not seen by a person",
-    "mobile": "n/a",
+    "mobile": "not seen by a person",
     "cli": "n/a",
     "vscode": "n/a",
     "chrome": "n/a"
@@ -34298,23 +33431,12 @@
    "implementation_ledger_audit": {
     "web": "built",
     "desktop": "built",
-    "mobile": "missing",
+    "mobile": "partial",
     "cli": "missing",
     "vscode": "n/a",
     "chrome": "missing"
    },
-   "existence_disagrees_with_ledger_on": [
-    "mobile"
-   ],
-   "existence_resolution": {
-    "mobile": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "partial",
-     "final": "partial",
-     "static_check": "string-found"
-    }
-   },
+   "existence_disagrees_with_ledger_on": [],
    "page_lists_unfinished_parts_on": [
     "web",
     "desktop"
@@ -34330,7 +33452,7 @@
    "verification": {
     "web": "not seen by a person",
     "desktop": "not seen by a person",
-    "mobile": "n/a",
+    "mobile": "not seen by a person",
     "cli": "n/a",
     "vscode": "n/a",
     "chrome": "n/a"
@@ -34701,20 +33823,9 @@
     "mobile": "built",
     "cli": "n/a",
     "vscode": "n/a",
-    "chrome": "missing"
+    "chrome": "partial"
    },
-   "existence_disagrees_with_ledger_on": [
-    "chrome"
-   ],
-   "existence_resolution": {
-    "chrome": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "partial",
-     "final": "partial",
-     "static_check": "string-found"
-    }
-   },
+   "existence_disagrees_with_ledger_on": [],
    "page_lists_unfinished_parts_on": [
     "mobile"
    ],
@@ -34732,7 +33843,7 @@
     "mobile": "not seen by a person",
     "cli": "n/a",
     "vscode": "n/a",
-    "chrome": "n/a"
+    "chrome": "not seen by a person"
    },
    "available_on": [
     "web",
@@ -34842,20 +33953,9 @@
     "mobile": "built",
     "cli": "n/a",
     "vscode": "n/a",
-    "chrome": "missing"
+    "chrome": "partial"
    },
-   "existence_disagrees_with_ledger_on": [
-    "chrome"
-   ],
-   "existence_resolution": {
-    "chrome": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "partial",
-     "final": "partial",
-     "static_check": "string-found"
-    }
-   },
+   "existence_disagrees_with_ledger_on": [],
    "page_lists_unfinished_parts_on": [
     "web",
     "desktop",
@@ -34875,7 +33975,7 @@
     "mobile": "not seen by a person",
     "cli": "n/a",
     "vscode": "n/a",
-    "chrome": "n/a"
+    "chrome": "not seen by a person"
    },
    "available_on": [
     "web",
@@ -34909,7 +34009,7 @@
     "mobile": "built",
     "cli": "n/a",
     "vscode": "n/a",
-    "chrome": "partial"
+    "chrome": "built"
    },
    "implementation_basis": "capability ledger as read on 2026-12-05, rolled up from its cells; where the feature page's reading of 2026-11-24 differs on whether the feature exists on an app, existence_resolution in catalog.json names the side the catalog follows and why",
    "implementation_ledger_audit": {
@@ -34918,22 +34018,12 @@
     "mobile": "built",
     "cli": "n/a",
     "vscode": "n/a",
-    "chrome": "missing"
+    "chrome": "built"
    },
-   "existence_disagrees_with_ledger_on": [
-    "chrome"
-   ],
-   "existence_resolution": {
-    "chrome": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "partial",
-     "final": "partial",
-     "static_check": "string-found"
-    }
-   },
+   "existence_disagrees_with_ledger_on": [],
    "page_lists_unfinished_parts_on": [
-    "mobile"
+    "mobile",
+    "chrome"
    ],
    "implementation_page_reading": {
     "web": "built",
@@ -34949,7 +34039,7 @@
     "mobile": "not seen by a person",
     "cli": "n/a",
     "vscode": "n/a",
-    "chrome": "n/a"
+    "chrome": "not seen by a person"
    },
    "available_on": [
     "web",
@@ -34985,7 +34075,7 @@
     "mobile": "built",
     "cli": "n/a",
     "vscode": "n/a",
-    "chrome": "built"
+    "chrome": "partial"
    },
    "implementation_basis": "capability ledger as read on 2026-12-05, rolled up from its cells; where the feature page's reading of 2026-11-24 differs on whether the feature exists on an app, existence_resolution in catalog.json names the side the catalog follows and why",
    "implementation_ledger_audit": {
@@ -34994,22 +34084,12 @@
     "mobile": "built",
     "cli": "n/a",
     "vscode": "n/a",
-    "chrome": "missing"
+    "chrome": "partial"
    },
-   "existence_disagrees_with_ledger_on": [
-    "chrome"
-   ],
-   "existence_resolution": {
-    "chrome": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "built",
-     "final": "built",
-     "static_check": "string-found"
-    }
-   },
+   "existence_disagrees_with_ledger_on": [],
    "page_lists_unfinished_parts_on": [
-    "mobile"
+    "mobile",
+    "chrome"
    ],
    "implementation_page_reading": {
     "web": "partial",
@@ -35025,7 +34105,7 @@
     "mobile": "not seen by a person",
     "cli": "n/a",
     "vscode": "n/a",
-    "chrome": "n/a"
+    "chrome": "not seen by a person"
    },
    "available_on": [
     "web",
@@ -35059,8 +34139,8 @@
    "area": "46",
    "area_title": "Video-generation studio",
    "implementation": {
-    "web": "built",
-    "desktop": "built",
+    "web": "partial",
+    "desktop": "partial",
     "mobile": "missing",
     "cli": "n/a",
     "vscode": "n/a",
@@ -35068,34 +34148,18 @@
    },
    "implementation_basis": "capability ledger as read on 2026-12-05, rolled up from its cells; where the feature page's reading of 2026-11-24 differs on whether the feature exists on an app, existence_resolution in catalog.json names the side the catalog follows and why",
    "implementation_ledger_audit": {
-    "web": "missing",
-    "desktop": "missing",
+    "web": "partial",
+    "desktop": "partial",
     "mobile": "missing",
     "cli": "n/a",
     "vscode": "n/a",
     "chrome": "missing"
    },
-   "existence_disagrees_with_ledger_on": [
+   "existence_disagrees_with_ledger_on": [],
+   "page_lists_unfinished_parts_on": [
     "web",
     "desktop"
    ],
-   "existence_resolution": {
-    "web": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "built",
-     "final": "built",
-     "static_check": "string-found"
-    },
-    "desktop": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "built",
-     "final": "built",
-     "static_check": "string-found"
-    }
-   },
-   "page_lists_unfinished_parts_on": [],
    "implementation_page_reading": {
     "web": "built",
     "desktop": "built",
@@ -35105,8 +34169,8 @@
     "chrome": "missing"
    },
    "verification": {
-    "web": "n/a",
-    "desktop": "n/a",
+    "web": "not seen by a person",
+    "desktop": "not seen by a person",
     "mobile": "n/a",
     "cli": "n/a",
     "vscode": "n/a",
@@ -35682,33 +34746,14 @@
    },
    "implementation_basis": "capability ledger as read on 2026-12-05, rolled up from its cells; where the feature page's reading of 2026-11-24 differs on whether the feature exists on an app, existence_resolution in catalog.json names the side the catalog follows and why",
    "implementation_ledger_audit": {
-    "web": "missing",
-    "desktop": "missing",
+    "web": "partial",
+    "desktop": "partial",
     "mobile": "missing",
     "cli": "n/a",
     "vscode": "n/a",
     "chrome": "missing"
    },
-   "existence_disagrees_with_ledger_on": [
-    "web",
-    "desktop"
-   ],
-   "existence_resolution": {
-    "web": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "partial",
-     "final": "partial",
-     "static_check": "string-found"
-    },
-    "desktop": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "partial",
-     "final": "partial",
-     "static_check": "string-found"
-    }
-   },
+   "existence_disagrees_with_ledger_on": [],
    "page_lists_unfinished_parts_on": [],
    "implementation_page_reading": {
     "web": "partial",
@@ -35719,8 +34764,8 @@
     "chrome": "missing"
    },
    "verification": {
-    "web": "n/a",
-    "desktop": "n/a",
+    "web": "not seen by a person",
+    "desktop": "not seen by a person",
     "mobile": "n/a",
     "cli": "n/a",
     "vscode": "n/a",
@@ -37104,21 +36149,10 @@
     "desktop": "built",
     "mobile": "built",
     "cli": "built",
-    "vscode": "missing",
+    "vscode": "built",
     "chrome": "built"
    },
-   "existence_disagrees_with_ledger_on": [
-    "vscode"
-   ],
-   "existence_resolution": {
-    "vscode": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "built",
-     "final": "built",
-     "static_check": "string-found"
-    }
-   },
+   "existence_disagrees_with_ledger_on": [],
    "page_lists_unfinished_parts_on": [
     "chrome"
    ],
@@ -37135,7 +36169,7 @@
     "desktop": "not seen by a person",
     "mobile": "not seen by a person",
     "cli": "not seen by a person",
-    "vscode": "n/a",
+    "vscode": "not seen by a person",
     "chrome": "not seen by a person"
    },
    "available_on": [
@@ -37185,21 +36219,13 @@
     "desktop": "partial",
     "mobile": "partial",
     "cli": "partial",
-    "vscode": "missing",
+    "vscode": "partial",
     "chrome": "missing"
    },
    "existence_disagrees_with_ledger_on": [
-    "vscode",
     "chrome"
    ],
    "existence_resolution": {
-    "vscode": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "partial",
-     "final": "partial",
-     "static_check": "string-found"
-    },
     "chrome": {
      "class": "page-cites-existing-code",
      "ledger": "missing",
@@ -37222,7 +36248,7 @@
     "desktop": "not seen by a person",
     "mobile": "not seen by a person",
     "cli": "not seen by a person",
-    "vscode": "n/a",
+    "vscode": "not seen by a person",
     "chrome": "n/a"
    },
    "available_on": [
@@ -37272,21 +36298,10 @@
     "desktop": "partial",
     "mobile": "built",
     "cli": "partial",
-    "vscode": "missing",
+    "vscode": "partial",
     "chrome": "missing"
    },
-   "existence_disagrees_with_ledger_on": [
-    "vscode"
-   ],
-   "existence_resolution": {
-    "vscode": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "partial",
-     "final": "partial",
-     "static_check": "string-found"
-    }
-   },
+   "existence_disagrees_with_ledger_on": [],
    "page_lists_unfinished_parts_on": [
     "mobile"
    ],
@@ -37303,7 +36318,7 @@
     "desktop": "not seen by a person",
     "mobile": "not seen by a person",
     "cli": "not seen by a person",
-    "vscode": "n/a",
+    "vscode": "not seen by a person",
     "chrome": "n/a"
    },
    "available_on": [
@@ -37543,30 +36558,11 @@
     "web": "partial",
     "desktop": "partial",
     "mobile": "partial",
-    "cli": "missing",
-    "vscode": "missing",
+    "cli": "partial",
+    "vscode": "partial",
     "chrome": "missing"
    },
-   "existence_disagrees_with_ledger_on": [
-    "cli",
-    "vscode"
-   ],
-   "existence_resolution": {
-    "cli": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "partial",
-     "final": "partial",
-     "static_check": "string-found"
-    },
-    "vscode": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "partial",
-     "final": "partial",
-     "static_check": "string-found"
-    }
-   },
+   "existence_disagrees_with_ledger_on": [],
    "page_lists_unfinished_parts_on": [],
    "implementation_page_reading": {
     "web": "partial",
@@ -37580,8 +36576,8 @@
     "web": "not seen by a person",
     "desktop": "not seen by a person",
     "mobile": "not seen by a person",
-    "cli": "n/a",
-    "vscode": "n/a",
+    "cli": "not seen by a person",
+    "vscode": "not seen by a person",
     "chrome": "n/a"
    },
    "available_on": [
@@ -37628,13 +36624,10 @@
     "desktop": "unverified",
     "mobile": "built",
     "cli": "built",
-    "vscode": "missing",
-    "chrome": "missing"
+    "vscode": "partial",
+    "chrome": "built"
    },
-   "existence_disagrees_with_ledger_on": [
-    "vscode",
-    "chrome"
-   ],
+   "existence_disagrees_with_ledger_on": [],
    "ledger_unverified_on": [
     "web",
     "desktop"
@@ -37645,20 +36638,6 @@
      "ledger": "unverified",
      "page": "missing",
      "final": "missing"
-    },
-    "vscode": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "partial",
-     "final": "partial",
-     "static_check": "string-found"
-    },
-    "chrome": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "built",
-     "final": "built",
-     "static_check": "string-found"
     }
    },
    "page_lists_unfinished_parts_on": [],
@@ -37675,8 +36654,8 @@
     "desktop": "not seen by a person",
     "mobile": "not seen by a person",
     "cli": "not seen by a person",
-    "vscode": "n/a",
-    "chrome": "n/a"
+    "vscode": "not seen by a person",
+    "chrome": "not seen by a person"
    },
    "available_on": [
     "desktop",
@@ -37709,7 +36688,7 @@
    "area_title": "Dictation, transcription, and recording",
    "implementation": {
     "web": "n/a",
-    "desktop": "partial",
+    "desktop": "built",
     "mobile": "missing",
     "cli": "n/a",
     "vscode": "n/a",
@@ -37718,25 +36697,16 @@
    "implementation_basis": "capability ledger as read on 2026-12-05, rolled up from its cells; where the feature page's reading of 2026-11-24 differs on whether the feature exists on an app, existence_resolution in catalog.json names the side the catalog follows and why",
    "implementation_ledger_audit": {
     "web": "n/a",
-    "desktop": "missing",
+    "desktop": "built",
     "mobile": "missing",
     "cli": "n/a",
     "vscode": "n/a",
     "chrome": "missing"
    },
-   "existence_disagrees_with_ledger_on": [
+   "existence_disagrees_with_ledger_on": [],
+   "page_lists_unfinished_parts_on": [
     "desktop"
    ],
-   "existence_resolution": {
-    "desktop": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "partial",
-     "final": "partial",
-     "static_check": "string-found"
-    }
-   },
-   "page_lists_unfinished_parts_on": [],
    "implementation_page_reading": {
     "web": "n/a",
     "desktop": "partial",
@@ -37747,7 +36717,7 @@
    },
    "verification": {
     "web": "n/a",
-    "desktop": "n/a",
+    "desktop": "not seen by a person",
     "mobile": "n/a",
     "cli": "n/a",
     "vscode": "n/a",
@@ -37850,20 +36820,9 @@
     "mobile": "built",
     "cli": "missing",
     "vscode": "missing",
-    "chrome": "missing"
+    "chrome": "built"
    },
-   "existence_disagrees_with_ledger_on": [
-    "chrome"
-   ],
-   "existence_resolution": {
-    "chrome": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "built",
-     "final": "built",
-     "static_check": "string-found"
-    }
-   },
+   "existence_disagrees_with_ledger_on": [],
    "page_lists_unfinished_parts_on": [],
    "implementation_page_reading": {
     "web": "built",
@@ -37879,7 +36838,7 @@
     "mobile": "not seen by a person",
     "cli": "n/a",
     "vscode": "n/a",
-    "chrome": "n/a"
+    "chrome": "not seen by a person"
    },
    "available_on": [
     "web",
@@ -37928,20 +36887,9 @@
     "mobile": "built",
     "cli": "missing",
     "vscode": "missing",
-    "chrome": "missing"
+    "chrome": "built"
    },
-   "existence_disagrees_with_ledger_on": [
-    "chrome"
-   ],
-   "existence_resolution": {
-    "chrome": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "built",
-     "final": "built",
-     "static_check": "string-found"
-    }
-   },
+   "existence_disagrees_with_ledger_on": [],
    "page_lists_unfinished_parts_on": [
     "web",
     "desktop",
@@ -37961,7 +36909,7 @@
     "mobile": "not seen by a person",
     "cli": "n/a",
     "vscode": "n/a",
-    "chrome": "n/a"
+    "chrome": "not seen by a person"
    },
    "available_on": [
     "web",
@@ -39200,38 +38148,21 @@
    },
    "implementation_basis": "capability ledger as read on 2026-12-05, rolled up from its cells; where the feature page's reading of 2026-11-24 differs on whether the feature exists on an app, existence_resolution in catalog.json names the side the catalog follows and why",
    "implementation_ledger_audit": {
-    "web": "missing",
+    "web": "built",
     "desktop": "missing",
-    "mobile": "missing",
+    "mobile": "built",
     "cli": "built",
     "vscode": "missing",
     "chrome": "missing"
    },
-   "existence_disagrees_with_ledger_on": [
-    "web",
-    "mobile"
-   ],
+   "existence_disagrees_with_ledger_on": [],
    "existence_resolution": {
-    "web": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "built",
-     "final": "built",
-     "static_check": "string-found"
-    },
     "desktop": {
      "class": "spot-check-page-right",
      "ledger": "missing",
      "page": "partial",
      "final": "partial",
      "decided_by": "spot check of 2026-11-24 (90-meta/ledger-corrections.json)"
-    },
-    "mobile": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "built",
-     "final": "built",
-     "static_check": "string-found"
     }
    },
    "page_lists_unfinished_parts_on": [],
@@ -39244,9 +38175,9 @@
     "chrome": "missing"
    },
    "verification": {
-    "web": "n/a",
+    "web": "not seen by a person",
     "desktop": "n/a",
-    "mobile": "n/a",
+    "mobile": "not seen by a person",
     "cli": "not seen by a person",
     "vscode": "n/a",
     "chrome": "n/a"
@@ -39283,7 +38214,7 @@
    "area_title": "Custom-assistant builder",
    "implementation": {
     "web": "built",
-    "desktop": "partial",
+    "desktop": "built",
     "mobile": "built",
     "cli": "built",
     "vscode": "missing",
@@ -39291,42 +38222,17 @@
    },
    "implementation_basis": "capability ledger as read on 2026-12-05, rolled up from its cells; where the feature page's reading of 2026-11-24 differs on whether the feature exists on an app, existence_resolution in catalog.json names the side the catalog follows and why",
    "implementation_ledger_audit": {
-    "web": "missing",
-    "desktop": "missing",
-    "mobile": "missing",
+    "web": "built",
+    "desktop": "built",
+    "mobile": "built",
     "cli": "built",
     "vscode": "missing",
     "chrome": "missing"
    },
-   "existence_disagrees_with_ledger_on": [
-    "web",
-    "desktop",
-    "mobile"
+   "existence_disagrees_with_ledger_on": [],
+   "page_lists_unfinished_parts_on": [
+    "desktop"
    ],
-   "existence_resolution": {
-    "web": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "built",
-     "final": "built",
-     "static_check": "string-found"
-    },
-    "desktop": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "partial",
-     "final": "partial",
-     "static_check": "string-found"
-    },
-    "mobile": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "built",
-     "final": "built",
-     "static_check": "string-found"
-    }
-   },
-   "page_lists_unfinished_parts_on": [],
    "implementation_page_reading": {
     "web": "built",
     "desktop": "partial",
@@ -39336,9 +38242,9 @@
     "chrome": "missing"
    },
    "verification": {
-    "web": "n/a",
-    "desktop": "n/a",
-    "mobile": "n/a",
+    "web": "not seen by a person",
+    "desktop": "not seen by a person",
+    "mobile": "not seen by a person",
     "cli": "not seen by a person",
     "vscode": "n/a",
     "chrome": "n/a"
@@ -39385,22 +38291,11 @@
     "web": "missing",
     "desktop": "missing",
     "mobile": "missing",
-    "cli": "missing",
+    "cli": "partial",
     "vscode": "missing",
     "chrome": "missing"
    },
-   "existence_disagrees_with_ledger_on": [
-    "cli"
-   ],
-   "existence_resolution": {
-    "cli": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "partial",
-     "final": "partial",
-     "static_check": "string-found"
-    }
-   },
+   "existence_disagrees_with_ledger_on": [],
    "page_lists_unfinished_parts_on": [],
    "implementation_page_reading": {
     "web": "missing",
@@ -39414,7 +38309,7 @@
     "web": "n/a",
     "desktop": "n/a",
     "mobile": "n/a",
-    "cli": "n/a",
+    "cli": "not seen by a person",
     "vscode": "n/a",
     "chrome": "n/a"
    },
@@ -39459,41 +38354,14 @@
    },
    "implementation_basis": "capability ledger as read on 2026-12-05, rolled up from its cells; where the feature page's reading of 2026-11-24 differs on whether the feature exists on an app, existence_resolution in catalog.json names the side the catalog follows and why",
    "implementation_ledger_audit": {
-    "web": "missing",
-    "desktop": "missing",
-    "mobile": "missing",
+    "web": "partial",
+    "desktop": "partial",
+    "mobile": "partial",
     "cli": "partial",
     "vscode": "missing",
     "chrome": "missing"
    },
-   "existence_disagrees_with_ledger_on": [
-    "web",
-    "desktop",
-    "mobile"
-   ],
-   "existence_resolution": {
-    "web": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "partial",
-     "final": "partial",
-     "static_check": "string-found"
-    },
-    "desktop": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "partial",
-     "final": "partial",
-     "static_check": "string-found"
-    },
-    "mobile": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "partial",
-     "final": "partial",
-     "static_check": "string-found"
-    }
-   },
+   "existence_disagrees_with_ledger_on": [],
    "page_lists_unfinished_parts_on": [],
    "implementation_page_reading": {
     "web": "partial",
@@ -39504,9 +38372,9 @@
     "chrome": "missing"
    },
    "verification": {
-    "web": "n/a",
-    "desktop": "n/a",
-    "mobile": "n/a",
+    "web": "not seen by a person",
+    "desktop": "not seen by a person",
+    "mobile": "not seen by a person",
     "cli": "not seen by a person",
     "vscode": "n/a",
     "chrome": "n/a"
@@ -39555,41 +38423,14 @@
    },
    "implementation_basis": "capability ledger as read on 2026-12-05, rolled up from its cells; where the feature page's reading of 2026-11-24 differs on whether the feature exists on an app, existence_resolution in catalog.json names the side the catalog follows and why",
    "implementation_ledger_audit": {
-    "web": "missing",
-    "desktop": "missing",
-    "mobile": "missing",
+    "web": "partial",
+    "desktop": "partial",
+    "mobile": "partial",
     "cli": "partial",
     "vscode": "missing",
     "chrome": "missing"
    },
-   "existence_disagrees_with_ledger_on": [
-    "web",
-    "desktop",
-    "mobile"
-   ],
-   "existence_resolution": {
-    "web": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "partial",
-     "final": "partial",
-     "static_check": "string-found"
-    },
-    "desktop": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "partial",
-     "final": "partial",
-     "static_check": "string-found"
-    },
-    "mobile": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "partial",
-     "final": "partial",
-     "static_check": "string-found"
-    }
-   },
+   "existence_disagrees_with_ledger_on": [],
    "page_lists_unfinished_parts_on": [],
    "implementation_page_reading": {
     "web": "partial",
@@ -39600,9 +38441,9 @@
     "chrome": "missing"
    },
    "verification": {
-    "web": "n/a",
-    "desktop": "n/a",
-    "mobile": "n/a",
+    "web": "not seen by a person",
+    "desktop": "not seen by a person",
+    "mobile": "not seen by a person",
     "cli": "not seen by a person",
     "vscode": "n/a",
     "chrome": "n/a"
@@ -39651,33 +38492,14 @@
    },
    "implementation_basis": "capability ledger as read on 2026-12-05, rolled up from its cells; where the feature page's reading of 2026-11-24 differs on whether the feature exists on an app, existence_resolution in catalog.json names the side the catalog follows and why",
    "implementation_ledger_audit": {
-    "web": "missing",
+    "web": "partial",
     "desktop": "missing",
-    "mobile": "missing",
+    "mobile": "partial",
     "cli": "missing",
     "vscode": "missing",
     "chrome": "missing"
    },
-   "existence_disagrees_with_ledger_on": [
-    "web",
-    "mobile"
-   ],
-   "existence_resolution": {
-    "web": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "partial",
-     "final": "partial",
-     "static_check": "string-found"
-    },
-    "mobile": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "partial",
-     "final": "partial",
-     "static_check": "string-found"
-    }
-   },
+   "existence_disagrees_with_ledger_on": [],
    "page_lists_unfinished_parts_on": [],
    "implementation_page_reading": {
     "web": "partial",
@@ -39688,9 +38510,9 @@
     "chrome": "missing"
    },
    "verification": {
-    "web": "n/a",
+    "web": "not seen by a person",
     "desktop": "n/a",
-    "mobile": "n/a",
+    "mobile": "not seen by a person",
     "cli": "n/a",
     "vscode": "n/a",
     "chrome": "n/a"
@@ -39734,51 +38556,28 @@
    "area": "52",
    "area_title": "Custom-assistant builder",
    "implementation": {
-    "web": "partial",
-    "desktop": "partial",
-    "mobile": "partial",
+    "web": "built",
+    "desktop": "built",
+    "mobile": "built",
     "cli": "partial",
     "vscode": "missing",
     "chrome": "missing"
    },
    "implementation_basis": "capability ledger as read on 2026-12-05, rolled up from its cells; where the feature page's reading of 2026-11-24 differs on whether the feature exists on an app, existence_resolution in catalog.json names the side the catalog follows and why",
    "implementation_ledger_audit": {
-    "web": "missing",
-    "desktop": "missing",
-    "mobile": "missing",
+    "web": "built",
+    "desktop": "built",
+    "mobile": "built",
     "cli": "partial",
     "vscode": "missing",
     "chrome": "missing"
    },
-   "existence_disagrees_with_ledger_on": [
+   "existence_disagrees_with_ledger_on": [],
+   "page_lists_unfinished_parts_on": [
     "web",
     "desktop",
     "mobile"
    ],
-   "existence_resolution": {
-    "web": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "partial",
-     "final": "partial",
-     "static_check": "string-found"
-    },
-    "desktop": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "partial",
-     "final": "partial",
-     "static_check": "string-found"
-    },
-    "mobile": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "partial",
-     "final": "partial",
-     "static_check": "string-found"
-    }
-   },
-   "page_lists_unfinished_parts_on": [],
    "implementation_page_reading": {
     "web": "partial",
     "desktop": "partial",
@@ -39788,9 +38587,9 @@
     "chrome": "missing"
    },
    "verification": {
-    "web": "n/a",
-    "desktop": "n/a",
-    "mobile": "n/a",
+    "web": "not seen by a person",
+    "desktop": "not seen by a person",
+    "mobile": "not seen by a person",
     "cli": "not seen by a person",
     "vscode": "n/a",
     "chrome": "n/a"
@@ -39902,33 +38701,14 @@
    },
    "implementation_basis": "capability ledger as read on 2026-12-05, rolled up from its cells; where the feature page's reading of 2026-11-24 differs on whether the feature exists on an app, existence_resolution in catalog.json names the side the catalog follows and why",
    "implementation_ledger_audit": {
-    "web": "missing",
+    "web": "built",
     "desktop": "missing",
-    "mobile": "missing",
+    "mobile": "built",
     "cli": "missing",
     "vscode": "missing",
     "chrome": "missing"
    },
-   "existence_disagrees_with_ledger_on": [
-    "web",
-    "mobile"
-   ],
-   "existence_resolution": {
-    "web": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "built",
-     "final": "built",
-     "static_check": "string-found"
-    },
-    "mobile": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "built",
-     "final": "built",
-     "static_check": "string-found"
-    }
-   },
+   "existence_disagrees_with_ledger_on": [],
    "page_lists_unfinished_parts_on": [],
    "implementation_page_reading": {
     "web": "built",
@@ -39939,9 +38719,9 @@
     "chrome": "missing"
    },
    "verification": {
-    "web": "n/a",
+    "web": "not seen by a person",
     "desktop": "n/a",
-    "mobile": "n/a",
+    "mobile": "not seen by a person",
     "cli": "n/a",
     "vscode": "n/a",
     "chrome": "n/a"
@@ -39992,33 +38772,14 @@
    },
    "implementation_basis": "capability ledger as read on 2026-12-05, rolled up from its cells; where the feature page's reading of 2026-11-24 differs on whether the feature exists on an app, existence_resolution in catalog.json names the side the catalog follows and why",
    "implementation_ledger_audit": {
-    "web": "missing",
+    "web": "partial",
     "desktop": "missing",
-    "mobile": "missing",
+    "mobile": "partial",
     "cli": "partial",
     "vscode": "missing",
     "chrome": "missing"
    },
-   "existence_disagrees_with_ledger_on": [
-    "web",
-    "mobile"
-   ],
-   "existence_resolution": {
-    "web": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "partial",
-     "final": "partial",
-     "static_check": "string-found"
-    },
-    "mobile": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "partial",
-     "final": "partial",
-     "static_check": "string-found"
-    }
-   },
+   "existence_disagrees_with_ledger_on": [],
    "page_lists_unfinished_parts_on": [],
    "implementation_page_reading": {
     "web": "partial",
@@ -40029,9 +38790,9 @@
     "chrome": "missing"
    },
    "verification": {
-    "web": "n/a",
+    "web": "not seen by a person",
     "desktop": "n/a",
-    "mobile": "n/a",
+    "mobile": "not seen by a person",
     "cli": "not seen by a person",
     "vscode": "n/a",
     "chrome": "n/a"
@@ -40079,33 +38840,14 @@
    },
    "implementation_basis": "capability ledger as read on 2026-12-05, rolled up from its cells; where the feature page's reading of 2026-11-24 differs on whether the feature exists on an app, existence_resolution in catalog.json names the side the catalog follows and why",
    "implementation_ledger_audit": {
-    "web": "missing",
+    "web": "partial",
     "desktop": "missing",
-    "mobile": "missing",
+    "mobile": "partial",
     "cli": "missing",
     "vscode": "missing",
     "chrome": "missing"
    },
-   "existence_disagrees_with_ledger_on": [
-    "web",
-    "mobile"
-   ],
-   "existence_resolution": {
-    "web": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "partial",
-     "final": "partial",
-     "static_check": "string-found"
-    },
-    "mobile": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "partial",
-     "final": "partial",
-     "static_check": "string-found"
-    }
-   },
+   "existence_disagrees_with_ledger_on": [],
    "page_lists_unfinished_parts_on": [],
    "implementation_page_reading": {
     "web": "partial",
@@ -40116,9 +38858,9 @@
     "chrome": "missing"
    },
    "verification": {
-    "web": "n/a",
+    "web": "not seen by a person",
     "desktop": "n/a",
-    "mobile": "n/a",
+    "mobile": "not seen by a person",
     "cli": "n/a",
     "vscode": "n/a",
     "chrome": "n/a"
@@ -40167,41 +38909,17 @@
    },
    "implementation_basis": "capability ledger as read on 2026-12-05, rolled up from its cells; where the feature page's reading of 2026-11-24 differs on whether the feature exists on an app, existence_resolution in catalog.json names the side the catalog follows and why",
    "implementation_ledger_audit": {
-    "web": "missing",
-    "desktop": "missing",
-    "mobile": "missing",
+    "web": "partial",
+    "desktop": "partial",
+    "mobile": "partial",
     "cli": "missing",
     "vscode": "missing",
     "chrome": "missing"
    },
    "existence_disagrees_with_ledger_on": [
-    "web",
-    "desktop",
-    "mobile",
     "cli"
    ],
    "existence_resolution": {
-    "web": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "partial",
-     "final": "partial",
-     "static_check": "string-found"
-    },
-    "desktop": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "partial",
-     "final": "partial",
-     "static_check": "string-found"
-    },
-    "mobile": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "partial",
-     "final": "partial",
-     "static_check": "string-found"
-    },
     "cli": {
      "class": "page-cites-existing-code",
      "ledger": "missing",
@@ -40220,9 +38938,9 @@
     "chrome": "missing"
    },
    "verification": {
-    "web": "n/a",
-    "desktop": "n/a",
-    "mobile": "n/a",
+    "web": "not seen by a person",
+    "desktop": "not seen by a person",
+    "mobile": "not seen by a person",
     "cli": "n/a",
     "vscode": "n/a",
     "chrome": "n/a"
@@ -40273,20 +38991,9 @@
     "mobile": "built",
     "cli": "partial",
     "vscode": "partial",
-    "chrome": "missing"
+    "chrome": "partial"
    },
-   "existence_disagrees_with_ledger_on": [
-    "chrome"
-   ],
-   "existence_resolution": {
-    "chrome": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "partial",
-     "final": "partial",
-     "static_check": "string-found"
-    }
-   },
+   "existence_disagrees_with_ledger_on": [],
    "page_lists_unfinished_parts_on": [],
    "implementation_page_reading": {
     "web": "built",
@@ -40302,7 +39009,7 @@
     "mobile": "not seen by a person",
     "cli": "not seen by a person",
     "vscode": "not seen by a person",
-    "chrome": "n/a"
+    "chrome": "not seen by a person"
    },
    "available_on": [
     "web",
@@ -40475,23 +39182,12 @@
    "implementation_ledger_audit": {
     "web": "built",
     "desktop": "built",
-    "mobile": "missing",
+    "mobile": "built",
     "cli": "built",
     "vscode": "built",
     "chrome": "missing"
    },
-   "existence_disagrees_with_ledger_on": [
-    "mobile"
-   ],
-   "existence_resolution": {
-    "mobile": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "built",
-     "final": "built",
-     "static_check": "string-found"
-    }
-   },
+   "existence_disagrees_with_ledger_on": [],
    "page_lists_unfinished_parts_on": [],
    "implementation_page_reading": {
     "web": "built",
@@ -40504,7 +39200,7 @@
    "verification": {
     "web": "not seen by a person",
     "desktop": "not seen by a person",
-    "mobile": "n/a",
+    "mobile": "not seen by a person",
     "cli": "not seen by a person",
     "vscode": "not seen by a person",
     "chrome": "n/a"
@@ -40617,31 +39313,12 @@
    "implementation_ledger_audit": {
     "web": "built",
     "desktop": "built",
-    "mobile": "missing",
+    "mobile": "partial",
     "cli": "partial",
-    "vscode": "missing",
+    "vscode": "partial",
     "chrome": "missing"
    },
-   "existence_disagrees_with_ledger_on": [
-    "mobile",
-    "vscode"
-   ],
-   "existence_resolution": {
-    "mobile": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "partial",
-     "final": "partial",
-     "static_check": "string-found"
-    },
-    "vscode": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "partial",
-     "final": "partial",
-     "static_check": "string-found"
-    }
-   },
+   "existence_disagrees_with_ledger_on": [],
    "page_lists_unfinished_parts_on": [],
    "implementation_page_reading": {
     "web": "built",
@@ -40654,9 +39331,9 @@
    "verification": {
     "web": "not seen by a person",
     "desktop": "not seen by a person",
-    "mobile": "n/a",
+    "mobile": "not seen by a person",
     "cli": "not seen by a person",
-    "vscode": "n/a",
+    "vscode": "not seen by a person",
     "chrome": "n/a"
    },
    "available_on": [
@@ -40700,23 +39377,12 @@
    "implementation_ledger_audit": {
     "web": "built",
     "desktop": "built",
-    "mobile": "missing",
+    "mobile": "partial",
     "cli": "built",
     "vscode": "built",
     "chrome": "missing"
    },
-   "existence_disagrees_with_ledger_on": [
-    "mobile"
-   ],
-   "existence_resolution": {
-    "mobile": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "partial",
-     "final": "partial",
-     "static_check": "string-found"
-    }
-   },
+   "existence_disagrees_with_ledger_on": [],
    "page_lists_unfinished_parts_on": [],
    "implementation_page_reading": {
     "web": "built",
@@ -40729,7 +39395,7 @@
    "verification": {
     "web": "not seen by a person",
     "desktop": "not seen by a person",
-    "mobile": "n/a",
+    "mobile": "not seen by a person",
     "cli": "not seen by a person",
     "vscode": "not seen by a person",
     "chrome": "n/a"
@@ -40773,33 +39439,14 @@
    },
    "implementation_basis": "capability ledger as read on 2026-12-05, rolled up from its cells; where the feature page's reading of 2026-11-24 differs on whether the feature exists on an app, existence_resolution in catalog.json names the side the catalog follows and why",
    "implementation_ledger_audit": {
-    "web": "missing",
-    "desktop": "missing",
+    "web": "partial",
+    "desktop": "partial",
     "mobile": "missing",
     "cli": "partial",
     "vscode": "partial",
     "chrome": "missing"
    },
-   "existence_disagrees_with_ledger_on": [
-    "web",
-    "desktop"
-   ],
-   "existence_resolution": {
-    "web": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "partial",
-     "final": "partial",
-     "static_check": "string-found"
-    },
-    "desktop": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "partial",
-     "final": "partial",
-     "static_check": "string-found"
-    }
-   },
+   "existence_disagrees_with_ledger_on": [],
    "page_lists_unfinished_parts_on": [],
    "implementation_page_reading": {
     "web": "partial",
@@ -40810,8 +39457,8 @@
     "chrome": "missing"
    },
    "verification": {
-    "web": "n/a",
-    "desktop": "n/a",
+    "web": "not seen by a person",
+    "desktop": "not seen by a person",
     "mobile": "n/a",
     "cli": "not seen by a person",
     "vscode": "not seen by a person",
@@ -41004,7 +39651,7 @@
    },
    "implementation_basis": "capability ledger as read on 2026-12-05, rolled up from its cells; where the feature page's reading of 2026-11-24 differs on whether the feature exists on an app, existence_resolution in catalog.json names the side the catalog follows and why",
    "implementation_ledger_audit": {
-    "web": "missing",
+    "web": "partial",
     "desktop": "partial",
     "mobile": "missing",
     "cli": "missing",
@@ -41012,17 +39659,9 @@
     "chrome": "missing"
    },
    "existence_disagrees_with_ledger_on": [
-    "web",
     "cli"
    ],
    "existence_resolution": {
-    "web": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "partial",
-     "final": "partial",
-     "static_check": "string-found"
-    },
     "cli": {
      "class": "page-cites-existing-code",
      "ledger": "missing",
@@ -41041,7 +39680,7 @@
     "chrome": "missing"
    },
    "verification": {
-    "web": "n/a",
+    "web": "not seen by a person",
     "desktop": "not seen by a person",
     "mobile": "n/a",
     "cli": "n/a",
@@ -41234,34 +39873,15 @@
    "implementation_ledger_audit": {
     "web": "built",
     "desktop": "built",
-    "mobile": "missing",
+    "mobile": "built",
     "cli": "unverified",
-    "vscode": "missing",
+    "vscode": "partial",
     "chrome": "missing"
    },
-   "existence_disagrees_with_ledger_on": [
-    "mobile",
-    "vscode"
-   ],
+   "existence_disagrees_with_ledger_on": [],
    "ledger_unverified_on": [
     "cli"
    ],
-   "existence_resolution": {
-    "mobile": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "built",
-     "final": "built",
-     "static_check": "string-found"
-    },
-    "vscode": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "partial",
-     "final": "partial",
-     "static_check": "string-found"
-    }
-   },
    "page_lists_unfinished_parts_on": [],
    "implementation_page_reading": {
     "web": "built",
@@ -41274,9 +39894,9 @@
    "verification": {
     "web": "partly seen (1 of 3)",
     "desktop": "not seen by a person",
-    "mobile": "n/a",
+    "mobile": "not seen by a person",
     "cli": "not seen by a person",
-    "vscode": "n/a",
+    "vscode": "not seen by a person",
     "chrome": "n/a"
    },
    "available_on": [
@@ -41315,39 +39935,22 @@
     "desktop": "built",
     "mobile": "partial",
     "cli": "built",
-    "vscode": "built",
+    "vscode": "partial",
     "chrome": "missing"
    },
    "implementation_basis": "capability ledger as read on 2026-12-05, rolled up from its cells; where the feature page's reading of 2026-11-24 differs on whether the feature exists on an app, existence_resolution in catalog.json names the side the catalog follows and why",
    "implementation_ledger_audit": {
     "web": "built",
     "desktop": "built",
-    "mobile": "missing",
+    "mobile": "partial",
     "cli": "built",
-    "vscode": "missing",
+    "vscode": "partial",
     "chrome": "missing"
    },
-   "existence_disagrees_with_ledger_on": [
-    "mobile",
+   "existence_disagrees_with_ledger_on": [],
+   "page_lists_unfinished_parts_on": [
     "vscode"
    ],
-   "existence_resolution": {
-    "mobile": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "partial",
-     "final": "partial",
-     "static_check": "string-found"
-    },
-    "vscode": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "built",
-     "final": "built",
-     "static_check": "string-found"
-    }
-   },
-   "page_lists_unfinished_parts_on": [],
    "implementation_page_reading": {
     "web": "built",
     "desktop": "built",
@@ -41359,9 +39962,9 @@
    "verification": {
     "web": "not seen by a person",
     "desktop": "not seen by a person",
-    "mobile": "n/a",
+    "mobile": "not seen by a person",
     "cli": "not seen by a person",
-    "vscode": "n/a",
+    "vscode": "not seen by a person",
     "chrome": "n/a"
    },
    "available_on": [
@@ -41407,23 +40010,12 @@
    "implementation_ledger_audit": {
     "web": "partial",
     "desktop": "partial",
-    "mobile": "missing",
+    "mobile": "partial",
     "cli": "missing",
     "vscode": "missing",
     "chrome": "missing"
    },
-   "existence_disagrees_with_ledger_on": [
-    "mobile"
-   ],
-   "existence_resolution": {
-    "mobile": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "partial",
-     "final": "partial",
-     "static_check": "string-found"
-    }
-   },
+   "existence_disagrees_with_ledger_on": [],
    "page_lists_unfinished_parts_on": [],
    "implementation_page_reading": {
     "web": "partial",
@@ -41436,7 +40028,7 @@
    "verification": {
     "web": "not seen by a person",
     "desktop": "not seen by a person",
-    "mobile": "n/a",
+    "mobile": "not seen by a person",
     "cli": "n/a",
     "vscode": "n/a",
     "chrome": "n/a"
@@ -41479,49 +40071,14 @@
    },
    "implementation_basis": "capability ledger as read on 2026-12-05, rolled up from its cells; where the feature page's reading of 2026-11-24 differs on whether the feature exists on an app, existence_resolution in catalog.json names the side the catalog follows and why",
    "implementation_ledger_audit": {
-    "web": "missing",
-    "desktop": "missing",
-    "mobile": "missing",
-    "cli": "missing",
+    "web": "partial",
+    "desktop": "partial",
+    "mobile": "partial",
+    "cli": "partial",
     "vscode": "missing",
     "chrome": "missing"
    },
-   "existence_disagrees_with_ledger_on": [
-    "web",
-    "desktop",
-    "mobile",
-    "cli"
-   ],
-   "existence_resolution": {
-    "web": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "partial",
-     "final": "partial",
-     "static_check": "string-found"
-    },
-    "desktop": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "partial",
-     "final": "partial",
-     "static_check": "string-found"
-    },
-    "mobile": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "partial",
-     "final": "partial",
-     "static_check": "string-found"
-    },
-    "cli": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "partial",
-     "final": "partial",
-     "static_check": "string-found"
-    }
-   },
+   "existence_disagrees_with_ledger_on": [],
    "page_lists_unfinished_parts_on": [],
    "implementation_page_reading": {
     "web": "partial",
@@ -41532,10 +40089,10 @@
     "chrome": "missing"
    },
    "verification": {
-    "web": "n/a",
-    "desktop": "n/a",
-    "mobile": "n/a",
-    "cli": "n/a",
+    "web": "not seen by a person",
+    "desktop": "not seen by a person",
+    "mobile": "not seen by a person",
+    "cli": "not seen by a person",
     "vscode": "n/a",
     "chrome": "n/a"
    },
@@ -41580,7 +40137,7 @@
    "implementation": {
     "web": "built",
     "desktop": "built",
-    "mobile": "built",
+    "mobile": "partial",
     "cli": "partial",
     "vscode": "partial",
     "chrome": "missing"
@@ -41589,24 +40146,15 @@
    "implementation_ledger_audit": {
     "web": "built",
     "desktop": "built",
-    "mobile": "missing",
+    "mobile": "partial",
     "cli": "partial",
     "vscode": "partial",
     "chrome": "missing"
    },
-   "existence_disagrees_with_ledger_on": [
+   "existence_disagrees_with_ledger_on": [],
+   "page_lists_unfinished_parts_on": [
     "mobile"
    ],
-   "existence_resolution": {
-    "mobile": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "built",
-     "final": "built",
-     "static_check": "string-found"
-    }
-   },
-   "page_lists_unfinished_parts_on": [],
    "implementation_page_reading": {
     "web": "built",
     "desktop": "built",
@@ -41618,7 +40166,7 @@
    "verification": {
     "web": "partly seen (3 of 7)",
     "desktop": "not seen by a person",
-    "mobile": "n/a",
+    "mobile": "not seen by a person",
     "cli": "not seen by a person",
     "vscode": "not seen by a person",
     "chrome": "n/a"
@@ -41674,31 +40222,12 @@
    "implementation_ledger_audit": {
     "web": "built",
     "desktop": "built",
-    "mobile": "missing",
+    "mobile": "built",
     "cli": "partial",
-    "vscode": "missing",
+    "vscode": "partial",
     "chrome": "missing"
    },
-   "existence_disagrees_with_ledger_on": [
-    "mobile",
-    "vscode"
-   ],
-   "existence_resolution": {
-    "mobile": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "built",
-     "final": "built",
-     "static_check": "string-found"
-    },
-    "vscode": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "partial",
-     "final": "partial",
-     "static_check": "string-found"
-    }
-   },
+   "existence_disagrees_with_ledger_on": [],
    "page_lists_unfinished_parts_on": [
     "web",
     "desktop"
@@ -41714,9 +40243,9 @@
    "verification": {
     "web": "not seen by a person",
     "desktop": "not seen by a person",
-    "mobile": "n/a",
+    "mobile": "not seen by a person",
     "cli": "not seen by a person",
-    "vscode": "n/a",
+    "vscode": "not seen by a person",
     "chrome": "n/a"
    },
    "available_on": [
@@ -41758,7 +40287,7 @@
    "implementation": {
     "web": "built",
     "desktop": "built",
-    "mobile": "built",
+    "mobile": "partial",
     "cli": "partial",
     "vscode": "partial",
     "chrome": "missing"
@@ -41767,34 +40296,16 @@
    "implementation_ledger_audit": {
     "web": "built",
     "desktop": "built",
-    "mobile": "missing",
+    "mobile": "partial",
     "cli": "partial",
-    "vscode": "missing",
+    "vscode": "partial",
     "chrome": "missing"
    },
-   "existence_disagrees_with_ledger_on": [
-    "mobile",
-    "vscode"
-   ],
-   "existence_resolution": {
-    "mobile": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "built",
-     "final": "built",
-     "static_check": "string-found"
-    },
-    "vscode": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "partial",
-     "final": "partial",
-     "static_check": "string-found"
-    }
-   },
+   "existence_disagrees_with_ledger_on": [],
    "page_lists_unfinished_parts_on": [
     "web",
-    "desktop"
+    "desktop",
+    "mobile"
    ],
    "implementation_page_reading": {
     "web": "partial",
@@ -41807,9 +40318,9 @@
    "verification": {
     "web": "not seen by a person",
     "desktop": "not seen by a person",
-    "mobile": "n/a",
+    "mobile": "not seen by a person",
     "cli": "not seen by a person",
-    "vscode": "n/a",
+    "vscode": "not seen by a person",
     "chrome": "n/a"
    },
    "available_on": [
@@ -41853,7 +40364,7 @@
    "implementation": {
     "web": "built",
     "desktop": "built",
-    "mobile": "built",
+    "mobile": "partial",
     "cli": "built",
     "vscode": "partial",
     "chrome": "missing"
@@ -41862,26 +40373,16 @@
    "implementation_ledger_audit": {
     "web": "built",
     "desktop": "built",
-    "mobile": "missing",
+    "mobile": "partial",
     "cli": "built",
     "vscode": "partial",
     "chrome": "missing"
    },
-   "existence_disagrees_with_ledger_on": [
-    "mobile"
-   ],
-   "existence_resolution": {
-    "mobile": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "built",
-     "final": "built",
-     "static_check": "string-found"
-    }
-   },
+   "existence_disagrees_with_ledger_on": [],
    "page_lists_unfinished_parts_on": [
     "web",
-    "desktop"
+    "desktop",
+    "mobile"
    ],
    "implementation_page_reading": {
     "web": "partial",
@@ -41894,7 +40395,7 @@
    "verification": {
     "web": "not seen by a person",
     "desktop": "not seen by a person",
-    "mobile": "n/a",
+    "mobile": "not seen by a person",
     "cli": "not seen by a person",
     "vscode": "not seen by a person",
     "chrome": "n/a"
@@ -44614,7 +43115,7 @@
     "desktop": "partial",
     "mobile": "partial",
     "cli": "built",
-    "vscode": "built",
+    "vscode": "partial",
     "chrome": "missing"
    },
    "implementation_basis": "capability ledger as read on 2026-12-05, rolled up from its cells; where the feature page's reading of 2026-11-24 differs on whether the feature exists on an app, existence_resolution in catalog.json names the side the catalog follows and why",
@@ -44623,23 +43124,13 @@
     "desktop": "partial",
     "mobile": "partial",
     "cli": "built",
-    "vscode": "missing",
+    "vscode": "partial",
     "chrome": "missing"
    },
-   "existence_disagrees_with_ledger_on": [
-    "vscode"
-   ],
-   "existence_resolution": {
-    "vscode": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "built",
-     "final": "built",
-     "static_check": "string-found"
-    }
-   },
+   "existence_disagrees_with_ledger_on": [],
    "page_lists_unfinished_parts_on": [
-    "cli"
+    "cli",
+    "vscode"
    ],
    "implementation_page_reading": {
     "web": "partial",
@@ -44654,7 +43145,7 @@
     "desktop": "not seen by a person",
     "mobile": "not seen by a person",
     "cli": "not seen by a person",
-    "vscode": "n/a",
+    "vscode": "not seen by a person",
     "chrome": "n/a"
    },
    "available_on": [
@@ -44838,7 +43329,7 @@
     "desktop": "built",
     "mobile": "missing",
     "cli": "built",
-    "vscode": "partial",
+    "vscode": "built",
     "chrome": "n/a"
    },
    "implementation_basis": "capability ledger as read on 2026-12-05, rolled up from its cells; where the feature page's reading of 2026-11-24 differs on whether the feature exists on an app, existence_resolution in catalog.json names the side the catalog follows and why",
@@ -44847,24 +43338,14 @@
     "desktop": "built",
     "mobile": "missing",
     "cli": "built",
-    "vscode": "missing",
+    "vscode": "built",
     "chrome": "n/a"
    },
-   "existence_disagrees_with_ledger_on": [
-    "vscode"
-   ],
-   "existence_resolution": {
-    "vscode": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "partial",
-     "final": "partial",
-     "static_check": "string-found"
-    }
-   },
+   "existence_disagrees_with_ledger_on": [],
    "page_lists_unfinished_parts_on": [
     "web",
-    "desktop"
+    "desktop",
+    "vscode"
    ],
    "implementation_page_reading": {
     "web": "partial",
@@ -44879,7 +43360,7 @@
     "desktop": "not seen by a person",
     "mobile": "n/a",
     "cli": "not seen by a person",
-    "vscode": "n/a",
+    "vscode": "not seen by a person",
     "chrome": "n/a"
    },
    "available_on": [
@@ -44926,21 +43407,10 @@
     "desktop": "built",
     "mobile": "missing",
     "cli": "partial",
-    "vscode": "missing",
+    "vscode": "partial",
     "chrome": "n/a"
    },
-   "existence_disagrees_with_ledger_on": [
-    "vscode"
-   ],
-   "existence_resolution": {
-    "vscode": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "partial",
-     "final": "partial",
-     "static_check": "string-found"
-    }
-   },
+   "existence_disagrees_with_ledger_on": [],
    "page_lists_unfinished_parts_on": [
     "web",
     "desktop"
@@ -44958,7 +43428,7 @@
     "desktop": "not seen by a person",
     "mobile": "n/a",
     "cli": "not seen by a person",
-    "vscode": "n/a",
+    "vscode": "not seen by a person",
     "chrome": "n/a"
    },
    "available_on": [
@@ -45973,11 +44443,9 @@
     "mobile": "built",
     "cli": "partial",
     "vscode": "partial",
-    "chrome": "missing"
+    "chrome": "partial"
    },
-   "existence_disagrees_with_ledger_on": [
-    "chrome"
-   ],
+   "existence_disagrees_with_ledger_on": [],
    "existence_resolution": {
     "vscode": {
      "class": "spot-check-ledger-right",
@@ -45985,13 +44453,6 @@
      "page": "missing",
      "final": "partial",
      "decided_by": "spot check of 2026-11-24 (90-meta/ledger-corrections.json)"
-    },
-    "chrome": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "partial",
-     "final": "partial",
-     "static_check": "string-found"
     }
    },
    "page_lists_unfinished_parts_on": [
@@ -46011,7 +44472,7 @@
     "mobile": "not seen by a person",
     "cli": "not seen by a person",
     "vscode": "not seen by a person",
-    "chrome": "n/a"
+    "chrome": "not seen by a person"
    },
    "available_on": [
     "web",
@@ -46060,13 +44521,12 @@
     "mobile": "missing",
     "cli": "partial",
     "vscode": "partial",
-    "chrome": "missing"
+    "chrome": "partial"
    },
    "existence_disagrees_with_ledger_on": [
     "mobile",
     "cli",
-    "vscode",
-    "chrome"
+    "vscode"
    ],
    "existence_resolution": {
     "mobile": {
@@ -46087,13 +44547,6 @@
      "ledger": "partial",
      "page": "missing",
      "final": "missing"
-    },
-    "chrome": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "partial",
-     "final": "partial",
-     "static_check": "string-found"
     }
    },
    "page_lists_unfinished_parts_on": [],
@@ -46111,7 +44564,7 @@
     "mobile": "n/a",
     "cli": "not seen by a person",
     "vscode": "not seen by a person",
-    "chrome": "n/a"
+    "chrome": "not seen by a person"
    },
    "available_on": [
     "web",
@@ -46508,23 +44961,15 @@
    "implementation_ledger_audit": {
     "web": "built",
     "desktop": "built",
-    "mobile": "missing",
+    "mobile": "partial",
     "cli": "partial",
     "vscode": "partial",
     "chrome": "missing"
    },
    "existence_disagrees_with_ledger_on": [
-    "mobile",
     "vscode"
    ],
    "existence_resolution": {
-    "mobile": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "partial",
-     "final": "partial",
-     "static_check": "string-found"
-    },
     "vscode": {
      "class": "ledger-strings-present-unread",
      "ledger": "partial",
@@ -46545,7 +44990,7 @@
    "verification": {
     "web": "not seen by a person",
     "desktop": "not seen by a person",
-    "mobile": "n/a",
+    "mobile": "not seen by a person",
     "cli": "not seen by a person",
     "vscode": "not seen by a person",
     "chrome": "n/a"
@@ -46587,33 +45032,17 @@
    },
    "implementation_basis": "capability ledger as read on 2026-12-05, rolled up from its cells; where the feature page's reading of 2026-11-24 differs on whether the feature exists on an app, existence_resolution in catalog.json names the side the catalog follows and why",
    "implementation_ledger_audit": {
-    "web": "missing",
-    "desktop": "missing",
+    "web": "partial",
+    "desktop": "partial",
     "mobile": "missing",
     "cli": "partial",
     "vscode": "missing",
     "chrome": "missing"
    },
    "existence_disagrees_with_ledger_on": [
-    "web",
-    "desktop",
     "mobile"
    ],
    "existence_resolution": {
-    "web": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "partial",
-     "final": "partial",
-     "static_check": "string-found"
-    },
-    "desktop": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "partial",
-     "final": "partial",
-     "static_check": "string-found"
-    },
     "mobile": {
      "class": "page-cites-existing-code",
      "ledger": "missing",
@@ -46632,8 +45061,8 @@
     "chrome": "missing"
    },
    "verification": {
-    "web": "n/a",
-    "desktop": "n/a",
+    "web": "not seen by a person",
+    "desktop": "not seen by a person",
     "mobile": "n/a",
     "cli": "not seen by a person",
     "vscode": "n/a",
@@ -54539,23 +52968,12 @@
    "implementation_ledger_audit": {
     "web": "n/a",
     "desktop": "n/a",
-    "mobile": "missing",
+    "mobile": "partial",
     "cli": "n/a",
     "vscode": "n/a",
     "chrome": "n/a"
    },
-   "existence_disagrees_with_ledger_on": [
-    "mobile"
-   ],
-   "existence_resolution": {
-    "mobile": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "partial",
-     "final": "partial",
-     "static_check": "string-found"
-    }
-   },
+   "existence_disagrees_with_ledger_on": [],
    "page_lists_unfinished_parts_on": [],
    "implementation_page_reading": {
     "web": "n/a",
@@ -54568,7 +52986,7 @@
    "verification": {
     "web": "n/a",
     "desktop": "n/a",
-    "mobile": "n/a",
+    "mobile": "not seen by a person",
     "cli": "n/a",
     "vscode": "n/a",
     "chrome": "n/a"
@@ -57928,41 +56346,14 @@
    },
    "implementation_basis": "capability ledger as read on 2026-12-05, rolled up from its cells; where the feature page's reading of 2026-11-24 differs on whether the feature exists on an app, existence_resolution in catalog.json names the side the catalog follows and why",
    "implementation_ledger_audit": {
-    "web": "missing",
-    "desktop": "missing",
-    "mobile": "missing",
+    "web": "partial",
+    "desktop": "partial",
+    "mobile": "partial",
     "cli": "missing",
     "vscode": "missing",
     "chrome": "missing"
    },
-   "existence_disagrees_with_ledger_on": [
-    "web",
-    "desktop",
-    "mobile"
-   ],
-   "existence_resolution": {
-    "web": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "partial",
-     "final": "partial",
-     "static_check": "string-found"
-    },
-    "desktop": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "partial",
-     "final": "partial",
-     "static_check": "string-found"
-    },
-    "mobile": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "partial",
-     "final": "partial",
-     "static_check": "string-found"
-    }
-   },
+   "existence_disagrees_with_ledger_on": [],
    "page_lists_unfinished_parts_on": [],
    "implementation_page_reading": {
     "web": "partial",
@@ -57973,9 +56364,9 @@
     "chrome": "missing"
    },
    "verification": {
-    "web": "n/a",
-    "desktop": "n/a",
-    "mobile": "n/a",
+    "web": "not seen by a person",
+    "desktop": "not seen by a person",
+    "mobile": "not seen by a person",
     "cli": "n/a",
     "vscode": "n/a",
     "chrome": "n/a"
@@ -59228,21 +57619,10 @@
     "desktop": "built",
     "mobile": "built",
     "cli": "built",
-    "vscode": "missing",
+    "vscode": "partial",
     "chrome": "built"
    },
-   "existence_disagrees_with_ledger_on": [
-    "vscode"
-   ],
-   "existence_resolution": {
-    "vscode": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "partial",
-     "final": "partial",
-     "static_check": "string-found"
-    }
-   },
+   "existence_disagrees_with_ledger_on": [],
    "page_lists_unfinished_parts_on": [
     "cli"
    ],
@@ -59259,7 +57639,7 @@
     "desktop": "not seen by a person",
     "mobile": "not seen by a person",
     "cli": "not seen by a person",
-    "vscode": "n/a",
+    "vscode": "not seen by a person",
     "chrome": "not seen by a person"
    },
    "available_on": [
@@ -60783,41 +59163,14 @@
    },
    "implementation_basis": "capability ledger as read on 2026-12-05, rolled up from its cells; where the feature page's reading of 2026-11-24 differs on whether the feature exists on an app, existence_resolution in catalog.json names the side the catalog follows and why",
    "implementation_ledger_audit": {
-    "web": "missing",
-    "desktop": "missing",
-    "mobile": "missing",
+    "web": "built",
+    "desktop": "partial",
+    "mobile": "built",
     "cli": "n/a",
     "vscode": "n/a",
     "chrome": "n/a"
    },
-   "existence_disagrees_with_ledger_on": [
-    "web",
-    "desktop",
-    "mobile"
-   ],
-   "existence_resolution": {
-    "web": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "built",
-     "final": "built",
-     "static_check": "string-found"
-    },
-    "desktop": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "partial",
-     "final": "partial",
-     "static_check": "string-found"
-    },
-    "mobile": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "built",
-     "final": "built",
-     "static_check": "string-found"
-    }
-   },
+   "existence_disagrees_with_ledger_on": [],
    "page_lists_unfinished_parts_on": [],
    "implementation_page_reading": {
     "web": "built",
@@ -60828,9 +59181,9 @@
     "chrome": "n/a"
    },
    "verification": {
-    "web": "n/a",
-    "desktop": "n/a",
-    "mobile": "n/a",
+    "web": "not seen by a person",
+    "desktop": "not seen by a person",
+    "mobile": "not seen by a person",
     "cli": "n/a",
     "vscode": "n/a",
     "chrome": "n/a"
@@ -62071,24 +60424,13 @@
    "implementation_basis": "capability ledger as read on 2026-12-05, rolled up from its cells; where the feature page's reading of 2026-11-24 differs on whether the feature exists on an app, existence_resolution in catalog.json names the side the catalog follows and why",
    "implementation_ledger_audit": {
     "web": "missing",
-    "desktop": "missing",
+    "desktop": "partial",
     "mobile": "partial",
     "cli": "missing",
     "vscode": "missing",
     "chrome": "missing"
    },
-   "existence_disagrees_with_ledger_on": [
-    "desktop"
-   ],
-   "existence_resolution": {
-    "desktop": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "partial",
-     "final": "partial",
-     "static_check": "string-found"
-    }
-   },
+   "existence_disagrees_with_ledger_on": [],
    "page_lists_unfinished_parts_on": [],
    "implementation_page_reading": {
     "web": "missing",
@@ -62100,7 +60442,7 @@
    },
    "verification": {
     "web": "n/a",
-    "desktop": "n/a",
+    "desktop": "not seen by a person",
     "mobile": "not seen by a person",
     "cli": "n/a",
     "vscode": "n/a",
@@ -63230,24 +61572,13 @@
    "implementation_basis": "capability ledger as read on 2026-12-05, rolled up from its cells; where the feature page's reading of 2026-11-24 differs on whether the feature exists on an app, existence_resolution in catalog.json names the side the catalog follows and why",
    "implementation_ledger_audit": {
     "web": "n/a",
-    "desktop": "missing",
+    "desktop": "partial",
     "mobile": "built",
     "cli": "missing",
     "vscode": "missing",
     "chrome": "n/a"
    },
-   "existence_disagrees_with_ledger_on": [
-    "desktop"
-   ],
-   "existence_resolution": {
-    "desktop": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "partial",
-     "final": "partial",
-     "static_check": "string-found"
-    }
-   },
+   "existence_disagrees_with_ledger_on": [],
    "page_lists_unfinished_parts_on": [],
    "implementation_page_reading": {
     "web": "n/a",
@@ -63259,7 +61590,7 @@
    },
    "verification": {
     "web": "n/a",
-    "desktop": "n/a",
+    "desktop": "not seen by a person",
     "mobile": "not seen by a person",
     "cli": "n/a",
     "vscode": "n/a",
@@ -63417,23 +61748,12 @@
    "implementation_ledger_audit": {
     "web": "built",
     "desktop": "built",
-    "mobile": "missing",
+    "mobile": "partial",
     "cli": "n/a",
     "vscode": "n/a",
     "chrome": "n/a"
    },
-   "existence_disagrees_with_ledger_on": [
-    "mobile"
-   ],
-   "existence_resolution": {
-    "mobile": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "partial",
-     "final": "partial",
-     "static_check": "string-found"
-    }
-   },
+   "existence_disagrees_with_ledger_on": [],
    "page_lists_unfinished_parts_on": [],
    "implementation_page_reading": {
     "web": "built",
@@ -63446,7 +61766,7 @@
    "verification": {
     "web": "not seen by a person",
     "desktop": "not seen by a person",
-    "mobile": "n/a",
+    "mobile": "not seen by a person",
     "cli": "n/a",
     "vscode": "n/a",
     "chrome": "n/a"
@@ -63835,22 +62155,11 @@
     "web": "built",
     "desktop": "built",
     "mobile": "partial",
-    "cli": "missing",
+    "cli": "partial",
     "vscode": "n/a",
     "chrome": "missing"
    },
-   "existence_disagrees_with_ledger_on": [
-    "cli"
-   ],
-   "existence_resolution": {
-    "cli": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "partial",
-     "final": "partial",
-     "static_check": "string-found"
-    }
-   },
+   "existence_disagrees_with_ledger_on": [],
    "page_lists_unfinished_parts_on": [
     "web",
     "desktop"
@@ -63867,7 +62176,7 @@
     "web": "not seen by a person",
     "desktop": "not seen by a person",
     "mobile": "not seen by a person",
-    "cli": "n/a",
+    "cli": "not seen by a person",
     "vscode": "n/a",
     "chrome": "n/a"
    },
@@ -65047,7 +63356,7 @@
    "implementation": {
     "web": "built",
     "desktop": "built",
-    "mobile": "partial",
+    "mobile": "built",
     "cli": "missing",
     "vscode": "built",
     "chrome": "partial"
@@ -65056,25 +63365,15 @@
    "implementation_ledger_audit": {
     "web": "built",
     "desktop": "built",
-    "mobile": "missing",
+    "mobile": "built",
     "cli": "missing",
     "vscode": "built",
     "chrome": "partial"
    },
-   "existence_disagrees_with_ledger_on": [
-    "mobile"
-   ],
-   "existence_resolution": {
-    "mobile": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "partial",
-     "final": "partial",
-     "static_check": "string-found"
-    }
-   },
+   "existence_disagrees_with_ledger_on": [],
    "page_lists_unfinished_parts_on": [
     "desktop",
+    "mobile",
     "vscode"
    ],
    "implementation_page_reading": {
@@ -65088,7 +63387,7 @@
    "verification": {
     "web": "seen working",
     "desktop": "not seen by a person",
-    "mobile": "n/a",
+    "mobile": "not seen by a person",
     "cli": "n/a",
     "vscode": "not seen by a person",
     "chrome": "not seen by a person"
@@ -65411,31 +63710,12 @@
    "implementation_ledger_audit": {
     "web": "partial",
     "desktop": "partial",
-    "mobile": "missing",
+    "mobile": "partial",
     "cli": "missing",
-    "vscode": "missing",
+    "vscode": "partial",
     "chrome": "missing"
    },
-   "existence_disagrees_with_ledger_on": [
-    "mobile",
-    "vscode"
-   ],
-   "existence_resolution": {
-    "mobile": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "partial",
-     "final": "partial",
-     "static_check": "string-found"
-    },
-    "vscode": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "partial",
-     "final": "partial",
-     "static_check": "string-found"
-    }
-   },
+   "existence_disagrees_with_ledger_on": [],
    "page_lists_unfinished_parts_on": [],
    "implementation_page_reading": {
     "web": "partial",
@@ -65448,9 +63728,9 @@
    "verification": {
     "web": "partly seen (1 of 3)",
     "desktop": "not seen by a person",
-    "mobile": "n/a",
+    "mobile": "not seen by a person",
     "cli": "n/a",
-    "vscode": "n/a",
+    "vscode": "not seen by a person",
     "chrome": "n/a"
    },
    "available_on": [
@@ -65492,7 +63772,7 @@
    "implementation": {
     "web": "built",
     "desktop": "built",
-    "mobile": "partial",
+    "mobile": "built",
     "cli": "built",
     "vscode": "missing",
     "chrome": "missing"
@@ -65501,24 +63781,14 @@
    "implementation_ledger_audit": {
     "web": "built",
     "desktop": "built",
-    "mobile": "missing",
+    "mobile": "built",
     "cli": "built",
     "vscode": "missing",
     "chrome": "missing"
    },
-   "existence_disagrees_with_ledger_on": [
-    "mobile"
-   ],
-   "existence_resolution": {
-    "mobile": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "partial",
-     "final": "partial",
-     "static_check": "string-found"
-    }
-   },
+   "existence_disagrees_with_ledger_on": [],
    "page_lists_unfinished_parts_on": [
+    "mobile",
     "cli"
    ],
    "implementation_page_reading": {
@@ -65532,7 +63802,7 @@
    "verification": {
     "web": "not seen by a person",
     "desktop": "not seen by a person",
-    "mobile": "n/a",
+    "mobile": "not seen by a person",
     "cli": "not seen by a person",
     "vscode": "n/a",
     "chrome": "n/a"
@@ -75425,8 +73695,8 @@
    "area": "105",
    "area_title": "Developer platform and console",
    "implementation": {
-    "web": "partial",
-    "desktop": "partial",
+    "web": "built",
+    "desktop": "built",
     "mobile": "n/a",
     "cli": "n/a",
     "vscode": "n/a",
@@ -75434,34 +73704,18 @@
    },
    "implementation_basis": "capability ledger as read on 2026-12-05, rolled up from its cells; where the feature page's reading of 2026-11-24 differs on whether the feature exists on an app, existence_resolution in catalog.json names the side the catalog follows and why",
    "implementation_ledger_audit": {
-    "web": "missing",
-    "desktop": "missing",
+    "web": "built",
+    "desktop": "built",
     "mobile": "n/a",
     "cli": "n/a",
     "vscode": "n/a",
     "chrome": "n/a"
    },
-   "existence_disagrees_with_ledger_on": [
+   "existence_disagrees_with_ledger_on": [],
+   "page_lists_unfinished_parts_on": [
     "web",
     "desktop"
    ],
-   "existence_resolution": {
-    "web": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "partial",
-     "final": "partial",
-     "static_check": "string-found"
-    },
-    "desktop": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "partial",
-     "final": "partial",
-     "static_check": "string-found"
-    }
-   },
-   "page_lists_unfinished_parts_on": [],
    "implementation_page_reading": {
     "web": "partial",
     "desktop": "partial",
@@ -75471,8 +73725,8 @@
     "chrome": "n/a"
    },
    "verification": {
-    "web": "n/a",
-    "desktop": "n/a",
+    "web": "not seen by a person",
+    "desktop": "not seen by a person",
     "mobile": "n/a",
     "cli": "n/a",
     "vscode": "n/a",
@@ -75913,33 +74167,14 @@
    },
    "implementation_basis": "capability ledger as read on 2026-12-05, rolled up from its cells; where the feature page's reading of 2026-11-24 differs on whether the feature exists on an app, existence_resolution in catalog.json names the side the catalog follows and why",
    "implementation_ledger_audit": {
-    "web": "missing",
-    "desktop": "missing",
+    "web": "partial",
+    "desktop": "partial",
     "mobile": "n/a",
     "cli": "n/a",
     "vscode": "n/a",
     "chrome": "n/a"
    },
-   "existence_disagrees_with_ledger_on": [
-    "web",
-    "desktop"
-   ],
-   "existence_resolution": {
-    "web": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "partial",
-     "final": "partial",
-     "static_check": "string-found"
-    },
-    "desktop": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "partial",
-     "final": "partial",
-     "static_check": "string-found"
-    }
-   },
+   "existence_disagrees_with_ledger_on": [],
    "page_lists_unfinished_parts_on": [],
    "implementation_page_reading": {
     "web": "partial",
@@ -75950,8 +74185,8 @@
     "chrome": "n/a"
    },
    "verification": {
-    "web": "n/a",
-    "desktop": "n/a",
+    "web": "not seen by a person",
+    "desktop": "not seen by a person",
     "mobile": "n/a",
     "cli": "n/a",
     "vscode": "n/a",
@@ -76365,8 +74600,8 @@
    "area": "106",
    "area_title": "Office, collaboration-channel, and email surfaces",
    "implementation": {
-    "web": "partial",
-    "desktop": "partial",
+    "web": "built",
+    "desktop": "built",
     "mobile": "n/a",
     "cli": "n/a",
     "vscode": "n/a",
@@ -76374,34 +74609,18 @@
    },
    "implementation_basis": "capability ledger as read on 2026-12-05, rolled up from its cells; where the feature page's reading of 2026-11-24 differs on whether the feature exists on an app, existence_resolution in catalog.json names the side the catalog follows and why",
    "implementation_ledger_audit": {
-    "web": "missing",
-    "desktop": "missing",
+    "web": "built",
+    "desktop": "built",
     "mobile": "n/a",
     "cli": "n/a",
     "vscode": "n/a",
     "chrome": "n/a"
    },
-   "existence_disagrees_with_ledger_on": [
+   "existence_disagrees_with_ledger_on": [],
+   "page_lists_unfinished_parts_on": [
     "web",
     "desktop"
    ],
-   "existence_resolution": {
-    "web": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "partial",
-     "final": "partial",
-     "static_check": "string-found"
-    },
-    "desktop": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "partial",
-     "final": "partial",
-     "static_check": "string-found"
-    }
-   },
-   "page_lists_unfinished_parts_on": [],
    "implementation_page_reading": {
     "web": "partial",
     "desktop": "partial",
@@ -76411,8 +74630,8 @@
     "chrome": "n/a"
    },
    "verification": {
-    "web": "n/a",
-    "desktop": "n/a",
+    "web": "not seen by a person",
+    "desktop": "not seen by a person",
     "mobile": "n/a",
     "cli": "n/a",
     "vscode": "n/a",
@@ -76442,8 +74661,8 @@
    "area": "106",
    "area_title": "Office, collaboration-channel, and email surfaces",
    "implementation": {
-    "web": "partial",
-    "desktop": "partial",
+    "web": "built",
+    "desktop": "built",
     "mobile": "n/a",
     "cli": "n/a",
     "vscode": "n/a",
@@ -76451,34 +74670,18 @@
    },
    "implementation_basis": "capability ledger as read on 2026-12-05, rolled up from its cells; where the feature page's reading of 2026-11-24 differs on whether the feature exists on an app, existence_resolution in catalog.json names the side the catalog follows and why",
    "implementation_ledger_audit": {
-    "web": "missing",
-    "desktop": "missing",
+    "web": "built",
+    "desktop": "built",
     "mobile": "n/a",
     "cli": "n/a",
     "vscode": "n/a",
     "chrome": "n/a"
    },
-   "existence_disagrees_with_ledger_on": [
+   "existence_disagrees_with_ledger_on": [],
+   "page_lists_unfinished_parts_on": [
     "web",
     "desktop"
    ],
-   "existence_resolution": {
-    "web": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "partial",
-     "final": "partial",
-     "static_check": "string-found"
-    },
-    "desktop": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "partial",
-     "final": "partial",
-     "static_check": "string-found"
-    }
-   },
-   "page_lists_unfinished_parts_on": [],
    "implementation_page_reading": {
     "web": "partial",
     "desktop": "partial",
@@ -76488,8 +74691,8 @@
     "chrome": "n/a"
    },
    "verification": {
-    "web": "n/a",
-    "desktop": "n/a",
+    "web": "not seen by a person",
+    "desktop": "not seen by a person",
     "mobile": "n/a",
     "cli": "n/a",
     "vscode": "n/a",
@@ -77028,7 +75231,7 @@
    "implementation": {
     "web": "built",
     "desktop": "built",
-    "mobile": "partial",
+    "mobile": "built",
     "cli": "partial",
     "vscode": "n/a",
     "chrome": "n/a"
@@ -77037,27 +75240,18 @@
    "implementation_ledger_audit": {
     "web": "built",
     "desktop": "built",
-    "mobile": "missing",
+    "mobile": "built",
     "cli": "unverified",
     "vscode": "n/a",
     "chrome": "n/a"
    },
-   "existence_disagrees_with_ledger_on": [
-    "mobile"
-   ],
+   "existence_disagrees_with_ledger_on": [],
    "ledger_unverified_on": [
     "cli"
    ],
-   "existence_resolution": {
-    "mobile": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "partial",
-     "final": "partial",
-     "static_check": "string-found"
-    }
-   },
-   "page_lists_unfinished_parts_on": [],
+   "page_lists_unfinished_parts_on": [
+    "mobile"
+   ],
    "implementation_page_reading": {
     "web": "built",
     "desktop": "built",
@@ -77069,7 +75263,7 @@
    "verification": {
     "web": "not seen by a person",
     "desktop": "not seen by a person",
-    "mobile": "n/a",
+    "mobile": "not seen by a person",
     "cli": "not seen by a person",
     "vscode": "n/a",
     "chrome": "n/a"
@@ -77111,23 +75305,12 @@
    "implementation_ledger_audit": {
     "web": "missing",
     "desktop": "missing",
-    "mobile": "missing",
+    "mobile": "partial",
     "cli": "n/a",
     "vscode": "n/a",
     "chrome": "n/a"
    },
-   "existence_disagrees_with_ledger_on": [
-    "mobile"
-   ],
-   "existence_resolution": {
-    "mobile": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "partial",
-     "final": "partial",
-     "static_check": "string-found"
-    }
-   },
+   "existence_disagrees_with_ledger_on": [],
    "page_lists_unfinished_parts_on": [],
    "implementation_page_reading": {
     "web": "missing",
@@ -77140,7 +75323,7 @@
    "verification": {
     "web": "n/a",
     "desktop": "n/a",
-    "mobile": "n/a",
+    "mobile": "not seen by a person",
     "cli": "n/a",
     "vscode": "n/a",
     "chrome": "n/a"
@@ -79204,33 +77387,17 @@
    },
    "implementation_basis": "capability ledger as read on 2026-12-05, rolled up from its cells; where the feature page's reading of 2026-11-24 differs on whether the feature exists on an app, existence_resolution in catalog.json names the side the catalog follows and why",
    "implementation_ledger_audit": {
-    "web": "missing",
-    "desktop": "missing",
+    "web": "partial",
+    "desktop": "partial",
     "mobile": "missing",
     "cli": "missing",
     "vscode": "n/a",
     "chrome": "missing"
    },
    "existence_disagrees_with_ledger_on": [
-    "web",
-    "desktop",
     "mobile"
    ],
    "existence_resolution": {
-    "web": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "partial",
-     "final": "partial",
-     "static_check": "string-found"
-    },
-    "desktop": {
-     "class": "page-cites-existing-code",
-     "ledger": "missing",
-     "page": "partial",
-     "final": "partial",
-     "static_check": "string-found"
-    },
     "mobile": {
      "class": "page-cites-existing-code",
      "ledger": "missing",
@@ -79249,8 +77416,8 @@
     "chrome": "missing"
    },
    "verification": {
-    "web": "n/a",
-    "desktop": "n/a",
+    "web": "not seen by a person",
+    "desktop": "not seen by a person",
     "mobile": "n/a",
     "cli": "n/a",
     "vscode": "n/a",
@@ -79872,9 +78039,9 @@
  ],
  "existence_review": {
   "reviewed_on": "2026-12-05",
-  "ledger_cases_before": 464,
+  "ledger_cases_before": 268,
   "closed": 60,
-  "open": 404,
+  "open": 208,
   "by_class": {
    "spot-check-page-right": 14,
    "spot-check-ledger-right": 5,
@@ -79887,7 +78054,7 @@
    "ledger-states-no-reason": 1,
    "unresolved-evidence-partly-found": 28,
    "ledger-strings-present-unread": 39,
-   "page-cites-existing-code": 332
+   "page-cites-existing-code": 136
   },
   "ledger_unverified_cells": {
    "total": 87,

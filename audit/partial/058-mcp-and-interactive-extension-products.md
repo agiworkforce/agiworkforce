@@ -6,26 +6,15 @@ resolved, mark its cells `done` with evidence in `audit/ledger/ecosystem-capabil
 `pnpm audit:worklist`. The item then leaves this file, and the file is deleted when
 nothing is left.
 
-## S58.02: Add local server.
-
-- Done when: The user can register a local (stdio) MCP server that the product starts on their machine.
-- Wave: 3
-- Already works on: cli
-
-| Surface | Status | What is left | Gap |
-| --- | --- | --- | --- |
-| vscode | missing | Not built on this surface. |  |
-
 ## S58.03: Add remote server.
 
 - Done when: The user can add a remote MCP server by URL (with optional credentials) and it becomes available to the assistant.
 - Wave: 2
-- Already works on: desktop, mobile, cli
+- Already works on: desktop, mobile, cli, vscode
 
 | Surface | Status | What is left | Gap |
 | --- | --- | --- | --- |
 | web | partial | The settings adapter exposes the custom server wizard only when the general connector release switch is on. Verify the entitlement and authorization flow before releasing it. | flag-off |
-| vscode | missing | Not built on this surface. |  |
 
 Code: `packages/ui/ui/src/settings-modal/SettingsModal.tsx:486-492`, `apps/web/features/connectors/hooks/useConnectorsSettingsAdapter.tsx:699-719`, `apps/web/app/api/connectors/custom/route.ts:108-110`, `apps/web/features/connectors/hooks/useConnectorsSettingsAdapter.tsx:1281-1281`
 
@@ -59,7 +48,9 @@ Code: `packages/ui/ui/src/settings-modal/SettingsModal.tsx:486-492`, `apps/web/f
 | --- | --- | --- | --- |
 | mobile | missing | Not built on this surface. |  |
 | cli | missing | Not built on this surface. |  |
-| vscode | missing | Not built on this surface. |  |
+| vscode | partial | resources listed read-only in a quick pick; cannot attach or read them | resources listed read-only in a quick pick; cannot attach or read them |
+
+Code: `apps/extension-vscode/src/features/surfaces/capabilityManagement.ts:688-713`, `apps/extension-vscode/src/features/surfaces/capabilityManagement.ts:821-825`
 
 ## S58.10: Prompt discovery where supported.
 
@@ -70,7 +61,9 @@ Code: `packages/ui/ui/src/settings-modal/SettingsModal.tsx:486-492`, `apps/web/f
 | Surface | Status | What is left | Gap |
 | --- | --- | --- | --- |
 | mobile | missing | Not built on this surface. |  |
-| vscode | missing | Not built on this surface. |  |
+| vscode | partial | prompts listed only; cannot run one | prompts listed only; cannot run one |
+
+Code: `apps/extension-vscode/src/features/surfaces/capabilityManagement.ts:692-704`
 
 ## S58.11: Server capability inspector.
 
@@ -86,12 +79,11 @@ Code: `packages/ui/ui/src/settings-modal/SettingsModal.tsx:486-492`, `apps/web/f
 
 - Done when: The user can disable a configured server without removing it, and re-enable it.
 - Wave: 3
-- Already works on: web, desktop, cli
+- Already works on: web, desktop, cli, vscode
 
 | Surface | Status | What is left | Gap |
 | --- | --- | --- | --- |
 | mobile | missing | Not built on this surface. |  |
-| vscode | missing | Not built on this surface. |  |
 
 ## S58.14: Per-Project server configuration.
 
@@ -233,8 +225,10 @@ Code: `packages/ui/ui/src/settings-modal/SettingsModal.tsx:486-492`, `apps/web/f
 | web | missing | Not built on this surface. |  |
 | desktop | missing | Not built on this surface. |  |
 | mobile | missing | Not built on this surface. |  |
-| vscode | missing | Not built on this surface. |  |
+| vscode | partial | localhost works through a plain http URL, but there is no dedicated developer-mode flow | localhost works through a plain http URL, but there is no dedicated developer-mode flow |
 | chrome | missing | Not built on this surface. |  |
+
+Code: `apps/extension-vscode/src/features/surfaces/capabilityManagement.ts:648-650`
 
 ## S58.28: Schema/version compatibility diagnostics.
 

@@ -7,7 +7,7 @@ revision: "f51d16e747"
 ---
 # Gaps: 13. Composer text interaction
 
-87 open gaps that touch this area. Area page: [20-features/013-composer-text-interaction](../../20-features/013-composer-text-interaction/README.md).
+88 open gaps that touch this area. Area page: [20-features/013-composer-text-interaction](../../20-features/013-composer-text-interaction/README.md).
 
 ## CMP-C264
 
@@ -440,15 +440,25 @@ revision: "f51d16e747"
 - Detail: Affects: Web, Desktop. Work needed: Keep files as pending attachments.
 - Evidence: ChatComposerNew.tsx:4408-4411
 
+## GAP-F013-07-NOTBUILT
+
+**Drafts: autosave, recovery, isolation: not built on CLI**
+
+- Kind: not built on an app (read in the code; source: capability ledger)
+- Apps: CLI
+- Features: [F013-07](../../20-features/013-composer-text-interaction/F013-07-drafts-autosave-recovery-isolation.md)
+- Requirement items: S13.16
+- Detail: CLI: S13.16
+
 ## GAP-F013-07-PARTLY
 
-**Drafts: autosave, recovery, isolation: partly built on Chrome**
+**Drafts: autosave, recovery, isolation: partly built on CLI, VS Code, Chrome**
 
 - Kind: partly built (read in the code; source: capability ledger)
-- Apps: Chrome
+- Apps: CLI, VS Code, Chrome
 - Features: [F013-07](../../20-features/013-composer-text-interaction/F013-07-drafts-autosave-recovery-isolation.md)
 - Requirement items: S13.16, S13.17, S13.18
-- Detail: Chrome S13.16: Chrome keeps text in the current browser session. Recovery after Chrome restarts and across devices is open. | Chrome S13.17: Same-session panel reopen, reload, and delayed-read handling verified with a Chromium extension fixture. Authenticated side-panel acceptance and recovery after Chrome restarts remain open. | Chrome S13.18: Text is keyed by chat, account, and login session. Chromium verified isolation, including keyboard undo and Temporary Chat, in an extension fixture. Authenticated history navigation in the side panel remains unverified.
+- Detail: CLI S13.17: in-process only; does not survive crash/restart; not tied to a failed send | VS Code S13.17: draft is put back after a webview reload but with no notice | Chrome S13.16: Chrome keeps text in the current browser session. Recovery after Chrome restarts and across devices is open. | Chrome S13.17: Same-session panel reopen, reload, and delayed-read handling verified with a Chromium extension fixture. Authenticated side-panel acceptance and recovery after Chrome restarts remain open. | Chrome S13.18: Text is keyed by chat, account, and login session. Chromium verified isolation, including keyboard undo and Temporary Chat, in an extension fixture. Authenticated history navigation in the side panel remains unverified.
 
 ## GAP-F013-08-01
 
@@ -617,13 +627,13 @@ revision: "f51d16e747"
 
 ## GAP-F013-10-NOTBUILT
 
-**@ mentions of projects, files, folders, apps, tabs and agents: not built on Web, Desktop, CLI, VS Code, Chrome**
+**@ mentions of projects, files, folders, apps, tabs and agents: not built on Web, Desktop, Mobile, CLI, VS Code, Chrome**
 
 - Kind: not built on an app (read in the code; source: capability ledger)
-- Apps: Web, Desktop, CLI, VS Code, Chrome
+- Apps: Web, Desktop, Mobile, CLI, VS Code, Chrome
 - Features: [F013-10](../../20-features/013-composer-text-interaction/F013-10-mentions-of-projects-files-folders-apps-tabs-and-a.md)
-- Requirement items: S13.24, S13.26, S13.27, S13.28, S13.30
-- Detail: Web: S13.24, S13.27, S13.28; Desktop: S13.24, S13.28; CLI: S13.28; VS Code: S13.27, S13.28, S13.30; Chrome: S13.24, S13.26, S13.28, S13.30
+- Requirement items: S13.24, S13.25, S13.26, S13.27, S13.28, S13.30
+- Detail: Web: S13.24, S13.27, S13.28; Desktop: S13.24, S13.28; Mobile: S13.24, S13.25, S13.27, S13.28, S13.30; CLI: S13.28; VS Code: S13.27, S13.28, S13.30; Chrome: S13.24, S13.26, S13.28, S13.30
 
 ## GAP-F013-11-01
 

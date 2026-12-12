@@ -19,7 +19,7 @@ A person opens a file they saved or uploaded (in the Library, or a project's kno
 |---|---|---|---|---|---|---|---|
 | [F025-01](F025-01-read-a-pdf-and-move-through-its-pages.md) | Read a PDF and move through its pages | partly | partly | partly | n/a | no | no |
 | [F025-02](F025-02-read-plain-text-markdown-and-source-code.md) | Read plain text, Markdown and source code | built | built | n/a | built | built | no |
-| [F025-03](F025-03-preview-office-files-and-archives.md) | Preview Office files and archives | partly | partly | partly | built | no | no |
+| [F025-03](F025-03-preview-office-files-and-archives.md) | Preview Office files and archives | partly | partly | partly | partly | no | no |
 | [F025-04](F025-04-view-an-image.md) | View an image | built | built | built | n/a | no | built |
 | [F025-05](F025-05-play-audio-and-video-with-transcripts-and-timestam.md) | Play audio and video, with transcripts and timestamps | partly | partly | partly | no | no | partly |
 | [F025-06](F025-06-zoom-and-full-screen-view.md) | Zoom and full-screen view | built | built | built | n/a | no | no |

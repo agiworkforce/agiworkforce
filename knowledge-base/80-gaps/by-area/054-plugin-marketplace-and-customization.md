@@ -7,7 +7,7 @@ revision: "f51d16e747"
 ---
 # Gaps: 54. Plugin marketplace and customization
 
-100 open gaps that touch this area. Area page: [20-features/054-plugin-marketplace-and-customization](../../20-features/054-plugin-marketplace-and-customization/README.md).
+107 open gaps that touch this area. Area page: [20-features/054-plugin-marketplace-and-customization](../../20-features/054-plugin-marketplace-and-customization/README.md).
 
 ## CMP-CP193
 
@@ -294,22 +294,23 @@ revision: "f51d16e747"
 
 ## GAP-F054-02-NOTBUILT
 
-**Browse and search the marketplace: not built on CLI, Chrome**
+**Browse and search the marketplace: not built on CLI, VS Code, Chrome**
 
 - Kind: not built on an app (read in the code; source: capability ledger)
-- Apps: CLI, Chrome
+- Apps: CLI, VS Code, Chrome
 - Features: [F054-02](../../20-features/054-plugin-marketplace-and-customization/F054-02-browse-and-search-the-marketplace.md)
 - Requirement items: S54.05, S54.08, S54.09
-- Detail: CLI: S54.09; Chrome: S54.05, S54.08, S54.09
+- Detail: CLI: S54.09; VS Code: S54.09; Chrome: S54.05, S54.08, S54.09
 
 ## GAP-F054-02-PARTLY
 
-**Browse and search the marketplace: partly built on CLI**
+**Browse and search the marketplace: partly built on CLI, VS Code**
 
 - Kind: partly built (read in the code; source: capability ledger)
-- Apps: CLI
+- Apps: CLI, VS Code
 - Features: [F054-02](../../20-features/054-plugin-marketplace-and-customization/F054-02-browse-and-search-the-marketplace.md)
 - Requirement items: S54.05, S54.08
+- Detail: VS Code S54.08: text search only; no filters
 
 ## GAP-F054-03-01
 
@@ -375,6 +376,16 @@ revision: "f51d16e747"
 - Requirement items: S54.07
 - Detail: Chrome: S54.07
 
+## GAP-F054-03-PARTLY
+
+**Add a git repository as a marketplace: partly built on Mobile, VS Code**
+
+- Kind: partly built (read in the code; source: capability ledger)
+- Apps: Mobile, VS Code
+- Features: [F054-03](../../20-features/054-plugin-marketplace-and-customization/F054-03-add-a-git-repository-as-a-marketplace.md)
+- Requirement items: S54.07
+- Detail: Mobile S54.07: add-marketplace form is gated behind FEATURES.pluginMarketplaceAdmin which is false | VS Code S54.07: installs a single plugin from a git URL/folder with sha256 pin; no add-a-repository-as-marketplace flow
+
 ## GAP-F054-04-01
 
 **No installation approval request flow.**
@@ -422,13 +433,23 @@ revision: "f51d16e747"
 
 ## GAP-F054-04-NOTBUILT
 
-**Organization private marketplace and admin assignment: not built on Web, Desktop, CLI, VS Code, Chrome**
+**Organization private marketplace and admin assignment: not built on Web, Desktop, Mobile, CLI, VS Code, Chrome**
 
 - Kind: not built on an app (read in the code; source: capability ledger)
-- Apps: Web, Desktop, CLI, VS Code, Chrome
+- Apps: Web, Desktop, Mobile, CLI, VS Code, Chrome
 - Features: [F054-04](../../20-features/054-plugin-marketplace-and-customization/F054-04-organization-private-marketplace-and-admin-assignm.md)
 - Requirement items: S54.06, S54.30, S54.31
-- Detail: Web: S54.31; Desktop: S54.31; CLI: S54.06, S54.30, S54.31; VS Code: S54.06, S54.30, S54.31; Chrome: S54.06, S54.30, S54.31
+- Detail: Web: S54.31; Desktop: S54.31; Mobile: S54.30, S54.31; CLI: S54.06, S54.30, S54.31; VS Code: S54.06, S54.30, S54.31; Chrome: S54.06, S54.30, S54.31
+
+## GAP-F054-04-PARTLY
+
+**Organization private marketplace and admin assignment: partly built on Mobile**
+
+- Kind: partly built (read in the code; source: capability ledger)
+- Apps: Mobile
+- Features: [F054-04](../../20-features/054-plugin-marketplace-and-customization/F054-04-organization-private-marketplace-and-admin-assignm.md)
+- Requirement items: S54.06
+- Detail: Mobile S54.06: members can see and toggle org plugins; creating/administering the private marketplace is not on mobile
 
 ## GAP-F054-05-01
 
@@ -477,13 +498,23 @@ revision: "f51d16e747"
 
 ## GAP-F054-05-NOTBUILT
 
-**Featured, recommended and categories: not built on VS Code, Chrome**
+**Featured, recommended and categories: not built on Web, Desktop, Mobile, CLI, VS Code, Chrome**
 
 - Kind: not built on an app (read in the code; source: capability ledger)
-- Apps: VS Code, Chrome
+- Apps: Web, Desktop, Mobile, CLI, VS Code, Chrome
 - Features: [F054-05](../../20-features/054-plugin-marketplace-and-customization/F054-05-featured-recommended-and-categories.md)
 - Requirement items: S54.10, S54.11
-- Detail: VS Code: S54.10, S54.11; Chrome: S54.10, S54.11
+- Detail: Web: S54.11; Desktop: S54.11; Mobile: S54.10; CLI: S54.10; VS Code: S54.10, S54.11; Chrome: S54.10, S54.11
+
+## GAP-F054-05-PARTLY
+
+**Featured, recommended and categories: partly built on Web, Desktop**
+
+- Kind: partly built (read in the code; source: capability ledger)
+- Apps: Web, Desktop
+- Features: [F054-05](../../20-features/054-plugin-marketplace-and-customization/F054-05-featured-recommended-and-categories.md)
+- Requirement items: S54.10
+- Detail: Web S54.10: a Popular plugins shelf by install rank only; no featured/curated highlight | Desktop S54.10: a Popular plugins shelf by install rank only; no featured/curated highlight
 
 ## GAP-F054-06-01
 
@@ -548,6 +579,16 @@ revision: "f51d16e747"
 - Features: [F054-06](../../20-features/054-plugin-marketplace-and-customization/F054-06-plugin-detail-what-it-includes-and-what-it-needs.md)
 - Requirement items: S54.12, S54.13, S54.14, S54.15, S54.16, S54.17, S54.18, S54.20
 - Detail: CLI: S54.13, S54.20; VS Code: S54.12, S54.13, S54.15, S54.16, S54.17, S54.18, S54.20; Chrome: S54.12, S54.13, S54.14, S54.15, S54.16, S54.17, S54.20
+
+## GAP-F054-06-PARTLY
+
+**Plugin detail: what it includes and what it needs: partly built on Mobile**
+
+- Kind: partly built (read in the code; source: capability ledger)
+- Apps: Mobile
+- Features: [F054-06](../../20-features/054-plugin-marketplace-and-customization/F054-06-plugin-detail-what-it-includes-and-what-it-needs.md)
+- Requirement items: S54.17, S54.20
+- Detail: Mobile S54.17: only a count of commands is shown, not names; no evidence mobile cloud chats run them | Mobile S54.20: shows only an installable/not-on-mobile warning, not the list of supported surfaces
 
 ## GAP-F054-07-01
 
@@ -614,13 +655,23 @@ revision: "f51d16e747"
 
 ## GAP-F054-07-NOTBUILT
 
-**Safety before install: permissions, scan, compatibility, dependencies: not built on CLI, Chrome**
+**Safety before install: permissions, scan, compatibility, dependencies: not built on CLI, VS Code, Chrome**
 
 - Kind: not built on an app (read in the code; source: capability ledger)
-- Apps: CLI, Chrome
+- Apps: CLI, VS Code, Chrome
 - Features: [F054-07](../../20-features/054-plugin-marketplace-and-customization/F054-07-safety-before-install-permissions-scan-compatibili.md)
 - Requirement items: S54.19, S54.32, S54.33, S54.34
-- Detail: CLI: S54.19, S54.32, S54.34; Chrome: S54.19, S54.32, S54.33, S54.34
+- Detail: CLI: S54.19, S54.32, S54.34; VS Code: S54.32, S54.33, S54.34; Chrome: S54.19, S54.32, S54.33, S54.34
+
+## GAP-F054-07-PARTLY
+
+**Safety before install: permissions, scan, compatibility, dependencies: partly built on VS Code**
+
+- Kind: partly built (read in the code; source: capability ledger)
+- Apps: VS Code
+- Features: [F054-07](../../20-features/054-plugin-marketplace-and-customization/F054-07-safety-before-install-permissions-scan-compatibili.md)
+- Requirement items: S54.19
+- Detail: VS Code S54.19: permissions shown in marketplace picker before install; local git installs show only a generic warning; not shown after install
 
 ## GAP-F054-08-01
 
@@ -687,13 +738,23 @@ revision: "f51d16e747"
 
 ## GAP-F054-08-NOTBUILT
 
-**Install, configure and bundled connections: not built on CLI, Chrome**
+**Install, configure and bundled connections: not built on CLI, VS Code, Chrome**
 
 - Kind: not built on an app (read in the code; source: capability ledger)
-- Apps: CLI, Chrome
+- Apps: CLI, VS Code, Chrome
 - Features: [F054-08](../../20-features/054-plugin-marketplace-and-customization/F054-08-install-configure-and-bundled-connections.md)
 - Requirement items: S54.21, S54.22, S54.23
-- Detail: CLI: S54.22; Chrome: S54.21, S54.22, S54.23
+- Detail: CLI: S54.22; VS Code: S54.23; Chrome: S54.21, S54.22, S54.23
+
+## GAP-F054-08-PARTLY
+
+**Install, configure and bundled connections: partly built on Mobile**
+
+- Kind: partly built (read in the code; source: capability ledger)
+- Apps: Mobile
+- Features: [F054-08](../../20-features/054-plugin-marketplace-and-customization/F054-08-install-configure-and-bundled-connections.md)
+- Requirement items: S54.22
+- Detail: Mobile S54.22: only chooses which skills load; no general plugin settings
 
 ## GAP-F054-09-01
 
@@ -785,6 +846,16 @@ revision: "f51d16e747"
 - Features: [F054-09](../../20-features/054-plugin-marketplace-and-customization/F054-09-turn-off-update-pin-uninstall.md)
 - Requirement items: S54.24, S54.25, S54.26, S54.29
 - Detail: VS Code: S54.25, S54.26, S54.29; Chrome: S54.24, S54.25, S54.26, S54.29
+
+## GAP-F054-09-PARTLY
+
+**Turn off, update, pin, uninstall: partly built on Mobile**
+
+- Kind: partly built (read in the code; source: capability ledger)
+- Apps: Mobile
+- Features: [F054-09](../../20-features/054-plugin-marketplace-and-customization/F054-09-turn-off-update-pin-uninstall.md)
+- Requirement items: S54.26
+- Detail: Mobile S54.26: can switch to a chosen version; no explicit pin that stops auto-updates
 
 ## GAP-F054-10-01
 

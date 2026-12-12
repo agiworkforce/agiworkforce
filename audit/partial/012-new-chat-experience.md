@@ -138,12 +138,11 @@ nothing is left.
 
 - Done when: An unsent draft typed in a new chat is restored when the user returns (after navigation or reload).
 - Wave: 3
-- Already works on: web, desktop, mobile, vscode
+- Already works on: web, desktop, mobile, vscode, chrome
 
 | Surface | Status | What is left | Gap |
 | --- | --- | --- | --- |
 | cli | missing | Not built on this surface. |  |
-| chrome | missing | Not built on this surface. |  |
 
 ## S12.24: Guest limitations and sign-in conversion.
 

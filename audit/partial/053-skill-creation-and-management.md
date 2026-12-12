@@ -26,7 +26,9 @@ nothing is left.
 
 | Surface | Status | What is left | Gap |
 | --- | --- | --- | --- |
-| chrome | missing | Not built on this surface. |  |
+| chrome | partial | lists only own non-bundled skills; not the installed/active catalog skills | lists only own non-bundled skills; not the installed/active catalog skills |
+
+Code: `apps/extension/src/side_panel.ts:17010-17037`, `apps/extension/src/features/cloud-bridge/skillsClient.ts:31-31`
 
 ## S53.03: Personal Skills.
 
@@ -54,6 +56,19 @@ Code: `apps/mobile/src/features/skills/SkillsScreen.tsx:789-789`, `apps/web/lib/
 | mobile | missing | Not built on this surface. |  |
 | chrome | missing | Not built on this surface. |  |
 
+## S53.05: Organization Skills.
+
+- Done when: An organization can provide skills that all its members get.
+- Wave: 3
+- Already works on: web, desktop
+
+| Surface | Status | What is left | Gap |
+| --- | --- | --- | --- |
+| mobile | missing | Not built on this surface. |  |
+| cli | missing | Not built on this surface. |  |
+| vscode | missing | Not built on this surface. |  |
+| chrome | missing | Not built on this surface. |  |
+
 ## S53.06: Skill detail page.
 
 - Done when: A user can open a skill detail view showing its description, instructions and files.
@@ -75,7 +90,9 @@ Code: `apps/mobile/src/features/skills/SkillsScreen.tsx:789-789`, `apps/web/lib/
 
 | Surface | Status | What is left | Gap |
 | --- | --- | --- | --- |
-| chrome | missing | Not built on this surface. |  |
+| chrome | partial | name shown; description only as hover tooltip | name shown; description only as hover tooltip |
+
+Code: `apps/extension/src/side_panel.ts:17032-17032`
 
 ## S53.08: Invocation guidance.
 
@@ -104,11 +121,10 @@ Code: `apps/mobile/src/features/skills/SkillsScreen.tsx:789-789`, `apps/web/lib/
 
 - Done when: A skill can bundle reference files that the model reads when the skill runs.
 - Wave: 3
-- Already works on: web, desktop, cli, vscode
+- Already works on: web, desktop, mobile, cli, vscode
 
 | Surface | Status | What is left | Gap |
 | --- | --- | --- | --- |
-| mobile | missing | Not built on this surface. |  |
 | chrome | missing | Not built on this surface. |  |
 
 ## S53.11: Script bundle.
@@ -119,8 +135,10 @@ Code: `apps/mobile/src/features/skills/SkillsScreen.tsx:789-789`, `apps/web/lib/
 
 | Surface | Status | What is left | Gap |
 | --- | --- | --- | --- |
-| mobile | missing | Not built on this surface. |  |
+| mobile | partial | mobile only lists/previews bundled files and imports zips; script execution happens server-side, not verified from mobile | mobile only lists/previews bundled files and imports zips; script execution happens server-side, not verified from mobile |
 | chrome | missing | Not built on this surface. |  |
+
+Code: `apps/mobile/src/features/skills/SkillDetailScreen.tsx:318-322`
 
 ## S53.14: Required tools.
 
@@ -159,28 +177,38 @@ Code: `apps/mobile/src/features/skills/SkillsScreen.tsx:789-789`, `apps/web/lib/
 
 - Done when: A user can turn an installed skill off and back on without deleting it.
 - Wave: 3
-- Already works on: web, desktop, cli, vscode
+- Already works on: web, desktop, mobile, cli, vscode
 
 | Surface | Status | What is left | Gap |
 | --- | --- | --- | --- |
-| mobile | missing | Not built on this surface. |  |
 | chrome | missing | Not built on this surface. |  |
 
 ## S53.21: Upload/import.
 
 - Done when: A user can upload or import a skill file/package and use it.
 - Wave: 3
-- Already works on: web, desktop, cli
+- Already works on: web, desktop, mobile, cli, vscode
 
 | Surface | Status | What is left | Gap |
 | --- | --- | --- | --- |
-| mobile | missing | Not built on this surface. |  |
-| vscode | missing | Not built on this surface. |  |
 | chrome | missing | Not built on this surface. |  |
 
 ## S53.22: Export.
 
 - Done when: A user can export/download a skill.
+- Wave: 3
+- Already works on: web, desktop
+
+| Surface | Status | What is left | Gap |
+| --- | --- | --- | --- |
+| mobile | missing | Not built on this surface. |  |
+| cli | missing | Not built on this surface. |  |
+| vscode | missing | Not built on this surface. |  |
+| chrome | missing | Not built on this surface. |  |
+
+## S53.25: Organization sharing.
+
+- Done when: A user can share a skill with their organization.
 - Wave: 3
 - Already works on: web, desktop
 
@@ -217,6 +245,22 @@ Code: `apps/mobile/src/features/skills/SkillsScreen.tsx:789-789`, `apps/web/lib/
 | cli | missing | Not built on this surface. |  |
 | vscode | missing | Not built on this surface. |  |
 | chrome | missing | Not built on this surface. |  |
+
+## S53.30: Example-based template creation.
+
+- Done when: A user can create a skill from examples or a template, with the product generating the skill.
+- Wave: 3
+
+| Surface | Status | What is left | Gap |
+| --- | --- | --- | --- |
+| web | partial | Save as skill drafts a skill from a chat turn; no example-set or template-based creation flow | Save as skill drafts a skill from a chat turn; no example-set or template-based creation flow |
+| desktop | missing | Not built on this surface. |  |
+| mobile | missing | Not built on this surface. |  |
+| cli | missing | Not built on this surface. |  |
+| vscode | missing | Not built on this surface. |  |
+| chrome | missing | Not built on this surface. |  |
+
+Code: `apps/web/features/chat/components/messages/MessageBubble.tsx:4499-4502`, `apps/web/features/chat/components/messages/ChatMessageList.tsx:1657-1660`
 
 ## S53.36: Permission and provenance summary.
 
