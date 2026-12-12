@@ -93,6 +93,7 @@ function harness() {
     appendEffortSection: vi.fn(),
     appendToggleRow: vi.fn(),
     appendWorkModeRow: vi.fn(),
+    appendResearchRow: vi.fn(),
     applyQuickMode: vi.fn(),
     el,
     renderIcon: () => el('span'),
