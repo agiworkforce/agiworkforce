@@ -305,7 +305,7 @@
     "description": "Confirmation notice for deleting a chat stored only in this browser"
   },
   "spHistoryDeleteConfirmAccount": {
-    "message": "Delete this chat from this device and from your AGI account? It cannot be recovered.",
+    "message": "Delete this chat from this device and from your AGI account? It stays in Recently deleted on the web for 30 days, where you can restore it.",
     "description": "Confirmation notice for deleting a chat that is also mirrored to the account"
   },
   "spHistoryDeleteFailed": {
