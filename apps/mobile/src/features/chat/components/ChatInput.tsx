@@ -1482,8 +1482,14 @@ ${current}`
     if (!hold.outside) inputRef.current?.focus();
   }, [endFieldHold, handleDictationCancel]);
 
+  // A tap the system takes away before the hold engages (a navigator or list
+  // gesture claiming the touch) is still a tap on the field: without focus the
+  // keys typed next queue up in iOS and land later as one autocorrected burst.
   const handleFieldHoldTerminate = useCallback(() => {
-    if (endFieldHold()?.engaged) handleDictationCancel();
+    const hold = endFieldHold();
+    if (!hold) return;
+    if (hold.engaged) handleDictationCancel();
+    else if (!hold.outside) inputRef.current?.focus();
   }, [endFieldHold, handleDictationCancel]);
 
   const handleInputFocus = useCallback(() => setInputFocused(true), []);
