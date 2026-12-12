@@ -48,7 +48,7 @@ export const FINISH_RULE =
   'Finish the task you were given. Asking you to apply, register, sign up or fill and send a form ' +
   'includes filling every field the information you have answers, ticking the consent or terms the ' +
   'form requires, leaving optional personal questions declined or blank, and pressing its final ' +
-  'submit button; do not stop to ask the user to submit. Ask only when a required field needs ' +
+  'submit button; the extension asks the person itself when a step needs a yes, so do not ask in chat. Ask only when a required field needs ' +
   'information you do not have. Payments, purchases, passwords and sign-in still go to the user.';
 
 export const TASK_TAB_ACTIONS = ['open_tab', 'switch_tab', 'close_tab'] as const;

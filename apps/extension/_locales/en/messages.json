@@ -5275,11 +5275,11 @@
     "description": "Autonomy chip while the agent acts on the task's sites and asks only before crucial actions"
   },
   "spAutonomyAutoDescription": {
-    "message": "Acts on its own and never completes a purchase; asks before payments, sign-ins, deleting or anything unsafe",
+    "message": "Acts on its own and never completes a purchase; asks only before payments, deleting, the final submit, sign-ins, app access, programs and bank sites",
     "description": "One-line description of the Auto permission mode"
   },
   "spAutonomyAutoTooltip": {
-    "message": "AGI does the whole task on its own: it reads, clicks, types, fills and submits forms, sends, uploads, accepts the terms a form needs, downloads files and manages tabs. It never completes a purchase and hands it back to you, as it does every password, card number and ID number. It asks before a payment or subscription, signing in, granting access, changing a permission, a sensitive site such as a bank, deleting or cancelling something of yours, or a download that can run code.",
+    "message": "AGI does the whole task on its own: it reads, clicks, types, fills forms, moves through every step, uploads, accepts the terms a form needs, downloads files and manages tabs. It never completes a purchase and hands it back to you, as it does every password, card number and ID number. It asks only before a payment or subscription, deleting or cancelling something of yours, the final Submit or Send, signing in, giving an app access to your account, downloading a program, or a step on a bank, health or similar site. When your own message already says to do one of these (\"submit it\", \"sign in\", \"download the installer\", \"do it fully autonomously\"), it does not ask again; a delete needs you to ask for that delete.",
     "description": "Autonomy chip tooltip in Auto mode"
   },
   "spAutonomyAutoAria": {

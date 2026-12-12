@@ -52,6 +52,8 @@ export interface ActionApprovalRequirement {
   readonly destructive?: true;
   /** The download is a program or a script, a file that can run code. */
   readonly runsCode?: true;
+  /** The step sends the finished form or message (Submit, Send, Apply, Post), not a Next or a Save. */
+  readonly finalSubmit?: true;
 }
 
 /** What a click or Enter on the target would open, download or submit, read before approval. */
@@ -1394,21 +1396,38 @@ export function pairedDestinationRefusal(url: string | null | undefined): string
  * declared the action commits can only raise that decision (`tightenByDeclaration`), never lower it.
  */
 export function approvalRequirement(input: ActionApprovalInput): ActionApprovalRequirement {
-  const decided = tightenByDeclaration(input, decide(input));
+  const ruled = tightenByDeclaration(input, decide(input));
+  // A control named for closing an account, terminating, revoking or uninstalling destroys data even
+  // when no other rule held it ("Close my account" is not a send word).
+  const decided: ActionApprovalRequirement =
+    !ruled.alwaysAsk && pressesControl(input) && destroysAccountData(input)
+      ? { alwaysAsk: true, reason: 'publish' }
+      : ruled;
   if (!decided.alwaysAsk) return decided;
-  if (decided.reason === 'publish' && destroysData(input)) return { ...decided, destructive: true };
-  if (decided.reason === 'download' && downloadRunsCode(input))
-    return { ...decided, runsCode: true };
+  // On a bank, sending a form moves money as often as not ("Send" on a transfer): it is a payment,
+  // which the person's words never answer.
+  if (
+    decided.reason === 'publish' &&
+    !destroysData(input) &&
+    classifySensitiveSite(input.pageUrl ?? '') === 'banking'
+  )
+    return { alwaysAsk: true, reason: 'payment', siteClass: 'banking' };
+  const destructive = decided.reason === 'publish' && destroysData(input);
+  const finalSubmit = decided.reason === 'publish' && !destructive && sendsFinally(input);
+  const runsCode = decided.reason === 'download' && downloadRunsCode(input);
   // On a bank, a health portal or another sensitive-class site, a step Auto otherwise runs on its own
   // (a submit, a send, an upload, terms, a download, closing a tab) still asks.
-  const siteClass = decided.siteClass ?? classifySensitiveSite(input.pageUrl ?? '');
-  if (
-    siteClass &&
-    decided.siteClass === undefined &&
-    AUTO_RUNS_OFF_SENSITIVE_SITES.has(decided.reason!)
-  )
-    return { ...decided, siteClass };
-  return decided;
+  const siteClass =
+    decided.siteClass === undefined && AUTO_RUNS_OFF_SENSITIVE_SITES.has(decided.reason!)
+      ? classifySensitiveSite(input.pageUrl ?? '')
+      : null;
+  return {
+    ...decided,
+    ...(destructive ? { destructive: true as const } : {}),
+    ...(finalSubmit ? { finalSubmit: true as const } : {}),
+    ...(runsCode ? { runsCode: true as const } : {}),
+    ...(siteClass ? { siteClass } : {}),
+  };
 }
 
 const AUTO_RUNS_OFF_SENSITIVE_SITES: ReadonlySet<AlwaysAskReason> = new Set<AlwaysAskReason>([
@@ -1421,13 +1440,59 @@ const AUTO_RUNS_OFF_SENSITIVE_SITES: ReadonlySet<AlwaysAskReason> = new Set<Alwa
 
 const DESTRUCTIVE_CONTROL = new RegExp(
   [
-    String.raw`\b(delete|remove|trash|discard|erase|wipe|unsubscribe|deactivate|merge)\b`,
+    String.raw`\b(delete|remove|trash|discard|erase|wipe|unsubscribe|deactivate|merge|terminate|revoke|uninstall)\b`,
+    String.raw`\bclose (my |your |the |this )?account\b|\bclear (all|everything|history|data|my data)\b`,
     String.raw`\bcancel (my |your |the |this )?(subscription|order|account|membership|booking|reservation|plan)\b`,
     String.raw`\b(eliminar|borrar|quitar|darse de baja|supprimer|retirer|se d(é|e)sabonner|l(ö|oe)schen|entfernen|abbestellen|elimina|rimuovi|annulla iscrizione|excluir|remover|cancelar assinatura|verwijderen)\b`,
     '削除|取り消す|退会|解約|删除|移除|取消订阅|退订|삭제|제거|구독 취소',
   ].join('|'),
   'i',
 );
+
+const FINAL_SEND_CONTROL =
+  /\b(submit|send|post|publish|place|finish|complete|register|sign up|book|reply|share)\b|\bapply\b(?!\s+(?:a\s+|the\s+)?(?:coupon|code|promo|discount|voucher|gift|filters?|changes|settings|theme))/i;
+
+/**
+ * The step sends the finished thing: a click on a control named for sending (Submit, Send, Apply,
+ * Post), or Enter in a message field. A Next, a Continue, a Save or a control with no name moves the
+ * task along and asks nothing (owner direction 2026-12-12, D-2026-12-12-04).
+ */
+function sendsFinally(input: ActionApprovalInput): boolean {
+  const channel = channelOf(input.toolName);
+  const target = parseSignature(input.targetSignature);
+  const named = (control: SignatureParts): boolean =>
+    FINAL_SEND_CONTROL.test(targetLabel(control)) ||
+    labelParts(control).some((part) => isMessageName(part)) ||
+    // A form submit with no readable name may be the final one: it is asked about, not guessed.
+    (input.activation?.submitsForm === true && targetLabel(control).trim() === '');
+  if (channel === 'key' || channel === 'type') {
+    const submitter = parseSignature(input.activation?.submitter);
+    if (submitter) return named(submitter);
+    return sendsByKeyboard(input, target);
+  }
+  return target !== null && named(target);
+}
+
+/**
+ * Names that end an account or wipe its data, held even where no other rule asks. Removing a cart item
+ * or a coupon stays a routine, reversible edit.
+ */
+const ACCOUNT_DESTRUCTIVE_CONTROL =
+  /\b(close|delete|terminate|cancel|deactivate) (my |your |the |this )?(account|subscription|membership|workspace|organization)\b|\b(terminate|uninstall|wipe|erase)\b|\bclear (all|everything|history|data|my data)\b/i;
+
+function destroysAccountData(input: ActionApprovalInput): boolean {
+  const pressed = parseSignature(input.targetSignature);
+  return pressed !== null && ACCOUNT_DESTRUCTIVE_CONTROL.test(targetLabel(pressed));
+}
+
+/** A click or an Enter that presses a control, the gestures a destructive name is judged for. */
+function pressesControl(input: ActionApprovalInput): boolean {
+  const channel = channelOf(input.toolName);
+  return (
+    (channel === 'click' && input.args['button'] !== 'right') ||
+    (channel === 'key' && pressesEnter(input))
+  );
+}
 
 /** The control a click or an Enter presses deletes, removes or cancels something of the person's. */
 function destroysData(input: ActionApprovalInput): boolean {

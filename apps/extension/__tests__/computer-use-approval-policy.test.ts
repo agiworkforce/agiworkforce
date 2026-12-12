@@ -445,7 +445,7 @@ describe('approvalRequirement', () => {
           pageUrl: 'https://example.com/contact',
           targetSignature: 'input||text|name|Name',
         }),
-      ).toEqual({ alwaysAsk: true, reason: 'publish' });
+      ).toEqual({ alwaysAsk: true, reason: 'publish', finalSubmit: true });
     });
   });
 
@@ -545,9 +545,9 @@ describe('a keyboard send asks like the Send button', () => {
         pageUrl: page,
         targetSignature: composer,
       });
-      expect(requirement).toEqual({ alwaysAsk: true, reason: 'publish' });
-      // Auto sends on its own (owner direction 2026-12-12); Ask first still asks.
-      expect(asksInAutoMode(requirement)).toBe(false);
+      expect(requirement).toEqual({ alwaysAsk: true, reason: 'publish', finalSubmit: true });
+      // The final send asks once in Auto (D-2026-12-12-04).
+      expect(asksInAutoMode(requirement)).toBe(true);
     },
   );
 
@@ -565,7 +565,7 @@ describe('a keyboard send asks like the Send button', () => {
           submitsForm: true,
         },
       }),
-    ).toEqual({ alwaysAsk: true, reason: 'publish' });
+    ).toEqual({ alwaysAsk: true, reason: 'publish', finalSubmit: true });
   });
 
   it('Enter in a composer named after a search channel still asks', () => {
@@ -576,7 +576,7 @@ describe('a keyboard send asks like the Send button', () => {
         pageUrl: page,
         targetSignature: 'div|textbox|||Message #search-team|',
       }),
-    ).toEqual({ alwaysAsk: true, reason: 'publish' });
+    ).toEqual({ alwaysAsk: true, reason: 'publish', finalSubmit: true });
   });
 
   it('Enter in a text field with no form asks', () => {
@@ -588,7 +588,7 @@ describe('a keyboard send asks like the Send button', () => {
         targetSignature: 'textarea||||Write a message|',
         activation: { url: null, kind: 'none', method: null, submitsForm: false },
       }),
-    ).toEqual({ alwaysAsk: true, reason: 'publish' });
+    ).toEqual({ alwaysAsk: true, reason: 'publish', finalSubmit: true });
   });
 
   it.each([
@@ -616,10 +616,10 @@ describe('a keyboard send asks like the Send button', () => {
         targetSignature: 'input||text||Message|',
         activation: { url: page, kind: 'navigation', method, submitsForm: true },
       });
-    expect(enter('post')).toEqual({ alwaysAsk: true, reason: 'publish' });
+    expect(enter('post')).toEqual({ alwaysAsk: true, reason: 'publish', finalSubmit: true });
     // A form with no method attribute reports `get`, which is also what a script-submitted chat or
     // application form looks like: the method does not make a text field a search box.
-    expect(enter('get')).toEqual({ alwaysAsk: true, reason: 'publish' });
+    expect(enter('get')).toEqual({ alwaysAsk: true, reason: 'publish', finalSubmit: true });
   });
 
   it('Enter in a text box or combobox that is not a single-line search input asks', () => {
@@ -631,7 +631,7 @@ describe('a keyboard send asks like the Send button', () => {
           pageUrl: page,
           targetSignature,
         }),
-      ).toEqual({ alwaysAsk: true, reason: 'publish' });
+      ).toEqual({ alwaysAsk: true, reason: 'publish', finalSubmit: true });
   });
 
   it('Enter in a GET form is a search only in a search field, not whatever the field is called', () => {
@@ -649,7 +649,7 @@ describe('a keyboard send asks like the Send button', () => {
         targetSignature: 'input||text|query|Find a book|',
         activation: find,
       }),
-    ).toEqual({ alwaysAsk: true, reason: 'publish' });
+    ).toEqual({ alwaysAsk: true, reason: 'publish', finalSubmit: true });
     expect(
       approvalRequirement({
         toolName: 'press_key',
@@ -683,10 +683,15 @@ describe('a keyboard send asks like the Send button', () => {
       approvalRequirement({ toolName: 'type', args: { text }, pageUrl: page, targetSignature });
     // The driver refuses a line break in a single-line field; in an editor it is inserted, and what the
     // editor does with it (a composer sends on Enter) is not known, so it asks as Enter does.
-    expect(typed(composer, 'Sounds good\n')).toEqual({ alwaysAsk: true, reason: 'publish' });
+    expect(typed(composer, 'Sounds good\n')).toEqual({
+      alwaysAsk: true,
+      reason: 'publish',
+      finalSubmit: true,
+    });
     expect(typed('input||text|subject|Subject|', 'Hello\n')).toEqual({
       alwaysAsk: true,
       reason: 'publish',
+      finalSubmit: true,
     });
     expect(typed('input||search|q|Search|', 'lakes\n')).toEqual({ alwaysAsk: false });
     expect(typed('textarea||||Cover letter|', 'Dear team,\n\nThanks')).toEqual({

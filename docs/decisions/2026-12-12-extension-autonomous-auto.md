@@ -51,10 +51,31 @@ without a question. Perplexity offers one setting, "Let Computer use your local 
   longer. This closes EXT-STORE-PUBLISH-BLOCKS-ON-WARNINGS-01; narrowing the content script
   (EXT-CONTENT-SCRIPT-ALL-SITES-01) is not required by it.
 
+- **D-2026-12-12-04 Auto asks only before the steps the owner named, and the person's words can
+  answer first.** The owner, later on 2026-12-12: "I need very less questions asked for something like
+  payments, deletion, final submission, etc. apart from that I don't want anything asked to users",
+  keeping as questions downloading programs, granting app access, signing in and bank and health
+  sites, "but if the user already instructs that in his input that he is allowing to be fully
+  autonomous, or submit, or download, or enter username, it's ok then." Auto therefore asks before a
+  payment or subscription, deleting or cancelling something of the person's, the final send of a form
+  or message (Submit, Send, Apply, Post or Enter in a message field; not Next, Continue or Save), a
+  download that can run code, granting an app access or changing a permission, signing in, and any
+  step on a sensitive-class site, and before nothing else (a website's own tool and an input it cannot
+  identify now run). The person's own message answers the final send ("submit", "send", "apply"), a
+  program download ("download ..."), signing in ("sign in", "enter my username"), app access
+  ("connect", "authorize") or all of these and a sensitive site at once ("do it fully autonomously");
+  a delete only by a request to delete (D-2026-12-09-12 keeps permanent removal on the person's
+  explicit word); a payment, a purchase and a protected field never. Negations, questions and
+  explanations answer nothing, a negation of a step anywhere in the message wins over "fully
+  autonomous", and conditional or quoted wording ("if it looks fine, submit", an email that says
+  "please submit") is not an answer. A send on a banking site is a payment, so words never answer it.
+  An independent review on 2026-12-12 found these gaps before release; each input is a regression test
+  in `job-application-approvals.test.ts`. This replaces the final-send part of D-2026-12-12-02.
+
 ## Where it is enforced
 
 `asksInAutoMode` in `apps/extension/src/features/computer-use/crucialActions.ts` lists what Auto
-stops for; `approvalRequirement` in `approvalPolicy.ts` marks a destructive control, a download that
+stops for; `ownWordsAllow` in `askBeforeActing.ts` reads the person's own words for an answer; `approvalRequirement` in `approvalPolicy.ts` marks a destructive control, a download that
 can run code and a step on a sensitive-class site; `askBeforeActing.ts` owns the modes.
 `ACCEPTED_STORE_WARNINGS` in `apps/extension/scripts/publish-chrome-web-store.mjs`, pinned by
 `scripts/check-ci-guardrails.mjs`, holds the accepted store warning. Tests:

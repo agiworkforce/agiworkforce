@@ -181,8 +181,8 @@ import {
 import {
   ASK_BEFORE_ACTING_KEY,
   actionNeedsApproval,
-  downloadAskedFor,
   downloadsAskedFor,
+  ownWordsAllow,
   readBrowserPermissionMode,
   trackBrowserPermissionMode,
 } from './features/computer-use/askBeforeActing';
@@ -6989,20 +6989,14 @@ async function handleMessageAsync(
             startedByModel,
             typeof cuMsg.userRequest === 'string' ? cuMsg.userRequest.slice(0, 4000) : undefined,
           );
-        // The user's own message asked for this download, so that message is the authorization.
-        // A file the agent decides to fetch by itself still asks.
-        // Only the user's own words count, never a summary the model wrote, never in YOLO (which
-        // does not ask, so it does not download), and never for a file that can run code.
+        // The person's own message already answered this step's question ("then submit it", "sign
+        // in with my account", "do it fully autonomously"), so Auto does not ask it again. A payment,
+        // a purchase and a protected field are never answered this way, and a delete only by a request
+        // to delete. Only the person's own words count, never a summary the model wrote.
         if (
-          requirement.reason === 'download' &&
-          toolName === 'download_file' &&
-          downloadAskedFor({
-            reason: requirement.reason,
-            toolName,
-            mode: permissionMode,
-            url: args['url'],
-            goal: ownWords(),
-          })
+          permissionMode === 'auto' &&
+          asksInAutoMode(requirement) &&
+          ownWordsAllow(requirement, ownWords())
         )
           return true;
         const needsApproval = await actionNeedsApproval({
