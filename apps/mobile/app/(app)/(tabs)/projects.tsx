@@ -94,16 +94,16 @@ export default function ProjectsTabScreen() {
     setFilterChoice('all');
   }, []);
   const editor = useProjectEditor(resetForScope);
-  const { isScopeCurrent, currentScope, openCreate, openEdit } = editor;
+  const { isScopeCurrent, currentScope, openCreate, openEdit, scopeReady } = editor;
   const projectActions = useProjectActions(openEdit);
   const params = useLocalSearchParams<{ create?: string | string[] }>();
   const createRequested = (Array.isArray(params.create) ? params.create[0] : params.create) === '1';
 
   useEffect(() => {
-    if (!createRequested) return;
+    if (!createRequested || !scopeReady) return;
     router.setParams({ create: undefined });
     openCreate();
-  }, [createRequested, openCreate, router]);
+  }, [createRequested, openCreate, router, scopeReady]);
 
   useEffect(() => {
     if (syncStatus !== 'syncing') setManualRefresh(false);

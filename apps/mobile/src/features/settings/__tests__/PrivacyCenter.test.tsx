@@ -235,7 +235,7 @@ describe('the Privacy page', () => {
     expect(mockOpenInAppBrowser).toHaveBeenLastCalledWith(webContentPageUrl('/privacy/requests'));
     fireEvent.press(screen.getByLabelText('Terms of Service'));
     expect(mockOpenInAppBrowser).toHaveBeenLastCalledWith(webContentPageUrl('/terms'));
-    fireEvent.press(screen.getByLabelText('Help Center'));
+    fireEvent.press(screen.getByLabelText('Help center'));
     expect(mockOpenInAppBrowser).toHaveBeenLastCalledWith(webContentPageUrl('/help'));
   });
 

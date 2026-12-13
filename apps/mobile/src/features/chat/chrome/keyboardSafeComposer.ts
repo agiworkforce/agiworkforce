@@ -23,7 +23,10 @@ export function keyboardAvoidingBehavior(kind: ComposerSurfaceKind): 'padding' |
 }
 
 export function useKeyboardVisible(): boolean {
-  const [visible, setVisible] = useState(false);
+  // A composer mounted while the keyboard is already up (a screen replaced
+  // under it) would otherwise lay out for a closed keyboard until the next
+  // keyboard event, leaving the safe-area gap above the keyboard.
+  const [visible, setVisible] = useState(() => Keyboard.isVisible());
   useEffect(() => {
     const showEvent = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
     const hideEvent = Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide';

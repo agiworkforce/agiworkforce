@@ -1232,16 +1232,52 @@ describe('ChatInput', () => {
       expect(queryByLabelText('Code execution active')).toBeNull();
     });
 
-    it('dismisses the keyboard when opening the + sheet', () => {
-      const dismiss = jest.spyOn(Keyboard, 'dismiss').mockImplementation(() => undefined);
+    it('opens the + sheet at once when the keyboard is down', () => {
+      const visible = jest.spyOn(Keyboard, 'isVisible').mockReturnValue(false);
       const onOpenAddToChat = jest.fn();
 
       const { getAllByLabelText } = renderInput({ onOpenAddToChat });
       fireEvent.press(getAllByLabelText('Add to chat')[0]!);
 
+      expect(onOpenAddToChat).toHaveBeenCalledTimes(1);
+      visible.mockRestore();
+    });
+
+    it('closes the keyboard first and opens the + sheet once it has gone', () => {
+      const visible = jest.spyOn(Keyboard, 'isVisible').mockReturnValue(true);
+      const dismiss = jest.spyOn(Keyboard, 'dismiss').mockImplementation(() => undefined);
+      const hideListeners: Array<() => void> = [];
+      const realAddListener = Keyboard.addListener.bind(Keyboard);
+      const add = jest.spyOn(Keyboard, 'addListener').mockImplementation((event, listener) => {
+        if (event !== 'keyboardDidHide') return realAddListener(event, listener);
+        const entry = () => listener({} as never);
+        hideListeners.push(entry);
+        return {
+          remove: () => {
+            const index = hideListeners.indexOf(entry);
+            if (index >= 0) hideListeners.splice(index, 1);
+          },
+        } as never;
+      });
+      const onOpenAddToChat = jest.fn();
+
+      const { getAllByLabelText } = renderInput({ onOpenAddToChat });
+      fireEvent.press(getAllByLabelText('Add to chat')[0]!);
+      fireEvent.press(getAllByLabelText('Add to chat')[0]!);
+
       expect(dismiss).toHaveBeenCalled();
-      expect(onOpenAddToChat).toHaveBeenCalled();
+      expect(onOpenAddToChat).not.toHaveBeenCalled();
+      act(() => {
+        for (const fire of [...hideListeners]) fire();
+      });
+      expect(onOpenAddToChat).toHaveBeenCalledTimes(1);
+      act(() => {
+        for (const fire of [...hideListeners]) fire();
+      });
+      expect(onOpenAddToChat).toHaveBeenCalledTimes(1);
+      add.mockRestore();
       dismiss.mockRestore();
+      visible.mockRestore();
     });
 
     it('never shows an Image status chip, even fully entitled with imageGen on', () => {
