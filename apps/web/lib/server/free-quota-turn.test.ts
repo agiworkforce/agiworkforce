@@ -1063,7 +1063,7 @@ describe('a chat inside a project on a free model', () => {
     expect(system).toContain('Answer in Spanish.');
     expect(system).toContain('Premium costs $20 per month.');
     expect(system).not.toContain('Pricing chat');
-    expect(system).not.toContain('Should Pro stay at twenty dollars?');
+    expect(system).not.toContain('Should Premium stay at twenty dollars?');
   });
 
   it('withdraws other chats a workspace keeps out of memory before the project budget is spent', async () => {
