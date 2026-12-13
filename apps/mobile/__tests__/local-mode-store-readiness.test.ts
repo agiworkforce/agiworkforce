@@ -80,7 +80,7 @@ describe('Local Mode feedback', () => {
 
     expect(url.startsWith(`mailto:${SUPPORT_EMAIL}?`)).toBe(true);
     const query = new URLSearchParams(url.slice(url.indexOf('?') + 1));
-    expect(query.get('subject')).toBe('Bug');
+    expect(query.get('subject')).toBe('Bug Report');
     expect(query.get('body')).toBe('Stop & retry loses text?');
   });
 });
