@@ -21,6 +21,13 @@ const mockSendEmailCode = jest.fn(async (): Promise<{ error: { message: string }
 const mockVerifyEmailCode = jest.fn(async () => ({ error: null }));
 const mockFinalizeSignUp = jest.fn(async () => ({ error: null }));
 const mockResetSignUp = jest.fn(async () => ({ error: null }));
+const mockSignUpPassword = jest.fn(
+  async (_params: {
+    password: string;
+  }): Promise<{ error: { code: string; message: string } | null }> => ({
+    error: null,
+  }),
+);
 const mockSignInCreate = jest.fn(
   async (): Promise<{ error: { message: string; code?: string } | null }> => ({ error: null }),
 );
@@ -66,7 +73,9 @@ const mockStartAppleAuthenticationFlow = jest.fn(
 const mockAppleAvailable = jest.fn(async () => true);
 const mockSignUp = {
   status: 'missing_requirements',
+  missingFields: [] as string[],
   create: mockSignUpCreate,
+  password: mockSignUpPassword,
   verifications: { sendEmailCode: mockSendEmailCode, verifyEmailCode: mockVerifyEmailCode },
   finalize: mockFinalizeSignUp,
   reset: mockResetSignUp,
@@ -223,6 +232,7 @@ describe('LoginScreen', () => {
     resetPostAuthDestinationToLocal();
     lastAuthViewProps = {};
     mockSignUp.status = 'missing_requirements';
+    mockSignUp.missingFields = [];
     mockSignIn.status = 'needs_identifier';
     mockSignIn.supportedFirstFactors = [];
     mockSignIn.supportedSecondFactors = [];
@@ -316,6 +326,81 @@ describe('LoginScreen', () => {
       legalAccepted: true,
     });
     expect(mockSendEmailCode).toHaveBeenCalledTimes(1);
+  });
+
+  async function reachSignUpCode(screen: ReturnType<typeof render>) {
+    mockSignInCreate.mockResolvedValueOnce({
+      error: { code: 'form_identifier_not_found', message: 'Identifier not found' },
+    });
+    fireEvent.changeText(screen.getByTestId('mobile-sign-in-email'), 'new@example.com');
+    fireEvent.press(screen.getByTestId('mobile-sign-in-continue'));
+    await waitFor(() => expect(screen.getByTestId('mobile-sign-up-code')).toBeTruthy());
+  }
+
+  it('asks for a password after the code when the account service requires one, then finishes', async () => {
+    mockVerifyEmailCode.mockImplementationOnce(async () => {
+      mockSignUp.missingFields = ['password'];
+      return { error: null };
+    });
+    mockSignUpPassword.mockImplementationOnce(async () => {
+      mockSignUp.status = 'complete';
+      mockSignUp.missingFields = [];
+      return { error: null };
+    });
+    const screen = render(<LoginScreen />);
+    await reachSignUpCode(screen);
+    fireEvent.changeText(screen.getByTestId('mobile-sign-up-code'), '123456');
+
+    await waitFor(() => expect(screen.getByTestId('mobile-sign-up-password')).toBeTruthy());
+    expect(screen.getByText('Create a password')).toBeTruthy();
+    expect(screen.getByText('You will use it with new@example.com to log in.')).toBeTruthy();
+    expect(screen.queryByText(/AuthView/)).toBeNull();
+
+    fireEvent.changeText(screen.getByTestId('mobile-sign-up-password'), 'short');
+    fireEvent.press(screen.getByTestId('mobile-sign-up-create-password'));
+    expect(mockSignUpPassword).not.toHaveBeenCalled();
+
+    fireEvent.changeText(screen.getByTestId('mobile-sign-up-password'), 'long enough secret');
+    fireEvent.press(screen.getByTestId('mobile-sign-up-create-password'));
+
+    await waitFor(() =>
+      expect(mockSignUpPassword).toHaveBeenCalledWith({ password: 'long enough secret' }),
+    );
+    await waitFor(() => expect(mockFinalizeSignUp).toHaveBeenCalledTimes(1));
+  });
+
+  it('keeps the password step and says why when the password is refused', async () => {
+    mockVerifyEmailCode.mockImplementationOnce(async () => {
+      mockSignUp.missingFields = ['password'];
+      return { error: null };
+    });
+    mockSignUpPassword.mockResolvedValueOnce({
+      error: { code: 'form_password_pwned', message: 'This password was found in a data breach.' },
+    });
+    const screen = render(<LoginScreen />);
+    await reachSignUpCode(screen);
+    fireEvent.changeText(screen.getByTestId('mobile-sign-up-code'), '123456');
+    await waitFor(() => expect(screen.getByTestId('mobile-sign-up-password')).toBeTruthy());
+
+    fireEvent.changeText(screen.getByTestId('mobile-sign-up-password'), 'password123');
+    fireEvent.press(screen.getByTestId('mobile-sign-up-create-password'));
+
+    await waitFor(() => expect(screen.getByRole('alert')).toBeTruthy());
+    expect(screen.getByTestId('mobile-sign-up-password')).toBeTruthy();
+    expect(mockFinalizeSignUp).not.toHaveBeenCalled();
+  });
+
+  it('hands a sign-up missing something other than a password to the native flow', async () => {
+    mockVerifyEmailCode.mockImplementationOnce(async () => {
+      mockSignUp.missingFields = ['password', 'username'];
+      return { error: null };
+    });
+    const screen = render(<LoginScreen />);
+    await reachSignUpCode(screen);
+    fireEvent.changeText(screen.getByTestId('mobile-sign-up-code'), '123456');
+
+    await waitFor(() => expect(screen.getByText(/AuthView/)).toBeTruthy());
+    expect(screen.queryByTestId('mobile-sign-up-password')).toBeNull();
   });
 
   it('continues an email sign-in with a password and finalizes the session', async () => {
