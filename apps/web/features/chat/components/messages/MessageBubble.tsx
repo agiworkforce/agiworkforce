@@ -368,6 +368,8 @@ export interface MessageInlineEditController {
    */
   requestedEditMessageId?: string | null;
   onEditRequestHandled?: () => void;
+  /** True while the surface refuses every edit because a reply is streaming. */
+  editPaused?: boolean;
 }
 
 const MessageInlineEditContext = React.createContext<MessageInlineEditController | null>(null);
@@ -1009,6 +1011,7 @@ const MessageBubbleComponent = function MessageBubble({
   // open; `submitEdit` performs the replacing resend. Absent provider => the
   // legacy `onEdit` (composer prefill) still runs, so no surface loses Edit.
   const inlineEdit = useMessageInlineEdit();
+  const editPaused = inlineEdit?.editPaused === true;
   const [isEditing, setIsEditing] = useState(false);
 
   useLayoutEffect(() => {
@@ -4175,11 +4178,15 @@ const MessageBubbleComponent = function MessageBubble({
                             className={cn(ACTION_BUTTON_SIZE, ACTION_BUTTON_TONE)}
                             onClick={handleBeginEdit}
                             aria-label="Edit message"
+                            aria-disabled={editPaused || undefined}
+                            disabled={editPaused}
                           >
                             <Pencil className={ACTION_ICON_SIZE} aria-hidden="true" />
                           </Button>
                         </TooltipTrigger>
-                        <TooltipContent>Edit</TooltipContent>
+                        <TooltipContent>
+                          {editPaused ? 'Edit when the reply finishes' : 'Edit'}
+                        </TooltipContent>
                       </Tooltip>
                     )}
 
