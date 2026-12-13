@@ -10,7 +10,7 @@ import {
 } from 'react-native';
 import { PressableBox as Pressable } from '@/components/ui/PressableBox';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
+import Animated, { FadeIn } from 'react-native-reanimated';
 import {
   Captions,
   CaptionsOff,
@@ -289,10 +289,11 @@ export function LiveVoiceBar({
   } as const;
 
   return (
+    // No exiting animation: Reanimated keeps the removed subtree's mutation nodes
+    // and shadow nodes after an exiting animation, about 1.5 MB per close.
     <Animated.View
       testID="live-voice-bar"
       entering={FadeIn.duration(motion.quick)}
-      exiting={FadeOut.duration(motion.quick)}
       style={{ flex: 1, paddingHorizontal: 16, paddingTop: 8, paddingBottom: insets.bottom + 12 }}
       accessibilityLiveRegion="polite"
     >
