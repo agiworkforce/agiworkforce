@@ -198,7 +198,7 @@ Native on-device models need a development or release build; Expo Go cannot run 
 
 `audit/registers/known-flaws.md` holds 110 rows whose ID starts with MOBILE- (7 High, 41 Medium, 62 Low; counted 2026-12-05 from the table's severity column). Search by ID there; this page does not copy rows. Rows that matter most for a first release:
 
-- **High (all seven):** MOBILE-CLOUD-TURN-PERSISTENCE-01 (assistant message ID not sent, so a reply can be lost before sync), MOBILE-PUSH-REVOCATION-ORDER-01, MOBILE-LOGOUT-SESSION-LIFETIME-01, MOBILE-SIRI-ROTATION-DISABLE-01, MOBILE-LOCAL-WIPE-CLEANUP-ORDER-01, MOBILE-EXPORT-COMPLIANCE-WEBRTC-01 and MOBILE-IPAD-NOT-EXERCISED-01.
+- **High (the seven counted 2026-12-05, less MOBILE-CLOUD-TURN-PERSISTENCE-01, closed 2026-12-13):** MOBILE-PUSH-REVOCATION-ORDER-01, MOBILE-LOGOUT-SESSION-LIFETIME-01, MOBILE-SIRI-ROTATION-DISABLE-01, MOBILE-LOCAL-WIPE-CLEANUP-ORDER-01, MOBILE-EXPORT-COMPLIANCE-WEBRTC-01 and MOBILE-IPAD-NOT-EXERCISED-01.
 - **Release configuration:** MOBILE-LLAMA-ENTITLEMENT-UNGUARDED-01, MOBILE-REVIEW-ACCOUNT-PLAN-GRANT-01.
 - **Copy and privacy:** MOBILE-PRIVACY-PAGES-LOCAL-01, MOBILE-READ-ALOUD-PRIVACY-COPY-01, MOBILE-VOICE-AUDIO-DISCLOSURE-01, MOBILE-LOCAL-CHATS-STORE-COPY-01.
 - **Start-up:** MOBILE-COLD-START-CLOUD-DEMOTION-01 (a slow start can relaunch a Cloud user in Local).
