@@ -252,11 +252,11 @@ export async function beginPushTokenAccountSession(
   };
 }
 
-export async function releasePushDeviceForAccountChange(
+async function releaseBinding(
+  binding: PushTokenOwnerBinding | null,
   authToken: string | null,
-  release: PushDeviceRelease = 'device',
+  release: PushDeviceRelease,
 ): Promise<void> {
-  const binding = activeBinding;
   if (binding) {
     binding.suspended = true;
     if (release === 'session') binding.endsSession = true;
@@ -282,9 +282,39 @@ export async function releasePushDeviceForAccountChange(
   }
 }
 
+export function releasePushDeviceForAccountChange(
+  authToken: string | null,
+  release: PushDeviceRelease = 'device',
+): Promise<void> {
+  return releaseBinding(activeBinding, authToken, release);
+}
+
+/**
+ * Called synchronously when a sign-out starts, before the signed-in state
+ * changes. The layout clears the account's binding as soon as that state
+ * changes, possibly before the sign-out's own release runs, so the binding is
+ * marked here and returned: whichever release reaches it first, the
+ * sign-out's or the queue's, ends its session on the server, and a failed one
+ * stays owed. The sign-out passes the result back to its release, so a
+ * binding another account opened meanwhile is never touched.
+ */
+export function markPushSessionEnding(): { readonly binding: PushTokenOwnerBinding | null } {
+  const binding = activeBinding;
+  if (binding) {
+    binding.suspended = true;
+    binding.endsSession = true;
+  }
+  return { binding };
+}
+
+export type PushSessionEnding = ReturnType<typeof markPushSessionEnding>;
+
 /** The release a sign-out makes: it also ends the session's registration on the server. */
-export function releasePushDeviceForSignOut(authToken: string | null): Promise<void> {
-  return releasePushDeviceForAccountChange(authToken, 'session');
+export function releasePushDeviceForSignOut(
+  authToken: string | null,
+  ending: PushSessionEnding,
+): Promise<void> {
+  return releaseBinding(ending.binding, authToken, 'session');
 }
 
 export async function clearPushTokenAccountSession(): Promise<void> {
