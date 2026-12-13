@@ -59,6 +59,7 @@
       "dompurify": ">=3.5.0",
       "node-forge": ">=1.4.4",
       "path-to-regexp": ">=8.4.2",
+      "@opennextjs/aws>path-to-regexp": "6.3.0",
       "@xmldom/xmldom": "^0.8.15",
       "postcss": ">=8.5.18 <9",
       "handlebars": ">=4.7.10 <5",
