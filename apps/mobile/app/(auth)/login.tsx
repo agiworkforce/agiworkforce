@@ -434,7 +434,9 @@ export default function LoginScreen() {
             }}
           />
         ) : (
-          <AuthView key={authMode} mode={authMode} isDismissible={false} />
+          <View testID="cloud-native-auth-column" style={{ flex: 1, ...contentColumn('form') }}>
+            <AuthView key={authMode} mode={authMode} isDismissible={false} />
+          </View>
         )}
       </View>
       {(authMode === 'signIn' && nativeSignInFallback) || nativeSignUpFallback ? (
