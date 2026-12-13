@@ -244,3 +244,8 @@ in Cloud with agi-dev-premium, landscape and portrait, full screen and a split w
 - Simulators: AGI-L4 still has device-2's "L4 tests" documents and photos; AGI-L3 and AGI-L4 hold
   Local test chats. Microphone privacy on AGI-L4 may be revoked.
 - `~/agi-qa/https-proxy/proxy.mjs` now also sends `x-forwarded-port: 3443`.
+- Clerk development instance: the final smoke's first sign-in lost a keystroke and started a
+  sign-up for `agi-dev-premium+clerk_test@example.co` (no final m), stopped at "Create a
+  password". Check for a pending sign-up or user with that address and remove it.
+- AGI-L3 is signed in as agi-dev-premium; AGI_LEAD holds a fresh install with age, onboarding and
+  provider consent done for agi-dev-premium.
