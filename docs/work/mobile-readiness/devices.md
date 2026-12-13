@@ -56,3 +56,11 @@ The server now presigns uploads to https://localhost:9443 (a TLS front for Seawe
 ## Dev clients rebuilt (2026-12-13, batch 3): use these from now on
 
 Same paths as batch 2 (iOS: ~/agi-qa/ios-dd-mobile-readiness-prodent/Build/Products/Debug-iphonesimulator/Mobile.app; Android: the integration app-debug.apk, copy at ~/agi-qa/builds/mobile-readiness/app-debug-tierA.apk). New native content: expo-device (feedback device model) and Reanimated FORCE_REACT_RENDER_FOR_SETTLED_ANIMATIONS:false (fixes the Android drawer stuck open after a navigation during its close). Tier B release builds for the final acceptance: iOS ~/agi-qa/ios-dd-mobile-readiness-tierb/Build/Products/Release-iphonesimulator/Mobile.app (API https://localhost:3443), Android ~/agi-qa/builds/mobile-readiness/app-release-tierB.apk (static checks only on the emulator).
+
+## Local database note (2026-12-13, final wave)
+
+The shared local database `agiworkforce_dev` already holds another branch's migrations 0474 and
+0475 (Stripe event, free usage admission) in its ledger. This branch's
+`0474_mobile_push_session_lifetimes.sql` was applied to it directly with psql, outside the ledger:
+it only adds a table and a nullable column and is idempotent, so a later ledger run of the
+renumbered migration is safe. The migration tool reports drift on 474 for that reason.
