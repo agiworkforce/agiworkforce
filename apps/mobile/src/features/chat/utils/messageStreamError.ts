@@ -75,8 +75,12 @@ export const EMPTY_RESPONSE_FAILURE: StreamFailure = {
   retryable: true,
 };
 
-/** A sentence that already says when to come back ("Try again in about 11 hours."). */
-const SAYS_WHEN = /\b(?:resets?|again in|in about|until)\b/i;
+/**
+ * A sentence that already says when to come back ("Try again in about 11
+ * hours."). It must name a time: the server's "Wait for the reset." says
+ * nothing about when.
+ */
+const SAYS_WHEN = /\b(?:resets?|again in|in about|until)\b[^.]*\d/i;
 const NO_FAILURE_NAMED = "This turn didn't complete. No response was received.";
 const PARTIAL_PREFIX = 'Response may be incomplete';
 
