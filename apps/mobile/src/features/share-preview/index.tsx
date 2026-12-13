@@ -39,6 +39,8 @@ import { executionModeForConversation } from '@/src/features/chat/utils/conversa
 import { createSharePreviewAdmission, type SharePreviewStatus } from './sharePreviewAdmission';
 import { createShareReceiptSettlement, omittedSharedFilesNotice } from './shareReceiptSettlement';
 import { clientProvisionalTitle } from '@agiworkforce/cloud-contracts';
+import { useResponsiveLayout } from '@/src/shared/hooks/useResponsiveLayout';
+import { contentColumn, contentColumnInset } from '@/src/shared/layout/contentColumn';
 
 const BYTES_PER_KILOBYTE = 1024;
 const MAX_SHARED_BYTES = 100 * BYTES_PER_KILOBYTE;
@@ -70,6 +72,7 @@ export function sanitiseSharedText(raw: string): { text: string; truncated: bool
 
 export default function SharePreviewScreen() {
   const { colors: themeColors } = useTheme();
+  const { contentWidth } = useResponsiveLayout();
   const router = useRouter();
   const params = useLocalSearchParams<{
     text?: string;
@@ -314,7 +317,11 @@ export default function SharePreviewScreen() {
         </PressableBox>
       </View>
 
-      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 16, gap: 12 }}>
+      <ScrollView
+        testID="share-preview-scroll"
+        style={{ flex: 1 }}
+        contentContainerStyle={{ ...contentColumn('reading'), padding: 16, gap: 12 }}
+      >
         {(status === 'refused' || canCheckChat || status === 'invalid') && (
           <Text accessibilityRole="alert" style={{ color: themeColors.textSecondary }}>
             {status === 'refused'
@@ -485,12 +492,14 @@ export default function SharePreviewScreen() {
       </ScrollView>
 
       <View
+        testID="share-preview-actions"
         style={{
           flexDirection: 'row',
           gap: 12,
           padding: 16,
           borderTopWidth: 1,
           borderTopColor: themeColors.border,
+          paddingHorizontal: 16 + contentColumnInset('reading', contentWidth),
         }}
       >
         <PressableBox

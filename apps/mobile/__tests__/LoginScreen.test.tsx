@@ -1503,6 +1503,9 @@ describe('LoginScreen', () => {
     try {
       const screen = render(<LoginScreen />);
       expect(screen.getByText('AGI Cloud sign-in could not finish')).toBeTruthy();
+      expect(
+        StyleSheet.flatten(screen.getByTestId('mobile-terms-retry').props.style).minHeight,
+      ).toBe(44);
       fireEvent.press(screen.getByTestId('mobile-terms-sign-out'));
       expect(signOut).toHaveBeenCalledTimes(1);
       expect(mockReplace).toHaveBeenCalledWith('/(app)');
@@ -1551,6 +1554,10 @@ describe('LoginScreen', () => {
 
     expect(screen.getByTestId('cloud-sign-in-completing')).toBeTruthy();
     expect(screen.getByText('Checking your AGI Cloud access…')).toBeTruthy();
+    expect(
+      StyleSheet.flatten(screen.getByTestId('cloud-sign-in-completing-local').props.style)
+        .minHeight,
+    ).toBe(44);
     fireEvent.press(screen.getByText('Continue in Local Mode'));
 
     expect(mockReplace).toHaveBeenCalledWith('/(app)');

@@ -214,6 +214,7 @@ export function PasskeysSection({
             title={PAGE_TITLE}
             onBack={() => onOpenChange(false)}
             coversWindow={!asPageSheet}
+            inSheet={asPageSheet}
           />
           <ScrollView
             keyboardShouldPersistTaps="handled"

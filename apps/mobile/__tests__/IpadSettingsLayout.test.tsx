@@ -223,8 +223,8 @@ describe('About and Report App Issue on a tablet', () => {
   });
 });
 
-describe('the trait level sheet on a tablet', () => {
-  it('holds the sheet in a reading column so the scrim shows either side of it', () => {
+describe('the trait level sheet in a window too narrow for a card', () => {
+  it('holds the bottom sheet in a reading column so the scrim shows either side of it', () => {
     render(
       <TraitLevelSheet
         trait={{ key: 'warmth', label: 'Warm' }}
