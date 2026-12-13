@@ -553,3 +553,21 @@ describe('subscribe (live badge)', () => {
     expect(ticks).toBe(before);
   });
 });
+
+describe('retired per-send queue', () => {
+  it('removes a prompt older builds could leave in the retired send queue key', async () => {
+    jest.useRealTimers();
+    let left: string | undefined = 'unread';
+    await jest.isolateModulesAsync(async () => {
+      /* eslint-disable @typescript-eslint/no-require-imports */
+      const mmkv = require('@/lib/mmkv') as typeof import('@/lib/mmkv');
+      await mmkv.initMmkvEncryption();
+      mmkv.storage.set('agiworkforce.queue.mobile', JSON.stringify([{ value: 'left behind' }]));
+      require('../services/offlineQueue');
+      /* eslint-enable @typescript-eslint/no-require-imports */
+      left = mmkv.storage.getString('agiworkforce.queue.mobile');
+    });
+
+    expect(left).toBeUndefined();
+  });
+});
