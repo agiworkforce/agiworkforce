@@ -378,6 +378,7 @@ const stripeStub = {
           payment: { type: 'payment_intent', payment_intent: 'pi_1' },
           invoice: {
             id: 'in_1',
+            billing_reason: 'subscription_cycle',
             customer: 'cus_1',
             status: 'paid',
             amount_paid: 2000,
@@ -391,6 +392,7 @@ const stripeStub = {
   },
   refunds: { list: async () => ({ data: [], has_more: false }) },
   subscriptions: {
+    cancel: async () => ({ id: 'sub_1', status: 'canceled' }),
     retrieve: async () => ({
       id: 'sub_1',
       customer: 'cus_1',

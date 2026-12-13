@@ -95,6 +95,11 @@
       "file": "apps/web/lib/services/entitlement-resolution.ts",
       "migration": 471,
       "reason": "reads test_accounts.plan_override; before migration 0472 is applied the undefined-column error is read as no override and the account keeps its own billing, so no customer's entitlement changes"
+    },
+    {
+      "file": "apps/web/app/api/stripe-webhook/lib/idempotency.ts",
+      "migration": 474,
+      "reason": "calls mark_stripe_event_unprocessable, which 0474 adds, and the other idempotency functions 0474 replaces; 0474 is applied before the build carrying this webhook change reaches production, and until then the 0020 functions keep the earlier behaviour except for the new unprocessable writer"
     }
   ]
 }

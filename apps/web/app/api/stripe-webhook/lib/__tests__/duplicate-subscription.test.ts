@@ -984,6 +984,7 @@ describe('refunding a charge from another subscription', () => {
       payment: { type: 'payment_intent', payment_intent: 'pi_1' },
       invoice: {
         id: `in_${id}`,
+        billing_reason: 'subscription_cycle',
         customer: 'cus_1',
         status: 'paid',
         amount_paid: amount,
@@ -1050,6 +1051,10 @@ describe('refunding a charge from another subscription', () => {
     };
     const stripe = {
       refunds: { list: vi.fn(async () => ({ data: [] as FakeRefund[], has_more: false })) },
+      subscriptions: {
+        retrieve: vi.fn(async () => ({ id: 'sub_A', status: 'active' })),
+        cancel: vi.fn(async () => ({ id: 'sub_A', status: 'canceled' })),
+      },
       invoicePayments: {
         list: vi.fn(async () => ({
           data: [allocation(invoiceSubscriptionId, charge.amount, 'inpay_A')],
@@ -1092,6 +1097,11 @@ describe('refunding a charge from another subscription', () => {
       ['user_1', 'credits_1', 200_000_000, 'Refund for charge ch_1'],
     );
     expect(world.statements.some((sql) => sql.includes("plan_tier = 'free'"))).toBe(true);
+    expect(world.stripe.subscriptions.cancel).toHaveBeenCalledWith(
+      'sub_A',
+      { prorate: false, invoice_now: false },
+      { idempotencyKey: 'refund-cancel:ch_1:sub_A' },
+    );
     expect(world.stripe.invoicePayments.list).toHaveBeenCalledWith({
       payment: { type: 'payment_intent', payment_intent: 'pi_1' },
       status: 'paid',

@@ -5,9 +5,10 @@ import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 import { logger } from '@/lib/logger';
 import { recordAuditEvent } from '@/lib/security-audit';
 import { isStripeResourceMissing, isStripeSubscriptionId } from '@/lib/server/stripe-resource-ids';
-import type { Stripe } from '@/lib/stripe-types';
+import { getSubscriptionPeriod, type Stripe } from '@/lib/stripe-types';
 import { recordNotification } from '@/lib/services/notification-service';
 import { stripeIdOf } from './stripe-ref';
+import { storedCancelAtPeriodEnd } from '@/lib/billing/stored-cancel-at-period-end';
 import { toStoredSubscriptionStatus } from './subscription-status';
 
 const MERCHANT_KEPT_FUNDS: ReadonlySet<string> = new Set(['won', 'warning_closed', 'prevented']);
@@ -365,7 +366,7 @@ async function liftDisputeHold(
     const current =
       live ?? (await stripe.subscriptions.retrieve(subscription.stripe_subscription_id));
     status = toStoredSubscriptionStatus(current.status);
-    cancelAtPeriodEnd = current.cancel_at_period_end;
+    cancelAtPeriodEnd = storedCancelAtPeriodEnd(current, getSubscriptionPeriod(current)?.end);
   }
   if (!status) return false;
 
