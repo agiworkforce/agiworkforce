@@ -353,38 +353,36 @@ describe('closing the side panel during a managed turn', () => {
     expect(harness.cancelRun).not.toHaveBeenCalled();
   });
 
-  it('saves the failure of a durable run whose chat was moved off screen', async () => {
-    // The panel shows another chat; the reply's next leg is refused. The open panel would have
-    // shown that failure, so the stored turn does, instead of a turn left working forever.
-    await seedStreamingTurn("I'll run the search for engineer.");
-    openPanelPort(FIRST_PANEL);
-    const turn = await startTurn('stream-durable-moved-failed', runReference(true));
-    turn.dependencies.onText("I'll run the search for engineer.");
-    expect(
-      await dispatch({
-        type: 'DETACH_CHAT_TURN',
-        owner,
-        clientInstanceId: FIRST_PANEL,
-        id: 'stream-durable-moved-failed',
-      }),
-    ).toMatchObject({ success: true, detached: true });
+  it.each([
+    ['quota_exceeded', "You've used this week's share for proprietary models."],
+    ['server_error', 'This model is overloaded right now.'],
+  ] as const)(
+    'saves the %s failure of a durable run whose chat was moved off screen',
+    async (code, message) => {
+      // The panel shows another chat and the reply fails there. The open panel would have shown
+      // that failure, so the stored turn does, instead of a turn left working until it is opened.
+      await seedStreamingTurn("I'll run the search for engineer.");
+      openPanelPort(FIRST_PANEL);
+      const id = `stream-durable-moved-${code}`;
+      const turn = await startTurn(id, runReference(true));
+      turn.dependencies.onText("I'll run the search for engineer.");
+      expect(
+        await dispatch({ type: 'DETACH_CHAT_TURN', owner, clientInstanceId: FIRST_PANEL, id }),
+      ).toMatchObject({ success: true, detached: true });
 
-    turn.finish({
-      status: 'error',
-      code: 'quota_exceeded',
-      message: "You've used this week's share for proprietary models.",
-    });
+      turn.finish({ status: 'error', code, message });
 
-    await vi.waitFor(async () =>
-      expect(await lastStoredMessage()).toMatchObject({
-        role: 'assistant',
-        content: "I'll run the search for engineer.",
-        error: true,
-        errorText: "You've used this week's share for proprietary models.",
-      }),
-    );
-    expect((await lastStoredMessage())?.streaming).toBeUndefined();
-  });
+      await vi.waitFor(async () =>
+        expect(await lastStoredMessage()).toMatchObject({
+          role: 'assistant',
+          content: "I'll run the search for engineer.",
+          error: true,
+          errorText: message,
+        }),
+      );
+      expect((await lastStoredMessage())?.streaming).toBeUndefined();
+    },
+  );
 
   it.each([
     ['cancelled', 'Cancelled.'],

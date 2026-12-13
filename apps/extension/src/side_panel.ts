@@ -9621,6 +9621,11 @@ function cancelCurrentManagedStream(preservePartialOutput: boolean): void {
         stopped ?? ensureStreamingAssistant(streamId, quickModeByStreamId.get(streamId) === true);
       cancelled.streaming = false;
       cancelled.interrupted = true;
+    } else if (stopped && !stopped.error && stopped.content.trim() === '') {
+      // Leaving the chat before its message was sent (it may have waited on a card, such as the
+      // one asking for access to the site) ends the turn saying so, never as an empty answer.
+      stopped.error = true;
+      stopped.errorText = t('spTurnNotSentLeftChat');
     }
     clearStoppedStream();
     _ctx.needsMessageRebuild = true;
