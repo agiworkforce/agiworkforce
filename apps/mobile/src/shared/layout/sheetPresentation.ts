@@ -99,14 +99,20 @@ export interface PickerSheetLayout {
 }
 
 /**
- * Layout for a short list picker drawn in a plain Modal: a centred card the
- * width of a menu on a regular-width iPad window, the bottom sheet elsewhere.
- * The bottom branch is the sheet these pickers always drew, so a phone is unchanged.
+ * Layout for a picker or a short form drawn in a plain Modal: a centred card on
+ * a regular-width iPad window, the bottom sheet elsewhere. The bottom branch is
+ * the sheet these surfaces always drew, so a phone is unchanged.
  */
+export interface PickerSheetOptions {
+  radius: number;
+  /** A menu-width card for a list, or the form-sheet width for fields and setup. */
+  card?: 'menu' | 'form';
+  bottomMaxHeight?: DimensionValue;
+}
+
 export function pickerSheetLayout(
   presentation: SheetPresentation,
-  radius: number,
-  bottomMaxHeight?: DimensionValue,
+  { radius, card = 'menu', bottomMaxHeight }: PickerSheetOptions,
 ): PickerSheetLayout {
   if (presentation.kind === 'form') {
     return {
@@ -116,7 +122,7 @@ export function pickerSheetLayout(
         justifyContent: 'center',
         padding: presentation.margin,
       },
-      panel: { width: presentation.menuWidth },
+      panel: { width: card === 'menu' ? presentation.menuWidth : presentation.width },
       surface: { borderRadius: radius, overflow: 'hidden', maxHeight: presentation.maxHeight },
       supportedOrientations: FORM_SHEET_ORIENTATIONS,
     };
