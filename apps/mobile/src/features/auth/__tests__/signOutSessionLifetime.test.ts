@@ -51,12 +51,12 @@ const mockRevokeSiri = jest.fn<Promise<void>, [string, (() => boolean)?]>();
 jest.mock('@clerk/expo', () => ({ getClerkInstance: () => mockClerk }));
 jest.mock('@/src/integrations/clerk', () => ({ CLERK_PUBLISHABLE_KEY: 'pk_test_fixture' }));
 jest.mock('@/services/authSession', () => ({ getAuthToken: () => mockGetAuthToken() }));
-jest.mock('@/src/features/auth/services/signOutPushTokenCleanup', () => ({
-  releasePushDeviceRegistration: (token: string, release?: string) =>
-    mockReleasePush(token, release),
-}));
 jest.mock('@/src/features/auth/services/pushTokenAccountLifecycle', () => ({
   releasePushDeviceForAccountChange: jest.fn(async () => undefined),
+  releasePushDeviceForSignOut: async (token: string | null) => {
+    if (!token) throw new Error('no credential to release with');
+    return mockReleasePush(token, 'session');
+  },
   requestPushReregistration: jest.fn(),
 }));
 jest.mock('@/src/features/siri/askIntentToken', () => ({

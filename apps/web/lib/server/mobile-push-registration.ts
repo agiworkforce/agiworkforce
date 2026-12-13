@@ -44,15 +44,68 @@ const CLEAR_PUSH_TOKEN_SQL = `update public.mobile_devices
 const RELEASE_DEVICE_SQL = `delete from public.mobile_devices
    where id = $1 and user_id = $2`;
 
-const RELEASE_SESSION_DEVICE_SQL = `delete from public.mobile_devices
-   where id = $1 and user_id = $2
-     and (registration_session_id is null or registration_session_id = $3)`;
+/**
+ * A sign-out keeps the phone's row only when a session of the same account
+ * whose lifetime on this phone opened after the releasing session's wrote it.
+ * A row an older session wrote (one that ended without a release reaching the
+ * server) and a row written before 0474 are deleted. The releasing session's
+ * own lifetime row exists here: the statement before this one wrote it.
+ */
+const RELEASE_SESSION_DEVICE_SQL = `delete from public.mobile_devices as device
+   where device.id = $1 and device.user_id = $2
+     and not exists (
+       select 1
+         from public.mobile_push_session_lifetimes as writer
+         join public.mobile_push_session_lifetimes as releasing
+           on releasing.device_id = writer.device_id
+          and releasing.user_id = writer.user_id
+          and releasing.identity_session_id = $3
+        where writer.device_id = device.id
+          and writer.user_id = device.user_id
+          and writer.identity_session_id = device.registration_session_id
+          and writer.identity_session_id <> $3
+          and writer.created_at > releasing.created_at
+     )`;
+
+/**
+ * An ended lifetime refuses late registrations only while a credential of its
+ * session can still be presented, so it is kept for ENDED_LIFETIME_RETENTION_DAYS,
+ * far beyond the identity provider's session-token lifetime. An open lifetime
+ * untouched for IDLE_LIFETIME_RETENTION_DAYS is dropped too: its session's
+ * next registration opens it again. Scoped to one account, which the index on
+ * user_id serves.
+ */
+export const ENDED_LIFETIME_RETENTION_DAYS = 1;
+export const IDLE_LIFETIME_RETENTION_DAYS = 90;
+
+const PRUNE_SESSION_LIFETIMES_SQL = `delete from public.mobile_push_session_lifetimes
+   where user_id = $1
+     and identity_session_id <> $2
+     and (
+       (ended_at is not null and ended_at < now() - make_interval(days => $3))
+       or (ended_at is null and updated_at < now() - make_interval(days => $4))
+     )`;
+
+async function pruneSessionLifetimes(
+  tx: DatabaseAdapter,
+  userId: string,
+  identitySessionId: string,
+): Promise<void> {
+  await tx.execute(PRUNE_SESSION_LIFETIMES_SQL, [
+    userId,
+    identitySessionId,
+    ENDED_LIFETIME_RETENTION_DAYS,
+    IDLE_LIFETIME_RETENTION_DAYS,
+  ]);
+}
 
 /**
  * Registers a phone's push token for one account and session. The device id
  * comes from the client and the row that holds it may belong to another
- * account, so `ownerDb` is the schema owner and every statement names the
- * caller. Everything runs in one transaction that first takes this session's
+ * account, so `ownerDb` is the schema owner. Every statement is constrained by
+ * the caller's id except the takeover probe, which reads the row by device id
+ * to find another account's holder, and the delete of that holder's row, which
+ * names the holder and this phone token. Everything runs in one transaction that first takes this session's
  * lifetime row: a sign-out release ends that row before it deletes the phone's
  * row, so a registration admitted before the sign-out either commits first and
  * is then deleted, or finds the lifetime ended and writes nothing, including
@@ -121,6 +174,7 @@ export function registerMobilePushDevice(
         identitySessionId,
       ],
     );
+    await pruneSessionLifetimes(tx, userId, identitySessionId);
     return 'registered';
   });
 }
@@ -130,7 +184,7 @@ export function registerMobilePushDevice(
  * when an account leaves it but its session stays (an account switch);
  * session also ends the session's registration lifetime on this phone, which
  * waits for a registration holding it and then deletes, in a later statement,
- * whatever that registration committed. A row a newer session of the same
+ * whatever that registration committed. Only a row a newer session of the same
  * account wrote is left alone.
  */
 export async function releaseMobilePushDevice(
@@ -143,6 +197,7 @@ export async function releaseMobilePushDevice(
     await db.transaction(async (tx) => {
       await tx.execute(END_SESSION_LIFETIME_SQL, [deviceId, userId, identitySessionId]);
       await tx.execute(RELEASE_SESSION_DEVICE_SQL, [deviceId, userId, identitySessionId]);
+      await pruneSessionLifetimes(tx, userId, identitySessionId);
     });
     return;
   }
