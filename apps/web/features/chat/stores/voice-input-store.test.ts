@@ -10,7 +10,13 @@ vi.mock('@agiworkforce/types', async (importOriginal) => ({
   getRoutingSlotModel: () => canonicalVoiceModel,
 }));
 
-import { useVoiceInputStore, _resetRuntimeRefs } from './voice-input-store';
+import {
+  DICTATION_MAX_RECORDING_BYTES,
+  DICTATION_RECORDING_LIMIT_BYTES,
+  useVoiceInputStore,
+  _resetRuntimeRefs,
+} from './voice-input-store';
+import { payloadCeilingBytes } from '@/lib/payload-ceiling';
 import { createRequestAuthority, type RequestAuthority } from '@/lib/identity/request-authority';
 import { clearCsrfToken } from '@/lib/client/csrf';
 
@@ -60,8 +66,14 @@ class MockMediaRecorder {
 }
 
 let currentMockRecorder: MockMediaRecorder;
+let recorderOptions: MediaRecorderOptions | undefined;
 
-function MediaRecorderCtor(this: MockMediaRecorder) {
+function MediaRecorderCtor(
+  this: MockMediaRecorder,
+  _stream: MediaStream,
+  options?: MediaRecorderOptions,
+) {
+  recorderOptions = options;
   return currentMockRecorder;
 }
 (MediaRecorderCtor as unknown as { isTypeSupported: (t: string) => boolean }).isTypeSupported =
@@ -77,6 +89,7 @@ function resetStore() {
     captureStream: null,
     canRetryTranscription: false,
     allowanceRefusal: null,
+    recordingLimitReached: false,
   });
 }
 
@@ -374,6 +387,80 @@ describe('voiceInputStore', () => {
 
       expect(useVoiceInputStore.getState().mode).toBe('error');
       expect(useVoiceInputStore.getState().transcript).toBe('');
+    });
+  });
+
+  describe('a recording at the request limit', () => {
+    function audio(bytes: number): Blob {
+      return new Blob([new Uint8Array(bytes)], { type: 'audio/webm' });
+    }
+
+    it('fits the cap inside the transcription route body ceiling', () => {
+      expect(DICTATION_RECORDING_LIMIT_BYTES).toBeLessThan(DICTATION_MAX_RECORDING_BYTES);
+      expect(DICTATION_MAX_RECORDING_BYTES).toBeLessThan(payloadCeilingBytes(TRANSCRIBE_ENDPOINT));
+    });
+
+    it('asks the recorder for a speech bitrate so the cap holds a long recording', async () => {
+      installCapture();
+      await useVoiceInputStore.getState().startListening(owner);
+      expect(recorderOptions?.audioBitsPerSecond).toBeGreaterThan(0);
+      expect(recorderOptions?.audioBitsPerSecond).toBeLessThanOrEqual(64_000);
+    });
+
+    it('flags the limit and never sends more audio than one request can carry', async () => {
+      installCapture();
+      const fetchMock = stubFetch(() => ({
+        ok: true,
+        json: async () => ({ text: 'a long dictation' }),
+        text: async () => '',
+      }));
+      await useVoiceInputStore.getState().startListening(owner);
+      expect(useVoiceInputStore.getState().recordingLimitReached).toBe(false);
+
+      currentMockRecorder.ondataavailable?.({ data: audio(DICTATION_RECORDING_LIMIT_BYTES) });
+      expect(useVoiceInputStore.getState().recordingLimitReached).toBe(true);
+      currentMockRecorder.ondataavailable?.({ data: audio(DICTATION_MAX_RECORDING_BYTES) });
+
+      await useVoiceInputStore.getState().stopListening(owner);
+
+      const [, init] = transcribeCall(fetchMock);
+      const file = ((init as RequestInit).body as FormData).get('file') as File;
+      expect(file.size).toBeGreaterThan(DICTATION_RECORDING_LIMIT_BYTES);
+      expect(file.size).toBeLessThanOrEqual(DICTATION_MAX_RECORDING_BYTES);
+      expect(useVoiceInputStore.getState().transcript).toBe('a long dictation');
+    });
+
+    it('retries the capped recording, not a larger one', async () => {
+      installCapture();
+      let response: unknown = { ok: false, status: 503, json: async () => ({}) };
+      const fetchMock = stubFetch(() => response);
+      await useVoiceInputStore.getState().startListening(owner);
+      currentMockRecorder.ondataavailable?.({ data: audio(DICTATION_MAX_RECORDING_BYTES) });
+      await useVoiceInputStore.getState().stopListening(owner);
+      expect(useVoiceInputStore.getState().canRetryTranscription).toBe(true);
+
+      response = { ok: true, json: async () => ({ text: 'retried' }), text: async () => '' };
+      await useVoiceInputStore.getState().retryTranscription(owner);
+
+      const sizes = (fetchMock.mock.calls as unknown as [string, RequestInit][])
+        .filter(([url]) => url === TRANSCRIBE_ENDPOINT)
+        .map(([, init]) => (init.body as FormData).get('file') as File)
+        .map((file) => file.size);
+      expect(sizes).toHaveLength(2);
+      for (const size of sizes) expect(size).toBeLessThanOrEqual(DICTATION_MAX_RECORDING_BYTES);
+      expect(useVoiceInputStore.getState().transcript).toBe('retried');
+    });
+
+    it('clears the flag for the next recording', async () => {
+      installCapture();
+      stubFetch(() => ({ ok: true, json: async () => ({ text: 'x' }), text: async () => '' }));
+      await useVoiceInputStore.getState().startListening(owner);
+      currentMockRecorder.ondataavailable?.({ data: audio(DICTATION_RECORDING_LIMIT_BYTES) });
+      await useVoiceInputStore.getState().stopListening(owner);
+
+      installCapture();
+      await useVoiceInputStore.getState().startListening(owner);
+      expect(useVoiceInputStore.getState().recordingLimitReached).toBe(false);
     });
   });
 
