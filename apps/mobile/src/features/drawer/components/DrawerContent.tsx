@@ -61,9 +61,15 @@ import {
   useConversationActions,
 } from '@/src/features/conversation-actions';
 import type { ConversationSummary } from '@/types/chat';
-import { isDrawerOpen, useDrawerDismiss, useDrawerScrollMemory } from '@/src/features/shell';
+import {
+  focusedPageCoversSidebar,
+  isDrawerOpen,
+  useDrawerDismiss,
+  useDrawerScrollMemory,
+} from '@/src/features/shell';
 import { isShownInMode } from '@/src/features/shell/destinationScope';
 import { useTabletLayout } from '@/src/shared/hooks/useTabletLayout';
+import { usePublishPinnedSidebarWidth } from '@/src/shared/layout/pinnedSidebar';
 import { usePromptHold } from '@/src/features/onboarding/promptCoordinator';
 import { useWindowControlsInset } from '@/src/platform/windowControls';
 
@@ -350,7 +356,9 @@ export function DrawerContent(props: DrawerContentComponentProps) {
     useImageCreationAvailability(appMode === 'cloud' && isClerkSignedIn && Boolean(clerkUserId)) ===
     'available';
 
-  const { usesPersistentDrawer } = useTabletLayout();
+  const { usesPersistentDrawer, drawerWidth } = useTabletLayout();
+  const pageCoversSidebar = focusedPageCoversSidebar(props.state, props.descriptors);
+  usePublishPinnedSidebarWidth(usesPersistentDrawer && !pageCoversSidebar ? drawerWidth : 0);
   const setSidebarCollapsed = useSettingsStore((s) => s.setSidebarCollapsed);
   // The sidebar always starts at the window's leading edge, where a resizable
   // iPad window draws its close, minimise and resize controls.
