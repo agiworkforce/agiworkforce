@@ -293,6 +293,32 @@ describe('answer surfaces', () => {
     expect(container.querySelector('[data-answer-badge]')?.textContent).toBe('Completed');
   });
 
+  it('opens a citation link like every answer link and never renders an unsafe one', () => {
+    const { container } = render(
+      <MarkdownContent
+        content={[
+          fence(
+            'citation',
+            'title: Safe source\nurl: https://example.com/guide?utm_source=chat&id=7',
+          ),
+          fence('citation', 'title: Script source\nurl: javascript:alert(1)'),
+          fence('citation', 'title: Other origin\nurl: //evil.example/path'),
+        ].join('\n\n')}
+      />,
+    );
+
+    const links = [...container.querySelectorAll('[data-answer-surface="citation"] a')];
+    expect(links.map((link) => link.getAttribute('href'))).toEqual([
+      'https://example.com/guide?id=7',
+    ]);
+    expect(links[0]?.getAttribute('target')).toBe('_blank');
+    expect(links[0]?.getAttribute('rel')).toBe('noopener noreferrer');
+    expect(container.textContent).toContain('Script source');
+    expect(container.textContent).toContain('Other origin');
+    expect(container.querySelector('a[href^="javascript:"]')).toBeNull();
+    expect(container.querySelector('a[href^="//"]')).toBeNull();
+  });
+
   it('lets a document, message, and social post be typed in', () => {
     render(
       <MarkdownContent
