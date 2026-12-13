@@ -373,7 +373,7 @@ describe('accounts signed in on this phone', () => {
     const screen = render(<SettingsTabScreen />);
     expect(screen.queryByTestId('device-accounts-card')).toBeNull();
     expect(mockClerk.signOut).not.toHaveBeenCalled();
-    fireEvent.press(screen.getByLabelText('Log Out'));
+    fireEvent.press(screen.getByLabelText('Log out'));
     expect(alert).toHaveBeenCalledWith(
       'Log out',
       'Log out of first@example.com on this device?',
