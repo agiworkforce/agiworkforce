@@ -520,10 +520,11 @@ export default function ChatScreen() {
     refreshKey: paywallError,
   });
   const usageSnapshot = usageLimit.snapshot;
+  const failedTurnRanAsWork = useChatStore((s) => s.failureCode?.work === true);
   const workUsageCardShown =
     conversationExecutionMode === 'cloud' &&
-    runAsTaskOn &&
-    canUseBillingPlanCapability(subscriptionTier, 'agi_work') &&
+    ((runAsTaskOn && canUseBillingPlanCapability(subscriptionTier, 'agi_work')) ||
+      failedTurnRanAsWork) &&
     usageLimit.exhaustedRecovery !== null;
   const paywallPresentation = classifyManagedQuotaErrorCode(paywallError?.code);
   const paywallResetAt =
@@ -2354,7 +2355,13 @@ export default function ChatScreen() {
   const conversationUnavailable = missingOnServer && conversationMessages.length === 0;
 
   return (
-    <SafeAreaView className="flex-1" style={{ backgroundColor: pageBackground }} edges={['top']}>
+    <SafeAreaView
+      ref={keyboard.screenRef}
+      onLayout={keyboard.onScreenLayout}
+      className="flex-1"
+      style={{ backgroundColor: pageBackground }}
+      edges={['top']}
+    >
       {/* Android: adjustResize (Expo default softwareKeyboardLayoutMode) already
           resizes the window; stacking behavior="height" on top double-handles
           the keyboard and causes resize jumps. iOS keeps "padding". */}
@@ -2800,14 +2807,13 @@ export default function ChatScreen() {
             and rendering both stacked two input rows on screen at once, which
             is neither reference-03 nor what VoiceInlineBar's own docstring
             promises ("the only thing that changes is the composer"). */}
-        {conversationExecutionMode === 'cloud' &&
-        mediaMode !== 'video' &&
-        !voiceInlineVisible &&
-        !liveVoiceVisible ? (
-          <ComposerApprovalModeControl />
-        ) : null}
         {voiceInlineVisible || liveVoiceVisible || conversationUnavailable ? null : (
           <Composer
+            metaTrailing={
+              conversationExecutionMode === 'cloud' && mediaMode !== 'video' ? (
+                <ComposerApprovalModeControl />
+              ) : null
+            }
             onSend={handleComposerSend}
             isStreaming={isStreaming}
             onStop={handleStop}

@@ -8,6 +8,7 @@ import {
 import {
   ROUTE_LANE_HEADER,
   SECRET_REDACTION_COUNT_HEADER,
+  WORK_MODE_HEADER,
   WORK_WITHHELD_HEADER,
   WORK_WITHHELD_REASONS,
 } from '@agiworkforce/cloud-contracts';
@@ -204,7 +205,7 @@ describe('how the gateway says it answered', () => {
     ).toEqual({});
   });
 
-  it('passes on a Work turn withheld for the plan, and ignores an unknown reason', () => {
+  it('passes on the Work mode the server ran and a Work turn withheld for the plan', () => {
     const services = load();
     expect(
       services.readTurnNoticeHeaders(
@@ -214,6 +215,9 @@ describe('how the gateway says it answered', () => {
     expect(services.readTurnNoticeHeaders(headers({ [WORK_WITHHELD_HEADER]: 'quota' }))).toEqual(
       {},
     );
+    expect(services.readTurnNoticeHeaders(headers({ [WORK_MODE_HEADER]: 'agiwork' }))).toEqual({
+      workMode: 'agiwork',
+    });
   });
 
   it('ignores an unknown lane, an unreadable count and a reason without a move', async () => {
