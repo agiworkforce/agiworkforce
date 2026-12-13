@@ -62,6 +62,7 @@ import {
 import { StreamTimedOutError } from '@/services/streamTimedOut';
 import { discardPickerCopy } from '@/src/features/media/pickerCache';
 import {
+  BACKGROUND_INTERRUPTED_FAILURE,
   CONNECTION_LOST_FAILURE,
   StreamConnectionLostError,
 } from '@/services/streamConnectionLost';
@@ -1169,8 +1170,9 @@ function streamingFlags(): { isStreaming: boolean; streamingConversationIds: str
   };
 }
 
-// A turn cut off here was not finished by the model, so its row settles as
-// stopped and offers Try again instead of reading as a complete answer.
+// A turn cut off here was not finished by the model and was not stopped by the
+// person, so its row settles as interrupted (Continue or Try again), never as
+// a Stop press and never as a complete answer.
 const stalledConversations = new Set<string>();
 
 AppState.addEventListener('change', (nextState) => {
@@ -1566,6 +1568,18 @@ function stoppedByUser(message: ChatMessage): ChatMessage {
     isStreaming: false,
     metadata: { ...message.metadata, finishReason: 'stopped' },
   };
+}
+
+function interruptedInBackground(message: ChatMessage, completedAtMs: number): ChatMessage {
+  const failure = { ...BACKGROUND_INTERRUPTED_FAILURE };
+  return settleMessageTurnState(
+    message.role === 'assistant'
+      ? { ...message, isStreaming: false, metadata: { ...message.metadata, streamError: failure } }
+      : { ...message, isStreaming: false },
+    'failed',
+    completedAtMs,
+    failure.message,
+  );
 }
 
 function settleMessageTurnState(
@@ -4433,12 +4447,14 @@ export const useChatExecutionStore = create<ExecutionState>()((set, get) => ({
             const completedAtMs = Date.now();
             const settledMessages = sweepMsgs.map((m) =>
               m.id === assistantMessageId && m.isStreaming
-                ? settleMessageTurnState(
-                    stalled ? stoppedByUser(m) : { ...m, isStreaming: false },
-                    controller.signal.aborted ? 'cancelled' : 'failed',
-                    completedAtMs,
-                    controller.signal.aborted ? undefined : GENERIC_TURN_FAILURE,
-                  )
+                ? stalled
+                  ? interruptedInBackground(m, completedAtMs)
+                  : settleMessageTurnState(
+                      { ...m, isStreaming: false },
+                      controller.signal.aborted ? 'cancelled' : 'failed',
+                      completedAtMs,
+                      controller.signal.aborted ? undefined : GENERIC_TURN_FAILURE,
+                    )
                 : m,
             );
             sweepStore.setState((s) => ({
@@ -5158,12 +5174,14 @@ export const useChatExecutionStore = create<ExecutionState>()((set, get) => ({
           const completedAtMs = Date.now();
           const settledMessages = sweepMsgs.map((m) =>
             m.id === assistantMessageId && m.isStreaming
-              ? settleMessageTurnState(
-                  stalled ? stoppedByUser(m) : { ...m, isStreaming: false },
-                  controller.signal.aborted ? 'cancelled' : 'failed',
-                  completedAtMs,
-                  controller.signal.aborted ? undefined : GENERIC_TURN_FAILURE,
-                )
+              ? stalled
+                ? interruptedInBackground(m, completedAtMs)
+                : settleMessageTurnState(
+                    { ...m, isStreaming: false },
+                    controller.signal.aborted ? 'cancelled' : 'failed',
+                    completedAtMs,
+                    controller.signal.aborted ? undefined : GENERIC_TURN_FAILURE,
+                  )
               : m,
           );
           sweepStore.setState((s) => ({
@@ -5508,22 +5526,31 @@ export const useChatExecutionStore = create<ExecutionState>()((set, get) => ({
       }
       streamingConversations.delete(conversationId);
       cloudStreamingConversations.delete(conversationId);
+      const stalled = stalledConversations.delete(conversationId);
       if (isAccountCurrent()) {
         const stillStreaming = (
           getConversationMessageStore(conversationId).getState().messages[conversationId] ?? []
         ).some((m) => m.id === assistantMessageId && m.isStreaming);
         if (stillStreaming) {
-          const settled = patchAnswer((m) => ({
-            ...m,
-            isStreaming: false,
-            metadata: {
-              ...m.metadata,
-              finishReason: controller.signal.aborted ? 'stopped' : priorFinishReason,
-              ...(!controller.signal.aborted && priorStreamError !== undefined
-                ? { streamError: priorStreamError }
-                : {}),
-            },
-          }));
+          const settled = patchAnswer((m) =>
+            stalled
+              ? {
+                  ...m,
+                  isStreaming: false,
+                  metadata: { ...m.metadata, streamError: { ...BACKGROUND_INTERRUPTED_FAILURE } },
+                }
+              : {
+                  ...m,
+                  isStreaming: false,
+                  metadata: {
+                    ...m.metadata,
+                    finishReason: controller.signal.aborted ? 'stopped' : priorFinishReason,
+                    ...(!controller.signal.aborted && priorStreamError !== undefined
+                      ? { streamError: priorStreamError }
+                      : {}),
+                  },
+                },
+          );
           pushCloudAssistantUpdate(conversationId, settled, assistantMessageId);
         }
       }
