@@ -248,8 +248,14 @@ export async function checkProjectKnowledgeCapacity(
        from project_knowledge_files
       where project_id = $1 and checksum_sha256 = $2 and deleted_at is null
         and superseded_at is null
+        and exists (
+          select 1 from user_projects owner_project
+           where owner_project.id = project_knowledge_files.project_id
+             and owner_project.user_id = $3
+             and owner_project.deleted_at is null
+        )
       limit 1`,
-    [projectId, body.checksumSha256.trim()],
+    [projectId, body.checksumSha256.trim(), project.ownerUserId],
   );
   if (duplicate) {
     throw createError.conflict(`This file is already in the project as "${duplicate.file_name}".`);
