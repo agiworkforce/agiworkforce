@@ -190,3 +190,12 @@ test mode with webhooks to `:3010`, a managed Claude model for every turn. Log:
 
 The run used up the Premium five-hour window at about 19:09 UTC; the remaining steps ran after the
 account was reset to its Ultra seed.
+
+## Production build (2026-12-13)
+
+`~/agi-qa/evidence/chrome-readiness/production-build/agi-extension-0.0.6-11763ad51f.zip` (SHA-256
+beside it), built from 11763ad51f with the release workflow's repository variables and the
+production web address; Sentry was off because its DSN secret is not available locally. The package
+check passes (AGI Extension 0.0.6, MV3, permissions unchanged) and the release smoke test passes
+(`SMOKE RESULT: PASS`) after 9f19ce2bea. Full extension suite on the final code: 366 files, 13,009
+tests.
