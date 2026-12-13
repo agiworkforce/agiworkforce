@@ -1008,12 +1008,16 @@ export async function updateSubscriptionFromStripeSubscription(
 
   logger.info({ subscriptionId: subscription.id, eventSequence }, 'Processing subscription update');
 
+  // A pending update (an upgrade whose invoice is unpaid) lives only in `pending_update`: until
+  // Stripe applies it, the subscription's items, price and metadata stay at the plan being billed
+  // (docs.stripe.com/billing/subscriptions/pending-updates). Everything below reads those current
+  // fields and never `pending_update`, so syncing now records a cancellation, period or status
+  // change without granting the unpaid plan; `pending_update_applied` and `invoice.paid` apply it.
   if (subscription.pending_update) {
     logger.info(
       { subscriptionId: subscription.id },
-      'Skipping subscription provisioning until pending upgrade payment succeeds',
+      'Syncing the billed plan while an upgrade waits for payment',
     );
-    return;
   }
 
   const stripeSubId = subscription.id;
