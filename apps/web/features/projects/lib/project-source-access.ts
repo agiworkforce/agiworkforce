@@ -1,4 +1,6 @@
-export type ProjectSourceAccess = 'owner' | 'editor' | 'viewer';
+import type { ResourceRole } from '@agiworkforce/types';
+
+export type ProjectSourceAccess = Extract<ResourceRole, 'owner' | 'editor' | 'viewer'>;
 
 interface ProjectSharing {
   isOrgShared?: boolean | null;
