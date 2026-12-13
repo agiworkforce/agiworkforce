@@ -70,4 +70,15 @@ describe.each(THEMES)('%s composer send control', (_name, palette) => {
     await user.press(stop);
     expect(onPress).toHaveBeenCalledTimes(1);
   });
+
+  it('says it is sending, and takes no second press, while files go up first', async () => {
+    const onPress = jest.fn();
+    const user = userEvent.setup();
+    render(<SendButton state="sending" onPress={onPress} />);
+    const control = screen.getByRole('button', { name: 'Sending' });
+    expect(control).toBeDisabled();
+    expect(control).toBeBusy();
+    await user.press(control);
+    expect(onPress).not.toHaveBeenCalled();
+  });
 });

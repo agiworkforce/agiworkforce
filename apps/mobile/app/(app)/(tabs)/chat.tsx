@@ -130,6 +130,7 @@ import { resolveGreetingHeadline } from '@agiworkforce/utils/greeting';
 import { fallBackToLocalMode } from '@/src/features/chat/store/cloudModeFallback';
 import { useModelInstallStore } from '@/src/features/model-picker/installStore';
 import { useTierStore } from '@/src/features/billing/store';
+import { DEFAULT_AUTO_MODE_ID } from '@/lib/models';
 import { useTheme, useThemeColors } from '@/src/ui/theme';
 import { typeScale } from '@/src/ui/theme/tokens';
 import { contentColumn } from '@/src/shared/layout/contentColumn';
@@ -268,6 +269,9 @@ export default function ChatTabScreen() {
   const clearSelectedSkill = useMobileSkillSelectionStore((s) => s.clearSkill);
   const subscriptionTier = useTierStore((s) => s.tier);
   const grantedCapabilities = useTierStore((s) => s.grantedCapabilities);
+  const planKnown = useTierStore(
+    (s) => s.lastRefreshedAt !== null || s.capabilityHandshakeReceived,
+  );
   const installedModelIds = useModelInstallStore((s) => s.installedModelIds);
   const readySystemModelIds = useModelInstallStore((s) => s.readySystemModelIds);
   const noCompatibleLocalModels = useModelInstallStore(
@@ -409,6 +413,9 @@ export default function ChatTabScreen() {
     usageLimit.exhaustedRecovery !== null;
 
   const modelForSend = useMemo(() => {
+    // Until the plan is known no concrete model can be the right one, so the
+    // first turn goes to Auto and the server picks for the account's real plan.
+    if (activeMode === 'cloud' && isClerkSignedIn && !planKnown) return DEFAULT_AUTO_MODE_ID;
     return resolveNewConversationModel({
       selectedModel,
       mode: activeMode,
@@ -421,6 +428,8 @@ export default function ChatTabScreen() {
     activeMode,
     defaultLocalModelDownloading,
     installedModelIds,
+    isClerkSignedIn,
+    planKnown,
     readySystemModelIds,
     selectedModel,
     subscriptionTier,
