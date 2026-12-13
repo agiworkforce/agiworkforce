@@ -381,3 +381,38 @@ export async function resolvePurchasedSeatsForOwner(
 
   return { seats: purchased.seats, premiumSeats: purchased.premiumSeats, planTier };
 }
+
+/**
+ * Returns the organizations a deleted Stripe subscription funded to the unpaid
+ * baseline: no paid tier, no Premium seats, and a licence of one seat or the
+ * seats in use, whichever is larger, because `organizations_seats_within_license`
+ * refuses a licence below the members already seated. The subscription link is
+ * cleared in the same statement so a replay finds nothing left to reset.
+ */
+export async function releaseOrganizationSeatsOfEndedSubscription(
+  db: DatabaseAdapter,
+  stripeSubscriptionId: string,
+): Promise<string[]> {
+  const released = await db.query<{ id: string }>(
+    `update public.organizations
+        set stripe_subscription_id = null,
+            billing_plan_tier = null,
+            licensed_seats = greatest(1, seats_consumed),
+            seat_billing_updated_at = now()
+      where stripe_subscription_id = $1
+      returning id`,
+    [stripeSubscriptionId],
+  );
+  for (const organization of released) {
+    await applyPremiumSeatCount(db, organization.id, 0);
+    // Premium time paid for inside the ended subscription ends with it.
+    await db.query(
+      `update public.organization_members
+          set premium_paid_through = null
+        where organization_id = $1
+          and premium_paid_through is not null`,
+      [organization.id],
+    );
+  }
+  return released.map((organization) => organization.id);
+}

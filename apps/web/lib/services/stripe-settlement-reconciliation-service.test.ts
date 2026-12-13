@@ -86,6 +86,18 @@ describe('stripe settlement reconciliation', () => {
     expect(repairMock).not.toHaveBeenCalled();
   });
 
+  it('treats a portal cancellation at the period end as the stored pending cancellation', async () => {
+    const summary = await reconcileStripeSettlement({
+      db: fakeDb([storedRow({ cancel_at_period_end: true })]) as never,
+      stripe: fakeStripe({
+        sub_1: stripeSubscription({ cancel_at_period_end: false, cancel_at: PERIOD_END }),
+      }) as never,
+    });
+
+    expect(summary.diverged).toBe(0);
+    expect(repairMock).not.toHaveBeenCalled();
+  });
+
   it('repairs a stored status that Stripe disagrees with', async () => {
     const summary = await reconcileStripeSettlement({
       db: fakeDb([storedRow({ status: 'active' })]) as never,
