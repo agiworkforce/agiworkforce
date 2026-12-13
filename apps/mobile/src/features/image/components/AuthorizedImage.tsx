@@ -99,6 +99,7 @@ function AuthorizedImageOwner({
             source={imageSource}
             style={StyleSheet.absoluteFill}
             contentFit="cover"
+            cachePolicy="memory"
             transition={200}
             onLoad={() => setLoaded(true)}
             onError={() => setFailed(true)}
