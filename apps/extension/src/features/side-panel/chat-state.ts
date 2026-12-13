@@ -310,11 +310,19 @@ export function reconcileManagedRunActivity(
   message: SidePanelChatMessage,
   completedAtMs = Date.now(),
 ): void {
-  const status = message.cloudAgentRun?.state
-    ? agentActivityStatusForTaskState(message.cloudAgentRun.state)
-    : message.agentActivity?.status;
-  if (!isAgentActivityTerminal(status)) return;
   const cancellationRequestedAt = Date.parse(message.cloudAgentRun?.cancellationRequestedAt ?? '');
+  const runState = message.cloudAgentRun?.state;
+  // AGI Cloud reports a run the user stopped (while it waited on a browser step) as ready for review
+  // with its cancellation time set: that run was stopped, not finished.
+  const stoppedByUser =
+    Number.isFinite(cancellationRequestedAt) &&
+    (runState === 'ready_for_review' || runState === 'partial');
+  const status = stoppedByUser
+    ? 'cancelled'
+    : runState
+      ? agentActivityStatusForTaskState(runState)
+      : message.agentActivity?.status;
+  if (!isAgentActivityTerminal(status)) return;
   const hasCancellationTime = status === 'cancelled' && Number.isFinite(cancellationRequestedAt);
   const settledAtMs = hasCancellationTime ? cancellationRequestedAt : completedAtMs;
   if (message.agentActivity)

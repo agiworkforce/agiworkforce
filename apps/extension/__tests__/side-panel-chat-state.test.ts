@@ -480,6 +480,40 @@ describe('side-panel chat state', () => {
     expect(assistant.browserActivity?.completedAtMs).toBe(2000);
   });
 
+  it('reads a run the user stopped while it waited on a browser step as stopped, not finished', () => {
+    const messages: SidePanelChatMessage[] = [];
+    const assistant = applyCanonicalAgentEvent(messages, 'stream-1', {
+      schemaVersion: AGENT_EVENT_SCHEMA_VERSION,
+      sessionId: 'conversation-1',
+      turnId: 'turn-1',
+      sequence: 0,
+      emittedAtMs: 1_000,
+      event: { type: 'progress-update', progressId: 'work', summary: 'Working', status: 'running' },
+    });
+    assistant.cloudAgentRun = {
+      runId: '11111111-1111-4111-8111-111111111111',
+      runPath: '/api/llm/v1/chat/completions/runs/11111111-1111-4111-8111-111111111111',
+      lastSequence: 13,
+      state: 'ready_for_review',
+      cancellationRequestedAt: new Date(2_000).toISOString(),
+    };
+    reconcileManagedRunActivity(assistant, 9_000);
+    expect(assistant.agentActivity?.status).toBe('cancelled');
+    expect(assistant.agentActivity?.completedAtMs).toBe(2_000);
+    // A run that was ready for review with no Stop asked for finished on its own.
+    const finished = applyCanonicalAgentEvent([], 'stream-2', {
+      schemaVersion: AGENT_EVENT_SCHEMA_VERSION,
+      sessionId: 'conversation-2',
+      turnId: 'turn-2',
+      sequence: 0,
+      emittedAtMs: 1_000,
+      event: { type: 'progress-update', progressId: 'work', summary: 'Working', status: 'running' },
+    });
+    finished.cloudAgentRun = { ...assistant.cloudAgentRun, cancellationRequestedAt: null };
+    reconcileManagedRunActivity(finished, 9_000);
+    expect(finished.agentActivity?.status).toBe('completed');
+  });
+
   it('does not extend a restored browser activity to a later history synchronization time', () => {
     const envelope = {
       schemaVersion: AGENT_EVENT_SCHEMA_VERSION,

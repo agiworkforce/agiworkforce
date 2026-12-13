@@ -8008,6 +8008,9 @@ async function requestStreamCancellation(streamId: string): Promise<void> {
           assistant.cloudAgentRun = { ...response.cloudRun };
           cloudRunsByStreamId.set(streamId, { ...response.cloudRun });
         }
+        // A run the user stopped while it waited on a browser step is reported ready for review;
+        // its steps end as stopped before the run's own state is read.
+        settleEndedReplyActivity(assistant);
         reconcileManagedRunActivity(assistant);
         settleChatToolActivity(assistant, 'cancelled');
         settleObservedStreamCancellation(streamId);
