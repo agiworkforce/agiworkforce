@@ -23,6 +23,7 @@ const TOP_LEVEL_FILES = [
   'AGIVisionOCR.swift',
   'AGIShareInbox.m',
   'AGIShareInbox.swift',
+  'AGIURLCachePolicy.m',
   'AGIWindowControls.m',
   'AGIWindowControls.swift',
 ];
