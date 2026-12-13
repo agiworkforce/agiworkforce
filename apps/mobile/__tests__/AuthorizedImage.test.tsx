@@ -81,6 +81,20 @@ describe('an attached image that is loading or cannot load', () => {
     expect(tile().backgroundColor).toBeUndefined();
   });
 
+  it('marks the loading tile as a picture so it never reads as an empty box', () => {
+    const { getByTestId, queryByTestId } = render(
+      <AuthorizedImage uri="file:///tmp/photo.jpg" style={size} />,
+    );
+
+    expect(
+      getByTestId('authorized-image-placeholder', { includeHiddenElements: true }),
+    ).toBeTruthy();
+    act(() => mockExpoImage.mock.calls.at(-1)![0].onLoad());
+    expect(
+      queryByTestId('authorized-image-placeholder', { includeHiddenElements: true }),
+    ).toBeNull();
+  });
+
   it('shows the file name and an unavailable icon when the picture fails', () => {
     const { getByLabelText, getByText } = render(
       <AuthorizedImage uri="file:///tmp/photo.jpg" style={size} name="beach.jpg" />,

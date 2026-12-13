@@ -272,6 +272,7 @@ import {
 import { attachmentLimitsFor } from '../src/features/chat/utils/attachmentValidation';
 import { photoSelectionLimitForPlan } from '../src/features/chat/utils/photoSelectionLimit';
 import { useChatCloudMessageStore } from '../stores/chat/chatCloudMessageStore';
+import { stageVoiceStart, takeVoiceStart } from '../src/features/voice/voiceStartHandoff';
 import {
   __resetCloudAccountSessionForTests,
   activateCloudAccount,
@@ -1396,7 +1397,8 @@ describe('a voice capture that fails in an open chat', () => {
 describe('a voice capture that hears nothing in an open chat', () => {
   const openVoiceMode = () => {
     useSettingsStore.setState({ voiceEnabled: true, voiceOnboardingSeen: true });
-    mockSearchParams = { id: 'thread-1', voice: 'live' };
+    mockSearchParams = { id: 'thread-1' };
+    stageVoiceStart('thread-1');
     seedThread();
     return render(<ChatScreen />);
   };
@@ -1470,10 +1472,23 @@ describe('voice mode in an open Local chat on a phone without an on-device recog
     expect(mockComposerProps.onOpenVoiceMode).toEqual(expect.any(Function));
   });
 
-  it('ignores a link that asks for voice on Android API 32', () => {
-    runOn('android', 32);
+  it('starts no voice from a link parameter, which anything outside the app can set', () => {
     useSettingsStore.setState({ voiceEnabled: true, voiceOnboardingSeen: true });
     mockSearchParams = { id: 'thread-1', voice: 'live' };
+    seedThread();
+
+    const screen = render(<ChatScreen />);
+
+    expect(screen.queryByTestId('voice-inline-bar')).toBeNull();
+    expect(screen.queryByTestId('live-voice-composer')).toBeNull();
+    expect(screen.getByTestId('composer')).toBeTruthy();
+  });
+
+  it('ignores a voice handoff on Android API 32', () => {
+    runOn('android', 32);
+    useSettingsStore.setState({ voiceEnabled: true, voiceOnboardingSeen: true });
+    mockSearchParams = { id: 'thread-1' };
+    stageVoiceStart('thread-1');
     seedThread();
 
     const screen = render(<ChatScreen />);
@@ -1483,15 +1498,17 @@ describe('voice mode in an open Local chat on a phone without an on-device recog
     expect(screen.getByTestId('composer')).toBeTruthy();
   });
 
-  it('opens turn-based voice from the same link on Android API 33', () => {
+  it('opens turn-based voice from the same handoff on Android API 33, once', () => {
     runOn('android', 33);
     useSettingsStore.setState({ voiceEnabled: true, voiceOnboardingSeen: true });
-    mockSearchParams = { id: 'thread-1', voice: 'live' };
+    mockSearchParams = { id: 'thread-1' };
+    stageVoiceStart('thread-1');
     seedThread();
 
     const screen = render(<ChatScreen />);
 
     expect(screen.getByTestId('voice-inline-bar')).toBeTruthy();
+    expect(takeVoiceStart('thread-1')).toBe(false);
   });
 
   describe('in a Cloud chat where live voice is available on Android API 32', () => {
@@ -1534,9 +1551,10 @@ describe('voice mode in an open Local chat on a phone without an on-device recog
       expect(mockComposerProps.onOpenVoiceMode).toEqual(expect.any(Function));
     });
 
-    it('opens live voice from a link that asks for it', () => {
+    it('opens live voice from the handoff the new chat screen stages', () => {
       seedLiveVoiceThread();
-      mockSearchParams = { id: 'thread-1', voice: 'live' };
+      mockSearchParams = { id: 'thread-1' };
+      stageVoiceStart('thread-1');
 
       const screen = render(<ChatScreen />);
 

@@ -3,13 +3,17 @@ jest.mock('@/src/features/billing/nativePurchaseAvailability', () => ({
   NATIVE_PURCHASES_AVAILABLE: true,
 }));
 
+import {
+  NEW_CHAT_VOICE_TARGET,
+  stageVoiceStart,
+  takeVoiceStart,
+} from '@/src/features/voice/voiceStartHandoff';
 import React from 'react';
 import { act, fireEvent, render, renderHook, waitFor, within } from '@testing-library/react-native';
 import { requireAutoMode, requireMobileCloudModel } from '../test-utils/modelFixtures';
 import { isAutoModeModelId } from '@agiworkforce/types';
 
 const mockPush = jest.fn();
-const mockSetParams = jest.fn();
 let mockSearchParams: Record<string, string | undefined> = {};
 const AUTO_MODEL_ID = requireAutoMode().id;
 const mockLoadConversations = jest.fn();
@@ -48,7 +52,7 @@ jest.mock('expo-router', () => ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
     React.useEffect(() => cb(), []);
   },
-  useRouter: () => ({ push: mockPush, setParams: mockSetParams }),
+  useRouter: () => ({ push: mockPush }),
   useLocalSearchParams: () => mockSearchParams,
   useNavigation: () => ({}),
 }));
@@ -528,7 +532,8 @@ describe('Chat tab new chat', () => {
         });
       });
 
-      await waitFor(() => expect(mockPush).toHaveBeenCalledWith('/(app)/chat/conv-1?voice=live'));
+      await waitFor(() => expect(mockPush).toHaveBeenCalledWith('/(app)/chat/conv-1'));
+      expect(takeVoiceStart('conv-1')).toBe(true);
       expect(mockCreateConversation).toHaveBeenCalledTimes(1);
       expect(mockStartCapture).not.toHaveBeenCalled();
     });
@@ -553,28 +558,23 @@ describe('Chat tab new chat', () => {
       alert.mockRestore();
     });
 
-    describe('when a shortcut opens the chat tab with voice=open', () => {
-      afterEach(() => {
-        mockSearchParams = {};
-      });
-
-      it('opens voice once and clears the request', () => {
+    describe('when an in-app shortcut asks the chat tab to open voice', () => {
+      it('opens voice once', () => {
         runOn('android', 32);
         liveVoiceReady();
         useSettingsStore.setState({ voiceOnboardingSeen: false });
-        mockSearchParams = { voice: 'open' };
+        act(() => stageVoiceStart(NEW_CHAT_VOICE_TARGET));
 
         const screen = render(<ChatTabScreen />);
 
         expect(screen.getByText(VOICE_DISCLOSURE.live)).toBeTruthy();
-        expect(mockSetParams).toHaveBeenCalledWith({ voice: undefined });
-        expect(mockSetParams).toHaveBeenCalledTimes(1);
+        expect(takeVoiceStart(NEW_CHAT_VOICE_TARGET)).toBe(false);
       });
 
       it('says why voice is unavailable in Local Mode on Android API 32', () => {
         runOn('android', 32);
         const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
-        mockSearchParams = { voice: 'open' };
+        act(() => stageVoiceStart(NEW_CHAT_VOICE_TARGET));
 
         render(<ChatTabScreen />);
 
@@ -582,6 +582,19 @@ describe('Chat tab new chat', () => {
         expect(alert.mock.calls[0]?.[1]).toBeTruthy();
         expect(mockStartCapture).not.toHaveBeenCalled();
         alert.mockRestore();
+      });
+
+      it('opens nothing from a voice link parameter', () => {
+        runOn('android', 32);
+        liveVoiceReady();
+        useSettingsStore.setState({ voiceOnboardingSeen: false });
+        mockSearchParams = { voice: 'open' };
+        try {
+          const screen = render(<ChatTabScreen />);
+          expect(screen.queryByText(VOICE_DISCLOSURE.live)).toBeNull();
+        } finally {
+          mockSearchParams = {};
+        }
       });
     });
   });

@@ -64,6 +64,12 @@ import {
 import { VoicePickerSheet } from '@/src/features/voice/components/VoicePickerSheet';
 import { VoiceInlineBar } from '@/src/features/voice/components/VoiceInlineBar';
 import { liveVoiceModeUnavailableReason } from '@/src/features/voice/services/liveVoiceAvailability';
+import {
+  NEW_CHAT_VOICE_TARGET,
+  stageVoiceStart,
+  subscribeVoiceStarts,
+  takeVoiceStart,
+} from '@/src/features/voice/voiceStartHandoff';
 import { onDeviceRecognizerGuaranteed } from '@/src/features/voice/services/voiceInput';
 import { CAPABILITY_SWITCHED_OFF_BODY, useCapability } from '@/src/lib/Capabilities';
 import { useKeyboardSafeComposer } from '@/src/features/chat/chrome/keyboardSafeComposer';
@@ -481,7 +487,7 @@ export default function ChatTabScreen() {
     openNearestDrawer(navigation);
   }, [navigation]);
 
-  const params = useLocalSearchParams<{ from?: string; voice?: string }>();
+  const params = useLocalSearchParams<{ from?: string }>();
   const startedFromProject = openedFromProject(params.from);
   const drawerNavigation = startedFromProject ? navigation.getParent() : undefined;
   const backToProject = startedFromProject && (drawerNavigation?.canGoBack() ?? false);
@@ -1091,9 +1097,8 @@ export default function ChatTabScreen() {
         if (!allowed) return;
         const conversationId = await createConversation('Voice chat');
         if (startedFromProject) router.setParams({ from: undefined });
-        router.push(
-          `/(app)/chat/${conversationId}?voice=live` as Parameters<typeof router.push>[0],
-        );
+        stageVoiceStart(conversationId);
+        router.push(`/(app)/chat/${conversationId}` as Parameters<typeof router.push>[0]);
       })
       .catch(() => {
         if (!onDeviceRecognizerGuaranteed()) {
@@ -1130,18 +1135,14 @@ export default function ChatTabScreen() {
     startVoiceMode();
   }, [activeMode, isClerkSignedIn, startVoiceMode, voiceModeAvailable]);
 
-  const voiceParamHandledRef = useRef(false);
   useEffect(() => {
-    if (params.voice !== 'open') {
-      voiceParamHandledRef.current = false;
-      return;
-    }
-    if (voiceParamHandledRef.current) return;
-    if (!isClerkLoaded && !onDeviceRecognizerGuaranteed()) return;
-    voiceParamHandledRef.current = true;
-    router.setParams({ voice: undefined });
-    handleOpenVoiceMode();
-  }, [handleOpenVoiceMode, isClerkLoaded, params.voice, router]);
+    if (!isClerkLoaded && !onDeviceRecognizerGuaranteed()) return undefined;
+    const openStagedVoice = () => {
+      if (takeVoiceStart(NEW_CHAT_VOICE_TARGET)) handleOpenVoiceMode();
+    };
+    openStagedVoice();
+    return subscribeVoiceStarts(openStagedVoice);
+  }, [handleOpenVoiceMode, isClerkLoaded]);
 
   useEffect(() => {
     if (!isClerkLoaded && !onDeviceRecognizerGuaranteed()) return;

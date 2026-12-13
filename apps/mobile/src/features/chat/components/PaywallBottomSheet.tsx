@@ -1,5 +1,5 @@
 import { useCallback, useRef, forwardRef, useImperativeHandle } from 'react';
-import { View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { PressableBox } from '@/components/ui/PressableBox';
 import BottomSheet, {
   BottomSheetBackdrop,
@@ -120,7 +120,7 @@ export const PaywallBottomSheet = forwardRef<BottomSheet, PaywallSheetProps>(
     const router = useRouter();
     const { contentWidth } = useResponsiveLayout();
     const sheetRef = useRef<BottomSheet>(null);
-    const [presented, sheetPresence] = useBottomSheetPresence();
+    const [presented, sheetPresence, closing] = useBottomSheetPresence();
     useHardwareBackDismiss(presented, () => sheetRef.current?.close());
     const webBillingLinksAllowed = useWebBillingLinksAllowed();
 
@@ -211,15 +211,22 @@ export const PaywallBottomSheet = forwardRef<BottomSheet, PaywallSheetProps>(
 
     const renderBackdrop = useCallback(
       (props: BottomSheetBackdropProps) => (
-        <BottomSheetBackdrop
-          {...props}
-          disappearsOnIndex={-1}
-          appearsOnIndex={0}
-          opacity={0.6}
-          pressBehavior="close"
-        />
+        <View
+          style={StyleSheet.absoluteFill}
+          pointerEvents={presented && !closing ? 'box-none' : 'none'}
+          accessibilityElementsHidden={!presented || closing}
+          importantForAccessibility={presented && !closing ? 'auto' : 'no-hide-descendants'}
+        >
+          <BottomSheetBackdrop
+            {...props}
+            disappearsOnIndex={-1}
+            appearsOnIndex={0}
+            opacity={0.6}
+            pressBehavior="close"
+          />
+        </View>
       ),
-      [],
+      [closing, presented],
     );
 
     return (
