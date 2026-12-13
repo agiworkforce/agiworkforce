@@ -251,7 +251,8 @@ function TabBar({
               onPress={() => onTabChange(tab.id)}
               style={{
                 flex: 1,
-                paddingVertical: 7,
+                minHeight: 44,
+                justifyContent: 'center',
                 borderRadius: 8,
                 alignItems: 'center',
                 backgroundColor: isActive ? colors.surfaceOverlay : colors.transparent,
@@ -409,7 +410,13 @@ export default function ProjectDetailScreen() {
       >
         <PressableBox
           onPress={handleBack}
-          style={{ padding: 8, borderRadius: 8 }}
+          style={{
+            width: 44,
+            height: 44,
+            borderRadius: 8,
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
           accessibilityLabel="Go back"
           accessibilityRole="button"
         >
