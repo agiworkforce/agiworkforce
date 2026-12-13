@@ -553,6 +553,13 @@ interface InitialStreamRequest {
   stream: true;
   operationId: string;
   conversation_id?: string;
+  assistant_message_id?: string;
+  assistant_parent_id?: string;
+  user_message?: {
+    id: string;
+    metadata?: Record<string, unknown>;
+    parent_id?: string | null;
+  };
   thinking?: boolean;
   effort?: Effort | 'none' | 'minimal';
   web_search?: boolean;
@@ -1077,7 +1084,7 @@ export async function streamChat(
   signal?: AbortSignal,
   options: StreamChatOptions = {},
 ): Promise<void> {
-  if ('assistant_message_id' in body) return streamFreeQuotaChat(body, callbacks, signal);
+  if (!('stream' in body)) return streamFreeQuotaChat(body, callbacks, signal);
   const account = captureCloudAccountEpoch();
   if (!account) {
     callbacks.onError(new CloudCredentialUnavailableError());

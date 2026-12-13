@@ -9,6 +9,8 @@ import { requireAutoMode, requireMobileCloudModel } from '../test-utils/modelFix
 import { isAutoModeModelId } from '@agiworkforce/types';
 
 const mockPush = jest.fn();
+const mockSetParams = jest.fn();
+let mockSearchParams: Record<string, string | undefined> = {};
 const AUTO_MODEL_ID = requireAutoMode().id;
 const mockLoadConversations = jest.fn();
 const mockCreateConversation = jest.fn(async () => 'conv-1');
@@ -46,7 +48,8 @@ jest.mock('expo-router', () => ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
     React.useEffect(() => cb(), []);
   },
-  useRouter: () => ({ push: mockPush }),
+  useRouter: () => ({ push: mockPush, setParams: mockSetParams }),
+  useLocalSearchParams: () => mockSearchParams,
   useNavigation: () => ({}),
 }));
 
@@ -548,6 +551,38 @@ describe('Chat tab new chat', () => {
       expect(screen.queryByTestId('voice-inline-bar')).toBeNull();
       expect(mockStartCapture).not.toHaveBeenCalled();
       alert.mockRestore();
+    });
+
+    describe('when a shortcut opens the chat tab with voice=open', () => {
+      afterEach(() => {
+        mockSearchParams = {};
+      });
+
+      it('opens voice once and clears the request', () => {
+        runOn('android', 32);
+        liveVoiceReady();
+        useSettingsStore.setState({ voiceOnboardingSeen: false });
+        mockSearchParams = { voice: 'open' };
+
+        const screen = render(<ChatTabScreen />);
+
+        expect(screen.getByText(VOICE_DISCLOSURE.live)).toBeTruthy();
+        expect(mockSetParams).toHaveBeenCalledWith({ voice: undefined });
+        expect(mockSetParams).toHaveBeenCalledTimes(1);
+      });
+
+      it('says why voice is unavailable in Local Mode on Android API 32', () => {
+        runOn('android', 32);
+        const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+        mockSearchParams = { voice: 'open' };
+
+        render(<ChatTabScreen />);
+
+        expect(alert).toHaveBeenCalledWith('Voice is unavailable', expect.any(String));
+        expect(alert.mock.calls[0]?.[1]).toBeTruthy();
+        expect(mockStartCapture).not.toHaveBeenCalled();
+        alert.mockRestore();
+      });
     });
   });
 

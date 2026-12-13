@@ -3,7 +3,6 @@ import { Alert, AppState } from 'react-native';
 import { create } from 'zustand';
 import { TIMEOUTS } from '@/lib/constants';
 import {
-  QueueFullError,
   applyAgentActivityEvent,
   finishAgentActivityLocally,
   type AgentActivityState,
@@ -15,7 +14,6 @@ import {
   resolveLocalChatAttachment,
   resolveLocalChatAttachmentUrl,
 } from '@/services/localChatAttachments';
-import { getMobileSendQueue } from '@/lib/sendQueue';
 import { api, ApiPaywallError } from '@/services/api';
 import {
   ApiFreeCapacityError,
@@ -2153,20 +2151,6 @@ export const useChatExecutionStore = create<ExecutionState>()((set, get) => ({
     const set = failureScopedSet(conversationId, () => failureRetry);
     if (refuseFilteredSend(content)) return false;
 
-    const queue = getMobileSendQueue();
-    try {
-      queue.enqueue({ value: content, mode: 'prompt' });
-    } catch (err) {
-      if (err instanceof QueueFullError) {
-        Alert.alert(
-          'Queue full',
-          `The "${err.lane}" lane is at capacity. Please wait for prior sends to drain.`,
-        );
-        return false;
-      }
-      throw err;
-    }
-    queue.dequeue();
     set({ providerConsentError: null, freeCapacityError: null });
 
     if (abortControllers.has(conversationId)) {
@@ -3300,6 +3284,30 @@ export const useChatExecutionStore = create<ExecutionState>()((set, get) => ({
         thinkingEnabled,
       });
 
+      // The server saves the question from the turn's last user text, so it
+      // writes the question only when that text is what the person typed; a
+      // question carrying inlined document text stays with the sync push, and
+      // so does its answer, whose parent the server could not find yet.
+      const freshQuestion = userMessage && !branchPoint ? userMessage : undefined;
+      const serverSavedTurn =
+        freshQuestion && messageContent !== content
+          ? {}
+          : {
+              assistant_message_id: assistantMessageId,
+              ...(assistantParentId !== undefined
+                ? { assistant_parent_id: assistantParentId }
+                : {}),
+              ...(freshQuestion
+                ? {
+                    user_message: {
+                      id: freshQuestion.id,
+                      metadata: freshQuestion.metadata ?? {},
+                      ...(freshQuestion.parentId ? { parent_id: freshQuestion.parentId } : {}),
+                    },
+                  }
+                : {}),
+            };
+
       if (userMessage) {
         recordInFlightTurnSend({
           conversationId,
@@ -3334,7 +3342,7 @@ export const useChatExecutionStore = create<ExecutionState>()((set, get) => ({
               stream: true,
               operationId: assistantMessageId,
               ...(CLOUD_CONVERSATION_ID.test(conversationId)
-                ? { conversation_id: conversationId }
+                ? { conversation_id: conversationId, ...serverSavedTurn }
                 : {}),
               thinking: thinkingEnabled,
               ...(turnEffort ? { effort: turnEffort } : {}),
