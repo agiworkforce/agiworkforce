@@ -8,7 +8,7 @@ import { AppLockOffer } from '@/src/features/auth/components/AppLockOffer';
 import { useDeviceRegistryHeartbeat } from '@/src/features/device-registry';
 import { useThemeColors } from '@/src/ui/theme';
 import { useTabletLayout } from '@/src/shared/hooks/useTabletLayout';
-import { drawerGestureOptions, isDrawerOpen } from '@/src/features/shell';
+import { DrawerSceneTouchGuard, drawerGestureOptions, isDrawerOpen } from '@/src/features/shell';
 import { WorkspaceMfaBanner } from '@/src/features/settings/account-security/WorkspaceMfaBanner';
 import { useReleaseUpdateNotice } from '@/src/features/release-state/releaseUpdateNotice';
 import { ServiceNoticesBanner } from '@/src/features/service-notices/ServiceNoticesBanner';
@@ -61,6 +61,14 @@ export default function AppLayout() {
         <Drawer
           backBehavior="history"
           drawerContent={(props) => <AppDrawerContent {...props} />}
+          screenLayout={({ navigation, children }) => (
+            <DrawerSceneTouchGuard
+              navigation={navigation}
+              usesPersistentDrawer={usesPersistentDrawer}
+            >
+              {children}
+            </DrawerSceneTouchGuard>
+          )}
           screenOptions={{
             headerShown: false,
             drawerType: gestures.drawerType,
