@@ -10,6 +10,7 @@ import {
   type KeyObject,
 } from 'node:crypto';
 
+import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 import { logger } from '@/lib/logger';
 import { recordNotificationDeliveries } from '@/lib/services/infrastructure-cost';
 import { getNeonDb } from '@/lib/server/neon-db';
@@ -265,6 +266,24 @@ async function pruneSubscriptions(endpoints: readonly string[]): Promise<void> {
   } catch (error) {
     logger.warn({ error, count: endpoints.length }, '[web-push] failed to prune dead endpoints');
   }
+}
+
+/**
+ * A registration records no sign-in, so a browser whose sign-in has ended can
+ * only be silenced by dropping every registration of the account. A browser that
+ * signs back in re-registers through `syncExistingSubscription`.
+ */
+export async function deleteEveryWebPushSubscription(
+  db: DatabaseAdapter,
+  userId: string,
+): Promise<number> {
+  const rows = await db.query<{ id: string }>(
+    `delete from public.web_push_subscriptions
+      where user_id = $1
+      returning id`,
+    [userId],
+  );
+  return rows.length;
 }
 
 function chunk<T>(items: readonly T[], size: number): T[][] {
