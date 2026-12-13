@@ -10,6 +10,20 @@ jest.mock('@/services/api', () => ({
   api: { post: (...args: unknown[]) => mockPost(...args) },
 }));
 
+const mockLaunchImageLibrary = jest.fn();
+jest.mock('expo-image-picker', () => ({
+  launchImageLibraryAsync: (...args: unknown[]) => mockLaunchImageLibrary(...args),
+}));
+
+jest.mock('expo-image', () => ({ Image: () => null }));
+
+jest.mock('expo-device', () => ({ modelName: 'iPhone Air', modelId: 'iPhone18,4' }));
+
+jest.mock('expo', () => ({
+  ...jest.requireActual('expo'),
+  requireOptionalNativeModule: (name: string) => (name === 'ExpoDevice' ? {} : null),
+}));
+
 jest.mock('expo-constants', () => ({
   __esModule: true,
   default: {
@@ -133,6 +147,7 @@ describe('Report App Issue screen', () => {
         osVersion: String(Platform.Version),
         deviceClass: 'phone',
         appMode: 'cloud',
+        deviceModel: 'iPhone Air',
       },
     });
   });
@@ -218,3 +233,95 @@ describe('Report App Issue screen', () => {
 });
 
 type ImportedReact = typeof import('react');
+
+describe('feedback picture, device model and conversation', () => {
+  const CONVERSATION_ID = '01a26f76-53ca-7000-91e4-dc96a868fb07';
+  const CHOICE = { name: 'Let our team open this conversation' };
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockFocusEffects.length = 0;
+    mockSearchParams = {};
+    mockPost.mockResolvedValue({ success: true });
+    useChatAppModeStore.setState({ appMode: 'cloud' });
+    jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+  });
+
+  afterEach(() => jest.restoreAllMocks());
+
+  it('attaches a picked picture as a data URL', async () => {
+    mockLaunchImageLibrary.mockResolvedValue({
+      canceled: false,
+      assets: [{ uri: 'file:///tmp/shot.png', base64: 'aGVsbG8=', mimeType: 'image/png' }],
+    });
+    render(<FeedbackScreen />);
+
+    fireEvent.press(screen.getByLabelText('Add a screenshot or photo'));
+    expect(await screen.findByLabelText('Remove picture')).toBeOnTheScreen();
+    fireEvent.changeText(screen.getByLabelText('Feedback message'), 'With picture');
+    fireEvent.press(screen.getByLabelText('Send feedback'));
+
+    await waitFor(() => expect(mockPost).toHaveBeenCalled());
+    expect(mockPost.mock.calls[0]?.[1]).toMatchObject({
+      screenshot: { data_url: 'data:image/png;base64,aGVsbG8=' },
+    });
+  });
+
+  it('refuses a picture over the 4 MB the server keeps', async () => {
+    mockLaunchImageLibrary.mockResolvedValue({
+      canceled: false,
+      assets: [
+        { uri: 'file:///tmp/big.jpg', base64: 'A'.repeat(6_000_000), mimeType: 'image/jpeg' },
+      ],
+    });
+    render(<FeedbackScreen />);
+
+    fireEvent.press(screen.getByLabelText('Add a screenshot or photo'));
+
+    await waitFor(() =>
+      expect(Alert.alert).toHaveBeenCalledWith('Picture too large', expect.any(String)),
+    );
+    expect(screen.queryByLabelText('Remove picture')).not.toBeOnTheScreen();
+  });
+
+  it('offers no conversation choice when the screen was not opened from a chat', () => {
+    render(<FeedbackScreen />);
+
+    expect(screen.queryByRole('switch', CHOICE)).not.toBeOnTheScreen();
+  });
+
+  it('sends no conversation unless the person turns the choice on', async () => {
+    mockSearchParams = { conversationId: CONVERSATION_ID };
+    render(<FeedbackScreen />);
+
+    expect(screen.getByRole('switch', CHOICE)).not.toBeChecked();
+    fireEvent.changeText(screen.getByLabelText('Feedback message'), 'Left off');
+    fireEvent.press(screen.getByLabelText('Send feedback'));
+
+    await waitFor(() => expect(mockPost).toHaveBeenCalled());
+    expect(mockPost.mock.calls[0]?.[1]).not.toHaveProperty('conversation');
+  });
+
+  it('sends only a reference to the conversation once the person turns the choice on', async () => {
+    mockSearchParams = { conversationId: CONVERSATION_ID };
+    render(<FeedbackScreen />);
+
+    fireEvent(screen.getByRole('switch', CHOICE), 'valueChange', true);
+    fireEvent.changeText(screen.getByLabelText('Feedback message'), 'Turned on');
+    fireEvent.press(screen.getByLabelText('Send feedback'));
+
+    await waitFor(() => expect(mockPost).toHaveBeenCalled());
+    expect(mockPost.mock.calls[0]?.[1]).toMatchObject({
+      conversation: { id: CONVERSATION_ID, include: true },
+    });
+  });
+
+  it('offers neither a picture nor the conversation in Local Mode, which sends by email', () => {
+    useChatAppModeStore.setState({ appMode: 'local' });
+    mockSearchParams = { conversationId: CONVERSATION_ID };
+    render(<FeedbackScreen />);
+
+    expect(screen.queryByRole('switch', CHOICE)).not.toBeOnTheScreen();
+    expect(screen.queryByLabelText('Add a screenshot or photo')).not.toBeOnTheScreen();
+  });
+});

@@ -1,6 +1,6 @@
-import { carriesReplayedWebSources } from '@agiworkforce/unified-chat/tool-history-replay';
+import { carriesReplayedOutsideContent } from '@agiworkforce/unified-chat/tool-history-replay';
 
-import { toolAcceptsUntrustedContent } from './tool-metadata';
+import { replayedToolResultMayHoldOutsideContent } from './tool-metadata';
 
 /** Fence tag for a summary of a span that included a tool result from outside the trust boundary. */
 export const SUMMARIZED_UNTRUSTED_HISTORY_TAG = 'summarized_untrusted_history';
@@ -27,12 +27,12 @@ export function droppedSpanIncludesUntrustedTool(
   droppedIndices: readonly number[],
 ): boolean {
   for (const index of droppedIndices) {
-    if (carriesReplayedWebSources(messages[index]?.content)) return true;
+    if (carriesReplayedOutsideContent(messages[index]?.content)) return true;
     const calls = messages[index]?.tool_calls;
     if (!Array.isArray(calls)) continue;
     for (const call of calls) {
       const name = toolCallName(call);
-      if (name && toolAcceptsUntrustedContent(name)) return true;
+      if (name && replayedToolResultMayHoldOutsideContent(name)) return true;
     }
   }
   return false;
