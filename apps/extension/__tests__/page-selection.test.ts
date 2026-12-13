@@ -3,7 +3,9 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { MAX_PAGE_TEXT_CHARACTERS } from '../src/features/content/in-page-panel/pageActions';
 import {
+  labelPageContext,
   prepareSelectionContext,
+  unreadablePageNote,
   readVisibleSelection,
 } from '../src/features/side-panel/tabContext';
 
@@ -130,5 +132,64 @@ describe('preparing a passage to send', () => {
       prepareSelectionContext({ text: 'x', truncated: false }, 'https://user:pw@example.com/'),
     ).toBeNull();
     expect(prepareSelectionContext({ text: '   ', truncated: false }, 'https://a.com/')).toBeNull();
+  });
+});
+
+describe('labelPageContext', () => {
+  it('names the page by its address and cleaned title, without query or fragment', () => {
+    expect(
+      labelPageContext('Price: $139', {
+        url: 'https://shop-b.example/products?session=abc#top',
+        title: '  Products |\n TechTown\u200b Outlet ',
+      }),
+    ).toBe(
+      "Page open in the user's tab <https://shop-b.example/products>\nTitle: Products | TechTown Outlet\n\nPrice: $139",
+    );
+  });
+
+  it('labels a selection by the page it was selected on', () => {
+    expect(
+      labelPageContext('The mill grinds rye.', { url: 'https://news.example/mill' }, 'selection'),
+    ).toBe('Text the user selected on <https://news.example/mill>:\n\nThe mill grinds rye.');
+  });
+
+  it('bounds a long title and leaves out an empty one', () => {
+    const labelled = labelPageContext('body', {
+      url: 'https://a.example/',
+      title: 'T'.repeat(500),
+    });
+    expect(labelled.split('\n')[1]).toBe(`Title: ${'T'.repeat(200)}`);
+    expect(labelPageContext('body', { url: 'https://a.example/' })).toBe(
+      "Page open in the user's tab <https://a.example/>\n\nbody",
+    );
+  });
+
+  it('adds no label for an address that is not an ordinary web page', () => {
+    expect(labelPageContext('body', { url: 'https://user:pw@a.example/' })).toBe('body');
+    expect(labelPageContext('body', { url: 'chrome://settings/' })).toBe('body');
+    expect(labelPageContext('body', { url: 'not a url' })).toBe('body');
+  });
+});
+
+describe('unreadablePageNote', () => {
+  it('gives the real reason for pages Chrome never lets an extension read', () => {
+    expect(unreadablePageNote('chrome://version/')).toBe(
+      "The user's open tab is the browser page chrome://version/, which Chrome does not let extensions read, so you have not seen it. If they ask about it, say so in one sentence and do not guess what it shows.",
+    );
+    expect(unreadablePageNote('https://chromewebstore.google.com/detail/x/abc')).toContain(
+      'a Chrome Web Store page',
+    );
+    expect(unreadablePageNote('about:blank')).toContain('a blank or built-in page');
+  });
+
+  it('never names a local file path', () => {
+    const note = unreadablePageNote('file:///Users/me/secret/plan.txt');
+    expect(note).toContain('a file on this computer');
+    expect(note).not.toContain('/Users/');
+  });
+
+  it('says nothing for a readable page', () => {
+    expect(unreadablePageNote('https://example.com/')).toBeNull();
+    expect(unreadablePageNote(undefined)).toBeNull();
   });
 });

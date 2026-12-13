@@ -416,6 +416,9 @@ describe('selected-text Ask in the browser', () => {
         },
         prepareSelectionContext,
         isUserBlockedSite: async () => blocked,
+        // The page-read rules (blocked sites, organization policy, account site, consent) decide.
+        pageReadRefusal: async () => (blocked ? 'You blocked AGI on this site.' : null),
+        siteReadPolicyRefusal: async () => null,
         PENDING_CHAT_TTL_MS: 60_000,
         canAdmitComposerMessage: () => false,
         pendingAttachmentCount: () => 0,

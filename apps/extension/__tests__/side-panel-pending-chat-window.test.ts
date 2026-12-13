@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 
 import { describe, expect, it, vi } from 'vitest';
+import { labelPageContext } from '../src/features/side-panel/tabContext';
 type ClerkAuthModule = typeof import('../src/features/cloud-bridge/clerkAuth');
 type FreeTrialClientModule = typeof import('../src/features/cloud-bridge/freeTrialClient');
 type CapabilityDocumentModule = typeof import('../src/features/cloud-bridge/capabilityDocument');
@@ -310,7 +311,12 @@ describe('a context-menu request made in another window', () => {
     it('summarizes the tab the menu was used on', async () => {
       await summarize(PAGE_TAB.id);
       await vi.waitFor(() => expect(chatMessages()).toHaveLength(1));
-      expect(chatMessages()[0]!['pageContext']).toBe('The body of the guide page.');
+      expect(chatMessages()[0]!['pageContext']).toBe(
+        labelPageContext('The body of the guide page.', {
+          url: PAGE_TAB.url,
+          title: PAGE_TAB.title,
+        }),
+      );
     });
 
     it('does not summarize a different tab than the one the menu was used on', async () => {

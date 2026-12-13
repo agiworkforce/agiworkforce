@@ -1,3 +1,4 @@
+import type { PageTextWindowRequest } from '../content/pageTextWindow';
 import { readPageDocument, sendPageDocumentMessage } from '../browser-tools/documentBridge';
 import { MAX_PAGE_TEXT_CHARACTERS } from '../content/in-page-panel/pageActions';
 import type { SidePanelChatMessage } from './chat-state';
@@ -22,27 +23,36 @@ export async function readTabObservation(
   tabId: number,
   expectedUrl: string,
   expectedDocumentId?: string,
+  window: PageTextWindowRequest | null = null,
 ): Promise<{
   text: string;
   truncated: boolean;
   documentId: string;
   formSnapshotId?: string;
+  totalLength?: number;
+  nextStart?: number;
+  matchCount?: number;
 }> {
   const reference = await readPageDocument(tabId, expectedUrl, expectedDocumentId);
   const response = (await sendPageDocumentMessage(
     reference,
-    { type: 'GET_PAGE_OBSERVATION', pageUrl: expectedUrl },
+    { type: 'GET_PAGE_OBSERVATION', pageUrl: expectedUrl, ...(window ?? {}) },
     true,
   )) as {
     success?: boolean;
     text?: unknown;
     truncated?: boolean;
     formSnapshotId?: unknown;
+    totalLength?: unknown;
+    nextStart?: unknown;
+    matchCount?: unknown;
     error?: string;
   };
   if (response?.success !== true || typeof response.text !== 'string')
     throw new Error(response?.error ?? 'The page did not return readable context.');
   await readPageDocument(tabId, expectedUrl, reference.documentId);
+  const count = (value: unknown): value is number =>
+    typeof value === 'number' && Number.isSafeInteger(value) && value >= 0;
   return {
     text: response.text,
     truncated: response.truncated === true,
@@ -50,6 +60,9 @@ export async function readTabObservation(
     ...(typeof response.formSnapshotId === 'string'
       ? { formSnapshotId: response.formSnapshotId }
       : {}),
+    ...(count(response.totalLength) ? { totalLength: response.totalLength } : {}),
+    ...(count(response.nextStart) ? { nextStart: response.nextStart } : {}),
+    ...(count(response.matchCount) ? { matchCount: response.matchCount } : {}),
   };
 }
 

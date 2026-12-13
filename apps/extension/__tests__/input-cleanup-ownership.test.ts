@@ -43,8 +43,8 @@ function harness() {
     return { owner: state.owner, token: 'owned-token' };
   });
   const dependencies = {
-    computerUseRuns: { getActive: () => state.active },
-    computerUseStarts: { getPending: () => state.pending },
+    computerUseRuns: { forTab: () => state.active },
+    computerUseStarts: { holdsTab: () => state.pending !== null },
     getManagedCloudAuthContext: getAuth,
     isRetiredManagedCloudOwner: () => state.retired,
     sameManagedCloudOwner,
@@ -65,13 +65,13 @@ function harness() {
     hasBrowserControlConsent: async () => state.granted,
   };
   const compiled = ts.transpileModule(
-    `let computerUseStartGeneration = 2;\n${helper!.getText(program)}\nreturn { run: lease => assertComputerUseInputCleanupOwnership(lease, 1), setGeneration: value => { computerUseStartGeneration = value; } };`,
+    `${helper!.getText(program)}\nreturn { run: lease => assertComputerUseInputCleanupOwnership(lease) };`,
     { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.None } },
   );
   // llm-guardrail-allow: executes repository-owned browser code inside this isolated test fixture.
   const authority = new Function(...Object.keys(dependencies), compiled.outputText)(
     ...Object.values(dependencies),
-  ) as { run: (lease: unknown) => Promise<void>; setGeneration: (value: number) => void };
+  ) as { run: (lease: unknown) => Promise<void> };
   return { state, lease, getAuth, ...authority };
 }
 
@@ -112,9 +112,11 @@ describe('host input cleanup authority', () => {
     await expect(test.run(test.lease)).resolves.toBeUndefined();
   });
 
-  it('refuses a newer start generation arriving during identity verification', async () => {
+  it('refuses a newer start that reserves the tab during identity verification', async () => {
     const test = harness();
-    test.state.onAuth = () => test.setGeneration(3);
+    test.state.onAuth = () => {
+      test.state.pending = {};
+    };
     await expect(test.run(test.lease)).rejects.toThrow('newer browser run');
   });
 });

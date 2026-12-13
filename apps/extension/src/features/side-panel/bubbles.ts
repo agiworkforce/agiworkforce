@@ -640,6 +640,9 @@ function buildActionRow(
   copyText: () => string,
 ): HTMLElement {
   const actionRow = el('div', { class: 'sp-bubble-actions' });
+  // A reply still being written has no time, model line or actions yet, as in the other assistants;
+  // the row keeps its height so nothing moves when they arrive.
+  if (msg.role === 'assistant' && msg.streaming) return actionRow;
   actionRow.appendChild(el('span', { class: 'sp-timestamp' }, formatTime(msg.timestamp)));
   const meta = answerMetaLabel(msg);
   if (meta) {
@@ -648,7 +651,6 @@ function buildActionRow(
     if (why) metaEl.title = t('spAnswerAutoChose', [why]);
     actionRow.appendChild(metaEl);
   }
-  if (msg.role === 'assistant' && msg.streaming) return actionRow;
   if (msg.content.trim()) {
     actionRow.appendChild(
       buildCopyButton(msg.role === 'user' ? t('spCopyMessage') : t('spCopyResponse'), copyText),
@@ -1526,6 +1528,8 @@ export function buildSiteGrantCard(options: {
   allowAlways?: boolean;
   /** Chrome has not granted this site yet, so an Allow choice is followed by Chrome's own prompt. */
   chromeWillAsk?: boolean;
+  /** Why the site needs its own approval when where it was loaded from is private or unknown. */
+  addressNote?: string;
   onDecide: (choice: SiteGrantChoice) => void;
 }): HTMLElement {
   const allowOnce = options.allowOnce !== false;
@@ -1546,7 +1550,8 @@ export function buildSiteGrantCard(options: {
   const body = document.createElement('div');
   body.className = 'sp-browser-grant__body';
   const scopeBody =
-    options.scope === 'act' ? t('spBrowserAccessActBody') : t('spBrowserAccessReadBody');
+    options.addressNote ??
+    (options.scope === 'act' ? t('spBrowserAccessActBody') : t('spBrowserAccessReadBody'));
   // The one step that is not this card is named on it, so Chrome's prompt is expected, not a surprise.
   body.textContent = options.chromeWillAsk
     ? `${scopeBody} ${t('spBrowserAccessChromeNext')}`

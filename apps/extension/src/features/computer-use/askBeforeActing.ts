@@ -42,6 +42,9 @@ export async function actionNeedsApproval(context: ActionApprovalContext): Promi
     );
   }
   if (context.alwaysAsk && (context.mode !== 'auto' || context.crucial)) return true;
+  // An upload's card is where the person chooses the file: the step carries no file of its own, so
+  // without the card it cannot run, whatever the mode or an earlier grant says.
+  if (context.reason === 'upload') return true;
   if (context.allowedForTask || context.readsOnly) return false;
   return context.mode === 'ask';
 }

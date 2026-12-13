@@ -7,6 +7,8 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
+import { labelPageContext, unreadablePageNote } from '../src/features/side-panel/tabContext';
+import { pdfTabFailureNote, pdfTabFileName } from '../src/features/browser-tools/pdfTab';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { classifyTaskLocally } from '@agiworkforce/routing';
 import { refusesPageActionOnFree } from '../src/features/computer-use/chatBrowserTools';
@@ -167,6 +169,19 @@ function harness(activePersistenceEntry?: {
   const pendingDocuments: { assetId: string; mimeType: string; name: string }[] = [];
   const dependencies = {
     _ctx: context,
+    restrictedPageActive: false,
+    unreadablePageNote,
+    labelPageContext,
+    pdfTabFileName,
+    pdfTabFailureNote,
+    // The side panel's own rule: an empty or unreadable read may be a PDF, a refusal never is.
+    pageReadMayBePdf: (capture: { ok: boolean; text?: string; reason?: string }) =>
+      capture.ok
+        ? !capture.text?.trim()
+        : capture.reason === 'No page context' ||
+          (capture.reason ?? '').startsWith('The page could not be read'),
+    attachPdfTabToTurn: vi.fn(async () => false),
+    pageReadRefusal: vi.fn(async () => null),
     managedModelAccess: { subscriptionTier: 'pro' },
     callerToolsAllowedForPlan: () => true,
     refusesPageActionOnFree,
@@ -605,7 +620,9 @@ describe('browser tasks from the real composer functions', () => {
       expect.objectContaining({
         type: 'CHAT_MESSAGE',
         text: 'Summarize this page.',
-        pageContext: 'The actual page contains 46 trial plots.',
+        pageContext: labelPageContext('The actual page contains 46 trial plots.', {
+          url: 'https://example.com/form',
+        }),
       }),
       expect.any(Function),
     );

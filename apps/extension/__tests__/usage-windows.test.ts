@@ -9,6 +9,8 @@ import {
 
 import {
   blockingUsageWindow,
+  createBillingHandoffTracker,
+  isBillingHandoffPath,
   describeUsageNotice,
   nearLimitRecovery,
   planQuotaRecovery,
@@ -313,5 +315,28 @@ describe('the near-limit notice before sales open', () => {
   it('leaves every other recovery as it was', () => {
     expect(nearLimitRecovery('free')).toEqual(planQuotaRecovery('free'));
     expect(nearLimitRecovery('enterprise')).toEqual(planQuotaRecovery('enterprise'));
+  });
+});
+
+describe('billing hand-off', () => {
+  it('knows the AGI web pages where a plan or balance changes, with or without a query', () => {
+    expect(isBillingHandoffPath('/upgrade?from=chrome-extension')).toBe(true);
+    expect(isBillingHandoffPath('/upgrade/max')).toBe(true);
+    expect(isBillingHandoffPath('/settings/billing?from=chrome-extension')).toBe(true);
+    expect(isBillingHandoffPath('/settings/usage')).toBe(true);
+    expect(isBillingHandoffPath('/pricing')).toBe(true);
+    expect(isBillingHandoffPath('/chat/abc')).toBe(false);
+    expect(isBillingHandoffPath('/upgrades-are-not-billing')).toBe(false);
+    expect(isBillingHandoffPath('/settings/skills')).toBe(false);
+  });
+
+  it('asks for one immediate re-read per billing page the panel opened', () => {
+    const handoff = createBillingHandoffTracker();
+    expect(handoff.take()).toBe(false);
+    handoff.note('/chat/abc');
+    expect(handoff.take()).toBe(false);
+    handoff.note('/upgrade?from=chrome-extension');
+    expect(handoff.take()).toBe(true);
+    expect(handoff.take()).toBe(false);
   });
 });

@@ -89,7 +89,6 @@ export type NativeMessageType =
   | 'FIND_ELEMENTS'
   | 'FILL_FIELDS'
   | 'BUILD_ACCESSIBILITY_TREE'
-  | 'BRIDGE_URL_CHANGED'
   | 'WEBMCP_DISCOVER_TOOLS'
   | 'WEBMCP_CALL_TOOL'
   | 'WEBMCP_CANCEL_TOOL'
@@ -238,6 +237,13 @@ export interface GetPageInfoMessage extends BaseMessage {
 export interface GetPageObservationMessage extends Omit<BaseMessage, 'type'> {
   type: 'GET_PAGE_OBSERVATION';
   pageUrl: string;
+  /**
+   * Reads one part of a long page from this character offset instead of the page's start. The
+   * answer carries `totalLength` and, when more follows, `nextStart`. Not with `find`.
+   */
+  start?: number;
+  /** Returns the places in the page's text containing this phrase (plain text, any case). */
+  find?: string;
 }
 
 export interface GetPageInfoResponse {
@@ -548,6 +554,14 @@ export interface CheckSiteOnceMessage extends Omit<BaseMessage, 'type'> {
   origin: string;
 }
 
+/** Asks the worker where a tab's page was loaded from, before a task relies on the one approval. */
+export interface CheckTaskSiteAddressMessage extends Omit<BaseMessage, 'type' | 'tabId'> {
+  type: 'CHECK_TASK_SITE_ADDRESS';
+  tabId: number;
+  /** false answers from what Chrome reported only, with no request to the site. */
+  probe?: boolean;
+}
+
 export interface CancelStreamMessage extends BaseMessage {
   type: 'CANCEL_STREAM';
   owner: ManagedCloudOwner;
@@ -777,11 +791,6 @@ export interface FindElementsMessage extends BaseMessage {
 export interface FillFieldsMessage extends BaseMessage {
   type: 'FILL_FIELDS';
   fields: Array<{ selector: string; value: string }>;
-}
-
-export interface BridgeUrlChangedMessage extends BaseMessage {
-  type: 'BRIDGE_URL_CHANGED';
-  url?: string;
 }
 
 export interface WebMCPToolInfo {
@@ -1340,6 +1349,7 @@ export type ExtensionMessage =
   | GrantSiteOnceMessage
   | RevokeSiteOnceMessage
   | CheckSiteOnceMessage
+  | CheckTaskSiteAddressMessage
   | InPagePromptMessage
   | CancelInPagePromptMessage
   | OpenSidePanelMessage
@@ -1359,7 +1369,6 @@ export type ExtensionMessage =
   | RecordingActionMessage
   | FindElementsMessage
   | FillFieldsMessage
-  | BridgeUrlChangedMessage
   | WebMCPDiscoverToolsMessage
   | WebMCPCallToolMessage
   | WebMCPCancelToolMessage

@@ -37,6 +37,23 @@ function asks(
   });
 }
 
+describe('an upload in Auto', () => {
+  it('shows the card where the person picks the file, even when the task was allowed', async () => {
+    for (const allowedForTask of [false, true])
+      expect(
+        await actionNeedsApproval({
+          alwaysAsk: true,
+          reason: 'upload',
+          crucial: false,
+          mode: 'auto',
+          allowedForTask,
+          readsOnly: false,
+          siteApproved: vi.fn(async () => true),
+        }),
+      ).toBe(true);
+  });
+});
+
 describe('Auto acts on its own and stops only when a step looks unsafe', () => {
   it('navigates, clicks, types and reloads without asking', async () => {
     await expect(

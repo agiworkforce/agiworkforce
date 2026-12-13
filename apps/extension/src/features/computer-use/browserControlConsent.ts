@@ -8,6 +8,7 @@ import {
 } from './accountOrigins';
 import { classifySensitiveSite } from './approvalPolicy';
 import { originBlockedByUser } from '../site-policy/blocklistKey';
+import { readOriginServedLocally } from '../site-policy/servedAddresses';
 
 export const BROWSER_CONTROL_CONSENT_STORAGE_KEY = 'agi_cu_browser_control_consent';
 
@@ -189,6 +190,9 @@ export async function allSitesApprovalCovers(
 ): Promise<boolean> {
   // The user's blocklist outranks every approval, and is read at the moment of the question.
   if (!isOrdinaryWebsite(origin)) return false;
+  // A public-looking name loaded from a private address is a local page: the one approval does not
+  // cover it. An unreadable record fails closed.
+  if (await readOriginServedLocally(origin).catch(() => true)) return false;
   if (await originBlockedByUser(origin, storage)) return false;
   return readAllSitesApproval(storage);
 }

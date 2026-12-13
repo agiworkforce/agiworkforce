@@ -161,6 +161,13 @@ import {
   selectScheduledTaskCancellationCredential,
 } from './features/background/scheduled-task-cancellation';
 import { readEnabledPreference } from './features/background/enabled-preference';
+import { TaskProgressReport } from './features/background/taskProgressReport';
+import { offerSidePanelOnInstall } from './features/onboarding/installOffer';
+import { ServedAddressLedger } from './features/site-policy/servedAddresses';
+import {
+  resolveTaskSiteAddress,
+  type TaskSiteAddress,
+} from './features/site-policy/servedAddressProbe';
 import {
   publishAuthorizedScheduledTaskNotification,
   scheduledTaskNotificationAuthority,
@@ -213,8 +220,12 @@ import {
 import { createRunInputWatch } from './features/computer-use/inputWatch';
 import {
   COMPUTER_USE_RUN_ID_PATTERN,
+  ComputerUseRunCancelledError,
   ComputerUseRunCoordinator,
+  ComputerUseSlotQueue,
   ComputerUseStartCoordinator,
+  ComputerUseTabBusyError,
+  MAX_PARALLEL_BROWSER_TASKS,
   USER_TAKEOVER_MAX_MINUTES,
   USER_TAKEOVER_MAX_MS,
   type ComputerUseCancellationReason,
@@ -266,7 +277,6 @@ import {
   normalizeWebMCPToolsUpdate,
   resolveMessageTargetTabId,
   sanitizePageText,
-  validateBridgeUrl,
   type NormalizedWebMCPToolsUpdate,
 } from './background/policy';
 import {
@@ -364,6 +374,7 @@ import {
   NATIVE_PAGE_CAPTURE_MESSAGE,
   SITE_POLICY_ADMIN_UNAVAILABLE,
   evaluateSitePolicy,
+  getPlanMaxConcurrentTurns,
   isBrowserCommandRequest,
   type BrowserCommand,
   type BrowserTabSummary,
@@ -485,7 +496,6 @@ import type {
   AdoptChatTurnMessage,
   AdoptedChatToolHandoff,
   ApproveContextHandoffMessage,
-  BridgeUrlChangedMessage,
   CancelComputerUseMessage,
   ComputerUseApprovalResponseMessage,
   SidePanelClosedMessage,
@@ -500,6 +510,7 @@ import type {
   DeleteShortcutMessage,
   EnsureCloudConversationMessage,
   GrantSiteOnceMessage,
+  CheckTaskSiteAddressMessage,
   ListScheduledTasksMessage,
   ManagedCloudAuthChangedMessage,
   ReadPageConsoleMessage,
@@ -1060,12 +1071,46 @@ interface PendingRunGuidance {
 }
 const computerUseGuidance = new Map<string, PendingRunGuidance[]>();
 const computerUseStarts = new ComputerUseStartCoordinator();
+/** Hands out a fresh generation to each start; a start is current while its own intent is pending. */
 let computerUseStartGeneration = 0;
 
 function isCurrentComputerUseStart(runId: string, generation: number): boolean {
-  return (
-    computerUseStartGeneration === generation && computerUseStarts.isCurrent(runId, generation)
-  );
+  return computerUseStarts.isCurrent(runId, generation);
+}
+
+/**
+ * How many tasks may run at once: the device bound, lowered by the plan's own concurrent-turn limit
+ * (each running task holds an open turn on the server). The plan tier comes with the account's model
+ * access, read at every task admission; an unknown tier allows one task.
+ */
+let currentTaskSlotLimit = MAX_PARALLEL_BROWSER_TASKS;
+
+function applyTaskSlotLimit(planTier: string | null | undefined): void {
+  const planLimit = planTier ? getPlanMaxConcurrentTurns(planTier) : 1;
+  currentTaskSlotLimit =
+    planLimit === null
+      ? MAX_PARALLEL_BROWSER_TASKS
+      : Math.max(1, Math.min(MAX_PARALLEL_BROWSER_TASKS, planLimit));
+  computerUseSlots.pump();
+}
+
+const computerUseSlots = new ComputerUseSlotQueue(() => currentTaskSlotLimit);
+
+/** Releases a run's slot and tells each run that was waiting for one that it is starting. */
+function releaseComputerUseSlot(runId: string): void {
+  computerUseSlots.release(runId);
+  broadcastQueuePositions();
+}
+
+function broadcastQueuePositions(): void {
+  for (const runId of computerUseSlots.queued()) {
+    sendComputerUseLifecycle({
+      type: 'AGI_CU_STATE',
+      status: 'queued',
+      runId,
+      position: computerUseSlots.position(runId),
+    });
+  }
 }
 
 function clearPendingComputerUseStart(runId?: string): boolean {
@@ -1097,7 +1142,7 @@ function broadcastComputerUseForCurrentRun(
 const AGENT_INPUT_ECHO_MS = 750;
 
 function watchComputerUseUserInput(tabId: number, watching: boolean): void {
-  const lease = computerUseRuns.getActive();
+  const lease = computerUseRuns.forTab(tabId);
   void chrome.tabs
     .sendMessage(tabId, {
       type: 'AGI_CU_WATCH_INPUT',
@@ -1137,8 +1182,7 @@ function endTakeoverAfterLimit(lease: ComputerUseRunLease, takeover: ComputerUse
   if (takeoverDeadlines.has(takeover)) return;
   takeoverDeadlines.add(takeover);
   const timer = setTimeout(() => {
-    if (lease.takeover !== takeover || computerUseRuns.getActive() !== lease) return;
-    computerUseStartGeneration += 1;
+    if (lease.takeover !== takeover || computerUseRuns.get(lease.runId) !== lease) return;
     cancelActiveComputerUseRun('takeover_expired', lease.runId);
   }, USER_TAKEOVER_MAX_MS);
   const clear = (): void => clearTimeout(timer);
@@ -1191,12 +1235,22 @@ function handComputerUseTabToUser(
   return untilHandedBack(lease, takeover);
 }
 
+/** What each running browser task has already done to its pages, for the report when it stops. */
+const computerUseProgressReports = new WeakMap<ComputerUseRunLease, TaskProgressReport>();
+
+function computerUseProgressFields(lease: ComputerUseRunLease): { progress?: string } {
+  const progress = computerUseProgressReports.get(lease)?.text();
+  return progress ? { progress } : {};
+}
+
 function cancelActiveComputerUseRun(
   reason: ComputerUseCancellationReason,
-  expectedRunId?: string,
+  runId: string,
   broadcast = true,
 ): ComputerUseRunLease | null {
-  const lease = computerUseRuns.cancel(reason, expectedRunId);
+  const lease = computerUseRuns.cancel(reason, runId);
+  // A stopped task gives its slot back at once; its loop may still be unwinding a browser command.
+  if (lease) releaseComputerUseSlot(lease.runId);
   if (lease && broadcast) {
     sendComputerUseLifecycle({
       type: 'AGI_CU_STATE',
@@ -1205,22 +1259,18 @@ function cancelActiveComputerUseRun(
       runId: lease.runId,
       runGeneration: lease.generation,
       tabId: lease.tabId,
+      ...computerUseProgressFields(lease),
     });
   }
   return lease;
 }
 
+/** Ends every task (and start) that belongs to an account other than the one now signed in. */
 function cancelComputerUseIfAuthChanged(owner: ManagedCloudOwner | null): void {
-  const lease = computerUseRuns.getActive();
-  if (!lease) return;
-  if (!owner) {
-    computerUseStartGeneration += 1;
-    cancelActiveComputerUseRun('account_changed');
-    return;
-  }
-  if (!sameManagedCloudOwner(lease.authOwner, owner)) {
-    computerUseStartGeneration += 1;
-    cancelActiveComputerUseRun('account_changed');
+  if (!owner) computerUseStarts.cancel();
+  for (const lease of computerUseRuns.all()) {
+    if (!owner || !sameManagedCloudOwner(lease.authOwner, owner))
+      cancelActiveComputerUseRun('account_changed', lease.runId);
   }
 }
 
@@ -1440,10 +1490,9 @@ function isRetiredManagedCloudOwner(owner: ManagedCloudOwner): boolean {
 async function invalidateRejectedManagedCloudCredential(
   rejected: Pick<ActiveChatStream, 'owner' | 'token'>,
 ): Promise<void> {
-  const computerUseLease = computerUseRuns.getActive();
-  if (computerUseLease && sameManagedCloudOwner(computerUseLease.authOwner, rejected.owner)) {
-    computerUseStartGeneration += 1;
-    cancelActiveComputerUseRun('account_changed', computerUseLease.runId);
+  for (const computerUseLease of computerUseRuns.all()) {
+    if (sameManagedCloudOwner(computerUseLease.authOwner, rejected.owner))
+      cancelActiveComputerUseRun('account_changed', computerUseLease.runId);
   }
   const teardownErrors: unknown[] = [];
   try {
@@ -2354,7 +2403,7 @@ function watchWebMCPNavigation(tabId: number): number {
 
 function hasWatchedTabWork(): boolean {
   return (
-    computerUseRuns.getActive() !== null ||
+    computerUseRuns.size > 0 ||
     webmcpToolsByTab.size > 0 ||
     webmcpNavigationGenerationByTab.size > 0
   );
@@ -4248,6 +4297,33 @@ let userBlocklistCache: readonly string[] | null = null;
 // every idle period is refused as "not on the approved-sites list".
 let allSitesApprovalCache = false;
 
+/**
+ * Where each tab's documents were loaded from, from Chrome's own response events. A public-looking
+ * name served from a private, loopback or link-local address is a local page: the one approval to
+ * work on websites does not cover it, and that is decided before a task's first action there.
+ */
+const servedAddresses = new ServedAddressLedger();
+chrome.webRequest?.onResponseStarted.addListener(
+  (details) => {
+    void servedAddresses.record(details);
+  },
+  { urls: ['http://*/*', 'https://*/*'], types: ['main_frame', 'sub_frame'] },
+);
+
+const taskSiteAddressChecks = new Map<string, Promise<TaskSiteAddress>>();
+
+/** One check per tab page at a time; the probe itself runs at most once per origin per session. */
+function taskSiteAddressOf(tabId: number, url: string): Promise<TaskSiteAddress> {
+  const key = `${tabId} ${url}`;
+  const running = taskSiteAddressChecks.get(key);
+  if (running) return running;
+  const check = resolveTaskSiteAddress(servedAddresses, tabId, url).finally(() => {
+    if (taskSiteAddressChecks.get(key) === check) taskSiteAddressChecks.delete(key);
+  });
+  taskSiteAddressChecks.set(key, check);
+  return check;
+}
+
 const siteAllowlistReady: Promise<void> = Promise.all([
   readAllSitesApproval()
     .then((approved) => {
@@ -4349,7 +4425,12 @@ function isOriginApprovedForBrowserTasks(origin: string): boolean {
   if (!normalized || userBlocklistCache === null || urlBlockedBy(normalized, userBlocklistCache))
     return false;
   if (isOriginApprovedForAutomation(origin)) return true;
-  if (!allSitesApprovalCache || !isOrdinaryWebsite(origin)) return false;
+  if (
+    !allSitesApprovalCache ||
+    !isOrdinaryWebsite(origin) ||
+    servedAddresses.originServedLocallyNow(origin)
+  )
+    return false;
   return evaluateSitePolicy(
     { admin: adminSitePolicyCache, userAllowlist: [origin] },
     origin,
@@ -4383,15 +4464,14 @@ chrome.storage.onChanged.addListener((changes, area) => {
 function cancelActiveRunUnlessOriginStillApproved(
   isStillApproved: (origin: string) => boolean,
 ): void {
-  const lease = computerUseRuns.getActive();
-  if (!lease) return;
-  try {
-    if (isStillApproved(new URL(lease.tabIntentUrl).origin)) return;
-  } catch {
-    // Invalid stored intent is handled by the same fail-closed cancellation.
+  for (const lease of computerUseRuns.all()) {
+    try {
+      if (isStillApproved(new URL(lease.tabIntentUrl).origin)) continue;
+    } catch {
+      // Invalid stored intent is handled by the same fail-closed cancellation.
+    }
+    cancelActiveComputerUseRun('site_access_withdrawn', lease.runId);
   }
-  computerUseStartGeneration += 1;
-  cancelActiveComputerUseRun('site_access_withdrawn', lease.runId);
 }
 
 chrome.storage.onChanged.addListener((changes, area) => {
@@ -4435,7 +4515,11 @@ chrome.storage.onChanged.addListener((changes, area) => {
     sanitizeBrowserControlConsent(changes[BROWSER_CONTROL_CONSENT_STORAGE_KEY].newValue),
   );
   cancelActiveRunUnlessOriginStillApproved(
-    (origin) => consented.has(origin) || (allSitesApprovalCache && isOrdinaryWebsite(origin)),
+    (origin) =>
+      consented.has(origin) ||
+      (allSitesApprovalCache &&
+        isOrdinaryWebsite(origin) &&
+        !servedAddresses.originServedLocallyNow(origin)),
   );
 });
 
@@ -4455,7 +4539,6 @@ function rejectComputerUseOwnership(
   lease: ComputerUseRunLease,
   reason: ComputerUseCancellationReason,
 ): never {
-  computerUseStartGeneration += 1;
   cancelActiveComputerUseRun(reason, lease.runId);
   const abortReason = lease.controller.signal.reason;
   if (abortReason instanceof Error) throw abortReason;
@@ -4692,6 +4775,12 @@ async function resolveLeaseNavigationOnce(lease: ComputerUseRunLease): Promise<v
       computerUseRuns.assertCurrent(lease);
       served = await servedAddressOfMainDocument(lease.tabId, url);
     }
+    // Chrome's own response record covers a load the debugger did not see.
+    if (served === 'unseen' || served === 'unobservable') {
+      const recorded = await servedAddresses.pageAddress(lease.tabId, url);
+      computerUseRuns.assertCurrent(lease);
+      if (recorded === 'local' || recorded === 'public') served = recorded;
+    }
     const unverified =
       served === 'unseen' && cause === 'agent' && !sameSite(lease.tabIntentUrl, url);
     const plan = await planSiteAccessForUrl(url, 'act', {
@@ -4703,6 +4792,10 @@ async function resolveLeaseNavigationOnce(lease: ComputerUseRunLease): Promise<v
     computerUseRuns.assertCurrent(lease);
     // The verdict belongs to the address it was made for; a tab that moved again is read again.
     if (settled?.url !== url) continue;
+    // The task's own action moved the tab and the task may end here (a declined site, a stop, a hand
+    // over): the move is what proves that action ran, so the stop report says so.
+    const report = computerUseProgressReports.get(lease);
+    if (cause === 'agent' && verdict.kind !== 'continue') report?.notePageMovedByTask(url);
     switch (verdict.kind) {
       case 'continue':
         computerUseRuns.commitTabIntent(lease, url);
@@ -4718,6 +4811,7 @@ async function resolveLeaseNavigationOnce(lease: ComputerUseRunLease): Promise<v
           computerUseRuns.assertCurrent(lease);
           if (site) lease.approvedSites.add(site);
         }
+        report?.clearPageMove();
         computerUseRuns.commitTabIntent(lease, url);
         return;
       }
@@ -4725,11 +4819,13 @@ async function resolveLeaseNavigationOnce(lease: ComputerUseRunLease): Promise<v
         return rejectComputerUseOwnership(lease, NAVIGATION_STOP_REASON[verdict.rule]);
       case 'hand-to-user':
         await handComputerUseTabToUser(lease, t('cuNavigationAccountReason'));
+        report?.clearPageMove();
         return;
       case 'pause':
         await handComputerUseTabToUser(lease, t('cuNavigationMovedReason', [hostOfUrl(url)]), {
           continueSite: hostOfUrl(url),
         });
+        report?.clearPageMove();
         return;
     }
   }
@@ -4813,27 +4909,15 @@ async function updateComputerUseActionState(
     computerUseRuns.setActionInFlight(lease, false);
   } catch {
     if (computerUseRuns.isCurrent(lease)) {
-      computerUseStartGeneration += 1;
       cancelActiveComputerUseRun('tab_intent_changed', lease.runId);
     }
   }
 }
 
-async function assertComputerUseInputCleanupOwnership(
-  lease: ComputerUseRunLease,
-  startGeneration: number,
-): Promise<void> {
+async function assertComputerUseInputCleanupOwnership(lease: ComputerUseRunLease): Promise<void> {
   const assertGeneration = (): void => {
-    const active = computerUseRuns.getActive();
-    const reason = lease.controller.signal.reason as { reasonCode?: unknown } | undefined;
-    const locallyCancelled =
-      lease.controller.signal.aborted &&
-      ['user_stopped', 'user_cleared', 'panel_closed'].includes(String(reason?.reasonCode));
-    if (
-      (active && active !== lease) ||
-      computerUseStarts.getPending() ||
-      computerUseStartGeneration !== startGeneration + (locallyCancelled ? 1 : 0)
-    ) {
+    const holder = computerUseRuns.forTab(lease.tabId);
+    if ((holder && holder !== lease) || computerUseStarts.holdsTab(lease.tabId, lease.runId)) {
       throw new Error('A newer browser run or start owns this tab.');
     }
   };
@@ -5229,7 +5313,7 @@ async function pollDesktopBrowserCommands(): Promise<void> {
           assertConnection();
           if (activePairedBrowserCommand !== paired)
             throw new Error('The original paired browser command lease changed.');
-          if (computerUseStarts.getPending() || computerUseRuns.getActive())
+          if (computerUseStarts.getPending() || computerUseRuns.size > 0)
             throw new Error(
               'Chrome is already running or starting a browser task. Finish or stop it before paired work.',
             );
@@ -5532,14 +5616,12 @@ async function handleMessageAsync(
       // The approval to work on websites belongs to the person who gave it: signing out or
       // switching accounts ends it, and the next account is asked.
       await writeAllSitesApproval(false).catch(() => undefined);
-      if (computerUseStarts.getPending()) {
-        computerUseStartGeneration += 1;
-        clearPendingComputerUseStart();
-      }
-      const computerUseLease = computerUseRuns.getActive();
-      if (computerUseLease && sameManagedCloudOwner(computerUseLease.authOwner, previousOwner)) {
-        computerUseStartGeneration += 1;
-        cancelActiveComputerUseRun('account_changed', computerUseLease.runId);
+      clearPendingComputerUseStart();
+      for (const queuedRunId of computerUseSlots.queued())
+        computerUseSlots.withdraw(queuedRunId, new ComputerUseRunCancelledError('account_changed'));
+      for (const computerUseLease of computerUseRuns.all()) {
+        if (sameManagedCloudOwner(computerUseLease.authOwner, previousOwner))
+          cancelActiveComputerUseRun('account_changed', computerUseLease.runId);
       }
       await invalidateManagedCloudOwner(previousOwner, true);
       await releaseDesktopPairing('The signed-in account changed.', false);
@@ -5887,6 +5969,30 @@ async function handleMessageAsync(
         return { success: false, error: 'Invalid one-time site grant.' } as ExtensionResponse;
       await revokeOneTimeSiteGrant(revokeMsg.grantId);
       return { success: true } as ExtensionResponse;
+    }
+
+    case 'CHECK_TASK_SITE_ADDRESS': {
+      // The side panel asks before a task: may the one approval to work on websites cover this tab's
+      // page, given where it was loaded from? `probe: false` answers from what Chrome reported only.
+      const checkMsg = message as CheckTaskSiteAddressMessage;
+      if (!Number.isSafeInteger(checkMsg.tabId) || checkMsg.tabId < 0)
+        return { success: false, error: 'Invalid tab.' } as ExtensionResponse;
+      const checkTab = await chrome.tabs.get(checkMsg.tabId).catch(() => undefined);
+      if (!checkTab?.url || siteOfUrl(checkTab.url) === null)
+        return { success: false, error: 'The tab has no web page.' } as ExtensionResponse;
+      if (checkMsg.probe === false) {
+        const seen = await servedAddresses.pageAddress(checkMsg.tabId, checkTab.url);
+        return {
+          success: true,
+          address: seen === 'local' || seen === 'public' ? seen : 'unverifiable',
+          url: checkTab.url,
+        } as ExtensionResponse;
+      }
+      return {
+        success: true,
+        address: await taskSiteAddressOf(checkMsg.tabId, checkTab.url),
+        url: checkTab.url,
+      } as ExtensionResponse;
     }
 
     case 'CHECK_SITE_ONCE': {
@@ -6778,8 +6884,24 @@ async function handleMessageAsync(
         } as ExtensionResponse;
 
       const startGeneration = ++computerUseStartGeneration;
-      computerUseStarts.begin(cuRunId, startGeneration);
-      cancelActiveComputerUseRun('superseded');
+      // One task per tab: a start on a tab that a task or another start already holds is refused; it
+      // never stops the task that is there. Tasks on other tabs run alongside.
+      const busyTab = computerUseRuns.forTab(cuTabId);
+      if (busyTab && busyTab.runId !== cuRunId)
+        return {
+          success: false,
+          tabBusy: true,
+          error: new ComputerUseTabBusyError(cuTabId).message,
+        } as ExtensionResponse;
+      try {
+        computerUseStarts.begin(cuRunId, startGeneration, cuTabId);
+      } catch (error) {
+        return {
+          success: false,
+          tabBusy: error instanceof ComputerUseTabBusyError,
+          error: error instanceof Error ? error.message : 'The browser task could not start.',
+        } as ExtensionResponse;
+      }
 
       let callerTask: ReturnType<typeof bindCallerBrowserTask>;
       const failStart = (error: string): ExtensionResponse => {
@@ -6787,6 +6909,7 @@ async function handleMessageAsync(
         if (isCurrentComputerUseStart(cuRunId, startGeneration)) {
           clearPendingComputerUseStart(cuRunId);
         }
+        if (!computerUseRuns.get(cuRunId)) releaseComputerUseSlot(cuRunId);
         return { success: false, error } as ExtensionResponse;
       };
 
@@ -6813,6 +6936,22 @@ async function handleMessageAsync(
         return failStart('AGI_START_COMPUTER_USE: invalid tab URL');
       }
       await siteAllowlistReady;
+      // Covered only by the one approval to work on websites: where the page was loaded from decides
+      // whether that approval reaches it, before the task's first action.
+      if (!isOriginApprovedForAutomation(cuOrigin) && isOriginApprovedForBrowserTasks(cuOrigin)) {
+        const address = await taskSiteAddressOf(cuTabId, cuTab.url);
+        if (startWasCancelled()) {
+          return failStart('AGI_START_COMPUTER_USE: superseded or cancelled before admission');
+        }
+        if (address !== 'public') {
+          const host = hostOfUrl(cuTab.url);
+          return failStart(
+            address === 'local'
+              ? t('spSiteAddressLocalNext', [host])
+              : t('spSiteAddressUnverifiedNext', [host]),
+          );
+        }
+      }
       if (!isOriginApprovedForBrowserTasks(cuOrigin)) {
         return failStart(
           `AGI_START_COMPUTER_USE: tab origin "${cuOrigin}" is not on the site allowlist. ` +
@@ -6879,6 +7018,7 @@ async function handleMessageAsync(
           return failStart('AGI_START_COMPUTER_USE: valid model selection is required');
         }
         const modelAccess = await getManagedModelAccess(authContext.token);
+        applyTaskSlotLimit(modelAccess.subscriptionTier);
         computerUseModel = resolveManagedComputerUseModel(modelAccess, cuMsg.modelSelection);
         fallbackAfterProviderRejection = browserModelFallback(modelAccess, cuMsg.modelSelection);
       } catch (error) {
@@ -6936,6 +7076,34 @@ async function handleMessageAsync(
       if (startWasCancelled()) {
         return failStart('AGI_START_COMPUTER_USE: superseded or cancelled before admission');
       }
+      // A free task slot, or a visible place in line until one frees.
+      const slot = computerUseSlots.acquire(cuRunId);
+      if (computerUseSlots.position(cuRunId) > 0) {
+        sendComputerUseLifecycle({
+          type: 'AGI_CU_STATE',
+          status: 'queued',
+          runId: cuRunId,
+          tabId: cuTabId,
+          ...(cuTab.windowId === undefined ? {} : { windowId: cuTab.windowId }),
+          position: computerUseSlots.position(cuRunId),
+        });
+      }
+      try {
+        await slot;
+      } catch {
+        return failStart('The queued browser task was stopped before it started.');
+      }
+      if (startWasCancelled()) {
+        return failStart('AGI_START_COMPUTER_USE: superseded or cancelled before admission');
+      }
+      try {
+        // Waiting in line can take a while: the account, the page and the tab are read again.
+        await assertStartCurrent();
+      } catch (error) {
+        return failStart(
+          error instanceof Error ? error.message : 'The browser task page changed while it waited.',
+        );
+      }
       clearPendingComputerUseStart(cuRunId);
       const notificationTarget =
         typeof cuMsg.historyConversationId === 'string' &&
@@ -6943,15 +7111,26 @@ async function handleMessageAsync(
         cuMsg.historyConversationId.length <= 200
           ? { conversationId: cuMsg.historyConversationId, owner: authContext.owner }
           : undefined;
-      const lease = computerUseRuns.begin({
-        runId: cuRunId,
-        generation: Date.now() * 1_000 + (startGeneration % 1_000),
-        tabId: cuTabId,
-        ...(cuTab.windowId === undefined ? {} : { windowId: cuTab.windowId }),
-        tabIntentUrl: cuTab.url,
-        authOwner: authContext.owner,
-        credential: authContext.token,
-      });
+      let lease: ComputerUseRunLease;
+      try {
+        lease = computerUseRuns.begin({
+          runId: cuRunId,
+          generation: Date.now() * 1_000 + (startGeneration % 1_000),
+          tabId: cuTabId,
+          ...(cuTab.windowId === undefined ? {} : { windowId: cuTab.windowId }),
+          tabIntentUrl: cuTab.url,
+          authOwner: authContext.owner,
+          credential: authContext.token,
+        });
+      } catch (error) {
+        return failStart(
+          error instanceof Error ? error.message : 'The browser task could not start.',
+        );
+      }
+      // The person already answered for the start page's site (its own approval or a grant for this
+      // task): the task's later pages on the same origin do not ask about it again.
+      const startSite = originKeyOf(cuTab.url);
+      if (startSite && isOriginApprovedForAutomation(cuOrigin)) lease.approvedSites.add(startSite);
       const releaseWorker = beginScheduledTaskHeartbeat();
       void markComputerUseRunStarted({
         runId: lease.runId,
@@ -7316,7 +7495,7 @@ async function handleMessageAsync(
 
       const inputWatch = createRunInputWatch({
         lease,
-        activeRun: () => computerUseRuns.getActive(),
+        activeRun: (watchedTabId) => computerUseRuns.forTab(watchedTabId),
         send: watchComputerUseUserInput,
       });
       const taskTabs =
@@ -7341,7 +7520,6 @@ async function handleMessageAsync(
                 computerUseRuns.abortTabTransition(lease, transition),
               transitionFailed: () => {
                 if (!computerUseRuns.isCurrent(lease)) return;
-                computerUseStartGeneration += 1;
                 cancelActiveComputerUseRun('tab_intent_changed', lease.runId);
               },
               // Only into the task's own group in the task's window: grouping into a group in
@@ -7358,6 +7536,8 @@ async function handleMessageAsync(
           : undefined;
       const guidanceQueue: PendingRunGuidance[] = [];
       computerUseGuidance.set(lease.runId, guidanceQueue);
+      const progressReport = new TaskProgressReport();
+      computerUseProgressReports.set(lease, progressReport);
       const handedBackPages = handedBackPagesFor(cuMsg);
       const completion = runAgentLoop(cuGoal, cuTabId, {
         get unattended() {
@@ -7373,8 +7553,7 @@ async function handleMessageAsync(
           await callerTask?.assertAuthority();
           await assertComputerUseOwnership(lease);
         },
-        assertInputCleanupOwnership: () =>
-          assertComputerUseInputCleanupOwnership(lease, startGeneration),
+        assertInputCleanupOwnership: () => assertComputerUseInputCleanupOwnership(lease),
         resolveOwnedCredential: async () => {
           await callerTask?.assertAuthority();
           return assertComputerUseOwnership(lease);
@@ -7397,7 +7576,6 @@ async function handleMessageAsync(
           return origin === null ? Promise.resolve(false) : originApprovedForBrowserControl(origin);
         },
         onDebuggerDetachedByUser: () => {
-          computerUseStartGeneration += 1;
           cancelActiveComputerUseRun('debugger_detached', lease.runId);
         },
         onActionPoint: (point) => {
@@ -7436,6 +7614,8 @@ async function handleMessageAsync(
         resolveUploadFile,
         resolveDestination: (url) => resolveLeaseDestination(lease, url),
         onProgress: (step) => {
+          // Noted even once the run is no longer current: a step that ran belongs in the stop report.
+          progressReport.note(step);
           broadcastComputerUseForCurrentRun(lease, { type: 'AGI_CU_STEP', step });
         },
         onUsageUpdate: (usage) => {
@@ -7463,6 +7643,7 @@ async function handleMessageAsync(
       computerUseRuns.trackCompletion(lease, completion);
       void completion
         .finally(() => {
+          releaseComputerUseSlot(lease.runId);
           liveMode.stop();
           callerTask?.signal.removeEventListener('abort', onCallerAbort);
           if (computerUseGuidance.get(lease.runId) === guidanceQueue)
@@ -7522,6 +7703,7 @@ async function handleMessageAsync(
             runId: lease.runId,
             runGeneration: lease.generation,
             tabId: lease.tabId,
+            ...computerUseProgressFields(lease),
           });
         },
       );
@@ -7656,12 +7838,34 @@ async function handleMessageAsync(
     }
 
     case 'GET_COMPUTER_USE_STATE': {
-      const activeLease = computerUseRuns.getActive();
+      // Every task and queued start, plus the one this caller asked about (by run or tab), or the
+      // most recently started task, in the single-run fields older panels read.
+      const stateMessage = message as { runId?: unknown };
+      const leases = computerUseRuns.all();
+      const runs = leases.map((lease) => ({
+        runId: lease.runId,
+        runGeneration: lease.generation,
+        tabId: lease.tabId,
+        ...(lease.windowId === undefined ? {} : { windowId: lease.windowId }),
+        status: lease.takeover ? 'paused' : 'running',
+      }));
+      const queued = computerUseSlots
+        .queued()
+        .map((runId) => ({ runId, status: 'queued', position: computerUseSlots.position(runId) }));
+      const activeLease =
+        (typeof stateMessage.runId === 'string' ? computerUseRuns.get(stateMessage.runId) : null) ??
+        (typeof tabId === 'number' && sender.tab === undefined
+          ? computerUseRuns.forTab(tabId)
+          : null) ??
+        leases[leases.length - 1] ??
+        null;
       if (!activeLease) {
-        return { success: true, running: false } as ExtensionResponse;
+        return { success: true, running: false, runs, queued } as ExtensionResponse;
       }
       return {
         success: true,
+        runs,
+        queued,
         running: true,
         runId: activeLease.runId,
         runGeneration: activeLease.generation,
@@ -7672,7 +7876,8 @@ async function handleMessageAsync(
     }
 
     case 'AGI_CU_USER_INPUT': {
-      const lease = computerUseRuns.getActive();
+      const lease =
+        typeof sender?.tab?.id === 'number' ? computerUseRuns.forTab(sender.tab.id) : null;
       if (message.command !== undefined) {
         if (
           !lease ||
@@ -7685,7 +7890,6 @@ async function handleMessageAsync(
             error: 'The page no longer owns this browser run.',
           } as ExtensionResponse;
         if (message.command === 'stop') {
-          computerUseStartGeneration += 1;
           cancelActiveComputerUseRun('user_stopped', lease.runId);
           watchComputerUseUserInput(lease.tabId, false);
         } else if (message.command === 'takeover' && !lease.takeover) {
@@ -7728,7 +7932,10 @@ async function handleMessageAsync(
         } as ExtensionResponse;
       }
       const guidanceMessage = message as ComputerUseGuidanceMessage;
-      const lease = computerUseRuns.getActive();
+      const lease =
+        typeof guidanceMessage.runId === 'string'
+          ? computerUseRuns.get(guidanceMessage.runId)
+          : null;
       const queue = lease ? computerUseGuidance.get(lease.runId) : undefined;
       if (!lease || lease.runId !== guidanceMessage.runId || !queue) {
         return { success: true, applied: false, running: lease !== null } as ExtensionResponse;
@@ -7769,7 +7976,10 @@ async function handleMessageAsync(
     case 'PAUSE_COMPUTER_USE':
     case 'RESUME_COMPUTER_USE': {
       const takeoverMessage = message as ComputerUseTakeoverMessage;
-      const lease = computerUseRuns.getActive();
+      const lease =
+        typeof takeoverMessage.runId === 'string'
+          ? computerUseRuns.get(takeoverMessage.runId)
+          : null;
       if (!lease || lease.runId !== takeoverMessage.runId) {
         return {
           success: false,
@@ -7831,7 +8041,6 @@ async function handleMessageAsync(
         }
       }
       if (stoppedFor !== null || !handedBackUrl) {
-        computerUseStartGeneration += 1;
         cancelActiveComputerUseRun(stoppedFor ?? 'site_access_withdrawn', lease.runId);
         return { success: true, running: false } as ExtensionResponse;
       }
@@ -7857,7 +8066,7 @@ async function handleMessageAsync(
       ) {
         return {
           success: false,
-          running: computerUseRuns.getActive() !== null || computerUseStarts.getPending() !== null,
+          running: computerUseRuns.size > 0 || computerUseStarts.getPending() !== null,
           error: 'CANCEL_COMPUTER_USE: invalid runId',
         } as ExtensionResponse;
       }
@@ -7878,63 +8087,54 @@ async function handleMessageAsync(
           ? requestedReason
           : 'user_stopped';
 
-      const activeRun = computerUseRuns.getActive();
-      if (
-        expectedRunId &&
-        activeRun?.runId !== expectedRunId &&
-        computerUseStarts.getPending()?.runId !== expectedRunId
-      ) {
-        if (activeRun || computerUseStarts.getPending()) {
+      // A named run (running, admitting or queued) stops alone; with no run named, a closed panel
+      // stops the tasks of its window and any other caller stops every task.
+      if (expectedRunId) {
+        const run = computerUseRuns.get(expectedRunId);
+        const pending = computerUseStarts.getPending(expectedRunId);
+        const queuedPosition = computerUseSlots.position(expectedRunId);
+        if (!run && !pending && queuedPosition === 0)
+          return { success: true, running: false } as ExtensionResponse;
+        if (
+          reason === 'panel_closed' &&
+          run?.windowId !== undefined &&
+          cancelMessage.windowId !== run.windowId
+        ) {
           return {
             success: false,
             running: true,
-            error: 'CANCEL_COMPUTER_USE: run ownership no longer matches',
+            error: 'CANCEL_COMPUTER_USE: the closed panel belongs to another window',
           } as ExtensionResponse;
         }
-        return { success: true, running: false } as ExtensionResponse;
-      }
-      if (
-        reason === 'panel_closed' &&
-        activeRun !== null &&
-        activeRun.runId === expectedRunId &&
-        activeRun.windowId !== undefined &&
-        cancelMessage.windowId !== activeRun.windowId
-      ) {
+        computerUseSlots.withdraw(expectedRunId, new ComputerUseRunCancelledError(reason));
+        const pendingCancelled = clearPendingComputerUseStart(expectedRunId);
+        const cancelled = cancelActiveComputerUseRun(reason, expectedRunId);
         return {
-          success: false,
-          running: true,
-          error: 'CANCEL_COMPUTER_USE: the closed panel belongs to another window',
+          success: true,
+          running: false,
+          ...(cancelled || pendingCancelled || queuedPosition > 0 ? { runId: expectedRunId } : {}),
         } as ExtensionResponse;
       }
-
-      computerUseStartGeneration += 1;
-      const pendingCancelled = clearPendingComputerUseStart(expectedRunId);
-      const cancelled = cancelActiveComputerUseRun(reason, expectedRunId);
+      const inWindow = (windowId: number | undefined): boolean =>
+        reason !== 'panel_closed' ||
+        cancelMessage.windowId === undefined ||
+        windowId === undefined ||
+        windowId === cancelMessage.windowId;
+      if (reason !== 'panel_closed' || cancelMessage.windowId === undefined) {
+        for (const queuedRunId of computerUseSlots.queued())
+          computerUseSlots.withdraw(queuedRunId, new ComputerUseRunCancelledError(reason));
+        clearPendingComputerUseStart();
+      }
+      const cancelledRuns = computerUseRuns
+        .all()
+        .filter((lease) => inWindow(lease.windowId))
+        .map((lease) => cancelActiveComputerUseRun(reason, lease.runId)?.runId)
+        .filter((runId): runId is string => typeof runId === 'string');
       return {
         success: true,
-        running: false,
-        ...(cancelled
-          ? { runId: cancelled.runId }
-          : pendingCancelled && expectedRunId
-            ? { runId: expectedRunId }
-            : {}),
+        running: computerUseRuns.size > 0,
+        ...(cancelledRuns.length > 0 ? { runId: cancelledRuns[0], runIds: cancelledRuns } : {}),
       } as ExtensionResponse;
-    }
-
-    case 'BRIDGE_URL_CHANGED': {
-      const newUrl = (message as BridgeUrlChangedMessage).url?.trim();
-      if (newUrl) {
-        const validated = validateBridgeUrl(newUrl);
-        if (!validated) {
-          logger.error('Bridge URL change rejected: non-local URL', { url: newUrl });
-          return {
-            success: false,
-            error: 'Only local URLs (localhost/127.0.0.1) are allowed',
-          } as ExtensionResponse;
-        }
-      }
-      logger.info('Bridge URL updated', { url: newUrl ?? '(default)' });
-      return { success: true } as ExtensionResponse;
     }
 
     default: {
@@ -8393,9 +8593,10 @@ function releaseUnapprovedSiteAccess(): void {
 
 chrome.runtime.onStartup.addListener(releaseUnapprovedSiteAccess);
 
-chrome.runtime.onInstalled.addListener(() => {
+chrome.runtime.onInstalled.addListener((details) => {
   void rebuildContextMenus();
   releaseUnapprovedSiteAccess();
+  if (details.reason === 'install') void offerSidePanelOnInstall();
 });
 
 function sendNativeMessage(message: Record<string, unknown>): Promise<void> {
@@ -8407,13 +8608,11 @@ function sendNativeMessage(message: Record<string, unknown>): Promise<void> {
 }
 
 chrome.tabs.onRemoved.addListener((tabId) => {
+  void servedAddresses.forgetTab(tabId);
   cancelInPagePrompts(tabId);
   void discardRecordingSession(tabId);
-  const lease = computerUseRuns.getActive();
-  if (lease?.tabId === tabId) {
-    computerUseStartGeneration += 1;
-    cancelActiveComputerUseRun('tab_removed', lease.runId);
-  }
+  const lease = computerUseRuns.forTab(tabId);
+  if (lease) cancelActiveComputerUseRun('tab_removed', lease.runId);
   state.rateLimiter.reset(tabId);
   forgetPageWatchTab(tabId);
   webmcpToolsByTab.delete(tabId);
@@ -8426,7 +8625,7 @@ chrome.tabs.onRemoved.addListener((tabId) => {
 // common case: nothing is being driven and no tab's tools are cached.
 chrome.tabs.onUpdated.addListener((tabId, changeInfo) => {
   if (!hasWatchedTabWork()) return;
-  const lease = computerUseRuns.getActive();
+  const lease = computerUseRuns.forTab(tabId);
   // A task tab that moves is not a reason to end the task: the next action reads where the tab
   // is and decides from the site rules and who moved it (see resolveLeaseNavigation).
   if (lease?.tabId === tabId && changeInfo.status === 'complete') {
@@ -8450,7 +8649,7 @@ chrome.commands.onCommand.addListener((command, tab) => {
       captureCurrentPage();
       break;
     case STOP_AGENT_COMMAND:
-      stopAgentFromShortcut();
+      stopAgentFromShortcut(tab);
       break;
     case FOCUS_SIDE_PANEL_COMMAND:
       focusSidePanelFromShortcut(tab);
@@ -8459,10 +8658,10 @@ chrome.commands.onCommand.addListener((command, tab) => {
 });
 
 /** The Stop shortcut: ends a running browser task as its on-page Stop does, and stops the reply. */
-function stopAgentFromShortcut(): void {
-  const lease = computerUseRuns.getActive();
-  if (lease) {
-    computerUseStartGeneration += 1;
+function stopAgentFromShortcut(tab?: chrome.tabs.Tab): void {
+  // The task in the tab the person is on; with none there, every running task (it is the stop key).
+  const here = typeof tab?.id === 'number' ? computerUseRuns.forTab(tab.id) : null;
+  for (const lease of here ? [here] : computerUseRuns.all()) {
     cancelActiveComputerUseRun('user_stopped', lease.runId);
     watchComputerUseUserInput(lease.tabId, false);
   }

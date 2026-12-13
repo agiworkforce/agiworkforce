@@ -91,7 +91,9 @@ describe('chat browser tool declaration cost', () => {
     const read = estimateTokens(JSON.stringify(chatBrowserToolDefinitions('read')));
     const act = estimateTokens(JSON.stringify(chatBrowserToolDefinitions('act')));
     expect(read).toBeLessThanOrEqual(200);
-    expect(act).toBeLessThanOrEqual(400);
+    // 450, from 400 on 2026-12-13 for browser_read_page paging (start/find): about 47 more tokens on
+    // every act turn, against re-reading the same 30k-character first part of a long page.
+    expect(act).toBeLessThanOrEqual(450);
     expect(act * 10).toBeLessThan(full);
   });
 

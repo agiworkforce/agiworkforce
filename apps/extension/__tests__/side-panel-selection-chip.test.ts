@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 
 import { describe, expect, it, vi } from 'vitest';
+import { labelPageContext } from '../src/features/side-panel/tabContext';
 type ClerkAuthModule = typeof import('../src/features/cloud-bridge/clerkAuth');
 type FreeTrialClientModule = typeof import('../src/features/cloud-bridge/freeTrialClient');
 type CapabilityDocumentModule = typeof import('../src/features/cloud-bridge/capabilityDocument');
@@ -261,7 +262,9 @@ describe('a highlighted passage on the active tab', () => {
     byId('sp-send-btn').click();
 
     await vi.waitFor(() => expect(chatMessages()).toHaveLength(1));
-    expect(chatMessages()[0]!['pageContext']).toBe('Revenue grew 12% in the third quarter.');
+    expect(chatMessages()[0]!['pageContext']).toBe(
+      labelPageContext('Revenue grew 12% in the third quarter.', { url: TAB.url }, 'selection'),
+    );
     expect(selectionChip()).toBeNull();
     await vi.waitFor(() =>
       expect(byId('sp-messages').textContent).toContain('Selected text · example.com'),

@@ -251,6 +251,7 @@ function workerProgressCallback(current: { value: boolean }) {
   const dependencies = {
     lease: RUN_LEASE,
     computerUseRuns: { isCurrent: () => current.value },
+    progressReport: { note: () => undefined },
     sendComputerUseLifecycle: (message: unknown) => {
       void chrome.runtime.sendMessage(message);
     },

@@ -65,12 +65,20 @@ import { classifyTaskLocally } from '@agiworkforce/routing';
 import {
   chooseBrowserContextTabs,
   chooseTabsToClose,
+  labelPageContext,
+  unreadablePageNote,
   prepareSelectionContext,
   readVisibleSelection,
   TAB_CONTEXT_PICKER_CSS,
   toBrowserContextTab,
   type PageSelection,
 } from './features/side-panel/tabContext';
+import {
+  pdfTabFailureNote,
+  pdfTabFileName,
+  pdfTabTurnNote,
+  readPdfTab,
+} from './features/browser-tools/pdfTab';
 import { autofillSuccessMessage } from './features/side-panel/autofillSummary';
 import { appendStreamText } from './features/side-panel/streamText';
 import { applySignedOutChrome } from './features/side-panel/signedOutChrome';
@@ -203,7 +211,7 @@ import {
   type BrowserPermissionMode,
 } from './features/computer-use/askBeforeActing';
 import { UUID_PATTERN } from './lib/uuid';
-import { wireMenuArrowKeys, wirePopupMenu } from './features/side-panel/menu';
+import { fitMenuToViewport, wireMenuArrowKeys, wirePopupMenu } from './features/side-panel/menu';
 import { fetchOwnSkills, type AccountSkill } from './features/cloud-bridge/skillsClient';
 import { buildMemorySheet, type MemorySheet } from './features/side-panel/memorySheet';
 import { buildTasksSheet, type TasksSheet } from './features/side-panel/tasksSheet';
@@ -243,6 +251,7 @@ import {
   BROWSER_CONTROL_CONSENT_STORAGE_KEY,
   grantBrowserControlConsent,
   hasAllSitesPermission,
+  hasBrowserControlConsent,
   hasBrowserControlHostPermission,
   originApprovedForBrowserControl,
   originApprovedForSensitiveRead,
@@ -414,6 +423,11 @@ import {
 import { SHORTCUTS_STORAGE_KEY } from './features/background/shortcuts';
 import { mountOnboardingPrompt } from './features/side-panel/onboardingPrompt';
 import {
+  describePageTextWindow,
+  parsePageTextWindowRequest,
+  type PageTextWindowRequest,
+} from './features/content/pageTextWindow';
+import {
   cloudMirroringEnabledSnapshot,
   readCloudMirroringEnabled,
   watchCloudMirroringEnabled,
@@ -551,6 +565,7 @@ import {
 } from './features/cloud-bridge/freeTrialClient';
 import {
   blockingUsageWindow,
+  createBillingHandoffTracker,
   describeUsageNotice,
   nearLimitRecovery,
   planQuotaRecovery,
@@ -672,6 +687,7 @@ let historyLoadedForOwner: ManagedCloudOwner | null = null;
 /** True once this script has run to its end; an error before that shows the branded error screen. */
 let panelScriptLoaded = false;
 guardStartup(() => panelScriptLoaded);
+document.documentElement.setAttribute('data-agi-startup-guarded', '');
 
 let activePersistenceEntry: ConversationEntry | undefined;
 
@@ -863,6 +879,12 @@ let managedCloudGateAction: ManagedCloudGateAction = 'none';
 let managedCloudGateActionLabel = '';
 let managedCloudGateHref = '';
 let managedCloudCheckFailed = false;
+const billingHandoff = createBillingHandoffTracker();
+
+function openAgiWebTab(path: string): Promise<void> {
+  billingHandoff.note(path);
+  return chrome.tabs.create({ url: agiWebUrl(path) }).then(() => undefined);
+}
 let restrictedPageActive = false;
 
 function usesInlineCloudGate(): boolean {
@@ -919,7 +941,7 @@ function withUpgradePlan(
 }
 
 function openQuotaRecovery(recovery: ManagedQuotaRecovery): void {
-  chrome.tabs.create({ url: agiWebUrl(recovery.href) }).catch(() => {});
+  openAgiWebTab(recovery.href).catch(() => {});
 }
 
 function setManagedCloudChatState(
@@ -2803,6 +2825,17 @@ function injectStyles(): void {
     }
     .sp-copy-status:not(:empty) { margin-left: 4px; }
     [data-math-source] { font-family: var(--type-code-family); }
+    /* The answer's icons stay on one row, as in the other assistants; the model and time line gives
+       way with an ellipsis on a narrow panel instead of pushing Try again onto a second line. */
+    .sp-bubble-actions:has(.sp-answer-meta) { flex-wrap: nowrap; max-width: 100%; }
+    .sp-bubble-actions:has(.sp-answer-meta) > * { flex-shrink: 0; }
+    .sp-bubble-actions > .sp-answer-meta { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+    @media (max-width: 400px) { .sp-bubble-actions:has(.sp-answer-meta) > .sp-timestamp { display: none; } }
+    /* At high zoom the panel is a few hundred CSS pixels wide: a one-letter model name helps nobody,
+       so the answer's model line goes, and the permission chip keeps its icon while the model
+       picker keeps the room for its name. Both keep their full accessible names. */
+    @media (max-width: 300px) { #sp-autonomy-icon > span { display: none; } }
+    @media (max-width: 260px) { .sp-bubble-actions > .sp-answer-meta { display: none; } }
     .sp-answer-meta {
       padding: 0 3px;
       white-space: nowrap;
@@ -3768,6 +3801,7 @@ function injectStyles(): void {
     }
     .sp-agent-activity > summary::-webkit-details-marker { display: none; }
     .sp-agent-activity > summary:hover { background: var(--agi-ext-hover); }
+    .sp-agent-activity > summary:focus-visible { outline: 2px solid var(--agi-ext-focus); outline-offset: 2px; }
     .sp-agent-activity__chevron {
       margin-left: auto;
       transition: transform var(--duration-quick) var(--curve-standard);
@@ -4122,7 +4156,7 @@ function injectStyles(): void {
     }
     .sp-composer-notice.visible { display: flex; }
     .sp-composer-notice > span { flex: 1; min-width: 0; }
-    body:has(#sp-access-card.visible) #sp-onboarding-prompt[data-kind='review'] { display: none; }
+    body:has(#sp-access-card.visible) #sp-onboarding-prompt { display: none; }
     /* The first-run consent card, like the onboarding prompt: the sentence takes the full width and the
        buttons wrap below it, and a long button label wraps inside its button instead of leaving the panel. */
     #sp-access-card { flex-wrap: wrap; }
@@ -5709,6 +5743,12 @@ function injectStyles(): void {
       white-space: nowrap;
     }
     #sp-model-mode-badge[hidden] { display: none; }
+    #sp-model-mode-badge { flex-shrink: 0; }
+    /* A narrow panel cannot fit a model name and a mode beside the mic and Stop: the mode is what
+       changes the next answer, so it stays and the model name moves to the button's label. */
+    @media (max-width: 420px) {
+      #sp-model-selector-btn:has(#sp-model-mode-badge:not([hidden])) :is(#sp-model-badge, #sp-model-effort-badge) { display: none; }
+    }
 
     .sp-autonomy-chip {
       justify-content: center;
@@ -5728,7 +5768,7 @@ function injectStyles(): void {
       color: var(--agi-ext-warning-text);
     }
     .sp-autonomy-chip:hover { filter: none; background: var(--agi-ext-hover); color: var(--agi-ext-text); }
-    #sp-autonomy-icon { display: inline-flex; }
+    #sp-autonomy-icon { display: inline-flex; align-items: center; gap: 5px; }
     .sp-autonomy-option { align-items: flex-start; }
     .sp-autonomy-option-copy strong { font-size: var(--type-body-size); line-height: var(--type-body-height); font-weight: 500; }
     .sp-autonomy-option-check {
@@ -5739,7 +5779,7 @@ function injectStyles(): void {
       color: var(--agi-ext-accent-text);
     }
 
-    #sp-attach-menu { min-width: 224px; }
+    #sp-attach-menu { min-width: min(264px, calc(100vw - 24px)); }
     .sp-attach-menu-item {
       min-height: var(--control-lg);
       color: var(--agi-ext-text);
@@ -5950,7 +5990,9 @@ function injectStyles(): void {
       cursor: pointer;
     }
     .sp-memory-item button.is-danger { color: var(--agi-ext-danger-text); }
-    .sp-memory-item button:hover, .sp-memory-add button:hover, .sp-memory-manage:hover { background: var(--agi-ext-hover); }
+    .sp-memory-item button:hover:not(:disabled), .sp-memory-add button:hover:not(:disabled), .sp-memory-manage:hover { background: var(--agi-ext-hover); }
+    .sp-memory-add input:disabled, .sp-memory-add button:disabled { border-color: var(--agi-ext-border); background: var(--agi-ext-hover); color: var(--agi-ext-text-muted); cursor: not-allowed; }
+    .sp-memory-add input:disabled::placeholder { color: var(--agi-ext-text-muted); }
     .sp-memory-empty { color: var(--agi-ext-text-muted); font-size: var(--type-body-size); }
     .sp-memory-manage { align-self: flex-start; }
     .sp-phone-code {
@@ -7160,6 +7202,10 @@ export type PageContextCapture =
       truncated?: boolean;
       documentId?: string;
       formSnapshotId?: string;
+      /** A paged read: the page text's full length, where the next part starts, how many matched. */
+      totalLength?: number;
+      nextStart?: number;
+      matchCount?: number;
     }
   | { ok: false; reason: string };
 
@@ -7240,6 +7286,31 @@ async function closeUnusedBrowserTabs(): Promise<void> {
  * approval (asked as a card in a turn, and a notice where there is no turn to hold the card).
  * Returns the reason to refuse with, or null when the page may be read.
  */
+/**
+ * The rules that keep a site out of reach whatever the person has agreed to: the AGI account's own
+ * site, the person's blocked sites and the organization's site policy. A read of a frame or a linked
+ * page is held to them as the open page is.
+ */
+async function siteReadPolicyRefusal(pageUrl: string): Promise<string | null> {
+  let url: URL;
+  try {
+    url = new URL(pageUrl);
+  } catch {
+    return PAGE_CONTEXT_BLOCKED_REASON;
+  }
+  const origin = normalizeApprovedSiteOrigin(url.origin);
+  if (!origin) return PAGE_CONTEXT_BLOCKED_REASON;
+  if (isExtensionAccountOrigin(origin)) return ACCOUNT_ORIGIN_REFUSAL;
+  if (await isUserBlockedSite(pageUrl)) return t('spSiteBlockedByYou', [url.host]);
+  const siteRules = await loadSitePolicyInput();
+  const policy = evaluateSitePolicy(
+    { ...siteRules, userAllowlist: [...siteRules.userAllowlist, origin] },
+    pageUrl,
+    'automation',
+  );
+  return policy.allowed ? null : t('spSiteReadBlockedByOrganization', [url.host]);
+}
+
 async function pageReadRefusal(
   tab: chrome.tabs.Tab,
   gate: { streamId?: string; quickMode?: boolean } = {},
@@ -7248,15 +7319,8 @@ async function pageReadRefusal(
   const url = new URL(tab.url);
   const origin = normalizeApprovedSiteOrigin(url.origin);
   if (!origin) return PAGE_CONTEXT_BLOCKED_REASON;
-  if (isExtensionAccountOrigin(origin)) return ACCOUNT_ORIGIN_REFUSAL;
-  if (await isUserBlockedSite(tab.url)) return t('spSiteBlockedByYou', [url.host]);
-  const siteRules = await loadSitePolicyInput();
-  const policy = evaluateSitePolicy(
-    { ...siteRules, userAllowlist: [...siteRules.userAllowlist, origin] },
-    tab.url,
-    'automation',
-  );
-  if (!policy.allowed) return sitePolicyDenialMessage(policy, PAGE_CONTEXT_BLOCKED_REASON);
+  const ruled = await siteReadPolicyRefusal(tab.url);
+  if (ruled) return ruled;
   if (isLoopbackOrigin(origin) && !(await originApprovedForBrowserControl(origin)))
     return t('spSiteAccessLocalPageNext', [url.host]);
   if (!(await sitesApprovalRecorded(origin))) {
@@ -7286,6 +7350,7 @@ async function capturePageContext(
   selected?: BrowserContextTabReference & { currentPage?: true },
   maxCharacters = MAX_PAGE_TEXT_CHARACTERS,
   gate: { streamId?: string; quickMode?: boolean } = {},
+  pageWindow: PageTextWindowRequest | null = null,
 ): Promise<PageContextCapture> {
   try {
     const limit = Math.min(MAX_PAGE_TEXT_CHARACTERS, Math.floor(maxCharacters));
@@ -7315,6 +7380,7 @@ async function capturePageContext(
       tab,
       selected !== undefined && !selected.currentPage,
       selected?.documentId,
+      pageWindow,
     );
     if (!capture.ok) return capture;
     if (selected?.documentId && capture.documentId !== selected.documentId)
@@ -7399,18 +7465,22 @@ async function readTabText(
   tab: chrome.tabs.Tab,
   chosen = false,
   expectedDocumentId?: string,
+  pageWindow: PageTextWindowRequest | null = null,
 ): Promise<PageContextCapture> {
   if (!tab.id || !tab.url) return { ok: false, reason: 'That tab has no page to read.' };
   try {
     const tabId = tab.id;
     const tabUrl = tab.url;
-    const observation: Awaited<ReturnType<typeof readTabObservation>> = await (
-      expectedDocumentId
-        ? readTabObservation(tabId, tabUrl, expectedDocumentId)
-        : readTabObservation(tabId, tabUrl)
+    const observation: Awaited<ReturnType<typeof readTabObservation>> = await readTabObservation(
+      tabId,
+      tabUrl,
+      expectedDocumentId,
+      pageWindow,
     ).catch(async (error: unknown) => {
       const message = error instanceof Error ? error.message : '';
-      if (!isRetryableReadFailure(message)) throw error;
+      // The script route cannot honour an offset or a phrase: it would answer with the page's start
+      // as if it were the part asked for.
+      if (pageWindow || !isRetryableReadFailure(message)) throw error;
       // The page's own reader failed: read once more another way before saying it cannot be read.
       return readTabObservationByScript(tabId, tabUrl, expectedDocumentId).catch(() => {
         throw error;
@@ -7420,13 +7490,20 @@ async function readTabText(
       sanitizePageText(observation.text),
       observation.truncated,
     );
-    return text.trim()
+    // An empty part of a paged read is an answer ("nothing matched", "past the end"), which the
+    // window's description line says; only an unpaged read that finds no text is a failure.
+    return text.trim() || pageWindow
       ? {
           ok: true,
           text,
           truncated,
           documentId: observation.documentId,
           ...(observation.formSnapshotId ? { formSnapshotId: observation.formSnapshotId } : {}),
+          ...(observation.totalLength !== undefined
+            ? { totalLength: observation.totalLength }
+            : {}),
+          ...(observation.nextStart !== undefined ? { nextStart: observation.nextStart } : {}),
+          ...(observation.matchCount !== undefined ? { matchCount: observation.matchCount } : {}),
           source: {
             tabId: tab.id,
             ...(typeof tab.windowId === 'number' ? { windowId: tab.windowId } : {}),
@@ -7447,13 +7524,86 @@ async function readTabText(
   }
 }
 
+/**
+ * A read that came back empty or unreadable may be a PDF: Chrome shows those in its own viewer, with
+ * no page text. A refusal (a blocked, unapproved or restricted site) is never one of these, so a PDF
+ * read never steps around a page-read rule.
+ */
+function pageReadMayBePdf(capture: PageContextCapture): boolean {
+  return capture.ok
+    ? !capture.text.trim()
+    : capture.reason === PAGE_CONTEXT_EMPTY_REASON ||
+        capture.reason.startsWith('The page could not be read');
+}
+
+/**
+ * Sends the PDF open in a turn's tab with the turn as a file, through the chat attachment upload, and
+ * tells the model which PDF it is. When the PDF cannot be read or sent, the model is told why and not
+ * to read it another way. Resolves false when the tab does not hold a PDF, so the turn goes on as it
+ * would have.
+ */
+async function attachPdfTabToTurn(
+  tabId: number | undefined,
+  payload: TurnPayload,
+  userMsg: ChatMessage,
+  owner: ManagedCloudOwner,
+): Promise<boolean> {
+  if (typeof tabId !== 'number') return false;
+  const tab = await chrome.tabs.get(tabId).catch(() => undefined);
+  if (!tab?.url) return false;
+  const read = await readPdfTab(tab);
+  if (!read.ok && read.reason === 'not-pdf') return false;
+  if (!read.ok) {
+    payload.pageText = pdfTabFailureNote(read.message);
+    return true;
+  }
+  if (payload.files.length + payload.images.length >= MANAGED_CHAT_MAX_ATTACHMENTS) {
+    payload.pageText = pdfTabFailureNote(
+      `The PDF "${read.file.name}" was not sent because this message already has the most attachments it can carry.`,
+    );
+    return true;
+  }
+  try {
+    const client = createManagedCloudChatAttachmentsClient({
+      baseUrl: FREE_TRIAL_GATEWAY,
+      getHeaders: composerDocumentHeaders(owner),
+    });
+    const [attachment] = await client.upload([read.file], {
+      ...(_ctx.temporaryChat ? { temporary: true } : {}),
+    });
+    if (!attachment) throw new Error(t('spDocumentUploadFailed', [read.file.name]));
+    const file: ComposerFile = {
+      assetId: attachment.id,
+      mimeType: attachment.mimeType,
+      name: read.file.name,
+    };
+    payload.files = [...payload.files, file];
+    payload.pageText = pdfTabTurnNote(read.file.name, tab.url);
+    userMsg.attachments = [
+      ...(userMsg.attachments ?? []),
+      { kind: 'file', name: file.name, mimeType: file.mimeType, assetId: file.assetId },
+    ];
+    userMsg.pages = [pageReference({ url: tab.url, title: read.file.name })];
+    _ctx.needsMessageRebuild = true;
+    saveMessages();
+    renderMessages();
+  } catch (error) {
+    payload.pageText = pdfTabFailureNote(
+      `The PDF "${read.file.name}" could not be sent${
+        error instanceof Error && error.message ? `: ${sanitizePageText(error.message)}` : '.'
+      }`,
+    );
+  }
+  return true;
+}
+
 async function readLinkedPage(
   url: string,
   owner: ManagedCloudOwner,
   signal: AbortSignal,
 ): Promise<PageContextCapture> {
-  if (await isUserBlockedSite(url))
-    return { ok: false, reason: t('spSiteBlockedByYou', [pageChipLabel(url)]) };
+  const refusedBefore = await siteReadPolicyRefusal(url);
+  if (refusedBefore) return { ok: false, reason: refusedBefore };
   try {
     const outcome = await readChromeLinkedPage(url, { owner, signal });
     if (!outcome.ok)
@@ -7464,8 +7614,9 @@ async function readLinkedPage(
             ? t('spLinkNotText', [pageChipLabel(url)])
             : outcome.error,
       };
-    if (await isUserBlockedSite(outcome.url))
-      return { ok: false, reason: t('spSiteBlockedByYou', [pageChipLabel(outcome.url)]) };
+    // A redirect can land on a site the rules keep out of reach.
+    const refusedAfter = await siteReadPolicyRefusal(outcome.url);
+    if (refusedAfter) return { ok: false, reason: refusedAfter };
     const content = sanitizePageText(outcome.content);
     if (!content.trim()) return { ok: false, reason: PAGE_CONTEXT_EMPTY_REASON };
     const title = sanitizePageText(outcome.title).trim();
@@ -8517,10 +8668,13 @@ function applyComposerBrowserMessage(message: Record<string, unknown>): void {
       }
     }
     const reason = typeof message['reason'] === 'string' ? message['reason'] : null;
+    const progress = typeof message['progress'] === 'string' ? message['progress'] : null;
     const content =
       status === 'completed'
         ? (run.finalMessage ?? 'The browser run ended without a final response.')
-        : (describeCancellationReason(reason) ?? reason ?? 'Browser task stopped.');
+        : [describeCancellationReason(reason) ?? reason ?? 'Browser task stopped.', progress]
+            .filter((part): part is string => Boolean(part))
+            .join('\n\n');
     finishComposerBrowserTask(
       run,
       content,
@@ -8703,6 +8857,38 @@ function webTabOrigin(tab: chrome.tabs.Tab | undefined): string | null {
   return normalizeApprovedSiteOrigin(tab.url);
 }
 
+type TaskSiteAddress = 'local' | 'public' | 'unverifiable';
+
+/**
+ * Where the worker says the tab's page was loaded from. A public name can be served from a private
+ * address, so that decides whether the one approval covers the site. `probe` lets the worker check
+ * once; without it the answer uses only what Chrome reported. An answer for another page is unknown.
+ */
+async function taskSiteAddress(
+  tabId: number,
+  origin: string,
+  probe: boolean,
+): Promise<TaskSiteAddress> {
+  const served = (await chrome.runtime
+    .sendMessage({ type: 'CHECK_TASK_SITE_ADDRESS', tabId, probe })
+    .catch(() => undefined)) as { success?: boolean; address?: string; url?: string } | undefined;
+  if (served?.success !== true || typeof served.url !== 'string') return 'unverifiable';
+  if (webTabOrigin({ url: served.url } as chrome.tabs.Tab) !== origin) return 'unverifiable';
+  return served.address === 'local' || served.address === 'public'
+    ? served.address
+    : 'unverifiable';
+}
+
+/** The site's own approval: the approved-sites list and its consent, never the all-sites approval. */
+function originApprovedOnItsOwn(origin: string): Promise<boolean> {
+  return originApprovedForBrowserControl(
+    origin,
+    readUserSiteAllowlist,
+    hasBrowserControlConsent,
+    async () => false,
+  );
+}
+
 async function originHasHostPermission(origin: string): Promise<boolean> {
   return hasBrowserControlHostPermission(origin).catch(() => false);
 }
@@ -8837,10 +9023,14 @@ async function requestBrowserSiteAccess(
     tab.url ?? origin,
     'automation',
   );
+  // Where the page was loaded from decides whether the one approval covers it: a public name can be
+  // served from a private address. Acting may check once; reading uses only what Chrome reported.
+  const address = await taskSiteAddress(tabId, origin, scope === 'act');
+  const ownApprovalNeeded = address === 'local' || (scope === 'act' && address !== 'public');
   const plan = planSiteAccess({
     scope,
     accountOrigin: isExtensionAccountOrigin(origin),
-    loopback: isLoopbackOrigin(origin),
+    loopback: isLoopbackOrigin(origin) || ownApprovalNeeded,
     sensitive,
     allSitesRecorded: await readAllSitesApproval(),
     sensitiveReadApproved: sensitive && (await originApprovedForSensitiveRead(origin)),
@@ -8848,7 +9038,9 @@ async function requestBrowserSiteAccess(
     policy: policy.allowed
       ? { allowed: true }
       : { allowed: false, message: sitePolicyDenialMessage(policy, PAGE_CONTEXT_BLOCKED_REASON) },
-    approvedForControl: await originApprovedForBrowserControl(origin),
+    approvedForControl: ownApprovalNeeded
+      ? await originApprovedOnItsOwn(origin)
+      : await originApprovedForBrowserControl(origin),
     hostPermission: await originHasHostPermission(origin),
   });
   if (plan.action === 'deny') {
@@ -8947,6 +9139,11 @@ async function requestBrowserSiteAccess(
       allowOnce: !sensitive && !(scope === 'act' && yoloMode),
       allowAlways: scope === 'act' || sensitive,
       chromeWillAsk: !hadHostPermission,
+      ...(address === 'unverifiable' && ownApprovalNeeded
+        ? { addressNote: t('spSiteAddressUnverifiedNext', [host]) }
+        : address === 'local'
+          ? { addressNote: t('spSiteAddressLocalNext', [host]) }
+          : {}),
       onDecide: (choice) => {
         if (choice === 'decline') {
           finish({
@@ -9115,6 +9312,7 @@ function siteAccessRefusal(access: BrowserSiteAccess): string {
 async function captureBrowserToolPage(
   streamId: string,
   tab: chrome.tabs.Tab | undefined,
+  pageWindow: PageTextWindowRequest | null = null,
 ): Promise<PageContextCapture> {
   if (
     !browserTurnPageMatches(streamId, tab) ||
@@ -9135,6 +9333,7 @@ async function captureBrowserToolPage(
     },
     MAX_PAGE_TEXT_CHARACTERS,
     { streamId },
+    pageWindow,
   );
   if (capture.ok && (capture.source.tabId !== tab.id || capture.source.url !== tab.url))
     return { ok: false, reason: PAGE_CONTEXT_CHANGED_REASON };
@@ -9187,7 +9386,11 @@ function rebaseTurnOnRead(
   }
 }
 
-async function runReadPageTool(streamId: string, toolCallId: string): Promise<string> {
+async function runReadPageTool(
+  streamId: string,
+  toolCallId: string,
+  pageWindow: PageTextWindowRequest | null = null,
+): Promise<string> {
   const startedAt = performance.now();
   let [tab] = await boundTurnTabs(streamId).catch((): chrome.tabs.Tab[] => []);
   if (!browserTurnPageMatches(streamId, tab)) return PAGE_CONTEXT_CHANGED_REASON;
@@ -9248,7 +9451,7 @@ async function runReadPageTool(streamId: string, toolCallId: string): Promise<st
         return refusal;
       }
     }
-    let capture = await captureBrowserToolPage(streamId, tab);
+    let capture = await captureBrowserToolPage(streamId, tab, pageWindow);
     // A single-page site moves its address and its loading state while it renders.
     // Look again on the page the person is still on before telling the model it moved.
     for (let attempt = 0; attempt < SETTLING_READ_ATTEMPTS && !capture.ok; attempt += 1) {
@@ -9256,7 +9459,7 @@ async function runReadPageTool(streamId: string, toolCallId: string): Promise<st
       await new Promise((resolve) => setTimeout(resolve, SETTLING_READ_DELAY_MS));
       [tab] = await boundTurnTabs(streamId).catch((): chrome.tabs.Tab[] => []);
       if (!browserTurnPageMatches(streamId, tab)) break;
-      capture = await captureBrowserToolPage(streamId, tab);
+      capture = await captureBrowserToolPage(streamId, tab, pageWindow);
     }
     if (!capture.ok && capture.reason === PAGE_CONTEXT_DENIED_REASON) {
       access = await requestBrowserSiteAccess(streamId, 'read');
@@ -9266,24 +9469,39 @@ async function runReadPageTool(streamId: string, toolCallId: string): Promise<st
         return refusal;
       }
       [tab] = await boundTurnTabs(streamId).catch((): chrome.tabs.Tab[] => []);
-      capture = await captureBrowserToolPage(streamId, tab);
+      capture = await captureBrowserToolPage(streamId, tab, pageWindow);
     }
     const verified = capture.ok && capture.source.tabId === tab?.id;
     const result =
       capture.ok && verified
         ? fencedToolResult(
             'page',
-            `Title: ${capture.source.title ?? ''}\nAddress: ${capture.source.url}\n${capture.truncated ? '(The page text was shortened.)\n' : ''}\n${capture.text}`,
+            `Title: ${capture.source.title ?? ''}\nAddress: ${capture.source.url}\n${
+              capture.totalLength !== undefined
+                ? `${describePageTextWindow(pageWindow, {
+                    totalLength: capture.totalLength,
+                    ...(capture.nextStart !== undefined ? { nextStart: capture.nextStart } : {}),
+                    ...(capture.matchCount !== undefined ? { matchCount: capture.matchCount } : {}),
+                  })}\n`
+                : capture.truncated
+                  ? '(The page text was shortened.)\n'
+                  : ''
+            }\n${capture.text}`,
           )
         : capture.ok
           ? PAGE_CONTEXT_CHANGED_REASON
-          : readFailureForModel(capture.reason);
+          : capture.reason === PAGE_CONTEXT_EMPTY_REASON && pdfTabFileName(tab?.url) !== null
+            ? pdfTabFailureNote(
+                `The page reader cannot read the PDF "${pdfTabFileName(tab?.url)}" in this tab; it goes with the user's message as a file when they ask about the open PDF.`,
+              )
+            : readFailureForModel(capture.reason);
     finish(verified ? t('spBrowserStepDone') : result, !verified);
     if (capture.ok && verified) {
       const assistant = browserTurnMessage(streamId);
       if (assistant) {
         rebaseTurnOnRead(streamId, assistant, capture);
-        assistant.browserObservation = formObservationReference(capture);
+        // A paged read carries no form state, so it must not wipe the turn's form observation.
+        if (!pageWindow) assistant.browserObservation = formObservationReference(capture);
         assistant.pages = [
           ...(assistant.pages ?? []).filter((page) => page.url !== capture.source.url),
           pageReference(capture.source),
@@ -9297,6 +9515,20 @@ async function runReadPageTool(streamId: string, toolCallId: string): Promise<st
   } finally {
     await access.release?.();
   }
+}
+
+/** A read with a malformed offset or phrase is refused in words the model can correct. */
+async function runReadPageToolCall(
+  streamId: string,
+  call: { toolCallId: string; start?: number; find?: string },
+): Promise<string> {
+  let pageWindow: PageTextWindowRequest | null;
+  try {
+    pageWindow = parsePageTextWindowRequest({ start: call.start, find: call.find });
+  } catch (error) {
+    return error instanceof Error ? error.message : 'The page read request was invalid.';
+  }
+  return runReadPageTool(streamId, call.toolCallId, pageWindow);
 }
 
 async function confirmBrowserTaskStart(streamId: string, goal: string): Promise<boolean> {
@@ -9874,7 +10106,7 @@ async function handleChatToolHandoff(message: ChatToolHandoffMessage): Promise<v
         toolCallId: call.id,
         content:
           parsed.kind === 'read_page'
-            ? await runReadPageTool(streamId, parsed.toolCallId)
+            ? await runReadPageToolCall(streamId, parsed)
             : parsed.kind === 'fill_fields'
               ? await runFormFillTool(streamId, parsed.toolCallId, {}, parsed.plan)
               : parsed.kind === 'autofill'
@@ -10242,7 +10474,22 @@ function sendMessage(text: string, displayText?: string, explicitBrowserTask = f
       );
   const payload: TurnPayload = {
     prompt: capturePage && slashCmd ? slashCmd.prompt : prompt,
-    pageText: _ctx.pendingPageContext,
+    // A single attached page or selection names its address and title, so an answer can say what it
+    // read from the turn's own data; attached tabs carry their own labels.
+    pageText:
+      _ctx.pendingPageContext !== null &&
+      _ctx.pendingPageContextSource &&
+      pendingBrowserContextTabs.length === 0
+        ? labelPageContext(
+            _ctx.pendingPageContext,
+            _ctx.pendingPageContextSource,
+            pendingSelectionAttached() ? 'selection' : 'page',
+          )
+        : (_ctx.pendingPageContext ??
+          // A question about a page Chrome never lets an extension read gets the real reason.
+          (restrictedPageActive && (refersToOpenPage(prompt) || refersToPageSelection(prompt))
+            ? unreadablePageNote(activePageSource?.url)
+            : null)),
     ...(pendingBrowserContextTabs.length > 1
       ? { pageCount: pendingBrowserContextTabs.length }
       : {}),
@@ -10667,6 +10914,37 @@ function continueTurn(
       });
     return;
   }
+  const openPdf = activePageSource;
+  if (
+    !payload.capturePage &&
+    openPdf &&
+    pdfTabFileName(openPdf.url) !== null &&
+    pendingBrowserContextTabs.length === 0 &&
+    (payload.pageText === null || payload.pageText === unreadablePageNote(openPdf.url)) &&
+    (refersToOpenPage(payload.prompt) || refersToPageSelection(payload.prompt))
+  ) {
+    // A question about the open PDF when the page is not shared by default (a local or private
+    // page, or sharing turned off): the request is the user's own, so the PDF is read under the same
+    // rules as any page they ask about, and goes as a file. A PDF on this computer has no site rules
+    // to apply; Chrome's file access decides, and without it the model is told how to allow it.
+    void (async (): Promise<void> => {
+      if (typeof openPdf.tabId !== 'number') return;
+      const tab = await chrome.tabs.get(openPdf.tabId).catch(() => undefined);
+      const refusal = tab && !openPdf.url.startsWith('file:') ? await pageReadRefusal(tab) : null;
+      if (refusal) payload.pageText = pdfTabFailureNote(refusal);
+      else await attachPdfTabToTurn(openPdf.tabId, payload, userMsg, owner).catch(() => false);
+    })()
+      .catch(() => undefined)
+      .then(() => {
+        if (
+          _ctx.currentStreamId !== streamId ||
+          !sameManagedCloudOwner(owner, _ctx.managedCloudOwner)
+        )
+          return;
+        postTurn(userMsg, payload, streamId, owner, quickMode, memoryCommand);
+      });
+    return;
+  }
   if (!payload.capturePage) {
     postTurn(userMsg, payload, streamId, owner, quickMode, memoryCommand);
     return;
@@ -10708,7 +10986,7 @@ function continueTurn(
         return;
       }
       const pageText = capture.ok ? capture.text : null;
-      if (!pageText) {
+      const goOnWithoutPage = (): void => {
         if (
           payload.softPage === true ||
           (payload.prefetchPage &&
@@ -10722,9 +11000,27 @@ function continueTurn(
           return;
         }
         handleStreamError(streamId, capture.ok ? PAGE_CONTEXT_EMPTY_REASON : capture.reason);
+      };
+      if (!pageText) {
+        if (!pageReadMayBePdf(capture)) {
+          goOnWithoutPage();
+          return;
+        }
+        // A PDF has no page text: its file goes with the turn instead, or the reason it could not.
+        void attachPdfTabToTurn(pageAtAdmission?.tabId, payload, userMsg, owner)
+          .catch(() => false)
+          .then((sentPdf) => {
+            if (
+              _ctx.currentStreamId !== streamId ||
+              !sameManagedCloudOwner(owner, _ctx.managedCloudOwner)
+            )
+              return;
+            if (sentPdf) postTurn(userMsg, payload, streamId, owner, quickMode, memoryCommand);
+            else goOnWithoutPage();
+          });
         return;
       }
-      payload.pageText = pageText;
+      payload.pageText = capture.ok ? labelPageContext(pageText, capture.source) : pageText;
       if (capture.ok) {
         const assistant = ensureStreamingAssistant(streamId, quickMode);
         assistant.browserObservation = formObservationReference(capture);
@@ -10915,7 +11211,7 @@ function postTurn(
               return;
             }
             const current = boundPageText(sanitizePageText(refreshed.text), refreshed.truncated);
-            contextParts[0] = current.text;
+            contextParts[0] = labelPageContext(current.text, { url: observation.url });
             const message = browserTurnMessage(streamId);
             if (message) {
               message.browserObservation = formObservationReference({
@@ -12459,6 +12755,10 @@ function hasExplicitPageContext(): boolean {
 async function decideSharingForTab(tab: chrome.tabs.Tab | undefined): Promise<PageSharingState> {
   const origin = webTabOrigin(tab);
   if (!origin || !tab?.url) return 'none';
+  // Only a page known to be served from a public address is shared by default: a private or unknown
+  // address is treated as a local page, which the person can still share by approving the site.
+  const servedLocally =
+    typeof tab.id !== 'number' || (await taskSiteAddress(tab.id, origin, true)) !== 'public';
   const siteRules = await loadSitePolicyInput();
   const policy = evaluateSitePolicy(
     { ...siteRules, userAllowlist: [...siteRules.userAllowlist, origin] },
@@ -12474,7 +12774,7 @@ async function decideSharingForTab(tab: chrome.tabs.Tab | undefined): Promise<Pa
     readablePage: true,
     site: {
       accountOrigin: isExtensionAccountOrigin(origin),
-      loopback: isLoopbackOrigin(origin),
+      loopback: isLoopbackOrigin(origin) || servedLocally,
       sensitive: classifySensitiveSite(tab.url) !== null,
       allSitesRecorded: await readAllSitesApproval(),
       sensitiveReadApproved: await originApprovedForSensitiveRead(origin),
@@ -12482,7 +12782,9 @@ async function decideSharingForTab(tab: chrome.tabs.Tab | undefined): Promise<Pa
       policy: policy.allowed
         ? { allowed: true }
         : { allowed: false, message: sitePolicyDenialMessage(policy, '') },
-      approvedForControl: await originApprovedForBrowserControl(origin),
+      approvedForControl: servedLocally
+        ? await originApprovedOnItsOwn(origin)
+        : await originApprovedForBrowserControl(origin),
       hostPermission: await originHasHostPermission(origin),
     },
   });
@@ -13071,7 +13373,7 @@ function buildUI(): void {
       );
       opt.addEventListener('click', () => {
         closeModelDropdown();
-        chrome.tabs.create({ url: agiWebUrl('/upgrade') }).catch(() => {});
+        openAgiWebTab('/upgrade').catch(() => {});
       });
       return opt;
     }
@@ -13477,7 +13779,12 @@ function buildUI(): void {
         : effortLabel
           ? t('spModelMenuAria', [modelLabel, effortLabel])
           : t('spModelMenuAriaNoEffort', [modelLabel]);
-    modelSelectorBtn.setAttribute('aria-label', menuLabel);
+    modelSelectorBtn.setAttribute(
+      'aria-label',
+      _ctx.research && _ctx.workMode !== 'agiwork'
+        ? t('spModelMenuAriaResearch', [menuLabel])
+        : menuLabel,
+    );
   }
   refreshEffortUI = renderModelTrigger;
 
@@ -14066,7 +14373,7 @@ function buildUI(): void {
   const moreHandle = wirePopupMenu(menuBtn, moreMenu);
   const openWebFromMenu = (path: string): void => {
     moreHandle.close();
-    void chrome.tabs.create({ url: agiWebUrl(path) });
+    void openAgiWebTab(path).catch(() => {});
   };
   const accountMenuItem = (
     label: string,
@@ -16225,19 +16532,13 @@ function buildUI(): void {
       } else if (action === 'open_web') {
         await chrome.tabs.create({ url: agiWebUrl('/') });
       } else if (action === 'upgrade') {
-        await chrome.tabs.create({
-          url: agiWebUrl('/upgrade?from=chrome-extension&feature=managed_chat'),
-        });
+        await openAgiWebTab('/upgrade?from=chrome-extension&feature=managed_chat');
       } else if (action === 'billing') {
-        await chrome.tabs.create({
-          url: agiWebUrl('/settings/billing?from=chrome-extension'),
-        });
+        await openAgiWebTab('/settings/billing?from=chrome-extension');
       } else if (action === 'usage') {
-        await chrome.tabs.create({
-          url: agiWebUrl('/settings/usage?from=chrome-extension'),
-        });
+        await openAgiWebTab('/settings/usage?from=chrome-extension');
       } else if (action === 'recovery' && managedCloudGateHref) {
-        await chrome.tabs.create({ url: agiWebUrl(managedCloudGateHref) });
+        await openAgiWebTab(managedCloudGateHref);
       } else if (action === 'retry') {
         await refreshCloudAccountUI(true);
       }
@@ -16350,6 +16651,10 @@ function buildUI(): void {
   });
 
   function attachPageCapture(capture: PageContextCapture): void {
+    if (!capture.ok && pageReadMayBePdf(capture)) {
+      void attachActivePdfTab(capture.reason);
+      return;
+    }
     if (capture.ok) {
       clearPendingPageContext();
       _ctx.pendingPageContext = capture.text;
@@ -16357,6 +16662,22 @@ function buildUI(): void {
       composerContextNotice = null;
     } else {
       composerContextNotice = capture.reason;
+    }
+    updateAttachmentPreview();
+    updateContextButton();
+  }
+
+  /** A PDF tab is added as its file, through the same upload, limits and chip as any document. */
+  async function attachActivePdfTab(readFailure: string): Promise<void> {
+    const [tab] = await chrome.tabs
+      .query(await activePageQuery())
+      .catch((): chrome.tabs.Tab[] => []);
+    const read = tab ? await readPdfTab(tab) : null;
+    if (read?.ok) {
+      composerContextNotice = null;
+      acceptIncomingComposerFiles([read.file]);
+    } else {
+      composerContextNotice = read && read.reason !== 'not-pdf' ? read.message : readFailure;
     }
     updateAttachmentPreview();
     updateContextButton();
@@ -17754,6 +18075,7 @@ function buildUI(): void {
     renderModeItems();
     const isOpen = attachMenu.classList.toggle('open');
     attachBtn.setAttribute('aria-expanded', String(isOpen));
+    if (isOpen) fitMenuToViewport(attachMenu);
     if (isOpen) attachMenuItems.find((item) => !item.hidden && !item.disabled)?.focus();
   });
   attachMenu.addEventListener('keydown', (event: KeyboardEvent) => {
@@ -17947,6 +18269,7 @@ function buildUI(): void {
     mode: BrowserPermissionMode;
     option: HTMLButtonElement;
     check: HTMLElement;
+    icon: string;
     label: string;
     tooltip: string;
     aria: string;
@@ -17955,6 +18278,7 @@ function buildUI(): void {
       mode: 'ask',
       option: askFirstOption,
       check: askFirstCheck,
+      icon: Shield,
       label: t('spAutonomyAskFirst'),
       tooltip: t('spAutonomyAskFirstTooltip'),
       aria: t('spAutonomyAskFirstAria'),
@@ -17963,6 +18287,7 @@ function buildUI(): void {
       mode: 'auto',
       option: autoOption,
       check: autoCheck,
+      icon: Navigation,
       label: t('spAutonomyAuto'),
       tooltip: t('spAutonomyAutoTooltip'),
       aria: t('spAutonomyAutoAria'),
@@ -17971,6 +18296,7 @@ function buildUI(): void {
       mode: 'yolo',
       option: yoloOption,
       check: yoloCheck,
+      icon: Zap,
       label: t('spAutonomyYolo'),
       tooltip: t('spAutonomyYoloTooltip'),
       aria: t('spAutonomyYoloAria'),
@@ -17985,7 +18311,9 @@ function buildUI(): void {
       clearChildren(entry.check);
       if (selected) {
         entry.check.appendChild(renderIcon(Check, 12));
-        autonomyIcon.textContent = entry.label;
+        // The mode's icon leads the label, as in Claude in Chrome, so the permission mode never
+        // reads as a second model picker when both say Auto.
+        autonomyIcon.replaceChildren(renderIcon(entry.icon, 14), el('span', {}, entry.label));
         autonomyChip.title = entry.tooltip;
         autonomyChip.setAttribute('aria-label', entry.aria);
       }
@@ -18024,6 +18352,7 @@ function buildUI(): void {
             ? window.innerWidth - viewportPadding - bounds.right
             : 0;
       if (shift !== 0) autonomyPopover.style.transform = `translateX(${shift}px)`;
+      fitMenuToViewport(autonomyPopover);
       const current = autonomyChip.getAttribute('data-mode');
       (autonomyModes.find((entry) => entry.mode === current)?.option ?? autoOption).focus();
     }
@@ -18707,7 +19036,9 @@ function refreshOpenAccountChatOnReturn(): void {
 function refreshAccountOnReturn(): void {
   if (!isBrowserUserActive()) return;
   refreshOpenAccountChatOnReturn();
+  const afterBillingHandoff = billingHandoff.take();
   if (
+    !afterBillingHandoff &&
     managedCloudChatState === 'ready' &&
     Date.now() - lastAccountRefreshOnReturn < ACCOUNT_REFRESH_ON_RETURN_MS
   )
@@ -18985,10 +19316,14 @@ async function attachSelectionForQuestion(
     const tab = await chrome.tabs.get(pending.tabId!);
     if (tab.url !== pending.url) throw new Error(PAGE_CONTEXT_CHANGED_REASON);
     const selectionUrl = pending.frameUrl ?? pending.url;
-    for (const url of new Set([pending.url, selectionUrl])) {
-      if (await isUserBlockedSite(url))
-        throw new Error(t('spSiteBlockedByYou', [pageChipLabel(url)]));
-    }
+    // Selected text is page content: it is held to the page-read rules, and a frame's own site to
+    // the site rules, so a blocked frame cannot be read through the page around it.
+    const refusal =
+      (await pageReadRefusal(tab)) ??
+      (selectionUrl !== pending.url && /^https?:/i.test(selectionUrl)
+        ? await siteReadPolicyRefusal(selectionUrl)
+        : null);
+    if (refusal) throw new Error(refusal);
     const prepared = prepareSelectionContext(
       { text: pending.text, truncated: false },
       selectionUrl,
