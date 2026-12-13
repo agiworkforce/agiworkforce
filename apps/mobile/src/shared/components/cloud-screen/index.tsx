@@ -11,6 +11,7 @@ import { Text } from '@/components/ui/Text';
 import { useThemeColors } from '@/src/ui/theme';
 import { HEADER_TEXT_SCALE_LIMIT, typeScale } from '@/src/ui/theme/tokens';
 import { useHeaderWindowInsets } from '@/src/platform/windowControls';
+import { ShowSidebarButton } from '@/src/shared/components/ShowSidebarButton';
 
 const HEADER_SLOT_MIN_WIDTH = 44;
 const HEADER_TITLE_SHRINK_MAX_LENGTH = 32;
@@ -55,7 +56,7 @@ export function ScreenHeader({
       {title}
     </Text>
   );
-  const back = (
+  const backButton = (
     <PressableBox
       onPress={onBack}
       accessibilityRole="button"
@@ -70,6 +71,15 @@ export function ScreenHeader({
     >
       <ArrowLeft size={21} color={colors.textPrimary} />
     </PressableBox>
+  );
+  // A full-screen modal covers the sidebar, so it has nothing to show there.
+  const back = coversWindow ? (
+    backButton
+  ) : (
+    <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+      {backButton}
+      <ShowSidebarButton />
+    </View>
   );
   const titleControl = onTitlePress ? (
     <PressableBox
