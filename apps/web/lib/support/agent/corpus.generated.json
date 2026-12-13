@@ -1,8 +1,8 @@
 {
   "version": 1,
   "generatedBy": "scripts/build-support-corpus.mjs",
-  "documentCount": 51,
-  "chunkCount": 299,
+  "documentCount": 52,
+  "chunkCount": 317,
   "documents": [
     {
       "id": "account-security",
@@ -23,13 +23,17 @@
         "recovery key",
         "change password",
         "forgot password",
+        "reset password",
+        "password reset email",
+        "cannot log in",
+        "locked out",
         "sessions",
         "log out all devices",
         "revoke session",
         "api keys"
       ],
       "description": "How to manage passkeys, two-factor authentication, your password, active sessions and API keys.",
-      "updated": "2026-11-16",
+      "updated": "2026-12-13",
       "source": "content/support/account-security.md",
       "onPhone": true,
       "chunks": [
@@ -309,10 +313,20 @@
         "app store",
         "google play",
         "seats",
-        "renewal"
+        "renewal",
+        "charged twice",
+        "double charge",
+        "duplicate charge",
+        "unrecognised charge",
+        "charged after cancelling",
+        "plan expired",
+        "plan ended",
+        "still free",
+        "payment succeeded",
+        "refund"
       ],
       "description": "What the Free plan includes, where billing lives, and how to upgrade, switch between monthly and yearly billing, cancel and find invoices.",
-      "updated": "2026-12-05",
+      "updated": "2026-12-13",
       "source": "content/support/billing-and-plans.md",
       "onPhone": false,
       "chunks": [
@@ -385,6 +399,41 @@
           "heading": "When billing will not let you change plans",
           "headingPath": "Plans, upgrading, and cancelling › When billing will not let you change plans",
           "text": "- \"Billing ownership is not verified. Refresh your account before changing\n  plans.\" Reload and sign in again.\n- \"Resolve the current billing status in Manage billing before changing plans.\"\n  A renewal payment failed. Paid features stay off until it succeeds; there is\n  no grace period. In Settings, Billing, pay the open invoice or update your\n  payment method."
+        },
+        {
+          "id": "billing-and-plans#10",
+          "ordinal": 10,
+          "heading": "A payment went through but the plan still shows Free",
+          "headingPath": "Plans, upgrading, and cancelling › A payment went through but the plan still shows Free",
+          "text": "After checkout the app keeps checking for the new plan for about half a minute\nand shows a confirmation as soon as the plan is active. If the plan still\nshows {{PLAN.free}} after that, reload Settings, Billing, and check that you are\nsigned in to the account you paid from.\n\nIf the charge is on your card and the plan has still not changed, avoid paying\nagain. Ask support, signed in, and give the date and amount of the charge, so\nthe payment can be matched to your subscription."
+        },
+        {
+          "id": "billing-and-plans#11",
+          "ordinal": 11,
+          "heading": "Charged twice, or a charge you do not recognise",
+          "headingPath": "Plans, upgrading, and cancelling › Charged twice, or a charge you do not recognise",
+          "text": "Compare the charge with the invoices in Settings, Billing. These are often\nmistaken for a double charge:\n\n- An upgrade is charged on the day you upgrade, as the new plan's price minus a\n  credit for the unused time on your current plan.\n- Adding seats to a {{PLAN.team}} plan is charged for the rest of the current\n  period.\n- A subscription bought through Apple or Google is charged by the store, so a\n  store charge and a web charge both appear if you subscribed in both places.\n\nIf the charge matches no cause above, ask support with its date and amount. A\nduplicate, unauthorized or billing-error charge that support confirms is\nrefunded under the [refund policy](https://agiworkforce.com/refund-policy)."
+        },
+        {
+          "id": "billing-and-plans#12",
+          "ordinal": 12,
+          "heading": "Charged after cancelling",
+          "headingPath": "Plans, upgrading, and cancelling › Charged after cancelling",
+          "text": "Cancelling stops the next renewal, and access continues through the period you\nalready paid for. A charge after you cancelled usually has one of these causes:\n\n- The renewal was taken before you cancelled, so it paid for the period that is\n  running now.\n- The subscription was bought through Apple or Google; cancelling on the web\n  does not touch it, so cancel it with the store.\n- The charge belongs to another account of yours, or to a workspace plan.\n\nAsk support with the charge's date and amount if it matches no cause above."
+        },
+        {
+          "id": "billing-and-plans#13",
+          "ordinal": 13,
+          "heading": "The plan ended sooner than expected",
+          "headingPath": "Plans, upgrading, and cancelling › The plan ended sooner than expected",
+          "text": "- A renewal payment failed. Paid features stay off until it succeeds; pay the\n  open invoice or update the payment method in Settings, Billing.\n- A cancellation was scheduled earlier. Settings, Billing shows the date access\n  ends.\n- The payment was refunded. A plan refunded automatically under the refund policy\n  ends when the refund is made. When our billing team refunds a payment after\n  review, they decide whether the plan continues, and the decision says which.\n- A payment dispute opened with your bank puts the plan on hold until the\n  dispute closes.\n- The plan belongs to your organization, and an administrator changed it."
+        },
+        {
+          "id": "billing-and-plans#14",
+          "ordinal": 14,
+          "heading": "Refunds",
+          "headingPath": "Plans, upgrading, and cancelling › Refunds",
+          "text": "The [refund policy](https://agiworkforce.com/refund-policy) says which payments\nare refunded and holds the request form, so this article states no refund\nwindows. Subscriptions bought through Apple or Google are refunded by the store\nthat took the payment, under its own rules. A refund goes back to the card you\npaid with, and your bank usually shows it within 5 to 10 business days."
         }
       ]
     },
@@ -404,10 +453,7 @@
         "add key",
         "encrypted"
       ],
-      "platforms": [
-        "cli",
-        "vscode"
-      ],
+      "platforms": ["cli", "vscode"],
       "description": "How to add your own provider API key, where it is stored and how to use a custom OpenAI-compatible endpoint.",
       "updated": "2026-11-16",
       "source": "content/support/byok-provider-keys.md",
@@ -491,7 +537,7 @@
         "response style"
       ],
       "description": "How to start a chat, choose how answers are written, attach files, edit or branch a conversation and organize chats.",
-      "updated": "2026-11-16",
+      "updated": "2026-12-13",
       "source": "content/support/chat-basics.md",
       "onPhone": true,
       "chunks": [
@@ -550,6 +596,13 @@
           "heading": "When a chat will not load",
           "headingPath": "Start, steer and manage a chat › When a chat will not load",
           "text": "The failure notice says \"Chat could not be displayed\" and offers **Try again**.\nIf the browser is offline it says \"You are offline\" instead. In both cases your\nmessages are already saved, so retrying or opening a different conversation\nloses nothing."
+        },
+        {
+          "id": "chat-basics#8",
+          "ordinal": 8,
+          "heading": "Deep Research and images on other surfaces",
+          "headingPath": "Start, steer and manage a chat › Deep Research and images on other surfaces",
+          "text": "The CLI, the VS Code extension and the Chrome extension do not run Deep\nResearch reports. The VS Code and Chrome extensions do not generate images."
         }
       ]
     },
@@ -569,9 +622,7 @@
         "browser automation",
         "computer use"
       ],
-      "platforms": [
-        "chrome"
-      ],
+      "platforms": ["chrome"],
       "description": "What the Chrome extension does, how it automates the browser and what to use without it.",
       "updated": "2026-12-10",
       "source": "content/support/chrome-extension.md",
@@ -633,12 +684,9 @@
         "accessibility",
         "screen recording"
       ],
-      "platforms": [
-        "desktop",
-        "macos"
-      ],
+      "platforms": ["desktop", "macos"],
       "description": "What computer use does in AGI Desktop, how to turn it on and how to stop or pause a run.",
-      "updated": "2026-10-22",
+      "updated": "2026-12-13",
       "source": "content/support/computer-use.md",
       "onPhone": true,
       "chunks": [
@@ -647,7 +695,7 @@
           "ordinal": 0,
           "heading": "What computer use does",
           "headingPath": "Computer use in AGI Desktop › What computer use does",
-          "text": "With computer use, AGI can look at your screen and use the mouse and keyboard\nin apps on your computer to carry out a task you ask for in a chat.\n\nControlling the mouse and keyboard is supported on macOS only."
+          "text": "With computer use, AGI can look at your screen and use the mouse and keyboard\nin apps on your computer to carry out a task you ask for in a chat.\n\nComputer use comes with AGI Desktop, which is {{STATUS.desktop}}. Check\n[surface availability](https://agiworkforce.com/get-started) for its release.\n\nControlling the mouse and keyboard is supported on macOS only."
         },
         {
           "id": "computer-use#1",
@@ -699,13 +747,7 @@
         "mcp.json",
         "hooks.json"
       ],
-      "platforms": [
-        "cli",
-        "linux",
-        "macos",
-        "vscode",
-        "windows"
-      ],
+      "platforms": ["cli", "linux", "macos", "vscode", "windows"],
       "description": "Where the CLI keeps its settings, how to view and change them and which setting wins.",
       "updated": "2026-10-12",
       "source": "content/support/configuration.md",
@@ -773,7 +815,7 @@
         "always allow"
       ],
       "description": "What connectors do, how to add and remove one and how tool permissions work.",
-      "updated": "2026-11-16",
+      "updated": "2026-12-13",
       "source": "content/support/connectors-and-mcp.md",
       "onPhone": true,
       "chunks": [
@@ -812,6 +854,13 @@
           "headingPath": "Connectors and MCP › Custom MCP connections and plans",
           "text": "The number of custom MCP connections available depends on your plan.\n\nThe pricing page lists that limit once connectors are open.",
           "phoneText": "The number of custom MCP connections available depends on your plan."
+        },
+        {
+          "id": "connectors-and-mcp#5",
+          "ordinal": 5,
+          "heading": "Where connectors are managed",
+          "headingPath": "Connectors and MCP › Where connectors are managed",
+          "text": "Connectors are added and authorized in AGI Chat on the web. The CLI and the\nChrome extension do not list or authorize connectors; the CLI reaches other\nservices through MCP instead."
         }
       ]
     },
@@ -902,13 +951,7 @@
         "remember for this repository",
         "project instructions"
       ],
-      "platforms": [
-        "cli",
-        "linux",
-        "macos",
-        "vscode",
-        "windows"
-      ],
+      "platforms": ["cli", "linux", "macos", "vscode", "windows"],
       "description": "Which instruction files the CLI reads before a session, how repository memory works and how VS Code sets instructions.",
       "updated": "2026-10-12",
       "source": "content/support/custom-instructions.md",
@@ -1029,13 +1072,7 @@
         "agi install",
         "command line"
       ],
-      "platforms": [
-        "cli",
-        "desktop",
-        "linux",
-        "macos",
-        "windows"
-      ],
+      "platforms": ["cli", "desktop", "linux", "macos", "windows"],
       "description": "How to check availability before installing, and how the desktop app and the CLI reach managed cloud.",
       "updated": "2026-11-16",
       "source": "content/support/desktop-and-cli.md",
@@ -1436,15 +1473,7 @@
         "notarized",
         "get notified"
       ],
-      "platforms": [
-        "android",
-        "desktop",
-        "ios",
-        "linux",
-        "macos",
-        "mobile",
-        "windows"
-      ],
+      "platforms": ["android", "desktop", "ios", "linux", "macos", "mobile", "windows"],
       "description": "How to check release availability and install the desktop and mobile apps.",
       "updated": "2026-11-16",
       "source": "content/support/install-desktop-and-mobile.md",
@@ -1510,12 +1539,7 @@
         "checksum",
         "signature"
       ],
-      "platforms": [
-        "cli",
-        "linux",
-        "macos",
-        "windows"
-      ],
+      "platforms": ["cli", "linux", "macos", "windows"],
       "description": "How to get the CLI binary, run it for the first time and work with sessions and trust boundaries.",
       "updated": "2026-12-05",
       "source": "content/support/install-the-cli.md",
@@ -1664,7 +1688,7 @@
         "search files"
       ],
       "description": "How to find, open, delete and restore your uploads, generated files and artifacts in the Library.",
-      "updated": "2026-11-11",
+      "updated": "2026-12-13",
       "source": "content/support/library.md",
       "onPhone": true,
       "chunks": [
@@ -1702,6 +1726,13 @@
           "heading": "If something is missing",
           "headingPath": "Find your files and artifacts in the Library › If something is missing",
           "text": "\"Nothing here matches that name. Try a shorter search.\" reports no matches for\nthe current search. Clear the search and the filter before concluding a file\nis gone. Temporary-chat media is excluded from the Library by default. An\navailable **Save to Library** action lets you explicitly keep an item."
+        },
+        {
+          "id": "library#5",
+          "ordinal": 5,
+          "heading": "The Library on other surfaces",
+          "headingPath": "Find your files and artifacts in the Library › The Library on other surfaces",
+          "text": "The CLI has no Library browser: a terminal session reaches generated files\nthrough the filesystem it already runs in. The VS Code extension shows\nartifacts in its own tree, and the Chrome extension's side panel shows the\nartifacts of the open conversation; neither opens the Library."
         }
       ]
     },
@@ -1710,18 +1741,8 @@
       "title": "Run a local model",
       "path": "/local",
       "category": "local",
-      "tags": [
-        "local mode",
-        "offline",
-        "ollama",
-        "lm studio",
-        "on device",
-        "privacy",
-        "free"
-      ],
-      "platforms": [
-        "cli"
-      ],
+      "tags": ["local mode", "offline", "ollama", "lm studio", "on device", "privacy", "free"],
+      "platforms": ["cli"],
       "description": "How to run a local model with the CLI, how to set it up and how model routes and tool permissions apply.",
       "updated": "2026-11-10",
       "source": "content/support/local-mode.md",
@@ -1837,7 +1858,7 @@
         "scopes"
       ],
       "description": "How to connect a custom MCP server, what discovery results mean and which permissions and limits apply.",
-      "updated": "2026-11-16",
+      "updated": "2026-12-13",
       "source": "content/support/mcp-connections.md",
       "onPhone": true,
       "chunks": [
@@ -1890,6 +1911,13 @@
           "heading": "AGI as an MCP server",
           "headingPath": "Connect a custom MCP server › AGI as an MCP server",
           "text": "The CLI also runs the other way round: `agi mcp-server` exposes AGI to another\nMCP client, so the protocol works in both directions. The CLI is {{STATUS.cli}}."
+        },
+        {
+          "id": "mcp-connections#7",
+          "ordinal": 7,
+          "heading": "Where MCP servers run",
+          "headingPath": "Connect a custom MCP server › Where MCP servers run",
+          "text": "The desktop app uses the hosted connector service and does not run local MCP\nservers. The mobile app does not connect to local MCP servers either. To run a\nlocal MCP server, use the CLI."
         }
       ]
     },
@@ -1982,9 +2010,7 @@
         "clear cache",
         "delete everything"
       ],
-      "platforms": [
-        "mobile"
-      ],
+      "platforms": ["mobile"],
       "description": "How to download a model to AGI Mobile, chat with it on the phone and free the space it takes.",
       "updated": "2026-12-05",
       "source": "content/support/mobile-on-device-model.md",
@@ -2102,6 +2128,75 @@
           "heading": "How many there are",
           "headingPath": "Pick a model, and control how hard it thinks › How many there are",
           "text": "Providers ship and retire models constantly, so the picker in the product is the\ncurrent source of truth, never a number in a document. The provider-key catalog\ncounts, and what they measure, are in\n[Providers and models](https://agiworkforce.com/help/providers-and-models)."
+        }
+      ]
+    },
+    {
+      "id": "personalization",
+      "title": "Personalization: response style, instructions and what AGI knows about you",
+      "path": "/features/memory",
+      "category": "chat",
+      "tags": [
+        "personalization",
+        "custom instructions",
+        "instructions for agi",
+        "response style",
+        "reply style",
+        "tone",
+        "response length",
+        "technical level",
+        "formatting",
+        "response language",
+        "about you",
+        "nickname",
+        "characteristics"
+      ],
+      "description": "How to set the response style, characteristics, instructions and the details AGI knows about you in Settings, Personalization.",
+      "updated": "2026-12-13",
+      "source": "content/support/personalization.md",
+      "onPhone": true,
+      "chunks": [
+        {
+          "id": "personalization#0",
+          "ordinal": 0,
+          "heading": "Where personalization lives",
+          "headingPath": "Personalization: response style, instructions and what AGI knows about you › Where personalization lives",
+          "text": "Settings, Personalization holds how AGI writes for you: the response style, a\nset of characteristics, instructions for AGI, and what AGI knows about you.\nSettings, General points there too. Memory has its own section on the same\npane; see [Memory](https://agiworkforce.com/help/memory)."
+        },
+        {
+          "id": "personalization#1",
+          "ordinal": 1,
+          "heading": "Response style",
+          "headingPath": "Personalization: response style, instructions and what AGI knows about you › Response style",
+          "text": "**Response style** sets the overall tone of replies. **Response length**,\n**Technical level**, **Preferred formatting** and **Response language** refine\nit, one choice each."
+        },
+        {
+          "id": "personalization#2",
+          "ordinal": 2,
+          "heading": "Characteristics",
+          "headingPath": "Personalization: response style, instructions and what AGI knows about you › Characteristics",
+          "text": "Four characteristics refine the style further. Each one can be set to Less,\nDefault or More."
+        },
+        {
+          "id": "personalization#3",
+          "ordinal": 3,
+          "heading": "Instructions for AGI",
+          "headingPath": "Personalization: response style, instructions and what AGI knows about you › Instructions for AGI",
+          "text": "Write what AGI should keep in mind in **Instructions for AGI**, for example how\nyou like new concepts explained. The switch beside it turns the instructions\noff without emptying the field, so you can turn them back on later."
+        },
+        {
+          "id": "personalization#4",
+          "ordinal": 4,
+          "heading": "About you",
+          "headingPath": "Personalization: response style, instructions and what AGI knows about you › About you",
+          "text": "Add a nickname, choose what best describes your work, and add anything else AGI\nshould know about you."
+        },
+        {
+          "id": "personalization#5",
+          "ordinal": 5,
+          "heading": "The CLI and VS Code",
+          "headingPath": "Personalization: response style, instructions and what AGI knows about you › The CLI and VS Code",
+          "text": "The CLI and the VS Code extension read their own instruction files; see\n[Custom instructions](https://agiworkforce.com/help/custom-instructions)."
         }
       ]
     },
@@ -2614,13 +2709,7 @@
         "tool-capable model",
         "skill refused"
       ],
-      "platforms": [
-        "chrome",
-        "cli",
-        "desktop",
-        "mobile",
-        "web"
-      ],
+      "platforms": ["chrome", "cli", "desktop", "mobile", "web"],
       "description": "How to pick a skill for a message, how the assistant offers skills on its own and what to do when a skill is refused.",
       "updated": "2026-12-05",
       "source": "content/support/skills.md",
@@ -2680,12 +2769,7 @@
         "local chats",
         "temporary chats"
       ],
-      "platforms": [
-        "chrome",
-        "desktop",
-        "mobile",
-        "web"
-      ],
+      "platforms": ["chrome", "desktop", "mobile", "web"],
       "description": "How chats follow your account between the web, AGI Desktop, AGI Mobile and the Chrome side panel, and what stays on one device.",
       "updated": "2026-12-05",
       "source": "content/support/sync-between-devices.md",
@@ -2946,10 +3030,19 @@
         "cli login",
         "agi login",
         "device code",
-        "extension"
+        "extension",
+        "stuck response",
+        "response never finishes",
+        "conversation disappeared",
+        "missing chat",
+        "lost conversation",
+        "app crashes",
+        "crash",
+        "not responding",
+        "freezes"
       ],
       "description": "What to check when a page, chat, message, file, tool, model, voice, search, the CLI or an extension does not work.",
-      "updated": "2026-12-05",
+      "updated": "2026-12-13",
       "source": "content/support/troubleshooting.md",
       "onPhone": true,
       "chunks": [
@@ -3048,20 +3141,41 @@
         {
           "id": "troubleshooting#13",
           "ordinal": 13,
+          "heading": "A response is stuck or never finishes",
+          "headingPath": "Troubleshooting: when something does not work › A response is stuck or never finishes",
+          "text": "While a reply is being written, the send button becomes a stop button labelled\n\"Stop the current response\". Stop the reply, then regenerate it from the\nmessage's actions or send your message again. A reply that failed shows its\nerror under the message, so read it before trying again. If replies stall in\nevery chat, check the status page, then try another model."
+        },
+        {
+          "id": "troubleshooting#14",
+          "ordinal": 14,
+          "heading": "A conversation disappeared",
+          "headingPath": "Troubleshooting: when something does not work › A conversation disappeared",
+          "text": "- An archived chat leaves the sidebar. Settings holds an **Archived chats** list\n  that restores it.\n- A deleted chat stays in **Recently deleted** for 30 days, and you can restore\n  it from there.\n- A temporary chat is never written to your conversation history.\n- Saved conversations belong to the account and workspace you used, so check\n  that you are signed in with the same ones.\n\nSearching your conversations with Shift+Ctrl+F (Shift+Cmd+F on macOS) also\nlooks inside messages, which helps when you have forgotten a chat's title."
+        },
+        {
+          "id": "troubleshooting#15",
+          "ordinal": 15,
+          "heading": "The desktop or mobile app crashes or stops responding",
+          "headingPath": "Troubleshooting: when something does not work › The desktop or mobile app crashes or stops responding",
+          "text": "Desktop is {{STATUS.desktop}} and mobile is {{STATUS.mobile}}, so a crash in a\nbuild you were given is a pre-release problem. Send a report from the app as\n[Report a problem](https://agiworkforce.com/help/report-a-problem) describes,\nand use [AGI Chat](https://agiworkforce.com/chat) in your browser meanwhile."
+        },
+        {
+          "id": "troubleshooting#16",
+          "ordinal": 16,
           "heading": "The CLI will not sign in",
           "headingPath": "Troubleshooting: when something does not work › The CLI will not sign in",
           "text": "The CLI is {{STATUS.cli}}, and these steps apply to an installed CLI.\n\n`agi login` with no provider signs in to your AGI account. It shows a link and\na code, opens the link in your browser, and waits while you approve the code\nthere, signed in to the same account. If the wait stops with \"The sign-in code\nexpired.\" or \"Authorization timed out\", the code was not approved in time: run\n`agi login` again for a fresh one.\n\n`agi auth-status` lists every credential the CLI holds and how each one\nauthenticates; \"No authentication configured.\" means nothing is stored yet.\n`agi doctor` runs the local preflight checks. The CLI keeps credentials in the\noperating system's credential store, or in owner-only files on Linux or when the\nkeyring is turned off, and a credentials file that other accounts on the machine\ncan read is refused, with the command that fixes it."
         },
         {
-          "id": "troubleshooting#14",
-          "ordinal": 14,
+          "id": "troubleshooting#17",
+          "ordinal": 17,
           "heading": "An extension will not connect",
           "headingPath": "Troubleshooting: when something does not work › An extension will not connect",
           "text": "The Chrome extension is {{STATUS.chrome}}.\nIf you need to install the Chrome extension, open the\n[Chrome extension page](https://agiworkforce.com/chrome-extension) and choose\n**Add to Chrome**.\n\nThe VS Code extension is {{STATUS.vscode}}. To install it, open the\n[VS Code extension page](https://agiworkforce.com/vscode-extension) and choose\n**Install for VS Code**. If AGI Code cannot find the CLI, run **Install AGI CLI**\nfrom the Command Palette."
         },
         {
-          "id": "troubleshooting#15",
-          "ordinal": 15,
+          "id": "troubleshooting#18",
+          "ordinal": 18,
           "heading": "Still stuck",
           "headingPath": "Troubleshooting: when something does not work › Still stuck",
           "text": "Email {{CONTACT.email}}. Include your **User ID** from Settings, Account,\nand the **Organization ID** too if the problem is workspace-wide. The support\npage lists the available channels and response commitments."
@@ -3209,9 +3323,7 @@
         "workspace trust",
         "retry"
       ],
-      "platforms": [
-        "vscode"
-      ],
+      "platforms": ["vscode"],
       "description": "How to open AGI Code chat in the VS Code sidebar or an editor tab, what it needs before it can answer and which models Free can use.",
       "updated": "2026-12-05",
       "source": "content/support/vscode-chat.md",
@@ -3273,9 +3385,7 @@
         "sign in to cloud",
         "local runtime"
       ],
-      "platforms": [
-        "vscode"
-      ],
+      "platforms": ["vscode"],
       "description": "How to check availability, use the editor commands, manage credentials and check the local runtime.",
       "updated": "2026-10-05",
       "source": "content/support/vscode-extension.md",

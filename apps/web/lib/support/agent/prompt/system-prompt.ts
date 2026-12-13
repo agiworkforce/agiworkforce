@@ -1,4 +1,9 @@
 /**
+ * Retired 2026-12-13 with the single-shot `/api/support/ask` route: nothing
+ * sends this prompt any more (the conversation turn uses `support.turn`, in
+ * turn-system-prompt.ts). It stays because the published-version lock is
+ * append-only and every recorded version must still be in the manifest.
+ *
  * The support agent's system prompt.
  *
  * A plain `const` string with NO interpolation and NO arguments. Neither user
@@ -10,7 +15,7 @@
  * id and version stamped on the ledger row for an answer it produced.
  *
  * Note what is NOT in here: the abstention rules and the action allowlist are
- * enforced in code (`policy/hard-abstain.ts`, `answer/synthesize.ts`), not
+ * enforced in code (`policy/hard-abstain.ts` and the retired single-shot answer), not
  * stated here as something a document could talk the model out of. Version 1
  * only describes the OUTPUT SHAPE. Version 2 also asks the model to decline
  * anything outside product support, which saves a wasted answer but is never

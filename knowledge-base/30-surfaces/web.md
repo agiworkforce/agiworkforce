@@ -254,6 +254,10 @@ Counts come from the Web section of `audit/registers/known-flaws.md` read on 202
 - Which web 'Unverified' cells in the surface feature matrix (Chat, Library, Search) are truly absent and which were only missed by its import search?
 - Does `apps/web/public/openapi.json` match the routes?
 
+## Support
+
+One persisted support conversation per customer request (`/api/support/conversations`; decision D-2026-12-13-01). The floating launcher shows on /help, /support, /pricing, /refund-policy, /contact, /status and /sla; documentation pages have none, because it covered article text. In the app shell, the account menu's Get help opens the same messenger in place. The phone app's embedded help has no messenger. The assistant answers from the help articles and the customer's own account through typed tools; a person answers from the internal desk at /admin/support, and the reply appears in the same conversation. Text only, no attachments. The messenger polls at the server's interval while a reply is pending or the conversation is active, then every 15 s and 30 s when idle, and not at all while closed or hidden. Design: `docs/specs/support-ecosystem/README.md`.
+
 ## Project documents found out of date
 
 - `docs/product/surface-feature-matrix.md` (Last updated 2026-11-28): marks web Chat 'Unverified' (line 46) although `app/chat/[sessionId]/page.tsx` mounts `WebChatRoot`, which mounts `WebChatPage`. Fix at the generator, not by hand.

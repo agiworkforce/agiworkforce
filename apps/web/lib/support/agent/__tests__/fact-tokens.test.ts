@@ -304,7 +304,7 @@ describe('help articles follow the plan catalogue', () => {
 });
 
 describe('static support answers follow the catalogue and the registry', () => {
-  it('builds the Basic and Pro comparison from the plan catalogue', () => {
+  it('builds the Basic and Premium comparison from the plan catalogue', () => {
     const answer = staticText('faq-003');
     const basic = getBillingPlanPricing('basic').label;
     const pro = getBillingPlanPricing('pro').label;
@@ -323,7 +323,7 @@ describe('static support answers follow the catalogue and the registry', () => {
     );
   });
 
-  it('does not sell Chrome chat or an unreleased surface as a Pro addition', () => {
+  it('does not sell Chrome chat or an unreleased surface as a Premium addition', () => {
     const answer = staticText('faq-003');
     expect(canUseBillingPlanCapability('free', 'managed_chat')).toBe(true);
     const basic = getBillingPlanPricing('basic').label;

@@ -2361,7 +2361,7 @@
         "api": {
           "state": "present",
           "via": "route",
-          "entry": "apps/web/app/api/support/ask/route.ts",
+          "entry": "apps/web/app/api/support/conversations/route.ts",
           "mount": "apps/web/app/layout.tsx",
           "ledger": {
             "items": 5,
@@ -2369,6 +2369,116 @@
             "partial": 0,
             "missing": 0,
             "n/a": 5,
+            "unverified": 0
+          },
+          "verification": null
+        }
+      }
+    },
+    {
+      "id": "support-messenger",
+      "label": "Support messenger and cases",
+      "group": "core-consumer",
+      "featureId": null,
+      "ledgerItems": [
+        "S88.03"
+      ],
+      "cells": {
+        "web": {
+          "state": "present",
+          "via": "import",
+          "entry": "apps/web/features/support/components/SupportWidgetEntry.tsx",
+          "mount": "apps/web/app/layout.tsx",
+          "ledger": {
+            "items": 1,
+            "done": 1,
+            "partial": 0,
+            "missing": 0,
+            "n/a": 0,
+            "unverified": 0
+          },
+          "verification": null
+        },
+        "desktop": {
+          "state": "present",
+          "via": "import",
+          "entry": "apps/web/features/support/components/SupportWidgetEntry.tsx",
+          "mount": "apps/web/app/layout.tsx",
+          "ledger": {
+            "items": 1,
+            "done": 1,
+            "partial": 0,
+            "missing": 0,
+            "n/a": 0,
+            "unverified": 0
+          },
+          "verification": null
+        },
+        "mobile": {
+          "state": "present",
+          "via": "import",
+          "entry": "apps/mobile/src/features/support/service.ts",
+          "mount": "apps/mobile/src/features/support/SupportTicketsScreen.tsx",
+          "ledger": {
+            "items": 1,
+            "done": 1,
+            "partial": 0,
+            "missing": 0,
+            "n/a": 0,
+            "unverified": 0
+          },
+          "verification": null
+        },
+        "cli": {
+          "state": "absent",
+          "why": "No in-product messenger and no fixed help or support link: the CLI uploads diagnostics to /api/support/diagnostics (apps/cli/src/diagnostics_bundle.rs) and prints a support link only when a usage-limit refusal from the server carries one (usage_limit_hint in apps/cli/src/errors.rs).",
+          "ledger": {
+            "items": 1,
+            "done": 0,
+            "partial": 0,
+            "missing": 1,
+            "n/a": 0,
+            "unverified": 0
+          },
+          "verification": null
+        },
+        "vscode": {
+          "state": "absent",
+          "why": "No in-product messenger: the Help menu's Contact support opens the web support page in the browser (apps/extension-vscode/src/features/help/helpMenu.ts), where the messenger runs; Export diagnostics uploads a redacted report.",
+          "ledger": {
+            "items": 1,
+            "done": 0,
+            "partial": 0,
+            "missing": 0,
+            "n/a": 1,
+            "unverified": 0
+          },
+          "verification": null
+        },
+        "chrome": {
+          "state": "absent",
+          "why": "No in-product messenger: the options page's Help section links to the web help centre (/help) and support page (/support) (apps/extension/src/options.ts), where the messenger runs.",
+          "ledger": {
+            "items": 1,
+            "done": 0,
+            "partial": 0,
+            "missing": 0,
+            "n/a": 0,
+            "unverified": 1
+          },
+          "verification": null
+        },
+        "api": {
+          "state": "present",
+          "via": "route",
+          "entry": "apps/web/app/api/support/conversations/route.ts",
+          "mount": "apps/web/app/layout.tsx",
+          "ledger": {
+            "items": 1,
+            "done": 0,
+            "partial": 0,
+            "missing": 0,
+            "n/a": 1,
             "unverified": 0
           },
           "verification": null
