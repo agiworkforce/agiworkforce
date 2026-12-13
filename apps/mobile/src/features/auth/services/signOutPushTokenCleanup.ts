@@ -14,20 +14,12 @@ export class PushTokenCleanupCredentialRejectedError extends Error {
   }
 }
 
-export async function unregisterPushTokenForSignOut(capturedClerkToken: string): Promise<void> {
-  await deletePushTokenRegistration(capturedClerkToken, { releaseDevice: false });
-}
-
-export async function releasePushDeviceForAccountHandover(
-  capturedClerkToken: string,
-): Promise<void> {
-  await deletePushTokenRegistration(capturedClerkToken, { releaseDevice: true });
-}
-
-async function deletePushTokenRegistration(
-  capturedClerkToken: string,
-  { releaseDevice }: { releaseDevice: boolean },
-): Promise<void> {
+/**
+ * Gives this phone back when an account leaves it, by sign-out or a switch.
+ * Clearing only the token left the device row owned by the account that left,
+ * and the server then refused the next account's registration on this phone.
+ */
+export async function releasePushDeviceRegistration(capturedClerkToken: string): Promise<void> {
   const token = capturedClerkToken.trim();
   if (!token) return;
 
@@ -58,7 +50,7 @@ async function deletePushTokenRegistration(
     await Promise.race([
       (async () => {
         endpoint.searchParams.set('deviceId', await getDeviceId());
-        if (releaseDevice) endpoint.searchParams.set(RELEASE_PARAM, RELEASE_DEVICE);
+        endpoint.searchParams.set(RELEASE_PARAM, RELEASE_DEVICE);
         if (controller.signal.aborted) return;
 
         const response = await secureFetch(endpoint.toString(), {
