@@ -31,6 +31,7 @@ import {
   refreshCloudProjectDetails,
 } from '@/src/features/projects/service';
 import { CloudProjectOverview } from '@/src/features/projects/components/CloudProjectOverview';
+import { contentColumn } from '@/src/shared/layout/contentColumn';
 import {
   PROJECT_FILE_CITATION_FILE_PARAM,
   PROJECT_FILE_CITATION_PAGE_PARAM,
@@ -170,34 +171,36 @@ function ProjectNotice({
 }) {
   const colors = useThemeColors();
   return (
-    <View
-      testID="project-detail-scope-notice"
-      style={{
-        margin: 16,
-        padding: 20,
-        borderRadius: 12,
-        borderWidth: 1,
-        borderColor: colors.border,
-        backgroundColor: colors.surfaceElevated,
-        gap: 12,
-      }}
-    >
-      <Text style={{ color: colors.textPrimary, fontSize: typeScale.callout, fontWeight: '600' }}>
-        {title}
-      </Text>
-      <Text style={{ color: colors.textSecondary, fontSize: typeScale.subhead }}>{message}</Text>
-      {action && onPress ? (
-        <PressableBox
-          accessibilityRole="button"
-          accessibilityLabel={action}
-          onPress={onPress}
-          style={{ minHeight: 44, justifyContent: 'center' }}
-        >
-          <Text style={{ color: colors.teal, fontSize: typeScale.subhead, fontWeight: '600' }}>
-            {action}
-          </Text>
-        </PressableBox>
-      ) : null}
+    <View style={contentColumn('reading')}>
+      <View
+        testID="project-detail-scope-notice"
+        style={{
+          margin: 16,
+          padding: 20,
+          borderRadius: 12,
+          borderWidth: 1,
+          borderColor: colors.border,
+          backgroundColor: colors.surfaceElevated,
+          gap: 12,
+        }}
+      >
+        <Text style={{ color: colors.textPrimary, fontSize: typeScale.callout, fontWeight: '600' }}>
+          {title}
+        </Text>
+        <Text style={{ color: colors.textSecondary, fontSize: typeScale.subhead }}>{message}</Text>
+        {action && onPress ? (
+          <PressableBox
+            accessibilityRole="button"
+            accessibilityLabel={action}
+            onPress={onPress}
+            style={{ minHeight: 44, justifyContent: 'center' }}
+          >
+            <Text style={{ color: colors.teal, fontSize: typeScale.subhead, fontWeight: '600' }}>
+              {action}
+            </Text>
+          </PressableBox>
+        ) : null}
+      </View>
     </View>
   );
 }
@@ -226,48 +229,50 @@ function TabBar({
   ];
 
   return (
-    <View
-      style={{
-        flexDirection: 'row',
-        marginHorizontal: 16,
-        marginTop: 12,
-        marginBottom: 4,
-        borderRadius: 10,
-        backgroundColor: colors.surfaceElevated,
-        borderWidth: 1,
-        borderColor: colors.border,
-        padding: 3,
-      }}
-    >
-      {tabs.map((tab) => {
-        const isActive = activeTab === tab.id;
-        return (
-          <PressableBox
-            key={tab.id}
-            onPress={() => onTabChange(tab.id)}
-            style={{
-              flex: 1,
-              paddingVertical: 7,
-              borderRadius: 8,
-              alignItems: 'center',
-              backgroundColor: isActive ? colors.surfaceOverlay : colors.transparent,
-            }}
-            accessibilityRole="tab"
-            accessibilityLabel={tab.label}
-            accessibilityState={{ selected: isActive }}
-          >
-            <Text
+    <View testID="project-detail-tab-column" style={contentColumn('reading')}>
+      <View
+        style={{
+          flexDirection: 'row',
+          marginHorizontal: 16,
+          marginTop: 12,
+          marginBottom: 4,
+          borderRadius: 10,
+          backgroundColor: colors.surfaceElevated,
+          borderWidth: 1,
+          borderColor: colors.border,
+          padding: 3,
+        }}
+      >
+        {tabs.map((tab) => {
+          const isActive = activeTab === tab.id;
+          return (
+            <PressableBox
+              key={tab.id}
+              onPress={() => onTabChange(tab.id)}
               style={{
-                fontSize: typeScale.footnote,
-                fontWeight: isActive ? '600' : '500',
-                color: isActive ? colors.textPrimary : colors.textMuted,
+                flex: 1,
+                paddingVertical: 7,
+                borderRadius: 8,
+                alignItems: 'center',
+                backgroundColor: isActive ? colors.surfaceOverlay : colors.transparent,
               }}
+              accessibilityRole="tab"
+              accessibilityLabel={tab.label}
+              accessibilityState={{ selected: isActive }}
             >
-              {tab.label}
-            </Text>
-          </PressableBox>
-        );
-      })}
+              <Text
+                style={{
+                  fontSize: typeScale.footnote,
+                  fontWeight: isActive ? '600' : '500',
+                  color: isActive ? colors.textPrimary : colors.textMuted,
+                }}
+              >
+                {tab.label}
+              </Text>
+            </PressableBox>
+          );
+        })}
+      </View>
     </View>
   );
 }
@@ -449,6 +454,7 @@ export default function ProjectDetailScreen() {
         <ScrollView
           testID="project-detail-header-scroll"
           style={HEADER_SCROLL_STYLE}
+          contentContainerStyle={contentColumn('reading')}
           showsVerticalScrollIndicator={false}
           // The instructions and memory sheets render inside this ScrollView in the React tree,
           // so with the default the first tap on a sheet control only dismissed the keyboard.
