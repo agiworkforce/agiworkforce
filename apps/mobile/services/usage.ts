@@ -1,6 +1,7 @@
 import * as Crypto from 'expo-crypto';
 import { IDEMPOTENCY_KEY_HEADER } from '@agiworkforce/cloud-contracts';
 import { api } from './api';
+import { usagePercentRemaining } from './usagePercent';
 import type { CloudAccountEpoch } from '@/src/features/auth/services/cloudAccountSession';
 import { fetchLibraryPage } from '@/src/features/library/libraryClient';
 import {
@@ -69,7 +70,8 @@ function project(summary: ManagedUsageSummaryResponse): UsageSnapshot {
 }
 
 function percentLeft(used: number): number {
-  return Math.round(100 - Math.min(100, Math.max(0, used)));
+  const remaining = usagePercentRemaining(used);
+  return remaining <= 0 ? 0 : Math.max(1, Math.floor(remaining));
 }
 
 interface UsageWindowLeft {
