@@ -305,7 +305,7 @@ describe('route visibility rules', () => {
       expect(isSupportWidgetVisible(route)).toBe(true);
     }
     expect(isSupportWidgetVisible('/refund-policy')).toBe(true);
-    expect(isSupportWidgetVisible('/status')).toBe(true);
+    expect(isSupportWidgetVisible('/status')).toBe(false);
     expect(isSupportWidgetVisible(null)).toBe(false);
   });
 

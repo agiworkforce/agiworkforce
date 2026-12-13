@@ -6,7 +6,8 @@
  * they open the same messenger from the account menu's Get help instead, as
  * Claude and ChatGPT keep their launchers on the help centre. The documentation
  * is left out too: its articles have no gutter for the launcher, so it would lie
- * over their text (e2e/support-messenger-placement.spec.ts measures it).
+ * over their text (e2e/support-messenger-placement.spec.ts measures it), and so
+ * is /status, where it could cover a failing check.
  */
 export const SUPPORT_WIDGET_ROUTE_PREFIXES: readonly string[] = [
   '/help',
@@ -14,7 +15,6 @@ export const SUPPORT_WIDGET_ROUTE_PREFIXES: readonly string[] = [
   '/pricing',
   '/refund-policy',
   '/contact',
-  '/status',
   '/sla',
 ];
 

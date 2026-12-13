@@ -1032,10 +1032,11 @@ describe('the two gateways whose routes are not qualified for Cloud', () => {
     );
   });
 
-  it('says each receives nothing from Cloud, and that the support assistant uses an OpenAI model', () => {
-    expect(read('lib/support/agent/answer/model-route.ts')).toContain(
-      "export const SUPPORT_MODEL_FAMILY: ModelFamilySlot = 'openai/gpt-fast';",
+  it('says each receives nothing from Cloud, and that the support assistant uses an Anthropic model', () => {
+    expect(read('lib/support/agent/answer/model-route.ts').replace(/\s+/gu, ' ')).toContain(
+      "export const SUPPORT_TURN_MODEL_FAMILY: ModelFamilySlot | null = stableFamilySlot( 'anthropic', 'fast', );",
     );
+    expect(read('lib/support/agent/turn.ts')).toContain('family: SUPPORT_TURN_MODEL_FAMILY,');
     const page = prose('app/subprocessors/page.tsx');
     for (const name of [
       "name: 'Cheaper Inference (operated by Keak)',",
@@ -1046,7 +1047,7 @@ describe('the two gateways whose routes are not qualified for Cloud', () => {
       expect(row, name).toContain('so it receives nothing from Cloud today.');
       expect(row, name).not.toMatch(/marked experimental/u);
     }
-    expect(page).toContain('for the support assistant AGI chooses an OpenAI model.');
+    expect(page).toContain('for the support assistant AGI chooses an Anthropic model');
     expect(page).not.toMatch(/that route runs through this gateway/iu);
     expect(prose('app/privacy/page.tsx')).not.toMatch(/Experiential Labs promotional routes/iu);
   });
