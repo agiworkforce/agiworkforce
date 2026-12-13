@@ -165,6 +165,8 @@
   "freeFeature1": "AGI가 고른 모델 또는 요금제에 포함된 다른 모델로 채팅",
   "freeFeature2": "신용카드 불필요",
   "freeCta": "무료로 시작",
+  "freeCtaPaid": "결제에서 요금제 관리",
+  "checkoutFailed": "결제를 시작할 수 없습니다. 요금이 청구되지 않았습니다. 잠시 후 다시 시도해 주세요.",
   "basicTierBody": "웹, 모바일, 데스크톱에서 가볍고 꾸준한 작업을 위한 입문 유료 클라우드 요금제입니다.",
   "basicFeature2": "여러 제공업체를 아우르는 모델 라우팅",
   "basicFeature3": "표준 지원",

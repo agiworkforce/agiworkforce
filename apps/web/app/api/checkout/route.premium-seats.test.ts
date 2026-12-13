@@ -36,6 +36,10 @@ const priceMocks = vi.hoisted(() => ({
 }));
 
 vi.mock('server-only', () => ({}));
+const adultEligibilityMock = vi.hoisted(() => ({
+  readAdultEligibilityState: vi.fn(async () => 'confirmed'),
+}));
+vi.mock('@/lib/server/adult-eligibility', () => adultEligibilityMock);
 vi.mock('@/lib/rate-limit', async (importOriginal) => ({
   ...(await importOriginal<RateLimitModule>()),
   withRateLimit: vi.fn(async () => null),
