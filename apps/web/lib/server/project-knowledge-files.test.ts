@@ -54,9 +54,10 @@ vi.mock('@/lib/moderation', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   recordModerationEvent: vi.fn(),
 }));
+const mockWriteAccess = vi.hoisted(() => vi.fn(async (): Promise<string | null> => 'owner'));
 vi.mock('@/lib/services/org-sharing-service', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
-  resolveProjectWriteAccess: vi.fn(async () => null),
+  resolveProjectWriteAccess: mockWriteAccess,
 }));
 
 import { registerProjectKnowledgeFile } from '@/lib/server/project-knowledge-files';
@@ -84,7 +85,7 @@ function harness(options: { insertReturns: boolean }) {
       const text = String(sql);
       calls.push({ sql: text, params });
       if (text.includes('from user_projects') && text.includes('is_archived'))
-        return [{ id: PROJECT, is_archived: false }];
+        return [{ id: PROJECT, user_id: 'owner-1', is_archived: false }];
       if (text.includes('count(*)')) return [{ count: 0 }];
       if (text.includes('insert into project_knowledge_files')) {
         return options.insertReturns
@@ -119,6 +120,20 @@ describe('registerProjectKnowledgeFile writes', () => {
     mockRecordReferences.mockResolvedValue([{ id: 'ref-1' }]);
     mockFindDocument.mockResolvedValue(null);
     mockIndexStates.mockResolvedValue(new Map());
+    mockWriteAccess.mockResolvedValue('owner');
+  });
+
+  // WEB-SHARED-PROJECT-EDITOR-SOURCE-WRITES-01: the 0244 trigger files a source's
+  // retrieval document under the project owner, so an editor's upload is only
+  // dispatched for indexing when it is looked up by that owner, not the uploader.
+  it('dispatches indexing for an editor upload under the project owner', async () => {
+    mockWriteAccess.mockResolvedValue('editor');
+    const { db } = harness({ insertReturns: true });
+    await registerProjectKnowledgeFile(
+      { db, userId: 'alice', organizationId: ORG, projectId: PROJECT },
+      BODY,
+    );
+    expect(mockFindDocument).toHaveBeenCalledWith(db, { fileId: FILE_ID, ownerUserId: 'owner-1' });
   });
 
   it('binds the project, the caller and the workspace in the insert and every update', async () => {

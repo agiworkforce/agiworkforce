@@ -244,7 +244,7 @@ describe('memory tools in a project chat', () => {
     await executeMemoryTool(SEARCH_MEMORY_TOOL_NAME, { query: 'units' }, context);
 
     const [scopeRead] = callsMatching(query, 'from user_projects');
-    expect(scopeRead?.[1]).toEqual([PROJECT_ID, 'user-1']);
+    expect(scopeRead?.[1]).toEqual([PROJECT_ID, 'user-1', null]);
     const memoryReads = callsMatching(query, 'from user_memories');
     expect(memoryReads.length).toBeGreaterThan(0);
     for (const [sql, params] of memoryReads) {

@@ -7,6 +7,8 @@ import {
   type LegalHoldResourceType,
 } from '@/lib/services/legal-hold-gate';
 import { serializeDestructionWithHolds } from '@/lib/services/legal-hold-placement';
+import type { ProjectWriteAccess } from '@/lib/services/org-sharing-service';
+import { READABLE_PROJECT_SCOPE_SQL } from '@/lib/server/project-read-access';
 
 export interface DeletedProjectScope {
   projectId: string;
@@ -40,9 +42,15 @@ export class ProjectContentHeldError extends Error {
   }
 }
 
+/**
+ * Retires one source of a project the caller may write. `access` is the proof
+ * the caller resolved through `selectWritableProject`: the statements below
+ * reach the project by its readable scope, so without that proof a viewer would
+ * reach it too, leaving only the database's write policy (0217) to refuse them.
+ */
 export async function retireProjectKnowledgeFile(
   db: Pick<DatabaseAdapter, 'query'>,
-  scope: DeletedProjectScope & { fileId: string },
+  scope: DeletedProjectScope & { fileId: string; access: ProjectWriteAccess },
 ): Promise<boolean> {
   const held = projectContentHoldPredicate('project_file', { project: 'p.id', nextParamIndex: 5 });
   const unheld = { ...held, sql: `not ${held.sql}` };
@@ -50,14 +58,17 @@ export async function retireProjectKnowledgeFile(
   const [removed] = await db.query<{ id: string }>(
     `update project_knowledge_files f set deleted_at=now(), updated_at=now()
        from user_projects p
-      where p.id=f.project_id and f.project_id=$1 and p.user_id=$2 and p.organization_id is not distinct from $3::uuid and f.id=$4 and p.deleted_at is null and p.is_archived=false and f.deleted_at is null and ${unheld.sql}
+      where ${READABLE_PROJECT_SCOPE_SQL}
+        and p.id=f.project_id and f.project_id=$1 and f.id=$4 and p.is_archived=false and f.deleted_at is null and ${unheld.sql}
     returning f.id`,
     [...params, ...unheld.params],
   );
   if (removed) return true;
   const [current] = await db.query<{ deleted_at: string | null; held: boolean }>(
     `select f.deleted_at, ${held.sql} as held from project_knowledge_files f
-       join user_projects p on p.id=f.project_id where f.project_id=$1 and p.user_id=$2 and p.organization_id is not distinct from $3::uuid and f.id=$4 and p.deleted_at is null and p.is_archived=false limit 1`,
+       join user_projects p on p.id=f.project_id
+      where ${READABLE_PROJECT_SCOPE_SQL}
+        and f.project_id=$1 and f.id=$4 and p.is_archived=false limit 1`,
     [...params, ...held.params],
   );
   if (current?.deleted_at != null) return true;

@@ -112,6 +112,18 @@ vi.mock('@/lib/server/project-knowledge-files', async (importOriginal) => ({
   findReadableProjectKnowledgeFile: mocks.findReadableProjectKnowledgeFile,
 }));
 
+// Who may write the project is its own suite (shared-editor-access.test.ts);
+// these cases follow the removal itself for a caller already admitted as owner.
+vi.mock('@/lib/server/project-write-access', () => ({
+  ARCHIVED_PROJECT_SOURCES_MESSAGE: 'archived',
+  selectWritableProject: vi.fn(async () => ({
+    id: 'p-1',
+    ownerUserId: 'user-1',
+    isArchived: false,
+    access: 'owner',
+  })),
+}));
+
 import { DELETE, GET } from '../route';
 
 const db: {
