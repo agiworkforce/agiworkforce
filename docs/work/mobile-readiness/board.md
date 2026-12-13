@@ -168,3 +168,23 @@ Status: open, doing, fixed (code), verified-ios, verified-android, blocked, n/a.
   mobile-l1-lifecycle).
 - After merges: tier B rebuild (iOS Release https://localhost:3443, Android release), then an
   independent final acceptance run on AGI-LEAD.
+
+## 2026-12-13, close of the run
+
+- Outcome: `audit/live-check/mobile-production-readiness-2026-12-13.md` (verdict per platform, final
+  acceptance, open items, owner steps). Integration head: the final commits on
+  `fix/mobile-production-readiness`; nothing pushed.
+- Every lane owner has reported; no teammate is running. No simulator or emulator is booted.
+- Waiting on the owner, then resumable from this board:
+  1. Tap "Allow" on "Share with AI providers?" on AGI-L4 (agi-dev-ultra, local stack). Then wake
+     `device-3` for T3 (Files picker in Cloud) and T6 (Code turn and Run as task across 60 s in the
+     background; check web-3100.log for no durable fallback line).
+  2. Grant the iOS simulator tool access to the iPad Pro 13-inch (M5) simulator 513B483B. Then wake
+     `ipad` for its device checklist (in its final report and the iPad gaps file) and `ios-keys`
+     for the iPadOS menu bar.
+- Local stack to restart before resuming (all stopped at the close): SeaweedFS (`weed server` with
+  `-s3 -s3.port=9000`), the HTTPS proxy on :3443 and the storage proxy on :9443 (`node` on the two
+  proxy scripts in the QA folder), the web server (`next dev -p 3100` from this worktree's
+  `apps/web` with `NODE_EXTRA_CA_CERTS` set to the local CA), and Metro (`expo start --dev-client`).
+- Shared local database: migration 0474 applied outside the ledger (see devices.md); the Free
+  pool counter was spent by another session and was left alone.
