@@ -61,7 +61,7 @@ test('a mistaken purchase is refunded through the messenger, verified in the dat
   await dismissCookieBanner(page);
   await page.getByRole('button', { name: `Get ${plan}` }).click();
   await payOnStripeCheckout(page);
-  await expect(page.getByRole('heading', { name: /You.re all set/ })).toBeVisible({
+  await expect(page.getByRole('heading', { level: 1, name: `Welcome to ${plan}` })).toBeVisible({
     timeout: 120_000,
   });
   await waitForDb<{ plan_tier: string; status: string }>(

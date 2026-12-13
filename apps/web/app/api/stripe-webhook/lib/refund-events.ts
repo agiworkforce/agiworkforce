@@ -258,11 +258,19 @@ async function cancelRefundedSubscription(
     throw error;
   }
   if (ENDED_STRIPE_SUBSCRIPTION_STATUSES.has(live.status)) return false;
-  await stripe.subscriptions.cancel(
-    stripeSubscriptionId,
-    { prorate: false, invoice_now: false },
-    { idempotencyKey: `refund-cancel:${charge.id}:${stripeSubscriptionId}` },
-  );
+  try {
+    await stripe.subscriptions.cancel(
+      stripeSubscriptionId,
+      { prorate: false, invoice_now: false },
+      { idempotencyKey: `refund-cancel:${charge.id}:${stripeSubscriptionId}` },
+    );
+  } catch (error) {
+    // A refund that ends the plan cancels the subscription itself, so it can end
+    // between the read above and this call; Stripe then answers that it has no
+    // such subscription, and the plan is ended all the same.
+    if (isStripeResourceMissing(error)) return false;
+    throw error;
+  }
   return true;
 }
 
