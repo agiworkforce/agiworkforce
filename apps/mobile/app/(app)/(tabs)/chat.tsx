@@ -1251,7 +1251,13 @@ export default function ChatTabScreen() {
   });
 
   return (
-    <SafeAreaView className="flex-1" style={{ backgroundColor: pageBackground }} edges={['top']}>
+    <SafeAreaView
+      ref={keyboard.screenRef}
+      onLayout={keyboard.onScreenLayout}
+      className="flex-1"
+      style={{ backgroundColor: pageBackground }}
+      edges={['top']}
+    >
       <View
         accessibilityElementsHidden={modelPickerVisible}
         importantForAccessibility={modelPickerVisible ? 'no-hide-descendants' : 'auto'}

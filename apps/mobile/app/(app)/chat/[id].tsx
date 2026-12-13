@@ -2355,7 +2355,13 @@ export default function ChatScreen() {
   const conversationUnavailable = missingOnServer && conversationMessages.length === 0;
 
   return (
-    <SafeAreaView className="flex-1" style={{ backgroundColor: pageBackground }} edges={['top']}>
+    <SafeAreaView
+      ref={keyboard.screenRef}
+      onLayout={keyboard.onScreenLayout}
+      className="flex-1"
+      style={{ backgroundColor: pageBackground }}
+      edges={['top']}
+    >
       {/* Android: adjustResize (Expo default softwareKeyboardLayoutMode) already
           resizes the window; stacking behavior="height" on top double-handles
           the keyboard and causes resize jumps. iOS keeps "padding". */}
