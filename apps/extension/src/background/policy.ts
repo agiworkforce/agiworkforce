@@ -58,6 +58,7 @@ export const MESSAGE_POLICY: Record<string, MessageTypePolicy> = {
   RESOLVE_CHAT_APPROVAL: { senderClass: 'extension-page-only', allowsCrossTab: true },
   RESOLVE_CHAT_INPUT: { senderClass: 'extension-page-only', allowsCrossTab: true },
   RESOLVE_CHAT_TOOLS: { senderClass: 'extension-page-only', allowsCrossTab: true },
+  DETACH_CHAT_TURN: { senderClass: 'extension-page-only', allowsCrossTab: true },
   GRANT_SITE_ONCE: { senderClass: 'extension-page-only', allowsCrossTab: true },
   REVOKE_SITE_ONCE: { senderClass: 'extension-page-only', allowsCrossTab: true },
   MANAGED_CLOUD_AUTH_CHANGED: { senderClass: 'extension-page-only', allowsCrossTab: true },

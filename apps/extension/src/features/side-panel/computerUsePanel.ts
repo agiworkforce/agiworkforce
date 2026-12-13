@@ -22,7 +22,6 @@ import {
   BROWSER_CONTROL_CONSENT_HEADLINE,
 } from '../computer-use/browserControlConsent';
 import { getAuthToken } from '../computer-use/cloudAgentClient';
-import { WORKER_RESTARTED_REASON } from '../computer-use/runMarker';
 import { USER_TAKEOVER_MAX_MINUTES } from '../computer-use/runOwnership';
 import { assistantHostWindowId } from '../surface/assistantPanel';
 import { isImeComposingKey } from '@agiworkforce/unified-chat/ime-composition';
@@ -830,45 +829,7 @@ const BANNER_PRESENTATION: Record<PanelNoticeKind, { title: string; icon: string
     },
   };
 
-/**
- * User-facing copy for each way a run can end. The background broadcasts a
- * machine reason on `AGI_CU_STATE`; without this the panel silently dropped
- * back to idle and the user was never told why the agent stopped driving.
- */
-const CANCELLATION_REASON_COPY: Record<string, string> = {
-  account_changed:
-    'The signed-in AGI Cloud account changed, so the run was stopped. Sign in again and start the task again to continue.',
-  auth_unavailable:
-    'AGI could not confirm your AGI Cloud sign-in, so the run was stopped to be safe. Check your connection and start the task again.',
-  debugger_detached:
-    'You dismissed Chrome’s browser-debugging bar for this tab, so the run was stopped. Start the task again to let AGI continue; Chrome shows the bar while it has control.',
-  panel_closed: 'The side panel closed, so the run was stopped.',
-  site_access_withdrawn:
-    'Access to this site was withdrawn, so the run was stopped. The site was removed from your approved sites, its browser control was revoked, or your administrator blocked it. Approve the site again in the Computer use tab, then start the task again.',
-  site_blocked_by_user:
-    'The page moved to a site you blocked, so the run was stopped before acting. Unblock the site in the extension options if you want AGI to work there.',
-  site_blocked_by_policy:
-    'The page moved to a site your administrator’s policy does not allow, so the run was stopped before acting.',
-  site_declined:
-    'You did not allow AGI to work on the site the page moved to, so the run was stopped.',
-  site_local_page:
-    'The page moved to a local or private-network page that has not been approved, so the run was stopped before acting.',
-  site_not_approved:
-    'The page moved to a site AGI has not been given access to, so the run was stopped before acting. Turn on “Let AGI work on any website” and start the task again.',
-  superseded: 'A newer run replaced this one.',
-  tab_intent_changed:
-    'The tab left the page this run was approved for, so the run was stopped before acting. Go back to that page and start the task again.',
-  tab_removed: 'The tab this run was driving was closed.',
-  takeover_expired: `The page was not handed back within ${USER_TAKEOVER_MAX_MINUTES} minutes, so the task ended and AGI let go of the tab. Start the task again to continue.`,
-  user_cleared: 'The run was stopped when the log was cleared.',
-  user_stopped: 'You stopped the run.',
-  [WORKER_RESTARTED_REASON]:
-    'Chrome stopped the extension in the background, so this task ended and nothing more will happen on the page. Start the task again to continue.',
-};
-
-export function describeCancellationReason(reason: unknown): string | null {
-  return typeof reason === 'string' ? (CANCELLATION_REASON_COPY[reason] ?? null) : null;
-}
+export { describeCancellationReason } from '../computer-use/browserTaskResult';
 
 /**
  * How long the panel waits for any sign of life from an owned run before it
@@ -1532,9 +1493,16 @@ export function buildComputerUsePanel(): ComputerUsePanelAPI {
     const generation = activeRunGeneration;
     const revision = runStateRevision;
     const [state, windowId] = await Promise.all([readBackgroundRunState(), hostWindow]);
-    if (state?.success !== true || state.running !== true || typeof state.runId !== 'string')
-      return;
-    if (typeof state.windowId === 'number' && state.windowId !== windowId) return;
+    if (state?.success !== true || state.running !== true) return;
+    // Only a run of this tab's own kind is taken back here: a chat's task, or one bound to a chat's
+    // history, is shown in that chat's turn instead.
+    const run = (state.runs ?? []).find(
+      (entry) =>
+        entry.chatLinked !== true &&
+        entry.historyConversationId === undefined &&
+        (typeof entry.windowId !== 'number' || entry.windowId === windowId),
+    );
+    if (!run) return;
     if (
       panelClosed ||
       activeRunId ||
@@ -1542,14 +1510,11 @@ export function buildComputerUsePanel(): ComputerUsePanelAPI {
       runStateRevision !== revision
     )
       return;
-    setRunState(
-      true,
-      state.runId,
-      typeof state.runGeneration === 'number' ? state.runGeneration : undefined,
-    );
-    if (!ownsRun(state.runId)) return;
+    setRunState(true, run.runId, run.runGeneration);
+    if (!ownsRun(run.runId)) return;
     showHandoffBanner(RUN_RECOVERED_MESSAGE, 'run_stopped');
-    if (state.paused === true) setPaused(true, state.pauseReason);
+    if (run.status === 'paused')
+      setPaused(true, state.runId === run.runId ? state.pauseReason : undefined);
   }
 
   async function requestCancellation(

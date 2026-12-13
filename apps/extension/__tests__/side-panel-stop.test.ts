@@ -651,6 +651,14 @@ describe('side panel Stop confirmation', () => {
       (button) => button.textContent === catalog.spAccountLogOut.message,
     );
     expect(logout).toBeDefined();
+    // The first press asks and says what logging out ends; nothing is stopped or revoked yet.
+    logout!.click();
+    expect(logout!.textContent).toBe(catalog.optLogoutConfirm.message);
+    expect(document.getElementById('sp-more-logout-note')!.textContent).toBe(
+      catalog.optLogoutAsk.message,
+    );
+    expect(account.revoke).not.toHaveBeenCalled();
+    expect(confirm).toBeUndefined();
     logout!.click();
     try {
       await vi.waitFor(() => expect(confirm).toBeDefined());
@@ -671,6 +679,24 @@ describe('side panel Stop confirmation', () => {
     expect(chats()).toHaveLength(1);
   });
 
+  it('lets the person take back a log out they began, with nothing ended', async () => {
+    await startRun();
+    account.revoke.mockClear();
+    document.getElementById('sp-menu-btn')!.click();
+    const items = () => [...document.querySelectorAll<HTMLButtonElement>('[role="menuitem"]')];
+    const logout = items().find(
+      (button) => button.textContent === catalog.spAccountLogOut.message,
+    )!;
+    logout.click();
+    const cancel = items().find((button) => button.textContent === catalog.optLogoutCancel.message);
+    expect(cancel).toBeDefined();
+    cancel!.click();
+    expect(logout.textContent).toBe(catalog.spAccountLogOut.message);
+    expect(document.getElementById('sp-more-logout-note')!.hidden).toBe(true);
+    expect(cancel!.isConnected).toBe(false);
+    expect(account.revoke).not.toHaveBeenCalled();
+  });
+
   it('still signs out when foreground Stop fails', async () => {
     await startRun();
     account.revoke.mockClear();
@@ -679,6 +705,7 @@ describe('side panel Stop confirmation', () => {
     const logout = [...document.querySelectorAll<HTMLButtonElement>('[role="menuitem"]')].find(
       (button) => button.textContent === catalog.spAccountLogOut.message,
     );
+    logout!.click();
     logout!.click();
     await vi.waitFor(() => expect(account.revoke).toHaveBeenCalledOnce());
   });
@@ -692,6 +719,7 @@ describe('side panel Stop confirmation', () => {
     const logout = [...document.querySelectorAll<HTMLButtonElement>('[role="menuitem"]')].find(
       (button) => button.textContent === catalog.spAccountLogOut.message,
     );
+    logout!.click();
     logout!.click();
     await vi.waitFor(() => expect(confirm).toBeDefined());
     await changeOwner('replacement-session');

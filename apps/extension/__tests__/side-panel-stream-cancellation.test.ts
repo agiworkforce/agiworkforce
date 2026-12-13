@@ -16,6 +16,7 @@ import {
   reconcileManagedRunActivity,
   resolveComposerPrompt,
   settleBrowserActivity,
+  storedBrowserSource,
   type SidePanelChatMessage,
 } from '../src/features/side-panel/chat-state';
 
@@ -32,6 +33,7 @@ const names = [
   'canAdmitComposerMessage',
   'retryFailedMessage',
   'serializeMessagesForHistory',
+  'serializeMessageForHistory',
   'resetConversationView',
   'settleChatToolActivity',
 ];
@@ -82,6 +84,7 @@ function harness() {
     renderMessages = vi.fn(),
     sendPrompt = vi.fn();
   const dependencies = {
+    storedBrowserSource,
     taskSiteGrants: new BrowserTaskSiteGrants(),
     editableRewrites: { isApplying: () => false, reset: vi.fn() },
     _ctx: context,
@@ -104,7 +107,9 @@ function harness() {
     logger: { warn: vi.fn() },
     streamStartedAtById: new Map(),
     updateAttachmentPreview: vi.fn(),
-    composerBrowserRun: null,
+    composerBrowserRunForMessage: () => null,
+    openComposerBrowserRun: () => null,
+    turnEndingReasons: new Map<string, string>(),
     cancelComposerBrowserTask: vi.fn(),
     dismissPendingSiteGrants: vi.fn(),
     dismissAllPendingApprovals: vi.fn(),
@@ -162,6 +167,7 @@ function harness() {
     taskSiteGrants: dependencies.taskSiteGrants,
     admissions: dependencies.pendingManagedAdmissions,
     runs: dependencies.cloudRunsByStreamId,
+    turnEndingReasons: dependencies.turnEndingReasons,
     ...api,
   };
 }
@@ -273,6 +279,19 @@ describe('side panel Stop admission and recovery', () => {
     expect(test.canAdmitComposerMessage('Next step')).toBe(true);
     expect(test.assistant.content).toBe('The partial reply stays visible.');
     expect(test.assistant.errorText).toBeUndefined();
+  });
+
+  it('keeps the sign-out reason on a reply once the cloud confirms its stop', async () => {
+    const test = harness();
+    test.turnEndingReasons.set('stream-a', 'Stopped because you were signed out.');
+    test.stop(true);
+    test.responses[0]!.settle({ success: true, cancellationConfirmed: true, cloudRun: cancelled });
+    await vi.waitFor(() => expect(test.assistant.streamCancellation).toBeUndefined());
+    expect(test.assistant).toMatchObject({
+      error: true,
+      errorText: 'Stopped because you were signed out.',
+    });
+    expect(test.turnEndingReasons.size).toBe(0);
   });
 
   it('records a page read the user stopped as cancelled, so a reload does not show it working', async () => {

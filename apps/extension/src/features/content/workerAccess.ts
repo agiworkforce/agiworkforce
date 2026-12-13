@@ -23,8 +23,11 @@ async function askWorker(message: Record<string, unknown>): Promise<WorkerReply 
 export async function requestPageAccess(): Promise<PageAccess> {
   try {
     const reply = await askWorker({ type: 'GET_PAGE_ACCESS' });
-    if (reply?.success !== true || reply.approved !== true) return NO_PAGE_ACCESS;
-    return { approved: true, inPagePanel: reply.inPagePanel === true };
+    if (reply?.success !== true) return NO_PAGE_ACCESS;
+    // Two separate answers: `approved` is the site's own approval, which form fill and page tools
+    // need; `inPagePanel` is whether the in-page assistant may show, which the one approval to work
+    // on websites also allows. Only an explicit true counts for either.
+    return { approved: reply.approved === true, inPagePanel: reply.inPagePanel === true };
   } catch {
     return NO_PAGE_ACCESS;
   }

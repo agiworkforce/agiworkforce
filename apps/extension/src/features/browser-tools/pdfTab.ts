@@ -88,6 +88,9 @@ export async function readPdfInTab(maxBytes: number): Promise<InTabResult> {
 
 export interface PdfTabReadDependencies {
   runInTab(tabId: number, maxBytes: number): Promise<InTabResult | undefined>;
+  /** Whether the extension holds a host permission for local files at all. */
+  fileHostPermission(): Promise<boolean>;
+  /** Chrome's per-extension "Allow access to file URLs" switch; useful only with the permission. */
   fileAccessAllowed(): Promise<boolean>;
 }
 
@@ -100,6 +103,7 @@ const CHROME_PDF_TAB: PdfTabReadDependencies = {
     });
     return result?.result as InTabResult | undefined;
   },
+  fileHostPermission: () => chrome.permissions.contains({ origins: ['file:///*'] }),
   fileAccessAllowed: () => chrome.extension.isAllowedFileSchemeAccess(),
 };
 
@@ -127,12 +131,22 @@ export async function readPdfTab(
     return unreadable;
   }
   if (url.username || url.password) return unreadable;
-  if (url.protocol === 'file:' && !(await dependencies.fileAccessAllowed().catch(() => false)))
-    return {
-      ok: false,
-      reason: 'file-access',
-      message: `"${name}" is a file on this computer. To let AGI read it, turn on "Allow access to file URLs" for AGI Extension on the chrome://extensions page, then ask again.`,
-    };
+  if (url.protocol === 'file:') {
+    // Chrome's file switch alone cannot open a local file to an extension that holds no permission
+    // for local files, so the switch is suggested only when it is the one thing missing.
+    if (!(await dependencies.fileHostPermission().catch(() => false)))
+      return {
+        ok: false,
+        reason: 'file-access',
+        message: `"${name}" is a file on this computer, which AGI does not read from a tab. Attach it with + and Upload from device instead.`,
+      };
+    if (!(await dependencies.fileAccessAllowed().catch(() => false)))
+      return {
+        ok: false,
+        reason: 'file-access',
+        message: `"${name}" is a file on this computer. To let AGI read it, turn on "Allow access to file URLs" for AGI Extension on the chrome://extensions page, then ask again.`,
+      };
+  }
   if (!['http:', 'https:', 'file:'].includes(url.protocol)) return unreadable;
   const failed =
     url.protocol === 'file:'

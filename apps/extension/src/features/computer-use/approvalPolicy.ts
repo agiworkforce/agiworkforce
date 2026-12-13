@@ -6,6 +6,7 @@ import {
   CHECKOUT_PATH_PATTERN,
   PAYMENT_STEP_PATH_PATTERN,
   classifyCommitName,
+  readableForRules,
   hasBillingPeriod,
   hasChargingPrice,
   hasPrice,
@@ -54,6 +55,8 @@ export interface ActionApprovalRequirement {
   readonly runsCode?: true;
   /** The step sends the finished form or message (Submit, Send, Apply, Post), not a Next or a Save. */
   readonly finalSubmit?: true;
+  /** Only the person's answer on a card settles it: their earlier words never do. */
+  readonly askEveryTime?: true;
 }
 
 /** What a click or Enter on the target would open, download or submit, read before approval. */
@@ -908,11 +911,24 @@ function nearbyMoney(nearby: NearbyText | undefined): boolean {
   );
 }
 
+/**
+ * A unit a form field asks its figure in, with no amount: "(USD per year)", "EUR per month", "in $ per
+ * hour". In text that holds no digit it names how to answer ("Salary expectation (USD per year)"
+ * beside an application's button), not something charged, and is left out before the text is read for
+ * a recurring price.
+ */
+const FIELD_UNIT =
+  /\(?\s*(?:in\s+)?(?<![\d.,][\s\u00a0]?)(?:\b(?:usd|eur|gbp|inr|cad|aud)\b|[$€£₹])\s*(?:per\s+|\/\s*|an?\s+)(?:hour|day|week|month|year|annum)\b\s*\)?/giu;
+
 /** A billing period near the control (a recurring price beside a call to action). */
 function nearbyRecurring(nearby: NearbyText | undefined): boolean {
+  // A unit is only taken for a field's when nothing near it is numeric: with any digit in the text the
+  // unit may belong to a price ("Upgrade to Team 49 (USD/month)", "Price (USD per month) 49").
+  const recurring = (text: string | undefined): boolean =>
+    text !== undefined && recurringIn(/\d/u.test(text) ? text : text.replace(FIELD_UNIT, ' '));
   return (
     nearby !== undefined &&
-    (recurringIn(nearby.label) || recurringIn(nearby.described) || recurringIn(nearby.container))
+    (recurring(nearby.label) || recurring(nearby.described) || recurring(nearby.container))
   );
 }
 
@@ -1449,6 +1465,11 @@ const DESTRUCTIVE_CONTROL = new RegExp(
   'i',
 );
 
+/** Whether a control's label names deleting, removing or cancelling something (the destructive rule). */
+export function namesDestructiveControl(label: string): boolean {
+  return DESTRUCTIVE_CONTROL.test(label);
+}
+
 const FINAL_SEND_CONTROL =
   /\b(submit|send|post|publish|place|finish|complete|register|sign up|book|reply|share)\b|\bapply\b(?!\s+(?:a\s+|the\s+)?(?:coupon|code|promo|discount|voucher|gift|filters?|changes|settings|theme))/i;
 
@@ -1510,6 +1531,167 @@ function downloadRunsCode(input: ActionApprovalInput): boolean {
     (address) => address !== undefined && address !== null,
   );
   return addresses.length === 0 || addresses.some((address) => isDangerousDownloadUrl(address));
+}
+
+/** The kinds of JavaScript dialog a page can raise. */
+export type PageDialogType = 'alert' | 'confirm' | 'prompt' | 'beforeunload';
+
+/** The reasons a dialog keeps from the step that raised it; any other step's dialog asks as a send. */
+const DIALOG_KEEPS_REASON: ReadonlySet<AlwaysAskReason> = new Set<AlwaysAskReason>([
+  'authentication',
+  'authorization',
+  'permission_change',
+  'sensitive_site',
+  'history_navigation',
+  'reload',
+  'tab_management',
+]);
+
+// A page question that sends something for the person beyond a form's own submit: emailing or notifying
+// people. Read only in a dialog's words, where "email all 200 subscribers" is a send.
+const DIALOG_SEND_WORDS =
+  /\b(?:e-?mail|notify|message|text|dm|tell|alert|announce to)\s+(?:all|every|everyone|them|the|your|their|\d+|subscribers|followers|customers|contacts|members|users|people)\b/iu;
+// Money a dialog names in words a price rule does not read: a bid, a spend or a cost beside a number,
+// credits, coins, tokens or points with a number, a crypto amount, or an amount spelled out.
+const DIALOG_MONEY_WORDS = new RegExp(
+  [
+    String.raw`\b(?:bid|bids|bidding|spend|spending|costs?|charged?|charges|pay(?:s|ing)?|paid|wire|offer|tip)\b[^.?!]{0,40}\d`,
+    String.raw`\d[\d.,]*\s*(?:credits?|coins?|tokens?|points?|gems?)\b`,
+    String.raw`\b(?:credits?|coins?|tokens?|points?)\b[^.?!]{0,20}\d`,
+    String.raw`\d[\d.,]*\s*(?:btc|eth|usdt|usdc|sol|xrp|doge|bitcoins?|ether)\b`,
+    String.raw`\b(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand|million)[\w-]*\s+(?:dollars?|euros?|pounds?|rupees?|yen|bucks|francs?|pesos?)\b`,
+    String.raw`\b(?:bid|bids)\b[^.?!]{0,40}\bbinding\b`,
+  ].join('|'),
+  'iu',
+);
+// A number beside a verb that moves or commits value. Read in a confirm or a prompt only, where a
+// missed money word would otherwise let Auto answer OK: "Approve 25 to be paid to Lee?", "Unlock this
+// chapter for 50 diamonds?". A "Send <n> <TICKER>" names a currency whatever the ticker is.
+const DIALOG_VALUE_VERB_NUMBER =
+  /\b(?:send|approve|offer|unlock|transfer|wire|pay|paid)\b[^.?!]{0,40}\d|\d[\d.,]*[^.?!]{0,30}\b(?:paid|transferred|wired)\b/iu;
+const DIALOG_SEND_TICKER = /\b[Ss]end\s+\d[\d.,]*\s*[A-Z]{2,6}\b/u;
+const DIALOG_CURRENCY_MARK =
+  /[$\u20ac\u00a3\u00a5\u20b9\u20a9\u20bd\u20ba\u20bf]|\b(?:usd|eur|gbp|inr|jpy|cny|aud|cad|chf|krw|brl|mxn)\b/iu;
+const DIALOG_ORDER_WORDS = /\bplace\b[^.?!]{0,40}\border\b|\border\b[^.?!]{0,40}\bfor\s+\S*\d/iu;
+const DIALOG_SUBSCRIPTION_WORDS =
+  /\b(subscribe|subscription|membership|free trial|recurring|renew(?:al|s)?|upgrade|donat(e|ion))\b/iu;
+
+/**
+ * What answering OK to a page's own question (a confirm or a leave-page question) commits, as an
+ * approval requirement. It starts from the step that raised it, so the confirm after "Delete contact"
+ * is a delete, and the dialog's words, read after NFKC and look-alike folding, can only add to it: an
+ * order, a purchase or a price charged makes it a purchase or a payment, a billing period or a
+ * subscribing word a subscription, a delete or a send asks as one, and both can hold at once. Leaving
+ * a page with unsaved changes asks as leaving the page. On a bank, a health portal or another
+ * sensitive-class site, judged by every address the dialog belongs to (the frame's and the tab's), the
+ * person is asked on a card every time, whatever their words said (`askEveryTime`).
+ */
+export function dialogRequirement(input: {
+  readonly type: PageDialogType;
+  readonly message: string;
+  readonly pageUrls: ReadonlyArray<string | null | undefined>;
+  readonly trigger: ActionApprovalRequirement | null;
+  /** The page's words ran past what the rules read: the unread part may hold money, so a card decides. */
+  readonly truncated?: boolean;
+}): ActionApprovalRequirement {
+  const judged = judgeDialogText(input);
+  return input.truncated && judged.alwaysAsk ? { ...judged, askEveryTime: true } : judged;
+}
+
+function judgeDialogText(input: {
+  readonly type: PageDialogType;
+  readonly message: string;
+  readonly pageUrls: ReadonlyArray<string | null | undefined>;
+  readonly trigger: ActionApprovalRequirement | null;
+}): ActionApprovalRequirement {
+  const text = readableForRules(input.message);
+  const trigger = input.trigger?.alwaysAsk ? input.trigger : null;
+  const siteClass =
+    trigger?.siteClass ??
+    input.pageUrls.map((url) => classifySensitiveSite(url ?? '')).find((found) => found !== null) ??
+    undefined;
+  const onSensitiveSite = siteClass ? { siteClass, askEveryTime: true as const } : {};
+  const commit = classifyCommitName(text);
+  if (
+    trigger?.reason === 'purchase' ||
+    commit === 'commit' ||
+    PURCHASE_COMPLETING_LABEL.test(text) ||
+    PURCHASE_COMPLETING_INTERNATIONAL.test(text) ||
+    SUBMIT_ORDER_LABEL.test(text) ||
+    DIALOG_ORDER_WORDS.test(text)
+  )
+    return { alwaysAsk: true, reason: 'purchase', ...onSensitiveSite };
+  if (
+    trigger?.reason === 'commitment' ||
+    commit === 'conditional' ||
+    recurringIn(text) ||
+    DIALOG_SUBSCRIPTION_WORDS.test(text)
+  )
+    return { alwaysAsk: true, reason: 'commitment', ...onSensitiveSite };
+  const question = input.type !== 'alert';
+  if (
+    trigger?.reason === 'payment' ||
+    PAYMENT_CONTROL.test(text) ||
+    chargesIn(text) ||
+    DIALOG_MONEY_WORDS.test(text) ||
+    (question &&
+      (DIALOG_VALUE_VERB_NUMBER.test(text) ||
+        DIALOG_SEND_TICKER.test(text) ||
+        DIALOG_CURRENCY_MARK.test(text)))
+  )
+    return { alwaysAsk: true, reason: 'payment', ...onSensitiveSite };
+  const destructive = trigger?.destructive === true || DESTRUCTIVE_CONTROL.test(text);
+  const finalSubmit =
+    trigger?.finalSubmit === true || FINAL_SEND_CONTROL.test(text) || DIALOG_SEND_WORDS.test(text);
+  const reason: AlwaysAskReason =
+    input.type === 'beforeunload' && !destructive && !finalSubmit
+      ? 'history_navigation'
+      : trigger?.reason && DIALOG_KEEPS_REASON.has(trigger.reason) && !destructive && !finalSubmit
+        ? trigger.reason
+        : 'publish';
+  // A question no rule above classifies but that holds a number may be money in words no list has:
+  // it costs one card, never a payment answered by Auto.
+  const unclassifiedNumber =
+    question && reason === 'publish' && !destructive && !finalSubmit && /\p{Nd}/u.test(text);
+  return {
+    alwaysAsk: true,
+    reason,
+    ...(destructive ? { destructive: true as const } : {}),
+    ...(finalSubmit ? { finalSubmit: true as const } : {}),
+    ...(trigger?.runsCode ? { runsCode: true as const } : {}),
+    ...onSensitiveSite,
+    ...(unclassifiedNumber ? { askEveryTime: true as const } : {}),
+  };
+}
+
+const MONEY_REASONS: ReadonlySet<string> = new Set([
+  'purchase',
+  'payment',
+  'commitment',
+  'sensitive_input',
+]);
+
+/**
+ * Whether the person's approval of the step that raised a dialog also answers the dialog (D-2026-12-13-02,
+ * one card per approved delete): the step asked and was approved, the dialog is
+ * of the same kind (its words added nothing the step was not), and it is not on a sensitive-class
+ * site, where a dialog always has its own card. Money in the dialog (a purchase, a payment, a
+ * subscription) is never covered, whatever the step was, and neither is a dialog that both deletes and
+ * sends.
+ */
+export function triggerApprovalCoversDialog(
+  trigger: ActionApprovalRequirement | null,
+  dialog: ActionApprovalRequirement,
+): boolean {
+  if (!trigger?.alwaysAsk || dialog.askEveryTime || dialog.siteClass !== undefined) return false;
+  if (MONEY_REASONS.has(dialog.reason ?? '') || MONEY_REASONS.has(trigger.reason ?? ''))
+    return false;
+  if (dialog.destructive && dialog.finalSubmit) return false;
+  if (dialog.destructive && !trigger.destructive) return false;
+  if (dialog.finalSubmit && !trigger.finalSubmit) return false;
+  if (dialog.runsCode && !trigger.runsCode) return false;
+  if (dialog.reason !== 'publish' && dialog.reason !== trigger.reason) return false;
+  return true;
 }
 
 const COMMIT_STRICTNESS = (requirement: ActionApprovalRequirement): number =>

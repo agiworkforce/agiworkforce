@@ -5,7 +5,11 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { actionNeedsApproval } from '../src/features/computer-use/askBeforeActing';
+import {
+  actionNeedsApproval,
+  decideBeforeAction,
+  APPROVED_ON_CARD,
+} from '../src/features/computer-use/askBeforeActing';
 import { asksInAutoMode } from '../src/features/computer-use/crucialActions';
 import { readsWithoutActing } from '../src/features/computer-use/approvalPolicy';
 import { normalizeApprovedSiteOrigin } from '../src/features/options/site-allowlist';
@@ -84,6 +88,7 @@ function harness() {
     allowedForTask: new Set<string>(),
     readsWithoutActing,
     actionNeedsApproval,
+    decideBeforeAction,
     normalizeApprovedSiteOrigin,
     originApprovedForBrowserControl: async () => false,
     computerUseRuns: { isCurrent: () => state.current },
@@ -197,7 +202,7 @@ describe('production background browser upload approval', () => {
     const args = { index: 1 };
     const { decision, response } = await test.approve(args);
     test.respond(response);
-    await expect(decision).resolves.toBe(true);
+    await expect(decision).resolves.toBe(APPROVED_ON_CARD);
     await expect(test.resolveUploadFile({ index: 1 })).rejects.toThrow('exact action');
     expect((await test.resolveUploadFile(args)).files[0]?.bytes).toEqual(bytes);
     await expect(test.resolveUploadFile(args)).rejects.toThrow('exact action');

@@ -1,5 +1,5 @@
 import type { Effort, InteractiveCard, RoutingTaskType } from '@agiworkforce/types';
-import type { AgentEventEnvelope } from '@agiworkforce/types/protocol';
+import type { AgentEvent, AgentEventEnvelope } from '@agiworkforce/types/protocol';
 import type {
   ManagedCloudAgentRunReference,
   GeneratedFileWire,
@@ -55,6 +55,7 @@ export type NativeMessageType =
   | 'CANCEL_STREAM'
   | 'RESUME_CHAT_RUN'
   | 'ADOPT_CHAT_TURN'
+  | 'DETACH_CHAT_TURN'
   | 'RESOLVE_CHAT_APPROVAL'
   | 'RESOLVE_CHAT_INPUT'
   | 'RESOLVE_CHAT_TOOLS'
@@ -505,6 +506,8 @@ export interface ChatMessageMessage extends BaseMessage {
   skillName?: string;
   browserToolTier?: ChatBrowserToolTier;
   browserHistory?: boolean;
+  /** No page tool rides on this turn because the person has not approved the site. */
+  pageAccessNeeded?: boolean;
 }
 
 export interface ChatToolHandoffMessage {
@@ -568,6 +571,8 @@ export interface CancelStreamMessage extends BaseMessage {
   clientInstanceId: string;
   id: string;
   cloudRun?: ManagedCloudAgentRunReference;
+  /** For a reply no panel shows: why it stopped, written as its ending (at most 300 characters). */
+  endingText?: string;
 }
 
 export interface ChromeManagedRoutingMetadata {
@@ -601,12 +606,44 @@ export type AdoptedChatToolHandoff = Pick<
   'handoffId' | 'calls' | 'callerCheckpoint' | 'recoveryContext'
 >;
 
+/**
+ * A step of an adopted reply whose browser task has started. It is never handed to a panel to run
+ * again; the worker answers it from the task's own ending. `events` are the task's steps as raw
+ * activity events (BrowserRunActivityTranslator), from the start of the task.
+ */
+export interface LinkedBrowserRun {
+  handoffId: string;
+  toolCallId: string;
+  runId: string;
+  status: 'running' | 'completed' | 'stopped' | 'error';
+  browserContext?: CallerBrowserContext;
+  events: AgentEvent[];
+}
+
 export interface AdoptedChatTurn {
   id: string;
   text: string;
   cloudRun?: ManagedCloudAgentRunReference;
   assistantMessageId?: string;
   toolHandoffs?: AdoptedChatToolHandoff[];
+  linkedBrowserRuns?: LinkedBrowserRun[];
+}
+
+/** The panel moved to another conversation while this reply goes on; the worker writes its final turn. */
+export interface DetachChatTurnMessage extends BaseMessage {
+  type: 'DETACH_CHAT_TURN';
+  owner: ManagedCloudOwner;
+  clientInstanceId: string;
+  id: string;
+}
+
+/** The worker answered a reply's browser step itself; no panel may answer it again. */
+export interface ChatToolsResolvedMessage {
+  type: 'CHAT_TOOLS_RESOLVED';
+  owner: ManagedCloudOwner;
+  clientInstanceId: string;
+  id: string;
+  handoffId: string;
 }
 
 export interface ResolveChatApprovalMessage extends BaseMessage {
@@ -1205,9 +1242,27 @@ export interface ComputerUseCommandResponse {
   running?: boolean;
   paused?: boolean;
   pauseReason?: string;
+  /** The task a chat reply's step started; it belongs to that chat turn, not the Computer Use view. */
+  chatLinked?: boolean;
   tabId?: number;
   windowId?: number;
   error?: string;
+  /** The tab already has a browser task; the start was refused and the other task kept running. */
+  tabBusy?: boolean;
+  /** GET_COMPUTER_USE_STATE: every task now running and every start waiting for a slot. */
+  runs?: Array<{
+    runId: string;
+    runGeneration: number;
+    tabId: number;
+    windowId?: number;
+    status: 'running' | 'paused';
+    chatLinked?: boolean;
+    /** The chat the task was started from. */
+    historyConversationId?: string;
+  }>;
+  queued?: Array<{ runId: string; status: 'queued'; position: number }>;
+  /** CANCEL_COMPUTER_USE without a run: the tasks it stopped. */
+  runIds?: string[];
 }
 
 export interface ComputerUseApprovalRequestMessage extends BaseMessage {
@@ -1343,6 +1398,7 @@ export type ExtensionMessage =
   | CancelStreamMessage
   | ResumeChatRunMessage
   | AdoptChatTurnMessage
+  | DetachChatTurnMessage
   | ResolveChatApprovalMessage
   | ResolveChatInputMessage
   | ResolveChatToolsMessage

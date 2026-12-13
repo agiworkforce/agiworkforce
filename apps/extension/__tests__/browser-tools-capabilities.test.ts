@@ -546,6 +546,8 @@ describe('page watch lifecycle', () => {
       // Sent on attach so a task's tab works while it stays in the background.
       'Emulation.setFocusEmulationEnabled',
       'Page.setWebLifecycleState',
+      // Also on attach: a page's own dialog can be answered only if Page events are on when it opens.
+      'Page.enable',
       'Runtime.enable',
       'Log.enable',
       'Network.enable',

@@ -79,13 +79,29 @@ const chromeMock = vi.hoisted(() => {
           const tabId = (message as { tabId?: number }).tabId;
           const known = (tabs: unknown): { url?: string } | undefined =>
             (Array.isArray(tabs) ? tabs : []).find((tab: { id?: number }) => tab.id === tabId);
-          return Promise.resolve(
-            chromeMock.tabs.get?.(tabId) ?? chromeMock.tabs.query({}).then(known),
-          ).then((tab: { url?: string } | undefined) => ({
-            success: Boolean(tab?.url),
-            address: 'public',
-            url: tab?.url,
-          }));
+          // The worker answers for the tab it was asked about, found by id among the open tabs.
+          return Promise.resolve(chromeMock.tabs.query({}))
+            .then(known)
+            .then((tab) => tab ?? chromeMock.tabs.get?.(tabId))
+            .then(async (tab: { url?: string } | undefined) => {
+              // As the real worker does, a 'public' answer is backed by a probe record in the
+              // session ledger that the all-sites approval reads.
+              if (tab?.url)
+                await chromeMock.storage.session?.set?.({
+                  agi_served_addresses_v1: {
+                    probes: [
+                      {
+                        tabId: -1,
+                        frameId: 0,
+                        origin: new URL(tab.url).origin,
+                        ip: '93.184.216.34',
+                        time: Date.now(),
+                      },
+                    ],
+                  },
+                });
+              return { success: Boolean(tab?.url), address: 'public', url: tab?.url };
+            });
         }
         if (message?.type === 'CAPTURE_SCREENSHOT') {
           if (mock.deferScreenshots)

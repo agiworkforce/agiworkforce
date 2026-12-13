@@ -1,4 +1,9 @@
-import type { ActionApprovalRequirement, AlwaysAskReason } from './approvalPolicy';
+import {
+  readsWithoutActing,
+  type ActionApprovalRequirement,
+  type AlwaysAskReason,
+} from './approvalPolicy';
+import { asksInAutoMode } from './crucialActions';
 
 export const ASK_BEFORE_ACTING_KEY = 'agi_cu_ask_before_acting';
 
@@ -47,6 +52,58 @@ export async function actionNeedsApproval(context: ActionApprovalContext): Promi
   if (context.reason === 'upload') return true;
   if (context.allowedForTask || context.readsOnly) return false;
   return context.mode === 'ask';
+}
+
+/**
+ * What `onBeforeAction` resolves when the person approved the step on the card (rather than their
+ * words or Auto allowing it). A late page question on such a step may be put to them on a card too.
+ */
+export const APPROVED_ON_CARD = 'approved-on-card' as const;
+
+export interface BeforeActionInput {
+  readonly toolName: string;
+  readonly requirement: ActionApprovalRequirement;
+  readonly mode: BrowserPermissionMode;
+  /** The person's own words for this task, never a summary the model wrote. */
+  readonly ownWords: () => string;
+  readonly allowedForTask: boolean;
+  readonly siteApproved: () => Promise<boolean>;
+  /** Shows the card and resolves with the person's answer on it. */
+  readonly askOnCard: (card: { identifierEntry: boolean }) => Promise<boolean>;
+}
+
+/**
+ * The one decision before a browser step acts, shared by the service worker and the tests. The
+ * person's own message can answer a step Auto would ask about; otherwise the mode decides whether a
+ * card is shown. Only an answer given on the card resolves as {@link APPROVED_ON_CARD}: words, Auto and
+ * a grant for the task resolve as plain `true`, and YOLO refuses what it would have to ask about.
+ */
+export async function decideBeforeAction(
+  input: BeforeActionInput,
+): Promise<boolean | typeof APPROVED_ON_CARD> {
+  const { requirement, mode, toolName } = input;
+  if (
+    mode === 'auto' &&
+    asksInAutoMode(requirement) &&
+    ownWordsAllow(requirement, input.ownWords())
+  )
+    return true;
+  const needsApproval = await actionNeedsApproval({
+    alwaysAsk: requirement.alwaysAsk,
+    ...(requirement.reason ? { reason: requirement.reason } : {}),
+    crucial: asksInAutoMode(requirement),
+    mode,
+    allowedForTask: input.allowedForTask,
+    readsOnly: readsWithoutActing(toolName),
+    siteApproved: input.siteApproved,
+  });
+  if (!needsApproval) return true;
+  // Typing the non-secret identifier (username, email) on a sign-in page asks once, in every mode:
+  // YOLO does not ask for the steps it refuses, but a request that is never shown is a refusal nobody
+  // can answer, so the one step the user can settle is always put to them.
+  const identifierEntry = toolName === 'type' && requirement.reason === 'authentication';
+  if (mode === 'yolo' && !identifierEntry) return false;
+  return (await input.askOnCard({ identifierEntry })) ? APPROVED_ON_CARD : false;
 }
 
 import { isDangerousDownloadUrl } from '../browser-tools/downloadKind';
@@ -196,6 +253,8 @@ function answers(goal: string, words: StepWords, autonomous: boolean): boolean {
 export function ownWordsAllow(requirement: ActionApprovalRequirement, goal: string): boolean {
   const reason = requirement.reason;
   if (!requirement.alwaysAsk || !reason || goal.trim() === '') return false;
+  // A page's own question on a sensitive-class site is put to the person every time.
+  if (requirement.askEveryTime) return false;
   if (['purchase', 'commitment', 'payment', 'sensitive_input'].includes(reason)) return false;
   const autonomous = goalAllowsAutonomy(goal);
   const answered: boolean[] = [];

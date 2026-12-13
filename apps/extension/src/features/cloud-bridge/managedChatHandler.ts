@@ -75,7 +75,7 @@ import {
   CHAT_READ_PAGE_TOOL,
   planAllowsChatBrowserTools,
 } from '../computer-use/chatBrowserTools';
-import { offersPageActions, requestsPageAction } from './pageActionIntent';
+import { offersPageActions, requestsPageAction } from '@agiworkforce/routing';
 import type { ToolCall, CallerToolContinuation } from '../computer-use/toolHandoff';
 import { CallerToolCustodyError, type ChromeCallerToolCustody } from './callerToolCustody';
 import type { CallerBrowserContext } from './callerBrowserContext';
@@ -131,6 +131,8 @@ export interface ChromeManagedChatRequest {
   systemPrompt?: string;
   /** The turn comes from the side panel beside a page, so the model is told how to treat it. */
   sidePanelPage?: true;
+  /** The side panel withheld page tools because the site is not approved. */
+  pageAccessNeeded?: true;
   conversationHistory?: Array<{
     role: 'user' | 'assistant';
     content: string;
@@ -866,8 +868,9 @@ export async function executeChromeManagedChat(
     planAllowsChatBrowserTools(access.subscriptionTier)
       ? initialTools
       : [];
-  if (request.sidePanelPage === true) {
+  if (request.sidePanelPage === true || request.pageAccessNeeded === true) {
     const guidance = sidePanelPageGuidance({
+      pageAccessNeeded: request.pageAccessNeeded === true && tools.length === 0,
       pageAttached: Boolean(request.pageContext),
       readTool: tools.some((tool) => tool.function.name === CHAT_READ_PAGE_TOOL),
       actTool: tools.some((tool) => tool.function.name === CHAT_BROWSER_TASK_TOOL),

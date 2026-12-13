@@ -13,10 +13,22 @@ const PROBE_TIMEOUT_MS = 3_000;
 /** How long the address report may trail the response itself; Chrome dispatches it separately. */
 const PROBE_REPORT_GRACE_MS = 500;
 
-export type OriginProbe = (origin: string, tabId: number) => Promise<string | null>;
+/**
+ * The address Chrome reported for the check, `null` when the check failed or reported none, and
+ * `undefined` when no check was sent because the tab no longer shows that origin.
+ */
+export type OriginProbe = (origin: string, tabId: number) => Promise<string | null | undefined>;
 
-/** Runs in the tab's isolated world: one cookieless HEAD to the page's own origin root. */
-async function headOwnOrigin(target: string, timeoutMs: number): Promise<boolean> {
+/**
+ * Runs in the tab's isolated world: one cookieless HEAD to the page's own origin root. A tab that
+ * moved to another origin since the check was asked for sends nothing: from there the request would
+ * be cross-origin, and its Origin header would tell the target which page the person is now on.
+ */
+async function headOwnOrigin(
+  target: string,
+  timeoutMs: number,
+): Promise<'sent' | 'failed' | 'moved'> {
+  if (location.origin !== new URL(target).origin) return 'moved';
   try {
     await fetch(target, {
       method: 'HEAD',
@@ -26,9 +38,9 @@ async function headOwnOrigin(target: string, timeoutMs: number): Promise<boolean
       referrerPolicy: 'no-referrer',
       signal: AbortSignal.timeout(timeoutMs),
     });
-    return true;
+    return 'sent';
   } catch {
-    return false;
+    return 'failed';
   }
 }
 
@@ -38,13 +50,13 @@ async function headOwnOrigin(target: string, timeoutMs: number): Promise<boolean
  * extension's own pages may only reach AGI's servers), and it is used only when Chrome reported no
  * address for that tab's page: a tab opened before the extension started listening, or a document
  * from the cache or the site's own service worker. Nothing from the response is read but the
- * address Chrome reports for it.
+ * address Chrome reports for it. It is sent only from a top document on that same origin.
  */
 export function probeOriginAddress(
   origin: string,
   tabId: number,
   timeoutMs = PROBE_TIMEOUT_MS,
-): Promise<string | null> {
+): Promise<string | null | undefined> {
   const target = `${origin}/`;
   return new Promise((resolve) => {
     let settled = false;
@@ -54,7 +66,7 @@ export function probeOriginAddress(
       tabId,
       types: ['xmlhttprequest', 'other'],
     };
-    const finish = (ip: string | null): void => {
+    const finish = (ip: string | null | undefined): void => {
       if (settled) return;
       settled = true;
       clearTimeout(timer);
@@ -70,7 +82,11 @@ export function probeOriginAddress(
     const timer = setTimeout(() => finish(null), timeoutMs);
     chrome.webRequest.onResponseStarted.addListener(note, filter);
     chrome.webRequest.onBeforeRedirect.addListener(note, filter);
-    const afterRequest = (): void => {
+    const afterRequest = (results: Array<{ result?: unknown }>): void => {
+      if (results[0]?.result === 'moved') {
+        finish(undefined);
+        return;
+      }
       if (!settled) grace = setTimeout(() => finish(null), PROBE_REPORT_GRACE_MS);
     };
     chrome.scripting
@@ -102,6 +118,8 @@ export async function resolveTaskSiteAddress(
   if (earlier)
     return earlier.ip ? (isLocalIpAddress(earlier.ip) ? 'local' : 'public') : 'unverifiable';
   const ip = await probe(origin, tabId).catch(() => null);
+  // A check that was never sent says nothing about the origin, so nothing is kept for the session.
+  if (ip === undefined) return 'unverifiable';
   await ledger.recordProbe(origin, ip);
   if (!ip) return 'unverifiable';
   return isLocalIpAddress(ip) ? 'local' : 'public';

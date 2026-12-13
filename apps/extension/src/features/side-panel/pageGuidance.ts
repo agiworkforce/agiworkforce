@@ -17,7 +17,16 @@ export interface PageGuidanceInput {
   readonly actTool?: boolean;
   /** The user's own words ask for something to happen on the page (scroll, type, click, open). */
   readonly actionRequested?: boolean;
+  /** Page tools are withheld because the person has not approved this site (declined or not yet asked). */
+  readonly pageAccessNeeded?: boolean;
 }
+
+/** What a turn with no page tool says when the only missing piece is the person's approval of the site. */
+export const PAGE_ACCESS_NEEDED_GUIDANCE =
+  'The user is using a browser side panel beside a web page, and AGI has not been allowed to work on that site, ' +
+  'so no page tool is available in this reply. If they ask you to do something on the page, say in one line that ' +
+  'acting there needs their approval for the site, which they can give from the panel, then help with anything that ' +
+  "does not need the page. Never say you cannot use or see the user's browser.";
 
 const RULES =
   'Answer from that page first. Search the web only if the user asks or the page lacks the answer. ' +
@@ -51,6 +60,8 @@ export function sidePanelPageGuidance(input: PageGuidanceInput): string | null {
       actionRule(input)
     );
   }
+  if (!input.readTool && !input.actTool && input.pageAccessNeeded)
+    return PAGE_ACCESS_NEEDED_GUIDANCE;
   if (input.readTool) {
     return (
       'The user is using a browser side panel beside the web page they have open, and you can ' +

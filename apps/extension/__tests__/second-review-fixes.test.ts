@@ -24,7 +24,7 @@ import {
 } from '../src/features/computer-use/remoteAddress';
 import { judgeOtherTab, type OtherTabChecks } from '../src/features/side-panel/otherTabs';
 import { getManagedEffortControlState } from '../src/features/cloud-bridge/managedModelPicker';
-import { routingTaskTypeForPageTurn } from '../src/features/cloud-bridge/pageActionIntent';
+import { routingTaskTypeForPageTurn } from '@agiworkforce/routing';
 import { packagedManifest } from './fixtures/packaged-manifest';
 
 vi.stubGlobal('chrome', { runtime: { getManifest: packagedManifest } });

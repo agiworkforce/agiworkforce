@@ -68,6 +68,10 @@ import { APPROVAL_ARMING_DELAY_MS } from '../src/features/side-panel/approvalArm
 import type { SidePanelChatMessage } from '../src/features/side-panel/chat-state';
 import { formObservationReference } from '../src/features/side-panel/pageObservation';
 import {
+  buildBrowserTaskToolResult,
+  fencedToolResult,
+} from '../src/features/computer-use/browserTaskResult';
+import {
   describePageTextWindow,
   parsePageTextWindowRequest,
 } from '../src/features/content/pageTextWindow';
@@ -80,6 +84,10 @@ const source = readFileSync(
 const start = source.indexOf('interface BrowserSiteAccess {');
 const end = source.indexOf('function mimeTypeOfDataUrl', start);
 if (start < 0 || end < start) throw new Error('Chat browser tool executor was not found');
+// The executor serves the reply on screen and any reply whose chat is off screen; the real check.
+const liveStart = source.indexOf('function chatStreamIsLive(');
+if (liveStart < 0) throw new Error('chatStreamIsLive was not found');
+const liveSource = source.slice(liveStart, source.indexOf('\n}\n', liveStart) + 3);
 
 const catalog = JSON.parse(
   readFileSync(
@@ -133,6 +141,8 @@ function harness(
     sensitiveRead?: boolean;
     userRequest?: string;
     plan?: string;
+    /** Where the worker says the page was loaded from; by default local for loopback, else public. */
+    servedAddress?: 'local' | 'public' | 'unverifiable';
   } = {},
 ) {
   const assistant: SidePanelChatMessage = {
@@ -248,7 +258,9 @@ function harness(
           if (message['type'] === 'CHECK_TASK_SITE_ADDRESS')
             return {
               success: true,
-              address: isLoopbackOrigin(new URL(pageUrl).origin) ? 'local' : 'public',
+              address:
+                options.servedAddress ??
+                (isLoopbackOrigin(new URL(pageUrl).origin) ? 'local' : 'public'),
               url: pageUrl,
             };
           return { success: true };
@@ -316,6 +328,7 @@ function harness(
     PAGE_CONTEXT_CHANGED_REASON: 'The active page changed.',
     t: getMessage,
     browserTurnMessage: (id: string) => context.messages.find((message) => message.id === id),
+    detachedChatStreams: new Map(),
     recordBrowserActivity: (_id: string, next: readonly AgentEvent[]) => events.push(...next),
     browserTurnControlsFor: () => controls,
     releaseBrowserTurnControls: vi.fn(),
@@ -336,7 +349,8 @@ function harness(
     CHAT_SEARCH_HISTORY_TOOL,
     recordTransientHostPermission,
     forgetTransientHostPermissions,
-    composerBrowserRun: null,
+    composerBrowserRunForMessage: () => null,
+    openComposerBrowserRun: () => null,
     cancelComposerBrowserTask: vi.fn(),
     CHAT_TOOL_FENCE_RESERVE_CHARS,
     CHAT_TOOL_HANDOFF_TIMEOUT_MS,
@@ -346,6 +360,8 @@ function harness(
     removeBrowserControlHostPermission: removeHost,
     renderMessages: vi.fn(),
     fenceUntrustedContent,
+    fencedToolResult,
+    buildBrowserTaskToolResult,
     capturePageContext,
     formObservationReference,
     CHAT_READ_PAGE_TOOL,
@@ -376,7 +392,7 @@ function harness(
     handleStreamError: vi.fn(),
   };
   const compiled = ts.transpileModule(
-    `${source.slice(start, end)}\nreturn { handle: handleChatToolHandoff, dismissPendingSiteGrants, activeBrowserToolTier, taskSiteGrants, requestBrowserSiteAccess };`,
+    `${liveSource}\n${source.slice(start, end)}\nreturn { handle: handleChatToolHandoff, dismissPendingSiteGrants, activeBrowserToolTier, taskSiteGrants, requestBrowserSiteAccess };`,
     { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.None } },
   );
   // llm-guardrail-allow: executes repository-owned browser code inside this isolated test fixture.
@@ -613,6 +629,16 @@ describe('chat turns run browser tools the model chose', () => {
     const content = h.resolved()!.results[0]!.content;
     expect(content).toContain('report.pdf');
     expect(content).not.toBe(EMPTY);
+  });
+
+  it('never moves a started turn that lost its page to the tab now in front', async () => {
+    const h = harness({ hostPermission: true });
+    // A turn read back after the panel closed: it already acted, and its tab binding is gone.
+    h.assistant.interrupted = true;
+    delete h.assistant.browserSource;
+    await h.api.handle(handoff(CHAT_READ_PAGE_TOOL));
+    expect(h.capturePageContext).not.toHaveBeenCalled();
+    expect(h.resolved()!.results[0]!.content).toBe('The active page changed.');
   });
 
   describe('reading a long page in parts', () => {
@@ -1110,10 +1136,17 @@ describe('chat turns run browser tools the model chose', () => {
     await done;
     const grant = h.runtimeMessages.find((message) => message['type'] === 'GRANT_SITE_ONCE');
     expect(grant).toMatchObject({ origin: ORIGIN, hostPermissionAdded: true });
+    // Every chat-started task is linked to its tool call, so the worker can answer with its outcome.
     expect(h.startComposerBrowserTask).toHaveBeenCalledWith('Change the quantity to 3', {
       messageId: 'stream-1',
       startedByModel: true,
       userRequest: '',
+      callerHandoff: {
+        handoffId: expect.any(String),
+        toolCallId: expect.any(String),
+        clientInstanceId: expect.any(String),
+        streamId: 'stream-1',
+      },
     });
     expect(h.runtimeMessages.some((message) => message['type'] === 'REVOKE_SITE_ONCE')).toBe(false);
     await h.api.taskSiteGrants.releaseTask('stream-1');
@@ -1709,6 +1742,75 @@ describe('an ordinary site under the one approval to work on websites', () => {
     await done;
     expect(h.showAccessCard).toHaveBeenCalledWith('limited');
     expect(h.resolved()!.results[0]!.content).toContain('off or limited');
+  });
+
+  describe('a read on a public name served from a private address', () => {
+    const cardButtons = (h: ReturnType<typeof harness>): string[] =>
+      [...h.controls.cards.querySelectorAll('button')].map((button) => button.textContent ?? '');
+
+    it('asks in place, says why, and reads for this task once allowed', async () => {
+      const h = harness({ hostPermission: true, allSites: true, servedAddress: 'local' });
+      const asking = h.api.requestBrowserSiteAccess('stream-1', 'read');
+      await flush();
+      expect(cardButtons(h)).toEqual([
+        'Allow for this task',
+        'Always allow on this site',
+        'Decline',
+      ]);
+      expect(h.controls.cards.textContent).toContain('loaded from a private network address');
+      await approve(h.controls, 'Allow for this task');
+      expect(await asking).toMatchObject({ status: 'granted' });
+      expect(h.grantConsent).not.toHaveBeenCalled();
+    });
+
+    it('reads nothing when the person declines', async () => {
+      const h = harness({ hostPermission: true, allSites: true, servedAddress: 'local' });
+      const asking = h.api.requestBrowserSiteAccess('stream-1', 'read');
+      await flush();
+      grantButton(h.controls, 'Decline').click();
+      expect(await asking).toMatchObject({ status: 'declined' });
+      expect(h.grantConsent).not.toHaveBeenCalled();
+    });
+
+    it('asks the same way when the address could not be learned, and reads only once allowed', async () => {
+      const allowed = harness({
+        hostPermission: true,
+        allSites: true,
+        servedAddress: 'unverifiable',
+      });
+      const asking = allowed.api.requestBrowserSiteAccess('stream-1', 'read');
+      await flush();
+      expect(cardButtons(allowed)).toEqual([
+        'Allow for this task',
+        'Always allow on this site',
+        'Decline',
+      ]);
+      expect(allowed.controls.cards.textContent).toContain("couldn't check where");
+      await approve(allowed.controls, 'Allow for this task');
+      expect(await asking).toMatchObject({ status: 'granted' });
+
+      const declined = harness({
+        hostPermission: true,
+        allSites: true,
+        servedAddress: 'unverifiable',
+      });
+      const refused = declined.api.requestBrowserSiteAccess('stream-1', 'read');
+      await flush();
+      grantButton(declined.controls, 'Decline').click();
+      expect(await refused).toMatchObject({ status: 'declined' });
+    });
+
+    it('keeps the answer with Always allow, so the next read asks nothing', async () => {
+      const h = harness({ hostPermission: true, allSites: true, servedAddress: 'local' });
+      const asking = h.api.requestBrowserSiteAccess('stream-1', 'read');
+      await flush();
+      await approve(h.controls, 'Always allow on this site');
+      expect(await asking).toMatchObject({ status: 'granted' });
+      expect(h.grantConsent).toHaveBeenCalledOnce();
+      const again = await h.api.requestBrowserSiteAccess('stream-1', 'read');
+      expect(again).toMatchObject({ status: 'granted' });
+      expect(cardButtons(h)).toEqual([]);
+    });
   });
 
   it('keeps the turn waiting while the site card waits for the user, and lets the watchdog run again after', async () => {

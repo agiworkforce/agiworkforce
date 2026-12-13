@@ -320,6 +320,144 @@ describe('closing the side panel during a managed turn', () => {
     expect(harness.cancelRun).not.toHaveBeenCalled();
   });
 
+  it("lets a panel that switched chats keep running the reply's steps while the worker saves it", async () => {
+    await seedStreamingTurn('The report');
+    openPanelPort(FIRST_PANEL);
+    const turn = await startTurn('stream-switched-away');
+    turn.dependencies.onText('The report');
+    harness.chromeMock.notifications.create.mockClear();
+    harness.chromeMock.runtime.sendMessage.mockClear();
+
+    const detached = await dispatch({
+      type: 'DETACH_CHAT_TURN',
+      owner,
+      clientInstanceId: FIRST_PANEL,
+      id: 'stream-switched-away',
+    });
+    expect(detached).toMatchObject({ success: true, detached: true });
+
+    // The panel is still open, so its browser step goes to it and nobody is told to open it.
+    const call = {
+      id: 'call-switched',
+      type: 'function' as const,
+      function: { name: 'browser_read_page', arguments: '{}' },
+    };
+    const outcome = turn.dependencies.onToolHandoff!([call]);
+    await vi.waitFor(() =>
+      expect(harness.chromeMock.runtime.sendMessage).toHaveBeenCalledWith(
+        expect.objectContaining({ type: 'CHAT_TOOL_HANDOFF', clientInstanceId: FIRST_PANEL }),
+      ),
+    );
+    const handoffId = (
+      harness.chromeMock.runtime.sendMessage.mock.calls
+        .map(([message]) => message as Record<string, unknown>)
+        .find((message) => message['type'] === 'CHAT_TOOL_HANDOFF') as Record<string, unknown>
+    )['handoffId'];
+    expect(
+      (
+        await dispatch({
+          type: 'RESOLVE_CHAT_TOOLS',
+          owner,
+          clientInstanceId: FIRST_PANEL,
+          id: 'stream-switched-away',
+          handoffId,
+          results: [{ toolCallId: 'call-switched', content: 'Revenue grew 12%.' }],
+        })
+      )['success'],
+    ).toBe(true);
+    await expect(outcome).resolves.toMatchObject({ status: 'resolved' });
+    expect(harness.chromeMock.notifications.create).not.toHaveBeenCalled();
+
+    // The reply ends while its chat is not on screen: the worker writes the final turn.
+    turn.dependencies.onText(' grew 12%.');
+    turn.finish({
+      status: 'success',
+      routing: { modelKey: 'fixture-model', taskType: 'general', reason: 'test' },
+    } as ChromeManagedChatResult);
+    await vi.waitFor(async () =>
+      expect(await lastStoredMessage()).toMatchObject({
+        role: 'assistant',
+        content: 'The report grew 12%.',
+      }),
+    );
+    expect((await lastStoredMessage())?.streaming).toBeUndefined();
+  });
+
+  describe('a reply no panel shows, stopped by a sign-out or an account change', () => {
+    const cancelledRun = (requestId: string) =>
+      ({
+        status: 'success',
+        run: {
+          id: runId,
+          userId: owner.accountId,
+          requestId,
+          conversationId: null,
+          originSurface: 'chrome',
+          workMode: 'chat',
+          state: 'cancelled',
+          provider: 'fixture',
+          model: 'fixture-model',
+          lastEventSequence: 1,
+          cancellationRequestedAt: '2026-10-17T00:00:00.000Z',
+          completedAt: null,
+          createdAt: '2026-10-17T00:00:00.000Z',
+          updatedAt: '2026-10-17T00:00:00.000Z',
+        },
+      }) as ChromeManagedRunCancellationResult;
+
+    async function detachedTurn(id: string) {
+      await seedStreamingTurn('Half an answer');
+      openPanelPort(FIRST_PANEL);
+      const turn = await startTurn(id, runReference(false));
+      turn.dependencies.onText('Half an answer');
+      await dispatch({ type: 'DETACH_CHAT_TURN', owner, clientInstanceId: FIRST_PANEL, id });
+      return turn;
+    }
+
+    it('writes the reason the panel gives as the ending of the stored turn', async () => {
+      const turn = await detachedTurn('stream-detached-stop');
+      harness.cancelRun.mockResolvedValueOnce(cancelledRun('request-detached-stop'));
+      const stop = await dispatch({
+        type: 'CANCEL_STREAM',
+        owner,
+        clientInstanceId: FIRST_PANEL,
+        id: 'stream-detached-stop',
+        endingText: 'Stopped because you were signed out.',
+      });
+      expect(stop['success']).toBe(true);
+      expect(turn.signal.aborted).toBe(true);
+      await vi.waitFor(async () =>
+        expect(await lastStoredMessage()).toMatchObject({
+          content: 'Half an answer',
+          error: true,
+          errorText: 'Stopped because you were signed out.',
+        }),
+      );
+      expect((await lastStoredMessage())?.streaming).toBeUndefined();
+    });
+  });
+
+  it('detaches nothing for another account or an unknown reply', async () => {
+    openPanelPort(FIRST_PANEL);
+    await startTurn('stream-detach-guard');
+    await expect(
+      dispatch({
+        type: 'DETACH_CHAT_TURN',
+        owner: { accountId: 'someone-else', authIncarnation: 'other' },
+        clientInstanceId: FIRST_PANEL,
+        id: 'stream-detach-guard',
+      }),
+    ).resolves.toMatchObject({ success: true, detached: false });
+    await expect(
+      dispatch({
+        type: 'DETACH_CHAT_TURN',
+        owner,
+        clientInstanceId: FIRST_PANEL,
+        id: 'stream-none',
+      }),
+    ).resolves.toMatchObject({ success: true, detached: false });
+  });
+
   it('saves a failure after the panel closed so the reopened transcript offers Retry', async () => {
     await seedStreamingTurn('');
     const closePanel = openPanelPort(FIRST_PANEL);
@@ -461,6 +599,64 @@ describe('closing the side panel during a managed turn', () => {
     expect(turn.signal.aborted).toBe(false);
   });
 
+  it('keeps a browser step asked for after the panel closed until a panel reopens, and says so', async () => {
+    await seedStreamingTurn('');
+    const closePanel = openPanelPort(FIRST_PANEL);
+    const turn = await startTurn('stream-step-after-close', runReference(false));
+    closePanel();
+    harness.chromeMock.notifications.create.mockClear();
+    harness.chromeMock.action.setBadgeText.mockClear();
+    harness.chromeMock.runtime.sendMessage.mockClear();
+    const call = {
+      id: 'call-after-close',
+      type: 'function' as const,
+      function: { name: 'browser_read_page', arguments: '{}' },
+    };
+    let settled = false;
+    const outcome = turn.dependencies.onToolHandoff!([call]).then((value) => {
+      settled = true;
+      return value;
+    });
+
+    // Nothing is sent to a panel that is not there, and the step is not failed.
+    await vi.waitFor(() => expect(harness.chromeMock.notifications.create).toHaveBeenCalledOnce());
+    expect(harness.chromeMock.notifications.create.mock.calls[0]![1]).toMatchObject({
+      message: 'notifyBrowserStepWaiting',
+    });
+    expect(harness.chromeMock.action.setBadgeText).toHaveBeenLastCalledWith({ text: '1' });
+    expect(
+      harness.chromeMock.runtime.sendMessage.mock.calls.some(
+        ([message]) => (message as Record<string, unknown>)['type'] === 'CHAT_TOOL_HANDOFF',
+      ),
+    ).toBe(false);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(settled).toBe(false);
+
+    const adoption = await dispatch({
+      type: 'ADOPT_CHAT_TURN',
+      owner,
+      clientInstanceId: REOPENED_PANEL,
+      historyConversationId: CONVERSATION,
+    });
+    const handoffs = (adoption['adopted'] as { toolHandoffs?: Array<{ handoffId: string }> })
+      .toolHandoffs;
+    expect(handoffs).toHaveLength(1);
+    expect(harness.chromeMock.action.setBadgeText).toHaveBeenLastCalledWith({ text: '' });
+    const resolved = await dispatch({
+      type: 'RESOLVE_CHAT_TOOLS',
+      owner,
+      clientInstanceId: REOPENED_PANEL,
+      id: 'stream-step-after-close',
+      handoffId: handoffs![0]!.handoffId,
+      results: [{ toolCallId: 'call-after-close', content: 'Read after reopening.' }],
+    });
+    expect(resolved['success']).toBe(true);
+    await expect(outcome).resolves.toMatchObject({
+      status: 'resolved',
+      results: [{ toolCallId: 'call-after-close', content: 'Read after reopening.' }],
+    });
+  });
+
   it('hands a reply continuing after an approval to the reopened panel', async () => {
     await seedStreamingTurn('Needs approval. ');
     const closePanel = openPanelPort(FIRST_PANEL);
@@ -567,5 +763,69 @@ describe('closing the side panel during a managed turn', () => {
       expect.anything(),
       expect.anything(),
     );
+  });
+  it('still ends the stored turn of a reply no panel shows when the account changes before the stop finished', async () => {
+    // Its own account, so the sign-out above does not reach it.
+    const other = { accountId: 'user-c', authIncarnation: 'session-c' };
+    harness.getAuthContext.mockResolvedValue({ owner: other, token: 'account-c-token' });
+    await upsertConversation(other, CONVERSATION, [
+      { role: 'user', content: 'Summarize the report', timestamp: 1_000, runtime: 'managed-cloud' },
+      {
+        role: 'assistant',
+        content: 'Half',
+        timestamp: 1_001,
+        runtime: 'managed-cloud',
+        streaming: true,
+      },
+    ]);
+    openPanelPort(FIRST_PANEL);
+    let signal: AbortSignal | undefined;
+    harness.executeChat.mockImplementationOnce(
+      async (request: ChromeManagedChatRequest, dependencies: ChromeManagedChatDependencies) => {
+        await dependencies.onRunReference?.(runReference(false));
+        signal = request.signal;
+        dependencies.onText('Half');
+        return new Promise<ChromeManagedChatResult>((resolve) =>
+          request.signal?.addEventListener(
+            'abort',
+            () => resolve({ status: 'error', code: 'cancelled', message: 'Cancelled.' }),
+            { once: true },
+          ),
+        );
+      },
+    );
+    await dispatch({
+      type: 'CHAT_MESSAGE',
+      owner: other,
+      clientInstanceId: FIRST_PANEL,
+      id: 'stream-detached-owner',
+      text: 'Summarize the report',
+      historyConversationId: CONVERSATION,
+    });
+    await vi.waitFor(() => expect(signal).toBeDefined());
+    await dispatch({
+      type: 'DETACH_CHAT_TURN',
+      owner: other,
+      clientInstanceId: FIRST_PANEL,
+      id: 'stream-detached-owner',
+    });
+    // The stop names its reason, but the service cannot confirm it.
+    await dispatch({
+      type: 'CANCEL_STREAM',
+      owner: other,
+      clientInstanceId: FIRST_PANEL,
+      id: 'stream-detached-owner',
+      endingText: 'Stopped because you were signed out.',
+    });
+    expect(signal!.aborted).toBe(false);
+    await dispatch({ type: 'MANAGED_CLOUD_AUTH_CHANGED', previousOwner: other });
+    expect(signal!.aborted).toBe(true);
+    await vi.waitFor(async () => {
+      const entry = await getConversation(other, CONVERSATION);
+      expect(entry?.messages.at(-1)).toMatchObject({
+        error: true,
+        errorText: 'Stopped because you were signed out.',
+      });
+    });
   });
 });

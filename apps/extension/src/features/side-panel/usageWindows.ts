@@ -255,3 +255,19 @@ export function createBillingHandoffTracker(): BillingHandoffTracker {
     },
   };
 }
+
+export interface UsageStopNotice {
+  /** The server's own sentence: it names the stop and, when it has one, the moment it lifts. */
+  message: string;
+  resetAt: string | null;
+}
+
+/**
+ * A Free program stop (the shared daily Free budget) that refuses the next turn although the
+ * account's own windows have room. Its sentence is shown as sent: it is the same one a refused
+ * turn would carry, and it is not the reader's own limit.
+ */
+export function programStopNotice(usage: ManagedUsageSummaryResponse): UsageStopNotice | null {
+  const stop = usage.program_stop;
+  return stop ? { message: stop.message, resetAt: stop.resets_at } : null;
+}

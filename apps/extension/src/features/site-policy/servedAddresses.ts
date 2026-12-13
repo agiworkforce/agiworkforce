@@ -90,6 +90,17 @@ function validRecord(value: unknown): value is ServedAddressRecord {
   );
 }
 
+/**
+ * A tab's records, capped: the top document's record always stays, and only subframes are dropped
+ * (oldest first). A page with many frames must not push its own address out, which would turn a
+ * private page into one with no record.
+ */
+function capTabRecords(records: ServedAddressRecord[]): ServedAddressRecord[] {
+  const top = records.filter((record) => record.frameId === 0).slice(-1);
+  const frames = records.filter((record) => record.frameId !== 0);
+  return [...top, ...frames.slice(-(MAX_FRAMES_PER_TAB - top.length))];
+}
+
 function parseLedger(value: unknown): Ledger {
   const ledger: Ledger = {};
   if (!value || typeof value !== 'object' || Array.isArray(value)) return ledger;
@@ -101,7 +112,7 @@ function parseLedger(value: unknown): Ledger {
       .filter((record) =>
         probes ? record.tabId === -1 && record.frameId === 0 : String(record.tabId) === key,
       );
-    if (valid.length > 0) ledger[key] = valid.slice(probes ? -MAX_PROBES : -MAX_FRAMES_PER_TAB);
+    if (valid.length > 0) ledger[key] = probes ? valid.slice(-MAX_PROBES) : capTabRecords(valid);
   }
   return ledger;
 }
@@ -180,7 +191,7 @@ export class ServedAddressLedger {
       if (previous && previous.ip === ip && records === ledger[key]) return false;
       records = records.filter((record) => record.frameId !== frameId);
       records.push({ tabId, frameId, origin, ip, time });
-      ledger[key] = records.slice(-MAX_FRAMES_PER_TAB);
+      ledger[key] = capTabRecords(records);
       return true;
     });
   }
@@ -233,6 +244,25 @@ export class ServedAddressLedger {
     return top ? 'unknown' : 'unseen';
   }
 
+  /**
+   * What is known of where this origin is served from, across every open tab, frame and the worker's
+   * own checks: `local` when any of them came from a private, loopback or link-local address,
+   * `public` when at least one came from another address and none locally, `unknown` when no address
+   * was ever seen. A caller that must not treat a local page as ordinary refuses `unknown`.
+   */
+  async originAddress(origin: string): Promise<'local' | 'public' | 'unknown'> {
+    const ledger = await this.load();
+    let seenPublic = false;
+    for (const records of Object.values(ledger)) {
+      for (const record of records) {
+        if (record.origin !== origin || record.ip === null) continue;
+        if (isLocalIpAddress(record.ip)) return 'local';
+        seenPublic = true;
+      }
+    }
+    return seenPublic ? 'public' : 'unknown';
+  }
+
   /** Whether any open tab or frame loaded this origin from a private, loopback or link-local address. */
   async originServedLocally(origin: string): Promise<boolean> {
     const ledger = await this.load();
@@ -282,6 +312,14 @@ export async function readServedPageAddress(
   storage: ServedAddressStorage = sessionStorage(),
 ): Promise<ServedPageAddress> {
   return (await readLedgerStrict(storage)).pageAddress(tabId, url);
+}
+
+/** `originAddress` read from session storage; a storage error rejects, so a caller can fail closed. */
+export async function readOriginAddress(
+  origin: string,
+  storage: ServedAddressStorage = sessionStorage(),
+): Promise<'local' | 'public' | 'unknown'> {
+  return (await readLedgerStrict(storage)).originAddress(origin);
 }
 
 export async function readOriginServedLocally(

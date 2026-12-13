@@ -68,6 +68,7 @@ export function asksInAutoMode(requirement: ActionApprovalRequirement): boolean 
     requirement.destructive === true ||
     requirement.finalSubmit === true ||
     requirement.runsCode === true ||
-    requirement.siteClass !== undefined
+    requirement.siteClass !== undefined ||
+    requirement.askEveryTime === true
   );
 }

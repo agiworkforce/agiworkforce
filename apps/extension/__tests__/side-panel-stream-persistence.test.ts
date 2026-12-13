@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
+import { isAgentActivityTerminal } from '@agiworkforce/client-runtime';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   AGENT_EVENT_SCHEMA_VERSION,
@@ -52,6 +53,7 @@ const names = new Set([
   'activityRequiresRender',
   'finishVisibleChatTurn',
   'settleChatToolActivity',
+  'settleEndedReplyActivity',
 ]);
 const functions = program.statements
   .filter((node) => ts.isFunctionDeclaration(node) && names.has(node.name?.text ?? ''))
@@ -135,7 +137,12 @@ function harness() {
     applyCanonicalAgentEvent,
     reconcileManagedRunActivity,
     settleBrowserActivity,
-    composerBrowserRun: null,
+    isAgentActivityTerminal,
+    AGENT_EVENT_SCHEMA_VERSION,
+    detachedChatStreams: new Map(),
+    finishDetachedChatStream: vi.fn(),
+    composerBrowserRunForMessage: () => null,
+    openComposerBrowserRun: () => null,
     messageKindForAgentEvent,
     TERMINAL_AGENT_TASK_STATES,
     isEmptyAssistantTurn,
@@ -199,6 +206,25 @@ function harness() {
 }
 
 describe('stream history work is bounded by checkpoints', () => {
+  it('ends the steps of a reply whose last activity event never arrived', () => {
+    const h = harness();
+    h.receive({ text: 'Both pages show 2 days.', routing: h.routing });
+    h.receive({
+      agentEvent: h.event(0, {
+        type: 'tool-execution-start',
+        toolCallId: 'call-1',
+        name: 'browser_task',
+        summary: 'Running Browser Task',
+        input: null,
+      }),
+    });
+    expect(h.context.messages[0]!.agentActivity?.status).toBe('running');
+    h.receive({ done: true });
+    const turn = h.context.messages[0]!;
+    expect(turn.agentActivity?.status).not.toBe('running');
+    expect(turn.agentEvents?.at(-1)?.event).toEqual({ type: 'stop', reason: 'end-turn' });
+  });
+
   it('keeps live text but bounds writes and full rebuilds across 1000 text and run-reference updates', () => {
     const h = harness();
     for (let i = 0; i < 1000; i++) {

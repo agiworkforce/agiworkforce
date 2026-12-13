@@ -53,7 +53,8 @@ describe('the inactivity watchdog while browser tools wait on the user', () => {
 
 describe('chat tool handoffs', () => {
   it('hold the watchdog for exactly the time the tools run', () => {
-    const body = bodyOf('handleChatToolHandoff');
+    // handleChatToolHandoff only guards against running one step twice; the steps run here.
+    const body = bodyOf('runChatToolHandoff');
     const added = body.indexOf('localToolHandoffs.add(streamId);');
     const loop = body.indexOf('for (const [index, call] of message.calls.entries())');
     const released = body.indexOf('localToolHandoffs.delete(streamId);');

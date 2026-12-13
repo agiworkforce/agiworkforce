@@ -4,7 +4,8 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it, vi } from 'vitest';
 import ts from 'typescript';
-import { labelPageContext } from '../src/features/side-panel/tabContext';
+import { labelPageContext, pageReferencesLine } from '../src/features/side-panel/tabContext';
+import { requestsPageAction } from '@agiworkforce/routing';
 import { sameManagedCloudOwner } from '../src/features/cloud-bridge/managedCloudAuthority';
 import {
   pageContextStillDescribes,
@@ -348,6 +349,10 @@ function savedProfileTurnHarness() {
     callerToolsAllowedForStream: () => true,
     activePageSource: CAPTURE.source,
     selectModelHistory,
+    pageReferencesLine,
+    requestsPageAction,
+    // Asked to act with no tools, the panel asks for site access; here the person declines it.
+    requestBrowserSiteAccess: vi.fn(async () => ({ status: 'declined' })),
     lastStreamPersistAtMs: 0,
     saveMessagesNow: vi.fn().mockResolvedValue(undefined),
     selectedModelSupportsChatTools: () => true,

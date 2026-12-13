@@ -1284,8 +1284,8 @@
     }
   },
   "spActivityPausedAfter": {
-    "message": "Paused after $ELAPSED$",
-    "description": "Activity summary of a paused run",
+    "message": "Waiting for you · $ELAPSED$",
+    "description": "Activity summary of a run that waits on the person: an approval card, a hand-back after Take over, or a step only they can do",
     "placeholders": {
       "elapsed": {
         "content": "$1",
@@ -1947,6 +1947,75 @@
     "message": "The side panel didn't open. Open AGI from the Extensions menu in Chrome's toolbar.",
     "description": "Status in the first-run pop-up when Chrome refuses to open the side panel."
   },
+  "spBrowserTaskQueued": {
+    "message": "Queued, starts when a slot frees ($POSITION$ in line)",
+    "description": "Progress line on a browser task waiting for one of the plan's parallel task slots",
+    "placeholders": { "position": { "content": "$1", "example": "2" } }
+  },
+  "spBrowserTaskLeftQueue": {
+    "message": "A slot freed, so the task started.",
+    "description": "Progress line when a queued browser task begins"
+  },
+  "spBrowserTaskStoppedChatSwitch": {
+    "message": "Stopped because you switched chats.",
+    "description": "Why a browser task the chat model started was stopped when the user opened another chat"
+  },
+  "spBrowserTaskAlreadyInChat": {
+    "message": "A browser task is already running in this chat. Stop it or wait for it to finish.",
+    "description": "Refusal when a second task is started in a chat that has one"
+  },
+  "spTurnStoppedSignedOut": {
+    "message": "Stopped because you were signed out.",
+    "description": "Ending written into a reply or browser task that was running when the account was signed out"
+  },
+  "spTurnStoppedAccountChanged": {
+    "message": "Stopped because the account changed.",
+    "description": "Ending written into a reply or browser task that was running when another account signed in"
+  },
+  "spBrowserTaskRowRunning": {
+    "message": "Task running",
+    "description": "Status on a Recents row whose chat has a browser task running"
+  },
+  "spBrowserTaskRowQueued": {
+    "message": "Task queued, $POSITION$ in line",
+    "description": "Status on a Recents row whose browser task waits for a free task slot",
+    "placeholders": {
+      "position": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
+  "spBrowserTaskRowNeedsYou": {
+    "message": "Task needs you",
+    "description": "Status on a Recents row whose browser task waits for the user's approval or hand-back"
+  },
+  "spBrowserTaskRowDone": {
+    "message": "Task done",
+    "description": "Status on a Recents row whose last browser task completed"
+  },
+  "spBrowserTaskRowStopped": {
+    "message": "Task stopped",
+    "description": "Status on a Recents row whose last browser task was cancelled"
+  },
+  "spBrowserTaskRowFailed": {
+    "message": "Task failed",
+    "description": "Status on a Recents row whose last browser task failed"
+  },
+  "spBrowserTaskRowStop": {
+    "message": "Stop the task in $TITLE$",
+    "description": "Accessible name of the Stop button on a Recents row with a running browser task",
+    "placeholders": {
+      "title": {
+        "content": "$1",
+        "example": "Read the price on shop A"
+      }
+    }
+  },
+  "spWaitForFileCheck": {
+    "message": "Wait for the file check to finish, then send.",
+    "description": "Shown when the person presses Send while an attached file is still being added or checked"
+  },
   "spSiteReadBlockedByOrganization": {
     "message": "Your organization does not allow AGI to read $HOST$.",
     "description": "Shown when the organization's site policy keeps AGI from reading a page",
@@ -1966,7 +2035,7 @@
     "message": "$LABEL$, Deep Research on",
     "description": "Accessible name of the composer model button while Deep Research is on; LABEL is the model and effort",
     "placeholders": {
-      "label": { "content": "$1", "example": "Model Claude Sonnet 5.5, effort medium" }
+      "label": { "content": "$1", "example": "Model name, effort medium" }
     }
   },
   "spModelMenuAriaWorkNoEffort": {
@@ -4258,6 +4327,10 @@
     "message": "Handing you the page",
     "description": "Activity step when AGI asks the user to take over"
   },
+  "spBrowserStepPageDialog": {
+    "message": "Answering the page’s question",
+    "description": "Activity step when a website shows its own alert, confirmation or prompt and AGI answers or reports it"
+  },
   "spBrowserStepWorking": {
     "message": "Working on the page",
     "description": "Activity step for an action without a better label"
@@ -5679,11 +5752,11 @@
     "description": "Access card body while Chrome's own permission prompt is open after the user pressed Allow all websites"
   },
   "spAllSitesNeededNext": {
-    "message": "AGI needs your approval to work on websites. Press Allow all websites in the panel, then ask again.",
+    "message": "AGI needs your approval to work on websites. Turn on Work on all websites in Extension settings, then ask again.",
     "description": "Result when a step needs the one approval that was never given"
   },
   "spAllSitesLimitedNext": {
-    "message": "Chrome site access for AGI is off or limited. Press Allow all websites in the panel, then ask again.",
+    "message": "Chrome site access for AGI is off or limited. Turn on Work on all websites in Extension settings, then ask again.",
     "description": "Result when Chrome has turned site access off or limited it"
   },
   "spSiteAccessSensitiveNext": {

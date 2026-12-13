@@ -52,7 +52,25 @@ beforeEach(() => {
   vi.stubGlobal('chrome', {
     runtime: { getManifest: packagedManifest },
     i18n: { getMessage: (key: string) => key },
-    storage: { session: { get: async () => ({}), set: async () => undefined } },
+    // news.example.org was seen served from a public address.
+    storage: {
+      session: {
+        get: async () => ({
+          agi_served_addresses_v1: {
+            '5': [
+              {
+                tabId: 5,
+                frameId: 0,
+                origin: 'https://news.example.org',
+                ip: '93.184.216.34',
+                time: 1,
+              },
+            ],
+          },
+        }),
+        set: async () => undefined,
+      },
+    },
   });
 });
 afterEach(() => vi.unstubAllGlobals());
@@ -318,8 +336,10 @@ describe('4. a download is authorized only by the user’s own words', () => {
     );
     // The worker feeds it the person's own words, never the model's summary, and only in Auto.
     const worker = source('background.ts');
-    expect(worker).toContain("permissionMode === 'auto' &&");
-    expect(worker).toContain('ownWordsAllow(requirement, ownWords())');
+    const decision = source('features/computer-use/askBeforeActing.ts');
+    expect(decision).toContain("mode === 'auto' &&");
+    expect(decision).toContain('ownWordsAllow(requirement, input.ownWords())');
+    expect(worker).toContain('return decideBeforeAction({');
     expect(worker).toContain('userAuthoredGoalText(');
     expect(worker).toContain('cuMsg.userRequest');
   });

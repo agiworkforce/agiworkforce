@@ -1,4 +1,5 @@
 import { isFreeBillingPlanTier, normalizeBillingPlanTier } from '@agiworkforce/types';
+import { CALLER_PAGE_TOOL_NAMES } from '@agiworkforce/routing';
 import { parsePageTextWindowRequest, type PageTextWindowRequest } from '../content/pageTextWindow';
 import type { ToolDefinition } from './browserToolDefinitions';
 import {
@@ -17,9 +18,9 @@ import {
   type FormFillPlan,
 } from '../content/formFillPlan';
 
-export const CHAT_READ_PAGE_TOOL = 'browser_read_page';
-export const CHAT_BROWSER_TASK_TOOL = 'browser_task';
-export const CHAT_AUTOFILL_TOOL = 'browser_fill_form';
+export const CHAT_READ_PAGE_TOOL = CALLER_PAGE_TOOL_NAMES.readPage;
+export const CHAT_BROWSER_TASK_TOOL = CALLER_PAGE_TOOL_NAMES.browserTask;
+export const CHAT_AUTOFILL_TOOL = CALLER_PAGE_TOOL_NAMES.fillForm;
 export const MAX_CHAT_BROWSER_TASK_GOAL_CHARS = 4_096;
 export const MAX_CHAT_TOOL_RESULT_CHARS = 64_000;
 export const CHAT_TOOL_FENCE_RESERVE_CHARS = 1_000;

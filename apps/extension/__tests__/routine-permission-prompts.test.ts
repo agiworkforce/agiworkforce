@@ -23,8 +23,17 @@ import {
 } from '../src/features/computer-use/browserControlConsent';
 import { packagedManifest } from './fixtures/packaged-manifest';
 
-// No tab has loaded any origin from a private address: the served-address record is empty.
-const servedAddressRecord = { get: vi.fn(async () => ({})), set: vi.fn(async () => undefined) };
+// The ordinary site was seen served from a public address; nothing was loaded from a private one.
+const servedAddressRecord = {
+  get: vi.fn(async (): Promise<Record<string, unknown>> => ({
+    agi_served_addresses_v1: {
+      '3': [
+        { tabId: 3, frameId: 0, origin: 'https://en.wikipedia.org', ip: '198.35.26.96', time: 1 },
+      ],
+    },
+  })),
+  set: vi.fn(async () => undefined),
+};
 vi.stubGlobal('chrome', {
   runtime: { getManifest: packagedManifest },
   storage: { session: servedAddressRecord },
@@ -277,6 +286,11 @@ describe('the one approval to work on websites', () => {
       },
     });
     expect(await allSitesApprovalCovers(origin, recorded())).toBe(false);
+  });
+
+  it('does not cover an ordinary name no tab was seen loading', async () => {
+    servedAddressRecord.get.mockResolvedValueOnce({});
+    expect(await allSitesApprovalCovers('https://en.wikipedia.org', recorded())).toBe(false);
   });
 
   it('counts as approval and control consent for an ordinary site, with Chrome access', async () => {
