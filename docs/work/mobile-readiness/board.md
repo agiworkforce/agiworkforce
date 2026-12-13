@@ -149,3 +149,22 @@ Status: open, doing, fixed (code), verified-ios, verified-android, blocked, n/a.
 - Native batch 2 built (clean prebuild): iOS dev client with production entitlements at ~/agi-qa/ios-dd-mobile-readiness-prodent (cache policy, no forced RTL); Android dev client (font-scale/nav-bar plugin, /chat filter).
 - Team: conversation-2 handed back; L3 split into `conversation-3` (chat core, mobile-l3-chat) and `workspace` (Projects, Library, artifacts, connectors, maps; mobile-l3b-workspace, lead's AGI-LEAD devices). Added specialists: `context-history` (follow-up turns lose Work tool results), `url-cache` (done).
 - Lead decisions: sends while the plan is unknown go on the Auto route (server picks for the real plan); offline Run as task keeps its work mode in the queue.
+
+## 2026-12-13, final wave
+
+- Integration at ee6ac9a298: full mobile Jest 14,820 tests in 1,215 files pass, mobile typecheck clean.
+- Merged: L4 device-2 through 8ba0c3c311 (live voice close after 60 s, first-tap voice, gear confirm,
+  voice bar node leak, attachment copies in Caches/AttachmentCopies) as a9533ca5d3;
+  MOBILE-PICKER-CACHE-AFTER-LOGOUT-01 closed for iOS (88cbd5c81b). css-interop patch parked
+  (MOBILE-CSS-INTEROP-STATE-RETENTION-01, lockfile peer churn).
+- Decision record: D-2026-12-13-01 Chat and Work are one composer (ee6ac9a298).
+- Owner rule, tightened: one booted simulator or emulator across the whole team at a time; the lead
+  hands out the slot. Queue: stream-interrupt (holder), device-3, ipad, identity (optional), final
+  acceptance.
+- Team: `stream-interrupt` (MOBILE-LOCK-INTERRUPTED-STREAM-AS-USER-STOP-01, mobile-l3-chat),
+  `device-3` (share handoff, iOS notification taps, picker edges, Android pass, Code turn across
+  background; mobile-l4-native), `ipad` (MOBILE-IPAD-NOT-EXERCISED-01 and the iPad gaps file;
+  mobile-l2-ui), `identity` (four High sign-out, push, Siri and wipe ordering rows;
+  mobile-l1-lifecycle).
+- After merges: tier B rebuild (iOS Release https://localhost:3443, Android release), then an
+  independent final acceptance run on AGI-LEAD.
