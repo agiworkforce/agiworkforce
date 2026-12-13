@@ -65,20 +65,17 @@ jest.mock('lucide-react-native', () => {
   };
 });
 
-jest.mock('../stores/settingsStore', () => ({
-  useSettingsStore: (
-    selector: (state: {
-      hapticsEnabled: boolean;
-      reduceSensitiveContent: boolean;
-      setReduceSensitiveContent: typeof mockSetReduceSensitiveContent;
-    }) => unknown,
-  ) =>
-    selector({
-      hapticsEnabled: false,
-      reduceSensitiveContent: mockReduceSensitiveContent,
-      setReduceSensitiveContent: mockSetReduceSensitiveContent,
-    }),
-}));
+jest.mock('../stores/settingsStore', () => {
+  const state = () => ({
+    hapticsEnabled: false,
+    reduceSensitiveContent: mockReduceSensitiveContent,
+    setReduceSensitiveContent: mockSetReduceSensitiveContent,
+  });
+  const useSettingsStore = (selector: (current: ReturnType<typeof state>) => unknown) =>
+    selector(state());
+  useSettingsStore.getState = state;
+  return { useSettingsStore };
+});
 
 jest.mock('@/components/ui/Switch', () => {
   const { Pressable, Text } = require('react-native');
