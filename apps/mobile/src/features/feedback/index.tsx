@@ -29,9 +29,9 @@ import { contentColumn } from '@/src/shared/layout/contentColumn';
 type FeedbackType = 'bug' | 'feature' | 'general';
 
 const FEEDBACK_TYPES: Array<{ type: FeedbackType; label: string; icon: typeof Bug }> = [
-  { type: 'bug', label: 'Bug Report', icon: Bug },
-  { type: 'feature', label: 'Feature Request', icon: Lightbulb },
-  { type: 'general', label: 'General Feedback', icon: MessageCircle },
+  { type: 'bug', label: 'Bug', icon: Bug },
+  { type: 'feature', label: 'Feature request', icon: Lightbulb },
+  { type: 'general', label: 'General feedback', icon: MessageCircle },
 ];
 
 const SETTINGS_RETURN_PATH = '/(app)/settings' as const;
@@ -98,7 +98,7 @@ export default function FeedbackScreen() {
   const handleSubmit = useCallback(async () => {
     const trimmed = message.trim();
     if (!trimmed) {
-      Alert.alert('Empty Feedback', 'Please describe your feedback before submitting.');
+      Alert.alert('Empty feedback', 'Please describe your feedback before submitting.');
       return;
     }
 
@@ -121,14 +121,14 @@ export default function FeedbackScreen() {
       });
       setType('general');
       setMessage('');
-      Alert.alert('Thank You!', 'Your feedback has been submitted.', [
+      Alert.alert('Thank you', 'Your feedback has been submitted.', [
         {
           text: 'OK',
           onPress: () => (appeal && router.canGoBack() ? router.back() : router.replace(returnTo)),
         },
       ]);
     } catch {
-      Alert.alert('Submission Failed', 'Could not submit feedback. Please try again later.');
+      Alert.alert('Feedback not sent', 'Check your connection and try again.');
     } finally {
       setSending(false);
     }
@@ -272,7 +272,7 @@ export default function FeedbackScreen() {
             disabled={!canSubmit}
             accessibilityRole="button"
             accessibilityLabel={
-              sending ? 'Sending feedback' : sendsByEmail ? 'Email feedback' : 'Submit feedback'
+              sending ? 'Sending feedback' : sendsByEmail ? 'Email feedback' : 'Send feedback'
             }
             accessibilityHint={sendsByEmail ? 'Opens your email app' : undefined}
             accessibilityState={{ disabled: !canSubmit }}
@@ -303,7 +303,7 @@ export default function FeedbackScreen() {
                     fontWeight: '600',
                   }}
                 >
-                  {sending ? 'Sending...' : sendsByEmail ? 'Email Feedback' : 'Submit Feedback'}
+                  {sending ? 'Sending...' : sendsByEmail ? 'Email feedback' : 'Send feedback'}
                 </Text>
               </View>
             )}
