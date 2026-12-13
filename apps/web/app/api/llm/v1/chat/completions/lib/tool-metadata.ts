@@ -36,8 +36,8 @@
 
 import { deviceStepCapability, isDeviceStepTool } from '@agiworkforce/local-runtime-contract';
 import {
-  PER_CALL_OUTSIDE_CONTENT_TOOL_NAMES,
   TOOL_APPROVAL_RISK_TIERS,
+  replayedResultCountsAsOutsideContent,
 } from '@agiworkforce/cloud-contracts';
 import { CONNECTOR_RECONNECT_TOOL_NAME, parseQualifiedToolName } from '@/lib/mcp-tool-executor';
 import type { WebMcpToolDef } from '@/lib/mcp-tool-executor';
@@ -1223,10 +1223,11 @@ export function toolAcceptsUntrustedContent(name: string): boolean {
 /**
  * Whether an earlier call's saved result may hold outside content. A tool
  * whose executor marks only some results as outside content keeps no record
- * of which, so every replayed result of it counts.
+ * of which, and a caller-run browser command's result was a caller
+ * observation, so every replayed result of either counts.
  */
 export function replayedToolResultMayHoldOutsideContent(name: string): boolean {
-  return toolAcceptsUntrustedContent(name) || PER_CALL_OUTSIDE_CONTENT_TOOL_NAMES.has(name);
+  return toolAcceptsUntrustedContent(name) || replayedResultCountsAsOutsideContent(name);
 }
 
 export function isSensitiveSourceTool(
