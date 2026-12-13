@@ -103,3 +103,47 @@ describe('sign-in names the account the admitted attempt belongs to', () => {
     expect(screen.queryByText(/b@example\.com/)).toBeNull();
   });
 });
+
+describe('the code and password fields', () => {
+  async function reachStep(factors: Factor[], testID: string) {
+    mockAttempt = makeAttempt(factors);
+    mockAttempt.create.mockResolvedValue({ error: null });
+    renderSignIn();
+    fireEvent.changeText(screen.getByTestId('mobile-sign-in-email'), 'a@example.com');
+    await act(async () => {
+      fireEvent.press(screen.getByTestId('mobile-sign-in-continue'));
+    });
+    await waitFor(() => expect(screen.getByTestId(testID)).toBeTruthy());
+  }
+
+  it('labels and focuses the code field and sends a pasted code once it is whole', async () => {
+    await reachStep([{ strategy: 'email_code' }], 'mobile-sign-in-code');
+    expect(screen.getByText('Verification code')).toBeTruthy();
+    expect(screen.getByTestId('mobile-sign-in-code').props.autoFocus).toBe(true);
+
+    await act(async () => {
+      fireEvent.changeText(screen.getByTestId('mobile-sign-in-code'), 'Your code: 424 242');
+    });
+
+    expect(screen.getByTestId('mobile-sign-in-code').props.value).toBe('424242');
+    await waitFor(() =>
+      expect(mockAttempt.emailCode.verifyCode).toHaveBeenCalledWith({ code: '424242' }),
+    );
+  });
+
+  it('does not send a partial code', async () => {
+    await reachStep([{ strategy: 'email_code' }], 'mobile-sign-in-code');
+    fireEvent.changeText(screen.getByTestId('mobile-sign-in-code'), '4242');
+    expect(mockAttempt.emailCode.verifyCode).not.toHaveBeenCalled();
+  });
+
+  it('labels the password field and lets the person show what they typed', async () => {
+    await reachStep([{ strategy: 'password' }], 'mobile-sign-in-password');
+    expect(screen.getByText('Password')).toBeTruthy();
+    expect(screen.getByTestId('mobile-sign-in-password').props.secureTextEntry).toBe(true);
+
+    fireEvent.press(screen.getByLabelText('Show password'));
+    expect(screen.getByTestId('mobile-sign-in-password').props.secureTextEntry).toBe(false);
+    expect(screen.getByLabelText('Hide password')).toBeTruthy();
+  });
+});
