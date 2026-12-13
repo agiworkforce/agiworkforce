@@ -280,14 +280,17 @@ export function LibraryScreen({
     if (picked.canceled || !isAccountScopedUiStateOwned(scope)) return;
     const failures: string[] = [];
     const total = picked.assets.length;
-    for (const [index, asset] of picked.assets.entries()) {
-      if (!isAccountScopedUiStateOwned(scope)) return;
-      setUploading({ name: asset.name, position: index + 1, total });
-      const failure = await uploadLibraryFile(asset);
-      if (failure) failures.push(failure);
+    try {
+      for (const [index, asset] of picked.assets.entries()) {
+        if (!isAccountScopedUiStateOwned(scope)) return;
+        setUploading({ name: asset.name, position: index + 1, total });
+        const failure = await uploadLibraryFile(asset);
+        if (failure) failures.push(failure);
+      }
+    } finally {
+      setUploading(null);
     }
     if (!isAccountScopedUiStateOwned(scope)) return;
-    setUploading(null);
     refreshLibrary();
     if (failures.length > 0) {
       Alert.alert(
@@ -1348,7 +1351,7 @@ function LibraryEmptyState({
         <BookImage size={28} color={c.textSecondary} />
       </View>
       <Text className="text-[18px] font-semibold text-center mb-2" style={{ color: c.textPrimary }}>
-        {signedOut ? 'Signed out' : 'Nothing here yet'}
+        {signedOut ? 'Signed out' : query.trim() ? 'No results' : 'Nothing here yet'}
       </Text>
       <Text className="text-[14px] text-center leading-[20px]" style={{ color: c.textMuted }}>
         {copy}
