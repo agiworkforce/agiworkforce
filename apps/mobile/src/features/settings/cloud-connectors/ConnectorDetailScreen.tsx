@@ -794,11 +794,19 @@ export default function ConnectorDetailScreen({ connectorId }: { connectorId: st
         />
       ) : connection ? (
         <>
-          <SettingsInfo
-            title="Connected to AGI Cloud"
-            body="Choose how each of its tools runs."
-            icon={ShieldCheck}
-          />
+          {status === 'needs-reauthorization' ? (
+            <SettingsInfo
+              title="Not connected: sign-in expired"
+              body="Its tools will not run until you reauthorize it."
+              icon={AlertTriangle}
+            />
+          ) : (
+            <SettingsInfo
+              title="Connected to AGI Cloud"
+              body="Choose how each of its tools runs."
+              icon={ShieldCheck}
+            />
+          )}
 
           {status === 'not-responding' ? (
             <View
