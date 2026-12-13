@@ -90,8 +90,11 @@ exports[`Mobile project-detail screen snapshots (round-17) requires an explicit 
       onStartShouldSetResponder={[Function]}
       style={
         {
+          "alignItems": "center",
           "borderRadius": 8,
-          "padding": 8,
+          "height": 44,
+          "justifyContent": "center",
+          "width": 44,
         }
       }
     >
@@ -346,8 +349,11 @@ exports[`Mobile project-detail screen snapshots (round-17) shows local project c
       onStartShouldSetResponder={[Function]}
       style={
         {
+          "alignItems": "center",
           "borderRadius": 8,
-          "padding": 8,
+          "height": 44,
+          "justifyContent": "center",
+          "width": 44,
         }
       }
     >
@@ -619,7 +625,8 @@ exports[`Mobile project-detail screen snapshots (round-17) shows local project c
               "backgroundColor": "#2a2a2a",
               "borderRadius": 8,
               "flex": 1,
-              "paddingVertical": 7,
+              "justifyContent": "center",
+              "minHeight": 44,
             }
           }
         >
@@ -673,7 +680,8 @@ exports[`Mobile project-detail screen snapshots (round-17) shows local project c
               "backgroundColor": "transparent",
               "borderRadius": 8,
               "flex": 1,
-              "paddingVertical": 7,
+              "justifyContent": "center",
+              "minHeight": 44,
             }
           }
         >
