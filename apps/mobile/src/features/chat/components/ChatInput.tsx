@@ -137,6 +137,7 @@ import {
   meteringToAmplitude,
 } from '@agiworkforce/utils/voice';
 import { useCapability } from '@/src/lib/Capabilities';
+import { useComposerReturnKey, useEscapeKey } from '@/src/features/keyboard-commands';
 import {
   LARGE_PASTE_THRESHOLD,
   PASTED_BLOCK_SEPARATOR,
@@ -153,6 +154,8 @@ const WRAPPED_CONTENT_IN_LINES = 1.5;
 // The expand glyph sits 6pt inside the card's top-right corner, measured from
 // the text block, which the card insets by its own padding.
 const EXPAND_BUTTON_OFFSET = { top: -6, right: -4 } as const;
+// Also the identifier native code looks for before Return sends.
+const COMPOSER_INPUT_TEST_ID = 'chat.composer.input';
 const CARD_BORDER_WIDTH = 1;
 const CARD_PADDING = { left: 16, right: 10, top: 12, bottom: 4 } as const;
 const DICTATION_CARD_PADDING = { horizontal: 6, vertical: 3 } as const;
@@ -1660,6 +1663,26 @@ ${current}`
     handleSendButtonPress();
   }, [handleSendButtonPress, onOpenVoiceMode, slotOffersVoice]);
 
+  const sendSlotDisabled = (!hasContent || usageBlocked) && !isStreaming;
+
+  // Return on a hardware keyboard presses the send button, or the queue button
+  // while a reply streams. It never stops a reply (Escape does) and never opens
+  // voice from an empty composer, where the send slot is disabled.
+  const handleComposerReturn = useCallback(() => {
+    if (dictating) return;
+    if (isStreaming) {
+      if (canQueueFollowUp) handleSend();
+      return;
+    }
+    if (!sendSlotDisabled) handleSendSlotPress();
+  }, [canQueueFollowUp, dictating, handleSend, handleSendSlotPress, isStreaming, sendSlotDisabled]);
+  useComposerReturnKey({
+    testID: COMPOSER_INPUT_TEST_ID,
+    isFocused: () => inputRef.current?.isFocused() === true,
+    onReturn: handleComposerReturn,
+  });
+  useEscapeKey(isStreaming === true && onStop !== undefined, () => onStop?.(), 'stop');
+
   // A sheet asked to open while the keyboard is still leaving is pushed back
   // down by the keyboard's exit, so with the keyboard up the sheet opens once
   // the keyboard has gone.
@@ -2188,7 +2211,7 @@ ${current}`
             </Text>
             <TextInput
               ref={inputRef}
-              testID="chat.composer.input"
+              testID={COMPOSER_INPUT_TEST_ID}
               style={{
                 alignSelf: 'stretch',
                 paddingRight: multiline ? 44 : 0,
@@ -2371,7 +2394,7 @@ ${current}`
                   <SendButton
                     state={slotOffersVoice ? 'voice' : sendButtonState}
                     onPress={handleSendSlotPress}
-                    disabled={(!hasContent || usageBlocked) && !isStreaming}
+                    disabled={sendSlotDisabled}
                     {...(slotOffersVoice
                       ? { accessibilityHint: 'Opens hands-free voice conversation' }
                       : sendHeld

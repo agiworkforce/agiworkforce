@@ -10,6 +10,7 @@ import {
 import { Platform } from 'react-native';
 import type BottomSheet from '@gorhom/bottom-sheet';
 import { sheetRadius } from '@/src/ui/theme/tokens';
+import { useEscapeKey } from '@/src/features/keyboard-commands';
 import { useTabletLayout, type TabletLayout } from '../hooks/useTabletLayout';
 import { FORM_COLUMN_MAX_WIDTH } from './contentColumn';
 
@@ -206,6 +207,8 @@ export function useFormSheet({
     close();
     onDismiss();
   }, [close, enabled, onDismiss]);
+
+  useEscapeKey(enabled && visible, close, 'close');
 
   return { visible: enabled && visible, open, close, closeThen, onDismiss };
 }

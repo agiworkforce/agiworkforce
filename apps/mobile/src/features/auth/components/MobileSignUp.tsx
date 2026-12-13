@@ -203,6 +203,8 @@ export function MobileSignUp({
     });
   };
 
+  const canVerifyCode = !busy && code.trim().length > 0;
+
   const verifyEmail = async (entered: string = code) => {
     if (!entered.trim() || codeDeliveryFailed) return;
     await runRequest(async () => {
@@ -400,6 +402,10 @@ export function MobileSignUp({
                     textContentType="oneTimeCode"
                     autoComplete="one-time-code"
                     autoCapitalize="none"
+                    returnKeyType="go"
+                    onSubmitEditing={() => {
+                      if (canVerifyCode) void verifyEmail();
+                    }}
                     style={{
                       minHeight: 52,
                       borderRadius: radii.xl,
@@ -415,7 +421,7 @@ export function MobileSignUp({
                   <Pressable
                     testID="mobile-sign-up-verify"
                     accessibilityRole="button"
-                    disabled={busy || !code.trim()}
+                    disabled={!canVerifyCode}
                     onPress={() => void verifyEmail()}
                     style={{
                       minHeight: 52,
