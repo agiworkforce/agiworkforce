@@ -9,6 +9,7 @@ import {
   PUSH_ACCOUNT_BINDING_FIELD,
 } from '@agiworkforce/cloud-contracts';
 import { FEATURES, type FeatureKey } from '@/lib/v1FeatureFlags';
+import { TIMEOUTS } from '@/lib/constants';
 import {
   nativeRouteForProductLink,
   productLinkWebFallbackUrl,
@@ -244,6 +245,22 @@ export async function clearDeliveredNotifications(): Promise<void> {
   }
 }
 
+/**
+ * The system can leave the push-address request unanswered (seen on the iOS
+ * Simulator), and the screen would otherwise keep saying notifications are
+ * delivered while no address ever reached AGI Cloud.
+ */
+function withinPushTokenDeadline<T>(request: Promise<T>): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const deadline = new Promise<never>((_, reject) => {
+    timer = setTimeout(
+      () => reject(new Error('The push address request timed out')),
+      TIMEOUTS.DEFAULT,
+    );
+  });
+  return Promise.race([request, deadline]).finally(() => clearTimeout(timer));
+}
+
 export async function registerForPushNotifications(
   accountContext: PushNotificationAccountContext,
   devicePushToken?: Notifications.DevicePushToken,
@@ -265,13 +282,15 @@ export async function registerForPushNotifications(
     if (!selectionIsCurrent()) return null;
 
     const projectId = Constants.expoConfig?.extra?.eas?.projectId;
-    const tokenData = await Notifications.getExpoPushTokenAsync(
-      projectId || devicePushToken
-        ? {
-            ...(projectId ? { projectId } : {}),
-            ...(devicePushToken ? { devicePushToken } : {}),
-          }
-        : undefined,
+    const tokenData = await withinPushTokenDeadline(
+      Notifications.getExpoPushTokenAsync(
+        projectId || devicePushToken
+          ? {
+              ...(projectId ? { projectId } : {}),
+              ...(devicePushToken ? { devicePushToken } : {}),
+            }
+          : undefined,
+      ),
     );
     if (!selectionIsCurrent()) return null;
     const pushToken = tokenData.data;

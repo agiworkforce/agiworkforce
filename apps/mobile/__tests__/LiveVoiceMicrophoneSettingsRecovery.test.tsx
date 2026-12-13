@@ -4,9 +4,9 @@ import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
 import { useLiveVoiceSession } from '@/src/features/voice/hooks/useLiveVoiceSession';
 
 const mockIdentity = { current: true };
-const mockSessionIdentity = { id: 'login-1' };
+const mockClerk = { session: { id: 'login-1' } };
 const mockAppendVoiceTurn = jest.fn();
-jest.mock('@clerk/expo', () => ({ useSession: () => ({ session: mockSessionIdentity }) }));
+jest.mock('@clerk/expo', () => ({ useSession: () => ({ session: mockClerk.session }) }));
 jest.mock('@/services/remoteChatGate', () => ({ getRemoteChatDisabledReason: () => null }));
 jest.mock('@/stores/chat/conversationRepository', () => ({
   getConversationMessageStore: () => ({
@@ -117,6 +117,7 @@ describe('live voice with the microphone denied', () => {
   let openSettings: jest.SpyInstance;
 
   beforeEach(() => {
+    mockClerk.session = { id: 'login-1' };
     mockIdentity.current = true;
     mockStart.mockReset();
     mockStart.mockImplementation(() => new Promise(() => undefined));
@@ -190,6 +191,38 @@ describe('live voice with the microphone denied', () => {
     expect(mockMicrophoneGranted).toHaveBeenCalledTimes(1);
     expect(mockMicrophoneRequest).toHaveBeenCalledTimes(1);
     expect(view.getByTestId('denied')).toHaveTextContent('true');
+  });
+
+  it('keeps the call when Clerk refreshes the same sign-in during the microphone prompt', async () => {
+    let answer: (granted: boolean) => void = () => undefined;
+    mockMicrophoneRequest.mockImplementation(
+      () =>
+        new Promise<boolean>((resolve) => {
+          answer = resolve;
+        }),
+    );
+    const onEnded = jest.fn();
+    const view = render(<Harness onEnded={onEnded} />);
+    await waitFor(() => expect(mockMicrophoneRequest).toHaveBeenCalled());
+
+    mockClerk.session = { id: 'login-1' };
+    view.rerender(<Harness onEnded={onEnded} />);
+    await act(async () => answer(false));
+
+    expect(onEnded).not.toHaveBeenCalled();
+    expect(view.getByTestId('denied')).toHaveTextContent('true');
+  });
+
+  it('ends the call when the sign-in itself changes', async () => {
+    mockMicrophoneRequest.mockImplementation(() => new Promise<boolean>(() => undefined));
+    const onEnded = jest.fn();
+    const view = render(<Harness onEnded={onEnded} />);
+    await waitFor(() => expect(mockMicrophoneRequest).toHaveBeenCalled());
+
+    mockClerk.session = { id: 'login-2' };
+    view.rerender(<Harness onEnded={onEnded} />);
+
+    await waitFor(() => expect(onEnded).toHaveBeenCalledWith('ended'));
   });
 
   it('ends the call on backgrounding when Settings was never opened', async () => {
