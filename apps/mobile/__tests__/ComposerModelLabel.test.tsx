@@ -41,6 +41,8 @@ import { useModelStore } from '@/src/features/model-picker/store';
 import { useAgentControlStore, type PickerEffort } from '@/stores/agentControlStore';
 import { useSettingsStore } from '@/stores/settingsStore';
 import { useTierStore } from '@/src/features/billing/store';
+import { useAuthStore } from '@/src/features/auth/store';
+import { useChatAppModeStore } from '@/src/features/chat/store/appModeStore';
 
 const tier = useTierStore.getState().tier;
 const catalog = getModelListForCloudAccess(true, tier);
@@ -87,6 +89,65 @@ describe('composer model label', () => {
       `Model: ${getShortDisplayName(effortModel!.id, tier)}`,
     );
     expect(getByTestId('chat.composer.model')).toHaveStyle({ minHeight: 44, minWidth: 44 });
+  });
+
+  describe('before the plan of a signed-in Cloud account is known', () => {
+    afterEach(() => {
+      useChatAppModeStore.setState({ appMode: 'local' });
+      useAuthStore.setState({ isClerkSignedIn: false });
+      useTierStore.setState({ lastRefreshedAt: '2026-10-22T00:00:00.000Z' });
+    });
+
+    it('names no model until the plan arrives, then names the one chosen for that plan', () => {
+      useChatAppModeStore.setState({ appMode: 'cloud' });
+      useAuthStore.setState({ isClerkSignedIn: true });
+      useModelStore.setState({ selectedModel: effortModel!.id, conversationModelShown: false });
+      useTierStore.setState({ lastRefreshedAt: null, capabilityHandshakeReceived: false });
+
+      const view = renderLabel();
+
+      expect(view.getByTestId('chat.composer.model-loading')).toBeTruthy();
+      expect(view.queryByText(getShortDisplayName(effortModel!.id, tier))).toBeNull();
+      expect(view.getByTestId('chat.composer.model')).toHaveAccessibleName(
+        'Model: loading your plan',
+      );
+      expect(view.getByTestId('chat.composer.model')).toBeDisabled();
+
+      act(() => useTierStore.setState({ lastRefreshedAt: '2026-12-13T00:00:00.000Z' }));
+
+      expect(view.queryByTestId('chat.composer.model-loading')).toBeNull();
+      expect(view.getByText(getShortDisplayName(effortModel!.id, tier))).toBeTruthy();
+    });
+
+    it('names the model in use once a plan request fails, instead of spinning', () => {
+      useChatAppModeStore.setState({ appMode: 'cloud' });
+      useAuthStore.setState({ isClerkSignedIn: true });
+      useModelStore.setState({ selectedModel: effortModel!.id, conversationModelShown: false });
+      useTierStore.setState({
+        lastRefreshedAt: null,
+        capabilityHandshakeReceived: false,
+        isRefreshing: true,
+      });
+
+      const view = renderLabel();
+      expect(view.getByTestId('chat.composer.model-loading')).toBeTruthy();
+
+      act(() => useTierStore.setState({ isRefreshing: false }));
+
+      expect(view.queryByTestId('chat.composer.model-loading')).toBeNull();
+      expect(view.getByText(getShortDisplayName(effortModel!.id, tier))).toBeTruthy();
+    });
+
+    it('still names the model a conversation already uses', () => {
+      useChatAppModeStore.setState({ appMode: 'cloud' });
+      useAuthStore.setState({ isClerkSignedIn: true });
+      useModelStore.setState({ selectedModel: effortModel!.id, conversationModelShown: true });
+      useTierStore.setState({ lastRefreshedAt: null, capabilityHandshakeReceived: false });
+
+      const view = renderLabel();
+
+      expect(view.getByText(getShortDisplayName(effortModel!.id, tier))).toBeTruthy();
+    });
   });
 
   it('caps the label at the header text scale so the action row stays on screen', () => {
