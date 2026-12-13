@@ -258,6 +258,7 @@ import ChatScreen from '../app/(app)/chat/[id]';
 import { VOICE_DISCLOSURE } from '../src/features/voice/components/VoiceOnboardingSheet';
 import { useSettingsStore } from '../stores/settingsStore';
 import { useChatExecutionStore, useChatStore } from '../stores/chatStore';
+import { PLAN_NOT_LOADED_MESSAGE } from '../stores/chat/chatExecutionStore';
 import { useProjectStore } from '../src/features/projects/store';
 import { PAST_CHAT_HIGHLIGHT_PARAM } from '../src/features/chat/utils/referenceCitations';
 import { useTierStore } from '../src/features/billing/store';
@@ -392,6 +393,32 @@ describe('the notice for a retired model', () => {
     fireEvent.press(screen.getByLabelText('Dismiss'));
 
     expect(screen.queryByTestId('retired-model-notice')).toBeNull();
+  });
+});
+
+describe('a message held for a plan that never loaded', () => {
+  it('shows the message while the plan loads and puts it back in the composer when it fails', () => {
+    seedThread([]);
+    const screen = render(<ChatScreen />);
+
+    act(() => {
+      useChatExecutionStore.setState({
+        planWait: { conversationId: 'thread-1', content: 'Plan my week' },
+      });
+    });
+    expect(screen.getByText('Plan my week')).toBeTruthy();
+    expect(screen.getByText('Loading your plan…')).toBeTruthy();
+
+    act(() => {
+      useChatExecutionStore.setState({
+        planWait: null,
+        error: PLAN_NOT_LOADED_MESSAGE,
+        errorConversationId: 'thread-1',
+      });
+    });
+    const handle = mockComposerProps?.attachRef?.current as { restoreText: jest.Mock };
+    expect(handle.restoreText).toHaveBeenCalledWith('Plan my week');
+    expect(screen.queryByText('Loading your plan…')).toBeNull();
   });
 });
 

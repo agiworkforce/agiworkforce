@@ -9,7 +9,11 @@ import { Button } from '@/components/ui/Button';
 import type { Attachment } from '@/src/features/chat/components/AttachmentPreview';
 import { useEffect, useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { isImageGenerationChat, turnEndedCleanly } from '@/stores/chat/conversationTurnState';
-import { noteBannerModelSwitch, setLocalActiveLeaf } from '@/stores/chat/chatExecutionStore';
+import {
+  noteBannerModelSwitch,
+  PLAN_NOT_LOADED_MESSAGE,
+  setLocalActiveLeaf,
+} from '@/stores/chat/chatExecutionStore';
 import { View, KeyboardAvoidingView, Alert, Keyboard, Linking } from 'react-native';
 import { PressableBox as Pressable } from '@/components/ui/PressableBox';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -1066,6 +1070,7 @@ export default function ChatScreen() {
   const pendingSendText = id && isLoadingMessages ? peekConversationSend(id) : null;
   const planWait = useChatExecutionStore((s) => s.planWait);
   const heldForPlan = planWait !== null && planWait.conversationId === id ? planWait : null;
+  const heldForPlanRef = useRef(heldForPlan);
 
   useEffect(() => {
     if (!id || isStreaming || isLoadingMessages) return;
@@ -1234,6 +1239,15 @@ export default function ChatScreen() {
       ? replyFailure
       : null;
   const visibleSendError = sendError ?? retainedLocalFailure;
+  // A message held for a plan that never loaded was not sent: its words go
+  // back into this chat's composer, where the person is, ready to send again.
+  useEffect(() => {
+    const held = heldForPlanRef.current;
+    heldForPlanRef.current = heldForPlan;
+    if (held && !heldForPlan && sendError === PLAN_NOT_LOADED_MESSAGE) {
+      chatInputAttachRef.current?.restoreText?.(held.content);
+    }
+  }, [heldForPlan, sendError]);
   const failedReply =
     replyFailure && visibleSendError?.startsWith(replyFailure) ? latestMessage : undefined;
   const recoveryModelId = (failedReply && replyModel) || selectedModel;
