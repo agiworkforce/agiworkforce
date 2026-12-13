@@ -29,6 +29,7 @@ import {
   writeAsStringAsync,
 } from 'expo-file-system/legacy';
 import { PressableBox } from '@/components/ui/PressableBox';
+import { discardPickerCopy } from '@/src/features/media/pickerCache';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   Plus,
@@ -1342,7 +1343,13 @@ ${current}`
   const handleRemoveAttachment = useCallback(
     (id: string) => {
       discardPreparedPastedFile(id);
-      removePastedTextFiles(attachmentsRef.current.filter((a) => a.id === id));
+      const removed = attachmentsRef.current.filter((a) => a.id === id);
+      removePastedTextFiles(removed);
+      for (const attachment of removed) {
+        discardPickerCopy(attachment.uri).catch((error: unknown) => {
+          console.warn('[ChatInput] A removed file stayed in the cache until sign-out:', error);
+        });
+      }
       useUploadLifecycleStore.getState().clear(id);
       setAttachments((prev) => prev.filter((a) => a.id !== id));
     },
