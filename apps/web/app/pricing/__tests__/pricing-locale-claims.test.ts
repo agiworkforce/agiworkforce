@@ -193,7 +193,14 @@ describe('pricing locale bundles, plan feature claims', () => {
     expect(BILLING_PLAN_PRODUCT_LIMITS.premium.maxScheduledTasks).not.toBe(0);
 
     for (const [locale, bundle] of bundles) {
-      for (const retired of ['basicFeature6', 'premiumFeature6', 'maxFeature6', 'ultraFeature6']) {
+      for (const retired of [
+        'basicFeature6',
+        'proFeature6',
+        'premiumFeature6',
+        'maxFeature6',
+        'max15xFeature6',
+        'ultraFeature6',
+      ]) {
         expect(bundle, `${locale}/pricing.json still types ${retired}`).not.toHaveProperty(retired);
       }
       const forms = Object.entries(bundle).filter(([key]) =>
