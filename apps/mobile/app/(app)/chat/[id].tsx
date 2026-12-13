@@ -390,6 +390,14 @@ export default function ChatScreen() {
   );
   const missingOnServer = useChatStore((s) => id !== undefined && s.missingConversationId === id);
   const clearMessageLoadError = useChatStore((s) => s.clearMessageLoadError);
+  // A chat that could not load while the phone was offline loads again once it
+  // is back online, rather than keeping an error over the messages it shows.
+  const wasOnlineRef = useRef(isOnline);
+  useEffect(() => {
+    const cameOnline = isOnline && !wasOnlineRef.current;
+    wasOnlineRef.current = isOnline;
+    if (cameOnline && messageLoadFailed && id) void loadMessages(id);
+  }, [id, isOnline, loadMessages, messageLoadFailed]);
   const deleteConversation = useChatStore((s) => s.deleteConversation);
   const ownsSendFailure = useChatExecutionStore(
     (s) => id !== undefined && s.errorConversationId === id,
