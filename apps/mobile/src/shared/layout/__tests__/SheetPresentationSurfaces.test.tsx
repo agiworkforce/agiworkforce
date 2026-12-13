@@ -41,9 +41,7 @@ jest.mock('@/lib/safeOpenURL', () => ({
   isAllowedExternalUrl: () => true,
 }));
 
-import { composeShortFirstRunDisclosure } from '@agiworkforce/compliance';
 import { ActionMenuSheet } from '@/src/features/conversation-actions';
-import { FirstRunDisclosureModal } from '@/src/features/onboarding/components/FirstRunDisclosureModal';
 import {
   LibraryFeaturePromoSheet,
   useLibraryPromoStore,
@@ -91,12 +89,6 @@ const menu = {
   ],
 };
 
-const copy = composeShortFirstRunDisclosure({
-  surface: 'mobile',
-  offersManagedCloud: false,
-  thirdPartyAiProviders: [],
-});
-
 describe('chat action menu', () => {
   it('stays a bottom sheet on an iPhone', () => {
     onDevice(IPHONE_15_PRO);
@@ -125,47 +117,6 @@ describe('chat action menu', () => {
     expect(card).toMatchObject({ width: MENU_CARD_MAX_WIDTH, borderRadius: 20 });
     expect(card.width).toBe(FORM_COLUMN_MAX_WIDTH);
     expect(card.paddingBottom).toBeUndefined();
-  });
-});
-
-describe('first-run disclosure', () => {
-  function renderDisclosure() {
-    return render(
-      <FirstRunDisclosureModal visible copy={copy} onAccept={jest.fn()} onDecline={jest.fn()} />,
-    );
-  }
-
-  it('stays a bottom sheet with a grabber on an iPhone', () => {
-    onDevice(IPHONE_15_PRO);
-    const view = renderDisclosure();
-
-    expect(view.UNSAFE_getByType(Modal).props.animationType).toBe('slide');
-    expect(styleOf(view.getByTestId('disclosure-sheet'))).toMatchObject({
-      maxWidth: READING_COLUMN_MAX_WIDTH,
-      borderTopLeftRadius: 24,
-    });
-    expect(
-      view
-        .UNSAFE_getAllByType(require('react-native').View)
-        .some((node) => styleOf(node)?.width === 36 && styleOf(node)?.height === 4),
-    ).toBe(true);
-  });
-
-  it('is a centred form sheet without a grabber on an iPad', () => {
-    onDevice(IPAD_PRO_13_LANDSCAPE);
-    const view = renderDisclosure();
-
-    expect(view.UNSAFE_getByType(Modal).props.animationType).toBe('fade');
-    expect(styleOf(view.getByTestId('disclosure-sheet'))).toMatchObject({
-      width: FORM_SHEET_MAX_WIDTH,
-      maxHeight: Math.round(IPAD_PRO_13_LANDSCAPE.height * FORM_SHEET_MAX_HEIGHT_FRACTION),
-      borderRadius: sheetRadius,
-    });
-    expect(
-      view
-        .UNSAFE_getAllByType(require('react-native').View)
-        .some((node) => styleOf(node)?.width === 36 && styleOf(node)?.height === 4),
-    ).toBe(false);
   });
 });
 

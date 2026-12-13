@@ -38,6 +38,7 @@ import {
   Pencil,
   Telescope,
   Terminal,
+  ListChecks,
   Sparkles,
   Clock,
 } from 'lucide-react-native';
@@ -63,7 +64,6 @@ import type { ComposerAttachmentOperation } from '../utils/runComposerAttachment
 import { wasCloudUploadDeclined } from '../utils/cloudUploadConsent';
 import { ComposerFullScreenEditor } from './ComposerFullScreenEditor';
 import { ModelSelectorButton } from './ModelSelectorButton';
-import { HEADER_TEXT_SCALE_LIMIT } from './WorkModeSwitch';
 import { ComposerEffortButton, ComposerEffortPanel, useComposerEffort } from './ComposerEffort';
 import {
   COMPOSER_ACTION_CIRCLE_SIZE,
@@ -114,7 +114,7 @@ import {
   useComposerPrefillStore,
 } from '@/src/features/chat/store/composerPrefillStore';
 import { useTheme, radii } from '@/src/ui/theme';
-import { chatTypography, typeScale } from '@/src/ui/theme/tokens';
+import { chatTypography, typeScale, HEADER_TEXT_SCALE_LIMIT } from '@/src/ui/theme/tokens';
 import { contentColumn } from '@/src/shared/layout/contentColumn';
 import { getShortDisplayName, isFreeQuotaTurnModelId } from '@/src/features/model-picker/service';
 import { useCloudLatestMessageMaxChars } from '@/src/features/chat/upload/messageLimits';
@@ -547,7 +547,9 @@ export function ChatInput({
     attachments.some((attachment) => attachment.mimeType.startsWith('image/'));
   const mediaMode = useChatViewStore((s) => s.mediaMode);
   const composerEffort = useComposerEffort(selectedModel, conversationId);
-  const workMode = useChatViewStore((s) => s.workMode);
+  const runAsTaskOn = useChatViewStore(
+    (s) => s.runAsTaskByConversation[s.styleConversationId ?? NEW_CHAT_STYLE_KEY] === true,
+  );
   const runCodeOn = useChatViewStore(
     (s) => s.runCodeByConversation[s.styleConversationId ?? NEW_CHAT_STYLE_KEY] === true,
   );
@@ -560,9 +562,7 @@ export function ChatInput({
   }, []);
   const isSignedInCloudChat = appMode === 'cloud' && isClerkSignedIn;
   const agiWorkActive =
-    appMode === 'cloud' &&
-    workMode === 'agiwork' &&
-    canUseBillingPlanCapability(subscriptionTier, 'agi_work');
+    appMode === 'cloud' && runAsTaskOn && canUseBillingPlanCapability(subscriptionTier, 'agi_work');
   const usageBlocked = agiWorkActive && exhaustedUsageRecovery !== null;
   const workUsageRecovery = agiWorkActive
     ? (resolveWorkUsageRecovery(failureCode, subscriptionTier) ?? exhaustedUsageRecovery)
@@ -600,6 +600,16 @@ export function ChatInput({
             label: 'Run code',
             accessibilityLabel: 'Run code on',
             Icon: Terminal,
+          },
+        ]
+      : []),
+    ...(agiWorkActive && mediaMode === 'text'
+      ? [
+          {
+            key: 'work',
+            label: 'Work',
+            accessibilityLabel: 'Run as task on',
+            Icon: ListChecks,
           },
         ]
       : []),

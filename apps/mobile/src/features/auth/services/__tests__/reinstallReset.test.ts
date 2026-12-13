@@ -1,0 +1,86 @@
+const mockStorage = new Map<string, string>();
+jest.mock('@/lib/mmkv', () => ({
+  storage: {
+    getString: (key: string) => mockStorage.get(key),
+    set: (key: string, value: string) => mockStorage.set(key, value),
+    delete: (key: string) => mockStorage.delete(key),
+    getAllKeys: () => [...mockStorage.keys()],
+  },
+}));
+
+const mockKeychain = new Map<string, string>();
+jest.mock('expo-secure-store', () => ({
+  AFTER_FIRST_UNLOCK: 'after-first-unlock',
+  deleteItemAsync: async (key: string) => {
+    mockKeychain.delete(key);
+  },
+}));
+
+const mockClearBiometricFlag = jest.fn(async () => undefined);
+const mockClearDeviceId = jest.fn(async () => undefined);
+const mockForgetAskFromSiri = jest.fn(async () => undefined);
+const mockForgetRememberedAccount = jest.fn(async () => undefined);
+jest.mock('@/lib/biometricFlagStore', () => ({
+  clearBiometricFlag: () => mockClearBiometricFlag(),
+}));
+jest.mock('@/lib/deviceId', () => ({ clearDeviceId: () => mockClearDeviceId() }));
+jest.mock('@/src/features/siri/askIntentToken', () => ({
+  forgetAskFromSiriOnDevice: () => mockForgetAskFromSiri(),
+}));
+jest.mock('@/src/features/auth/services/rememberedAccount', () => ({
+  forgetRememberedAccount: () => mockForgetRememberedAccount(),
+}));
+
+import {
+  CLERK_CLIENT_TOKEN_KEY,
+  INSTALL_MARKER_KEY,
+  forgetKeychainAfterReinstall,
+} from '@/src/features/auth/services/reinstallReset';
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  mockStorage.clear();
+  mockKeychain.clear();
+  mockKeychain.set(CLERK_CLIENT_TOKEN_KEY, 'previous-install-session');
+});
+
+describe('the first launch after an install', () => {
+  it('clears what the keychain kept from a previous install, so the app starts signed out', async () => {
+    await expect(forgetKeychainAfterReinstall()).resolves.toBe(true);
+
+    expect(mockKeychain.has(CLERK_CLIENT_TOKEN_KEY)).toBe(false);
+    expect(mockForgetRememberedAccount).toHaveBeenCalledTimes(1);
+    expect(mockClearBiometricFlag).toHaveBeenCalledTimes(1);
+    expect(mockForgetAskFromSiri).toHaveBeenCalledTimes(1);
+    expect(mockClearDeviceId).toHaveBeenCalledTimes(1);
+    expect(mockStorage.has(INSTALL_MARKER_KEY)).toBe(true);
+  });
+
+  it('clears nothing on later launches of the same install', async () => {
+    await forgetKeychainAfterReinstall();
+    mockKeychain.set(CLERK_CLIENT_TOKEN_KEY, 'this-install-session');
+    jest.clearAllMocks();
+
+    await expect(forgetKeychainAfterReinstall()).resolves.toBe(false);
+    expect(mockKeychain.get(CLERK_CLIENT_TOKEN_KEY)).toBe('this-install-session');
+    expect(mockClearDeviceId).not.toHaveBeenCalled();
+  });
+
+  it('treats an update from a build without the marker as the same install', async () => {
+    mockStorage.set('onboarding-done', 'true');
+
+    await expect(forgetKeychainAfterReinstall()).resolves.toBe(false);
+    expect(mockKeychain.get(CLERK_CLIENT_TOKEN_KEY)).toBe('previous-install-session');
+    expect(mockStorage.has(INSTALL_MARKER_KEY)).toBe(true);
+  });
+
+  it('still clears the rest when one item cannot be removed', async () => {
+    mockClearBiometricFlag.mockRejectedValueOnce(new Error('keychain busy'));
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+
+    await expect(forgetKeychainAfterReinstall()).resolves.toBe(true);
+    expect(mockForgetAskFromSiri).toHaveBeenCalledTimes(1);
+    expect(mockClearDeviceId).toHaveBeenCalledTimes(1);
+    warn.mockRestore();
+  });
+});
