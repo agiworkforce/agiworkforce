@@ -437,8 +437,18 @@ class OfflineMessageQueue {
   }
 }
 
+/**
+ * Builds before 2026-12-13 wrote each prompt to this key and removed it on the
+ * next line, so a crash in between could leave a prompt behind. Nothing reads it.
+ */
+const RETIRED_SEND_QUEUE_KEY = 'agiworkforce.queue.mobile';
+
 export const offlineQueue = new OfflineMessageQueue();
-whenMmkvReady(() => offlineQueue.restoreFromStorage());
+whenMmkvReady(() => {
+  if (storage.getString(RETIRED_SEND_QUEUE_KEY) !== undefined)
+    storage.delete(RETIRED_SEND_QUEUE_KEY);
+  offlineQueue.restoreFromStorage();
+});
 
 export function clearAccountScopedOfflineQueue(): void {
   offlineQueue.clearAccountScopedEntries();
