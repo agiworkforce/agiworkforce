@@ -1,6 +1,7 @@
 const mockAuthToken = jest.fn();
 const mockClearAuthSession = jest.fn();
 const mockSecureFetch = jest.fn();
+const mockStopPushDelivery = jest.fn();
 const mockGetDeviceId = jest.fn();
 const mockDeleteKeychainItem = jest.fn();
 const mockExec = jest.fn();
@@ -45,6 +46,9 @@ jest.mock('../lib/mmkv', () => ({
   deleteSetAsideStores: () => mockDeleteSetAsideStores(),
 }));
 jest.mock('../services/api', () => ({ api: { post: jest.fn(), delete: jest.fn() } }));
+jest.mock('../services/notifications', () => ({
+  stopPushDeliveryToThisDevice: () => mockStopPushDelivery(),
+}));
 jest.mock('../src/features/billing/store', () => ({ useTierStore: { getState: jest.fn() } }));
 jest.mock('../src/features/model-picker/store', () => ({ useModelStore: { getState: jest.fn() } }));
 jest.mock('../src/features/chat/store/appModeStore', () => ({
@@ -344,6 +348,41 @@ describe('local wipe cleanup ordering', () => {
       expect(mockDeleteKeychainItem).toHaveBeenCalledTimes(1);
       expect(mockClearMmkv).toHaveBeenCalledTimes(1);
       expect(resetIdentity).toHaveBeenCalledTimes(1);
+    } finally {
+      warn.mockRestore();
+    }
+  });
+
+  it.each([
+    ['the sign-out release fails', () => mockSecureFetch.mockRejectedValue(new Error('offline'))],
+    ['there is no credential to release with', () => mockAuthToken.mockResolvedValue(null)],
+    ['the release succeeds', () => undefined],
+  ])(
+    'retires the phone push token before erasing what a retry would need when %s',
+    async (_label, arrange) => {
+      const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+      try {
+        arrange();
+        await wipeAllLocalData();
+        expect(mockStopPushDelivery).toHaveBeenCalledTimes(1);
+        expect(mockStopPushDelivery.mock.invocationCallOrder[0]).toBeGreaterThan(
+          mockClerkSignOut.mock.invocationCallOrder[0]!,
+        );
+        expect(mockStopPushDelivery.mock.invocationCallOrder[0]).toBeLessThan(
+          mockClearMmkv.mock.invocationCallOrder[0]!,
+        );
+      } finally {
+        warn.mockRestore();
+      }
+    },
+  );
+
+  it('still wipes when the phone push token cannot be retired', async () => {
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+    try {
+      mockStopPushDelivery.mockRejectedValueOnce(new Error('notifications unavailable'));
+      await wipeAllLocalData();
+      expect(mockClearMmkv).toHaveBeenCalledTimes(1);
     } finally {
       warn.mockRestore();
     }
