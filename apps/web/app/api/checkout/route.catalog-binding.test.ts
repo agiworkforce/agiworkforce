@@ -6,6 +6,7 @@ type ScanModule0 = typeof import('@/lib/server/billing-waitlist-access');
 const stripeMocks = vi.hoisted(() => ({
   createCheckoutSession: vi.fn(),
   createCustomer: vi.fn(),
+  retrieveCustomer: vi.fn(),
   listSubscriptions: vi.fn(),
 }));
 
@@ -63,7 +64,7 @@ vi.mock('stripe', () => ({
       StripeRateLimitError: class extends Error {},
       StripeConnectionError: class extends Error {},
     };
-    customers = { create: stripeMocks.createCustomer };
+    customers = { create: stripeMocks.createCustomer, retrieve: stripeMocks.retrieveCustomer };
     subscriptions = { list: stripeMocks.listSubscriptions };
     checkout = {
       sessions: {
@@ -131,6 +132,7 @@ describe('checkout binds price, plan and customer on the server', () => {
       return [];
     });
     dbMocks.execute.mockResolvedValue(1);
+    stripeMocks.retrieveCustomer.mockImplementation(async (id: string) => ({ id }));
     stripeMocks.createCustomer.mockResolvedValue({ id: STORED_CUSTOMER });
     stripeMocks.listSubscriptions.mockResolvedValue({ data: [] });
     stripeMocks.createCheckoutSession.mockResolvedValue({

@@ -5,6 +5,7 @@ import {
   BILLING_PLAN_CAPABILITY_TIERS,
   BILLING_PERIOD_NOT_RENEWED_CODE,
   classifyManagedQuotaErrorCode,
+  FREE_ACCOUNT_CAP_REFUSAL_REASON,
   billingPlanCapabilityUpgradeMessage,
   BILLING_PLAN_PRICING,
   getBillingPlanPricing,
@@ -624,5 +625,16 @@ describe('billing period not renewed', () => {
     expect(block?.showResetTime).toBe(false);
     expect(block?.reason).toContain('has not renewed');
     expect(BILLING_PERIOD_NOT_RENEWED_CODE).toBe('billing_period_not_renewed');
+  });
+});
+
+describe('Free refusal reasons', () => {
+  it('names the account cap with one stable value both the server and the clients read', () => {
+    expect(FREE_ACCOUNT_CAP_REFUSAL_REASON).toBe('account_cap');
+    // The refusal it tags is the Free token cap, whose catalog line is the client's sentence.
+    expect(classifyManagedQuotaErrorCode('free_trial_token_budget_reached')).toMatchObject({
+      kind: 'free_trial',
+      feature: 'token_cap',
+    });
   });
 });

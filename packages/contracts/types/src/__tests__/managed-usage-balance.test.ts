@@ -224,3 +224,53 @@ describe('managed usage public contract', () => {
     ).toThrow(/allowance/i);
   });
 });
+
+describe('Free program stop in the usage summary', () => {
+  const freeSummary = {
+    plan_tier: 'free',
+    usage_percentage: 0,
+    usage_reset_at: null,
+    has_usage_remaining: false,
+    period_start: null,
+    period_end: null,
+    subscription_status: 'none',
+    session_usage_percentage: 0,
+    session_reset_at: null,
+    weekly_usage_percentage: 0,
+    weekly_reset_at: null,
+    flagship_weekly_usage_percentage: 0,
+    flagship_weekly_reset_at: null,
+  };
+
+  it('carries the stop a turn would meet, with its sentence and reset', () => {
+    const parsed = parseManagedUsageSummaryResponse({
+      ...freeSummary,
+      program_stop: {
+        reason: 'public_budget_exhausted',
+        message: "Free cloud usage has reached today's shared limit. Upgrade to keep going.",
+        resets_at: '2026-12-14T00:00:00.000Z',
+      },
+    });
+    expect(parsed.program_stop).toEqual({
+      reason: 'public_budget_exhausted',
+      message: "Free cloud usage has reached today's shared limit. Upgrade to keep going.",
+      resets_at: '2026-12-14T00:00:00.000Z',
+    });
+  });
+
+  it('drops a stop it cannot state, and a reset no clock can read', () => {
+    expect(
+      parseManagedUsageSummaryResponse({ ...freeSummary, program_stop: { reason: 'x' } }),
+    ).not.toHaveProperty('program_stop');
+    expect(
+      parseManagedUsageSummaryResponse({
+        ...freeSummary,
+        program_stop: { reason: 'feature_paused', message: 'Paused.', resets_at: 'soon' },
+      }).program_stop,
+    ).toEqual({ reason: 'feature_paused', message: 'Paused.', resets_at: null });
+  });
+
+  it('reads an older server with no stop as before', () => {
+    expect(parseManagedUsageSummaryResponse(freeSummary)).not.toHaveProperty('program_stop');
+  });
+});
