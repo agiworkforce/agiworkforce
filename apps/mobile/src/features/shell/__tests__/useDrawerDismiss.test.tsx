@@ -1,5 +1,6 @@
 import { render } from '@testing-library/react-native';
-import { BackHandler } from 'react-native';
+import { BackHandler, DeviceEventEmitter, NativeModules } from 'react-native';
+import { KEY_COMMAND_EVENT } from '@/src/features/keyboard-commands';
 import { useDrawerDismiss } from '../useDrawerDismiss';
 
 function Harness({ isOpen, close }: { isOpen: boolean; close: () => void }) {
@@ -39,5 +40,30 @@ describe('useDrawerDismiss', () => {
 
     expect(addEventListener).not.toHaveBeenCalled();
     addEventListener.mockRestore();
+  });
+});
+
+describe('useDrawerDismiss with a hardware keyboard on iOS', () => {
+  const native = { update: jest.fn(), addListener: jest.fn(), removeListeners: jest.fn() };
+  beforeAll(() => {
+    NativeModules.AGIKeyCommands = native;
+  });
+  afterAll(() => {
+    delete NativeModules.AGIKeyCommands;
+  });
+
+  it('closes the open drawer on Escape and offers Escape only while it is open', () => {
+    const close = jest.fn();
+    const view = render(<Harness isOpen close={close} />);
+    expect(native.update).toHaveBeenLastCalledWith(expect.objectContaining({ escape: 'close' }));
+
+    DeviceEventEmitter.emit(KEY_COMMAND_EVENT, { command: 'escape' });
+    expect(close).toHaveBeenCalledTimes(1);
+
+    view.rerender(<Harness isOpen={false} close={close} />);
+    expect(native.update).toHaveBeenLastCalledWith(expect.objectContaining({ escape: null }));
+    DeviceEventEmitter.emit(KEY_COMMAND_EVENT, { command: 'escape' });
+    expect(close).toHaveBeenCalledTimes(1);
+    view.unmount();
   });
 });

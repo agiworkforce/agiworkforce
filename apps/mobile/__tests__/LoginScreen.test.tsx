@@ -338,6 +338,17 @@ describe('LoginScreen', () => {
     await waitFor(() => expect(screen.getByTestId('mobile-sign-up-code')).toBeTruthy());
   }
 
+  it('verifies the code on a hardware-keyboard Return, as the Verify button does', async () => {
+    const screen = render(<LoginScreen />);
+    await reachSignUpCode(screen);
+    fireEvent(screen.getByTestId('mobile-sign-up-code'), 'submitEditing');
+    expect(mockVerifyEmailCode).not.toHaveBeenCalled();
+
+    fireEvent.changeText(screen.getByTestId('mobile-sign-up-code'), '12345');
+    fireEvent(screen.getByTestId('mobile-sign-up-code'), 'submitEditing');
+    await waitFor(() => expect(mockVerifyEmailCode).toHaveBeenCalledWith({ code: '12345' }));
+  });
+
   it('asks for a password after the code when the account service requires one, then finishes', async () => {
     mockVerifyEmailCode.mockImplementationOnce(async () => {
       mockSignUp.missingFields = ['password'];
