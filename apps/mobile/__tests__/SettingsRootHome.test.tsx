@@ -341,9 +341,9 @@ describe('Settings home search', () => {
     ['delete account', 'Data controls. Assistant'],
     ['age', 'Age. Account'],
     ['permissions', 'Permissions. Device'],
-    ['safety', 'Safety & Security. Device'],
-    ['sensitive', 'Safety & Security. Device'],
-    ['app lock', 'Safety & Security. Device'],
+    ['safety', 'Safety & security. Device'],
+    ['sensitive', 'Safety & security. Device'],
+    ['app lock', 'Safety & security. Device'],
     ['accent', 'Accent color. Device'],
     ['quick access', 'Quick Access. Device'],
     ['help center', 'Help center. Support'],
@@ -408,7 +408,7 @@ describe('Settings home search', () => {
     search(screen, 'security');
 
     expect(screen.getAllByLabelText(/^Security and login\./)).toHaveLength(1);
-    expect(screen.getAllByLabelText(/^Safety & Security\./)).toHaveLength(1);
+    expect(screen.getAllByLabelText(/^Safety & security\./)).toHaveLength(1);
   });
 
   it('never offers Log Out as a search result', () => {

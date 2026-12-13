@@ -456,7 +456,6 @@ exports[`SettingsScreen, inset-grouped card layout locks the full settings scree
             testID="settings-profile-avatar"
           >
             <Text
-              allowFontScaling={false}
               style={
                 {
                   "color": "#fff",
@@ -1142,8 +1141,8 @@ exports[`SettingsScreen, inset-grouped card layout locks the full settings scree
             />
           </View>
           <View
-            accessibilityHint="Opens Safety & Security"
-            accessibilityLabel="Safety & Security"
+            accessibilityHint="Opens Safety & security"
+            accessibilityLabel="Safety & security"
             accessibilityRole="button"
             accessibilityState={
               {
@@ -1205,7 +1204,7 @@ exports[`SettingsScreen, inset-grouped card layout locks the full settings scree
               }
               testID="settings-row-label-safety-security"
             >
-              Safety & Security
+              Safety & security
             </Text>
             <View
               color="#777"
@@ -1607,8 +1606,8 @@ exports[`SettingsScreen, inset-grouped card layout locks the full settings scree
             />
           </View>
           <View
-            accessibilityHint="Opens Data Controls"
-            accessibilityLabel="Data Controls"
+            accessibilityHint="Opens Data controls"
+            accessibilityLabel="Data controls"
             accessibilityRole="button"
             accessibilityState={
               {
@@ -1670,7 +1669,7 @@ exports[`SettingsScreen, inset-grouped card layout locks the full settings scree
               }
               testID="settings-row-label-data-controls"
             >
-              Data Controls
+              Data controls
             </Text>
             <View
               color="#777"
