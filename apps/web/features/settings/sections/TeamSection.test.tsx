@@ -656,6 +656,11 @@ describe('TeamSection', () => {
       seatsAvailable: 2,
       seatSource: 'billing',
     };
+    state.seatTypes = {
+      licensedPremiumSeats: 0,
+      premiumSeatsAssigned: 0,
+      billing: { interval: 'yearly', currency: 'usd', premiumSeatsSold: true },
+    } as NonNullable<typeof state.seatTypes>;
     state.organization = { ...base, currentUserRole: 'owner' };
     const { unmount } = render(<TeamSection />);
     expect(screen.getByTestId('team-reduce-seats')).toBeVisible();
@@ -666,6 +671,38 @@ describe('TeamSection', () => {
     render(<TeamSection />);
     expect(screen.queryByTestId('team-reduce-seats')).toBeNull();
     expect(screen.getByRole('link', { name: 'Change seats' })).toBeVisible();
+  });
+
+  it('tells the owner why seats cannot be reduced when every seat is held', () => {
+    state.seatTypes = {
+      licensedPremiumSeats: 0,
+      premiumSeatsAssigned: 0,
+      billing: { interval: 'monthly', currency: 'usd', premiumSeatsSold: true },
+    } as NonNullable<typeof state.seatTypes>;
+    state.access = {
+      plan: 'team',
+      canManageTeam: true,
+      maxMembers: 4,
+      seatsConsumed: 4,
+      seatsAvailable: 0,
+      seatSource: 'billing',
+    };
+    state.organization = {
+      id: 'org-1',
+      name: 'Demo Team',
+      slug: 'demo-team',
+      plan: 'team',
+      memberCount: 3,
+      maxMembers: 4,
+      currentUserRole: 'owner',
+    };
+
+    render(<TeamSection />);
+
+    expect(screen.queryByTestId('team-reduce-seats')).toBeNull();
+    expect(screen.getByTestId('team-reduce-seats-held')).toHaveTextContent(
+      'Every seat is in use or held by a pending invitation',
+    );
   });
 
   it('shows billing-backed available seats and manages a pending invitation', () => {
