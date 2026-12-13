@@ -91,6 +91,12 @@ describe('conversationDeleteConfirm (WEB-84)', () => {
     expect(conversationDeleteConfirm('Trip plan').description).not.toMatch(/permanent/i);
   });
 
+  it('says the share links stop and stay off after a restore', () => {
+    expect(conversationDeleteConfirm('Trip plan').description).toContain(
+      'Its share links stop working and stay off if you restore it.',
+    );
+  });
+
   it('points to Recently deleted instead of saying the delete cannot be undone', () => {
     const { description } = conversationDeleteConfirm('Trip plan');
 
