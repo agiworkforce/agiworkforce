@@ -6,7 +6,7 @@ jest.mock('@/src/features/auth/services/signOutPushTokenCleanup', () => ({
       super(`rejected ${mockStatus}`);
     }
   },
-  unregisterPushTokenForSignOut: (token: string) => mockUnregisterPushToken(token),
+  releasePushDeviceRegistration: (token: string) => mockUnregisterPushToken(token),
 }));
 
 import { PushTokenCleanupCredentialRejectedError } from '@/src/features/auth/services/signOutPushTokenCleanup';
@@ -178,5 +178,24 @@ describe('push-token account lifecycle', () => {
 
     expect(mockUnregisterPushToken.mock.calls).toEqual([['expired-jwt-a'], ['jwt-b'], ['jwt-b']]);
     expect(accountC?.ownerId).toBe('account-c');
+  });
+
+  it('lets the next account register while the previous one still cannot be released, and keeps retrying it', async () => {
+    await beginPushTokenAccountSession('account-a', async () => 'jwt-a');
+    mockUnregisterPushToken.mockRejectedValue(new Error('offline'));
+    await expect(clearPushTokenAccountSession()).rejects.toThrow('offline');
+
+    const accountB = await beginPushTokenAccountSession('account-b', async () => 'jwt-b');
+    expect(accountB?.ownerId).toBe('account-b');
+    expect(accountB?.isCurrent()).toBe(true);
+
+    mockUnregisterPushToken.mockResolvedValue(undefined);
+    await clearPushTokenAccountSession();
+    expect(mockUnregisterPushToken.mock.calls.map(([token]) => token)).toEqual([
+      'jwt-a',
+      'jwt-a',
+      'jwt-a',
+      'jwt-b',
+    ]);
   });
 });

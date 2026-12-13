@@ -2193,7 +2193,7 @@ export const MessageBubble = memo(function MessageBubble({
         activity: canonicalActivity,
         awaitingApproval,
         producedNoVisibleOutput,
-        rendersResearchPlan: Boolean(research),
+        rendersResearchPlan: Boolean(research) || agiWorkPlanReview?.awaitingApproval === true,
         hasStreamError: hasMessageStreamError(message),
         declinedSearch: endedByDecline,
         memoryCitationCount: memoryCitations?.count ?? 0,
@@ -2437,6 +2437,7 @@ export const MessageBubble = memo(function MessageBubble({
               <RunningAgentActivityTimeline
                 messageId={message.id}
                 activity={shownActivity}
+                planShownAbove={Boolean(agiWorkPlan && agiWorkPlanReview && appMode === 'cloud')}
                 onResolveApproval={handleResolveToolApproval}
                 {...scopedApprovalProps}
                 {...(message.toolCalls ? { approvalToolCalls: message.toolCalls } : {})}

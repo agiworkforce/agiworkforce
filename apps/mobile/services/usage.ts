@@ -11,6 +11,7 @@ import {
   parseAccountUsageLimitsResponse,
   parseManagedUsageSummaryResponse,
   prepaidCreditsOfUsageSummary,
+  usageWindowsOfSummary,
   type AccountUsageLimitsResponse,
   type AccountUsageHistoryGranularity,
   type AccountUsageHistoryResponse,
@@ -40,6 +41,8 @@ export interface UsageSnapshot {
   limitPromotions: UsageLimitPromotionState | null;
   /** The next request is paid in credits (Free, or a reached limit with extra usage on); only then is an estimate stated in credits. */
   nextRequestInCredits: boolean;
+  /** The windows this plan enforces, as the server lists them; null from a server too old to say. */
+  usageWindows: readonly ManagedUsageBucket[] | null;
 }
 
 function project(summary: ManagedUsageSummaryResponse): UsageSnapshot {
@@ -60,6 +63,7 @@ function project(summary: ManagedUsageSummaryResponse): UsageSnapshot {
     prepaidCredits: prepaidCreditsOfUsageSummary(summary),
     limitPromotions: summary.limit_promotions ?? null,
     nextRequestInCredits: nextRequestPaidInCredits(summary),
+    usageWindows: usageWindowsOfSummary(summary),
     ...(summary.usage_allocation ? { usageAllocation: summary.usage_allocation } : {}),
   };
 }
@@ -73,12 +77,30 @@ interface UsageWindowLeft {
   left: number;
 }
 
+type RollingUsageWindow = 'session' | 'weekly' | 'weeklyFlagship';
+
+const WINDOW_RESET_AT: Record<RollingUsageWindow, (snapshot: UsageSnapshot) => string | null> = {
+  session: (snapshot) => snapshot.sessionResetAt,
+  weekly: (snapshot) => snapshot.weeklyResetAt,
+  weeklyFlagship: (snapshot) => snapshot.flagshipWeeklyResetAt,
+};
+
+/**
+ * Whether the plan enforces this window. The server's list decides: a week
+ * with no use has no reset time yet, and is an untouched limit, not an absent
+ * one. Only a server too old to list its windows falls back to the reset time.
+ */
+export function enforcesUsageWindow(snapshot: UsageSnapshot, bucket: RollingUsageWindow): boolean {
+  if (snapshot.usageWindows) return snapshot.usageWindows.includes(bucket);
+  return WINDOW_RESET_AT[bucket](snapshot) !== null;
+}
+
 export function tightestUsageWindow(snapshot: UsageSnapshot): string | null {
   const windows: UsageWindowLeft[] = [];
-  if (snapshot.sessionResetAt !== null) {
+  if (enforcesUsageWindow(snapshot, 'session')) {
     windows.push({ bucket: 'session', left: percentLeft(snapshot.sessionUsagePercentage) });
   }
-  if (snapshot.weeklyResetAt !== null) {
+  if (enforcesUsageWindow(snapshot, 'weekly')) {
     windows.push({ bucket: 'weekly', left: percentLeft(snapshot.weeklyUsagePercentage) });
   }
   if (windows.length === 0 && snapshot.usageResetAt !== null) {

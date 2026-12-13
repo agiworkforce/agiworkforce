@@ -481,7 +481,7 @@ export default function ChatTabScreen() {
     openNearestDrawer(navigation);
   }, [navigation]);
 
-  const params = useLocalSearchParams<{ from?: string }>();
+  const params = useLocalSearchParams<{ from?: string; voice?: string }>();
   const startedFromProject = openedFromProject(params.from);
   const drawerNavigation = startedFromProject ? navigation.getParent() : undefined;
   const backToProject = startedFromProject && (drawerNavigation?.canGoBack() ?? false);
@@ -1114,14 +1114,34 @@ export default function ChatTabScreen() {
   ]);
 
   const handleOpenVoiceMode = useCallback(() => {
-    if (!voiceModeAvailable) return;
+    if (!voiceModeAvailable) {
+      const reason = liveVoiceModeUnavailableReason({
+        executionMode: activeMode === 'cloud' ? 'cloud' : 'local',
+        signedIn: isClerkSignedIn,
+      });
+      if (reason) Alert.alert('Voice is unavailable', reason);
+      return;
+    }
     Keyboard.dismiss();
     if (!useSettingsStore.getState().voiceOnboardingSeen) {
       setVoiceIntroVisible(true);
       return;
     }
     startVoiceMode();
-  }, [startVoiceMode, voiceModeAvailable]);
+  }, [activeMode, isClerkSignedIn, startVoiceMode, voiceModeAvailable]);
+
+  const voiceParamHandledRef = useRef(false);
+  useEffect(() => {
+    if (params.voice !== 'open') {
+      voiceParamHandledRef.current = false;
+      return;
+    }
+    if (voiceParamHandledRef.current) return;
+    if (!isClerkLoaded && !onDeviceRecognizerGuaranteed()) return;
+    voiceParamHandledRef.current = true;
+    router.setParams({ voice: undefined });
+    handleOpenVoiceMode();
+  }, [handleOpenVoiceMode, isClerkLoaded, params.voice, router]);
 
   useEffect(() => {
     if (!isClerkLoaded && !onDeviceRecognizerGuaranteed()) return;
@@ -1335,7 +1355,7 @@ export default function ChatTabScreen() {
                 ) : null}
               </>
             )}
-            {activeMode === 'cloud' && newChatWorkspace ? (
+            {activeMode === 'cloud' && newChatWorkspace && !composerMultiline ? (
               <View
                 style={{
                   flexDirection: 'row',

@@ -81,14 +81,36 @@ describe('onboarding first-run disclosure shows a privacy notice', () => {
     expect(mockOpenInAppBrowser).toHaveBeenCalledWith(`${TERMS_OF_USE_URL}?from=mobile`);
   });
 
-  it('shows one short line that the assistant can make mistakes, outside the privacy card', () => {
-    const { getByTestId } = renderModal();
-    expect(getByTestId('disclosure-check-answers-note')).toHaveTextContent(
-      'AI can make mistakes. Check important answers.',
+  it('says once, in its summary, that the assistant can make mistakes', () => {
+    const { getAllByText } = renderModal();
+    expect(getAllByText(/make mistakes/)).toHaveLength(1);
+  });
+
+  it('underlines its links and keeps all three in one row', () => {
+    const { getByTestId, getByText } = renderModal();
+    for (const label of ['Privacy Policy', 'Terms of Use', 'India DPDP notice']) {
+      expect(StyleSheet.flatten(getByText(label).props.style).textDecorationLine).toBe('underline');
+    }
+    const row = within(getByTestId('disclosure-legal-links'));
+    for (const id of [
+      'disclosure-privacy-policy-link',
+      'disclosure-terms-link',
+      'disclosure-dpdp-notice-link',
+    ]) {
+      expect(row.getByTestId(id)).toBeTruthy();
+    }
+  });
+
+  it('keeps one label on the legal-detail control and reports whether it is open', () => {
+    const { getByTestId, queryByText } = renderModal();
+    const toggle = getByTestId('disclosure-details-toggle');
+    expect(toggle.props.accessibilityState).toEqual(expect.objectContaining({ expanded: false }));
+    fireEvent.press(toggle);
+    expect(getByTestId('disclosure-details-toggle').props.accessibilityState).toEqual(
+      expect.objectContaining({ expanded: true }),
     );
-    expect(
-      within(getByTestId('disclosure-privacy-card')).queryByText(/Check important/),
-    ).toBeNull();
+    expect(getByTestId('disclosure-details-toggle')).toHaveTextContent('Why we show this');
+    expect(queryByText('Hide legal detail')).toBeNull();
   });
 
   it('keeps the sheet to a centred reading column that never exceeds an iPhone window', () => {
