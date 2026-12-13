@@ -681,6 +681,31 @@ describe('LiveVoiceSession', () => {
     expect(mockState.tracks[0]?.stop).toHaveBeenCalled();
   });
 
+  it('words a Free program refusal itself and never repeats the server sentence that sells an upgrade', async () => {
+    const resetsAt = new Date(Date.now() + 3 * 3_600_000).toISOString();
+    mockApiFetch.mockResolvedValue({
+      ok: false,
+      status: 429,
+      json: async () => ({
+        error: {
+          message:
+            "Free cloud usage has reached today's shared limit and is paused until Dec 14, 2026, 00:00 UTC. Upgrade to keep going.",
+          code: 'free_trial_token_budget_reached',
+          free_reason: 'public_budget_exhausted',
+          resets_at: resetsAt,
+        },
+      }),
+    });
+
+    const refused = await startSession().catch((error: unknown) => error);
+
+    expect(refused).toMatchObject({ code: 'free_trial_token_budget_reached' });
+    const message = (refused as Error).message;
+    expect(message).toMatch(/^Free Cloud usage is used up for everyone for now/);
+    expect(message).toMatch(/Try again in about 3 hours\./);
+    expect(message).not.toMatch(/upgrade/i);
+  });
+
   it('refuses to start when the native WebRTC module is missing', async () => {
     const nativeModules = jest.requireMock('react-native').NativeModules as Record<string, unknown>;
     const saved = nativeModules['WebRTCModule'];
