@@ -192,25 +192,32 @@ jest.mock('../src/features/chat/components/SendButton', () => {
     SendButton: ({
       state,
       onPress,
+      onPressIn,
       disabled,
+      stopPending,
       accessibilityLabel,
       accessibilityHint,
     }: {
       state: string;
       onPress: () => void;
+      onPressIn?: () => void;
       disabled?: boolean;
+      stopPending?: boolean;
       accessibilityLabel?: string;
       accessibilityHint?: string;
     }) => {
       mockSendSlotPresses.push(onPress);
+      const busy = state === 'streaming' && stopPending === true;
+      const inert = busy || Boolean(disabled && state === 'idle');
       return (
         <Pressable
           onPress={onPress}
-          disabled={disabled && state === 'idle'}
+          onPressIn={onPressIn}
+          disabled={inert}
           testID="send-button"
           accessibilityLabel={accessibilityLabel ?? labels[state]}
           accessibilityHint={accessibilityHint}
-          accessibilityState={{ disabled: Boolean(disabled && state === 'idle') }}
+          accessibilityState={{ disabled: inert, ...(busy ? { busy: true } : {}) }}
           accessibilityRole="button"
           style={{ width: 44, height: 44 }}
         >
@@ -374,6 +381,12 @@ const defaultProps = {
   onOpenConnectors: jest.fn(),
   isOnline: true,
 };
+
+async function drawNextFrame() {
+  await act(async () => {
+    await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+  });
+}
 
 function renderInput(overrides: Partial<React.ComponentProps<typeof ChatInput>> = {}) {
   return render(<ChatInput {...defaultProps} {...overrides} />);
@@ -880,15 +893,100 @@ describe('ChatInput', () => {
       expect(onSend).toHaveBeenCalledWith('Hello', undefined);
     });
 
-    it('opens voice from the same slot only while the composer is empty', () => {
+    it('opens voice from the same slot only while the composer is empty', async () => {
       const onSend = jest.fn();
       const onOpenVoiceMode = jest.fn();
       const { getByRole } = renderInput({ onSend, onOpenVoiceMode });
+      await drawNextFrame();
 
       fireEvent.press(getByRole('button', { name: 'Start voice mode' }));
 
       expect(onOpenVoiceMode).toHaveBeenCalledTimes(1);
       expect(onSend).not.toHaveBeenCalled();
+    });
+
+    it('never opens voice from a press that began on Stop and ended after the reply finished', async () => {
+      const onStop = jest.fn();
+      const onOpenVoiceMode = jest.fn();
+      const props = { onStop, onOpenVoiceMode };
+      const view = renderInput({ ...props, isStreaming: true });
+      const slot = view.getByTestId('send-button');
+      expect(slot).toHaveAccessibleName('Stop generating');
+
+      fireEvent(slot, 'pressIn');
+      view.rerender(<ChatInput {...defaultProps} {...props} isStreaming={false} />);
+      await drawNextFrame();
+      expect(view.getByTestId('send-button')).toHaveAccessibleName('Start voice mode');
+      fireEvent.press(view.getByTestId('send-button'));
+
+      expect(onOpenVoiceMode).not.toHaveBeenCalled();
+      expect(onStop).not.toHaveBeenCalled();
+    });
+
+    it('drops a tap queued while Stop was on screen until the voice face has been drawn', async () => {
+      const onStop = jest.fn();
+      const onOpenVoiceMode = jest.fn();
+      const props = { onStop, onOpenVoiceMode };
+      const view = renderInput({ ...props, isStreaming: true });
+      fireEvent.press(view.getByTestId('send-button'));
+      expect(onStop).toHaveBeenCalledTimes(1);
+
+      view.rerender(<ChatInput {...defaultProps} {...props} isStreaming={false} />);
+      fireEvent(view.getByTestId('send-button'), 'pressIn');
+      fireEvent.press(view.getByTestId('send-button'));
+      expect(onOpenVoiceMode).not.toHaveBeenCalled();
+
+      await drawNextFrame();
+      fireEvent(view.getByTestId('send-button'), 'pressIn');
+      fireEvent.press(view.getByTestId('send-button'));
+      expect(onOpenVoiceMode).toHaveBeenCalledTimes(1);
+      expect(onStop).toHaveBeenCalledTimes(1);
+    });
+
+    it('shows the slot as stopping at once and takes no second tap while the reply winds down', () => {
+      const onStop = jest.fn();
+      const view = renderInput({ onStop, isStreaming: true });
+
+      fireEvent.press(view.getByTestId('send-button'));
+
+      expect(onStop).toHaveBeenCalledTimes(1);
+      expect(view.getByTestId('send-button')).toBeBusy();
+      expect(view.getByTestId('send-button')).toBeDisabled();
+      fireEvent.press(view.getByTestId('send-button'));
+      expect(onStop).toHaveBeenCalledTimes(1);
+    });
+
+    it('holds Stop from Send until the host accepts the turn, so a second tap never opens voice', async () => {
+      let accept: (accepted: boolean) => void = () => undefined;
+      const onSend = jest.fn(() => new Promise<boolean>((resolve) => (accept = resolve)));
+      const onStop = jest.fn();
+      const onOpenVoiceMode = jest.fn();
+      const view = renderInput({ onSend, onStop, onOpenVoiceMode });
+      fireEvent.changeText(view.getByLabelText('Message input'), 'Hello');
+      fireEvent.press(view.getByTestId('send-button'));
+      await drawNextFrame();
+
+      expect(onSend).toHaveBeenCalledTimes(1);
+      expect(view.getByTestId('send-button')).toHaveAccessibleName('Stop generating');
+      fireEvent(view.getByTestId('send-button'), 'pressIn');
+      fireEvent.press(view.getByTestId('send-button'));
+      expect(onStop).toHaveBeenCalledTimes(1);
+      expect(onOpenVoiceMode).not.toHaveBeenCalled();
+      expect(onSend).toHaveBeenCalledTimes(1);
+
+      await act(async () => accept(false));
+      await drawNextFrame();
+      expect(view.getByTestId('send-button')).not.toHaveAccessibleName('Stop generating');
+    });
+
+    it('still stops a reply whose press began and ended on Stop', () => {
+      const onStop = jest.fn();
+      const view = renderInput({ onStop, isStreaming: true });
+
+      fireEvent(view.getByTestId('send-button'), 'pressIn');
+      fireEvent.press(view.getByTestId('send-button'));
+
+      expect(onStop).toHaveBeenCalledTimes(1);
     });
   });
 

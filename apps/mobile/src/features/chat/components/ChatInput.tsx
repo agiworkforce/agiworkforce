@@ -519,6 +519,10 @@ export function ChatInput({
   // A send that still has files to put in Cloud waits on the upload before the
   // turn starts, which takes seconds; the send slot says so meanwhile.
   const [sendingFiles, setSendingFiles] = useState(false);
+  // From Send until the host accepts the turn (its stream flag is set in the
+  // same tick), so the slot never offers voice in that gap and a second tap
+  // stops the turn instead of opening a paid live session.
+  const [turnDispatching, setTurnDispatching] = useState(false);
   const [effortOpenForModel, setEffortOpenForModel] = useState<string | null>(null);
   const queuedFollowUpsRef = useRef<QueuedFollowUp[]>(queuedFollowUps);
   queuedFollowUpsRef.current = queuedFollowUps;
@@ -1036,6 +1040,7 @@ export function ChatInput({
           ? fileAttachments.map(({ sendFailed: _sendFailed, ...rest }) => rest)
           : undefined;
       sendPendingRef.current = true;
+      setTurnDispatching(true);
       setAttachments((current) =>
         current.map((a) => (a.sendFailed ? { ...a, sendFailed: false } : a)),
       );
@@ -1112,7 +1117,10 @@ export function ChatInput({
         })
         .finally(() => {
           sendPendingRef.current = false;
-          if (mountedRef.current) setSendingFiles(false);
+          if (mountedRef.current) {
+            setSendingFiles(false);
+            setTurnDispatching(false);
+          }
           const target = handOverTargetRef.current;
           if (target) withdrawHandOverTake(target);
           handOverSourceRef.current = null;
@@ -1627,9 +1635,10 @@ ${current}`
     [onOpenCompare, onOpenExport, onOpenVoiceMode, updateText],
   );
 
-  const sendButtonState = isStreaming
+  const slotStreaming = isStreaming === true || (turnDispatching && !sendingFiles);
+  const sendButtonState = slotStreaming
     ? ('streaming' as const)
-    : sendingFiles
+    : sendingFiles || turnDispatching
       ? ('sending' as const)
       : (!isOnline && hasContent) || sendHeld
         ? ('queued' as const)
@@ -1638,12 +1647,12 @@ ${current}`
   const canQueueFollowUp = isStreaming === true && hasContent && !isRecording && !isTranscribing;
 
   const handleSendButtonPress = useCallback(() => {
-    if (isStreaming) {
+    if (slotStreaming) {
       onStop?.();
     } else {
       handleSend();
     }
-  }, [isStreaming, onStop, handleSend]);
+  }, [slotStreaming, onStop, handleSend]);
 
   const slotOffersVoice = sendButtonState === 'idle' && !hasContent && Boolean(onOpenVoiceMode);
 
@@ -1663,19 +1672,74 @@ ${current}`
     handleSendButtonPress();
   }, [handleSendButtonPress, onOpenVoiceMode, slotOffersVoice]);
 
-  const sendSlotDisabled = (!hasContent || usageBlocked) && !isStreaming;
+  // Stop, send and live voice share the slot, and a tap can reach JavaScript
+  // after the face under the finger has already changed: a Stop tap queued
+  // behind a busy stream would otherwise land on the voice face and start a
+  // paid live session. A press acts only when the face at press-in is the face
+  // at release, and the voice face takes presses only once it has been drawn,
+  // so touches queued while Stop or Send was on screen never open voice.
+  const slotAction: 'stop' | 'voice' | 'send' = slotOffersVoice
+    ? 'voice'
+    : sendButtonState === 'streaming'
+      ? 'stop'
+      : 'send';
+  const voiceFaceDrawnRef = useRef(false);
+  useEffect(() => {
+    if (!slotOffersVoice) {
+      voiceFaceDrawnRef.current = false;
+      return;
+    }
+    const frame = requestAnimationFrame(() => {
+      voiceFaceDrawnRef.current = true;
+    });
+    return () => {
+      cancelAnimationFrame(frame);
+      voiceFaceDrawnRef.current = false;
+    };
+  }, [slotOffersVoice]);
+  const actionableSlotFace = useCallback(
+    () => (slotAction === 'voice' && !voiceFaceDrawnRef.current ? null : slotAction),
+    [slotAction],
+  );
+  const slotFaceAtPressInRef = useRef<typeof slotAction | null | undefined>(undefined);
+  const handleSendSlotPressIn = useCallback(() => {
+    slotFaceAtPressInRef.current = actionableSlotFace();
+  }, [actionableSlotFace]);
+  const [stopRequested, setStopRequested] = useState(false);
+  useEffect(() => {
+    if (!slotStreaming) setStopRequested(false);
+  }, [slotStreaming]);
+  const handleSendSlotButtonPress = useCallback(() => {
+    const began =
+      slotFaceAtPressInRef.current === undefined
+        ? actionableSlotFace()
+        : slotFaceAtPressInRef.current;
+    slotFaceAtPressInRef.current = undefined;
+    if (began === null || began !== slotAction) return;
+    if (began === 'stop') setStopRequested(true);
+    handleSendSlotPress();
+  }, [actionableSlotFace, handleSendSlotPress, slotAction]);
+
+  const sendSlotDisabled = (!hasContent || usageBlocked) && !slotStreaming;
 
   // Return on a hardware keyboard presses the send button, or the queue button
   // while a reply streams. It never stops a reply (Escape does) and never opens
   // voice from an empty composer, where the send slot is disabled.
   const handleComposerReturn = useCallback(() => {
     if (dictating) return;
-    if (isStreaming) {
+    if (slotStreaming) {
       if (canQueueFollowUp) handleSend();
       return;
     }
     if (!sendSlotDisabled) handleSendSlotPress();
-  }, [canQueueFollowUp, dictating, handleSend, handleSendSlotPress, isStreaming, sendSlotDisabled]);
+  }, [
+    canQueueFollowUp,
+    dictating,
+    handleSend,
+    handleSendSlotPress,
+    slotStreaming,
+    sendSlotDisabled,
+  ]);
   // The key event can reach JavaScript before the onChangeText for the last
   // keystroke, so Return waits until the rendered text matches what the
   // composer held when the key went down; typing on in between cancels it.
@@ -2414,8 +2478,10 @@ ${current}`
                   {slotOffersVoice ? <VoiceIntroHint /> : null}
                   <SendButton
                     state={slotOffersVoice ? 'voice' : sendButtonState}
-                    onPress={handleSendSlotPress}
+                    onPressIn={handleSendSlotPressIn}
+                    onPress={handleSendSlotButtonPress}
                     disabled={sendSlotDisabled}
+                    stopPending={stopRequested && slotStreaming}
                     {...(slotOffersVoice
                       ? { accessibilityHint: 'Opens hands-free voice conversation' }
                       : sendHeld
