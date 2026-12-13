@@ -149,11 +149,10 @@ export async function payOnStripeCheckout(page: Page, card: string = TEST_CARDS.
   await form.locator('#payment-cvcInput').fill('123');
   const linkOptIn = form.locator('#payment-linkOptInInput');
   if (await linkOptIn.isChecked().catch(() => false)) await linkOptIn.uncheck();
-  // A returning customer's checkout shows the saved billing address as a summary
-  // with a Change link instead of the address fields; fill them only when shown.
-  const billingName = form.locator('#billingAddress-nameInput');
-  if (await billingName.isVisible({ timeout: 3_000 }).catch(() => false)) {
-    await billingName.fill('QA Test');
+  // A returning customer's saved billing details show as a summary, not a form.
+  const name = form.locator('#billingAddress-nameInput');
+  if (await name.isVisible({ timeout: 5_000 }).catch(() => false)) {
+    await name.fill('QA Test');
     await form.locator('#billingAddress-countryInput').selectOption('US');
     await form.locator('#billingAddress-addressLine1Input').fill('354 Oyster Point Blvd');
     await form.locator('#billingAddress-addressLine1Input').press('Escape');
@@ -163,7 +162,8 @@ export async function payOnStripeCheckout(page: Page, card: string = TEST_CARDS.
   }
   const terms = form.locator('#paymentForm-termsOfServiceConsentInput');
   if (await terms.count()) {
-    if (!(await terms.isChecked())) await terms.click({ force: true });
+    // The consent input is visually hidden over the wallet list, so a pointer click can select a
+    // wallet such as Amazon Pay instead; the keyboard toggles the input itself.
     if (!(await terms.isChecked())) await terms.press('Space');
     await expect(terms).toBeChecked();
   }

@@ -27,7 +27,7 @@ test.describe('paid checkout in Stripe test mode', () => {
     await page.getByRole('button', { name: `Get ${plan}` }).click();
     await payOnStripeCheckout(page);
 
-    await expect(page.getByRole('heading', { name: /You.re all set/ })).toBeVisible({
+    await expect(page.getByRole('heading', { level: 1, name: `Welcome to ${plan}` })).toBeVisible({
       timeout: 120_000,
     });
     await page.screenshot({
