@@ -65,6 +65,7 @@ import type { ConversationSummary } from '@/types/chat';
 import { isDrawerOpen, useDrawerDismiss, useDrawerScrollMemory } from '@/src/features/shell';
 import { isShownInMode } from '@/src/features/shell/destinationScope';
 import { useTabletLayout } from '@/src/shared/hooks/useTabletLayout';
+import { usePromptHold } from '@/src/features/onboarding/promptCoordinator';
 import { useWindowControlsInset } from '@/src/platform/windowControls';
 
 type RoutePath =
@@ -414,6 +415,7 @@ export function DrawerContent(props: DrawerContentComponentProps) {
   }, [props.navigation]);
 
   useDrawerDismiss(drawerOpen && !usesPersistentDrawer, closeDrawer);
+  usePromptHold(drawerOpen && !usesPersistentDrawer, 'drawer');
   const scrollMemory = useDrawerScrollMemory(drawerOpen);
 
   const navigate = useCallback(

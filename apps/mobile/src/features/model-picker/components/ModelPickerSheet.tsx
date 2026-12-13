@@ -461,7 +461,7 @@ export function ModelPickerSheet({
     setActiveFilters([]);
   }, []);
 
-  const [isOpen, sheetPresence] = useBottomSheetPresence();
+  const [isOpen, sheetPresence, closing] = useBottomSheetPresence();
   useEffect(() => {
     onVisibilityChange?.(isOpen);
   }, [isOpen, onVisibilityChange]);
@@ -1064,8 +1064,9 @@ export function ModelPickerSheet({
 
   return (
     <View
+      testID="model-picker-sheet-layer"
       style={StyleSheet.absoluteFill}
-      pointerEvents={isOpen ? 'box-none' : 'none'}
+      pointerEvents={isOpen && !closing ? 'box-none' : 'none'}
       collapsable={false}
       accessibilityViewIsModal={isOpen}
       accessibilityElementsHidden={!isOpen}

@@ -63,7 +63,7 @@ describe('POST /api/mobile/push-token', () => {
   });
 
   it('upserts the device row for the current user', async () => {
-    mockNeonQuery.mockResolvedValueOnce([]).mockResolvedValueOnce([]);
+    mockNeonQuery.mockResolvedValue([]);
 
     const res = await POST(
       makePostRequest({
@@ -82,7 +82,7 @@ describe('POST /api/mobile/push-token', () => {
   });
 
   it('stores the delivery preferences the phone sends with its token', async () => {
-    mockNeonQuery.mockResolvedValueOnce([]).mockResolvedValueOnce([]);
+    mockNeonQuery.mockResolvedValue([]);
     const preferences = {
       version: 1,
       timezone: 'UTC',
@@ -102,19 +102,67 @@ describe('POST /api/mobile/push-token', () => {
     );
 
     expect(res.status).toBe(200);
-    const [sql, params] = mockNeonQuery.mock.calls[1]!;
+    const [sql, params] = mockNeonQuery.mock.calls.at(-1)!;
     expect(String(sql)).toContain('push_preferences');
     expect(JSON.parse(String((params as unknown[])[5]))).toEqual(preferences);
   });
 
-  it('rejects a device already owned by a different user', async () => {
-    mockNeonQuery.mockResolvedValueOnce([{ user_id: 'someone-else' }]);
+  it('rejects a device another account holds with a different push token', async () => {
+    mockNeonQuery.mockResolvedValueOnce([
+      { user_id: 'someone-else', push_token: 'ExponentPushToken[theirs]' },
+    ]);
 
     const res = await POST(
       makePostRequest({ deviceId: DEVICE_ID, pushToken: 'ExponentPushToken[abc]' }),
     );
 
     expect(res.status).toBe(403);
+    expect(mockNeonQuery).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ['signed out and its token was cleared', null],
+    ['never released its row and still holds this phone token', 'ExponentPushToken[abc]'],
+  ])(
+    'takes over the row of an earlier account on this phone that %s',
+    async (_label, heldToken) => {
+      mockNeonQuery
+        .mockResolvedValueOnce([{ user_id: 'earlier-account', push_token: heldToken }])
+        .mockResolvedValue([]);
+
+      const res = await POST(
+        makePostRequest({ deviceId: DEVICE_ID, pushToken: 'ExponentPushToken[abc]' }),
+      );
+
+      expect(res.status).toBe(200);
+      const statements = mockNeonQuery.mock.calls.map(([sql, params]) => ({
+        sql: String(sql).replace(/\s+/g, ' ').trim(),
+        params,
+      }));
+      expect(statements[1]).toEqual({
+        sql: expect.stringMatching(
+          /^delete from public\.mobile_devices where id = \$1 and user_id = \$2/,
+        ),
+        params: [DEVICE_ID, 'earlier-account', 'ExponentPushToken[abc]'],
+      });
+      expect(statements[2]).toEqual({
+        sql: expect.stringMatching(
+          /set push_token = null.*where push_token = \$1 and user_id <> \$2/,
+        ),
+        params: ['ExponentPushToken[abc]', 'user-1'],
+      });
+      expect(statements[3]?.sql).toMatch(/^insert into public\.mobile_devices/);
+    },
+  );
+
+  it('clears this phone token from every other account before registering it', async () => {
+    mockNeonQuery.mockResolvedValue([]);
+
+    await POST(makePostRequest({ deviceId: DEVICE_ID, pushToken: 'ExponentPushToken[abc]' }));
+
+    const [sql, params] = mockNeonQuery.mock.calls[1]!;
+    expect(String(sql)).toMatch(/where push_token = \$1 and user_id <> \$2/);
+    expect(params).toEqual(['ExponentPushToken[abc]', 'user-1']);
   });
 
   it('returns 400 on an invalid payload', async () => {
