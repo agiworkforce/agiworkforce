@@ -9,7 +9,7 @@ import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { getEffortLadder, getModelEffortOptions, listChatModels } from '@agiworkforce/types';
 import {
   approvalRequirement,
@@ -287,8 +287,13 @@ describe('the cookies API stays on our own hosts', () => {
     return found;
   }
 
+  /** Parsing every extension source file is slow on a loaded CI runner, so it runs once, with its own budget. */
+  let callers: string[] = [];
+  beforeAll(() => {
+    callers = sources(SRC).filter((path) => cookieReaches(path).length > 0);
+  }, 30_000);
+
   it('is reached from one module, by any spelling, and only for the sign-in sync host', () => {
-    const callers = sources(SRC).filter((path) => cookieReaches(path).length > 0);
     expect(callers.map((path) => path.slice(SRC.length + 1))).toEqual([
       'features/cloud-bridge/clerkAuth.ts',
     ]);
