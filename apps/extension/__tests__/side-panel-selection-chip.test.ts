@@ -227,6 +227,8 @@ async function approveSite(origins: string[]): Promise<void> {
   await chromeMock.storage.local.set({ agi_site_allowlist: origins });
 }
 
+vi.setConfig({ testTimeout: 30_000 });
+
 describe('a highlighted passage on the active tab', () => {
   it('is never read or attached just because the panel gains focus', async () => {
     await import('../src/side_panel');

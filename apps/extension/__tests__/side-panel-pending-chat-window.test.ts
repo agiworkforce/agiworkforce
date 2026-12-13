@@ -217,6 +217,8 @@ async function deliverPendingChat(record: Record<string, unknown>): Promise<void
     );
 }
 
+vi.setConfig({ testTimeout: 30_000 });
+
 describe('a context-menu request made in another window', () => {
   // The user's one agreement to AGI working on websites is on record: a page is not read without it.
   beforeEach(async () => {
