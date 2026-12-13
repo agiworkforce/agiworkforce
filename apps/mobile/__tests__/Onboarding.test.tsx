@@ -463,11 +463,19 @@ describe('Onboarding', () => {
         tier2Available: false,
       });
 
-      const { getByRole, getByText, queryByTestId } = await renderAtDeviceTier();
+      const { getAllByRole, getByRole, getByTestId, getByText, queryByTestId } =
+        await renderAtDeviceTier();
       expect(getByText(`${defaultModel.displayName} is unavailable on this device.`)).toBeTruthy();
       expect(queryByTestId('device-tier-download-btn')).toBeNull();
       expect(queryByTestId('device-tier-cellular-toggle')).toBeNull();
       expect(getByRole('button', { name: 'Browse local models' })).toBeTruthy();
+      const cloud = getByTestId('device-tier-cloud-btn');
+      expect(StyleSheet.flatten(cloud.props.style).borderRadius).toBe(9999);
+      expect(
+        getAllByRole('button').findIndex(
+          (button) => button.props.testID === 'device-tier-cloud-btn',
+        ),
+      ).toBe(0);
       fireEvent.press(getByRole('button', { name: 'Continue without a local model' }));
       expect(mockReplace).toHaveBeenCalledWith({ pathname: '/(app)' });
     });
