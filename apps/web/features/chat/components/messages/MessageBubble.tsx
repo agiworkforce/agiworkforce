@@ -2247,7 +2247,10 @@ const MessageBubbleComponent = function MessageBubble({
       ? mediaFrameStyle(media.frame, media.aspectRatio)
       : undefined;
 
-  const finishedAnswer = finishedAnswerFor(message.metadata?.finishReason);
+  // A failure cuts an answer where a Stop would, so its open last block is closed the same way.
+  const finishedAnswer = hasStreamError({ metadata: message.metadata })
+    ? 'stopped'
+    : finishedAnswerFor(message.metadata?.finishReason);
   const { cleanedContent, leadProse, trailingProse, canLinkNumericCitations } = useMemo(() => {
     // While an artifact block streams, the growing raw fence stays out of the
     // chat body (the "Creating" row stands in for it), mirroring how completed

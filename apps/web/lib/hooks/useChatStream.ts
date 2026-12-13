@@ -1,7 +1,10 @@
 'use client';
 
 import { RESEARCH_OFFER_HEADER, readResearchOfferHeader } from '@/lib/research-offer';
-import { assistantErrorContent } from '@/features/chat/lib/turn-error-notice';
+import {
+  assistantErrorContent,
+  interruptedTurnFailure,
+} from '@/features/chat/lib/turn-error-notice';
 import type { FreeLimit } from '@agiworkforce/cloud-contracts';
 import { readFreeLimit } from '@/features/chat/lib/freeLimitRecovery';
 import { trackMessageSave } from '@/features/chat/lib/pending-message-saves';
@@ -3299,11 +3302,13 @@ async function consumeAssistantStream(ctx: ConsumeStreamContext): Promise<Stream
         emitPublicText(remainder, true);
         coalescedAppends.flush();
       }
-      if (!finishReason) {
-        finishReason = response.headers.get('X-AGI-Stream-Truncation')
-          ? STOPPED_FINISH_REASON
-          : 'stop';
+      // A user Stop aborts before this replay runs, so a turn the server saved as
+      // cut short ended on a failure (the provider, or the dropped connection).
+      const cutShort = Boolean(response.headers.get('X-AGI-Stream-Truncation'));
+      if (cutShort && !streamErrorInfo) {
+        streamErrorInfo = interruptedTurnFailure(fullAssistantContent);
       }
+      if (!finishReason) finishReason = cutShort ? 'error' : 'stop';
       return true;
     }
     return false;

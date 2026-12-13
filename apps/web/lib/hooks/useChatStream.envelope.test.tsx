@@ -210,6 +210,40 @@ describe('stream envelope consumption', () => {
     expect(seen.some((url) => url.includes('/resume/stream'))).toBe(true);
   });
 
+  it('ends a turn the server saved as cut short as a failure with its reason, never as a Stop', async () => {
+    useChatStore.setState({
+      activeConversationId: CONVERSATION.id,
+      conversations: [CONVERSATION],
+    });
+    routeFetch({
+      completion: () => droppedSseResponse(envelopedEvent('The first half. ', 1)),
+      resume: () => {
+        const response = sseResponse(
+          `data: ${JSON.stringify({
+            choices: [{ delta: {}, finish_reason: 'stopped' }],
+          })}\n\ndata: [DONE]\n\n`,
+        );
+        response.headers.set('X-AGI-Stream-Truncation', 'stream_cancelled');
+        return response;
+      },
+    });
+
+    const { result } = renderHook(() => useChatStream());
+    await act(async () => {
+      await result.current.sendMessage('answer me', { conversationId: CONVERSATION.id });
+    });
+
+    const message = assistantMessage();
+    expect(message?.content).toBe('The first half. ');
+    expect(message?.metadata?.finishReason).not.toBe('stopped');
+    expect(message?.metadata?.finishReason).toBe('error');
+    expect(message?.metadata?.streamError).toMatchObject({
+      code: 'stream_interrupted',
+      retryable: true,
+      message: 'The response was interrupted; what arrived is kept.',
+    });
+  });
+
   it('resumes a sequence gap from the last contiguous character instead of duplicating its tail', async () => {
     useChatStore.setState({
       activeConversationId: CONVERSATION.id,

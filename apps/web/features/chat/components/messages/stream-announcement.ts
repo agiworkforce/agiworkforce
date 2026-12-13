@@ -1,5 +1,9 @@
 import { normalizeToolStatus, type ToolStatus } from '@agiworkforce/types';
-import { settledActivityStatus } from '@agiworkforce/unified-chat';
+import {
+  hasStreamError,
+  settledActivityStatus,
+  type StreamErrorMessageLike,
+} from '@agiworkforce/unified-chat';
 import type { AgentActivityState } from '@agiworkforce/client-runtime';
 
 export interface AnnouncedMessage {
@@ -46,5 +50,9 @@ export function buildStreamAnnouncement(message: AnnouncedMessage | undefined): 
     return 'Response finished with errors';
   }
   if (metadataField(message, 'finishReason') === 'stopped') return RESPONSE_STOPPED_MESSAGE;
+  // Same order as the transcript: a Stop outranks a failure that reached it first.
+  if (hasStreamError({ metadata: message.metadata } as StreamErrorMessageLike)) {
+    return 'Response failed';
+  }
   return 'Response complete';
 }
