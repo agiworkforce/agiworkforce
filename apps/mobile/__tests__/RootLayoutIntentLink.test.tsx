@@ -315,6 +315,10 @@ async function receive(url: string) {
   });
 }
 
+jest.mock('@/src/features/auth/services/reinstallReset', () => ({
+  forgetKeychainAfterReinstall: jest.fn().mockResolvedValue(false),
+}));
+
 describe('RootLayout intent links', () => {
   beforeEach(() => {
     jest.clearAllMocks();
