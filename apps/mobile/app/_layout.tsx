@@ -59,6 +59,7 @@ import { SecureStorageUnavailable } from '@/src/features/auth/components/SecureS
 import { ThemeVars, useTheme } from '@/src/ui/theme';
 import { ClerkProvider, useAuth } from '@clerk/expo';
 import { tokenCache } from '@clerk/expo/token-cache';
+import { resourceCache } from '@clerk/expo/resource-cache';
 import {
   CLERK_LOAD_SETTLE_MS,
   CLERK_NATIVE_AUTH_OPTIONS,
@@ -1104,7 +1105,14 @@ export default function RootLayout() {
   }
 
   return (
-    <ClerkProvider publishableKey={CLERK_PUBLISHABLE_KEY} tokenCache={tokenCache}>
+    // The resource cache lets Clerk load from its last environment and client
+    // while offline and retry the server when the network returns; without it
+    // an offline or slow cold start settled signed out and fell back to Local.
+    <ClerkProvider
+      publishableKey={CLERK_PUBLISHABLE_KEY}
+      tokenCache={tokenCache}
+      __experimental_resourceCache={resourceCache}
+    >
       <ClerkTokenBridge />
       <CapabilityProvider platform="mobile">
         <GestureHandlerRootView style={{ flex: 1 }}>
