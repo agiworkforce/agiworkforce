@@ -839,7 +839,7 @@
         {
           "kind": "test",
           "file": "apps/web/lib/services/__tests__/project-scoped-memory.test.ts",
-          "name": "scopes the lookup to the owner"
+          "name": "scopes the lookup the way a turn loads its project: owner anywhere, members of a share"
         }
       ]
     },

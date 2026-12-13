@@ -135,6 +135,7 @@ export function createMemoryCommandPorts(
     if (!scope.conversationId) return null;
     agentMemory ??= conversationAgentMemory(db, {
       userId: scope.userId,
+      organizationId: scope.organizationId,
       conversationId: scope.conversationId,
       projectId: scope.projectId ?? null,
     });
@@ -150,6 +151,7 @@ export function createMemoryCommandPorts(
     }
     visibleScope ??= loadProjectMemoryScope(db, {
       userId: scope.userId,
+      organizationId: scope.organizationId,
       projectId: scope.projectId ?? null,
     });
     const resolved = await visibleScope;

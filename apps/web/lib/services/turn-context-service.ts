@@ -138,6 +138,7 @@ export async function resolveInteractiveTurnContext(
     (memoryWanted || includePastChats) && input.conversationId
       ? await conversationAgentMemory(db, {
           userId: input.userId,
+          organizationId: input.organizationId,
           conversationId: input.conversationId,
           projectId: input.projectId,
         })
@@ -159,7 +160,11 @@ export async function resolveInteractiveTurnContext(
   const [suppressedSources, scope] = await Promise.all([
     includeMemory ? loadSuppressedMemorySources(db, { userId: input.userId }) : Promise.resolve([]),
     includeMemory || includePastChats
-      ? loadProjectMemoryScope(db, { userId: input.userId, projectId: input.projectId })
+      ? loadProjectMemoryScope(db, {
+          userId: input.userId,
+          organizationId: input.organizationId,
+          projectId: input.projectId,
+        })
       : Promise.resolve(undefined),
   ]);
 

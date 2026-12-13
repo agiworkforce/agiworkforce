@@ -68,6 +68,33 @@ vi.mock('@/lib/server/project-knowledge-object-storage', async (importOriginal) 
   sealedProjectKnowledgeKey: (key: string) => key.replace(/\/([^/]+)$/, '/sealed/$1'),
 }));
 
+// Write access is resolved by its own helper and tested with each role in
+// [fileId]/__tests__/shared-editor-access.test.ts. This stand-in keeps the one
+// project read these cases script, so a scripted empty row still reads as absent
+// and a scripted archived row as archived.
+vi.mock('@/lib/server/project-write-access', () => ({
+  ARCHIVED_PROJECT_SOURCES_MESSAGE: 'This project is archived. Unarchive it to add sources.',
+  selectWritableProject: async (
+    db: { query: (sql: string, params: unknown[]) => Promise<Array<Record<string, unknown>>> },
+    scope: { userId: string; organizationId: string | null },
+    projectId: string,
+  ) => {
+    const [row] = await db.query('select p.id, p.is_archived from user_projects p', [
+      projectId,
+      scope.userId,
+      scope.organizationId,
+    ]);
+    return row
+      ? {
+          id: projectId,
+          ownerUserId: scope.userId,
+          isArchived: row['is_archived'] === true,
+          access: 'owner',
+        }
+      : null;
+  },
+}));
+
 import { GET, POST } from '@/app/api/projects/[id]/knowledge-files/route';
 import { findProjectKnowledgeFileByChecksum } from '@/lib/server/project-knowledge-files';
 import { READABLE_PROJECT_SCOPE_SQL } from '@/lib/server/project-read-access';

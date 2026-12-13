@@ -157,6 +157,14 @@ vi.mock('@/lib/server/project-knowledge-object-storage', async (importOriginal) 
   deleteProjectKnowledgeObject: mocks.deleteProjectKnowledgeObject,
 }));
 
+const writableProject = vi.hoisted(() => vi.fn());
+// Who may write the project is resolved by its own helper, tested with each role
+// in [fileId]/__tests__/shared-editor-access.test.ts; here the caller is its owner.
+vi.mock('@/lib/server/project-write-access', () => ({
+  ARCHIVED_PROJECT_SOURCES_MESSAGE: 'archived',
+  selectWritableProject: writableProject,
+}));
+
 import { POST } from '../route';
 
 type TypesModule = typeof import('@agiworkforce/types');
@@ -190,7 +198,13 @@ describe('POST /api/projects/[id]/knowledge-files/google-drive', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     db.query.mockReset();
-    db.query.mockResolvedValueOnce([]).mockResolvedValueOnce([{ id: 'p-1' }]);
+    db.query.mockResolvedValueOnce([]);
+    writableProject.mockReset().mockResolvedValue({
+      id: 'p-1',
+      ownerUserId: 'user-1',
+      isArchived: false,
+      access: 'owner',
+    });
     mocks.withRateLimit.mockResolvedValue(null);
     mocks.requireCsrfToken.mockResolvedValue(null);
     mocks.getUserScopedDb.mockResolvedValue({ db, userId: 'user-1', organizationId: 'org-1' });
@@ -247,14 +261,19 @@ describe('POST /api/projects/[id]/knowledge-files/google-drive', () => {
     expect(mocks.resolveConnectorAccessToken).not.toHaveBeenCalled();
   });
 
-  it('returns 404 for a project the caller does not own', async () => {
+  it('returns 404 for a project the caller cannot write, before reading its share', async () => {
     db.query.mockReset();
-    db.query.mockResolvedValueOnce([]).mockResolvedValueOnce([]);
+    writableProject.mockResolvedValue(null);
 
     const response = await post({ fileIds: [DRIVE_A] });
 
     expect(response.status).toBe(404);
-    expect(db.query).toHaveBeenLastCalledWith(expect.any(String), ['p-1', 'user-1', 'org-1']);
+    expect(writableProject).toHaveBeenCalledWith(
+      db,
+      { userId: 'user-1', organizationId: 'org-1' },
+      'p-1',
+    );
+    expect(db.query).not.toHaveBeenCalled();
   });
 
   it('refuses when private object storage is not configured', async () => {
