@@ -42,3 +42,9 @@ SeaweedFS S3 on 127.0.0.1:9000 (buckets agi-local-public, agi-local-private), wi
 ## HTTPS origin (G-3, ready 2026-12-13, iOS only)
 
 `https://localhost:3443` is a TLS proxy to :3100 with a local CA already trusted by all six AGI-* simulators (`xcrun simctl keychain <UDID> add-root-cert ~/agi-qa/https-proxy/ca.pem` re-trusts after an erase). Code paths that refuse plain http (live voice, sign-out push cleanup) need it. To use it, set `EXPO_PUBLIC_API_URL=https://localhost:3443` in YOUR worktree's `apps/mobile/.env.local` and restart your Metro with `--clear`. Android cannot trust this CA (system store only), so switch back to `http://localhost:3100` and restart Metro with `--clear` before an Android session. Batch your iOS-https work to limit switching. Say in each evidence record which origin you used.
+
+## Dev clients rebuilt (2026-12-13, batch 2): use these from now on
+
+- iOS (every lane): /Users/siddhartha/agi-qa/ios-dd-mobile-readiness-prodent/Build/Products/Debug-iphonesimulator/Mobile.app: production entitlements, no HTTP URL cache (MOBILE-URLCACHE), no forced RTL. Uninstall the old app first (`xcrun simctl uninstall <UDID> com.agiworkforce.app`).
+- Android (every lane): same path as before (integration apps/mobile/android/app/build/outputs/apk/debug/app-debug.apk, copy at ~/agi-qa/builds/mobile-readiness/app-debug-tierA.apk): /chat App Link filter, font-scale and nav-bar refresh on config change, no missing-sound channel error, no forced RTL. `adb install -r` keeps data; uninstall for a clean test.
+- Integration JS now includes the Clerk resource cache (70da02f21b): Clerk loads offline from its cache.
