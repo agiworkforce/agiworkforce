@@ -353,6 +353,13 @@ const config = {
           { scheme: 'https', host: 'agiworkforce.com', path: '/auth/reset-password' },
           { scheme: 'https', host: 'agiworkforce.com', pathPrefix: '/open/' },
           { scheme: 'https', host: 'agiworkforce.com', path: '/github/installed' },
+          // Only the conversation-id shape, as the iOS association claims it, so
+          // /chat/projects and the other web pages stay in the browser.
+          {
+            scheme: 'https',
+            host: 'agiworkforce.com',
+            pathPattern: '/chat/........-....-....-....-............',
+          },
         ],
       },
     ],
