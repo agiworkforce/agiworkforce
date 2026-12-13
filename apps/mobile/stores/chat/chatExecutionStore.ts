@@ -60,6 +60,7 @@ import {
   type StreamDelta,
 } from '@/services/streaming';
 import { StreamTimedOutError } from '@/services/streamTimedOut';
+import { discardPickerCopy } from '@/src/features/media/pickerCache';
 import {
   CONNECTION_LOST_FAILURE,
   StreamConnectionLostError,
@@ -1944,6 +1945,12 @@ function putBackActiveLeaf(conversationId: string, leaf: string | null | undefin
  * left naming that row would hang the next turn off a row that no longer
  * exists, and the walk up from it would stop there and hide every earlier turn.
  */
+function releasePickerCopy(uri: string): void {
+  discardPickerCopy(uri).catch((error: unknown) => {
+    console.warn('[chatExecutionStore] A picker copy stayed in the cache until sign-out:', error);
+  });
+}
+
 function moveLeafOffRemovedRow(
   conversationId: string,
   rowsWithRemoved: ChatMessage[],
@@ -2425,6 +2432,9 @@ export const useChatExecutionStore = create<ExecutionState>()((set, get) => ({
       : options?.interactiveCardResume || options?.branchParentId !== undefined
         ? null
         : { kind: 'resend' };
+    // Picker copies whose bytes are now in Cloud; removed once the turn is
+    // accepted, since until then the composer may still need them for a retry.
+    const pickerCopiesUploaded: string[] = [];
     if (shouldUseLocalRuntime && attachments && attachments.length > 0) {
       uploadedAttachments = createLocalAttachmentReferences(attachments);
     } else if (attachments && attachments.length > 0) {
@@ -2485,6 +2495,7 @@ export const useChatExecutionStore = create<ExecutionState>()((set, get) => ({
           }
 
           if (successful.length > 0) {
+            for (const { attachment } of successful) pickerCopiesUploaded.push(attachment.uri);
             uploadedAttachments = [
               ...reusableCloudAttachments,
               ...successful.map(({ result }) => ({
@@ -2548,7 +2559,12 @@ export const useChatExecutionStore = create<ExecutionState>()((set, get) => ({
       !regenerateAnchor &&
       !resumesCardTurn
     ) {
+      const handedOver = uploadedAttachments;
       uploadedAttachments = await keepLocalChatAttachments(conversationId, uploadedAttachments);
+      uploadedAttachments.forEach((kept, index) => {
+        const original = handedOver[index];
+        if (original && kept.url !== original.url) releasePickerCopy(original.url);
+      });
       if (!isTurnAccountCurrent()) return false;
     }
     const userMessageParentId = regenerateAnchor
@@ -2798,6 +2814,8 @@ export const useChatExecutionStore = create<ExecutionState>()((set, get) => ({
         .getState()
         .conversations.find((conversation) => conversation.id === conversationId)?.temporary ===
       true;
+    const leafBeforeTurn = activeLeafOf(conversationId);
+    let serverLeafMovedToBranchPoint = false;
     if (branchPoint && executionMode === 'cloud' && !conversationIsTemporary) {
       try {
         await writeCloudBranchPoint(
@@ -2815,7 +2833,24 @@ export const useChatExecutionStore = create<ExecutionState>()((set, get) => ({
         return false;
       }
       if (!isTurnAccountCurrent()) return false;
+      serverLeafMovedToBranchPoint = true;
     }
+    // A regenerate that ends without a version hands the thread back as it
+    // was: the leaf the reader was on, here and on the server, where writing
+    // the branch point moved the leaf onto the question. Left there, every
+    // turn after the question disappears on this and every other device.
+    const handBackThreadWithoutVersion = (rowsWithRemoved: ChatMessage[]) => {
+      if (!regenerateAnchor) return;
+      const leaf = leafBeforeTurn ?? resolveSurvivingLeaf(rowsWithRemoved, assistantMessageId);
+      if (!leaf) return;
+      setLocalActiveLeaf(conversationId, leaf);
+      if (!serverLeafMovedToBranchPoint) return;
+      managedCloudChat
+        .updateConversation(conversationId, { activeLeafMessageId: leaf })
+        .catch((error: unknown) => {
+          console.warn('[chatExecutionStore] The thread was not handed back on the server:', error);
+        });
+    };
 
     if (isFreeQuotaChat) {
       try {
@@ -2904,6 +2939,7 @@ export const useChatExecutionStore = create<ExecutionState>()((set, get) => ({
     }
 
     options?.onAccepted?.();
+    for (const uri of pickerCopiesUploaded) releasePickerCopy(uri);
 
     if (userMessage && !isTemporaryChat && !conversationIsTemporary && hasMemoryCommand(content)) {
       void answerMemoryCommand(
@@ -2933,7 +2969,8 @@ export const useChatExecutionStore = create<ExecutionState>()((set, get) => ({
             ),
         },
       }));
-      if (assistantParentId !== undefined) {
+      if (regenerateAnchor) handBackThreadWithoutVersion(rowsWithAnswer);
+      else if (assistantParentId !== undefined) {
         moveLeafOffRemovedRow(conversationId, rowsWithAnswer, assistantMessageId);
       }
       return true;
@@ -4146,7 +4183,7 @@ export const useChatExecutionStore = create<ExecutionState>()((set, get) => ({
                   [conversationId]: msgs.filter((row) => row.id !== assistantMessageId),
                 },
               }));
-              moveLeafOffRemovedRow(conversationId, msgs, assistantMessageId);
+              handBackThreadWithoutVersion(msgs);
               failureRetry = { kind: 'regenerate', messageId: regenerateAnchor.id, refused: true };
               set({
                 ...streamingFlags(),

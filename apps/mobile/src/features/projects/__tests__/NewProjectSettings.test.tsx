@@ -29,6 +29,7 @@ jest.mock('@/src/features/auth/services/cloudAccountSession', () => ({
   isStaleCloudAccountOperation: (error: unknown) =>
     error instanceof Error && error.name === 'StaleCloudAccountOperationError',
   assertCloudAccountEpochCurrent: jest.fn(),
+  subscribeCloudAccountEpochChange: () => () => undefined,
 }));
 
 jest.mock('@/src/features/model-picker/service', () => ({

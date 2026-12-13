@@ -624,8 +624,8 @@ exports[`SettingsScreen, inset-grouped card layout locks the full settings scree
             />
           </View>
           <View
-            accessibilityHint="Opens Accent Color"
-            accessibilityLabel="Accent Color. Neutral"
+            accessibilityHint="Opens Accent color"
+            accessibilityLabel="Accent color. Neutral"
             accessibilityRole="button"
             accessibilityState={
               {
@@ -687,7 +687,7 @@ exports[`SettingsScreen, inset-grouped card layout locks the full settings scree
               }
               testID="settings-row-label-accent-color"
             >
-              Accent Color
+              Accent color
             </Text>
             <Text
               maxFontSizeMultiplier={2}
@@ -1856,8 +1856,8 @@ exports[`SettingsScreen, inset-grouped card layout locks the full settings scree
             />
           </View>
           <View
-            accessibilityHint="Opens Help Center"
-            accessibilityLabel="Help Center"
+            accessibilityHint="Opens Help center"
+            accessibilityLabel="Help center"
             accessibilityRole="button"
             accessibilityState={
               {
@@ -1919,7 +1919,7 @@ exports[`SettingsScreen, inset-grouped card layout locks the full settings scree
               }
               testID="settings-row-label-help"
             >
-              Help Center
+              Help center
             </Text>
             <View
               color="#777"
@@ -1929,7 +1929,7 @@ exports[`SettingsScreen, inset-grouped card layout locks the full settings scree
           </View>
           <View
             accessibilityHint="Asks before sharing a diagnostics summary"
-            accessibilityLabel="Export Diagnostics"
+            accessibilityLabel="Export diagnostics"
             accessibilityRole="button"
             accessibilityState={
               {
@@ -1991,7 +1991,7 @@ exports[`SettingsScreen, inset-grouped card layout locks the full settings scree
               }
               testID="settings-row-label-diagnostics"
             >
-              Export Diagnostics
+              Export diagnostics
             </Text>
             <View
               color="#777"

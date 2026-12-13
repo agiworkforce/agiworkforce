@@ -15,6 +15,7 @@ import {
   TextInput,
   Keyboard,
   ScrollView,
+  type EmitterSubscription,
   type GestureResponderEvent,
   type LayoutChangeEvent,
   type LayoutRectangle,
@@ -28,6 +29,7 @@ import {
   writeAsStringAsync,
 } from 'expo-file-system/legacy';
 import { PressableBox } from '@/components/ui/PressableBox';
+import { discardPickerCopy } from '@/src/features/media/pickerCache';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   Plus,
@@ -1341,7 +1343,13 @@ ${current}`
   const handleRemoveAttachment = useCallback(
     (id: string) => {
       discardPreparedPastedFile(id);
-      removePastedTextFiles(attachmentsRef.current.filter((a) => a.id === id));
+      const removed = attachmentsRef.current.filter((a) => a.id === id);
+      removePastedTextFiles(removed);
+      for (const attachment of removed) {
+        discardPickerCopy(attachment.uri).catch((error: unknown) => {
+          console.warn('[ChatInput] A removed file stayed in the cache until sign-out:', error);
+        });
+      }
       useUploadLifecycleStore.getState().clear(id);
       setAttachments((prev) => prev.filter((a) => a.id !== id));
     },
@@ -1638,13 +1646,31 @@ ${current}`
     handleSendButtonPress();
   }, [handleSendButtonPress, onOpenVoiceMode, slotOffersVoice]);
 
+  // A sheet asked to open while the keyboard is still leaving is pushed back
+  // down by the keyboard's exit, so with the keyboard up the sheet opens once
+  // the keyboard has gone.
+  const plusAfterKeyboardRef = useRef<EmitterSubscription | null>(null);
   const handlePlusPress = useCallback(() => {
     if (hapticsEnabled) {
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     }
+    plusAfterKeyboardRef.current?.remove();
+    plusAfterKeyboardRef.current = null;
+    if (!Keyboard.isVisible()) {
+      onOpenAddToChat?.();
+      return;
+    }
+    const subscription = Keyboard.addListener('keyboardDidHide', () => {
+      subscription.remove();
+      if (plusAfterKeyboardRef.current !== subscription) return;
+      plusAfterKeyboardRef.current = null;
+      onOpenAddToChat?.();
+    });
+    plusAfterKeyboardRef.current = subscription;
     Keyboard.dismiss();
-    onOpenAddToChat?.();
   }, [hapticsEnabled, onOpenAddToChat]);
+
+  useEffect(() => () => plusAfterKeyboardRef.current?.remove(), []);
 
   const handleEffortPress = useCallback(() => {
     if (hapticsEnabled) {

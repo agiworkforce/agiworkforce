@@ -1,13 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import {
-  KeyboardAvoidingView,
-  Modal,
-  Platform,
-  ScrollView,
-  TextInput,
-  View,
-  useWindowDimensions,
-} from 'react-native';
+import { KeyboardAvoidingView, Modal, Platform, ScrollView, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { X } from 'lucide-react-native';
 import {
@@ -24,20 +16,10 @@ import { useLargeTextRows } from '@/src/shared/hooks/useLargeTextRows';
 import { PageSheetSafeArea } from '@/src/features/chat/components/ModalSafeArea';
 import { useKeyboardVisible } from '@/src/features/chat/chrome/keyboardSafeComposer';
 import { NewProjectSettingsSheet } from '@/src/features/projects/components/NewProjectSettingsSheet';
+import { usePageSheetKeyboard } from '@/src/features/projects/components/pageSheetKeyboard';
 import type { ProjectEditor } from '@/src/features/projects/useProjectEditor';
 
 const FOOTER_MIN_BOTTOM_PADDING = 16;
-
-/**
- * An iOS page sheet sits below the top of the screen and reports its frame in its own
- * coordinates, while the keyboard reports screen coordinates. KeyboardAvoidingView then
- * pads by the sheet's top gap too little and leaves the footer under the keyboard. The
- * sheet is anchored to the bottom of the screen, so the gap is the height it lacks.
- */
-export function pageSheetKeyboardOffset(windowHeight: number, sheetHeight: number | null): number {
-  if (Platform.OS !== 'ios' || sheetHeight === null) return 0;
-  return Math.max(0, Math.round(windowHeight - sheetHeight));
-}
 
 function EditorFooter({ children }: { children: ReactNode }) {
   const colors = useThemeColors();
@@ -84,8 +66,7 @@ export function ProjectEditorModal({ editor }: { editor: ProjectEditor }) {
     save,
   } = editor;
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const { height: windowHeight } = useWindowDimensions();
-  const [sheetHeight, setSheetHeight] = useState<number | null>(null);
+  const sheetKeyboard = usePageSheetKeyboard<TextInput>();
   const showSettings = isCloud && !editingProject;
 
   const title = (
@@ -109,17 +90,18 @@ export function ProjectEditorModal({ editor }: { editor: ProjectEditor }) {
       animationType="slide"
       presentationStyle="pageSheet"
       onRequestClose={requestClose}
+      onShow={sheetKeyboard.onShow}
       accessibilityViewIsModal
     >
       <PageSheetSafeArea style={{ flex: 1, backgroundColor: colors.background }}>
         <View
           testID="project-editor-sheet"
-          onLayout={(event) => setSheetHeight(event.nativeEvent.layout.height)}
+          onLayout={sheetKeyboard.onSheetLayout}
           style={{ flex: 1 }}
         >
           <KeyboardAvoidingView
             behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-            keyboardVerticalOffset={pageSheetKeyboardOffset(windowHeight, sheetHeight)}
+            keyboardVerticalOffset={sheetKeyboard.keyboardVerticalOffset}
             className="flex-1"
             style={{ backgroundColor: colors.background }}
           >
@@ -195,6 +177,7 @@ export function ProjectEditorModal({ editor }: { editor: ProjectEditor }) {
                   Name
                 </Text>
                 <TextInput
+                  ref={sheetKeyboard.inputRef}
                   accessibilityLabel="Project name"
                   value={formName}
                   onChangeText={setFormName}
@@ -207,7 +190,6 @@ export function ProjectEditorModal({ editor }: { editor: ProjectEditor }) {
                     borderWidth: 1,
                     borderColor: colors.border,
                   }}
-                  autoFocus
                   maxLength={PROJECT_NAME_MAX_LENGTH}
                 />
               </View>
