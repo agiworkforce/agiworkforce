@@ -25,6 +25,7 @@ jest.mock('@/services/cloudSyncEngine', () => ({
 jest.mock('@/src/features/auth/services/cloudAccountSession', () => ({
   captureCloudAccountEpoch: jest.fn(() => ({ ownerId: 'user-1', epoch: 1 })),
   assertCloudAccountEpochCurrent: jest.fn(),
+  subscribeCloudAccountEpochChange: () => () => undefined,
 }));
 
 jest.mock('@/src/features/projects/service', () => ({
