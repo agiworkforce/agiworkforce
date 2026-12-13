@@ -62,14 +62,14 @@ import { CloudCodeTurnStillRunningError } from '@/lib/services/cloud-code-turn-t
 import { CloudCodeModelMayTrainError } from '@/lib/services/cloud-code-agent-service';
 import { POST } from './route';
 
-const PRO_MODEL = getAllowedModelsForTier('premium_additions')[0]!;
+const PREMIUM_MODEL = getAllowedModelsForTier('premium_additions')[0]!;
 const MAX_MODEL = getAllowedModelsForTier('flagship_additions')[0]!;
 const SESSION_ID = '11111111-1111-4111-8111-111111111111';
 const IDEMPOTENCY_KEY = '44444444-4444-4444-8444-444444444444';
 const context = { params: Promise.resolve({ sessionId: SESSION_ID }) };
 
 function turnRequest(
-  body: unknown = { goal: 'fix the failing test', model: PRO_MODEL },
+  body: unknown = { goal: 'fix the failing test', model: PREMIUM_MODEL },
   headers: Record<string, string> = { 'idempotency-key': IDEMPOTENCY_KEY },
 ): NextRequest {
   return new NextRequest(`http://localhost:3000/api/code/sessions/${SESSION_ID}/agent`, {
@@ -111,7 +111,7 @@ describe('POST /api/code/sessions/[sessionId]/agent', () => {
       expect.objectContaining({
         sessionId: SESSION_ID,
         goal: 'fix the failing test',
-        model: PRO_MODEL,
+        model: PREMIUM_MODEL,
         idempotencyKey: IDEMPOTENCY_KEY,
         planTier: 'premium',
       }),
@@ -187,8 +187,8 @@ describe('POST /api/code/sessions/[sessionId]/agent', () => {
 
   it('refuses a goal or model that is not there', async () => {
     for (const body of [
-      { model: PRO_MODEL },
-      { goal: '   ', model: PRO_MODEL },
+      { model: PREMIUM_MODEL },
+      { goal: '   ', model: PREMIUM_MODEL },
       { goal: 'fix it' },
       { goal: 'fix it', model: 'not-a-catalog-model' },
     ]) {
@@ -223,7 +223,7 @@ describe('POST /api/code/sessions/[sessionId]/agent', () => {
     );
   });
 
-  it('holds a lapsed subscription to Free, which does not reach a Pro model', async () => {
+  it('holds a lapsed subscription to Free, which does not reach a Premium model', async () => {
     mockGetSubscription.mockResolvedValue({ plan_tier: 'premium', status: 'canceled' });
 
     const response = await POST(turnRequest(), context);

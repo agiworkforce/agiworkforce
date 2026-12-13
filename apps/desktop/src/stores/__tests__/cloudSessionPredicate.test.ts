@@ -35,7 +35,7 @@ function projectRealDeviceSession(): void {
     email: null,
     displayName: 'demo',
     plan: 'ultra',
-    planDisplayName: 'Max 20x',
+    planDisplayName: 'Ultra',
     subscriptionStatus: 'active',
     subscriptionFetchStatus: 'succeeded',
     accessToken: 'device-bearer',

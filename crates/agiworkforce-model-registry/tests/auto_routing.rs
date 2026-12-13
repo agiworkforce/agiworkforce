@@ -270,7 +270,7 @@ fn treats_max_15x_as_max_for_auto_routing() {
     .expect("generated registry should load");
 
     let AutoRouteDecision::Selected(ultra) = ultra else {
-        panic!("expected Max 20x to select its Max-class route");
+        panic!("expected Ultra to select its Max-class route");
     };
     let AutoRouteDecision::Selected(max) = max else {
         panic!("expected Max to select its route");

@@ -8,7 +8,7 @@ type ScanModule3 = typeof import('@/lib/services/managed-memory-context-service'
 type ScanModule4 = typeof import('@/lib/server/user-identity');
 type ScanModule5 = typeof import('@/lib/services/managed-usage-request-service');
 
-const PRO_CHAT_MODEL = getDefaultModelFor('premium', 'chat');
+const PREMIUM_CHAT_MODEL = getDefaultModelFor('premium', 'chat');
 
 const mocks = vi.hoisted(() => ({
   enforceSafety: vi.fn(),
@@ -136,7 +136,7 @@ function searchTurn(key: string, extra: Record<string, unknown> = {}): NextReque
       'x-agi-surface': 'web',
     },
     body: JSON.stringify({
-      model: PRO_CHAT_MODEL,
+      model: PREMIUM_CHAT_MODEL,
       messages: [{ role: 'user', content: 'what changed in the news today?' }],
       stream: true,
       web_search: true,
@@ -234,7 +234,7 @@ describe('the provider built-in search under website rules', () => {
 describe('research site rules the request names', () => {
   function body(sources: Record<string, unknown>) {
     return {
-      model: PRO_CHAT_MODEL,
+      model: PREMIUM_CHAT_MODEL,
       messages: [{ role: 'user', content: 'research this' }],
       research_sources: sources,
     };

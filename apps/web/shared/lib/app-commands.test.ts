@@ -119,7 +119,7 @@ describe('the open-upgrade detail', () => {
   it.each([
     'free',
     'enterprise',
-    'Pro',
+    'Premium',
     'not-a-plan',
     '',
     7,

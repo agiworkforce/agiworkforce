@@ -20,7 +20,7 @@ function meBody(plan: Record<string, unknown>) {
     created_at: null,
     updated_at: 0,
     plan: {
-      display_name: 'Pro',
+      display_name: 'Premium',
       status: 'past_due',
       current_period_end: null,
       ...plan,

@@ -93,7 +93,7 @@ describe('UpgradeOrderPanel waitlist', () => {
       }),
     ).toBeVisible();
     expect(screen.getByRole('button', { name: 'Join upgrade waitlist' })).toBeEnabled();
-    expect(screen.queryByText(/when you can upgrade to Max 20x/)).toBeNull();
+    expect(screen.queryByText(/when you can upgrade to Ultra/)).toBeNull();
     expect(waitlistMocks.join.mock.calls).toEqual([[{ plan: 'max', billingInterval: 'monthly' }]]);
 
     view.rerender(<UpgradeOrderPanel plan="max" returnPath="/upgrade/max" />);

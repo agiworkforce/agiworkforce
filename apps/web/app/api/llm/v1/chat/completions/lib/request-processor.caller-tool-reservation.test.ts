@@ -7,7 +7,7 @@ type ScanModule2 = typeof import('@/lib/services/managed-memory-context-service'
 type ScanModule3 = typeof import('@/lib/server/user-identity');
 type ScanModule4 = typeof import('@/lib/services/managed-usage-request-service');
 
-const PRO_CHAT_MODEL = getDefaultModelFor('premium', 'chat');
+const PREMIUM_CHAT_MODEL = getDefaultModelFor('premium', 'chat');
 
 const mocks = vi.hoisted(() => ({
   enforceSafety: vi.fn(),
@@ -135,7 +135,7 @@ function requestDeclaring(key: string): NextRequest {
       'x-agi-surface': 'web',
     },
     body: JSON.stringify({
-      model: PRO_CHAT_MODEL,
+      model: PREMIUM_CHAT_MODEL,
       messages: [{ role: 'user', content: 'Remind me every morning to stretch.' }],
       stream: true,
       tools: [

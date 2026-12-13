@@ -141,7 +141,7 @@ describe('POST /api/upgrade/preview', () => {
     stripeMocks.retrieveSubscription.mockResolvedValue(makeStripeSubscription());
     stripeMocks.listSubscriptions.mockResolvedValue({ data: [makeStripeSubscription()] });
     pricingMocks.getPriceSelectionForCurrency.mockResolvedValue({
-      priceId: 'price_max_15x_monthly',
+      priceId: 'price_ultra_monthly',
       currency: 'usd',
       amountMinor: 20_000,
     });
@@ -261,7 +261,7 @@ describe('POST /api/upgrade/preview', () => {
 
   it('quotes the renewal at the USD catalog price, tax-exclusive', async () => {
     pricingMocks.getPriceSelectionForCurrency.mockResolvedValue({
-      priceId: 'price_max_15x_monthly',
+      priceId: 'price_ultra_monthly',
       currency: 'usd',
       amountMinor: 20_000,
     });
@@ -345,7 +345,7 @@ describe('POST /api/upgrade/preview', () => {
     expect(stripeMocks.createInvoicePreview).not.toHaveBeenCalled();
   });
 
-  it('moves a yearly Pro subscriber onto the monthly price, crediting the unused year', async () => {
+  it('moves a yearly Premium subscriber onto the monthly price, crediting the unused year', async () => {
     mockSubscriptionRow({
       status: 'active',
       plan_tier: 'premium',

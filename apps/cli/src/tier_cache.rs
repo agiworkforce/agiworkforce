@@ -10,7 +10,7 @@
 //!   `free` | `basic` | `premium` | `max` | `ultra` | `team` | `enterprise`
 //! The CLI also tracks `byok` for Local/BYOK sessions (not a server-side tier).
 //! Customer-facing tier identity stays exact here. Model routing may group
-//! Team with Pro and Max 20x with Max, but account/status UI must not relabel
+//! Team with Premium and Ultra with Max, but account/status UI must not relabel
 //! what the customer purchased.
 //!
 //! ## Flow
@@ -246,7 +246,7 @@ impl UserTier {
     /// Canonical bucket used by the shared managed-cloud Auto router.
     ///
     /// Each plan routes as its own bucket in the registry's `routing_tier`:
-    /// Basic as Basic, Team with the Pro roster, Ultra and Team Premium with the
+    /// Basic as Basic, Team with the Premium roster, Ultra and Team Premium with the
     /// Max roster. BYOK and Local Mode hold no managed plan, so a managed route
     /// for them gets the Free policy; that names the route, not the account.
     pub fn managed_auto_routing_tier(&self) -> &'static str {
@@ -606,7 +606,7 @@ pub(crate) async fn ensure_plan_read() -> Option<SendTier> {
 
 /// The model a session nobody configured should start on when the catalog
 /// default is one its route cannot run. The catalog default is a flagship that
-/// only the top plans include, so a Pro or Team account's first prompt would
+/// only the top plans include, so a Premium or Team account's first prompt would
 /// be refused with "choose a model your plan includes". This returns the plan's
 /// own default instead, and only when the signed-in account really runs it:
 /// a session that can already run the selected model, a signed-out one, and a
@@ -778,7 +778,7 @@ fn is_loopback_host(host: &str) -> bool {
 
 /// Numeric rank for reconcile logic: higher rank = higher privilege.
 /// Byok and LocalOnly are orthogonal (not managed tiers), ranked 0.
-/// Team shares Pro's model-access rank. Max 20x has Max model access but keeps
+/// Team shares Premium's model-access rank. Ultra has Max model access but keeps
 /// its higher customer-facing usage tier.
 fn tier_rank(t: &UserTier) -> u8 {
     match t {
@@ -1205,7 +1205,7 @@ pub fn parse_plan(value: Option<&str>) -> Result<UserTier, UnrecognisedPlan> {
 /// Map a server-returned tier string to `UserTier`.
 ///
 /// Keeps every canonical billing tier distinct for customer-facing status.
-/// Model-routing call sites explicitly collapse Team→Pro and Max 20x→Max.
+/// Model-routing call sites explicitly collapse Team→Premium and Ultra→Max.
 ///
 /// FAIL-CLOSED: an unrecognized string returns `None` so it is never silently
 /// promoted to a higher tier; [`parse_plan`] turns that into a refusal rather
@@ -2113,7 +2113,7 @@ mod tests {
             .expect("the catalog names a flagship model");
         let own = UserTier::Premium
             .default_model_id()
-            .expect("Pro has a default");
+            .expect("Premium has a default");
         assert_ne!(own, flagship);
 
         let pro = AccountRoute::with(true, Some(UserTier::Premium));
@@ -2304,7 +2304,7 @@ mod tests {
 
     #[test]
     fn reconcile_fetched_free_does_not_clobber_higher_cached_tier() {
-        // /api/me fails-open to 'free' on transient errors; cached Pro must survive.
+        // /api/me fails-open to 'free' on transient errors; cached Premium must survive.
         let result = reconcile_fetched_tier(&UserTier::Free, &UserTier::Premium);
         assert_eq!(result, UserTier::Premium);
 

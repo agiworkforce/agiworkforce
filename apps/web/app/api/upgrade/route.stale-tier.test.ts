@@ -65,7 +65,7 @@ vi.mock('@/lib/server/rls-db', () => ({
 }));
 vi.mock('@/lib/price-tier-mapping', () => ({
   resolvePlanTier: (_metadata: unknown, priceId: string | null | undefined) =>
-    priceId === 'price_max15x_usd' ? 'ultra' : priceId === 'price_pro_usd' ? 'premium' : null,
+    priceId === 'price_ultra_usd' ? 'ultra' : priceId === 'price_premium_usd' ? 'premium' : null,
 }));
 vi.mock('stripe', () => ({
   default: class StripeMock {
@@ -125,14 +125,14 @@ describe('POST /api/upgrade, stale plan_tier vs the live Stripe price', () => {
         data: [
           {
             id: 'si_123',
-            price: { id: 'price_max15x_usd', recurring: { interval: 'month', interval_count: 1 } },
+            price: { id: 'price_ultra_usd', recurring: { interval: 'month', interval_count: 1 } },
             quantity: 1,
           },
         ],
       },
     });
     pricingMocks.getPriceSelectionForCurrency.mockResolvedValue({
-      priceId: 'price_pro_usd',
+      priceId: 'price_premium_usd',
       currency: 'usd',
       amountMinor: 2_000,
     });
@@ -140,7 +140,7 @@ describe('POST /api/upgrade, stale plan_tier vs the live Stripe price', () => {
 
   it('refuses a downgrade that the stale DB tier would have read as an upgrade', async () => {
     // always_invoice would return the difference as customer balance rather than
-    // a refund, leaving someone who had just paid the full jump to Max 20x
+    // a refund, leaving someone who had just paid the full jump to Ultra
     // sitting on Premium with the money stuck as credit.
     const response = await POST(
       request({
@@ -196,7 +196,7 @@ describe('POST /api/upgrade, a yearly Premium subscription moving to a plan sold
         data: [
           {
             id: 'si_123',
-            price: { id: 'price_pro_usd', recurring: { interval: 'year', interval_count: 1 } },
+            price: { id: 'price_premium_usd', recurring: { interval: 'year', interval_count: 1 } },
             quantity: 1,
           },
         ],
@@ -213,7 +213,7 @@ describe('POST /api/upgrade, a yearly Premium subscription moving to a plan sold
     });
   });
 
-  it("changes to Max 5x's monthly price with the proration the preview quoted", async () => {
+  it("changes to Max's monthly price with the proration the preview quoted", async () => {
     const response = await POST(
       request({
         plan: 'max',

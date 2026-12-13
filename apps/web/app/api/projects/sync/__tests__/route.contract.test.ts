@@ -344,7 +344,7 @@ describe('POST /api/projects/sync, shared cloud contract', () => {
     expect(mockQuery).not.toHaveBeenCalled();
   });
 
-  it.each([['a lapsed Pro subscription', { plan_tier: 'premium', status: 'canceled' }]])(
+  it.each([['a lapsed Premium subscription', { plan_tier: 'premium', status: 'canceled' }]])(
     'holds %s to the Free project limit the database enforces',
     async (_label, subscription) => {
       mockGetSubscription.mockResolvedValue(subscription);
@@ -368,7 +368,7 @@ describe('POST /api/projects/sync, shared cloud contract', () => {
     },
   );
 
-  it('passes an active Pro subscription its own project limit', async () => {
+  it('passes an active Premium subscription its own project limit', async () => {
     mockGetSubscription.mockResolvedValue({ plan_tier: 'premium', status: 'active' });
     mockQuery.mockResolvedValueOnce([
       { kind: 'applied', id: PROJ_ID, server_version: '5', current: null },
@@ -378,7 +378,7 @@ describe('POST /api/projects/sync, shared cloud contract', () => {
       new Request('http://localhost:3000/api/projects/sync', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ projects: [{ id: PROJ_ID, name: 'Pro', baseVersion: '0' }] }),
+        body: JSON.stringify({ projects: [{ id: PROJ_ID, name: 'Premium', baseVersion: '0' }] }),
       }) as never,
     );
 

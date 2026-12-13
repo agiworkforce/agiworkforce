@@ -288,7 +288,7 @@ function makeProSubscription() {
   };
 }
 
-describe('POST /api/llm/v1/chat/completions, canonical Pro-tier routing', () => {
+describe('POST /api/llm/v1/chat/completions, canonical Premium-tier routing', () => {
   beforeEach(() => {
     vi.clearAllMocks();
 
@@ -406,7 +406,7 @@ describe('POST /api/llm/v1/chat/completions, canonical Pro-tier routing', () => 
     expect(data.x_agi_workforce?.routing?.task_type).toBe('simple_chat');
   });
 
-  it('returns 200 for Pro user with credits available (low usage scenario)', async () => {
+  it('returns 200 for Premium user with credits available (low usage scenario)', async () => {
     mockCheckAvailable.mockResolvedValue(true);
 
     const request = makeRequest('write a function to parse JSON safely');
@@ -432,7 +432,7 @@ describe('POST /api/llm/v1/chat/completions, canonical Pro-tier routing', () => 
     expect(response.status, await response.clone().text()).toBe(200);
   });
 
-  it('returns 402 when Pro user has no credits remaining', async () => {
+  it('returns 402 when Premium user has no credits remaining', async () => {
     mockCheckAvailable.mockResolvedValue(false);
     mockGetBalance.mockResolvedValue({
       account_id: 'acct-001',

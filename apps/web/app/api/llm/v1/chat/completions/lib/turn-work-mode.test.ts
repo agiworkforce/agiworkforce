@@ -39,9 +39,9 @@ describe('resolveTurnWorkMode', () => {
       null,
     ],
     ['an omitted mode stays omitted', input({ requested: undefined }), undefined, false, null],
-    ['a task on Pro becomes Work', input({}), 'agiwork', true, null],
+    ['a task on Premium becomes Work', input({}), 'agiwork', true, null],
     ['a task on Max becomes Work', input({ planTier: 'max' }), 'agiwork', true, null],
-    ['a question on Pro stays chat', input({ lastUserText: QUESTION }), 'chat', false, null],
+    ['a question on Premium stays chat', input({ lastUserText: QUESTION }), 'chat', false, null],
     [
       'a task on Basic is chat with the plan notice',
       input({ planTier: 'basic' }),

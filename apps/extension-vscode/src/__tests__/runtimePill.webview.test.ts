@@ -86,7 +86,7 @@ function postSignedInAccount(): void {
             displayName: 'Ada Lovelace',
             email: 'ada@example.com',
             accountType: 'Personal account',
-            planName: 'Pro',
+            planName: 'Premium',
             tier: 'premium',
           },
         },
@@ -209,7 +209,7 @@ describe('header trust-boundary pill', () => {
     postSignedInAccount();
 
     expect(pill().root?.title).toContain('Account: Ada Lovelace (ada@example.com)');
-    expect(pill().root?.title).toContain('Pro plan');
+    expect(pill().root?.title).toContain('Premium plan');
     expect(pill().root?.getAttribute('aria-label')).toContain('Cloud');
     expect(pill().root?.title).not.toContain('Provider:');
   });

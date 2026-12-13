@@ -43,12 +43,12 @@ vi.mock('@/features/billing/services/stripe-payments', () => ({
 
 const CONVERSATION_ID = 'work-usage-conversation';
 const REASON = 'Usage budget exhausted for this billing period.';
-const PRO_SUBSCRIPTION: SubscriptionPlan = {
+const PREMIUM_SUBSCRIPTION: SubscriptionPlan = {
   tier: 'premium',
-  display_name: 'Pro',
+  display_name: 'Premium',
   status: 'active',
   current_period_end: null,
-  plan_name: 'Pro',
+  plan_name: 'Premium',
 };
 
 let originalSubscription: SubscriptionPlan | null;
@@ -57,7 +57,7 @@ beforeEach(() => {
   useChatStore.getState().reset();
   resetSendPendingFlagForTests();
   originalSubscription = useBillingStore.getState().subscription;
-  useBillingStore.setState({ subscription: PRO_SUBSCRIPTION });
+  useBillingStore.setState({ subscription: PREMIUM_SUBSCRIPTION });
 });
 
 afterEach(() => {

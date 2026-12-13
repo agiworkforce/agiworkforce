@@ -4,9 +4,9 @@ import type { SubscriptionPlan } from '@shared/stores/web-auth-store';
 
 const checkoutMocks = vi.hoisted(() => ({
   upgradeToBasicPlan: vi.fn(async () => undefined),
-  upgradeToProPlan: vi.fn(async () => undefined),
+  upgradeToPremiumPlan: vi.fn(async () => undefined),
   upgradeToMaxPlan: vi.fn(async () => undefined),
-  upgradeToMax15xPlan: vi.fn(async () => undefined),
+  upgradeToUltraPlan: vi.fn(async () => undefined),
 }));
 
 const waitlistMocks = vi.hoisted(() => ({
@@ -197,8 +197,8 @@ describe('useUpgradePlanFlow', () => {
     pickBasic('Upgrade to Basic', {
       ...FREE,
       tier: 'premium',
-      display_name: 'Pro',
-      plan_name: 'Pro',
+      display_name: 'Premium',
+      plan_name: 'Premium',
       subscription_source: 'stripe',
     });
 
@@ -212,8 +212,8 @@ describe('useUpgradePlanFlow', () => {
         subscription={{
           ...FREE,
           tier: 'premium',
-          display_name: 'Pro',
-          plan_name: 'Pro',
+          display_name: 'Premium',
+          plan_name: 'Premium',
           subscription_source: 'stripe',
         }}
       />,

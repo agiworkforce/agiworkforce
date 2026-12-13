@@ -87,7 +87,7 @@ describe('every loader returns typed context sources', () => {
           id: 'file-1',
           file_name: 'pricing.md',
           summary: null,
-          extracted_text: 'Pro costs $20 per month.',
+          extracted_text: 'Premium costs $20 per month.',
           extracted_anchors: null,
         },
       ])
@@ -97,7 +97,7 @@ describe('every loader returns typed context sources', () => {
           title: 'Pricing chat',
           updated_at: '2026-09-16T12:00:00.000Z',
           role: 'user',
-          content: 'How much is Pro?',
+          content: 'How much is Premium?',
           created_at: '2026-09-16T11:59:00.000Z',
         },
       ]);

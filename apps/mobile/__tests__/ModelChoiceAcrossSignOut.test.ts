@@ -34,12 +34,12 @@ const MAX_ONLY_MODEL_ID = requireMobileCloudModel(
     !canAccessCloudModelForTier(model.id, 'premium'),
   'Max-only Mobile Cloud model',
 ).id;
-const PRO_CHOICE_ID = requireMobileCloudModel(
+const PREMIUM_CHOICE_ID = requireMobileCloudModel(
   (model) =>
     !isAutoModeModelId(model.id) &&
     canAccessCloudModelForTier(model.id, 'premium') &&
     model.id !== getDefaultCloudModelIdForTier('premium'),
-  'non-default Mobile Cloud model on the Pro plan',
+  'non-default Mobile Cloud model on the Premium plan',
 ).id;
 
 const mockAlert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
@@ -117,7 +117,7 @@ describe('the Cloud model choice across sign-out', () => {
 
   it('is not handed to another account on this phone, even one whose plan includes it', () => {
     signInAs('person-a', 'premium');
-    chooseInCloud(PRO_CHOICE_ID);
+    chooseInCloud(PREMIUM_CHOICE_ID);
     signOut();
 
     signInAs('person-b', 'premium');

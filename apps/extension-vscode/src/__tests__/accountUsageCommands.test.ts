@@ -51,7 +51,7 @@ const IDENTITY: AccountIdentity = {
   displayName: 'Ada Lovelace',
   email: 'ada@example.com',
   accountType: 'Personal account',
-  planName: 'Max 20x',
+  planName: 'Ultra',
   tier: 'ultra',
   subscriptionStatus: 'active',
   subscriptionSource: 'stripe',
@@ -140,7 +140,7 @@ describe('account usage in the editor', () => {
 
     const items = lastQuickPickItems();
     const labels = items.map((item) => item.label);
-    expect(labels).toContain('Max 20x plan usage');
+    expect(labels).toContain('Ultra plan usage');
     expect(labels).toContain('$(pulse) Current session: 1% used');
     expect(labels).toContain('$(pulse) Proprietary models: 100% used');
     expect(labels.filter((label) => label.startsWith('$(pulse)'))).not.toContainEqual(

@@ -54,7 +54,7 @@ describe('plan catalog versioning', () => {
     expect(isGrandfatheredSubscriber('premium')).toBe(false);
   });
 
-  it('withdraws yearly Pro from sale and keeps Team yearly', () => {
+  it('withdraws yearly Premium from sale and keeps Team yearly', () => {
     expect(isGrandfatheredBillingInterval('premium', 'yearly')).toBe(true);
     expect(isGrandfatheredBillingInterval('premium', 'monthly')).toBe(false);
     expect(isGrandfatheredBillingInterval('team', 'yearly')).toBe(false);

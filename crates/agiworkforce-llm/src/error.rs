@@ -785,7 +785,7 @@ mod tests {
 
     #[test]
     fn classify_returns_paywall_for_managed_cloud_429() {
-        let body = r#"{"kind":"paywall","feature":"chat","requiredTier":"premium","reason":"Pro features require upgrade"}"#;
+        let body = r#"{"kind":"paywall","feature":"chat","requiredTier":"premium","reason":"Premium features require upgrade"}"#;
         let err = classify_error_response("agiworkforce", "m", 429, None, body);
         assert!(matches!(err, LlmError::Paywall { .. }), "got: {err}");
     }

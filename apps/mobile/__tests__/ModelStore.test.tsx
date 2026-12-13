@@ -48,19 +48,19 @@ const MAX_ONLY_MODEL_ID = requireMobileCloudModel(
   'Max-only Mobile Cloud model',
 ).id;
 
-const PRO_CHOICE_ID = requireMobileCloudModel(
+const PREMIUM_CHOICE_ID = requireMobileCloudModel(
   (model) =>
     !isAutoModeModelId(model.id) &&
     canAccessCloudModelForTier(model.id, 'premium') &&
     model.id !== getDefaultCloudModelIdForTier('premium'),
-  'non-default Mobile Cloud model on the Pro plan',
+  'non-default Mobile Cloud model on the Premium plan',
 ).id;
-const OTHER_PRO_MODEL_ID = requireMobileCloudModel(
+const OTHER_PREMIUM_MODEL_ID = requireMobileCloudModel(
   (model) =>
     !isAutoModeModelId(model.id) &&
     canAccessCloudModelForTier(model.id, 'premium') &&
-    model.id !== PRO_CHOICE_ID,
-  'second Mobile Cloud model on the Pro plan',
+    model.id !== PREMIUM_CHOICE_ID,
+  'second Mobile Cloud model on the Premium plan',
 ).id;
 
 function getState() {
@@ -220,42 +220,42 @@ describe('modelStore', () => {
 
     it('survives a restart, when Cloud access is not yet known', () => {
       const hydrated = startOfProcess({
-        selectedModel: PRO_CHOICE_ID,
-        newChatModels: { local: null, cloud: PRO_CHOICE_ID },
+        selectedModel: PREMIUM_CHOICE_ID,
+        newChatModels: { local: null, cloud: PREMIUM_CHOICE_ID },
       });
 
-      expect(hydrated?.selectedModel).toBe(PRO_CHOICE_ID);
+      expect(hydrated?.selectedModel).toBe(PREMIUM_CHOICE_ID);
       expect(hydrated?.selectedProvider).toBe('cloud_managed');
-      expect(hydrated?.newChatModels?.cloud).toBe(PRO_CHOICE_ID);
+      expect(hydrated?.newChatModels?.cloud).toBe(PREMIUM_CHOICE_ID);
     });
 
     it('returns to their own choice after a restart that left a project model shown', () => {
       const hydrated = startOfProcess({
-        selectedModel: OTHER_PRO_MODEL_ID,
+        selectedModel: OTHER_PREMIUM_MODEL_ID,
         conversationModelShown: true,
-        newChatModels: { local: null, cloud: PRO_CHOICE_ID },
+        newChatModels: { local: null, cloud: PREMIUM_CHOICE_ID },
       });
 
-      expect(hydrated?.selectedModel).toBe(PRO_CHOICE_ID);
+      expect(hydrated?.selectedModel).toBe(PREMIUM_CHOICE_ID);
       expect(hydrated?.selectedProvider).toBe('cloud_managed');
-      expect(hydrated?.newChatModels?.cloud).toBe(PRO_CHOICE_ID);
+      expect(hydrated?.newChatModels?.cloud).toBe(PREMIUM_CHOICE_ID);
       expect(hydrated?.conversationModelShown).toBe(false);
     });
 
     it('never adopts a model shown only for a conversation as the choice for new chats', () => {
       const hydrated = startOfProcess({
-        selectedModel: PRO_CHOICE_ID,
+        selectedModel: PREMIUM_CHOICE_ID,
         conversationModelShown: true,
       });
 
       expect(hydrated?.newChatModels).toEqual({ local: null, cloud: null });
       expect(hydrated?.selectedModel).toBe(getDefaultCloudModelIdForTier('premium'));
-      expect(hydrated?.selectedModel).not.toBe(PRO_CHOICE_ID);
+      expect(hydrated?.selectedModel).not.toBe(PREMIUM_CHOICE_ID);
     });
 
     it('is read from the model saved by a version that only kept one selection', () => {
-      const cloud = startOfProcess({ selectedModel: PRO_CHOICE_ID });
-      expect(cloud?.newChatModels).toEqual({ local: null, cloud: PRO_CHOICE_ID });
+      const cloud = startOfProcess({ selectedModel: PREMIUM_CHOICE_ID });
+      expect(cloud?.newChatModels).toEqual({ local: null, cloud: PREMIUM_CHOICE_ID });
 
       const local = startOfProcess({ selectedModel: LITE_MODEL_ID });
       expect(local?.newChatModels).toEqual({ local: LITE_MODEL_ID, cloud: null });
@@ -264,7 +264,7 @@ describe('modelStore', () => {
     it('ignores a saved choice that is not a model of its mode', () => {
       const hydrated = startOfProcess({
         selectedModel: DEFAULT_LOCAL_MODEL_ID,
-        newChatModels: { local: PRO_CHOICE_ID, cloud: 42 },
+        newChatModels: { local: PREMIUM_CHOICE_ID, cloud: 42 },
       });
 
       expect(hydrated?.newChatModels).toEqual({ local: null, cloud: null });
@@ -272,43 +272,43 @@ describe('modelStore', () => {
 
     it('is recorded per mode, so a Local pick does not replace the Cloud one', () => {
       unlockPro();
-      getState().setModel(PRO_CHOICE_ID);
+      getState().setModel(PREMIUM_CHOICE_ID);
       useChatAppModeStore.setState({ appMode: 'local' });
       getState().setModel(LITE_MODEL_ID);
 
-      expect(getState().newChatModels).toEqual({ local: LITE_MODEL_ID, cloud: PRO_CHOICE_ID });
+      expect(getState().newChatModels).toEqual({ local: LITE_MODEL_ID, cloud: PREMIUM_CHOICE_ID });
     });
 
     it('stays when a conversation shows its own model, and returns when the new chat does', () => {
       unlockPro();
-      getState().setModel(PRO_CHOICE_ID);
+      getState().setModel(PREMIUM_CHOICE_ID);
 
-      getState().showConversationModel(OTHER_PRO_MODEL_ID);
-      expect(getState().selectedModel).toBe(OTHER_PRO_MODEL_ID);
-      expect(getState().newChatModels.cloud).toBe(PRO_CHOICE_ID);
+      getState().showConversationModel(OTHER_PREMIUM_MODEL_ID);
+      expect(getState().selectedModel).toBe(OTHER_PREMIUM_MODEL_ID);
+      expect(getState().newChatModels.cloud).toBe(PREMIUM_CHOICE_ID);
 
       getState().endConversationModel();
-      expect(getState().selectedModel).toBe(PRO_CHOICE_ID);
+      expect(getState().selectedModel).toBe(PREMIUM_CHOICE_ID);
       expect(getState().conversationModelShown).toBe(false);
     });
 
     it('leaves a pick made in the new chat alone when the new chat takes focus', () => {
       unlockPro();
-      getState().setModel(PRO_CHOICE_ID);
-      getState().showConversationModel(OTHER_PRO_MODEL_ID);
-      getState().setModel(PRO_CHOICE_ID);
-      useModelStore.setState({ selectedModel: OTHER_PRO_MODEL_ID });
+      getState().setModel(PREMIUM_CHOICE_ID);
+      getState().showConversationModel(OTHER_PREMIUM_MODEL_ID);
+      getState().setModel(PREMIUM_CHOICE_ID);
+      useModelStore.setState({ selectedModel: OTHER_PREMIUM_MODEL_ID });
 
       getState().endConversationModel();
 
-      expect(getState().selectedModel).toBe(OTHER_PRO_MODEL_ID);
+      expect(getState().selectedModel).toBe(OTHER_PREMIUM_MODEL_ID);
     });
 
     it('falls back to the plan default for a saved choice the plan no longer includes', () => {
       unlockPro();
       useTierStore.setState({ lastRefreshedAt: new Date().toISOString() });
       useModelStore.setState({
-        selectedModel: OTHER_PRO_MODEL_ID,
+        selectedModel: OTHER_PREMIUM_MODEL_ID,
         newChatModels: { local: null, cloud: MAX_ONLY_MODEL_ID },
         conversationModelShown: true,
       });
@@ -322,7 +322,7 @@ describe('modelStore', () => {
     it('keeps a saved choice the plan has not yet been confirmed to include', () => {
       unlockPro();
       useModelStore.setState({
-        selectedModel: OTHER_PRO_MODEL_ID,
+        selectedModel: OTHER_PREMIUM_MODEL_ID,
         newChatModels: { local: null, cloud: MAX_ONLY_MODEL_ID },
         conversationModelShown: true,
       });
@@ -338,35 +338,35 @@ describe('modelStore', () => {
       useTierStore.setState({ tier: 'max', billingTier: 'max' });
       useChatAppModeStore.setState({ appMode: 'cloud' });
       getState().setModel(MAX_ONLY_MODEL_ID);
-      getState().showConversationModel(OTHER_PRO_MODEL_ID);
+      getState().showConversationModel(OTHER_PREMIUM_MODEL_ID);
 
       useTierStore.setState({ tier: 'premium', billingTier: 'premium' });
 
-      expect(getState().selectedModel).toBe(OTHER_PRO_MODEL_ID);
+      expect(getState().selectedModel).toBe(OTHER_PREMIUM_MODEL_ID);
       expect(getState().newChatModels.cloud).toBe(getDefaultCloudModelIdForTier('premium'));
     });
 
     it('comes back for Cloud after a detour through Local', () => {
       unlockPro();
-      getState().setModel(PRO_CHOICE_ID);
+      getState().setModel(PREMIUM_CHOICE_ID);
       useChatAppModeStore.setState({ appMode: 'local' });
       getState().setModel(DEFAULT_LOCAL_MODEL_ID);
 
       useChatAppModeStore.setState({ appMode: 'cloud' });
       getState().restoreNewChatModel();
 
-      expect(getState().selectedModel).toBe(PRO_CHOICE_ID);
+      expect(getState().selectedModel).toBe(PREMIUM_CHOICE_ID);
     });
 
     it('waits for Cloud access before it restores a Cloud model', () => {
       unlockPro();
-      getState().setModel(PRO_CHOICE_ID);
-      getState().showConversationModel(OTHER_PRO_MODEL_ID);
+      getState().setModel(PREMIUM_CHOICE_ID);
+      getState().showConversationModel(OTHER_PREMIUM_MODEL_ID);
       useWaitlistStore.setState({ cloudUnlocked: false });
 
       getState().endConversationModel();
 
-      expect(getState().selectedModel).toBe(OTHER_PRO_MODEL_ID);
+      expect(getState().selectedModel).toBe(OTHER_PREMIUM_MODEL_ID);
     });
   });
 

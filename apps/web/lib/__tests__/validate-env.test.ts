@@ -1073,6 +1073,17 @@ describe('retired billing variables', () => {
     expect(result.valid).toBe(true);
     expect(result.warnings.join(' ')).toContain('STRIPE_PRICE_BASIC_MONTHLY_INR');
   });
+
+  it('warns about a leftover price id variable that the list does not name', () => {
+    process.env['STRIPE_PRICE_EARLIER_PLAN'] = 'price_fixture_earlier';
+    try {
+      expect(validatePriceIdConsistency().warnings.join(' ')).toContain(
+        'STRIPE_PRICE_EARLIER_PLAN',
+      );
+    } finally {
+      delete process.env['STRIPE_PRICE_EARLIER_PLAN'];
+    }
+  });
 });
 
 describe('the analytics retention variable agrees with the settings registry', () => {

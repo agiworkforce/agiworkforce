@@ -37,7 +37,7 @@ const SELECTION = { variants: { [CHAT_SYSTEM_PROMPT_ID]: IDENTITY_VERSION } };
 const NOW = new Date('2026-10-02T12:00:00.000Z');
 const UNFILLED_PLACEHOLDER = /\{[a-z][a-zA-Z0-9_]*\}/u;
 
-const PRO_MODEL = getDefaultModelFor('premium', 'chat');
+const PREMIUM_MODEL = getDefaultModelFor('premium', 'chat');
 const AUTO = getDefaultAutoRoutingProfile();
 
 function picked(
@@ -76,7 +76,7 @@ function render(overrides: Partial<CapabilityPreambleInput> = {}): string {
       tools: [],
       surface: 'web',
       promptSelection: SELECTION,
-      servingModel: servingModelFor(PRO_MODEL, picked(PRO_MODEL)),
+      servingModel: servingModelFor(PREMIUM_MODEL, picked(PREMIUM_MODEL)),
       chatSetup: SETUP,
       ...overrides,
     }),
@@ -118,7 +118,7 @@ describe('chat system prompt identity', () => {
   });
 
   it('states the model the user picked, with its developer, as the model answering', () => {
-    const metadata = getModelMetadataById(PRO_MODEL);
+    const metadata = getModelMetadataById(PREMIUM_MODEL);
     if (!metadata) throw new Error('the pro default model is not in the catalog');
     const developer = getDeveloperLabel(metadata.developer);
 
@@ -131,9 +131,9 @@ describe('chat system prompt identity', () => {
   });
 
   it('says Auto picked the model when the user selected Auto', () => {
-    const name = getModelMetadataById(PRO_MODEL)?.name ?? '';
+    const name = getModelMetadataById(PREMIUM_MODEL)?.name ?? '';
     const preamble = render({
-      servingModel: servingModelFor(PRO_MODEL, picked(AUTO.id)),
+      servingModel: servingModelFor(PREMIUM_MODEL, picked(AUTO.id)),
     });
 
     expect(preamble).toContain(`This turn runs on ${name}`);
@@ -147,7 +147,7 @@ describe('chat system prompt identity', () => {
     'names the %s routing profile the user picked rather than Auto',
     (label, routingProfile) => {
       const preamble = render({
-        servingModel: servingModelFor(PRO_MODEL, picked(AUTO.id, { routingProfile })),
+        servingModel: servingModelFor(PREMIUM_MODEL, picked(AUTO.id, { routingProfile })),
       });
 
       expect(preamble).toContain(
@@ -159,7 +159,7 @@ describe('chat system prompt identity', () => {
   it.each(getAutoRoutingProfileTiers().map((tier) => [tier.label, tier.id] as const))(
     'names the %s tier when the request picked its alias directly',
     (label, aliasId) => {
-      const preamble = render({ servingModel: servingModelFor(PRO_MODEL, picked(aliasId)) });
+      const preamble = render({ servingModel: servingModelFor(PREMIUM_MODEL, picked(aliasId)) });
 
       expect(preamble).toContain(`The user selected ${label}, which picks the model`);
     },
@@ -171,7 +171,7 @@ describe('chat system prompt identity', () => {
     );
     if (!router) throw new Error('the catalog holds no router model');
 
-    const preamble = render({ servingModel: servingModelFor(PRO_MODEL, picked(router.id)) });
+    const preamble = render({ servingModel: servingModelFor(PREMIUM_MODEL, picked(router.id)) });
 
     expect(preamble).toContain(
       `The user selected ${router.name}, which picks the model for each message`,
@@ -180,16 +180,16 @@ describe('chat system prompt identity', () => {
   });
 
   it('says the workspace default answers when the member left the selection on Auto', () => {
-    const name = getModelMetadataById(PRO_MODEL)?.name ?? '';
+    const name = getModelMetadataById(PREMIUM_MODEL)?.name ?? '';
     const preamble = render({
       servingModel: servingModelFor(
-        PRO_MODEL,
-        picked(AUTO.id, { workspaceDefaultModelId: PRO_MODEL }),
+        PREMIUM_MODEL,
+        picked(AUTO.id, { workspaceDefaultModelId: PREMIUM_MODEL }),
       ),
     });
 
     expect(preamble).toContain(
-      `This turn runs on ${name}, a model made by ${getDeveloperLabel(getModelMetadataById(PRO_MODEL)?.developer ?? '')}, which the workspace administrator set as the default model for the user's workspace; it answers whenever the user selects ${AUTO.label}.`,
+      `This turn runs on ${name}, a model made by ${getDeveloperLabel(getModelMetadataById(PREMIUM_MODEL)?.developer ?? '')}, which the workspace administrator set as the default model for the user's workspace; it answers whenever the user selects ${AUTO.label}.`,
     );
     expect(preamble).not.toContain('which picks the model for each message');
   });
@@ -197,8 +197,8 @@ describe('chat system prompt identity', () => {
   it('calls a model that is neither the selection nor the workspace default a substitute', () => {
     const preamble = render({
       servingModel: servingModelFor(
-        PRO_MODEL,
-        picked(AUTO.id, { workspaceDefaultModelId: concreteModelOtherThan(PRO_MODEL) }),
+        PREMIUM_MODEL,
+        picked(AUTO.id, { workspaceDefaultModelId: concreteModelOtherThan(PREMIUM_MODEL) }),
       ),
     });
 
@@ -207,15 +207,15 @@ describe('chat system prompt identity', () => {
   });
 
   it('says the app picked the model where the user has no model choice', () => {
-    const preamble = render({ servingModel: servingModelFor(PRO_MODEL, { kind: 'assigned' }) });
+    const preamble = render({ servingModel: servingModelFor(PREMIUM_MODEL, { kind: 'assigned' }) });
 
     expect(preamble).toContain('which the app picked for this message');
     expect(preamble).not.toContain('The user selected');
   });
 
   it('does not claim the user chose a model the app put in place of their selection', () => {
-    const other = concreteModelOtherThan(PRO_MODEL);
-    const preamble = render({ servingModel: servingModelFor(PRO_MODEL, picked(other)) });
+    const other = concreteModelOtherThan(PREMIUM_MODEL);
+    const preamble = render({ servingModel: servingModelFor(PREMIUM_MODEL, picked(other)) });
 
     expect(preamble).toContain('which the app used in place of the selected model.');
     expect(preamble).not.toContain('which the user selected');
@@ -250,7 +250,7 @@ describe('chat system prompt identity', () => {
     );
     if (!router) throw new Error('the catalog holds no router model');
     const renderings = [
-      render({ servingModel: servingModelFor(PRO_MODEL, { kind: 'assigned' }) }),
+      render({ servingModel: servingModelFor(PREMIUM_MODEL, { kind: 'assigned' }) }),
       render({ servingModel: servingModelFor(router.id, picked(router.id)) }),
       render({ servingModel: { kind: 'unattributed', name: 'Hosted Free Model' } }),
     ];
@@ -457,7 +457,7 @@ describe('what the chat setup tells the model', () => {
         chatSetup: setup({ project: 'with_files' }),
       }),
       render({ chatSetup: setup({ temporaryChat: true, savedChat: false }) }),
-      render({ servingModel: servingModelFor(PRO_MODEL, picked(AUTO.id)) }),
+      render({ servingModel: servingModelFor(PREMIUM_MODEL, picked(AUTO.id)) }),
       render({ servingModel: { kind: 'unattributed', name: 'Hosted Free Model' } }),
     ];
 
@@ -808,7 +808,7 @@ describe('version 6, the version to restore', () => {
       now: NOW,
       tools: MEMORY_TOOLS,
       surface: 'mobile',
-      servingModel: servingModelFor(PRO_MODEL, picked(PRO_MODEL)),
+      servingModel: servingModelFor(PREMIUM_MODEL, picked(PREMIUM_MODEL)),
       chatSetup: SETUP,
       ...v6,
     });

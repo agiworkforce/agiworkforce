@@ -1784,7 +1784,7 @@ mod tests {
         let pro = AccountRoute::with(true, Some(UserTier::Premium));
         let suggested = pro
             .eligible_model()
-            .expect("a Pro plan runs a catalog model");
+            .expect("a Premium plan runs a catalog model");
         assert!(pro.runs_managed(&suggested));
         assert!(crate::model_catalog::can_access_model_for_tier(
             &suggested,

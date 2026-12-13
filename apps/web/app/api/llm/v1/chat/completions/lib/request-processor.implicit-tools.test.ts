@@ -91,7 +91,7 @@ describe('implicit managed-tool intent', () => {
     expect(body).toHaveProperty('x_tool_schema_state');
   });
 
-  it('offers code execution for an explicit Pro execution request', () => {
+  it('offers code execution for an explicit Premium execution request', () => {
     const chatRequest = request();
 
     applyImplicitManagedToolIntent()(chatRequest, {

@@ -322,7 +322,7 @@ vi.mock('@shared/stores/web-auth-store', () => {
       name: 'Ada Lovelace',
       profile: { display_name: 'Ada Lovelace', preferred_name: 'Ada' },
     },
-    subscription: { display_name: 'Pro' },
+    subscription: { display_name: 'Premium' },
     disabledFeatures: [],
   };
   return {

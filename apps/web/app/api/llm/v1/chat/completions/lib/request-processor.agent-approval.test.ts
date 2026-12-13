@@ -11,7 +11,7 @@ type AgentTurnConfigModule = typeof import('@/lib/agents/agent-turn-config');
 type ToolApprovalPolicyModule = typeof import('./tool-approval-policy');
 type CloudHostModule = typeof import('@/lib/device-steps/cloud-host');
 
-const PRO_CHAT_MODEL = getDefaultModelFor('premium', 'chat');
+const PREMIUM_CHAT_MODEL = getDefaultModelFor('premium', 'chat');
 
 const mocks = vi.hoisted(() => ({
   resolveCloudHost: vi.fn(),
@@ -132,7 +132,7 @@ function chatRequest(key: string, surface: string, declare: boolean): NextReques
       ...(declare ? { [DEVICE_HOST_HEADER]: encodeDesktopHostDeclaration(DECLARATION) } : {}),
     },
     body: JSON.stringify({
-      model: PRO_CHAT_MODEL,
+      model: PREMIUM_CHAT_MODEL,
       messages: [{ role: 'user', content: 'open example.com and tell me the heading' }],
       conversation_id: THREAD,
       web_search: true,

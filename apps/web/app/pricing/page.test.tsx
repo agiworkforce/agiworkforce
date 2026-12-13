@@ -43,9 +43,9 @@ const testState = vi.hoisted(() => ({
 
 const stripeMocks = vi.hoisted(() => ({
   upgradeToBasicPlan: vi.fn(),
-  upgradeToProPlan: vi.fn(),
+  upgradeToPremiumPlan: vi.fn(),
   upgradeToMaxPlan: vi.fn(),
-  upgradeToMax15xPlan: vi.fn(),
+  upgradeToUltraPlan: vi.fn(),
   upgradeToTeamPlan: vi.fn(),
   upgradePlanMidCycle: vi.fn(),
   previewUpgrade: vi.fn(),
@@ -482,7 +482,7 @@ describe('PricingPage', () => {
     render(<PricingPage />);
 
     expect(within(planCard('Max')).getByRole('button', { name: 'maxCta' })).toBeVisible();
-    expect(within(planCard('Ultra')).getByRole('button', { name: 'max15xCta' })).toBeVisible();
+    expect(within(planCard('Ultra')).getByRole('button', { name: 'ultraCta' })).toBeVisible();
     expect(document.body.textContent).not.toMatch(/max[_ ]15x/i);
   });
 
@@ -1167,7 +1167,7 @@ describe('PricingPage', () => {
         scheduledTasks: string;
         sandboxes: string;
         training?: string;
-        proFeatures?: boolean;
+        premiumFeatures?: boolean;
         /** Deep Research and image generation, which start at Basic (owner decision 2026-12-01). */
         researchAndImages?: boolean;
         video?: boolean;
@@ -1200,15 +1200,15 @@ describe('PricingPage', () => {
           plan === 'free' ? NOT_INCLUDED : connectorsPending ? COMING_SOON_LABEL : INCLUDED,
         // Remote Control ships as Coming soon (decision E31) on every plan that would include it.
         [CAPABILITY.remote_control]: plan === 'free' ? NOT_INCLUDED : COMING_SOON_LABEL,
-        [CAPABILITY.agi_work]: included(facts.proFeatures),
-        [CAPABILITY.deep_research]: included(facts.researchAndImages ?? facts.proFeatures),
-        [CAPABILITY.image_generation]: included(facts.researchAndImages ?? facts.proFeatures),
+        [CAPABILITY.agi_work]: included(facts.premiumFeatures),
+        [CAPABILITY.deep_research]: included(facts.researchAndImages ?? facts.premiumFeatures),
+        [CAPABILITY.image_generation]: included(facts.researchAndImages ?? facts.premiumFeatures),
         [CAPABILITY.video_generation]: included(facts.video),
-        [CAPABILITY.managed_api]: included(facts.proFeatures),
+        [CAPABILITY.managed_api]: included(facts.premiumFeatures),
         [CAPABILITY.developer_surfaces]:
-          facts.proFeatures && developerSurfacesPending
+          facts.premiumFeatures && developerSurfacesPending
             ? COMING_SOON_LABEL
-            : included(facts.proFeatures),
+            : included(facts.premiumFeatures),
         [CAPABILITY.team_admin]: included(facts.teamAdmin),
         [CAPABILITY.enterprise_controls]: included(facts.enterpriseControls),
         compareRowTrainsOnContent: facts.training ?? 'compareNo',
@@ -1248,7 +1248,7 @@ describe('PricingPage', () => {
       chats: '4',
       scheduledTasks: '10',
       sandboxes: '10 at once, 24 h each',
-      proFeatures: true,
+      premiumFeatures: true,
     });
     column('max', {
       usage: '5x more usage than Premium',
@@ -1260,7 +1260,7 @@ describe('PricingPage', () => {
       chats: '20',
       scheduledTasks: '50',
       sandboxes: '20 at once, 24 h each',
-      proFeatures: true,
+      premiumFeatures: true,
     });
     column('ultra', {
       usage: 'noSessionLimit · 10x more weekly usage than Premium',
@@ -1272,7 +1272,7 @@ describe('PricingPage', () => {
       chats: '40',
       scheduledTasks: '50',
       sandboxes: '20 at once, 24 h each',
-      proFeatures: true,
+      premiumFeatures: true,
       video: true,
     });
 
@@ -1287,7 +1287,7 @@ describe('PricingPage', () => {
       chats: '4',
       scheduledTasks: '10',
       sandboxes: '10 at once, 24 h each',
-      proFeatures: true,
+      premiumFeatures: true,
       teamAdmin: true,
     });
     expect(comparisonPlans()).toEqual(['Team', 'Enterprise']);
@@ -1354,7 +1354,7 @@ describe('PricingPage', () => {
     render(<PricingPage />);
 
     const lockedKeys =
-      /\b(basicFeature5|proFeature2|maxFeature4|maxFeature5|max15xFeature4|max15xFeature5|teamFeature3)\b/;
+      /\b(basicFeature5|premiumFeature2|maxFeature4|maxFeature5|ultraFeature4|ultraFeature5|teamFeature3)\b/;
     expect(document.body.textContent).not.toMatch(lockedKeys);
     expect(within(planCard('Basic')).getByText('cardStandardChats')).toBeVisible();
     expect(within(planCard('Max')).getByText('cardExtendedProjects')).toBeVisible();
@@ -1679,7 +1679,7 @@ describe('PricingPage', () => {
 
     render(<PricingPage />);
     expect(screen.queryByRole('button', { name: /annual/i })).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'proCta' }));
+    fireEvent.click(screen.getByRole('button', { name: 'premiumCta' }));
 
     await waitFor(() => expect(routerMocks.push).toHaveBeenCalledWith('/upgrade/premium'));
   });
@@ -1782,7 +1782,7 @@ describe('PricingPage', () => {
     expect(stripeMocks.openBillingPortal).not.toHaveBeenCalled();
     expect(screen.queryByRole('button', { name: 'basicCta' })).toBeNull();
     expect(screen.getByRole('button', { name: 'maxCta' })).toBeEnabled();
-    expect(screen.getByRole('button', { name: 'max15xCta' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'ultraCta' })).toBeEnabled();
     // Team is a different product, not a rung on the individual ladder: a Premium
     // subscriber can still buy it (as a seat-carrying org plan).
     showBusinessPlans();
@@ -1893,7 +1893,7 @@ describe('PricingPage', () => {
     render(<PricingPage />);
 
     await waitFor(() => expect(screen.getByRole('button', { name: 'basicCta' })).toBeDisabled());
-    expect(screen.getByRole('button', { name: 'proCta' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'premiumCta' })).toBeEnabled();
     const notice = screen.getByText('Basic checkout is not available yet.');
     expect(planCard('Basic')).toContainElement(notice);
     expect(notice.closest('.agi-tier-cta-group')).toContainElement(

@@ -951,7 +951,7 @@ describe('AddToChatSheet', () => {
       expect(getByText('Create image')).toBeTruthy();
     });
 
-    it('hides Image below Pro so the option cannot promise a denied request', () => {
+    it('hides Image below Premium so the option cannot promise a denied request', () => {
       useChatAppModeStore.setState({ appMode: 'cloud' });
       useTierStore.setState({ tier: 'basic' });
 
@@ -969,7 +969,7 @@ describe('AddToChatSheet', () => {
       expect(queryByText('Create image')).toBeNull();
     });
 
-    it('hides Video below Max 20x', () => {
+    it('hides Video below Ultra', () => {
       useChatAppModeStore.setState({ appMode: 'cloud' });
       useTierStore.setState({ tier: 'premium', grantedCapabilities: ['canUseImages'] });
 
@@ -1285,7 +1285,7 @@ describe('AddToChatSheet', () => {
       expect(queryByText('Deep research')).toBeNull();
     });
 
-    it('hides Deep research when the server handshake denies it even on Pro', () => {
+    it('hides Deep research when the server handshake denies it even on Premium', () => {
       useChatAppModeStore.setState({ appMode: 'cloud' });
       useModelStore.setState({ selectedModel: RESEARCH_CAPABLE_MODEL_ID });
       useTierStore.setState({ tier: 'premium', grantedCapabilities: [] } as never);

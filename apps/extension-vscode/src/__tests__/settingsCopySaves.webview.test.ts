@@ -232,7 +232,7 @@ describe('settings usage for the Free plan', () => {
         displayName: 'Ada',
         email: null,
         accountType: 'Personal account',
-        planName: tier === 'free' ? 'Free' : 'Pro',
+        planName: tier === 'free' ? 'Free' : 'Premium',
         tier,
       },
       tierInfo: { tier, usagePercentage: 40 },

@@ -72,7 +72,7 @@ const TOP_UP = {
   productId: PRODUCT_ID,
 };
 const TOP_UP_GRANT_MICROUSD = TOP_UP.units * MICROUSD_PER_CREDIT;
-const SUBSCRIPTION_ID = 'agi_pro';
+const SUBSCRIPTION_ID = 'agi_premium';
 const NEXT_SUBSCRIPTION_ID = 'agi_max';
 const PRO = {
   key: 'subscription_premium_monthly',

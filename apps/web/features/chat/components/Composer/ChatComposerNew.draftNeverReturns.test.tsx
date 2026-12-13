@@ -90,12 +90,12 @@ vi.mock('@features/connectors/hooks/use-connectors', async (importOriginal) => (
   }),
 }));
 
-const PRO_SUBSCRIPTION: SubscriptionPlan = {
+const PREMIUM_SUBSCRIPTION: SubscriptionPlan = {
   tier: 'premium',
-  display_name: 'Pro',
+  display_name: 'Premium',
   status: 'active',
   current_period_end: null,
-  plan_name: 'Pro',
+  plan_name: 'Premium',
 };
 
 const DRAFT = 'half-typed thought';
@@ -118,7 +118,7 @@ beforeEach(() => {
   window.localStorage.clear();
   window.sessionStorage.clear();
   __resetComposerDraftStorageForTests();
-  useBillingStore.setState({ subscription: PRO_SUBSCRIPTION });
+  useBillingStore.setState({ subscription: PREMIUM_SUBSCRIPTION });
   useChatStore.setState({
     draftsByConversation: {},
     draftOwnersByConversation: {},

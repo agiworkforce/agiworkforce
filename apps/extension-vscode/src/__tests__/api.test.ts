@@ -609,7 +609,7 @@ describe('cloud completion error envelopes', () => {
       JSON.stringify({
         error: {
           code: 'developer_surface_plan_required',
-          message: 'IDE access requires Pro.',
+          message: 'IDE access requires Premium.',
           requiredTier: 'premium',
         },
       }),
@@ -748,7 +748,7 @@ describe('AGI Cloud account identity projection', () => {
     updated_at: 1_750_000_000,
     plan: {
       tier: 'premium',
-      display_name: 'Pro',
+      display_name: 'Premium',
       status: 'active',
       current_period_end: 1_786_579_200,
       cancel_at_period_end: true,
@@ -765,7 +765,7 @@ describe('AGI Cloud account identity projection', () => {
       displayName: 'Ada L.',
       email: 'ada@example.com',
       accountType: 'Personal account',
-      planName: 'Pro',
+      planName: 'Premium',
       tier: 'premium',
       subscriptionStatus: 'active',
       currentPeriodEnd: '2026-08-13T00:00:00.000Z',
@@ -1167,9 +1167,13 @@ describe('AgiWorkforcePaywallError', () => {
   });
 
   it('names the required plan by its catalog label in the message', () => {
-    const err = new AgiWorkforcePaywallError('image', 'premium', 'Image generation requires Pro');
+    const err = new AgiWorkforcePaywallError(
+      'image',
+      'premium',
+      'Image generation requires Premium',
+    );
     expect(err.message).toBe(
-      `Upgrade to ${BILLING_PLAN_PRICING.premium.label} required for image: Image generation requires Pro`,
+      `Upgrade to ${BILLING_PLAN_PRICING.premium.label} required for image: Image generation requires Premium`,
     );
   });
 

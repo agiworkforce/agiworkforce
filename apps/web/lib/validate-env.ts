@@ -142,13 +142,8 @@ export function validateRequiredEnvVars(): ValidationResult {
 export const RETIRED_BILLING_ENV_VARS = [
   'STRIPE_PRICE_BASIC_MONTHLY_USD',
   'STRIPE_PRICE_BASIC_MONTHLY_INR',
-  'STRIPE_PRICE_PRO_MONTHLY',
-  'STRIPE_PRICE_PRO_MONTHLY_INR',
-  'STRIPE_PRICE_PRO_YEARLY',
   'STRIPE_PRICE_MAX_MONTHLY',
   'STRIPE_PRICE_MAX_MONTHLY_INR',
-  'STRIPE_PRICE_MAX_20X_MONTHLY',
-  'STRIPE_PRICE_MAX_20X_MONTHLY_INR',
   'STRIPE_PRICE_TEAM_MONTHLY_USD',
   'STRIPE_PRICE_TEAM_MONTHLY_INR',
   'STRIPE_PRICE_TEAM_YEARLY_USD',
@@ -160,8 +155,14 @@ export const RETIRED_BILLING_ENV_VARS = [
   'PRICE_ID_OVERRIDES',
 ] as const;
 
+const RETIRED_PRICE_ID_PREFIX = 'STRIPE_PRICE_';
+
 export function validatePriceIdConsistency(): ValidationResult {
-  const leftover = RETIRED_BILLING_ENV_VARS.filter((name) => Boolean(process.env[name]?.trim()));
+  const retired = new Set<string>([
+    ...RETIRED_BILLING_ENV_VARS,
+    ...Object.keys(process.env).filter((name) => name.startsWith(RETIRED_PRICE_ID_PREFIX)),
+  ]);
+  const leftover = [...retired].filter((name) => Boolean(process.env[name]?.trim()));
   return {
     valid: true,
     errors: [],
@@ -1308,32 +1309,12 @@ const CONFIG_KEY_DESCRIPTORS: readonly ConfigKeyDescriptor[] = [
     'the Stripe price the basic monthly plan is charged at in INR',
   ),
   retiredBillingKey(
-    'STRIPE_PRICE_PRO_MONTHLY',
-    'the Stripe price the pro monthly plan is charged at',
-  ),
-  retiredBillingKey(
-    'STRIPE_PRICE_PRO_MONTHLY_INR',
-    'the GST-inclusive Stripe price the pro monthly plan is charged at in INR',
-  ),
-  retiredBillingKey(
-    'STRIPE_PRICE_PRO_YEARLY',
-    'the retired yearly pro Stripe price, kept so subscriptions bought before 2026-09-27 renew as pro',
-  ),
-  retiredBillingKey(
     'STRIPE_PRICE_MAX_MONTHLY',
     'the Stripe price the max monthly plan is charged at',
   ),
   retiredBillingKey(
     'STRIPE_PRICE_MAX_MONTHLY_INR',
     'the GST-inclusive Stripe price the max monthly plan is charged at in INR',
-  ),
-  retiredBillingKey(
-    'STRIPE_PRICE_MAX_20X_MONTHLY_INR',
-    'the GST-inclusive Stripe price the higher max monthly tier is charged at in INR',
-  ),
-  retiredBillingKey(
-    'STRIPE_PRICE_MAX_20X_MONTHLY',
-    'the Stripe price the higher max monthly tier is charged at',
   ),
   retiredBillingKey(
     'STRIPE_PRICE_TEAM_MONTHLY_USD',

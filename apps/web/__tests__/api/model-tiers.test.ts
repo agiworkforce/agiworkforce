@@ -11,7 +11,7 @@ import { canAccessModel } from '@/lib/model-tiers';
 import { FREE_TRIAL_MODELS } from '@/lib/free-trial-config';
 
 const ECONOMY_MODELS = getAllowedModelsForTier('economy');
-const PRO_MODELS = getAllowedModelsForTier('premium_additions');
+const PREMIUM_MODELS = getAllowedModelsForTier('premium_additions');
 const MAX_MODELS = getAllowedModelsForTier('flagship_additions');
 
 describe('shared subscription model gate', () => {
@@ -22,7 +22,7 @@ describe('shared subscription model gate', () => {
     for (const model of FREE_TRIAL_MODELS) {
       expect(canAccessModel(model, 'free')).toBe(true);
     }
-    for (const model of [...ECONOMY_MODELS, ...PRO_MODELS, ...MAX_MODELS]) {
+    for (const model of [...ECONOMY_MODELS, ...PREMIUM_MODELS, ...MAX_MODELS]) {
       if (freeRoster.has(model)) continue;
       expect(canAccessModel(model, 'free')).toBe(false);
     }
@@ -44,7 +44,7 @@ describe('shared subscription model gate', () => {
 
   it('fails closed for local-only, BYOK and no tier, and refuses an unrecognized one loudly', () => {
     for (const tier of ['local-only', 'byok', '']) {
-      for (const model of [...ECONOMY_MODELS, ...PRO_MODELS, ...MAX_MODELS]) {
+      for (const model of [...ECONOMY_MODELS, ...PREMIUM_MODELS, ...MAX_MODELS]) {
         expect(canAccessModel(model, tier)).toBe(false);
       }
     }
@@ -65,13 +65,13 @@ describe('shared subscription model gate', () => {
     for (const model of ECONOMY_MODELS) {
       expect(canAccessModel(model, 'basic')).toBe(true);
     }
-    for (const model of [...PRO_MODELS, ...MAX_MODELS]) {
+    for (const model of [...PREMIUM_MODELS, ...MAX_MODELS]) {
       expect(canAccessModel(model, 'basic')).toBe(false);
     }
   });
 
-  it('gives Pro the inherited economy and Pro rosters, but not Max', () => {
-    for (const model of [...ECONOMY_MODELS, ...PRO_MODELS]) {
+  it('gives Premium the inherited economy and Premium rosters, but not Max', () => {
+    for (const model of [...ECONOMY_MODELS, ...PREMIUM_MODELS]) {
       expect(canAccessModel(model, 'premium')).toBe(true);
     }
     for (const model of MAX_MODELS) {
@@ -80,7 +80,7 @@ describe('shared subscription model gate', () => {
   });
 
   it('gives Max, Ultra, and Enterprise the same full model roster', () => {
-    for (const model of [...ECONOMY_MODELS, ...PRO_MODELS, ...MAX_MODELS]) {
+    for (const model of [...ECONOMY_MODELS, ...PREMIUM_MODELS, ...MAX_MODELS]) {
       expect(canAccessModel(model, 'max')).toBe(true);
       expect(canAccessModel(model, 'ultra')).toBe(true);
       expect(canAccessModel(model, 'enterprise')).toBe(true);
@@ -107,7 +107,7 @@ describe('shared subscription model gate', () => {
  * neither had ever been asserted here: the suite covered `max_plus` but not
  * `ultra`, and never named `team` at all.
  *
- * That matters because the gate reaches them by folding, `team` onto Pro and
+ * That matters because the gate reaches them by folding, `team` onto Premium and
  * `ultra` onto Max, and a fold is exactly the kind of thing that is correct
  * until someone edits the normalizer. These assert the plans as the strings
  * they are stored as, so a change to the fold has to be deliberate.
@@ -115,13 +115,13 @@ describe('shared subscription model gate', () => {
 describe('every plan a customer can actually buy', () => {
   const PAID_ROSTER: Readonly<Record<string, readonly string[]>> = {
     basic: ECONOMY_MODELS,
-    premium: [...ECONOMY_MODELS, ...PRO_MODELS],
-    team: [...ECONOMY_MODELS, ...PRO_MODELS],
-    max: [...ECONOMY_MODELS, ...PRO_MODELS, ...MAX_MODELS],
-    ultra: [...ECONOMY_MODELS, ...PRO_MODELS, ...MAX_MODELS],
-    enterprise: [...ECONOMY_MODELS, ...PRO_MODELS, ...MAX_MODELS],
+    premium: [...ECONOMY_MODELS, ...PREMIUM_MODELS],
+    team: [...ECONOMY_MODELS, ...PREMIUM_MODELS],
+    max: [...ECONOMY_MODELS, ...PREMIUM_MODELS, ...MAX_MODELS],
+    ultra: [...ECONOMY_MODELS, ...PREMIUM_MODELS, ...MAX_MODELS],
+    enterprise: [...ECONOMY_MODELS, ...PREMIUM_MODELS, ...MAX_MODELS],
   };
-  const EVERY_MODEL = [...ECONOMY_MODELS, ...PRO_MODELS, ...MAX_MODELS];
+  const EVERY_MODEL = [...ECONOMY_MODELS, ...PREMIUM_MODELS, ...MAX_MODELS];
 
   it.each(Object.keys(PAID_ROSTER))('gives %s exactly its roster', (plan) => {
     const allowed = new Set(PAID_ROSTER[plan]!);
@@ -134,14 +134,14 @@ describe('every plan a customer can actually buy', () => {
     }
   });
 
-  it('gives Team what Pro has, and no flagship model', () => {
-    expect(PRO_MODELS.length).toBeGreaterThan(0);
+  it('gives Team what Premium has, and no flagship model', () => {
+    expect(PREMIUM_MODELS.length).toBeGreaterThan(0);
     expect(MAX_MODELS.length).toBeGreaterThan(0);
-    for (const model of PRO_MODELS) expect(canAccessModel(model, 'team')).toBe(true);
+    for (const model of PREMIUM_MODELS) expect(canAccessModel(model, 'team')).toBe(true);
     for (const model of MAX_MODELS) expect(canAccessModel(model, 'team')).toBe(false);
   });
 
-  it('gives Max 20x everything Max has, under the name billing stores', () => {
+  it('gives Ultra everything Max has, under the name billing stores', () => {
     for (const model of EVERY_MODEL) {
       expect(canAccessModel(model, 'ultra')).toBe(canAccessModel(model, 'max'));
     }

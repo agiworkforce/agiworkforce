@@ -62,7 +62,7 @@ vi.mock('@clerk/nextjs/server', () => ({
 }));
 vi.mock('@/lib/server/localized-pricing-service', () => ({
   getCheckoutPriceSelection: vi.fn(async () => ({
-    priceId: 'price_max_15x_monthly',
+    priceId: 'price_ultra_monthly',
     currency: 'usd',
     amountMinor: 20_000,
   })),
@@ -711,7 +711,7 @@ describe('POST /api/checkout', () => {
       expect(response.status).toBe(200);
       expect(stripeMocks.createCheckoutSession).toHaveBeenCalledWith(
         expect.objectContaining({
-          line_items: [{ price: 'price_max_15x_monthly', quantity: 25 }],
+          line_items: [{ price: 'price_ultra_monthly', quantity: 25 }],
         }),
       );
     });

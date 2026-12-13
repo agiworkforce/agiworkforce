@@ -111,19 +111,21 @@ describe('plan economics', () => {
 });
 
 describe('plan comparison copy', () => {
-  it('states Max 5x as five times Pro in every window', () => {
+  it('states Max as five times Premium in every window', () => {
     expect(managedUsageMultiplier('max', 'premium')).toBe(5);
-    expect(managedUsageComparisonLabel('max', 'premium', 'Pro')).toBe('5x more usage than Pro');
+    expect(managedUsageComparisonLabel('max', 'premium', 'Premium')).toBe(
+      '5x more usage than Premium',
+    );
   });
 
   it('states Ultra’s weekly multiple without inventing a session allowance', () => {
     expect(managedUsageMultiplier('ultra', 'premium')).toBeNull();
-    expect(managedUsageComparisonLabel('ultra', 'premium', 'Pro')).toBe(
-      '10x more weekly usage than Pro',
+    expect(managedUsageComparisonLabel('ultra', 'premium', 'Premium')).toBe(
+      '10x more weekly usage than Premium',
     );
   });
 
-  it('compares each plan with the plan below it and Team seats with Pro', () => {
+  it('compares each plan with the plan below it and Team seats with Premium', () => {
     expect(managedUsageComparisonLines('free')).toEqual([]);
     expect(managedUsageComparisonLines('basic')).toEqual([]);
     expect(managedUsageComparisonLines('premium')).toEqual([]);

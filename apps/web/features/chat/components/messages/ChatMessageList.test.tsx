@@ -755,7 +755,7 @@ describe('ChatMessageList actions', () => {
           paywall: {
             feature: 'token_cap',
             requiredTier: 'ultra',
-            reason: 'Your Max 20x usage for this billing period is used up.',
+            reason: 'Your Ultra usage for this billing period is used up.',
             recoveryAction: 'view_usage',
             showUpgradeCta: true,
           },
@@ -772,7 +772,7 @@ describe('ChatMessageList actions', () => {
     );
 
     expect(screen.queryByRole('button', { name: 'View usage' })).toBeNull();
-    expect(screen.queryByText('Your Max 20x usage for this billing period is used up.')).toBeNull();
+    expect(screen.queryByText('Your Ultra usage for this billing period is used up.')).toBeNull();
   });
 
   it('draws no empty reply with regenerate, branch or delete under an account-wide block', () => {

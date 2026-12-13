@@ -50,7 +50,7 @@ describe('UI plan identity', () => {
     expect(canSwitchProviderInThread('enterprise')).toBe(true);
   });
 
-  it('treats Team as Pro-level and orders the two Max plans separately', () => {
+  it('treats Team as Premium-level and orders the two Max plans separately', () => {
     expect(tierAtLeast('team', 'premium')).toBe(true);
     expect(tierAtLeast('team', 'max')).toBe(false);
     expect(tierAtLeast('ultra', 'max')).toBe(true);

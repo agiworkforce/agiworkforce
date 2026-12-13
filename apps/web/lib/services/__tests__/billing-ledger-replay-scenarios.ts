@@ -593,7 +593,7 @@ function catalogProduct(
   return { ...definition, productId };
 }
 
-const STORE_PRO = catalogProduct(
+const STORE_PREMIUM = catalogProduct(
   (item) => item.kind === 'subscription' && item.planTier === 'premium',
   'ledger.replay.pro',
 );
@@ -706,7 +706,7 @@ function appleSubscribe(input: ScenarioInput, transaction: AppleTransaction): Re
 }
 
 function appleFirst(clock: ReplayClock, period = storeMidPeriod(clock)): AppleTransaction {
-  return { id: 'apple-ledger-replay-1', product: STORE_PRO, period };
+  return { id: 'apple-ledger-replay-1', product: STORE_PREMIUM, period };
 }
 
 function appleTopUp(clock: ReplayClock): AppleTransaction {
@@ -794,7 +794,7 @@ function playFirst(clock: ReplayClock, period = storeMidPeriod(clock)): PlayPurc
   return {
     token: 'play-ledger-replay-token-1',
     transactionId: 'GPA.ledger-replay-1',
-    product: STORE_PRO,
+    product: STORE_PREMIUM,
     period,
   };
 }
@@ -833,7 +833,7 @@ const APP_STORE_SCENARIOS: LedgerScenario[] = [
         type: 'DID_RENEW',
         transaction: {
           id: 'apple-ledger-replay-2',
-          product: STORE_PRO,
+          product: STORE_PREMIUM,
           period: storeNextPeriod(input.clock),
         },
         status: 'active',
@@ -937,7 +937,7 @@ const APP_STORE_SCENARIOS: LedgerScenario[] = [
         type: 'DID_RENEW',
         transaction: {
           id: 'apple-ledger-replay-0',
-          product: STORE_PRO,
+          product: STORE_PREMIUM,
           period: { start: input.clock.at(-40), end: input.clock.at(-10) },
         },
         status: 'active',

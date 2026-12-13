@@ -482,7 +482,7 @@ function makeAuthedRequest(body: unknown, extraHeaders: Record<string, string> =
   });
 }
 
-const PRO_SUBSCRIPTION = {
+const PREMIUM_SUBSCRIPTION = {
   id: 'sub_test_123',
   user_id: 'user-test-id',
   status: 'active',
@@ -588,7 +588,7 @@ describe('POST /api/media/image/generate', () => {
     }));
 
     mockGetClerkAuthUser.mockResolvedValue(TEST_USER);
-    mockGetSubscription.mockResolvedValue(PRO_SUBSCRIPTION);
+    mockGetSubscription.mockResolvedValue(PREMIUM_SUBSCRIPTION);
 
     mockCheckAvailable.mockResolvedValue(true);
     mockGetBalance.mockResolvedValue({ credits_remaining_cents: 10000 });
@@ -841,7 +841,7 @@ describe('POST /api/media/image/generate', () => {
     });
 
     it('should return 403 when subscription status is past_due', async () => {
-      mockGetSubscription.mockResolvedValue({ ...PRO_SUBSCRIPTION, status: 'past_due' });
+      mockGetSubscription.mockResolvedValue({ ...PREMIUM_SUBSCRIPTION, status: 'past_due' });
 
       const response = await POST(makeAuthedRequest({ prompt: 'a cat' }));
       const data = await response.json();
@@ -851,7 +851,7 @@ describe('POST /api/media/image/generate', () => {
     });
 
     it('should return 403 when subscription status is canceled', async () => {
-      mockGetSubscription.mockResolvedValue({ ...PRO_SUBSCRIPTION, status: 'canceled' });
+      mockGetSubscription.mockResolvedValue({ ...PREMIUM_SUBSCRIPTION, status: 'canceled' });
 
       const response = await POST(makeAuthedRequest({ prompt: 'a cat' }));
       const data = await response.json();
@@ -861,7 +861,7 @@ describe('POST /api/media/image/generate', () => {
     });
 
     it('should return 403 when plan tier is free (below pro)', async () => {
-      mockGetSubscription.mockResolvedValue({ ...PRO_SUBSCRIPTION, plan_tier: 'free' });
+      mockGetSubscription.mockResolvedValue({ ...PREMIUM_SUBSCRIPTION, plan_tier: 'free' });
 
       const response = await POST(makeAuthedRequest({ prompt: 'a cat' }));
       const data = await response.json();
@@ -872,7 +872,7 @@ describe('POST /api/media/image/generate', () => {
     });
 
     it('should allow basic tier subscription (owner decision 2026-12-01)', async () => {
-      mockGetSubscription.mockResolvedValue({ ...PRO_SUBSCRIPTION, plan_tier: 'basic' });
+      mockGetSubscription.mockResolvedValue({ ...PREMIUM_SUBSCRIPTION, plan_tier: 'basic' });
       mockFetch.mockResolvedValueOnce({
         ok: true,
         json: async () => ({ data: [{ url: 'https://example.com/image.png' }] }),
@@ -884,7 +884,7 @@ describe('POST /api/media/image/generate', () => {
     });
 
     it('refuses once the plan image count is used, says when it resets, and reserves nothing', async () => {
-      mockGetSubscription.mockResolvedValue({ ...PRO_SUBSCRIPTION, plan_tier: 'basic' });
+      mockGetSubscription.mockResolvedValue({ ...PREMIUM_SUBSCRIPTION, plan_tier: 'basic' });
       imageJobMocks.count.mockResolvedValue(10);
 
       const response = await POST(makeAuthedRequest({ prompt: 'a cat' }));
@@ -912,7 +912,7 @@ describe('POST /api/media/image/generate', () => {
     });
 
     it('should allow trialing subscription status', async () => {
-      mockGetSubscription.mockResolvedValue({ ...PRO_SUBSCRIPTION, status: 'trialing' });
+      mockGetSubscription.mockResolvedValue({ ...PREMIUM_SUBSCRIPTION, status: 'trialing' });
       mockFetch.mockResolvedValueOnce({
         ok: true,
         json: async () => ({ data: [{ url: 'https://example.com/image.png' }] }),
@@ -924,7 +924,7 @@ describe('POST /api/media/image/generate', () => {
     });
 
     it('should allow max tier subscription', async () => {
-      mockGetSubscription.mockResolvedValue({ ...PRO_SUBSCRIPTION, plan_tier: 'max' });
+      mockGetSubscription.mockResolvedValue({ ...PREMIUM_SUBSCRIPTION, plan_tier: 'max' });
       mockFetch.mockResolvedValueOnce({
         ok: true,
         json: async () => ({ data: [{ url: 'https://example.com/image.png' }] }),
@@ -936,7 +936,7 @@ describe('POST /api/media/image/generate', () => {
     });
 
     it('should allow max 15x tier subscription', async () => {
-      mockGetSubscription.mockResolvedValue({ ...PRO_SUBSCRIPTION, plan_tier: 'ultra' });
+      mockGetSubscription.mockResolvedValue({ ...PREMIUM_SUBSCRIPTION, plan_tier: 'ultra' });
       mockFetch.mockResolvedValueOnce({
         ok: true,
         json: async () => ({ data: [{ url: 'https://example.com/image.png' }] }),

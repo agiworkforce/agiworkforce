@@ -93,17 +93,8 @@ the $200 repeating coupon as a margin exposure before launch.
 
 ## 3. Environment variables
 
-Retired; nothing reads them. Remove from Vercel after step 6:
-
-`STRIPE_PRICE_BASIC_MONTHLY_USD`, `STRIPE_PRICE_BASIC_MONTHLY_INR`,
-`STRIPE_PRICE_PRO_MONTHLY`, `STRIPE_PRICE_PRO_MONTHLY_INR`,
-`STRIPE_PRICE_PRO_YEARLY`, `STRIPE_PRICE_MAX_MONTHLY`,
-`STRIPE_PRICE_MAX_MONTHLY_INR`, `STRIPE_PRICE_MAX_20X_MONTHLY`,
-`STRIPE_PRICE_MAX_20X_MONTHLY_INR`, `STRIPE_PRICE_TEAM_MONTHLY_USD`,
-`STRIPE_PRICE_TEAM_MONTHLY_INR`, `STRIPE_PRICE_TEAM_YEARLY_USD`,
-`STRIPE_PRICE_TEAM_YEARLY_INR`, `STRIPE_PRICE_TEAM_PREMIUM_MONTHLY_USD`,
-`STRIPE_PRICE_TEAM_PREMIUM_YEARLY_USD`, `STRIPE_PRICE_ENTERPRISE_MONTHLY`,
-`STRIPE_PRICE_ENTERPRISE_YEARLY`, `PRICE_ID_OVERRIDES`
+Retired; nothing reads them. Remove from Vercel after step 6 every variable whose
+name starts with `STRIPE_PRICE_`, and `PRICE_ID_OVERRIDES`
 (`RETIRED_BILLING_ENV_VARS` in `apps/web/lib/validate-env.ts`).
 
 Replacement: none. Prices are found by lookup key with the existing

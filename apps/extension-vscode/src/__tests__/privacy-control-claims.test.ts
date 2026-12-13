@@ -58,7 +58,7 @@ describe('VS Code privacy entry points', () => {
       displayName: 'Ada Lovelace',
       email: 'ada@example.com',
       accountType: 'Personal account',
-      planName: 'Pro',
+      planName: 'Premium',
       tier: 'premium',
     });
 

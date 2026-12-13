@@ -198,8 +198,8 @@ beforeEach(() => {
 });
 
 describe('Google user data only reaches providers that keep inputs out of training', () => {
-  it('needs a Pro model whose provider may train on inputs', () => {
-    expect(trainingModel, 'the catalog must offer a Pro model that may train').toBeDefined();
+  it('needs a Premium model whose provider may train on inputs', () => {
+    expect(trainingModel, 'the catalog must offer a Premium model that may train').toBeDefined();
   });
 
   it('serves a model that may train when no Google data can reach the turn', async () => {

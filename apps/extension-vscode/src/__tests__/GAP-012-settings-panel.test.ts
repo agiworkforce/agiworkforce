@@ -297,7 +297,7 @@ describe('SettingsPanel', () => {
       displayName: 'Signed-in user',
       email: 'user@example.com',
       accountType: 'Personal account',
-      planName: 'Pro',
+      planName: 'Premium',
       tier: 'premium',
     });
     vi.spyOn(accountApi, 'fetchTierInfo').mockResolvedValue({

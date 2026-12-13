@@ -8,7 +8,7 @@ describe('AgiWorkforcePaywallError in tier context', () => {
   });
 
   it('feature matches the locked capability', () => {
-    const err = new AgiWorkforcePaywallError('image', 'premium', 'Images require Pro');
+    const err = new AgiWorkforcePaywallError('image', 'premium', 'Images require Premium');
     expect(err.feature).toBe('image');
   });
 });

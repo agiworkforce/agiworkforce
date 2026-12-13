@@ -590,7 +590,7 @@ describe('Chat tab new chat', () => {
     expect(screen.queryByText('Search the web')).toBeNull();
   });
 
-  it('shows Chat and Work in the header and selects Work only for a Cloud Pro session', () => {
+  it('shows Chat and Work in the header and selects Work only for a Cloud Premium session', () => {
     useChatAppModeStore.setState({ appMode: 'cloud' });
     useWaitlistStore.setState({ cloudUnlocked: true });
 
@@ -1235,7 +1235,7 @@ describe('Chat tab new chat', () => {
           !isAutoModeModelId(model.id) &&
           canAccessCloudModelForTier(model.id, 'premium') &&
           model.id !== getDefaultCloudModelIdForTier('premium'),
-        'non-default Mobile Cloud model on the Pro plan',
+        'non-default Mobile Cloud model on the Premium plan',
       ).id;
       act(() => useModelStore.getState().setModel(picked));
       render(<ChatTabScreen />);

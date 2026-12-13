@@ -77,7 +77,7 @@ vi.mock('@clerk/nextjs/server', () => ({
 }));
 vi.mock('@/lib/server/localized-pricing-service', () => ({
   getCheckoutPriceSelection: vi.fn(async () => ({
-    priceId: 'price_max_15x_monthly',
+    priceId: 'price_ultra_monthly',
     currency: 'usd',
     amountMinor: 20_000,
   })),
@@ -158,7 +158,7 @@ describe('POST /api/checkout when Stripe rejects the tax configuration', () => {
     expect(logged, 'the Stripe rejection reason must reach the logs').toBeDefined();
     expect(logged?.[0]).toMatchObject({
       userId: 'user_123',
-      priceId: 'price_max_15x_monthly',
+      priceId: 'price_ultra_monthly',
       plan: 'ultra',
       stripeErrorCode: 'tax_origin_address_required',
       stripeErrorParam: 'automatic_tax[enabled]',

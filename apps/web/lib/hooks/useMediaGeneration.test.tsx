@@ -93,7 +93,7 @@ describe('MediaGenerationApiError billing recovery', () => {
   });
 
   it('keeps required plan and server account evidence for the account-aware page resolver', () => {
-    const error = new MediaGenerationApiError('Max 20x is required.', {
+    const error = new MediaGenerationApiError('Ultra is required.', {
       status: 403,
       code: 'plan_upgrade_required',
       currentPlan: 'premium',
@@ -1180,7 +1180,7 @@ describe('useMediaGeneration', () => {
         status: 403,
         json: async () => ({
           error: {
-            message: 'Video generation is available on Max 20x and Enterprise plans.',
+            message: 'Video generation is available on Ultra and Enterprise plans.',
             type: 'invalid_request_error',
             code: 'plan_upgrade_required',
             current_plan: 'premium',
@@ -1200,7 +1200,7 @@ describe('useMediaGeneration', () => {
             err.code === 'plan_upgrade_required' &&
             err.currentPlan === 'premium' &&
             err.requiredPlans?.[0] === 'ultra' &&
-            err.message.includes('Max 20x'),
+            err.message.includes('Ultra'),
         );
       });
 

@@ -3086,7 +3086,7 @@
       ]
     },
     {
-      "id": "billing-team-premium-seat-is-max-5x",
+      "id": "billing-team-premium-seat-is-max",
       "doc": "billing-and-plans",
       "section": "Team seat types",
       "kind": "prose",
@@ -3096,12 +3096,12 @@
         {
           "kind": "test",
           "file": "apps/web/lib/services/__tests__/team-seat-entitlement.test.ts",
-          "name": "gets the Max 5x usage limits in every window"
+          "name": "gets the Max usage limits in every window"
         },
         {
           "kind": "test",
           "file": "apps/web/lib/services/__tests__/team-seat-entitlement.test.ts",
-          "name": "gets at least the Max 5x product limits and model access"
+          "name": "gets at least the Max product limits and model access"
         },
         {
           "kind": "test",
@@ -3111,7 +3111,7 @@
         {
           "kind": "test",
           "file": "packages/contracts/types/src/__tests__/team-seat-types.test.ts",
-          "name": "carries the Max 5x usage allowance, five times a Standard seat"
+          "name": "carries the Max usage allowance, five times a Standard seat"
         }
       ]
     },
@@ -7523,7 +7523,7 @@
         {
           "kind": "test",
           "file": "apps/web/app/api/connectors/custom/route.test.ts",
-          "name": "uses the Pro plan limit from the shared billing catalog"
+          "name": "uses the Premium plan limit from the shared billing catalog"
         },
         {
           "kind": "test",
@@ -7597,7 +7597,7 @@
         {
           "kind": "test",
           "file": "apps/web/__tests__/api/schedules.test.ts",
-          "name": "holds a lapsed Pro subscription to the Free schedule allowance"
+          "name": "holds a lapsed Premium subscription to the Free schedule allowance"
         },
         {
           "kind": "copy",

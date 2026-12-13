@@ -18,7 +18,7 @@ type ScanModule5 = typeof import('@/lib/services/skill-catalog-service');
 type ScanModule6 = typeof import('@/lib/services/plugin-installation-service');
 type ScanModule7 = typeof import('@/lib/connectors/mcp-context-service');
 
-const PRO_CHAT_MODEL = getDefaultModelFor('premium', 'chat');
+const PREMIUM_CHAT_MODEL = getDefaultModelFor('premium', 'chat');
 
 const mocks = vi.hoisted(() => ({
   enforceSafety: vi.fn(),
@@ -141,7 +141,7 @@ function chatRequestFor(key: string, body: Record<string, unknown> = {}) {
       'x-agi-surface': 'web',
     },
     body: JSON.stringify({
-      model: PRO_CHAT_MODEL,
+      model: PREMIUM_CHAT_MODEL,
       messages: [{ role: 'user', content: 'Review the interface polish for this release.' }],
       stream: true,
       ...body,

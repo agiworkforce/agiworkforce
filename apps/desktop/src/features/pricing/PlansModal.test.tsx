@@ -78,7 +78,7 @@ describe('PlansModal account plan ownership', () => {
     useAuthStore.setState({
       isAuthenticated: true,
       plan: 'premium',
-      planDisplayName: 'Pro',
+      planDisplayName: 'Premium',
       subscriptionStatus: 'active',
       subscriptionFetchStatus: 'succeeded',
       subscriptionSource: 'stripe',
@@ -224,7 +224,7 @@ describe('PlansModal paid-plan CTA routing (public alpha, no waitlist)', () => {
   it('disables every paid Stripe action for an Apple-owned active subscription', () => {
     useAuthStore.setState({
       plan: 'premium',
-      planDisplayName: 'Pro',
+      planDisplayName: 'Premium',
       subscriptionStatus: 'active',
       subscriptionFetchStatus: 'succeeded',
       subscriptionSource: 'apple',
@@ -244,7 +244,7 @@ describe('PlansModal paid-plan CTA routing (public alpha, no waitlist)', () => {
   it('starts a new checkout flow instead of opening Stripe portal after an Apple plan ends', () => {
     useAuthStore.setState({
       plan: 'premium',
-      planDisplayName: 'Pro',
+      planDisplayName: 'Premium',
       subscriptionStatus: 'canceled',
       subscriptionFetchStatus: 'succeeded',
       subscriptionSource: 'apple',

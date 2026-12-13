@@ -930,7 +930,7 @@ describe('Managed Web AGI Work dispatch', () => {
    * pause it recorded could never be resumed, because the resume routes could not
    * build a workflow input without a managed reservation.
    */
-  // AGI Work itself is Pro-gated, so the free tier's agentic turn is an ordinary
+  // AGI Work itself is Premium-gated, so the free tier's agentic turn is an ordinary
   // streaming chat turn that happens to have MCP tools in its catalog, which is
   // exactly the shape that opens a `cloud_agent_runs` row and can pause on an
   // approval.

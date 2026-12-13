@@ -21,7 +21,7 @@ function stripComments(source: string): string {
   return source.replace(/\/\*[\s\S]*?\*\//gu, '').replace(/^\s*\/\/.*$/gmu, '');
 }
 
-const MULTIPLIER_CLAIM = /(\d+)x\s+(?:more\s+usage\s+than|Pro\s+usage|Basic\s+usage)/giu;
+const MULTIPLIER_CLAIM = /(\d+)x\s+(?:more\s+usage\s+than|Premium\s+usage|Basic\s+usage)/giu;
 
 describe('published usage multipliers are derived, not asserted', () => {
   it('computes the multipliers from the governing usage table', () => {
@@ -34,7 +34,7 @@ describe('published usage multipliers are derived, not asserted', () => {
   });
 
   // 1287befb0f gave Enterprise a finite allowance (the Team Premium seat's), so
-  // a ratio against Pro now exists. It is a placeholder the contract ceiling
+  // a ratio against Premium now exists. It is a placeholder the contract ceiling
   // overrides, so Enterprise has no published baseline and no surface compares it.
   it('publishes no usage comparison for Enterprise', () => {
     expect(MANAGED_USAGE_BASELINES.enterprise).toBeUndefined();
@@ -90,9 +90,9 @@ describe('published usage multipliers are derived, not asserted', () => {
     expect(managedUsageComparisonLabel('premium', 'basic', 'Basic')).toBeNull();
     const weeklyMultiple =
       MANAGED_USAGE_LIMITS.ultra.weeklyCredits / MANAGED_USAGE_LIMITS.premium.weeklyCredits;
-    expect(managedUsageComparisonLabel('ultra', 'premium', 'Pro')).toBe(
-      `${weeklyMultiple}x more weekly usage than Pro`,
+    expect(managedUsageComparisonLabel('ultra', 'premium', 'Premium')).toBe(
+      `${weeklyMultiple}x more weekly usage than Premium`,
     );
-    expect(managedUsageComparisonLabel('team', 'premium', 'Pro')).toBe('Same usage as Pro');
+    expect(managedUsageComparisonLabel('team', 'premium', 'Premium')).toBe('Same usage as Premium');
   });
 });

@@ -5,7 +5,7 @@ const authState = vi.hoisted(() => ({
   plan: 'premium',
   subscriptionStatus: 'active',
   currentPeriodEnd: Date.UTC(2026, 8, 1),
-  planDisplayName: 'Pro',
+  planDisplayName: 'Premium',
   subscriptionCancelAtPeriodEnd: true,
   subscriptionSource: 'stripe',
   subscriptionFetchStatus: 'succeeded',
