@@ -28,6 +28,7 @@ import type { Attachment } from '@/src/features/chat/components/AttachmentPrevie
 import { useFullScreenChrome } from '@/src/features/chat/chrome/fullScreenChrome';
 import { useKeyboardSafeComposer } from '@/src/features/chat/chrome/keyboardSafeComposer';
 import { useGoBack } from '@/src/shared/hooks/useGoBack';
+import { stagedIntentFileUri } from '@/src/features/share-preview/sharedAttachments';
 
 export default function CameraScreen() {
   const router = useRouter();
@@ -41,7 +42,9 @@ export default function CameraScreen() {
   const [flashMode, setFlashMode] = useState<FlashMode>('off');
   const [torchOn, setTorchOn] = useState(false);
   const [facing, setFacing] = useState<CameraType>('back');
-  const [capturedUri, setCapturedUri] = useState<string | null>(params.imageUri ?? null);
+  const [capturedUri, setCapturedUri] = useState<string | null>(
+    stagedIntentFileUri(params.imageUri) ?? null,
+  );
   const [isCapturing, setIsCapturing] = useState(false);
   const [isSending, setIsSending] = useState(false);
   const [promptText, setPromptText] = useState(params.question ?? '');
