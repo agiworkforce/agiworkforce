@@ -82,6 +82,7 @@ jest.mock('../services/authSession', () => ({
 
 jest.mock('@/services/usage', () => ({
   tightestUsageWindow: jest.requireActual('@/services/usage').tightestUsageWindow,
+  enforcesUsageWindow: jest.requireActual('@/services/usage').enforcesUsageWindow,
   applyLimitReset: jest.fn(),
   fetchUsageSnapshot: () => mockFetchUsageSnapshot(),
   fetchUsageAllowances: () => new Promise(() => undefined),
