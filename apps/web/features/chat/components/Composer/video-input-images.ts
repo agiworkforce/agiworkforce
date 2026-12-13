@@ -5,10 +5,7 @@ import {
 } from '@agiworkforce/cloud-contracts';
 import { getModelMetadataById } from '@agiworkforce/types';
 import type { VideoInputImages } from '@features/media/services/media-api-service';
-import {
-  readImageFileAsBase64,
-  readReferenceImageAsBase64,
-} from '../../lib/imageGenerationOptions';
+import { downscaleReferenceImage } from '../../lib/imageGenerationOptions';
 
 export type VideoInputKind = 'first_frame' | 'reference';
 
@@ -41,11 +38,9 @@ export async function readVideoInputImages(
   if (kind === 'first_frame') {
     const [file] = files;
     if (!file) throw new Error('No image to use as the first frame.');
-    const imageBase64 =
-      file.size <= MANAGED_MEDIA_IMAGE_REF_MAX_BYTES
-        ? await readImageFileAsBase64(file)
-        : await readReferenceImageAsBase64(file);
-    return { kind, imageBase64 };
+    const image =
+      file.size <= MANAGED_MEDIA_IMAGE_REF_MAX_BYTES ? file : await downscaleReferenceImage(file);
+    return { kind, image };
   }
-  return { kind, imagesBase64: await Promise.all(files.map(readReferenceImageAsBase64)) };
+  return { kind, images: await Promise.all(files.map(downscaleReferenceImage)) };
 }

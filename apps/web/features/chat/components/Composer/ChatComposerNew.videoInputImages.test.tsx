@@ -146,7 +146,7 @@ describe('video input images in the composer', () => {
     expect(options?.modelId).toBe(capableModel!.id);
     expect(options?.inputImages).toEqual({
       kind: 'first_frame',
-      imageBase64: expect.stringMatching(/^[A-Za-z0-9+/]+=*$/),
+      image: expect.any(Blob),
     });
   });
 
@@ -162,7 +162,7 @@ describe('video input images in the composer', () => {
     await waitFor(() => expect(onGenerateVideo).toHaveBeenCalledTimes(1));
     expect(onGenerateVideo.mock.calls[0]![1]?.inputImages).toEqual({
       kind: 'reference',
-      imagesBase64: [expect.any(String)],
+      images: [expect.any(Blob)],
     });
   });
 
@@ -178,7 +178,7 @@ describe('video input images in the composer', () => {
     await waitFor(() => expect(onGenerateVideo).toHaveBeenCalledTimes(1));
     expect(onGenerateVideo.mock.calls[0]![1]?.inputImages).toEqual({
       kind: 'reference',
-      imagesBase64: [expect.any(String), expect.any(String)],
+      images: [expect.any(Blob), expect.any(Blob)],
     });
   });
 

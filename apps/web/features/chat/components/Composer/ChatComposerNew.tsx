@@ -116,6 +116,10 @@ import {
 } from './video-input-images';
 import type { VideoInputImages } from '@features/media/services/media-api-service';
 import {
+  MEDIA_IMAGE_TOO_LARGE_MESSAGE,
+  MediaImageTooLargeError,
+} from '@features/media/lib/media-image-refs';
+import {
   ComposerApprovalModeControl,
   ComposerPlusMenu,
   connectorToggleId,
@@ -273,8 +277,8 @@ import {
   IMAGE_MODELS,
   IMAGE_STYLE_PRESETS,
   isImageAspectRatioSupported,
-  readImageFileAsBase64,
-  readReferenceImageAsBase64,
+  downscaleReferenceImage,
+  fitEditImages,
   selectEditCapableImageModel,
   type ImageAspectRatio,
   type ImageEditRequest,
@@ -3944,24 +3948,27 @@ const ChatComposerNewComponent = ({
         clearComposerState();
         void (async () => {
           try {
-            const [sourceImageBase64, maskImageBase64, referenceImagesBase64] = await Promise.all([
-              readImageFileAsBase64(sourceFile),
-              maskFile ? readImageFileAsBase64(maskFile) : Promise.resolve(undefined),
-              Promise.all(referenceFiles.map(readReferenceImageAsBase64)),
+            const [fitted, referenceImages] = await Promise.all([
+              fitEditImages(sourceFile, maskFile),
+              Promise.all(referenceFiles.map(downscaleReferenceImage)),
             ]);
             onGenerateImage(prompt, {
               aspectRatio,
               modelId,
               edit: {
                 operation,
-                sourceImageBase64,
-                ...(maskImageBase64 ? { maskImageBase64 } : {}),
-                ...(referenceImagesBase64.length > 0 ? { referenceImagesBase64 } : {}),
+                sourceImage: fitted.source,
+                ...(fitted.mask ? { maskImage: fitted.mask } : {}),
+                ...(referenceImages.length > 0 ? { referenceImages } : {}),
                 ...(transparentBackground ? { transparentBackground: true } : {}),
               },
             });
-          } catch {
-            setLocalNotice('That image could not be read. Attach it again and retry.');
+          } catch (error) {
+            setLocalNotice(
+              error instanceof MediaImageTooLargeError
+                ? MEDIA_IMAGE_TOO_LARGE_MESSAGE
+                : 'That image could not be read. Attach it again and retry.',
+            );
           }
         })();
         return;

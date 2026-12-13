@@ -19,6 +19,13 @@ vi.mock('@shared/lib/get-auth-token', () => ({
 
 const identity = vi.hoisted(() => ({ sessionId: 'media-session', userId: 'media-user' }));
 
+const uploadMocks = vi.hoisted(() => ({ uploadChatAttachments: vi.fn() }));
+type AttachmentUploadModule = typeof import('@features/chat/services/chat-attachment-upload');
+vi.mock('@features/chat/services/chat-attachment-upload', async (importOriginal) => ({
+  ...(await importOriginal<AttachmentUploadModule>()),
+  ...uploadMocks,
+}));
+
 vi.mock('@clerk/nextjs', async () => {
   const { createClerkSessionFixture } =
     await import('@/lib/identity/__tests__/clerk-session-fixture');
@@ -37,6 +44,7 @@ import { isExecutableVideoModel, modelsCatalog } from '@agiworkforce/types';
 import type { VideoInputImages } from '@features/media/services/media-api-service';
 import { IMAGE_MODELS } from '@features/chat/lib/imageGenerationOptions';
 import { IMAGE_GENERATION_FUNCTION_LIMIT_MS } from '@/lib/deadline-policy';
+import { payloadCeilingBytes } from '@/lib/payload-ceiling';
 import { getAuthToken } from '@shared/lib/get-auth-token';
 import {
   cancelImageGenerations,
@@ -307,8 +315,8 @@ describe('useMediaGeneration', () => {
           provider: 'google',
           model: GOOGLE_IMAGE_MODEL.id,
           operation: 'inpaint',
-          sourceImageBase64: 'c291cmNl',
-          maskImageBase64: 'bWFzaw==',
+          sourceImage: { b64_json: 'c291cmNl' },
+          maskImage: { b64_json: 'bWFzaw==' },
         }),
       ).resolves.toMatchObject({ imageUrl: 'https://cdn.example/edited.png' });
     });
@@ -320,6 +328,191 @@ describe('useMediaGeneration', () => {
       operation: 'inpaint',
       source_image: { b64_json: 'c291cmNl' },
       mask_image: { b64_json: 'bWFzaw==' },
+    });
+  });
+
+  describe('images larger than the request body', () => {
+    const UPLOADED_ASSET_ID = '22222222-2222-4222-8222-222222222222';
+    const CONVERSATION_ID = '33333333-3333-4333-8333-333333333333';
+    const LARGE_IMAGE_BYTES = 6 * 1024 * 1024;
+
+    function largeImage(): File {
+      return new File([new Uint8Array(LARGE_IMAGE_BYTES)], 'photo.png', { type: 'image/png' });
+    }
+
+    function uploadsAs(assetId: string) {
+      uploadMocks.uploadChatAttachments.mockImplementation(async (files: File[]) =>
+        files.map((file) => ({
+          id: assetId,
+          assetId,
+          type: 'image',
+          name: file.name,
+          size: file.size,
+          mimeType: file.type,
+          url: `/api/files/${assetId}`,
+        })),
+      );
+    }
+
+    function imageResponse(): Response {
+      return {
+        ok: true,
+        json: async () => ({
+          images: [{ url: 'https://cdn.example/edited.png' }],
+          provider: GOOGLE_IMAGE_MODEL.provider,
+          catalog_model: GOOGLE_IMAGE_MODEL.id,
+        }),
+      } as Response;
+    }
+
+    it('sends a large edit source as an uploaded asset and keeps a small mask inline', async () => {
+      uploadsAs(UPLOADED_ASSET_ID);
+      const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue(imageResponse());
+      const source = largeImage();
+      const mask = new Blob([new Uint8Array([1, 2, 3])], { type: 'image/png' });
+      const { result } = renderHook(() => useMediaGeneration());
+
+      await act(async () => {
+        await result.current.generateImage('repaint the sky', {
+          provider: 'google',
+          model: GOOGLE_IMAGE_MODEL.id,
+          conversationId: CONVERSATION_ID,
+          operation: 'inpaint',
+          sourceImage: source,
+          maskImage: mask,
+        });
+      });
+
+      expect(uploadMocks.uploadChatAttachments).toHaveBeenCalledTimes(1);
+      const [files, options, authority] = uploadMocks.uploadChatAttachments.mock.calls[0]!;
+      expect(files).toEqual([source]);
+      expect(options).toMatchObject({ conversationId: CONVERSATION_ID, declineLargeFiles: true });
+      expect(authority).toMatchObject({
+        session: expect.objectContaining({ userId: 'media-user' }),
+      });
+
+      const generateCalls = fetchMock.mock.calls.filter(
+        ([url]) => String(url) === '/api/media/image/generate',
+      );
+      expect(generateCalls).toHaveLength(1);
+      const rawBody = String(generateCalls[0]![1]!.body);
+      expect(new TextEncoder().encode(rawBody).byteLength).toBeLessThanOrEqual(
+        payloadCeilingBytes('/api/media/image/generate'),
+      );
+      const body = JSON.parse(rawBody) as Record<string, unknown>;
+      expect(body['source_image']).toEqual({ asset_id: UPLOADED_ASSET_ID });
+      expect(body['mask_image']).toEqual({ b64_json: 'AQID' });
+    });
+
+    it('uploads several references that would only overflow the body together', async () => {
+      uploadsAs(UPLOADED_ASSET_ID);
+      const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue(imageResponse());
+      const reference = () => new Blob([new Uint8Array(1_200_000)], { type: 'image/jpeg' });
+      const { result } = renderHook(() => useMediaGeneration());
+
+      await act(async () => {
+        await result.current.generateImage('blend these', {
+          provider: 'google',
+          model: GOOGLE_IMAGE_MODEL.id,
+          conversationId: CONVERSATION_ID,
+          operation: 'edit',
+          sourceImage: reference(),
+          referenceImages: [reference(), reference(), reference()],
+        });
+      });
+
+      const rawBody = String(fetchMock.mock.calls[0]![1]!.body);
+      expect(new TextEncoder().encode(rawBody).byteLength).toBeLessThanOrEqual(
+        payloadCeilingBytes('/api/media/image/generate'),
+      );
+      const body = JSON.parse(rawBody) as {
+        source_image: Record<string, string>;
+        reference_images: Record<string, string>[];
+      };
+      const refs = [body.source_image, ...body.reference_images];
+      expect(refs).toHaveLength(4);
+      expect(refs.some((ref) => 'asset_id' in ref)).toBe(true);
+      expect(refs.some((ref) => 'b64_json' in ref)).toBe(true);
+    });
+
+    it('does not upload the same image again when the edit is replayed', async () => {
+      uploadsAs(UPLOADED_ASSET_ID);
+      const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue(imageResponse());
+      const source = largeImage();
+      const { result } = renderHook(() => useMediaGeneration());
+
+      for (let attempt = 0; attempt < 2; attempt += 1) {
+        await act(async () => {
+          await result.current.generateImage('make it dusk', {
+            provider: 'google',
+            model: GOOGLE_IMAGE_MODEL.id,
+            conversationId: CONVERSATION_ID,
+            operation: 'edit',
+            sourceImage: source,
+          });
+        });
+      }
+
+      expect(uploadMocks.uploadChatAttachments).toHaveBeenCalledTimes(1);
+      for (const [, init] of fetchMock.mock.calls) {
+        expect(JSON.parse(String(init!.body))).toMatchObject({
+          source_image: { asset_id: UPLOADED_ASSET_ID },
+        });
+      }
+    });
+
+    it('does not start the paid request when the upload is refused', async () => {
+      uploadMocks.uploadChatAttachments.mockRejectedValue(
+        new Error('Images can be up to 20 MB each. Attach a smaller image.'),
+      );
+      const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue(imageResponse());
+      const { result } = renderHook(() => useMediaGeneration());
+
+      await act(async () => {
+        await expect(
+          result.current.generateImage('make it dusk', {
+            provider: 'google',
+            model: GOOGLE_IMAGE_MODEL.id,
+            conversationId: CONVERSATION_ID,
+            operation: 'edit',
+            sourceImage: largeImage(),
+          }),
+        ).rejects.toThrow(/up to 20 MB/);
+      });
+
+      expect(fetchMock).not.toHaveBeenCalled();
+    });
+
+    it('sends a large video first frame as an uploaded asset', async () => {
+      uploadsAs(UPLOADED_ASSET_ID);
+      const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue({
+        ok: true,
+        json: async () => ({
+          success: true,
+          task_id: VIDEO_TASK_ID,
+          status: 'queued',
+          provider: VIDEO_PROVIDER,
+          model: VIDEO_MODEL.id,
+          estimated_duration_secs: 210,
+        }),
+      } as Response);
+      const { result } = renderHook(() => useMediaGeneration());
+
+      await act(async () => {
+        await result.current.startVideoGeneration('animate the photo', {
+          modelId: VIDEO_MODEL.id,
+          conversationId: CONVERSATION_ID,
+          inputImages: { kind: 'first_frame', image: largeImage() },
+        });
+      });
+
+      const rawBody = String(fetchMock.mock.calls[0]![1]!.body);
+      expect(new TextEncoder().encode(rawBody).byteLength).toBeLessThanOrEqual(
+        payloadCeilingBytes('/api/media/video/generate'),
+      );
+      expect(JSON.parse(rawBody)).toMatchObject({
+        first_frame_image: { asset_id: UPLOADED_ASSET_ID },
+      });
     });
   });
 
@@ -912,12 +1105,15 @@ describe('useMediaGeneration', () => {
     it.each([
       [
         'a first frame',
-        { kind: 'first_frame', imageBase64: 'Zmlyc3Q=' } satisfies VideoInputImages,
+        { kind: 'first_frame', image: { b64_json: 'Zmlyc3Q=' } } satisfies VideoInputImages,
         { first_frame_image: { b64_json: 'Zmlyc3Q=' } },
       ],
       [
         'reference images',
-        { kind: 'reference', imagesBase64: ['b25l', 'dHdv'] } satisfies VideoInputImages,
+        {
+          kind: 'reference',
+          images: [{ b64_json: 'b25l' }, { b64_json: 'dHdv' }],
+        } satisfies VideoInputImages,
         { reference_images: [{ b64_json: 'b25l' }, { b64_json: 'dHdv' }] },
       ],
     ])('serializes %s into the video request', async (_label, inputImages, expected) => {
