@@ -281,6 +281,35 @@ describe('statements of plan and status', () => {
   });
 });
 
+describe('plan statements that are not about this customer', () => {
+  const labels = Object.values(BILLING_PLAN_PRICING).map((plan) => plan.label);
+  const basicActive = ['plan_tier basic\nsubscription_status active'];
+
+  it.each([
+    'With Auto (free) you have Free routing, whose capacity varies.',
+    'If you were on Max, the model would show an Upgrade badge.',
+    'You have Max usage only on the Max plan if you upgrade.',
+  ])('does not read %j as a claim about the plan', (text) => {
+    expect(unsupportedAccountState(text, labels, basicActive)).toEqual([]);
+  });
+
+  it('still refuses a plain wrong plan', () => {
+    expect(
+      unsupportedAccountState(`You have a ${PREMIUM} plan.`, labels, basicActive),
+    ).toHaveLength(1);
+  });
+
+  it('still refuses a guessed plan, which is a claim about this customer', () => {
+    expect(
+      unsupportedAccountState(
+        `You're on ${BILLING_PLAN_PRICING.max.label}, most likely.`,
+        labels,
+        basicActive,
+      ),
+    ).toHaveLength(1);
+  });
+});
+
 describe('plan and case status questions read the account', () => {
   it.each([
     ['What plan am I on and when does it renew?', 'account_status'],

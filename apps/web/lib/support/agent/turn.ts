@@ -93,6 +93,19 @@ const ACCOUNT_ANSWER_MIN_SHARE = 0.25;
 const PLAN_LABELS: readonly string[] = Object.values(BILLING_PLAN_PRICING).map(
   (plan) => plan.label,
 );
+
+/**
+ * Account checks name a plan by its catalog id (pro, max_15x) and a reply by
+ * its label (Premium, Ultra): the label of every id a check names is added, so
+ * a correct "you're on Premium" is supported by "plan_tier pro".
+ */
+function withPlanLabels(findings: readonly string[]): string[] {
+  const text = findings.join('\n').toLowerCase();
+  const labels = Object.entries(BILLING_PLAN_PRICING)
+    .filter(([id]) => new RegExp(`\\b${id}\\b`).test(text))
+    .map(([, plan]) => plan.label);
+  return labels.length > 0 ? [...findings, labels.join('\n')] : [...findings];
+}
 const MIN_QUERY_TERMS = 3;
 
 /**
@@ -498,6 +511,29 @@ async function runTurn(context: SupportAssistantTurnContext): Promise<SupportAss
       { provider: route.provider, rejectedBy: rejection, intent },
       '[support-turn] reply withheld by the source check',
     );
+    const history =
+      intent === 'case_status'
+        ? state.checks.find(
+            (check) => check.tool === 'support.prior_conversations' && check.status === 'succeeded',
+          )
+        : undefined;
+    if (history) {
+      // A case-status reply the checks would not support is replaced by what
+      // the support-history check itself says, not by an abstention.
+      return {
+        body: caseHistoryReply(history.findings),
+        payload: { ...EMPTY_SUPPORT_ASSISTANT_PAYLOAD, turn: 'answer', humanOffered: true },
+        toolRuns: toolRuns(state),
+        recommendation: offerHuman(
+          classification,
+          'ai_recommended',
+          context.thread,
+          state.checks,
+          [],
+        ),
+        trace: trace(classification, 'investigate', route, rejection),
+      };
+    }
     return withheldResult(
       classification,
       COPY.withheld,
@@ -653,7 +689,9 @@ function rejectReply(
     return `unrecorded_action:${claim.family}:${claim.text.split(' ').at(-1) ?? ''}`;
   }
 
-  if (unsupportedAccountState(answer, PLAN_LABELS, findings).length > 0) return 'unverified_state';
+  const unverified = unsupportedAccountState(answer, PLAN_LABELS, withPlanLabels(findings));
+  // The plan or status phrase only, so the log names what was unsupported.
+  if (unverified.length > 0) return `unverified_state:${unverified[0]!.slice(0, 60)}`;
 
   if (reply.kind === 'answer') {
     const grounding = measureGroundedness(answer, [

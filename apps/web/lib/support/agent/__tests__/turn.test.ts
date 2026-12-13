@@ -1088,6 +1088,51 @@ describe('fixes from the committed-tree eval', () => {
   });
 });
 
+describe('a case-status reply the checks would not support', () => {
+  it('is replaced by the support-history check, not an abstention', async () => {
+    const invoker = tools({
+      'support.prior_conversations': {
+        status: 'succeeded',
+        summary: 'Read 2 earlier support conversations; 0 with an open case.',
+        findings: { earlier_conversations: 2, open_cases: 0, conversations: [] },
+      },
+    });
+    modelReplies((userMessage) => ({
+      kind: 'answer',
+      answer: 'I checked: ticket #48213 is in progress.',
+      citedChunkIds: [],
+      citedRunIds: [runIdFor(userMessage, 'support.prior_conversations')],
+    }));
+    const result = await runSupportAssistantTurn(
+      context([message('user', 'What is the status of my ticket #48213?')], { invoker }),
+    );
+    expect(result.body).toContain('2 earlier support conversations');
+    expect(result.body).not.toContain('48213');
+    expect(result.payload.turn).toBe('answer');
+    expect(result.trace.rejectedBy).toMatch(/^unsupported_figure/);
+  });
+
+  it('accepts a correct plan label for a check that names the plan by its id', async () => {
+    const invoker = tools({
+      'account.overview': {
+        status: 'succeeded',
+        summary: 'Read the account: plan pro, subscription active, billed through stripe.',
+        findings: { plan_tier: 'pro', subscription_status: 'active' },
+      },
+    });
+    modelReplies((userMessage) => ({
+      kind: 'answer',
+      answer: `I checked your account: you're on ${BILLING_PLAN_PRICING.pro.label}, and your subscription is active.`,
+      citedChunkIds: [],
+      citedRunIds: [runIdFor(userMessage, 'account.overview')],
+    }));
+    const result = await runSupportAssistantTurn(
+      context([message('user', 'My model is unavailable')], { invoker }),
+    );
+    expect(result.trace.rejectedBy).toBeNull();
+  });
+});
+
 describe('failures', () => {
   it('offers a person when the model is unavailable', async () => {
     callSupportModelMock.mockResolvedValue({

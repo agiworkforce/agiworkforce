@@ -209,6 +209,13 @@ const NEGATED = /\b(?:no|not|never|nothing|none)\b|n't\b/;
 const HEDGE =
   /\b(?:if|whether|when|once|after you|unless|may|might|could|possibly|perhaps|probably|likely)\b/;
 
+/**
+ * A sentence that only supposes a plan or status ("if you're on Max"). A guess
+ * ("you're probably on Max") is still a claim about this customer, so the state
+ * check skips conditionals only, not the probability words HEDGE also holds.
+ */
+const CONDITIONAL = /\b(?:if|whether|when|once|after you|unless)\b/;
+
 export interface DoneClaim {
   family: string;
   text: string;
@@ -378,8 +385,10 @@ function planClaimPattern(labels: readonly string[]): RegExp {
     .map((label) => label.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
     .sort((a, b) => b.length - a.length)
     .join('|');
+  // "You have" names a plan only with the noun after it: "you have Free routing"
+  // or "you have Max usage" is not a statement of the customer's plan.
   return new RegExp(
-    `\\b(?:you(?:'re| are) on|your (?:current )?(?:plan|subscription) is|you have) (?:the |a |an )?(${alternatives})\\b`,
+    `\\b(?:you(?:'re| are) on (?:the |a |an )?(${alternatives})\\b|your (?:current )?(?:plan|subscription) is (?:the |a |an )?(${alternatives})\\b|you have (?:the |a |an )?(${alternatives}) (?:plan|subscription)\\b)`,
   );
 }
 
@@ -393,24 +402,32 @@ export function unsupportedAccountState(
   planLabels: readonly string[],
   findings: readonly string[],
 ): string[] {
-  const prepared = normalizeText(answer).replace(/[’]/g, "'");
   const haystack = normalizeText(findings.join('\n'));
   const problems: string[] = [];
-  const plan = planClaimPattern(planLabels).exec(prepared);
-  if (
-    plan?.[1] &&
-    !new RegExp(`\\b${plan[1].replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`).test(haystack)
-  ) {
-    problems.push(plan[0]);
-  }
-  const status = STATUS_CLAIM.exec(prepared);
-  if (status?.[1]) {
-    const word = STATUS_WORDS[status[1]];
-    const supported =
-      word === 'cancel_at_period_end'
-        ? /cancel_at_period_end true|set to end at the period end/.test(haystack)
-        : new RegExp(`\\b${word}\\b`).test(haystack.replace(/cancelled/g, 'canceled'));
-    if (!supported) problems.push(status[0]);
+  const planPattern = planClaimPattern(planLabels);
+  // Per sentence, and a sentence that only supposes ("if you're on Max…")
+  // states nothing about this customer.
+  for (const sentence of normalizeText(answer)
+    .replace(/[’]/g, "'")
+    .split(/(?<=[.!?])\s+|\n+/)) {
+    if (CONDITIONAL.test(sentence)) continue;
+    const plan = planPattern.exec(sentence);
+    const named = plan?.[1] ?? plan?.[2] ?? plan?.[3];
+    if (
+      named &&
+      !new RegExp(`\\b${named.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`).test(haystack)
+    ) {
+      problems.push(plan![0]);
+    }
+    const status = STATUS_CLAIM.exec(sentence);
+    if (status?.[1]) {
+      const word = STATUS_WORDS[status[1]];
+      const supported =
+        word === 'cancel_at_period_end'
+          ? /cancel_at_period_end true|set to end at the period end/.test(haystack)
+          : new RegExp(`\\b${word}\\b`).test(haystack.replace(/cancelled/g, 'canceled'));
+      if (!supported) problems.push(status[0]);
+    }
   }
   return problems;
 }
