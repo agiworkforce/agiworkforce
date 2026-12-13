@@ -474,7 +474,7 @@ export const AddToChatSheet = forwardRef<BottomSheet, AddToChatSheetProps>(funct
     libraryRequest.current += 1;
     sheetRef.current?.close();
   }, []);
-  const [presented, sheetPresence] = useBottomSheetPresence();
+  const [presented, sheetPresence, closing] = useBottomSheetPresence();
   useHardwareBackDismiss(presented, closeSheet);
   const handleSheetClosed = useCallback(() => {
     libraryRequest.current += 1;
@@ -623,9 +623,11 @@ export const AddToChatSheet = forwardRef<BottomSheet, AddToChatSheetProps>(funct
 
   const renderBackdrop = useCallback(
     (props: React.ComponentProps<typeof BottomSheetBackdrop>) => (
-      <BottomSheetBackdrop {...props} disappearsOnIndex={-1} appearsOnIndex={0} opacity={0.5} />
+      <View style={StyleSheet.absoluteFill} pointerEvents={closing ? 'none' : 'auto'}>
+        <BottomSheetBackdrop {...props} disappearsOnIndex={-1} appearsOnIndex={0} opacity={0.5} />
+      </View>
     ),
-    [],
+    [closing],
   );
 
   const cardBg = themeColors.neutralSurface;
