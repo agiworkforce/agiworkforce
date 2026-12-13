@@ -931,6 +931,17 @@ function settleLinkedBrowserRun(handoffId: string): void {
     .catch(() => undefined);
 }
 
+/**
+ * Failures after which a durable AGI Cloud run may still be going (the connection broke, or the
+ * reply was cancelled by someone who ends it): the worker leaves the stored turn to be resumed.
+ */
+const DURABLE_RUN_UNSETTLED_FAILURES: ReadonlySet<string> = new Set([
+  'cancelled',
+  'server_error',
+  'protocol_error',
+  'timeout',
+]);
+
 /** The most steps a linked run keeps for a panel that was closed while they happened. */
 const MAX_LINKED_RUN_EVENTS = 200;
 
@@ -9398,13 +9409,23 @@ async function handleChatMessage(
     if (delivery && text) transcript.push(text);
     publishManagedChatChunk(streamKey, activeStream, id, { text, done: false });
   };
-  const settleClosedPanelTurn = async (errorText?: string): Promise<void> => {
+  const settleClosedPanelTurn = async (
+    errorText?: string,
+    errorCode?: Extract<ChromeManagedChatResult, { status: 'error' }>['code'],
+  ): Promise<void> => {
     const conversationId = activeStream.historyConversationId;
+    // The reply ended here, and only this worker saw how: its answer, or AGI Cloud's refusal, is
+    // saved as an open panel would have shown it. Its stored run reference cannot replay that
+    // ending: a reply that ran a browser step continued past it. A durable run whose connection
+    // broke may still be going in AGI Cloud and is left for the panel that resumes it; one cancelled
+    // here was ended by whoever cancelled it (Stop, an account change, or a reopened panel).
     if (
       !activeStream.panelDetached ||
       activeStream.cancelRequested ||
       !conversationId ||
-      activeStream.cloudRun?.detachable === true
+      (activeStream.cloudRun?.detachable === true &&
+        errorText !== undefined &&
+        (errorCode === undefined || DURABLE_RUN_UNSETTLED_FAILURES.has(errorCode)))
     )
       return;
     const content = activeStream.visibleText ?? '';
@@ -9415,6 +9436,7 @@ async function handleChatMessage(
       ...(activeStream.assistantMessageId
         ? { cloudMessageId: activeStream.assistantMessageId }
         : {}),
+      ...(activeStream.cloudRun ? { cloudAgentRun: { ...activeStream.cloudRun } } : {}),
     })
       .then(() => undefined)
       .catch((error) => {
@@ -9727,7 +9749,7 @@ async function handleChatMessage(
       return result;
     }
 
-    await settleClosedPanelTurn(result.message);
+    await settleClosedPanelTurn(result.message, result.code);
     if (!activeStream.cancelNotified) {
       activeStream.cancelNotified = true;
       // A spent allowance still needs the account panel refreshed, but the

@@ -320,6 +320,93 @@ describe('closing the side panel during a managed turn', () => {
     expect(harness.cancelRun).not.toHaveBeenCalled();
   });
 
+  it('saves the answer of a durable run that finished after the panel closed', async () => {
+    // The reply ran a browser step while the panel was closed and answered on the run's next leg.
+    // The stored turn knew the run only up to the step, so resuming it later replays no answer.
+    await seedStreamingTurn("I'll open each product page.");
+    const closePanel = openPanelPort(FIRST_PANEL);
+    const turn = await startTurn('stream-durable-finished', runReference(true));
+    turn.dependencies.onText("I'll open each product page.");
+
+    closePanel();
+    turn.dependencies.onText(' Every product has a two-year warranty.');
+    await turn.dependencies.onRunReference?.({
+      ...runReference(true),
+      lastSequence: 31,
+      state: 'ready_for_review',
+    });
+    turn.finish({
+      status: 'success',
+      routing: { modelKey: 'fixture-model', taskType: 'general', reason: 'test' },
+    } as ChromeManagedChatResult);
+
+    await vi.waitFor(async () =>
+      expect(await lastStoredMessage()).toMatchObject({
+        role: 'assistant',
+        content: "I'll open each product page. Every product has a two-year warranty.",
+        cloudAgentRun: expect.objectContaining({ lastSequence: 31, state: 'ready_for_review' }),
+      }),
+    );
+    const stored = await lastStoredMessage();
+    expect(stored?.streaming).toBeUndefined();
+    expect(stored?.error).toBeUndefined();
+    expect(harness.cancelRun).not.toHaveBeenCalled();
+  });
+
+  it('saves the failure of a durable run whose chat was moved off screen', async () => {
+    // The panel shows another chat; the reply's next leg is refused. The open panel would have
+    // shown that failure, so the stored turn does, instead of a turn left working forever.
+    await seedStreamingTurn("I'll run the search for engineer.");
+    openPanelPort(FIRST_PANEL);
+    const turn = await startTurn('stream-durable-moved-failed', runReference(true));
+    turn.dependencies.onText("I'll run the search for engineer.");
+    expect(
+      await dispatch({
+        type: 'DETACH_CHAT_TURN',
+        owner,
+        clientInstanceId: FIRST_PANEL,
+        id: 'stream-durable-moved-failed',
+      }),
+    ).toMatchObject({ success: true, detached: true });
+
+    turn.finish({
+      status: 'error',
+      code: 'quota_exceeded',
+      message: "You've used this week's share for proprietary models.",
+    });
+
+    await vi.waitFor(async () =>
+      expect(await lastStoredMessage()).toMatchObject({
+        role: 'assistant',
+        content: "I'll run the search for engineer.",
+        error: true,
+        errorText: "You've used this week's share for proprietary models.",
+      }),
+    );
+    expect((await lastStoredMessage())?.streaming).toBeUndefined();
+  });
+
+  it.each([
+    ['cancelled', 'Cancelled.'],
+    ['timeout', 'AGI Cloud response timed out.'],
+  ] as const)(
+    'leaves a durable run that ended with %s after the panel closed to the panel that resumes it',
+    async (code, message) => {
+      await seedStreamingTurn('Working on it');
+      const closePanel = openPanelPort(FIRST_PANEL);
+      const turn = await startTurn(`stream-durable-${code}`, runReference(true));
+      turn.dependencies.onText('Working on it');
+
+      closePanel();
+      turn.finish({ status: 'error', code, message });
+      await new Promise((resolve) => setTimeout(resolve, 0));
+
+      const stored = await lastStoredMessage();
+      expect(stored?.streaming).toBe(true);
+      expect(stored?.error).toBeUndefined();
+    },
+  );
+
   it("lets a panel that switched chats keep running the reply's steps while the worker saves it", async () => {
     await seedStreamingTurn('The report');
     openPanelPort(FIRST_PANEL);

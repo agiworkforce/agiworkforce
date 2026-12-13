@@ -1287,6 +1287,8 @@ export interface DetachedTurnSettlement {
   content: string;
   errorText?: string;
   cloudMessageId?: string;
+  /** The run the reply ended on, which a reply that ran a browser step moved past. */
+  cloudAgentRun?: ManagedCloudAgentRunReference;
 }
 
 export async function settleDetachedAssistantTurn(
@@ -1316,6 +1318,7 @@ export async function settleDetachedAssistantTurn(
       ...(settlement.cloudMessageId && !turn.cloudMessageId
         ? { cloudMessageId: settlement.cloudMessageId }
         : {}),
+      ...(settlement.cloudAgentRun ? { cloudAgentRun: { ...settlement.cloudAgentRun } } : {}),
     };
     const updated: ConversationEntry = {
       ...entry,
@@ -1907,7 +1910,10 @@ function unsavedReplyAfter(
     (!TERMINAL_AGENT_TASK_STATES.has(reply.cloudAgentRun.state ?? 'running') ||
       (lastEvent?.type === 'stop' && lastEvent.reason === 'tool-use'));
   if (reply.cloudSyncedAt !== undefined && !runStillGoing) return [];
-  if (reply.cloudMessageId && remote.some((message) => message.cloudMessageId === reply.cloudMessageId))
+  if (
+    reply.cloudMessageId &&
+    remote.some((message) => message.cloudMessageId === reply.cloudMessageId)
+  )
     return [];
   const {
     cloudSyncedAt: _syncedAt,

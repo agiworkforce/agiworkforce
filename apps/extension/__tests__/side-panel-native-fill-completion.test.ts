@@ -13,6 +13,7 @@ import {
   applyCanonicalAgentEvent,
   hydrateStoredChatMessage,
   reconcileManagedRunActivity,
+  replyAwaitsBrowserStep,
   settleBrowserActivity,
   type SidePanelChatMessage,
 } from '../src/features/side-panel/chat-state';
@@ -104,6 +105,7 @@ function harness() {
     browserActivityEnvelope,
     applyBrowserActivityEvent,
     reconcileManagedRunActivity,
+    replyAwaitsBrowserStep,
     settleBrowserActivity,
     isAgentActivityTerminal,
     AGENT_EVENT_SCHEMA_VERSION,
@@ -119,6 +121,7 @@ function harness() {
     streamStartedAtById: new Map([[id, Date.now() - 60]]),
     assistantCloudIdByStreamId: new Map([[id, assistantId]]),
     cloudRunsByStreamId: new Map(),
+    textAtBrowserStepRequest: new Map(),
     stopManagedChatKeepalive: vi.fn(),
     removeThinking: vi.fn(),
     answerSaysOtherTabUnavailable: () => false,
