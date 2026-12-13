@@ -2647,19 +2647,8 @@ export const useChatExecutionStore = create<ExecutionState>()((set, get) => ({
       }
     }
 
+    // A Free turn tells earlier tool calls as text (`normalizePromotionalChatHistory` below).
     const historyMessages = wireHistory(existingMessages, executionMode, earlierDocumentContext);
-
-    if (
-      isFreeQuotaChat &&
-      historyMessages.some((message) => !['system', 'user', 'assistant'].includes(message.role))
-    ) {
-      set({
-        error: 'This Free model cannot continue this conversation. Start a new Free chat.',
-        paywallError: null,
-        ...streamingFlags(),
-      });
-      return false;
-    }
 
     const imageUploads = uploadedAttachments?.filter((a) => a.mimeType.startsWith('image/'));
     const fileUploads = uploadedAttachments?.filter((a) => !a.mimeType.startsWith('image/'));
@@ -5131,7 +5120,7 @@ export const useChatExecutionStore = create<ExecutionState>()((set, get) => ({
     const disabledConnectorIds = chatView.disabledConnectorIdsByConversation[conversationId] ?? [];
     const messages: WireHistoryEntry[] = [
       ...(viewSystemPrompt ? [{ role: 'system', content: viewSystemPrompt }] : []),
-      ...wireHistory(thread, 'cloud'),
+      ...wireHistory(thread, 'cloud', new Map(), { continuing: true }),
       { role: 'user', content: CONTINUE_GENERATION_INSTRUCTION },
     ];
 
