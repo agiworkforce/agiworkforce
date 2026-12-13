@@ -74,4 +74,11 @@ describe('tightestUsageWindow', () => {
     const free = snapshot({ usageWindows: [], weeklyResetAt: '2026-11-16T00:00:00Z' });
     expect(enforcesUsageWindow(free, 'weekly')).toBe(false);
   });
+
+  it('shows a window with almost nothing left as 1%, and 0% only once it is used up', () => {
+    const almost = snapshot({ usageWindows: ['session'], sessionUsagePercentage: 99.9 });
+    expect(tightestUsageWindow(almost)).toBe('Current session 1%');
+    const spent = snapshot({ usageWindows: ['session'], sessionUsagePercentage: 100 });
+    expect(tightestUsageWindow(spent)).toBe('Current session 0%');
+  });
 });
