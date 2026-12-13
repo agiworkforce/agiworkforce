@@ -1016,6 +1016,18 @@ export function ChatInput({
           updateText('');
         }
       };
+      // Once the chat this send opened has taken the composer, the person is in
+      // that chat: words it did not send go back there, not to this composer
+      // behind it.
+      const giveBackToOpenedChat = (): boolean => {
+        const opened = handOverTargetRef.current;
+        const echo = clearedSendRef.current;
+        if (!opened || echo?.handedOver !== 'mirrored' || echo.handedTo !== opened) return false;
+        if (sentAttachmentIds.size > 0) return false;
+        releaseHandOver();
+        prefillComposer(opened, sentText);
+        return true;
+      };
       const outgoingAttachments =
         fileAttachments.length > 0
           ? fileAttachments.map(({ sendFailed: _sendFailed, ...rest }) => rest)
@@ -1046,6 +1058,7 @@ export function ChatInput({
       pendingSend
         .then((outcome) => {
           if (outcome === false || outcome === 'declined') {
+            if (giveBackToOpenedChat()) return;
             if (outcome === 'declined' || wasCloudUploadDeclined(outgoingAttachments)) {
               restoreUnsentMarks();
             } else {
@@ -1089,6 +1102,7 @@ export function ChatInput({
           setAttachments((current) => current.filter((a) => !sentAttachmentIds.has(a.id)));
         })
         .catch(() => {
+          if (giveBackToOpenedChat()) return;
           markSendFailed();
           releaseHandOver();
           restoreSentText();

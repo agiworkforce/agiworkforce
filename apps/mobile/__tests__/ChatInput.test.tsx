@@ -1599,8 +1599,19 @@ describe('ChatInput', () => {
 
       function pendingSend<T>() {
         let resolveSend!: (outcome: T) => void;
-        const onSend = jest.fn(() => new Promise<T>((resolve) => (resolveSend = resolve)));
-        return { onSend, resolve: (outcome: T) => resolveSend(outcome) };
+        let rejectSend!: (error: Error) => void;
+        const onSend = jest.fn(
+          () =>
+            new Promise<T>((resolve, reject) => {
+              resolveSend = resolve;
+              rejectSend = reject;
+            }),
+        );
+        return {
+          onSend,
+          resolve: (outcome: T) => resolveSend(outcome),
+          reject: (error: Error) => rejectSend(error),
+        };
       }
 
       function storedTextsFor(key: string): string[] {
@@ -1899,7 +1910,7 @@ describe('ChatInput', () => {
           }
         });
 
-        it('gives back only the sent words when the send fails after the chat took the typing', async () => {
+        it('gives the unsent words to the chat it opened once that chat took the typing', async () => {
           const isFocused = jest.spyOn(TextInput.prototype, 'isFocused').mockReturnValue(true);
           try {
             const send = pendingSend<boolean>();
@@ -1912,8 +1923,31 @@ describe('ChatInput', () => {
               send.resolve(false);
             });
 
-            expect(chat.newChatInput().props.value).toBe(sent);
-            expect(chat.openedInput().props.value).toBe('tea');
+            expect(chat.newChatInput().props.value).toBe('');
+            expect(chat.newChatDraftsSinceHandOver().every((text) => !text.includes(sent))).toBe(
+              true,
+            );
+            expect(chat.openedInput().props.value).toBe(`tea\n\n${sent}`);
+            expect(useComposerPrefillStore.getState().pending['conversation-9']).toBeUndefined();
+          } finally {
+            isFocused.mockRestore();
+          }
+        });
+
+        it('gives the words of a send that throws to the chat it opened', async () => {
+          const isFocused = jest.spyOn(TextInput.prototype, 'isFocused').mockReturnValue(true);
+          try {
+            const send = pendingSend<boolean>();
+            const chat = sendFromNewChat(send.onSend);
+            chat.handOver('conversation-9');
+            chat.openChat('conversation-9');
+
+            await act(async () => {
+              send.reject(new Error('offline'));
+            });
+
+            expect(chat.newChatInput().props.value).toBe('');
+            expect(chat.openedInput().props.value).toBe(sent);
           } finally {
             isFocused.mockRestore();
           }

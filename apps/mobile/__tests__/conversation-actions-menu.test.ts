@@ -187,7 +187,7 @@ describe('conversation row actions reach every action on both platforms', () => 
   });
   it("adds a caller's extra actions and waits for Cloud before reporting a deletion", async () => {
     seedCloudRow('c-1');
-    let finish!: () => void;
+    let finish: (() => void) | undefined;
     jest.mocked(managedCloudChat.deleteConversation).mockImplementationOnce(
       () =>
         new Promise<void>((resolve) => {
@@ -221,7 +221,8 @@ describe('conversation row actions reach every action on both platforms', () => 
     }>;
     act(() => buttons.find((button) => button.text === 'Delete')?.onPress?.());
     expect(onDeleted).not.toHaveBeenCalled();
-    await act(async () => finish());
+    await waitFor(() => expect(finish).toBeDefined());
+    await act(async () => finish?.());
     expect(onDeleted).toHaveBeenCalledTimes(1);
   });
 
