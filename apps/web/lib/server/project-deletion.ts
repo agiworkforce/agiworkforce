@@ -9,6 +9,7 @@ import {
 import { serializeDestructionWithHolds } from '@/lib/services/legal-hold-placement';
 import type { ProjectWriteAccess } from '@/lib/services/org-sharing-service';
 import { READABLE_PROJECT_SCOPE_SQL } from '@/lib/server/project-read-access';
+import { sharedProjectContentHeld } from '@/lib/server/project-content-hold';
 
 export interface DeletedProjectScope {
   projectId: string;
@@ -47,12 +48,28 @@ export class ProjectContentHeldError extends Error {
  * the caller resolved through `selectWritableProject`: the statements below
  * reach the project by its readable scope, so without that proof a viewer would
  * reach it too, leaving only the database's write policy (0217) to refuse them.
+ * `db` must already hold `serializeDestructionWithHolds`: an editor's hold
+ * answer is read before the update, and only that lock keeps it true.
  */
 export async function retireProjectKnowledgeFile(
   db: Pick<DatabaseAdapter, 'query'>,
   scope: DeletedProjectScope & { fileId: string; access: ProjectWriteAccess },
 ): Promise<boolean> {
-  const held = projectContentHoldPredicate('project_file', { project: 'p.id', nextParamIndex: 5 });
+  // The owner's own connection may ask the hold function inside the statement;
+  // an editor's is refused (42501), so the same answer is bound in for them.
+  const held =
+    scope.access === 'owner'
+      ? projectContentHoldPredicate('project_file', { project: 'p.id', nextParamIndex: 5 })
+      : {
+          table: null,
+          sql: '$5::boolean',
+          params: [
+            await sharedProjectContentHeld(
+              { id: scope.projectId, access: scope.access },
+              'project_file',
+            ),
+          ],
+        };
   const unheld = { ...held, sql: `not ${held.sql}` };
   const params = [scope.projectId, scope.userId, scope.organizationId, scope.fileId];
   const [removed] = await db.query<{ id: string }>(

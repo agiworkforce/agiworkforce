@@ -16,6 +16,8 @@ const mocks = vi.hoisted(() => ({
   readStates: vi.fn(),
   dispatch: vi.fn(),
   driveAccess: vi.fn(),
+  serviceQuery: vi.fn<(sql: string, params: unknown[]) => Promise<unknown[]>>(),
+  audit: vi.fn(async () => undefined),
 }));
 
 const CALLER = 'caller-1';
@@ -37,7 +39,13 @@ vi.mock('@/lib/logger', async (importOriginal) => ({
 }));
 vi.mock('@/lib/security-audit', async (importOriginal) => ({
   ...((await importOriginal()) as Record<string, unknown>),
-  recordAuditEvent: vi.fn(async () => undefined),
+  recordAuditEvent: mocks.audit,
+}));
+vi.mock('@/lib/server/neon-db', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  getNeonDb: () => ({
+    query: (sql: string, params: unknown[]) => mocks.serviceQuery(sql, params),
+  }),
 }));
 vi.mock('@/lib/services/organization-permission-service', async (importOriginal) => ({
   ...(await importOriginal<OriginalPermissionModule>()),
@@ -82,27 +90,48 @@ import { POST as REFRESH } from '../refresh/route';
 
 type Role = 'owner' | 'editor' | 'viewer' | 'non-member';
 
+/** What app_project_content_held (0419) raises for anyone but the owner. */
+function contentAccessRefused(): Error {
+  return Object.assign(new Error('Project content access is unavailable'), { code: '42501' });
+}
+
 /**
  * Postgres as each role would see it. The owner-only statements the routes used
  * to send (`user_id = $2` with no share) find a row only for the owner; the
  * readable scope finds one for the owner and every member, and the editor grant
  * exists only for the editor. `shared` says whether the project has a share row.
  */
-function answerAs(role: Role, options: { shared?: boolean } = {}) {
+function answerAs(role: Role, options: { shared?: boolean; held?: boolean } = {}) {
   const shared = options.shared ?? role !== 'owner';
+  const held = options.held ?? false;
   const member = role === 'editor' || role === 'viewer';
   const reachable = role !== 'non-member';
   mocks.permissions.mockResolvedValue(
     new Set(role === 'editor' ? ['content.read', 'content.share'] : ['content.read']),
   );
-  mocks.query.mockImplementation(async (sql) => {
+  // The service connection is trusted by the hold function and answers truly.
+  mocks.serviceQuery.mockImplementation(async (sql, params) => {
+    if (sql.includes('public.app_project_content_held($1::uuid, $2)')) {
+      expect(params).toEqual([PROJECT, 'project_file']);
+      return [{ held }];
+    }
+    throw new Error(`Unexpected service SQL: ${sql}`);
+  });
+  mocks.query.mockImplementation(async (sql, params) => {
     const sharedScope = sql.includes('organization_shared_projects');
     if (sql.includes('pg_advisory_xact_lock_shared')) return [];
+    // On the caller's own connection the hold function answers only the owner.
+    const asksHold = sql.includes('public.app_project_content_held(');
+    if (asksHold && role !== 'owner') throw contentAccessRefused();
+    const boundHeld = sql.includes('$5::boolean') ? params[4] === true : held;
     if (sql.includes('update project_knowledge_files')) {
+      if (boundHeld) return [];
       if (sharedScope) return reachable ? [{ id: FILE }] : [];
       return role === 'owner' ? [{ id: FILE }] : [];
     }
-    if (sql.includes('select f.deleted_at')) return [];
+    if (sql.includes('select f.deleted_at')) {
+      return boundHeld && reachable ? [{ deleted_at: null, held: true }] : [];
+    }
     if (sql.includes('select f.file_name')) {
       return role === 'owner' ? [{ file_name: 'handbook.pdf' }] : [];
     }
@@ -155,6 +184,7 @@ function retirements(): string[] {
 }
 
 beforeEach(() => {
+  vi.clearAllMocks();
   mocks.requestReindex.mockResolvedValue('doc-1');
   mocks.readStates.mockResolvedValue(new Map());
   mocks.dispatch.mockResolvedValue({ started: 1, failed: 0 });
@@ -180,6 +210,58 @@ describe('DELETE a source of a shared project', () => {
 
       expect(response.status).toBe(404);
       expect(retirements()).toHaveLength(0);
+      expect(mocks.serviceQuery).not.toHaveBeenCalled();
+    },
+  );
+
+  it('asks the owner hold inside the statement on the owner connection', async () => {
+    answerAs('owner');
+
+    await removeSource();
+
+    expect(retirements()[0]).toContain('not public.app_project_content_held(p.id, $5)');
+    expect(mocks.serviceQuery).not.toHaveBeenCalled();
+  });
+
+  it('reads the editor hold after the hold lock and binds it into the removal', async () => {
+    answerAs('editor');
+    const order: string[] = [];
+    mocks.query.mockImplementation(
+      ((original) => async (sql: string, params: unknown[]) => {
+        if (sql.includes('pg_advisory_xact_lock_shared')) order.push('lock');
+        if (sql.includes('update project_knowledge_files')) order.push('update');
+        return original(sql, params);
+      })(mocks.query.getMockImplementation()!),
+    );
+    mocks.serviceQuery.mockImplementation(
+      ((original) => async (sql: string, params: unknown[]) => {
+        order.push('hold');
+        return original(sql, params);
+      })(mocks.serviceQuery.getMockImplementation()!),
+    );
+
+    const response = await removeSource();
+
+    expect(response.status).toBe(200);
+    expect(order).toEqual(['lock', 'hold', 'update']);
+    expect(retirements()[0]).toContain('not $5::boolean');
+  });
+
+  it.each(['owner', 'editor'] as const)(
+    'refuses the %s a held source with 403 and records the attempt',
+    async (role) => {
+      answerAs(role, { held: true });
+
+      const response = await removeSource();
+
+      expect(response.status).toBe(403);
+      expect(mocks.audit).toHaveBeenCalledWith(
+        expect.objectContaining({
+          eventType: 'deletion_blocked_by_legal_hold',
+          userId: CALLER,
+          detail: expect.objectContaining({ resourceType: 'project_file', resourceId: FILE }),
+        }),
+      );
     },
   );
 });
