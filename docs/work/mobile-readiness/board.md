@@ -188,3 +188,59 @@ Status: open, doing, fixed (code), verified-ios, verified-android, blocked, n/a.
   `apps/web` with `NODE_EXTRA_CA_CERTS` set to the local CA), and Metro (`expo start --dev-client`).
 - Shared local database: migration 0474 applied outside the ledger (see devices.md); the Free
   pool counter was spent by another session and was left alone.
+
+### Pending device checks (copied here so they survive this session)
+
+Owner approvals for these checks, quoted exactly from the owner's answers in chat on 2026-12-13:
+
+- Asked: "May my teammates and I sign local test accounts in on the simulators and emulators by
+  typing their agi-dev-…+clerk_test@example.com address and Clerk's fixed development code 424242
+  into your Clerk development instance handy-jawfish-73.clerk.accounts.dev (no real mail, no
+  production), including registering new +clerk_test accounts there?" Answer: "Yes, allow that
+  host (Recommended)".
+- Asked: "May my teammates accept the app's own consent screens for the local +clerk_test test
+  accounts on the simulators and emulators: tap Allow on "Share with AI providers?", accept the
+  Terms and Privacy Policy during test sign-ups, and enter a test age of 30 at the age step? Local
+  stack only, never production." Answer: "Yes, for test accounts (Recommended)". Some agents'
+  permission rules refuse a relayed approval; the owner then taps it.
+
+After the owner taps Allow on AGI-L4 (iPhone 17, 3189B21A, agi-dev-ultra):
+
+- T3: in Cloud, the Files picker with the "L4 tests" documents (spaces, emoji, Cyrillic and CJK
+  names, .zip, .exe, .docx, .pdf, .csv, a 9000x6000 JPEG, a 12000x8000 PNG); typed text survives
+  each; unsupported types are refused clearly.
+- T6: a Code turn and a Run as task turn, app in the background for 60 s, return. The result is
+  recovered, and web-3100.log shows no "Durable initial agent turn could not start" line. If the
+  simulator keeps the socket open, record "lost-answer path not exercised", not a pass.
+- MOBILE-NOTIFICATION-TAP-LOCAL-MODE-01 on Android: a temporary log of audience, signed-in flag and
+  route in handleNotificationResponse (services/notifications.ts), then fix at the cause.
+
+After the owner grants the simulator tool access to the iPad Pro 13-inch (M5) simulator 513B483B,
+in Cloud with agi-dev-premium, landscape and portrait, full screen and a split window:
+
+1. Sign-in gates and the Clerk AuthView in the form column (does the native view draw a band?).
+2. Project detail tabs; Sites and the notebook; Library chips and selection bar; Reports states.
+3. Live voice: the orb is still sized from the window; check it against the 720 pt column.
+4. AddMemorySheet as a centred card with the keyboard up; settings pickers; Passkeys as a page
+   sheet with the sidebar hidden.
+5. A long first message in a new Cloud chat ends with the AI title after sync.
+6. Toast and MFA banner centred beside the sidebar; Show sidebar on a settings sub-page.
+7. IPAD-SHEET-01 (model picker card height) and IPAD-PAYWALL-01.
+8. Hardware keys: Esc stops a reply and closes the drawer or a sheet, Cmd+N starts a new chat,
+   Shift+Return adds a line, Return does not send while an input method is composing, and the
+   commands are listed in the iPadOS menu bar; fast typing then an immediate Return sends the
+   whole text once (needs a person on a hardware keyboard; the simulator tool cannot press these).
+9. An iPhone and Android regression pass on the same screens.
+
+### Shared state left by the run
+
+- `.playwright-mcp/` in the main checkout (66 files, made by a lifecycle teammate): not removed,
+  because the main checkout holds another person's work; delete it when convenient.
+- Local databases: `agiworkforce_identity_test` (made by the identity teammate for the push fence
+  live test; keep it for re-runs or drop it); `agiworkforce_dev` holds 0474 outside its ledger.
+- Clerk development instance: new +clerk_test users made during the run (lane sign-ups and
+  agi-dev-final-ios-1213 / agi-dev-final-android-1213); 19 stale +clerk_test users were deleted on
+  the owner's instruction. Throwaway passwords stayed in scratch files, never in the repo.
+- Simulators: AGI-L4 still has device-2's "L4 tests" documents and photos; AGI-L3 and AGI-L4 hold
+  Local test chats. Microphone privacy on AGI-L4 may be revoked.
+- `~/agi-qa/https-proxy/proxy.mjs` now also sends `x-forwarded-port: 3443`.
