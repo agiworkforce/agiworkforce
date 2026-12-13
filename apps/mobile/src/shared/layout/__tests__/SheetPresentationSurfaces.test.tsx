@@ -53,6 +53,7 @@ import {
   MENU_CARD_MAX_WIDTH,
 } from '../sheetPresentation';
 import { sheetRadius } from '@/src/ui/theme/tokens';
+import { TraitLevelSheet } from '@/src/features/settings/personalization/TraitLevelSheet';
 
 const IPAD_PRO_13_LANDSCAPE = { width: 1376, height: 1032 };
 const IPHONE_15_PRO = { width: 393, height: 852 };
@@ -117,6 +118,47 @@ describe('chat action menu', () => {
     expect(card).toMatchObject({ width: MENU_CARD_MAX_WIDTH, borderRadius: 20 });
     expect(card.width).toBe(FORM_COLUMN_MAX_WIDTH);
     expect(card.paddingBottom).toBeUndefined();
+  });
+});
+
+describe('settings level picker', () => {
+  const trait = { key: 'warmth', label: 'Warmth' } as const;
+
+  it('stays the bottom sheet it always was on an iPhone', () => {
+    onDevice(IPHONE_15_PRO);
+    const view = render(
+      <TraitLevelSheet trait={trait} level="default" onSelect={jest.fn()} onClose={jest.fn()} />,
+    );
+
+    expect(styleOf(view.getByTestId('trait-level-backdrop')).justifyContent).toBe('flex-end');
+    expect(styleOf(view.getByTestId('trait-level-panel')).maxWidth).toBe(READING_COLUMN_MAX_WIDTH);
+    const surface = styleOf(view.getByTestId('trait-level-surface'));
+    expect(surface).toMatchObject({ borderTopLeftRadius: 20, borderTopRightRadius: 20 });
+    expect(surface.borderRadius).toBeUndefined();
+    expect(view.UNSAFE_getByType(Modal).props.supportedOrientations).toBeUndefined();
+  });
+
+  it('is a menu-width card centred over the whole window on an iPad', () => {
+    onDevice(IPAD_PRO_13_LANDSCAPE);
+    const view = render(
+      <TraitLevelSheet trait={trait} level="default" onSelect={jest.fn()} onClose={jest.fn()} />,
+    );
+
+    expect(styleOf(view.getByTestId('trait-level-backdrop'))).toMatchObject({
+      alignItems: 'center',
+      justifyContent: 'center',
+    });
+    expect(styleOf(view.getByTestId('trait-level-panel'))).toMatchObject({
+      width: MENU_CARD_MAX_WIDTH,
+    });
+    expect(styleOf(view.getByTestId('trait-level-surface'))).toMatchObject({
+      borderRadius: 20,
+      maxHeight: Math.round(IPAD_PRO_13_LANDSCAPE.height * FORM_SHEET_MAX_HEIGHT_FRACTION),
+    });
+    expect(view.UNSAFE_getByType(Modal).props.supportedOrientations).toEqual([
+      'portrait',
+      'landscape',
+    ]);
   });
 });
 
