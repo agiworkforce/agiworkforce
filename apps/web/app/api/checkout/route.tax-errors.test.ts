@@ -57,6 +57,10 @@ const stripeErrors = vi.hoisted(() => {
 });
 
 vi.mock('server-only', () => ({}));
+const adultEligibilityMock = vi.hoisted(() => ({
+  readAdultEligibilityState: vi.fn(async () => 'confirmed'),
+}));
+vi.mock('@/lib/server/adult-eligibility', () => adultEligibilityMock);
 vi.mock('@/lib/rate-limit', () => ({ withRateLimit: vi.fn(async () => null) }));
 vi.mock('@/lib/csrf', () => ({ requireCsrfToken: vi.fn(async () => null) }));
 vi.mock('@/lib/logger', () => ({ logger: loggerMock }));
