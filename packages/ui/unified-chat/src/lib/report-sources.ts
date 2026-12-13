@@ -73,6 +73,8 @@ function withoutTrailingCharacters(text: string, characters: string): string {
 interface NumberedSourceLine {
   declared: number;
   text: string;
+  /** Where the entry sits in the answer's lines. */
+  line: number;
 }
 
 function numberedSourceLines(lines: readonly string[]): NumberedSourceLine[] {
@@ -104,6 +106,7 @@ function numberedSourceLines(lines: readonly string[]): NumberedSourceLine[] {
       sectionEntries.push({
         declared: Number(match[1] ?? match[2]),
         text: candidate,
+        line: next,
       });
     }
     entries.push(...sectionEntries);
@@ -112,21 +115,190 @@ function numberedSourceLines(lines: readonly string[]): NumberedSourceLine[] {
   return entries;
 }
 
+interface DeliveredSource {
+  url: string;
+  title?: string;
+  citationIndex?: number;
+}
+
+const BARE_HOST =
+  /(?<![@\w.-])((?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,})(\/[^\s,;)"'\]]*)?/gi;
+const QUOTED_TITLE = /["“]([^"”\n]{3,})["”]/;
+const MIN_NAME_CHARS = 4;
+
+function hostOfUrl(url: string): string {
+  try {
+    return new URL(url).hostname.toLowerCase().replace(/^www\./, '');
+  } catch {
+    return '';
+  }
+}
+
+function pathSegments(path: string): string[] {
+  return path
+    .toLowerCase()
+    .split('/')
+    .filter((segment) => segment.length > 0);
+}
+
+function compact(text: string): string {
+  return text
+    .normalize('NFKD')
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, '');
+}
+
+function titleWords(text: string): Set<string> {
+  const words = text
+    .normalize('NFKD')
+    .toLowerCase()
+    .split(/[^a-z0-9]+/)
+    .filter((word) => word.length > 0)
+    .map((word) => (word.length > 3 && word.endsWith('s') ? word.slice(0, -1) : word));
+  return new Set(words);
+}
+
+/** 1-based positions of the delivered sources that `matches` accepts. */
+function positionsWhere(
+  citations: readonly DeliveredSource[],
+  matches: (source: DeliveredSource) => boolean,
+): number[] {
+  return citations.flatMap((source, index) => (matches(source) ? [index + 1] : []));
+}
+
+/** The sources a bare `site.com/path` names: same site or a subdomain, and the path as a prefix. */
+function sourcesAtBareHost(text: string, citations: readonly DeliveredSource[]): number[] {
+  for (const match of text.matchAll(BARE_HOST)) {
+    const host = match[1]!.toLowerCase().replace(/^www\./, '');
+    const wanted = pathSegments(withoutTrailingCharacters(match[2] ?? '', '.'));
+    const found = positionsWhere(citations, (source) => {
+      const sourceHost = hostOfUrl(source.url);
+      if (sourceHost !== host && !sourceHost.endsWith(`.${host}`)) return false;
+      let path = '';
+      try {
+        path = new URL(source.url).pathname;
+      } catch {
+        return false;
+      }
+      const segments = pathSegments(path);
+      return wanted.every((segment, index) => segments[index] === segment);
+    });
+    if (found.length > 0) return found;
+  }
+  return [];
+}
+
+/** The sources whose title holds every word of the quoted title, plurals folded. */
+function sourcesTitled(text: string, citations: readonly DeliveredSource[]): number[] {
+  const quoted = QUOTED_TITLE.exec(text)?.[1];
+  if (!quoted) return [];
+  const wanted = [...titleWords(quoted)];
+  if (wanted.length === 0) return [];
+  return positionsWhere(citations, (source) => {
+    const words = titleWords(source.title ?? '');
+    return wanted.every((word) => words.has(word));
+  });
+}
+
+/** The sources whose site or title carries the entry's leading name, such as "Wirecutter (NYT)". */
+function sourcesNamed(text: string, citations: readonly DeliveredSource[]): number[] {
+  const lead = (text.split(',')[0] ?? '').replace(/\([^)]*\)/g, '').replace(/[*_`"“”]/g, '');
+  const name = compact(lead);
+  if (name.length < MIN_NAME_CHARS) return [];
+  return positionsWhere(
+    citations,
+    (source) =>
+      compact(hostOfUrl(source.url)).includes(name) || compact(source.title ?? '').includes(name),
+  );
+}
+
+/**
+ * The delivered sources an entry written without a full URL can mean: those
+ * every clue it gives agrees on (a bare site address, a quoted title, a leading
+ * outlet name). Clues that name no delivered source are ignored; `null` when
+ * the clues contradict each other.
+ */
+function sourcesAnEntryNames(text: string, citations: readonly DeliveredSource[]): number[] | null {
+  const clues = [
+    sourcesAtBareHost(text, citations),
+    sourcesTitled(text, citations),
+    sourcesNamed(text, citations),
+  ].filter((found) => found.length > 0);
+  if (clues.length === 0) return [];
+  const agreed = clues.reduce((kept, found) => kept.filter((position) => found.includes(position)));
+  return agreed.length > 0 ? agreed : null;
+}
+
+type EntryReading =
+  | { declared: number; kind: 'url'; resolved: number }
+  | { declared: number; kind: 'named'; candidates: number[] };
+
+/**
+ * The number each source-list entry stands for in the delivered list.
+ *
+ * An entry with a full URL names that page; an entry that writes a URL the
+ * turn never delivered, or several URLs, makes the whole list unreadable. An
+ * entry written as a site name, bare address or title is matched against the
+ * delivered sources; one whose clues contradict each other makes the list
+ * unreadable. When at least one entry names exactly the source the delivered
+ * numbering gives its number and no entry names another, the model used that
+ * numbering and an entry no clue resolves keeps it; with no such entry nothing
+ * shows which numbering the list follows, so the list is unreadable. When any
+ * entry names another source, the model renumbered: only entries that name
+ * exactly one source are mapped, and a body marker left unmapped turns linking
+ * off rather than guess.
+ */
 function mapNumberedSources(
   entries: readonly NumberedSourceLine[],
-  citations: readonly { url: string; citationIndex?: number }[],
+  citations: readonly DeliveredSource[],
 ): Map<number, number> | null {
-  const mapping = new Map<number, number>();
+  const numbered = citations.some((citation) => citation.citationIndex !== undefined);
+  const numberAt = (position: number) => citations[position - 1]?.citationIndex ?? position;
+  const positionOf = (declared: number): number | undefined => {
+    if (!numbered) return declared >= 1 && declared <= citations.length ? declared : undefined;
+    const at = citations.findIndex((citation) => citation.citationIndex === declared);
+    return at === -1 ? undefined : at + 1;
+  };
+
+  const readings: EntryReading[] = [];
   for (const entry of entries) {
     const urls = [...entry.text.matchAll(SOURCE_URL)].map((match) =>
       withoutTrailingCharacters(match[0] ?? '', URL_TRAILING_PUNCTUATION),
     );
-    if (urls.length !== 1) return null;
-    const at = findCitationIndexForUrl(urls[0]!, citations);
-    if (at === undefined) return null;
-    const resolved = citations[at - 1]?.citationIndex ?? at;
-    if (mapping.has(entry.declared) && mapping.get(entry.declared) !== resolved) return null;
-    mapping.set(entry.declared, resolved);
+    if (urls.length > 1) return null;
+    if (urls.length === 1) {
+      const at = findCitationIndexForUrl(urls[0]!, citations);
+      if (at === undefined) return null;
+      readings.push({ declared: entry.declared, kind: 'url', resolved: numberAt(at) });
+      continue;
+    }
+    const candidates = sourcesAnEntryNames(entry.text.replace(NUMBERED_SOURCE_LINE, ''), citations);
+    if (!candidates) return null;
+    readings.push({ declared: entry.declared, kind: 'named', candidates });
+  }
+
+  const renumbered = readings.some((reading) => {
+    if (reading.kind === 'url') return reading.resolved !== reading.declared;
+    if (reading.candidates.length === 0) return false;
+    const own = positionOf(reading.declared);
+    return own === undefined || !reading.candidates.includes(own);
+  });
+  const keepsToolNumbers = readings.some((reading) =>
+    reading.kind === 'url'
+      ? reading.resolved === reading.declared
+      : reading.candidates.length === 1 && reading.candidates[0] === positionOf(reading.declared),
+  );
+  if (!renumbered && !keepsToolNumbers) return null;
+
+  const mapping = new Map<number, number>();
+  for (const reading of readings) {
+    let resolved: number | undefined;
+    if (reading.kind === 'url') resolved = reading.resolved;
+    else if (reading.candidates.length === 1) resolved = numberAt(reading.candidates[0]!);
+    else if (!renumbered && positionOf(reading.declared) !== undefined) resolved = reading.declared;
+    if (resolved === undefined) continue;
+    if (mapping.has(reading.declared) && mapping.get(reading.declared) !== resolved) return null;
+    mapping.set(reading.declared, resolved);
   }
   return mapping;
 }
@@ -138,7 +310,7 @@ export interface ReconciledCitationMarkers {
 
 export function reconcileCitationMarkersFromSourceList(
   markdown: string,
-  citations: readonly { url: string; citationIndex?: number }[],
+  citations: readonly DeliveredSource[],
 ): ReconciledCitationMarkers {
   if (citations.length === 0) return { markdown, canLinkNumericCitations: true };
   const lines = markdown.split('\n');
@@ -148,9 +320,13 @@ export function reconcileCitationMarkersFromSourceList(
   const mapping = mapNumberedSources(entries, citations);
   if (!mapping) return { markdown, canLinkNumericCitations: false };
 
+  // The list's own entry numbers are not citations: an entry the answer never
+  // cites and no clue resolves is kept as plain text, escaped so no linker reads
+  // it as a marker, rather than unlinking the rest of the answer.
+  const listLines = new Set(entries.map((entry) => entry.line));
   let insideFence = false;
   let hasUnmappedMarker = false;
-  const rewritten = lines.map((line) => {
+  const rewritten = lines.map((line, lineIndex) => {
     if (FENCE_LINE.test(line)) {
       insideFence = !insideFence;
       return line;
@@ -164,8 +340,11 @@ export function reconcileCitationMarkersFromSourceList(
           if (isFootnoteDefinitionMarker(part, offset, whole.length)) return whole;
           const mapped = mapping.get(Number(declared));
           if (mapped === undefined) {
-            hasUnmappedMarker = true;
-            return whole;
+            if (!listLines.has(lineIndex)) {
+              hasUnmappedMarker = true;
+              return whole;
+            }
+            return `\\[${declared}\\]`;
           }
           return `[${mapped}]`;
         });
@@ -183,7 +362,7 @@ function isSourceListOnly(rest: string[]): boolean {
   for (const raw of rest) {
     const line = raw.trim();
     if (!line) continue;
-    if (/^(?:[-*]\s+|\d+[.)]\s+|\[\d+\])/.test(line)) {
+    if (/^(?:[-*]\s+|\d+[.)]\s+|\\?\[\d+\\?\])/.test(line)) {
       entries += 1;
       continue;
     }
