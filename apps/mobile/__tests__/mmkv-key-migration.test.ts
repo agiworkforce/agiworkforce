@@ -519,3 +519,41 @@ describe('store restored from another phone', () => {
     expect([...mockWorld.files].filter((uri) => uri.includes('.unreadable-'))).toEqual([]);
   });
 });
+
+describe('telling a new install from an update', () => {
+  it('reports an empty store on a new install even when a ready callback writes first', async () => {
+    jest.resetModules();
+    mockWorld.relaunch();
+    const mmkv = require('@/lib/mmkv') as typeof import('@/lib/mmkv');
+    mmkv.whenMmkvReady(() => mmkv.storage.set('written-by-a-rehydrate', 'x'));
+    await mmkv.initMmkvEncryption();
+
+    expect(mmkv.storage.getString('written-by-a-rehydrate')).toBe('x');
+    expect(mmkv.mmkvStoreWasEmptyWhenOpened()).toBe(true);
+    const again = await launch();
+    expect(again.mmkv.mmkvStoreWasEmptyWhenOpened()).toBe(false);
+  });
+
+  it('reports an empty store on a reinstall whose keychain kept the old key', async () => {
+    const first = await launch();
+    first.mmkv.storage.set('from-the-first-install', 'gone');
+    const key = mockWorld.keychain.get(STORE_KEY_ID);
+    mockWorld.stores.delete(STORE_URI);
+    mockWorld.files.delete(STORE_URI);
+    mockWorld.files.delete(`${STORE_URI}.crc`);
+
+    const reinstalled = await launch();
+
+    expect(mockWorld.keychain.get(STORE_KEY_ID)).toBe(key);
+    expect(reinstalled.mmkv.mmkvStoreWasEmptyWhenOpened()).toBe(true);
+  });
+
+  it('does not report an update that moved its values to the stronger key as empty', async () => {
+    seedLegacyInstall();
+
+    const { mmkv } = await launch();
+
+    expectAllData(mmkv.storage);
+    expect(mmkv.mmkvStoreWasEmptyWhenOpened()).toBe(false);
+  });
+});
