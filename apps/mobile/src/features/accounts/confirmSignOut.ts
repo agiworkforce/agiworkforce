@@ -21,7 +21,11 @@ export function signOutMessage(accounts: DeviceAccounts, email: string | null | 
  * and the one that takes over, and it logs out only the account it named: if
  * another account became active while the question was open, nothing ends.
  */
-export function confirmSignOut(accounts: DeviceAccounts, email?: string | null): void {
+export function confirmSignOut(
+  accounts: DeviceAccounts,
+  email?: string | null,
+  onBusyChange?: (busy: boolean) => void,
+): void {
   const askedFor = useAuthStore.getState().clerkUserId;
   Alert.alert('Log out', signOutMessage(accounts, email), [
     { text: 'Cancel', style: 'cancel' },
@@ -37,9 +41,13 @@ export function confirmSignOut(accounts: DeviceAccounts, email?: string | null):
           );
           return;
         }
-        void auth.signOut().catch((error: unknown) => {
-          Alert.alert('Log out failed', deviceAccountErrorMessage(error, 'sign-out'));
-        });
+        onBusyChange?.(true);
+        void auth
+          .signOut()
+          .catch((error: unknown) => {
+            Alert.alert('Log out failed', deviceAccountErrorMessage(error, 'sign-out'));
+          })
+          .finally(() => onBusyChange?.(false));
       },
     },
   ]);
