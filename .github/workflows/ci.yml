@@ -1607,6 +1607,16 @@ jobs:
             shared-link-pages.spec.ts \
             signed-out-entry-pages.spec.ts \
             status-first-screen.spec.ts \
+            support-acceptance-paid-not-active.spec.ts \
+            support-desk-access.spec.ts \
+            support-messenger-accessibility.spec.ts \
+            support-messenger-hosts.spec.ts \
+            support-messenger-long-thread.spec.ts \
+            support-messenger-placement.spec.ts \
+            support-messenger-refund.spec.ts \
+            support-messenger-signed-out.spec.ts \
+            support-messenger-thread-axe.spec.ts \
+            support-messenger-visual.spec.ts \
             support-only.spec.ts \
             trial-cancel.spec.ts \
             trust-surface-layout.spec.ts \

@@ -897,6 +897,7 @@ const IDENTIFIER_PATH_PARAMS = new Set([
   'caseId',
   'commentId',
   'connectorId',
+  'conversationId',
   'credentialId',
   'date',
   'deliveryId',
