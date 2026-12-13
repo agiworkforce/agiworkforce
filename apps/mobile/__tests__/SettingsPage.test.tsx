@@ -163,8 +163,8 @@ describe('Settings page', () => {
     expect(getByText('Accent color')).toBeTruthy();
     expect(getByText('General')).toBeTruthy();
     expect(getByText('Capabilities')).toBeTruthy();
-    expect(getByText('Safety & Security')).toBeTruthy();
-    expect(getByText('Data Controls')).toBeTruthy();
+    expect(getByText('Safety & security')).toBeTruthy();
+    expect(getByText('Data controls')).toBeTruthy();
     expect(getByText('Age')).toBeTruthy();
     expect(queryByText('Parental Controls')).toBeNull();
     expect(getByText('Shared Links')).toBeTruthy();
@@ -384,8 +384,8 @@ describe('Settings page', () => {
     useWaitlistStore.setState({ cloudUnlocked: true });
     const { getAllByLabelText, getByLabelText } = render(<SettingsTabScreen />);
 
-    expect(getAllByLabelText(/^Data Controls/)).toHaveLength(1);
-    fireEvent.press(getByLabelText('Data Controls'));
+    expect(getAllByLabelText(/^Data controls/)).toHaveLength(1);
+    fireEvent.press(getByLabelText('Data controls'));
 
     expect(mockPush).toHaveBeenCalledWith('/(app)/settings/data-controls');
   });
@@ -449,7 +449,7 @@ describe('Settings page', () => {
 
     fireEvent.press(getByLabelText('Appearance. System'));
     fireEvent.press(getByLabelText('Capabilities'));
-    fireEvent.press(getByLabelText('Data Controls'));
+    fireEvent.press(getByLabelText('Data controls'));
     fireEvent.press(getByLabelText('Quick Access'));
 
     expect(mockPush).toHaveBeenCalledWith('/(app)/widget-setup');
@@ -524,7 +524,7 @@ describe('Settings page', () => {
       getByLabelText(label).findAll((node) => node.type === icon).length > 0;
 
     expect(usesIcon('Security and login. Sign in', lucide.KeyRound)).toBe(true);
-    expect(usesIcon('Safety & Security', lucide.ShieldCheck)).toBe(true);
+    expect(usesIcon('Safety & security', lucide.ShieldCheck)).toBe(true);
     expect(usesIcon('Privacy', lucide.LockKeyhole)).toBe(true);
     expect(usesIcon('Privacy', lucide.KeyRound)).toBe(false);
   });
