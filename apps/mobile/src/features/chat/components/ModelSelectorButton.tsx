@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from 'react';
 import { useWindowDimensions } from 'react-native';
 import { Zap } from 'lucide-react-native';
 import { PressableBox as Pressable } from '@/components/ui/PressableBox';
@@ -35,14 +36,28 @@ export function ModelSelectorButton({ onPress }: ModelSelectorButtonProps) {
   const planKnown = useTierStore(
     (s) => s.lastRefreshedAt !== null || s.capabilityHandshakeReceived,
   );
+  const planRefreshing = useTierStore((s) => s.isRefreshing);
+  const [planRefreshFailed, setPlanRefreshFailed] = useState(false);
+  const wasRefreshing = useRef(planRefreshing);
+  useEffect(() => {
+    if (wasRefreshing.current && !planRefreshing && !planKnown) setPlanRefreshFailed(true);
+    if (planKnown) setPlanRefreshFailed(false);
+    wasRefreshing.current = planRefreshing;
+  }, [planKnown, planRefreshing]);
   const conversationModelShown = useModelStore((s) => s.conversationModelShown);
   const appMode = useChatAppModeStore((s) => s.appMode);
   const isClerkSignedIn = useAuthStore((s) => s.isClerkSignedIn);
   // Until the plan is known (no cached plan for this account yet), the new-chat
   // default is the Free one and would change once the plan arrives, so no model
-  // is named rather than one the account may not end up with.
+  // is named rather than one the account may not end up with. A plan request
+  // that fails leaves the plan unknown; the chip then names the model in use
+  // rather than spinning with no way to pick one.
   const planPending =
-    appMode === 'cloud' && isClerkSignedIn && !planKnown && !conversationModelShown;
+    appMode === 'cloud' &&
+    isClerkSignedIn &&
+    !planKnown &&
+    !planRefreshFailed &&
+    !conversationModelShown;
 
   const label = getShortDisplayName(selectedModel, subscriptionTier);
   const fastMode = useMobileFastMode(selectedModel);
