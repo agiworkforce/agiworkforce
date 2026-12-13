@@ -172,6 +172,7 @@ const WORKSPACE_SCOPE_ALLOWLIST = [
   },
   {
     match: /app\/api\/mobile\/feedback\/route\.ts$/,
+    functions: ['ownedConversationId'],
     reason:
       'a feedback report keeps a reference to a conversation only after checking, by primary key ' +
       'and owner, that the sender owns it; a conversation belongs to exactly one workspace, so a ' +
