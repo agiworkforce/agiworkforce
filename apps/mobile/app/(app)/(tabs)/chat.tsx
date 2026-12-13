@@ -403,7 +403,10 @@ export default function ChatTabScreen() {
   const usageLimit = useWorkUsageLimit({
     metered: activeMode === 'cloud' && isClerkSignedIn,
   });
-  const workUsageCardShown = agiWorkRequested && usageLimit.exhaustedRecovery !== null;
+  const failedTurnRanAsWork = useChatStore((s) => s.failureCode?.work === true);
+  const workUsageCardShown =
+    (agiWorkRequested || (activeMode === 'cloud' && failedTurnRanAsWork)) &&
+    usageLimit.exhaustedRecovery !== null;
 
   const modelForSend = useMemo(() => {
     return resolveNewConversationModel({
@@ -1422,11 +1425,13 @@ export default function ChatTabScreen() {
             onDismiss={usageLimit.dismissWarning}
           />
         )}
-        {activeMode === 'cloud' && mediaMode !== 'video' && !voiceInlineVisible ? (
-          <ComposerApprovalModeControl />
-        ) : null}
         {voiceInlineVisible ? null : (
           <ChatInput
+            metaTrailing={
+              activeMode === 'cloud' && mediaMode !== 'video' ? (
+                <ComposerApprovalModeControl />
+              ) : null
+            }
             onSend={handleComposerSend}
             onOpenModelPicker={handleOpenModelPicker}
             onOpenVoiceMode={voiceModeAvailable ? handleOpenVoiceMode : undefined}

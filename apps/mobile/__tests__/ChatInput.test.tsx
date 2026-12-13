@@ -178,38 +178,46 @@ jest.mock('../src/features/chat/components/AttachmentPreview', () => {
   };
 });
 
+const mockSendSlotPresses: Array<() => void> = [];
 jest.mock('../src/features/chat/components/SendButton', () => {
   const React = require('react');
   const { Pressable, Text } = require('react-native');
+  const labels: Record<string, string> = {
+    idle: 'Send message',
+    streaming: 'Stop generating',
+    queued: 'Queued',
+    voice: 'Start voice mode',
+  };
   return {
     SendButton: ({
       state,
       onPress,
       disabled,
       accessibilityLabel,
+      accessibilityHint,
     }: {
       state: string;
       onPress: () => void;
       disabled?: boolean;
       accessibilityLabel?: string;
-    }) => (
-      <Pressable
-        onPress={onPress}
-        disabled={disabled && state === 'idle'}
-        testID="send-button"
-        accessibilityLabel={
-          accessibilityLabel ??
-          (state === 'streaming'
-            ? 'Stop generating'
-            : state === 'queued'
-              ? 'Queued'
-              : 'Send message')
-        }
-        accessibilityRole="button"
-      >
-        <Text>{state === 'streaming' ? 'Stop' : 'Send'}</Text>
-      </Pressable>
-    ),
+      accessibilityHint?: string;
+    }) => {
+      mockSendSlotPresses.push(onPress);
+      return (
+        <Pressable
+          onPress={onPress}
+          disabled={disabled && state === 'idle'}
+          testID="send-button"
+          accessibilityLabel={accessibilityLabel ?? labels[state]}
+          accessibilityHint={accessibilityHint}
+          accessibilityState={{ disabled: Boolean(disabled && state === 'idle') }}
+          accessibilityRole="button"
+          style={{ width: 44, height: 44 }}
+        >
+          <Text>{state === 'streaming' ? 'Stop' : state === 'voice' ? 'Voice' : 'Send'}</Text>
+        </Pressable>
+      );
+    },
   };
 });
 
@@ -286,10 +294,20 @@ jest.mock('../src/features/model-picker/service', () => ({
   isFreeQuotaTurnModelId: (id: string) => mockFreeQuotaModelIds.has(id),
 }));
 
-jest.mock('../stores/settingsStore', () => ({
-  useSettingsStore: (selector: (s: Record<string, unknown>) => unknown) =>
-    selector({ hapticsEnabled: false, themeMode: 'dark' }),
-}));
+jest.mock('../stores/settingsStore', () => {
+  const state = {
+    hapticsEnabled: false,
+    themeMode: 'dark',
+    voiceHintSeen: false,
+    setVoiceHintSeen: () => undefined,
+  };
+  return {
+    useSettingsStore: Object.assign(
+      (selector: (s: Record<string, unknown>) => unknown) => selector(state),
+      { getState: () => state },
+    ),
+  };
+});
 
 jest.mock('../src/ui/theme', () => {
   const themeColors = {
@@ -831,6 +849,46 @@ describe('ChatInput', () => {
       const { getByLabelText, getByTestId } = renderInput();
       fireEvent.changeText(getByLabelText('Message input'), 'Hello');
       expect(getByTestId('send-button')).toBeTruthy();
+    });
+
+    it('keeps one send slot button from voice to send, so no touch is lost to the swap', () => {
+      const onSend = jest.fn();
+      const onOpenVoiceMode = jest.fn();
+      const { getByLabelText, getByTestId } = renderInput({ onSend, onOpenVoiceMode });
+      const slot = getByTestId('send-button');
+      expect(slot).toHaveAccessibleName('Start voice mode');
+
+      fireEvent.changeText(getByLabelText('Message input'), 'Hello');
+
+      expect(getByTestId('send-button')).toBe(slot);
+      expect(slot).toHaveAccessibleName('Send message');
+    });
+
+    it('neither opens voice nor sends a partial draft when a press began before the text was drawn', () => {
+      const onSend = jest.fn();
+      const onOpenVoiceMode = jest.fn();
+      const { getByLabelText, getByTestId } = renderInput({ onSend, onOpenVoiceMode });
+      expect(getByTestId('send-button')).toHaveAccessibleName('Start voice mode');
+      const pressFromVoiceRender = mockSendSlotPresses[mockSendSlotPresses.length - 1]!;
+
+      fireEvent.changeText(getByLabelText('Message input'), 'Hello');
+      act(() => pressFromVoiceRender());
+
+      expect(onOpenVoiceMode).not.toHaveBeenCalled();
+      expect(onSend).not.toHaveBeenCalled();
+      fireEvent.press(getByTestId('send-button'));
+      expect(onSend).toHaveBeenCalledWith('Hello', undefined);
+    });
+
+    it('opens voice from the same slot only while the composer is empty', () => {
+      const onSend = jest.fn();
+      const onOpenVoiceMode = jest.fn();
+      const { getByRole } = renderInput({ onSend, onOpenVoiceMode });
+
+      fireEvent.press(getByRole('button', { name: 'Start voice mode' }));
+
+      expect(onOpenVoiceMode).toHaveBeenCalledTimes(1);
+      expect(onSend).not.toHaveBeenCalled();
     });
   });
 
