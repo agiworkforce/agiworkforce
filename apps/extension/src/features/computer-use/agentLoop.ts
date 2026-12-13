@@ -1,5 +1,6 @@
 import { APPROVED_ON_CARD } from './askBeforeActing';
 import * as cdp from './cdpDriver';
+import type { FrameAdmission, FrameRef } from './frameScope';
 import { createDomElementReader } from '../content/elementReader';
 import { waitForPageDialogToClose } from './debuggerSession';
 import { DEFAULT_CALLER_TOOL_MAX_STEPS } from '@agiworkforce/cloud-contracts';
@@ -57,6 +58,7 @@ import {
   type ActionApprovalRequirement,
   type ActionActivation,
   readsWithoutActing,
+  stricterRequirement,
   triggerApprovalCoversDialog,
 } from './approvalPolicy';
 import {
@@ -95,7 +97,12 @@ import {
   StaleResultCounter,
 } from './taskNavigation';
 import type { ResolvedBrowserUpload } from './userFileUpload';
-import { FINISH_RULE, getBrowserToolDefinitions, isTaskTabAction } from './browserToolDefinitions';
+import {
+  BROWSER_TOOL_DEFINITIONS,
+  FINISH_RULE,
+  getBrowserToolDefinitions,
+  isTaskTabAction,
+} from './browserToolDefinitions';
 import type { TaskTabs, TaskTabPlan, TaskWindowResizePlan } from '../browser-tools/taskTabs';
 import type { BrowserAgentSiteTools, BrowserSiteToolPlan } from '../tools/browserAgentSiteTools';
 
@@ -165,6 +172,16 @@ export interface AgentLoopOptions {
    * when the destination may be opened and throws, in the rule's own words, when it may not.
    */
   resolveDestination?: (url: string) => Promise<void>;
+  /**
+   * Admits a frame from another site inside the page under the site rules, to read it or act in it
+   * (its own card, once per task, at the first action there). Without it no such frame is used.
+   */
+  admitFrame?: FrameAdmission;
+  /**
+   * Whether this run itself approved a site (a frame's card), for this run only: it never adds to
+   * approvals other runs or the in-page assistant read.
+   */
+  frameApprovedForRun?: (origin: string) => boolean;
   /** The hand-back the user asked for between steps, when there is one. */
   pendingTakeover?: () => Promise<void> | null;
   isTakenOver?: () => boolean;
@@ -370,7 +387,9 @@ export class InjectionDetectedError extends Error {
 
 async function readGuardedPageContent(tabId: number, options: AgentLoopOptions): Promise<string> {
   const content = await runOwnedOperation(options, () => cdp.getPageContent(tabId, options.signal));
-  const injectionHit = scanForInjection(content);
+  // The page's own text and what its frames said; a frame's host name in AGI's heading is not text the
+  // page wrote, and a frame with instruction-like words was already withheld by the read.
+  const injectionHit = scanForInjection(cdp.pageTextForInjectionScan(tabId, content));
   if (injectionHit) {
     throw new InjectionDetectedError(
       `Prompt injection detected in page content: ${injectionHit}. ` +
@@ -983,9 +1002,14 @@ async function executeTool(
       let accepted = false;
       if (targetIndex !== undefined) {
         const selector = cdp.getElementIndexMap(tabId).get(targetIndex);
+        // A field in a frame from another site is read back in that frame.
+        const inFrame = (() => {
+          const frame = cdp.resolveIndexedElement(tabId, targetIndex)?.frame;
+          return (frame ? [frame] : []) as [FrameRef?];
+        })();
         if (selector) {
           const matches = await runOwnedOperation(options, () =>
-            cdp.verifyTypedField(tabId, selector, text, replace, options.signal),
+            cdp.verifyTypedField(tabId, selector, text, replace, options.signal, ...inFrame),
           ).catch(() => null);
           if (matches === true) {
             accepted = true;
@@ -1001,7 +1025,7 @@ async function executeTool(
           // what it holds then is not what was typed.
           const holds = accepted
             ? await runOwnedOperation(options, () =>
-                cdp.readFieldHolds(tabId, selector, options.signal),
+                cdp.readFieldHolds(tabId, selector, options.signal, ...inFrame),
               ).catch(() => null)
             : null;
           if (holds)
@@ -1161,10 +1185,11 @@ async function executeTool(
           upload.binding.tabUrl,
           upload.binding.targetSignature,
           options.signal,
+          upload.binding.destinationUrl ?? null,
         ),
       );
       return {
-        result: `Selected ${receipt.fileCount} approved file(s) in the upload control using DOM File events. The selected bytes were verified. This does not verify website receipt; read the page for its upload confirmation.`,
+        result: uploadChosenOnCardResult(receipt.fileCount, upload.files),
         verification: {
           check: 'selected file bytes matched the user-approved inspected files',
           passed: receipt.bytesVerified,
@@ -1319,6 +1344,8 @@ export async function runAgentLoop(
               throw new Error('The browser task changed tabs during input cleanup.');
           }
         : undefined,
+      options.admitFrame,
+      options.frameApprovedForRun,
     );
   let registration = registerTab(drivenTabId);
   let releaseBetweenSteps = setPageDialogResponder(
@@ -1748,6 +1775,17 @@ async function actionTargetSignatures(
   args: Record<string, unknown>,
   options: AgentLoopOptions,
 ): Promise<ActionTargetSignatures> {
+  // A gesture is judged by the elements it names, so it may carry nothing its schema does not list
+  // (an extra element number would be judged instead of where the gesture goes).
+  if (toolName === 'drag' || toolName === 'swipe') {
+    const listed = BROWSER_TOOL_DEFINITIONS.find((tool) => tool.function.name === toolName)
+      ?.function.parameters.properties;
+    const extra = Object.keys(args).filter((key) => !listed || !(key in listed));
+    if (extra.length > 0)
+      throw new Error(
+        `${toolName} does not take ${extra.join(', ')}; name only what its schema lists.`,
+      );
+  }
   if (toolName === 'call_site_tool') {
     if (!options.browserSiteTools) throw new Error('Site tools are unavailable for this task.');
     const siteToolPlan = await runOwnedOperation(options, () =>
@@ -1923,7 +1961,13 @@ async function typeTargetIsProtected(
   const target = cdp.resolveIndexedElement(tabId, index);
   if (!target) return false;
   return runOwnedOperation(options, () =>
-    cdp.isProtectedFieldTarget(tabId, target.selector, target.signature, options.signal),
+    cdp.isProtectedFieldTarget(
+      tabId,
+      target.selector,
+      target.signature,
+      options.signal,
+      target.frame,
+    ),
   ).catch(() => true);
 }
 
@@ -1944,15 +1988,38 @@ export async function resolveApprovalRequirement(
   // Only a step that can submit is worth the round trip.
   const canSubmit =
     activatesFocusedControl(toolName, args) || gestureIsClick({ toolName, args, ...signatures });
+  // An element in a frame from another site is judged by that frame's document as well as the page:
+  // its address, its sensitive class and its own signs of payment; the stricter answer stands.
+  // Keys with no element number land where focus is, which may be such a frame.
+  // The element the step names: its index, or a drag's start (a drag that does not move is a tap there).
+  // A drag or a swipe names only its start and end; anything else it carries says nothing about it.
+  const named = (
+    toolName === 'drag' || toolName === 'swipe' ? ['startIndex', 'endIndex'] : ['index']
+  )
+    .map((key) => args[key])
+    .find((value): value is number => typeof value === 'number');
+  const frame =
+    named !== undefined
+      ? cdp.resolveIndexedElement(tabId, named)?.frame
+      : toolName === 'type' || toolName === 'press_key'
+        ? ((await runOwnedOperation(options, () => cdp.focusedFrame(tabId, options.signal)).catch(
+            () => {
+              throwIfCancelled(options.signal);
+              return null;
+            },
+          )) ?? undefined)
+        : undefined;
+  const paymentSignalIn = (scope?: FrameRef): Promise<boolean> =>
+    runOwnedOperation(options, () => cdp.pageHasPaymentSignal(tabId, options.signal, scope)).catch(
+      () => {
+        throwIfCancelled(options.signal);
+        return true;
+      },
+    );
   const pagePaymentSignal = canSubmit
-    ? await runOwnedOperation(options, () => cdp.pageHasPaymentSignal(tabId, options.signal)).catch(
-        () => {
-          throwIfCancelled(options.signal);
-          return true;
-        },
-      )
+    ? (await paymentSignalIn()) || (frame ? await paymentSignalIn(frame) : false)
     : false;
-  return approvalRequirement({
+  const onPage = approvalRequirement({
     toolName,
     args,
     pageUrl,
@@ -1960,6 +2027,50 @@ export async function resolveApprovalRequirement(
     sensitiveSiteApproved,
     ...(pagePaymentSignal ? { pagePaymentSignal: true } : {}),
   });
+  if (!frame) return onPage;
+  const frameSensitiveApproved =
+    classifySensitiveSite(frame.url) !== null
+      ? ((await options.sensitivePageApproved?.(frame.url).catch(() => false)) ?? false)
+      : false;
+  return stricterRequirement(
+    onPage,
+    approvalRequirement({
+      toolName,
+      args,
+      pageUrl: frame.url,
+      ...signatures,
+      sensitiveSiteApproved: frameSensitiveApproved,
+      ...(pagePaymentSignal ? { pagePaymentSignal: true } : {}),
+    }),
+  );
+}
+
+/**
+ * What an upload step tells the model: the person chose these files on the upload card and approved
+ * sending them, with each file's name, size and SHA-256 as the receipt. The names come from the
+ * person's own files, JSON-encoded so none can read as AGI's words; nothing from the page is in it.
+ */
+export function uploadChosenOnCardResult(
+  fileCount: number,
+  files: ReadonlyArray<{
+    readonly reference: {
+      readonly name: string;
+      readonly byteCount: number;
+      readonly checksumSha256: string | null;
+    };
+  }>,
+): string {
+  const chosen = files.map(({ reference }) => ({
+    name: reference.name,
+    bytes: reference.byteCount,
+    sha256: reference.checksumSha256,
+  }));
+  return (
+    `The person chose ${fileCount} file(s) on the upload card and approved sending them: ${JSON.stringify(chosen)}. ` +
+    'They were asked and they answered; do not say they were not asked. ' +
+    'The files were placed in the upload control using DOM File events and their bytes were verified against that receipt. ' +
+    'This does not verify website receipt; read the page for its upload confirmation.'
+  );
 }
 
 const UPLOAD_SITE_NOT_APPROVED =
@@ -1973,13 +2084,22 @@ const UPLOAD_SITE_NOT_APPROVED =
 async function uploadPolicyRefusal(
   tabId: number,
   options: AgentLoopOptions,
+  args: Record<string, unknown> = {},
 ): Promise<string | null> {
   const pageUrl = await runOwnedOperation(options, () => getTabUrl(tabId));
-  // The person's block list outranks the organization's policy for uploads too.
-  if (pageUrl && (await isUserBlockedSite(pageUrl)))
-    return t('spSiteBlockedByYou', [hostOfUrl(pageUrl)]);
-  const evaluation = await evaluateSiteAccess(pageUrl ?? '', 'upload');
-  return evaluation.allowed ? null : sitePolicyDenialMessage(evaluation, UPLOAD_SITE_NOT_APPROVED);
+  // A file input inside a frame from another site sends the file to that site: it is held to the
+  // same upload rules as the page around it.
+  const frameUrl =
+    typeof args['index'] === 'number'
+      ? cdp.resolveIndexedElement(tabId, args['index'])?.frame?.url
+      : undefined;
+  for (const url of frameUrl ? [pageUrl ?? '', frameUrl] : [pageUrl ?? '']) {
+    // The person's block list outranks the organization's policy for uploads too.
+    if (url && (await isUserBlockedSite(url))) return t('spSiteBlockedByYou', [hostOfUrl(url)]);
+    const evaluation = await evaluateSiteAccess(url, 'upload');
+    if (!evaluation.allowed) return sitePolicyDenialMessage(evaluation, UPLOAD_SITE_NOT_APPROVED);
+  }
+  return null;
 }
 
 export const TAKEOVER_TOOL_NAME = 'ask_user_to_take_over';
@@ -2360,7 +2480,14 @@ function stepDialogResponder(
       );
       return allowed
         ? { accept: true, why: 'the person approved it on the card', ownedByStep: true }
-        : { accept: false, why: 'the person did not approve it', ownedByStep: true };
+        : options.unattended
+          ? {
+              accept: false,
+              why: 'in YOLO nobody is asked, so it was left to the person',
+              leftToPerson: true,
+              ownedByStep: true,
+            }
+          : { accept: false, why: 'the person did not approve it', ownedByStep: true };
     }
     // A frame with no address of its own (about:srcdoc, about:blank) is judged by the tab's page too.
     const judged = dialogRequirement({
@@ -2577,11 +2704,20 @@ async function dispatchToolCall(
 
   let approvedTargets: ActionTargetSignatures;
   try {
+    // An element in a frame from another site: the frame's site is admitted first, so its card (once
+    // per task) comes before the step's own.
+    // Every element number the step names (a drag's start and end too).
+    for (const [key, value] of Object.entries(args))
+      if ((key === 'index' || /Index$/u.test(key)) && typeof value === 'number')
+        await runOwnedOperation(options, () => cdp.admitIndexedFrame(tabId, value, options.signal));
     approvedTargets = await actionTargetSignatures(tabId, toolName, args, options);
   } catch (error) {
     throwIfCancelled(options.signal);
-    // A key into a frame on a site the person blocked is a refusal with its own words, whatever tool.
-    const refusedFrame = error instanceof Error && error.message === BLOCKED_FRAME_MESSAGE;
+    // A key into a frame on a site the person blocked, or a frame the site rules or the person refused,
+    // is a refusal with its own words, whatever tool.
+    const refusedFrame =
+      (error instanceof Error && error.message === BLOCKED_FRAME_MESSAGE) ||
+      error instanceof cdp.FrameRefusedError;
     if (
       !refusedFrame &&
       !isTaskTabAction(toolName) &&
@@ -2684,7 +2820,7 @@ async function dispatchToolCall(
   }
 
   const uploadRefusal =
-    requirement.reason === 'upload' ? await uploadPolicyRefusal(tabId, options) : null;
+    requirement.reason === 'upload' ? await uploadPolicyRefusal(tabId, options, args) : null;
   if (uploadRefusal) {
     const actionOutcome = await settle({ claim: 'refused', reason: uploadRefusal }, null);
     await assertRunOwnership(options);

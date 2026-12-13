@@ -9,7 +9,9 @@ import { MANAGED_RUN_CANCELLATION_TIMEOUT_MS } from '../src/features/cloud-bridg
 import { withTimeout } from '../src/utils';
 import { sameManagedCloudOwner } from '../src/features/cloud-bridge/managedCloudAuthority';
 import { BrowserTaskSiteGrants } from '../src/features/computer-use/taskSiteGrants';
+import { isAgentActivityTerminal } from '@agiworkforce/client-runtime';
 import {
+  applyCanonicalAgentEvent,
   applyStreamFailure,
   hydrateStoredChatMessage,
   projectCanonicalAgentActivity,
@@ -110,6 +112,9 @@ function harness() {
     composerBrowserRunForMessage: () => null,
     openComposerBrowserRun: () => null,
     turnEndingReasons: new Map<string, string>(),
+    isAgentActivityTerminal,
+    applyCanonicalAgentEvent,
+    AGENT_EVENT_SCHEMA_VERSION,
     cancelComposerBrowserTask: vi.fn(),
     dismissPendingSiteGrants: vi.fn(),
     dismissAllPendingApprovals: vi.fn(),
@@ -279,6 +284,29 @@ describe('side panel Stop admission and recovery', () => {
     expect(test.canAdmitComposerMessage('Next step')).toBe(true);
     expect(test.assistant.content).toBe('The partial reply stays visible.');
     expect(test.assistant.errorText).toBeUndefined();
+  });
+
+  it('ends the steps of a reply the user stopped as stopped once the stop is confirmed', async () => {
+    const test = harness();
+    applyCanonicalAgentEvent(test.context.messages, 'stream-a', {
+      schemaVersion: AGENT_EVENT_SCHEMA_VERSION,
+      sessionId: 'session-a',
+      turnId: 'turn-a',
+      sequence: 0,
+      emittedAtMs: 1,
+      event: {
+        type: 'tool-execution-start',
+        toolCallId: 'call-1',
+        name: 'browser_read_page',
+        summary: 'Reading the page',
+        input: null,
+      },
+    });
+    expect(test.assistant.agentActivity?.status).toBe('running');
+    test.stop(true);
+    test.responses[0]!.settle({ success: true, cancellationConfirmed: true, cloudRun: cancelled });
+    await vi.waitFor(() => expect(test.assistant.stopping).toBe(false));
+    expect(test.assistant.agentActivity?.status).toBe('cancelled');
   });
 
   it('keeps the sign-out reason on a reply once the cloud confirms its stop', async () => {

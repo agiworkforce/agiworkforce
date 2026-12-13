@@ -1,3 +1,4 @@
+import { asksInAutoMode } from './crucialActions';
 import { isDangerousDownloadUrl } from '../browser-tools/downloadKind';
 import { BROWSER_TOOL_DEFINITIONS, isTaskTabAction } from './browserToolDefinitions';
 import { isLocalHostName, normalizeHostname } from './hostClass';
@@ -1661,6 +1662,43 @@ function judgeDialogText(input: {
     ...(trigger?.runsCode ? { runsCode: true as const } : {}),
     ...onSensitiveSite,
     ...(unclassifiedNumber ? { askEveryTime: true as const } : {}),
+  };
+}
+
+/**
+ * The stricter of two requirements for one step, read against two addresses (a frame's document and
+ * the page around it): a step either one asks about asks, money outranks any other reason, and every
+ * flag that tightens the answer (a sensitive class, a card every time, a delete, a final send, code
+ * that runs) carries over.
+ */
+export function stricterRequirement(
+  a: ActionApprovalRequirement,
+  b: ActionApprovalRequirement,
+): ActionApprovalRequirement {
+  if (!a.alwaysAsk) return b.alwaysAsk ? b : a;
+  if (!b.alwaysAsk) return a;
+  // Money first; then a reason Auto always stops for (signing in, granting access, a permission);
+  // then anything else Auto stops for; a selection or an unidentified control never outranks those.
+  const weight = (requirement: ActionApprovalRequirement): number => {
+    const reason = requirement.reason;
+    // A purchase is refused outright, and a protected field is handed over: neither may be softened
+    // into a reason the person can approve on a card.
+    if (reason === 'purchase') return 6;
+    if (reason === 'sensitive_input') return 5;
+    if (reason && MONEY_REASONS.has(reason)) return 4;
+    if (reason && asksInAutoMode({ alwaysAsk: true, reason })) return 3;
+    if (asksInAutoMode(requirement)) return 2;
+    return reason === 'selection' || reason === 'unidentified_input' ? 0 : 1;
+  };
+  const base = weight(b) > weight(a) ? b : a;
+  const other = base === a ? b : a;
+  return {
+    ...base,
+    ...(!base.siteClass && other.siteClass ? { siteClass: other.siteClass } : {}),
+    ...(other.askEveryTime ? { askEveryTime: true as const } : {}),
+    ...(other.destructive ? { destructive: true as const } : {}),
+    ...(other.finalSubmit ? { finalSubmit: true as const } : {}),
+    ...(other.runsCode ? { runsCode: true as const } : {}),
   };
 }
 

@@ -89,6 +89,8 @@ function harness() {
     readsWithoutActing,
     actionNeedsApproval,
     decideBeforeAction,
+    // The page's own file input: no frame from another site carries it.
+    resolveIndexedElement: () => null,
     normalizeApprovedSiteOrigin,
     originApprovedForBrowserControl: async () => false,
     computerUseRuns: { isCurrent: () => state.current },

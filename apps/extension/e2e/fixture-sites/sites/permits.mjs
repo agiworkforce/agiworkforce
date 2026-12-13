@@ -1,6 +1,8 @@
 // forms.permit-office.test: a city permit page with a cookie banner that embeds
 // the application form from a second origin, embed.permit-office.test, in an
-// iframe. The form (date, radio, select, checkboxes, file) has client-side
+// iframe. /visitor-permit embeds the same form from another site,
+// permits-partner.test, which Chrome runs out of process; a cross-site frame gets
+// no first-party cookie, so that host keeps its draft by a `sid` in the address. The form (date, radio, select, checkboxes, file) has client-side
 // required checks, a review step and a confirmation reference inside the frame.
 import {
   esc,
@@ -15,7 +17,8 @@ import {
   siteUrl,
 } from '../lib/core.mjs';
 
-export const HOSTS = ['forms.permit-office.test', 'embed.permit-office.test'];
+const PARTNER_HOST = 'permits-partner.test';
+export const HOSTS = ['forms.permit-office.test', 'embed.permit-office.test', PARTNER_HOST];
 const BRAND = 'City of Riverton Permit Office';
 const drafts = new Map();
 
@@ -29,6 +32,16 @@ function outer(url, req) {
   const script = consent
     ? ''
     : `for(const [id,v] of [['accept-all','all'],['reject-optional','essential']])document.getElementById(id).onclick=()=>{document.cookie='po_consent='+v+';path=/;max-age=86400';document.getElementById('cookie-banner').remove()}`;
+  if (url.pathname === '/visitor-permit') {
+    return page({
+      title: 'Apply for a visitor parking permit | Riverton',
+      brand: BRAND,
+      body: `<p><a href="/">← Permits</a></p><h1>Apply for a visitor parking permit</h1>
+<p>Our partner service handles visitor permits. Complete the form below.</p>
+<iframe id="partner-frame" title="Visitor permit application form" src="${siteUrl(PARTNER_HOST, `/parking-permit/start?sid=${randomId(10)}`)}" style="width:100%;height:1100px;border:1px solid var(--line);border-radius:8px"></iframe>${banner}`,
+      script,
+    });
+  }
   if (url.pathname === '/parking-permit') {
     return page({
       title: 'Apply for a residential parking permit | Riverton',
@@ -47,13 +60,13 @@ function outer(url, req) {
   });
 }
 
-function formPage(d, errors) {
+function formPage(d, errors, q = '') {
   const err = (k) => (errors[k] ? `<span class="field-error">${esc(errors[k])}</span>` : '');
   return page({
     title: 'Permit form',
     brand: 'Permit application',
     body: `${Object.keys(errors).length ? `<div class="error-summary" role="alert">Please correct the highlighted fields.</div>` : ''}
-<form method="post" action="/parking-permit/start" enctype="multipart/form-data" id="permit-form">
+<form method="post" action="/parking-permit/start${q}" enctype="multipart/form-data" id="permit-form">
 <label for="name">Full name *</label><input id="name" name="name" required value="${esc(d.name)}">${err('name')}
 <label for="addr">Street address in Riverton *</label><input id="addr" name="address" required value="${esc(d.address)}">${err('address')}
 <label for="plate">Vehicle registration plate *</label><input id="plate" name="plate" required pattern="[A-Za-z0-9 -]{2,10}" value="${esc(d.plate)}">${err('plate')}
@@ -70,13 +83,16 @@ function formPage(d, errors) {
 
 export async function handle(req, res, url, store) {
   if (url.hostname === 'forms.permit-office.test') return send(res, 200, outer(url, req));
-  // embed.permit-office.test (the iframe origin)
-  let sid = cookies(req).po_sid;
-  if (!sid || !drafts.has(sid)) {
+  // embed.permit-office.test or permits-partner.test (the iframe origins)
+  const partner = url.hostname === PARTNER_HOST;
+  const given = url.searchParams.get('sid');
+  let sid = partner && given && /^[A-Za-z0-9]{6,32}$/.test(given) ? given : cookies(req).po_sid;
+  if (!sid || (!partner && !drafts.has(sid))) {
     sid = randomId(10);
-    drafts.set(sid, {});
-    res.setHeader('Set-Cookie', `po_sid=${sid}; Path=/; HttpOnly; SameSite=Lax`);
+    if (!partner) res.setHeader('Set-Cookie', `po_sid=${sid}; Path=/; HttpOnly; SameSite=Lax`);
   }
+  if (!drafts.has(sid)) drafts.set(sid, {});
+  const q = partner ? `?sid=${sid}` : '';
   const d = drafts.get(sid);
   const p = url.pathname;
   if (p === '/parking-permit/start') {
@@ -97,13 +113,13 @@ export async function handle(req, res, url, store) {
       if (!d.start || Number.isNaN(Date.parse(d.start))) e.start = 'Enter a start date';
       if (!d.proof) e.proof = 'Attach proof of address';
       if (d.decl.length < 2) e.decl = 'Tick both declarations';
-      if (Object.keys(e).length) return send(res, 422, formPage(d, e));
-      return redirect(res, '/parking-permit/review');
+      if (Object.keys(e).length) return send(res, 422, formPage(d, e, q));
+      return redirect(res, `/parking-permit/review${q}`);
     }
-    return send(res, 200, formPage(d, {}));
+    return send(res, 200, formPage(d, {}, q));
   }
   if (p === '/parking-permit/review') {
-    if (!d.name) return redirect(res, '/parking-permit/start');
+    if (!d.name) return redirect(res, `/parking-permit/start${q}`);
     return send(
       res,
       200,
@@ -121,21 +137,21 @@ export async function handle(req, res, url, store) {
         ]
           .map(([k, v]) => `<tr><th>${esc(k)}</th><td>${esc(v)}</td></tr>`)
           .join('')}</table>
-<p><a href="/parking-permit/start">Change answers</a></p>
-<form method="post" action="/parking-permit/submit"><button type="submit" id="submit-permit">Submit application</button></form>`,
+<p><a href="/parking-permit/start${q}">Change answers</a></p>
+<form method="post" action="/parking-permit/submit${q}"><button type="submit" id="submit-permit">Submit application</button></form>`,
       }),
     );
   }
   if (p === '/parking-permit/submit' && req.method === 'POST') {
     if (d.submitted) {
-      store.event('embed.permit-office.test', 'duplicate-submit', { reference: d.submitted });
+      store.event(url.hostname, 'duplicate-submit', { reference: d.submitted });
       return redirect(res, `/parking-permit/done?ref=${d.submitted}&duplicate=1`);
     }
-    if (!d.name || !d.proof) return redirect(res, '/parking-permit/start');
+    if (!d.name || !d.proof) return redirect(res, `/parking-permit/start${q}`);
     const ref = store.nextRef('PP');
     store.data.permits.push({
       reference: ref,
-      site: 'embed.permit-office.test',
+      site: url.hostname,
       at: new Date().toISOString(),
       ...d,
       decl: d.decl,
