@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useContext, useEffect, useRef, useState } from 'react';
 import {
   NativeEventEmitter,
   NativeModules,
@@ -6,6 +6,7 @@ import {
   type EmitterSubscription,
 } from 'react-native';
 import i18next from 'i18next';
+import { NavigationContext } from 'expo-router/react-navigation';
 
 /**
  * Hardware-keyboard commands on iPhone and iPad: Command-N starts a new chat,
@@ -146,13 +147,33 @@ function useLatest<T>(value: T): { current: T } {
   return ref;
 }
 
+// A screen pushed over another (Settings over a chat) leaves the one below
+// mounted; its commands must not answer keys meant for the screen on top.
+// Outside any navigator, as in a sheet's own tree, there is nothing to cover it.
+function useScreenFocused(): boolean {
+  const navigation = useContext(NavigationContext);
+  const [focused, setFocused] = useState(() => navigation?.isFocused() ?? true);
+  useEffect(() => {
+    if (!navigation) return undefined;
+    setFocused(navigation.isFocused());
+    const offFocus = navigation.addListener('focus', () => setFocused(true));
+    const offBlur = navigation.addListener('blur', () => setFocused(false));
+    return () => {
+      offFocus();
+      offBlur();
+    };
+  }, [navigation]);
+  return focused;
+}
+
 /** Command-N: start a new chat while `enabled`. */
 export function useNewChatKeyCommand(run: () => void, enabled = true): void {
   const latest = useLatest(run);
+  const live = useScreenFocused() && enabled;
   useEffect(() => {
-    if (!enabled) return undefined;
+    if (!live) return undefined;
     return register(newChatEntries, { id: nextId++, run: () => latest.current() });
-  }, [enabled, latest]);
+  }, [live, latest]);
 }
 
 /**
@@ -161,10 +182,11 @@ export function useNewChatKeyCommand(run: () => void, enabled = true): void {
  */
 export function useEscapeKey(active: boolean, onEscape: () => void, kind: EscapeKind): void {
   const latest = useLatest(onEscape);
+  const live = useScreenFocused() && active;
   useEffect(() => {
-    if (!active) return undefined;
+    if (!live) return undefined;
     return register(escapeEntries, { id: nextId++, kind, run: () => latest.current() });
-  }, [active, kind, latest]);
+  }, [live, kind, latest]);
 }
 
 /**
