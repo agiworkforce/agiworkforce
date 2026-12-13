@@ -1,11 +1,29 @@
-import { cacheDirectory, deleteAsync, readDirectoryAsync } from 'expo-file-system/legacy';
+import {
+  cacheDirectory,
+  deleteAsync,
+  makeDirectoryAsync,
+  readDirectoryAsync,
+} from 'expo-file-system/legacy';
 
 /**
  * expo-image-picker and expo-document-picker copy every pick into these
  * folders of the app cache on both iOS and Android, and nothing removes them,
  * so a signed-out person's photos and documents would stay on the device.
+ * AttachmentCopies holds the app's own copies of picked and pasted images.
  */
-const PICKER_CACHE_FOLDERS = ['ImagePicker/', 'DocumentPicker/'] as const;
+const ATTACHMENT_COPY_FOLDER = 'AttachmentCopies/';
+const PICKER_CACHE_FOLDERS = ['ImagePicker/', 'DocumentPicker/', ATTACHMENT_COPY_FOLDER] as const;
+
+/** Copies earlier builds wrote straight into the cache root. */
+const ROOT_COPY_NAME = /^(?:attachment|pasted)-\d+(?:-\d+)?\.[a-z0-9]+$/i;
+
+/** Where a stripped or pasted image is written, so sign-out can find it. */
+export async function attachmentCopyUri(fileName: string): Promise<string | null> {
+  if (!cacheDirectory) return null;
+  const folder = `${cacheDirectory}${ATTACHMENT_COPY_FOLDER}`;
+  await makeDirectoryAsync(folder, { intermediates: true });
+  return `${folder}${fileName}`;
+}
 
 function pickerFolders(): string[] {
   return cacheDirectory ? PICKER_CACHE_FOLDERS.map((folder) => `${cacheDirectory}${folder}`) : [];
@@ -32,9 +50,16 @@ function pickerFolderOf(uri: string): string | null {
   return null;
 }
 
+function isRootCopy(uri: string): boolean {
+  const path = localPath(uri);
+  const root = cacheDirectory ? localPath(cacheDirectory) : null;
+  if (!path || !root || !path.startsWith(`${root}/`)) return false;
+  return ROOT_COPY_NAME.test(path.slice(root.length + 1));
+}
+
 /** Removes one picker copy once nothing needs it: it was uploaded, sent or discarded. */
 export async function discardPickerCopy(uri: string | undefined): Promise<void> {
-  if (!uri || !pickerFolderOf(uri)) return;
+  if (!uri || (!pickerFolderOf(uri) && !isRootCopy(uri))) return;
   await deleteAsync(uri, { idempotent: true });
 }
 
@@ -46,7 +71,20 @@ export async function clearPickerCopies(keep: Iterable<string> = []): Promise<vo
   const kept = new Set<string>();
   for (const uri of keep) {
     const path = localPath(uri);
-    if (path && pickerFolderOf(uri)) kept.add(path);
+    if (path && (pickerFolderOf(uri) || isRootCopy(uri))) kept.add(path);
+  }
+  if (cacheDirectory) {
+    let rootEntries: string[] = [];
+    try {
+      rootEntries = await readDirectoryAsync(cacheDirectory);
+    } catch {
+      rootEntries = [];
+    }
+    const root = localPath(cacheDirectory) ?? '';
+    for (const entry of rootEntries) {
+      if (!ROOT_COPY_NAME.test(entry) || kept.has(`${root}/${entry}`)) continue;
+      await deleteAsync(`${cacheDirectory}${entry}`, { idempotent: true });
+    }
   }
   for (const folder of pickerFolders()) {
     let entries: string[];
