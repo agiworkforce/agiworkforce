@@ -113,6 +113,10 @@ function voiceAuthority() {
 }
 
 jest.mock('react-native', () => ({ NativeModules: { WebRTCModule: {} } }));
+const mockRecognizer = { guaranteed: true };
+jest.mock('@/src/features/voice/services/voiceInput', () => ({
+  onDeviceRecognizerGuaranteed: () => mockRecognizer.guaranteed,
+}));
 
 const mockEnsureCloudSendConsent = jest.fn();
 jest.mock('@/services/llmGate', () => {
@@ -143,6 +147,7 @@ import {
   LIVE_VOICE_LOCAL_MODE_REASON,
   LIVE_VOICE_MESSAGE,
   LIVE_VOICE_SIGNIN_REASON,
+  VOICE_NEEDS_CLOUD_MESSAGE,
   liveVoiceModeUnavailableReason,
   liveVoiceUnavailableReason,
 } from '@/src/features/voice/services/liveVoiceAvailability';
@@ -704,6 +709,30 @@ describe('LiveVoiceSession', () => {
       LIVE_VOICE_SIGNIN_REASON,
     );
     expect(liveVoiceModeUnavailableReason({ executionMode: 'cloud', signedIn: true })).toBeNull();
+  });
+
+  describe('on a device with no on-device recognizer to fall back to', () => {
+    beforeEach(() => {
+      mockRecognizer.guaranteed = false;
+    });
+    afterEach(() => {
+      mockRecognizer.guaranteed = true;
+    });
+
+    it('says what would make voice work instead of promising turn-based voice', () => {
+      expect(liveVoiceModeUnavailableReason({ executionMode: 'local', signedIn: true })).toBe(
+        VOICE_NEEDS_CLOUD_MESSAGE.localMode,
+      );
+      expect(liveVoiceModeUnavailableReason({ executionMode: 'cloud', signedIn: false })).toBe(
+        VOICE_NEEDS_CLOUD_MESSAGE.signIn,
+      );
+      expect(liveVoiceUnavailableReason('http://localhost:3000')).toBe(
+        VOICE_NEEDS_CLOUD_MESSAGE.insecureServer,
+      );
+      for (const message of Object.values(VOICE_NEEDS_CLOUD_MESSAGE)) {
+        expect(message).not.toMatch(/turn based/);
+      }
+    });
   });
 
   it('reports the billed seconds to the close route', async () => {
