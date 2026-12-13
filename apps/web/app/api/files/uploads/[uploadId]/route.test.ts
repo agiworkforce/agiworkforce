@@ -1,5 +1,5 @@
 type OriginalProjectKnowledgeFilesModule = typeof import('@/lib/server/project-knowledge-files');
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { NextRequest } from 'next/server';
 
 const mocks = vi.hoisted(() => ({
@@ -344,6 +344,10 @@ function largeSession() {
 }
 
 describe('a chat-large-file session', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
   beforeEach(() => {
     largeSession();
     mocks.intake.startWorkflow.mockResolvedValue('run-1');
@@ -680,6 +684,7 @@ describe('a chat-large-file session', () => {
   });
 
   it('refuses a signed session that belongs to another person and touches nothing', async () => {
+    vi.stubEnv('AGI_STORAGE_SECRET_ACCESS_KEY', 'test-only-storage-secret');
     const actual =
       await vi.importActual<typeof import('../resumable-upload')>('../resumable-upload');
     const { token } = await actual.issueResumableUploadSession(

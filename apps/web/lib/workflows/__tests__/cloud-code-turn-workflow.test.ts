@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 type ScanModule0 = typeof import('../durable-initial-turns');
 
@@ -181,7 +183,7 @@ describe('what the durable invocation wires up', () => {
       executeCloudAgentOperation: operation,
     }));
 
-    const { executeCloudCodeTurnInvocation } = await import('../cloud-code-turn-workflow');
+    const { executeCloudCodeTurnInvocation } = await import('../steps/execute-cloud-code-turn');
     await executeCloudCodeTurnInvocation(workflowInput());
 
     const execution = capture.execution as {
@@ -232,5 +234,22 @@ describe('what the durable invocation wires up', () => {
     vi.doUnmock('@/lib/services/cloud-code-agent-service');
     vi.doUnmock('@/lib/services/cloud-code-durable-run');
     vi.doUnmock('../cloud-agent-operation-executor');
+  });
+});
+
+describe('what the Workflow SDK needs to start a Code turn', () => {
+  const read = (relative: string) =>
+    readFileSync(fileURLToPath(new URL(relative, import.meta.url)), 'utf8');
+
+  it("marks the started function with 'use workflow', which start() requires", () => {
+    expect(read('../cloud-code-turn-workflow.ts')).toMatch(
+      /function cloudCodeTurnWorkflow\([^)]*\)[^{]*\{\s*'use workflow'/,
+    );
+  });
+
+  it("keeps the turn itself in a 'use step' function the workflow calls", () => {
+    expect(read('../steps/execute-cloud-code-turn.ts')).toMatch(
+      /function executeCloudCodeTurnInvocation\([^)]*\)[^{]*\{\s*'use step'/,
+    );
   });
 });
