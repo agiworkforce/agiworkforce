@@ -127,6 +127,7 @@ exports[`Mobile project-detail screen snapshots (round-17) requires an explicit 
     testID="project-detail-scroll"
   >
     <RCTScrollView
+      keyboardShouldPersistTaps="handled"
       showsVerticalScrollIndicator={false}
       style={
         {
@@ -414,6 +415,7 @@ exports[`Mobile project-detail screen snapshots (round-17) shows local project c
     testID="project-detail-scroll"
   >
     <RCTScrollView
+      keyboardShouldPersistTaps="handled"
       showsVerticalScrollIndicator={false}
       style={
         {
