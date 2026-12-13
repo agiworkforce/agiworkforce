@@ -145,7 +145,7 @@ describe('Safety & Security settings', () => {
 
     expect(getByText('App Lock')).toBeTruthy();
     expect(getByText('Require Face ID, Touch ID, or passcode to open AGI.')).toBeTruthy();
-    expect(getByRole('switch', { name: 'App Lock. Off' })).toBeTruthy();
+    expect(getByRole('switch', { name: 'App Lock', checked: false })).toBeTruthy();
   });
 
   describe('on Android', () => {
@@ -172,7 +172,7 @@ describe('Safety & Security settings', () => {
       mockGetEnrolledLevelAsync.mockResolvedValue(0);
       const { getByRole } = render(<SafetySecurityScreen />);
 
-      fireEvent.press(getByRole('switch', { name: 'App Lock. Off' }));
+      fireEvent.press(getByRole('switch', { name: 'App Lock', checked: false }));
 
       await waitFor(() => {
         expect(alertSpy).toHaveBeenCalledWith(
@@ -197,7 +197,7 @@ describe('Safety & Security settings', () => {
       getByText('Filters clearly explicit and harmful requests in Local and Cloud chats.'),
     ).toBeTruthy();
 
-    fireEvent.press(getByRole('switch', { name: 'Reduce sensitive content. Off' }));
+    fireEvent.press(getByRole('switch', { name: 'Reduce sensitive content', checked: false }));
 
     expect(mockSetReduceSensitiveContent).toHaveBeenCalledWith(true);
   });
@@ -205,7 +205,7 @@ describe('Safety & Security settings', () => {
   it('keeps stricter content filtering on and disabled in minor-safe mode', () => {
     mockMinorMode = true;
     const { getByText, getByRole } = render(<SafetySecurityScreen />);
-    const safetySwitch = getByRole('switch', { name: 'Reduce sensitive content. On' });
+    const safetySwitch = getByRole('switch', { name: 'Reduce sensitive content', checked: true });
 
     expect(getByText('Required by age settings while minor-safe mode is on.')).toBeTruthy();
     expect(safetySwitch.props.accessibilityState).toEqual({ checked: true, disabled: true });
@@ -217,7 +217,7 @@ describe('Safety & Security settings', () => {
   it('requires successful OS authentication before enabling app lock', async () => {
     const { getByRole } = render(<SafetySecurityScreen />);
 
-    fireEvent.press(getByRole('switch', { name: 'App Lock. Off' }));
+    fireEvent.press(getByRole('switch', { name: 'App Lock', checked: false }));
 
     await waitFor(() => {
       expect(mockAuthenticateAsync).toHaveBeenCalledWith({
@@ -237,7 +237,7 @@ describe('Safety & Security settings', () => {
     mockGetEnrolledLevelAsync.mockResolvedValue(0);
     const { getByRole } = render(<SafetySecurityScreen />);
 
-    fireEvent.press(getByRole('switch', { name: 'App Lock. Off' }));
+    fireEvent.press(getByRole('switch', { name: 'App Lock', checked: false }));
 
     await waitFor(() => {
       expect(alertSpy).toHaveBeenCalledWith(
@@ -254,7 +254,7 @@ describe('Safety & Security settings', () => {
     mockAuthenticateAsync.mockResolvedValue({ success: false, error: 'user_cancel' });
     const { getByRole } = render(<SafetySecurityScreen />);
 
-    fireEvent.press(getByRole('switch', { name: 'App Lock. Off' }));
+    fireEvent.press(getByRole('switch', { name: 'App Lock', checked: false }));
 
     await waitFor(() => {
       expect(alertSpy).toHaveBeenCalledWith(
