@@ -39,13 +39,19 @@ interface UsageLimitRefusal {
   body?: Record<string, unknown> | undefined;
 }
 
-function secondsUntilReset(body: Record<string, unknown> | undefined, nowMs: number) {
+/** The reset time a usage refusal names (`error.resets_at`), when it is a readable time. */
+export function refusalResetsAt(body: Record<string, unknown> | undefined): string | undefined {
   const error = body?.['error'];
   const resetsAt =
     error && typeof error === 'object' ? (error as { resets_at?: unknown }).resets_at : undefined;
-  if (typeof resetsAt !== 'string') return undefined;
-  const resetMs = Date.parse(resetsAt);
-  return Number.isFinite(resetMs) ? Math.ceil((resetMs - nowMs) / 1_000) : undefined;
+  return typeof resetsAt === 'string' && Number.isFinite(Date.parse(resetsAt))
+    ? resetsAt
+    : undefined;
+}
+
+function secondsUntilReset(body: Record<string, unknown> | undefined, nowMs: number) {
+  const resetsAt = refusalResetsAt(body);
+  return resetsAt === undefined ? undefined : Math.ceil((Date.parse(resetsAt) - nowMs) / 1_000);
 }
 
 /**
