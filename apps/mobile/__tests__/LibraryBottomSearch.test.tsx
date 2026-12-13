@@ -132,7 +132,7 @@ jest.mock('../src/features/chat/components/ImageFullScreen', () => ({
 
 import { api } from '@/services/api';
 import { LibraryScreen } from '../src/features/library';
-import { HEADER_TEXT_SCALE_LIMIT } from '../src/features/chat/components/WorkModeSwitch';
+import { HEADER_TEXT_SCALE_LIMIT } from '@/src/ui/theme/tokens';
 
 const mockApi = api as unknown as { get: jest.Mock; delete: jest.Mock };
 

@@ -118,7 +118,7 @@ jest.mock('../src/features/chat/components/ImageFullScreen', () => ({
 
 import { Dimensions, StyleSheet } from 'react-native';
 import { LibraryScreen } from '../src/features/library';
-import { HEADER_TEXT_SCALE_LIMIT } from '../src/features/chat/components/WorkModeSwitch';
+import { HEADER_TEXT_SCALE_LIMIT } from '@/src/ui/theme/tokens';
 import { LARGEST_IOS_TEXT_SCALE, setTextScale } from '../test-utils/textScale';
 
 describe('Library at large text sizes', () => {
