@@ -2797,6 +2797,29 @@ export function runtimeProfileImplementsTask(
   );
 }
 
+/**
+ * The Managed Cloud runtime profile a surface declares for a task, read from the harness registry:
+ * the implemented profile of that surface whose features carry everything the task requires. A
+ * Chrome side-panel turn that acts in the page is routed on the browser-task profile, which
+ * implements computer use, rather than on the web chat profile, which does not.
+ */
+export function managedRuntimeProfileForSurfaceTask(
+  surface: string,
+  taskType: RoutingTaskType,
+): string | null {
+  for (const [id, profile] of Object.entries(registry.runtimeProfiles)) {
+    const declared = profile as RegistryRuntimeProfile & { surface?: unknown };
+    if (
+      declared.surface === surface &&
+      declared.trustMode === 'managed_cloud' &&
+      declared.status === 'implemented' &&
+      runtimeProfileImplementsTask(id, taskType)
+    )
+      return id;
+  }
+  return null;
+}
+
 export function resolveTierMaximumProfile(tier: string | null | undefined): RoutingProfile {
   const policy = registry.policies.auto;
   const normalized = normalizeTier(tier);

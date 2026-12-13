@@ -500,6 +500,17 @@ function upstreamCopy(
       };
 
     case 'invalid_model':
+      // The provider route refused this account the model (a gateway plan, an entitlement): the model
+      // is current, so the copy never calls it retired.
+      if (classified.code === 'model_tier_restricted')
+        return {
+          status: 404,
+          type: 'not_found',
+          code: 'model_not_found',
+          message: onAuto
+            ? `The model Auto selected can\u2019t be reached on its provider route right now. Try again, or ${PICK_A_MODEL}.`
+            : 'The selected model can\u2019t be reached on its provider route right now. Try again, choose another model, or switch to Auto.',
+        };
       return {
         status: 404,
         type: 'not_found',
