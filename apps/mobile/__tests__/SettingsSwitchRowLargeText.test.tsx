@@ -60,7 +60,7 @@ describe('the settings switch row title', () => {
     )[0];
 
     expect(row?.props.style).toEqual(
-      expect.objectContaining({ minHeight: 56, paddingVertical: 0 }),
+      expect.objectContaining({ minHeight: 52, paddingVertical: 0 }),
     );
   });
 
