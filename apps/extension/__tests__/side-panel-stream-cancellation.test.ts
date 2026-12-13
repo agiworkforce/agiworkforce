@@ -38,6 +38,7 @@ const names = [
   'serializeMessageForHistory',
   'resetConversationView',
   'settleChatToolActivity',
+  'settleEndedReplyActivity',
 ];
 const functions = program.statements
   .filter((node) => ts.isFunctionDeclaration(node) && names.includes(node.name?.text ?? ''))
@@ -304,7 +305,17 @@ describe('side panel Stop admission and recovery', () => {
     });
     expect(test.assistant.agentActivity?.status).toBe('running');
     test.stop(true);
-    test.responses[0]!.settle({ success: true, cancellationConfirmed: true, cloudRun: cancelled });
+    // As AGI Cloud reports a run stopped while it waited on a browser step: ready for review, with
+    // the cancellation time set.
+    test.responses[0]!.settle({
+      success: true,
+      cancellationConfirmed: true,
+      cloudRun: {
+        ...cancelled,
+        state: 'ready_for_review',
+        cancellationRequestedAt: '2026-12-13T18:44:05.215Z',
+      },
+    });
     await vi.waitFor(() => expect(test.assistant.stopping).toBe(false));
     expect(test.assistant.agentActivity?.status).toBe('cancelled');
   });
