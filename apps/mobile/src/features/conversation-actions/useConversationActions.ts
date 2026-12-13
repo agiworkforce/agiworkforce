@@ -304,8 +304,9 @@ export function useConversationActions(): ConversationActions {
                   text: 'Delete',
                   style: 'destructive',
                   onPress: guard(() => {
-                    if (isCloudConversation) showToast('Deleting chat…');
-                    void deleteConversation(conversationId).then((deleted) => {
+                    void deleteConversation(conversationId, undefined, () =>
+                      showToast('Deleting chat…'),
+                    ).then((deleted) => {
                       if (!deleted || !isAccountScopedUiStateOwned(ownership)) return;
                       if (isCloudConversation) showToast('Chat deleted');
                       options.onDeleted?.();

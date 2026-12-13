@@ -397,7 +397,7 @@ describe('the notice for a retired model', () => {
 });
 
 describe('a message held for a plan that never loaded', () => {
-  it('shows the message while the plan loads and puts it back in the composer when it fails', () => {
+  it('shows the message while the plan loads and leaves its words to the composer that sent it', () => {
     seedThread([]);
     const screen = render(<ChatScreen />);
 
@@ -417,8 +417,9 @@ describe('a message held for a plan that never loaded', () => {
       });
     });
     const handle = mockComposerProps?.attachRef?.current as { restoreText: jest.Mock };
-    expect(handle.restoreText).toHaveBeenCalledWith('Plan my week');
+    expect(handle.restoreText).not.toHaveBeenCalled();
     expect(screen.queryByText('Loading your plan…')).toBeNull();
+    expect(screen.getByText(PLAN_NOT_LOADED_MESSAGE)).toBeTruthy();
   });
 });
 
