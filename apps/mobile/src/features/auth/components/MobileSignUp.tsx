@@ -31,6 +31,9 @@ import {
 } from '@/src/features/auth/services/loginProviders';
 import { keyboardAvoidingBehavior } from '@/src/features/chat/chrome/keyboardSafeComposer';
 import { useAuthEmailFieldReveal } from './useAuthEmailFieldReveal';
+import { SignUpPasswordStep } from './SignUpPasswordStep';
+
+const PASSWORD_FIELD = 'password';
 
 WebBrowser.maybeCompleteAuthSession();
 
@@ -62,6 +65,7 @@ export function MobileSignUp({
   const [openingVerification, setOpeningVerification] = useState(Boolean(initialEmail));
   const [code, setCode] = useState('');
   const [verificationEmail, setVerificationEmail] = useState<string | null>(null);
+  const [creatingPassword, setCreatingPassword] = useState(false);
   const [codeDeliveryFailed, setCodeDeliveryFailed] = useState(false);
   const [working, setWorking] = useState(false);
   const requestInFlight = useRef(false);
@@ -162,6 +166,43 @@ export function MobileSignUp({
     });
   };
 
+  // An instance that requires a password asks for it after the address is proven, as
+  // the website does; any other missing field goes to the native flow.
+  const finishSignUp = async () => {
+    const current = signUpRef.current;
+    if (current.status !== 'complete') {
+      const missing = current.missingFields ?? [];
+      if (missing.length === 1 && missing[0] === PASSWORD_FIELD) {
+        setCreatingPassword(true);
+        return;
+      }
+      onNativeFallback();
+      return;
+    }
+    const finalized = await current.finalize({
+      navigate: ({ session }) => {
+        if (session?.currentTask) onNativeFallback();
+      },
+    });
+    if (finalized.error) setError(authErrorMessage(finalized.error, 'sign-up'));
+  };
+
+  const submitPassword = async (password: string) => {
+    await runRequest(async () => {
+      setError(null);
+      try {
+        const saved = await signUpRef.current.password({ password });
+        if (saved.error) {
+          setError(authErrorMessage(saved.error, 'sign-up'));
+          return;
+        }
+        await finishSignUp();
+      } catch (cause) {
+        setError(authErrorMessage(cause, 'sign-up'));
+      }
+    });
+  };
+
   const verifyEmail = async (entered: string = code) => {
     if (!entered.trim() || codeDeliveryFailed) return;
     await runRequest(async () => {
@@ -174,16 +215,7 @@ export function MobileSignUp({
           setError(authErrorMessage(verified.error, 'sign-up'));
           return;
         }
-        if (signUpRef.current.status !== 'complete') {
-          onNativeFallback();
-          return;
-        }
-        const finalized = await signUpRef.current.finalize({
-          navigate: ({ session }) => {
-            if (session?.currentTask) onNativeFallback();
-          },
-        });
-        if (finalized.error) setError(authErrorMessage(finalized.error, 'sign-up'));
+        await finishSignUp();
       } catch (cause) {
         setError(authErrorMessage(cause, 'sign-up'));
       }
@@ -269,6 +301,7 @@ export function MobileSignUp({
           return;
         }
         setVerificationEmail(null);
+        setCreatingPassword(false);
         setCodeDeliveryFailed(false);
         setCode('');
         setError(null);
@@ -311,9 +344,20 @@ export function MobileSignUp({
               marginBottom: 24,
             }}
           >
-            {verifying ? 'Verify your email' : 'Create an account'}
+            {creatingPassword
+              ? 'Create a password'
+              : verifying
+                ? 'Verify your email'
+                : 'Create an account'}
           </Text>
-          {verifying ? (
+          {creatingPassword && verificationEmail ? (
+            <SignUpPasswordStep
+              email={verificationEmail}
+              busy={busy}
+              onSubmit={(password) => void submitPassword(password)}
+              onUseDifferentEmail={() => void returnToEmail()}
+            />
+          ) : verifying ? (
             <>
               <Text
                 style={{

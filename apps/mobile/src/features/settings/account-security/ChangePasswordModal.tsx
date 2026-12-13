@@ -5,8 +5,7 @@ import { Text } from '@/components/ui/Text';
 import { useThemeColors } from '@/src/ui/theme';
 import { dialogPadding, typeScale } from '@/src/ui/theme/tokens';
 import { keyboardAvoidingBehavior } from '@/src/features/chat/chrome/keyboardSafeComposer';
-
-const MINIMUM_PASSWORD_LENGTH = 8;
+import { MINIMUM_PASSWORD_LENGTH } from '@/src/features/auth/services/passwordRules';
 
 interface ChangePasswordModalProps {
   visible: boolean;
