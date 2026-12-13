@@ -174,6 +174,23 @@ describe('what a reader sees under a failed turn', () => {
     );
   });
 
+  it('adds the reset time to the server sentence that only says to wait for the reset', () => {
+    const sent = Date.parse('2026-12-13T12:00:00.000Z');
+    const turn = {
+      content: '',
+      metadata: {
+        streamError: {
+          message: '5-hour limit reached. Wait for the reset.',
+          code: 'rolling_five_hour_limit_reached',
+          resetsAt: new Date(sent + (4 * 60 + 56) * 60_000).toISOString(),
+        },
+      },
+    };
+    expect(streamFailureNoticeText(turn, sent)).toBe(
+      '5-hour limit reached. Wait for the reset. Resets in 4 hr 56 min.',
+    );
+  });
+
   it('prefers a measured wait to the reset time and never repeats a figure', () => {
     const resetsAt = new Date(Date.now() + 3 * 60 * 60_000).toISOString();
     expect(

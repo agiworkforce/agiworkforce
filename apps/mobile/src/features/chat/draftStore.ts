@@ -1,6 +1,7 @@
 import { mmkvStorage, storage } from '@/lib/mmkv';
 import { captureCloudAccountEpoch } from '@/src/features/auth/services/cloudAccountSession';
 import type { Attachment } from './components/AttachmentPreview';
+import { stagedComposerAttachmentUris } from './composerHandoff';
 
 const PREFIX = 'composer-draft:';
 const DRAFT_RECORD_VERSION = 1;
@@ -212,4 +213,21 @@ export function clearAccountScopedDrafts(): void {
       mmkvStorage.removeItem(storageKey);
     }
   }
+}
+
+/**
+ * The files every stored draft, and every composer hand-off not yet taken,
+ * still points at, whatever account wrote it, so a cache sweep run after the
+ * drafts that leave with an account are cleared keeps the files of the drafts
+ * that stay.
+ */
+export function listDraftAttachmentUris(): string[] {
+  const uris: string[] = stagedComposerAttachmentUris();
+  for (const storageKey of storage.getAllKeys?.() ?? []) {
+    if (!storageKey.startsWith(PREFIX)) continue;
+    const raw = mmkvStorage.getItem(storageKey) as string | null;
+    const record = raw ? parseStoredDraft(raw) : null;
+    for (const attachment of record?.attachments ?? []) uris.push(attachment.uri);
+  }
+  return uris;
 }
