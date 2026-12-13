@@ -548,6 +548,8 @@ describe('page watch lifecycle', () => {
       'Page.setWebLifecycleState',
       // Also on attach: a page's own dialog can be answered only if Page events are on when it opens.
       'Page.enable',
+      // And frames from other sites, which Chrome runs out of process, are reached as child sessions.
+      'Target.setAutoAttach',
       'Runtime.enable',
       'Log.enable',
       'Network.enable',

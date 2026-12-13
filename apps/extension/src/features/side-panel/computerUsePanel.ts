@@ -885,6 +885,19 @@ export interface BrowserApprovalCard {
 
 let approvalCardSequence = 0;
 
+/**
+ * Where an upload's files go, in the card's words: the page's site, or for a form from another site
+ * shown inside the page, that site and the page it sits in.
+ */
+export function uploadRecipient(binding: BrowserUploadBinding): string {
+  const page = new URL(binding.tabUrl).origin;
+  if (!binding.destinationUrl) return page;
+  const destination = new URL(binding.destinationUrl).origin;
+  return destination === page
+    ? page
+    : `${destination}, a form from another site shown inside ${page}`;
+}
+
 export function buildBrowserApprovalCard(options: BrowserApprovalCardOptions): BrowserApprovalCard {
   const { description, canAllowForTask, resolve, upload } = options;
   const question = options.title ?? 'Approve this step?';
@@ -945,7 +958,7 @@ export function buildBrowserApprovalCard(options: BrowserApprovalCardOptions): B
     filePreview.className = 'sp-cu-approval-desc';
     filePreview.setAttribute('aria-live', 'polite');
     cardTitle.textContent = 'Approve file upload';
-    cardDesc.textContent = `${description}\n\nAllow sends the selected files to AGI Cloud for inspection, then sends their approved contents to ${new URL(upload.binding.tabUrl).origin}. Choosing files sends nothing.`;
+    cardDesc.textContent = `${description}\n\nAllow sends the selected files to AGI Cloud for inspection, then sends their approved contents to ${uploadRecipient(upload.binding)}. Choosing files sends nothing.`;
     allowBtn.disabled = true;
     fileInput.addEventListener('change', () => {
       selectedFiles = Array.from(fileInput.files ?? []);

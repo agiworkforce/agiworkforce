@@ -8481,18 +8481,24 @@ function stopBrowserTaskOfRow(runId: string): void {
 
 /**
  * A reply that has ended ends its steps too. One adopted after the panel reopened can miss its own
- * last activity event, and would otherwise keep counting "Working for" after its answer.
+ * last activity event, and would otherwise keep counting "Working for" after its answer. A reply the
+ * user stopped ends as stopped: its steps never read as finished, nor its run as failed.
  */
 function settleEndedReplyActivity(turn: ChatMessage): void {
   const activity = turn.agentActivity;
   if (!activity || isAgentActivityTerminal(activity.status)) return;
+  const stoppedByUser =
+    turn.stopping === true || turn.stoppedByUser === true || stoppingStreamId === turn.id;
   applyCanonicalAgentEvent(_ctx.messages, turn.id, {
     schemaVersion: AGENT_EVENT_SCHEMA_VERSION,
     sessionId: activity.sessionId,
     turnId: activity.turnId,
     sequence: activity.lastSequence + 1,
     emittedAtMs: Math.max(Date.now(), activity.updatedAtMs),
-    event: { type: 'stop', reason: turn.error ? 'error' : 'end-turn' },
+    event: {
+      type: 'stop',
+      reason: stoppedByUser ? 'cancelled' : turn.error ? 'error' : 'end-turn',
+    },
   });
 }
 

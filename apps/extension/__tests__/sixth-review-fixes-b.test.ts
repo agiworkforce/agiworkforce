@@ -86,8 +86,13 @@ describe('the payment check reaches what the page hides', () => {
     expect(send.slice(0, 900)).toContain('isolatedWorldContext(tabId, signal)');
     expect(send.slice(0, 1400)).toContain('uniqueContextId: contextId');
     const payment = driver.slice(driver.indexOf('export async function pageHasPaymentSignal'));
-    expect(payment.slice(0, 700)).toContain('sendCommand<CdpObjectResult>');
+    // Through evaluateIn: the page's world by sendCommand, a frame's by that frame's isolated world.
+    expect(payment.slice(0, 700)).toContain('evaluateIn(');
     expect(payment.slice(0, 700)).not.toContain('sendDebuggerCommand');
+    const evaluateIn = driver.slice(driver.indexOf('async function evaluateIn('));
+    expect(evaluateIn.slice(0, 700)).toContain(
+      "sendCommand<CdpObjectResult>(tabId, 'Runtime.evaluate'",
+    );
   });
 });
 

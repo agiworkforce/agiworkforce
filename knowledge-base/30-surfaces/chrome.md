@@ -182,7 +182,7 @@ IDs are rows in audit/registers/known-flaws.md; the register is the owner of sta
 
 | Gap | Severity | Level |
 |---|---|---|
-| EXT-CROSS-ORIGIN-IFRAME-FORM-01: forms inside a cross-origin iframe cannot be read or filled, so the task is handed to the person | High | [code] |
+| EXT-FRAME-SUPPORT-REMAINDER-01: frame support leaves out nested out-of-process frames, drag in frames and frames in the first page read | Low | [code] |
 | EXT-CRX-KEY-MISSING-BLOCKS-CLERK-SYNC-01: production sign-in with the Store identity unverified | High | [unknown] |
 | EXT-UNATTENDED-FAILED-RUN-SUCCESS-01: a failed, timed-out, partial or cancelled unattended run is reported as success, so schedules finish instead of retrying (managedChatHandler.ts) | High | [code], second check confirmed |
 | EXT-PURCHASE-SUBMISSION-COVERAGE-01: the checkout guard tests English button labels and misses other submit paths (approvalPolicy.ts) | High | [code] |

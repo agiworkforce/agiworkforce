@@ -215,6 +215,7 @@ import {
   getFocusedFieldSignature,
   getSelectorMatchSignatures,
   getTargetSignature,
+  resolveIndexedElement,
   servedAddressOfMainDocument,
 } from './features/computer-use/cdpDriver';
 import {
@@ -4702,11 +4703,11 @@ chrome.storage.onChanged.addListener((changes, area) => {
 });
 
 function cancelActiveRunUnlessOriginStillApproved(
-  isStillApproved: (origin: string) => boolean,
+  isStillApproved: (origin: string, lease: ComputerUseRunLease) => boolean,
 ): void {
   for (const lease of computerUseRuns.all()) {
     try {
-      if (isStillApproved(new URL(lease.tabIntentUrl).origin)) continue;
+      if (isStillApproved(new URL(lease.tabIntentUrl).origin, lease)) continue;
     } catch {
       // Invalid stored intent is handled by the same fail-closed cancellation.
     }
@@ -4754,13 +4755,21 @@ chrome.storage.onChanged.addListener((changes, area) => {
   const consented = new Set(
     sanitizeBrowserControlConsent(changes[BROWSER_CONTROL_CONSENT_STORAGE_KEY].newValue),
   );
-  cancelActiveRunUnlessOriginStillApproved(
-    (origin) =>
-      consented.has(origin) ||
+  // A run's site stays approved by the record, by the one approval to work on ordinary sites, or by
+  // the person's "Allow for this task" (a one-time grant held in memory, never in this record). So a
+  // record written for another site (a navigation's card, "Always allow") does not end a run whose
+  // site was approved for this task only; a record that lost the run's own site does.
+  cancelActiveRunUnlessOriginStillApproved((origin, lease) => {
+    const site = normalizeApprovedSiteOrigin(origin);
+    if (site === null) return false;
+    return (
+      consented.has(site) ||
+      leaseHoldsOneTimeGrant(lease, site) ||
       (allSitesApprovalCache &&
-        isOrdinaryWebsite(origin) &&
-        !servedAddresses.originServedLocallyNow(origin)),
-  );
+        isOrdinaryWebsite(site) &&
+        !servedAddresses.originServedLocallyNow(site))
+    );
+  });
 });
 
 let quickModeCache = false;
@@ -4818,15 +4827,22 @@ const NAVIGATION_STOP_REASON: Record<NavigationStopRule, ComputerUseCancellation
 };
 
 /** One card for a sensitive-class or local site the task moved onto; the answer is remembered. */
-async function askLeaseSiteApproval(lease: ComputerUseRunLease, url: string): Promise<boolean> {
+async function askLeaseSiteApproval(
+  lease: ComputerUseRunLease,
+  url: string,
+  wording: { readonly title: string; readonly description: string } = {
+    title: t('cuNavigationSiteTitle', [hostOfUrl(url)]),
+    description: t('cuNavigationSiteAsk', [hostOfUrl(url)]),
+  },
+): Promise<boolean> {
   const signal = lease.controller.signal;
   const requestId = `cu_approve_${crypto.randomUUID()}`;
   broadcastComputerUseForCurrentRun(lease, {
     type: 'AGI_CU_APPROVE_REQUEST',
     requestId,
     toolName: 'site_access',
-    title: t('cuNavigationSiteTitle', [hostOfUrl(url)]),
-    description: t('cuNavigationSiteAsk', [hostOfUrl(url)]),
+    title: wording.title,
+    description: wording.description,
     canAllowForTask: false,
   });
   return new Promise<boolean>((resolve, reject) => {
@@ -4963,6 +4979,83 @@ async function resolveLeaseDestination(lease: ComputerUseRunLease, url: string):
     case 'pause':
       return;
   }
+}
+
+/**
+ * Admits a frame from another site inside the task's page (an embedded form) under the rules a page
+ * itself meets: the person's block list, the organization's policy, the sensitive class and the
+ * address it was served from decide through the same plan. A site that needs its own approval
+ * (sensitive class, local) is asked before it is read; any other site the task has not used is read
+ * under the one approval to work on websites and gets its own card at the first action there. Either
+ * answer holds for this task only and is not remembered. Every origin is its own site: there is
+ * no public-suffix list to say two names belong together.
+ */
+async function admitLeaseFrame(
+  lease: ComputerUseRunLease,
+  url: string,
+  use: 'read' | 'act',
+): Promise<void> {
+  computerUseRuns.assertCurrent(lease);
+  const site = originKeyOf(url);
+  const host = hostOfUrl(url);
+  if (!site) throw new Error(BLOCKED_FRAME_MESSAGE);
+  if (await isUserBlockedSite(url)) throw new Error(BLOCKED_FRAME_MESSAGE);
+  const plan = await planSiteAccessForUrl(url, 'act');
+  computerUseRuns.assertCurrent(lease);
+  if (plan.action === 'deny')
+    throw new Error(
+      plan.denial === 'blocked-by-user'
+        ? BLOCKED_FRAME_MESSAGE
+        : plan.denial === 'account'
+          ? ACCOUNT_ORIGIN_REFUSAL
+          : (plan.message ??
+            (plan.denial === 'policy'
+              ? t('cuNavigationPolicy', [host])
+              : t('spSiteAccessLocalPageNext', [host]))),
+    );
+  if (plan.action === 'needs-approval') throw new Error(t('spAllSitesNeededNext'));
+  if (lease.approvedSites.has(site)) return;
+  // A frame the person declined in this task is not asked about again in it.
+  const declined = leaseFrameDeclines.get(lease)?.get(site);
+  if (declined) throw new Error(declined);
+  const taskSite = lease.tabIntentUrl ? originKeyOf(lease.tabIntentUrl) : null;
+  if (plan.action === 'grant' && (use === 'read' || site === taskSite)) return;
+  const allowed = await askLeaseSiteApproval(lease, url, {
+    title: t('cuFrameSiteTitle', [host]),
+    description: t('cuFrameSiteAsk', [host]),
+  });
+  computerUseRuns.assertCurrent(lease);
+  if (!allowed) {
+    const refusal = t('cuFrameDeclined', [host]);
+    const declines = leaseFrameDeclines.get(lease) ?? new Map<string, string>();
+    declines.set(site, refusal);
+    leaseFrameDeclines.set(lease, declines);
+    throw new Error(refusal);
+  }
+  // For this task only: kept on the task itself, never in the shared grants that other tasks, the
+  // in-page assistant, autofill and scheduled work read.
+  lease.approvedSites.add(site);
+}
+
+const leaseFrameDeclines = new WeakMap<ComputerUseRunLease, Map<string, string>>();
+const leaseStartGrants = new WeakMap<ComputerUseRunLease, readonly string[]>();
+
+/**
+ * Whether a one-time grant this task started under still covers `site`. A grant another task or
+ * panel made later is not this task's approval.
+ */
+function leaseHoldsOneTimeGrant(lease: ComputerUseRunLease, site: string): boolean {
+  const own = new Set(leaseStartGrants.get(lease) ?? []);
+  return listOneTimeSiteGrants().some(
+    (grant) => own.has(grant.grantId) && grant.origin === site && grant.expiresAtMs > Date.now(),
+  );
+}
+
+/** Whether this task approved a site for itself; false once the task is no longer current. */
+function leaseApprovedSite(lease: ComputerUseRunLease, origin: string): boolean {
+  if (!computerUseRuns.isCurrent(lease)) return false;
+  const site = originKeyOf(origin);
+  return site !== null && lease.approvedSites.has(site);
 }
 
 const leaseNavigationResolutions = new WeakMap<ComputerUseRunLease, Promise<void>>();
@@ -7487,6 +7580,20 @@ async function handleMessageAsync(
       // task): the task's later pages on the same origin do not ask about it again.
       const startSite = originKeyOf(cuTab.url);
       if (startSite && isOriginApprovedForAutomation(cuOrigin)) lease.approvedSites.add(startSite);
+      // The one "Allow for this task" grant this task started under, and only when its site needed it:
+      // a site the stored record or the one approval to work on websites already covers started under
+      // those, so no grant is this task's own, and a parallel task's earlier grant never becomes it.
+      if (startSite) {
+        const storedCovers =
+          (await readBrowserControlConsent().catch(() => [] as string[])).includes(startSite) ||
+          (await allSitesApprovalCovers(startSite).catch(() => false));
+        const own = storedCovers
+          ? undefined
+          : listOneTimeSiteGrants()
+              .filter((grant) => grant.origin === startSite)
+              .slice(-1)[0]?.grantId;
+        leaseStartGrants.set(lease, own ? [own] : []);
+      }
       if (callerTask) chatLinkedRunIds.add(lease.runId);
       if (notificationTarget)
         runConversationIds.set(lease.runId, notificationTarget.conversationId);
@@ -7560,6 +7667,7 @@ async function handleMessageAsync(
                 { index: args['index'] },
                 signal,
               );
+              const frameOfUpload = resolveIndexedElement(lease.tabId, args['index'])?.frame?.url;
               await assertComputerUseOwnership(lease);
               uploadBinding = parseBrowserUploadBinding({
                 requestId,
@@ -7567,6 +7675,8 @@ async function handleMessageAsync(
                 runGeneration: lease.generation,
                 tabId: lease.tabId,
                 tabUrl: tab.url,
+                // A file input in a frame from another site sends the files to that site.
+                ...(frameOfUpload ? { destinationUrl: frameOfUpload } : {}),
                 targetSignature: signature,
                 owner: lease.authOwner,
               });
@@ -7980,6 +8090,8 @@ async function handleMessageAsync(
           ),
         resolveUploadFile,
         resolveDestination: (url) => resolveLeaseDestination(lease, url),
+        admitFrame: (url, use) => admitLeaseFrame(lease, url, use),
+        frameApprovedForRun: (origin) => leaseApprovedSite(lease, origin),
         onProgress: (step) => {
           // Noted even once the run is no longer current: a step that ran belongs in the stop report.
           progressReport.note(step);

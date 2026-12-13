@@ -3004,6 +3004,106 @@ describe('background service worker security guards', () => {
       await expect(options.assertOwnership()).rejects.toThrow(/site access withdrawn/);
     });
 
+    it('keeps a run approved for this task only when another site is approved during it', async () => {
+      // The task's site carries only the person's "Allow for this task": a one-time grant, not a
+      // stored record. Approving another site meanwhile (a navigation's card, "Always allow") writes
+      // the record and must not read as this run's approval being withdrawn.
+      putStorage(CONSENT_KEY, []);
+      putStorage('agi_cu_all_sites_approval', false);
+      await dispatch({
+        type: 'GRANT_SITE_ONCE',
+        grantId: 'site_once_task-only-run',
+        origin: SITE_A,
+        hostPermissionAdded: false,
+      });
+      const options = await startRun('cu_run_task_only');
+
+      putStorage(CONSENT_KEY, [SITE_B]);
+
+      expect(options.signal.aborted).toBe(false);
+      await dispatch({ type: 'REVOKE_SITE_ONCE', grantId: 'site_once_task-only-run' });
+    });
+
+    it('keeps a frame card\u2019s yes on its own task: withdrawing the stored record still ends another task there', async () => {
+      const approvals = (): Array<Record<string, unknown>> =>
+        (harness.chromeMock.runtime.sendMessage.mock.calls as unknown as unknown[][])
+          .map((call) => call[0] as Record<string, unknown>)
+          .filter((message) => message?.['type'] === 'AGI_CU_APPROVE_REQUEST');
+      putStorage(CONSENT_KEY, [SITE_A, SITE_B]);
+      // A task on site B shows a frame from site A and the person allows it on the frame's card.
+      harness.tab.url = `${SITE_B}/page`;
+      const first = (await startRun('cu_run_frame_card')) as unknown as {
+        admitFrame: (url: string, use: 'read' | 'act') => Promise<void>;
+        frameApprovedForRun: (origin: string) => boolean;
+      };
+      const before = approvals().length;
+      const admitted = first.admitFrame(`${SITE_A}/embed`, 'act');
+      await vi.waitFor(() => expect(approvals().length).toBe(before + 1));
+      await dispatch({
+        type: 'AGI_CU_APPROVE_RESPONSE',
+        requestId: approvals().at(-1)!['requestId'],
+        allowed: true,
+      });
+      await admitted;
+      // The yes belongs to that task alone: no shared grant that other tasks or the assistant read.
+      expect(first.frameApprovedForRun(SITE_A)).toBe(true);
+      const { hasOneTimeSiteGrant } =
+        await import('../src/features/computer-use/oneTimeSiteGrants');
+      expect(hasOneTimeSiteGrant(SITE_A)).toBe(false);
+      // The first task ends (its own site withdrawn), and its approval ends with it.
+      putStorage(CONSENT_KEY, [SITE_A]);
+      expect(first.frameApprovedForRun(SITE_A)).toBe(false);
+      // A second task runs on site A under the stored record; withdrawing it ends that task.
+      harness.tab.url = `${SITE_A}/page`;
+      const second = await startRun('cu_run_on_frame_site');
+      putStorage(CONSENT_KEY, []);
+      expect(second.signal.aborted).toBe(true);
+    });
+
+    it('ends a run whose stored approval is withdrawn although another task\u2019s panel granted that site later', async () => {
+      putStorage(CONSENT_KEY, [SITE_A]);
+      putStorage('agi_cu_all_sites_approval', false);
+      const options = await startRun('cu_run_parallel_grant');
+      await dispatch({
+        type: 'GRANT_SITE_ONCE',
+        grantId: 'site_once_parallel-panel',
+        origin: SITE_A,
+        hostPermissionAdded: false,
+      });
+
+      putStorage(CONSENT_KEY, []);
+
+      expect(options.signal.aborted).toBe(true);
+      await dispatch({ type: 'REVOKE_SITE_ONCE', grantId: 'site_once_parallel-panel' });
+    });
+
+    it('does not adopt a parallel task\u2019s earlier grant for a run started under the stored record (E)', async () => {
+      putStorage('agi_cu_all_sites_approval', false);
+      await dispatch({
+        type: 'GRANT_SITE_ONCE',
+        grantId: 'site_once_earlier-parallel',
+        origin: SITE_A,
+        hostPermissionAdded: false,
+      });
+      putStorage(CONSENT_KEY, [SITE_A]);
+      const options = await startRun('cu_run_stored_start');
+
+      putStorage(CONSENT_KEY, []);
+
+      expect(options.signal.aborted).toBe(true);
+      await dispatch({ type: 'REVOKE_SITE_ONCE', grantId: 'site_once_earlier-parallel' });
+    });
+
+    it('still cancels a run whose own stored approval is withdrawn while a grant covers another site', async () => {
+      putStorage(CONSENT_KEY, [SITE_A, SITE_B]);
+      putStorage('agi_cu_all_sites_approval', false);
+      const options = await startRun('cu_run_own_withdrawn');
+
+      putStorage(CONSENT_KEY, [SITE_B]);
+
+      expect(options.signal.aborted).toBe(true);
+    });
+
     it('fails closed when the browser-control record cannot be read mid-run', async () => {
       const options = await startRun('cu_run_unreadable_consent');
 

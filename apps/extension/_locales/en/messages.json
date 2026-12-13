@@ -4602,6 +4602,36 @@
     "message": "Waiting for you to continue",
     "description": "Status line while a turn waits on the user's answer to the first-run card before it reads the page"
   },
+  "cuFrameSiteTitle": {
+    "message": "Work in $SITE$ on this page?",
+    "description": "Title of the card that asks once per task before AGI acts in a part of the page served by another site (an embedded form)",
+    "placeholders": {
+      "site": {
+        "content": "$1",
+        "example": "apply.example-jobs.com"
+      }
+    }
+  },
+  "cuFrameDeclined": {
+    "message": "You did not allow AGI to work in $SITE$ on this page, so nothing was done there.",
+    "description": "Tool result when the user declined the once-per-task question for a frame from another site inside the page",
+    "placeholders": {
+      "site": {
+        "content": "$1",
+        "example": "apply.example-jobs.com"
+      }
+    }
+  },
+  "cuFrameSiteAsk": {
+    "message": "This page shows a part from $SITE$, such as an embedded form. Allow AGI to read and fill it for this task?",
+    "description": "Approval card text before AGI acts in a frame from another site inside the page; asked once per task",
+    "placeholders": {
+      "site": {
+        "content": "$1",
+        "example": "apply.example-jobs.com"
+      }
+    }
+  },
   "cuNavigationSiteAsk": {
     "message": "Allow AGI to work on $SITE$? It is a sensitive or private-network site, so AGI asks once.",
     "description": "Approval card text when a task moved onto a sensitive-class or local site that has no remembered approval",

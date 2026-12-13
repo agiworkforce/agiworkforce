@@ -27,6 +27,59 @@ const sessionEndedHandlers = new Set<(tabId: number, session: symbol) => void>()
 const tabsWithOpenDialog = new Set<number>();
 const DIALOG_ANSWER_METHOD = 'Page.handleJavaScriptDialog';
 
+/**
+ * An out-of-process frame of a tab (a frame from another site that Chrome runs in its own process),
+ * reached through a flat child session of the tab's own debugger session. Its events and commands
+ * carry the child session id; nothing else in the tab's session sees them.
+ */
+export interface ChildFrameSession {
+  readonly sessionId: string;
+  /** The frame's id, which is its target id. */
+  readonly frameId: string;
+  readonly url: string;
+}
+
+const childFrameSessionsByTab = new Map<number, Map<string, ChildFrameSession>>();
+
+/** The out-of-process frames the debugger is attached to in `tabId` now. */
+export function childFrameSessions(tabId: number): ChildFrameSession[] {
+  return [...(childFrameSessionsByTab.get(tabId)?.values() ?? [])];
+}
+
+function noteChildSessionEvent(
+  tabId: number,
+  method: string,
+  params: Record<string, unknown>,
+): void {
+  if (method === 'Target.attachedToTarget') {
+    const info = params['targetInfo'] as
+      { type?: unknown; targetId?: unknown; url?: unknown } | undefined;
+    const sessionId = params['sessionId'];
+    if (
+      info?.type !== 'iframe' ||
+      typeof sessionId !== 'string' ||
+      typeof info.targetId !== 'string'
+    )
+      return;
+    const sessions = childFrameSessionsByTab.get(tabId) ?? new Map<string, ChildFrameSession>();
+    sessions.set(sessionId, {
+      sessionId,
+      frameId: info.targetId,
+      url: typeof info.url === 'string' ? info.url : '',
+    });
+    childFrameSessionsByTab.set(tabId, sessions);
+  } else if (method === 'Target.detachedFromTarget') {
+    const sessionId = params['sessionId'];
+    if (typeof sessionId === 'string') childFrameSessionsByTab.get(tabId)?.delete(sessionId);
+  } else if (method === 'Target.targetInfoChanged') {
+    const info = params['targetInfo'] as { targetId?: unknown; url?: unknown } | undefined;
+    const sessions = childFrameSessionsByTab.get(tabId);
+    if (!sessions || typeof info?.targetId !== 'string' || typeof info.url !== 'string') return;
+    for (const [sessionId, session] of sessions)
+      if (session.frameId === info.targetId) sessions.set(sessionId, { ...session, url: info.url });
+  }
+}
+
 /** A command was refused because the page is waiting for an answer to its own dialog. */
 export class PageDialogOpenError extends Error {
   constructor() {
@@ -69,8 +122,8 @@ export function pageDialogOpen(tabId: number): boolean {
 
 let listenersInstalled = false;
 
-function debuggee(tabId: number): chrome.debugger.Debuggee {
-  return { tabId };
+function debuggee(tabId: number, sessionId?: string): chrome.debugger.DebuggerSession {
+  return sessionId ? { tabId, sessionId } : { tabId };
 }
 
 export function throwIfCdpCancelled(signal?: AbortSignal): void {
@@ -153,6 +206,14 @@ async function prepareBackgroundTab(tabId: number): Promise<void> {
   // A page's own dialog is reported (and can be answered) only while the Page domain is on when it
   // opens: one that opened before would freeze the page with no way to answer it.
   await sendBestEffort(tabId, 'Page.enable', {});
+  // Frames from other sites that Chrome runs in their own process are reached through flat child
+  // sessions: only frames are attached, and nothing waits for the debugger to start.
+  await sendBestEffort(tabId, 'Target.setAutoAttach', {
+    autoAttach: true,
+    waitForDebuggerOnStart: false,
+    flatten: true,
+    filter: [{ type: 'iframe', exclude: false }],
+  });
 }
 
 function detachDebuggee(tabId: number): Promise<void> {
@@ -170,6 +231,7 @@ export function debuggerHoldCount(tabId: number): number {
 
 export function dropDebuggerHolds(tabId: number): void {
   tabsWithOpenDialog.delete(tabId);
+  childFrameSessionsByTab.delete(tabId);
   inputCommandsInFlight.delete(tabId);
   const session = sessions.get(tabId);
   if (session) {
@@ -246,6 +308,10 @@ export function ensureDebuggerSessionListeners(): void {
       const tabId = source.tabId;
       if (tabId === undefined) return;
       const payload = (params ?? {}) as Record<string, unknown>;
+      // An event from a child session (an out-of-process frame) is that frame's own: it never reaches
+      // the handlers of the tab's page (its worlds, its navigation, its network record, its dialogs).
+      if ((source as chrome.debugger.DebuggerSession).sessionId) return;
+      noteChildSessionEvent(tabId, method, payload);
       if (method === 'Page.javascriptDialogOpening') tabsWithOpenDialog.add(tabId);
       else if (method === 'Page.javascriptDialogClosed') tabsWithOpenDialog.delete(tabId);
       for (const handler of eventHandlers) handler(tabId, method, payload);
@@ -306,6 +372,7 @@ export async function releaseDebugger(tabId: number, identity?: symbol): Promise
   if (--session.holds > 0) return;
   sessions.delete(tabId);
   tabsWithOpenDialog.delete(tabId);
+  childFrameSessionsByTab.delete(tabId);
   for (const handler of sessionEndedHandlers) handler(tabId, session.identity);
   await enqueueSessionOperation(tabId, async () => {
     if (!session.attached) return;
@@ -321,6 +388,8 @@ export async function sendDebuggerCommand<T = unknown>(
   signal?: AbortSignal,
   onSubmitted?: () => void,
   onLateResult?: () => void,
+  /** A flat child session (an out-of-process frame) inside the tab's root session. */
+  childSessionId?: string,
 ): Promise<T> {
   throwIfCdpCancelled(signal);
   const session = debuggerSessionIdentity(tabId);
@@ -365,23 +434,28 @@ export async function sendDebuggerCommand<T = unknown>(
         inputCounted = true;
         inputCommandsInFlight.set(tabId, (inputCommandsInFlight.get(tabId) ?? 0) + 1);
       }
-      chrome.debugger.sendCommand(debuggee(tabId), method, params ?? {}, (result) => {
-        uncountInput();
-        const error = chrome.runtime.lastError;
-        if (settled) {
-          if (!error && signal?.aborted) onLateResult?.();
-          return;
-        }
-        if (debuggerSessionIdentity(tabId) !== session) {
-          finish(() =>
-            reject(new Error('The original debugger session changed during the command.')),
-          );
-        } else if (error) {
-          refused = true;
-          finish(() => reject(new Error(`CDP ${method} failed: ${error.message ?? 'unknown'}`)));
-        } else if (signal?.aborted) onAbort();
-        else finish(() => resolve(result as T));
-      });
+      chrome.debugger.sendCommand(
+        debuggee(tabId, childSessionId),
+        method,
+        params ?? {},
+        (result) => {
+          uncountInput();
+          const error = chrome.runtime.lastError;
+          if (settled) {
+            if (!error && signal?.aborted) onLateResult?.();
+            return;
+          }
+          if (debuggerSessionIdentity(tabId) !== session) {
+            finish(() =>
+              reject(new Error('The original debugger session changed during the command.')),
+            );
+          } else if (error) {
+            refused = true;
+            finish(() => reject(new Error(`CDP ${method} failed: ${error.message ?? 'unknown'}`)));
+          } else if (signal?.aborted) onAbort();
+          else finish(() => resolve(result as T));
+        },
+      );
       if (!refused) onSubmitted?.();
     } catch (error) {
       finish(() => reject(error));
