@@ -282,7 +282,7 @@ describe('Profile mode boundary', () => {
     useAuthStore.setState({ isClerkSignedIn: true, clerkUserId: 'user_a' });
     const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
     const releaseSpy = jest
-      .spyOn(pushTokenAccountLifecycle, 'releasePushDeviceForAccountChange')
+      .spyOn(pushTokenAccountLifecycle, 'releasePushDeviceForSignOut')
       .mockResolvedValue(undefined);
 
     try {
