@@ -119,7 +119,7 @@ describe('composer model label', () => {
       expect(view.getByText(getShortDisplayName(effortModel!.id, tier))).toBeTruthy();
     });
 
-    it('names the model in use once a plan request fails, instead of spinning', () => {
+    it('names no model once a plan request fails and offers to load the plan again', async () => {
       useChatAppModeStore.setState({ appMode: 'cloud' });
       useAuthStore.setState({ isClerkSignedIn: true });
       useModelStore.setState({ selectedModel: effortModel!.id, conversationModelShown: false });
@@ -128,14 +128,68 @@ describe('composer model label', () => {
         capabilityHandshakeReceived: false,
         isRefreshing: true,
       });
-
-      const view = renderLabel();
+      const onPress = jest.fn();
+      const view = renderLabel(onPress);
       expect(view.getByTestId('chat.composer.model-loading')).toBeTruthy();
 
       act(() => useTierStore.setState({ isRefreshing: false }));
 
       expect(view.queryByTestId('chat.composer.model-loading')).toBeNull();
-      expect(view.getByText(getShortDisplayName(effortModel!.id, tier))).toBeTruthy();
+      expect(view.queryByText(getShortDisplayName(effortModel!.id, tier))).toBeNull();
+      expect(view.getByText('Plan not loaded')).toBeTruthy();
+      expect(view.getAllByTestId('chat.composer.model-retry').length).toBeGreaterThan(0);
+      expect(view.getByTestId('chat.composer.model')).toHaveAccessibleName(
+        'Plan not loaded, retry',
+      );
+      expect(view.getByTestId('chat.composer.model')).toBeEnabled();
+
+      let finishRefresh!: (loaded: boolean) => void;
+      const refreshTier = jest.fn(() => {
+        useTierStore.setState({ isRefreshing: true });
+        return new Promise<boolean>((resolve) => {
+          finishRefresh = (loaded) => {
+            useTierStore.setState({
+              isRefreshing: false,
+              lastRefreshedAt: loaded ? '2026-12-13T00:00:00.000Z' : null,
+            });
+            resolve(loaded);
+          };
+        });
+      });
+      const realRefreshTier = useTierStore.getState().refreshTier;
+      useTierStore.setState({ refreshTier });
+      try {
+        fireEvent.press(view.getByTestId('chat.composer.model'));
+        expect(onPress).not.toHaveBeenCalled();
+        expect(refreshTier).toHaveBeenCalledTimes(1);
+        expect(view.getByTestId('chat.composer.model-loading')).toBeTruthy();
+
+        await act(async () => finishRefresh(true));
+
+        expect(view.queryByText('Plan not loaded')).toBeNull();
+        expect(view.getByText(getShortDisplayName(effortModel!.id, tier))).toBeTruthy();
+      } finally {
+        useTierStore.setState({ refreshTier: realRefreshTier });
+      }
+    });
+
+    it('offers the retry in a composer that opens after the plan request failed', () => {
+      useChatAppModeStore.setState({ appMode: 'cloud' });
+      useAuthStore.setState({ isClerkSignedIn: true });
+      useModelStore.setState({ selectedModel: effortModel!.id, conversationModelShown: false });
+      useTierStore.setState({
+        lastRefreshedAt: null,
+        capabilityHandshakeReceived: false,
+        isRefreshing: true,
+      });
+      const newChat = renderLabel();
+      act(() => useTierStore.setState({ isRefreshing: false }));
+      newChat.unmount();
+
+      const thread = renderLabel();
+
+      expect(thread.queryByTestId('chat.composer.model-loading')).toBeNull();
+      expect(thread.getByText('Plan not loaded')).toBeTruthy();
     });
 
     it('still names the model a conversation already uses', () => {
