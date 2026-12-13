@@ -18,7 +18,7 @@ import {
   ChevronRight,
 } from 'lucide-react-native';
 import { Text } from '@/components/ui/Text';
-import { HEADER_TEXT_SCALE_LIMIT } from '@/src/features/chat/components/WorkModeSwitch';
+import { HEADER_TEXT_SCALE_LIMIT } from '@/src/ui/theme/tokens';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { formatNotificationTime } from '@/src/features/notifications/time';

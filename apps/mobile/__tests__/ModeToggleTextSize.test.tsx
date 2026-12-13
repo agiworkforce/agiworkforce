@@ -1,7 +1,7 @@
 import { render } from '@testing-library/react-native';
 import { Dimensions, StyleSheet, Text } from 'react-native';
 import { ModeToggle } from '../src/features/chat/components/ModeToggle';
-import { HEADER_TEXT_SCALE_LIMIT } from '../src/features/chat/components/WorkModeSwitch';
+import { HEADER_TEXT_SCALE_LIMIT } from '@/src/ui/theme/tokens';
 import { LARGEST_IOS_TEXT_SCALE, setTextScale } from '../test-utils/textScale';
 
 const SEGMENTS = [

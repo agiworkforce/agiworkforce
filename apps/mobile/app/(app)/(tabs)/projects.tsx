@@ -9,7 +9,6 @@ import { useFocusEffect, useLocalSearchParams, useNavigation } from 'expo-router
 import { useRouter } from 'expo-router';
 import { ArrowUpDown, Filter, FolderOpen, Plus } from 'lucide-react-native';
 import { Text } from '@/components/ui/Text';
-import { HEADER_TEXT_SCALE_LIMIT } from '@/src/features/chat/components/WorkModeSwitch';
 import { Badge } from '@/components/ui/Badge';
 import { ProjectCard } from '@/src/features/projects';
 import { ProjectEditorModal } from '@/src/features/projects/components/ProjectEditorModal';
@@ -34,7 +33,7 @@ import { useChatAppModeStore } from '@/src/features/chat/store/appModeStore';
 import { ActionMenuSheet } from '@/src/features/conversation-actions/RenameConversationModal';
 import type { ConversationMenuState } from '@/src/features/conversation-actions/useConversationActions';
 import { useTheme } from '@/src/ui/theme';
-import { typeScale } from '@/src/ui/theme/tokens';
+import { typeScale, HEADER_TEXT_SCALE_LIMIT } from '@/src/ui/theme/tokens';
 import { contentColumn } from '@/src/shared/layout/contentColumn';
 import { BottomSearchBar } from '@/src/shared/components/BottomSearchBar';
 import { DrawerButton } from '@/src/shared/components/DrawerButton';

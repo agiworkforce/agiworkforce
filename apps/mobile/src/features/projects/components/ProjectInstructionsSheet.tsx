@@ -5,12 +5,11 @@ import { Check, ChevronRight, X } from 'lucide-react-native';
 import { PROJECT_INSTRUCTIONS_MAX_LENGTH } from '@agiworkforce/cloud-contracts';
 import { PressableBox as Pressable } from '@/components/ui/PressableBox';
 import { Text } from '@/components/ui/Text';
-import { HEADER_TEXT_SCALE_LIMIT } from '@/src/features/chat/components/WorkModeSwitch';
 import { PageSheetSafeArea } from '@/src/features/chat/components/ModalSafeArea';
 import { useProjectStore } from '@/src/features/projects/store';
 import { toUserMessage } from '@/services/userMessage';
 import { useThemeColors } from '@/src/ui/theme';
-import { typeScale } from '@/src/ui/theme/tokens';
+import { typeScale, HEADER_TEXT_SCALE_LIMIT } from '@/src/ui/theme/tokens';
 
 export const PROJECT_INSTRUCTIONS_PLACEHOLDER = 'e.g. Use a professional tone. Keep answers short.';
 
