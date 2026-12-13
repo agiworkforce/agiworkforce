@@ -2735,6 +2735,9 @@ importers:
       '@agiworkforce/client-runtime':
         specifier: workspace:*
         version: link:../../client/client-runtime
+      '@agiworkforce/cloud-contracts':
+        specifier: workspace:*
+        version: link:../../contracts/cloud-contracts
       '@agiworkforce/design-tokens':
         specifier: workspace:*
         version: link:../design-tokens
