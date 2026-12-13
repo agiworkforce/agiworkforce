@@ -20,7 +20,12 @@ import {
   releasePushDeviceForSignOut,
   requestPushReregistration,
 } from '@/src/features/auth/services/pushTokenAccountLifecycle';
-import { revokeAskIntentForSignOut } from '@/src/features/siri/askIntentToken';
+import {
+  captureAskIntentForSignOut,
+  restoreAskIntentAfterCapture,
+  revokeAskIntentForSignOut,
+  type AskIntentSignOutTarget,
+} from '@/src/features/siri/askIntentToken';
 import {
   DeviceAccountError,
   activateDeviceSession,
@@ -76,11 +81,11 @@ function hasCapturedDeviceSession(clerk: DeviceAccountsClerk, sessionId: string)
 
 async function revokeAskIntentForAccount(
   capturedAuthTokenPromise: Promise<string | null>,
-  isCurrent?: () => boolean,
+  siriTarget: AskIntentSignOutTarget,
 ) {
   try {
-    const token = (await capturedAuthTokenPromise) ?? '';
-    await revokeAskIntentForSignOut(token, isCurrent);
+    const token = (await capturedAuthTokenPromise.catch(() => null)) ?? '';
+    await revokeAskIntentForSignOut(token, siriTarget);
   } catch (err) {
     console.warn('[auth] Ask from Siri teardown on sign-out failed:', err);
   }
@@ -88,7 +93,7 @@ async function revokeAskIntentForAccount(
 
 async function retireCloudCredentials(
   capturedAuthTokenPromise: Promise<string | null>,
-  scope: SignOutScope,
+  siriTarget: AskIntentSignOutTarget,
 ) {
   try {
     const capturedAuthToken = await capturedAuthTokenPromise.catch(() => null);
@@ -97,7 +102,7 @@ async function retireCloudCredentials(
     console.warn('[auth] push-token teardown on sign-out failed:', err);
   }
 
-  await revokeAskIntentForAccount(capturedAuthTokenPromise, () => stillOnEndingSession(scope));
+  await revokeAskIntentForAccount(capturedAuthTokenPromise, siriTarget);
 }
 
 type SetAuthState = (partial: Partial<AuthState>) => void;
@@ -116,10 +121,11 @@ async function endEveryDeviceSession(
   set: SetAuthState,
   capturedAuthTokenPromise: Promise<string | null>,
   scope: SignOutScope,
+  siriTarget: AskIntentSignOutTarget,
 ) {
   retireActiveCloudAccount(set);
 
-  await retireCloudCredentials(capturedAuthTokenPromise, scope);
+  await retireCloudCredentials(capturedAuthTokenPromise, siriTarget);
 
   await endCapturedDeviceSessions(scope);
 }
@@ -221,12 +227,13 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
 
   signOut: async () => {
     markPushSessionEnding();
+    const siriTarget = captureAskIntentForSignOut();
     const capturedAuthTokenPromise = getAuthToken();
     const clerk = getDeviceAccountsClerk();
     const scope = captureSignOutScope(clerk);
     const handover = planSignOutHandover(readDeviceAccounts(clerk));
     if (!clerk || !handover) {
-      await endEveryDeviceSession(set, capturedAuthTokenPromise, scope);
+      await endEveryDeviceSession(set, capturedAuthTokenPromise, scope, siriTarget);
       return;
     }
 
@@ -237,13 +244,11 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
       await releasePushDeviceForSignOut(capturedAuthToken);
     } catch (err) {
       console.warn('[auth] could not release the push registration for the hand-over:', err);
-      await retireCloudCredentials(Promise.resolve(capturedAuthToken), scope);
+      await retireCloudCredentials(Promise.resolve(capturedAuthToken), siriTarget);
       await endCapturedDeviceSessions(scope);
       return;
     }
-    await revokeAskIntentForAccount(Promise.resolve(capturedAuthToken), () =>
-      stillOnEndingSession(scope),
-    );
+    await revokeAskIntentForAccount(Promise.resolve(capturedAuthToken), siriTarget);
 
     if (!stillOnEndingSession(scope)) return;
     if (continueInCloud) stagePostAuthIntent(CLOUD_CHAT_POST_AUTH_INTENT);
@@ -273,8 +278,9 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
 
   signOutAllAccounts: async () => {
     markPushSessionEnding();
+    const siriTarget = captureAskIntentForSignOut();
     const scope = captureSignOutScope(getDeviceAccountsClerk());
-    await endEveryDeviceSession(set, getAuthToken(), scope);
+    await endEveryDeviceSession(set, getAuthToken(), scope, siriTarget);
   },
 
   switchAccount: async (sessionId: string) => {
@@ -298,6 +304,7 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
       throw new DeviceAccountError(deviceAccountErrorMessage(err, 'switch'));
     }
 
+    const siriTarget = captureAskIntentForSignOut();
     const previous = captureRestorableCloudAccount(get());
     set({ isClerkSignedIn: false, clerkUserId: null });
     invalidateCloudAccount();
@@ -306,6 +313,7 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
     const restorePreviousAccount = () => {
       clearPostAuthIntent();
       if (previousSessionId === null || activeDeviceSessionId(clerk) !== previousSessionId) return;
+      restoreAskIntentAfterCapture(siriTarget);
       restoreCloudAccount(previous);
       set({ isClerkSignedIn: previous.isClerkSignedIn, clerkUserId: previous.clerkUserId });
       requestPushReregistration();
@@ -322,6 +330,6 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
     }
 
     clearUnsentCloudWork();
-    void revokeAskIntentForAccount(Promise.resolve(capturedAuthToken));
+    void revokeAskIntentForAccount(Promise.resolve(capturedAuthToken), siriTarget);
   },
 }));

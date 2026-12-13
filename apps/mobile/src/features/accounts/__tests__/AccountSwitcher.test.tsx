@@ -151,6 +151,8 @@ jest.mock('@/services/cloudSyncEngine', () => ({
 }));
 
 jest.mock('@/src/features/siri/askIntentToken', () => ({
+  captureAskIntentForSignOut: jest.fn(() => ({ hadToken: false })),
+  restoreAskIntentAfterCapture: jest.fn(),
   revokeAskIntentForSignOut: jest.fn(async () => undefined),
 }));
 

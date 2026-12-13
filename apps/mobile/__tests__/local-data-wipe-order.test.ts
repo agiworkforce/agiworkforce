@@ -200,7 +200,11 @@ describe('local wipe cleanup ordering', () => {
       expect(mockExec).not.toHaveBeenCalled();
       expect(mockClearMmkv).not.toHaveBeenCalled();
       expect(resetIdentity).not.toHaveBeenCalled();
-      expect(mockMarkers.size).toBe(1);
+      if (marker === 'pending') {
+        expect(mockMarkers.get('ask-from-siri-pending-revoke-token-v1')).toBe('install');
+      }
+      // Ask from Siri is off from the moment the sign-out starts.
+      expect(mockMarkers.get('ask-from-siri-enabled-v1')).toBe(false);
 
       token.resolve('captured-clerk-token');
       await wipe;

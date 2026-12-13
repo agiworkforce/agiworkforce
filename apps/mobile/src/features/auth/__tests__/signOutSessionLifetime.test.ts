@@ -46,7 +46,7 @@ const mockClerk = {
 
 const mockGetAuthToken = jest.fn<Promise<string | null>, []>();
 const mockReleasePush = jest.fn<Promise<void>, [string, string?]>();
-const mockRevokeSiri = jest.fn<Promise<void>, [string, (() => boolean)?]>();
+const mockRevokeSiri = jest.fn<Promise<void>, [string, unknown]>();
 
 jest.mock('@clerk/expo', () => ({ getClerkInstance: () => mockClerk }));
 jest.mock('@/src/integrations/clerk', () => ({ CLERK_PUBLISHABLE_KEY: 'pk_test_fixture' }));
@@ -60,9 +60,12 @@ jest.mock('@/src/features/auth/services/pushTokenAccountLifecycle', () => ({
   },
   requestPushReregistration: jest.fn(),
 }));
+const mockSiriTarget = { publishedTokenId: 'siri-a', pendingTokenId: undefined, hadToken: true };
+const mockCaptureSiri = jest.fn(() => mockSiriTarget);
 jest.mock('@/src/features/siri/askIntentToken', () => ({
-  revokeAskIntentForSignOut: (token: string, isCurrent?: () => boolean) =>
-    mockRevokeSiri(token, isCurrent),
+  captureAskIntentForSignOut: () => mockCaptureSiri(),
+  restoreAskIntentAfterCapture: jest.fn(),
+  revokeAskIntentForSignOut: (token: string, target: unknown) => mockRevokeSiri(token, target),
 }));
 jest.mock('@/src/features/auth/services/cloudAccountTeardown', () => ({
   clearLocalCloudAccountState: jest.fn(),
@@ -123,7 +126,7 @@ describe('a log-out keeps to the session it was started for', () => {
     await useAuthStore.getState().signOut();
 
     expect(mockReleasePush).toHaveBeenCalledWith('token-for-sess_a1', 'session');
-    expect(mockRevokeSiri).toHaveBeenCalledWith('token-for-sess_a1', expect.any(Function));
+    expect(mockRevokeSiri).toHaveBeenCalledWith('token-for-sess_a1', mockSiriTarget);
     expect(mockClerk.signOut.mock.calls).toEqual([[{ sessionId: 'sess_a1' }]]);
     expect(mockClerk.session).toBeNull();
   });
@@ -159,21 +162,18 @@ describe('a log-out keeps to the session it was started for', () => {
     },
   );
 
-  it('tells the Siri cleanup it no longer owns the phone once another account replaced it', async () => {
+  it('fixes the Ask from Siri target when the log-out starts, before anything can replace it', async () => {
     const gate = deferred<void>();
-    let stillEnding: (() => boolean) | undefined;
-    mockRevokeSiri.mockImplementationOnce(async (_token, isCurrent) => {
-      stillEnding = isCurrent;
-      await gate.promise;
-    });
+    mockReleasePush.mockImplementationOnce(() => gate.promise);
 
     const ending = useAuthStore.getState().signOut();
+    expect(mockCaptureSiri).toHaveBeenCalledTimes(1);
     await flush();
-    expect(stillEnding?.()).toBe(true);
     replacedBy(REPLACEMENT);
-    expect(stillEnding?.()).toBe(false);
     gate.resolve(undefined);
     await ending;
+
+    expect(mockRevokeSiri).toHaveBeenCalledWith('token-for-sess_a1', mockSiriTarget);
   });
 
   it('leaves a new session of the same account that signed in while it waited', async () => {
