@@ -124,12 +124,6 @@ function requireOfflineQueueProvenance(provenance: OfflineQueueProvenance): Offl
   return { scope: 'cloud', ownerId };
 }
 
-function hasSameProvenance(left: OfflineQueueProvenance, right: OfflineQueueProvenance): boolean {
-  if (left.scope !== right.scope) return false;
-  if (left.scope === 'local') return true;
-  return left.ownerId === (right as { scope: 'cloud'; ownerId: string }).ownerId;
-}
-
 class OfflineMessageQueue {
   private queue: QueuedMessage[] = [];
   private generation = 0;
@@ -278,16 +272,6 @@ class OfflineMessageQueue {
     ) {
       throw new Error('A queued account skill requires Cloud scope and a non-empty name');
     }
-    const duplicate = this.queue.find(
-      (q) =>
-        q.conversationId === msg.conversationId &&
-        q.content === msg.content &&
-        q.model === msg.model &&
-        q.skillName === msg.skillName &&
-        hasSameProvenance(q.provenance, provenance),
-    );
-    if (duplicate) return duplicate;
-
     if (this.queue.length >= MAX_QUEUE_SIZE) {
       throw new OfflineQueueAdmissionError('queue-full');
     }
@@ -399,9 +383,7 @@ class OfflineMessageQueue {
           }
 
           this.persistToStorage();
-          const delay = backoffDelay(entry.retryCount - 1);
-          await sleep(delay);
-          break;
+          await sleep(backoffDelay(entry.retryCount - 1));
         }
       }
     } finally {
@@ -433,6 +415,17 @@ class OfflineMessageQueue {
     this.queue = retained;
     for (const entry of removed)
       this.reportFailure(entry, new Error('Cloud account queue cleared'));
+    this.persistToStorage();
+  }
+
+  /**
+   * A deleted or archived chat takes its unsent prompts with it: they are
+   * removed without a failure report, since there is no chat left to show one in.
+   */
+  discardConversation(conversationId: string): void {
+    const retained = this.queue.filter((entry) => entry.conversationId !== conversationId);
+    if (retained.length === this.queue.length) return;
+    this.queue = retained;
     this.persistToStorage();
   }
 
