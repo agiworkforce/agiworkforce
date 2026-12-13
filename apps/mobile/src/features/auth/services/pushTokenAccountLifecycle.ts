@@ -3,8 +3,7 @@ import type { PushNotificationAccountContext } from '@/services/notifications';
 import { pushRegistrationPostsSettled } from '@/services/pushRegistrationPosts';
 import {
   PushTokenCleanupCredentialRejectedError,
-  releasePushDeviceForAccountHandover,
-  unregisterPushTokenForSignOut,
+  releasePushDeviceRegistration,
 } from '@/src/features/auth/services/signOutPushTokenCleanup';
 
 export type ClerkTokenResolver = () => Promise<string | null>;
@@ -42,6 +41,7 @@ interface PushTokenOwnerBinding {
   capturedToken: Promise<string | null>;
   published: boolean;
   suspended: boolean;
+  released: boolean;
   inheritedCleanupToken: Promise<string | null> | null;
 }
 
@@ -81,26 +81,36 @@ function enqueueCleanup(binding: PushTokenOwnerBinding | null): Promise<void> {
     cleanupQueue.push(binding);
   }
 
+  // Every queued account is tried on each drain. One that fails stays queued,
+  // in order, for the next drain, and the drain rejects with the first failure
+  // after trying the rest, so one unreachable server never strands the others.
   const drain = cleanupTail
     .catch(() => undefined)
     .then(async () => {
-      while (cleanupQueue.length > 0) {
-        const queuedBinding = cleanupQueue[0]!;
-        const token =
-          (await queuedBinding.capturedToken) ?? (await queuedBinding.inheritedCleanupToken);
-        if (token) {
-          try {
-            await unregisterPushTokenForSignOut(token);
-          } catch (error) {
-            if (!(error instanceof PushTokenCleanupCredentialRejectedError)) throw error;
+      const attempted = [...cleanupQueue];
+      const failed: PushTokenOwnerBinding[] = [];
+      let firstFailure: unknown = null;
+      for (const queuedBinding of attempted) {
+        if (queuedBinding.released) continue;
+        try {
+          const token =
+            (await queuedBinding.capturedToken) ?? (await queuedBinding.inheritedCleanupToken);
+          if (token) {
+            await releasePushDeviceRegistration(token);
+          } else if (mayHaveRegistered(queuedBinding)) {
+            throw new Error(
+              `Cannot safely transfer the push token from Clerk account ${queuedBinding.ownerId}: its cleanup credential is unavailable`,
+            );
           }
-        } else if (mayHaveRegistered(queuedBinding)) {
-          throw new Error(
-            `Cannot safely transfer the push token from Clerk account ${queuedBinding.ownerId}: its cleanup credential is unavailable`,
-          );
+        } catch (error) {
+          if (!(error instanceof PushTokenCleanupCredentialRejectedError)) {
+            failed.push(queuedBinding);
+            firstFailure ??= error;
+          }
         }
-        cleanupQueue.shift();
       }
+      cleanupQueue = [...failed, ...cleanupQueue.filter((binding) => !attempted.includes(binding))];
+      if (firstFailure !== null) throw firstFailure;
     });
   cleanupTail = drain;
   return drain;
@@ -126,6 +136,7 @@ export async function beginPushTokenAccountSession(
     capturedToken: captureToken(getToken),
     published: false,
     suspended: false,
+    released: false,
     inheritedCleanupToken:
       previousBinding?.ownerId === normalizedOwnerId
         ? previousBinding.published
@@ -139,7 +150,13 @@ export async function beginPushTokenAccountSession(
     previousBinding && previousBinding.ownerId !== normalizedOwnerId
       ? enqueueCleanup(previousBinding)
       : enqueueCleanup(null);
-  await cleanup;
+  // A cleanup that still fails stays queued for the next drain. It does not
+  // keep this account from registering: the server refuses a device row that
+  // another account still holds, so nothing crosses accounts, and the account
+  // that is here now is not left without notifications for the whole process.
+  await cleanup.catch((error: unknown) => {
+    console.warn('[push] the previous account could not be released from this device yet:', error);
+  });
   if (!bindingIsCurrent(binding)) return null;
 
   const initialToken = await binding.capturedToken;
@@ -159,12 +176,14 @@ export async function beginPushTokenAccountSession(
 }
 
 export async function releasePushDeviceForAccountChange(authToken: string | null): Promise<void> {
-  if (activeBinding) activeBinding.suspended = true;
+  const binding = activeBinding;
+  if (binding) binding.suspended = true;
   await pushRegistrationPostsSettled();
   if (!authToken) {
     throw new Error('The push registration cannot be released without the account credential');
   }
-  await releasePushDeviceForAccountHandover(authToken);
+  await releasePushDeviceRegistration(authToken);
+  if (binding) binding.released = true;
 }
 
 export async function clearPushTokenAccountSession(): Promise<void> {
