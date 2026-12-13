@@ -9,18 +9,18 @@ const loggerMocks = vi.hoisted(() => ({
   debug: vi.fn(),
 }));
 vi.mock('@/lib/logger', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/logger')>()),
+  ...(await importOriginal<LoggerModule>()),
   logger: loggerMocks,
 }));
 
 vi.mock('@/lib/security-audit', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/security-audit')>()),
+  ...(await importOriginal<SecurityAuditModule>()),
   recordAuditEvent: vi.fn().mockResolvedValue(undefined),
   logSecurityEvent: vi.fn().mockResolvedValue(undefined),
 }));
 
 vi.mock('@/lib/price-tier-mapping', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/price-tier-mapping')>()),
+  ...(await importOriginal<PriceTierMappingModule>()),
   isPriceIdRegistered: (priceId: string | null | undefined) => priceId === 'price_current',
   resolvePlanTier: (_metadata: unknown, priceId: string | null | undefined) =>
     priceId === 'price_current' ? 'pro' : null,
@@ -41,7 +41,7 @@ vi.mock('@/lib/services/subscription-service', () => ({
 }));
 
 vi.mock('@/lib/services/credit-service', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/services/credit-service')>()),
+  ...(await importOriginal<CreditServiceModule>()),
   MICROUSD_PER_LEDGER_CENT: 10_000,
   microusdFromLedgerCents: (cents: number) => Math.round(cents) * 10_000,
   ledgerCentsFromMicrousd: (microusd: number) => Math.floor((microusd + 5_000) / 10_000),
@@ -56,6 +56,11 @@ import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 import type Stripe from 'stripe';
 
 import { dispatchStripeEvent } from '../handlers';
+
+type LoggerModule = typeof import('@/lib/logger');
+type PriceTierMappingModule = typeof import('@/lib/price-tier-mapping');
+type SecurityAuditModule = typeof import('@/lib/security-audit');
+type CreditServiceModule = typeof import('@/lib/services/credit-service');
 
 interface Call {
   sql: string;
