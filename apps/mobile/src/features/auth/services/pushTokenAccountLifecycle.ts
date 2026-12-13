@@ -5,6 +5,7 @@ import { pushRegistrationPostsSettled } from '@/services/pushRegistrationPosts';
 import {
   PushTokenCleanupCredentialRejectedError,
   releasePushDeviceRegistration,
+  type PushDeviceRelease,
 } from '@/src/features/auth/services/signOutPushTokenCleanup';
 
 export type ClerkTokenResolver = () => Promise<string | null>;
@@ -43,6 +44,8 @@ interface PushTokenOwnerBinding {
   published: boolean;
   suspended: boolean;
   released: boolean;
+  /** Its session signed out: every release, retries included, must end that session on the server. */
+  endsSession: boolean;
   inheritedCleanupToken: Promise<string | null> | null;
 }
 
@@ -165,7 +168,10 @@ function enqueueCleanup(binding: PushTokenOwnerBinding | null): Promise<void> {
           const token =
             (await queuedBinding.capturedToken) ?? (await queuedBinding.inheritedCleanupToken);
           if (token) {
-            await releasePushDeviceRegistration(token);
+            await releasePushDeviceRegistration(
+              token,
+              queuedBinding.endsSession ? 'session' : 'device',
+            );
             markReleased(queuedBinding.ownerId);
           } else if (mayHaveRegistered(queuedBinding)) {
             markReleasePending(queuedBinding.ownerId);
@@ -207,6 +213,7 @@ export async function beginPushTokenAccountSession(
     published: false,
     suspended: false,
     released: false,
+    endsSession: false,
     inheritedCleanupToken:
       previousBinding?.ownerId === normalizedOwnerId
         ? previousBinding.published
@@ -245,18 +252,39 @@ export async function beginPushTokenAccountSession(
   };
 }
 
-export async function releasePushDeviceForAccountChange(authToken: string | null): Promise<void> {
+export async function releasePushDeviceForAccountChange(
+  authToken: string | null,
+  release: PushDeviceRelease = 'device',
+): Promise<void> {
   const binding = activeBinding;
-  if (binding) binding.suspended = true;
-  await pushRegistrationPostsSettled();
-  if (!authToken) {
-    throw new Error('The push registration cannot be released without the account credential');
+  if (binding) {
+    binding.suspended = true;
+    if (release === 'session') binding.endsSession = true;
   }
-  await releasePushDeviceRegistration(authToken);
+  await pushRegistrationPostsSettled();
+  try {
+    if (!authToken) {
+      throw new Error('The push registration cannot be released without the account credential');
+    }
+    await releasePushDeviceRegistration(authToken, release);
+  } catch (error) {
+    // A sign-out whose release did not reach the server is owed: the queue
+    // retries it as a session release when this account leaves the phone,
+    // and until one succeeds this phone's push token is retired.
+    if (binding && release === 'session' && mayHaveRegistered(binding)) {
+      markReleasePending(binding.ownerId);
+    }
+    throw error;
+  }
   if (binding) {
     binding.released = true;
     markReleased(binding.ownerId);
   }
+}
+
+/** The release a sign-out makes: it also ends the session's registration on the server. */
+export function releasePushDeviceForSignOut(authToken: string | null): Promise<void> {
+  return releasePushDeviceForAccountChange(authToken, 'session');
 }
 
 export async function clearPushTokenAccountSession(): Promise<void> {

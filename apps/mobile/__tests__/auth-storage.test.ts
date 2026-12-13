@@ -397,6 +397,7 @@ describe('authStore, secure storage persistence', () => {
 
     expect(_pushTokenCleanupMock.releasePushDeviceRegistration).toHaveBeenCalledWith(
       'captured-clerk-jwt',
+      'session',
     );
   });
 
