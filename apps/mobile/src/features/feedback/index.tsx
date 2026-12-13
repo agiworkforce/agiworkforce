@@ -28,18 +28,29 @@ import { contentColumn } from '@/src/shared/layout/contentColumn';
 
 type FeedbackType = 'bug' | 'feature' | 'general';
 
-const FEEDBACK_TYPES: Array<{ type: FeedbackType; label: string; icon: typeof Bug }> = [
-  { type: 'bug', label: 'Bug', icon: Bug },
-  { type: 'feature', label: 'Feature request', icon: Lightbulb },
-  { type: 'general', label: 'General feedback', icon: MessageCircle },
+const FEEDBACK_TYPES: Array<{
+  type: FeedbackType;
+  label: string;
+  mailSubject: string;
+  icon: typeof Bug;
+}> = [
+  { type: 'bug', label: 'Bug', mailSubject: 'Bug Report', icon: Bug },
+  { type: 'feature', label: 'Feature request', mailSubject: 'Feature Request', icon: Lightbulb },
+  {
+    type: 'general',
+    label: 'General feedback',
+    mailSubject: 'General Feedback',
+    icon: MessageCircle,
+  },
 ];
 
 const SETTINGS_RETURN_PATH = '/(app)/settings' as const;
 const ABOUT_RETURN_PATH = '/(app)/about' as const;
 
 export function feedbackMailtoUrl(type: FeedbackType, message: string): string {
-  const label = FEEDBACK_TYPES.find((entry) => entry.type === type)?.label ?? 'Feedback';
-  const subject = encodeURIComponent(label);
+  const subject = encodeURIComponent(
+    FEEDBACK_TYPES.find((entry) => entry.type === type)?.mailSubject ?? 'Feedback',
+  );
   const body = encodeURIComponent(message);
   return `mailto:${SUPPORT_EMAIL}?subject=${subject}&body=${body}`;
 }
