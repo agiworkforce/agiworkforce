@@ -22,13 +22,29 @@ const chromeMock = vi.hoisted(() => {
     return {
       get: vi.fn(
         async (
-          keys: string | string[] | null,
+          keys: string | string[] | Record<string, unknown> | null,
           callback?: (result: Record<string, unknown>) => void,
         ) => {
+          // As chrome.storage does: an object names the keys and gives each a default.
+          const defaults =
+            keys !== null && typeof keys === 'object' && !Array.isArray(keys) ? keys : {};
           const names =
-            keys === null ? Object.keys(values) : typeof keys === 'string' ? [keys] : keys;
+            keys === null
+              ? Object.keys(values)
+              : typeof keys === 'string'
+                ? [keys]
+                : Array.isArray(keys)
+                  ? keys
+                  : Object.keys(keys);
           const result = Object.fromEntries(
-            names.filter((key) => key in values).map((key) => [key, structuredClone(values[key])]),
+            names
+              .filter((key) => key in values || key in defaults)
+              .map((key) => [
+                key,
+                structuredClone(
+                  key in values ? values[key] : (defaults as Record<string, unknown>)[key],
+                ),
+              ]),
           );
           callback?.(result);
           return result;
@@ -59,6 +75,8 @@ const chromeMock = vi.hoisted(() => {
     // What the worker reports the open page is served from; 'private' for a public name on a
     // private address (an intranet site, or the local fixture hosts).
     siteAddress: 'public' as 'public' | 'private',
+    // Auto routing modes the fixture account is admitted to; none by default.
+    allowedAutoModes: [] as string[],
     tasks: [] as Array<Record<string, unknown>>,
     runtime: {
       id: 'test-extension',
@@ -214,7 +232,7 @@ vi.mock('../src/features/cloud-bridge/freeTrialClient', async (importOriginal) =
       subscriptionTier: 'pro',
       subscriptionStatus: 'active',
       modelIds: [actual.FREE_TRIAL_MODEL],
-      allowedAutoModes: [],
+      allowedAutoModes: [...chromeMock.allowedAutoModes],
       usage: parseManagedUsageSummaryResponse({
         plan_tier: 'pro',
         usage_percentage: 0,
@@ -822,6 +840,37 @@ describe('before the user agreed to AGI working on websites', () => {
     (document.getElementById('sp-access-card-later') as HTMLButtonElement).click();
     await vi.waitFor(() => expect(turns()).toHaveLength(1), { timeout: 4000 });
     expect(String(turns()[0]!['pageContext'] ?? '')).not.toContain('LISTING-TEXT');
+  });
+});
+
+describe('a saved Quick preference', () => {
+  it('is not sent for an account that is not admitted to Quick routing', async () => {
+    await chromeMock.storage.local.set({ agi_quick_mode: true });
+    // Auto is admitted, but not its economy (Quick) profile.
+    const { getAutoRoutingProfileTiers } = await import('@agiworkforce/types');
+    chromeMock.allowedAutoModes = getAutoRoutingProfileTiers()
+      .filter((profile) => profile.profile !== 'economy')
+      .map((profile) => profile.id);
+    try {
+      await openPanel({ hostPermission: true, page: PAGE });
+      chromeMock.runtime.sendMessage.mockClear();
+      const input = document.getElementById('sp-input') as HTMLTextAreaElement;
+      input.value = 'What is the capital of Australia?';
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      sendButton().click();
+      const turns = (): Array<Record<string, unknown>> =>
+        chromeMock.runtime.sendMessage.mock.calls
+          .map(([message]) => message as Record<string, unknown>)
+          .filter((message) => message['type'] === 'CHAT_MESSAGE');
+      await vi.waitFor(() => expect(turns()).toHaveLength(1), { timeout: 4000 });
+      // The fixture account has no admitted Auto modes, so a Quick turn would be refused as
+      // model_not_admitted with no Quick control left on screen to turn it off.
+      expect(turns()[0]!['modelSelection'] ?? turns()[0]!['model']).toMatch(/^auto/);
+      expect(turns()[0]!['quickMode']).not.toBe(true);
+    } finally {
+      chromeMock.allowedAutoModes = [];
+      await chromeMock.storage.local.remove('agi_quick_mode');
+    }
   });
 });
 
