@@ -10,6 +10,7 @@ import { useProjectStore } from '@/src/features/projects/store';
 import { useCloudProjectStore } from '@/stores/projects/cloudProjectStore';
 import { useChatAppModeStore } from '@/src/features/chat/store/appModeStore';
 import { formatRelativeTime } from '@agiworkforce/utils/format';
+import { answerPlainText } from '@/src/features/chat/utils/markdownPlainText';
 import { PROJECT_ORIGIN } from './ProjectChatBackButton';
 
 interface ProjectChatsTabProps {
@@ -71,6 +72,18 @@ export function ProjectChatsTab({ projectId }: ProjectChatsTabProps) {
         (conversation) => conversation.projectId === projectId,
       ),
     [isCloud, cloudConversations, localConversations, projectId],
+  );
+  const previews = useMemo(
+    () =>
+      new Map(
+        conversations.map((conversation) => [
+          conversation.id,
+          conversation.lastMessage
+            ? answerPlainText(conversation.lastMessage).replace(/\s+/g, ' ').trim()
+            : '',
+        ]),
+      ),
+    [conversations],
   );
 
   const setLocalActive = useProjectStore((s) => s.setActiveProject);
@@ -152,13 +165,13 @@ export function ProjectChatsTab({ projectId }: ProjectChatsTabProps) {
                 >
                   {convo.title}
                 </Text>
-                {convo.lastMessage ? (
+                {previews.get(convo.id) ? (
                   <Text
                     className="text-sm mt-0.5 leading-[18px]"
                     style={{ color: colors.textSecondary }}
                     numberOfLines={2}
                   >
-                    {convo.lastMessage}
+                    {previews.get(convo.id)}
                   </Text>
                 ) : null}
                 <View className="flex-row items-center gap-1 mt-1">
