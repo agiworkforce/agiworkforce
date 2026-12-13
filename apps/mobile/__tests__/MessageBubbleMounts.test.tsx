@@ -1663,6 +1663,23 @@ describe('the notices web shows under a finished answer', () => {
     expect(onRetryMessage).toHaveBeenCalledWith('answer-7');
   });
 
+  it('says nothing about web search on a Work plan that waits to be started', () => {
+    render(
+      <MessageBubble
+        message={answer({
+          metadata: {
+            webSearchRequested: true,
+            webSearchAskedInText: true,
+            agiWorkPlan: [{ id: 'step-1', description: 'Search tulip farms', status: 'pending' }],
+            agiWorkPlanReview: { goal: { goal: 'Find tulip farms' }, awaitingApproval: true },
+          },
+        })}
+        onRetryMessage={jest.fn()}
+      />,
+    );
+    expect(screen.queryByText('Answered without a web search.')).toBeNull();
+  });
+
   it('says a web search found nothing, and offers Retry', () => {
     const agentActivity = {
       schemaVersion: 1,
