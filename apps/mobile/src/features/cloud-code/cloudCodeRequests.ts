@@ -104,14 +104,12 @@ export function releaseCloudCodeSendKey(sessionId: string, fingerprint: string):
 
 /**
  * Whether a failed send may still have started its turn: the connection was
- * lost before an answer (status 0), the server reports the key as already in
- * use or the session as busy (409), or the server failed after accepting it.
+ * lost before an answer (status 0) or the server failed after accepting it.
+ * A 409 is a refusal: a resend under the same key is answered with the turn it
+ * started, so a conflict means this send never ran.
  */
 export function cloudCodeSendMayHaveLanded(error: unknown): boolean {
-  return (
-    error instanceof CloudCodeApiError &&
-    (error.status === 0 || error.status === 409 || error.status >= 500)
-  );
+  return error instanceof CloudCodeApiError && (error.status === 0 || error.status >= 500);
 }
 
 /**
