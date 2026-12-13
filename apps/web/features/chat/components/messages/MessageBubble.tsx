@@ -2981,6 +2981,7 @@ const MessageBubbleComponent = function MessageBubble({
             <ResearchActivity
               research={message.metadata.research}
               messageId={message.id}
+              servedModelId={message.model ?? message.metadata?.model ?? null}
               isStreaming={message.isStreaming ?? false}
               isRetrying={isRetryingResearch}
               {...(onRetryResearch ? { onRetry: () => onRetryResearch(message.id) } : {})}
