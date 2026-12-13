@@ -163,7 +163,7 @@ describe('local wipe cleanup ordering', () => {
     expect(mockClearAuthSession).not.toHaveBeenCalled();
     const unregister = new URL(mockSecureFetch.mock.calls[0]![0] as string);
     expect(unregister.pathname).toBe('/api/mobile/push-token');
-    expect(unregister.searchParams.get('release')).toBe('device');
+    expect(unregister.searchParams.get('release')).toBe('session');
     expect(mockClerkSignOut.mock.invocationCallOrder[0]).toBeLessThan(
       mockClearMmkv.mock.invocationCallOrder[0]!,
     );
