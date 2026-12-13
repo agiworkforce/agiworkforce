@@ -8726,6 +8726,8 @@ interface DetachedChatStream {
   owner: ManagedCloudOwner;
   conversationId: string;
   turn: ChatMessage;
+  /** The model the reply's chat used, for a browser task the reply starts while off screen. */
+  modelSelection: string;
 }
 
 const detachedChatStreams = new Map<string, DetachedChatStream>();
@@ -8775,6 +8777,7 @@ function detachOpenChatStream(): void {
     owner: { ...owner },
     conversationId: _ctx.conversationId,
     turn,
+    modelSelection: _ctx.selectedModel,
   });
   const nested = composerBrowserRunForMessage(streamId);
   if (nested) nested.offScreen = true;
@@ -9053,8 +9056,11 @@ function startComposerBrowserTask(
   if (!owner) {
     return Promise.resolve({ status: 'error', message: 'Sign in to run a browser task.' });
   }
+  // A reply whose chat is off screen starts its task in its own chat, never in the one on screen.
+  const offScreenReply = nested ? detachedChatStreams.get(nested.messageId) : undefined;
+  const conversationId = offScreenReply?.conversationId ?? _ctx.conversationId;
   // One task per conversation; tasks of other conversations run alongside it.
-  if (composerBrowserRunForConversation(owner, _ctx.conversationId)) {
+  if (composerBrowserRunForConversation(owner, conversationId)) {
     return Promise.resolve({ status: 'error', message: t('spBrowserTaskAlreadyInChat') });
   }
   const selectedTabs = nested ? [] : pendingBrowserContextTabs.map(({ source }) => ({ ...source }));
@@ -9073,17 +9079,17 @@ function startComposerBrowserTask(
     messageId,
     nested: nested !== undefined,
     owner: { ...owner },
-    conversationId: _ctx.conversationId,
+    conversationId,
     message: null,
     holdsComposer: false,
-    offScreen: false,
-    persistable: !_ctx.temporaryChat,
+    offScreen: offScreenReply !== undefined,
+    persistable: offScreenReply !== undefined || !_ctx.temporaryChat,
     endNote: null,
     follower: false,
     persisting: null,
     persistAgain: false,
     queuePosition: null,
-    modelSelection: _ctx.selectedModel,
+    modelSelection: offScreenReply?.modelSelection ?? _ctx.selectedModel,
     startSent: false,
     cancelling: false,
     finalMessage: null,
@@ -9171,7 +9177,7 @@ function startComposerBrowserTask(
           ? { startedByModel: true, userRequest: nested.userRequest ?? '' }
           : {}),
         ...(selectedTabs.length ? { selectedTabs, pageContext: pageContext ?? undefined } : {}),
-        ...(_ctx.temporaryChat ? {} : { historyConversationId: run.conversationId }),
+        ...(run.persistable ? { historyConversationId: run.conversationId } : {}),
       })) as ComputerUseCommandResponse | undefined;
       if (!liveComposerBrowserRun(run) || run.cancelling) return;
       // A tab another task holds is refused, never taken over; the worker's sentence says so.
@@ -9181,7 +9187,8 @@ function startComposerBrowserTask(
       if (typeof response.runGeneration === 'number') run.runGeneration = response.runGeneration;
       noteComposerRunLeftQueue(run);
       // A chat's task answers that chat's turn; with the turn gone there is no one to answer.
-      if (run.nested && !ownsComposerBrowserConversation(run)) cancelComposerBrowserTask(run);
+      if (run.nested && !run.offScreen && !ownsComposerBrowserConversation(run))
+        cancelComposerBrowserTask(run);
     } catch (error) {
       if (!liveComposerBrowserRun(run) || run.cancelling) return;
       const reason =
