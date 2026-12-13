@@ -1,5 +1,5 @@
 import { useCallback, useState, type ReactNode } from 'react';
-import { Alert, KeyboardAvoidingView, Modal, Platform, TextInput, View } from 'react-native';
+import { Alert, Modal, Platform, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Check, ChevronRight, X } from 'lucide-react-native';
 import { PROJECT_INSTRUCTIONS_MAX_LENGTH } from '@agiworkforce/cloud-contracts';
@@ -7,6 +7,7 @@ import { PressableBox as Pressable } from '@/components/ui/PressableBox';
 import { Text } from '@/components/ui/Text';
 import { PageSheetSafeArea } from '@/src/features/chat/components/ModalSafeArea';
 import { useKeyboardVisible } from '@/src/features/chat/chrome/keyboardSafeComposer';
+import { ModalKeyboardAvoidingView } from '@/src/shared/components/ModalKeyboardAvoidingView';
 import { usePageSheetKeyboard } from '@/src/features/projects/components/pageSheetKeyboard';
 import { useProjectStore } from '@/src/features/projects/store';
 import { toUserMessage } from '@/services/userMessage';
@@ -219,9 +220,8 @@ export function ProjectInstructionsSheet({
           onLayout={sheetKeyboard.onSheetLayout}
           style={{ flex: 1 }}
         >
-          <KeyboardAvoidingView
-            behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-            keyboardVerticalOffset={sheetKeyboard.keyboardVerticalOffset}
+          <ModalKeyboardAvoidingView
+            iosKeyboardVerticalOffset={sheetKeyboard.keyboardVerticalOffset}
             style={{ flex: 1, backgroundColor: colors.background }}
           >
             <View
@@ -304,7 +304,7 @@ export function ProjectInstructionsSheet({
                 {`Tell AGI how to behave and respond within ${projectName}.`}
               </Text>
             </View>
-          </KeyboardAvoidingView>
+          </ModalKeyboardAvoidingView>
         </View>
       </PageSheetSafeArea>
     </Modal>
