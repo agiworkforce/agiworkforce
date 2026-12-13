@@ -85,6 +85,8 @@ jest.mock('../src/features/auth/services/signOutPushTokenCleanup', () => ({
 }));
 
 jest.mock('../src/features/siri/askIntentToken', () => ({
+  captureAskIntentForSignOut: jest.fn(() => ({ hadToken: false })),
+  restoreAskIntentAfterCapture: jest.fn(),
   revokeAskIntentForSignOut: jest.fn(),
 }));
 
@@ -422,7 +424,7 @@ describe('authStore, secure storage persistence', () => {
     });
 
     const revoke = jest.mocked(revokeAskIntentForSignOut);
-    expect(revoke).toHaveBeenCalledWith('captured-clerk-jwt', expect.any(Function));
+    expect(revoke).toHaveBeenCalledWith('captured-clerk-jwt', { hadToken: false });
     expect(revoke.mock.invocationCallOrder[0]).toBeLessThan(
       mockEndDeviceSession.mock.invocationCallOrder[0],
     );

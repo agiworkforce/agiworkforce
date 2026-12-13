@@ -152,7 +152,7 @@ describe('releaseMobilePushDevice', () => {
       sql: expect.stringMatching(
         /^delete from public\.mobile_push_session_lifetimes where user_id = \$1/,
       ),
-      params: ['user-1', 'sess_1', 1, 90],
+      params: ['user-1', 'sess_1', 30 * 24 * 60 * 60],
       inTransaction: true,
     });
   });

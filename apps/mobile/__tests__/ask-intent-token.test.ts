@@ -569,11 +569,9 @@ describe('Ask from Siri ordinary-operation ownership', () => {
       return revoke.promise;
     });
 
-    let endingSession = true;
-    const cleanup = siri.revokeAskIntentForSignOut('old-clerk-token', () => endingSession);
+    const cleanup = siri.revokeAskIntentForSignOut('old-clerk-token');
     const endpoint = new URL(await requested.promise);
     expect(endpoint.searchParams.get('tokenId')).toBe(TOKEN_A.tokenId);
-    endingSession = false;
     account.activateCloudAccount('account-b');
     await siri.enableAskFromSiri();
     revoke.resolve({ ok: true } as Response);
@@ -640,6 +638,48 @@ describe('Ask from Siri ordinary-operation ownership', () => {
     expect(siri.isAskFromSiriEnabled()).toBe(false);
     const revoked = new URL(String(jest.mocked(secureFetch).mock.calls[0]![0]));
     expect(revoked.searchParams.get('tokenId')).toBe(TOKEN_A.tokenId);
+  });
+
+  it("does not hand the previous account's Ask from Siri setting to the next account's launch", async () => {
+    const { siri, account, secureFetch } = loadContext();
+    mockPost.mockResolvedValueOnce(TOKEN_A);
+    await siri.enableAskFromSiri();
+    const revoke = deferred<Response>();
+    const requested = deferred<string>();
+    jest.mocked(secureFetch).mockImplementationOnce((url) => {
+      requested.resolve(String(url));
+      return revoke.promise;
+    });
+
+    account.activateCloudAccount('account-b');
+    const cleanup = siri.revokeAskIntentForSignOut('account-a-clerk-token');
+    await requested.promise;
+    await siri.settleAskIntentOnLaunch();
+    revoke.resolve({ ok: true } as Response);
+    await cleanup;
+
+    expect(mockPost).toHaveBeenCalledTimes(1);
+    expect(siri.isAskFromSiriEnabled()).toBe(false);
+    expect(mockStorage.get('ask-from-siri-token-id-v1')).toBeUndefined();
+  });
+
+  it('revokes and removes the ending account token even after another session took over', async () => {
+    const { siri, account, secureStore, secureFetch } = loadContext();
+    mockPost.mockResolvedValueOnce(TOKEN_A);
+    await siri.enableAskFromSiri();
+    jest.mocked(secureFetch).mockResolvedValueOnce({ ok: true } as Response);
+
+    const target = siri.captureAskIntentForSignOut();
+    account.activateCloudAccount('account-b');
+    await siri.revokeAskIntentForSignOut('account-a-clerk-token', target);
+
+    const revoked = new URL(String(jest.mocked(secureFetch).mock.calls[0]![0]));
+    expect(revoked.searchParams.get('tokenId')).toBe(TOKEN_A.tokenId);
+    expect(jest.mocked(secureFetch).mock.calls[0]![1]).toMatchObject({
+      headers: { Authorization: 'Bearer account-a-clerk-token' },
+    });
+    expect(secureStore.deleteItemAsync).toHaveBeenCalledTimes(1);
+    expect(siri.isAskFromSiriEnabled()).toBe(false);
   });
 
   it('still removes the token it revoked when nothing replaced it', async () => {
