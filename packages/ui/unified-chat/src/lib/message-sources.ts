@@ -420,8 +420,49 @@ function collectListedSources(
   return { searchSources: deduped, searchQuery, citationsByMarker };
 }
 
-const SOURCE_SECTION_LABEL =
-  /^\s*(?:#{1,6}\s*)?(?:\*\*|__)?\s*(?:sources|references|citations|works cited)\s*:?\s*(?:\*\*|__)?\s*:?\s*/i;
+const SOURCE_SECTION_WORDS = ['sources', 'references', 'citations', 'works cited'] as const;
+
+function skipSpace(text: string, at: number): number {
+  let i = at;
+  while (i < text.length && /\s/.test(text[i]!)) i += 1;
+  return i;
+}
+
+function skipEmphasis(text: string, at: number): number {
+  return text.startsWith('**', at) || text.startsWith('__', at) ? at + 2 : at;
+}
+
+function skipOne(text: string, at: number, char: string): number {
+  return text[at] === char ? at + 1 : at;
+}
+
+/**
+ * The length of a "Sources:" style heading at the start of a line, or null.
+ * Scanned by hand rather than with one regular expression, whose adjacent
+ * optional whitespace runs backtrack quadratically on model text full of tabs.
+ */
+function sourceSectionLabelLength(line: string): number | null {
+  let i = skipSpace(line, 0);
+  let hashes = 0;
+  while (hashes < 6 && line[i + hashes] === '#') hashes += 1;
+  if (hashes > 0) i = skipSpace(line, i + hashes);
+  i = skipSpace(line, skipEmphasis(line, i));
+  const rest = line.slice(i, i + 12).toLowerCase();
+  const word = SOURCE_SECTION_WORDS.find((candidate) => rest.startsWith(candidate));
+  if (!word) return null;
+  i += word.length;
+  i = skipSpace(line, skipOne(line, skipSpace(line, i), ':'));
+  i = skipSpace(line, skipEmphasis(line, i));
+  i = skipSpace(line, skipOne(line, i, ':'));
+  return i;
+}
+
+/** Drops trailing list punctuation and whitespace in one pass from the end. */
+function trimEntryTail(text: string): string {
+  let end = text.length;
+  while (end > 0 && /[;,.\s]/.test(text[end - 1]!)) end -= 1;
+  return text.slice(0, end).trim();
+}
 const SOURCE_LIST_ENTRY = /\[(\d{1,3})\]:?\s*([^[\n]*)/g;
 const SOURCE_LIST_URL = /https?:\/\/[^\s<>)\]]+/;
 
@@ -460,8 +501,9 @@ function modelSourceList(
       continue;
     }
     if (insideFence) continue;
-    const label = SOURCE_SECTION_LABEL.exec(line);
-    const rest = label ? line.slice(label[0].length) : line;
+    const labelLength = sourceSectionLabelLength(line);
+    const label = labelLength !== null;
+    const rest = label ? line.slice(labelLength) : line;
     if (label && rest.trim() === '') {
       inSection = true;
       continue;
@@ -473,7 +515,7 @@ function modelSourceList(
     }
     for (const match of rest.matchAll(SOURCE_LIST_ENTRY)) {
       const n = Number(match[1]);
-      const text = (match[2] ?? '').replace(/[;,.\s]+$/, '').trim();
+      const text = trimEntryTail(match[2] ?? '');
       const url = SOURCE_LIST_URL.exec(text)?.[0];
       const page = url ? knownPage(url, pages) : uniquePageNamed(text, pages);
       if (n >= 1 && page && !listed.has(n)) listed.set(n, page);
