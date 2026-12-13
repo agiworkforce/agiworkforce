@@ -200,9 +200,28 @@ function sourcesTitled(text: string, citations: readonly DeliveredSource[]): num
   });
 }
 
+/**
+ * Drops each "(...)" aside, up to the first ")" after its "(", and keeps an
+ * unclosed "(" with the rest of the text. One pass: a regular expression for
+ * this rescans the remainder from every "(" when no ")" follows.
+ */
+function withoutAsides(text: string): string {
+  let kept = '';
+  let at = 0;
+  while (at < text.length) {
+    const open = text.indexOf('(', at);
+    if (open === -1) return kept + text.slice(at);
+    const close = text.indexOf(')', open + 1);
+    if (close === -1) return kept + text.slice(at);
+    kept += text.slice(at, open);
+    at = close + 1;
+  }
+  return kept;
+}
+
 /** The sources whose site or title carries the entry's leading name, such as "Wirecutter (NYT)". */
 function sourcesNamed(text: string, citations: readonly DeliveredSource[]): number[] {
-  const lead = (text.split(',')[0] ?? '').replace(/\([^)]*\)/g, '').replace(/[*_`"“”]/g, '');
+  const lead = withoutAsides(text.split(',')[0] ?? '').replace(/[*_`"“”]/g, '');
   const name = compact(lead);
   if (name.length < MIN_NAME_CHARS) return [];
   return positionsWhere(

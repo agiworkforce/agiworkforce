@@ -159,4 +159,17 @@ describe('a model-written source list on the function search path', () => {
     expect(reconciled.canLinkNumericCitations).toBe(true);
     expect(reconciled.markdown).toContain('Claim one [1]. Claim two [2].');
   });
+
+  it('reads a source list entry full of unclosed brackets in linear time', () => {
+    const fixture = fixtures.worldCupHostNames;
+    const { citationsByMarker } = collectMessageResearchSources(
+      { searchResults: fixture.searchResults },
+      fixture.content,
+    );
+    const answer = `Claim [1].\n\nSources:\n[1] ${'('.repeat(60_000)}`;
+
+    const started = performance.now();
+    reconcileCitationMarkersFromSourceList(answer, citationsByMarker);
+    expect(performance.now() - started).toBeLessThan(500);
+  });
 });
