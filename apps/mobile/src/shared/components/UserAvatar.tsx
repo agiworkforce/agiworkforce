@@ -55,6 +55,7 @@ export function UserAvatar({
     >
       {initial ? (
         <Text
+          allowFontScaling={false}
           style={{ color: colors.textPrimary, fontSize: Math.round(size * 0.4), fontWeight: '700' }}
         >
           {initial}

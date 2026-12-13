@@ -22,8 +22,11 @@ import {
   Database,
   Gauge,
   HardDrive,
+  History,
   Images,
   Info,
+  KeyRound,
+  LayoutGrid,
   Link2,
   LockKeyhole,
   LogOut,
@@ -33,7 +36,7 @@ import {
   MoonStar,
   Palette,
   Pencil,
-  Shield,
+  ShieldCheck,
   Share2,
   SlidersHorizontal,
   Smartphone,
@@ -92,7 +95,11 @@ import { FEATURES } from '@/lib/v1FeatureFlags';
 import { useLocalSettingsStore } from '@/stores/settings/localSettingsStore';
 import { useCloudSettingsStore } from '@/stores/settings/cloudSettingsStore';
 import { useTheme, useThemeColors, cardRadius } from '@/src/ui/theme';
-import { ROW_LABEL_TEXT_SCALE_LIMIT, typeScale } from '@/src/ui/theme/tokens';
+import {
+  HEADER_TEXT_SCALE_LIMIT,
+  ROW_LABEL_TEXT_SCALE_LIMIT,
+  typeScale,
+} from '@/src/ui/theme/tokens';
 import { useLargeTextRows } from '@/src/shared/hooks/useLargeTextRows';
 import { contentColumn } from '@/src/shared/layout/contentColumn';
 import { useHeaderWindowInsets } from '@/src/platform/windowControls';
@@ -179,6 +186,7 @@ function SectionCard({ section }: { section: SettingsSection }) {
       {section.title ? (
         <Text
           accessibilityRole="header"
+          maxFontSizeMultiplier={ROW_LABEL_TEXT_SCALE_LIMIT}
           style={{
             color: colors.textMuted,
             fontSize: typeScale.footnote,
@@ -424,12 +432,23 @@ function ProfileHeader({ onPress }: { onPress: () => void }) {
         />
         <View style={{ alignItems: 'center', gap: 3 }}>
           <Text
-            numberOfLines={1}
-            style={{ color: colors.textPrimary, fontSize: typeScale.title3, fontWeight: '700' }}
+            numberOfLines={2}
+            maxFontSizeMultiplier={HEADER_TEXT_SCALE_LIMIT}
+            style={{
+              color: colors.textPrimary,
+              fontSize: typeScale.title3,
+              fontWeight: '700',
+              textAlign: 'center',
+            }}
           >
             {displayName}
           </Text>
-          <Text numberOfLines={1} style={{ color: colors.textMuted, fontSize: typeScale.footnote }}>
+          <Text
+            numberOfLines={1}
+            ellipsizeMode="middle"
+            maxFontSizeMultiplier={ROW_LABEL_TEXT_SCALE_LIMIT}
+            style={{ color: colors.textMuted, fontSize: typeScale.footnote }}
+          >
             {subtitle}
           </Text>
         </View>
@@ -615,7 +634,7 @@ export default function SettingsTabScreen() {
           {
             key: 'account-security',
             label: SECURITY_LOGIN_SCREEN_TITLE,
-            icon: Shield,
+            icon: KeyRound,
             value: accountValue,
             ...cloudTo('/(app)/settings/account-security'),
           },
@@ -705,7 +724,7 @@ export default function SettingsTabScreen() {
           {
             key: 'quick-access',
             label: 'Quick Access',
-            icon: Zap,
+            icon: LayoutGrid,
             ...pushTo('/(app)/widget-setup'),
           },
           {
@@ -723,7 +742,7 @@ export default function SettingsTabScreen() {
           {
             key: 'safety-security',
             label: 'Safety & Security',
-            icon: Shield,
+            icon: ShieldCheck,
             ...pushTo('/(app)/settings/safety-security'),
           },
           {
@@ -828,7 +847,7 @@ export default function SettingsTabScreen() {
           {
             key: 'reflect',
             label: 'Reflect',
-            icon: Sparkles,
+            icon: History,
             tag: cloudAccessTag,
             ...cloudTo('/(app)/settings/reflect'),
           },
@@ -1012,6 +1031,7 @@ export default function SettingsTabScreen() {
           <Text
             accessibilityRole="header"
             numberOfLines={1}
+            maxFontSizeMultiplier={HEADER_TEXT_SCALE_LIMIT}
             style={{
               flex: 1,
               color: colors.textPrimary,
