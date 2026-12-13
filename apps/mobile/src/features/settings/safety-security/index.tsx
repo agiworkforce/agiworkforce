@@ -78,7 +78,7 @@ export default function SafetySecurityScreen() {
   };
 
   return (
-    <SettingsScreenShell title="Safety & Security">
+    <SettingsScreenShell title="Safety & security">
       <SettingsInfo
         title="Content safeguards"
         body="Stricter filtering, separate from device lock and permissions."
