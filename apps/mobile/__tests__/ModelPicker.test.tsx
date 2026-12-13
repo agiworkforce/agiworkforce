@@ -523,6 +523,23 @@ describe('ModelPickerSheet', () => {
     expect(hydrateInstalledModels).toHaveBeenCalledTimes(1);
   });
 
+  it('lets taps reach the screen as soon as the sheet starts to close', () => {
+    const BottomSheet = jest.requireMock('@gorhom/bottom-sheet').default as jest.Mock;
+    const { getByTestId } = renderPicker();
+    const sheetProps = () =>
+      BottomSheet.mock.calls.at(-1)?.[0] as {
+        onAnimate: (fromIndex: number, toIndex: number) => void;
+      };
+    const layer = () =>
+      getByTestId('model-picker-sheet-layer', { includeHiddenElements: true }).props.pointerEvents;
+
+    act(() => sheetProps().onAnimate(-1, 0));
+    expect(layer()).toBe('box-none');
+
+    act(() => sheetProps().onAnimate(0, -1));
+    expect(layer()).toBe('none');
+  });
+
   it('renders on-device model names from the local catalog', () => {
     const { getByText } = renderPicker();
 

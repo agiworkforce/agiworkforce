@@ -3,6 +3,7 @@ jest.mock('@/src/features/billing/nativePurchaseAvailability', () => ({
   NATIVE_PURCHASES_AVAILABLE: true,
 }));
 
+import { takeVoiceStart } from '@/src/features/voice/voiceStartHandoff';
 import React from 'react';
 import { Alert } from 'react-native';
 import { render, waitFor } from '@testing-library/react-native';
@@ -821,7 +822,8 @@ describe('Chat tab new chat Cloud send', () => {
         await waitFor(() => expect(mockPush).toHaveBeenCalledTimes(1));
         expect(order).toEqual(['consent', 'create']);
         expect(mockCreateConversation).toHaveBeenCalledWith('Voice chat');
-        expect(mockPush).toHaveBeenCalledWith('/(app)/chat/conv-1?voice=live');
+        expect(mockPush).toHaveBeenCalledWith('/(app)/chat/conv-1');
+        expect(takeVoiceStart('conv-1')).toBe(true);
       });
 
       it('creates no voice chat when the account changes while the question is open', async () => {
