@@ -458,8 +458,8 @@ export default function VoiceSettingsScreen() {
         />
         <View style={{ paddingHorizontal: 14, paddingBottom: 12 }}>
           <Text style={{ color: colors.textMuted, fontSize: typeScale.caption, lineHeight: 16 }}>
-            Speed applies to every spoken reply, including live voice. Pitch applies to read aloud
-            and on-device voice; live voice keeps its natural pitch.
+            Speed applies to every spoken reply; a live voice call uses it from the next call. Pitch
+            applies to read aloud and on-device voice; live voice keeps its natural pitch.
           </Text>
         </View>
       </SettingsGroup>

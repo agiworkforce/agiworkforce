@@ -1,6 +1,13 @@
 import { LoadingIndicator } from '@/components/ui/LoadingIndicator';
 import { useEffect, useRef, useState } from 'react';
-import { Image, ScrollView, useWindowDimensions, View, type LayoutChangeEvent } from 'react-native';
+import {
+  Alert,
+  Image,
+  ScrollView,
+  useWindowDimensions,
+  View,
+  type LayoutChangeEvent,
+} from 'react-native';
 import { PressableBox as Pressable } from '@/components/ui/PressableBox';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
@@ -93,6 +100,8 @@ const TOOL_OUTPUT_LINES = 3;
 const TOOL_IMAGE_HEIGHT = 180;
 const CALL_CLOCK_TICK_MS = 1_000;
 const VOICE_SETTINGS_ROUTE = '/(app)/settings/voice';
+const SETTINGS_ENDS_CALL_TITLE = 'Changing voice settings ends this call.';
+const SETTINGS_ENDS_CALL_BODY = 'New settings apply to your next call.';
 const ELEVATED_RISK_TIERS = new Set(['high', 'critical']);
 
 interface CallClock {
@@ -233,6 +242,19 @@ export function LiveVoiceBar({
 
   if (!visible) return null;
 
+  // Voice settings is its own screen, and leaving the chat ends the call, so a
+  // call in progress is ended only after the user agrees to it.
+  const openVoiceSettings = () => {
+    if (status !== 'live' && status !== 'connecting' && !paused) {
+      router.push(VOICE_SETTINGS_ROUTE);
+      return;
+    }
+    Alert.alert(SETTINGS_ENDS_CALL_TITLE, SETTINGS_ENDS_CALL_BODY, [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Continue', onPress: () => router.push(VOICE_SETTINGS_ROUTE) },
+    ]);
+  };
+
   const tap = (fn: () => void) => () => {
     if (hapticsEnabled) void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     fn();
@@ -332,7 +354,7 @@ export function LiveVoiceBar({
             )}
           </Pressable>
           <Pressable
-            onPress={tap(() => router.push(VOICE_SETTINGS_ROUTE))}
+            onPress={tap(openVoiceSettings)}
             accessibilityRole="button"
             accessibilityLabel={t('liveVoice.voiceSettings')}
             testID="live-voice-settings"
