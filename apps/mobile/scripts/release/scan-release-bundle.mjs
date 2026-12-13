@@ -103,8 +103,11 @@ const SCANNED_EXTENSIONS = new Set([
   '.xml',
 ]);
 const BINARY_EXTENSIONS = new Set(['.hbc', '.bundle']);
-const MAX_FILE_BYTES = 32 * 1024 * 1024;
-const HERMES_DUMP_MAX_BYTES = 256 * 1024 * 1024;
+// A bound on memory, not on what is checked: a larger file still fails the scan.
+// The Android Hermes bundle passed 32 MiB in December 2026 (36.7 MB), and a
+// bytecode dump runs to about six times the bundle.
+const MAX_FILE_BYTES = 64 * 1024 * 1024;
+const HERMES_DUMP_MAX_BYTES = 8 * MAX_FILE_BYTES;
 
 const HERMES_REFERENCE_HASHES = new Set([
   'c7860bb2e8c3fe3bf9a55cee64fabf7454c72edacc6f3c6e84a9eab5471e5b8b',
