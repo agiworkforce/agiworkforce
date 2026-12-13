@@ -9777,6 +9777,46 @@ async function handleChatMessage(
   }
 }
 
+/**
+ * Hands a reply that kept running with no panel to the panel that asked to resume it: the panel is
+ * told the reply's own id, and the browser steps still waiting on a panel are sent to it again.
+ */
+function reattachChatStream(
+  streamKey: string,
+  active: ActiveChatStream,
+  clientInstanceId: string,
+  requestedId: string,
+): void {
+  const streamId = active.streamId!;
+  const handoffs = adoptPendingChatToolHandoffs(active, streamId, clientInstanceId);
+  try {
+    adoptedChatStreamKeys.set(createChromeManagedStreamKey(clientInstanceId, streamId), streamKey);
+  } catch {
+    return;
+  }
+  active.clientInstanceId = clientInstanceId;
+  active.panelDetached = false;
+  active.panelGone = false;
+  syncDetachedChatHeartbeat();
+  syncBrowserStepWaitingBadge();
+  void broadcastManagedChatChunk(active.owner, clientInstanceId, requestedId, {
+    text: '',
+    done: false,
+    continuesAs: streamId,
+  }).then(() => {
+    for (const handoff of handoffs)
+      void chrome.runtime
+        .sendMessage({
+          type: 'CHAT_TOOL_HANDOFF',
+          owner: active.owner,
+          clientInstanceId,
+          id: streamId,
+          ...handoff,
+        })
+        .catch(() => undefined);
+  });
+}
+
 async function handleResumeChatRun(message: ResumeChatRunMessage): Promise<void> {
   const { clientInstanceId, id } = message;
   let streamKey: string;
@@ -9818,6 +9858,12 @@ async function handleResumeChatRun(message: ResumeChatRunMessage): Promise<void>
       detached.cloudRun?.runId === message.cloudRun.runId &&
       sameManagedCloudOwner(detached.owner, credential.owner)
     ) {
+      // The reply is still running here: the panel that asked follows it. Resuming the run from the
+      // server instead would end this copy while it waits on a step only a panel can answer.
+      if (!detached.settlement && detached.streamId) {
+        reattachChatStream(detachedKey, detached, clientInstanceId, id);
+        return;
+      }
       detached.controller.abort();
       releaseChatStream(detachedKey, detached);
     }

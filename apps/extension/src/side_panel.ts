@@ -1110,6 +1110,8 @@ interface ChatChunk {
   id: string;
   text: string;
   done: boolean;
+  /** The reply asked to resume still runs in the worker under this id; the turn follows it there. */
+  continuesAs?: string;
   error?: string;
   errorCode?: string;
   errorRetryAfterSeconds?: number;
@@ -8133,7 +8135,9 @@ function resumeManagedCloudRun(
   if (_ctx.isStreaming && _ctx.currentStreamId && _ctx.currentStreamId !== streamId) return;
   const assistant = _ctx.messages.find((message) => message.id === streamId);
   if (!assistant) return;
+  // Followed again, the reply is no longer a cut-off turn: it ends with whatever the run says.
   assistant.streaming = true;
+  assistant.interrupted = false;
   assistant.reconnecting = true;
   assistant.cloudAgentRun = { ...cloudRun };
   cloudRunsByStreamId.set(streamId, { ...cloudRun });
@@ -8500,6 +8504,37 @@ function settleEndedReplyActivity(turn: ChatMessage): void {
       reason: stoppedByUser ? 'cancelled' : turn.error ? 'error' : 'end-turn',
     },
   });
+}
+
+function moveStreamKey<T>(map: Map<string, T>, fromId: string, toId: string): void {
+  if (!map.has(fromId)) return;
+  map.set(toId, map.get(fromId) as T);
+  map.delete(fromId);
+}
+
+/**
+ * The reply this panel asked to resume is still running in the worker (it kept going while the panel
+ * was closed): the turn follows it under the reply's own id, and its waiting steps come here again.
+ */
+function continueReplyAs(fromId: string, toId: string): void {
+  if (fromId === toId) return;
+  const turn = _ctx.messages.find((message) => message.id === fromId);
+  if (!turn) return;
+  turn.id = toId;
+  turn.interrupted = false;
+  moveStreamKey(ownerByStreamId, fromId, toId);
+  moveStreamKey(quickModeByStreamId, fromId, toId);
+  moveStreamKey(streamStartedAtById, fromId, toId);
+  moveStreamKey(cloudRunsByStreamId, fromId, toId);
+  moveStreamKey(resolvedRouteByStreamId, fromId, toId);
+  moveStreamKey(assistantCloudIdByStreamId, fromId, toId);
+  moveStreamKey(turnPayloadByMessageId, fromId, toId);
+  if (pendingManagedAdmissions.delete(fromId)) pendingManagedAdmissions.add(toId);
+  adoptedTurnIds.add(toId);
+  _ctx.currentStreamId = toId;
+  armManagedStreamInactivityWatchdog(toId);
+  _ctx.needsMessageRebuild = true;
+  renderMessages();
 }
 
 /** One identity per translated step, the same one the worker uses when it stores missed steps. */
@@ -19731,6 +19766,10 @@ chrome.runtime.onMessage.addListener((msg: unknown) => {
   if (chunk.clientInstanceId !== SIDE_PANEL_CLIENT_INSTANCE_ID) return;
   // A reply whose chat is off screen is saved by the worker; this panel only learns that it ended.
   if (chunk.done === true && detachedChatStreams.has(chunk.id)) finishDetachedChatStream(chunk.id);
+  if (typeof chunk.continuesAs === 'string' && chunk.id === _ctx.currentStreamId) {
+    continueReplyAs(chunk.id, chunk.continuesAs);
+    return;
+  }
   if (chunk.id !== _ctx.currentStreamId) return;
   armManagedStreamInactivityWatchdog(chunk.id);
   const reconnected = _ctx.messages.find((message) => message.id === chunk.id);
