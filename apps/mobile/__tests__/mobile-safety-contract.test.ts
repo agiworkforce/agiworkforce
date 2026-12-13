@@ -301,9 +301,7 @@ describe('the age rating note on how links open', () => {
   });
 
   it('names the change-email page as one that opens the system browser', () => {
-    expect(ACCOUNT_SCREEN).toContain(
-      "openWebAccountPage('https://agiworkforce.com/settings/account', 'system')",
-    );
+    expect(ACCOUNT_SCREEN).toContain("openWebAccountPage('/settings/account', 'system')");
     expect(note).toMatch(/change-email page[^.]*open the system browser/);
   });
 });
