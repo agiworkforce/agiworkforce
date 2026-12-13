@@ -487,14 +487,14 @@ describe('RootLayout intent links', () => {
       });
     });
 
-    it('opens the chat tab instead of the voice companion on Android API 32', async () => {
+    it('opens voice from the chat tab instead of the voice companion on Android API 32', async () => {
       runOn('android', 32);
       await renderRootLayout();
 
       await receive('agiworkforce://intent/voice');
 
       expect(mockRouter.push).toHaveBeenCalledTimes(1);
-      expect(mockRouter.push).toHaveBeenCalledWith('/(app)/(tabs)/chat');
+      expect(mockRouter.push).toHaveBeenCalledWith('/(app)/(tabs)/chat?voice=open');
       expect(mockRouter.push).not.toHaveBeenCalledWith('/(app)/voice');
     });
 

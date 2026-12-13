@@ -1,7 +1,7 @@
 import { emailDisplayName } from '@agiworkforce/utils/display-name';
 import type React from 'react';
 import { useCallback, useEffect, useMemo } from 'react';
-import { Alert, View } from 'react-native';
+import { View } from 'react-native';
 import { PressableBox } from '@/components/ui/PressableBox';
 import { useRouter } from 'expo-router';
 import { NATIVE_PURCHASES_AVAILABLE } from '@/src/features/billing/nativePurchaseAvailability';
@@ -22,7 +22,8 @@ import {
 import { useUser } from '@clerk/expo';
 import { Text } from '@/components/ui/Text';
 import { useAuthStore } from '@/src/features/auth/store';
-import { deviceAccountErrorMessage } from '@/src/features/accounts/deviceAccounts';
+import { confirmSignOut } from '@/src/features/accounts/confirmSignOut';
+import { useDeviceAccounts } from '@/src/features/accounts/useDeviceAccounts';
 import { useChatStore } from '@/stores/chatStore';
 import { useChatCloudMessageStore } from '@/stores/chat/chatCloudMessageStore';
 import { useLocalSettingsStore } from '@/stores/settings/localSettingsStore';
@@ -55,7 +56,8 @@ interface ProfileRowProps {
 export default function ProfileScreen() {
   const colors = useThemeColors();
   const router = useRouter();
-  const { isClerkSignedIn, signOut } = useAuthStore();
+  const isClerkSignedIn = useAuthStore((s) => s.isClerkSignedIn);
+  const deviceAccounts = useDeviceAccounts();
   const { user: clerkUser } = useUser();
   const localConversations = useChatStore((s) => s.conversations);
   const loadConversations = useChatStore((s) => s.loadConversations);
@@ -120,18 +122,8 @@ export default function ProfileScreen() {
   }, [router]);
 
   const handleSignOut = useCallback(() => {
-    Alert.alert('Log Out', 'Log out of AGI Cloud on this device?', [
-      { text: 'Cancel', style: 'cancel' },
-      {
-        text: 'Log Out',
-        style: 'destructive',
-        onPress: () =>
-          void signOut().catch((error: unknown) => {
-            Alert.alert('Log out failed', deviceAccountErrorMessage(error, 'sign-out'));
-          }),
-      },
-    ]);
-  }, [signOut]);
+    confirmSignOut(deviceAccounts, cloudEmail);
+  }, [cloudEmail, deviceAccounts]);
 
   return (
     <SettingsScreenShell title="Profile">
@@ -236,7 +228,7 @@ export default function ProfileScreen() {
               <ProfileRow
                 icon={LogOut}
                 isLast
-                label="Log Out"
+                label="Log out"
                 onPress={handleSignOut}
                 tone="danger"
               />
@@ -392,7 +384,7 @@ function ProfileRow({
           {value}
         </Text>
       ) : null}
-      {/* Log Out raises a confirm Alert instead of pushing a screen, so the
+      {/* Log out raises a confirm Alert instead of pushing a screen, so the
           danger tone carries no chevron, matching the Settings root. */}
       {tone === 'danger' ? null : <ChevronRight size={17} color={colors.textMuted} />}
     </PressableBox>

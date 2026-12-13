@@ -3,7 +3,7 @@ import { getRemoteChatDisabledReason } from '@/services/remoteChatGate';
 import { API_URL } from '@/lib/constants';
 
 export const LIVE_VOICE_MESSAGE = {
-  microphoneDenied: 'Microphone access was denied. Allow the microphone to use live voice.',
+  microphoneDenied: 'Microphone access was denied. Allow it in Settings to use live voice.',
   unsupported: 'Live voice needs a native build of this app, so voice stays turn based here.',
   insecureServer:
     'Live voice needs a secure connection to AGI Cloud, so voice stays turn based on this server.',
