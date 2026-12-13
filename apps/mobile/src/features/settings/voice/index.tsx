@@ -195,7 +195,10 @@ function SpeechLanguageModal({
   onClose: () => void;
 }) {
   const colors = useThemeColors();
-  const layout = pickerSheetLayout(useSheetPresentation(), SPEECH_PICKER_RADIUS, '75%');
+  const layout = pickerSheetLayout(useSheetPresentation(), {
+    radius: SPEECH_PICKER_RADIUS,
+    bottomMaxHeight: '75%',
+  });
 
   return (
     <Modal

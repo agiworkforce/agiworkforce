@@ -109,7 +109,7 @@ function ImageModelSheet({
   const { height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const presentation = useSheetPresentation();
-  const layout = pickerSheetLayout(presentation, IMAGE_MODEL_SHEET_RADIUS);
+  const layout = pickerSheetLayout(presentation, { radius: IMAGE_MODEL_SHEET_RADIUS });
   const setMediaModel = useChatViewStore((s) => s.setMediaModel);
   const followsDefault = selectedId === undefined || !models.includes(selectedId);
 

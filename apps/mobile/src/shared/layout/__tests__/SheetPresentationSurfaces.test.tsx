@@ -38,7 +38,13 @@ jest.mock('@/lib/mmkv', () => ({
 
 jest.mock('@/lib/safeOpenURL', () => ({
   openInAppBrowser: jest.fn().mockResolvedValue(true),
+  openUntrustedUrlInAppBrowser: jest.fn().mockResolvedValue(true),
   isAllowedExternalUrl: () => true,
+}));
+
+jest.mock('@/services/connectors', () => ({
+  fetchConnectorCredentialStatus: jest.fn(() => new Promise(() => undefined)),
+  saveConnectorApiKey: jest.fn(),
 }));
 
 import { ActionMenuSheet } from '@/src/features/conversation-actions';
@@ -54,6 +60,8 @@ import {
 } from '../sheetPresentation';
 import { sheetRadius } from '@/src/ui/theme/tokens';
 import { TraitLevelSheet } from '@/src/features/settings/personalization/TraitLevelSheet';
+import { AddMemorySheet } from '@/src/features/settings/components/AddMemorySheet';
+import { ConnectorApiKeySheet } from '@/src/features/settings/cloud-connectors/ConnectorApiKeySheet';
 
 const IPAD_PRO_13_LANDSCAPE = { width: 1376, height: 1032 };
 const IPHONE_15_PRO = { width: 393, height: 852 };
@@ -159,6 +167,70 @@ describe('settings level picker', () => {
       'portrait',
       'landscape',
     ]);
+  });
+});
+
+describe('settings text-entry sheets', () => {
+  const memory = (
+    <AddMemorySheet
+      open
+      editingMemory={null}
+      onClose={jest.fn()}
+      onSave={jest.fn().mockResolvedValue(null)}
+      onUpdate={jest.fn().mockResolvedValue(null)}
+    />
+  );
+  const connector = (
+    <ConnectorApiKeySheet
+      credentialsPath="/api/connectors/fixture/credentials"
+      connectorName="Fixture"
+      onClose={jest.fn()}
+      onConnected={jest.fn()}
+    />
+  );
+
+  it('keep their bottom sheets, grabber included, on an iPhone', () => {
+    onDevice(IPHONE_15_PRO);
+    const memoryView = render(memory);
+    expect(styleOf(memoryView.getByTestId('add-memory-backdrop')).justifyContent).toBe('flex-end');
+    expect(styleOf(memoryView.getByTestId('add-memory-surface'))).toMatchObject({
+      maxWidth: READING_COLUMN_MAX_WIDTH,
+      borderTopLeftRadius: 18,
+      paddingTop: 10,
+    });
+    expect(memoryView.getByTestId('add-memory-grabber')).toBeTruthy();
+    memoryView.unmount();
+
+    const connectorView = render(connector);
+    expect(styleOf(connectorView.getByTestId('connector-key-surface'))).toMatchObject({
+      maxWidth: READING_COLUMN_MAX_WIDTH,
+      borderTopLeftRadius: 20,
+      paddingBottom: 20 + 34,
+    });
+    expect(connectorView.UNSAFE_getByType(Modal).props.animationType).toBe('slide');
+  });
+
+  it('are form-sheet cards with no grabber over the whole window on an iPad', () => {
+    onDevice(IPAD_PRO_13_LANDSCAPE);
+    const memoryView = render(memory);
+    expect(styleOf(memoryView.getByTestId('add-memory-backdrop'))).toMatchObject({
+      alignItems: 'center',
+      justifyContent: 'center',
+    });
+    expect(styleOf(memoryView.getByTestId('add-memory-surface'))).toMatchObject({
+      width: FORM_SHEET_MAX_WIDTH,
+      borderRadius: 18,
+    });
+    expect(memoryView.queryByTestId('add-memory-grabber')).toBeNull();
+    memoryView.unmount();
+
+    const connectorView = render(connector);
+    expect(styleOf(connectorView.getByTestId('connector-key-surface'))).toMatchObject({
+      width: FORM_SHEET_MAX_WIDTH,
+      borderRadius: 20,
+      paddingBottom: 20,
+    });
+    expect(connectorView.UNSAFE_getByType(Modal).props.animationType).toBe('fade');
   });
 });
 
