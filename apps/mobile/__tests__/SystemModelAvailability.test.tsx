@@ -52,11 +52,6 @@ jest.mock('@agiworkforce/local-llm', () => {
   };
 });
 
-jest.mock('@/stores/chatStore', () => ({
-  useChatStore: (selector: (state: { setWorkMode: () => void }) => unknown) =>
-    selector({ setWorkMode: () => undefined }),
-}));
-
 jest.mock('expo-router', () => ({
   useRouter: () => ({ push: jest.fn(), replace: jest.fn(), back: jest.fn() }),
 }));

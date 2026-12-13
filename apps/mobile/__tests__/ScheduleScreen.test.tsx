@@ -5,7 +5,7 @@ import React from 'react';
 import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
 import { Alert, FlatList, Platform, ScrollView, StyleSheet } from 'react-native';
 import { READING_COLUMN_MAX_WIDTH } from '@/src/shared/layout/contentColumn';
-import { HEADER_TEXT_SCALE_LIMIT } from '@/src/features/chat/components/WorkModeSwitch';
+import { HEADER_TEXT_SCALE_LIMIT } from '@/src/ui/theme/tokens';
 
 const mockPush = jest.fn();
 const mockBack = jest.fn();

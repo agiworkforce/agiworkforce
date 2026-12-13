@@ -12,7 +12,6 @@ import { ProjectWorkTab } from '@/src/features/projects/components/ProjectWorkTa
 import { ProjectArtifactsTab } from '@/src/features/projects/components/ProjectArtifactsTab';
 import { ProjectRoutinesTab } from '@/src/features/projects/components/ProjectRoutinesTab';
 import { Text } from '@/components/ui/Text';
-import { HEADER_TEXT_SCALE_LIMIT } from '@/src/features/chat/components/WorkModeSwitch';
 import { ActionMenuSheet } from '@/src/features/conversation-actions/RenameConversationModal';
 import { ProjectEditorModal } from '@/src/features/projects/components/ProjectEditorModal';
 import {
@@ -24,7 +23,7 @@ import { useProjectActions } from '@/src/features/projects/useProjectActions';
 import { useProjectEditor } from '@/src/features/projects/useProjectEditor';
 import { useProjectSourceTarget, useProjectStore } from '@/src/features/projects/store';
 import { useThemeColors } from '@/src/ui/theme';
-import { typeScale } from '@/src/ui/theme/tokens';
+import { typeScale, HEADER_TEXT_SCALE_LIMIT } from '@/src/ui/theme/tokens';
 import { useHeaderWindowInsets } from '@/src/platform/windowControls';
 import { useAuthStore } from '@/src/features/auth/store';
 import {

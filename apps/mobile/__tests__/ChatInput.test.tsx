@@ -330,8 +330,7 @@ jest.mock('../lib/constants', () => ({
 }));
 
 import { ChatInput, type ChatInputHandle } from '../src/features/chat/components/ChatInput';
-import { HEADER_TEXT_SCALE_LIMIT } from '../src/features/chat/components/WorkModeSwitch';
-import { chatTypography } from '../src/ui/theme/tokens';
+import { chatTypography, HEADER_TEXT_SCALE_LIMIT } from '../src/ui/theme/tokens';
 import { useUploadLifecycleStore } from '../src/features/chat/upload/uploadLifecycle';
 import { runComposerAttachmentPick } from '../src/features/chat/utils/runComposerAttachmentPick';
 import { confirmCloudUpload } from '../src/features/chat/utils/cloudUploadConsent';
@@ -403,9 +402,9 @@ describe('ChatInput', () => {
       genericWebSearchAvailable: false,
     };
     useChatViewStore.setState({
-      workMode: 'chat',
       styleConversationId: null,
       runCodeByConversation: {},
+      runAsTaskByConversation: {},
     });
     useLocalSettingsStore.setState({ autoCorrectEnabled: true });
     mockGetDraft.mockReturnValue('');
@@ -1241,10 +1240,11 @@ describe('ChatInput', () => {
       mockAppMode = 'cloud';
       mockIsClerkSignedIn = true;
       mockTierState = { ...mockTierState, tier: 'pro' };
-      useChatViewStore.setState({ workMode: 'agiwork' });
+      useChatViewStore.getState().setRunAsTask(NEW_CHAT_STYLE_KEY, true);
 
       const cloud = renderInput();
       expect(cloud.getByLabelText('Message input').props.placeholder).toBe('Work with AGI');
+      expect(cloud.getByLabelText('Run as task on')).toBeTruthy();
       cloud.unmount();
 
       mockAppMode = 'local';
@@ -3797,7 +3797,7 @@ describe('ChatInput', () => {
       mockAppMode = 'cloud';
       mockIsClerkSignedIn = true;
       mockTierState = { ...mockTierState, tier: 'pro' };
-      useChatViewStore.setState({ workMode: 'agiwork' });
+      useChatViewStore.getState().setRunAsTask(NEW_CHAT_STYLE_KEY, true);
     }
 
     it('shows the out-of-usage card and blocks send while Work usage is exhausted', async () => {
