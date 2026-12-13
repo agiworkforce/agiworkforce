@@ -210,8 +210,8 @@ describe('POST /api/voice/speech', () => {
     mocks.sideCallProviderAllowed.mockResolvedValue(true);
     mocks.getUserScopedDb.mockResolvedValue({ db, userId: 'user-1' });
     mocks.resolveEntitlementBundle.mockResolvedValue({
-      plan: 'pro',
-      subscription: { tier: 'pro' },
+      plan: 'premium',
+      subscription: { tier: 'premium' },
     });
     mocks.evaluateManagedComputeAccess.mockResolvedValue({ allowed: true });
     mocks.buildManagedComputeAccessGateResponse.mockReturnValue(null);
@@ -431,7 +431,7 @@ describe('POST /api/voice/speech', () => {
         idempotencyKey: 'speech-key-0001',
         provider: MODEL.provider,
         model: MODEL.id,
-        planTier: 'pro',
+        planTier: 'premium',
         isFlagship: false,
       }),
     );

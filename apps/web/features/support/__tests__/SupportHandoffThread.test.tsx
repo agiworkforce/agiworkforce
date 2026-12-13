@@ -469,7 +469,7 @@ describe('an agent working several conversations keeps each one separate', () =>
             accountContext: {
               signedIn: true,
               userId: null,
-              planTier: 'pro',
+              planTier: 'premium',
               subscriptionStatus: 'active',
               currentPeriodEnd: null,
               usagePercentage: 42,
@@ -491,7 +491,7 @@ describe('an agent working several conversations keeps each one separate', () =>
     expect(within(earlier).getByText('Try resetting your password')).toBeVisible();
     expect(screen.getByText('resend_verification_email: refused')).toBeVisible();
     expect(screen.getByText('Sources shown: Sign in help')).toBeVisible();
-    expect(screen.getByText(/plan pro/)).toBeVisible();
+    expect(screen.getByText(/plan premium/)).toBeVisible();
   });
 
   it('reopens the conversations an agent already took after a reload', async () => {

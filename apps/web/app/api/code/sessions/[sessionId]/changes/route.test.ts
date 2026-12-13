@@ -59,7 +59,7 @@ beforeEach(() => {
   mockRateLimit.mockResolvedValue(null);
   mockE2bReady.mockReturnValue(true);
   mockBetaEnabled.mockReturnValue(true);
-  mockGetSubscription.mockResolvedValue({ plan_tier: 'pro', status: 'active' });
+  mockGetSubscription.mockResolvedValue({ plan_tier: 'premium', status: 'active' });
   mockGetUserScopedDb.mockResolvedValue({ db, userId: 'user-1', organizationId: null });
   mockReadChanges.mockResolvedValue({
     session: { id: SESSION_ID },
@@ -84,7 +84,7 @@ describe('GET /api/code/sessions/[sessionId]/changes', () => {
       db,
       { userId: 'user-1', organizationId: null },
       SESSION_ID,
-      'pro',
+      'premium',
     );
   });
 

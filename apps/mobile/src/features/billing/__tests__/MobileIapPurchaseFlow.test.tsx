@@ -194,19 +194,19 @@ describe('buying through the store', () => {
     it('prices and buys the base plan the catalog names, never the first offer listed', async () => {
       const { result } = await mountHook('android');
 
-      expect(result.current.priceFor('subscription_pro_monthly')).toMatchObject({
+      expect(result.current.priceFor('subscription_premium_monthly')).toMatchObject({
         label: 'US$20.00',
-        offerToken: 'token-subscription_pro_monthly-monthly',
+        offerToken: 'token-subscription_premium_monthly-monthly',
       });
-      await act(async () => result.current.purchase('subscription_pro_monthly'));
+      await act(async () => result.current.purchase('subscription_premium_monthly'));
 
       expect(googleRequest()).toMatchObject({
-        skus: [productId('subscription_pro_monthly')],
+        skus: [productId('subscription_premium_monthly')],
         obfuscatedAccountId: accountToken,
         subscriptionOffers: [
           {
-            sku: productId('subscription_pro_monthly'),
-            offerToken: 'token-subscription_pro_monthly-monthly',
+            sku: productId('subscription_premium_monthly'),
+            offerToken: 'token-subscription_premium_monthly-monthly',
           },
         ],
       });
@@ -217,7 +217,7 @@ describe('buying through the store', () => {
       Object.defineProperty(Platform, 'OS', { configurable: true, value: 'android' });
       const withOffer = catalog('android');
       withOffer.products = withOffer.products.map((product) =>
-        product.key === 'subscription_pro_monthly'
+        product.key === 'subscription_premium_monthly'
           ? { ...product, googleOffer: { basePlanId: 'monthly', offerId: 'launch' } }
           : product,
       );
@@ -225,9 +225,9 @@ describe('buying through the store', () => {
       const { result } = renderHook(() => useMobileIap({ enabled: true }));
       await waitFor(() => expect(result.current.catalog?.enabled).toBe(true));
 
-      expect(result.current.priceFor('subscription_pro_monthly')).toMatchObject({
+      expect(result.current.priceFor('subscription_premium_monthly')).toMatchObject({
         label: 'US$20.00',
-        offerToken: 'token-subscription_pro_monthly-launch',
+        offerToken: 'token-subscription_premium_monthly-launch',
       });
     });
 
@@ -235,7 +235,7 @@ describe('buying through the store', () => {
       Object.defineProperty(Platform, 'OS', { configurable: true, value: 'android' });
       const misconfigured = catalog('android');
       misconfigured.products = misconfigured.products.map((product) =>
-        product.key === 'subscription_pro_monthly'
+        product.key === 'subscription_premium_monthly'
           ? { ...product, googleOffer: { basePlanId: 'quarterly', offerId: null } }
           : product,
       );
@@ -243,8 +243,8 @@ describe('buying through the store', () => {
       const { result } = renderHook(() => useMobileIap({ enabled: true }));
       await waitFor(() => expect(result.current.catalog?.enabled).toBe(true));
 
-      expect(result.current.priceFor('subscription_pro_monthly').label).toBeNull();
-      await act(async () => result.current.purchase('subscription_pro_monthly'));
+      expect(result.current.priceFor('subscription_premium_monthly').label).toBeNull();
+      await act(async () => result.current.purchase('subscription_premium_monthly'));
 
       expect(mockRequestPurchase).not.toHaveBeenCalled();
       expect(result.current.error).toMatch(/offer for this plan/i);
@@ -259,7 +259,7 @@ describe('buying through the store', () => {
         Object.assign(mockIapState, {
           availablePurchases: [
             {
-              productId: productId('subscription_pro_monthly'),
+              productId: productId('subscription_premium_monthly'),
               purchaseToken: 'owned-pro-purchase-token',
               purchaseState: 'purchased',
               isAcknowledgedAndroid: true,
@@ -273,7 +273,7 @@ describe('buying through the store', () => {
         expect(googleRequest()).toMatchObject({
           purchaseToken: 'owned-pro-purchase-token',
           subscriptionProductReplacementParams: {
-            oldProductId: productId('subscription_pro_monthly'),
+            oldProductId: productId('subscription_premium_monthly'),
             replacementMode: mode,
           },
         });
@@ -285,7 +285,7 @@ describe('buying through the store', () => {
       Object.assign(mockIapState, {
         availablePurchases: [
           {
-            productId: productId('subscription_pro_monthly'),
+            productId: productId('subscription_premium_monthly'),
             purchaseToken: 'owned-pro-purchase-token',
             purchaseState: 'purchased',
             isAcknowledgedAndroid: true,
@@ -314,7 +314,7 @@ describe('buying through the store', () => {
       Object.assign(mockIapState, {
         availablePurchases: [
           {
-            productId: productId('subscription_pro_monthly'),
+            productId: productId('subscription_premium_monthly'),
             purchaseToken: 'owned-pro-purchase-token',
             purchaseState: 'purchased',
             isAcknowledgedAndroid: true,
@@ -323,7 +323,7 @@ describe('buying through the store', () => {
       });
       const { result } = await mountHook('android');
 
-      await act(async () => result.current.purchase('subscription_pro_monthly'));
+      await act(async () => result.current.purchase('subscription_premium_monthly'));
 
       expect(mockRequestPurchase).not.toHaveBeenCalled();
       expect(result.current.error).toBe('You are already on this plan.');
@@ -331,13 +331,13 @@ describe('buying through the store', () => {
 
     it('leaves the store acknowledgement to the server when the server already made it', async () => {
       mockVerifyPurchase.mockResolvedValue(
-        verified('subscription_pro_monthly', { storeAcknowledged: true }),
+        verified('subscription_premium_monthly', { storeAcknowledged: true }),
       );
       const { result } = await mountHook('android');
 
       await act(async () => {
         mockCallbacks['onPurchaseSuccess']?.({
-          productId: productId('subscription_pro_monthly'),
+          productId: productId('subscription_premium_monthly'),
           purchaseToken: 'fresh-google-purchase-token',
           purchaseState: 'purchased',
           isAcknowledgedAndroid: false,
@@ -351,13 +351,13 @@ describe('buying through the store', () => {
 
     it('still acknowledges on the device when the server could not', async () => {
       mockVerifyPurchase.mockResolvedValue(
-        verified('subscription_pro_monthly', { storeAcknowledged: false }),
+        verified('subscription_premium_monthly', { storeAcknowledged: false }),
       );
       await mountHook('android');
 
       await act(async () => {
         mockCallbacks['onPurchaseSuccess']?.({
-          productId: productId('subscription_pro_monthly'),
+          productId: productId('subscription_premium_monthly'),
           purchaseToken: 'fresh-google-purchase-token',
           purchaseState: 'purchased',
           isAcknowledgedAndroid: false,
@@ -370,7 +370,7 @@ describe('buying through the store', () => {
 
     it('holds a payment that is still pending and completes it when Play confirms', async () => {
       const pending = {
-        productId: productId('subscription_pro_monthly'),
+        productId: productId('subscription_premium_monthly'),
         purchaseToken: 'slow-google-purchase-token',
         purchaseState: 'pending',
         isAcknowledgedAndroid: false,
@@ -383,17 +383,17 @@ describe('buying through the store', () => {
 
       expect(mockVerifyPurchase).not.toHaveBeenCalled();
       expect(mockFinishTransaction).not.toHaveBeenCalled();
-      expect(result.current.awaitingApproval.has('subscription_pro_monthly')).toBe(true);
+      expect(result.current.awaitingApproval.has('subscription_premium_monthly')).toBe(true);
       expect(result.current.error).toBeNull();
 
-      mockVerifyPurchase.mockResolvedValue(verified('subscription_pro_monthly'));
+      mockVerifyPurchase.mockResolvedValue(verified('subscription_premium_monthly'));
       await act(async () => {
         mockCallbacks['onPurchaseSuccess']?.({ ...pending, purchaseState: 'purchased' });
       });
 
       await waitFor(() => expect(mockVerifyPurchase).toHaveBeenCalledTimes(1));
       await waitFor(() =>
-        expect(result.current.awaitingApproval.has('subscription_pro_monthly')).toBe(false),
+        expect(result.current.awaitingApproval.has('subscription_premium_monthly')).toBe(false),
       );
       expect(mockRequestPurchase).not.toHaveBeenCalled();
     });
@@ -465,19 +465,19 @@ describe('buying through the store', () => {
 
     it('treats Ask to Buy as waiting, not as a failed purchase', async () => {
       const { result } = await mountHook('ios');
-      await act(async () => result.current.purchase('subscription_pro_monthly'));
+      await act(async () => result.current.purchase('subscription_premium_monthly'));
 
       await act(async () => {
         mockCallbacks['onPurchaseError']?.({
           code: 'deferred-payment',
           message: 'Payment was deferred (pending approval)',
-          productId: productId('subscription_pro_monthly'),
+          productId: productId('subscription_premium_monthly'),
         });
       });
 
       expect(result.current.error).toBeNull();
       expect(result.current.purchasingKey).toBeNull();
-      expect(result.current.awaitingApproval.has('subscription_pro_monthly')).toBe(true);
+      expect(result.current.awaitingApproval.has('subscription_premium_monthly')).toBe(true);
     });
 
     it('remembers a request that is waiting for approval across an app restart', async () => {
@@ -496,7 +496,7 @@ describe('buying through the store', () => {
 
     it('completes a purchase approved while the app was closed, without a second purchase', async () => {
       const first = await mountHook('ios');
-      await act(async () => first.result.current.purchase('subscription_pro_monthly'));
+      await act(async () => first.result.current.purchase('subscription_premium_monthly'));
       await act(async () => {
         mockCallbacks['onPurchaseError']?.({ code: 'deferred-payment', message: 'deferred' });
       });
@@ -504,23 +504,25 @@ describe('buying through the store', () => {
       mockRequestPurchase.mockClear();
 
       const approved = {
-        productId: productId('subscription_pro_monthly'),
+        productId: productId('subscription_premium_monthly'),
         purchaseToken: 'signed-transaction-approved-while-closed',
         purchaseState: 'purchased',
       };
       mockUnfinishedTransactions.mockResolvedValue([approved]);
-      mockVerifyPurchase.mockResolvedValue(verified('subscription_pro_monthly'));
+      mockVerifyPurchase.mockResolvedValue(verified('subscription_premium_monthly'));
       const second = await mountHook('ios');
 
       await waitFor(() => expect(mockVerifyPurchase).toHaveBeenCalledTimes(1));
       expect(mockVerifyPurchase).toHaveBeenCalledWith({
         platform: 'ios',
-        productId: productId('subscription_pro_monthly'),
+        productId: productId('subscription_premium_monthly'),
         purchaseToken: 'signed-transaction-approved-while-closed',
       });
       await waitFor(() => expect(mockFinishTransaction).toHaveBeenCalledTimes(1));
       await waitFor(() =>
-        expect(second.result.current.awaitingApproval.has('subscription_pro_monthly')).toBe(false),
+        expect(second.result.current.awaitingApproval.has('subscription_premium_monthly')).toBe(
+          false,
+        ),
       );
       expect(mockRequestPurchase).not.toHaveBeenCalled();
     });
@@ -572,7 +574,7 @@ describe('buying through the store', () => {
       Object.assign(mockIapState, {
         activeSubscriptions: [
           {
-            productId: productId('subscription_pro_monthly'),
+            productId: productId('subscription_premium_monthly'),
             isActive: true,
             renewalInfoIOS: {
               willAutoRenew: true,

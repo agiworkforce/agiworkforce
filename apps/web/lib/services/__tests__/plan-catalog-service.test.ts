@@ -21,11 +21,11 @@ describe('catalog offers', () => {
   });
 
   it('carries the product, the catalog entry, the prices and the entitlement together', () => {
-    const offer = catalogOffer('pro');
-    expect(offer.product.id).toBe('pro');
+    const offer = catalogOffer('premium');
+    expect(offer.product.id).toBe('premium');
     expect(offer.catalog.sellability).toBe('self_serve');
     expect(offer.plans.length).toBeGreaterThan(0);
-    expect(offer.entitlement.productId).toBe('pro');
+    expect(offer.entitlement.productId).toBe('premium');
   });
 });
 
@@ -41,24 +41,22 @@ describe('checkout resolution', () => {
 
 describe('subscriber resolution', () => {
   it('keeps a subscriber on the plan they bought', () => {
-    expect(resolveSubscriberPlan({ tier: 'max_15x', soldUnderCatalogVersion: null })).toMatchObject(
-      {
-        soldAs: 'max_15x',
-        effective: 'max_15x',
-        grandfathered: false,
-        repriced: false,
-      },
-    );
+    expect(resolveSubscriberPlan({ tier: 'ultra', soldUnderCatalogVersion: null })).toMatchObject({
+      soldAs: 'ultra',
+      effective: 'ultra',
+      grandfathered: false,
+      repriced: false,
+    });
   });
 
   it('flags a subscriber bought under an older catalog rather than reading them as current', () => {
     const resolution = resolveSubscriberPlan({
-      tier: 'pro',
+      tier: 'premium',
       soldUnderCatalogVersion: BILLING_PLAN_CATALOG_VERSION - 1,
     });
 
     expect(resolution.repriced).toBe(true);
     expect(resolution.soldUnderCatalogVersion).toBe(BILLING_PLAN_CATALOG_VERSION - 1);
-    expect(resolution.effective).toBe('pro');
+    expect(resolution.effective).toBe('premium');
   });
 });

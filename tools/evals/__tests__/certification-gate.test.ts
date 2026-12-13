@@ -116,7 +116,7 @@ function registry(overrides: Record<string, unknown> = {}) {
     policies: {
       auto: {
         slots: { coding_fast: { modelKey: MODEL }, unrelated: { modelKey: 'other' } },
-        tierAllowedSlots: { pro: ['coding_fast'], free: ['coding_fast'] },
+        tierAllowedSlots: { premium: ['coding_fast'], free: ['coding_fast'] },
       },
     },
     ...overrides,

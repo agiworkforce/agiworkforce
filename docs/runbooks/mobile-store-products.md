@@ -31,16 +31,17 @@ own localized price in each storefront; the app shows only the store's string.
 | Logical key                    | Buyer-facing name | Price (USD) | Kind                       |
 | ------------------------------ | ----------------- | ----------- | -------------------------- |
 | `subscription_basic_monthly`   | AGI Basic         | 7.00 / mo   | auto-renewing subscription |
-| `subscription_pro_monthly`     | AGI Premium       | 20.00 / mo  | auto-renewing subscription |
+| `subscription_premium_monthly` | AGI Premium       | 20.00 / mo  | auto-renewing subscription |
 | `subscription_max_monthly`     | AGI Max           | 100.00 / mo | auto-renewing subscription |
-| `subscription_max_15x_monthly` | AGI Ultra         | 200.00 / mo | auto-renewing subscription |
+| `subscription_ultra_monthly`   | AGI Ultra         | 200.00 / mo | auto-renewing subscription |
 | `top_up_10`                    | 500 credits       | 10.00       | consumable                 |
 | `top_up_20`                    | 1,000 credits     | 20.00       | consumable                 |
 | `top_up_50`                    | 2,500 credits     | 50.00       | consumable                 |
 | `top_up_100`                   | 5,000 credits     | 100.00      | consumable                 |
 
-The 200 USD plan is named Ultra everywhere a person reads it. `max_15x` is an
-internal id only and must not appear in a store display name or description.
+The logical keys `subscription_pro_monthly` and `subscription_max_15x_monthly`
+were renamed on 2026-12-12. A deployed map or a purchase that still names an old
+key is read as the new one. The store product ids themselves do not change.
 
 A top-up is sold only to an account that already holds an active paid plan; the
 catalog leaves top-ups out for everyone else and the ledger refuses one bought
@@ -205,9 +206,9 @@ Set these on the web deployment. Every name is read under `apps/web`.
 ```json
 {
   "subscription_basic_monthly": "com.agiworkforce.app.sub.basic.monthly",
-  "subscription_pro_monthly": "com.agiworkforce.app.sub.pro.monthly",
+  "subscription_premium_monthly": "com.agiworkforce.app.sub.pro.monthly",
   "subscription_max_monthly": "com.agiworkforce.app.sub.max.monthly",
-  "subscription_max_15x_monthly": "com.agiworkforce.app.sub.max20x.monthly",
+  "subscription_ultra_monthly": "com.agiworkforce.app.sub.max20x.monthly",
   "top_up_10": "com.agiworkforce.app.topup.usd10",
   "top_up_20": "com.agiworkforce.app.topup.usd20",
   "top_up_50": "com.agiworkforce.app.topup.usd50",
@@ -220,9 +221,9 @@ Set these on the web deployment. Every name is read under `apps/web`.
 ```json
 {
   "subscription_basic_monthly": { "productId": "agi_basic", "basePlanId": "monthly" },
-  "subscription_pro_monthly": { "productId": "agi_pro", "basePlanId": "monthly" },
+  "subscription_premium_monthly": { "productId": "agi_pro", "basePlanId": "monthly" },
   "subscription_max_monthly": { "productId": "agi_max", "basePlanId": "monthly" },
-  "subscription_max_15x_monthly": { "productId": "agi_max_20x", "basePlanId": "monthly" },
+  "subscription_ultra_monthly": { "productId": "agi_max_20x", "basePlanId": "monthly" },
   "top_up_10": "agi_topup_10",
   "top_up_20": "agi_topup_20",
   "top_up_50": "agi_topup_50",

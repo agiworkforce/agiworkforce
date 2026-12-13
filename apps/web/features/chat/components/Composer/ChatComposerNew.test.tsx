@@ -212,7 +212,7 @@ vi.mock('./VoiceInputButton', () => ({
 }));
 
 const PRO_SUBSCRIPTION: SubscriptionPlan = {
-  tier: 'pro',
+  tier: 'premium',
   display_name: 'Pro',
   status: 'active',
   current_period_end: null,
@@ -3238,8 +3238,8 @@ describe('ChatComposerNew', () => {
   });
 
   describe('Create video', () => {
-    const MAX_15X_SUBSCRIPTION: SubscriptionPlan = {
-      tier: 'max_15x',
+    const ULTRA_SUBSCRIPTION: SubscriptionPlan = {
+      tier: 'ultra',
       display_name: 'Max 20x',
       status: 'active',
       current_period_end: null,
@@ -3247,7 +3247,7 @@ describe('ChatComposerNew', () => {
     };
 
     it('offers Create video to an entitled tier and routes the prompt to onGenerateVideo', async () => {
-      useBillingStore.setState({ subscription: MAX_15X_SUBSCRIPTION });
+      useBillingStore.setState({ subscription: ULTRA_SUBSCRIPTION });
       const onGenerateVideo = vi.fn();
       const onSend = vi.fn();
       render(<ChatComposerNew onSend={onSend} onGenerateVideo={onGenerateVideo} />);
@@ -3282,7 +3282,7 @@ describe('ChatComposerNew', () => {
     });
 
     it('explains that the deployment is not ready when video storage is not configured', () => {
-      useBillingStore.setState({ subscription: MAX_15X_SUBSCRIPTION });
+      useBillingStore.setState({ subscription: ULTRA_SUBSCRIPTION });
       chatComposerMocks.mediaAvailability.admissionFor.mockImplementation((modelId: string) => ({
         model_id: modelId,
         name: modelId,
@@ -3334,7 +3334,7 @@ describe('ChatComposerNew', () => {
     });
 
     it('shows a video model picker instead of the text model selector', async () => {
-      useBillingStore.setState({ subscription: MAX_15X_SUBSCRIPTION });
+      useBillingStore.setState({ subscription: ULTRA_SUBSCRIPTION });
       render(<ChatComposerNew onSend={vi.fn()} onGenerateVideo={vi.fn()} />);
 
       expect(screen.getByTestId('composer-footer')).toBeInTheDocument();
@@ -3362,7 +3362,7 @@ describe('ChatComposerNew', () => {
           durationSeconds: 2,
         },
       ];
-      useBillingStore.setState({ subscription: MAX_15X_SUBSCRIPTION });
+      useBillingStore.setState({ subscription: ULTRA_SUBSCRIPTION });
       render(<ChatComposerNew onSend={vi.fn()} onGenerateVideo={vi.fn()} />);
 
       fireEvent.click(screen.getByRole('button', { name: /add attachments and tools/i }));
@@ -3388,7 +3388,7 @@ describe('ChatComposerNew', () => {
           durationSeconds: 2,
         },
       ];
-      useBillingStore.setState({ subscription: MAX_15X_SUBSCRIPTION });
+      useBillingStore.setState({ subscription: ULTRA_SUBSCRIPTION });
       const onSend = vi.fn();
       const onGenerateVideo = vi.fn();
       render(<ChatComposerNew onSend={onSend} onGenerateVideo={onGenerateVideo} />);
@@ -3431,7 +3431,7 @@ describe('ChatComposerNew', () => {
     });
 
     it('sends the picked video model to the generation handler', async () => {
-      useBillingStore.setState({ subscription: MAX_15X_SUBSCRIPTION });
+      useBillingStore.setState({ subscription: ULTRA_SUBSCRIPTION });
       const onGenerateVideo = vi.fn();
       render(<ChatComposerNew onSend={vi.fn()} onGenerateVideo={onGenerateVideo} />);
 
@@ -3455,7 +3455,7 @@ describe('ChatComposerNew', () => {
     });
 
     it('sends the visible video aspect and quality selections to the generation handler', async () => {
-      useBillingStore.setState({ subscription: MAX_15X_SUBSCRIPTION });
+      useBillingStore.setState({ subscription: ULTRA_SUBSCRIPTION });
       const onGenerateVideo = vi.fn();
       render(<ChatComposerNew onSend={vi.fn()} onGenerateVideo={onGenerateVideo} />);
 
@@ -3484,7 +3484,7 @@ describe('ChatComposerNew', () => {
     });
 
     it('carries a catalog-required duration for a restricted video quality', async () => {
-      useBillingStore.setState({ subscription: MAX_15X_SUBSCRIPTION });
+      useBillingStore.setState({ subscription: ULTRA_SUBSCRIPTION });
       const model = VIDEO_MODELS[0]!;
       const catalogQualities = getVideoQualityOptionsForModel(model.id, '16:9');
       const restrictedQuality = { id: '4k', label: '4K', durationSecs: [8] };
@@ -3517,7 +3517,7 @@ describe('ChatComposerNew', () => {
     });
 
     it('leaves image mode when video mode is entered so one send path owns the prompt', () => {
-      useBillingStore.setState({ subscription: MAX_15X_SUBSCRIPTION });
+      useBillingStore.setState({ subscription: ULTRA_SUBSCRIPTION });
       render(
         <ChatComposerNew onSend={vi.fn()} onGenerateImage={vi.fn()} onGenerateVideo={vi.fn()} />,
       );

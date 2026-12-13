@@ -45,7 +45,7 @@ describe('the managed chat plan gate on a credential bound to no surface', () =>
       UNPINNED,
     );
     expect(surface).toBe('unknown');
-    const refusal = managedCloudSurfaceRefusal('pro', surface);
+    const refusal = managedCloudSurfaceRefusal('premium', surface);
     await expect(refusal?.json()).resolves.toMatchObject({
       error: { code: 'managed_cloud_surface_unknown' },
     });

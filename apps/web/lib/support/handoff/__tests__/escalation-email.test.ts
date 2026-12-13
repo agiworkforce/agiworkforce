@@ -55,7 +55,7 @@ function row(overrides: Partial<HandoffSessionRow> = {}): HandoffSessionRow {
     account_context: {
       signedIn: true,
       userId: 'user_1',
-      planTier: 'pro',
+      planTier: 'premium',
       subscriptionStatus: 'active',
       currentPeriodEnd: '2026-09-01T00:00:00.000Z',
       usagePercentage: 42,
@@ -80,7 +80,7 @@ function row(overrides: Partial<HandoffSessionRow> = {}): HandoffSessionRow {
 describe('buildEscalationEmail', () => {
   it('puts the reference, reason and plan in the subject so a mailbox is triageable', () => {
     const email = buildEscalationEmail(row());
-    expect(email.subject).toBe('[AGI Support] AGI-20260805-ABCDEFGH · hard_abstain · pro');
+    expect(email.subject).toBe('[AGI Support] AGI-20260805-ABCDEFGH · hard_abstain · premium');
   });
 
   it('orders the body so a human can act from the top', () => {

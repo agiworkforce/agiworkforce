@@ -61,7 +61,7 @@ import { UpgradeConfirmDialog } from './UpgradeConfirmDialog';
 import { getBillingPlanPricing } from '@agiworkforce/types';
 
 const PLAN_LABEL = {
-  max_15x: getBillingPlanPricing('max_15x').label,
+  ultra: getBillingPlanPricing('ultra').label,
 } as const;
 
 describe('UpgradeConfirmDialog', () => {
@@ -73,14 +73,14 @@ describe('UpgradeConfirmDialog', () => {
 
     render(
       <UpgradeConfirmDialog
-        request={{ plan: 'max_15x', billingInterval: 'monthly' }}
+        request={{ plan: 'ultra', billingInterval: 'monthly' }}
         onCancel={vi.fn()}
         onConfirmed={vi.fn()}
       />,
     );
 
     const continueButton = await screen.findByRole('button', {
-      name: `Start ${PLAN_LABEL.max_15x} · pay $200.00`,
+      name: `Start ${PLAN_LABEL.ultra} · pay $200.00`,
     });
     expect(screen.getByText(/no paid Stripe charge to credit/i)).toBeTruthy();
     expect(screen.getByText(/\$200\.00 today/i)).toBeTruthy();
@@ -90,7 +90,7 @@ describe('UpgradeConfirmDialog', () => {
 
     await waitFor(() => {
       expect(paymentMocks.startPlanCheckout).toHaveBeenCalledWith({
-        plan: 'max_15x',
+        plan: 'ultra',
         billingInterval: 'monthly',
       });
     });

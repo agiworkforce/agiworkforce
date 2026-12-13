@@ -204,7 +204,7 @@ describe('WEB-IMAGE-CHAT-PERSISTENCE-01: persistImageGenerationAssistantMessage'
       toolType: 'video-generation',
       paywall: {
         feature: 'video_generation',
-        requiredTier: 'max_15x',
+        requiredTier: 'ultra',
         reason: 'Video generation requires Max 20x.',
         recoveryAction: 'upgrade',
         showUpgradeCta: true,

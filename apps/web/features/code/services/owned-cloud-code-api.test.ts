@@ -27,7 +27,12 @@ function owner() {
 }
 
 const listing = {
-  availability: { deploymentEnabled: true, planEntitled: true, planTier: 'pro', maxSessions: 5 },
+  availability: {
+    deploymentEnabled: true,
+    planEntitled: true,
+    planTier: 'premium',
+    maxSessions: 5,
+  },
   sessions: [],
 };
 

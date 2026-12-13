@@ -44,21 +44,21 @@ const SECOND_SELECTABLE_MODEL_ID = SELECTABLE_MODEL_IDS.find((id) => id !== LITE
 const SELECTABLE_AUTO_MODE_ID = AUTO_MODES[0]?.id;
 const MAX_ONLY_MODEL_ID = requireMobileCloudModel(
   (model) =>
-    canAccessCloudModelForTier(model.id, 'max') && !canAccessCloudModelForTier(model.id, 'pro'),
+    canAccessCloudModelForTier(model.id, 'max') && !canAccessCloudModelForTier(model.id, 'premium'),
   'Max-only Mobile Cloud model',
 ).id;
 
 const PRO_CHOICE_ID = requireMobileCloudModel(
   (model) =>
     !isAutoModeModelId(model.id) &&
-    canAccessCloudModelForTier(model.id, 'pro') &&
-    model.id !== getDefaultCloudModelIdForTier('pro'),
+    canAccessCloudModelForTier(model.id, 'premium') &&
+    model.id !== getDefaultCloudModelIdForTier('premium'),
   'non-default Mobile Cloud model on the Pro plan',
 ).id;
 const OTHER_PRO_MODEL_ID = requireMobileCloudModel(
   (model) =>
     !isAutoModeModelId(model.id) &&
-    canAccessCloudModelForTier(model.id, 'pro') &&
+    canAccessCloudModelForTier(model.id, 'premium') &&
     model.id !== PRO_CHOICE_ID,
   'second Mobile Cloud model on the Pro plan',
 ).id;
@@ -147,7 +147,7 @@ describe('modelStore', () => {
 
     it('rejects a Cloud model that is locked for the current plan', () => {
       useWaitlistStore.setState({ cloudUnlocked: true });
-      useTierStore.setState({ tier: 'pro', billingTier: 'pro' });
+      useTierStore.setState({ tier: 'premium', billingTier: 'premium' });
 
       getState().setModel(MAX_ONLY_MODEL_ID);
 
@@ -207,13 +207,13 @@ describe('modelStore', () => {
   describe('the choice for new chats', () => {
     function unlockPro() {
       useWaitlistStore.setState({ cloudUnlocked: true });
-      useTierStore.setState({ tier: 'pro', billingTier: 'pro' });
+      useTierStore.setState({ tier: 'premium', billingTier: 'premium' });
       useChatAppModeStore.setState({ appMode: 'cloud' });
     }
 
     function startOfProcess(persisted: Record<string, unknown>) {
       useWaitlistStore.setState({ cloudUnlocked: false });
-      useTierStore.setState({ tier: 'pro', billingTier: 'pro' });
+      useTierStore.setState({ tier: 'premium', billingTier: 'premium' });
       const merge = useModelStore.persist.getOptions().merge;
       return merge?.(persisted, useModelStore.getState());
     }
@@ -249,7 +249,7 @@ describe('modelStore', () => {
       });
 
       expect(hydrated?.newChatModels).toEqual({ local: null, cloud: null });
-      expect(hydrated?.selectedModel).toBe(getDefaultCloudModelIdForTier('pro'));
+      expect(hydrated?.selectedModel).toBe(getDefaultCloudModelIdForTier('premium'));
       expect(hydrated?.selectedModel).not.toBe(PRO_CHOICE_ID);
     });
 
@@ -315,8 +315,8 @@ describe('modelStore', () => {
 
       getState().endConversationModel();
 
-      expect(getState().selectedModel).toBe(getDefaultCloudModelIdForTier('pro'));
-      expect(getState().newChatModels.cloud).toBe(getDefaultCloudModelIdForTier('pro'));
+      expect(getState().selectedModel).toBe(getDefaultCloudModelIdForTier('premium'));
+      expect(getState().newChatModels.cloud).toBe(getDefaultCloudModelIdForTier('premium'));
     });
 
     it('keeps a saved choice the plan has not yet been confirmed to include', () => {
@@ -329,7 +329,7 @@ describe('modelStore', () => {
 
       getState().endConversationModel();
 
-      expect(getState().selectedModel).toBe(getDefaultCloudModelIdForTier('pro'));
+      expect(getState().selectedModel).toBe(getDefaultCloudModelIdForTier('premium'));
       expect(getState().newChatModels.cloud).toBe(MAX_ONLY_MODEL_ID);
     });
 
@@ -340,10 +340,10 @@ describe('modelStore', () => {
       getState().setModel(MAX_ONLY_MODEL_ID);
       getState().showConversationModel(OTHER_PRO_MODEL_ID);
 
-      useTierStore.setState({ tier: 'pro', billingTier: 'pro' });
+      useTierStore.setState({ tier: 'premium', billingTier: 'premium' });
 
       expect(getState().selectedModel).toBe(OTHER_PRO_MODEL_ID);
-      expect(getState().newChatModels.cloud).toBe(getDefaultCloudModelIdForTier('pro'));
+      expect(getState().newChatModels.cloud).toBe(getDefaultCloudModelIdForTier('premium'));
     });
 
     it('comes back for Cloud after a detour through Local', () => {
@@ -373,13 +373,13 @@ describe('modelStore', () => {
   describe('hydration admission', () => {
     it('replaces a persisted plan-locked Cloud model before rendering it', () => {
       useWaitlistStore.setState({ cloudUnlocked: true });
-      useTierStore.setState({ tier: 'pro', billingTier: 'pro' });
+      useTierStore.setState({ tier: 'premium', billingTier: 'premium' });
       const merge = useModelStore.persist.getOptions().merge;
       expect(merge).toBeDefined();
 
       const hydrated = merge?.({ selectedModel: MAX_ONLY_MODEL_ID }, useModelStore.getState());
 
-      expect(hydrated?.selectedModel).toBe(getDefaultCloudModelIdForTier('pro'));
+      expect(hydrated?.selectedModel).toBe(getDefaultCloudModelIdForTier('premium'));
       expect(hydrated?.selectedModel).not.toBe(MAX_ONLY_MODEL_ID);
     });
   });

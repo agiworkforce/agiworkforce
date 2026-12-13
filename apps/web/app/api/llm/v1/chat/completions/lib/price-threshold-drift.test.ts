@@ -46,7 +46,7 @@ describe('warnWhenInputPassesPriceThreshold', () => {
   it('warns when the provider counted a stay-below plan past the threshold, cache included', () => {
     const over = threshold() + 13_135;
     const warned = warnWhenInputPassesPriceThreshold({
-      planTier: 'pro',
+      planTier: 'premium',
       model: MODEL,
       requestId: 'req-1',
       inputTokens: 2_606,
@@ -69,7 +69,7 @@ describe('warnWhenInputPassesPriceThreshold', () => {
   it('stays quiet at or under the threshold', () => {
     expect(
       warnWhenInputPassesPriceThreshold({
-        planTier: 'pro',
+        planTier: 'premium',
         model: MODEL,
         requestId: 'req-2',
         inputTokens: 1,

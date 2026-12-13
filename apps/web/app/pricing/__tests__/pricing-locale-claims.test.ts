@@ -134,7 +134,7 @@ describe('pricing locale bundles, plan feature claims', () => {
   });
 
   it('states Max storage as the figure the catalog funds, never as unlimited', () => {
-    for (const plan of ['max', 'max_15x'] as const) {
+    for (const plan of ['max', 'ultra'] as const) {
       const limits = BILLING_PLAN_PRODUCT_LIMITS[plan];
       expect(limits.projects, `${plan} projects`).toBe('unlimited');
       expect(limits.customMcpServers, `${plan} custom MCP servers`).toBe('unlimited');
@@ -167,7 +167,7 @@ describe('pricing locale bundles, plan feature claims', () => {
   });
 
   it('states Pro concurrency and connector ceilings the billing catalog grants', () => {
-    const { maxConcurrentTurns, maxConnectorTools } = BILLING_PLAN_PRODUCT_LIMITS.pro;
+    const { maxConcurrentTurns, maxConnectorTools } = BILLING_PLAN_PRODUCT_LIMITS.premium;
     expect(typeof maxConcurrentTurns).toBe('number');
     expect(typeof maxConnectorTools).toBe('number');
 
@@ -190,7 +190,7 @@ describe('pricing locale bundles, plan feature claims', () => {
     expect(bundles.map(([locale]) => locale).sort()).toEqual(
       SUPPORTED_LANGUAGES.map((language) => language.code).sort(),
     );
-    expect(BILLING_PLAN_PRODUCT_LIMITS.pro.maxScheduledTasks).not.toBe(0);
+    expect(BILLING_PLAN_PRODUCT_LIMITS.premium.maxScheduledTasks).not.toBe(0);
 
     for (const [locale, bundle] of bundles) {
       for (const retired of ['basicFeature6', 'proFeature6', 'maxFeature6', 'max15xFeature6']) {
@@ -227,7 +227,7 @@ describe('pricing locale bundles, plan feature claims', () => {
       interpolation: { escapeValue: false },
     });
     const t = instance.getFixedT('en', 'pricing');
-    for (const plan of ['basic', 'pro', 'max', 'max_15x'] as const) {
+    for (const plan of ['basic', 'premium', 'max', 'ultra'] as const) {
       const { maxScheduledTasks, sandboxTtlMs } = BILLING_PLAN_PRODUCT_LIMITS[plan];
       const minutes = sandboxTtlMs / 60_000;
       const run = minutes > 60 && minutes % 60 === 0 ? `${minutes / 60}-hour` : `${minutes}-minute`;

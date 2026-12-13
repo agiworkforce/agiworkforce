@@ -1,10 +1,10 @@
 import {
   BILLING_PLAN_PRICING,
   isBasicPlanTier,
-  isMax15xPlanTier,
+  isUltraPlanTier,
   isMaxPlanTier,
   isPerSeatBillingPlan,
-  isProPlanTier,
+  isPremiumPlanTier,
   type BillingPlanTier,
 } from './billing-catalog';
 import { BILLING_PLAN_CATALOG_VERSION } from './billing-plan-catalog';
@@ -78,7 +78,7 @@ export const MANAGED_USAGE_LIMITS: Readonly<Record<BillingPlanTier, ManagedUsage
       dailyCredits: 0,
       unlimited: false,
     },
-    pro: {
+    premium: {
       monthlyCredits: 2_000,
       weeklyCredits: 500,
       fiveHourCredits: 250,
@@ -92,7 +92,7 @@ export const MANAGED_USAGE_LIMITS: Readonly<Record<BillingPlanTier, ManagedUsage
       dailyCredits: 0,
       unlimited: false,
     },
-    max_15x: {
+    ultra: {
       monthlyCredits: 20_000,
       weeklyCredits: 5_000,
       fiveHourCredits: null,
@@ -184,9 +184,9 @@ export function managedUsageMultipliers(
 
 export const MANAGED_USAGE_BASELINES: Readonly<Partial<Record<BillingPlanTier, BillingPlanTier>>> =
   Object.freeze({
-    max: 'pro',
-    max_15x: 'pro',
-    team: 'pro',
+    max: 'premium',
+    ultra: 'premium',
+    team: 'premium',
     team_premium: 'team',
   });
 
@@ -281,9 +281,9 @@ export interface PlanCreditAllowance {
 function hasFlagshipWeeklyAllowance(tier: BillingPlanTier): boolean {
   return (
     isBasicPlanTier(tier) ||
-    isProPlanTier(tier) ||
+    isPremiumPlanTier(tier) ||
     isMaxPlanTier(tier) ||
-    isMax15xPlanTier(tier) ||
+    isUltraPlanTier(tier) ||
     isPerSeatBillingPlan(tier)
   );
 }

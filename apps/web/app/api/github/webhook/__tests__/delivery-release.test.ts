@@ -42,7 +42,7 @@ vi.mock('@/lib/server/neon-db', () => ({
 vi.mock('@/lib/server/claimed-user-scope-db', () => ({ createClaimedUserScopedDb: () => ({}) }));
 vi.mock('@/lib/services/entitlement-resolution', async (importOriginal) => ({
   ...(await importOriginal<EntitlementResolutionModule>()),
-  resolveEntitledPlanTier: async () => 'pro',
+  resolveEntitledPlanTier: async () => 'premium',
 }));
 vi.mock('@/lib/services/organization-policy-code-gate', () => ({
   assertWorkspaceCodeAccess: async () => ({ allowed: true, code: 'allowed', reason: '' }),

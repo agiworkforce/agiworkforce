@@ -1145,7 +1145,7 @@ mod tests {
 
     fn contract_fixture() -> &'static str {
         r#"{
-            "plan_tier": "max_15x",
+            "plan_tier": "ultra",
             "usage_percentage": 42,
             "usage_reset_at": "2026-09-30T00:00:00.000Z",
             "has_usage_remaining": true,
@@ -1179,7 +1179,7 @@ mod tests {
     #[test]
     fn parses_every_contract_field_the_cli_prints() {
         let usage = parse_account_usage(contract_fixture()).expect("contract fixture must parse");
-        assert_eq!(usage.plan_tier, "max_15x");
+        assert_eq!(usage.plan_tier, "ultra");
         assert!(usage.has_usage_remaining);
         assert_eq!(usage.usage_allocation.as_deref(), Some("provisioned"));
         assert!(usage.credits.is_none());
@@ -1218,7 +1218,7 @@ mod tests {
     #[test]
     fn an_older_server_is_read_for_its_windows_and_purchased_balance_only() {
         let body = r#"{
-            "plan_tier": "pro",
+            "plan_tier": "premium",
             "usage_percentage": 20,
             "has_usage_remaining": true,
             "session_usage_percentage": 0,
@@ -1252,7 +1252,7 @@ mod tests {
     #[test]
     fn a_server_without_credits_falls_back_to_percentages() {
         let body = r#"{
-            "plan_tier": "pro",
+            "plan_tier": "premium",
             "usage_percentage": 61,
             "usage_reset_at": null,
             "has_usage_remaining": true,
@@ -1337,7 +1337,7 @@ mod tests {
     #[test]
     fn an_account_entitled_to_free_by_a_failed_payment_sees_upgrade_only_with_its_billing_fix() {
         let usage = free_usage(|body| {
-            body["plan_tier"] = serde_json::json!("pro");
+            body["plan_tier"] = serde_json::json!("premium");
             body["effective_plan_tier"] = serde_json::json!("free");
             body["subscription_status"] = serde_json::json!("past_due");
         });
@@ -1373,7 +1373,7 @@ mod tests {
 
     #[test]
     fn a_paid_plan_is_metered_and_never_read_as_free() {
-        for tier in ["basic", "pro", "max_15x"] {
+        for tier in ["basic", "premium", "ultra"] {
             let usage = free_usage(|body| body["plan_tier"] = serde_json::json!(tier));
             assert!(!usage.is_free(), "{tier}");
             let rendered = render_account_usage(&usage, fixture_now()).join("\n");
@@ -1399,7 +1399,7 @@ mod tests {
     #[test]
     fn an_older_server_ended_subscription_reads_as_free_not_metered() {
         let usage = free_usage(|body| {
-            body["plan_tier"] = serde_json::json!("pro");
+            body["plan_tier"] = serde_json::json!("premium");
             body["subscription_status"] = serde_json::json!("canceled");
         });
         assert!(usage.effective_plan_tier.is_none());
@@ -1417,7 +1417,7 @@ mod tests {
     fn an_entitled_subscription_on_an_older_server_stays_metered() {
         for status in ["active", "trialing", "none"] {
             let usage = free_usage(|body| {
-                body["plan_tier"] = serde_json::json!("pro");
+                body["plan_tier"] = serde_json::json!("premium");
                 body["subscription_status"] = serde_json::json!(status);
             });
             assert!(!usage.is_free(), "{status}");
@@ -1443,7 +1443,7 @@ mod tests {
 
     #[test]
     fn a_live_paid_report_is_not_upgrade_only_and_keeps_history() {
-        let usage = free_usage(|body| body["plan_tier"] = serde_json::json!("pro"));
+        let usage = free_usage(|body| body["plan_tier"] = serde_json::json!("premium"));
         let report = report_from_fetches(Ok(usage), no_history(), fixture_now(), None);
         assert!(!report.upgrade_only);
         let rendered = report.full_lines().join("\n");
@@ -1453,7 +1453,7 @@ mod tests {
 
     #[test]
     fn a_paid_reports_plan_windows_lead_and_the_history_stays_apart() {
-        let usage = free_usage(|body| body["plan_tier"] = serde_json::json!("pro"));
+        let usage = free_usage(|body| body["plan_tier"] = serde_json::json!("premium"));
         let report = report_from_fetches(Ok(usage), no_history(), fixture_now(), None);
         let plan = report.lines.join("\n");
         assert!(plan.contains("Weekly: 20% used"), "{plan}");
@@ -1537,7 +1537,7 @@ mod tests {
 
     #[test]
     fn a_failed_lookup_for_a_paid_or_unknown_account_is_not_upgrade_only() {
-        for cached in [None, Some(&UserTier::Pro)] {
+        for cached in [None, Some(&UserTier::Premium)] {
             let report = report_from_fetches(unavailable(), no_history(), fixture_now(), cached);
             assert!(!report.upgrade_only, "{cached:?}");
             assert!(!report.lines.join("\n").contains("Upgrade:"), "{report:?}");
@@ -1590,7 +1590,7 @@ mod tests {
 
     #[test]
     fn a_malformed_summary_is_an_error_not_a_zero_allowance() {
-        assert!(parse_account_usage(r#"{"plan_tier":"pro"}"#).is_err());
+        assert!(parse_account_usage(r#"{"plan_tier":"premium"}"#).is_err());
         assert!(parse_account_usage("not json").is_err());
     }
 
@@ -1615,11 +1615,11 @@ mod tests {
     fn a_usage_read_adopts_the_server_plan_over_a_stale_cached_tier() {
         let usage = parse_account_usage(contract_fixture()).expect("contract fixture must parse");
         assert_eq!(
-            tier_cache::tier_to_adopt(&usage.plan_tier, Some(&UserTier::Pro)),
-            Some(UserTier::Max15x)
+            tier_cache::tier_to_adopt(&usage.plan_tier, Some(&UserTier::Premium)),
+            Some(UserTier::Ultra)
         );
         assert_eq!(
-            tier_cache::tier_to_adopt(&usage.plan_tier, Some(&UserTier::Max15x)),
+            tier_cache::tier_to_adopt(&usage.plan_tier, Some(&UserTier::Ultra)),
             None
         );
     }
@@ -1749,11 +1749,11 @@ mod tests {
             .expect("a Max 20x plan includes an open model");
         assert_eq!(
             Some(model.as_str()),
-            crate::model_catalog::open_model_for_tier(&UserTier::Max15x).as_deref()
+            crate::model_catalog::open_model_for_tier(&UserTier::Ultra).as_deref()
         );
         assert!(crate::model_catalog::can_access_model_for_tier(
             &model,
-            &UserTier::Max15x
+            &UserTier::Ultra
         ));
         assert!(
             crate::model_catalog::is_open_weight(&model),

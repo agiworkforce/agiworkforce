@@ -53,7 +53,7 @@ function plan(agentWebDomains?: { name: string; allow: string[]; deny: string[] 
     db: {} as never,
     userId: 'user-owner',
     organizationId: null,
-    planTier: 'pro',
+    planTier: 'premium',
     provider: 'openai',
     model: MODEL,
     webAllowed: true,
@@ -62,7 +62,7 @@ function plan(agentWebDomains?: { name: string; allow: string[]; deny: string[] 
     killSwitchSubject: unattendedKillSwitchSubject({
       userId: 'user-owner',
       organizationId: null,
-      plan: 'pro',
+      plan: 'premium',
     }),
   });
 }

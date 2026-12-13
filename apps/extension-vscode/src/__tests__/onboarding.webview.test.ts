@@ -27,7 +27,7 @@ function renderOnboarding(): string {
     'medium',
     true,
     false,
-    'pro',
+    'premium',
     true,
   );
 }
@@ -257,7 +257,7 @@ describe('VS Code first-run onboarding', () => {
               email: 'ada@example.com',
               accountType: 'Personal account',
               planName: 'Pro',
-              tier: 'pro',
+              tier: 'premium',
             },
           },
         },

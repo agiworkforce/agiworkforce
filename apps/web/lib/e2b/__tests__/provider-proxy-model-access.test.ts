@@ -39,10 +39,10 @@ function rules(policy: Partial<InMemoryPolicy> = {}) {
 }
 
 const maxOnlyModel = getAllowedModelsForTier('flagship_additions').find(
-  (model) => !canAccessModelForSubscriptionTier(model, 'pro'),
+  (model) => !canAccessModelForSubscriptionTier(model, 'premium'),
 );
-const proModel = getAllowedModelsForTier('pro_additions').find((model) =>
-  canAccessModelForSubscriptionTier(model, 'pro'),
+const proModel = getAllowedModelsForTier('premium_additions').find((model) =>
+  canAccessModelForSubscriptionTier(model, 'premium'),
 );
 
 const db = { query: vi.fn() } as unknown as DatabaseAdapter;
@@ -55,7 +55,7 @@ function ask(
     db,
     userId: 'user-1',
     organizationId: overrides.organizationId === undefined ? 'org-1' : overrides.organizationId,
-    planTier: overrides.planTier ?? 'pro',
+    planTier: overrides.planTier ?? 'premium',
     providerId: overrides.providerId ?? getModelMetadataById(model)?.provider ?? 'anthropic',
     model,
     requestedModel: model,

@@ -39,7 +39,7 @@ function ask(question: string): SupportAnswerInput {
   return {
     question,
     surface: 'app',
-    viewer: { isSignedIn: true, userId: 'user_1', planTier: 'pro' },
+    viewer: { isSignedIn: true, userId: 'user_1', planTier: 'premium' },
     admitModelCall: admitEveryModelCall,
   };
 }

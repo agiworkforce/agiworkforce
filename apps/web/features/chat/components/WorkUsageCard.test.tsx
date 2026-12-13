@@ -44,7 +44,7 @@ vi.mock('@/features/billing/services/stripe-payments', () => ({
 const CONVERSATION_ID = 'work-usage-conversation';
 const REASON = 'Usage budget exhausted for this billing period.';
 const PRO_SUBSCRIPTION: SubscriptionPlan = {
-  tier: 'pro',
+  tier: 'premium',
   display_name: 'Pro',
   status: 'active',
   current_period_end: null,
@@ -66,7 +66,7 @@ afterEach(() => {
 
 describe('DEF-2332 work usage card', () => {
   it('names the spent Work usage and opens the credit packs from Add credits', () => {
-    render(<WorkUsageCard creditTopUpTier="pro" resetLabel="Resets in 2 hours" />);
+    render(<WorkUsageCard creditTopUpTier="premium" resetLabel="Resets in 2 hours" />);
 
     const card = screen.getByTestId('work-usage-card');
     expect(within(card).getByRole('heading', { name: WORK_USAGE_COPY.title })).toBeVisible();
@@ -99,7 +99,7 @@ describe('DEF-2332 work usage card', () => {
           reason: REASON,
           actionLabel: 'Buy credits',
           onRecover: vi.fn(),
-          creditTopUpTier: 'pro',
+          creditTopUpTier: 'premium',
         }}
       />,
     );
@@ -115,7 +115,7 @@ describe('DEF-2332 work usage card', () => {
       <ChatComposerNew
         onSend={vi.fn()}
         conversationId={CONVERSATION_ID}
-        usageBlock={{ reason: REASON, creditTopUpTier: 'pro' }}
+        usageBlock={{ reason: REASON, creditTopUpTier: 'premium' }}
       />,
     );
 

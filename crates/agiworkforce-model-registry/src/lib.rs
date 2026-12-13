@@ -15,6 +15,9 @@ use thiserror::Error;
 
 #[path = "generated/model_registry.rs"]
 mod generated;
+mod renamed_plan_keys;
+
+pub use renamed_plan_keys::current_plan_key;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -883,9 +886,9 @@ struct PlanFloorPeriod {
 /// tier is above no floor.
 fn tier_reaches_plan_floor(tier: &str, floor: &str) -> bool {
     match floor {
-        "free" => matches!(tier, "free" | "basic" | "pro" | "max" | "enterprise"),
-        "basic" => matches!(tier, "basic" | "pro" | "max" | "enterprise"),
-        "pro" => matches!(tier, "pro" | "max" | "enterprise"),
+        "free" => matches!(tier, "free" | "basic" | "premium" | "max" | "enterprise"),
+        "basic" => matches!(tier, "basic" | "premium" | "max" | "enterprise"),
+        "premium" => matches!(tier, "premium" | "max" | "enterprise"),
         "max" => matches!(tier, "max" | "enterprise"),
         _ => false,
     }
@@ -1791,11 +1794,11 @@ pub fn routing_tier(tier: Option<&str>) -> Result<&'static str, RegistryError> {
     let Some(raw) = tier.map(str::trim).filter(|value| !value.is_empty()) else {
         return Ok("free");
     };
-    match raw.to_ascii_lowercase().as_str() {
+    match current_plan_key(&raw.to_ascii_lowercase()) {
         "free" | "local-only" => Ok("free"),
         "basic" => Ok("basic"),
-        "pro" | "team" => Ok("pro"),
-        "max" | "max_15x" | "team_premium" => Ok("max"),
+        "premium" | "team" => Ok("premium"),
+        "max" | "ultra" | "team_premium" => Ok("max"),
         "enterprise" => Ok("enterprise"),
         "byok" => Ok("byok"),
         _ => Err(RegistryError::UnrecognizedPlan {

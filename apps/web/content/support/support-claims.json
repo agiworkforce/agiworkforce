@@ -2963,7 +2963,7 @@
       "doc": "billing-and-plans",
       "section": "Monthly and yearly billing",
       "kind": "prose",
-      "sentence": "{{PLAN.basic}}, {{PLAN.pro}}, {{PLAN.max}} and {{PLAN.max_15x}} are billed monthly only; {{PLAN.team}} can be billed monthly or yearly.",
+      "sentence": "{{PLAN.basic}}, {{PLAN.premium}}, {{PLAN.max}} and {{PLAN.ultra}} are billed monthly only; {{PLAN.team}} can be billed monthly or yearly.",
       "implementation": [
         "packages/contracts/types/src/billing-catalog.ts#planOffersBillingInterval",
         "apps/web/lib/validations/checkout.ts#planOffersBillingInterval"
@@ -2991,7 +2991,7 @@
       "doc": "billing-and-plans",
       "section": "Monthly and yearly billing",
       "kind": "prose",
-      "sentence": "If you already pay yearly for {{PLAN.pro}}, nothing changes.",
+      "sentence": "If you already pay yearly for {{PLAN.premium}}, nothing changes.",
       "implementation": [
         "apps/web/lib/price-tier-mapping.ts#isGrandfatheredPriceId",
         "packages/contracts/types/src/billing-plan-catalog.ts#WITHDRAWN_BILLING_INTERVALS"
@@ -3056,7 +3056,7 @@
         {
           "kind": "test",
           "file": "apps/web/lib/server/__tests__/stripe-plan-change.test.ts",
-          "name": "schedules the switch to monthly Pro for the end of the yearly term"
+          "name": "schedules the switch to monthly Premium for the end of the yearly term"
         },
         {
           "kind": "copy",
@@ -4549,7 +4549,7 @@
       "sentence": "Managed cloud access from the CLI requires one of these plans: {{PLANS.developer_surfaces}}.",
       "implementation": [
         "apps/web/lib/free-chat-surface-policy.ts#canUseManagedCloudChatSurface",
-        "packages/contracts/types/src/billing-catalog.ts#developer_surfaces: PRO_TIERS",
+        "packages/contracts/types/src/billing-catalog.ts#developer_surfaces: PREMIUM_AND_ABOVE_TIERS",
         "apps/web/lib/support/agent/corpus/index.ts#CAPABILITY_PLAN_TOKENS"
       ],
       "proof": [

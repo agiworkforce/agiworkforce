@@ -75,9 +75,9 @@ const TOP_UP_GRANT_MICROUSD = TOP_UP.units * MICROUSD_PER_CREDIT;
 const SUBSCRIPTION_ID = 'agi_pro';
 const NEXT_SUBSCRIPTION_ID = 'agi_max';
 const PRO = {
-  key: 'subscription_pro_monthly',
+  key: 'subscription_premium_monthly',
   kind: 'subscription',
-  planTier: 'pro',
+  planTier: 'premium',
   interval: 'monthly',
   intendedPriceUsd: 20,
   productId: SUBSCRIPTION_ID,
@@ -165,7 +165,7 @@ function harness(
       if (!recorded) return [];
       return [
         {
-          plan_tier: 'pro',
+          plan_tier: 'premium',
           status: 'active',
           stripe_subscription_id: null,
           apple_original_transaction_id: null,
@@ -225,7 +225,7 @@ describe('POST /api/mobile/iap/google-notifications', () => {
       'MOBILE_IAP_GOOGLE_PRODUCT_IDS_JSON',
       JSON.stringify({
         top_up_10: PRODUCT_ID,
-        subscription_pro_monthly: { productId: SUBSCRIPTION_ID, basePlanId: 'monthly' },
+        subscription_premium_monthly: { productId: SUBSCRIPTION_ID, basePlanId: 'monthly' },
         subscription_max_monthly: { productId: NEXT_SUBSCRIPTION_ID, basePlanId: 'monthly' },
       }),
     );
@@ -293,7 +293,7 @@ describe('POST /api/mobile/iap/google-notifications', () => {
     const [write] = subscriptionWrites(h);
     expect(write?.sql).toContain("set status = 'active'");
     expect(write?.params).toEqual(
-      expect.arrayContaining(['pro', PURCHASE_TOKEN, PERIOD_END.toISOString(), false]),
+      expect.arrayContaining(['premium', PURCHASE_TOKEN, PERIOD_END.toISOString(), false]),
     );
     expect(mockLifecycleVerify).toHaveBeenCalledWith(
       expect.objectContaining({ notificationType: type }),

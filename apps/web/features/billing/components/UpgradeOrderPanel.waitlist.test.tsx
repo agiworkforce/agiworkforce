@@ -62,7 +62,7 @@ import { getBillingPlanPricing } from '@agiworkforce/types';
 
 const PLAN_LABEL = {
   max: getBillingPlanPricing('max').label,
-  max_15x: getBillingPlanPricing('max_15x').label,
+  ultra: getBillingPlanPricing('ultra').label,
 } as const;
 
 describe('UpgradeOrderPanel waitlist', () => {
@@ -85,11 +85,11 @@ describe('UpgradeOrderPanel waitlist', () => {
       await screen.findByRole('heading', { name: `You’re on the ${PLAN_LABEL.max} waitlist` }),
     ).toBeVisible();
 
-    view.rerender(<UpgradeOrderPanel plan="max_15x" returnPath="/upgrade/max_15x" />);
+    view.rerender(<UpgradeOrderPanel plan="ultra" returnPath="/upgrade/ultra" />);
 
     expect(
       await screen.findByRole('heading', {
-        name: `Join the ${PLAN_LABEL.max_15x} upgrade waitlist`,
+        name: `Join the ${PLAN_LABEL.ultra} upgrade waitlist`,
       }),
     ).toBeVisible();
     expect(screen.getByRole('button', { name: 'Join upgrade waitlist' })).toBeEnabled();

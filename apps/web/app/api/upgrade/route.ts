@@ -226,8 +226,8 @@ async function handleUpgrade(request: NextRequest): Promise<NextResponse> {
   //
   // The eligibility test above reads subscriptions.plan_tier, which this route
   // deliberately does not write, the webhook does, and until it lands the
-  // column is behind Stripe. In that window the DB can still say `pro` while
-  // Stripe is already on `max_15x`, and isUpgrade(pro -> pro) would wave through
+  // column is behind Stripe. In that window the DB can still say `premium` while
+  // Stripe is already on `ultra`, and isUpgrade(pro -> pro) would wave through
   // a change that is really a DOWNGRADE. always_invoice then issues the unused
   // difference as customer BALANCE rather than a refund, so someone who had just
   // paid the full jump to Max 20x would be left on Pro with the difference stuck

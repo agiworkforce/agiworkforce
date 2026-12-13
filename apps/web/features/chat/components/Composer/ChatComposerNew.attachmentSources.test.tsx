@@ -13,7 +13,7 @@ import { getPlanMaxAttachmentsPerMessage } from '@agiworkforce/types';
 
 const PRO_ATTACHMENTS_PER_MESSAGE = Math.min(
   MAX_CHAT_ATTACHMENT_COUNT,
-  getPlanMaxAttachmentsPerMessage('pro'),
+  getPlanMaxAttachmentsPerMessage('premium'),
 );
 import {
   PICTURE_NEEDLE,
@@ -148,7 +148,7 @@ vi.mock('./VoiceInputButton', async (importOriginal) => ({
 }));
 
 const PRO_SUBSCRIPTION: SubscriptionPlan = {
-  tier: 'pro',
+  tier: 'premium',
   display_name: 'Pro',
   status: 'active',
   current_period_end: null,

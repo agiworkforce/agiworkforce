@@ -14,7 +14,7 @@ type ScanModule2 = typeof import('@/lib/services/managed-memory-context-service'
 type ScanModule3 = typeof import('@/lib/server/user-identity');
 type ScanModule4 = typeof import('@/lib/services/managed-usage-request-service');
 
-const PRO_CHAT_MODEL = getDefaultModelFor('pro', 'chat');
+const PRO_CHAT_MODEL = getDefaultModelFor('premium', 'chat');
 
 const mocks = vi.hoisted(() => ({
   enforceSafety: vi.fn(),
@@ -73,7 +73,7 @@ const POLICY_TABLE = 'organization_model_policies';
 const proSubscription = {
   id: 'sub-pro',
   user_id: 'user-pro',
-  plan_tier: 'pro',
+  plan_tier: 'premium',
   status: 'active' as const,
   current_period_start: new Date('2026-07-01T00:00:00Z'),
   current_period_end: new Date('2026-08-01T00:00:00Z'),
@@ -292,7 +292,7 @@ describe('workspace model policy is re-checked on every model this request can r
     const blocked = [
       ...new Set([
         ...getEconomyFallbackModels().map((model) => model.model),
-        ...getModelsForTierAndSurface('pro', 'web/cloud-chat', {
+        ...getModelsForTierAndSurface('premium', 'web/cloud-chat', {
           modelTypes: [...CHAT_MODEL_TYPES],
         }).map((model) => model.id),
       ]),
@@ -328,7 +328,7 @@ describe('workspace model policy is re-checked on every model this request can r
 
   it('answers with the policy refusal, not route ineligibility, when the model also carries a route the runtime does not admit', async () => {
     const gatewayBacked = new Set(GATEWAY_BACKED_HARNESS_IDS);
-    const gatewayBackedModel = getModelsForTierAndSurface('pro', 'web/cloud-chat', {
+    const gatewayBackedModel = getModelsForTierAndSurface('premium', 'web/cloud-chat', {
       modelTypes: [...CHAT_MODEL_TYPES],
     }).find((model) =>
       getRoutePricingForModel(model.id).some((route) => gatewayBacked.has(route.harnessId)),

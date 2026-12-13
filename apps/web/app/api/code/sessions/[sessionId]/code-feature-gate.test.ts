@@ -51,8 +51,8 @@ vi.mock('@/lib/server/rls-db', async (importOriginal) => ({
 vi.mock('@/lib/services/entitlement-resolution', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   resolveEntitlementBundle: vi.fn(async () => ({
-    subscription: { plan_tier: 'pro', status: 'active' },
-    plan: 'pro',
+    subscription: { plan_tier: 'premium', status: 'active' },
+    plan: 'premium',
   })),
 }));
 vi.mock('@/lib/services/managed-compute-access', async (importOriginal) => ({

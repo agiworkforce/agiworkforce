@@ -37,7 +37,7 @@ describe('media paywall contract', () => {
 
   it('names Max 20x and Enterprise as the plans that unlock video', () => {
     const video = readFileSync(VIDEO_ROUTE, 'utf8');
-    expect(billingPlanCapabilityWireTiers('video_generation')).toEqual(['max_15x', 'enterprise']);
+    expect(billingPlanCapabilityWireTiers('video_generation')).toEqual(['ultra', 'enterprise']);
     expect(video).toContain("required_plans: billingPlanCapabilityWireTiers('video_generation')");
     expect(video).not.toMatch(/required_plans: \[/);
   });

@@ -55,10 +55,10 @@ describe('catalog price points', () => {
   });
 
   it('finds a point by key or by plan and interval, and nothing else', () => {
-    expect(catalogPricePointForKey('agi_ultra_monthly')).toMatchObject({ plan: 'max_15x' });
+    expect(catalogPricePointForKey('agi_ultra_monthly')).toMatchObject({ plan: 'ultra' });
     expect(catalogPricePointForKey('max_20x_monthly')).toBeNull();
     expect(catalogPricePointForKey('basic_monthly_usd')).toBeNull();
-    expect(catalogPricePointFor('pro', 'yearly')).toBeNull();
+    expect(catalogPricePointFor('premium', 'yearly')).toBeNull();
   });
 });
 
@@ -73,8 +73,8 @@ describe('price metadata identity', () => {
       plan: 'basic',
       interval: 'monthly',
     });
-    expect(priceMetadataIdentity(stamp('pro', 'yearly'))).toEqual({
-      plan: 'pro',
+    expect(priceMetadataIdentity(stamp('premium', 'yearly'))).toEqual({
+      plan: 'premium',
       interval: 'yearly',
     });
   });
@@ -106,6 +106,6 @@ describe('upgrade highlights', () => {
 
   it('names nothing a plan already has', () => {
     expect(billingPlanUpgradeHighlights('basic', 'basic')).toEqual([]);
-    expect(billingPlanUpgradeHighlights('max', 'pro')).toEqual([]);
+    expect(billingPlanUpgradeHighlights('max', 'premium')).toEqual([]);
   });
 });

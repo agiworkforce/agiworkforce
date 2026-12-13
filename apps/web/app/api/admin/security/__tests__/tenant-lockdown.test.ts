@@ -121,7 +121,7 @@ function subject(workspaceId: string | null) {
     userId: 'user_1',
     workspaceId,
     role: 'member',
-    plan: 'pro',
+    plan: 'premium',
     region: 'us-east-1',
     country: 'US',
     surface: 'web',

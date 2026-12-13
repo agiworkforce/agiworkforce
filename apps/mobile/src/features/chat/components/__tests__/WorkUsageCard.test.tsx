@@ -6,7 +6,7 @@ import React from 'react';
 import { fireEvent, render, screen } from '@testing-library/react-native';
 
 const mockPush = jest.fn();
-let mockTier = 'pro';
+let mockTier = 'premium';
 let mockFailureCode: string | null = null;
 
 jest.mock('expo-router', () => ({
@@ -133,7 +133,7 @@ import { useChatViewStore } from '@/stores/chat/chatViewStore';
 
 beforeEach(() => {
   mockPush.mockReset();
-  mockTier = 'pro';
+  mockTier = 'premium';
   mockFailureCode = null;
   useChatViewStore.setState({ workMode: 'chat' });
 });

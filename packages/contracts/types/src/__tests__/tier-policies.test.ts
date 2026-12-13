@@ -46,10 +46,10 @@ describe('TIER_POLICIES, Free chat tier', () => {
 
   it('delegates free live voice to the cheaper backend and paid plans to the balanced one', () => {
     const free = getModelMetadataById(getVoiceLiveBackendModel('free'));
-    const paid = getModelMetadataById(getVoiceLiveBackendModel('pro'));
+    const paid = getModelMetadataById(getVoiceLiveBackendModel('premium'));
     expect(getVoiceLiveBackendModel('free')).toBe(getRoutingSlotModel('voice_live_backend_free'));
     expect(getVoiceLiveBackendModel('basic')).toBe(getRoutingSlotModel('voice_live_backend'));
-    expect(getVoiceLiveBackendModel('pro')).toBe(getRoutingSlotModel('voice_live_backend'));
+    expect(getVoiceLiveBackendModel('premium')).toBe(getRoutingSlotModel('voice_live_backend'));
     expect(getVoiceLiveBackendModel('max')).toBe(getRoutingSlotModel('voice_live_backend'));
     expect(getVoiceLiveBackendModel('enterprise')).toBe(getRoutingSlotModel('voice_live_backend'));
     expect(free?.provider).toBe('openai');
@@ -67,7 +67,7 @@ describe('TIER_POLICIES, Free chat tier', () => {
 });
 
 describe('TIER_POLICIES, Pro tier compatibility policy', () => {
-  const policy = getTierPolicy('pro');
+  const policy = getTierPolicy('premium');
 
   it('caps monthly text tokens at 40M', () => {
     expect(policy.tokenCapPerMonth).toBe(40_000_000);
@@ -179,7 +179,7 @@ describe('TIER_POLICIES, freeze guarantees (Vercel server-no-shared-module-state
 
   it('freezes each tier capBehavior object', () => {
     const free = TIER_POLICIES.free;
-    const pro = TIER_POLICIES.pro;
+    const pro = TIER_POLICIES.premium;
     expect(free.capBehavior).toBeUndefined();
     expect(Object.isFrozen(pro.capBehavior)).toBe(true);
   });
@@ -200,7 +200,7 @@ describe('TIER_POLICIES, freeze guarantees (Vercel server-no-shared-module-state
 
   it('throws when a caller tries to mutate the allowedSlots array', () => {
     'use strict';
-    const pro = TIER_POLICIES.pro;
+    const pro = TIER_POLICIES.premium;
     expect(() => {
       (pro.allowedSlots as string[]).push('rogue_slot');
     }).toThrow();
@@ -214,12 +214,12 @@ describe('getTierPolicy, public getter', () => {
   });
 
   it('returns the same Pro policy reference on repeated calls', () => {
-    expect(getTierPolicy('pro')).toBe(TIER_POLICIES.pro);
+    expect(getTierPolicy('premium')).toBe(TIER_POLICIES.premium);
   });
 
   it('maps both Max subscription products to the capped Max policy', () => {
     expect(getTierPolicy('max')).toBe(TIER_POLICIES.max);
-    expect(getTierPolicy('max_15x')).toBe(TIER_POLICIES.max);
+    expect(getTierPolicy('ultra')).toBe(TIER_POLICIES.max);
   });
 
   it('falls back to Free when there is no tier, and refuses one it does not know', () => {
@@ -277,15 +277,15 @@ describe('getTierPolicy, public getter', () => {
 
 describe('Task #26, TierPolicy declaration consolidation', () => {
   it('exposes the Advanced-mode manual picker for Pro on both legacy and aliased fields', () => {
-    expect(getTierPolicy('pro').manualModelSelection).toBe(true);
-    expect(getTierPolicy('pro').allowManualSelection).toBe(true);
+    expect(getTierPolicy('premium').manualModelSelection).toBe(true);
+    expect(getTierPolicy('premium').allowManualSelection).toBe(true);
   });
 
   it('keeps Free Auto-only while basic gets the pro policy (2026-07-16 ladder)', () => {
     expect(getTierPolicy('free').manualModelSelection).toBe(false);
     expect(getTierPolicy('free').allowManualSelection).toBe(false);
     for (const alias of ['basic']) {
-      expect(getTierPolicy(alias).tier).toBe('pro');
+      expect(getTierPolicy(alias).tier).toBe('premium');
       expect(getTierPolicy(alias).manualModelSelection).toBe(true);
       expect(getTierPolicy(alias).allowManualSelection).toBe(true);
     }

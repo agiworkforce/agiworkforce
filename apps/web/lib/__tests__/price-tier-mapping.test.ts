@@ -30,29 +30,29 @@ describe('price tier mapping', () => {
   it('maps the Ultra price by its catalog key to the canonical tier', () => {
     installStripeCatalogPrices([catalogStripePrice('agi_ultra_monthly', 'price_fixture_ultra')]);
 
-    expect(getPlanTierFromPriceId('price_fixture_ultra')).toBe('max_15x');
-    expect(isValidPlanTier('max_15x')).toBe(true);
+    expect(getPlanTierFromPriceId('price_fixture_ultra')).toBe('ultra');
+    expect(isValidPlanTier('ultra')).toBe(true);
     expect(getConfiguredStripePriceIds()).toEqual(['price_fixture_ultra']);
   });
 
   it('treats the purchased Stripe price as authoritative over stale metadata', () => {
     installStripeCatalogPrices([catalogStripePrice('agi_premium_monthly', 'price_fixture_pro')]);
 
-    expect(resolvePlanTier({ plan_tier: 'max_15x' }, 'price_fixture_pro')).toBe('pro');
+    expect(resolvePlanTier({ plan_tier: 'ultra' }, 'price_fixture_pro')).toBe('premium');
   });
 
   it('does not grant a paid tier from metadata when the Stripe price is unknown', () => {
     installStripeCatalogPrices([catalogStripePrice('agi_premium_monthly', 'price_fixture_pro')]);
 
-    expect(resolvePlanTier({ plan_tier: 'pro' }, 'price_fixture_unregistered')).toBeNull();
-    expect(resolvePlanTier({ plan_tier: 'pro' }, null)).toBeNull();
+    expect(resolvePlanTier({ plan_tier: 'premium' }, 'price_fixture_unregistered')).toBeNull();
+    expect(resolvePlanTier({ plan_tier: 'premium' }, null)).toBeNull();
   });
 
   it('preserves Stripe price case, trims whitespace, and rejects a case variant', () => {
     installStripeCatalogPrices([catalogStripePrice('agi_premium_monthly', 'price_LiveAbC123')]);
 
-    expect(resolvePlanTier(null, '  price_LiveAbC123  ')).toBe('pro');
-    expect(resolvePlanTier({ plan_tier: 'pro' }, 'price_liveabc123')).toBeNull();
+    expect(resolvePlanTier(null, '  price_LiveAbC123  ')).toBe('premium');
+    expect(resolvePlanTier({ plan_tier: 'premium' }, 'price_liveabc123')).toBeNull();
     expect(isPriceIdRegistered('price_liveabc123')).toBe(false);
   });
 
@@ -74,9 +74,12 @@ describe('price tier mapping', () => {
   });
 
   it('keeps the retired yearly Premium price resolvable and grandfathered', () => {
-    installStripeCatalogPrices([retiredStripePrice('price_fixture_pro_year', 'pro', 'yearly')]);
+    installStripeCatalogPrices([retiredStripePrice('price_fixture_pro_year', 'premium', 'yearly')]);
 
-    expect(getTierMapping()['price_fixture_pro_year']).toEqual({ tier: 'pro', interval: 'yearly' });
+    expect(getTierMapping()['price_fixture_pro_year']).toEqual({
+      tier: 'premium',
+      interval: 'yearly',
+    });
     expect(isGrandfatheredPriceId('price_fixture_pro_year')).toBe(true);
   });
 

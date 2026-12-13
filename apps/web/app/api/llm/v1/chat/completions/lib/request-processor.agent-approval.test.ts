@@ -11,7 +11,7 @@ type AgentTurnConfigModule = typeof import('@/lib/agents/agent-turn-config');
 type ToolApprovalPolicyModule = typeof import('./tool-approval-policy');
 type CloudHostModule = typeof import('@/lib/device-steps/cloud-host');
 
-const PRO_CHAT_MODEL = getDefaultModelFor('pro', 'chat');
+const PRO_CHAT_MODEL = getDefaultModelFor('premium', 'chat');
 
 const mocks = vi.hoisted(() => ({
   resolveCloudHost: vi.fn(),

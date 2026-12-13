@@ -36,8 +36,8 @@ function get(url = 'https://agiworkforce.com/api/support/account/context'): Next
 
 const CONTEXT = {
   plan: {
-    tier: 'pro',
-    effectiveTier: 'pro',
+    tier: 'premium',
+    effectiveTier: 'premium',
     displayName: 'Pro',
     status: 'active',
     currentPeriodEnd: null,
@@ -88,7 +88,7 @@ describe('GET /api/support/account/context', () => {
 
     expect(body.facts).not.toHaveProperty('connectors');
     expect(body.facts['connector_ids']).toEqual(['slack']);
-    expect(body.facts['plan_tier']).toBe('pro');
+    expect(body.facts['plan_tier']).toBe('premium');
     expect(Object.keys(body.facts)).not.toContain('email');
     expect(body.citations.length).toBeGreaterThan(0);
     expect(body.citations.every((c) => c.href.startsWith('/'))).toBe(true);

@@ -99,7 +99,7 @@ describe('every control the chat webview renders announces itself', () => {
           'medium',
           true,
           false,
-          'pro',
+          'premium',
         ),
       ),
     ).toEqual([]);

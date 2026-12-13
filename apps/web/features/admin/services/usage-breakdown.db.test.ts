@@ -104,10 +104,10 @@ describe.skipIf(!usable)('usage statistics against a real database', () => {
         [user, plan, status],
       );
     await subscription('u_free_a', 'free', 'active');
-    await subscription('u_pro', 'pro', 'active');
+    await subscription('u_pro', 'premium', 'active');
     await subscription('u_max', 'max', 'trialing');
-    await subscription('u_expired', 'pro', 'canceled');
-    await subscription('u_d7_pro', 'pro', 'active');
+    await subscription('u_expired', 'premium', 'canceled');
+    await subscription('u_d7_pro', 'premium', 'active');
 
     await event({
       user: 'u_free_a',
@@ -276,10 +276,10 @@ describe.skipIf(!usable)('usage statistics against a real database', () => {
     const retention = await readRetentionByPlan(NOW, db);
     if (retention.state !== 'value') throw new Error('expected a value');
     const row = (plan: string) => retention.value.find((r) => r.plan === plan);
-    expect(row('pro')?.d7).toEqual({ cohort: 1, returned: 1, rate: 1 });
+    expect(row('premium')?.d7).toEqual({ cohort: 1, returned: 1, rate: 1 });
     expect(row('free')?.d7).toEqual({ cohort: 1, returned: 0, rate: 0 });
     // Nobody signed up on the D1 or D30 cohort days.
-    expect(row('pro')?.d1).toEqual({ cohort: 0, returned: 0, rate: null });
+    expect(row('premium')?.d1).toEqual({ cohort: 0, returned: 0, rate: null });
     expect(row('free')?.d30).toEqual({ cohort: 0, returned: 0, rate: null });
   });
 });

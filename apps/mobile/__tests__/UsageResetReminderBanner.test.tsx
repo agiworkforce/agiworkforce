@@ -33,7 +33,7 @@ const HOUR_MS = 60 * 60 * 1000;
 
 function snapshot(overrides: Partial<UsageSnapshot> = {}): UsageSnapshot {
   return {
-    planTier: 'pro',
+    planTier: 'premium',
     usagePercentage: 0,
     usageResetAt: null,
     hasUsageRemaining: false,

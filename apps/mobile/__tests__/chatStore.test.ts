@@ -985,7 +985,7 @@ describe('chatStore, streaming state', () => {
 
       capturedBody = null;
       useTierStore.setState({
-        tier: 'pro',
+        tier: 'premium',
         grantedCapabilities: ['canUseWebSearch'],
         capabilityHandshakeReceived: true,
       } as never);

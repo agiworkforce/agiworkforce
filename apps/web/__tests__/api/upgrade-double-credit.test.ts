@@ -37,7 +37,7 @@ vi.mock('@/lib/server/localized-pricing-service', () => ({
 }));
 vi.mock('@/lib/price-tier-mapping', () => ({
   resolvePlanTier: vi.fn((_metadata, priceId: string | null) =>
-    priceId === 'price_pro_monthly' ? 'pro' : null,
+    priceId === 'price_pro_monthly' ? 'premium' : null,
   ),
 }));
 vi.mock('@/lib/server/stripe-upgrade-preview-token', () => ({
@@ -73,14 +73,14 @@ import { POST } from '@/app/api/upgrade/route';
 const SUB_ROW = {
   id: 'sub-db-1',
   status: 'active',
-  plan_tier: 'pro',
+  plan_tier: 'premium',
   stripe_customer_id: 'cus_1',
   stripe_subscription_id: 'sub_1',
   stripe_price_id: 'price_pro_monthly',
 };
 
 function makeRequest(
-  plan: 'max' | 'max_15x' | 'team' = 'max',
+  plan: 'max' | 'ultra' | 'team' = 'max',
   country = 'US',
   billingInterval: 'monthly' | 'yearly' = 'monthly',
 ) {
@@ -100,7 +100,7 @@ function stripeSubscription(overrides: Record<string, unknown> = {}) {
     id: 'sub_1',
     status: 'active',
     customer: 'cus_1',
-    metadata: { plan_tier: 'pro', user_id: 'user-123' },
+    metadata: { plan_tier: 'premium', user_id: 'user-123' },
     items: {
       data: [
         {

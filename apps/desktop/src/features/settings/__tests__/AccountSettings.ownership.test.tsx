@@ -10,7 +10,7 @@ const mocks = vi.hoisted(() => ({
     email: 'user@example.com',
     displayName: 'Example User',
     avatar: null,
-    plan: 'pro',
+    plan: 'premium',
     planDisplayName: 'Pro',
     subscriptionStatus: 'active',
     subscriptionFetchStatus: 'succeeded',

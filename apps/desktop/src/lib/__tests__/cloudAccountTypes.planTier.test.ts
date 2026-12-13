@@ -14,9 +14,9 @@ describe('asPlanTier', () => {
   it('preserves every managed cloud tier', () => {
     expect(asPlanTier('free')).toBe('free');
     expect(asPlanTier('basic')).toBe('basic');
-    expect(asPlanTier('pro')).toBe('pro');
+    expect(asPlanTier('premium')).toBe('premium');
     expect(asPlanTier('max')).toBe('max');
-    expect(asPlanTier('max_15x')).toBe('max_15x');
+    expect(asPlanTier('ultra')).toBe('ultra');
     expect(asPlanTier('team')).toBe('team');
     expect(asPlanTier('enterprise')).toBe('enterprise');
   });
@@ -24,7 +24,7 @@ describe('asPlanTier', () => {
   it('lowercases mixed-case input before matching', () => {
     expect(asPlanTier('LOCAL-ONLY')).toBe('local-only');
     expect(asPlanTier('Byok')).toBe('byok');
-    expect(asPlanTier('Pro')).toBe('pro');
+    expect(asPlanTier('Pro')).toBe('premium');
   });
 
   it('falls back to free for unknown values', () => {
@@ -42,9 +42,9 @@ describe('PLAN_DISPLAY_NAMES', () => {
       'byok',
       'free',
       'basic',
-      'pro',
+      'premium',
       'max',
-      'max_15x',
+      'ultra',
       'team',
       'enterprise',
     ];
@@ -57,7 +57,7 @@ describe('PLAN_DISPLAY_NAMES', () => {
     expect(PLAN_DISPLAY_NAMES['local-only']).toBe('Local Mode');
     expect(PLAN_DISPLAY_NAMES.byok).toBe('Local Mode + BYOK');
     expect(PLAN_DISPLAY_NAMES.max).toBe(BILLING_PLAN_PRICING.max.label);
-    expect(PLAN_DISPLAY_NAMES.max_15x).toBe(BILLING_PLAN_PRICING.max_15x.label);
+    expect(PLAN_DISPLAY_NAMES.ultra).toBe(BILLING_PLAN_PRICING.ultra.label);
     expect(PLAN_DISPLAY_NAMES.team).toBe('Team');
   });
 

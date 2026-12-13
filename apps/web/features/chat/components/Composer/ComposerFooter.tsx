@@ -80,7 +80,7 @@ import {
   describeEffortStop,
   effortDescriptionKey,
   effortLadderFor,
-  getPickerModelTier,
+  isFlagshipPickerModel,
   evaluateModelEnvironment,
   featureDefinition,
   featureMaturityLabel,
@@ -334,7 +334,7 @@ function showsThinkingSwitch(r: ModelReasoning): boolean {
  * Uses the catalog tier the picker's Pro badge uses, so the two cannot disagree.
  */
 function isHighUsageRateModel(model: AIModel): boolean {
-  return getPickerModelTier(model.id) === 'premium';
+  return isFlagshipPickerModel(model.id);
 }
 
 // ---------------------------------------------------------------------------

@@ -23,7 +23,7 @@ describe('PLAN_CREDIT_ALLOWANCES', () => {
   });
 
   it('pins the public pro allowance', () => {
-    expect(getPlanCreditAllowance('pro')).toEqual({
+    expect(getPlanCreditAllowance('premium')).toEqual({
       monthly: 2_000,
       weekly: 500,
       fiveHour: 250,
@@ -42,8 +42,8 @@ describe('PLAN_CREDIT_ALLOWANCES', () => {
     });
   });
 
-  it('pins the public max_15x allowance', () => {
-    expect(getPlanCreditAllowance('max_15x')).toEqual({
+  it('pins the public ultra allowance', () => {
+    expect(getPlanCreditAllowance('ultra')).toEqual({
       monthly: 20_000,
       weekly: 5_000,
       fiveHour: Infinity,
@@ -93,9 +93,9 @@ describe('PLAN_CREDIT_ALLOWANCES', () => {
         'byok',
         'free',
         'basic',
-        'pro',
+        'premium',
         'max',
-        'max_15x',
+        'ultra',
         'team',
         'team_premium',
         'enterprise',

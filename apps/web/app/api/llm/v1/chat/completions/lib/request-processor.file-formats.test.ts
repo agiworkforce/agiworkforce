@@ -23,6 +23,6 @@ describe('the file formats a turn is told it can make', () => {
 
   it('match what the eval corpus renders for Free and Pro', () => {
     expect(fixture['free']).toBe(offeredFileFormats(true));
-    expect(fixture['pro']).toBe(offeredFileFormats(false));
+    expect(fixture['premium']).toBe(offeredFileFormats(false));
   });
 });

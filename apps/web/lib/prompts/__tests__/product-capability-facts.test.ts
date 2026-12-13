@@ -56,14 +56,14 @@ function facts(
 }
 
 describe('the product capabilities the chat prompt describes', () => {
-  it.each(['free', 'pro'])('matches what the eval corpus renders for %s on web', (tier) => {
+  it.each(['free', 'premium'])('matches what the eval corpus renders for %s on web', (tier) => {
     expect(facts(tier)).toEqual(evalFacts[tier]);
   });
 
   it('gives Free no image generation, Deep Research or AGI Work, and Pro all three', () => {
     for (const capability of ['canUseImages', 'canUseDeepResearch', 'canUseAgiWork'] as const) {
       expect(facts('free')).not.toContain(capability);
-      expect(facts('pro')).toContain(capability);
+      expect(facts('premium')).toContain(capability);
     }
   });
 
@@ -71,13 +71,13 @@ describe('the product capabilities the chat prompt describes', () => {
     expect(connectorsReleased()).toBe(false);
     expect(hasReleasedConnectors()).toBe(true);
     expect(facts('free')).not.toContain('canUseConnectors');
-    for (const tier of ['pro', 'max']) {
+    for (const tier of ['premium', 'max']) {
       expect(facts(tier)).toContain('canUseConnectors');
     }
   });
 
   it('keeps artifact connector guidance on the full-release gate', () => {
-    for (const tier of ['free', 'pro', 'max']) {
+    for (const tier of ['free', 'premium', 'max']) {
       expect(productArtifactConnectors(tier, facts(tier))).toBe(false);
     }
   });
@@ -85,7 +85,7 @@ describe('the product capabilities the chat prompt describes', () => {
   it('withholds selective connectors by default and for an explicitly closed context', () => {
     const input = {
       userId: 'user-1',
-      tier: 'pro',
+      tier: 'premium',
       surface: 'web' as const,
       cloudExecutionDeploymentEnabled: true,
       exclusions: NO_EXCLUSIONS,
@@ -93,8 +93,10 @@ describe('the product capabilities the chat prompt describes', () => {
     expect(buildMeCapabilityHandshake(input).granted).toContain('canUseConnectors');
     const generic = productCapabilityFacts(input);
     expect(generic).not.toContain('canUseConnectors');
-    expect(facts('pro', 'web', true, false)).toEqual(generic);
-    expect(generic).toEqual(facts('pro').filter((capability) => capability !== 'canUseConnectors'));
+    expect(facts('premium', 'web', true, false)).toEqual(generic);
+    expect(generic).toEqual(
+      facts('premium').filter((capability) => capability !== 'canUseConnectors'),
+    );
   });
 
   it.each([
@@ -104,7 +106,7 @@ describe('the product capabilities the chat prompt describes', () => {
   ] as const)('preserves %s for selective connector facts', (exclusion) => {
     const narrowed = productCapabilityFacts({
       userId: 'user-1',
-      tier: 'pro',
+      tier: 'premium',
       surface: 'web',
       cloudExecutionDeploymentEnabled: true,
       allowSelectiveConnectors: true,
@@ -112,7 +114,7 @@ describe('the product capabilities the chat prompt describes', () => {
     });
     expect(narrowed).not.toContain('canUseConnectors');
     expect(narrowed).toEqual(
-      facts('pro').filter((capability) => capability !== 'canUseConnectors'),
+      facts('premium').filter((capability) => capability !== 'canUseConnectors'),
     );
   });
 
@@ -123,13 +125,13 @@ describe('the product capabilities the chat prompt describes', () => {
     expect(connectorLine.length).toBeGreaterThan(0);
     expect(artifactGuidance.length).toBeGreaterThan(0);
     const render = (allowSelectiveConnectors: boolean) => {
-      const capabilities = facts('pro', 'web', true, allowSelectiveConnectors);
+      const capabilities = facts('premium', 'web', true, allowSelectiveConnectors);
       return assembleChatSystemPrompt(
         sections,
         {
           toolNames: [],
           productCapabilities: capabilities,
-          artifactConnectors: productArtifactConnectors('pro', capabilities),
+          artifactConnectors: productArtifactConnectors('premium', capabilities),
         },
         { utc: '2026-11-01T12:00:00.000Z' },
       ).body;
@@ -141,7 +143,7 @@ describe('the product capabilities the chat prompt describes', () => {
   });
 
   it('claims no code run when the deployment has no sandboxes', () => {
-    expect(facts('pro', 'web', false)).not.toContain('canUseCloudExecution');
+    expect(facts('premium', 'web', false)).not.toContain('canUseCloudExecution');
   });
 
   it('reads an unknown surface as web rather than granting it more', () => {
@@ -149,14 +151,14 @@ describe('the product capabilities the chat prompt describes', () => {
   });
 
   it('leaves out what an operator, the account or its workspace switched off', () => {
-    const open = facts('pro');
+    const open = facts('premium');
     for (const capability of ['canUseWebSearch', 'canUseCloudExecution', 'canUseDeepResearch']) {
       expect(open).toContain(capability);
     }
 
     const narrowed = productCapabilityFacts({
       userId: 'user-1',
-      tier: 'pro',
+      tier: 'premium',
       surface: 'web',
       cloudExecutionDeploymentEnabled: true,
       allowSelectiveConnectors: true,
@@ -197,7 +199,7 @@ function planLocked(
 }
 
 describe('the features a plan leaves out, for the chat prompt', () => {
-  it.each(['free', 'pro'])('matches what the eval corpus renders for %s on web', (tier) => {
+  it.each(['free', 'premium'])('matches what the eval corpus renders for %s on web', (tier) => {
     expect(planLocked(tier)).toEqual(evalPlanLocked[tier]);
   });
 
@@ -209,7 +211,7 @@ describe('the features a plan leaves out, for the chat prompt', () => {
   });
 
   it('lists nothing the plan already includes', () => {
-    for (const tier of ['free', 'basic', 'pro', 'max']) {
+    for (const tier of ['free', 'basic', 'premium', 'max']) {
       const granted: readonly string[] = facts(tier);
       expect(planLocked(tier).filter((feature) => granted.includes(feature))).toEqual([]);
     }
@@ -220,7 +222,7 @@ describe('the features a plan leaves out, for the chat prompt', () => {
 
   it('lists only what a self-serve paid plan grants on the same surface', () => {
     const paid = new Set<string>(
-      ['basic', 'pro', 'max', 'max_15x', 'team'].flatMap((tier) => facts(tier)),
+      ['basic', 'premium', 'max', 'ultra', 'team'].flatMap((tier) => facts(tier)),
     );
     for (const feature of planLocked('free')) {
       if (feature === SCHEDULES_PLAN_FEATURE || feature === 'officeFiles') continue;

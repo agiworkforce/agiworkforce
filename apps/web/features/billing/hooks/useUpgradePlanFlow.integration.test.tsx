@@ -81,7 +81,7 @@ function Harness() {
   );
 }
 
-const PAID_PLANS: readonly SelfServePaidPlanTier[] = ['basic', 'pro', 'max', 'max_15x', 'team'];
+const PAID_PLANS: readonly SelfServePaidPlanTier[] = ['basic', 'premium', 'max', 'ultra', 'team'];
 
 function readyPrice(plan: SelfServePaidPlanTier) {
   return {

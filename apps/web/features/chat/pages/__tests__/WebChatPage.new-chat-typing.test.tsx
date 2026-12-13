@@ -482,7 +482,7 @@ describe('New chat from an open chat, then typing at once', () => {
     );
     useBillingStore.setState({
       subscription: {
-        tier: 'pro',
+        tier: 'premium',
         display_name: 'Pro',
         status: 'active',
         current_period_end: null,

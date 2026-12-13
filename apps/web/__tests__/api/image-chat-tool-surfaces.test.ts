@@ -63,12 +63,12 @@ describe('image chat tool surfaces', () => {
   it.each(['web', 'desktop', 'mobile', 'chrome'])(
     'offers image creation to a paid plan on %s',
     (surface) => {
-      expect(imageChatToolOffer('pro', surface)).not.toBeNull();
+      expect(imageChatToolOffer('premium', surface)).not.toBeNull();
     },
   );
 
   it.each(['vscode', 'cli', 'api', 'unknown'])('offers nothing on %s', (surface) => {
-    expect(imageChatToolOffer('pro', surface)).toBeNull();
+    expect(imageChatToolOffer('premium', surface)).toBeNull();
   });
 
   it('offers nothing to the Free plan on the extension', () => {

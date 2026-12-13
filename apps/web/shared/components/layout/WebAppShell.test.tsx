@@ -987,10 +987,10 @@ describe('WebAppShell responsive navigation', () => {
     );
 
     act(() => {
-      emitAppCommand('open-upgrade', { reason: 'Work handles long tasks.', targetTier: 'pro' });
+      emitAppCommand('open-upgrade', { reason: 'Work handles long tasks.', targetTier: 'premium' });
     });
 
-    expect(upgradeFlowState.openUpgradeDialog).toHaveBeenCalledWith('pro', {
+    expect(upgradeFlowState.openUpgradeDialog).toHaveBeenCalledWith('premium', {
       reason: 'Work handles long tasks.',
     });
   });
@@ -1119,7 +1119,7 @@ describe('WebAppShell responsive navigation', () => {
   });
 
   it('paid tier: shows the catalog plan label and no upgrade nudge', async () => {
-    shellState.billing.subscription = { tier: 'pro' };
+    shellState.billing.subscription = { tier: 'premium' };
     shellState.usage = { percent: 68 };
     const { getBillingPlanPricing } = await import('@agiworkforce/types');
 
@@ -1131,7 +1131,7 @@ describe('WebAppShell responsive navigation', () => {
 
     expect(screen.queryByText('Free plan')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Upgrade' })).toBeNull();
-    expect(screen.getByText(getBillingPlanPricing('pro').label)).toBeInTheDocument();
+    expect(screen.getByText(getBillingPlanPricing('premium').label)).toBeInTheDocument();
     expect(screen.getByTestId('app-sidebar-usage')).toHaveAttribute('data-shown', 'true');
     expect(screen.getByTestId('app-sidebar-usage')).toHaveAttribute(
       'data-window',

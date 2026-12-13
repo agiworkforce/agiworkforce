@@ -15,7 +15,7 @@ const ME = {
   avatar_url: null,
   created_at: null,
   updated_at: 0,
-  plan: { tier: 'pro', display_name: 'Pro', status: 'active', current_period_end: null },
+  plan: { tier: 'premium', display_name: 'Pro', status: 'active', current_period_end: null },
   feature_flags: { advanced_model_access: true },
   routing_preferences: {},
 };

@@ -3,9 +3,9 @@ use crate::tier_cache::{self, UserTier};
 const PLAN_ORDER: [&str; 8] = [
     "free",
     "basic",
-    "pro",
+    "premium",
     "max",
-    "max_15x",
+    "ultra",
     "team",
     "team_premium",
     "enterprise",
@@ -79,9 +79,9 @@ const PER_SEAT_PLANS: [&str; 2] = ["team", "team_premium"];
 const CLOUD_CHAT_TIERS: &[&str] = &[
     "free",
     "basic",
-    "pro",
+    "premium",
     "max",
-    "max_15x",
+    "ultra",
     "team",
     "team_premium",
     "enterprise",
@@ -89,18 +89,18 @@ const CLOUD_CHAT_TIERS: &[&str] = &[
 
 const PAID_TIERS: &[&str] = &[
     "basic",
-    "pro",
+    "premium",
     "max",
-    "max_15x",
+    "ultra",
     "team",
     "team_premium",
     "enterprise",
 ];
 
-const PRO_TIERS: &[&str] = &[
-    "pro",
+const PREMIUM_AND_ABOVE_TIERS: &[&str] = &[
+    "premium",
     "max",
-    "max_15x",
+    "ultra",
     "team",
     "team_premium",
     "enterprise",
@@ -115,14 +115,14 @@ const PLAN_CAPABILITY_TIERS: [(&str, &[&str]); 18] = [
     ("connectors", PAID_TIERS),
     ("remote_control", PAID_TIERS),
     ("cloud_sync", CLOUD_CHAT_TIERS),
-    ("agi_work", PRO_TIERS),
+    ("agi_work", PREMIUM_AND_ABOVE_TIERS),
     ("deep_research", PAID_TIERS),
     ("image_generation", PAID_TIERS),
-    ("video_generation", &["max_15x", "enterprise"]),
-    ("managed_api", PRO_TIERS),
-    ("developer_surfaces", PRO_TIERS),
-    ("slack_app", PRO_TIERS),
-    ("artifact_connectors", PRO_TIERS),
+    ("video_generation", &["ultra", "enterprise"]),
+    ("managed_api", PREMIUM_AND_ABOVE_TIERS),
+    ("developer_surfaces", PREMIUM_AND_ABOVE_TIERS),
+    ("slack_app", PREMIUM_AND_ABOVE_TIERS),
+    ("artifact_connectors", PREMIUM_AND_ABOVE_TIERS),
     ("team_admin", &["team", "team_premium", "enterprise"]),
     ("enterprise_controls", &["enterprise"]),
 ];
@@ -375,7 +375,7 @@ mod tests {
 
     #[test]
     fn the_200_dollar_plan_is_named_max_20x_and_every_plan_by_its_catalog_label() {
-        assert_eq!(plan_label("max_15x"), "Ultra");
+        assert_eq!(plan_label("ultra"), "Ultra");
         assert_eq!(plan_label("max"), "Max");
         let lines = render_plans(None);
         let headings: Vec<&str> = plan_rows(&lines)
@@ -435,7 +435,7 @@ mod tests {
 
     #[test]
     fn a_current_plan_is_marked_and_every_other_row_says_what_it_adds() {
-        let lines = render_plans(Some(&UserTier::Pro));
+        let lines = render_plans(Some(&UserTier::Premium));
         let rows = plan_rows(&lines);
         let row = |label: &str| {
             rows.iter()
@@ -448,7 +448,7 @@ mod tests {
             row("Premium"),
             (
                 "  Premium (your plan)",
-                format!("    Includes: {}", labels(&plan_capabilities("pro"))).as_str(),
+                format!("    Includes: {}", labels(&plan_capabilities("premium"))).as_str(),
             )
         );
         assert_eq!(row("Free").1, "    No features beyond Premium");
@@ -481,7 +481,7 @@ mod tests {
 
     #[test]
     fn a_max_20x_account_sees_itself_marked_under_its_catalog_label() {
-        let lines = render_plans(Some(&UserTier::Max15x));
+        let lines = render_plans(Some(&UserTier::Ultra));
         let rows = plan_rows(&lines);
         assert_eq!(rows[4].0, "  Ultra (your plan): no 5-hour limit");
         assert_eq!(rows[3].1, "    No features beyond Ultra");
@@ -504,9 +504,9 @@ mod tests {
             plan_window_credits("team_premium"),
             "an Enterprise member draws the Team Premium seat allowance"
         );
-        let ultra = plan_window_credits("max_15x").expect("Ultra credits");
+        let ultra = plan_window_credits("ultra").expect("Ultra credits");
         assert_eq!(ultra.five_hour, None);
-        assert_eq!(plan_note("max_15x").as_deref(), Some("no 5-hour limit"));
+        assert_eq!(plan_note("ultra").as_deref(), Some("no 5-hour limit"));
         assert!(plan_window_credits("free")
             .and_then(|credits| credits.five_hour)
             .is_some());
@@ -553,7 +553,7 @@ mod tests {
     fn a_paid_unread_or_signed_out_account_is_not_told_it_lacks_cloud() {
         use crate::models::AccountRoute;
         assert_eq!(
-            cloud_in_cli_notice(&AccountRoute::with(true, Some(UserTier::Pro))),
+            cloud_in_cli_notice(&AccountRoute::with(true, Some(UserTier::Premium))),
             None
         );
         assert_eq!(cloud_in_cli_notice(&AccountRoute::with(true, None)), None);
@@ -565,8 +565,8 @@ mod tests {
 
     #[test]
     fn cloud_in_the_cli_starts_at_premium_and_says_so_in_plan_names() {
-        assert_eq!(lowest_plan_with(DEVELOPER_SURFACES), Some("pro"));
-        assert_eq!(plan_label("pro"), "Premium");
+        assert_eq!(lowest_plan_with(DEVELOPER_SURFACES), Some("premium"));
+        assert_eq!(plan_label("premium"), "Premium");
         assert_eq!(
             plan_lacks_capability(Some(&UserTier::Free), DEVELOPER_SURFACES),
             "Your Free plan does not include Cloud in the CLI and VS Code."
@@ -578,7 +578,7 @@ mod tests {
         assert_eq!(
             plan_refusal(&UserTier::Free, DEVELOPER_SURFACES),
             Some((
-                "pro",
+                "premium",
                 "Your Free plan does not include Cloud in the CLI and VS Code; Premium and \
                  higher plans do."
                     .to_string()
@@ -596,7 +596,7 @@ mod tests {
             );
         }
         for tier in [
-            UserTier::Pro,
+            UserTier::Premium,
             UserTier::Max,
             UserTier::Team,
             UserTier::Enterprise,

@@ -107,7 +107,7 @@ const chromeMock = vi.hoisted(() => {
 });
 
 const account = vi.hoisted(() => ({
-  tier: 'pro',
+  tier: 'premium',
   sessionUsedPercent: 0,
   hasUsageRemaining: true,
   onChange: undefined as (() => void) | undefined,

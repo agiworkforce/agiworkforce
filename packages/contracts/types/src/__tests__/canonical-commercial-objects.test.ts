@@ -57,7 +57,7 @@ describe('Product', () => {
   it('normalizes an unknown or legacy id instead of inventing a product', () => {
     expect(toProduct('not-a-plan').id).toBe('free');
     expect(isProductId('not-a-plan')).toBe(false);
-    expect(isProductId('max_15x')).toBe(true);
+    expect(isProductId('ultra')).toBe(true);
   });
 });
 
@@ -105,7 +105,7 @@ describe('Entitlement', () => {
   });
 
   it('carries the catalog limits object, not a copy of its numbers', () => {
-    expect(toEntitlement('pro').limits).toBe(BILLING_PLAN_PRODUCT_LIMITS['pro']);
+    expect(toEntitlement('premium').limits).toBe(BILLING_PLAN_PRODUCT_LIMITS['premium']);
   });
 
   it('answers a capability question', () => {

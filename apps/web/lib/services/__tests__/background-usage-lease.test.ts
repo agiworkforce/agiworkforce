@@ -156,13 +156,13 @@ describe('reserveBackgroundUsage on a paid plan', () => {
   });
 
   it('leaves a background call on an ordinary model out of the flagship share', async () => {
-    await lease('pro');
+    await lease('premium');
 
     expect(mocks.reserve).toHaveBeenCalledWith(expect.objectContaining({ isFlagship: false }));
   });
 
   it('reserves the call against the plan windows for its quota feature', async () => {
-    await lease('pro');
+    await lease('premium');
 
     expect(mocks.reserve).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -171,7 +171,7 @@ describe('reserveBackgroundUsage on a paid plan', () => {
         idempotencyKey: 'title:conversation-1',
         provider: 'openai',
         model: MODEL,
-        planTier: 'pro',
+        planTier: 'premium',
         isFlagship: false,
         quotaFeature: 'conversation_title',
         estimatedCostCents: LLMCostCalculator.estimateCost('openai', MODEL, 300, 40),
@@ -181,7 +181,7 @@ describe('reserveBackgroundUsage on a paid plan', () => {
   });
 
   it('bills a sub-cent call at what it cost, not a whole ledger cent', async () => {
-    const usage = await lease('pro');
+    const usage = await lease('premium');
 
     await usage.providerStarted();
     await usage.completed({
@@ -205,7 +205,7 @@ describe('reserveBackgroundUsage on a paid plan', () => {
   });
 
   it('prices the route that served the call', async () => {
-    const usage = await lease('pro');
+    const usage = await lease('premium');
 
     await usage.completed({
       provider: 'openai',
@@ -229,7 +229,7 @@ describe('reserveBackgroundUsage on a paid plan', () => {
   });
 
   it('releases a failed call at no charge', async () => {
-    const usage = await lease('pro');
+    const usage = await lease('premium');
 
     await usage.failed({ reason: 'provider_error' });
 

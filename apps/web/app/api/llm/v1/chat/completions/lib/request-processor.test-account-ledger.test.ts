@@ -8,7 +8,7 @@ type ScanModule3 = typeof import('@/lib/server/user-identity');
 type ScanModule4 = typeof import('@/lib/services/managed-usage-request-service');
 type ScanModule5 = typeof import('@/lib/server/usage-credits-notice');
 
-const PRO_CHAT_MODEL = getDefaultModelFor('pro', 'chat');
+const PRO_CHAT_MODEL = getDefaultModelFor('premium', 'chat');
 
 const mocks = vi.hoisted(() => ({
   enforceSafety: vi.fn(),
@@ -81,7 +81,7 @@ import { processRequest } from './request-processor';
 const proSubscription = {
   id: 'sub-pro',
   user_id: 'user-pro',
-  plan_tier: 'pro',
+  plan_tier: 'premium',
   status: 'active' as const,
   current_period_start: new Date('2026-07-01T00:00:00Z'),
   current_period_end: new Date('2026-08-01T00:00:00Z'),
@@ -192,7 +192,7 @@ describe('the monthly ledger on a registered test account plan override', () => 
     expect(check).not.toHaveBeenCalled();
     expect(result.ok).toBe(true);
     expect(mocks.reserveManagedUsage).toHaveBeenCalledOnce();
-    expect(mocks.reserveManagedUsage.mock.calls[0]?.[0]).toMatchObject({ planTier: 'pro' });
+    expect(mocks.reserveManagedUsage.mock.calls[0]?.[0]).toMatchObject({ planTier: 'premium' });
   });
 
   it('keeps the rolling windows as the limit for a test account', async () => {

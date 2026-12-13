@@ -199,7 +199,7 @@ describe('POST /api/connectors/custom free-plan entitlement', () => {
   });
 
   it('uses the Pro plan limit from the shared billing catalog', async () => {
-    mocks.getSubscription.mockResolvedValue({ plan_tier: 'pro', status: 'active' });
+    mocks.getSubscription.mockResolvedValue({ plan_tier: 'premium', status: 'active' });
     mocks.query.mockImplementation(async (sql: string) => {
       const text = String(sql);
       if (text.includes('user_custom_connectors')) return [{ count: '1' }];
@@ -226,7 +226,7 @@ describe('POST /api/connectors/custom free-plan entitlement', () => {
       String(sql).includes("assert_user_resource_limit('custom_connectors'"),
     ) as [string, unknown[]] | undefined;
     expect(insert, 'the insert must assert the plan limit').toBeDefined();
-    expect(insert![1]).toContain(getCustomRemoteMcpLimit('pro'));
+    expect(insert![1]).toContain(getCustomRemoteMcpLimit('premium'));
   });
 
   // fecbc03ffa: an unrecognised stored plan key is refused as billing_plan_unrecognized, never read as Free.
@@ -244,7 +244,7 @@ describe('POST /api/connectors/custom free-plan entitlement', () => {
     expect(JSON.stringify(body)).not.toContain('starter');
   });
 
-  it.each([['a lapsed Pro subscription', { plan_tier: 'pro', status: 'canceled' }]])(
+  it.each([['a lapsed Pro subscription', { plan_tier: 'premium', status: 'canceled' }]])(
     'holds %s to the Free plan, which has no connectors',
     async (_label, subscription) => {
       mocks.getSubscription.mockResolvedValue(subscription);

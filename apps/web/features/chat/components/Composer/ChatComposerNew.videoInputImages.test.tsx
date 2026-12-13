@@ -99,7 +99,7 @@ beforeEach(() => {
   admitAll('openrouter');
   useBillingStore.setState({
     subscription: {
-      tier: 'max_15x',
+      tier: 'ultra',
       display_name: 'Max 20x',
       status: 'active',
       current_period_end: null,

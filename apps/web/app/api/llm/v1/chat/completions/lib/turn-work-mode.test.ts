@@ -21,7 +21,7 @@ function input(overrides: Partial<TurnWorkModeInput>): TurnWorkModeInput {
   return {
     requested: 'auto',
     lastUserText: TASK,
-    planTier: 'pro',
+    planTier: 'premium',
     workspaceAllowsWork: true,
     research: false,
     ...overrides,

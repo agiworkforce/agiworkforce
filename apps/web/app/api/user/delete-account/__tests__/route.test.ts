@@ -148,7 +148,7 @@ function subscription(overrides: Record<string, unknown> = {}) {
   return {
     id: 'sub_row_1',
     user_id: 'user_deleting',
-    plan_tier: 'pro',
+    plan_tier: 'premium',
     status: 'active',
     current_period_start: new Date('2026-08-01T00:00:00.000Z'),
     current_period_end: new Date('2026-09-01T00:00:00.000Z'),
@@ -512,7 +512,7 @@ describe('DELETE /api/user/delete-account', () => {
     mockQuery.mockImplementation(async (sql: unknown) => {
       const text = String(sql);
       if (table === 'subscriptions' && text.includes('from public.subscriptions')) {
-        return [{ plan_tier: 'pro', status: 'active', stripe_customer_id: 'cus_live1' }];
+        return [{ plan_tier: 'premium', status: 'active', stripe_customer_id: 'cus_live1' }];
       }
       if (table === 'profiles' && text.includes('stripe_customer_id from public.profiles')) {
         return [{ stripe_customer_id: 'cus_live1' }];
@@ -532,7 +532,7 @@ describe('DELETE /api/user/delete-account', () => {
       expect(response.status).toBe(200);
       expect(body.scheduledFor).toBeTruthy();
       expect(body.message).toContain(
-        `Your ${BILLING_PLAN_PRICING.pro.label} plan was given without a purchase, so it ends when erasure runs and nothing is charged or refunded.`,
+        `Your ${BILLING_PLAN_PRICING.premium.label} plan was given without a purchase, so it ends when erasure runs and nothing is charged or refunded.`,
       );
       expect(body.storeBilling).toBeUndefined();
       expect(mockExecute).toHaveBeenCalledWith(
@@ -692,7 +692,7 @@ describe('DELETE /api/user/delete-account', () => {
         expect.stringContaining('update public.subscriptions'),
         ['user_deleting', 'sub_live1', true, new Date(1_790_000_000 * 1000).toISOString()],
       );
-      expect(body.message).toContain(`${BILLING_PLAN_PRICING.pro.label} plan no longer renews`);
+      expect(body.message).toContain(`${BILLING_PLAN_PRICING.premium.label} plan no longer renews`);
       expect(body.message).toContain('instead of on 2026-09-01');
       expect(body.message).toContain('does not refund the unused time');
       expect(body.message).toContain('Cancelling the deletion turns renewal back on.');
@@ -749,7 +749,9 @@ describe('DELETE /api/user/delete-account', () => {
 
       expect(response.status).toBe(200);
       expect(stripeMocks.update).not.toHaveBeenCalled();
-      expect(body.message).toContain(`${BILLING_PLAN_PRICING.pro.label} plan, already cancelled`);
+      expect(body.message).toContain(
+        `${BILLING_PLAN_PRICING.premium.label} plan, already cancelled`,
+      );
     });
 
     it('turns renewal back on when the deletion could not be scheduled', async () => {
@@ -801,7 +803,7 @@ describe('DELETE /api/user/delete-account', () => {
       expect(response.status).toBe(200);
       expect(body.scheduledFor).toBeTruthy();
       expect(body.message).toContain(
-        `Your ${BILLING_PLAN_PRICING.pro.label} plan is billed by ${storeName}, and deleting your account does not cancel it.`,
+        `Your ${BILLING_PLAN_PRICING.premium.label} plan is billed by ${storeName}, and deleting your account does not cancel it.`,
       );
       expect(body.message).toContain(`${storeName} keeps charging you until you cancel it there`);
       expect(body.message).toContain(manageUrl);
@@ -827,7 +829,9 @@ describe('DELETE /api/user/delete-account', () => {
 
       expect(response.status).toBe(200);
       expect(body.scheduledFor).toBeTruthy();
-      expect(body.message).toContain(`${BILLING_PLAN_PRICING.pro.label} plan, already cancelled`);
+      expect(body.message).toContain(
+        `${BILLING_PLAN_PRICING.premium.label} plan, already cancelled`,
+      );
       expect(body.message).toContain('instead of on 2026-09-01');
       expect(body.message).toContain('does not refund the unused time');
       expect(body.message).toContain('will not be charged again');

@@ -44,12 +44,12 @@ interface MockSubscription {
 const PLAN_LABEL = {
   basic: getBillingPlanPricing('basic').label,
   max: getBillingPlanPricing('max').label,
-  pro: getBillingPlanPricing('pro').label,
+  premium: getBillingPlanPricing('premium').label,
 } as const;
 
 let mockSubscription: MockSubscription = {
-  tier: 'pro',
-  display_name: `${PLAN_LABEL.pro}`,
+  tier: 'premium',
+  display_name: `${PLAN_LABEL.premium}`,
   status: 'active',
   current_period_end: 1_800_000_000,
 };
@@ -78,8 +78,8 @@ const originalFetch = global.fetch;
 beforeEach(() => {
   vi.clearAllMocks();
   mockSubscription = {
-    tier: 'pro',
-    display_name: `${PLAN_LABEL.pro}`,
+    tier: 'premium',
+    display_name: `${PLAN_LABEL.premium}`,
     status: 'active',
     current_period_end: 1_800_000_000,
     subscription_source: 'stripe',
@@ -284,7 +284,7 @@ describe('BillingSection', () => {
   const YEARLY_PRO_PRICE = { amountCents: 20_000, currency: 'usd', interval: 'yearly' };
   const MONTHLY_PRO_PRICE = { amountCents: 2_000, currency: 'usd', interval: 'monthly' };
   const YEARLY_PRO_STATE = {
-    plan: 'pro',
+    plan: 'premium',
     status: 'active',
     price: YEARLY_PRO_PRICE,
     periodEnd: '2027-01-15T00:00:00.000Z',
@@ -294,7 +294,7 @@ describe('BillingSection', () => {
     scheduledChange: null,
     downgradeTargets: [],
     downgradeBlock: null,
-    cadenceSwitch: { plan: 'pro', price: MONTHLY_PRO_PRICE },
+    cadenceSwitch: { plan: 'premium', price: MONTHLY_PRO_PRICE },
   };
 
   function planStateFetch(onPost: () => unknown = () => YEARLY_PRO_STATE) {
@@ -308,7 +308,7 @@ describe('BillingSection', () => {
     );
   }
 
-  it(`keeps a yearly ${PLAN_LABEL.pro} subscriber on what they bought and says nothing changes`, async () => {
+  it(`keeps a yearly ${PLAN_LABEL.premium} subscriber on what they bought and says nothing changes`, async () => {
     global.fetch = planStateFetch();
 
     render(<BillingSection />);
@@ -317,16 +317,16 @@ describe('BillingSection', () => {
     expect(screen.queryByText('$20/mo')).toBeNull();
     expect(
       screen.getByText(
-        `If you already pay yearly for ${PLAN_LABEL.pro}, nothing changes. Your subscription keeps its price and renews yearly until you switch to monthly or cancel. Once you switch to monthly, yearly billing is no longer available for that plan.`,
+        `If you already pay yearly for ${PLAN_LABEL.premium}, nothing changes. Your subscription keeps its price and renews yearly until you switch to monthly or cancel. Once you switch to monthly, yearly billing is no longer available for that plan.`,
       ),
     ).toBeTruthy();
   });
 
-  it(`switches a yearly ${PLAN_LABEL.pro} subscriber to monthly billing at renewal after confirming`, async () => {
+  it(`switches a yearly ${PLAN_LABEL.premium} subscriber to monthly billing at renewal after confirming`, async () => {
     const fetchMock = planStateFetch(() => ({
       ...YEARLY_PRO_STATE,
       scheduledChange: {
-        plan: 'pro',
+        plan: 'premium',
         effectiveAt: '2027-01-15T00:00:00.000Z',
         price: MONTHLY_PRO_PRICE,
       },
@@ -338,24 +338,24 @@ describe('BillingSection', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Switch to monthly billing' }));
     const confirmation = await screen.findByRole('alertdialog');
     expect(confirmation).toHaveTextContent(
-      new RegExp(`yearly billing is no longer available for ${PLAN_LABEL.pro}`),
+      new RegExp(`yearly billing is no longer available for ${PLAN_LABEL.premium}`),
     );
     fireEvent.click(within(confirmation).getByRole('button', { name: 'Switch to monthly' }));
 
     expect(
       await screen.findByText(
-        new RegExp(`Your ${PLAN_LABEL.pro} plan switches to monthly billing on`),
+        new RegExp(`Your ${PLAN_LABEL.premium} plan switches to monthly billing on`),
       ),
     ).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Keep yearly billing' })).toBeTruthy();
     const post = fetchMock.mock.calls.find(
       ([url, init]) => String(url).includes('downgrade-preview') && init?.method === 'POST',
     );
-    expect(JSON.parse(String(post?.[1]?.body))).toEqual({ plan: 'pro' });
+    expect(JSON.parse(String(post?.[1]?.body))).toEqual({ plan: 'premium' });
   });
 
   it('keeps a successful resume when an older plan read settles afterwards', async () => {
-    const proLabel = getBillingPlanPricing('pro').label;
+    const proLabel = getBillingPlanPricing('premium').label;
     mockSubscription.cancel_at_period_end = true;
     let settleRead: (state: unknown) => void = () => undefined;
     const pendingRead = new Promise<unknown>((resolve) => {
@@ -512,7 +512,7 @@ describe('BillingSection', () => {
     await waitFor(() => expect(billingMocks.startTopUpCheckout).toHaveBeenCalledWith(60));
   });
 
-  it(`tells a ${PLAN_LABEL.pro} subscriber which plan gives more usage than a pack, with no plan credit figure`, () => {
+  it(`tells a ${PLAN_LABEL.premium} subscriber which plan gives more usage than a pack, with no plan credit figure`, () => {
     global.fetch = vi.fn(async () => ({ ok: true, json: async () => ({}) }) as Response);
     render(<BillingSection />);
 
@@ -541,7 +541,7 @@ describe('BillingSection', () => {
     expect(block.getByText('Credit packs are available on paid plans.')).toBeTruthy();
     expect(block.queryByRole('radio')).toBeNull();
     // D-2026-12-03-01: Free is offered Premium, never the entry plan.
-    expect(block.getByText(new RegExp(`^${PLAN_LABEL.pro} adds `))).toBeTruthy();
+    expect(block.getByText(new RegExp(`^${PLAN_LABEL.premium} adds `))).toBeTruthy();
     expect(block.queryByText(/more usage/)).toBeNull();
     expect(block.getByRole('link', { name: 'Compare plans' })).toHaveAttribute('href', '/pricing');
   });
@@ -875,7 +875,7 @@ describe('past-due payment notice', () => {
   it('stays silent on a healthy subscription', async () => {
     mockSubscription = { ...mockSubscription, status: 'active' };
     render(<BillingSection />);
-    await waitFor(() => expect(screen.getByText(new RegExp(PLAN_LABEL.pro))).toBeTruthy());
+    await waitFor(() => expect(screen.getByText(new RegExp(PLAN_LABEL.premium))).toBeTruthy());
     expect(screen.queryByText(/did not go through/)).toBeNull();
   });
 });

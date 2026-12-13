@@ -38,7 +38,7 @@ function workflowInput(
     goal: 'fix the failing test',
     model: 'a-model',
     provider: 'anthropic',
-    planTier: 'pro',
+    planTier: 'premium',
     idempotencyKey: 'turn-key-12345678',
     session: {
       workspacePath: '/home/user/project',

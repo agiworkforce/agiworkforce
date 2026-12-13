@@ -91,7 +91,7 @@ const CONVERSATION_ID = '52d14f7e-0b3d-40c7-952d-987e841033c5';
 const proSubscription = {
   id: 'sub-pro',
   user_id: 'user-pro',
-  plan_tier: 'pro',
+  plan_tier: 'premium',
   status: 'active' as const,
   current_period_start: new Date('2026-09-01T00:00:00Z'),
   current_period_end: new Date('2026-10-01T00:00:00Z'),
@@ -101,7 +101,7 @@ const proSubscription = {
 
 const trainingModel = getManualOverrideModelIds().find(
   (modelId) =>
-    canAccessModelForSubscriptionTier(modelId, 'pro') &&
+    canAccessModelForSubscriptionTier(modelId, 'premium') &&
     getModelMetadataById(modelId)?.capabilities?.tools === true &&
     !modelKeepsInputsOutOfTraining(modelId),
 );

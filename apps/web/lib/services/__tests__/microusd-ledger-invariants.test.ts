@@ -22,7 +22,7 @@ import {
 } from '@/lib/server/managed-usage-policy';
 import { LLMCostCalculator, type TokenUsage } from '@/lib/services/llm-cost-calculator';
 
-const PLANS = ['free', 'basic', 'pro', 'max', 'max_15x', 'team', 'enterprise'] as const;
+const PLANS = ['free', 'basic', 'premium', 'max', 'ultra', 'team', 'enterprise'] as const;
 
 /** A cheap real catalog model, so the arithmetic runs against published prices. */
 const MODEL = listCanonicalModels()[0]?.id as string;
@@ -128,9 +128,9 @@ describe('plan ceilings are unchanged by the unit', () => {
   });
 
   it('holds the Pro ceilings the rolling windows are measured against', () => {
-    expect(getPlanSessionUsageCapMicrousd('pro')).toBe(250 * MICROUSD_PER_CREDIT);
-    expect(getPlanWeeklyUsageCapMicrousd('pro')).toBe(500 * MICROUSD_PER_CREDIT);
-    expect(getPlanFlagshipWeeklyUsageCapMicrousd('pro')).toBe(250 * MICROUSD_PER_CREDIT);
+    expect(getPlanSessionUsageCapMicrousd('premium')).toBe(250 * MICROUSD_PER_CREDIT);
+    expect(getPlanWeeklyUsageCapMicrousd('premium')).toBe(500 * MICROUSD_PER_CREDIT);
+    expect(getPlanFlagshipWeeklyUsageCapMicrousd('premium')).toBe(250 * MICROUSD_PER_CREDIT);
   });
 
   // 1287befb0f: no plan is uncapped; an Enterprise member has the Team Premium

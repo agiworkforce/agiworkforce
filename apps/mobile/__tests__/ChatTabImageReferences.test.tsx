@@ -209,7 +209,7 @@ describe('Chat tab new chat image request with guide images', () => {
     mockChatInputOnSend = undefined;
     useChatAppModeStore.setState({ appMode: 'cloud' });
     useWaitlistStore.setState({ cloudUnlocked: true });
-    useTierStore.setState({ tier: 'pro', grantedCapabilities: ['canUseImages'] });
+    useTierStore.setState({ tier: 'premium', grantedCapabilities: ['canUseImages'] });
     useAuthStore.setState({
       isClerkLoaded: true,
       isClerkSignedIn: true,

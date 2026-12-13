@@ -17,7 +17,7 @@ interface Catalogued {
 }
 
 const PRO_SUBSCRIPTION = {
-  tier: 'pro',
+  tier: 'premium',
   display_name: 'Pro',
   status: 'active',
   current_period_end: null,

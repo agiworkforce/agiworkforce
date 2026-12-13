@@ -12,9 +12,9 @@ vi.mock('@/lib/logger', () => ({ logger: loggerMocks }));
 
 vi.mock('@/lib/price-tier-mapping', () => ({
   isPriceIdRegistered: (priceId: string | null | undefined) => priceId === 'price_current',
-  resolvePlanTier: () => 'pro',
-  isValidPlanTier: (tier: string | null | undefined) => tier === 'pro',
-  getTierMapping: () => ({ price_current: { tier: 'pro', interval: 'monthly' } }),
+  resolvePlanTier: () => 'premium',
+  isValidPlanTier: (tier: string | null | undefined) => tier === 'premium',
+  getTierMapping: () => ({ price_current: { tier: 'premium', interval: 'monthly' } }),
   getEnterpriseProductId: () => null,
   isEnterpriseProductId: () => false,
 }));
@@ -72,7 +72,7 @@ function subscriptionEvent(periodStart: number): Stripe.Subscription {
  */
 function dbWithStoredPeriodStart(
   periodStartSeconds: number,
-  storedPlanTier = 'pro',
+  storedPlanTier = 'premium',
 ): DatabaseAdapter {
   const rowsFor = (sql: string): unknown[] => {
     if (sql.includes('select id, user_id, plan_tier')) {
@@ -148,7 +148,7 @@ describe('credit handling across the billing period boundary', () => {
       'user_123',
       'row_1',
       'basic',
-      'pro',
+      'premium',
       expect.any(Date),
       expect.any(Date),
       expect.anything(),

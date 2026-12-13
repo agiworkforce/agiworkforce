@@ -381,7 +381,7 @@ describe('a turn that stops short leaves its work reviewable', () => {
       goal: 'do the thing',
       model: 'a-model',
       provider: 'anthropic',
-      planTier: 'pro',
+      planTier: 'premium',
       idempotencyKey: 'k-12345678',
       signal: aborted.signal,
       priorMessages: [],

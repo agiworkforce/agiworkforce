@@ -90,7 +90,7 @@ describe('plan capability copy follows the release state', () => {
   });
 
   it('keeps unreleased capabilities and connector limits out of every plan feature list', () => {
-    for (const plan of ['free', 'basic', 'pro', 'max', 'max_15x', 'team'] as const) {
+    for (const plan of ['free', 'basic', 'premium', 'max', 'ultra', 'team'] as const) {
       const features = getBillingPlanDisplay(plan).features.join('\n');
       expect(features, plan).not.toMatch(/custom MCP server|connector/i);
       expect(features, plan).not.toContain(BILLING_PLAN_CAPABILITY_LABELS.managed_chat);
@@ -98,7 +98,7 @@ describe('plan capability copy follows the release state', () => {
         expect(features, plan).not.toContain(BILLING_PLAN_CAPABILITY_LABELS.developer_surfaces);
       }
     }
-    const released = getBillingPlanDisplay('pro', EVERYTHING_RELEASED).features;
+    const released = getBillingPlanDisplay('premium', EVERYTHING_RELEASED).features;
     expect(released).toContain(BILLING_PLAN_CAPABILITY_LABELS.developer_surfaces);
     expect(released).toContain(BILLING_PLAN_CAPABILITY_LABELS.connectors);
     expect(getBillingPlanDisplay('free', EVERYTHING_RELEASED).features).not.toContain(
@@ -119,7 +119,7 @@ describe('plan capability copy follows the release state', () => {
   });
 
   it('keeps Remote Control off every plan card while it is coming soon', () => {
-    for (const plan of ['free', 'basic', 'pro', 'max', 'max_15x', 'team'] as const) {
+    for (const plan of ['free', 'basic', 'premium', 'max', 'ultra', 'team'] as const) {
       expect(getBillingPlanDisplay(plan).features, plan).not.toContain('Remote Control');
     }
     expect(summarizePlanChange('basic', 'free').lostCapabilities).not.toContain('Remote Control');
@@ -130,7 +130,7 @@ describe('plan capability copy follows the release state', () => {
     expect(getBillingPlanDisplay('free', EVERYTHING_RELEASED).features).not.toContain(
       'Remote Control',
     );
-    for (const plan of ['basic', 'pro', 'max', 'max_15x', 'team'] as const) {
+    for (const plan of ['basic', 'premium', 'max', 'ultra', 'team'] as const) {
       expect(getBillingPlanDisplay(plan, EVERYTHING_RELEASED).features, plan).toContain(
         'Remote Control',
       );
@@ -144,11 +144,11 @@ describe('plan capability copy follows the release state', () => {
   });
 
   it('never states a limit as unlimited', () => {
-    for (const plan of ['free', 'basic', 'pro', 'max', 'max_15x', 'team'] as const) {
+    for (const plan of ['free', 'basic', 'premium', 'max', 'ultra', 'team'] as const) {
       const display = getBillingPlanDisplay(plan, EVERYTHING_RELEASED);
       expect(display.features.join('\n'), plan).not.toMatch(/unlimited/i);
     }
-    const change = summarizePlanChange('pro', 'free', EVERYTHING_RELEASED);
+    const change = summarizePlanChange('premium', 'free', EVERYTHING_RELEASED);
     expect(JSON.stringify(change)).not.toMatch(/unlimited/i);
     expect(change.limits.find((row) => row.label === 'Projects')?.from).toBe('No set limit');
   });

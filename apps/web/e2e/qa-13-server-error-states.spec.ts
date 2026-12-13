@@ -179,7 +179,7 @@ test('failed writes stay recoverable on projects, library, tasks and schedules',
     }
     const body = (await response.json()) as { plan?: Record<string, unknown> };
     if (body.plan) {
-      body.plan['tier'] = 'pro';
+      body.plan['tier'] = 'premium';
       body.plan['display_name'] = 'Pro';
     }
     await route.fulfill({ response, json: body });

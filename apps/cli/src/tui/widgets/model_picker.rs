@@ -666,9 +666,9 @@ fn render_effort_bar(frame: &mut ratatui::Frame, area: Rect, state: &ModelPicker
 const PLAN_UNLOCK_LADDER: [crate::tier_cache::UserTier; 6] = [
     crate::tier_cache::UserTier::Free,
     crate::tier_cache::UserTier::Basic,
-    crate::tier_cache::UserTier::Pro,
+    crate::tier_cache::UserTier::Premium,
     crate::tier_cache::UserTier::Max,
-    crate::tier_cache::UserTier::Max15x,
+    crate::tier_cache::UserTier::Ultra,
     crate::tier_cache::UserTier::Enterprise,
 ];
 
@@ -1342,7 +1342,7 @@ mod tests {
         use crate::model_catalog::can_access_model_for_tier;
         use crate::tier_cache::UserTier;
 
-        for pro_id in crate::model_catalog::tier_allowed_models("pro_additions") {
+        for pro_id in crate::model_catalog::tier_allowed_models("premium_additions") {
             assert!(
                 can_access_model_for_tier(&pro_id, &UserTier::Team),
                 "Team must reach Pro model {pro_id}"
@@ -1351,7 +1351,7 @@ mod tests {
 
         for flagship_id in crate::model_catalog::tier_allowed_models("flagship_additions") {
             assert!(
-                !can_access_model_for_tier(&flagship_id, &UserTier::Pro),
+                !can_access_model_for_tier(&flagship_id, &UserTier::Premium),
                 "Pro must not reach flagship model {flagship_id}"
             );
             assert!(
@@ -1359,7 +1359,7 @@ mod tests {
                 "Max must reach flagship model {flagship_id}"
             );
             assert!(
-                can_access_model_for_tier(&flagship_id, &UserTier::Max15x),
+                can_access_model_for_tier(&flagship_id, &UserTier::Ultra),
                 "Max 20x must reach flagship model {flagship_id}"
             );
             assert!(

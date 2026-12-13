@@ -34,7 +34,7 @@ const FUTURE = '2099-01-01T00:00:00.000Z';
 
 const PLAN_OPTIONS = [
   { tier: 'basic', label: 'Basic' },
-  { tier: 'pro', label: 'Premium' },
+  { tier: 'premium', label: 'Premium' },
 ];
 
 function jsonResponse(body: unknown, status = 200): Response {
@@ -171,7 +171,7 @@ describe('TestAccountsPanel', () => {
   it('sets a plan only after a confirmation that names the consequence, with a step-up for that plan', async () => {
     serve(
       jsonResponse({
-        testAccounts: [{ ...ENTRY, planOverride: 'pro', overrideExpiresAt: FUTURE }],
+        testAccounts: [{ ...ENTRY, planOverride: 'premium', overrideExpiresAt: FUTURE }],
         planOptions: PLAN_OPTIONS,
         canSetPlan: true,
       }),
@@ -184,7 +184,7 @@ describe('TestAccountsPanel', () => {
         .map((option) => option.textContent),
     ).toEqual(['Own plan (Free)', 'Basic', 'Premium']);
 
-    fireEvent.change(select, { target: { value: 'pro' } });
+    fireEvent.change(select, { target: { value: 'premium' } });
     const dialog = await screen.findByRole('alertdialog');
     expect(dialog).toHaveTextContent('Serve qa@example.test as Premium?');
     expect(dialog).toHaveTextContent('with no payment and no Stripe record');
@@ -196,9 +196,9 @@ describe('TestAccountsPanel', () => {
     expect(writes()[0]).toMatchObject({
       path: '/api/admin/test-accounts',
       method: 'PATCH',
-      body: { userId: 'user_qa_1', planOverride: 'pro', confirm: true },
+      body: { userId: 'user_qa_1', planOverride: 'premium', confirm: true },
     });
-    expect(mocks.withStepUp).toHaveBeenCalledWith(expect.any(Function), 'user_qa_1:plan:pro');
+    expect(mocks.withStepUp).toHaveBeenCalledWith(expect.any(Function), 'user_qa_1:plan:premium');
     expect(await screen.findByText('Test account plan set.')).toBeInTheDocument();
   });
 
@@ -206,7 +206,7 @@ describe('TestAccountsPanel', () => {
     mocks.fetch.mockImplementation(async () =>
       jsonResponse({
         testAccounts: [
-          { ...ENTRY, planOverride: 'pro', overrideExpiresAt: FUTURE },
+          { ...ENTRY, planOverride: 'premium', overrideExpiresAt: FUTURE },
           {
             ...ENTRY,
             id: 't2',
@@ -223,14 +223,14 @@ describe('TestAccountsPanel', () => {
     render(<TestAccountsPanel />);
     expect(await screen.findByText(/Plan override ends /)).toBeInTheDocument();
     expect(screen.getByText(/Plan override ended /)).toBeInTheDocument();
-    expect(screen.getByLabelText('Plan for qa@example.test')).toHaveValue('pro');
+    expect(screen.getByLabelText('Plan for qa@example.test')).toHaveValue('premium');
     expect(screen.getByLabelText('Plan for old@example.test')).toHaveValue('');
   });
 
   it('offers no plan control to a viewer who may not set one, and still shows the plan', async () => {
     mocks.fetch.mockImplementation(async () =>
       jsonResponse({
-        testAccounts: [{ ...ENTRY, planOverride: 'pro', overrideExpiresAt: FUTURE }],
+        testAccounts: [{ ...ENTRY, planOverride: 'premium', overrideExpiresAt: FUTURE }],
         planOptions: PLAN_OPTIONS,
         canSetPlan: false,
       }),
@@ -249,7 +249,7 @@ describe('TestAccountsPanel', () => {
         testAccounts: [
           {
             ...ENTRY,
-            planOverride: init.method ? null : 'pro',
+            planOverride: init.method ? null : 'premium',
             overrideExpiresAt: init.method ? null : FUTURE,
           },
         ],
@@ -259,7 +259,7 @@ describe('TestAccountsPanel', () => {
     );
     render(<TestAccountsPanel />);
     const select = await screen.findByLabelText('Plan for qa@example.test');
-    await waitFor(() => expect(select).toHaveValue('pro'));
+    await waitFor(() => expect(select).toHaveValue('premium'));
     fireEvent.change(select, { target: { value: '' } });
     const dialog = await screen.findByRole('alertdialog');
     expect(dialog).toHaveTextContent('goes back to its own plan, Free');

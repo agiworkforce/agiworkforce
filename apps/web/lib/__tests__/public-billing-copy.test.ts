@@ -85,8 +85,8 @@ describe('public billing truth', () => {
     for (const root of roots) scan(resolve(repoRoot, root));
     expect([...new Set(failures)]).toEqual([]);
     const native = readFileSync(resolve(repoRoot, 'apps/cli/src/tier_cache.rs'), 'utf8');
-    expect(native.match(/UserTier::Max15x\s*=>\s*"([^"]+)"/u)?.[1]).toBe(
-      BILLING_PLAN_PRICING.max_15x.label,
+    expect(native.match(/UserTier::Ultra\s*=>\s*"([^"]+)"/u)?.[1]).toBe(
+      BILLING_PLAN_PRICING.ultra.label,
     );
   }, 60_000);
 
@@ -156,9 +156,9 @@ describe('public billing truth', () => {
 
     expect(document.components.schemas.CheckoutRequest.properties.plan.enum).toEqual([
       'basic',
-      'pro',
+      'premium',
       'max',
-      'max_15x',
+      'ultra',
       'team',
     ]);
     expect(document.components.schemas.CheckoutRequest.properties.seats).toMatchObject({
@@ -171,7 +171,7 @@ describe('public billing truth', () => {
     ]);
     expect(
       document.components.schemas.User.properties.subscription.properties.plan_tier.enum,
-    ).toEqual(['free', 'basic', 'pro', 'max', 'max_15x', 'team', 'enterprise']);
+    ).toEqual(['free', 'basic', 'premium', 'max', 'ultra', 'team', 'enterprise']);
   });
 
   it('documents no Stripe price id variable: prices resolve by catalog lookup key', () => {
@@ -215,8 +215,8 @@ describe('public billing truth', () => {
   });
 
   it('aligns both locales with the canonical paid-plan usage ratios', () => {
-    expect(managedUsageMultiplier('pro', 'basic')).toBeNull();
-    expect(managedUsageMultiplier('max', 'pro')).toBe(5);
+    expect(managedUsageMultiplier('premium', 'basic')).toBeNull();
+    expect(managedUsageMultiplier('max', 'premium')).toBe(5);
 
     for (const locale of ['en', 'es']) {
       const pricing = JSON.parse(
@@ -230,7 +230,7 @@ describe('public billing truth', () => {
           `${locale}/pricing.json ${key} states a usage multiple the catalog computes`,
         ).not.toMatch(/five times|cinco veces|pro-level|nivel pro|\d+x/i);
       }
-      expect(BILLING_PLAN_PRICING.max_15x.label).not.toMatch(/\d+x/i);
+      expect(BILLING_PLAN_PRICING.ultra.label).not.toMatch(/\d+x/i);
       expect(pricing['compareSubheading']).toContain('{{topPlan}}');
       expect(pricing['compareSubheading']).not.toMatch(/Max \d+x/i);
       for (const key of [
@@ -265,7 +265,7 @@ describe('public billing truth', () => {
 
         expect(teamCopy).not.toMatch(/[$€₹]\s?\d/);
 
-        expect(managedUsageMultiplier('team', 'pro')).toBe(1);
+        expect(managedUsageMultiplier('team', 'premium')).toBe(1);
         expect(pricing['usageSameAsPerSeat']).toContain('{{baseline}}');
         expect(pricing['usageSameAsPerSeat']).toMatch(/every seat|cada licencia/i);
         expect(pricing['usageSameAsPerSeat']).not.toMatch(/contracted|contratad/i);
@@ -354,7 +354,7 @@ describe('App Store listing truth', () => {
         components: { schemas: { CheckoutRequest: { properties: { plan: { enum: string[] } } } } };
       }
     ).components.schemas.CheckoutRequest.properties.plan.enum;
-    expect(checkoutPlans).toContain('pro');
+    expect(checkoutPlans).toContain('premium');
     expect(checkoutPlans).toContain('max');
     expect(listing).not.toMatch(/waitlist/i);
   });

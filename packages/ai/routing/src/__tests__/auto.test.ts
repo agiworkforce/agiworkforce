@@ -206,7 +206,7 @@ describe('resolveAutoRoute', () => {
       const request = {
         selection: 'auto',
         taskType,
-        subscriptionTier: 'pro',
+        subscriptionTier: 'premium',
         trustMode: 'managed_cloud',
       } as const;
       const route = resolveAutoRoute(request);
@@ -385,7 +385,7 @@ describe('resolveAutoRoute', () => {
       trustMode: 'managed_cloud',
     } as const;
 
-    expect(resolveAutoRoute({ ...args, subscriptionTier: 'max_15x' })).toEqual(
+    expect(resolveAutoRoute({ ...args, subscriptionTier: 'ultra' })).toEqual(
       resolveAutoRoute({ ...args, subscriptionTier: 'max' }),
     );
   });
@@ -411,7 +411,7 @@ describe('resolveAutoRoute', () => {
       getAllowedModelsForTier('flagship_additions').map((id) => id.toLowerCase()),
     );
     expect(flagship.size).toBeGreaterThan(0);
-    for (const subscriptionTier of ['pro', 'basic'] as const) {
+    for (const subscriptionTier of ['premium', 'basic'] as const) {
       for (const selection of ['auto', 'auto-balanced', 'auto-max'] as const) {
         for (const taskType of ['reasoning', 'coding', 'chat'] as const) {
           const result = resolveAutoRoute({
@@ -433,7 +433,7 @@ describe('resolveAutoRoute', () => {
     const denied = resolveAutoRoute({
       selection: 'auto-max',
       taskType: 'reasoning',
-      subscriptionTier: 'pro',
+      subscriptionTier: 'premium',
       trustMode: 'managed_cloud',
     });
     expect(denied.status).toBe('unavailable');
@@ -443,7 +443,7 @@ describe('resolveAutoRoute', () => {
     const result = resolveAutoRoute({
       selection: 'auto-balanced',
       taskType: 'reasoning',
-      subscriptionTier: 'pro',
+      subscriptionTier: 'premium',
       trustMode: 'managed_cloud',
       usOnly: true,
     });
@@ -459,7 +459,7 @@ describe('resolveAutoRoute', () => {
     const result = resolveAutoRoute({
       selection: 'auto-balanced',
       taskType: 'image_generation',
-      subscriptionTier: 'pro',
+      subscriptionTier: 'premium',
       trustMode: 'managed_cloud',
     });
 
@@ -474,7 +474,7 @@ describe('resolveAutoRoute', () => {
     const result = resolveAutoRoute({
       selection: OPENAI_FAST_MODEL_ID,
       taskType: 'image_generation',
-      subscriptionTier: 'pro',
+      subscriptionTier: 'premium',
       trustMode: 'managed_cloud',
       runtimeProfileId: 'mobile/cloud-chat',
       fallbackToAutoForCapabilityMismatch: true,
@@ -493,7 +493,7 @@ describe('resolveAutoRoute', () => {
     const result = resolveAutoRoute({
       selection: OPENAI_FAST_MODEL_ID,
       taskType: 'image_generation',
-      subscriptionTier: 'pro',
+      subscriptionTier: 'premium',
       trustMode: 'managed_cloud',
       runtimeProfileId: 'mobile/cloud-chat',
     });
@@ -525,7 +525,7 @@ describe('resolveAutoRoute', () => {
     const result = resolveAutoRoute({
       selection: 'auto-balanced',
       taskType: 'general',
-      subscriptionTier: 'pro',
+      subscriptionTier: 'premium',
       trustMode: 'local',
     });
 
@@ -570,7 +570,7 @@ describe('resolveAutoRoute', () => {
     const result = resolveAutoRoute({
       selection: 'auto-balanced',
       taskType: 'image_generation',
-      subscriptionTier: 'pro',
+      subscriptionTier: 'premium',
       trustMode: 'managed_cloud',
       allowedHarnessIds: ['openai/responses', 'anthropic/messages'],
     });
@@ -619,7 +619,7 @@ describe('resolveAutoRoute', () => {
     const result = resolveAutoRoute({
       selection: 'auto-balanced',
       taskType: 'general',
-      subscriptionTier: 'pro',
+      subscriptionTier: 'premium',
       trustMode: 'managed_cloud',
       runtimeProfileId: 'desktop/cloud-chat',
     });
@@ -640,7 +640,7 @@ describe('resolveAutoRoute', () => {
     const result = resolveAutoRoute({
       selection: 'auto-balanced',
       taskType: 'general',
-      subscriptionTier: 'pro',
+      subscriptionTier: 'premium',
       trustMode: 'managed_cloud',
       runtimeProfileId: 'cli/byok-chat',
     });
@@ -856,7 +856,7 @@ describe('resolveAutoRoute session capability admission (capability-handshake in
 
 describe('resolveAutoRoute tier slot admission', () => {
   it('refuses an explicit flagship selection on tiers whose allowed slots exclude it', () => {
-    for (const subscriptionTier of ['free', 'basic', 'pro'] as const) {
+    for (const subscriptionTier of ['free', 'basic', 'premium'] as const) {
       const result = resolveAutoRoute({
         selection: FLAGSHIP_CODING_MODEL_ID,
         taskType: 'coding',
@@ -948,10 +948,10 @@ describe('resolveAutoRoute plan admission for models in no tier-gated slot', () 
       .flat()
       .map((slotId) => autoPolicy.slots[slotId]?.modelKey),
   );
-  const PLANS = ['free', 'basic', 'pro', 'max'] as const;
+  const PLANS = ['free', 'basic', 'premium', 'max'] as const;
   const TABLE_FLOORS = [
     { table: 'economy', floor: 'basic' },
-    { table: 'pro_additions', floor: 'pro' },
+    { table: 'premium_additions', floor: 'premium' },
     { table: 'flagship_additions', floor: 'max' },
   ] as const;
   const slotlessNamedModels = TABLE_FLOORS.flatMap(({ table, floor }) =>
@@ -971,7 +971,7 @@ describe('resolveAutoRoute plan admission for models in no tier-gated slot', () 
 
   it('has Max-only and Premium-only models outside every tier-gated slot to judge', () => {
     expect(slotlessNamedModels.some(({ floor }) => floor === 'max')).toBe(true);
-    expect(slotlessNamedModels.some(({ floor }) => floor === 'pro')).toBe(true);
+    expect(slotlessNamedModels.some(({ floor }) => floor === 'premium')).toBe(true);
   });
 
   it('refuses a tier-table model in no slot below its plan on managed cloud', () => {

@@ -74,7 +74,7 @@ beforeEach(() => {
   mockCsrf.mockResolvedValue(null);
   mockE2bReady.mockReturnValue(true);
   mockBetaEnabled.mockReturnValue(true);
-  mockGetSubscription.mockResolvedValue({ plan_tier: 'pro', status: 'active' });
+  mockGetSubscription.mockResolvedValue({ plan_tier: 'premium', status: 'active' });
   mockEvaluateAccess.mockResolvedValue({ allowed: true });
   mockGetUserScopedDb.mockResolvedValue({ db: {}, userId: 'user-1', organizationId: null });
   mockRunCommand.mockResolvedValue({
@@ -95,7 +95,7 @@ describe('POST /api/code/sessions/[sessionId]/commands', () => {
       { userId: 'user-1', organizationId: null },
       SESSION_ID,
       'ls',
-      'pro',
+      'premium',
       expect.anything(),
     );
   });

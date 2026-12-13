@@ -74,7 +74,7 @@ describe('/trial/cancel with a valid link', () => {
   it('opens the database once, reads the linked subscription and offers the cancellation', async () => {
     mocks.getNeonDb.mockReturnValue({ query: mocks.query, execute: vi.fn() });
     mocks.query.mockResolvedValue([
-      { plan_tier: 'pro', status: 'trialing', cancel_at_period_end: false },
+      { plan_tier: 'premium', status: 'trialing', cancel_at_period_end: false },
     ]);
 
     await renderPage({ token: signedToken() });

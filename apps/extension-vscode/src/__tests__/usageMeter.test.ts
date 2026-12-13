@@ -69,7 +69,7 @@ describe('usageMeter', () => {
     });
   });
 
-  it.each(['max_15x', 'team', 'enterprise'] as const)(
+  it.each(['ultra', 'team', 'enterprise'] as const)(
     'preserves the canonical %s plan returned by account usage',
     async (tier) => {
       vi.mocked(fetchTierInfo).mockResolvedValue({
@@ -90,7 +90,7 @@ describe('usageMeter', () => {
   it('shows a recorded paid plan as needing billing attention when entitlement is paused', async () => {
     vi.mocked(fetchTierInfo).mockResolvedValue({
       tier: 'free',
-      accountPlanTier: 'pro',
+      accountPlanTier: 'premium',
       subscriptionStatus: 'past_due',
     });
 
@@ -98,7 +98,7 @@ describe('usageMeter', () => {
       remaining: null,
       resetsAt: null,
       source: 'user-api-key',
-      accountPlanTier: 'pro',
+      accountPlanTier: 'premium',
       managedDeveloperEligible: false,
       subscriptionStatus: 'past_due',
     });
@@ -114,7 +114,7 @@ describe('usageMeter', () => {
 
   it('carries the bought credit balance onto a managed meter, never the plan in credits', async () => {
     vi.mocked(fetchTierInfo).mockResolvedValue({
-      tier: 'pro',
+      tier: 'premium',
       usagePercentage: 40,
       resetsAt: '2026-06-01T00:00:00.000Z',
       creditBalanceCents: 125,

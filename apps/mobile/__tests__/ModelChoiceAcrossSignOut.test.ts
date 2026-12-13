@@ -31,20 +31,20 @@ const MAX_ONLY_MODEL_ID = requireMobileCloudModel(
   (model) =>
     !isAutoModeModelId(model.id) &&
     canAccessCloudModelForTier(model.id, 'max') &&
-    !canAccessCloudModelForTier(model.id, 'pro'),
+    !canAccessCloudModelForTier(model.id, 'premium'),
   'Max-only Mobile Cloud model',
 ).id;
 const PRO_CHOICE_ID = requireMobileCloudModel(
   (model) =>
     !isAutoModeModelId(model.id) &&
-    canAccessCloudModelForTier(model.id, 'pro') &&
-    model.id !== getDefaultCloudModelIdForTier('pro'),
+    canAccessCloudModelForTier(model.id, 'premium') &&
+    model.id !== getDefaultCloudModelIdForTier('premium'),
   'non-default Mobile Cloud model on the Pro plan',
 ).id;
 
 const mockAlert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
 
-function signInAs(ownerId: string, tier: 'free' | 'pro' | 'max') {
+function signInAs(ownerId: string, tier: 'free' | 'premium' | 'max') {
   mockOwnerId = ownerId;
   useWaitlistStore.setState({ cloudUnlocked: true });
   useChatAppModeStore.setState({ appMode: 'cloud' });
@@ -110,18 +110,18 @@ describe('the Cloud model choice across sign-out', () => {
     chooseInCloud(MAX_ONLY_MODEL_ID);
     signOut();
 
-    signInAs('person-a', 'pro');
+    signInAs('person-a', 'premium');
 
-    expect(useModelStore.getState().selectedModel).toBe(getDefaultCloudModelIdForTier('pro'));
+    expect(useModelStore.getState().selectedModel).toBe(getDefaultCloudModelIdForTier('premium'));
   });
 
   it('is not handed to another account on this phone, even one whose plan includes it', () => {
-    signInAs('person-a', 'pro');
+    signInAs('person-a', 'premium');
     chooseInCloud(PRO_CHOICE_ID);
     signOut();
 
-    signInAs('person-b', 'pro');
+    signInAs('person-b', 'premium');
 
-    expect(useModelStore.getState().selectedModel).toBe(getDefaultCloudModelIdForTier('pro'));
+    expect(useModelStore.getState().selectedModel).toBe(getDefaultCloudModelIdForTier('premium'));
   });
 });

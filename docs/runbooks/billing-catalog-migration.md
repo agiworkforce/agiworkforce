@@ -187,7 +187,18 @@ Reading the result:
   record.
 - **null**: no plan stored; read as Free, as before.
 
-## 6. Launch: wipe the test billing history
+## 6. Migration 0474: `premium` and `ultra` plan keys
+
+Apply `0474_premium_and_ultra_plan_keys.sql` before the code that ships it is
+deployed; the deploy workflow's `db:migrate verify` step refuses the deploy
+otherwise. The new constraint accepts both spellings, so the running release
+keeps working while the rows are rewritten, and rows it writes with an old key
+are still read through `renamed-plan-keys.ts`. The rewritten rows are copied to
+`plan_key_migration_0474_backup`, which the reversal script restores from. Lookup
+keys did not change, so no Stripe resync is needed. Installed clients older than
+this release do not recognise `premium` or `ultra` on the wire.
+
+## 7. Launch: wipe the test billing history
 
 Every subscription before launch belongs to the founder's own accounts, so the
 founder decided to delete the whole test billing history at launch

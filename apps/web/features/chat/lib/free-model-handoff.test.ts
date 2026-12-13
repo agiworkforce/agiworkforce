@@ -92,8 +92,9 @@ describe('which model answers a message sent with a free model selected', () => 
 
   it('uses the Auto model of the plan the account is on', () => {
     expect(
-      routeFreeModelTurn({ model: textModel, planTier: 'pro', choices: { research: true } }).model,
-    ).toBe(getBestAutoModeForTier('pro'));
+      routeFreeModelTurn({ model: textModel, planTier: 'premium', choices: { research: true } })
+        .model,
+    ).toBe(getBestAutoModeForTier('premium'));
     expect(
       routeFreeModelTurn({ model: textModel, planTier: undefined, choices: { research: true } })
         .model,

@@ -104,7 +104,7 @@ describe('ProjectWorkPanel', () => {
     originalSubscription = useBillingStore.getState().subscription;
     useBillingStore.setState({
       subscription: {
-        tier: 'pro',
+        tier: 'premium',
         display_name: 'Pro',
         status: 'active',
         current_period_end: null,
@@ -334,7 +334,7 @@ describe('ProjectWorkPanel on a plan without Work', () => {
   it('keeps the empty state for a plan that has Work', async () => {
     mocks.fetchImpl.mockResolvedValue({ ok: true, json: async () => ({ runs: [] }) });
 
-    renderWithWorkGrant('pro', vi.fn(), true);
+    renderWithWorkGrant('premium', vi.fn(), true);
 
     expect(await screen.findByText('No work yet')).toBeInTheDocument();
     expect(screen.getByText('Tasks in Launch show up here.')).toBeInTheDocument();
@@ -345,7 +345,7 @@ describe('ProjectWorkPanel on a plan without Work', () => {
   it('shows no upgrade for a plan that has Work but is denied for another reason', async () => {
     mocks.fetchImpl.mockResolvedValue({ ok: true, json: async () => ({ runs: [] }) });
 
-    renderWithWorkGrant('pro', vi.fn(), false);
+    renderWithWorkGrant('premium', vi.fn(), false);
 
     expect(await screen.findByText('No work yet')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Upgrade' })).not.toBeInTheDocument();

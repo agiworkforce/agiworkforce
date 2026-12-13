@@ -143,34 +143,36 @@ describe('modelStore', () => {
     it('should allow Pro additions on Team and every higher individual tier', async () => {
       const { getAllowedModelsForTier, isModelAllowedForTier } = await import('../constants/llm');
       const basicModels = new Set(getAllowedModelsForTier('basic'));
-      const proModel = getAllowedModelsForTier('pro').find((modelId) => !basicModels.has(modelId));
+      const proModel = getAllowedModelsForTier('premium').find(
+        (modelId) => !basicModels.has(modelId),
+      );
       expect(proModel).toBeDefined();
 
       expect(isModelAllowedForTier(proModel!, 'free')).toBe(false);
-      expect(isModelAllowedForTier(proModel!, 'pro')).toBe(true);
+      expect(isModelAllowedForTier(proModel!, 'premium')).toBe(true);
       expect(isModelAllowedForTier(proModel!, 'team')).toBe(true);
       expect(isModelAllowedForTier(proModel!, 'max')).toBe(true);
-      expect(isModelAllowedForTier(proModel!, 'max_15x')).toBe(true);
+      expect(isModelAllowedForTier(proModel!, 'ultra')).toBe(true);
       expect(isModelAllowedForTier(proModel!, 'enterprise')).toBe(true);
     });
 
     it('keeps Team on Pro model access while Max 20x inherits the flagship roster', async () => {
       const { getAllowedModelsForTier, isModelAllowedForTier } = await import('../constants/llm');
-      const proModels = new Set(getAllowedModelsForTier('pro'));
+      const proModels = new Set(getAllowedModelsForTier('premium'));
       const flagshipModel = getAllowedModelsForTier('max').find(
         (modelId) => !proModels.has(modelId),
       );
       expect(flagshipModel).toBeDefined();
 
       expect(isModelAllowedForTier(flagshipModel!, 'team')).toBe(false);
-      expect(isModelAllowedForTier(flagshipModel!, 'max_15x')).toBe(true);
+      expect(isModelAllowedForTier(flagshipModel!, 'ultra')).toBe(true);
     });
 
     it('should deny unknown phantom model ids on every managed-cloud tier', async () => {
       const { isModelAllowedForTier } = await import('../constants/llm');
 
       expect(isModelAllowedForTier('unknown-codex-phantom-model', 'basic')).toBe(false);
-      expect(isModelAllowedForTier('unknown-codex-phantom-model', 'pro')).toBe(false);
+      expect(isModelAllowedForTier('unknown-codex-phantom-model', 'premium')).toBe(false);
       expect(isModelAllowedForTier('unknown-codex-phantom-model', 'max')).toBe(false);
       expect(isModelAllowedForTier('unknown-codex-phantom-model', 'enterprise')).toBe(false);
     });

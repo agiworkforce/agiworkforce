@@ -225,7 +225,7 @@ describe('POST /api/llm/v1/chat/completions/runs/[runId]/resume', () => {
       ok: true,
       userId: 'user-1',
       token: 'tok',
-      subscription: { plan_tier: 'pro' },
+      subscription: { plan_tier: 'premium' },
     });
     runMocks.withdraw.mockResolvedValue(null);
     runMocks.claim.mockResolvedValue(claim);
@@ -233,7 +233,7 @@ describe('POST /api/llm/v1/chat/completions/runs/[runId]/resume', () => {
       ok: true,
       requestId: 'resume-request-1',
       provider: 'anthropic',
-      subscriptionTier: 'pro',
+      subscriptionTier: 'premium',
       chatRequest: { model: 'claude-test', messages: [], stream: true },
       llmRequest: { model: 'claude-test', messages: [], max_tokens: 4096, stream: true },
       quotaWarningHeader: null,
@@ -349,7 +349,7 @@ describe('POST /api/llm/v1/chat/completions/runs/[runId]/resume', () => {
       ok: true,
       requestId: 'resume-request-1',
       provider: 'anthropic',
-      subscriptionTier: 'pro',
+      subscriptionTier: 'premium',
       chatRequest: { model: 'claude-test', messages: [], stream: true },
       llmRequest: { model: 'claude-test', messages: [], max_tokens: 4096, stream: true },
       quotaWarningHeader: null,

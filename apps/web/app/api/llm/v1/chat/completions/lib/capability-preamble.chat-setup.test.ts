@@ -37,7 +37,7 @@ const SELECTION = { variants: { [CHAT_SYSTEM_PROMPT_ID]: IDENTITY_VERSION } };
 const NOW = new Date('2026-10-02T12:00:00.000Z');
 const UNFILLED_PLACEHOLDER = /\{[a-z][a-zA-Z0-9_]*\}/u;
 
-const PRO_MODEL = getDefaultModelFor('pro', 'chat');
+const PRO_MODEL = getDefaultModelFor('premium', 'chat');
 const AUTO = getDefaultAutoRoutingProfile();
 
 function picked(

@@ -40,7 +40,7 @@ const FLAGSHIP_RESET_AT = '2026-08-17T12:00:00.000Z';
 const SECRETS = {} as vscode.SecretStorage;
 
 const PRO_TIER_INFO: TierInfo = {
-  tier: 'pro',
+  tier: 'premium',
   subscriptionStatus: 'active',
   usageBuckets: [
     { bucket: 'session', percentRemaining: 0, resetAt: SESSION_RESET_AT },
@@ -110,7 +110,7 @@ describe('cloud utility recovery actions', () => {
 
   it('offers Compare plans, Upgrade and Manage billing for a plan paywall', async () => {
     vi.mocked(vscode.window.showWarningMessage).mockResolvedValue('Upgrade' as never);
-    const error = new AgiWorkforcePaywallError('chat', 'pro', 'IDE access requires Pro.');
+    const error = new AgiWorkforcePaywallError('chat', 'premium', 'IDE access requires Pro.');
 
     await showCloudUtilityErrorActions(error, { title: `${PRODUCT_NAMES.code}: Request failed` });
 
@@ -127,7 +127,7 @@ describe('cloud utility recovery actions', () => {
 
   it('opens the plan comparison when the reader asks to compare plans', async () => {
     vi.mocked(vscode.window.showWarningMessage).mockResolvedValue('Compare plans' as never);
-    const error = new AgiWorkforcePaywallError('video', 'max_15x', 'Video needs a larger plan.');
+    const error = new AgiWorkforcePaywallError('video', 'ultra', 'Video needs a larger plan.');
 
     await showCloudUtilityErrorActions(error, { title: `${PRODUCT_NAMES.code}: Request failed` });
 
@@ -136,12 +136,12 @@ describe('cloud utility recovery actions', () => {
   });
 
   it('names the required plan by its catalog label when the server gives no reason', async () => {
-    const error = new AgiWorkforcePaywallError('video', 'max_15x', '');
+    const error = new AgiWorkforcePaywallError('video', 'ultra', '');
 
     await showCloudUtilityErrorActions(error, { title: `${PRODUCT_NAMES.code}: Request failed` });
 
     expect(vi.mocked(vscode.window.showWarningMessage).mock.calls[0]?.[0]).toBe(
-      `${PRODUCT_NAMES.code}: Request failed, Upgrade to ${BILLING_PLAN_PRICING.max_15x.label} to continue.`,
+      `${PRODUCT_NAMES.code}: Request failed, Upgrade to ${BILLING_PLAN_PRICING.ultra.label} to continue.`,
     );
   });
 
@@ -149,7 +149,7 @@ describe('cloud utility recovery actions', () => {
     vi.mocked(vscode.window.showWarningMessage).mockResolvedValue('Manage billing' as never);
     const error = new AgiWorkforcePaywallError(
       'managed_cloud',
-      'pro',
+      'premium',
       'Update billing.',
       'subscription_inactive',
     );
@@ -212,7 +212,7 @@ describe('plan usage limit recovery', () => {
     expect(alternative?.startsWith('auto')).toBe(false);
     expect(getPickerModelTier(alternative)).not.toBe('premium');
     expect(
-      getModelPickerOptionsForTier('pro').find((option) => option.id === alternative),
+      getModelPickerOptionsForTier('premium').find((option) => option.id === alternative),
     ).toMatchObject({ reachable: true, availability: 'live' });
     expect(eligibleAlternativeModel(undefined, true)).toBeUndefined();
   });

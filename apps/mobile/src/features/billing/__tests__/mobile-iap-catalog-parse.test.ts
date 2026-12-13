@@ -79,9 +79,9 @@ describe('native catalog parsing', () => {
 
   const accountToken = '00000000-0000-4000-8000-000000000001';
   const pro = {
-    key: 'subscription_pro_monthly',
+    key: 'subscription_premium_monthly',
     kind: 'subscription',
-    planTier: 'pro',
+    planTier: 'premium',
     interval: 'monthly',
     intendedPriceUsd: 20,
     productId: 'agi_pro',

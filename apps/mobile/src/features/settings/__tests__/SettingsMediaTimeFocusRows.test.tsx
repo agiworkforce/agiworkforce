@@ -133,7 +133,7 @@ describe('settings root Media and Time and focus rows', () => {
     mockFeatures.imageGen = true;
     act(() => {
       useChatViewStore.getState().setFeature('imageGen', true);
-      useTierStore.setState({ tier: 'pro', grantedCapabilities: ['canUseImages'] } as never);
+      useTierStore.setState({ tier: 'premium', grantedCapabilities: ['canUseImages'] } as never);
     });
   });
 
