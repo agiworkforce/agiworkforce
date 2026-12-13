@@ -87,12 +87,18 @@ import * as cloudModeDoor from '../src/features/chat/store/cloudModeDoor';
 import { useTierStore } from '../src/features/billing/store';
 import { useWaitlistStore } from '../src/features/waitlist/store';
 import { useChatStore } from '../stores/chatStore';
+import {
+  __resetPromptQueueForTests,
+  holdPrompts,
+  markAccountSetUpThisSession,
+} from '../src/features/onboarding/promptCoordinator';
 
 const PLAN_REFRESHED_AT = '2026-11-14T00:00:00.000Z';
 
 describe('Mobile cross-device continuity onboarding', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    __resetPromptQueueForTests();
     mockPathname = '/chat';
     mockCanGoBack.mockReturnValue(true);
     mockGetBoolean.mockReturnValue(false);
@@ -129,6 +135,27 @@ describe('Mobile cross-device continuity onboarding', () => {
 
     screen.rerender(<ContinuityOnboardingGate />);
     expect(mockPush).toHaveBeenCalledTimes(1);
+  });
+
+  it('waits while a sheet or the keyboard holds the prompt queue', async () => {
+    useTierStore.setState({ tier: 'pro', lastRefreshedAt: PLAN_REFRESHED_AT });
+    const release = holdPrompts('sheet:test');
+    render(<ContinuityOnboardingGate />);
+    await act(async () => Promise.resolve());
+    expect(mockPush).not.toHaveBeenCalled();
+
+    act(() => release());
+
+    await waitFor(() => expect(mockPush).toHaveBeenCalledTimes(1));
+  });
+
+  it('is not offered in the session in which the account was signed in', async () => {
+    useTierStore.setState({ tier: 'pro', lastRefreshedAt: PLAN_REFRESHED_AT });
+    markAccountSetUpThisSession();
+    render(<ContinuityOnboardingGate />);
+    await act(async () => Promise.resolve());
+
+    expect(mockPush).not.toHaveBeenCalled();
   });
 
   it('never presents Work to an owner whose plan leaves it out', async () => {
