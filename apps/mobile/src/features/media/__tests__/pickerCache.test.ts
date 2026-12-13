@@ -11,6 +11,7 @@ jest.mock('expo-file-system/legacy', () => ({
     if (names.size === 0) throw new Error('missing');
     return [...names];
   }),
+  makeDirectoryAsync: jest.fn(async () => undefined),
   deleteAsync: jest.fn(async (uri: string) => {
     const target = uri.replace(/\/$/, '');
     for (const file of [...mockFiles]) {
@@ -19,24 +20,41 @@ jest.mock('expo-file-system/legacy', () => ({
   }),
 }));
 
-import { clearPickerCopies, discardPickerCopy } from '../pickerCache';
+import { attachmentCopyUri, clearPickerCopies, discardPickerCopy } from '../pickerCache';
 
 const CACHE = 'file:///app/Library/Caches/';
 const photo = `${CACHE}ImagePicker/A1.jpg`;
 const otherPhoto = `${CACHE}ImagePicker/B2.jpg`;
 const doc = `${CACHE}DocumentPicker/0F1E/report.pdf`;
 const unrelated = `${CACHE}http-cache/entry`;
+const stripped = `${CACHE}AttachmentCopies/attachment-1797-0.jpg`;
+const pasted = `${CACHE}AttachmentCopies/pasted-1797.png`;
+const olderStripped = `${CACHE}attachment-1700-0.png`;
+const olderPasted = `${CACHE}pasted-1700.png`;
+const unrelatedRootFile = `${CACHE}settings.json`;
 
 beforeEach(() => {
   mockFiles.clear();
-  for (const file of [photo, otherPhoto, doc, unrelated]) mockFiles.add(file);
+  for (const file of [
+    photo,
+    otherPhoto,
+    doc,
+    unrelated,
+    stripped,
+    pasted,
+    olderStripped,
+    olderPasted,
+    unrelatedRootFile,
+  ]) {
+    mockFiles.add(file);
+  }
 });
 
 describe('picker copies', () => {
   it('removes every photo and document copy at sign-out and leaves other cache alone', async () => {
     await clearPickerCopies();
 
-    expect([...mockFiles]).toEqual([unrelated]);
+    expect([...mockFiles].sort()).toEqual([unrelated, unrelatedRootFile].sort());
   });
 
   it('keeps only the copies a kept draft still points at', async () => {
@@ -55,5 +73,29 @@ describe('picker copies', () => {
     expect(mockFiles.has(otherPhoto)).toBe(false);
     expect(mockFiles.has(unrelated)).toBe(true);
     expect(mockFiles.has(photo)).toBe(true);
+  });
+
+  it('keeps the cleaned images a kept draft uses, including one an earlier build left in the cache root', async () => {
+    await clearPickerCopies([stripped, olderStripped]);
+
+    expect(mockFiles.has(stripped)).toBe(true);
+    expect(mockFiles.has(olderStripped)).toBe(true);
+    expect(mockFiles.has(pasted)).toBe(false);
+    expect(mockFiles.has(olderPasted)).toBe(false);
+    expect(mockFiles.has(unrelatedRootFile)).toBe(true);
+  });
+
+  it('removes a cleaned image once it is sent or removed, wherever a build wrote it', async () => {
+    await discardPickerCopy(stripped);
+    await discardPickerCopy(olderPasted);
+    await discardPickerCopy(unrelatedRootFile);
+
+    expect(mockFiles.has(stripped)).toBe(false);
+    expect(mockFiles.has(olderPasted)).toBe(false);
+    expect(mockFiles.has(unrelatedRootFile)).toBe(true);
+  });
+
+  it('writes cleaned and pasted images where sign-out looks', async () => {
+    expect(await attachmentCopyUri('pasted-1.png')).toBe(`${CACHE}AttachmentCopies/pasted-1.png`);
   });
 });
