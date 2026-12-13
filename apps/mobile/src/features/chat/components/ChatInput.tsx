@@ -511,6 +511,9 @@ export function ChatInput({
   const sendComposerMessageRef = useRef<(sourceText: string) => void>(() => undefined);
   const heldSendRef = useRef<string | null>(null);
   const [sendHeld, setSendHeld] = useState(false);
+  // A send that still has files to put in Cloud waits on the upload before the
+  // turn starts, which takes seconds; the send slot says so meanwhile.
+  const [sendingFiles, setSendingFiles] = useState(false);
   const [effortOpenForModel, setEffortOpenForModel] = useState<string | null>(null);
   const queuedFollowUpsRef = useRef<QueuedFollowUp[]>(queuedFollowUps);
   queuedFollowUpsRef.current = queuedFollowUps;
@@ -1029,6 +1032,9 @@ export function ChatInput({
       };
       handOverTargetRef.current = null;
 
+      if (appMode === 'cloud' && (outgoingAttachments ?? []).some((a) => !a.assetId)) {
+        setSendingFiles(true);
+      }
       let pendingSend: Promise<ComposerSendOutcome>;
       try {
         pendingSend = Promise.resolve(onSend(outgoing, outgoingAttachments));
@@ -1087,6 +1093,7 @@ export function ChatInput({
         })
         .finally(() => {
           sendPendingRef.current = false;
+          if (mountedRef.current) setSendingFiles(false);
           const target = handOverTargetRef.current;
           if (target) withdrawHandOverTake(target);
           handOverSourceRef.current = null;
@@ -1597,9 +1604,11 @@ ${current}`
 
   const sendButtonState = isStreaming
     ? ('streaming' as const)
-    : (!isOnline && hasContent) || sendHeld
-      ? ('queued' as const)
-      : ('idle' as const);
+    : sendingFiles
+      ? ('sending' as const)
+      : (!isOnline && hasContent) || sendHeld
+        ? ('queued' as const)
+        : ('idle' as const);
 
   const canQueueFollowUp = isStreaming === true && hasContent && !isRecording && !isTranscribing;
 

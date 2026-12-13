@@ -4,7 +4,7 @@ import { ArrowUp, AudioLines, Square, Clock } from 'lucide-react-native';
 import { useThemeColors, radii } from '@/src/ui/theme';
 import { COMPOSER_ACTION_CIRCLE_SIZE, COMPOSER_CONTROL_SIZE } from './composerMetrics';
 
-export type SendButtonState = 'idle' | 'streaming' | 'queued' | 'voice';
+export type SendButtonState = 'idle' | 'streaming' | 'queued' | 'voice' | 'sending';
 
 interface SendButtonProps {
   state: SendButtonState;
@@ -20,6 +20,7 @@ const LABEL_FOR_STATE: Record<SendButtonState, string> = {
   streaming: 'Stop generating',
   queued: 'Queued',
   voice: 'Start voice mode',
+  sending: 'Sending',
 };
 
 function iconForState(state: SendButtonState) {
@@ -43,7 +44,9 @@ export function SendButton({
 }: SendButtonProps) {
   const colors = useThemeColors();
   const isStopping = state === 'streaming' && stopPending === true;
-  const isDisabled = isStopping || Boolean(disabled && state === 'idle');
+  const isSending = state === 'sending';
+  const busy = isStopping || isSending;
+  const isDisabled = busy || Boolean(disabled && state === 'idle');
   const iconColor = isDisabled ? colors.textSecondary : colors.surfaceBase;
   const Icon = iconForState(state);
 
@@ -61,7 +64,7 @@ export function SendButton({
       accessibilityLabel={accessibilityLabel ?? LABEL_FOR_STATE[state]}
       accessibilityHint={accessibilityHint}
       accessibilityRole="button"
-      accessibilityState={{ disabled: isDisabled, ...(isStopping ? { busy: true } : {}) }}
+      accessibilityState={{ disabled: isDisabled, ...(busy ? { busy: true } : {}) }}
     >
       {({ pressed }) => (
         <View
@@ -79,7 +82,7 @@ export function SendButton({
                 : colors.textPrimary,
           }}
         >
-          {isStopping ? (
+          {busy ? (
             <ActivityIndicator size="small" color={iconColor} accessible={false} />
           ) : (
             <Icon
