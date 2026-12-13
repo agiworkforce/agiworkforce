@@ -76,6 +76,8 @@ jest.mock('../lib/mmkv', () => ({
 import { AppState } from 'react-native';
 import { INTERACTIVE_CARD_RESPONSE_PATH } from '@agiworkforce/cloud-contracts';
 import { api } from '../services/api';
+import { syncNow } from '../services/cloudSyncEngine';
+import { useChatAppModeStore } from '../src/features/chat/store/appModeStore';
 import { waitFor } from '@testing-library/react-native';
 import { INTERACTIVE_CARDS_METADATA_KEY, WEB_SEARCH_CITATION_DELTA_KEY } from '@agiworkforce/types';
 import { TIMEOUTS } from '../lib/constants';
@@ -609,5 +611,99 @@ describe('a Cloud turn the server can save without the phone', () => {
         user_message: expect.objectContaining({ id: question?.id }),
       }),
     );
+  });
+});
+
+describe('a turn whose stream broke but the server finished', () => {
+  it('drops the failure and its Retry once sync brings the finished answer', async () => {
+    mockStreamChat.mockImplementation(async (_body, callbacks: StreamCallbacks) => {
+      callbacks.onError(new Error('network body cut'));
+    });
+
+    await useChatExecutionStore.getState().sendMessage(CONV_A, 'Count from 61 to 80.', MODEL);
+
+    expect(useChatExecutionStore.getState().error).toBeTruthy();
+    expect(useChatExecutionStore.getState().errorRetry).toEqual(
+      expect.objectContaining({ kind: 'regenerate' }),
+    );
+    const answer = assistantIn(CONV_A);
+    expect(answer?.metadata?.streamError).toBeDefined();
+    const finishedAt = new Date().toISOString();
+    const serverAnswer = {
+      id: answer!.id,
+      conversation_id: CONV_A,
+      role: 'assistant',
+      content: '61, 62, 63',
+      model: MODEL,
+      provider: null,
+      input_tokens: 0,
+      output_tokens: 0,
+      metadata: {},
+      created_at: answer!.createdAt,
+      updated_at: finishedAt,
+      deleted_at: null,
+      server_version: '7',
+    };
+    let served = false;
+    (api.get as jest.Mock).mockImplementation(async (path: string) => {
+      if (path.startsWith('/api/memory/sync')) return { memories: [], cursor: '0', hasMore: false };
+      if (path.startsWith('/api/projects/sync')) {
+        return { projects: [], cursor: '0', hasMore: false };
+      }
+      if (path.startsWith('/api/settings/sync'))
+        return { settings: {}, cursor: '0', hasMore: false };
+      const messages = served ? [] : [serverAnswer];
+      served = true;
+      return { conversations: [], messages, artifacts: [], cursor: '1', hasMore: false };
+    });
+    // The server already holds the finished answer, so the phone's push of its
+    // broken copy comes back as a conflict carrying the server's row.
+    (api.post as jest.Mock).mockImplementation(async (_path: string, body: unknown) => {
+      const sent = body as {
+        conversations?: Array<{ id: string }>;
+        messages?: Array<{ id: string }>;
+      };
+      const messages = sent?.messages ?? [];
+      return {
+        protocolVersion: 2,
+        applied: {
+          conversations: (sent?.conversations ?? []).map((c) => ({
+            id: c.id,
+            server_version: '1',
+          })),
+          messages: messages
+            .filter((m) => m.id !== serverAnswer.id)
+            .map((m) => ({ id: m.id, server_version: '1' })),
+          artifacts: [],
+        },
+        conflicts: {
+          conversations: [],
+          messages: messages
+            .filter((m) => m.id === serverAnswer.id)
+            .map(() => ({ id: serverAnswer.id, current: serverAnswer })),
+          artifacts: [],
+        },
+        cursor: '1',
+      };
+    });
+
+    useChatAppModeStore.getState().setAppMode('cloud');
+    await syncNow();
+
+    expect(assistantIn(CONV_A)?.content).toBe('61, 62, 63');
+    expect(useChatExecutionStore.getState().error).toBeNull();
+  });
+
+  it('keeps the failure while the answer is still missing', async () => {
+    mockStreamChat.mockImplementation(async (_body, callbacks: StreamCallbacks) => {
+      callbacks.onError(new Error('network body cut'));
+    });
+
+    await useChatExecutionStore.getState().sendMessage(CONV_A, 'Count from 61 to 80.', MODEL);
+    useChatCloudMessageStore.setState((state) => ({
+      messages: { ...state.messages, [CONV_A]: [...(state.messages[CONV_A] ?? [])] },
+    }));
+
+    expect(useChatExecutionStore.getState().error).toBeTruthy();
   });
 });

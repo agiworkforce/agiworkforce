@@ -6161,3 +6161,32 @@ export const useChatExecutionStore = create<ExecutionState>()((set, get) => ({
     return true;
   },
 }));
+
+// A turn whose stream broke can still finish on the server, and sync then
+// brings its answer. The failure and its Retry would otherwise stay under that
+// answer, and Retry would pay for a second one.
+function answerSettledAfter(rows: readonly ChatMessage[], questionId: string): boolean {
+  const questionIndex = rows.findIndex((row) => row.id === questionId);
+  if (questionIndex < 0) return false;
+  const answer = rows
+    .slice(questionIndex + 1)
+    .find(
+      (row) =>
+        row.role === 'assistant' && (row.parentId === undefined || row.parentId === questionId),
+    );
+  return (
+    answer !== undefined &&
+    answer.isStreaming !== true &&
+    answer.metadata?.['streamError'] === undefined &&
+    hasVisibleText(answer.content)
+  );
+}
+
+useChatCloudMessageStore.subscribe((state, previous) => {
+  const { error, errorConversationId, errorRetry } = useChatExecutionStore.getState();
+  if (!error || !errorConversationId || errorRetry?.kind !== 'regenerate') return;
+  const rows = state.messages[errorConversationId];
+  if (!rows || rows === previous.messages[errorConversationId]) return;
+  if (!answerSettledAfter(rows, errorRetry.messageId)) return;
+  useChatExecutionStore.getState().clearErrorFor(errorConversationId);
+});

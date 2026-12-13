@@ -104,6 +104,7 @@ import { VoicePickerSheet } from '@/src/features/voice/components/VoicePickerShe
 import { VoiceInlineBar } from '@/src/features/voice/components/VoiceInlineBar';
 import { LiveVoiceComposer } from '@/src/features/voice/components/LiveVoiceComposer';
 import { liveVoiceModeUnavailableReason } from '@/src/features/voice/services/liveVoiceAvailability';
+import { takeVoiceStart } from '@/src/features/voice/voiceStartHandoff';
 import { onDeviceRecognizerGuaranteed } from '@/src/features/voice/services/voiceInput';
 import { CAPABILITY_SWITCHED_OFF_BODY, useCapability } from '@/src/lib/Capabilities';
 import { useKeyboardSafeComposer } from '@/src/features/chat/chrome/keyboardSafeComposer';
@@ -287,7 +288,6 @@ export default function ChatScreen() {
   const params = useLocalSearchParams<{
     id: string;
     prompt?: string;
-    voice?: string;
     from?: string;
     [PAST_CHAT_HIGHLIGHT_PARAM]?: string;
   }>();
@@ -312,7 +312,6 @@ export default function ChatScreen() {
     }, [id]),
   );
   const initialPrompt = Array.isArray(params.prompt) ? params.prompt[0] : (params.prompt ?? '');
-  const requestedVoiceMode = Array.isArray(params.voice) ? params.voice[0] : params.voice;
   const router = useRouter();
   const navigation = useNavigation();
   const modelPickerRef = useRef<BottomSheet>(null);
@@ -1843,9 +1842,8 @@ export default function ChatScreen() {
   );
 
   useEffect(() => {
-    if (requestedVoiceMode !== 'live') return;
-    startVoiceMode();
-  }, [requestedVoiceMode, startVoiceMode]);
+    if (takeVoiceStart(id)) startVoiceMode();
+  }, [id, startVoiceMode]);
 
   const handleLiveVoiceEnded = useCallback(
     (message: string | null) => {
