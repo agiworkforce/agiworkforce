@@ -164,3 +164,29 @@ Status: open, claimed, fixed (source), verified (seen working in Chromium), bloc
 
 - 2026-12-13 lead: `chrome.sidePanel.open` refuses a CDP `userGesture` evaluate; `openSidePanel` clicks a temporary
   button on an extension page instead. The welcome page has no way to open the panel.
+
+## Final acceptance run (2026-12-13)
+
+Build 8b3d72c313, fresh Chromium profile in one visible window, team web app on `:3010`, Stripe
+test mode with webhooks to `:3010`, a managed Claude model for every turn. Log:
+`~/agi-qa/evidence/chrome-readiness/accept/final-journey-log.md` (screenshots beside it).
+
+| Step                               | Result                                                                                                                                                                   |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Install, first-run pop-up          | Pop-up shown by the install hook's own call (the launcher's focus change closes the install-time one); Open side panel opens the docked panel                            |
+| Register, verify                   | Not run: Clerk development instance at its 100-user limit (L9)                                                                                                           |
+| Sign in                            | Pass (Clerk sign-in ticket, not the form); panel follows the web sign-in                                                                                                 |
+| Plans, test checkout, payment      | Pass: Upgrade, Premium order, Stripe Sandbox checkout (cs_test), test card, success page                                                                                 |
+| Activation, entitlements           | Pass: account Premium active by Stripe test mode; panel shows usage within about a minute; at the five-hour limit the composer locks with the reset time and Add credits |
+| Conversation, model, message       | Pass                                                                                                                                                                     |
+| Page question before Continue      | Pass: waits on the card, then answers from the page                                                                                                                      |
+| Selected text, two-tab comparison  | Pass (totals $945 and $930 correct)                                                                                                                                      |
+| Automation, multi-step form        | Pass: CR-0024; job application NW-APP-0004 filled, then submitted once after the follow-up facts                                                                         |
+| Download, upload, follow-up        | Pass: quarterly-sales.csv 112 bytes in the lane folder; UP-0002                                                                                                          |
+| Several tasks at once              | Three of four ended correctly in parallel (CR-0025 once); the careers search task stayed running                                                                         |
+| Stop and resume                    | Pass: "Stopped after 12s", then all five warranties                                                                                                                      |
+| Close and reopen the panel, reload | Fail after the approval reset: EXT-PANEL-CLOSE-ANSWERLESS-TURN-01 (plain close and reopen passes)                                                                        |
+| History, sign out, sign in         | Pass: log out asks first; signing back in restores the chats                                                                                                             |
+
+The run used up the Premium five-hour window at about 19:09 UTC; the remaining steps ran after the
+account was reset to its Ultra seed.
