@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-require-imports */
 
-import { Alert, StyleSheet } from 'react-native';
+import { Alert, Dimensions, StyleSheet } from 'react-native';
 import { render, fireEvent, waitFor, act } from '@testing-library/react-native';
 import { PRODUCT_BRAND } from '@agiworkforce/types';
 
@@ -360,6 +360,40 @@ describe('Onboarding', () => {
 
       await waitFor(() => expect(getByTestId('onboarding-device-tier-screen')).toBeTruthy());
       await waitFor(() => expect(getByText('Continue')).toBeTruthy());
+    });
+
+    it.each([
+      ['an iPhone', { width: 393, height: 852 }, false],
+      ['an iPad', { width: 1032, height: 1376 }, true],
+    ])('centres the local model step vertically only on %s', async (_name, screen, centred) => {
+      const realGet = Dimensions.get.bind(Dimensions);
+      const screenSpy = jest
+        .spyOn(Dimensions, 'get')
+        .mockImplementation((dim) =>
+          dim === 'screen' ? { ...screen, scale: 2, fontScale: 1 } : realGet(dim),
+        );
+      try {
+        mockIsDisclosureSatisfied.mockReturnValue(true);
+        const { getByTestId } = render(<OnboardingScreen />);
+        await act(async () => {
+          fireEvent.press(getByTestId('hero-start-chatting-btn'));
+          await Promise.resolve();
+        });
+        await reachDeviceTier(getByTestId);
+
+        const content = StyleSheet.flatten(
+          getByTestId('onboarding-device-tier-screen').props.contentContainerStyle,
+        );
+        expect(content.paddingTop).toBe(56);
+        if (centred) {
+          expect(content).toMatchObject({ flexGrow: 1, justifyContent: 'center' });
+        } else {
+          expect(content.justifyContent).toBeUndefined();
+          expect(content.flexGrow).toBeUndefined();
+        }
+      } finally {
+        screenSpy.mockRestore();
+      }
     });
 
     it('does NOT show device-tier screen on initial render', () => {

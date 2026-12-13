@@ -7,12 +7,12 @@ import {
   useState,
   type Ref,
 } from 'react';
-import { Platform } from 'react-native';
+import { Platform, type DimensionValue, type ViewStyle } from 'react-native';
 import type BottomSheet from '@gorhom/bottom-sheet';
 import { sheetRadius } from '@/src/ui/theme/tokens';
 import { useEscapeKey } from '@/src/features/keyboard-commands';
 import { useTabletLayout, type TabletLayout } from '../hooks/useTabletLayout';
-import { FORM_COLUMN_MAX_WIDTH } from './contentColumn';
+import { FORM_COLUMN_MAX_WIDTH, contentColumn } from './contentColumn';
 
 // The width of UIKit's default iPad form sheet, so these cards match the size
 // of the system's own form sheets rather than growing with the window.
@@ -87,6 +87,51 @@ export function useSheetPresentation(): SheetPresentation {
     () => getSheetPresentation({ isTablet, sizeClass, viewportWidth, viewportHeight }),
     [isTablet, sizeClass, viewportHeight, viewportWidth],
   );
+}
+
+export interface PickerSheetLayout {
+  /** The dimmed area that closes the picker when pressed. */
+  backdrop: ViewStyle;
+  /** The press-swallowing wrapper around the surface. */
+  panel: ViewStyle;
+  /** The surface's shape and height limit; the caller adds its colours and padding. */
+  surface: ViewStyle;
+  supportedOrientations: ('portrait' | 'landscape')[] | undefined;
+}
+
+/**
+ * Layout for a short list picker drawn in a plain Modal: a centred card the
+ * width of a menu on a regular-width iPad window, the bottom sheet elsewhere.
+ * The bottom branch is the sheet these pickers always drew, so a phone is unchanged.
+ */
+export function pickerSheetLayout(
+  presentation: SheetPresentation,
+  radius: number,
+  bottomMaxHeight?: DimensionValue,
+): PickerSheetLayout {
+  if (presentation.kind === 'form') {
+    return {
+      backdrop: {
+        flex: 1,
+        alignItems: 'center',
+        justifyContent: 'center',
+        padding: presentation.margin,
+      },
+      panel: { width: presentation.menuWidth },
+      surface: { borderRadius: radius, overflow: 'hidden', maxHeight: presentation.maxHeight },
+      supportedOrientations: FORM_SHEET_ORIENTATIONS,
+    };
+  }
+  return {
+    backdrop: { flex: 1, justifyContent: 'flex-end' },
+    panel: contentColumn('reading'),
+    surface: {
+      borderTopLeftRadius: radius,
+      borderTopRightRadius: radius,
+      ...(bottomMaxHeight === undefined ? null : { maxHeight: bottomMaxHeight }),
+    },
+    supportedOrientations: undefined,
+  };
 }
 
 type FormSheetLaunch = () => void | Promise<void>;

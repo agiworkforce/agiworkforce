@@ -1,4 +1,12 @@
-import { View, useWindowDimensions, Alert, Modal, Platform, ScrollView } from 'react-native';
+import {
+  View,
+  useWindowDimensions,
+  Alert,
+  Dimensions,
+  Modal,
+  Platform,
+  ScrollView,
+} from 'react-native';
 import { PressableBox } from '@/components/ui/PressableBox';
 import {
   placeWebImageRows,
@@ -253,6 +261,7 @@ import {
 } from '@/src/features/chat/utils/generatedFileArtifacts';
 import type { ImageAreaEdit } from '@/src/features/image/components/ImageAreaEditor';
 import type { ImageWholeEdit } from '@/src/features/image/wholeImageEdit';
+import { chatMediaWidth, isTabletScreen } from '@/src/shared/layout/chatMedia';
 
 type ReactionType = 'thumbsUp' | 'thumbsDown' | null;
 
@@ -2236,7 +2245,7 @@ export const MessageBubble = memo(function MessageBubble({
     />
   ) : null;
 
-  const imageWidth = Math.min(width - 80, 320);
+  const imageWidth = chatMediaWidth(width, isTabletScreen(Dimensions.get('screen')));
   const createdAtParsed = Date.parse(message.createdAt);
   const createdAtMs = Number.isFinite(createdAtParsed) ? createdAtParsed : undefined;
   const waitingSinceMs = canonicalActivity?.startedAtMs ?? createdAtMs;
