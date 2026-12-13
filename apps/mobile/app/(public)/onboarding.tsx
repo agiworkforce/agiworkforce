@@ -51,7 +51,6 @@ type DeviceTierInfo = {
   tier: LocalRuntimeTier;
   tier1Runtime: DeviceCapabilities['tier1Runtime'];
   tier2Available: boolean | null;
-  deviceName: string;
   ramGB: number;
   osVersion: string;
 };
@@ -122,7 +121,6 @@ export default function OnboardingScreen() {
     tier: 2,
     tier1Runtime: null,
     tier2Available: null,
-    deviceName: 'Your device',
     ramGB: 4,
     osVersion: 'Unknown',
   });
@@ -172,18 +170,12 @@ export default function OnboardingScreen() {
 
         const tier = tierFromCapabilities(caps.tier1Available, caps.tier2Available);
         const ramGB = Math.max(1, Math.round(caps.totalRAMMB / 1024));
-        const deviceName =
-          Constants.platform?.ios?.model ??
-          Constants.platform?.android?.model ??
-          Constants.deviceName ??
-          'Your device';
         const osVersion = caps.osVersion || (Constants.platform?.ios?.systemVersion ?? 'Unknown');
 
         setDeviceInfo({
           tier,
           tier1Runtime: caps.tier1Runtime,
           tier2Available: caps.tier2Available,
-          deviceName,
           ramGB,
           osVersion,
         });
@@ -511,6 +503,32 @@ function DeviceTierScreen({
       : 'A local model is ready to use on this device.';
   const [cellularEnabled, setCellularEnabled] = useState(false);
 
+  // Where no local model can run here, Cloud is the way forward, so it takes
+  // the primary button at the top.
+  const cloudButton = (
+    <PressableBox
+      testID="device-tier-cloud-btn"
+      accessibilityRole="button"
+      accessibilityLabel="Sign in to use Cloud"
+      onPress={onContinueToCloud}
+      style={
+        modelUnavailable
+          ? [styles.ctaBtn, { backgroundColor: colors.teal, marginTop: 24 }]
+          : styles.secondaryBtn
+      }
+    >
+      <Text
+        style={
+          modelUnavailable
+            ? [styles.ctaBtnText, { color: primaryButtonTextColor }]
+            : [styles.secondaryBtnText, { color: colors.teal }]
+        }
+      >
+        Sign in to use Cloud
+      </Text>
+    </PressableBox>
+  );
+
   return (
     <ScrollView
       testID="onboarding-device-tier-screen"
@@ -523,7 +541,7 @@ function DeviceTierScreen({
         style={[styles.tierHeadline, { color: colors.textPrimary }]}
         accessibilityRole="header"
       >
-        Set up local chat on {deviceInfo.deviceName}.
+        Set up local chat on this device.
       </Text>
 
       <Text style={[styles.tierSubhead, { color: colors.textMuted }]}>{deviceSummary}</Text>
@@ -580,6 +598,8 @@ function DeviceTierScreen({
         </PressableBox>
       )}
 
+      {modelUnavailable ? cloudButton : null}
+
       {!modelUnavailable && (
         <PressableBox
           testID="device-tier-download-btn"
@@ -619,17 +639,7 @@ function DeviceTierScreen({
         </PressableBox>
       ) : null}
 
-      {/* Cloud path, reach catalog-selected hosted models + cloud tools/web
-          search without downloading a local model. Sign-in is the entitlement. */}
-      <PressableBox
-        testID="device-tier-cloud-btn"
-        accessibilityRole="button"
-        accessibilityLabel="Sign in to use Cloud"
-        onPress={onContinueToCloud}
-        style={styles.secondaryBtn}
-      >
-        <Text style={[styles.secondaryBtnText, { color: colors.teal }]}>Sign in to use Cloud</Text>
-      </PressableBox>
+      {modelUnavailable ? null : cloudButton}
     </ScrollView>
   );
 }
