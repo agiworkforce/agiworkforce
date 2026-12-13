@@ -17,6 +17,9 @@ jest.mock('expo-linking', () => {
   const react = jest.requireActual<typeof import('react')>('react');
   return {
     getLinkingURL: () => mockLatestUrl,
+    clearInitialURL: () => {
+      mockLatestUrl = null;
+    },
     addEventListener: (_type: 'url', handler: (event: { url: string }) => void) => {
       mockUrlListeners.add(handler);
       return { remove: () => mockUrlListeners.delete(handler) };
@@ -366,6 +369,28 @@ describe('RootLayout intent links', () => {
 
     await receive('agiworkforce://intent/voice');
     expect(mockRouter.push).toHaveBeenCalledTimes(2);
+  });
+
+  it('does not open a cold-start link again when the app reloads its JavaScript', async () => {
+    mockLatestUrl = 'agiworkforce://intent/share?text=hello&ts=1';
+    const first = await renderRootLayout();
+    expect(mockRouter.push).toHaveBeenCalledTimes(1);
+
+    first.unmount();
+    await renderRootLayout();
+
+    expect(mockRouter.push).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not open a link that arrived while running again after a reload', async () => {
+    const first = await renderRootLayout();
+    await receive('agiworkforce://intent/share?text=later&ts=2');
+    expect(mockRouter.push).toHaveBeenCalledTimes(1);
+
+    first.unmount();
+    await renderRootLayout();
+
+    expect(mockRouter.push).toHaveBeenCalledTimes(1);
   });
 
   it('keeps a link that arrives before onboarding is finished and opens it once afterwards', async () => {
