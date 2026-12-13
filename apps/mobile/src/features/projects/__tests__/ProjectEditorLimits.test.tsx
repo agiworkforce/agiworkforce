@@ -31,6 +31,7 @@ import type { ProjectEditor } from '../useProjectEditor';
 
 function editorStub(): ProjectEditor {
   return {
+    scopeReady: true,
     visible: true,
     editingProject: null,
     isCloud: true,
