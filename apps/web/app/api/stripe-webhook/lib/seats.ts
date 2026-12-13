@@ -405,6 +405,14 @@ export async function releaseOrganizationSeatsOfEndedSubscription(
   );
   for (const organization of released) {
     await applyPremiumSeatCount(db, organization.id, 0);
+    // Premium time paid for inside the ended subscription ends with it.
+    await db.query(
+      `update public.organization_members
+          set premium_paid_through = null
+        where organization_id = $1
+          and premium_paid_through is not null`,
+      [organization.id],
+    );
   }
   return released.map((organization) => organization.id);
 }

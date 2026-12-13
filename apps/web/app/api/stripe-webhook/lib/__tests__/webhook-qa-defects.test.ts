@@ -125,6 +125,27 @@ function subscriptionWrites(calls: Call[]): Call[] {
   return calls.filter((call) => /^update subscriptions set/.test(call.sql.trim()));
 }
 
+describe('D-03: an ended subscription stays on Free', () => {
+  it('stores free when a later update arrives for a canceled subscription', async () => {
+    const { db, calls } = makeDb({
+      ...EXISTING,
+      plan_tier: 'free',
+      status: 'canceled',
+      last_stripe_event_at: null,
+    });
+
+    await dispatchStripeEvent(
+      db,
+      {} as Stripe,
+      subscriptionEvent(NOW_SECONDS, { status: 'canceled', canceled_at: NOW_SECONDS - 60 }),
+    );
+
+    const write = subscriptionWrites(calls)[0];
+    expect(write?.params[0]).toBe('canceled');
+    expect(write?.params[7]).toBe('free');
+  });
+});
+
 describe('D-02: a pending cancellation is stored however Stripe states it', () => {
   it('stores a portal cancellation (cancel_at within the period, flag false) as pending', async () => {
     const { db, calls } = makeDb({ ...EXISTING, last_stripe_event_at: null });
@@ -267,5 +288,7 @@ describe('D-15: ending the Team subscription resets the organization billing', (
     expect(reset.params).toEqual(['sub_123']);
     const premium = calls.find((call) => call.sql.includes('set licensed_premium_seats'));
     expect(premium?.params).toEqual([0, 'org_1']);
+    const paidThrough = calls.find((call) => call.sql.includes('set premium_paid_through = null'));
+    expect(paidThrough?.params).toEqual(['org_1']);
   });
 });

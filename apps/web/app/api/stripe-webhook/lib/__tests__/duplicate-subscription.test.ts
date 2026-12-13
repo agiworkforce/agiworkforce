@@ -353,13 +353,36 @@ describe('a second live Stripe subscription for the same account', () => {
 
     await upsertSubscriptionFromSession(world.db, world.stripe, secondCheckout('sub_B'));
 
-    const lock = world.statements.findIndex(({ sql }) => sql.includes('pg_advisory_xact_lock'));
+    const lock = world.statements.findIndex(({ sql }) =>
+      sql.includes('agi:stripe-subscription-owner:'),
+    );
     const read = world.statements.findIndex(({ sql }) =>
       sql.includes('select stripe_subscription_id from subscriptions where user_id'),
     );
     expect(lock).toBeGreaterThanOrEqual(0);
     expect(world.statements[lock]?.params).toEqual(['user_1']);
     expect(lock).toBeLessThan(read);
+  });
+
+  it('serialises with a concurrent dispute by locking the customer before the dispute check', async () => {
+    const world = harness({
+      trackedSubscriptionId: 'sub_A',
+      subscriptions: [{ id: 'sub_A', status: 'active', created: 100, latest_invoice: 'in_A' }],
+    });
+
+    await upsertSubscriptionFromSession(world.db, world.stripe, secondCheckout('sub_A'));
+
+    const customerLock = world.statements.findIndex(
+      ({ sql, params }) =>
+        sql.includes('pg_advisory_xact_lock') &&
+        Array.isArray(params) &&
+        String(params[0]).startsWith('stripe_customer:'),
+    );
+    const disputeCheck = world.statements.findIndex(({ sql }) =>
+      sql.includes('from public.billing_disputes'),
+    );
+    expect(customerLock).toBeGreaterThanOrEqual(0);
+    expect(disputeCheck).toBeGreaterThan(customerLock);
   });
 
   it('applies the same rule when customer.subscription.created arrives first', async () => {

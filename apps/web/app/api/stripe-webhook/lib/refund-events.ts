@@ -1,6 +1,7 @@
 import 'server-only';
 
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
+import { ENDED_STRIPE_SUBSCRIPTION_STATUSES } from './subscription-status';
 import { topUpChargedCents } from '@agiworkforce/types';
 
 import { logger } from '@/lib/logger';
@@ -11,11 +12,6 @@ import type { Stripe } from '@/lib/stripe-types';
 import { duplicateRefundAmount, STRIPE_PAGE_SIZE } from './duplicate-subscription-settlement';
 import { isStripeResourceMissing, isStripeSubscriptionId } from '@/lib/server/stripe-resource-ids';
 import { stripeIdOf } from './stripe-ref';
-
-const ENDED_STRIPE_SUBSCRIPTION_STATUSES: ReadonlySet<string> = new Set([
-  'canceled',
-  'incomplete_expired',
-]);
 
 interface PlanPeriod {
   subscription_id: string;
