@@ -132,6 +132,39 @@ describe('Report App Issue screen', () => {
     expect(router.navigate).toHaveBeenCalledWith('/(app)/settings');
   });
 
+  describe('a problem reported from a Cloud chat', () => {
+    it('returns to that chat without history and refuses any other return path', () => {
+      mockSearchParams = { conversationId: 'chat-7', returnTo: '/(app)/chat/chat-7' };
+      (router.canGoBack as jest.Mock).mockReturnValue(false);
+      const view = render(<FeedbackScreen />);
+      fireEvent.press(screen.getByLabelText('Go back'));
+      expect(router.navigate).toHaveBeenCalledWith('/(app)/chat/chat-7');
+      view.unmount();
+
+      mockSearchParams = { returnTo: 'https://example.com/elsewhere' };
+      render(<FeedbackScreen />);
+      fireEvent.press(screen.getByLabelText('Go back'));
+      expect(router.navigate).toHaveBeenLastCalledWith('/(app)/settings');
+    });
+
+    it('goes back to the chat once the report is sent', async () => {
+      mockSearchParams = { conversationId: 'chat-7', returnTo: '/(app)/chat/chat-7' };
+      (router.canGoBack as jest.Mock).mockReturnValue(true);
+      render(<FeedbackScreen />);
+
+      fireEvent.changeText(screen.getByLabelText('Feedback message'), 'The answer cut off');
+      fireEvent.press(screen.getByLabelText('Send feedback'));
+
+      await waitFor(() => expect(Alert.alert).toHaveBeenCalled());
+      const buttons = (Alert.alert as jest.Mock).mock.calls.at(-1)?.[2] as Array<{
+        onPress?: () => void;
+      }>;
+      buttons[0]?.onPress?.();
+      expect(router.back).toHaveBeenCalledTimes(1);
+      expect(router.replace).not.toHaveBeenCalled();
+    });
+  });
+
   it('sends the build, platform, device class and app mode with the feedback', async () => {
     jest
       .spyOn(Dimensions, 'get')

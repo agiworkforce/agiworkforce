@@ -916,6 +916,39 @@ describe('AddToChatSheet', () => {
       expect(getByLabelText('Manage connectors')).toBeTruthy();
     });
 
+    it('never offers a connection whose authorization expired as usable in this chat', async () => {
+      useChatAppModeStore.setState({ appMode: 'cloud' });
+      useTierStore.setState({ grantedCapabilities: ['canUseConnectors'] });
+      const connection = {
+        authType: 'oauth',
+        connectedAt: '2026-10-01T00:00:00.000Z',
+        updatedAt: '2026-10-01T00:00:00.000Z',
+        source: 'oauth',
+      };
+      mockFetchConnectorDirectory.mockResolvedValue({
+        connectors: [
+          { ...connection, id: 'conn-1', connectorId: 'gmail', health: 'needs-reauthorization' },
+          { ...connection, id: 'conn-2', connectorId: 'notion', needsReauthorization: true },
+          { ...connection, id: 'conn-3', connectorId: 'linear' },
+        ],
+        available: [],
+        entries: [],
+        policy: null,
+      });
+      useChatViewStore.setState({
+        styleConversationId: 'chat-42',
+        disabledConnectorIdsByConversation: {},
+      });
+
+      const { getByLabelText, queryByLabelText, findByText } = renderSheet();
+
+      expect(await findByText('1 on')).toBeTruthy();
+      fireEvent.press(getByLabelText('Connectors'));
+      expect(getByLabelText('Linear on')).toBeTruthy();
+      expect(queryByLabelText('Gmail on')).toBeNull();
+      expect(queryByLabelText('Notion on')).toBeNull();
+    });
+
     it('offers Run as task for this chat on a plan with Work, as web does', () => {
       useChatAppModeStore.setState({ appMode: 'cloud' });
       useTierStore.setState({ tier: 'max' });

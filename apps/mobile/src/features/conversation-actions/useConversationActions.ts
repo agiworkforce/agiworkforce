@@ -287,7 +287,21 @@ export function useConversationActions(): ConversationActions {
             unread ? markConversationRead(conversationId) : markConversationUnread(conversationId),
           ),
         },
-        ...(isCloudConversation ? [{ key: 'archive', label: 'Archive', run: archive }] : []),
+        ...(isCloudConversation
+          ? [
+              {
+                key: 'report',
+                label: 'Report a problem',
+                run: guard(() =>
+                  router.push({
+                    pathname: '/(app)/feedback',
+                    params: { conversationId, returnTo: `/(app)/chat/${conversationId}` },
+                  }),
+                ),
+              },
+              { key: 'archive', label: 'Archive', run: archive },
+            ]
+          : []),
         {
           key: 'delete',
           label: 'Delete',
