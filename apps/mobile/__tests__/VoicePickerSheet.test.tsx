@@ -107,9 +107,24 @@ describe('VoicePickerSheet', () => {
     expect(mockSheetProps.current).toMatchObject({
       enablePanDownToClose: true,
       enableDynamicSizing: true,
-      index: -1,
     });
-    expect(mockSheetCalls.snapToIndex).toHaveBeenCalledWith(0);
+  });
+
+  it('opens through its initial index when its first open mounts it, so the open is not lost', () => {
+    const view = render(
+      <SafeAreaProvider initialMetrics={METRICS}>
+        <VoicePickerSheet visible={false} onStart={jest.fn()} onDismiss={jest.fn()} />
+      </SafeAreaProvider>,
+    );
+    expect(mockSheetProps.current).toBeNull();
+
+    view.rerender(
+      <SafeAreaProvider initialMetrics={METRICS}>
+        <VoicePickerSheet visible onStart={jest.fn()} onDismiss={jest.fn()} />
+      </SafeAreaProvider>,
+    );
+
+    expect(mockSheetProps.current).toMatchObject({ index: 0 });
   });
 
   it('mounts no backdrop once the sheet has closed, so screen readers and taps skip it', () => {
