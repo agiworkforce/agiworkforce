@@ -446,10 +446,10 @@ function VoiceCompanion() {
     (installedModelIds.includes(modelForSend) || readySystemModelIds.includes(modelForSend));
   const modelLabel = modelForSend ? getDisplayName(modelForSend) : 'Unavailable';
   const processingBadge = isCloudModel
-    ? 'REPLIES FROM AGI CLOUD'
+    ? 'Replies from AGI Cloud'
     : localModelReady
-      ? 'ON-DEVICE'
-      : 'NO MODEL INSTALLED';
+      ? 'On this device'
+      : 'No model installed';
 
   if (!voiceAllowed) {
     return (
@@ -523,11 +523,9 @@ function VoiceCompanion() {
           ) : null}
 
           <Animated.View entering={FadeIn.duration(motion.moved)} style={styles.modelBadge}>
-            {isCloudModel || localModelReady ? (
-              <Text style={styles.modelLabel}>{modelLabel.toUpperCase()}</Text>
-            ) : null}
-            <Text testID="voice-processing-badge" style={styles.onDeviceBadge}>
-              {processingBadge}
+            <Text style={styles.modelLabel}>
+              {isCloudModel || localModelReady ? `${modelLabel} · ` : null}
+              <Text testID="voice-processing-badge">{processingBadge}</Text>
             </Text>
           </Animated.View>
 
@@ -746,19 +744,12 @@ const styles = StyleSheet.create({
   },
   modelLabel: {
     color: colors.textMuted,
-    fontSize: typeScale.caption,
-    letterSpacing: 1.2,
+    fontSize: typeScale.footnote,
+    textAlign: 'center',
   },
   latencyLabel: {
     color: colors.textMuted,
     fontSize: typeScale.caption,
-  },
-  onDeviceBadge: {
-    color: colors.terraCotta,
-    fontSize: typeScale.caption,
-    fontWeight: '700',
-    letterSpacing: 1.4,
-    opacity: 0.7,
   },
   transcriptBox: {
     marginTop: 4,
