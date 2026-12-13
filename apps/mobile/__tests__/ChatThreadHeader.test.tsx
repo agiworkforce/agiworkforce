@@ -226,9 +226,9 @@ describe('Thread header', () => {
     });
     expect(
       screen.getByRole('button', {
-        name: `Active project: ${project.name}. Tap to view details.`,
+        name: `Project: ${project.name}. Opens the project.`,
       }),
-    ).toHaveStyle({ height: 44, minWidth: 44, flexShrink: 1 });
+    ).toHaveStyle({ width: 44, height: 44 });
     expect(
       screen.getByRole('button', {
         name: 'A conversation title with more detail. Open conversation menu',
@@ -251,7 +251,7 @@ describe('Thread header', () => {
 
     expect(
       screen.queryByRole('button', {
-        name: `Active project: ${project.name}. Tap to view details.`,
+        name: `Project: ${project.name}. Opens the project.`,
       }),
     ).toBeNull();
   });
