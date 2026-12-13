@@ -68,6 +68,10 @@ jest.mock('@/src/features/voice/hooks/useVoiceOutputOwner', () => ({
   useVoiceOutputOwner: () => ({ stop: mockStopSpeaking, dispose: jest.fn(async () => undefined) }),
 }));
 
+let mockNewChatWorkspace: { name: string; organization: boolean } | null = null;
+jest.mock('@/src/features/team/useNewChatWorkspace', () => ({
+  useNewChatWorkspace: (enabled: boolean) => (enabled ? mockNewChatWorkspace : null),
+}));
 jest.mock('@/src/features/chat/components/ChatInput', () => {
   const React = require('react');
   const { View } = require('react-native');
@@ -474,6 +478,21 @@ describe('the image and video empty state on the new chat screen', () => {
 
     expect(screen.queryByTestId('chat.new-chat.greeting')).toBeNull();
     expect(screen.queryByTestId('chat.new-chat.media-model')).toBeNull();
+  });
+
+  it('hides the workspace line with the greeting while the composer is multiline', () => {
+    mockNewChatWorkspace = { name: 'Testers', organization: true };
+    try {
+      render(<ChatTabScreen />);
+      expect(screen.getByText('newChat.workspace')).toBeOnTheScreen();
+
+      act(() => mockOnMultilineChange?.(true));
+
+      expect(screen.queryByTestId('chat.new-chat.greeting')).toBeNull();
+      expect(screen.queryByText('newChat.workspace')).toBeNull();
+    } finally {
+      mockNewChatWorkspace = null;
+    }
   });
 });
 

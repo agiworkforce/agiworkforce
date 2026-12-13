@@ -1,6 +1,6 @@
 jest.mock('@/services/api', () => ({ api: {} }));
 
-import { tightestUsageWindow, type UsageSnapshot } from '@/services/usage';
+import { enforcesUsageWindow, tightestUsageWindow, type UsageSnapshot } from '@/services/usage';
 
 function snapshot(overrides: Partial<UsageSnapshot>): UsageSnapshot {
   return {
@@ -17,7 +17,10 @@ function snapshot(overrides: Partial<UsageSnapshot>): UsageSnapshot {
     weeklyResetAt: null,
     flagshipWeeklyUsagePercentage: 0,
     flagshipWeeklyResetAt: null,
-    credits: null,
+    prepaidCredits: null,
+    limitPromotions: null,
+    nextRequestInCredits: false,
+    usageWindows: null,
     ...overrides,
   };
 }
@@ -52,5 +55,23 @@ describe('tightestUsageWindow', () => {
   it('falls back to the billing period and says nothing without any window', () => {
     expect(tightestUsageWindow(snapshot({ usagePercentage: 40 }))).toBe('This billing period 60%');
     expect(tightestUsageWindow(snapshot({ usageResetAt: null }))).toBeNull();
+  });
+
+  it('counts a weekly limit the plan enforces even after a week with no use', () => {
+    const quietWeek = snapshot({
+      usageWindows: ['session', 'weekly'],
+      weeklyUsagePercentage: 0,
+      weeklyResetAt: null,
+      sessionUsagePercentage: 30,
+      sessionResetAt: null,
+    });
+    expect(enforcesUsageWindow(quietWeek, 'weekly')).toBe(true);
+    expect(enforcesUsageWindow(quietWeek, 'weeklyFlagship')).toBe(false);
+    expect(tightestUsageWindow(quietWeek)).toBe('Current session 70%');
+  });
+
+  it('shows no window the plan does not list, whatever reset time arrives', () => {
+    const free = snapshot({ usageWindows: [], weeklyResetAt: '2026-11-16T00:00:00Z' });
+    expect(enforcesUsageWindow(free, 'weekly')).toBe(false);
   });
 });

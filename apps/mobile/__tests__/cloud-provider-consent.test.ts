@@ -28,6 +28,7 @@ jest.mock('@/lib/safeOpenURL', () => ({
 
 import { Alert, AppState, Platform, type AlertButton, type AppStateStatus } from 'react-native';
 import { getProviderOfferings, providerLabels } from '@agiworkforce/types';
+import { isChineseHqProvider } from '@agiworkforce/compliance';
 import { PROVIDERS } from '@/lib/models';
 import { mmkvDisclosureLedger } from '@/services/complianceLedger';
 import {
@@ -48,6 +49,7 @@ import {
   hasCurrentCloudProviderConsent,
   readCloudProviderConsent,
   recordCloudProviderConsent,
+  setChineseHqProviderConsent,
 } from '@/services/providerConsent';
 import {
   __resetCloudAccountSessionForTests,
@@ -89,9 +91,10 @@ beforeEach(() => {
 });
 
 describe('Cloud AI provider consent', () => {
-  it('names every provider the catalog can route Cloud content to', () => {
+  it('names every provider the catalog can route Cloud content to, China-headquartered ones only once turned on', () => {
     const expected = new Set<string>(PROVIDERS.map((provider) => provider.id));
     for (const offering of Object.values(getProviderOfferings())) expected.add(offering.provider);
+    for (const id of [...expected]) if (isChineseHqProvider(id)) expected.delete(id);
 
     const providers = cloudAiProviders();
     expect(providers.map((provider) => provider.id).sort()).toEqual([...expected].sort());
@@ -101,6 +104,27 @@ describe('Cloud AI provider consent', () => {
         providerLabels[provider.id as keyof typeof providerLabels] ?? provider.id,
       );
     }
+  });
+
+  it('lists a China-headquartered provider after its own opt-in without asking for the rest again', async () => {
+    expect(cloudAiProviders().some((provider) => provider.id === 'deepseek')).toBe(false);
+    const pending = ensureCloudProviderConsent();
+    expect(alertSpy.mock.calls[0]![1]).not.toContain('DeepSeek');
+    pressAlertButton(CLOUD_PROVIDER_CONSENT_ALLOW_LABEL);
+    await expect(pending).resolves.toBe(true);
+
+    setChineseHqProviderConsent('deepseek', true);
+    expect(cloudAiProviders().some((provider) => provider.id === 'deepseek')).toBe(true);
+    expect(hasCurrentCloudProviderConsent()).toBe(true);
+  });
+
+  it('marks Allow as the preferred answer', () => {
+    void ensureCloudProviderConsent();
+    const buttons = alertSpy.mock.calls[0]![2] as AlertButton[];
+    expect(buttons.find((button) => button.text === CLOUD_PROVIDER_CONSENT_ALLOW_LABEL)).toEqual(
+      expect.objectContaining({ isPreferred: true }),
+    );
+    pressAlertButton(CLOUD_PROVIDER_CONSENT_DECLINE_LABEL);
   });
 
   it('blocks the Cloud send gate until consent exists', () => {

@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useState } from 'react';
 import { Modal, View, ScrollView, StyleSheet } from 'react-native';
+import { ChevronDown, ChevronUp } from 'lucide-react-native';
 import { PressableBox } from '@/components/ui/PressableBox';
 import { Text } from '@/components/ui/Text';
 import { Switch } from '@/components/ui/Switch';
@@ -17,8 +18,6 @@ import type { ChineseHqProviderId, ShortDisclosureCopy } from '@agiworkforce/com
 export const PRIVACY_POLICY_URL = 'https://agiworkforce.com/privacy';
 export const INDIA_DPDP_NOTICE_URL = 'https://agiworkforce.com/privacy/india';
 export const TERMS_OF_USE_URL = new URL('/terms', API_URL).toString();
-
-const CHECK_ANSWERS_NOTE = 'AI can make mistakes. Check important answers.';
 
 export const PROVIDER_TOGGLE_TEST_ID_PREFIX = 'disclosure-provider-toggle-';
 
@@ -130,7 +129,7 @@ export function FirstRunDisclosureModal({ visible, copy, onAccept, onDecline }: 
               <Text style={[styles.privacyBody, { color: colors.textSecondary }]}>
                 {PRIVACY_NOTICE_BODY}
               </Text>
-              <View style={styles.legalLinks}>
+              <View testID="disclosure-legal-links" style={styles.legalLinks}>
                 <PressableBox
                   testID="disclosure-privacy-policy-link"
                   onPress={() => void openWebContentPage(PRIVACY_POLICY_URL)}
@@ -149,16 +148,18 @@ export function FirstRunDisclosureModal({ visible, copy, onAccept, onDecline }: 
                 >
                   <Text style={[styles.privacyLink, { color: colors.teal }]}>Terms of Use</Text>
                 </PressableBox>
+                <PressableBox
+                  testID="disclosure-dpdp-notice-link"
+                  onPress={() => void openWebContentPage(INDIA_DPDP_NOTICE_URL)}
+                  accessibilityRole="link"
+                  accessibilityLabel="Read the India DPDP notice"
+                  style={styles.legalLink}
+                >
+                  <Text style={[styles.privacyLink, { color: colors.teal }]}>
+                    India DPDP notice
+                  </Text>
+                </PressableBox>
               </View>
-              <PressableBox
-                testID="disclosure-dpdp-notice-link"
-                onPress={() => void openWebContentPage(INDIA_DPDP_NOTICE_URL)}
-                accessibilityRole="link"
-                accessibilityLabel="Read the India DPDP notice"
-                style={styles.legalLink}
-              >
-                <Text style={[styles.privacyLink, { color: colors.teal }]}>India DPDP notice</Text>
-              </PressableBox>
             </View>
 
             {copy.chineseHqProviderRows.length > 0 && (
@@ -197,14 +198,21 @@ export function FirstRunDisclosureModal({ visible, copy, onAccept, onDecline }: 
             )}
 
             <PressableBox
+              testID="disclosure-details-toggle"
               onPress={() => setLegalExpanded((v) => !v)}
               accessibilityRole="button"
-              accessibilityLabel={legalExpanded ? 'Collapse legal detail' : copy.detailsLabel}
+              accessibilityLabel={copy.detailsLabel}
+              accessibilityState={{ expanded: legalExpanded }}
               style={styles.legalToggle}
             >
               <Text style={[styles.legalToggleText, { color: colors.teal }]}>
-                {legalExpanded ? 'Hide legal detail' : copy.detailsLabel}
+                {copy.detailsLabel}
               </Text>
+              {legalExpanded ? (
+                <ChevronUp size={16} color={colors.teal} />
+              ) : (
+                <ChevronDown size={16} color={colors.teal} />
+              )}
             </PressableBox>
 
             {legalExpanded && (
@@ -229,12 +237,6 @@ export function FirstRunDisclosureModal({ visible, copy, onAccept, onDecline }: 
               { borderTopColor: colors.border },
             ]}
           >
-            <Text
-              testID="disclosure-check-answers-note"
-              style={[styles.checkAnswersNote, { color: colors.textSecondary }]}
-            >
-              {CHECK_ANSWERS_NOTE}
-            </Text>
             <PressableBox
               testID="disclosure-accept-btn"
               onPress={handleAccept}
@@ -325,6 +327,7 @@ const styles = StyleSheet.create({
   privacyLink: {
     fontSize: typeScale.footnote,
     fontWeight: '500',
+    textDecorationLine: 'underline',
   },
   legalLinks: {
     flexDirection: 'row',
@@ -334,11 +337,6 @@ const styles = StyleSheet.create({
   legalLink: {
     minHeight: 44,
     justifyContent: 'center',
-  },
-  checkAnswersNote: {
-    fontSize: typeScale.caption,
-    lineHeight: 17,
-    textAlign: 'center',
   },
   providerRow: {
     flexDirection: 'row',
@@ -352,7 +350,11 @@ const styles = StyleSheet.create({
     fontSize: typeScale.subhead,
   },
   legalToggle: {
-    paddingVertical: 4,
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    gap: 4,
+    minHeight: 44,
     marginBottom: 8,
   },
   legalToggleText: {

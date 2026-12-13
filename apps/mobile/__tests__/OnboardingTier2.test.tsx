@@ -208,12 +208,8 @@ jest.mock('../storage/installedModels', () => ({
 
 import OnboardingScreen from '../app/(public)/onboarding';
 
-async function skipAboutYou(getByTestId: (id: string) => unknown) {
-  await waitFor(() => expect(getByTestId('onboarding-about-you-screen')).toBeTruthy());
-  await act(async () => {
-    fireEvent.press(getByTestId('about-you-skip-btn') as never);
-    await Promise.resolve();
-  });
+async function reachDeviceTier(getByTestId: (id: string) => unknown) {
+  await waitFor(() => expect(getByTestId('onboarding-device-tier-screen')).toBeTruthy());
 }
 
 describe('Onboarding → tier2 ExecuTorch download flow', () => {
@@ -228,7 +224,7 @@ describe('Onboarding → tier2 ExecuTorch download flow', () => {
       fireEvent.press(utils.getByTestId('hero-start-chatting-btn'));
       await Promise.resolve();
     });
-    await skipAboutYou(utils.getByTestId);
+    await reachDeviceTier(utils.getByTestId);
     await waitFor(() => utils.getByTestId('onboarding-device-tier-screen'));
     return utils;
   }

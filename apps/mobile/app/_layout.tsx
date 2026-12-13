@@ -220,9 +220,9 @@ function openIntentLink(router: AppRouter, url: string): void {
       break;
     case 'voice':
       router.push(
-        (onDeviceRecognizerGuaranteed() ? '/(app)/voice' : '/(app)/(tabs)/chat') as Parameters<
-          typeof router.push
-        >[0],
+        (onDeviceRecognizerGuaranteed()
+          ? '/(app)/voice'
+          : '/(app)/(tabs)/chat?voice=open') as Parameters<typeof router.push>[0],
       );
       break;
     case 'ask': {

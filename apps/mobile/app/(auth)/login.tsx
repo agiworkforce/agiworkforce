@@ -33,6 +33,7 @@ import {
   useAdultEligibilityStore,
 } from '@/src/features/auth/store/adultEligibilityStore';
 import { AccountAgeCheck } from '@/src/features/auth/components/AccountAgeCheck';
+import { markAccountSetUpThisSession } from '@/src/features/onboarding/promptCoordinator';
 import { useAuthStore } from '@/src/features/auth/store';
 import { deviceAccountErrorMessage } from '@/src/features/accounts/deviceAccounts';
 import { isAgeGateConfirmed } from '@/src/features/auth/services/ageGate';
@@ -121,6 +122,10 @@ export default function LoginScreen() {
     subscriptionTier,
     userId,
   ]);
+
+  useEffect(() => {
+    if (isSignedIn) markAccountSetUpThisSession();
+  }, [isSignedIn]);
 
   useEffect(
     () => () => {
