@@ -5986,8 +5986,9 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
       submitEdit: (id, content) => messageInlineEditHandlersRef.current.submitEdit(id, content),
       requestedEditMessageId,
       onEditRequestHandled: clearEditRequest,
+      editPaused: isStreaming,
     }),
-    [clearEditRequest, requestedEditMessageId],
+    [clearEditRequest, isStreaming, requestedEditMessageId],
   );
 
   const editLastUserMessage = useCallback(() => {
