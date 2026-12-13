@@ -932,11 +932,10 @@ function settleLinkedBrowserRun(handoffId: string): void {
 }
 
 /**
- * Failures after which a durable AGI Cloud run may still be going (the connection broke, or the
- * reply was cancelled by someone who ends it): the worker leaves the stored turn to be resumed.
+ * Failures after which a durable AGI Cloud run may still be going because only the connection
+ * broke: with its panel closed, the worker leaves the stored turn for the reopened panel to resume.
  */
 const DURABLE_RUN_UNSETTLED_FAILURES: ReadonlySet<string> = new Set([
-  'cancelled',
   'server_error',
   'protocol_error',
   'timeout',
@@ -9414,16 +9413,20 @@ async function handleChatMessage(
     errorCode?: Extract<ChromeManagedChatResult, { status: 'error' }>['code'],
   ): Promise<void> => {
     const conversationId = activeStream.historyConversationId;
-    // The reply ended here, and only this worker saw how: its answer, or AGI Cloud's refusal, is
-    // saved as an open panel would have shown it. Its stored run reference cannot replay that
-    // ending: a reply that ran a browser step continued past it. A durable run whose connection
-    // broke may still be going in AGI Cloud and is left for the panel that resumes it; one cancelled
-    // here was ended by whoever cancelled it (Stop, an account change, or a reopened panel).
+    // The reply ended here, and only this worker saw how: its answer or its failure is saved as
+    // an open panel would have shown it. Its stored run reference cannot replay that ending: a
+    // reply that ran a browser step continued past it. A durable run cancelled here was ended by
+    // whoever cancelled it (Stop, an account change, or a reopened panel). With the panel closed, a
+    // durable run whose connection broke may still be going in AGI Cloud and is left for the
+    // reopened panel to resume; a panel that only shows another chat sees its failure as it was.
+    const durable = activeStream.cloudRun?.detachable === true;
     if (
       !activeStream.panelDetached ||
       activeStream.cancelRequested ||
       !conversationId ||
-      (activeStream.cloudRun?.detachable === true &&
+      (durable && errorCode === 'cancelled') ||
+      (durable &&
+        activeStream.panelGone === true &&
         errorText !== undefined &&
         (errorCode === undefined || DURABLE_RUN_UNSETTLED_FAILURES.has(errorCode)))
     )

@@ -1475,6 +1475,10 @@
     "message": "Send or clear your draft before leaving this unsent chat.",
     "description": "Shown when leaving a chat without a history entry would make its draft unreachable"
   },
+  "spTurnNotSentLeftChat": {
+    "message": "Not sent: you left this chat before AGI started on it. Retry to send it.",
+    "description": "Ending of a turn whose chat was left before its message was sent, for example while a site access card waited"
+  },
   "spReplyEndedAwaitingStep": {
     "message": "This reply stopped while it waited on a browser step. Retry to run it again.",
     "description": "Ending of a reply whose run ended on a browser step that never returned, for example while the side panel was closed. Same words as the extension uses when a resumed run ends on such a step"

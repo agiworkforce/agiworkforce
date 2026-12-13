@@ -199,6 +199,29 @@ describe('side panel Stop admission and recovery', () => {
     expect(test.canAdmitComposerMessage('Next')).toBe(true);
   });
 
+  it('ends a turn whose chat was left before its message was sent, saying so', () => {
+    const test = harness();
+    test.admissions.add(test.assistant.id);
+    test.runs.clear();
+    delete test.assistant.cloudAgentRun;
+    test.assistant.content = '';
+    test.stop(false);
+    expect(test.send).not.toHaveBeenCalled();
+    expect(test.assistant.streaming).toBe(false);
+    expect(test.assistant).toMatchObject({ error: true, errorText: 'spTurnNotSentLeftChat' });
+    expect(test.saveMessages).toHaveBeenCalled();
+  });
+
+  it('keeps the partial text of a turn left before it was sent without adding an ending', () => {
+    const test = harness();
+    test.admissions.add(test.assistant.id);
+    test.runs.clear();
+    delete test.assistant.cloudAgentRun;
+    test.stop(false);
+    expect(test.assistant.content).toBe('The partial reply stays visible.');
+    expect(test.assistant.error).toBeUndefined();
+  });
+
   it('clears the owned warning after Retry confirms the run stopped', async () => {
     const test = harness();
     test.stop(true);
