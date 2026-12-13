@@ -7,6 +7,7 @@ import {
   useImperativeHandle,
   useLayoutEffect,
   useMemo,
+  type ReactNode,
 } from 'react';
 import {
   Alert,
@@ -30,7 +31,6 @@ import { PressableBox } from '@/components/ui/PressableBox';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   Plus,
-  AudioLines,
   ArrowUp,
   Maximize2,
   Square,
@@ -426,6 +426,8 @@ interface ChatInputProps {
   selectedSkillName?: string;
   onClearSelectedSkill?: () => void;
   exhaustedUsageRecovery?: WorkUsageRecovery | null;
+  /** Drawn at the trailing edge of the row that says where a message goes. */
+  metaTrailing?: ReactNode;
   onMultilineChange?: (multiline: boolean) => void;
   onRefusedSendChange?: (refused: boolean) => void;
   onHasTextChange?: (hasText: boolean) => void;
@@ -453,6 +455,7 @@ export function ChatInput({
   selectedSkillName,
   onClearSelectedSkill,
   exhaustedUsageRecovery = null,
+  metaTrailing,
   onMultilineChange,
   onRefusedSendChange,
   onHasTextChange,
@@ -524,6 +527,7 @@ export function ChatInput({
   const autoCorrectEnabled = useLocalSettingsStore((s) => s.autoCorrectEnabled);
   const chatFeatures = useChatStore((s) => s.features);
   const failureCode = useChatStore((s) => s.failureCode?.code ?? null);
+  const failedTurnRanAsWork = useChatStore((s) => s.failureCode?.work === true);
   const appMode = useChatAppModeStore((s) => s.appMode);
   const captureAttachmentScope = useComposerAttachmentScope(
     draftIdentity,
@@ -564,9 +568,10 @@ export function ChatInput({
   const agiWorkActive =
     appMode === 'cloud' && runAsTaskOn && canUseBillingPlanCapability(subscriptionTier, 'agi_work');
   const usageBlocked = agiWorkActive && exhaustedUsageRecovery !== null;
-  const workUsageRecovery = agiWorkActive
-    ? (resolveWorkUsageRecovery(failureCode, subscriptionTier) ?? exhaustedUsageRecovery)
-    : null;
+  const workUsageRecovery =
+    agiWorkActive || (failedTurnRanAsWork && appMode === 'cloud')
+      ? (resolveWorkUsageRecovery(failureCode, subscriptionTier) ?? exhaustedUsageRecovery)
+      : null;
   const researchActive =
     isSignedInCloudChat &&
     FEATURES.research &&
@@ -1606,6 +1611,24 @@ ${current}`
     }
   }, [isStreaming, onStop, handleSend]);
 
+  const slotOffersVoice = sendButtonState === 'idle' && !hasContent && Boolean(onOpenVoiceMode);
+
+  // One button holds the send slot whatever it shows, so the voice-to-send swap
+  // never replaces the view under a finger. A press that began while the screen
+  // still drew the empty composer, with typed text not yet rendered, is dropped:
+  // opening voice would discard the draft and sending would send only the part
+  // of it that had arrived.
+  const handleSendSlotPress = useCallback(() => {
+    const hasDraft = textRef.current.trim().length > 0 || attachmentsRef.current.length > 0;
+    if (slotOffersVoice) {
+      if (hasDraft || !onOpenVoiceMode) return;
+      dismissVoiceIntroHint();
+      onOpenVoiceMode();
+      return;
+    }
+    handleSendButtonPress();
+  }, [handleSendButtonPress, onOpenVoiceMode, slotOffersVoice]);
+
   const handlePlusPress = useCallback(() => {
     if (hapticsEnabled) {
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -1694,8 +1717,18 @@ ${current}`
           explanation on demand. Mirrors the web composer's compact SendPreview
           (ChatComposerNew.tsx). Hidden during voice capture, where the row
           below morphs into the recording UI and there is no draft to describe. */}
-      {sendPreviewPresentation && !isRecording && !isTranscribing ? (
-        <SendPreview presentation={sendPreviewPresentation} />
+      {(sendPreviewPresentation || metaTrailing) && !isRecording && !isTranscribing ? (
+        <View
+          testID="chat.composer.meta-row"
+          style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8 }}
+        >
+          <View style={{ flex: 1, minWidth: 0 }}>
+            {sendPreviewPresentation ? (
+              <SendPreview presentation={sendPreviewPresentation} />
+            ) : null}
+          </View>
+          {metaTrailing}
+        </View>
       ) : null}
 
       {/* Media mode is a MODEL swap, so it needs a standing indicator and an
@@ -2285,48 +2318,17 @@ ${current}`
                   </View>
                 ) : null}
                 <View testID="chat.composer.send">
-                  {sendButtonState === 'idle' && !hasContent && onOpenVoiceMode ? (
-                    <VoiceIntroHint />
-                  ) : null}
-                  {sendButtonState === 'idle' && !hasContent && onOpenVoiceMode ? (
-                    <PressableBox
-                      onPress={() => {
-                        dismissVoiceIntroHint();
-                        onOpenVoiceMode();
-                      }}
-                      style={{
-                        width: COMPOSER_CONTROL_SIZE,
-                        height: COMPOSER_CONTROL_SIZE,
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                      }}
-                      accessibilityLabel="Start voice mode"
-                      accessibilityHint="Opens hands-free voice conversation"
-                      accessibilityRole="button"
-                    >
-                      <View
-                        style={{
-                          width: COMPOSER_ACTION_CIRCLE_SIZE,
-                          height: COMPOSER_ACTION_CIRCLE_SIZE,
-                          borderRadius: radii.full,
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          backgroundColor: themeColors.textPrimary,
-                        }}
-                      >
-                        <AudioLines size={18} color={themeColors.surfaceElevated} />
-                      </View>
-                    </PressableBox>
-                  ) : (
-                    <SendButton
-                      state={sendButtonState}
-                      onPress={handleSendButtonPress}
-                      disabled={(!hasContent || usageBlocked) && !isStreaming}
-                      {...(sendHeld
+                  {slotOffersVoice ? <VoiceIntroHint /> : null}
+                  <SendButton
+                    state={slotOffersVoice ? 'voice' : sendButtonState}
+                    onPress={handleSendSlotPress}
+                    disabled={(!hasContent || usageBlocked) && !isStreaming}
+                    {...(slotOffersVoice
+                      ? { accessibilityHint: 'Opens hands-free voice conversation' }
+                      : sendHeld
                         ? { accessibilityLabel: 'Sending when the upload finishes' }
                         : {})}
-                    />
-                  )}
+                  />
                 </View>
               </>
             )}

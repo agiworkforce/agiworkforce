@@ -40,6 +40,7 @@ import {
   SUBSCRIPTION_SCREEN_TITLE,
 } from '@/src/features/settings/screenTitles';
 import { UserAvatar } from '@/src/shared/components/UserAvatar';
+import { useCloudProfileStore } from '@/src/features/settings/cloud-account/cloudProfileStore';
 import { useThemeColors } from '@/src/ui/theme';
 import { typeScale } from '@/src/ui/theme/tokens';
 import { FEATURES } from '@/lib/v1FeatureFlags';
@@ -91,6 +92,13 @@ export default function ProfileScreen() {
           return sum + (conversation.messageCount ?? 0);
         }, 0);
 
+  const cloudProfileAvatar = useCloudProfileStore((state) =>
+    state.ownerId === clerkUser?.id && state.loaded ? state.avatarUrl : clerkUser?.imageUrl,
+  );
+  const loadCloudProfile = useCloudProfileStore((state) => state.load);
+  useEffect(() => {
+    if (isCloudMode && isClerkSignedIn && clerkUser?.id) void loadCloudProfile(clerkUser.id);
+  }, [clerkUser?.id, isClerkSignedIn, isCloudMode, loadCloudProfile]);
   const cloudEmail = clerkUser?.primaryEmailAddress?.emailAddress;
   const displayName = isCloudMode
     ? personalization.nickname ||
@@ -141,7 +149,7 @@ export default function ProfileScreen() {
         >
           <UserAvatar
             size={76}
-            uri={clerkUser?.imageUrl}
+            uri={isCloudMode ? cloudProfileAvatar : null}
             initials={displayName}
             testID="profile-avatar"
           />

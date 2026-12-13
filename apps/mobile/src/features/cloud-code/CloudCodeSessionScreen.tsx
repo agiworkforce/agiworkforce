@@ -425,7 +425,11 @@ function SessionView({
   }
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: colors.surfaceBase }}>
+    <SafeAreaView
+      ref={keyboard.screenRef}
+      onLayout={keyboard.onScreenLayout}
+      style={{ flex: 1, backgroundColor: colors.surfaceBase }}
+    >
       <KeyboardAvoidingView
         style={{ flex: 1 }}
         behavior={keyboard.behavior}

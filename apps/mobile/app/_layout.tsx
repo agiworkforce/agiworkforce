@@ -59,6 +59,7 @@ import { SecureStorageUnavailable } from '@/src/features/auth/components/SecureS
 import { ThemeVars, useTheme } from '@/src/ui/theme';
 import { ClerkProvider, useAuth } from '@clerk/expo';
 import { tokenCache } from '@clerk/expo/token-cache';
+import { resourceCache } from '@clerk/expo/resource-cache';
 import {
   CLERK_LOAD_SETTLE_MS,
   CLERK_NATIVE_AUTH_OPTIONS,
@@ -75,6 +76,7 @@ import { isAgiWorkforceUniversalLinkHost } from '@/src/integrations/universalLin
 import { restoreStoredLanguage } from '@/src/i18n';
 import { subscribeToIOSShareInbox } from '@/src/features/share-preview/iosShareInbox';
 import { onDeviceRecognizerGuaranteed } from '@/src/features/voice/services/voiceInput';
+import { NEW_CHAT_VOICE_TARGET, stageVoiceStart } from '@/src/features/voice/voiceStartHandoff';
 import {
   parseSharedFilesParam,
   stagedIntentFileUri,
@@ -220,11 +222,12 @@ function openIntentLink(router: AppRouter, url: string): void {
       router.push('/(app)/camera' as Parameters<typeof router.push>[0]);
       break;
     case 'voice':
-      router.push(
-        (onDeviceRecognizerGuaranteed()
-          ? '/(app)/voice'
-          : '/(app)/(tabs)/chat?voice=open') as Parameters<typeof router.push>[0],
-      );
+      if (onDeviceRecognizerGuaranteed()) {
+        router.push('/(app)/voice' as Parameters<typeof router.push>[0]);
+      } else {
+        stageVoiceStart(NEW_CHAT_VOICE_TARGET);
+        router.push('/(app)/(tabs)/chat' as Parameters<typeof router.push>[0]);
+      }
       break;
     case 'ask': {
       const prompt = getParam('prompt');
@@ -1102,7 +1105,14 @@ export default function RootLayout() {
   }
 
   return (
-    <ClerkProvider publishableKey={CLERK_PUBLISHABLE_KEY} tokenCache={tokenCache}>
+    // The resource cache lets Clerk load from its last environment and client
+    // while offline and retry the server when the network returns; without it
+    // an offline or slow cold start settled signed out and fell back to Local.
+    <ClerkProvider
+      publishableKey={CLERK_PUBLISHABLE_KEY}
+      tokenCache={tokenCache}
+      __experimental_resourceCache={resourceCache}
+    >
       <ClerkTokenBridge />
       <CapabilityProvider platform="mobile">
         <GestureHandlerRootView style={{ flex: 1 }}>

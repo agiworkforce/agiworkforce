@@ -32,6 +32,7 @@ describe.each(THEMES)('%s composer send control', (_name, palette) => {
     ['idle', 'Send message'],
     ['streaming', 'Stop generating'],
     ['queued', 'Queued'],
+    ['voice', 'Start voice mode'],
   ] as const)('keeps %s neutral, reachable, and named', async (state, label) => {
     const onPress = jest.fn();
     const user = userEvent.setup();

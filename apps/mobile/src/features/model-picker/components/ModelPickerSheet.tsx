@@ -636,17 +636,20 @@ export function ModelPickerSheet({
     );
   }, []);
 
+  // A closed sheet's backdrop still spans the screen as a pressable node, which
+  // TalkBack lands on, so it exists only while the sheet is open or closing.
   const renderBackdrop = useCallback(
-    (props: BottomSheetBackdropProps) => (
-      <BottomSheetBackdrop
-        {...props}
-        disappearsOnIndex={-1}
-        appearsOnIndex={0}
-        opacity={0.54}
-        pressBehavior="close"
-      />
-    ),
-    [],
+    (props: BottomSheetBackdropProps) =>
+      isOpen || closing ? (
+        <BottomSheetBackdrop
+          {...props}
+          disappearsOnIndex={-1}
+          appearsOnIndex={0}
+          opacity={0.54}
+          pressBehavior="close"
+        />
+      ) : null,
+    [closing, isOpen],
   );
 
   const renderModelRow = useCallback(

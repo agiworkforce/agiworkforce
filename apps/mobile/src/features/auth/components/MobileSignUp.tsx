@@ -14,6 +14,11 @@ import {
 } from '@agiworkforce/client-runtime';
 import { validateEmail } from '@agiworkforce/utils';
 import { PressableBox as Pressable } from '@/components/ui/PressableBox';
+import {
+  EMAIL_CODE_LENGTH,
+  isCompleteEmailCode,
+  normalizeEmailCode,
+} from '@/src/features/auth/services/emailCode';
 import { Text } from '@/components/ui/Text';
 import { openWebContentPage } from '@/src/platform/webContentPage';
 import { useTheme } from '@/src/ui/theme';
@@ -157,13 +162,13 @@ export function MobileSignUp({
     });
   };
 
-  const verifyEmail = async () => {
-    if (!code.trim() || codeDeliveryFailed) return;
+  const verifyEmail = async (entered: string = code) => {
+    if (!entered.trim() || codeDeliveryFailed) return;
     await runRequest(async () => {
       setError(null);
       try {
         const verified = await signUpRef.current.verifications.verifyEmailCode({
-          code: code.trim(),
+          code: entered.trim(),
         });
         if (verified.error) {
           setError(authErrorMessage(verified.error, 'sign-up'));
@@ -338,8 +343,15 @@ export function MobileSignUp({
                   <TextInput
                     testID="mobile-sign-up-code"
                     accessibilityLabel="Verification code"
+                    autoFocus
+                    placeholder={`${EMAIL_CODE_LENGTH}-digit code`}
+                    placeholderTextColor={colors.textMuted}
                     value={code}
-                    onChangeText={setCode}
+                    onChangeText={(value) => {
+                      const digits = normalizeEmailCode(value);
+                      setCode(digits);
+                      if (isCompleteEmailCode(digits) && !busy) void verifyEmail(digits);
+                    }}
                     keyboardType="number-pad"
                     textContentType="oneTimeCode"
                     autoComplete="one-time-code"

@@ -32,10 +32,12 @@ export function captureLiveVoiceAuthority(isOwner: () => boolean): LiveVoiceAuth
   const controller = new AbortController();
   let identityRetired = false;
   let cleanupHeaders: Record<string, string> | null = null;
+  // Clerk replaces the session object whenever it refreshes the client, for
+  // example when the app returns from the microphone prompt, so the sign-in is
+  // compared by its id; the account epoch catches a switch or sign-out.
   const isIdentityCurrent = () => {
     if (
       !isCloudAccountEpochCurrent(account) ||
-      sdk.session !== session ||
       sdk.session?.id !== incarnation ||
       !useAuthStore.getState().isClerkSignedIn
     ) {
@@ -105,8 +107,11 @@ export function captureLiveVoiceAuthority(isOwner: () => boolean): LiveVoiceAuth
     retire: () => controller.abort(),
     fetch: async (path, init = {}) => {
       assertCurrent();
-      const mint = (options?: { template?: string; skipCache?: boolean }) =>
-        session.getToken(options);
+      const mint = (options?: { template?: string; skipCache?: boolean }) => {
+        const signedIn = sdk.session;
+        if (signedIn?.id !== incarnation) throw new Error('Voice session owner changed');
+        return signedIn.getToken(options);
+      };
       const token = await getSessionToken(mint);
       assertCurrent();
       const proof = await getSurfaceToken(mint);
