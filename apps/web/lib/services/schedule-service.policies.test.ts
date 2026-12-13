@@ -623,6 +623,66 @@ describe('announcing a finished run', () => {
     );
   });
 
+  it('sends no failure notice for an attempt the schedule will try again', async () => {
+    const { db } = finalizeDatabase(taskRow, { ...runRow, status: 'failed' });
+
+    await processClaimedScheduleRun(
+      db,
+      claim({ attemptCount: 1 }),
+      vi.fn(async () => {
+        throw new Error('provider refused');
+      }),
+      { timeoutMs: 1_000, now: () => new Date('2026-09-17T12:00:05.000Z') },
+    );
+
+    expect(mocks.enqueueJob).not.toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ kind: 'notifications.schedule-completed' }),
+    );
+  });
+
+  it('sends the failure notice once the last attempt fails', async () => {
+    const { db } = finalizeDatabase(taskRow, { ...runRow, status: 'failed' });
+
+    await processClaimedScheduleRun(
+      db,
+      claim({ attemptCount: 3 }),
+      vi.fn(async () => {
+        throw new Error('provider refused');
+      }),
+      { timeoutMs: 1_000, now: () => new Date('2026-09-17T12:00:05.000Z') },
+    );
+
+    expect(mocks.enqueueJob).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({
+        kind: 'notifications.schedule-completed',
+        payload: expect.objectContaining({ status: 'failed' }),
+      }),
+    );
+  });
+
+  it('stays quiet when a replay finds the failure already queued for a retry', async () => {
+    const query = vi.fn(async (sql: string) => {
+      if (sql.includes('for update')) return [{ ...taskRow, retry_attempt: 1 }];
+      if (sql.includes('update scheduled_task_runs')) return [];
+      if (sql.includes('select * from scheduled_task_runs'))
+        return [{ ...runRow, status: 'failed' }];
+      return [];
+    });
+
+    await processClaimedScheduleRun(
+      database(query),
+      claim(),
+      vi.fn(async () => {
+        throw new Error('late failure');
+      }),
+      { timeoutMs: 1_000, now: () => new Date('2026-09-17T12:00:05.000Z') },
+    );
+
+    expect(mocks.enqueueJob).not.toHaveBeenCalled();
+  });
+
   it('says nothing for a run that was skipped or cancelled', async () => {
     const { db } = finalizeDatabase(taskRow, { ...runRow, status: 'cancelled' });
     mocks.evaluateScheduleCondition.mockResolvedValue({
