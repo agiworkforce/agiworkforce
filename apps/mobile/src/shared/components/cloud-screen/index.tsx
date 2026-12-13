@@ -11,7 +11,7 @@ import { Text } from '@/components/ui/Text';
 import { useThemeColors } from '@/src/ui/theme';
 import { HEADER_TEXT_SCALE_LIMIT, typeScale } from '@/src/ui/theme/tokens';
 import { useHeaderWindowInsets } from '@/src/platform/windowControls';
-import { ShowSidebarButton } from '@/src/shared/components/ShowSidebarButton';
+import { ShowSidebarButton, useSidebarRestorable } from '@/src/shared/components/ShowSidebarButton';
 
 const HEADER_SLOT_MIN_WIDTH = 44;
 const NO_HEADER_INSETS = { leading: 0, trailing: 0 } as const;
@@ -39,6 +39,7 @@ export function ScreenHeader({
   const colors = useThemeColors();
   const windowControlInsets = useHeaderWindowInsets(coversWindow);
   const windowInsets = inSheet ? NO_HEADER_INSETS : windowControlInsets;
+  const sidebarRestorable = useSidebarRestorable();
   const [slotWidth, setSlotWidth] = useState(HEADER_SLOT_MIN_WIDTH);
   const growSlots = useCallback((event: LayoutChangeEvent) => {
     const measured = Math.ceil(event.nativeEvent.layout.width);
@@ -79,13 +80,13 @@ export function ScreenHeader({
   );
   // A full-screen modal or a sheet covers the sidebar, so it has nothing to show there.
   const back =
-    coversWindow || inSheet ? (
-      backButton
-    ) : (
+    sidebarRestorable && !coversWindow && !inSheet ? (
       <View style={{ flexDirection: 'row', alignItems: 'center' }}>
         {backButton}
         <ShowSidebarButton />
       </View>
+    ) : (
+      backButton
     );
   const titleControl = onTitlePress ? (
     <PressableBox
