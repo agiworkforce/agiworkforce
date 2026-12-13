@@ -403,13 +403,44 @@ describe('DrawerContent', () => {
 
   // mobile/VQ-3: six navigation rows and an open Projects section pushed Recents below the
   // pinned Settings row, so an account with history saw no chat on open.
-  it('lists Recents before the Projects section, so an open Projects list never hides chats', () => {
+  it('lists the Projects section above Recents, so a project chat never sits below thirty recents', () => {
     const { toJSON } = renderDrawer();
     const tree = JSON.stringify(toJSON());
 
     expect(tree.indexOf('Recents')).toBeGreaterThan(-1);
     expect(tree.indexOf('"Collapse projects"')).toBeGreaterThan(-1);
-    expect(tree.indexOf('Recents')).toBeLessThan(tree.indexOf('"Collapse projects"'));
+    expect(tree.indexOf('"Collapse projects"')).toBeLessThan(tree.indexOf('Recents'));
+  });
+
+  it('lists Recents newest first, so a chat that just got a reply moves to the top', () => {
+    useChatStore.setState({
+      conversations: [
+        {
+          id: 'local-old',
+          title: 'Older chat',
+          updatedAt: '2026-07-02T10:00:00.000Z',
+          createdAt: '2026-07-01T10:00:00.000Z',
+          messageCount: 1,
+          executionMode: 'local',
+        },
+        {
+          id: 'local-new',
+          title: 'Chat with a new reply',
+          updatedAt: '2026-07-20T10:00:00.000Z',
+          createdAt: '2026-06-01T10:00:00.000Z',
+          messageCount: 4,
+          executionMode: 'local',
+        },
+      ],
+    });
+
+    const { getAllByLabelText } = renderDrawer();
+    const titles = getAllByLabelText(/^Open conversation: /).map((node) =>
+      (node.props.accessibilityLabel as string).replace('Open conversation: ', ''),
+    );
+
+    expect(titles.indexOf('Chat with a new reply')).toBeLessThan(titles.indexOf('Older chat'));
+    expect(titles.indexOf('Older chat')).toBeGreaterThan(-1);
   });
 
   it('folds and unfolds the Projects section', () => {
