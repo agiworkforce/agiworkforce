@@ -1,7 +1,7 @@
 import { LoadingIndicator } from '@/components/ui/LoadingIndicator';
 import { useRef, useState } from 'react';
 import { Modal, View } from 'react-native';
-import { Check, ChevronDown, ShieldCheck, TriangleAlert } from 'lucide-react-native';
+import { Check, ChevronDown, Shield, ShieldCheck } from 'lucide-react-native';
 import {
   TOOL_APPROVAL_POLICY_OPTIONS,
   toolApprovalPolicyOption,
@@ -15,6 +15,7 @@ import { sheetRadius, typeScale } from '@/src/ui/theme/tokens';
 import { contentColumn } from '@/src/shared/layout/contentColumn';
 
 const SHEET_TITLE = 'Tool approvals';
+const CHIP_PREFIX = 'Approvals';
 const SCOPE_NOTE = 'Applies to every chat and session on this account.';
 const AUTONOMOUS: ToolApprovalPolicy = 'autonomous';
 const META_ROW_HEIGHT = 24;
@@ -32,7 +33,8 @@ export function ComposerApprovalModeControl() {
   const options = TOOL_APPROVAL_POLICY_OPTIONS.filter(
     (option) => option.policy !== AUTONOMOUS || !autonomyForbidden,
   );
-  const Glyph = policy === AUTONOMOUS ? TriangleAlert : ShieldCheck;
+  const Glyph = policy === AUTONOMOUS ? Shield : ShieldCheck;
+  const chipLabel = `${CHIP_PREFIX}: ${applied.shortLabel}`;
 
   return (
     <>
@@ -47,6 +49,8 @@ export function ComposerApprovalModeControl() {
         hitSlop={TRAILING_HIT_SLOP}
         style={{
           minHeight: META_ROW_HEIGHT,
+          flexShrink: 1,
+          minWidth: 0,
           flexDirection: 'row',
           alignItems: 'center',
           gap: 4,
@@ -57,9 +61,14 @@ export function ComposerApprovalModeControl() {
         {busy ? <LoadingIndicator size="small" /> : <Glyph size={14} color={colors.textMuted} />}
         <Text
           numberOfLines={1}
-          style={{ color: colors.textSecondary, fontSize: typeScale.caption, fontWeight: '600' }}
+          style={{
+            flexShrink: 1,
+            color: colors.textSecondary,
+            fontSize: typeScale.caption,
+            fontWeight: '600',
+          }}
         >
-          {status === 'error' ? `${applied.shortLabel} · Not synced` : applied.shortLabel}
+          {status === 'error' ? `${chipLabel} · Not synced` : chipLabel}
         </Text>
         <ChevronDown size={14} color={colors.textMuted} />
       </PressableBox>

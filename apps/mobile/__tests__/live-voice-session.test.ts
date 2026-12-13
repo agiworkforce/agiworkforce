@@ -681,6 +681,51 @@ describe('LiveVoiceSession', () => {
     expect(mockState.tracks[0]?.stop).toHaveBeenCalled();
   });
 
+  it('words a Free program refusal itself and never repeats the server sentence that sells an upgrade', async () => {
+    const resetsAt = new Date(Date.now() + 3 * 3_600_000).toISOString();
+    mockApiFetch.mockResolvedValue({
+      ok: false,
+      status: 429,
+      json: async () => ({
+        error: {
+          message:
+            "Free cloud usage has reached today's shared limit and is paused until Dec 14, 2026, 00:00 UTC. Upgrade to keep going.",
+          code: 'free_trial_token_budget_reached',
+          free_reason: 'public_budget_exhausted',
+          resets_at: resetsAt,
+        },
+      }),
+    });
+
+    const refused = await startSession().catch((error: unknown) => error);
+
+    expect(refused).toMatchObject({ code: 'free_trial_token_budget_reached' });
+    const message = (refused as Error).message;
+    expect(message).toMatch(/^Free Cloud usage is used up for everyone for now/);
+    expect(message).toMatch(/Try again in about 3 hours\./);
+    expect(message).not.toMatch(/upgrade/i);
+  });
+
+  it('drops the purchase from a plan limit the server words with an upgrade', async () => {
+    mockApiFetch.mockResolvedValue({
+      ok: false,
+      status: 429,
+      json: async () => ({
+        error: {
+          message:
+            'Your plan’s monthly voice allowance is used up. Wait for the next month or upgrade for more voice minutes.',
+          code: 'voice_minutes_monthly_limit_reached',
+        },
+      }),
+    });
+
+    const refused = await startSession().catch((error: unknown) => error);
+
+    expect(refused).toMatchObject({ code: 'voice_minutes_monthly_limit_reached' });
+    expect((refused as Error).message).toMatch(/voice allowance is used up/);
+    expect((refused as Error).message).not.toMatch(/upgrade/i);
+  });
+
   it('refuses to start when the native WebRTC module is missing', async () => {
     const nativeModules = jest.requireMock('react-native').NativeModules as Record<string, unknown>;
     const saved = nativeModules['WebRTCModule'];

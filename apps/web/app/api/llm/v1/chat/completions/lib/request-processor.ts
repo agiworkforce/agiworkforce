@@ -291,7 +291,7 @@ import {
   type FreeTrialReservation,
 } from '@/lib/services/free-trial-service';
 import {
-  freeUsageRefusalMessage,
+  freeUsageRefusalError,
   freeUsageRefusalResetAt,
 } from '@/lib/early-access/free-usage-program';
 import { clientIpRateLimitIdentifier } from '@/lib/rate-limit';
@@ -4193,13 +4193,15 @@ export async function managedUsageErrorResponse(
 
 async function freeTrialBudgetReachedResponse(
   subscription: SubscriptionInfo,
-  input: { model: string; resetsAt: string | null; message?: string },
+  input: { model: string; resetsAt: string | null; refusal?: ManagedUsageRequestError },
 ): Promise<ProcessFailure> {
-  const error = new ManagedUsageRequestError(
-    input.message ?? FREE_USAGE_LIMIT_REACHED_MESSAGE,
-    429,
-    'free_trial_token_budget_reached',
-  );
+  const error =
+    input.refusal ??
+    new ManagedUsageRequestError(
+      FREE_USAGE_LIMIT_REACHED_MESSAGE,
+      429,
+      'free_trial_token_budget_reached',
+    );
   error.limitContext = await planLimitContext({
     planTier: subscription.plan_tier,
     model: input.model,
@@ -8655,7 +8657,7 @@ async function processAdmittedRequest(
               trialReservationResult.reason,
               trialReservationResult.resetAt,
             ),
-            message: freeUsageRefusalMessage(
+            refusal: freeUsageRefusalError(
               trialReservationResult.reason,
               trialReservationResult.resetAt,
               trialReservationResult.feature,
