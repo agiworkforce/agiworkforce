@@ -77,8 +77,11 @@ export function feedbackMailtoUrl(type: FeedbackType, message: string): string {
   return `mailto:${SUPPORT_EMAIL}?subject=${subject}&body=${body}`;
 }
 
-function resolveReturnTo(value: unknown): typeof SETTINGS_RETURN_PATH | typeof ABOUT_RETURN_PATH {
+const CHAT_RETURN_PATH = /^\/\(app\)\/chat\/[A-Za-z0-9-]+$/;
+
+function resolveReturnTo(value: unknown): string {
   if (value === ABOUT_RETURN_PATH) return ABOUT_RETURN_PATH;
+  if (typeof value === 'string' && CHAT_RETURN_PATH.test(value)) return value;
   return SETTINGS_RETURN_PATH;
 }
 
@@ -198,7 +201,10 @@ export default function FeedbackScreen() {
       Alert.alert('Thank you', 'Your feedback has been submitted.', [
         {
           text: 'OK',
-          onPress: () => (appeal && router.canGoBack() ? router.back() : router.replace(returnTo)),
+          onPress: () =>
+            (appeal || CHAT_RETURN_PATH.test(returnTo)) && router.canGoBack()
+              ? router.back()
+              : router.replace(returnTo as Parameters<typeof router.replace>[0]),
         },
       ]);
     } catch {
