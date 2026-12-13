@@ -932,8 +932,32 @@ export default function RootLayout() {
     }
   }, [linkArrival, isClerkSignedIn, isInitialized, router]);
 
+  const appRouteBlocked =
+    isMmkvReady &&
+    ((cloudAnswerOwed && isCloud && isAgeGateConfirmed(authEnabled && accountAgeConfirmed)) ||
+      resolveRootRedirect({
+        segments: ['(app)'],
+        authEnabled,
+        isClerkLoaded,
+        isClerkSignedIn,
+        onboardingDone: Boolean(storage.getString('onboarding-done')),
+        ageGateConfirmed: isAgeGateConfirmed(authEnabled && accountAgeConfirmed),
+        signInOwedForEndedSession: isSignInOwedForEndedSession(),
+        addingAccount: isCloudAccountAdditionOpenFor(clerkUserId),
+      }) !== null);
+
+  // The extension's inbox keeps a share until it is acknowledged, so it is claimed
+  // only once the person is in the app: a preview pushed during onboarding, sign-in
+  // or the Terms answer would be replaced by the redirect while its receipt stays held.
+  const shareInboxOpen =
+    isInitialized &&
+    isMmkvReady &&
+    !(authEnabled && !isClerkLoaded) &&
+    !appRouteBlocked &&
+    segments[0] === '(app)';
+
   useEffect(() => {
-    if (!isInitialized) return;
+    if (!shareInboxOpen) return;
     return subscribeToIOSShareInbox(
       ({ receiptId, text, truncated, files, unavailableFileCount }) => {
         const handoffKey = stageSharedFileAttachments(files);
@@ -951,21 +975,7 @@ export default function RootLayout() {
         console.warn('[RootLayout] Could not import iOS shared content:', error);
       },
     );
-  }, [isInitialized, router]);
-
-  const appRouteBlocked =
-    isMmkvReady &&
-    ((cloudAnswerOwed && isCloud && isAgeGateConfirmed(authEnabled && accountAgeConfirmed)) ||
-      resolveRootRedirect({
-        segments: ['(app)'],
-        authEnabled,
-        isClerkLoaded,
-        isClerkSignedIn,
-        onboardingDone: Boolean(storage.getString('onboarding-done')),
-        ageGateConfirmed: isAgeGateConfirmed(authEnabled && accountAgeConfirmed),
-        signInOwedForEndedSession: isSignInOwedForEndedSession(),
-        addingAccount: isCloudAccountAdditionOpenFor(clerkUserId),
-      }) !== null);
+  }, [shareInboxOpen, router]);
 
   // A link that arrives before first-run onboarding, sign-in or the Terms answer
   // is held and opened once the person reaches the app, instead of being
