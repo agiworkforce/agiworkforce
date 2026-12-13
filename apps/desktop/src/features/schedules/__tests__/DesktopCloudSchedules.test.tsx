@@ -58,7 +58,7 @@ function discoveredModelsFor(plan: 'free' | SelfServeIndividualPlanTier): CloudM
 }
 
 const SCHEDULING_MODELS = discoveredModelsFor(SCHEDULING_PLAN);
-const PRO_MODELS = discoveredModelsFor('premium');
+const PREMIUM_MODELS = discoveredModelsFor('premium');
 
 function scheduleFor(
   id = 'schedule-1',
@@ -340,8 +340,8 @@ describe('DesktopCloudSchedules', () => {
 
   it('uses only live, tier-admitted models for a paid plan and adds canonical Auto', async () => {
     auth.plan = 'premium';
-    const liveModel = PRO_MODELS[0]!;
-    const undiscoveredModel = PRO_MODELS.find((model) => model.id !== liveModel.id)!;
+    const liveModel = PREMIUM_MODELS[0]!;
+    const undiscoveredModel = PREMIUM_MODELS.find((model) => model.id !== liveModel.id)!;
     const api = makeApi({ listSchedules: vi.fn(async () => schedulePage()) });
     render(<DesktopCloudSchedules api={api} loadModels={loadModels([liveModel])} />);
 
@@ -361,7 +361,7 @@ describe('DesktopCloudSchedules', () => {
 
   it('renders model catalog error and empty states, keeps creation closed, and retries', async () => {
     auth.plan = 'premium';
-    const liveModel = PRO_MODELS[0]!;
+    const liveModel = PREMIUM_MODELS[0]!;
     const models = vi
       .fn<DesktopCloudScheduleModelsLoader>()
       .mockRejectedValueOnce(new Error('Catalog is offline.'))
@@ -402,8 +402,8 @@ describe('DesktopCloudSchedules', () => {
 
   it('remounts on account and epoch changes, clearing draft/history/action state and aborting A work', async () => {
     auth.plan = 'premium';
-    const accountASchedule = scheduleFor('schedule-a', 'Account A brief', PRO_MODELS[0]!.id);
-    const accountBSchedule = scheduleFor('schedule-b', 'Account B brief', PRO_MODELS[0]!.id);
+    const accountASchedule = scheduleFor('schedule-a', 'Account A brief', PREMIUM_MODELS[0]!.id);
+    const accountBSchedule = scheduleFor('schedule-b', 'Account B brief', PREMIUM_MODELS[0]!.id);
     const historyRequest = deferred<ReturnType<typeof runsPage>>();
     const runRequest = deferred<{ run: ManagedCloudScheduleRun; replay: boolean }>();
     let historySignal: AbortSignal | undefined;
@@ -421,7 +421,7 @@ describe('DesktopCloudSchedules', () => {
         return runRequest.promise;
       }),
     });
-    const models = loadModels([PRO_MODELS[0]!]);
+    const models = loadModels([PREMIUM_MODELS[0]!]);
     const rendered = render(<DesktopCloudSchedules api={api} loadModels={models} />);
 
     await screen.findByText('Account A brief');
@@ -459,11 +459,15 @@ describe('DesktopCloudSchedules', () => {
   it('ignores a deferred account A list after account B takes ownership', async () => {
     auth.plan = 'premium';
     const accountARequest = deferred<ReturnType<typeof schedulePage>>();
-    const accountASchedule = scheduleFor('schedule-a', 'Late account A brief', PRO_MODELS[0]!.id);
+    const accountASchedule = scheduleFor(
+      'schedule-a',
+      'Late account A brief',
+      PREMIUM_MODELS[0]!.id,
+    );
     const accountBSchedule = scheduleFor(
       'schedule-b',
       'Current account B brief',
-      PRO_MODELS[0]!.id,
+      PREMIUM_MODELS[0]!.id,
     );
     let accountASignal: AbortSignal | undefined;
     const api = makeApi({
@@ -476,13 +480,13 @@ describe('DesktopCloudSchedules', () => {
       }),
     });
     const rendered = render(
-      <DesktopCloudSchedules api={api} loadModels={loadModels([PRO_MODELS[0]!])} />,
+      <DesktopCloudSchedules api={api} loadModels={loadModels([PREMIUM_MODELS[0]!])} />,
     );
 
     auth.accountId = 'account-b';
     auth.sessionEpoch = 2;
     rendered.rerender(
-      <DesktopCloudSchedules api={api} loadModels={loadModels([PRO_MODELS[0]!])} />,
+      <DesktopCloudSchedules api={api} loadModels={loadModels([PREMIUM_MODELS[0]!])} />,
     );
 
     expect(accountASignal?.aborted).toBe(true);

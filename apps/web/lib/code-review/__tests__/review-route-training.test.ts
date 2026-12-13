@@ -200,7 +200,7 @@ describe('automated code review honours the provider-training opt-out', () => {
     },
   );
 
-  it('still reviews on Pro for an account that opted out', async () => {
+  it('still reviews on Premium for an account that opted out', async () => {
     const outcome = await review(true);
 
     expect(outcome.status).toBe('no-findings');

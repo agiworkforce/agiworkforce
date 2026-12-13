@@ -1774,7 +1774,7 @@ mod tests {
 
     fn open_model() -> String {
         crate::model_catalog::open_model_for_tier(&crate::tier_cache::UserTier::Ultra)
-            .expect("the catalog names an open model a Max 20x plan includes")
+            .expect("the catalog names an open model an Ultra plan includes")
     }
 
     #[test]
@@ -1876,7 +1876,7 @@ mod tests {
         let model = open_model();
         let hint = CliError::PlanExcludesModel {
             model: "fixture-flagship-model".to_string(),
-            tier: "Pro".to_string(),
+            tier: "Premium".to_string(),
             alternative_model: Some(model.clone()),
         }
         .hint();

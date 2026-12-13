@@ -22,7 +22,7 @@ import {
   startTopUpCheckout,
   upgradePlanMidCycle,
   upgradeToBasicPlan,
-  upgradeToMax15xPlan,
+  upgradeToUltraPlan,
 } from './stripe-payments';
 
 describe('stripe payments', () => {
@@ -62,13 +62,13 @@ describe('stripe payments', () => {
     await expect(fetchSavedPaymentMethods()).resolves.toEqual([]);
   });
 
-  it('starts Max 20x checkout with the canonical tier id', async () => {
+  it('starts Ultra checkout with the canonical tier id', async () => {
     const fetchMock = vi.spyOn(global, 'fetch').mockResolvedValue({
       ok: true,
-      json: async () => ({ url: 'https://checkout.example/max-15x' }),
+      json: async () => ({ url: 'https://checkout.example/ultra' }),
     } as Response);
 
-    await upgradeToMax15xPlan();
+    await upgradeToUltraPlan();
 
     expect(JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body))).toMatchObject({
       plan: 'ultra',
@@ -111,11 +111,11 @@ describe('stripe payments', () => {
   it('sends a fresh checkout idempotency key with every plan checkout', async () => {
     const fetchMock = vi.spyOn(global, 'fetch').mockResolvedValue({
       ok: true,
-      json: async () => ({ url: 'https://checkout.example/max-15x' }),
+      json: async () => ({ url: 'https://checkout.example/ultra' }),
     } as Response);
 
-    await upgradeToMax15xPlan();
-    await upgradeToMax15xPlan();
+    await upgradeToUltraPlan();
+    await upgradeToUltraPlan();
 
     const keys = fetchMock.mock.calls.map(
       (call) => (call[1]?.headers as Record<string, string>)['Idempotency-Key'],
@@ -291,7 +291,7 @@ describe('stripe payments', () => {
   it('starts the requested checkout fallback without browser-supplied identity data', async () => {
     const fetchMock = vi.spyOn(global, 'fetch').mockResolvedValue({
       ok: true,
-      json: async () => ({ url: 'https://checkout.example/max-15x' }),
+      json: async () => ({ url: 'https://checkout.example/ultra' }),
     } as Response);
 
     await startPlanCheckout({ plan: 'ultra', billingInterval: 'monthly' });
@@ -300,7 +300,7 @@ describe('stripe payments', () => {
       plan: 'ultra',
       billingInterval: 'monthly',
     });
-    expect(window.location.href).toBe('https://checkout.example/max-15x');
+    expect(window.location.href).toBe('https://checkout.example/ultra');
   });
 
   it('says the page went to checkout when it runs in a browser', async () => {

@@ -996,15 +996,15 @@ pub fn is_open_weight(model_id: &str) -> bool {
 /// (`packages/contracts/types/src/model-catalog.ts` and
 /// `packages/contracts/types/src/billing-catalog.ts`). It reads the same
 /// `tierAllowedModels` slots from the same `models.json` and keeps the CLI's
-/// Pro-or-higher product gate visible in the picker:
+/// Premium-or-higher product gate visible in the picker:
 ///
 /// - a plan without `developer_surfaces` (Free, Basic, BYOK, Local Mode) → no
 ///   managed-cloud model from the CLI. That is each plan's own catalog access,
 ///   not a reading of the plan as Free: Basic includes managed chat on Web,
 ///   Mobile and Desktop, and BYOK reaches providers with the user's own key in
 ///   the picker's separate BYOK section.
-/// - Pro / Team → `economy` + `premium_additions`
-/// - Max / Max 20x / Enterprise → all three slots
+/// - Premium / Team → `economy` + `premium_additions`
+/// - Max / Ultra / Enterprise → all three slots
 ///
 /// Applies to the picker's **Cloud** section only. Local and BYOK models are
 /// user-provided access and are never gated by subscription tier.
@@ -1012,7 +1012,7 @@ pub fn can_access_model_for_tier(model_id: &str, tier: &crate::tier_cache::UserT
     use crate::tier_cache::UserTier;
 
     // The CLI is a developer surface: managed cloud here needs the plan's own
-    // `developer_surfaces` capability (billing-catalog.ts), which starts at Pro.
+    // `developer_surfaces` capability (billing-catalog.ts), which starts at Premium.
     if !crate::plans::plan_allows(tier, "developer_surfaces") {
         return false;
     }

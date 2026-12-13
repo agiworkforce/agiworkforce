@@ -115,7 +115,7 @@ describe('public billing truth', () => {
       const pricing = JSON.parse(
         readFileSync(resolve(localeRoot, locale.name, 'pricing.json'), 'utf8'),
       ) as Record<string, string>;
-      for (const key of ['maxCta', 'max15xCta']) {
+      for (const key of ['maxCta', 'ultraCta']) {
         expect(pricing[key], `${locale.name}/pricing.json ${key}`).toContain('{{plan}}');
         expect(pricing[key], `${locale.name}/pricing.json ${key}`).not.toMatch(/\bMax\b/u);
       }
@@ -224,7 +224,7 @@ describe('public billing truth', () => {
       ) as Record<string, string>;
 
       expect(pricing['basicTierBody']).toMatch(/starting paid|plan inicial de pago/i);
-      for (const key of ['proTierBody', 'maxTierBody', 'teamTierBody']) {
+      for (const key of ['premiumTierBody', 'maxTierBody', 'teamTierBody']) {
         expect(
           pricing[key],
           `${locale}/pricing.json ${key} states a usage multiple the catalog computes`,
@@ -246,7 +246,7 @@ describe('public billing truth', () => {
     }
   });
 
-  it('presents Team as self-serve and per-seat, at Pro capacity', () => {
+  it('presents Team as self-serve and per-seat, at Premium capacity', () => {
     const bundles = [(locale: string) => `../../packages/ui/i18n/locales/${locale}/pricing.json`];
     for (const bundle of bundles) {
       for (const locale of ['en', 'es']) {

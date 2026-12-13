@@ -32,7 +32,7 @@ type ScanModule4 = typeof import('@/lib/services/managed-usage-request-service')
  *   2. route.ts must HAND it to every failover plan it builds.
  */
 
-const PRO_CHAT_MODEL = getDefaultModelFor('premium', 'chat');
+const PREMIUM_CHAT_MODEL = getDefaultModelFor('premium', 'chat');
 const SAME_ROUTE_MODEL = (() => {
   const model = listCanonicalModels().find(
     (candidate) => (candidate.transientSameRouteRetries ?? 0) > 0 && isModelLive(candidate),
@@ -222,7 +222,7 @@ describe('the policy snapshot reaches managed failover from a real processed req
   it('carries the snapshot the primary gate was decided against', async () => {
     serveModelPolicy({ blockedProviders: ['open_router'] });
 
-    const processed = await run('failover-snapshot', PRO_CHAT_MODEL);
+    const processed = await run('failover-snapshot', PREMIUM_CHAT_MODEL);
     expect(processed.ok).toBe(true);
     if (!processed.ok) return;
 
@@ -233,7 +233,7 @@ describe('the policy snapshot reaches managed failover from a real processed req
   it('does not rotate a governed workspace onto the forbidden aggregator', async () => {
     serveModelPolicy({ blockedProviders: ['open_router'] });
 
-    const processed = await run('failover-governed', PRO_CHAT_MODEL);
+    const processed = await run('failover-governed', PREMIUM_CHAT_MODEL);
     expect(processed.ok).toBe(true);
     if (!processed.ok) return;
     // The route-retry only exists for a model the catalog can carry there.

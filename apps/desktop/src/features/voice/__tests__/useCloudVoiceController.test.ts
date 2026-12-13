@@ -99,7 +99,7 @@ describe('useCloudVoiceController', () => {
       user: { id: 'cloud-user', email: 'cloud@agi.local', name: 'Cloud User' },
       isAuthenticated: true,
       plan: 'premium',
-      planDisplayName: 'Pro',
+      planDisplayName: 'Premium',
       accessToken: 'captured-token',
       refreshToken: 'refresh-token',
       cloudSessionEpoch: 1,

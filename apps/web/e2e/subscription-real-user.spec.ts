@@ -135,11 +135,11 @@ test.describe('a signed-in person uses one AGI Subscription', () => {
     const chrome = await askManagedCloud(page, 'chrome');
     expect(chrome.status).toBe(403);
     expect(chrome.text).toContain('developer_surface_plan_required');
-    expect(chrome.text).toMatch(/Pro or higher/);
+    expect(chrome.text).toMatch(/Premium or higher/);
     expect(chrome.text).not.toMatch(/usage_percentage/);
   });
 
-  test('Basic sees its usage meter and Chrome names Pro', async ({ page }) => {
+  test('Basic sees its usage meter and Chrome names Premium', async ({ page }) => {
     await signInAsDevAccount(page, 'basic');
     await openUsage(page);
     await expect(page.getByRole('heading', { name: 'Plan usage limits' })).toBeVisible();
@@ -158,14 +158,14 @@ test.describe('a signed-in person uses one AGI Subscription', () => {
 
     const chrome = await askManagedCloud(page, 'chrome');
     expect(chrome.status).toBe(403);
-    expect(chrome.text).toMatch(/Pro or higher/);
+    expect(chrome.text).toMatch(/Premium or higher/);
 
     const web = await askManagedCloud(page, 'web');
     expect(web.text).not.toContain('developer_surface_plan_required');
     expect(web.status).not.toBe(403);
   });
 
-  test('Pro keeps the same meter and Chrome does not refuse the plan', async ({ page }) => {
+  test('Premium keeps the same meter and Chrome does not refuse the plan', async ({ page }) => {
     await signInAsDevAccount(page, 'premium');
     await openUsage(page);
     await expect(page.getByRole('heading', { name: 'Plan usage limits' })).toBeVisible();

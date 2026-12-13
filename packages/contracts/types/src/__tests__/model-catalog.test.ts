@@ -593,7 +593,7 @@ describe('resolveEffectiveModelPricing', () => {
 });
 
 describe('model catalog helpers', () => {
-  it('keeps Max 20x on the Max model-access roster', () => {
+  it('keeps Ultra on the Max model-access roster', () => {
     expect(normalizeSubscriptionAccessTier('ultra')).toBe('max');
   });
 
@@ -1034,7 +1034,7 @@ describe('getDefaultModelFor, tier-aware default model resolution', () => {
     expect(getDefaultModelFor('basic', 'reasoning')).toBe(getDefaultModelFor('free', 'reasoning'));
   });
 
-  it('pro chat resolves to general_balanced_pro (preferred Pro slot)', () => {
+  it('pro chat resolves to general_balanced_pro (preferred Premium slot)', () => {
     expect(getDefaultModelFor('premium', 'chat')).toBe(getRoutingSlotModel('general_balanced_pro'));
   });
 
@@ -1054,13 +1054,13 @@ describe('getDefaultModelFor, tier-aware default model resolution', () => {
     );
   });
 
-  it('max reasoning resolves to reasoning_premium_pro (preferred Pro+ slot)', () => {
+  it('max reasoning resolves to reasoning_premium_pro (preferred Premium+ slot)', () => {
     expect(getDefaultModelFor('max', 'reasoning')).toBe(
       getRoutingSlotModel('reasoning_premium_pro'),
     );
   });
 
-  it('enterprise chat resolves to general_balanced_pro (same as Pro)', () => {
+  it('enterprise chat resolves to general_balanced_pro (same as Premium)', () => {
     expect(getDefaultModelFor('enterprise', 'chat')).toBe(
       getRoutingSlotModel('general_balanced_pro'),
     );

@@ -211,16 +211,16 @@ vi.mock('./VoiceInputButton', () => ({
   ),
 }));
 
-const PRO_SUBSCRIPTION: SubscriptionPlan = {
+const PREMIUM_SUBSCRIPTION: SubscriptionPlan = {
   tier: 'premium',
-  display_name: 'Pro',
+  display_name: 'Premium',
   status: 'active',
   current_period_end: null,
-  plan_name: 'Pro',
+  plan_name: 'Premium',
 };
 
 const FREE_SUBSCRIPTION: SubscriptionPlan = {
-  ...PRO_SUBSCRIPTION,
+  ...PREMIUM_SUBSCRIPTION,
   tier: 'free',
   display_name: 'Free',
   plan_name: 'Free',
@@ -301,7 +301,7 @@ describe('ChatComposerNew', () => {
     originalBillingLoading = useBillingStore.getState().isLoading;
     originalBillingError = useBillingStore.getState().error;
     originalRefreshUser = useBillingStore.getState().refreshUser;
-    useBillingStore.setState({ subscription: PRO_SUBSCRIPTION });
+    useBillingStore.setState({ subscription: PREMIUM_SUBSCRIPTION });
     // Toggles and drafts live in the chat store, so an unmounted composer's
     // parked text outlives the render and would restore into the next case.
     useChatStore.setState({
@@ -2049,7 +2049,7 @@ describe('ChatComposerNew', () => {
     it.each(['free', 'basic'] as const)(
       'is locked on %s and asks to upgrade to the lowest plan with Work without turning on',
       (tier) => {
-        useBillingStore.setState({ subscription: { ...PRO_SUBSCRIPTION, tier } });
+        useBillingStore.setState({ subscription: { ...PREMIUM_SUBSCRIPTION, tier } });
         const onUpgradeRequest = vi.fn();
         const onSend = vi.fn();
         renderWithDocument(workDocument(false), { onUpgradeRequest, onSend });
@@ -2104,7 +2104,7 @@ describe('ChatComposerNew', () => {
     });
 
     it('turns on for a plan with Work, with no lock', () => {
-      useBillingStore.setState({ subscription: PRO_SUBSCRIPTION });
+      useBillingStore.setState({ subscription: PREMIUM_SUBSCRIPTION });
       const onUpgradeRequest = vi.fn();
       renderWithDocument(workDocument(true), { onUpgradeRequest });
 
@@ -2116,7 +2116,7 @@ describe('ChatComposerNew', () => {
     });
 
     it('is absent when a plan with Work is denied for another reason', () => {
-      useBillingStore.setState({ subscription: PRO_SUBSCRIPTION });
+      useBillingStore.setState({ subscription: PREMIUM_SUBSCRIPTION });
       renderWithDocument(workDocument(false), { onUpgradeRequest: vi.fn() });
 
       openPlusMenu();
@@ -3240,10 +3240,10 @@ describe('ChatComposerNew', () => {
   describe('Create video', () => {
     const ULTRA_SUBSCRIPTION: SubscriptionPlan = {
       tier: 'ultra',
-      display_name: 'Max 20x',
+      display_name: 'Ultra',
       status: 'active',
       current_period_end: null,
-      plan_name: 'Max 20x',
+      plan_name: 'Ultra',
     };
 
     it('offers Create video to an entitled tier and routes the prompt to onGenerateVideo', async () => {
@@ -3308,7 +3308,7 @@ describe('ChatComposerNew', () => {
     });
 
     it('sends a non-entitled tier to the upgrade path instead of into video mode', () => {
-      useBillingStore.setState({ subscription: PRO_SUBSCRIPTION });
+      useBillingStore.setState({ subscription: PREMIUM_SUBSCRIPTION });
       const onUpgradeRequest = vi.fn();
       const onGenerateVideo = vi.fn();
       render(
@@ -3645,7 +3645,7 @@ describe('ChatComposerNew', () => {
 
     it('asks a plan without paid video to upgrade even when a free video model is listed', () => {
       listReadyFreeMedia();
-      useBillingStore.setState({ subscription: PRO_SUBSCRIPTION });
+      useBillingStore.setState({ subscription: PREMIUM_SUBSCRIPTION });
       const onSend = vi.fn();
       const onUpgradeRequest = vi.fn();
       render(
@@ -3670,7 +3670,7 @@ describe('ChatComposerNew', () => {
     });
 
     it('leaves a plan that includes images on its paid models, with no Limited label', () => {
-      useBillingStore.setState({ subscription: PRO_SUBSCRIPTION });
+      useBillingStore.setState({ subscription: PREMIUM_SUBSCRIPTION });
       render(<ChatComposerNew onSend={vi.fn()} onGenerateImage={vi.fn()} />);
 
       fireEvent.click(screen.getByRole('button', { name: /add attachments and tools/i }));

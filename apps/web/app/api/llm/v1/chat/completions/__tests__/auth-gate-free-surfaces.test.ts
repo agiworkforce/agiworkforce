@@ -148,7 +148,7 @@ describe('runAuthGate managed cloud surface entitlements', () => {
     await expect(runAuthGate(request('cli'))).resolves.toMatchObject({ ok: true });
   });
 
-  it.each(['vscode', 'cli'])('requires Pro for %s', async (surface) => {
+  it.each(['vscode', 'cli'])('requires Premium for %s', async (surface) => {
     mocks.getClerkAuthUser.mockResolvedValue(credential(surface));
     for (const plan of ['free', 'basic']) {
       mocks.getSubscription.mockResolvedValue(subscription(plan));
@@ -170,7 +170,7 @@ describe('runAuthGate managed cloud surface entitlements', () => {
     await expect(runAuthGate(request(surface))).resolves.toMatchObject({ ok: true });
   });
 
-  it('requires Pro for managed API access', async () => {
+  it('requires Premium for managed API access', async () => {
     mocks.getSubscription.mockResolvedValue(subscription('basic'));
     const blocked = await runAuthGate(request(undefined, 'sk_live_test-key'));
     expect(blocked.ok).toBe(false);

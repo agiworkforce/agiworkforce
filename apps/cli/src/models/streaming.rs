@@ -3216,7 +3216,7 @@ mod tests {
 
     #[test]
     fn classified_managed_cloud_429_paywall_maps_to_cli_paywall() {
-        let paywall_body = r#"{"kind":"paywall","feature":"chat","requiredTier":"premium","reason":"Pro features require upgrade"}"#;
+        let paywall_body = r#"{"kind":"paywall","feature":"chat","requiredTier":"premium","reason":"Premium features require upgrade"}"#;
         let llm =
             agiworkforce_llm::classify_error_response("agiworkforce", "m", 429, None, paywall_body);
         let err = map_llm_error(llm);

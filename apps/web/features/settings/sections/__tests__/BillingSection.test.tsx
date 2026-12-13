@@ -281,12 +281,12 @@ describe('BillingSection', () => {
     expect(screen.queryByText('Team Premium')).toBeNull();
   });
 
-  const YEARLY_PRO_PRICE = { amountCents: 20_000, currency: 'usd', interval: 'yearly' };
-  const MONTHLY_PRO_PRICE = { amountCents: 2_000, currency: 'usd', interval: 'monthly' };
-  const YEARLY_PRO_STATE = {
+  const YEARLY_PREMIUM_PRICE = { amountCents: 20_000, currency: 'usd', interval: 'yearly' };
+  const MONTHLY_PREMIUM_PRICE = { amountCents: 2_000, currency: 'usd', interval: 'monthly' };
+  const YEARLY_PREMIUM_STATE = {
     plan: 'premium',
     status: 'active',
-    price: YEARLY_PRO_PRICE,
+    price: YEARLY_PREMIUM_PRICE,
     periodEnd: '2027-01-15T00:00:00.000Z',
     trialStart: null,
     trialEnd: null,
@@ -294,15 +294,15 @@ describe('BillingSection', () => {
     scheduledChange: null,
     downgradeTargets: [],
     downgradeBlock: null,
-    cadenceSwitch: { plan: 'premium', price: MONTHLY_PRO_PRICE },
+    cadenceSwitch: { plan: 'premium', price: MONTHLY_PREMIUM_PRICE },
   };
 
-  function planStateFetch(onPost: () => unknown = () => YEARLY_PRO_STATE) {
+  function planStateFetch(onPost: () => unknown = () => YEARLY_PREMIUM_STATE) {
     return vi.fn(async (input: RequestInfo | URL, init?: RequestInit) =>
       String(input).includes('/api/billing/downgrade-preview')
         ? ({
             ok: true,
-            json: async () => (init?.method === 'POST' ? onPost() : YEARLY_PRO_STATE),
+            json: async () => (init?.method === 'POST' ? onPost() : YEARLY_PREMIUM_STATE),
           } as Response)
         : ({ ok: true, json: async () => ({}) } as Response),
     );
@@ -324,11 +324,11 @@ describe('BillingSection', () => {
 
   it(`switches a yearly ${PLAN_LABEL.premium} subscriber to monthly billing at renewal after confirming`, async () => {
     const fetchMock = planStateFetch(() => ({
-      ...YEARLY_PRO_STATE,
+      ...YEARLY_PREMIUM_STATE,
       scheduledChange: {
         plan: 'premium',
         effectiveAt: '2027-01-15T00:00:00.000Z',
-        price: MONTHLY_PRO_PRICE,
+        price: MONTHLY_PREMIUM_PRICE,
       },
     }));
     global.fetch = fetchMock;
@@ -355,7 +355,7 @@ describe('BillingSection', () => {
   });
 
   it('keeps a successful resume when an older plan read settles afterwards', async () => {
-    const proLabel = getBillingPlanPricing('premium').label;
+    const premiumLabel = getBillingPlanPricing('premium').label;
     mockSubscription.cancel_at_period_end = true;
     let settleRead: (state: unknown) => void = () => undefined;
     const pendingRead = new Promise<unknown>((resolve) => {
@@ -366,7 +366,7 @@ describe('BillingSection', () => {
         return { ok: true, json: async () => ({}) } as Response;
       }
       if (String(input).includes('resume-cancellation')) {
-        return { ok: true, json: async () => YEARLY_PRO_STATE } as Response;
+        return { ok: true, json: async () => YEARLY_PREMIUM_STATE } as Response;
       }
       if (String(input).includes('downgrade-preview') && init?.method !== 'POST') {
         return { ok: true, json: async () => pendingRead } as Response;
@@ -376,16 +376,16 @@ describe('BillingSection', () => {
 
     render(<BillingSection />);
 
-    fireEvent.click(await screen.findByRole('button', { name: `Resume ${proLabel}` }));
+    fireEvent.click(await screen.findByRole('button', { name: `Resume ${premiumLabel}` }));
     await waitFor(() =>
-      expect(screen.queryByRole('button', { name: `Resume ${proLabel}` })).toBeNull(),
+      expect(screen.queryByRole('button', { name: `Resume ${premiumLabel}` })).toBeNull(),
     );
 
-    settleRead({ ...YEARLY_PRO_STATE, cancelAt: '2027-01-15T00:00:00.000Z' });
+    settleRead({ ...YEARLY_PREMIUM_STATE, cancelAt: '2027-01-15T00:00:00.000Z' });
     await new Promise((resolve) => setTimeout(resolve, 20));
 
-    expect(screen.queryByRole('button', { name: `Resume ${proLabel}` })).toBeNull();
-    expect(screen.queryByText(new RegExp(`Your ${proLabel} plan ends on`))).toBeNull();
+    expect(screen.queryByRole('button', { name: `Resume ${premiumLabel}` })).toBeNull();
+    expect(screen.queryByText(new RegExp(`Your ${premiumLabel} plan ends on`))).toBeNull();
   });
 
   it('labels an operator-provisioned plan without inventing Stripe controls', () => {

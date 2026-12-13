@@ -71,9 +71,9 @@ import { formatBytes } from '@shared/utils/format';
 import {
   UpgradeAccessRequiredError,
   upgradeToBasicPlan,
-  upgradeToProPlan,
+  upgradeToPremiumPlan,
   upgradeToMaxPlan,
-  upgradeToMax15xPlan,
+  upgradeToUltraPlan,
   upgradeToTeamPlan,
   openBillingPortal,
 } from '@features/billing/services/stripe-payments';
@@ -332,11 +332,11 @@ export default function PricingPage() {
   const team = BILLING_PLAN_PRICING.team;
 
   const localizedPlans = localizedPricing?.plans;
-  const proPrice = localizedPricePerMonth(localizedPlans, 'premium', 'monthly', priceLocale);
+  const premiumPrice = localizedPricePerMonth(localizedPlans, 'premium', 'monthly', priceLocale);
   const freePrice = localizedFreePrice(localizedPlans, priceLocale);
   const basicPrice = localizedPricePerMonth(localizedPlans, 'basic', 'monthly', priceLocale);
   const maxPrice = localizedPricePerMonth(localizedPlans, 'max', 'monthly', priceLocale);
-  const max15xPrice = localizedPricePerMonth(localizedPlans, 'ultra', 'monthly', priceLocale);
+  const ultraPrice = localizedPricePerMonth(localizedPlans, 'ultra', 'monthly', priceLocale);
   const teamSeatPrice = localizedPricePerMonth(localizedPlans, 'team', 'monthly', priceLocale);
   const teamTotalPrice = formatLocalizedAmount(
     localizedPlans?.team.monthly,
@@ -673,11 +673,11 @@ export default function PricingPage() {
       if (isBasicPlanTier(request.plan)) {
         await upgradeToBasicPlan();
       } else if (isPremiumPlanTier(request.plan)) {
-        await upgradeToProPlan();
+        await upgradeToPremiumPlan();
       } else if (isMaxPlanTier(request.plan)) {
         await upgradeToMaxPlan();
       } else if (isUltraPlanTier(request.plan)) {
-        await upgradeToMax15xPlan();
+        await upgradeToUltraPlan();
       } else if (isPerSeatBillingPlan(request.plan)) {
         await upgradeToTeamPlan({
           seats: request.seats ?? MIN_PURCHASABLE_SEATS,
@@ -714,9 +714,9 @@ export default function PricingPage() {
   const individualPrices: Record<IndividualPlanCard, string> = {
     free: freePrice,
     basic: basicPrice,
-    premium: proPrice,
+    premium: premiumPrice,
     max: maxPrice,
-    ultra: max15xPrice,
+    ultra: ultraPrice,
   };
 
   const comparedPlanIds = COMPARED_PLANS.filter(
@@ -730,9 +730,9 @@ export default function PricingPage() {
   const comparedPlanPrices: Record<ComparedPlan, Pick<PlanComparisonPlan, 'price' | 'billing'>> = {
     free: { price: perMonthPrice(freePrice) },
     basic: { price: perMonthPrice(basicPrice) },
-    premium: { price: perMonthPrice(proPrice) },
+    premium: { price: perMonthPrice(premiumPrice) },
     max: { price: perMonthPrice(maxPrice) },
-    ultra: { price: perMonthPrice(max15xPrice) },
+    ultra: { price: perMonthPrice(ultraPrice) },
     team: {
       price: `${teamInterval === 'yearly' ? teamYearlySeatPricePerMonth : teamSeatPrice} ${t('perSeatPricingSub')}`,
       billing: `${t('seatStandardName')} · ${teamInterval === 'yearly' ? t('billedYearly') : t('billedMonthly')}`,

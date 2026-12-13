@@ -1104,7 +1104,7 @@ describe('ModelPickerSheet', () => {
     expect(mockPush).not.toHaveBeenCalled();
   });
 
-  it('shows an upgrade lock (not sign-in) for a Max-only model on a Pro subscription', () => {
+  it('shows an upgrade lock (not sign-in) for a Max-only model on a Premium subscription', () => {
     useWaitlistStore.setState({ cloudUnlocked: true });
     useTierStore.setState({ tier: 'premium' });
 

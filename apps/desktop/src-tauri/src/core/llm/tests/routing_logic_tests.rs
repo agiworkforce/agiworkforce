@@ -19,7 +19,7 @@
 mod tests {
     use std::error::Error;
 
-    use crate::core::llm::llm_router::RouterPreferences;
+    use crate::core::llm::llm_router::{auto_strategy_for_plan, RouterPreferences};
     use crate::core::llm::{
         CostPriority, LLMProvider, LLMRequest, LLMResponse, LLMRouter, Provider, RouterContext,
         RoutingStrategy, TaskType,
@@ -328,6 +328,26 @@ mod tests {
             total_candidates > 0,
             "Every preference set returned zero candidates, the boundary assertions never ran"
         );
+    }
+
+    #[test]
+    fn auto_strategy_follows_the_plan_including_keys_written_before_the_rename() {
+        for (plan, expected) in [
+            ("free", RoutingStrategy::AutoEconomy),
+            ("basic", RoutingStrategy::AutoEconomy),
+            ("premium", RoutingStrategy::AutoBalanced),
+            ("pro", RoutingStrategy::AutoBalanced),
+            ("max", RoutingStrategy::AutoPremium),
+            ("ultra", RoutingStrategy::AutoPremium),
+            ("max_15x", RoutingStrategy::AutoPremium),
+        ] {
+            let actual = auto_strategy_for_plan(Some(plan));
+            assert_eq!(
+                std::mem::discriminant(&actual),
+                std::mem::discriminant(&expected),
+                "{plan} got {actual:?}"
+            );
+        }
     }
 
     #[test]
@@ -1019,7 +1039,7 @@ mod tests {
             "premium",
         );
         let suggestion = router.suggest_for_context(&context);
-        // Pro plan without special intents defaults to Google
+        // Premium plan without special intents defaults to Google
         assert_eq!(suggestion.provider, Provider::Google);
     }
 
@@ -1063,7 +1083,7 @@ mod tests {
             "premium",
         );
         let suggestion = router.suggest_for_context(&context);
-        // Pro plan + writing routes to OpenAI, but with no provider registered
+        // Premium plan + writing routes to OpenAI, but with no provider registered
         // it falls through to the default model for the preferred provider
         assert_eq!(suggestion.provider, Provider::OpenAI);
     }

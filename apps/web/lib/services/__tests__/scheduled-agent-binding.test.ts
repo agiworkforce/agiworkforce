@@ -599,11 +599,11 @@ describe('the schedules switch at run time', () => {
 
 describe('a paused scheduled run that resumes', () => {
   const SHOWN = 'https://shown.example/';
-  const proModel = (() => {
+  const premiumModel = (() => {
     const model = getSelectableModels().find((candidate) =>
       canAccessModelForSubscriptionTier(candidate.id, 'premium'),
     );
-    if (!model) throw new Error('The catalog has no Pro model');
+    if (!model) throw new Error('The catalog has no Premium model');
     return model.id;
   })();
   const maxOnlyModel = (() => {
@@ -628,8 +628,8 @@ describe('a paused scheduled run that resumes', () => {
       pendingToolCalls: [{ id: 'call-1', qualifiedName: WEB_SEARCH_TOOL, args: {} }],
       route: {
         provider: 'openai',
-        providerModelId: proModel,
-        modelKey: proModel,
+        providerModelId: premiumModel,
+        modelKey: premiumModel,
         routeId: 'paused-route',
       },
       sensitiveContextPresent: false,
@@ -674,12 +674,12 @@ describe('a paused scheduled run that resumes', () => {
   });
 
   it('continues on its own route when the plan still includes the model', async () => {
-    expect(canAccessModelForSubscriptionTier(proModel, 'premium')).toBe(true);
+    expect(canAccessModelForSubscriptionTier(premiumModel, 'premium')).toBe(true);
 
     await resumeRun(makeTask({ agentId: null, model: 'auto' }), checkpoint());
 
     expect(mocks.resolveAutoRoute).not.toHaveBeenCalled();
-    expect(looped?.processed).toMatchObject({ requestedModel: proModel });
+    expect(looped?.processed).toMatchObject({ requestedModel: premiumModel });
   });
 
   it('continues on Auto when the plan lost the model it paused on (S-F54)', async () => {

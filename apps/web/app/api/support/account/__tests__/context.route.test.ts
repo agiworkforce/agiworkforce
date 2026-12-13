@@ -38,7 +38,7 @@ const CONTEXT = {
   plan: {
     tier: 'premium',
     effectiveTier: 'premium',
-    displayName: 'Pro',
+    displayName: 'Premium',
     status: 'active',
     currentPeriodEnd: null,
     subscriptionSource: 'stripe' as const,

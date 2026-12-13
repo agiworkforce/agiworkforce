@@ -9,7 +9,7 @@ type UsageModule = typeof import('@/lib/services/managed-usage-request-service')
 type DerivedKeysModule = typeof import('@/lib/server/chat-file-preparation/derived-keys');
 type SchemaModule = typeof import('@/lib/server/chat-file-intake/schema');
 
-const PRO_CHAT_MODEL = getDefaultModelFor('premium', 'chat');
+const PREMIUM_CHAT_MODEL = getDefaultModelFor('premium', 'chat');
 
 type RlsDbModule = typeof import('@/lib/server/rls-db');
 type MediaAssetsModule = typeof import('@/lib/server/media-assets');
@@ -129,7 +129,7 @@ function request(key: string, assetId: string): NextRequest {
       'x-agi-surface': 'web',
     },
     body: JSON.stringify({
-      model: PRO_CHAT_MODEL,
+      model: PREMIUM_CHAT_MODEL,
       stream: true,
       messages: [
         {
@@ -158,7 +158,7 @@ function requestWith(
       ...options.headers,
     },
     body: JSON.stringify({
-      model: PRO_CHAT_MODEL,
+      model: PREMIUM_CHAT_MODEL,
       stream: true,
       messages: [
         {

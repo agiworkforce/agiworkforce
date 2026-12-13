@@ -12,7 +12,7 @@ import {
   listChatModels,
 } from '../model-catalog';
 
-// The real catalog holds no unnamed managed model in the Pro band, so the price-derived floors are
+// The real catalog holds no unnamed managed model in the Premium band, so the price-derived floors are
 // exercised on synthetic models added to a copy of it. See synthetic-catalog.ts.
 vi.mock('../models.json', async () => {
   const actual = await vi.importActual<{ default: Record<string, unknown> }>('../models.json');

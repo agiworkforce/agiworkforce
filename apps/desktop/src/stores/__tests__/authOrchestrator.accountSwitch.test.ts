@@ -215,7 +215,7 @@ describe('Managed Cloud auth account transitions', () => {
     expect(duringAccountRefresh.accessToken).toBe('token-b');
     expect(duringAccountRefresh.cloudSessionEpoch).toBeGreaterThan(accountAEpoch);
     expect(duringAccountRefresh.plan).toBeNull();
-    expect(duringAccountRefresh.isPro).toBe(false);
+    expect(duringAccountRefresh.isPaid).toBe(false);
     expect(duringAccountRefresh.isEnterprise).toBe(false);
     expect(duringAccountRefresh.featureFlags).toEqual({});
     expect(duringAccountRefresh.credits).toBeNull();

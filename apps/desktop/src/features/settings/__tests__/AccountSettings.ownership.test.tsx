@@ -11,7 +11,7 @@ const mocks = vi.hoisted(() => ({
     displayName: 'Example User',
     avatar: null,
     plan: 'premium',
-    planDisplayName: 'Pro',
+    planDisplayName: 'Premium',
     subscriptionStatus: 'active',
     subscriptionFetchStatus: 'succeeded',
     currentPeriodEnd: Date.UTC(2026, 8, 1),

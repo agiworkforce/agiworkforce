@@ -21,7 +21,7 @@ describe('the file formats a turn is told it can make', () => {
     expect(offeredFileFormats(false)).toContain('.docx');
   });
 
-  it('match what the eval corpus renders for Free and Pro', () => {
+  it('match what the eval corpus renders for Free and Premium', () => {
     expect(fixture['free']).toBe(offeredFileFormats(true));
     expect(fixture['premium']).toBe(offeredFileFormats(false));
   });

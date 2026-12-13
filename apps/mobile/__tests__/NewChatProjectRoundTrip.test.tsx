@@ -221,7 +221,7 @@ function proCloudModelExcept(...excluded: string[]): string {
       !isAutoModeModelId(model.id) &&
       canAccessCloudModelForTier(model.id, 'premium') &&
       !excluded.includes(model.id),
-    'distinct Mobile Cloud model on the Pro plan',
+    'distinct Mobile Cloud model on the Premium plan',
   ).id;
 }
 const OWN_MODEL_ID = proCloudModelExcept();

@@ -133,7 +133,7 @@ describe('/api/schedules', () => {
     expect(createSchedule).toHaveBeenCalledWith(tx, 'user-1', body, { planTier: 'premium' });
   });
 
-  it('holds a lapsed Pro subscription to the Free schedule allowance', async () => {
+  it('holds a lapsed Premium subscription to the Free schedule allowance', async () => {
     vi.mocked(SubscriptionService.getSubscription).mockResolvedValueOnce({
       plan_tier: 'premium',
       status: 'canceled',

@@ -107,7 +107,7 @@ describe('Premium seat price', () => {
 });
 
 describe('Premium seat entitlement', () => {
-  it('carries the Max 5x usage allowance, five times a Standard seat', () => {
+  it('carries the Max usage allowance, five times a Standard seat', () => {
     expect(MANAGED_USAGE_LIMITS[PREMIUM]).toEqual(MANAGED_USAGE_LIMITS.max);
     expect(getPlanCreditAllowance(PREMIUM)).toEqual(getPlanCreditAllowance('max'));
     expect(managedUsageMultiplier(PREMIUM, STANDARD)).toBe(5);
@@ -116,7 +116,7 @@ describe('Premium seat entitlement', () => {
     ]);
   });
 
-  it('carries the Max 5x product limits, with storage and downloads its own price funds', () => {
+  it('carries the Max product limits, with storage and downloads its own price funds', () => {
     const premium = getBillingPlanProductLimits(PREMIUM);
     const max = getBillingPlanProductLimits('max');
     const { knowledgeStorageBytes, monthlyDownloadBytes, ...shared } = premium!;
@@ -131,7 +131,7 @@ describe('Premium seat entitlement', () => {
     expect(getBillingPlanProductLimits(STANDARD)).not.toEqual(max);
   });
 
-  it('opens the models a Max 5x subscriber can use', () => {
+  it('opens the models a Max subscriber can use', () => {
     expect(normalizeSubscriptionAccessTier(PREMIUM)).toBe(normalizeSubscriptionAccessTier('max'));
     expect(normalizeSubscriptionAccessTier(STANDARD)).not.toBe(
       normalizeSubscriptionAccessTier('max'),
@@ -157,7 +157,7 @@ describe('Premium seat entitlement', () => {
     }
   });
 
-  it('ranks with Max 5x in the client tier order', () => {
+  it('ranks with Max in the client tier order', () => {
     expect(normalizeUIPlanTier(PREMIUM)).toBe(PREMIUM);
     expect(tierAtLeast(PREMIUM, 'max')).toBe(true);
     expect(tierAtLeast(STANDARD, 'max')).toBe(false);

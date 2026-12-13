@@ -256,7 +256,7 @@ describe('VS Code first-run onboarding', () => {
               displayName: 'Ada',
               email: 'ada@example.com',
               accountType: 'Personal account',
-              planName: 'Pro',
+              planName: 'Premium',
               tier: 'premium',
             },
           },

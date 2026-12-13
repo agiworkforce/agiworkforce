@@ -1746,7 +1746,7 @@ mod tests {
             usage_limit_context_from(&usage, "flagship_weekly_limit_reached", fixture_now());
         let model = flagship
             .alternative_model
-            .expect("a Max 20x plan includes an open model");
+            .expect("an Ultra plan includes an open model");
         assert_eq!(
             Some(model.as_str()),
             crate::model_catalog::open_model_for_tier(&UserTier::Ultra).as_deref()

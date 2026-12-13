@@ -462,7 +462,8 @@ describe('GET /api/me, large chat file limits', () => {
     max_message_bytes: MAX_CHAT_ATTACHMENT_MESSAGE_BYTES,
     max_files_per_message: MAX_CHAT_ATTACHMENT_COUNT,
   };
-  const PRO_STORAGE_BYTES = getBillingPlanProductLimits('premium')!.knowledgeStorageBytes as number;
+  const PREMIUM_STORAGE_BYTES = getBillingPlanProductLimits('premium')!
+    .knowledgeStorageBytes as number;
   const STORED_BYTES = 2 * 1024 ** 3;
   let systemTimeMs = Date.parse('2026-11-15T12:00:00Z');
   let schemaReady = true;
@@ -626,7 +627,7 @@ describe('GET /api/me, large chat file limits', () => {
       ),
       max_image_bytes: MAX_CHAT_IMAGE_ATTACHMENT_BYTES,
       large_files_available: true,
-      storage_remaining_bytes: PRO_STORAGE_BYTES - STORED_BYTES,
+      storage_remaining_bytes: PREMIUM_STORAGE_BYTES - STORED_BYTES,
       inline_message_bytes: MAX_CHAT_ATTACHMENT_MESSAGE_BYTES,
     });
     expect(limits?.max_message_bytes).toBeGreaterThan(MAX_CHAT_ATTACHMENT_MESSAGE_BYTES);

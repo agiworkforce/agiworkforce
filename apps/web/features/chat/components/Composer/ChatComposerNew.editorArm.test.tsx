@@ -133,12 +133,12 @@ vi.mock('@features/chat/hooks/use-dictation', async (importOriginal) => ({
   }),
 }));
 
-const PRO_SUBSCRIPTION: SubscriptionPlan = {
+const PREMIUM_SUBSCRIPTION: SubscriptionPlan = {
   tier: 'premium',
-  display_name: 'Pro',
+  display_name: 'Premium',
   status: 'active',
   current_period_end: null,
-  plan_name: 'Pro',
+  plan_name: 'Premium',
 };
 
 function editor(): ComposerEditorProps {
@@ -187,7 +187,7 @@ beforeEach(() => {
     '',
     `/?${COMPOSER_EDITOR_QUERY_PARAM}=${COMPOSER_EDITOR_MODES.editor}`,
   );
-  useBillingStore.setState({ subscription: PRO_SUBSCRIPTION });
+  useBillingStore.setState({ subscription: PREMIUM_SUBSCRIPTION });
   // Composer toggles and drafts live in the chat store, so they outlive a
   // render and would otherwise leak an image mode or a skill into the next test.
   window.sessionStorage.clear();

@@ -2640,7 +2640,7 @@ describe('ChatStateManager local turn lifecycle', () => {
       displayName: 'Expired account',
       email: 'expired@example.test',
       accountType: 'Personal account',
-      planName: 'Pro',
+      planName: 'Premium',
       tier: 'premium',
     });
     const harness = makeHarness();

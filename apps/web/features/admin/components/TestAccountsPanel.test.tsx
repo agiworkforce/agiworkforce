@@ -103,7 +103,7 @@ describe('TestAccountsPanel', () => {
     fireEvent.change(await screen.findByLabelText('Account id'), {
       target: { value: 'user_new' },
     });
-    fireEvent.change(screen.getByLabelText('Reason'), { target: { value: ' Pro plan QA ' } });
+    fireEvent.change(screen.getByLabelText('Reason'), { target: { value: ' Premium plan QA ' } });
     fireEvent.click(screen.getByRole('button', { name: 'Register' }));
 
     const dialog = await screen.findByRole('alertdialog');
@@ -117,7 +117,7 @@ describe('TestAccountsPanel', () => {
     expect(writes()[0]).toMatchObject({
       path: '/api/admin/test-accounts',
       method: 'POST',
-      body: { userId: 'user_new', reason: 'Pro plan QA', confirm: true },
+      body: { userId: 'user_new', reason: 'Premium plan QA', confirm: true },
     });
     expect(mocks.withStepUp).toHaveBeenCalledWith(expect.any(Function), 'user_new');
   });

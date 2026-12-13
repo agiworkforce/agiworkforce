@@ -40,12 +40,12 @@ vi.mock('@features/connectors/hooks/use-connectors', () => ({
   }),
 }));
 
-const PRO_SUBSCRIPTION: SubscriptionPlan = {
+const PREMIUM_SUBSCRIPTION: SubscriptionPlan = {
   tier: 'premium',
-  display_name: 'Pro',
+  display_name: 'Premium',
   status: 'active',
   current_period_end: null,
-  plan_name: 'Pro',
+  plan_name: 'Premium',
 };
 
 function picker(overrides: Partial<ComposerProjectPicker> = {}): ComposerProjectPicker {
@@ -66,7 +66,7 @@ function typeInComposer(value: string) {
 
 describe('composer @mention menu', () => {
   beforeEach(() => {
-    useBillingStore.setState({ subscription: PRO_SUBSCRIPTION });
+    useBillingStore.setState({ subscription: PREMIUM_SUBSCRIPTION });
   });
 
   it('commits the highlighted skill on Enter instead of swallowing the key', () => {
@@ -129,7 +129,7 @@ describe('attaching a library file named with @', () => {
     'Free accounts can download 25 MB of files a day, and today’s allowance is used up. Download more after midnight UTC, or upgrade for a higher limit.';
 
   beforeEach(() => {
-    useBillingStore.setState({ subscription: PRO_SUBSCRIPTION });
+    useBillingStore.setState({ subscription: PREMIUM_SUBSCRIPTION });
   });
 
   afterEach(() => {

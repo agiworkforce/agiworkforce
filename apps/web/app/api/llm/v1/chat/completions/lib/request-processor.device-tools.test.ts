@@ -8,7 +8,7 @@ type ScanModule3 = typeof import('@/lib/services/managed-memory-context-service'
 type ScanModule4 = typeof import('@/lib/server/user-identity');
 type ScanModule5 = typeof import('@/lib/services/managed-usage-request-service');
 
-const PRO_CHAT_MODEL = getDefaultModelFor('premium', 'chat');
+const PREMIUM_CHAT_MODEL = getDefaultModelFor('premium', 'chat');
 
 const mocks = vi.hoisted(() => ({
   enforceSafety: vi.fn(),
@@ -103,7 +103,7 @@ function chatRequest(key: string, surface: string, declare: boolean): NextReques
       ...(declare ? { [DEVICE_HOST_HEADER]: encodeDesktopHostDeclaration(DECLARATION) } : {}),
     },
     body: JSON.stringify({
-      model: PRO_CHAT_MODEL,
+      model: PREMIUM_CHAT_MODEL,
       messages: [{ role: 'user', content: 'read notes.md in my Documents folder' }],
       stream: true,
     }),
@@ -238,7 +238,7 @@ describe('phone steps are bound to the mobile app', () => {
         [DEVICE_HOST_HEADER]: encodeDesktopHostDeclaration(PHONE),
       },
       body: JSON.stringify({
-        model: PRO_CHAT_MODEL,
+        model: PREMIUM_CHAT_MODEL,
         messages: [{ role: 'user', content: 'what is on my calendar tomorrow' }],
         stream: true,
       }),
@@ -308,7 +308,7 @@ describe('workspace feature controls reach the turn', () => {
         [DEVICE_HOST_HEADER]: encodeDesktopHostDeclaration(declared as DesktopHostDeclaration),
       },
       body: JSON.stringify({
-        model: PRO_CHAT_MODEL,
+        model: PREMIUM_CHAT_MODEL,
         messages: [{ role: 'user', content: 'take a screenshot' }],
         stream: true,
       }),
@@ -346,7 +346,7 @@ describe('workspace feature controls reach the turn', () => {
         [DEVICE_HOST_HEADER]: encodeDesktopHostDeclaration(declared as DesktopHostDeclaration),
       },
       body: JSON.stringify({
-        model: PRO_CHAT_MODEL,
+        model: PREMIUM_CHAT_MODEL,
         messages: [{ role: 'user', content: 'open the report in my browser' }],
         stream: true,
       }),
@@ -368,7 +368,7 @@ describe('workspace feature controls reach the turn', () => {
         'x-agi-surface': 'web',
       },
       body: JSON.stringify({
-        model: PRO_CHAT_MODEL,
+        model: PREMIUM_CHAT_MODEL,
         messages: [{ role: 'user', content: 'plan the migration' }],
         work_mode: 'agiwork',
         stream: true,

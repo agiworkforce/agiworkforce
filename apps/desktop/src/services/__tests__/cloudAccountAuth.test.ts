@@ -72,7 +72,7 @@ function meResponse(
       updated_at: 1_751_712_000,
       plan: {
         tier,
-        display_name: tier === 'premium' ? 'Pro' : 'Free',
+        display_name: tier === 'premium' ? 'Premium' : 'Free',
         status: tier === 'premium' ? 'active' : 'none',
         current_period_end: 1_752_278_400,
         cancel_at_period_end: false,
@@ -114,7 +114,7 @@ describe('cloudAccountAuth', () => {
           updated_at: 1751712000,
           plan: {
             tier: 'premium',
-            display_name: 'Pro',
+            display_name: 'Premium',
             status: 'active',
             current_period_end: 1752278400,
             cancel_at_period_end: true,

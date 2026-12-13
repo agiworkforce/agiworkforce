@@ -374,7 +374,7 @@ mod tests {
     }
 
     #[test]
-    fn the_200_dollar_plan_is_named_max_20x_and_every_plan_by_its_catalog_label() {
+    fn the_200_dollar_plan_is_named_ultra_and_every_plan_by_its_catalog_label() {
         assert_eq!(plan_label("ultra"), "Ultra");
         assert_eq!(plan_label("max"), "Max");
         let lines = render_plans(None);
@@ -480,7 +480,7 @@ mod tests {
     }
 
     #[test]
-    fn a_max_20x_account_sees_itself_marked_under_its_catalog_label() {
+    fn an_ultra_account_sees_itself_marked_under_its_catalog_label() {
         let lines = render_plans(Some(&UserTier::Ultra));
         let rows = plan_rows(&lines);
         assert_eq!(rows[4].0, "  Ultra (your plan): no 5-hour limit");

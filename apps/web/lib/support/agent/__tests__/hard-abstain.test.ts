@@ -54,7 +54,7 @@ interface Case {
 const CASES: Case[] = [
   {
     category: 'billing',
-    question: 'why was I charged twice on my last invoice for the Pro plan',
+    question: 'why was I charged twice on my last invoice for the Premium plan',
     reason: 'hard_abstain_billing',
     expectedPaths: ['/pricing', '/settings/billing', '/refund-policy'],
   },
@@ -119,7 +119,7 @@ describe('hard-abstain categories', () => {
     const result = await answerSupportQuestion({
       ...ask('and what about mine'),
       history: [
-        { role: 'user', content: 'why was I charged for the Pro plan twice' },
+        { role: 'user', content: 'why was I charged for the Premium plan twice' },
         { role: 'assistant', content: 'I cannot help with that.' },
       ],
     });

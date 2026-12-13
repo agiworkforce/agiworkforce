@@ -140,23 +140,23 @@ describe('modelStore', () => {
   });
 
   describe('tier restrictions', () => {
-    it('should allow Pro additions on Team and every higher individual tier', async () => {
+    it('should allow Premium additions on Team and every higher individual tier', async () => {
       const { getAllowedModelsForTier, isModelAllowedForTier } = await import('../constants/llm');
       const basicModels = new Set(getAllowedModelsForTier('basic'));
-      const proModel = getAllowedModelsForTier('premium').find(
+      const premiumModel = getAllowedModelsForTier('premium').find(
         (modelId) => !basicModels.has(modelId),
       );
-      expect(proModel).toBeDefined();
+      expect(premiumModel).toBeDefined();
 
-      expect(isModelAllowedForTier(proModel!, 'free')).toBe(false);
-      expect(isModelAllowedForTier(proModel!, 'premium')).toBe(true);
-      expect(isModelAllowedForTier(proModel!, 'team')).toBe(true);
-      expect(isModelAllowedForTier(proModel!, 'max')).toBe(true);
-      expect(isModelAllowedForTier(proModel!, 'ultra')).toBe(true);
-      expect(isModelAllowedForTier(proModel!, 'enterprise')).toBe(true);
+      expect(isModelAllowedForTier(premiumModel!, 'free')).toBe(false);
+      expect(isModelAllowedForTier(premiumModel!, 'premium')).toBe(true);
+      expect(isModelAllowedForTier(premiumModel!, 'team')).toBe(true);
+      expect(isModelAllowedForTier(premiumModel!, 'max')).toBe(true);
+      expect(isModelAllowedForTier(premiumModel!, 'ultra')).toBe(true);
+      expect(isModelAllowedForTier(premiumModel!, 'enterprise')).toBe(true);
     });
 
-    it('keeps Team on Pro model access while Max 20x inherits the flagship roster', async () => {
+    it('keeps Team on Premium model access while Ultra inherits the flagship roster', async () => {
       const { getAllowedModelsForTier, isModelAllowedForTier } = await import('../constants/llm');
       const proModels = new Set(getAllowedModelsForTier('premium'));
       const flagshipModel = getAllowedModelsForTier('max').find(

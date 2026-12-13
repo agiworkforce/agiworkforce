@@ -16,9 +16,9 @@ import {
 import {
   UpgradeAccessRequiredError,
   upgradeToBasicPlan,
-  upgradeToProPlan,
+  upgradeToPremiumPlan,
   upgradeToMaxPlan,
-  upgradeToMax15xPlan,
+  upgradeToUltraPlan,
 } from '@features/billing/services/stripe-payments';
 import { billingOwnerPlanChangeMessage } from '@features/billing/lib/subscription-owner-presentation';
 import { toUserMessage } from '@/lib/user-error-message';
@@ -78,11 +78,11 @@ export function useUpgradePlanFlow({
         if (isBasicPlanTier(request.plan)) {
           await upgradeToBasicPlan();
         } else if (isPremiumPlanTier(request.plan)) {
-          await upgradeToProPlan();
+          await upgradeToPremiumPlan();
         } else if (isMaxPlanTier(request.plan)) {
           await upgradeToMaxPlan();
         } else if (isUltraPlanTier(request.plan)) {
-          await upgradeToMax15xPlan();
+          await upgradeToUltraPlan();
         }
         toast.dismiss(toastId);
       } catch (error) {

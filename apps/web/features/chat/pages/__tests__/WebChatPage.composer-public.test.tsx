@@ -347,10 +347,10 @@ describe('the public chat window composer', () => {
     useBillingStore.setState({
       subscription: {
         tier: 'premium',
-        display_name: 'Pro',
+        display_name: 'Premium',
         status: 'active',
         current_period_end: null,
-        plan_name: 'Pro',
+        plan_name: 'Premium',
       },
       initialized: true,
       isLoading: false,

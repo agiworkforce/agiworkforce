@@ -30,10 +30,10 @@ vi.mock('@/lib/price-tier-mapping', () => ({
   resolvePlanTier: (...args: unknown[]) => mocks.resolvePlanTier(...args),
   isValidPlanTier: (tier: unknown) => tier === 'premium' || tier === 'ultra',
   isPriceIdRegistered: (priceId: unknown) =>
-    priceId === 'price_pro_monthly' || priceId === 'price_max_15x_monthly',
+    priceId === 'price_pro_monthly' || priceId === 'price_ultra_monthly',
   getTierMapping: () => ({
     price_pro_monthly: { tier: 'premium', interval: 'monthly' },
-    price_max_15x_monthly: { tier: 'ultra', interval: 'monthly' },
+    price_ultra_monthly: { tier: 'ultra', interval: 'monthly' },
   }),
   getEnterpriseProductId: () => null,
   isEnterpriseProductId: () => false,
@@ -50,7 +50,7 @@ describe('checkout subscription Price authority', () => {
     mocks.resolvePlanTier.mockImplementation((_metadata, priceId) =>
       priceId === 'price_pro_monthly'
         ? 'premium'
-        : priceId === 'price_max_15x_monthly'
+        : priceId === 'price_ultra_monthly'
           ? 'ultra'
           : null,
     );
@@ -163,7 +163,7 @@ describe('checkout subscription Price authority', () => {
                 id: 'si_1',
                 current_period_start: periodStart,
                 current_period_end: periodStart + 30 * 24 * 60 * 60,
-                price: { id: 'price_max_15x_monthly' },
+                price: { id: 'price_ultra_monthly' },
               },
             ],
           },
@@ -185,7 +185,7 @@ describe('checkout subscription Price authority', () => {
         replace_unlinked_entitlement: 'true',
       },
       line_items: {
-        data: [{ price: { id: 'price_max_15x_monthly' } }],
+        data: [{ price: { id: 'price_ultra_monthly' } }],
       },
     } as never;
 

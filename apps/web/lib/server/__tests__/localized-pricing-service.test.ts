@@ -38,7 +38,7 @@ function account(active: StripePriceLike[], inactive: StripePriceLike[] = []) {
   listedPrices.inactive = inactive;
 }
 
-const PRO_CENTS = getPublishedMonthlyPriceCents('premium');
+const PREMIUM_CENTS = getPublishedMonthlyPriceCents('premium');
 
 describe('checkout price selection from the catalog lookup keys', () => {
   beforeEach(() => {
@@ -53,7 +53,7 @@ describe('checkout price selection from the catalog lookup keys', () => {
     await expect(getCheckoutPriceSelection('premium', 'monthly')).resolves.toEqual({
       priceId: 'price_fixture_pro',
       currency: 'usd',
-      amountMinor: PRO_CENTS,
+      amountMinor: PREMIUM_CENTS,
     });
     expect(listCalls).toContainEqual(
       expect.objectContaining({ active: true, expand: ['data.currency_options'] }),
@@ -63,7 +63,7 @@ describe('checkout price selection from the catalog lookup keys', () => {
   it('refuses checkout when the keyed price charges more than the published price', async () => {
     account([
       catalogStripePrice('agi_premium_monthly', 'price_fixture_pro', {
-        unit_amount: PRO_CENTS + 999,
+        unit_amount: PREMIUM_CENTS + 999,
       }),
     ]);
 

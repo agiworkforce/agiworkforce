@@ -27,7 +27,7 @@ const ZHIPU_MODEL_ID = (() => {
 const OPEN_ROUTER_ZHIPU_ROUTE_ID = `open_router/${ZHIPU_MODEL_ID}`;
 const MISMATCHED_ROUTE_ID = `anthropic/${requireProviderDefaultModel('anthropic')}`;
 const MANAGED_CLOUD_TRUST_MODE = 'managed_cloud';
-const PRO_SUBSCRIPTION_TIER = 'premium';
+const PREMIUM_SUBSCRIPTION_TIER = 'premium';
 const GENERAL_TASK_TYPE = 'general';
 
 const savedOpenRouterKey = process.env['OPENROUTER_API_KEY'];
@@ -50,7 +50,7 @@ describe('dispatch follows the route the resolver selected', () => {
   it('dispatches openrouter when the resolver selects the OpenRouter route for the Zhipu default model', () => {
     const decision = resolveWebCloudModelRoute(
       ZHIPU_MODEL_ID,
-      PRO_SUBSCRIPTION_TIER,
+      PREMIUM_SUBSCRIPTION_TIER,
       GENERAL_TASK_TYPE,
       undefined,
       undefined,

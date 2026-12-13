@@ -123,7 +123,7 @@ describe('credit handling across the billing period boundary', () => {
   });
 
   // BILLING-UPGRADE-RULE-DIVERGES-01: the owner chose the higher plan rank on
-  // every payment path. Team and Pro hold the same monthly allowance, so the
+  // every payment path. Team and Premium hold the same monthly allowance, so the
   // old budget rule read a sideways change at renewal as an upgrade and carried
   // the spent usage into the new period instead of resetting it.
   it('resets usage when a new period starts on a plan of no higher rank with the same allowance', async () => {

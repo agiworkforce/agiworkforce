@@ -2659,7 +2659,7 @@ fn print_structured(value: &serde_json::Value, mode: StructuredOutput) -> Result
 }
 
 /// The model a session starts on when nobody chose one. The catalog default is
-/// a flagship that only the top plans include, so a signed-in Pro or Team
+/// a flagship that only the top plans include, so a signed-in Premium or Team
 /// account would be refused its first prompt with "choose a model your plan
 /// includes". When the route for that default is blocked and the signed-in
 /// plan runs its own default, the session starts on that instead and says so.

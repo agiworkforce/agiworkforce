@@ -927,7 +927,7 @@ describe('chatStore, streaming state', () => {
       expect(capturedBody?.work_mode).toBeUndefined();
     });
 
-    it('does not send a persisted AGI Work mode for Basic because the server requires Pro', async () => {
+    it('does not send a persisted AGI Work mode for Basic because the server requires Premium', async () => {
       let capturedBody: Parameters<typeof streamChat>[0] | null = null;
       seedCloudConversation();
       useTierStore.setState({ tier: 'basic' });

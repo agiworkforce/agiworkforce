@@ -11,7 +11,7 @@ type ScanModule2 = typeof import('@/lib/services/managed-memory-context-service'
 type ScanModule3 = typeof import('@/lib/server/user-identity');
 type ScanModule4 = typeof import('@/lib/services/managed-usage-request-service');
 
-const PRO_CHAT_MODEL = getDefaultModelFor('premium', 'chat');
+const PREMIUM_CHAT_MODEL = getDefaultModelFor('premium', 'chat');
 const AUTO_MODEL = getDefaultAutoRoutingProfile().id;
 
 const mocks = vi.hoisted(() => ({
@@ -101,7 +101,7 @@ function chatRequest(
       'x-agi-surface': 'web',
     },
     body: JSON.stringify({
-      model: options.model ?? PRO_CHAT_MODEL,
+      model: options.model ?? PREMIUM_CHAT_MODEL,
       messages: [{ role: 'user', content: message }],
       stream: true,
       ...(options.maxTokens ? { max_tokens: options.maxTokens } : {}),

@@ -8,7 +8,7 @@ function context(overrides: Partial<SupportAccountContext> = {}): SupportAccount
     plan: {
       tier: 'premium',
       effectiveTier: 'premium',
-      displayName: 'Pro',
+      displayName: 'Premium',
       status: 'active',
       currentPeriodEnd: '2026-09-01T00:00:00.000Z',
       subscriptionSource: 'stripe',
@@ -97,7 +97,7 @@ describe('toModelSafeAccountFacts', () => {
         plan: {
           tier: 'premium',
           effectiveTier: 'free',
-          displayName: 'Pro',
+          displayName: 'Premium',
           status: 'canceled',
           currentPeriodEnd: null,
           subscriptionSource: 'stripe',

@@ -59,7 +59,7 @@ const INDIVIDUAL_PLAN_SUMMARY_KEYS = {
   ],
   // No usage claim: Free is more generous than Basic and Premium in their
   // shorter windows until the plan numbers are revised (D-2026-12-02-05).
-  premium: ['proFeature5', 'cardExpandedProjects', 'cardMoreChats', 'cardExpandedScheduling'],
+  premium: ['premiumFeature5', 'cardExpandedProjects', 'cardMoreChats', 'cardExpandedScheduling'],
   max: [
     'cardExtendedUsage',
     'cardFlagshipModels',
@@ -70,7 +70,7 @@ const INDIVIDUAL_PLAN_SUMMARY_KEYS = {
   ultra: [
     'noSessionLimit',
     'cardHighestUsage',
-    'max15xFeature3',
+    'ultraFeature3',
     'cardLargestStorage',
     'cardHighestChats',
     'cardExpandedScheduling',
@@ -88,9 +88,9 @@ const ENTERPRISE_GOVERNANCE_FEATURE =
 const TIER_BODY_KEYS = {
   free: 'freeTierBody',
   basic: 'basicTierBody',
-  premium: 'proTierBody',
+  premium: 'premiumTierBody',
   max: 'maxTierBody',
-  ultra: 'max15xTierBody',
+  ultra: 'ultraTierBody',
   team: 'teamTierBody',
 } as const satisfies Record<Exclude<PlanCard, 'enterprise'>, string>;
 
@@ -224,9 +224,9 @@ export function individualPlanFeatures(
     case 'premium':
       return presentCopy([
         ...usageComparisonCopy('premium', t),
-        t('proFeature5'),
+        t('premiumFeature5'),
         projectsWithStorageFeature('premium', t),
-        concurrencyFeature('premium', 'proFeature2', t),
+        concurrencyFeature('premium', 'premiumFeature2', t),
         scheduledTasksAndSandboxesFeature('premium', t),
         planCodeFeatureLabel('premium'),
       ]);
@@ -242,9 +242,9 @@ export function individualPlanFeatures(
     case 'ultra':
       return presentCopy([
         ...usageComparisonCopy('ultra', t),
-        t('max15xFeature3'),
-        projectsAndStorageFeature('ultra', 'max15xFeature4', t),
-        concurrencyFeature('ultra', 'max15xFeature5', t),
+        t('ultraFeature3'),
+        projectsAndStorageFeature('ultra', 'ultraFeature4', t),
+        concurrencyFeature('ultra', 'ultraFeature5', t),
         scheduledTasksAndSandboxesFeature('ultra', t),
         planCodeFeatureLabel('ultra'),
       ]);
@@ -351,11 +351,11 @@ export function planCtaLabel(plan: SelfServePaidPlanTier, t: PricingT): string {
     case 'basic':
       return t('basicCta');
     case 'premium':
-      return t('proCta', { plan: BILLING_PLAN_PRICING.premium.label });
+      return t('premiumCta', { plan: BILLING_PLAN_PRICING.premium.label });
     case 'max':
       return t('maxCta', { plan: BILLING_PLAN_PRICING.max.label });
     case 'ultra':
-      return t('max15xCta', { plan: BILLING_PLAN_PRICING.ultra.label });
+      return t('ultraCta', { plan: BILLING_PLAN_PRICING.ultra.label });
     case 'team':
       return t('teamCta');
   }

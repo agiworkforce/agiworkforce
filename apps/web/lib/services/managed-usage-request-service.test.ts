@@ -78,9 +78,9 @@ function fakeDb(rows: Record<string, unknown>[]): DatabaseAdapter {
   } as unknown as DatabaseAdapter;
 }
 
-const PRO_FIVE_HOUR_MICROUSD = 250 * MICROUSD_PER_CREDIT;
-const PRO_WEEKLY_MICROUSD = 500 * MICROUSD_PER_CREDIT;
-const PRO_FLAGSHIP_WEEKLY_MICROUSD = 250 * MICROUSD_PER_CREDIT;
+const PREMIUM_FIVE_HOUR_MICROUSD = 250 * MICROUSD_PER_CREDIT;
+const PREMIUM_WEEKLY_MICROUSD = 500 * MICROUSD_PER_CREDIT;
+const PREMIUM_FLAGSHIP_WEEKLY_MICROUSD = 250 * MICROUSD_PER_CREDIT;
 
 describe('managed usage request service', () => {
   it('serializes one shared public error envelope while callers choose the error type', () => {
@@ -175,9 +175,9 @@ describe('managed usage request service', () => {
         70_000,
         'lease-1',
         900,
-        PRO_FIVE_HOUR_MICROUSD,
-        PRO_WEEKLY_MICROUSD,
-        PRO_FLAGSHIP_WEEKLY_MICROUSD,
+        PREMIUM_FIVE_HOUR_MICROUSD,
+        PREMIUM_WEEKLY_MICROUSD,
+        PREMIUM_FLAGSHIP_WEEKLY_MICROUSD,
         true,
       ],
     );
@@ -953,9 +953,9 @@ describe('managed usage request service', () => {
         'lease-5',
         'provider:2',
         50_000,
-        PRO_FIVE_HOUR_MICROUSD,
-        PRO_WEEKLY_MICROUSD,
-        PRO_FLAGSHIP_WEEKLY_MICROUSD,
+        PREMIUM_FIVE_HOUR_MICROUSD,
+        PREMIUM_WEEKLY_MICROUSD,
+        PREMIUM_FLAGSHIP_WEEKLY_MICROUSD,
         true,
       ],
     );

@@ -678,7 +678,7 @@ describe('POST /api/projects · round-10 fields', () => {
     );
   });
 
-  it('gives Pro no plan project limit', async () => {
+  it('gives Premium no plan project limit', async () => {
     mockGetSubscription.mockResolvedValue({ plan_tier: 'premium', status: 'active' });
     setupInsertChain({ data: { ...BASE_DB_ROW, id: 'proj-paid' }, error: null });
 

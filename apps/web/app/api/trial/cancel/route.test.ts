@@ -44,7 +44,7 @@ const TOKEN = 'signed.trial-cancel.token';
 
 const CANCELLED = {
   state: 'cancelled',
-  plan: 'Pro',
+  plan: 'Premium',
   endsAt: '2026-10-04T00:00:00.000Z',
   userId: 'user_trial',
   subscriptionId: 'sub_trial',
@@ -76,7 +76,7 @@ describe('POST /api/trial/cancel', () => {
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({
       state: 'cancelled',
-      plan: 'Pro',
+      plan: 'Premium',
       endsAt: '2026-10-04T00:00:00.000Z',
     });
     expect(mocks.cancelTrialFromLink).toHaveBeenCalledWith(DB, STRIPE, TOKEN);

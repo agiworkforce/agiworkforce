@@ -788,7 +788,7 @@ describe('Qwen free quota turns on the Free plan', () => {
     },
   );
 
-  it('refuses promotional video on Pro without a limited offer before any provider request', async () => {
+  it('refuses promotional video on Premium without a limited offer before any provider request', async () => {
     mocks.limitedMediaOfferEnabled = false;
     mocks.plan.mockResolvedValue('premium');
 

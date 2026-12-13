@@ -904,7 +904,7 @@ describe('429 with paywall payload', () => {
       kind: 'paywall',
       feature: 'video_generation',
       requiredTier: 'ultra',
-      reason: 'Video generation requires Max 20x',
+      reason: 'Video generation requires Ultra',
     };
     jest.spyOn(globalThis, 'fetch').mockResolvedValueOnce(makeResponse(429, paywallBody));
 

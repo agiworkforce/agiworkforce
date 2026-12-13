@@ -16,7 +16,7 @@ function refusal(overrides: Partial<MediaBillingRefusal> = {}): MediaBillingRefu
 }
 
 describe('resolveMediaPaywallSlot', () => {
-  it('never tells a Max 20x account with exhausted credits to upgrade to Max 20x or lower', () => {
+  it('never tells a Ultra account with exhausted credits to upgrade to Ultra or lower', () => {
     const slot = resolveMediaPaywallSlot({
       feature: 'video',
       currentTier: 'ultra',
@@ -55,7 +55,7 @@ describe('resolveMediaPaywallSlot', () => {
       currentTier: 'premium',
       refusal: refusal({
         code: 'plan_upgrade_required',
-        message: 'Video generation is available on Max 20x and Enterprise plans.',
+        message: 'Video generation is available on Ultra and Enterprise plans.',
         requiredPlans: ['enterprise', 'ultra'],
       }),
       usage: null,

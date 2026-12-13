@@ -39,7 +39,7 @@ const SESSION_RESET_AT = '2026-08-15T15:30:00.000Z';
 const FLAGSHIP_RESET_AT = '2026-08-17T12:00:00.000Z';
 const SECRETS = {} as vscode.SecretStorage;
 
-const PRO_TIER_INFO: TierInfo = {
+const PREMIUM_TIER_INFO: TierInfo = {
   tier: 'premium',
   subscriptionStatus: 'active',
   usageBuckets: [
@@ -188,7 +188,7 @@ describe('plan usage limit recovery', () => {
     vi.clearAllMocks();
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(NOW);
-    vi.mocked(fetchTierInfo).mockResolvedValue(PRO_TIER_INFO);
+    vi.mocked(fetchTierInfo).mockResolvedValue(PREMIUM_TIER_INFO);
   });
 
   afterEach(() => {
@@ -196,17 +196,21 @@ describe('plan usage limit recovery', () => {
   });
 
   it('reads the reset of the window that refused, not the nearest one', () => {
-    expect(limitResetAt('rolling_five_hour_limit_reached', PRO_TIER_INFO)).toBe(SESSION_RESET_AT);
-    expect(limitResetAt('flagship_weekly_limit_reached', PRO_TIER_INFO)).toBe(FLAGSHIP_RESET_AT);
-    expect(limitResetAt('monthly_credit_limit_reached', PRO_TIER_INFO)).toBe(
+    expect(limitResetAt('rolling_five_hour_limit_reached', PREMIUM_TIER_INFO)).toBe(
+      SESSION_RESET_AT,
+    );
+    expect(limitResetAt('flagship_weekly_limit_reached', PREMIUM_TIER_INFO)).toBe(
+      FLAGSHIP_RESET_AT,
+    );
+    expect(limitResetAt('monthly_credit_limit_reached', PREMIUM_TIER_INFO)).toBe(
       '2026-09-01T00:00:00.000Z',
     );
-    expect(limitResetAt('plan_upgrade_required', PRO_TIER_INFO)).toBeNull();
+    expect(limitResetAt('plan_upgrade_required', PREMIUM_TIER_INFO)).toBeNull();
     expect(limitResetAt('rolling_five_hour_limit_reached', undefined)).toBeNull();
   });
 
   it('suggests only a standard model the plan can reach when a flagship limit refuses', () => {
-    const alternative = eligibleAlternativeModel(PRO_TIER_INFO, true);
+    const alternative = eligibleAlternativeModel(PREMIUM_TIER_INFO, true);
 
     expect(alternative).toBeDefined();
     expect(alternative?.startsWith('auto')).toBe(false);
@@ -256,7 +260,7 @@ describe('plan usage limit recovery', () => {
   });
 
   it('switches to the eligible standard model and retries when a flagship limit refuses', async () => {
-    const alternative = eligibleAlternativeModel(PRO_TIER_INFO, true)!;
+    const alternative = eligibleAlternativeModel(PREMIUM_TIER_INFO, true)!;
     const switchLabel = `Use ${modelDisplayLabel(alternative)}`;
     const update = vi.fn().mockResolvedValue(undefined);
     vi.mocked(vscode.workspace.getConfiguration).mockReturnValue(configurationWith(update));
@@ -280,7 +284,7 @@ describe('plan usage limit recovery', () => {
   });
 
   it('tells the reader the model changed when there is no request to retry', async () => {
-    const alternative = eligibleAlternativeModel(PRO_TIER_INFO, true)!;
+    const alternative = eligibleAlternativeModel(PREMIUM_TIER_INFO, true)!;
     const switchLabel = `Use ${modelDisplayLabel(alternative)}`;
     vi.mocked(vscode.workspace.getConfiguration).mockReturnValue(
       configurationWith(vi.fn().mockResolvedValue(undefined)),

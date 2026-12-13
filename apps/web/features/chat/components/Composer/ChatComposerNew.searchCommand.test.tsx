@@ -49,10 +49,10 @@ beforeEach(() => {
   useBillingStore.setState({
     subscription: {
       tier: 'premium',
-      display_name: 'Pro',
+      display_name: 'Premium',
       status: 'active',
       current_period_end: null,
-      plan_name: 'Pro',
+      plan_name: 'Premium',
     },
     featureFlags: { generic_web_search: true, advanced_model_access: true },
   });

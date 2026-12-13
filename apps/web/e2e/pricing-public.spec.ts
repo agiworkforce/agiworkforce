@@ -250,7 +250,7 @@ test.describe('/pricing shows five plan cards, then Team', () => {
         cards.nth(3).getByRole('button', { name: getCta(copy.maxCta, 'max') }),
       ).toBeVisible();
       await expect(
-        cards.nth(4).getByRole('button', { name: getCta(copy.max15xCta, 'ultra') }),
+        cards.nth(4).getByRole('button', { name: getCta(copy.ultraCta, 'ultra') }),
       ).toBeVisible();
       await expect(
         page.locator('article').filter({ has: page.locator('#pricing-team-title') }),

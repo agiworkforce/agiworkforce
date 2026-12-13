@@ -198,7 +198,7 @@ describe('POST /api/connectors/custom free-plan entitlement', () => {
     expect(getCustomRemoteMcpLimit('free')).toBe(0);
   });
 
-  it('uses the Pro plan limit from the shared billing catalog', async () => {
+  it('uses the Premium plan limit from the shared billing catalog', async () => {
     mocks.getSubscription.mockResolvedValue({ plan_tier: 'premium', status: 'active' });
     mocks.query.mockImplementation(async (sql: string) => {
       const text = String(sql);
@@ -244,7 +244,7 @@ describe('POST /api/connectors/custom free-plan entitlement', () => {
     expect(JSON.stringify(body)).not.toContain('starter');
   });
 
-  it.each([['a lapsed Pro subscription', { plan_tier: 'premium', status: 'canceled' }]])(
+  it.each([['a lapsed Premium subscription', { plan_tier: 'premium', status: 'canceled' }]])(
     'holds %s to the Free plan, which has no connectors',
     async (_label, subscription) => {
       mocks.getSubscription.mockResolvedValue(subscription);

@@ -948,7 +948,7 @@ describe('POST /api/media/video/generate', () => {
       expect(data.error.code).toBe('plan_upgrade_required');
     });
 
-    it('should reject Pro even when the subscription is active', async () => {
+    it('should reject Premium even when the subscription is active', async () => {
       mockGetSubscription.mockResolvedValue({
         ...VIDEO_SUBSCRIPTION,
         plan_tier: 'premium',
@@ -960,7 +960,7 @@ describe('POST /api/media/video/generate', () => {
       expect(response.status).toBe(403);
     });
 
-    it('should allow a trialing Max 20x subscription', async () => {
+    it('should allow a trialing Ultra subscription', async () => {
       mockGetSubscription.mockResolvedValue({
         ...VIDEO_SUBSCRIPTION,
         plan_tier: 'ultra',
@@ -976,7 +976,7 @@ describe('POST /api/media/video/generate', () => {
       expect(response.status).toBe(200);
     });
 
-    it('should keep Max 5x below the video tier', async () => {
+    it('should keep Max below the video tier', async () => {
       mockGetSubscription.mockResolvedValue({ ...VIDEO_SUBSCRIPTION, plan_tier: 'max' });
 
       const response = await POST(makeAuthedRequest({ prompt: 'a sunset' }));
@@ -984,7 +984,7 @@ describe('POST /api/media/video/generate', () => {
       expect(response.status).toBe(403);
     });
 
-    it('should allow Max 20x tier subscription', async () => {
+    it('should allow Ultra tier subscription', async () => {
       mockGetSubscription.mockResolvedValue({ ...VIDEO_SUBSCRIPTION, plan_tier: 'ultra' });
       mockFetch.mockResolvedValueOnce({
         ok: true,

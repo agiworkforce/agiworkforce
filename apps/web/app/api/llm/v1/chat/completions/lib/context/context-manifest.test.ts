@@ -20,10 +20,10 @@ const projectInstruction = contextSource({
 
 describe('fenceContextSource', () => {
   it('fences data under the tag its class declares', () => {
-    const fenced = fenceContextSource(knowledgeFile, 'Pro costs $20.', 'reference data');
+    const fenced = fenceContextSource(knowledgeFile, 'Premium costs $20.', 'reference data');
     expect(fenced).toContain('<project_knowledge>');
     expect(fenced).toContain('<!-- reference data -->');
-    expect(fenced).toContain('Pro costs $20.');
+    expect(fenced).toContain('Premium costs $20.');
   });
 
   it('refuses to fence content the taxonomy trusts as instruction', () => {

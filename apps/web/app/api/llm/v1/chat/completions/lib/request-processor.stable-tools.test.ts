@@ -7,7 +7,7 @@ type ScanModule2 = typeof import('@/lib/services/managed-memory-context-service'
 type ScanModule3 = typeof import('@/lib/server/user-identity');
 type ScanModule4 = typeof import('@/lib/services/managed-usage-request-service');
 
-const PRO_CHAT_MODEL = getDefaultModelFor('premium', 'chat');
+const PREMIUM_CHAT_MODEL = getDefaultModelFor('premium', 'chat');
 
 const mocks = vi.hoisted(() => ({
   enforceSafety: vi.fn(),
@@ -104,7 +104,7 @@ function chatRequest(
       'x-agi-surface': surface,
     },
     body: JSON.stringify({
-      model: PRO_CHAT_MODEL,
+      model: PREMIUM_CHAT_MODEL,
       messages: typeof message === 'string' ? [{ role: 'user', content: message }] : message,
       stream: true,
       x_interactive_cards: { supported: CARD_KINDS, canRespond: true },
@@ -379,7 +379,7 @@ describe('the memory tools offer with Memory on and stable turn tools on', () =>
 describe('the answer UI tool offer', () => {
   function request(supported: string[] | undefined, stream = true) {
     return {
-      model: PRO_CHAT_MODEL,
+      model: PREMIUM_CHAT_MODEL,
       messages: [{ role: 'user' as const, content: 'What is 17 times 23?' }],
       stream,
       ...(supported ? { x_interactive_cards: { supported, canRespond: true } } : {}),
@@ -422,7 +422,7 @@ describe('card tools on a Work turn with stable turn tools on', () => {
           'x-agi-surface': 'web',
         },
         body: JSON.stringify({
-          model: PRO_CHAT_MODEL,
+          model: PREMIUM_CHAT_MODEL,
           messages: [{ role: 'user', content: message }],
           stream: true,
           work_mode: workMode,
