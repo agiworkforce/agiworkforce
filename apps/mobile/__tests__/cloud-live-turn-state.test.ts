@@ -294,7 +294,7 @@ describe('what an answer gathers while it streams', () => {
     await second;
   });
 
-  it('settles an answer cut off by the stall check as stopped, not as finished', async () => {
+  it('settles an answer cut off by the stall check as interrupted, not as finished or stopped', async () => {
     mockStreamChat.mockImplementation(
       (_body, callbacks: StreamCallbacks, signal) =>
         new Promise<void>((resolve) => {
@@ -315,7 +315,8 @@ describe('what an answer gathers while it streams', () => {
     const settled = assistantIn(CONV_A);
     expect(settled?.isStreaming).toBe(false);
     expect(settled?.content).toBe('Tulips need');
-    expect(settled?.metadata?.finishReason).toBe('stopped');
+    expect(settled?.metadata?.finishReason).toBeUndefined();
+    expect(settled?.metadata?.streamError).toMatchObject({ code: 'stream_interrupted' });
   });
 });
 
