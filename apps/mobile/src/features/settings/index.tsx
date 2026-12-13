@@ -684,7 +684,7 @@ export default function SettingsTabScreen() {
           },
           {
             key: 'accent-color',
-            label: 'Accent Color',
+            label: 'Accent color',
             icon: Palette,
             value: formatAccent(accentColor),
             ...pushTo('/(app)/settings/accent-color'),
@@ -880,7 +880,7 @@ export default function SettingsTabScreen() {
           },
           {
             key: 'help',
-            label: 'Help Center',
+            label: 'Help center',
             icon: CircleHelp,
             onPress: () => {
               void openOrAlert(() => openWebContentPage('/help'));
@@ -888,7 +888,7 @@ export default function SettingsTabScreen() {
           },
           {
             key: 'diagnostics',
-            label: 'Export Diagnostics',
+            label: 'Export diagnostics',
             icon: Stethoscope,
             hint: 'Asks before sharing a diagnostics summary',
             onPress: handleExportDiagnostics,
