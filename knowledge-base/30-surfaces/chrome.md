@@ -182,6 +182,7 @@ IDs are rows in audit/registers/known-flaws.md; the register is the owner of sta
 
 | Gap | Severity | Level |
 |---|---|---|
+| EXT-CROSS-ORIGIN-IFRAME-FORM-01: forms inside a cross-origin iframe cannot be read or filled, so the task is handed to the person | High | [code] |
 | EXT-CRX-KEY-MISSING-BLOCKS-CLERK-SYNC-01: production sign-in with the Store identity unverified | High | [unknown] |
 | EXT-UNATTENDED-FAILED-RUN-SUCCESS-01: a failed, timed-out, partial or cancelled unattended run is reported as success, so schedules finish instead of retrying (managedChatHandler.ts) | High | [code], second check confirmed |
 | EXT-PURCHASE-SUBMISSION-COVERAGE-01: the checkout guard tests English button labels and misses other submit paths (approvalPolicy.ts) | High | [code] |
@@ -193,12 +194,11 @@ IDs are rows in audit/registers/known-flaws.md; the register is the owner of sta
 | CLOUD-UPLOAD-RELAY-AUTH-01: Chrome fixed; Mobile and CLI equivalents await native-client validation | High | [tested] |
 | EXT-CONTENT-SCRIPT-ALL-SITES-01: all-sites reach (the store warning is accepted, D-2026-12-12-03) | Medium | [requirement] |
 | EXT-DOWNLOAD-CLICK-APPROVAL-01, EXT-FULL-ACCESS-NAVIGATION-PROMPTS-01, EXT-ACTIVE-TASK-APPROVAL-STALE-01, EXT-SESSION-READ-ERROR-CANCELS-TASK-01, EXT-RECORDING-START-SITE-POLICY-01: approval and recording behaviors that differ from what the modes promise | Medium | [code] |
-| EXT-PAGE-READ-WORKSPACE-BLOCKLIST-01, EXT-ORG-SITE-RULES-DISTRIBUTION-01: organization site rules block action but not reads, and arrive only through Chrome enterprise policy | Medium | [code] |
-| EXT-APPLICATION-TARGET-RETRY-01, EXT-AUTOFILL-PHANTOM-FILE-ESCALATION-01, EXT-SCHEDULE-TERMINAL-ACTIONS-01, EXT-MIXED-HOSTED-TOOL-HANDOFF-01 | Medium | [code] |
+| EXT-ORG-SITE-RULES-DISTRIBUTION-01: organization site rules arrive only through Chrome enterprise policy (since 2026-12-13 they block reads as well as actions) | Medium | [code] |
+| EXT-APPLICATION-TARGET-RETRY-01, EXT-SCHEDULE-TERMINAL-ACTIONS-01, EXT-MIXED-HOSTED-TOOL-HANDOFF-01 | Medium | [code] |
 | EXT-HISTORY-FORK-MESSAGE-IDENTITY-01, EXT-HISTORY-BROWSER-SETTLEMENT-01, EXT-MEMORY-OWNER-RESULT-01: history branch identity, task-state settlement and memory lifetime fixes verified in Chrome per the register; other hosts' runtime checks pending | Medium | [seen working] in Chrome, per register |
 | CLIENT-MODEL-NOT-AVAILABLE-RECOVERY-01: Chrome drops the required plan on `model_not_available`; the owner wants a plan gate everywhere | Medium | [code] |
-| EXT-FREE-LIMIT-NOTICE-COPY-01: at the Free limit the failed turn shows the server's four-sentence copy (it offers an own key Chrome does not have, and the waitlist) with Retry beside Upgrade, and the gate card covers its last lines at 420 px | Low | [seen working] 2026-12-04 |
-| EXT-STREAM-TABLE-RETENTION-01, EXT-SHORTCUT-SCHEDULING-ENTRY-01, EXT-WEBMCP-DISCOVERY-WIRING-01, EXT-APPROVAL-HISTORY-SOURCE-01, EXT-SENSITIVE-SITE-READ-APPROVAL-01, EXT-HISTORY-OMITS-CARDS-01, EXT-ACCOUNT-GATE-REFUSAL-OFFERS-PLANS-01, EXT-UNINSTALL-LEAVES-DESKTOP-PAIRED-01 | Low | [code] |
+| EXT-STREAM-TABLE-RETENTION-01, EXT-SHORTCUT-SCHEDULING-ENTRY-01, EXT-WEBMCP-DISCOVERY-WIRING-01, EXT-APPROVAL-HISTORY-SOURCE-01, EXT-SENSITIVE-SITE-READ-APPROVAL-01, EXT-HISTORY-OMITS-CARDS-01, EXT-UNINSTALL-LEAVES-DESKTOP-PAIRED-01 | Low | [code] |
 | EXT-UI-HARDCODED-ENGLISH-01: about 160 visible strings skip the locale catalog; only `en` ships | Low | [code] |
 
 ## How to verify
