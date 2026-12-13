@@ -1351,7 +1351,7 @@ describe('due-schedule batch isolation', () => {
     vi.spyOn(db, 'transaction').mockImplementation(async () => {
       finalizeCalls += 1;
       if (finalizeCalls <= 2) throw new Error('stored timing is unparseable');
-      return { id: 'run-2', status: 'success' } as never;
+      return { run: { id: 'run-2', status: 'success' }, retryQueued: false } as never;
     });
 
     const executor = vi.fn().mockResolvedValue({ text: 'ok', model: 'model-1' });
