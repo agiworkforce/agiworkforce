@@ -792,6 +792,26 @@ const SEND_REASON = {
   offline: 'You are offline. Your draft is saved here and can be sent after you reconnect.',
 } as const;
 
+const RETRY_DRAFT_CHANGED_NOTICE =
+  'This draft changed. Remove the file that did not upload to send the new text and files.';
+
+/** A notice about the attached files describes their state when shown, so it follows that state. */
+function followAttachmentState(
+  notice: string | null,
+  attachmentSendBlock: string | null,
+): string | null {
+  if (notice === SEND_REASON.attachmentFailed || notice === SEND_REASON.attachmentUploading) {
+    return attachmentSendBlock;
+  }
+  if (
+    notice === RETRY_DRAFT_CHANGED_NOTICE &&
+    attachmentSendBlock !== SEND_REASON.attachmentFailed
+  ) {
+    return null;
+  }
+  return notice;
+}
+
 /**
  * The legacy textarea's resting height is pinned in JS, so the `sm:` step its
  * classes carry can never reach it; this is the one density value that cannot
@@ -1256,6 +1276,9 @@ const ChatComposerNewComponent = ({
       : stagedAttachments.uploading
         ? SEND_REASON.attachmentUploading
         : null;
+  useEffect(() => {
+    setLocalNotice((notice) => followAttachmentState(notice, attachmentSendBlock));
+  }, [attachmentSendBlock]);
 
   useEffect(() => {
     if (!agiWorkScope) return;
@@ -3676,9 +3699,7 @@ const ChatComposerNewComponent = ({
         attachments.length > 0 ||
         (currentDraft && currentDraft !== attachmentUploadAttempt.content.trim())
       ) {
-        setLocalNotice(
-          'This draft changed. Remove the file that did not upload to send the new text and files.',
-        );
+        setLocalNotice(RETRY_DRAFT_CHANGED_NOTICE);
         return;
       }
       setSendPendingFlag(true);
