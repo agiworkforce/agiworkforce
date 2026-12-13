@@ -2,7 +2,7 @@ import { useState, useCallback, useEffect } from 'react';
 import { ScrollView, View } from 'react-native';
 import { PressableBox } from '@/components/ui/PressableBox';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { ArrowLeft, MoreHorizontal } from 'lucide-react-native';
 import { useChatAppModeStore } from '@/src/features/chat/store/appModeStore';
 import { useCloudProjectStore } from '@/stores/projects/cloudProjectStore';
@@ -305,12 +305,15 @@ export default function ProjectDetailScreen() {
   const editor = useProjectEditor();
   const projectActions = useProjectActions(editor.openEdit);
 
-  useEffect(() => {
-    if (!isCloudProject || appMode !== 'cloud' || !isClerkSignedIn) return;
-    const controller = new AbortController();
-    void refreshCloudProjectDetails(controller.signal).catch(() => undefined);
-    return () => controller.abort();
-  }, [appMode, isClerkSignedIn, isCloudProject]);
+  // On focus, not mount: returning from a chat started here must update the chat and file counts.
+  useFocusEffect(
+    useCallback(() => {
+      if (!isCloudProject || appMode !== 'cloud' || !isClerkSignedIn) return undefined;
+      const controller = new AbortController();
+      void refreshCloudProjectDetails(controller.signal).catch(() => undefined);
+      return () => controller.abort();
+    }, [appMode, isClerkSignedIn, isCloudProject]),
+  );
 
   useEffect(() => {
     if (!id || target !== 'unknown' || appMode !== 'cloud' || !isClerkSignedIn) return;
@@ -447,6 +450,9 @@ export default function ProjectDetailScreen() {
           testID="project-detail-header-scroll"
           style={HEADER_SCROLL_STYLE}
           showsVerticalScrollIndicator={false}
+          // The instructions and memory sheets render inside this ScrollView in the React tree,
+          // so with the default the first tap on a sheet control only dismissed the keyboard.
+          keyboardShouldPersistTaps="handled"
         >
           {renderHeader()}
           {target !== 'unknown' && appMode === target ? (
