@@ -10,6 +10,7 @@ jest.mock('expo-crypto', () => ({ getRandomBytes: jest.fn() }));
 const mockPairingUrl = 'agiworkforce://pair/ABCD1234';
 jest.mock('expo-linking', () => ({
   getLinkingURL: () => mockPairingUrl,
+  clearInitialURL: jest.fn(),
   addEventListener: () => ({ remove: jest.fn() }),
   parse: () => ({ scheme: 'agiworkforce', hostname: 'pair', path: 'ABCD1234', queryParams: {} }),
 }));
