@@ -120,7 +120,7 @@ describe('Report App Issue screen', () => {
     render(<FeedbackScreen />);
 
     fireEvent.changeText(screen.getByLabelText('Feedback message'), 'The list froze');
-    fireEvent.press(screen.getByLabelText('Submit feedback'));
+    fireEvent.press(screen.getByLabelText('Send feedback'));
 
     await waitFor(() => expect(mockPost).toHaveBeenCalledTimes(1));
     expect(mockPost).toHaveBeenCalledWith('/api/mobile/feedback', {
@@ -144,7 +144,7 @@ describe('Report App Issue screen', () => {
     render(<FeedbackScreen />);
 
     fireEvent.changeText(screen.getByLabelText('Feedback message'), 'Split view');
-    fireEvent.press(screen.getByLabelText('Submit feedback'));
+    fireEvent.press(screen.getByLabelText('Send feedback'));
 
     await waitFor(() => expect(mockPost).toHaveBeenCalledTimes(1));
     const [, body] = mockPost.mock.calls[0] as [string, { client: { deviceClass: string } }];
@@ -154,7 +154,7 @@ describe('Report App Issue screen', () => {
   it('keeps a draft while the person is on the screen and drops it once they leave', () => {
     render(<FeedbackScreen />);
 
-    fireEvent.press(screen.getByLabelText('Bug Report'));
+    fireEvent.press(screen.getByLabelText('Bug'));
     fireEvent.changeText(screen.getByLabelText('Bug description'), 'Half written');
     expect(screen.getByDisplayValue('Half written')).toBeTruthy();
 
@@ -162,7 +162,7 @@ describe('Report App Issue screen', () => {
 
     expect(screen.queryByDisplayValue('Half written')).toBeNull();
     expect(screen.getByLabelText('Feedback message').props.value).toBe('');
-    expect(screen.getByLabelText('General Feedback').props.accessibilityState).toMatchObject({
+    expect(screen.getByLabelText('General feedback').props.accessibilityState).toMatchObject({
       selected: true,
     });
   });
@@ -171,11 +171,11 @@ describe('Report App Issue screen', () => {
     render(<FeedbackScreen />);
 
     fireEvent.changeText(screen.getByLabelText('Feedback message'), 'Sent once');
-    fireEvent.press(screen.getByLabelText('Submit feedback'));
+    fireEvent.press(screen.getByLabelText('Send feedback'));
 
     await waitFor(() =>
       expect(Alert.alert).toHaveBeenCalledWith(
-        'Thank You!',
+        'Thank you',
         'Your feedback has been submitted.',
         expect.any(Array),
       ),
@@ -208,10 +208,10 @@ describe('Report App Issue screen', () => {
     render(<FeedbackScreen />);
 
     fireEvent.changeText(screen.getByLabelText('Feedback message'), 'Try again later');
-    fireEvent.press(screen.getByLabelText('Submit feedback'));
+    fireEvent.press(screen.getByLabelText('Send feedback'));
 
     await waitFor(() =>
-      expect(Alert.alert).toHaveBeenCalledWith('Submission Failed', expect.any(String)),
+      expect(Alert.alert).toHaveBeenCalledWith('Feedback not sent', expect.any(String)),
     );
     expect(screen.getByDisplayValue('Try again later')).toBeTruthy();
   });
