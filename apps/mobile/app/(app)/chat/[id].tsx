@@ -259,6 +259,8 @@ import { showToast } from '@/src/shared/components/Toast';
 import type { ImageAreaEdit } from '@/src/features/image/components/ImageAreaEditor';
 import { wholeImageEditRequest, type ImageWholeEdit } from '@/src/features/image/wholeImageEdit';
 
+const PLAN_WAIT_STATUS = 'Loading your plan…';
+
 const STYLE_SHEET_HANDOFF_DELAY_MS = 450;
 const PROMPT_COMPOSER_FOCUS_FRAMES = 30;
 const EMPTY_CHAT_MESSAGES: ChatMessage[] = [];
@@ -1062,6 +1064,8 @@ export default function ChatScreen() {
   });
 
   const pendingSendText = id && isLoadingMessages ? peekConversationSend(id) : null;
+  const planWait = useChatExecutionStore((s) => s.planWait);
+  const heldForPlan = planWait !== null && planWait.conversationId === id ? planWait : null;
 
   useEffect(() => {
     if (!id || isStreaming || isLoadingMessages) return;
@@ -2629,7 +2633,9 @@ export default function ChatScreen() {
           testID="chat.thread-frame"
           style={liveVoiceVisible ? { display: 'none' } : { flex: 1, overflow: 'hidden' }}
         >
-          {isLoadingMessages && conversationMessages.length === 0 ? (
+          {heldForPlan && conversationMessages.length === 0 ? (
+            <PendingSendBubble text={heldForPlan.content} status={PLAN_WAIT_STATUS} />
+          ) : isLoadingMessages && conversationMessages.length === 0 ? (
             pendingSendText ? (
               <PendingSendBubble text={pendingSendText} />
             ) : (
@@ -2747,6 +2753,25 @@ export default function ChatScreen() {
         {/* Context-budget warning. The component computes its own threshold and
             renders null below it, so it is mounted unconditionally, it appears
             only once the thread crosses ~70% of the model's context window. */}
+        {heldForPlan && conversationMessages.length > 0 && !liveVoiceVisible ? (
+          <View
+            accessibilityLiveRegion="polite"
+            testID="chat-plan-wait"
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 8,
+              paddingHorizontal: 16,
+              paddingVertical: 8,
+            }}
+          >
+            <LoadingIndicator size="small" />
+            <Text style={{ flex: 1, fontSize: typeScale.footnote, color: colors.textSecondary }}>
+              {`${PLAN_WAIT_STATUS} Your message sends when it arrives.`}
+            </Text>
+          </View>
+        ) : null}
+
         {inFlightNoticeShown && !liveVoiceVisible ? (
           <View
             accessibilityRole={inFlightTurn === 'stalled' ? 'alert' : undefined}

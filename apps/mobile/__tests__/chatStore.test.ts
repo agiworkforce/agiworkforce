@@ -166,6 +166,7 @@ import {
 } from '../storage/installedModels';
 import type { StreamCallbacks } from '../services/streaming';
 import type { SendMessageOptions } from '../stores/chat/chatExecutionStore';
+import { PLAN_NOT_LOADED_MESSAGE, useChatExecutionStore } from '../stores/chat/chatExecutionStore';
 import { useAuthStore } from '../src/features/auth/store';
 import { useSettingsStore } from '../stores/settingsStore';
 import { useLocalSettingsStore } from '../stores/settings/localSettingsStore';
@@ -3088,6 +3089,94 @@ describe('chatStore, streaming state', () => {
           resolvedModel: capturedBody?.model,
         }),
       );
+    });
+
+    describe('an Auto message sent before the plan is known', () => {
+      const maxPlan = {
+        id: 'chat-store-test-user',
+        email: 'test@example.com',
+        name: 'Test User',
+        avatar_url: null,
+        created_at: null,
+        updated_at: 1_787_000_000,
+        plan: {
+          tier: 'max',
+          display_name: 'Max',
+          status: 'active',
+          current_period_end: null,
+          subscription_source: 'stripe',
+        },
+        feature_flags: {
+          advanced_model_access: true,
+          code_execution: false,
+          generic_web_search: true,
+        },
+        credits: null,
+        routing_preferences: {},
+      };
+
+      beforeEach(() => {
+        useChatAppModeStore.setState({ appMode: 'cloud' });
+        seedCloudConversation(AUTO_MODEL_ID);
+        useWaitlistStore.setState({ cloudUnlocked: true });
+        mockRemoteDisabledReason.mockReturnValue(null);
+        useTierStore.setState({
+          tier: 'free',
+          capabilityHandshakeReceived: false,
+          lastRefreshedAt: null,
+          isRefreshing: false,
+        } as never);
+        mockStreamChat.mockImplementation(
+          (_body, callbacks) =>
+            new Promise<void>((resolve) => {
+              callbacks.onDone();
+              resolve();
+            }),
+        );
+      });
+
+      it('is shown as waiting for the plan and goes out for the plan once it arrives', async () => {
+        let answerPlan!: (value: unknown) => void;
+        mockApiGet.mockReturnValueOnce(
+          new Promise((resolve) => {
+            answerPlan = resolve;
+          }),
+        );
+
+        const send = getState().sendMessage(CONV_ID, 'Plan my week', AUTO_MODEL_ID);
+        await waitFor(() =>
+          expect(useChatExecutionStore.getState().planWait).toEqual({
+            conversationId: CONV_ID,
+            content: 'Plan my week',
+          }),
+        );
+        expect(mockStreamChat).not.toHaveBeenCalled();
+
+        answerPlan(maxPlan);
+        await act(async () => {
+          await send;
+        });
+
+        expect(useChatExecutionStore.getState().planWait).toBeNull();
+        expect(mockStreamChat).toHaveBeenCalledTimes(1);
+        const sentModel = mockStreamChat.mock.calls[0]?.[0].model;
+        expect(sentModel).not.toBe(AUTO_MODEL_ID);
+        expect(useTierStore.getState().tier).toBe('max');
+      });
+
+      it('is not sent, and says why, when the plan cannot be loaded', async () => {
+        mockApiGet.mockRejectedValueOnce(new Error('plan request timed out'));
+
+        let accepted: boolean | undefined;
+        await act(async () => {
+          accepted = await getState().sendMessage(CONV_ID, 'Plan my week', AUTO_MODEL_ID);
+        });
+
+        expect(accepted).toBe(false);
+        expect(mockStreamChat).not.toHaveBeenCalled();
+        expect(useChatExecutionStore.getState().planWait).toBeNull();
+        expect(useChatExecutionStore.getState().error).toBe(PLAN_NOT_LOADED_MESSAGE);
+      });
     });
 
     it('deletes the replaced Cloud tail remotely before regenerating it', async () => {
