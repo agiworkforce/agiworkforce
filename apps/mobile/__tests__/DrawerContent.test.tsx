@@ -1101,12 +1101,14 @@ describe('DrawerContent', () => {
   });
 
   it('bounds the recents so a long history does not render every chat', () => {
+    // Recents list newest first, so each chat is a minute older than the one before it.
+    const newest = Date.parse('2026-12-01T12:00:00.000Z');
     useChatStore.setState({
       conversations: Array.from({ length: 40 }, (_, index) => ({
         id: `local-${index + 1}`,
         title: `Local recent ${index + 1}`,
-        updatedAt: new Date().toISOString(),
-        createdAt: new Date().toISOString(),
+        updatedAt: new Date(newest - index * 60_000).toISOString(),
+        createdAt: new Date(newest - index * 60_000).toISOString(),
         messageCount: 1,
         pinned: false,
         executionMode: 'local',
