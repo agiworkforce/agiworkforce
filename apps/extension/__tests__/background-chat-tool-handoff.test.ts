@@ -202,6 +202,7 @@ describe('a browser task a reply started, when its side panel closes', () => {
     await expect(task.assertAuthority()).resolves.toBeUndefined();
 
     active.panelDetached = true;
+    active.panelGone = true;
     // A reopened panel adopting the reply is not given the step: its task already ran.
     expect(b.adoptPendingChatToolHandoffs(active, 'stream-task', 'panel-b')).toEqual([]);
     expect(b.linkedBrowserRunsFor(active)).toHaveLength(1);
@@ -256,6 +257,7 @@ describe('a browser task a reply started, when its side panel closes', () => {
     const streams = new Map<string, Record<string, unknown>>();
     const { active, outcome, task } = linkedTask(streams);
     active.panelDetached = true;
+    active.panelGone = true;
     task.fail();
     task.settle({ status: 'stopped', reason: 'tab_removed', progress: 'Opened the form.' });
     const content = ((await outcome) as { results: Array<{ content: string }> }).results[0]!
@@ -263,6 +265,35 @@ describe('a browser task a reply started, when its side panel closes', () => {
     expect(content).toContain('The browser task was stopped before it finished:');
     expect(content).toContain('The tab this run was driving was closed.');
     expect(content).toContain('Opened the form.');
+  });
+
+  it('leaves the whole step to a panel that only moved to another chat', async () => {
+    // The step's other calls ran in that panel; only it can report their real results.
+    const streams = new Map<string, Record<string, unknown>>();
+    const { b, active, outcome, task, handoffId } = linkedTask(streams);
+    active.panelDetached = true;
+    task.complete(
+      { tabId: 17, windowId: 3, url: 'https://crm.example.test/', documentId: 'doc-1' },
+      undefined as unknown as TaskTabScope,
+    );
+    task.settle({ status: 'completed', finalMessage: 'Done.' });
+    expect(
+      b.sendMessage.mock.calls.some(
+        ([message]) => (message as Record<string, unknown>)['type'] === 'CHAT_TOOLS_RESOLVED',
+      ),
+    ).toBe(false);
+    expect(
+      b.resolveChatToolHandoff({
+        owner: OWNER,
+        clientInstanceId: 'panel-a',
+        id: 'stream-task',
+        handoffId,
+        results: [{ toolCallId: 'call_task', content: 'Panel report.' }],
+      }),
+    ).toBe(true);
+    await expect(outcome).resolves.toMatchObject({
+      results: [{ toolCallId: 'call_task', content: 'Panel report.' }],
+    });
   });
 
   it('leaves the answer to the panel that started the task while it is open', async () => {
