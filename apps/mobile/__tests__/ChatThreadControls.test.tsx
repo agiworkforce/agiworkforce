@@ -236,11 +236,20 @@ jest.mock('@/src/features/voice/hooks/useVoiceConversation', () => {
   };
 });
 
+let mockLiveVoiceOnEnded: ((message: string | null) => void) | null = null;
 jest.mock('@/src/features/voice/components/LiveVoiceComposer', () => {
   const { View } = require('react-native');
   return {
-    LiveVoiceComposer: ({ visible }: { visible: boolean }) =>
-      visible ? <View testID="live-voice-composer" /> : null,
+    LiveVoiceComposer: ({
+      visible,
+      onEnded,
+    }: {
+      visible: boolean;
+      onEnded: (message: string | null) => void;
+    }) => {
+      mockLiveVoiceOnEnded = onEnded;
+      return visible ? <View testID="live-voice-composer" /> : null;
+    },
   };
 });
 
@@ -249,6 +258,7 @@ import ChatScreen from '../app/(app)/chat/[id]';
 import { VOICE_DISCLOSURE } from '../src/features/voice/components/VoiceOnboardingSheet';
 import { useSettingsStore } from '../stores/settingsStore';
 import { useChatExecutionStore, useChatStore } from '../stores/chatStore';
+import { PLAN_NOT_LOADED_MESSAGE } from '../stores/chat/chatExecutionStore';
 import { useProjectStore } from '../src/features/projects/store';
 import { PAST_CHAT_HIGHLIGHT_PARAM } from '../src/features/chat/utils/referenceCitations';
 import { useTierStore } from '../src/features/billing/store';
@@ -383,6 +393,54 @@ describe('the notice for a retired model', () => {
     fireEvent.press(screen.getByLabelText('Dismiss'));
 
     expect(screen.queryByTestId('retired-model-notice')).toBeNull();
+  });
+});
+
+describe('a message held for a plan that never loaded', () => {
+  it('shows the message while the plan loads and puts it back in the composer when it fails', () => {
+    seedThread([]);
+    const screen = render(<ChatScreen />);
+
+    act(() => {
+      useChatExecutionStore.setState({
+        planWait: { conversationId: 'thread-1', content: 'Plan my week' },
+      });
+    });
+    expect(screen.getByText('Plan my week')).toBeTruthy();
+    expect(screen.getByText('Loading your plan…')).toBeTruthy();
+
+    act(() => {
+      useChatExecutionStore.setState({
+        planWait: null,
+        error: PLAN_NOT_LOADED_MESSAGE,
+        errorConversationId: 'thread-1',
+      });
+    });
+    const handle = mockComposerProps?.attachRef?.current as { restoreText: jest.Mock };
+    expect(handle.restoreText).toHaveBeenCalledWith('Plan my week');
+    expect(screen.queryByText('Loading your plan…')).toBeNull();
+  });
+});
+
+describe('a live call that ended without the person', () => {
+  it('says the call ended until it is dismissed', () => {
+    seedThread();
+    const screen = render(<ChatScreen />);
+
+    act(() => mockLiveVoiceOnEnded?.('The live voice session ended.'));
+    expect(screen.getByTestId('live-voice-ended-notice')).toBeTruthy();
+    expect(screen.getByText('The live voice session ended.')).toBeTruthy();
+
+    fireEvent.press(screen.getByLabelText('Dismiss'));
+    expect(screen.queryByTestId('live-voice-ended-notice')).toBeNull();
+  });
+
+  it('says nothing when the person ended the call', () => {
+    seedThread();
+    const screen = render(<ChatScreen />);
+
+    act(() => mockLiveVoiceOnEnded?.(null));
+    expect(screen.queryByTestId('live-voice-ended-notice')).toBeNull();
   });
 });
 

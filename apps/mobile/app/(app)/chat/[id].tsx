@@ -9,7 +9,11 @@ import { Button } from '@/components/ui/Button';
 import type { Attachment } from '@/src/features/chat/components/AttachmentPreview';
 import { useEffect, useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { isImageGenerationChat, turnEndedCleanly } from '@/stores/chat/conversationTurnState';
-import { noteBannerModelSwitch, setLocalActiveLeaf } from '@/stores/chat/chatExecutionStore';
+import {
+  noteBannerModelSwitch,
+  PLAN_NOT_LOADED_MESSAGE,
+  setLocalActiveLeaf,
+} from '@/stores/chat/chatExecutionStore';
 import { View, KeyboardAvoidingView, Alert, Keyboard, Linking } from 'react-native';
 import { PressableBox as Pressable } from '@/components/ui/PressableBox';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -258,6 +262,8 @@ import { toUserMessage } from '@/services/userMessage';
 import { showToast } from '@/src/shared/components/Toast';
 import type { ImageAreaEdit } from '@/src/features/image/components/ImageAreaEditor';
 import { wholeImageEditRequest, type ImageWholeEdit } from '@/src/features/image/wholeImageEdit';
+
+const PLAN_WAIT_STATUS = 'Loading your plan…';
 
 const STYLE_SHEET_HANDOFF_DELAY_MS = 450;
 const PROMPT_COMPOSER_FOCUS_FRAMES = 30;
@@ -1040,8 +1046,12 @@ export default function ChatScreen() {
     ],
   );
 
+  // A call the person did not end (the app left the screen, the session
+  // closed, a limit) says so in the thread, or returning shows only a composer.
+  const [liveVoiceEndedNotice, setLiveVoiceEndedNotice] = useState<string | null>(null);
   const handleComposerSend = useCallback(
     async (text: string, attachments?: Attachment[]): Promise<ComposerSendOutcome> => {
+      setLiveVoiceEndedNotice(null);
       let declined = false;
       const accepted = await handleSend(text, attachments, {
         onConsentDeclined: () => {
@@ -1058,6 +1068,9 @@ export default function ChatScreen() {
   });
 
   const pendingSendText = id && isLoadingMessages ? peekConversationSend(id) : null;
+  const planWait = useChatExecutionStore((s) => s.planWait);
+  const heldForPlan = planWait !== null && planWait.conversationId === id ? planWait : null;
+  const heldForPlanRef = useRef(heldForPlan);
 
   useEffect(() => {
     if (!id || isStreaming || isLoadingMessages) return;
@@ -1226,6 +1239,15 @@ export default function ChatScreen() {
       ? replyFailure
       : null;
   const visibleSendError = sendError ?? retainedLocalFailure;
+  // A message held for a plan that never loaded was not sent: its words go
+  // back into this chat's composer, where the person is, ready to send again.
+  useEffect(() => {
+    const held = heldForPlanRef.current;
+    heldForPlanRef.current = heldForPlan;
+    if (held && !heldForPlan && sendError === PLAN_NOT_LOADED_MESSAGE) {
+      chatInputAttachRef.current?.restoreText?.(held.content);
+    }
+  }, [heldForPlan, sendError]);
   const failedReply =
     replyFailure && visibleSendError?.startsWith(replyFailure) ? latestMessage : undefined;
   const recoveryModelId = (failedReply && replyModel) || selectedModel;
@@ -1880,6 +1902,7 @@ export default function ChatScreen() {
     (message: string | null) => {
       setLiveVoiceVisible(false);
       if (message) setVoiceFallbackReason(message);
+      setLiveVoiceEndedNotice(message);
     },
     [setLiveVoiceVisible],
   );
@@ -2426,42 +2449,29 @@ export default function ChatScreen() {
             />
           )}
 
-          {conversationProject ? (
+          {/* The way back already names the project; otherwise the project
+              is one icon, so the chat title keeps the header's width. */}
+          {conversationProject && !backToProject ? (
             <Pressable
+              testID="chat.thread-header.project"
               onPress={() =>
                 router.push({
                   pathname: '/(app)/projects/[id]' as const,
                   params: { id: conversationProject.id },
                 })
               }
-              style={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                gap: 4,
-                paddingHorizontal: 12,
+              style={({ pressed }) => ({
+                width: 44,
                 height: 44,
                 borderRadius: radii.full,
-                backgroundColor: colors.inputSurface,
-                maxWidth: 120,
-                minWidth: 44,
-                flexShrink: 1,
-              }}
-              accessibilityLabel={`Active project: ${conversationProject.name}. Tap to view details.`}
+                alignItems: 'center',
+                justifyContent: 'center',
+                backgroundColor: pressed ? colors.surfaceHover : colors.transparent,
+              })}
+              accessibilityLabel={`Project: ${conversationProject.name}. Opens the project.`}
               accessibilityRole="button"
             >
-              <FolderOpen size={14} color={colors.teal} />
-              <Text
-                numberOfLines={1}
-                maxFontSizeMultiplier={HEADER_TEXT_SCALE_LIMIT}
-                style={{
-                  flexShrink: 1,
-                  fontSize: typeScale.caption,
-                  color: colors.teal,
-                  fontWeight: '500',
-                }}
-              >
-                {conversationProject.name}
-              </Text>
+              <FolderOpen size={18} color={colors.teal} />
             </Pressable>
           ) : null}
 
@@ -2588,6 +2598,26 @@ export default function ChatScreen() {
           </View>
         ) : null}
 
+        {liveVoiceEndedNotice && !liveVoiceVisible ? (
+          <View
+            testID="live-voice-ended-notice"
+            accessibilityRole="alert"
+            style={{ flexDirection: 'row', alignItems: 'center', paddingLeft: 16, gap: 4 }}
+          >
+            <Text style={{ flex: 1, color: colors.textSecondary, fontSize: typeScale.footnote }}>
+              {liveVoiceEndedNotice}
+            </Text>
+            <Pressable
+              onPress={() => setLiveVoiceEndedNotice(null)}
+              accessibilityRole="button"
+              accessibilityLabel="Dismiss"
+              style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}
+            >
+              <X size={16} color={colors.textSecondary} strokeWidth={2} />
+            </Pressable>
+          </View>
+        ) : null}
+
         {id && conversationExecutionMode === 'cloud' && !conversation?.temporary ? (
           <StudyModeBanner conversationId={id} />
         ) : null}
@@ -2604,7 +2634,9 @@ export default function ChatScreen() {
           testID="chat.thread-frame"
           style={liveVoiceVisible ? { display: 'none' } : { flex: 1, overflow: 'hidden' }}
         >
-          {isLoadingMessages && conversationMessages.length === 0 ? (
+          {heldForPlan && conversationMessages.length === 0 ? (
+            <PendingSendBubble text={heldForPlan.content} status={PLAN_WAIT_STATUS} />
+          ) : isLoadingMessages && conversationMessages.length === 0 ? (
             pendingSendText ? (
               <PendingSendBubble text={pendingSendText} />
             ) : (
@@ -2722,6 +2754,25 @@ export default function ChatScreen() {
         {/* Context-budget warning. The component computes its own threshold and
             renders null below it, so it is mounted unconditionally, it appears
             only once the thread crosses ~70% of the model's context window. */}
+        {heldForPlan && conversationMessages.length > 0 && !liveVoiceVisible ? (
+          <View
+            accessibilityLiveRegion="polite"
+            testID="chat-plan-wait"
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 8,
+              paddingHorizontal: 16,
+              paddingVertical: 8,
+            }}
+          >
+            <LoadingIndicator size="small" />
+            <Text style={{ flex: 1, fontSize: typeScale.footnote, color: colors.textSecondary }}>
+              {`${PLAN_WAIT_STATUS} Your message sends when it arrives.`}
+            </Text>
+          </View>
+        ) : null}
+
         {inFlightNoticeShown && !liveVoiceVisible ? (
           <View
             accessibilityRole={inFlightTurn === 'stalled' ? 'alert' : undefined}

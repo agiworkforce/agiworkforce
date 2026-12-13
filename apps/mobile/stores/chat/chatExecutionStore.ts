@@ -400,6 +400,11 @@ interface DeferredSend {
 
 interface ExecutionState {
   isStreaming: boolean;
+  /**
+   * A Cloud message held until the account's plan arrives: it is shown in its
+   * chat with a loading line, since no model can be chosen for it yet.
+   */
+  planWait: { conversationId: string; content: string } | null;
   streamingConversationIds: string[];
   reconnectingMessageIds: string[];
   toolInputSendErrors: Record<string, string>;
@@ -1945,6 +1950,13 @@ function putBackActiveLeaf(conversationId: string, leaf: string | null | undefin
  * left naming that row would hang the next turn off a row that no longer
  * exists, and the walk up from it would stop there and hide every earlier turn.
  */
+export const PLAN_NOT_LOADED_MESSAGE = "Your plan didn't load, so this wasn't sent. Try again.";
+
+function cloudPlanKnown(): boolean {
+  const tier = useTierStore.getState();
+  return tier.capabilityHandshakeReceived || tier.lastRefreshedAt !== null;
+}
+
 function releasePickerCopy(uri: string): void {
   discardPickerCopy(uri).catch((error: unknown) => {
     console.warn('[chatExecutionStore] A picker copy stayed in the cache until sign-out:', error);
@@ -2118,6 +2130,7 @@ async function uploadAgreedBeforeDeferring(
 
 export const useChatExecutionStore = create<ExecutionState>()((set, get) => ({
   isStreaming: false,
+  planWait: null,
   streamingConversationIds: [],
   reconnectingMessageIds: [],
   toolInputSendErrors: {},
@@ -2349,8 +2362,32 @@ export const useChatExecutionStore = create<ExecutionState>()((set, get) => ({
         return false;
       }
       if (!isTurnAccountCurrent()) return false;
-      await ensureCloudEntitlementsReadyForRequest();
-      if (!isTurnAccountCurrent()) return false;
+      const heldForPlan = !cloudPlanKnown();
+      if (heldForPlan) set({ planWait: { conversationId, content } });
+      const releasedPlanWait = (): Partial<ExecutionState> =>
+        heldForPlan && get().planWait?.conversationId === conversationId ? { planWait: null } : {};
+      try {
+        await ensureCloudEntitlementsReadyForRequest();
+      } catch (error) {
+        set(releasedPlanWait());
+        throw error;
+      }
+      if (!isTurnAccountCurrent()) {
+        set(releasedPlanWait());
+        return false;
+      }
+      // Auto chooses for the account's plan; with the plan still unknown it
+      // would choose for a guessed one, so the message waits for a retry.
+      if (isAutoModeModelId(requestedModel) && !cloudPlanKnown()) {
+        set({
+          ...releasedPlanWait(),
+          error: PLAN_NOT_LOADED_MESSAGE,
+          paywallError: null,
+          ...streamingFlags(),
+        });
+        return false;
+      }
+      set(releasedPlanWait());
 
       if (isFreeQuotaChat) {
         const freeOffering = await ensureReadyFreeQuotaOffering(requestedModel);
