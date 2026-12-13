@@ -276,7 +276,7 @@ describe('Settings page', () => {
 
     expect(getByText('Ada Lovelace')).toBeTruthy();
     expect(getAllByText('ada@example.com').length).toBeGreaterThan(0);
-    expect(getByText('Log Out')).toBeTruthy();
+    expect(getByText('Log out')).toBeTruthy();
   });
 
   it('keeps Log Out reachable when Clerk holds a session that AGI Cloud could not verify', () => {
@@ -285,11 +285,11 @@ describe('Settings page', () => {
     const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
 
     const { getByText } = render(<SettingsTabScreen />);
-    fireEvent.press(getByText('Log Out'));
+    fireEvent.press(getByText('Log out'));
 
     expect(alertSpy).toHaveBeenCalledWith(
-      'Log Out',
-      'Log out of AGI Cloud on this device?',
+      'Log out',
+      'Log out of ada@example.com on this device?',
       expect.any(Array),
     );
     alertSpy.mockRestore();
@@ -335,7 +335,7 @@ describe('Settings page', () => {
     expect(getByText(PLAN_ROW)).toBeTruthy();
     expect(getByText('Connectors')).toBeTruthy();
     expect(getAllByText('Sign in').length).toBeGreaterThan(0);
-    expect(queryByText('Log Out')).toBeNull();
+    expect(queryByText('Log out')).toBeNull();
     expect(queryByText('Billing')).toBeNull();
   });
 
@@ -533,7 +533,7 @@ describe('Settings page', () => {
     const { getByLabelText } = render(<SettingsTabScreen />);
 
     expect(getByLabelText('Appearance. System').props.accessibilityHint).toBe('Opens Appearance');
-    expect(getByLabelText('Log Out').props.accessibilityHint).toBe('Signs you out on this device');
+    expect(getByLabelText('Log out').props.accessibilityHint).toBe('Signs you out on this device');
   });
 
   it('shows a spinner in place of the plan row value until the first plan refresh lands', () => {
@@ -637,7 +637,7 @@ describe('Settings page', () => {
     const { getByText, queryByText } = render(<SettingsTabScreen />);
 
     expect(queryByText('Account')).toBeNull();
-    expect(getByText('Log Out')).toBeTruthy();
+    expect(getByText('Log out')).toBeTruthy();
   });
 
   it('opens Customize from the Cloud section', () => {
