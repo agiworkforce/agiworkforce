@@ -15,6 +15,9 @@ import { useGoBack } from '@/src/shared/hooks/useGoBack';
 import { contentColumn } from '@/src/shared/layout/contentColumn';
 import { HelpArticleLink, type MobileHelpArticleId } from '@/src/features/support/HelpArticleLink';
 
+// A row's value shares the row with its label, so it grows with a wide row instead of a fixed cap.
+export const SETTINGS_ROW_VALUE_MAX_WIDTH = '50%';
+
 export function SettingsScreenShell({
   title,
   children,
@@ -320,7 +323,7 @@ export function SettingsRow({
                 color: colors.textMuted,
                 fontSize: typeScale.footnote,
                 flexShrink: 1,
-                maxWidth: '50%',
+                maxWidth: SETTINGS_ROW_VALUE_MAX_WIDTH,
                 textAlign: 'right',
               }}
             >

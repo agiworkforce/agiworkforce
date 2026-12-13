@@ -146,6 +146,29 @@ describe('a full-window modal on an iPad with the sidebar pinned', () => {
     expect(flat(headerRowOf(screen.getByLabelText('Go back'))).paddingStart).toBeUndefined();
   });
 
+  it('keeps the Passkeys sheet header free of Show sidebar and window insets with the sidebar hidden', async () => {
+    act(() => useSettingsStore.setState({ sidebarCollapsed: true }));
+    const screen = render(
+      <PasskeysSection
+        keys={{ state: 'listed', items: [] }}
+        webKeys={[]}
+        open
+        onOpenChange={jest.fn()}
+        ownerId="person-a"
+        withStepUp={jest.fn()}
+        stepUpModal={<View />}
+        onRetry={jest.fn()}
+        onChanged={jest.fn()}
+        onOpenWeb={jest.fn()}
+      />,
+    );
+    await insetsRead();
+
+    expect(screen.UNSAFE_getByType(Modal).props.presentationStyle).toBe('pageSheet');
+    expect(screen.queryByTestId('screen-header-show-sidebar')).toBeNull();
+    expect(flat(headerRowOf(screen.getByLabelText('Go back'))).paddingStart).toBeUndefined();
+  });
+
   it('moves the image area editor Cancel button clear of the window controls', async () => {
     mockReadGeneratedImageBase64.mockReturnValue(new Promise(() => undefined));
     const screen = render(
