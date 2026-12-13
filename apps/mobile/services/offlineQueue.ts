@@ -426,11 +426,30 @@ class OfflineMessageQueue {
   }
 
   /**
-   * A deleted or archived chat takes its unsent prompts with it: they are
-   * removed without a failure report, since there is no chat left to show one in.
+   * A deleted chat takes its unsent prompts with it: they are removed without a
+   * failure report, since there is no chat left to show one in.
    */
   discardConversation(conversationId: string): void {
-    const retained = this.queue.filter((entry) => entry.conversationId !== conversationId);
+    this.discardWhere((entry) => entry.conversationId === conversationId);
+  }
+
+  /**
+   * Deleting every Cloud chat of an account takes all of that account's unsent
+   * Cloud prompts with it. Local prompts and other accounts' prompts stay.
+   */
+  discardCloudEntries(ownerId: string): void {
+    const owner = normalizedOwnerId(ownerId);
+    if (!owner) return;
+    this.discardWhere(
+      (entry) =>
+        isOfflineQueueProvenance(entry.provenance) &&
+        entry.provenance.scope === 'cloud' &&
+        entry.provenance.ownerId === owner,
+    );
+  }
+
+  private discardWhere(removed: (entry: QueuedMessage) => boolean): void {
+    const retained = this.queue.filter((entry) => !removed(entry));
     if (retained.length === this.queue.length) return;
     this.queue = retained;
     this.persistToStorage();
