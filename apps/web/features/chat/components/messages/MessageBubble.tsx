@@ -794,6 +794,8 @@ interface MessageBubbleProps {
    */
   countVariantFollowers?: (messageId: string) => number;
   onPin?: (messageId: string) => void;
+  /** Hides the rating buttons, for a turn the server keeps no row for (a temporary chat). */
+  ratingUnavailable?: boolean;
   onReact?: (messageId: string, reactionType: 'up' | 'down' | null) => void;
   onBranch?: (messageId: string) => void;
   isBranching?: boolean;
@@ -865,6 +867,7 @@ const MessageBubbleComponent = function MessageBubble({
   onDeleteVariant,
   countVariantFollowers,
   onPin,
+  ratingUnavailable = false,
   onBranch,
   isBranching = false,
   branchNavigation,
@@ -4199,7 +4202,7 @@ const MessageBubbleComponent = function MessageBubble({
                       </Tooltip>
                     )}
 
-                    {!isUser && hasReadableTurn && (
+                    {!isUser && hasReadableTurn && !ratingUnavailable && (
                       <>
                         <Tooltip>
                           <TooltipTrigger asChild>
@@ -4801,6 +4804,7 @@ export const MessageBubble = React.memo(MessageBubbleComponent, (prev, next) => 
   if (prev.onDeleteVariant !== next.onDeleteVariant) return false;
   if (prev.countVariantFollowers !== next.countVariantFollowers) return false;
   if (prev.onPin !== next.onPin) return false;
+  if (prev.ratingUnavailable !== next.ratingUnavailable) return false;
   if (prev.onReact !== next.onReact) return false;
   if (prev.onBranch !== next.onBranch) return false;
   if (prev.onReadAloud !== next.onReadAloud) return false;
