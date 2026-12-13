@@ -2798,6 +2798,8 @@ export const useChatExecutionStore = create<ExecutionState>()((set, get) => ({
         .getState()
         .conversations.find((conversation) => conversation.id === conversationId)?.temporary ===
       true;
+    const leafBeforeTurn = activeLeafOf(conversationId);
+    let serverLeafMovedToBranchPoint = false;
     if (branchPoint && executionMode === 'cloud' && !conversationIsTemporary) {
       try {
         await writeCloudBranchPoint(
@@ -2815,7 +2817,24 @@ export const useChatExecutionStore = create<ExecutionState>()((set, get) => ({
         return false;
       }
       if (!isTurnAccountCurrent()) return false;
+      serverLeafMovedToBranchPoint = true;
     }
+    // A regenerate that ends without a version hands the thread back as it
+    // was: the leaf the reader was on, here and on the server, where writing
+    // the branch point moved the leaf onto the question. Left there, every
+    // turn after the question disappears on this and every other device.
+    const handBackThreadWithoutVersion = (rowsWithRemoved: ChatMessage[]) => {
+      if (!regenerateAnchor) return;
+      const leaf = leafBeforeTurn ?? resolveSurvivingLeaf(rowsWithRemoved, assistantMessageId);
+      if (!leaf) return;
+      setLocalActiveLeaf(conversationId, leaf);
+      if (!serverLeafMovedToBranchPoint) return;
+      managedCloudChat
+        .updateConversation(conversationId, { activeLeafMessageId: leaf })
+        .catch((error: unknown) => {
+          console.warn('[chatExecutionStore] The thread was not handed back on the server:', error);
+        });
+    };
 
     if (isFreeQuotaChat) {
       try {
@@ -2933,7 +2952,8 @@ export const useChatExecutionStore = create<ExecutionState>()((set, get) => ({
             ),
         },
       }));
-      if (assistantParentId !== undefined) {
+      if (regenerateAnchor) handBackThreadWithoutVersion(rowsWithAnswer);
+      else if (assistantParentId !== undefined) {
         moveLeafOffRemovedRow(conversationId, rowsWithAnswer, assistantMessageId);
       }
       return true;
@@ -4146,7 +4166,7 @@ export const useChatExecutionStore = create<ExecutionState>()((set, get) => ({
                   [conversationId]: msgs.filter((row) => row.id !== assistantMessageId),
                 },
               }));
-              moveLeafOffRemovedRow(conversationId, msgs, assistantMessageId);
+              handBackThreadWithoutVersion(msgs);
               failureRetry = { kind: 'regenerate', messageId: regenerateAnchor.id, refused: true };
               set({
                 ...streamingFlags(),
