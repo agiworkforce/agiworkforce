@@ -47,6 +47,7 @@ import {
   stampLinearParents,
 } from '@/app/api/chat/conversations/[id]/messages/lib/message-thread';
 import type {
+  CitationOffsets,
   PersistedTurnCitation,
   PersistedTurnCodeExecution,
   PersistedTurnGeneratedFile,
@@ -82,8 +83,8 @@ const STOPPED_TURN_KEPT_SQL = `(web_messages.metadata ->> 'finishReason' = '${ST
 // key the incoming write leaves out. A write that finished whole, with a finish
 // reason that is not a failure, therefore drops the stored failure first; its
 // own streamError, if it carries one, still lands. A write that names no finish
-// reason proves nothing (a failed workflow leg is saved untruncated with a null
-// one), so it leaves the stored failure in place.
+// reason proves nothing (a leg parked on an approval leaves it to the client),
+// so it leaves the stored failure in place.
 const INCOMING_TURN_METADATA_SQL = jsonbObjectSql('excluded.metadata');
 const FINISHED_TURN_PRIOR_METADATA_SQL = `(case when ${INCOMING_TURN_METADATA_SQL} ->> 'truncated' = 'false'
             and ${INCOMING_TURN_METADATA_SQL} ->> 'finishReason' is not null
@@ -300,6 +301,12 @@ export interface AssistantTurnSnapshot {
    * list.
    */
   citations?: readonly PersistedTurnCitation[];
+  /**
+   * Where each citation arrived in the stored answer, under the same
+   * `citationOffsets` key the client uses, so a `[n]` the model wrote resolves
+   * to the page cited in the text it closes after a reload.
+   */
+  citationOffsets?: CitationOffsets;
   /**
    * What a code-execution run printed, under the same `codeExecutionResult` key
    * the client uses. Without it a reloaded answer that says "the script prints
@@ -777,6 +784,7 @@ export async function persistAssistantTurn(params: {
     // not a competing writer.
     ...(snapshot.sources?.length ? { searchResults: snapshot.sources } : {}),
     ...(snapshot.citations?.length ? { citations: snapshot.citations } : {}),
+    ...(snapshot.citationOffsets ? { citationOffsets: snapshot.citationOffsets } : {}),
     ...(snapshot.codeExecutionResult ? { codeExecutionResult: snapshot.codeExecutionResult } : {}),
     ...(snapshot.generatedFiles?.length ? { generatedFiles: snapshot.generatedFiles } : {}),
     ...(snapshot.research ? { research: snapshot.research } : {}),

@@ -312,6 +312,7 @@ import type { RoutingProfileChoice } from '@agiworkforce/types';
 import { createAgentEventLedger, type AgentEventLedger } from '@/lib/streaming/agent-event-id';
 import {
   citedSourcesFirst,
+  CitationOffsetRecorder,
   displaySourceSnippet,
   mergeNumberedSearchResults,
 } from '@agiworkforce/unified-chat/message-sources';
@@ -2300,6 +2301,9 @@ async function consumeAssistantStream(ctx: ConsumeStreamContext): Promise<Stream
   const citationsInModelMarkerOrder: NonNullable<MessageMetadata['citations']> = [
     ...(seedMetadata?.citations ?? []),
   ];
+  const citationOffsets = new CitationOffsetRecorder(
+    ctx.seedContent ? { text: ctx.seedContent, stored: seedMetadata?.citationOffsets } : undefined,
+  );
   let currentCodeExecutionResult: MessageMetadata['codeExecutionResult'] =
     seedMetadata?.codeExecutionResult;
   let currentResearch: MessageResearchState | undefined = seedMetadata?.research
@@ -3011,6 +3015,14 @@ async function consumeAssistantStream(ctx: ConsumeStreamContext): Promise<Stream
       deliveredCitationOrder.length > 0 ? deliveredCitationOrder : citationsInModelMarkerOrder;
     if (citationsForTurn.length > 0) {
       metadata.citations = citationsForTurn;
+    }
+    // The offsets describe the text as it streamed. Markers this client
+    // inserted itself move that text, and those markers already follow the
+    // citation order, so the offsets are kept only for the model's own text.
+    const offsetsForTurn =
+      answerText === readStreamedText() ? citationOffsets.snapshot(answerText) : undefined;
+    if (offsetsForTurn) {
+      metadata.citationOffsets = offsetsForTurn;
     }
     if (reasoningRequestedForTurn !== undefined) {
       metadata.reasoningRequested = reasoningRequestedForTurn;
@@ -4087,6 +4099,12 @@ async function consumeAssistantStream(ctx: ConsumeStreamContext): Promise<Stream
             Partial<WebSearchCitationDeltaWire> | undefined;
           if (typeof citationBlock?.url === 'string' && typeof citationBlock.title === 'string') {
             appendMarkerOrderedCitation(citationBlock.url, citationBlock.title);
+            if (!seamPending) {
+              citationOffsets.record(fullAssistantContent.length, citationBlock.url);
+              patchMessageMeta({
+                citationOffsets: citationOffsets.snapshot(fullAssistantContent),
+              });
+            }
             const citedKey = normalizeCitationUrl(citationBlock.url) ?? citationBlock.url;
             const marker =
               citationsInModelMarkerOrder.findIndex(

@@ -715,6 +715,7 @@ interface Message {
       title?: string;
       url?: string;
     }>;
+    citationOffsets?: StoreMessageMetadata['citationOffsets'];
     sendReplay?: StoreMessageMetadata['sendReplay'];
     mcpContext?: StoreMessageMetadata['mcpContext'];
     /** Persisted thumbs-up/down reaction from the user (stored in cloud messages.metadata). */
@@ -2199,6 +2200,7 @@ const MessageBubbleComponent = function MessageBubble({
 
   const metadataSearchResults = message.metadata?.searchResults;
   const metadataCitations = message.metadata?.citations;
+  const metadataCitationOffsets = message.metadata?.citationOffsets;
   const { searchSources, searchQuery, citationsByMarker } = useMemo(
     () =>
       isUser
@@ -2207,11 +2209,15 @@ const MessageBubbleComponent = function MessageBubble({
             searchQuery: undefined,
             citationsByMarker: [] as ResearchSource[],
           }
-        : collectMessageResearchSources({
-            searchResults: metadataSearchResults,
-            citations: metadataCitations,
-          }),
-    [isUser, metadataSearchResults, metadataCitations],
+        : collectMessageResearchSources(
+            {
+              searchResults: metadataSearchResults,
+              citations: metadataCitations,
+              citationOffsets: metadataCitationOffsets,
+            },
+            message.content,
+          ),
+    [isUser, metadataSearchResults, metadataCitations, metadataCitationOffsets, message.content],
   );
   const trustedImageUrls = useMemo(
     () => [...searchSources, ...citationsByMarker].map((source) => source.url),

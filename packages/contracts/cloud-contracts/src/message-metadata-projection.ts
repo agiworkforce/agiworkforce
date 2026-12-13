@@ -522,6 +522,30 @@ function boundAgentActivity(value: unknown): unknown {
   return serializedLength(activity) <= budget ? activity : fitToBudget(activity, budget);
 }
 
+/** An answer cites far fewer spans than this; the reader caps at the same count. */
+const PERSISTED_METADATA_MAX_CITATION_OFFSETS = 60;
+
+/**
+ * `{ textLength, textHash, offsets: [offset, url][] }`, the citation offsets a
+ * reader uses to resolve each `[n]` to the page it closes. Anything else is
+ * dropped: a malformed copy would only be ignored by the reader.
+ */
+function boundCitationOffsets(value: unknown): unknown {
+  if (!isRecord(value)) return undefined;
+  const textLength = value['textLength'];
+  const textHash = clip(value['textHash'], ESSENTIAL_STRING_MAX_CHARS);
+  const offsets = value['offsets'];
+  if (typeof textLength !== 'number' || !textHash || !Array.isArray(offsets)) return undefined;
+  const kept: Array<[number, string]> = [];
+  for (const entry of offsets) {
+    if (kept.length >= PERSISTED_METADATA_MAX_CITATION_OFFSETS) break;
+    if (!Array.isArray(entry) || typeof entry[0] !== 'number') continue;
+    const url = clip(entry[1], PERSISTED_METADATA_MAX_URL_CHARS);
+    if (url) kept.push([entry[0], url]);
+  }
+  return kept.length > 0 ? { textLength, textHash, offsets: kept } : undefined;
+}
+
 function safeStringify(value: unknown): string | undefined {
   try {
     return JSON.stringify(value);
@@ -535,6 +559,7 @@ const KEY_BOUNDERS: Record<string, (value: unknown) => unknown> = {
   projectSources: (value) => parseProjectFileCitations(value),
   searchResults: boundSearchResults,
   citations: boundCitations,
+  citationOffsets: boundCitationOffsets,
   tools: boundPersistedToolEntries,
   thinkingSegments: boundThinkingSegments,
   codeExecutionResult: boundCodeExecutionResult,
@@ -566,6 +591,7 @@ const KEY_BUDGET_CHARS: Record<string, number> = {
   projectSources: 2_500,
   searchResults: 12_000,
   citations: 2_500,
+  citationOffsets: 3_000,
   tools: 6_000,
   thinkingContent: 8_200,
   thinkingSegments: 3_000,
