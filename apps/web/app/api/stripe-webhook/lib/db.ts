@@ -49,8 +49,12 @@ import {
   resolveSubscriptionSeats,
 } from './seats';
 import { storedCancelAtPeriodEnd } from '@/lib/billing/stored-cancel-at-period-end';
-import { toStoredSubscriptionStatus } from './subscription-status';
+import {
+  ENDED_STRIPE_SUBSCRIPTION_STATUSES,
+  toStoredSubscriptionStatus,
+} from './subscription-status';
 import { hasOpenDisputeHold } from './dispute-events';
+import { lockStripeCustomer } from './stripe-customer-lock';
 import { stripeIdOf } from './stripe-ref';
 import { UnprocessableStripeEventError } from './unprocessable-event';
 import { subscriptionAccessRank } from '@/lib/services/subscription-access-policy';
@@ -508,6 +512,7 @@ export async function upsertSubscriptionFromSession(
   }
 
   const stripeSubId = session.subscription as string | null;
+  await lockStripeCustomer(db, stripeIdOf(session.customer));
   if (await hasOpenDisputeHold(db, stripeIdOf(session.customer))) {
     logger.error(
       { sessionId: session.id, userId: resolvedUserId, stripeSubId },
@@ -1014,6 +1019,7 @@ export async function updateSubscriptionFromStripeSubscription(
   const stripeSubId = subscription.id;
   const stripeCustomerId = subscription.customer as string | null;
 
+  await lockStripeCustomer(db, stripeIdOf(subscription.customer));
   if (
     subscriptionAccessRank(toStoredSubscriptionStatus(subscription.status)) > 0 &&
     (await hasOpenDisputeHold(db, stripeIdOf(subscription.customer)))
@@ -1103,7 +1109,10 @@ export async function updateSubscriptionFromStripeSubscription(
       ? new Date(subscription.canceled_at * 1000).toISOString()
       : null,
     stripe_coupon_id: stripeCouponId,
-    plan_tier: planTier,
+    // An ended subscription entitles nothing, whatever its last price was; the
+    // deleted handler and refund cancellation store free, and a later update
+    // of the ended subscription must not write the paid tier back.
+    plan_tier: ENDED_STRIPE_SUBSCRIPTION_STATUSES.has(subscription.status) ? 'free' : planTier,
   };
 
   logger.info({ stripeSubId, stripeCustomerId, updateData }, 'Updating subscription');

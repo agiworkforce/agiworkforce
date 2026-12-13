@@ -593,6 +593,37 @@ describe('a second delivery of the same event changes nothing', () => {
   });
 });
 
+describe('a dispute and a purchase of one customer', () => {
+  it('locks the customer before the dispute is recorded, so a concurrent writer waits for it', async () => {
+    const { db } = makeLedgerDb(seededSubscription());
+
+    await dispatchStripeEvent(db, stripeStub, eventFor('charge.dispute.created'));
+
+    const calls = [
+      ...(db.query as unknown as { mock: { calls: unknown[][] } }).mock.calls,
+      ...(db.execute as unknown as { mock: { calls: unknown[][] } }).mock.calls,
+    ];
+    const order = (db.query as unknown as { mock: { invocationCallOrder: number[] } }).mock
+      .invocationCallOrder;
+    const executeOrder = (db.execute as unknown as { mock: { invocationCallOrder: number[] } }).mock
+      .invocationCallOrder;
+    const orderOf = [...order, ...executeOrder];
+    const at = (match: (sql: string, params: unknown[]) => boolean) => {
+      const index = calls.findIndex(([sql, params]) =>
+        match(String(sql), (params as unknown[]) ?? []),
+      );
+      return index < 0 ? -1 : orderOf[index]!;
+    };
+    const lock = at(
+      (sql, params) =>
+        sql.includes('pg_advisory_xact_lock') && String(params[0]).startsWith('stripe_customer:'),
+    );
+    const record = at((sql) => sql.trimStart().startsWith('insert into public.billing_disputes'));
+    expect(lock).toBeGreaterThan(0);
+    expect(record).toBeGreaterThan(lock);
+  });
+});
+
 describe('an out-of-order pair settles on the state Stripe is in', () => {
   it('keeps the paid subscription when the invoice lands before the creation', async () => {
     const { db, table } = makeLedgerDb(null);
