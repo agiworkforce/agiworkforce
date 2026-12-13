@@ -623,11 +623,17 @@ export const AddToChatSheet = forwardRef<BottomSheet, AddToChatSheetProps>(funct
 
   const renderBackdrop = useCallback(
     (props: React.ComponentProps<typeof BottomSheetBackdrop>) => (
-      <View style={StyleSheet.absoluteFill} pointerEvents={closing ? 'none' : 'auto'}>
+      <View
+        testID="add-to-chat-backdrop-layer"
+        style={StyleSheet.absoluteFill}
+        pointerEvents={presented && !closing ? 'box-none' : 'none'}
+        accessibilityElementsHidden={!presented || closing}
+        importantForAccessibility={presented && !closing ? 'auto' : 'no-hide-descendants'}
+      >
         <BottomSheetBackdrop {...props} disappearsOnIndex={-1} appearsOnIndex={0} opacity={0.5} />
       </View>
     ),
-    [closing],
+    [closing, presented],
   );
 
   const cardBg = themeColors.neutralSurface;

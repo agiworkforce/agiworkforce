@@ -1477,6 +1477,23 @@ describe('AddToChatSheet', () => {
       add.mockRestore();
     });
 
+    it('keeps the closed backdrop out of touch and screen readers, and lets taps through as it closes', () => {
+      const view = renderSheet();
+      const backdropLayer = () =>
+        view.getByTestId('add-to-chat-backdrop-layer', { includeHiddenElements: true });
+
+      expect(view.queryByTestId('bottom-sheet-backdrop')).toBeNull();
+      expect(backdropLayer().props.pointerEvents).toBe('none');
+
+      fireEvent(view.getByTestId('bottom-sheet'), 'animate', -1, 0);
+      expect(view.getByTestId('bottom-sheet-backdrop')).toBeTruthy();
+      expect(backdropLayer().props.pointerEvents).toBe('box-none');
+
+      fireEvent(view.getByTestId('bottom-sheet'), 'animate', 0, -1);
+      expect(backdropLayer().props.pointerEvents).toBe('none');
+      expect(view.queryByTestId('bottom-sheet-backdrop')).toBeNull();
+    });
+
     it('answers back while the sheet slides open and lets it go when that opening is closed', () => {
       const { BackHandler } = require('react-native');
       const remove = jest.fn();
@@ -1610,8 +1627,11 @@ describe('AddToChatSheet', () => {
 
       const sheet = view.getByTestId('bottom-sheet');
       expect(sheet.props.index).toBe(0);
-      expect(view.getByTestId('bottom-sheet-backdrop')).toBeTruthy();
+      expect(
+        view.getByTestId('bottom-sheet-backdrop', { includeHiddenElements: true }),
+      ).toBeTruthy();
       fireEvent(sheet, 'change', 0);
+      expect(view.getByTestId('bottom-sheet-backdrop')).toBeTruthy();
       fireEvent.press(view.getByLabelText('Close Add to Chat'));
       expect(mockSheetMethods.close).toHaveBeenCalledTimes(1);
 

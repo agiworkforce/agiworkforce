@@ -211,7 +211,12 @@ export const PaywallBottomSheet = forwardRef<BottomSheet, PaywallSheetProps>(
 
     const renderBackdrop = useCallback(
       (props: BottomSheetBackdropProps) => (
-        <View style={StyleSheet.absoluteFill} pointerEvents={closing ? 'none' : 'auto'}>
+        <View
+          style={StyleSheet.absoluteFill}
+          pointerEvents={presented && !closing ? 'box-none' : 'none'}
+          accessibilityElementsHidden={!presented || closing}
+          importantForAccessibility={presented && !closing ? 'auto' : 'no-hide-descendants'}
+        >
           <BottomSheetBackdrop
             {...props}
             disappearsOnIndex={-1}
@@ -221,7 +226,7 @@ export const PaywallBottomSheet = forwardRef<BottomSheet, PaywallSheetProps>(
           />
         </View>
       ),
-      [closing],
+      [closing, presented],
     );
 
     return (
