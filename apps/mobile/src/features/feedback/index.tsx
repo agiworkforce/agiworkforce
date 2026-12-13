@@ -29,6 +29,7 @@ import { useNoMailAppAlert } from '@/src/features/support/useNoMailAppAlert';
 import { feedbackClientContext } from './clientContext';
 import { FEEDBACK_SCREEN_TITLE } from './presentation';
 import { contentColumn } from '@/src/shared/layout/contentColumn';
+import { SAFE_IMAGE_PICKER_OPTIONS } from '@/src/features/media/image-normalization';
 
 type FeedbackType = 'bug' | 'feature' | 'general';
 
@@ -141,6 +142,7 @@ export default function FeedbackScreen() {
 
   const pickScreenshot = useCallback(async () => {
     const result = await ImagePicker.launchImageLibraryAsync({
+      ...SAFE_IMAGE_PICKER_OPTIONS,
       mediaTypes: ['images'],
       base64: true,
       quality: 0.7,
