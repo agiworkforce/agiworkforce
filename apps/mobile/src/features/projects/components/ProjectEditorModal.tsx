@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { KeyboardAvoidingView, Modal, Platform, ScrollView, TextInput, View } from 'react-native';
+import { Modal, Platform, ScrollView, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { X } from 'lucide-react-native';
 import {
@@ -16,6 +16,7 @@ import { useLargeTextRows } from '@/src/shared/hooks/useLargeTextRows';
 import { PageSheetSafeArea } from '@/src/features/chat/components/ModalSafeArea';
 import { useKeyboardVisible } from '@/src/features/chat/chrome/keyboardSafeComposer';
 import { NewProjectSettingsSheet } from '@/src/features/projects/components/NewProjectSettingsSheet';
+import { ModalKeyboardAvoidingView } from '@/src/shared/components/ModalKeyboardAvoidingView';
 import { usePageSheetKeyboard } from '@/src/features/projects/components/pageSheetKeyboard';
 import type { ProjectEditor } from '@/src/features/projects/useProjectEditor';
 
@@ -99,11 +100,9 @@ export function ProjectEditorModal({ editor }: { editor: ProjectEditor }) {
           onLayout={sheetKeyboard.onSheetLayout}
           style={{ flex: 1 }}
         >
-          <KeyboardAvoidingView
-            behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-            keyboardVerticalOffset={sheetKeyboard.keyboardVerticalOffset}
-            className="flex-1"
-            style={{ backgroundColor: colors.background }}
+          <ModalKeyboardAvoidingView
+            iosKeyboardVerticalOffset={sheetKeyboard.keyboardVerticalOffset}
+            style={{ flex: 1, backgroundColor: colors.background }}
           >
             <View className="px-4 border-b" style={{ borderBottomColor: colors.border }}>
               <View testID="project-editor-actions" className="flex-row items-center min-h-14">
@@ -331,7 +330,7 @@ export function ProjectEditorModal({ editor }: { editor: ProjectEditor }) {
                 </Text>
               </Pressable>
             </EditorFooter>
-          </KeyboardAvoidingView>
+          </ModalKeyboardAvoidingView>
         </View>
       </PageSheetSafeArea>
       {showSettings ? (
