@@ -30,6 +30,7 @@ export * from './project-memory-edit';
 export * from './managed-cloud-projects-client';
 export * from './conversations';
 export * from './message-metadata-projection';
+export * from './replayed-tool-trust';
 export * from './message-thread';
 export * from './interactive-cards';
 export { googleMapsPlaceUrl, isGoogleMapsLinkUrl } from './map-urls';

@@ -1,12 +1,17 @@
+import {
+  OUTSIDE_CONTENT_METADATA_KEY,
+  TOOL_INVOCATIONS_METADATA_KEY,
+} from '@agiworkforce/cloud-contracts';
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 
-import { toolAcceptsUntrustedContent } from './tool-metadata';
+import { replayedToolResultMayHoldOutsideContent } from './tool-metadata';
 
 /**
  * What the conversation's saved replies record about outside content: whether
- * any kept the web pages it drew on (its own sources, or the evidence keys the
- * server stamps on a turn it saves), and the names of every tool a reply called
- * or a run reported as a step. Read from storage, not from the history the
+ * the server marked a turn it saved as holding it, whether any reply kept the
+ * web pages it drew on (its own sources, or the evidence keys the server
+ * stamps on a turn it saves), and the names of every tool a reply called or a
+ * run reported as a step. The server's own keys survive a client save. Read from storage, not from the history the
  * request carries, so a turn after web work is held behind the injection gate
  * even when its history arrives without the calls or the fenced pages that
  * would otherwise show it. Every branch counts, which over-marks rather than
@@ -14,9 +19,10 @@ import { toolAcceptsUntrustedContent } from './tool-metadata';
  */
 export const STORED_OUTSIDE_CONTENT_SQL = `select
     coalesce(bool_or(
-      coalesce(m.metadata -> 'searchResults', 'null'::jsonb)
+      m.metadata -> '${OUTSIDE_CONTENT_METADATA_KEY}' = 'true'::jsonb
+      or coalesce(m.metadata -> 'searchResults', 'null'::jsonb)
         not in ('null'::jsonb, '[]'::jsonb, '{}'::jsonb)
-      or coalesce(m.metadata -> 'toolInvocations' -> 'evidenced', '[]'::jsonb)
+      or coalesce(m.metadata -> '${TOOL_INVOCATIONS_METADATA_KEY}' -> 'evidenced', '[]'::jsonb)
         ?| array['searchResults', 'citations', 'research']
     ), false) as sourced,
     coalesce(
@@ -56,6 +62,6 @@ export async function conversationHoldsOutsideContent(
   ]);
   if (row?.sourced === true) return true;
   return (row?.tool_names ?? []).some(
-    (name) => typeof name === 'string' && toolAcceptsUntrustedContent(name),
+    (name) => typeof name === 'string' && replayedToolResultMayHoldOutsideContent(name),
   );
 }

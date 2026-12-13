@@ -1,0 +1,24 @@
+/**
+ * Tools whose result is outside content on some calls only: the executor
+ * decides per call (a directory or user skill with files, a memory that came
+ * from outside content) and that decision is not kept with the saved call. A
+ * replayed result of one of these is therefore treated as outside content
+ * whatever the call returned, by the history builders (which fence it) and by
+ * the completions route's trust checks (which read the name).
+ */
+export const PER_CALL_OUTSIDE_CONTENT_TOOL_NAMES: ReadonlySet<string> = new Set([
+  'skill',
+  'search_memory',
+]);
+
+/**
+ * Message metadata keys only the server writes. A client save keeps the
+ * stored value (`/api/chat/sync` and the messages route), so a client cannot
+ * erase the record of what a turn read.
+ */
+export const OUTSIDE_CONTENT_METADATA_KEY = 'outsideContent';
+export const TOOL_INVOCATIONS_METADATA_KEY = 'toolInvocations';
+export const SERVER_OWNED_MESSAGE_METADATA_KEYS: readonly string[] = [
+  OUTSIDE_CONTENT_METADATA_KEY,
+  TOOL_INVOCATIONS_METADATA_KEY,
+];
