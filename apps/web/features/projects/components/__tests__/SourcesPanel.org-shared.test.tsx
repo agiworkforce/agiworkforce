@@ -95,10 +95,10 @@ describe('SourcesPanel source replacement', () => {
 });
 
 /**
- * Migration 0090 grants an organisation member SELECT on a shared project's
- * knowledge files and restricts every write to the owner. The panel used to
- * render the upload and delete controls to everyone, so a shared member was
- * offered three controls whose routes answer 404.
+ * A member with Can view reads a shared project's knowledge files (0090); the
+ * owner and members with Can edit change them (0217). The panel used to render
+ * the upload and delete controls to everyone, so a viewer was offered controls
+ * whose routes answer 404.
  */
 describe('SourcesPanel on a project shared with the caller', () => {
   it('still lists the sources the member is allowed to read', async () => {
@@ -117,12 +117,17 @@ describe('SourcesPanel on a project shared with the caller', () => {
     expect(screen.queryByTestId('sources-delete')).toBeNull();
   });
 
-  it('says the owner owns the sources instead of inviting an upload that would fail', async () => {
+  it('tells a viewer that the owner and editors add sources, not the owner alone', async () => {
     stubFiles([]);
     render(<SourcesPanel projectId="project-1" readOnly />);
 
-    await waitFor(() => expect(screen.queryByTestId('sources-add-btn')).toBeNull());
-    expect(screen.getByText(/only they can add or remove them/i)).toBeTruthy();
+    const emptyState = await screen.findByTestId('sources-empty-state');
+    expect(screen.queryByTestId('sources-add-btn')).toBeNull();
+    expect(emptyState.textContent).toContain(
+      'You can view this project, but only its owner and people who can edit it can add sources.',
+    );
+    expect(emptyState.textContent).not.toMatch(/only they can/i);
+    expect(emptyState.textContent).not.toMatch(/owner of this project has not added/i);
   });
 
   it('keeps every control for a project the caller owns', async () => {
