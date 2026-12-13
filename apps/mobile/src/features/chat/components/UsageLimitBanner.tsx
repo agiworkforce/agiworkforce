@@ -7,7 +7,6 @@ import { USAGE_RESET_REMINDER_MAX_AHEAD_MS } from '@agiworkforce/cloud-contracts
 import {
   FREE_USAGE_LIMIT_NEAR_HEADLINE,
   FREE_USAGE_LIMIT_REACHED_HEADLINE,
-  normalizeUsagePercentage,
   selectUsageWarning,
   type ManagedUsageBucketReading,
   type ManagedUsageWarning,
@@ -24,28 +23,29 @@ import { useThemeColors } from '@/src/ui/theme';
 import { typeScale } from '@/src/ui/theme/tokens';
 import { contentColumn } from '@/src/shared/layout/contentColumn';
 import type { UsageSnapshot } from '@/services/usage';
+import { usagePercentRemaining } from '@/services/usagePercent';
 
 /** Percentages and reset times only: a plan's allowance is never stated in credits. */
 export function usageReadingsFromSnapshot(snapshot: UsageSnapshot): ManagedUsageBucketReading[] {
   return [
     {
       bucket: 'session',
-      percentRemaining: 100 - normalizeUsagePercentage(snapshot.sessionUsagePercentage),
+      percentRemaining: usagePercentRemaining(snapshot.sessionUsagePercentage),
       resetAt: snapshot.sessionResetAt,
     },
     {
       bucket: 'weekly',
-      percentRemaining: 100 - normalizeUsagePercentage(snapshot.weeklyUsagePercentage),
+      percentRemaining: usagePercentRemaining(snapshot.weeklyUsagePercentage),
       resetAt: snapshot.weeklyResetAt,
     },
     {
       bucket: 'weeklyFlagship',
-      percentRemaining: 100 - normalizeUsagePercentage(snapshot.flagshipWeeklyUsagePercentage),
+      percentRemaining: usagePercentRemaining(snapshot.flagshipWeeklyUsagePercentage),
       resetAt: snapshot.flagshipWeeklyResetAt,
     },
     {
       bucket: 'period',
-      percentRemaining: 100 - normalizeUsagePercentage(snapshot.usagePercentage),
+      percentRemaining: usagePercentRemaining(snapshot.usagePercentage),
       resetAt: snapshot.usageResetAt,
     },
   ];

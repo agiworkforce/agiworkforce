@@ -50,6 +50,7 @@ import {
   readCloudProviderConsent,
   recordCloudProviderConsent,
   setChineseHqProviderConsent,
+  withdrawCloudProviderConsent,
 } from '@/services/providerConsent';
 import {
   __resetCloudAccountSessionForTests,
@@ -445,6 +446,28 @@ describe('the permission belongs to the account that gave it', () => {
     expect(readCloudProviderConsent()?.ownerId).toBe('person-a');
     expect(hasCurrentCloudProviderConsent()).toBe(true);
     expect(hasCloudProviderConsentForCurrentAccount()).toBe(true);
+  });
+
+  it('keeps each account answer on this phone, so a returning account is not asked again', () => {
+    expect(recordCloudProviderConsent()).toBe(true);
+    activateCloudAccount('person-b');
+    expect(hasCurrentCloudProviderConsent()).toBe(false);
+    expect(recordCloudProviderConsent()).toBe(true);
+
+    activateCloudAccount('person-a');
+    expect(hasCurrentCloudProviderConsent()).toBe(true);
+    expect(readCloudProviderConsent()?.ownerId).toBe('person-a');
+  });
+
+  it('withdraws only the signed-in account answer', () => {
+    recordCloudProviderConsent();
+    activateCloudAccount('person-b');
+    recordCloudProviderConsent();
+
+    withdrawCloudProviderConsent();
+    expect(hasCurrentCloudProviderConsent()).toBe(false);
+    activateCloudAccount('person-a');
+    expect(hasCurrentCloudProviderConsent()).toBe(true);
   });
 
   it('is not current for another account on the same phone', () => {
