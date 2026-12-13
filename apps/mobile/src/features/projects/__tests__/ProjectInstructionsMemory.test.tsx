@@ -423,6 +423,16 @@ describe('Project page instructions control', () => {
     expect(screen.getByLabelText('Chats')).toBeTruthy();
   });
 
+  it('lets a sheet control take the first tap while its keyboard is up', () => {
+    setLocalProject('Use a professional tone.');
+    const screen = render(<ProjectDetailScreen />);
+
+    fireEvent.press(screen.getByTestId('project-instructions-row'));
+    const header = screen.getByTestId('project-detail-header-scroll');
+    expect(within(header).getByTestId('project-instructions-close')).toBeTruthy();
+    expect(header.props.keyboardShouldPersistTaps).toBe('handled');
+  });
+
   it('hides the control and memory on a project shared with the user', () => {
     setCloudProject(cloudProject(), { isOrgShared: true, sharedAccess: 'read' });
     const screen = render(<ProjectDetailScreen />);
