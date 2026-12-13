@@ -344,10 +344,10 @@ describe('Settings home search', () => {
     ['safety', 'Safety & Security. Device'],
     ['sensitive', 'Safety & Security. Device'],
     ['app lock', 'Safety & Security. Device'],
-    ['accent', 'Accent Color. Device'],
+    ['accent', 'Accent color. Device'],
     ['quick access', 'Quick Access. Device'],
-    ['help center', 'Help Center. Support'],
-    ['export diagnostics', 'Export Diagnostics. Support'],
+    ['help center', 'Help center. Support'],
+    ['export diagnostics', 'Export diagnostics. Support'],
   ])('finds the page for "%s"', (query, label) => {
     const screen = render(<SettingsTabScreen />);
 
@@ -555,7 +555,7 @@ describe('Settings home Help Center', () => {
     mockApiUrl = 'https://staging.agiworkforce.com';
     const screen = render(<SettingsTabScreen />);
 
-    fireEvent.press(screen.getByText('Help Center'));
+    fireEvent.press(screen.getByText('Help center'));
 
     await waitFor(() => expect(mockOpenBrowserAsync).toHaveBeenCalledTimes(1));
     const opened = new URL(String(mockOpenBrowserAsync.mock.calls[0]?.[0]));
@@ -569,7 +569,7 @@ describe('Settings home Help Center', () => {
     const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
     const screen = render(<SettingsTabScreen />);
 
-    fireEvent.press(screen.getByText('Help Center'));
+    fireEvent.press(screen.getByText('Help center'));
 
     await waitFor(() =>
       expect(alert).toHaveBeenCalledWith(
@@ -624,7 +624,7 @@ describe('Settings home on a tablet', () => {
     const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
     const screen = render(<SettingsTabScreen />);
 
-    fireEvent.press(screen.getByLabelText('Export Diagnostics'));
+    fireEvent.press(screen.getByLabelText('Export diagnostics'));
 
     await waitFor(() => expect(mockShareDiagnostics).toHaveBeenCalled());
     await act(async () => {
@@ -639,7 +639,7 @@ describe('Settings home on a tablet', () => {
     const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
     const screen = render(<SettingsTabScreen />);
 
-    fireEvent.press(screen.getByLabelText('Export Diagnostics'));
+    fireEvent.press(screen.getByLabelText('Export diagnostics'));
 
     await waitFor(() =>
       expect(alert).toHaveBeenCalledWith(

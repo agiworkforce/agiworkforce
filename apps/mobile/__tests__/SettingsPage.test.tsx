@@ -160,7 +160,7 @@ describe('Settings page', () => {
     expect(getByText('Personalization')).toBeTruthy();
     expect(getByText('Memory')).toBeTruthy();
     expect(getByText('Appearance')).toBeTruthy();
-    expect(getByText('Accent Color')).toBeTruthy();
+    expect(getByText('Accent color')).toBeTruthy();
     expect(getByText('General')).toBeTruthy();
     expect(getByText('Capabilities')).toBeTruthy();
     expect(getByText('Safety & Security')).toBeTruthy();
