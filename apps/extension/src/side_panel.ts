@@ -1299,8 +1299,15 @@ function stampResolvedRoute(streamId: string, assistant: ChatMessage): boolean {
   return route ? applyResolvedRoute(assistant, route) : false;
 }
 
+// The saved Quick preference is synced, not tied to an account: it applies only where the account
+// is admitted to Quick routing, so an account without it never sends a turn the server refuses and
+// that the person has no control left to turn off.
 function managedQuickModeActive(): boolean {
-  return _ctx.quickMode && isAutoModeModelId(_ctx.selectedModel);
+  return (
+    _ctx.quickMode &&
+    isAutoModeModelId(_ctx.selectedModel) &&
+    canUseManagedQuickRouting(managedModelAccess)
+  );
 }
 
 function managedOutboundEffortPayload(usePersistedSelection = false): { effort?: Effort } {
