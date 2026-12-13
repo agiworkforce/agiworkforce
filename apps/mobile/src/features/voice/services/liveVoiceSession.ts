@@ -25,7 +25,7 @@ import { uuidv7 } from '@agiworkforce/utils/uuidv7';
 import { LIVE_VOICE_SESSION_PATH, type LiveVoiceAuthority } from './liveVoiceAuthority';
 export { LIVE_VOICE_SESSION_PATH } from './liveVoiceAuthority';
 import { CloudProviderConsentRequiredError, ensureCloudSendConsent } from '@/services/llmGate';
-import { freeUsageLimitMessage } from '@/services/failureCopy';
+import { freeUsageLimitMessage, withoutExternalPurchaseSteering } from '@/services/failureCopy';
 import { LIVE_VOICE_MESSAGE, liveVoiceUnavailableReason } from './liveVoiceAvailability';
 
 const EVENTS_CHANNEL = 'oai-events';
@@ -175,7 +175,8 @@ async function readErrorMessage(response: Response): Promise<LiveVoiceSessionErr
       code,
       body: body as Record<string, unknown>,
     });
-    const message = freeRefusal ?? body.error?.message?.trim();
+    const sent = body.error?.message?.trim();
+    const message = freeRefusal ?? (sent ? withoutExternalPurchaseSteering(sent) : undefined);
     return new LiveVoiceSessionError(
       message || LIVE_VOICE_MESSAGE.sessionRejected,
       code ?? `http_${response.status}`,
