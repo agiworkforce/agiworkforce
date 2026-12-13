@@ -737,7 +737,7 @@ export default function SettingsTabScreen() {
           },
           {
             key: 'safety-security',
-            label: 'Safety & Security',
+            label: 'Safety & security',
             keywords: ['sensitive content', 'content filter', 'app lock'],
             icon: ShieldCheck,
             ...pushTo('/(app)/settings/safety-security'),
@@ -814,7 +814,7 @@ export default function SettingsTabScreen() {
           },
           {
             key: 'data-controls',
-            label: 'Data Controls',
+            label: 'Data controls',
             icon: Database,
             ...pushTo('/(app)/settings/data-controls'),
           },
