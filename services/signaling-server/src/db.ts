@@ -34,7 +34,10 @@ export interface SignalingSession {
 
 type RawDbError = { code?: string; message?: string };
 
-const databaseUrl = signalingDatabaseUrl();
+const databaseUrl = signalingDatabaseUrl({
+  NEON_DATABASE_URL: process.env['NEON_DATABASE_URL'],
+  DATABASE_URL: process.env['DATABASE_URL'],
+});
 
 if (!databaseUrl) {
   throw new Error(

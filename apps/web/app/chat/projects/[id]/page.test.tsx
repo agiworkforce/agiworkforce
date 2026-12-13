@@ -41,6 +41,7 @@ const projectsSession = vi.hoisted(() => ({
 vi.mock('next/navigation', () => ({
   useRouter: () => router,
   useParams: () => ({ id: 'project-1' }),
+  useSearchParams: () => new URLSearchParams(),
 }));
 
 vi.mock('@shared/components/layout/WebAppShell', () => ({
