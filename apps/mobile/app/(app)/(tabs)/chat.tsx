@@ -46,6 +46,7 @@ import { useWorkUsageLimit } from '@/src/features/chat/hooks/useWorkUsageLimit';
 import { useGreetingName } from '@/src/features/chat/hooks/useGreetingName';
 import { useGreetingTime } from '@/src/features/chat/hooks/useGreetingTime';
 import {
+  PROJECT_ORIGIN,
   ProjectChatBackButton,
   openedFromProject,
 } from '@/src/features/projects/components/ProjectChatBackButton';
@@ -506,6 +507,24 @@ export default function ChatTabScreen() {
     void speechOwner?.stop().catch(() => undefined);
     drawerNavigation?.goBack();
   }, [drawerNavigation, speechOwner]);
+  // A chat started inside a project opens from the project, not from this
+  // screen: the drawer keeps history, so leaving this entry first means Back
+  // from the chat returns to the project instead of an empty new chat.
+  const openThread = useCallback(
+    (conversationId: string) => {
+      if (startedFromProject) router.setParams({ from: undefined });
+      if (backToProject) {
+        drawerNavigation?.goBack();
+        router.push({
+          pathname: '/(app)/chat/[id]',
+          params: { id: conversationId, from: PROJECT_ORIGIN },
+        } as Parameters<typeof router.push>[0]);
+        return;
+      }
+      router.push(`/(app)/chat/${conversationId}` as Parameters<typeof router.push>[0]);
+    },
+    [backToProject, drawerNavigation, router, startedFromProject],
+  );
   const greetingTime = useGreetingTime();
   const greetingName = useGreetingName();
   const greeting = resolveGreetingHeadline(greetingTime, greetingName);
@@ -541,8 +560,7 @@ export default function ChatTabScreen() {
     ): Promise<boolean> => {
       const openCreatedConversation = (conversationId: string) => {
         dispatchOptions?.onOpenConversation?.(conversationId);
-        if (startedFromProject) router.setParams({ from: undefined });
-        router.push(`/(app)/chat/${conversationId}` as Parameters<typeof router.push>[0]);
+        openThread(conversationId);
       };
       const entryAccount = activeMode === 'cloud' ? captureCloudAccountEpoch() : null;
       const entryAccountCurrent = () => !entryAccount || isCloudAccountEpochCurrent(entryAccount);
@@ -887,8 +905,7 @@ export default function ChatTabScreen() {
       imageGenerationEnabled,
       isClerkSignedIn,
       clerkUserId,
-      router,
-      startedFromProject,
+      openThread,
       isOnline,
       beginImageGeneration,
       completeImageGeneration,
@@ -1109,9 +1126,8 @@ export default function ChatTabScreen() {
       .then(async (allowed) => {
         if (!allowed) return;
         const conversationId = await createConversation('Voice chat');
-        if (startedFromProject) router.setParams({ from: undefined });
         stageVoiceStart(conversationId);
-        router.push(`/(app)/chat/${conversationId}` as Parameters<typeof router.push>[0]);
+        openThread(conversationId);
       })
       .catch(() => {
         if (!onDeviceRecognizerGuaranteed()) {
@@ -1125,9 +1141,8 @@ export default function ChatTabScreen() {
     activeMode,
     createConversation,
     isClerkSignedIn,
-    router,
     setVoiceInlineVisible,
-    startedFromProject,
+    openThread,
     voiceAllowed,
   ]);
 
