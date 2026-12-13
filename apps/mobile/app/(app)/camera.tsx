@@ -244,56 +244,62 @@ export default function CameraScreen() {
 
   if (capturedUri) {
     return (
-      <KeyboardAvoidingView
-        style={styles.flex}
-        behavior={keyboard.behavior}
-        keyboardVerticalOffset={keyboard.keyboardVerticalOffset}
-      >
-        <View style={styles.previewContainer}>
-          <Image source={{ uri: capturedUri }} style={StyleSheet.absoluteFill} contentFit="cover" />
+      <View ref={keyboard.screenRef} onLayout={keyboard.onScreenLayout} style={styles.flex}>
+        <KeyboardAvoidingView
+          style={styles.flex}
+          behavior={keyboard.behavior}
+          keyboardVerticalOffset={keyboard.keyboardVerticalOffset}
+        >
+          <View style={styles.previewContainer}>
+            <Image
+              source={{ uri: capturedUri }}
+              style={StyleSheet.absoluteFill}
+              contentFit="cover"
+            />
 
-          <SafeAreaView style={styles.topBarSafeArea} edges={['top']}>
-            <View style={styles.topBar}>
-              <PressableBox {...chrome.close} style={[styles.iconButton, chrome.close.style]}>
-                <X size={22} color={c.cameraOverlayText} />
-              </PressableBox>
-              {chrome.cancel ? (
-                <PressableBox {...chrome.cancel} style={[styles.iconButton, chrome.cancel.style]}>
-                  <RotateCcw size={20} color={c.cameraOverlayText} />
+            <SafeAreaView style={styles.topBarSafeArea} edges={['top']}>
+              <View style={styles.topBar}>
+                <PressableBox {...chrome.close} style={[styles.iconButton, chrome.close.style]}>
+                  <X size={22} color={c.cameraOverlayText} />
                 </PressableBox>
-              ) : null}
-            </View>
-          </SafeAreaView>
+                {chrome.cancel ? (
+                  <PressableBox {...chrome.cancel} style={[styles.iconButton, chrome.cancel.style]}>
+                    <RotateCcw size={20} color={c.cameraOverlayText} />
+                  </PressableBox>
+                ) : null}
+              </View>
+            </SafeAreaView>
 
-          <SafeAreaView style={styles.promptSafeArea} edges={['bottom']}>
-            <View style={styles.promptContainer}>
-              <TextInput
-                value={promptText}
-                onChangeText={setPromptText}
-                placeholder="Ask about this image..."
-                placeholderTextColor={c.cameraOverlayTextMuted}
-                multiline
-                maxLength={500}
-                style={styles.promptInput}
-                accessibilityLabel="Image prompt"
-              />
-              <PressableBox
-                onPress={handleSend}
-                disabled={isSending}
-                style={[styles.sendButton, isSending && styles.sendButtonDisabled]}
-                accessibilityRole="button"
-                accessibilityLabel="Send to AI"
-              >
-                {isSending ? (
-                  <LoadingIndicator size="small" />
-                ) : (
-                  <Send size={20} color={c.accentText} />
-                )}
-              </PressableBox>
-            </View>
-          </SafeAreaView>
-        </View>
-      </KeyboardAvoidingView>
+            <SafeAreaView style={styles.promptSafeArea} edges={['bottom']}>
+              <View style={styles.promptContainer}>
+                <TextInput
+                  value={promptText}
+                  onChangeText={setPromptText}
+                  placeholder="Ask about this image..."
+                  placeholderTextColor={c.cameraOverlayTextMuted}
+                  multiline
+                  maxLength={500}
+                  style={styles.promptInput}
+                  accessibilityLabel="Image prompt"
+                />
+                <PressableBox
+                  onPress={handleSend}
+                  disabled={isSending}
+                  style={[styles.sendButton, isSending && styles.sendButtonDisabled]}
+                  accessibilityRole="button"
+                  accessibilityLabel="Send to AI"
+                >
+                  {isSending ? (
+                    <LoadingIndicator size="small" />
+                  ) : (
+                    <Send size={20} color={c.accentText} />
+                  )}
+                </PressableBox>
+              </View>
+            </SafeAreaView>
+          </View>
+        </KeyboardAvoidingView>
+      </View>
     );
   }
 

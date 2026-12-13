@@ -216,17 +216,22 @@ export function VoicePickerSheet({ visible, onStart, onDismiss }: VoicePickerShe
     sheetHandleRef.current?.snapToIndex(0);
   }, [visible, initialIndex, pageWidth]);
 
+  // A closed sheet stays mounted on the chat screen; its full-screen backdrop
+  // must leave the tree with it or TalkBack and touches land on nothing.
+  const [sheetShown, setSheetShown] = useState(false);
+  const handleSheetChange = useCallback((nextIndex: number) => setSheetShown(nextIndex >= 0), []);
   const renderBackdrop = useCallback(
-    (props: BottomSheetBackdropProps) => (
-      <BottomSheetBackdrop
-        {...props}
-        disappearsOnIndex={-1}
-        appearsOnIndex={0}
-        opacity={0.5}
-        pressBehavior="close"
-      />
-    ),
-    [],
+    (props: BottomSheetBackdropProps) =>
+      visible || sheetShown ? (
+        <BottomSheetBackdrop
+          {...props}
+          disappearsOnIndex={-1}
+          appearsOnIndex={0}
+          opacity={0.5}
+          pressBehavior="close"
+        />
+      ) : null,
+    [visible, sheetShown],
   );
 
   const handlePagerLayout = useCallback((event: LayoutChangeEvent) => {
@@ -449,6 +454,7 @@ export function VoicePickerSheet({ visible, onStart, onDismiss }: VoicePickerShe
       enableDynamicSizing
       topInset={insets.top}
       onClose={onDismiss}
+      onChange={handleSheetChange}
       backdropComponent={renderBackdrop}
       backgroundStyle={{
         backgroundColor: colors.surfaceElevated,

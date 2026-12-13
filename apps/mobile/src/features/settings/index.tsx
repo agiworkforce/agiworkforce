@@ -325,7 +325,7 @@ function SettingsListRow({ row, isLast }: { row: SettingsRow; isLast: boolean })
           {tag}
         </>
       )}
-      {/* A danger row is terminal, Log Out raises a confirm Alert, it does not
+      {/* A danger row is terminal, Log out raises a confirm Alert, it does not
           push a screen. A chevron there advertises navigation that never
           happens, so it is suppressed for the whole tone. */}
       {row.tone === 'danger' || row.loading ? null : (
@@ -981,7 +981,7 @@ export default function SettingsTabScreen() {
         ) : (
           <SettingsGroup footnote="Log out on this phone, then sign in with the account you want to use.">
             <AccountSettingsRow
-              label="Log Out"
+              label="Log out"
               icon={LogOut}
               onPress={handleSignOut}
               isLast

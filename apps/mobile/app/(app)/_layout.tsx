@@ -18,6 +18,7 @@ import {
   usePromptHold,
 } from '@/src/features/onboarding/promptCoordinator';
 import { useChatStore } from '@/stores/chatStore';
+import { useSessionIdleLimit } from '@/src/features/auth/hooks/useSessionIdleLimit';
 
 export { default as ErrorBoundary } from './error';
 
@@ -52,10 +53,11 @@ export default function AppLayout() {
   useDeviceRegistryHeartbeat();
   usePromptCoordinatorSignals();
   usePromptHold(streaming, 'stream');
+  const noteTouch = useSessionIdleLimit();
   useReleaseUpdateNotice();
 
   return (
-    <View style={{ flex: 1 }}>
+    <View style={{ flex: 1 }} onStartShouldSetResponderCapture={noteTouch}>
       <ServiceNoticesBanner />
       <SafeAreaProvider>
         <Drawer

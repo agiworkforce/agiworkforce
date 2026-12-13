@@ -460,8 +460,8 @@ describe('Voice conversation PTT + hands-free', () => {
 
     const screen = renderScreen(jest.fn());
 
-    expect(screen.queryByText('ON-DEVICE')).toBeNull();
-    expect(screen.getByTestId('voice-processing-badge').props.children).toBe('NO MODEL INSTALLED');
+    expect(screen.queryByText('On this device')).toBeNull();
+    expect(screen.getByTestId('voice-processing-badge').props.children).toBe('No model installed');
   });
 
   it('names the on-device model once it is installed', () => {
@@ -473,7 +473,7 @@ describe('Voice conversation PTT + hands-free', () => {
 
     const screen = renderScreen(jest.fn());
 
-    expect(screen.getByTestId('voice-processing-badge').props.children).toBe('ON-DEVICE');
+    expect(screen.getByTestId('voice-processing-badge').props.children).toBe('On this device');
   });
 
   it('uses a Local model when a stale Cloud model is selected before Voice opens', async () => {
