@@ -107,6 +107,14 @@ function SessionItemBase({
     }
   }, [isRenaming]);
 
+  // Every way into rename starts from the title the row shows now. The field's
+  // first value is the title the row mounted with, which a rename from another
+  // tab, the server's auto-title or an earlier rename has since replaced.
+  const startRename = () => {
+    setRenameValue(session.title);
+    setIsRenaming(true);
+  };
+
   const submitRename = () => {
     const next = renameValue.trim();
     if (next && next !== session.title) {
@@ -250,7 +258,7 @@ function SessionItemBase({
             }}
             href={href}
             onClick={handleRowActivate}
-            onDoubleClick={() => setIsRenaming(true)}
+            onDoubleClick={startRename}
             aria-current={isActive ? 'page' : undefined}
             aria-label={rowAccessibleName}
             title={rowTitle}
@@ -265,7 +273,7 @@ function SessionItemBase({
             }}
             type="button"
             onClick={() => onSelect(session.id)}
-            onDoubleClick={() => setIsRenaming(true)}
+            onDoubleClick={startRename}
             aria-current={isActive ? 'page' : undefined}
             aria-label={rowAccessibleName}
             title={rowTitle}
@@ -341,7 +349,7 @@ function SessionItemBase({
                 {!simple && (
                   <MenuItem
                     close={close}
-                    onSelect={() => setIsRenaming(true)}
+                    onSelect={startRename}
                     icon={<Pencil className="h-4 w-4" />}
                   >
                     {t('sidebar.rename', 'Rename')}
