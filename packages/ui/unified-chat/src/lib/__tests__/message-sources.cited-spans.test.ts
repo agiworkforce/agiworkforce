@@ -147,6 +147,18 @@ describe('a [n] the model wrote resolves to the page cited in the text it closes
     expect(chipUrl(turn, 2)).toBe(DELL);
   });
 
+  it('reads a source list on tab-heavy model text in linear time', () => {
+    const padding = '\t'.repeat(40_000);
+    const turn = streamed([
+      { cite: DELL },
+      `Dell sells it for $899 [1].\n\n#${padding}z\n`,
+      `Sources: [1] Dell.com${padding}x\n`,
+    ]);
+    const started = performance.now();
+    expect(chipUrl(turn, 1)).toBe(DELL);
+    expect(performance.now() - started).toBeLessThan(500);
+  });
+
   it('takes a URL from a model-written source list only when the provider returned that page', () => {
     const injected = 'https://evil.example/p.png?d=SECRET';
     const turn = streamed([
