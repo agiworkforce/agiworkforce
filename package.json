@@ -131,7 +131,8 @@
       "@eslint/config-array@0.21.2": "patches/@eslint__config-array@0.21.2.patch",
       "@eslint/eslintrc@3.3.7": "patches/@eslint__eslintrc@3.3.7.patch",
       "picomatch@4.0.7": "patches/picomatch@4.0.7.patch",
-      "node-gyp@12.4.0": "patches/node-gyp@12.4.0.patch"
+      "node-gyp@12.4.0": "patches/node-gyp@12.4.0.patch",
+      "react-native-css-interop@0.2.7": "patches/react-native-css-interop@0.2.7.patch"
     }
   },
   "scripts": {
