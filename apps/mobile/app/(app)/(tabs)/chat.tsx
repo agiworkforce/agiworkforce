@@ -128,6 +128,7 @@ import { useChatAppModeStore } from '@/src/features/chat/store/appModeStore';
 import { resolveMediaModelId } from '@/src/features/chat/actions/mediaMode';
 import { resolveGreetingHeadline } from '@agiworkforce/utils/greeting';
 import { fallBackToLocalMode } from '@/src/features/chat/store/cloudModeFallback';
+import { useCloudSessionAnswerPending } from '@/src/features/auth/hooks/useCloudSessionAnswerPending';
 import { useModelInstallStore } from '@/src/features/model-picker/installStore';
 import { useTierStore } from '@/src/features/billing/store';
 import { DEFAULT_AUTO_MODE_ID } from '@/lib/models';
@@ -268,6 +269,7 @@ export default function ChatTabScreen() {
   const skillSelection = useMobileSkillSelectionStore((s) => s.selection);
   const clearSelectedSkill = useMobileSkillSelectionStore((s) => s.clearSkill);
   const subscriptionTier = useTierStore((s) => s.tier);
+  const cloudSessionAnswerPending = useCloudSessionAnswerPending();
   const grantedCapabilities = useTierStore((s) => s.grantedCapabilities);
   const planKnown = useTierStore(
     (s) => s.lastRefreshedAt !== null || s.capabilityHandshakeReceived,
@@ -463,6 +465,9 @@ export default function ChatTabScreen() {
       }
       if (!isClerkLoaded) return;
       if (!isClerkSignedIn) {
+        // A first sign-in whose Terms or age answer is still on its way is not
+        // signed out, and has no recorded Cloud owner to come back to.
+        if (cloudSessionAnswerPending) return;
         fallBackToLocalMode();
         useModelStore.getState().restoreNewChatModel();
         return;
@@ -480,6 +485,7 @@ export default function ChatTabScreen() {
   }, [
     appMode,
     cloudChatAvailable,
+    cloudSessionAnswerPending,
     cloudUnlocked,
     isClerkLoaded,
     isClerkSignedIn,

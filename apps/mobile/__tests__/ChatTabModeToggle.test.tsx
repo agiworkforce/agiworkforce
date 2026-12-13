@@ -225,6 +225,8 @@ import { useWaitlistStore } from '../src/features/waitlist/store';
 import { useModelStore } from '../src/features/model-picker/store';
 import { useTierStore } from '../src/features/billing/store';
 import { useAuthStore } from '../src/features/auth/store';
+import { useTermsAcceptanceStore } from '../src/features/auth/store/termsAcceptanceStore';
+import { useAdultEligibilityStore } from '../src/features/auth/store/adultEligibilityStore';
 import {
   DEFAULT_LOCAL_MODEL_ID,
   canAccessCloudModelForTier,
@@ -726,6 +728,30 @@ describe('Chat tab new chat', () => {
     await waitFor(() => {
       expect(useChatAppModeStore.getState().appMode).toBe('local');
     });
+  });
+
+  it('keeps Cloud while a first sign-in waits for its Terms answer', async () => {
+    useChatAppModeStore.setState({ appMode: 'cloud' });
+    useWaitlistStore.setState({ cloudUnlocked: false });
+    useTermsAcceptanceStore.setState({ userId: 'first-sign-in-user', status: 'checking' });
+    useAdultEligibilityStore.setState({ userId: 'first-sign-in-user', status: 'confirmed' });
+    useAuthStore.setState({
+      isClerkLoaded: true,
+      isClerkSignedIn: false,
+      clerkUserId: 'first-sign-in-user',
+    });
+
+    render(<ChatTabScreen />);
+    expect(useChatAppModeStore.getState().appMode).toBe('cloud');
+
+    act(() => {
+      useTermsAcceptanceStore.setState({ status: 'error' });
+    });
+    await waitFor(() => {
+      expect(useChatAppModeStore.getState().appMode).toBe('local');
+    });
+    useTermsAcceptanceStore.setState({ userId: null, status: 'idle' });
+    useAdultEligibilityStore.setState({ userId: null, status: 'idle' });
   });
 
   it('binds the new-chat draft to Local or the signed-in Cloud owner', () => {
