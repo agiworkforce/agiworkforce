@@ -1,5 +1,10 @@
 const mockUnregisterPushToken = jest.fn();
 const mockStorage = new Map<string, string>();
+const mockStopPushDelivery = jest.fn();
+
+jest.mock('@/services/notifications', () => ({
+  stopPushDeliveryToThisDevice: () => mockStopPushDelivery(),
+}));
 
 jest.mock('@/lib/mmkv', () => ({
   storage: {
@@ -256,5 +261,33 @@ describe('push-token account lifecycle', () => {
 
     await beginPushTokenAccountSession('account-b', async () => 'jwt-b');
     expect(pendingPushDeviceReleases()).toEqual([]);
+  });
+
+  it('retires this phone push token while a signed-out account still holds it on the server', async () => {
+    await beginPushTokenAccountSession('account-a', async () => 'jwt-a');
+    mockUnregisterPushToken.mockRejectedValueOnce(new Error('offline'));
+    await expect(clearPushTokenAccountSession()).rejects.toThrow('offline');
+    expect(mockStopPushDelivery).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not retire the token of an account that has registered on this phone since', async () => {
+    await beginPushTokenAccountSession('account-a', async () => 'jwt-a');
+    mockUnregisterPushToken.mockRejectedValueOnce(new Error('offline'));
+    await expect(clearPushTokenAccountSession()).rejects.toThrow('offline');
+    mockStopPushDelivery.mockClear();
+
+    mockUnregisterPushToken.mockRejectedValue(new Error('still offline'));
+    const accountB = await beginPushTokenAccountSession('account-b', async () => 'jwt-b');
+    expect(accountB?.isCurrent()).toBe(true);
+    mockStopPushDelivery.mockClear();
+
+    await beginPushTokenAccountSession('account-b', async () => 'jwt-b2');
+    expect(mockStopPushDelivery).not.toHaveBeenCalled();
+  });
+
+  it('leaves the token alone when every release went through', async () => {
+    await beginPushTokenAccountSession('account-a', async () => 'jwt-a');
+    await clearPushTokenAccountSession();
+    expect(mockStopPushDelivery).not.toHaveBeenCalled();
   });
 });

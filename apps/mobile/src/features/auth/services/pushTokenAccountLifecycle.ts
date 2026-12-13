@@ -88,6 +88,25 @@ function markReleased(ownerId: string): void {
   if (pending.includes(ownerId)) writePendingReleases(pending.filter((id) => id !== ownerId));
 }
 
+/**
+ * While the server still holds this phone for an account that left, the
+ * phone's own push token is retired so that account's notifications stop
+ * reaching the lock screen. Not while an account now on this phone has
+ * registered, whose token that would also retire.
+ */
+async function stopDeliveryWhileReleasePending(): Promise<void> {
+  if (readPendingReleases().length === 0) return;
+  if (activeBinding && mayHaveRegistered(activeBinding)) return;
+  try {
+    // Loaded here: the notification service pulls in its own stores, and every
+    // screen that reads device accounts imports this module.
+    const { stopPushDeliveryToThisDevice } = await import('@/services/notifications');
+    await stopPushDeliveryToThisDevice();
+  } catch (error) {
+    console.warn('[push] could not retire this phone push token:', error);
+  }
+}
+
 export function pendingPushDeviceReleases(): readonly string[] {
   return readPendingReleases();
 }
@@ -160,6 +179,7 @@ function enqueueCleanup(binding: PushTokenOwnerBinding | null): Promise<void> {
         }
       }
       cleanupQueue = [...failed, ...cleanupQueue.filter((binding) => !attempted.includes(binding))];
+      await stopDeliveryWhileReleasePending();
       if (firstFailure !== null) throw firstFailure;
     });
   cleanupTail = drain;
