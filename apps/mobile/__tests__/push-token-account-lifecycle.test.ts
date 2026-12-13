@@ -264,7 +264,9 @@ describe('push-token account lifecycle', () => {
     await beginPushTokenAccountSession('account-a', async () => 'jwt-a');
     mockUnregisterPushToken.mockRejectedValueOnce(new Error('HTTP 503'));
 
-    await expect(releasePushDeviceForSignOut('jwt-a')).rejects.toThrow('HTTP 503');
+    await expect(releasePushDeviceForSignOut('jwt-a', markPushSessionEnding())).rejects.toThrow(
+      'HTTP 503',
+    );
     expect(pendingPushDeviceReleases()).toEqual(['account-a']);
 
     await clearPushTokenAccountSession();
@@ -278,9 +280,9 @@ describe('push-token account lifecycle', () => {
     mockUnregisterPushToken.mockRejectedValue(new Error('HTTP 503'));
     const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
     try {
-      markPushSessionEnding();
+      const ending = markPushSessionEnding();
       await expect(clearPushTokenAccountSession()).rejects.toThrow('HTTP 503');
-      await expect(releasePushDeviceForSignOut('jwt-a')).rejects.toThrow('HTTP 503');
+      await expect(releasePushDeviceForSignOut('jwt-a', ending)).rejects.toThrow('HTTP 503');
     } finally {
       warn.mockRestore();
     }
@@ -289,10 +291,43 @@ describe('push-token account lifecycle', () => {
     expect(pendingPushDeviceReleases()).toEqual(['account-a']);
   });
 
+  it("never touches the binding of an account that signed in before the sign-out's release ran", async () => {
+    await beginPushTokenAccountSession('account-a', async () => 'jwt-a');
+    const ending = markPushSessionEnding();
+    await clearPushTokenAccountSession();
+    const accountB = await beginPushTokenAccountSession('account-b', async () => 'jwt-b');
+
+    // A hand-over sign-out whose first release failed releases a second time.
+    await releasePushDeviceForSignOut('jwt-a', ending);
+    await releasePushDeviceForSignOut('jwt-a', ending);
+
+    expect(accountB?.isCurrent()).toBe(true);
+    await clearPushTokenAccountSession();
+    expect(mockUnregisterPushToken.mock.calls).toEqual([
+      ['jwt-a'],
+      ['jwt-a'],
+      ['jwt-a'],
+      ['jwt-b'],
+    ]);
+    expect(mockReleaseKind.mock.calls).toEqual([['session'], ['session'], ['session'], ['device']]);
+  });
+
+  it('leaves a later account alone when the sign-out started with no binding at all', async () => {
+    const ending = markPushSessionEnding();
+    const accountB = await beginPushTokenAccountSession('account-b', async () => 'jwt-b');
+
+    await releasePushDeviceForSignOut('jwt-a', ending);
+
+    expect(accountB?.isCurrent()).toBe(true);
+    expect(pendingPushDeviceReleases()).toEqual([]);
+  });
+
   it('owes a sign-out release that had no credential to send', async () => {
     await beginPushTokenAccountSession('account-a', async () => 'jwt-a');
 
-    await expect(releasePushDeviceForSignOut(null)).rejects.toThrow('credential');
+    await expect(releasePushDeviceForSignOut(null, markPushSessionEnding())).rejects.toThrow(
+      'credential',
+    );
 
     expect(mockUnregisterPushToken).not.toHaveBeenCalled();
     expect(pendingPushDeviceReleases()).toEqual(['account-a']);
@@ -301,7 +336,7 @@ describe('push-token account lifecycle', () => {
   it('does not release again after a sign-out release went through', async () => {
     await beginPushTokenAccountSession('account-a', async () => 'jwt-a');
 
-    await releasePushDeviceForSignOut('jwt-a');
+    await releasePushDeviceForSignOut('jwt-a', markPushSessionEnding());
     await clearPushTokenAccountSession();
 
     expect(mockReleaseKind.mock.calls).toEqual([['session']]);
