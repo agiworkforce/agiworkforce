@@ -144,6 +144,7 @@ import { useWaitlistStore } from '@/src/features/waitlist';
 import { ModelTierWarningBanner } from '@/src/features/chat/components/ModelTierWarningBanner';
 import { TemporaryChatBanner } from '@/src/features/chat/components/TemporaryChatBanner';
 import { SendErrorBanner } from '@/src/features/chat/components/SendErrorBanner';
+import { contentColumn } from '@/src/shared/layout/contentColumn';
 import { ProviderConsentBanner } from '@/src/features/chat/components/ProviderConsentBanner';
 import { MessageSkeleton } from '@/src/features/chat/components/MessageSkeleton';
 import { PendingSendBubble } from '@/src/features/chat/components/PendingSendBubble';
@@ -2560,7 +2561,13 @@ export default function ChatScreen() {
           <View
             testID="retired-model-notice"
             accessibilityRole="alert"
-            style={{ flexDirection: 'row', alignItems: 'center', paddingLeft: 16, gap: 4 }}
+            style={{
+              ...contentColumn('reading'),
+              flexDirection: 'row',
+              alignItems: 'center',
+              paddingLeft: 16,
+              gap: 4,
+            }}
           >
             <Text style={{ flex: 1, color: colors.agentWarning, fontSize: typeScale.footnote }}>
               {retiredNotice}
@@ -2596,7 +2603,13 @@ export default function ChatScreen() {
           <View
             testID="live-voice-ended-notice"
             accessibilityRole="alert"
-            style={{ flexDirection: 'row', alignItems: 'center', paddingLeft: 16, gap: 4 }}
+            style={{
+              ...contentColumn('reading'),
+              flexDirection: 'row',
+              alignItems: 'center',
+              paddingLeft: 16,
+              gap: 4,
+            }}
           >
             <Text style={{ flex: 1, color: colors.textSecondary, fontSize: typeScale.footnote }}>
               {liveVoiceEndedNotice}
@@ -2753,6 +2766,7 @@ export default function ChatScreen() {
             accessibilityLiveRegion="polite"
             testID="chat-plan-wait"
             style={{
+              ...contentColumn('reading'),
               flexDirection: 'row',
               alignItems: 'center',
               gap: 8,
@@ -2773,6 +2787,7 @@ export default function ChatScreen() {
             accessibilityLiveRegion="polite"
             testID="chat-in-flight-turn"
             style={{
+              ...contentColumn('reading'),
               flexDirection: 'row',
               alignItems: 'center',
               gap: 8,
