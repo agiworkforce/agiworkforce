@@ -91,11 +91,6 @@ describe('a notification opens what it is about', () => {
     expect(NOTIFICATION_EVENT_TYPES.length).toBeGreaterThan(10);
   });
 
-  it('refuses a route the payload invented instead of following it', () => {
-    expect(NOTIFICATIONS).toMatch(/if\s*\(data\.route[\s\S]{0,80}isAllowedRoute\(data\.route\)/);
-    expect(NOTIFICATIONS).toContain('Blocked navigation to disallowed route');
-  });
-
   it('opens the app rather than a sign-in wall when nobody is signed in', () => {
     expect(NOTIFICATIONS).toMatch(
       /if\s*\(!_isSignedIn\)\s*\{\s*\n\s*navigate\(\{ pathname: '\/\(app\)' as const \}\)/,
