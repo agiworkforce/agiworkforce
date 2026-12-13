@@ -144,6 +144,7 @@ class OfflineMessageQueue {
   private queue: QueuedMessage[] = [];
   private generation = 0;
   private processor: { generation: number } | null = null;
+  private held = new Set<string>();
   private listeners = new Set<() => void>();
   private failureListeners = new Set<(entry: QueuedMessage, error: Error) => void>();
 
@@ -372,6 +373,7 @@ class OfflineMessageQueue {
         const entry = this.queue.find(
           (queued) =>
             !busyConversations.has(queued.conversationId) &&
+            !this.held.has(queued.conversationId) &&
             queued.provenance.scope === currentMode &&
             (queued.provenance.scope === 'local' || currentAccount !== null),
         );
@@ -433,6 +435,7 @@ class OfflineMessageQueue {
 
   clear(): void {
     this.generation += 1;
+    this.held.clear();
     const cleared = this.queue;
     this.queue = [];
     for (const entry of cleared) this.reportFailure(entry, new Error('Queue cleared'));
@@ -453,6 +456,24 @@ class OfflineMessageQueue {
     for (const entry of removed)
       this.reportFailure(entry, new Error('Cloud account queue cleared'));
     this.persistToStorage();
+  }
+
+  /**
+   * While a chat's delete is waiting on Cloud, its unsent prompts stay queued
+   * but are not replayed, so a reconnect cannot send them into a chat that is
+   * being deleted. Release puts them back in line when the delete fails.
+   */
+  holdConversation(conversationId: string): void {
+    this.held.add(conversationId);
+  }
+
+  releaseConversation(conversationId: string): void {
+    if (!this.held.delete(conversationId)) return;
+    if (this.queue.some((entry) => entry.conversationId === conversationId)) this.notify();
+  }
+
+  isHeld(conversationId: string): boolean {
+    return this.held.has(conversationId);
   }
 
   /**

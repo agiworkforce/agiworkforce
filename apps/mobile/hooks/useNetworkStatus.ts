@@ -99,6 +99,9 @@ export function useNetworkStatus(): NetworkStatus {
         );
       } finally {
         reconnectInFlight = false;
+        for (const entry of offlineQueue.getQueue()) {
+          if (offlineQueue.isHeld(entry.conversationId)) waitingForTurn.add(entry.id);
+        }
         if (active) {
           setIsReconnecting(false);
           refreshQueueSize();
@@ -131,7 +134,8 @@ export function useNetworkStatus(): NetworkStatus {
             waitingForTurn.has(entry.id) &&
             entry.provenance.scope === mode &&
             (entry.provenance.scope === 'local' || entry.provenance.ownerId === account?.ownerId) &&
-            !hasActiveConversationSend(entry.conversationId),
+            !hasActiveConversationSend(entry.conversationId) &&
+            !offlineQueue.isHeld(entry.conversationId),
         );
         if (!ready) return;
       }
