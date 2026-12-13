@@ -1,6 +1,8 @@
-import { render } from '@testing-library/react-native';
+import { act, render } from '@testing-library/react-native';
 import { DeviceEventEmitter, NativeModules, Platform } from 'react-native';
 import i18next from 'i18next';
+import { NavigationContext } from 'expo-router/react-navigation';
+import { useHardwareBackDismiss } from '@/src/shared/hooks/useHardwareBackDismiss';
 import {
   KEY_COMMAND_EVENT,
   currentKeyCommandState,
@@ -165,6 +167,62 @@ describe('keyboard commands', () => {
       }),
     );
     view.unmount();
+  });
+
+  it('stops answering keys while its screen is covered by another one', () => {
+    const listeners: Record<string, Set<() => void>> = { focus: new Set(), blur: new Set() };
+    let focused = true;
+    const navigation = {
+      isFocused: () => focused,
+      addListener: (event: string, listener: () => void) => {
+        listeners[event]?.add(listener);
+        return () => listeners[event]?.delete(listener);
+      },
+    };
+    const emit = (event: 'focus' | 'blur') =>
+      act(() => listeners[event]?.forEach((listener) => listener()));
+    const stop = jest.fn();
+    const newChat = jest.fn();
+    const view = render(
+      <NavigationContext.Provider value={navigation as never}>
+        <Escape active run={stop} kind="stop" />
+        <NewChat run={newChat} />
+      </NavigationContext.Provider>,
+    );
+    expect(currentKeyCommandState()).toMatchObject({ escape: 'stop', newChat: true });
+
+    focused = false;
+    emit('blur');
+    expect(currentKeyCommandState()).toMatchObject({ escape: null, newChat: false });
+    press('escape');
+    press('newChat');
+    expect(stop).not.toHaveBeenCalled();
+    expect(newChat).not.toHaveBeenCalled();
+
+    focused = true;
+    emit('focus');
+    press('escape');
+    expect(stop).toHaveBeenCalledTimes(1);
+    view.unmount();
+  });
+
+  it('closes an open inline bottom sheet before stopping the reply under it', () => {
+    function Sheet({ open, dismiss }: { open: boolean; dismiss: () => void }) {
+      useHardwareBackDismiss(open, dismiss);
+      return null;
+    }
+    const stop = jest.fn();
+    const dismiss = jest.fn();
+    const reply = render(<Escape active run={stop} kind="stop" />);
+    const sheet = render(<Sheet open dismiss={dismiss} />);
+    press('escape');
+    expect(dismiss).toHaveBeenCalledTimes(1);
+    expect(stop).not.toHaveBeenCalled();
+    sheet.rerender(<Sheet open={false} dismiss={dismiss} />);
+    press('escape');
+    expect(stop).toHaveBeenCalledTimes(1);
+    sheet.unmount();
+    reply.unmount();
   });
 
   it('registers nothing on Android, where the module does not exist', () => {

@@ -11,6 +11,7 @@ import {
 import { BackHandler, Platform } from 'react-native';
 import type BottomSheet from '@gorhom/bottom-sheet';
 import { usePromptHold } from '@/src/features/onboarding/promptCoordinator';
+import { useEscapeKey } from '@/src/features/keyboard-commands';
 
 export type BottomSheetPresenceHandlers = {
   onAnimate: (fromIndex: number, toIndex: number) => void;
@@ -58,14 +59,16 @@ export function useBottomSheetPresence(): readonly [boolean, BottomSheetPresence
 }
 
 /**
- * An inline sheet answers the hardware back button while it is open, ahead of
- * the screen under it. BackHandler calls the newest listener first, so the
- * listener is registered once per opening and not again on every render, or a
- * sheet underneath would jump ahead of the one on top. An open sheet also holds
- * the first-run prompt queue, so no offer or notice appears over it.
+ * An inline sheet answers the hardware back button, and Escape on a hardware
+ * keyboard, while it is open, ahead of the screen under it. BackHandler calls
+ * the newest listener first, so the listener is registered once per opening and
+ * not again on every render, or a sheet underneath would jump ahead of the one
+ * on top. An open sheet also holds the first-run prompt queue, so no offer or
+ * notice appears over it.
  */
 export function useHardwareBackDismiss(open: boolean, dismiss: () => void): void {
   usePromptHold(open, 'sheet');
+  useEscapeKey(open, dismiss, 'close');
   const dismissRef = useRef(dismiss);
   useEffect(() => {
     dismissRef.current = dismiss;

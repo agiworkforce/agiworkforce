@@ -17,8 +17,9 @@ import UIKit
 // down, because a command that runs swallows the key: Return and Escape are
 // declined while an input method is composing text (marked text), and Return
 // is declined outside the chat composer, so the text view inserts a new line
-// or submits its own field as before. The software keyboard never produces
-// key commands, so touch typing is unchanged.
+// or submits its own field as before. New Chat, and Escape when it would stop
+// the reply, are declined while a modal is presented over the app. The
+// software keyboard never produces key commands, so touch typing is unchanged.
 @objc(AGIKeyCommands)
 final class AGIKeyCommands: RCTEventEmitter {
   static let eventName = "AGIKeyCommands.command"
@@ -142,13 +143,16 @@ final class AGIKeyCommands: RCTEventEmitter {
   static func canPerform(_ action: Selector) -> Bool? {
     switch action {
     case #selector(AppDelegate.agiKeyCommandNewChat(_:)):
-      return newChatEnabled
+      return newChatEnabled && !isPresentingOverApp()
     case #selector(AppDelegate.agiKeyCommandSend(_:)):
       guard let composerIdentifier else { return false }
       let responder = currentFirstResponder()
       return !isComposing(responder) && isInside(responder, identifier: composerIdentifier)
     case #selector(AppDelegate.agiKeyCommandEscape(_:)):
-      return escapeAction != nil && !isComposing(currentFirstResponder())
+      guard let action = escapeAction, !isComposing(currentFirstResponder()) else { return false }
+      // A modal JavaScript registered no Escape for covers the chat, so Escape
+      // must not stop the reply underneath it.
+      return action == "close" || !isPresentingOverApp()
     default:
       return nil
     }
@@ -178,6 +182,22 @@ final class AGIKeyCommands: RCTEventEmitter {
   private static func isComposing(_ responder: UIResponder?) -> Bool {
     guard let input = responder as? UITextInput else { return false }
     return input.markedTextRange != nil
+  }
+
+  // A React Native Modal, a modal route or a system sheet is presented over
+  // the app; New Chat would navigate underneath it.
+  private static func isPresentingOverApp() -> Bool {
+    let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+    guard
+      let root = scenes.flatMap({ $0.windows }).first(where: { $0.isKeyWindow })?
+        .rootViewController
+    else { return false }
+    return hasPresentation(root)
+  }
+
+  private static func hasPresentation(_ controller: UIViewController) -> Bool {
+    if controller.presentedViewController != nil { return true }
+    return controller.children.contains(where: hasPresentation)
   }
 
   // React Native sets a component's testID as the accessibility identifier of
