@@ -124,12 +124,6 @@ function requireOfflineQueueProvenance(provenance: OfflineQueueProvenance): Offl
   return { scope: 'cloud', ownerId };
 }
 
-function hasSameProvenance(left: OfflineQueueProvenance, right: OfflineQueueProvenance): boolean {
-  if (left.scope !== right.scope) return false;
-  if (left.scope === 'local') return true;
-  return left.ownerId === (right as { scope: 'cloud'; ownerId: string }).ownerId;
-}
-
 class OfflineMessageQueue {
   private queue: QueuedMessage[] = [];
   private generation = 0;
@@ -278,16 +272,6 @@ class OfflineMessageQueue {
     ) {
       throw new Error('A queued account skill requires Cloud scope and a non-empty name');
     }
-    const duplicate = this.queue.find(
-      (q) =>
-        q.conversationId === msg.conversationId &&
-        q.content === msg.content &&
-        q.model === msg.model &&
-        q.skillName === msg.skillName &&
-        hasSameProvenance(q.provenance, provenance),
-    );
-    if (duplicate) return duplicate;
-
     if (this.queue.length >= MAX_QUEUE_SIZE) {
       throw new OfflineQueueAdmissionError('queue-full');
     }
@@ -324,7 +308,7 @@ class OfflineMessageQueue {
   }
 
   async processQueue(
-    sendFn: (msg: QueuedMessage) => Promise<void | 'conversation-busy'>,
+    sendFn: (msg: QueuedMessage) => Promise<void | 'conversation-busy' | 'refused'>,
     isReady: () => boolean = () => true,
   ): Promise<void> {
     if (this.processor || this.queue.length === 0) return;
@@ -376,6 +360,13 @@ class OfflineMessageQueue {
             busyConversations.add(entry.conversationId);
             continue;
           }
+          // A refusal (consent, plan, content filter) gives the same answer
+          // on every attempt and raises its own prompt, so it fails at once
+          // instead of being retried.
+          if (outcome === 'refused') {
+            this.dropEntry(entry, new Error('The queued message was not accepted for sending.'));
+            continue;
+          }
           this.queue = this.queue.filter((queued) => queued !== entry);
           this.persistToStorage();
           try {
@@ -399,9 +390,7 @@ class OfflineMessageQueue {
           }
 
           this.persistToStorage();
-          const delay = backoffDelay(entry.retryCount - 1);
-          await sleep(delay);
-          break;
+          await sleep(backoffDelay(entry.retryCount - 1));
         }
       }
     } finally {
@@ -436,6 +425,17 @@ class OfflineMessageQueue {
     this.persistToStorage();
   }
 
+  /**
+   * A deleted or archived chat takes its unsent prompts with it: they are
+   * removed without a failure report, since there is no chat left to show one in.
+   */
+  discardConversation(conversationId: string): void {
+    const retained = this.queue.filter((entry) => entry.conversationId !== conversationId);
+    if (retained.length === this.queue.length) return;
+    this.queue = retained;
+    this.persistToStorage();
+  }
+
   private dropEntry(entry: QueuedMessage, error: Error): void {
     if (!this.queue.includes(entry)) return;
     this.queue = this.queue.filter((queued) => queued !== entry);
@@ -444,8 +444,18 @@ class OfflineMessageQueue {
   }
 }
 
+/**
+ * Builds before 2026-12-13 wrote each prompt to this key and removed it on the
+ * next line, so a crash in between could leave a prompt behind. Nothing reads it.
+ */
+const RETIRED_SEND_QUEUE_KEY = 'agiworkforce.queue.mobile';
+
 export const offlineQueue = new OfflineMessageQueue();
-whenMmkvReady(() => offlineQueue.restoreFromStorage());
+whenMmkvReady(() => {
+  if (storage.getString(RETIRED_SEND_QUEUE_KEY) !== undefined)
+    storage.delete(RETIRED_SEND_QUEUE_KEY);
+  offlineQueue.restoreFromStorage();
+});
 
 export function clearAccountScopedOfflineQueue(): void {
   offlineQueue.clearAccountScopedEntries();

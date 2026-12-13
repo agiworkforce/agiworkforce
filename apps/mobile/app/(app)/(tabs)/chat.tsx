@@ -31,6 +31,7 @@ import * as ImagePicker from 'expo-image-picker';
 import * as DocumentPicker from 'expo-document-picker';
 import type BottomSheet from '@gorhom/bottom-sheet';
 import {
+  AGI_WORK_MODE,
   canUseBillingPlanCapability,
   getModelMetadataById,
   summarizeSendPreview,
@@ -39,10 +40,7 @@ import {
 } from '@agiworkforce/types';
 import { ChatInput, type ComposerSendOutcome } from '@/src/features/chat/components/ChatInput';
 import { TemporaryChatToggle } from '@/src/features/chat/components/TemporaryChatToggle';
-import {
-  HEADER_TEXT_SCALE_LIMIT,
-  WorkModeSwitch,
-} from '@/src/features/chat/components/WorkModeSwitch';
+import { HEADER_TEXT_SCALE_LIMIT } from '@/src/ui/theme/tokens';
 import { UsageLimitBanner } from '@/src/features/chat/components/UsageLimitBanner';
 import { useWorkUsageLimit } from '@/src/features/chat/hooks/useWorkUsageLimit';
 import { useGreetingName } from '@/src/features/chat/hooks/useGreetingName';
@@ -64,6 +62,12 @@ import {
 import { VoicePickerSheet } from '@/src/features/voice/components/VoicePickerSheet';
 import { VoiceInlineBar } from '@/src/features/voice/components/VoiceInlineBar';
 import { liveVoiceModeUnavailableReason } from '@/src/features/voice/services/liveVoiceAvailability';
+import {
+  NEW_CHAT_VOICE_TARGET,
+  stageVoiceStart,
+  subscribeVoiceStarts,
+  takeVoiceStart,
+} from '@/src/features/voice/voiceStartHandoff';
 import { onDeviceRecognizerGuaranteed } from '@/src/features/voice/services/voiceInput';
 import { CAPABILITY_SWITCHED_OFF_BODY, useCapability } from '@/src/lib/Capabilities';
 import { useKeyboardSafeComposer } from '@/src/features/chat/chrome/keyboardSafeComposer';
@@ -229,8 +233,9 @@ export default function ChatTabScreen() {
   const clearUnscopedError = useChatStore((s) => s.clearUnscopedError);
   const setSendError = useChatStore((s) => s.setSendError);
   const imageGenerationEnabled = useChatStore((s) => s.features.imageGen);
-  const workMode = useChatStore((s) => s.workMode);
-  const setWorkMode = useChatStore((s) => s.setWorkMode);
+  const runAsTaskOn = useChatViewStore(
+    (s) => s.runAsTaskByConversation[NEW_CHAT_STYLE_KEY] === true,
+  );
 
   const composerFocusedRef = useRef(false);
   const composerFocusGenerationRef = useRef(0);
@@ -390,21 +395,15 @@ export default function ChatTabScreen() {
   );
   const cloudChatAvailable = FEATURES.cloudChat && Boolean(DEFAULT_CLOUD_MODEL_ID);
 
-  const workSwitchVisible =
-    activeMode === 'cloud' && canUseBillingPlanCapability(subscriptionTier, 'agi_work');
+  const agiWorkRequested =
+    activeMode === 'cloud' &&
+    runAsTaskOn &&
+    canUseBillingPlanCapability(subscriptionTier, 'agi_work');
   const [composerMultiline, setComposerMultiline] = useState(false);
   const usageLimit = useWorkUsageLimit({
     metered: activeMode === 'cloud' && isClerkSignedIn,
   });
-  const workUsageCardShown =
-    workSwitchVisible && workMode === 'agiwork' && usageLimit.exhaustedRecovery !== null;
-
-  useEffect(() => {
-    if (workSwitchVisible && !isClerkLoaded) return;
-    if (workMode === 'agiwork' && (!workSwitchVisible || !cloudUnlocked || !isClerkSignedIn)) {
-      setWorkMode('chat');
-    }
-  }, [cloudUnlocked, isClerkLoaded, isClerkSignedIn, setWorkMode, workMode, workSwitchVisible]);
+  const workUsageCardShown = agiWorkRequested && usageLimit.exhaustedRecovery !== null;
 
   const modelForSend = useMemo(() => {
     return resolveNewConversationModel({
@@ -481,7 +480,7 @@ export default function ChatTabScreen() {
     openNearestDrawer(navigation);
   }, [navigation]);
 
-  const params = useLocalSearchParams<{ from?: string; voice?: string }>();
+  const params = useLocalSearchParams<{ from?: string }>();
   const startedFromProject = openedFromProject(params.from);
   const drawerNavigation = startedFromProject ? navigation.getParent() : undefined;
   const backToProject = startedFromProject && (drawerNavigation?.canGoBack() ?? false);
@@ -779,7 +778,14 @@ export default function ChatTabScreen() {
             return false;
           }
         }
+        const runAsTask =
+          activeMode === 'cloud' &&
+          useChatViewStore.getState().runAsTaskByConversation[NEW_CHAT_STYLE_KEY] === true;
         const conversationId = await createConversation(title);
+        const settleRunAsTask = (accepted: boolean) => {
+          if (accepted && runAsTask)
+            useChatViewStore.getState().setRunAsTask(conversationId, false);
+        };
         // Files go up before the message is stored, so the chat opens only once
         // the send is accepted: a failed upload leaves the draft where it was.
         const asksToUpload = needingUpload.length > 0;
@@ -800,6 +806,7 @@ export default function ChatTabScreen() {
           ...(dispatchOptions?.onConsentDeclined
             ? { onConsentDeclined: dispatchOptions.onConsentDeclined }
             : {}),
+          ...(runAsTask ? { workMode: AGI_WORK_MODE } : {}),
         };
         if (dispatchOptions?.awaitCompletion) {
           const accepted = await sendMessage(conversationId, trimmed, modelForSend, attachments, {
@@ -811,6 +818,7 @@ export default function ChatTabScreen() {
           });
           if (accepted) openOnce();
           else discardAbandoned();
+          settleRunAsTask(accepted);
           if (accepted && skillNameForTurn) clearSelectedSkill();
           return accepted;
         }
@@ -830,6 +838,7 @@ export default function ChatTabScreen() {
         );
         if (accepted) openOnce();
         else discardAbandoned();
+        settleRunAsTask(accepted);
         if (accepted && skillNameForTurn) clearSelectedSkill();
         return accepted;
       } catch (err) {
@@ -939,14 +948,6 @@ export default function ChatTabScreen() {
   const handleOpenCloudAccess = useCallback(() => {
     pushFromComposer(beginCloudPostAuthIntent());
   }, [pushFromComposer]);
-
-  const handleTapWorkMode = useCallback(() => {
-    if (!cloudUnlocked || !isClerkSignedIn) {
-      pushFromComposer(beginCloudPostAuthIntent());
-      return;
-    }
-    setWorkMode('agiwork');
-  }, [cloudUnlocked, isClerkSignedIn, pushFromComposer, setWorkMode]);
 
   const handleSheetCamera = useCallback(async () => {
     const operation = activeAttachTarget()?.captureAttachmentOperation(activeMode);
@@ -1091,9 +1092,8 @@ export default function ChatTabScreen() {
         if (!allowed) return;
         const conversationId = await createConversation('Voice chat');
         if (startedFromProject) router.setParams({ from: undefined });
-        router.push(
-          `/(app)/chat/${conversationId}?voice=live` as Parameters<typeof router.push>[0],
-        );
+        stageVoiceStart(conversationId);
+        router.push(`/(app)/chat/${conversationId}` as Parameters<typeof router.push>[0]);
       })
       .catch(() => {
         if (!onDeviceRecognizerGuaranteed()) {
@@ -1130,18 +1130,14 @@ export default function ChatTabScreen() {
     startVoiceMode();
   }, [activeMode, isClerkSignedIn, startVoiceMode, voiceModeAvailable]);
 
-  const voiceParamHandledRef = useRef(false);
   useEffect(() => {
-    if (params.voice !== 'open') {
-      voiceParamHandledRef.current = false;
-      return;
-    }
-    if (voiceParamHandledRef.current) return;
-    if (!isClerkLoaded && !onDeviceRecognizerGuaranteed()) return;
-    voiceParamHandledRef.current = true;
-    router.setParams({ voice: undefined });
-    handleOpenVoiceMode();
-  }, [handleOpenVoiceMode, isClerkLoaded, params.voice, router]);
+    if (!isClerkLoaded && !onDeviceRecognizerGuaranteed()) return undefined;
+    const openStagedVoice = () => {
+      if (takeVoiceStart(NEW_CHAT_VOICE_TARGET)) handleOpenVoiceMode();
+    };
+    openStagedVoice();
+    return subscribeVoiceStarts(openStagedVoice);
+  }, [handleOpenVoiceMode, isClerkLoaded]);
 
   useEffect(() => {
     if (!isClerkLoaded && !onDeviceRecognizerGuaranteed()) return;
@@ -1275,12 +1271,6 @@ export default function ChatTabScreen() {
         ) : (
           <DrawerButton onPress={handleOpenDrawer} clearsWindowControls={false} />
         )}
-        {workSwitchVisible ? (
-          <WorkModeSwitch
-            workReady={cloudUnlocked && isClerkSignedIn}
-            onSelectWork={handleTapWorkMode}
-          />
-        ) : null}
         <View style={{ minWidth: HEADER_SIDE_SLOT, alignItems: 'flex-end' }}>
           <TemporaryChatToggle />
         </View>
@@ -1432,7 +1422,9 @@ export default function ChatTabScreen() {
             onDismiss={usageLimit.dismissWarning}
           />
         )}
-        {workMode === 'agiwork' && !voiceInlineVisible ? <ComposerApprovalModeControl /> : null}
+        {activeMode === 'cloud' && mediaMode !== 'video' && !voiceInlineVisible ? (
+          <ComposerApprovalModeControl />
+        ) : null}
         {voiceInlineVisible ? null : (
           <ChatInput
             onSend={handleComposerSend}

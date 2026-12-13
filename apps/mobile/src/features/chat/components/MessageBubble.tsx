@@ -175,6 +175,7 @@ import {
   secretRedactionNotice,
   webSearchNoticeForMessage,
 } from './messageTurnNotices';
+import { workWithheldNotice } from '../agiWorkAccess';
 import { MessageEditModal } from './MessageEditModal';
 import { SelectTextSheet } from './SelectTextSheet';
 import { renderMarkdownContent } from './MessageContentRenderer';
@@ -1993,6 +1994,8 @@ export const MessageBubble = memo(function MessageBubble({
   );
   const usageLine = isAssistant && !isStreamingRow ? answerUsageLine(message.metadata) : null;
   const escalationLine = isAssistant && !isStreamingRow ? modelEscalationLine(message) : null;
+  const workWithheldLine =
+    isAssistant && !isStreamingRow ? workWithheldNotice(message.metadata) : null;
   const [redactionNoticeDismissed, setRedactionNoticeDismissed] = useRecyclingState(false, [
     message.id,
   ]);
@@ -3139,6 +3142,21 @@ export const MessageBubble = memo(function MessageBubble({
                 }}
               >
                 {escalationLine}
+              </Text>
+            ) : null}
+
+            {workWithheldLine ? (
+              <Text
+                testID="work-withheld-notice"
+                accessibilityRole="text"
+                style={{
+                  marginTop: 2,
+                  paddingHorizontal: 2,
+                  fontSize: typeScale.caption,
+                  color: themeColors.textMuted,
+                }}
+              >
+                {workWithheldLine}
               </Text>
             ) : null}
 

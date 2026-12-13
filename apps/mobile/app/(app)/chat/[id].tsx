@@ -57,10 +57,7 @@ import { hasEditableImage, serverEditsImages } from '@/stores/chat/imageEditSupp
 import { useImageEditModelIds } from '@/stores/chat/imageEditAdmissions';
 import { PAST_CHAT_HIGHLIGHT_PARAM } from '@/src/features/chat/utils/referenceCitations';
 import type { ToolApprovalDecisionValue } from '@agiworkforce/cloud-contracts';
-import {
-  HEADER_TEXT_SCALE_LIMIT,
-  WorkModeSwitch,
-} from '@/src/features/chat/components/WorkModeSwitch';
+import { HEADER_TEXT_SCALE_LIMIT } from '@/src/ui/theme/tokens';
 import { ComposerApprovalModeControl } from '@/src/features/chat/components/ComposerApprovalModeControl';
 import {
   EMPTY_VARIANT_INFO,
@@ -104,6 +101,7 @@ import { VoicePickerSheet } from '@/src/features/voice/components/VoicePickerShe
 import { VoiceInlineBar } from '@/src/features/voice/components/VoiceInlineBar';
 import { LiveVoiceComposer } from '@/src/features/voice/components/LiveVoiceComposer';
 import { liveVoiceModeUnavailableReason } from '@/src/features/voice/services/liveVoiceAvailability';
+import { takeVoiceStart } from '@/src/features/voice/voiceStartHandoff';
 import { onDeviceRecognizerGuaranteed } from '@/src/features/voice/services/voiceInput';
 import { CAPABILITY_SWITCHED_OFF_BODY, useCapability } from '@/src/lib/Capabilities';
 import { useKeyboardSafeComposer } from '@/src/features/chat/chrome/keyboardSafeComposer';
@@ -149,6 +147,7 @@ import { ProviderConsentBanner } from '@/src/features/chat/components/ProviderCo
 import { MessageSkeleton } from '@/src/features/chat/components/MessageSkeleton';
 import { PendingSendBubble } from '@/src/features/chat/components/PendingSendBubble';
 import {
+  AGI_WORK_MODE,
   canUseBillingPlanCapability,
   classifyManagedQuotaErrorCode,
   formatUsageResetIn,
@@ -287,7 +286,6 @@ export default function ChatScreen() {
   const params = useLocalSearchParams<{
     id: string;
     prompt?: string;
-    voice?: string;
     from?: string;
     [PAST_CHAT_HIGHLIGHT_PARAM]?: string;
   }>();
@@ -312,7 +310,6 @@ export default function ChatScreen() {
     }, [id]),
   );
   const initialPrompt = Array.isArray(params.prompt) ? params.prompt[0] : (params.prompt ?? '');
-  const requestedVoiceMode = Array.isArray(params.voice) ? params.voice[0] : params.voice;
   const router = useRouter();
   const navigation = useNavigation();
   const modelPickerRef = useRef<BottomSheet>(null);
@@ -368,7 +365,9 @@ export default function ChatScreen() {
   const isLoadingMessages = useChatStore((s) => s.isLoadingMessages);
   const conversations = useChatStore((s) => s.conversations);
   const loadMessages = useChatStore((s) => s.loadMessages);
-  const workMode = useChatStore((s) => s.workMode);
+  const runAsTaskOn = useChatViewStore((s) =>
+    id ? s.runAsTaskByConversation[id] === true : false,
+  );
   const sendMessage = useChatStore((s) => s.sendMessage);
   const stopStreaming = useChatStore((s) => s.stopStreaming);
   const setCurrentConversationId = useChatStore((s) => s.setCurrentConversationId);
@@ -521,7 +520,11 @@ export default function ChatScreen() {
     refreshKey: paywallError,
   });
   const usageSnapshot = usageLimit.snapshot;
-  const workUsageCardShown = workMode === 'agiwork' && usageLimit.exhaustedRecovery !== null;
+  const workUsageCardShown =
+    conversationExecutionMode === 'cloud' &&
+    runAsTaskOn &&
+    canUseBillingPlanCapability(subscriptionTier, 'agi_work') &&
+    usageLimit.exhaustedRecovery !== null;
   const paywallPresentation = classifyManagedQuotaErrorCode(paywallError?.code);
   const paywallResetAt =
     paywallPresentation?.showResetTime && usageSnapshot
@@ -857,6 +860,9 @@ export default function ChatScreen() {
           });
       }
 
+      const runAsTask =
+        conversationExecutionMode === 'cloud' &&
+        useChatViewStore.getState().runAsTaskByConversation[id] === true;
       const skillNameForTurn =
         conversationExecutionMode === 'cloud' &&
         clerkUserId &&
@@ -929,6 +935,10 @@ export default function ChatScreen() {
         ...(dispatchOptions?.onConsentDeclined
           ? { onConsentDeclined: dispatchOptions.onConsentDeclined }
           : {}),
+        ...(runAsTask ? { workMode: AGI_WORK_MODE } : {}),
+      };
+      const settleRunAsTask = (accepted: boolean) => {
+        if (accepted && runAsTask) useChatViewStore.getState().setRunAsTask(id, false);
       };
 
       if (dispatchOptions?.awaitCompletion) {
@@ -941,6 +951,7 @@ export default function ChatScreen() {
         })
           .then((accepted) => {
             if (accepted) clearSentQuote();
+            settleRunAsTask(accepted);
             if (accepted && skillNameForTurn) clearSelectedSkill();
             return accepted;
           })
@@ -962,6 +973,7 @@ export default function ChatScreen() {
         },
       ).then((accepted) => {
         if (accepted) clearSentQuote();
+        settleRunAsTask(accepted);
         if (accepted && skillNameForTurn) clearSelectedSkill();
         return accepted;
       });
@@ -1026,8 +1038,6 @@ export default function ChatScreen() {
   });
 
   const pendingSendText = id && isLoadingMessages ? peekConversationSend(id) : null;
-  const conversationStarted =
-    pendingSendText !== null || conversationMessages.some((message) => message.role === 'user');
 
   useEffect(() => {
     if (!id || isStreaming || isLoadingMessages) return;
@@ -1843,9 +1853,8 @@ export default function ChatScreen() {
   );
 
   useEffect(() => {
-    if (requestedVoiceMode !== 'live') return;
-    startVoiceMode();
-  }, [requestedVoiceMode, startVoiceMode]);
+    if (takeVoiceStart(id)) startVoiceMode();
+  }, [id, startVoiceMode]);
 
   const handleLiveVoiceEnded = useCallback(
     (message: string | null) => {
@@ -2343,15 +2352,6 @@ export default function ChatScreen() {
   }
 
   const conversationUnavailable = missingOnServer && conversationMessages.length === 0;
-  const workSwitchVisible =
-    conversationExecutionMode === 'cloud' &&
-    !conversationStarted &&
-    !messageLoadFailed &&
-    !conversationUnavailable &&
-    !voiceInlineVisible &&
-    !liveVoiceVisible &&
-    canUseBillingPlanCapability(subscriptionTier, 'agi_work');
-  const workSwitchCentred = !conversation?.projectId;
 
   return (
     <SafeAreaView className="flex-1" style={{ backgroundColor: pageBackground }} edges={['top']}>
@@ -2439,59 +2439,32 @@ export default function ChatScreen() {
             </Pressable>
           ) : null}
 
-          {workSwitchVisible ? (
-            <View
-              testID="chat.thread-header.work-switch"
-              pointerEvents="box-none"
-              style={
-                workSwitchCentred
-                  ? {
-                      position: 'absolute',
-                      left: 0,
-                      right: 0,
-                      top: 0,
-                      bottom: 0,
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                    }
-                  : { flex: 1, alignItems: 'center' }
-              }
-            >
-              <WorkModeSwitch />
-            </View>
-          ) : null}
-          {workSwitchVisible ? (
-            workSwitchCentred ? (
-              <View style={{ flex: 1 }} />
-            ) : null
-          ) : (
-            <Pressable
-              onPress={handleMenuPress}
-              disabled={!conversation}
+          <Pressable
+            onPress={handleMenuPress}
+            disabled={!conversation}
+            style={{
+              flex: 1,
+              minWidth: 44,
+              minHeight: 44,
+              justifyContent: 'center',
+              paddingHorizontal: 4,
+            }}
+            accessibilityLabel={`${title}. Open conversation menu`}
+            accessibilityRole="button"
+            accessibilityState={{ disabled: !conversation }}
+          >
+            <Text
+              numberOfLines={1}
+              maxFontSizeMultiplier={HEADER_TEXT_SCALE_LIMIT}
               style={{
-                flex: 1,
-                minWidth: 44,
-                minHeight: 44,
-                justifyContent: 'center',
-                paddingHorizontal: 4,
+                fontSize: typeScale.callout,
+                fontWeight: '600',
+                color: colors.textPrimary,
               }}
-              accessibilityLabel={`${title}. Open conversation menu`}
-              accessibilityRole="button"
-              accessibilityState={{ disabled: !conversation }}
             >
-              <Text
-                numberOfLines={1}
-                maxFontSizeMultiplier={HEADER_TEXT_SCALE_LIMIT}
-                style={{
-                  fontSize: typeScale.callout,
-                  fontWeight: '600',
-                  color: colors.textPrimary,
-                }}
-              >
-                {title}
-              </Text>
-            </Pressable>
-          )}
+              {title}
+            </Text>
+          </Pressable>
 
           <View style={{ flexDirection: 'row', flexShrink: 0, alignItems: 'center', gap: 4 }}>
             <ProjectSourcesButton projectId={conversation?.projectId} />
@@ -2828,7 +2801,7 @@ export default function ChatScreen() {
             is neither reference-03 nor what VoiceInlineBar's own docstring
             promises ("the only thing that changes is the composer"). */}
         {conversationExecutionMode === 'cloud' &&
-        workMode === 'agiwork' &&
+        mediaMode !== 'video' &&
         !voiceInlineVisible &&
         !liveVoiceVisible ? (
           <ComposerApprovalModeControl />

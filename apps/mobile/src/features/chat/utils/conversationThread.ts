@@ -24,5 +24,13 @@ export function visibleThreadFor(
   messages: ChatMessage[],
   conversation: ThreadedConversation | undefined,
 ): ChatMessage[] {
-  return resolveVisibleThread(messages, conversation?.activeLeafMessageId ?? null);
+  const thread = resolveVisibleThread(messages, conversation?.activeLeafMessageId ?? null);
+  if (thread === messages) return thread;
+  // A prompt queued while offline lives only on this phone and has no place in
+  // the server's tree until it is sent, so it follows the branch being read.
+  const shown = new Set(thread.map((message) => message.id));
+  const pending = messages.filter(
+    (message) => (message.isQueued || message.queueFailed) && !shown.has(message.id),
+  );
+  return pending.length > 0 ? [...thread, ...pending] : thread;
 }
