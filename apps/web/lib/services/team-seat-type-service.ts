@@ -165,12 +165,13 @@ async function bindOrganizationToOwnerSubscription(
           set stripe_subscription_id = $2,
               stripe_customer_id = coalesce($3::text, stripe_customer_id)
         where id = $1
+          and owner_user_id = $4
           and stripe_subscription_id is null
           and not exists (
             select 1 from public.organizations other where other.stripe_subscription_id = $2
           )
         returning id`,
-      [organizationId, ids.stripeSubscriptionId, ids.stripeCustomerId],
+      [organizationId, ids.stripeSubscriptionId, ids.stripeCustomerId, ownerUserId],
     );
     return bound.length > 0;
   } catch (error) {
@@ -180,21 +181,26 @@ async function bindOrganizationToOwnerSubscription(
   }
 }
 
+async function selectOrganizationBilling(
+  privileged: DatabaseAdapter,
+  organizationId: string,
+): Promise<OrganizationBillingRow> {
+  const [row] = await privileged.query<OrganizationBillingRow>(
+    `select owner_user_id, billing_plan_tier, stripe_subscription_id, stripe_customer_id
+       from public.organizations
+      where id = $1
+      limit 1`,
+    [organizationId],
+  );
+  if (!row) throw createError.notFound('Organization not found');
+  return row;
+}
+
 async function readOrganizationBilling(
   privileged: DatabaseAdapter,
   organizationId: string,
 ): Promise<OrganizationBillingRow> {
-  const read = async () => {
-    const [row] = await privileged.query<OrganizationBillingRow>(
-      `select owner_user_id, billing_plan_tier, stripe_subscription_id, stripe_customer_id
-         from public.organizations
-        where id = $1
-        limit 1`,
-      [organizationId],
-    );
-    if (!row) throw createError.notFound('Organization not found');
-    return row;
-  };
+  const read = () => selectOrganizationBilling(privileged, organizationId);
   let row = await read();
   // A workspace created before this bound it (or by an older build) is bound on first use, but
   // only when it is itself a per-seat Team workspace: a second, unpurchased workspace of the same

@@ -1827,13 +1827,21 @@ const ALLOWLIST = [
   },
   {
     match: /lib\/services\/team-seat-type-service\.ts$/,
-    tables: ['organizations', 'organization_members'],
-    functions: ['readOrganizationBilling', 'readSeatTypeSummary'],
+    tables: ['organizations', 'organization_members', 'organization_invitations'],
+    functions: [
+      'readOrganizationBilling',
+      'selectOrganizationBilling',
+      'readSeatTypeSummary',
+      'readSeatsHeld',
+    ],
     reason:
-      '`organizations.id` IS the tenant. readOrganizationBilling runs inside the seat-change transaction ' +
-      'after resolveAuthority proved the actor administers organizationId; readSeatTypeSummary is called ' +
-      'by api/settings/team/seat-types only after resolveOrganizationMembershipId proved the caller is a ' +
-      'member of that organization, and returns seat counts, not member rows',
+      '`organizations.id` IS the tenant. readOrganizationBilling and selectOrganizationBilling run inside ' +
+      'the seat-change transaction after resolveAuthority proved the actor administers organizationId; ' +
+      'readSeatTypeSummary is called by api/settings/team/seat-types only after ' +
+      'resolveOrganizationMembershipId proved the caller is a member of that organization, and returns ' +
+      'seat counts, not member rows; readSeatsHeld is called only by requireReducibleSeats after ' +
+      'requireMemberPermission proved the actor holds billing permission on that organization, and ' +
+      'returns counts only',
   },
   {
     match: /lib\/services\/trial-reminder-service\.ts$/,

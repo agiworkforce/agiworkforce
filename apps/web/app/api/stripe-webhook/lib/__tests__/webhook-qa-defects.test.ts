@@ -8,14 +8,19 @@ const loggerMocks = vi.hoisted(() => ({
   error: vi.fn(),
   debug: vi.fn(),
 }));
-vi.mock('@/lib/logger', () => ({ logger: loggerMocks }));
+vi.mock('@/lib/logger', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/logger')>()),
+  logger: loggerMocks,
+}));
 
-vi.mock('@/lib/security-audit', () => ({
+vi.mock('@/lib/security-audit', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/security-audit')>()),
   recordAuditEvent: vi.fn().mockResolvedValue(undefined),
   logSecurityEvent: vi.fn().mockResolvedValue(undefined),
 }));
 
-vi.mock('@/lib/price-tier-mapping', () => ({
+vi.mock('@/lib/price-tier-mapping', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/price-tier-mapping')>()),
   isPriceIdRegistered: (priceId: string | null | undefined) => priceId === 'price_current',
   resolvePlanTier: (_metadata: unknown, priceId: string | null | undefined) =>
     priceId === 'price_current' ? 'pro' : null,
@@ -35,7 +40,8 @@ vi.mock('@/lib/services/subscription-service', () => ({
   SubscriptionService: subscriptionServiceMocks,
 }));
 
-vi.mock('@/lib/services/credit-service', () => ({
+vi.mock('@/lib/services/credit-service', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/services/credit-service')>()),
   MICROUSD_PER_LEDGER_CENT: 10_000,
   microusdFromLedgerCents: (cents: number) => Math.round(cents) * 10_000,
   ledgerCentsFromMicrousd: (microusd: number) => Math.floor((microusd + 5_000) / 10_000),

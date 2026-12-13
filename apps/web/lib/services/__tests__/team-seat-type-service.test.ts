@@ -604,7 +604,7 @@ describe('a workspace that was never bound to the Team subscription', () => {
       request('premium'),
     );
 
-    expect(updates).toEqual([[ORGANIZATION, 'sub_team', 'cus_team']]);
+    expect(updates).toEqual([[ORGANIZATION, 'sub_team', 'cus_team', 'owner-1']]);
     expect(update).toHaveBeenCalledTimes(1);
   });
 
