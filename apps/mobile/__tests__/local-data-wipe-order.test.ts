@@ -381,6 +381,27 @@ describe('local wipe cleanup ordering', () => {
     },
   );
 
+  it('does not let a push token retirement that never settles hold the wipe', async () => {
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+    jest.useFakeTimers({ doNotFake: ['nextTick', 'setImmediate', 'queueMicrotask'] });
+    try {
+      mockStopPushDelivery.mockReturnValueOnce(new Promise(() => undefined));
+      const wipe = wipeAllLocalData();
+      for (let turn = 0; turn < 50 && mockStopPushDelivery.mock.calls.length === 0; turn += 1) {
+        await Promise.resolve();
+        await new Promise((resolve) => setImmediate(resolve));
+      }
+      expect(mockStopPushDelivery).toHaveBeenCalledTimes(1);
+      expect(mockClearMmkv).not.toHaveBeenCalled();
+      await jest.advanceTimersByTimeAsync(5_000);
+      await wipe;
+      expect(mockClearMmkv).toHaveBeenCalledTimes(1);
+    } finally {
+      jest.useRealTimers();
+      warn.mockRestore();
+    }
+  });
+
   it('still wipes when the phone push token cannot be retired', async () => {
     const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
     try {
