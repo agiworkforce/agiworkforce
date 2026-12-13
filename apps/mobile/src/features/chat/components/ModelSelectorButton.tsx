@@ -9,8 +9,7 @@ import { useMobileFastMode } from '@/src/features/model-picker/fastMode';
 import { getShortDisplayName } from '@/src/features/model-picker/service';
 import { useTierStore } from '@/src/features/billing/store';
 import { useThemeColors, radii } from '@/src/ui/theme';
-import { typeScale } from '@/src/ui/theme/tokens';
-import { HEADER_TEXT_SCALE_LIMIT } from './WorkModeSwitch';
+import { typeScale, HEADER_TEXT_SCALE_LIMIT } from '@/src/ui/theme/tokens';
 
 export const COMPACT_FAST_MAX_WIDTH = 400;
 
