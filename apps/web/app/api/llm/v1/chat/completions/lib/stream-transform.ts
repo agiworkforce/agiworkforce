@@ -819,6 +819,7 @@ export async function buildAdapterStreamResponse(
     const readerWentAway =
       stoppedByReader || request.signal.aborted || isCancelledFinishReason(lastStopReason);
     const failure = truncated ? truncatedTurnFailure(readerWentAway, thrown) : undefined;
+    const citationOffsets = sourceCollector.citationOffsetSnapshot(assembler.canonicalText());
     await persistAssistantTurn({
       processed,
       userId,
@@ -854,6 +855,7 @@ export async function buildAdapterStreamResponse(
         ...(sourceCollector.citationSnapshot()
           ? { citations: sourceCollector.citationSnapshot() }
           : {}),
+        ...(citationOffsets ? { citationOffsets } : {}),
         ...(sourceCollector.codeExecutionSnapshot()
           ? { codeExecutionResult: sourceCollector.codeExecutionSnapshot() }
           : {}),
