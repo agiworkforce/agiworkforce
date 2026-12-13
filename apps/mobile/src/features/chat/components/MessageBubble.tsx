@@ -2437,6 +2437,7 @@ export const MessageBubble = memo(function MessageBubble({
               <RunningAgentActivityTimeline
                 messageId={message.id}
                 activity={shownActivity}
+                planShownAbove={Boolean(agiWorkPlan && agiWorkPlanReview && appMode === 'cloud')}
                 onResolveApproval={handleResolveToolApproval}
                 {...scopedApprovalProps}
                 {...(message.toolCalls ? { approvalToolCalls: message.toolCalls } : {})}
