@@ -124,6 +124,7 @@ interface HarnessAPI {
   sendMessage(text: string, displayText?: string, explicitBrowserTask?: boolean): void;
   startComposerBrowserTask(
     goal: string,
+    nested?: { messageId: string; startedByModel?: boolean; userRequest?: string },
   ): Promise<{ status: string; message: string; browserContext?: CallerBrowserContext }>;
   cancelComposerBrowserTask(reason?: 'user_stopped' | 'user_cleared'): void;
   applyComposerBrowserMessage(message: Record<string, unknown>): void;
@@ -1650,6 +1651,44 @@ describe('browser tasks from the real composer functions', () => {
         h.api.chatStreamIsLive('chat-3', { accountId: 'user-b', authIncarnation: 'session-b' }),
       ).toBe(false);
       expect(h.api.chatStreamIsLive('chat-other', h.context.managedCloudOwner)).toBe(false);
+    });
+
+    it('starts a task for a reply whose chat is off screen in that chat, and keeps it running', async () => {
+      const h = harness();
+      h.send.mockImplementation(async (message: Record<string, unknown>) =>
+        message.type === 'DETACH_CHAT_TURN'
+          ? { success: true, detached: true }
+          : message.type === 'AGI_START_COMPUTER_USE'
+            ? { success: true, runId: String(message.runId), runGeneration: 2 }
+            : { success: true, running: false },
+      );
+      h.context.messages.push({
+        id: 'chat-9',
+        role: 'assistant',
+        content: 'Filling the form.',
+        streaming: true,
+        timestamp: 3,
+      });
+      h.context.currentStreamId = 'chat-9';
+      h.api.detachOpenChatStream();
+      await settle();
+      switchConversation(h, 'conversation-b');
+      void h.api.startComposerBrowserTask('Choose the owner and save', {
+        messageId: 'chat-9',
+        startedByModel: true,
+        userRequest: 'Create the contact.',
+      });
+      await settle();
+      const start = h.send.mock.calls
+        .map(([message]) => message)
+        .find((message) => message.type === 'AGI_START_COMPUTER_USE');
+      expect(start).toMatchObject({ historyConversationId: 'conversation-a' });
+      expect(h.send.mock.calls.some(([message]) => message.type === 'CANCEL_COMPUTER_USE')).toBe(
+        false,
+      );
+      const run = h.api.getRuns().find((entry) => entry.message?.id === 'chat-9');
+      expect(run).toMatchObject({ conversationId: 'conversation-a' });
+      expect(h.context.messages).toEqual([]);
     });
 
     it('stops, rather than detaches, a reply in a temporary chat or one the worker no longer runs', async () => {
