@@ -780,9 +780,12 @@ export default function RootLayout() {
 
   // Every arrival is its own event: the same link opened twice must be handled
   // twice, so an arrival carries an id instead of being held as the latest URL.
+  // expo-linking keeps the last received URL in native memory that outlives a
+  // JS reload, so a taken arrival is released there or the reload opens it again.
   useEffect(() => {
     const receive = (incoming: string | null) => {
       if (!incoming) return;
+      Linking.clearInitialURL();
       linkArrivalCount.current += 1;
       setLinkArrival({ id: linkArrivalCount.current, url: incoming });
     };
