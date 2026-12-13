@@ -8,7 +8,9 @@ import {
 } from '@/lib/workflows/start-cloud-code-turn-workflow';
 import { CLOUD_CODE_AGENT_TURN_BUDGET_MS } from './cloud-code-turn-budget';
 import {
+  CloudCodeSessionBusyError,
   executeDetachedAgentTurn,
+  failUnstartedCloudCodeTurn,
   prepareCloudCodeAgentTurn,
   type CloudCodeAgentTurnOutcome,
   type PreparedCloudCodeAgentTurn,
@@ -165,16 +167,23 @@ export async function runCloudCodeTurn(
     return awaitDurableTurn(input.db, input.owner, input.sessionId, prepared.turnId, input.signal);
   }
 
-  return executeDetachedAgentTurn({
-    db: input.db,
-    owner: input.owner,
-    session: prepared.session,
-    sessionId: input.sessionId,
-    turnId: prepared.turnId,
-    goal: input.goal,
-    model: input.model,
-    provider: prepared.provider,
-    planTier: input.planTier,
-    idempotencyKey: input.idempotencyKey,
-  });
+  try {
+    return await executeDetachedAgentTurn({
+      db: input.db,
+      owner: input.owner,
+      session: prepared.session,
+      sessionId: input.sessionId,
+      turnId: prepared.turnId,
+      goal: input.goal,
+      model: input.model,
+      provider: prepared.provider,
+      planTier: input.planTier,
+      idempotencyKey: input.idempotencyKey,
+    });
+  } catch (error) {
+    if (error instanceof CloudCodeSessionBusyError) {
+      await failUnstartedCloudCodeTurn(input.db, input.owner, prepared.turnId);
+    }
+    throw error;
+  }
 }

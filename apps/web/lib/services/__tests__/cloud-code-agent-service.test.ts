@@ -1350,6 +1350,19 @@ describe('a Code request sent again under the same key follows the turn it start
     expectNotRunAgain(db);
   });
 
+  it('ends a new turn that never started because the session was busy', async () => {
+    const db = trackedDb();
+    vi.mocked(claimCloudCodeSessionForRun).mockResolvedValueOnce(null as never);
+
+    await expect(startTurn(db)).rejects.toBeInstanceOf(CloudCodeConflictError);
+
+    const failed = db.query.mock.calls.find(([text]) =>
+      String(text).includes("set state = 'failed'"),
+    );
+    expect(failed?.[1]?.[0]).toBe('turn-1');
+    expect(vi.mocked(runCloudCodeAgentTurn)).not.toHaveBeenCalled();
+  });
+
   it('runs a turn for a key it has not seen, as before', async () => {
     const db = trackedDb();
     vi.mocked(runCloudCodeAgentTurn).mockResolvedValue({
