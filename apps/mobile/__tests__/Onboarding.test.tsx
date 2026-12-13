@@ -47,6 +47,8 @@ jest.mock('lucide-react-native', () => {
   const { Text } = require('react-native');
   const icon = ({ testID }: { testID?: string }) => <Text testID={testID}>icon</Text>;
   return {
+    ChevronDown: icon,
+    ChevronUp: icon,
     Clock: icon,
     Cpu: icon,
     Lightbulb: icon,
@@ -214,20 +216,14 @@ import {
   TERMS_OF_USE_URL,
 } from '../src/features/onboarding/components/FirstRunDisclosureModal';
 import { webContentPageUrl } from '../src/platform/webContentPage';
-import { useLocalSettingsStore } from '../stores/settings/localSettingsStore';
-import * as personalizationFieldLimits from '../src/features/settings/personalization/personalizationFieldLimits';
 import { CLOUD_PROVIDER_CONSENT_KEY } from '../services/providerConsent';
 import {
   CLOUD_CHAT_POST_AUTH_INTENT,
   POST_AUTH_INTENT_PARAM,
 } from '../src/features/auth/services/postAuthIntent';
 
-async function skipAboutYou(getByTestId: (id: string) => unknown) {
-  await waitFor(() => expect(getByTestId('onboarding-about-you-screen')).toBeTruthy());
-  await act(async () => {
-    fireEvent.press(getByTestId('about-you-skip-btn') as never);
-    await Promise.resolve();
-  });
+async function reachDeviceTier(getByTestId: (id: string) => unknown) {
+  await waitFor(() => expect(getByTestId('onboarding-device-tier-screen')).toBeTruthy());
 }
 
 describe('Onboarding', () => {
@@ -347,7 +343,7 @@ describe('Onboarding', () => {
       fireEvent.press(getByTestId('hero-privacy-link'));
       expect(mockOpenInAppBrowser).toHaveBeenLastCalledWith(webContentPageUrl(PRIVACY_POLICY_URL));
       expect(mockOpenInAppBrowser).toHaveBeenCalledTimes(2);
-      expect(queryByTestId('onboarding-about-you-screen')).toBeNull();
+      expect(queryByTestId('onboarding-device-tier-screen')).toBeNull();
     });
 
     it('shows "Start chatting" button', () => {
@@ -375,7 +371,7 @@ describe('Onboarding', () => {
         fireEvent.press(getByTestId('hero-start-chatting-btn'));
         await Promise.resolve();
       });
-      await skipAboutYou(getByTestId);
+      await reachDeviceTier(getByTestId);
 
       await waitFor(() => expect(getByTestId('onboarding-device-tier-screen')).toBeTruthy());
       await waitFor(() => expect(getByText('Continue')).toBeTruthy());
@@ -403,7 +399,7 @@ describe('Onboarding', () => {
       expect(getByTestId('disclosure-accept-btn')).toBeTruthy();
     });
 
-    it('accepting the disclosure advances through about-you to the device-tier screen', async () => {
+    it('accepting the disclosure goes straight to local setup without asking for a name', async () => {
       mockIsDisclosureSatisfied.mockReturnValue(false);
       const { getByTestId } = render(<OnboardingScreen />);
       await act(async () => {
@@ -415,7 +411,7 @@ describe('Onboarding', () => {
         fireEvent.press(getByTestId('disclosure-accept-btn'));
         await Promise.resolve();
       });
-      await skipAboutYou(getByTestId);
+      await reachDeviceTier(getByTestId);
       await waitFor(() => expect(getByTestId('onboarding-device-tier-screen')).toBeTruthy());
     });
 
@@ -554,73 +550,7 @@ describe('Onboarding', () => {
         await Promise.resolve();
       });
       expect(queryByTestId('disclosure-accept-btn')).toBeNull();
-      expect(getByTestId('onboarding-about-you-screen')).toBeTruthy();
-    });
-  });
-
-  describe('About-you step', () => {
-    const initialLocalSettings = useLocalSettingsStore.getState();
-
-    beforeEach(() => {
-      useLocalSettingsStore.setState(initialLocalSettings, true);
-    });
-
-    async function renderAtAboutYou() {
-      mockIsDisclosureSatisfied.mockReturnValue(true);
-      const utils = render(<OnboardingScreen />);
-      await act(async () => {
-        fireEvent.press(utils.getByTestId('hero-start-chatting-btn'));
-        await Promise.resolve();
-      });
-      expect(utils.getByTestId('onboarding-about-you-screen')).toBeTruthy();
-      return utils;
-    }
-
-    it('saves the name and work typed here to personalization and moves on', async () => {
-      const { getByLabelText, getByTestId } = await renderAtAboutYou();
-
-      fireEvent.changeText(getByLabelText('Your name'), '  Sam  ');
-      fireEvent.changeText(getByLabelText('What best describes your work?'), 'product design');
-      await act(async () => {
-        fireEvent.press(getByTestId('about-you-continue-btn'));
-        await Promise.resolve();
-      });
-
-      expect(useLocalSettingsStore.getState().personalization).toEqual(
-        expect.objectContaining({ nickname: 'Sam', occupation: 'product design' }),
-      );
       expect(getByTestId('onboarding-device-tier-screen')).toBeTruthy();
-    });
-
-    it('does not continue without a name', async () => {
-      const { getByTestId, queryByTestId } = await renderAtAboutYou();
-
-      await act(async () => {
-        fireEvent.press(getByTestId('about-you-continue-btn'));
-        await Promise.resolve();
-      });
-
-      expect(queryByTestId('onboarding-device-tier-screen')).toBeNull();
-      expect(getByTestId('onboarding-about-you-screen')).toBeTruthy();
-    });
-
-    it('stops the name and work at the lengths Personalization keeps', async () => {
-      const limits = personalizationFieldLimits as Record<
-        keyof typeof personalizationFieldLimits,
-        number
-      >;
-      const replaced = [
-        jest.replaceProperty(limits, 'PERSONALIZATION_NICKNAME_MAX_LENGTH', 7),
-        jest.replaceProperty(limits, 'PERSONALIZATION_OCCUPATION_MAX_LENGTH', 9),
-      ];
-      try {
-        const { getByLabelText } = await renderAtAboutYou();
-
-        expect(getByLabelText('Your name').props.maxLength).toBe(7);
-        expect(getByLabelText('What best describes your work?').props.maxLength).toBe(9);
-      } finally {
-        for (const property of replaced) property.restore();
-      }
     });
   });
 
@@ -632,7 +562,7 @@ describe('Onboarding', () => {
         fireEvent.press(utils.getByTestId('hero-start-chatting-btn'));
         await Promise.resolve();
       });
-      await skipAboutYou(utils.getByTestId);
+      await reachDeviceTier(utils.getByTestId);
       expect(utils.getByTestId('onboarding-device-tier-screen')).toBeTruthy();
       return utils;
     }

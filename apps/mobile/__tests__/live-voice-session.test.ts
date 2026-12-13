@@ -535,6 +535,30 @@ describe('LiveVoiceSession', () => {
     expect(mockState.peer.channel.sent.at(-1)).toMatchObject({ type: 'session.input_audio.mute' });
   });
 
+  it('asks the server for the chosen speaking pace, and leaves it out when none is chosen', async () => {
+    await LiveVoiceSession.start({
+      authority: voiceAuthority(),
+      voice: null,
+      conversationId: 'conv_1',
+      language: null,
+      pace: 1.25,
+      callbacks: callbacks(),
+    });
+    const [, paced] = mockApiFetch.mock.calls[0] as [string, { body: string }];
+    expect(JSON.parse(paced.body)).toMatchObject({ pace: 1.25, surface: 'mobile' });
+
+    mockApiFetch.mockClear();
+    await LiveVoiceSession.start({
+      authority: voiceAuthority(),
+      voice: null,
+      conversationId: 'conv_1',
+      language: null,
+      callbacks: callbacks(),
+    });
+    const [, unpaced] = mockApiFetch.mock.calls[0] as [string, { body: string }];
+    expect(JSON.parse(unpaced.body)).not.toHaveProperty('pace');
+  });
+
   it('mutes the microphone before it reaches the peer when muted while acquiring', async () => {
     let enabledWhenAdded: boolean | null = null;
     mockState.peer.addTrack = (track: unknown) => {

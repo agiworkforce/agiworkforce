@@ -240,6 +240,14 @@ export function requestMicrophoneOnlyPermission(): Promise<boolean> {
   );
 }
 
+export async function microphonePermissionGranted(): Promise<boolean> {
+  try {
+    return (await ExpoSpeechRecognitionModule.getMicrophonePermissionsAsync()).granted;
+  } catch {
+    return false;
+  }
+}
+
 export function isCapturing(): boolean {
   return activeCapture !== null;
 }

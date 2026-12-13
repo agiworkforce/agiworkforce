@@ -536,3 +536,78 @@ describe('answering a card', () => {
     ]);
   });
 });
+
+describe('a Cloud turn the server can save without the phone', () => {
+  function captureBodies(): Array<Record<string, unknown>> {
+    const bodies: Array<Record<string, unknown>> = [];
+    mockStreamChat.mockImplementation(async (body, callbacks: StreamCallbacks) => {
+      bodies.push(body as unknown as Record<string, unknown>);
+      callbacks.onDone();
+    });
+    return bodies;
+  }
+
+  it('names the question and the answer it streams, so the reply is saved if the phone goes away', async () => {
+    const bodies = captureBodies();
+
+    await useChatExecutionStore.getState().sendMessage(CONV_A, 'How do tulips grow?', MODEL);
+
+    const stored = useChatCloudMessageStore.getState().messages[CONV_A] ?? [];
+    const question = stored.find((message) => message.role === 'user');
+    const answer = stored.find((message) => message.role === 'assistant');
+    expect(bodies).toHaveLength(1);
+    expect(bodies[0]).toEqual(
+      expect.objectContaining({
+        stream: true,
+        conversation_id: CONV_A,
+        assistant_message_id: answer?.id,
+        user_message: expect.objectContaining({
+          id: question?.id,
+          metadata: expect.objectContaining({ requestedModel: MODEL }),
+        }),
+      }),
+    );
+    expect(bodies[0]?.operationId).toBe(answer?.id);
+  });
+
+  it('names the resent question and its new answer when a failed answer is retried', async () => {
+    useChatCloudMessageStore.setState((state) => ({
+      messages: {
+        ...state.messages,
+        [CONV_A]: [
+          {
+            id: '0190a000-0000-7000-8000-0000000000d1',
+            role: 'user',
+            content: 'Plan my tulip beds',
+            createdAt: '2026-11-14T10:00:00.000Z',
+            model: MODEL,
+          },
+          {
+            id: '0190a000-0000-7000-8000-0000000000d2',
+            role: 'assistant',
+            content: '',
+            createdAt: '2026-11-14T10:00:01.000Z',
+            model: MODEL,
+            metadata: { streamError: { message: 'Something went wrong. Please try again.' } },
+          },
+        ],
+      },
+    }));
+    const bodies = captureBodies();
+
+    useChatExecutionStore.getState().retryMessage(CONV_A, '0190a000-0000-7000-8000-0000000000d2');
+
+    await waitFor(() => expect(bodies).toHaveLength(1));
+    const stored = useChatCloudMessageStore.getState().messages[CONV_A] ?? [];
+    const question = stored.find((message) => message.role === 'user');
+    const answer = stored.find((message) => message.role === 'assistant');
+    expect(question?.id).not.toBe('0190a000-0000-7000-8000-0000000000d1');
+    expect(bodies[0]).toEqual(
+      expect.objectContaining({
+        conversation_id: CONV_A,
+        assistant_message_id: answer?.id,
+        user_message: expect.objectContaining({ id: question?.id }),
+      }),
+    );
+  });
+});

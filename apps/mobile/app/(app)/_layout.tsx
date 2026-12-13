@@ -13,6 +13,11 @@ import { WorkspaceMfaBanner } from '@/src/features/settings/account-security/Wor
 import { useReleaseUpdateNotice } from '@/src/features/release-state/releaseUpdateNotice';
 import { ServiceNoticesBanner } from '@/src/features/service-notices/ServiceNoticesBanner';
 import { LocalDataResetNotice } from '@/src/features/edge-cases/components/LocalDataResetNotice';
+import {
+  usePromptCoordinatorSignals,
+  usePromptHold,
+} from '@/src/features/onboarding/promptCoordinator';
+import { useChatStore } from '@/stores/chatStore';
 
 export { default as ErrorBoundary } from './error';
 
@@ -43,7 +48,10 @@ export default function AppLayout() {
   const colors = useThemeColors();
   const { drawerWidth, usesPersistentDrawer } = useTabletLayout();
   const gestures = drawerGestureOptions({ usesPersistentDrawer });
+  const streaming = useChatStore((state) => state.isStreaming);
   useDeviceRegistryHeartbeat();
+  usePromptCoordinatorSignals();
+  usePromptHold(streaming, 'stream');
   useReleaseUpdateNotice();
 
   return (

@@ -142,20 +142,44 @@ describe('LiveVoiceBar', () => {
     expect(getByTestId('live-voice-status').props.children).toBe('Connecting live voice...');
   });
 
-  it('shows the denied microphone with a retry and a way back to the keyboard', () => {
+  it('shows a failed connection with a retry and a way back to the keyboard', () => {
     const onRetry = jest.fn();
     const onSwitchToText = jest.fn();
-    const { getByTestId, getByLabelText } = renderLiveBar({
+    const { getByTestId, getByLabelText, queryByTestId } = renderLiveBar({
       status: 'error',
-      error: LIVE_VOICE_MESSAGE.microphoneDenied,
+      error: LIVE_VOICE_MESSAGE.connectionFailed,
       onRetry,
+      onOpenSettings: jest.fn(),
       onSwitchToText,
     });
 
     expect(getByTestId('live-voice-error')).toBeTruthy();
+    expect(queryByTestId('live-voice-open-settings')).toBeNull();
     fireEvent.press(getByTestId('live-voice-retry'));
     expect(onRetry).toHaveBeenCalled();
     fireEvent.press(getByLabelText('Type a message instead'));
+    expect(onSwitchToText).toHaveBeenCalled();
+  });
+
+  it('offers Settings instead of a retry when the microphone is denied', () => {
+    const onRetry = jest.fn();
+    const onOpenSettings = jest.fn();
+    const onSwitchToText = jest.fn();
+    const { getByRole, getByText, queryByTestId } = renderLiveBar({
+      status: 'error',
+      error: LIVE_VOICE_MESSAGE.microphoneDenied,
+      microphoneDenied: true,
+      onRetry,
+      onOpenSettings,
+      onSwitchToText,
+    });
+
+    expect(getByText(LIVE_VOICE_MESSAGE.microphoneDenied)).toBeTruthy();
+    expect(queryByTestId('live-voice-retry')).toBeNull();
+    fireEvent.press(getByRole('button', { name: 'Open Settings to allow the microphone' }));
+    expect(onOpenSettings).toHaveBeenCalledTimes(1);
+    expect(onRetry).not.toHaveBeenCalled();
+    fireEvent.press(getByRole('button', { name: 'Type a message instead' }));
     expect(onSwitchToText).toHaveBeenCalled();
   });
 

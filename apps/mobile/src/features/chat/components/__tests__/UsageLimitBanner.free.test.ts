@@ -22,6 +22,7 @@ function snapshot(planTier: string): UsageSnapshot {
     prepaidCredits: null,
     limitPromotions: null,
     nextRequestInCredits: false,
+    usageWindows: null,
   };
 }
 

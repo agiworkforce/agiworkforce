@@ -109,6 +109,8 @@ export interface LiveVoiceSessionOptions {
   voice: string | null;
   conversationId: string | null;
   language: string | null;
+  /** Speaking pace as a multiple of the voice's natural pace. */
+  pace?: number;
   isMuted?: () => boolean;
   callbacks: LiveVoiceSessionCallbacks;
 }
@@ -362,6 +364,7 @@ export class LiveVoiceSession {
           voice: options.voice,
           conversationId: options.conversationId,
           ...(options.language ? { language: options.language } : {}),
+          ...(options.pace !== undefined ? { pace: options.pace } : {}),
           surface: 'mobile',
           ...(options.callbacks.onStartWorkTask
             ? { clientHandoffs: [LIVE_VOICE_WORK_TASK_TOOL] }

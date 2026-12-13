@@ -62,6 +62,8 @@ export interface LiveVoiceBarProps {
   interrupted: boolean;
   turns: LiveTranscriptTurn[];
   error: string | null;
+  /** The error is a denied microphone, so the way forward is device Settings, not a retry. */
+  microphoneDenied?: boolean;
   routeNotice?: string | null;
   approvals: readonly LiveVoicePendingApproval[];
   toolActivity: readonly LiveVoiceToolActivity[];
@@ -72,6 +74,7 @@ export interface LiveVoiceBarProps {
   onStopTask: () => void;
   onSwitchToText: () => void;
   onRetry: () => void;
+  onOpenSettings?: () => void;
   onExit: () => void;
 }
 
@@ -197,6 +200,7 @@ export function LiveVoiceBar({
   interrupted,
   turns,
   error,
+  microphoneDenied = false,
   routeNotice = null,
   approvals,
   toolActivity,
@@ -207,6 +211,7 @@ export function LiveVoiceBar({
   onStopTask,
   onSwitchToText,
   onRetry,
+  onOpenSettings,
   onExit,
 }: LiveVoiceBarProps) {
   const colors = useThemeColors();
@@ -409,27 +414,51 @@ export function LiveVoiceBar({
         >
           <Text style={{ color: colors.textPrimary, fontSize: typeScale.subhead }}>{error}</Text>
           <View style={{ flexDirection: 'row', gap: 10 }}>
-            <Pressable
-              hitSlop={{ top: 4, bottom: 4 }}
-              onPress={tap(onRetry)}
-              accessibilityRole="button"
-              accessibilityLabel="Try live voice again"
-              testID="live-voice-retry"
-              style={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                gap: 6,
-                paddingHorizontal: 14,
-                height: 36,
-                borderRadius: 999,
-                backgroundColor: colors.inputSurface,
-              }}
-            >
-              <RotateCcw size={16} color={colors.textSecondary} />
-              <Text style={{ color: colors.textSecondary, fontSize: typeScale.subhead }}>
-                Try again
-              </Text>
-            </Pressable>
+            {microphoneDenied && onOpenSettings ? (
+              <Pressable
+                hitSlop={{ top: 4, bottom: 4 }}
+                onPress={tap(onOpenSettings)}
+                accessibilityRole="button"
+                accessibilityLabel="Open Settings to allow the microphone"
+                testID="live-voice-open-settings"
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: 6,
+                  paddingHorizontal: 14,
+                  height: 36,
+                  borderRadius: 999,
+                  backgroundColor: colors.inputSurface,
+                }}
+              >
+                <Settings size={16} color={colors.textSecondary} />
+                <Text style={{ color: colors.textSecondary, fontSize: typeScale.subhead }}>
+                  Open Settings
+                </Text>
+              </Pressable>
+            ) : (
+              <Pressable
+                hitSlop={{ top: 4, bottom: 4 }}
+                onPress={tap(onRetry)}
+                accessibilityRole="button"
+                accessibilityLabel="Try live voice again"
+                testID="live-voice-retry"
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: 6,
+                  paddingHorizontal: 14,
+                  height: 36,
+                  borderRadius: 999,
+                  backgroundColor: colors.inputSurface,
+                }}
+              >
+                <RotateCcw size={16} color={colors.textSecondary} />
+                <Text style={{ color: colors.textSecondary, fontSize: typeScale.subhead }}>
+                  Try again
+                </Text>
+              </Pressable>
+            )}
             <Pressable
               hitSlop={{ top: 4, bottom: 4 }}
               onPress={tap(onSwitchToText)}

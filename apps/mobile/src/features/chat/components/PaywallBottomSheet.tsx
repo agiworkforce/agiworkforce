@@ -15,6 +15,7 @@ import { typeScale } from '@/src/ui/theme/tokens';
 import { contentColumnInset } from '@/src/shared/layout/contentColumn';
 import { useResponsiveLayout } from '@/src/shared/hooks/useResponsiveLayout';
 import { openExternalUrl } from '@/lib/safeOpenURL';
+import { API_URL } from '@/lib/constants';
 import { BILLING_PLAN_PRICING, PAYWALL_FEATURE_COPY, isBillingPlanTier } from '@agiworkforce/types';
 import type { PaywallRecoveryAction } from '@/src/features/chat/utils/paywallRecovery';
 import { useWebBillingLinksAllowed } from '@/src/features/billing/webBillingLinks';
@@ -187,9 +188,9 @@ export const PaywallBottomSheet = forwardRef<BottomSheet, PaywallSheetProps>(
         return;
       }
       if (salesTier) {
-        void openExternalUrl(
-          `https://agiworkforce.com/contact-sales?plan=${encodeURIComponent(salesTier)}`,
-        );
+        const salesPage = new URL('/contact-sales', API_URL);
+        salesPage.searchParams.set('plan', salesTier);
+        void openExternalUrl(salesPage.toString());
         return;
       }
       router.push('/(app)/settings/cloud-billing' as Parameters<typeof router.push>[0]);
