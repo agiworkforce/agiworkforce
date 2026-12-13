@@ -265,7 +265,7 @@ describe('classifyPlanChange', () => {
       currentSeats: 10,
     });
     expect(decision.allowed).toBe(false);
-    expect(decision.allowed === false && decision.reason).toMatch(/billing management/i);
+    expect(decision.allowed === false && decision.reason).toMatch(/Settings, Workspace/);
   });
 
   it('refuses a no-op seat change', () => {

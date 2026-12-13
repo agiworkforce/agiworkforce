@@ -22,6 +22,7 @@ import {
   isStripeSubscriptionId,
 } from '@/lib/server/stripe-resource-ids';
 import { getSubscriptionPeriod } from '@/lib/stripe-types';
+import { storedCancelAtPeriodEnd } from '@/lib/billing/stored-cancel-at-period-end';
 
 import type {
   ChargeRefundInput,
@@ -103,7 +104,7 @@ export function normalizeStripeSubscription(
     period: period ? normalizeProviderPeriod(period.start, period.end) : null,
     interval: normalizeInterval(price?.recurring?.interval, price?.recurring?.interval_count),
     quantity: normalizeProviderQuantity(item?.quantity),
-    cancelAtPeriodEnd: subscription.cancel_at_period_end === true,
+    cancelAtPeriodEnd: storedCancelAtPeriodEnd(subscription, period?.end),
     endedAt: normalizeProviderTimestamp(subscription.ended_at),
     environment: stripeEnvironment(subscription.livemode),
   };

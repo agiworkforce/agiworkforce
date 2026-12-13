@@ -14,7 +14,9 @@ vi.mock('@stripe/stripe-js/pure', () => ({
 import { finishBrowserHandoff } from '@/features/desktop-host/lib/browser-handoff';
 import { hostBridgeStub } from '@/test/host-bridge-stub';
 import {
+  AgeConfirmationRequiredError,
   UpgradeAccessRequiredError,
+  ageConfirmationHref,
   fetchSavedPaymentMethods,
   openBillingPortal,
   previewUpgrade,
@@ -93,6 +95,33 @@ describe('stripe payments', () => {
 
     await expect(refusal).rejects.toBeInstanceOf(UpgradeAccessRequiredError);
     await expect(refusal).rejects.toThrow('Paid upgrades are opening in stages.');
+  });
+
+  it('names a checkout refused for an unconfirmed age, so the caller can send the buyer to confirm it', async () => {
+    vi.spyOn(global, 'fetch').mockResolvedValue({
+      ok: false,
+      status: 403,
+      json: async () => ({
+        error: { code: 'age_confirmation_required', message: 'Confirm your age to continue.' },
+      }),
+    } as Response);
+
+    await expect(upgradeToBasicPlan()).rejects.toBeInstanceOf(AgeConfirmationRequiredError);
+    expect(ageConfirmationHref('/pricing?seats=3#pricing-team-title')).toBe(
+      '/login/complete?redirectTo=%2Fpricing%3Fseats%3D3%23pricing-team-title',
+    );
+  });
+
+  it('answers a gateway timeout with a message that says nothing was charged', async () => {
+    vi.spyOn(global, 'fetch').mockResolvedValue({
+      ok: false,
+      status: 504,
+      json: async () => {
+        throw new SyntaxError('Unexpected token < in JSON');
+      },
+    } as unknown as Response);
+
+    await expect(upgradeToBasicPlan()).rejects.toThrow('Nothing was charged');
   });
 
   it('keeps any other checkout refusal a plain error', async () => {

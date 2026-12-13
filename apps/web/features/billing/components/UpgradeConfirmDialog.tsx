@@ -17,7 +17,10 @@ import {
   previewUpgrade,
   startPlanCheckout,
   upgradePlanMidCycle,
+  previewSeatReduction,
+  reduceTeamSeats,
   type CheckoutTrialTerms,
+  type SeatReductionQuote,
   type UpgradeChargeBreakdown,
   type UpgradePromotionSummary,
   type UpgradeRecurringTerms,
@@ -40,12 +43,20 @@ export interface UpgradeConfirmRequest {
   plan: SelectablePaidPlan;
   billingInterval: 'monthly' | 'yearly';
   seats?: number;
+  /** The plan is already a per-seat plan, so this changes the seat count rather than upgrading. */
+  seatChange?: boolean;
+  /** Lowers the seat count of this workspace; credited, never charged. */
+  seatReduction?: { organizationId: string };
 }
 
 interface UpgradeConfirmDialogProps {
   request: UpgradeConfirmRequest | null;
   onCancel: () => void;
   onConfirmed: () => void;
+}
+
+function totalSeatsOf(seats: { standard: number; premium: number }): number {
+  return seats.standard + seats.premium;
 }
 
 function formatMoney(cents: number, currency: string): string {
@@ -99,8 +110,33 @@ export function UpgradeConfirmDialog({
   const [promotionPending, setPromotionPending] = useState(false);
   const [promotionError, setPromotionError] = useState<string | null>(null);
   const [previewKey, setPreviewKey] = useState(0);
+  const [reduction, setReduction] = useState<SeatReductionQuote | null>(null);
 
   useEffect(() => {
+    setReduction(null);
+    if (!request?.seatReduction) return;
+    const { organizationId } = request.seatReduction;
+    const seats = request.seats ?? 0;
+    let cancelled = false;
+    setPreviewing(true);
+    setError(null);
+    previewSeatReduction({ organizationId, seats })
+      .then((quote) => {
+        if (!cancelled) setReduction(quote);
+      })
+      .catch((e) => {
+        if (!cancelled) setError(toUserMessage(e, 'Could not calculate the seat change.'));
+      })
+      .finally(() => {
+        if (!cancelled) setPreviewing(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [request]);
+
+  useEffect(() => {
+    if (request?.seatReduction) return;
     setPromotion(null);
     setPromotionError(null);
     if (!request) {
@@ -163,8 +199,11 @@ export function UpgradeConfirmDialog({
   const planLabel = display.pricing.label;
   const unitPriceUsd = getPublishedPlanPriceUsd(request.plan, request.billingInterval);
   const intervalWord = request.billingInterval === 'yearly' ? 'year' : 'month';
+  const isSeatChange = request.seatChange === true || request.seatReduction !== undefined;
+  // A seat change may include Premium seats at their own price, so the Standard catalog price
+  // times the seat count would misquote it; the figure comes from the preview or is not shown.
   const catalogRecurringPrice =
-    unitPriceUsd === null
+    unitPriceUsd === null || isSeatChange
       ? `the ${request.billingInterval} ${planLabel} price`
       : `${formatCatalogPrice(unitPriceUsd * (request.seats ?? 1))}/${intervalWord}`;
   const renewalTerms = amountDue
@@ -177,7 +216,7 @@ export function UpgradeConfirmDialog({
         amountDue.recurring.currency,
         request.billingInterval,
       )
-    : unitPriceUsd === null
+    : unitPriceUsd === null || isSeatChange
       ? null
       : catalogRecurringPrice;
   const summaryBillingLine = checkoutRequired?.trial
@@ -185,6 +224,12 @@ export function UpgradeConfirmDialog({
     : amountDue?.charge?.renewsAt
       ? `Renews ${formatRenewalDate(amountDue.charge.renewsAt)}`
       : `Billed ${request.billingInterval}`;
+
+  const reductionDescription = previewing
+    ? 'Calculating your seat change…'
+    : reduction
+      ? `Your workspace goes from ${totalSeatsOf(reduction.currentSeats)} to ${totalSeatsOf(reduction.seats)} seats. Unused time on the removed seats is credited toward your next invoice, and nothing is refunded to your card. Seats in use, including pending invitations, are kept.`
+      : 'Review the seat change before it is applied.';
 
   async function applyPromotion(code: string) {
     if (!request) return;
@@ -224,6 +269,16 @@ export function UpgradeConfirmDialog({
     setConfirming(true);
     setError(null);
     try {
+      if (request.seatReduction) {
+        if (!reduction) throw new Error('Preview the seat change before confirming.');
+        await reduceTeamSeats({
+          organizationId: request.seatReduction.organizationId,
+          seats: request.seats ?? 0,
+          prorationDate: reduction.prorationDate,
+        });
+        onConfirmed();
+        return;
+      }
       if (checkoutRequired) {
         const outcome = await startPlanCheckout({
           plan: request.plan,
@@ -246,7 +301,14 @@ export function UpgradeConfirmDialog({
       });
       onConfirmed();
     } catch (e) {
-      setError(toUserMessage(e, 'Upgrade failed. Your current plan is unchanged.'));
+      setError(
+        toUserMessage(
+          e,
+          isSeatChange
+            ? 'The seat change failed. Your seats are unchanged.'
+            : 'Upgrade failed. Your current plan is unchanged.',
+        ),
+      );
       setConfirming(false);
     }
   }
@@ -260,29 +322,31 @@ export function UpgradeConfirmDialog({
     >
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Upgrade to {planLabel}</DialogTitle>
+          <DialogTitle>{isSeatChange ? 'Change seats' : `Upgrade to ${planLabel}`}</DialogTitle>
           <DialogDescription>
-            {previewing
-              ? 'Calculating your prorated cost…'
-              : checkoutRequired?.trial
-                ? describeTrial({
-                    planLabel,
-                    trial: checkoutRequired.trial,
-                    dueTodayCents: checkoutRequired.cents,
-                    currency: checkoutRequired.currency,
-                    intervalWord,
-                  })
-                : checkoutRequired
-                  ? `Your current plan has no paid Stripe charge to credit, so this is not a prorated upgrade. Starting ${planLabel} costs ${formatMoney(checkoutRequired.cents, checkoutRequired.currency)} today. Your existing AGI usage will carry over after checkout completes.`
-                  : amountDue
-                    ? amountDue.charge
-                      ? 'Review the charge before it goes to your saved card.'
-                      : `You'll be charged ${formatMoney(amountDue.cents, amountDue.currency)} today. After that, ${planLabel} renews at ${renewalTerms}.`
-                    : 'Review your upgrade before it is charged to your saved card.'}
+            {request.seatReduction
+              ? reductionDescription
+              : previewing
+                ? 'Calculating your prorated cost…'
+                : checkoutRequired?.trial
+                  ? describeTrial({
+                      planLabel,
+                      trial: checkoutRequired.trial,
+                      dueTodayCents: checkoutRequired.cents,
+                      currency: checkoutRequired.currency,
+                      intervalWord,
+                    })
+                  : checkoutRequired
+                    ? `Your current plan has no paid Stripe charge to credit, so this is not a prorated upgrade. Starting ${planLabel} costs ${formatMoney(checkoutRequired.cents, checkoutRequired.currency)} today. Your existing AGI usage will carry over after checkout completes.`
+                    : amountDue
+                      ? amountDue.charge
+                        ? 'Review the charge before it goes to your saved card.'
+                        : `You'll be charged ${formatMoney(amountDue.cents, amountDue.currency)} today. After that, ${planLabel} renews at ${renewalTerms}.`
+                      : 'Review your upgrade before it is charged to your saved card.'}
           </DialogDescription>
         </DialogHeader>
 
-        {previewing ? null : (
+        {previewing || request.seatReduction ? null : (
           <section
             aria-label="Plan summary"
             className="flex items-start justify-between gap-4 rounded-lg bg-muted/40 p-4 text-sm"
@@ -294,6 +358,50 @@ export function UpgradeConfirmDialog({
             {summaryPrice ? <p className="font-semibold tabular-nums">{summaryPrice}</p> : null}
           </section>
         )}
+
+        {reduction ? (
+          <section aria-label="Seat change" className="rounded-lg border border-border p-4 text-sm">
+            <dl className="flex flex-col gap-2">
+              <div className="flex justify-between gap-4">
+                <dt className="text-[color:var(--text-2)]">Seats</dt>
+                <dd className="tabular-nums">
+                  {totalSeatsOf(reduction.currentSeats)} to {totalSeatsOf(reduction.seats)}
+                </dd>
+              </div>
+              <div className="flex justify-between gap-4">
+                <dt className="text-[color:var(--text-2)]">In use or invited</dt>
+                <dd className="tabular-nums">{reduction.seatsInUse}</dd>
+              </div>
+              {reduction.seats.premium > 0 ? (
+                <div className="flex justify-between gap-4">
+                  <dt className="text-[color:var(--text-2)]">Premium seats kept</dt>
+                  <dd className="tabular-nums">{reduction.seats.premium}</dd>
+                </div>
+              ) : null}
+              <div className="flex justify-between gap-4">
+                <dt className="text-[color:var(--text-2)]">Credit toward next invoice</dt>
+                <dd className="tabular-nums">
+                  {formatMoney(reduction.creditCents, reduction.currency)}
+                </dd>
+              </div>
+              <div className="mt-1 flex justify-between gap-4 border-t pt-2 font-semibold">
+                <dt>New renewal price</dt>
+                <dd className="tabular-nums">
+                  {formatRecurringMoney(
+                    reduction.recurringCents,
+                    reduction.currency,
+                    reduction.interval,
+                  )}
+                </dd>
+              </div>
+            </dl>
+            {reduction.renewsAt ? (
+              <p className="mt-3 text-xs text-[color:var(--text-3)]">
+                Renews {formatRenewalDate(reduction.renewsAt)}. Plus tax where it applies.
+              </p>
+            ) : null}
+          </section>
+        ) : null}
 
         {/*
           An itemized receipt rather than one number in a sentence. Every row is
@@ -411,13 +519,23 @@ export function UpgradeConfirmDialog({
           <Button
             onClick={handleConfirm}
             isLoading={confirming}
-            disabled={previewing || confirming || (!amountDue && !checkoutRequired)}
+            disabled={
+              previewing ||
+              confirming ||
+              (request.seatReduction ? !reduction : !amountDue && !checkoutRequired)
+            }
           >
             {confirming ? (
               <>
                 <Spinner size="sm" aria-hidden="true" />
-                Upgrading…
+                {isSeatChange ? 'Changing seats…' : 'Upgrading…'}
               </>
+            ) : request.seatReduction ? (
+              reduction ? (
+                `Confirm · ${totalSeatsOf(reduction.seats)} seats`
+              ) : (
+                'Confirm'
+              )
             ) : checkoutRequired?.trial ? (
               'Start free trial'
             ) : checkoutRequired ? (

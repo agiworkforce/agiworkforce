@@ -165,6 +165,8 @@
   "freeFeature1": "Chat mit einem Modell, das AGI wählt, oder einem anderen Modell Ihres Plans",
   "freeFeature2": "Keine Kreditkarte erforderlich",
   "freeCta": "Kostenlos starten",
+  "freeCtaPaid": "Tarif in der Abrechnung verwalten",
+  "checkoutFailed": "Der Checkout konnte nicht gestartet werden. Es wurde nichts berechnet. Bitte versuchen Sie es gleich noch einmal.",
   "basicTierBody": "Der günstigste kostenpflichtige Cloud-Tarif für regelmäßige leichte Arbeit auf Web, Mobile und Desktop.",
   "basicFeature2": "Modell-Routing über mehrere Anbieter",
   "basicFeature3": "Standard-Support",

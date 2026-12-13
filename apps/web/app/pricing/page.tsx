@@ -69,7 +69,9 @@ import { useAuthStore } from '@shared/stores/authentication-store';
 import { useMounted } from '@shared/hooks/useMounted';
 import { formatBytes } from '@shared/utils/format';
 import {
+  AgeConfirmationRequiredError,
   UpgradeAccessRequiredError,
+  ageConfirmationHref,
   upgradeToBasicPlan,
   upgradeToProPlan,
   upgradeToMaxPlan,
@@ -286,6 +288,10 @@ export default function PricingPage() {
   const priceLocale = useMounted() ? undefined : SERVER_RENDER_PRICE_LOCALE;
   const [pendingPlan, setPendingPlan] = useState<CheckoutPlan | null>(null);
   const [portalPending, setPortalPending] = useState(false);
+  const [checkoutFailure, setCheckoutFailure] = useState<{
+    plan: CheckoutPlan;
+    message: string;
+  } | null>(null);
   const [upgradeConfirm, setUpgradeConfirm] = useState<UpgradeConfirmRequest | null>(null);
   const [waitlistRequest, setWaitlistRequest] = useState<UpgradeWaitlistRequest | null>(null);
   const [joinWaitlistOnOpen, setJoinWaitlistOnOpen] = useState(false);
@@ -607,10 +613,18 @@ export default function PricingPage() {
       billingInterval: selectedInterval(plan),
       ...(isPerSeatBillingPlan(plan) ? { seats: teamSeats, premiumSeats: teamPremiumSeats } : {}),
     };
+    setCheckoutFailure(null);
     if (!hasActivePaidPlan) {
       setPendingPlan(plan);
-      const needsWaitlist = upgradeNeedsWaitlist(await resolveUpgradeWaitlistStatus(user.id));
-      setPendingPlan(null);
+      let needsWaitlist: boolean;
+      try {
+        needsWaitlist = upgradeNeedsWaitlist(await resolveUpgradeWaitlistStatus(user.id));
+      } catch (error) {
+        setCheckoutFailure({ plan, message: checkoutFailureMessage(error) });
+        return;
+      } finally {
+        setPendingPlan(null);
+      }
       if (needsWaitlist) {
         setJoinWaitlistOnOpen(joinWaitlist);
         setWaitlistRequest(request);
@@ -648,6 +662,7 @@ export default function PricingPage() {
         plan,
         billingInterval: teamInterval,
         ...(isPerSeatBillingPlan(plan) ? { seats: teamSeats } : {}),
+        ...(isPerSeatBillingPlan(billing?.plan) ? { seatChange: true } : {}),
       });
       return;
     }
@@ -661,8 +676,25 @@ export default function PricingPage() {
         setWaitlistRequest(request);
         return;
       }
-      toast.error(toUserMessage(error, 'Failed to start checkout.'));
+      if (error instanceof AgeConfirmationRequiredError) {
+        // Age is confirmed before Stripe is reached; the buyer returns to the same selection.
+        router.push(ageConfirmationHref(pricingReturnPath(plan)));
+        return;
+      }
+      setCheckoutFailure({ plan, message: checkoutFailureMessage(error) });
+    } finally {
+      setPendingPlan(null);
     }
+  }
+
+  function pricingReturnPath(plan: CheckoutPlan): string {
+    return isPerSeatBillingPlan(plan)
+      ? `/pricing?seats=${teamSeats}#pricing-team-title`
+      : '/pricing';
+  }
+
+  function checkoutFailureMessage(error: unknown): string {
+    return toUserMessage(error, t('checkoutFailed'));
   }
 
   async function startInitialCheckout(request: UpgradeWaitlistRequest) {
@@ -881,12 +913,50 @@ export default function PricingPage() {
     },
   ];
 
+  function renderCheckoutError(plan: CheckoutPlan) {
+    if (checkoutFailure?.plan !== plan) return null;
+    return (
+      <p role="alert" className="agi-tier-cta-note">
+        {checkoutFailure.message}
+      </p>
+    );
+  }
+
   function renderRegionNotice(plan: CheckoutPlan) {
     if (!unavailableCheckoutPlans.includes(plan)) return null;
     return (
       <p role="status" className="agi-tier-cta-note">
         {checkoutUnavailableNotice(plan)}
       </p>
+    );
+  }
+
+  // A paying account does not "start" Free: it leaves a paid plan, which happens in billing
+  // (cancel at period end for Stripe, or the store or administrator that owns the plan).
+  function renderFreeAction() {
+    if (user && (hasActivePaidPlan || paymentOverdue)) {
+      const stripeOwned =
+        !billingPolicyReady || accountSubscription?.subscription_source === 'stripe';
+      return (
+        <Link
+          href={stripeOwned ? '/settings/billing' : billingOwnerPlanActionHref(accountSubscription)}
+          className="agi-tier-cta agi-tier-cta--ghost"
+        >
+          {stripeOwned ? t('freeCtaPaid') : billingOwnerPlanActionLabel(accountSubscription)}
+        </Link>
+      );
+    }
+    if (user && billing && isFreeBillingPlanTier(billing.plan)) {
+      return (
+        <button type="button" className="agi-tier-cta" disabled>
+          {t('currentPlan')}
+        </button>
+      );
+    }
+    return (
+      <Link href={freeHref} className="agi-tier-cta agi-tier-cta--ghost">
+        {t('freeCta')}
+      </Link>
     );
   }
 
@@ -913,12 +983,11 @@ export default function PricingPage() {
         </p>
         <div className="agi-tier-cta-group">
           {isFreeBillingPlanTier(plan) ? (
-            <Link href={freeHref} className="agi-tier-cta agi-tier-cta--ghost">
-              {t('freeCta')}
-            </Link>
+            renderFreeAction()
           ) : (
             <>
               {renderPlanAction(plan, planCtaLabel(plan, t))}
+              {renderCheckoutError(plan)}
               {renderRegionNotice(plan)}
             </>
           )}
@@ -1169,6 +1238,7 @@ export default function PricingPage() {
                   <p className="agi-tier-cta-note">
                     {t('teamMinimumSeats', { seats: MIN_PURCHASABLE_SEATS })}
                   </p>
+                  {renderCheckoutError('team')}
                   {renderRegionNotice('team')}
                 </div>
               </div>

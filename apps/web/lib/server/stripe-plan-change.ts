@@ -145,7 +145,7 @@ export function classifyPlanChange(input: {
     return {
       allowed: false,
       reason:
-        'Reducing seats is handled in billing management so the credit and the removal of members stay in step.',
+        'Reduce seats from Settings, Workspace, where seats in use and pending invitations are checked first.',
     };
   }
 
@@ -747,4 +747,130 @@ export async function openTeamSeatBilling(
     assertChangeable: () => requireChangeableSubscription(subscription),
     moveSeat: (move) => moveTeamSeat(stripe, subscription, move),
   };
+}
+
+export type TeamSeatReductionStripe = Pick<Stripe, 'subscriptions' | 'invoices'>;
+
+export interface TeamSeatReductionQuote {
+  seats: TeamSeatQuantities;
+  currentSeats: TeamSeatQuantities;
+  currency: string;
+  interval: CheckoutBillingInterval;
+  /** Unused time on the removed seats, credited toward the next invoice. Never refunded to the card. */
+  creditCents: number;
+  /** What every renewal costs after the change, before tax. */
+  recurringCents: number;
+  renewsAt: string | null;
+  prorationDate: number;
+}
+
+function isProrationInvoiceLine(line: Stripe.InvoiceLineItem): boolean {
+  return (
+    line.parent?.subscription_item_details?.proration === true ||
+    line.parent?.invoice_item_details?.proration === true
+  );
+}
+
+/**
+ * Seat reduction removes Standard seats only: Premium seats are bought and assigned on purpose,
+ * so a reduction never silently takes one away. The credit is Stripe's own proration for the
+ * unused part of the period, applied to the next invoice (Claude Team's rule); the preview and
+ * the change share `prorationDate` so the number quoted is the number credited.
+ */
+async function reducedSeatItems(
+  subscription: Stripe.Subscription,
+  requestedTotal: number,
+): Promise<{
+  current: TeamSeatQuantities;
+  next: TeamSeatQuantities;
+  items: Stripe.SubscriptionUpdateParams.Item[];
+}> {
+  requireChangeableSubscription(subscription);
+  const current = requireSeatQuantities(subscription);
+  const next = { standard: requestedTotal - current.premium, premium: current.premium };
+  if (next.standard < 0 || requestedTotal >= totalTeamSeats(current)) {
+    throw createError.validation('Choose fewer seats than the workspace pays for now.');
+  }
+  return {
+    current,
+    next,
+    items: [await seatLineUpdate(subscription, 'standard', next.standard)],
+  };
+}
+
+export async function quoteTeamSeatReduction(
+  stripe: TeamSeatReductionStripe,
+  subscriptionId: string,
+  requestedTotal: number,
+  prorationDate: number = Math.floor(Date.now() / 1000),
+): Promise<TeamSeatReductionQuote> {
+  const subscription = await stripe.subscriptions.retrieve(subscriptionId, {
+    expand: ['items.data.price'],
+  });
+  const { current, next, items } = await reducedSeatItems(subscription, requestedTotal);
+  const interval = checkoutBillingIntervalFromStripePrice(
+    subscription.items.data[0]?.price.recurring,
+  );
+  if (!interval) {
+    throw createError.conflict('The billing period of this subscription could not be read.');
+  }
+  const customer =
+    typeof subscription.customer === 'string' ? subscription.customer : subscription.customer.id;
+  const preview = await stripe.invoices.createPreview({
+    customer,
+    subscription: subscription.id,
+    subscription_details: {
+      items,
+      proration_behavior: 'create_prorations',
+      proration_date: prorationDate,
+    },
+  });
+  const credit = (preview.lines?.data ?? [])
+    .filter(isProrationInvoiceLine)
+    .reduce((sum, line) => sum + line.amount, 0);
+  const unit = (type: TeamSeatType) =>
+    seatLineItemOfType(subscription.items.data, type)?.price.unit_amount ?? 0;
+  const period = getSubscriptionPeriod(subscription);
+  return {
+    seats: next,
+    currentSeats: current,
+    currency: subscription.currency,
+    interval,
+    creditCents: Math.max(0, -credit),
+    recurringCents: unit('standard') * next.standard + unit('premium') * next.premium,
+    renewsAt: period ? new Date(period.end * 1000).toISOString() : null,
+    prorationDate,
+  };
+}
+
+export async function applyTeamSeatReduction(
+  stripe: TeamSeatReductionStripe,
+  subscriptionId: string,
+  requestedTotal: number,
+  options: { prorationDate: number; idempotencyKey: string },
+): Promise<TeamSeatQuantities> {
+  const subscription = await stripe.subscriptions.retrieve(subscriptionId, {
+    expand: ['items.data.price'],
+  });
+  const held = resolveSeatQuantities(subscription.items.data);
+  if (held && totalTeamSeats(held) === requestedTotal) return held;
+  const { next, items } = await reducedSeatItems(subscription, requestedTotal);
+  const updated = await stripe.subscriptions.update(
+    subscription.id,
+    {
+      items,
+      proration_behavior: 'create_prorations',
+      proration_date: options.prorationDate,
+    },
+    { idempotencyKey: `seat-reduce:${subscription.id}:${options.idempotencyKey}` },
+  );
+  const applied = requireSeatQuantities(updated);
+  if (applied.standard !== next.standard || applied.premium !== next.premium) {
+    logger.error(
+      { subscriptionId: subscription.id, expected: next, applied },
+      'Stripe returned a seat reduction without the requested quantities applied',
+    );
+    throw createError.internal('The seat change could not be verified with the payment provider');
+  }
+  return applied;
 }

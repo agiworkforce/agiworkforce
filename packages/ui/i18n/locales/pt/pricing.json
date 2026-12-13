@@ -165,6 +165,8 @@
   "freeFeature1": "Chat com um modelo que a AGI escolhe ou com outro modelo incluído no seu plano",
   "freeFeature2": "Cartão de crédito não necessário",
   "freeCta": "Começar grátis",
+  "freeCtaPaid": "Gerenciar plano na cobrança",
+  "checkoutFailed": "Não foi possível iniciar o pagamento. Nada foi cobrado. Tente novamente em instantes.",
   "basicTierBody": "O plano pago de entrada na nuvem, para trabalho leve e regular no Web, no Mobile e no Desktop.",
   "basicFeature2": "Roteamento de modelos entre vários provedores",
   "basicFeature3": "Suporte padrão",

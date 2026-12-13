@@ -38,3 +38,9 @@ export function toStoredSubscriptionStatus(status: string): StoredSubscriptionSt
   );
   return 'unpaid';
 }
+
+/** Stripe statuses after which a subscription never bills or entitles again. */
+export const ENDED_STRIPE_SUBSCRIPTION_STATUSES: ReadonlySet<string> = new Set([
+  'canceled',
+  'incomplete_expired',
+]);

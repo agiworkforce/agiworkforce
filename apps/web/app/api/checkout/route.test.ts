@@ -40,6 +40,10 @@ const waitlistAccessMocks = vi.hoisted(() => ({
 }));
 
 vi.mock('server-only', () => ({}));
+const adultEligibilityMock = vi.hoisted(() => ({
+  readAdultEligibilityState: vi.fn(async () => 'confirmed'),
+}));
+vi.mock('@/lib/server/adult-eligibility', () => adultEligibilityMock);
 vi.mock('@/lib/rate-limit', () => ({ withRateLimit: vi.fn(async () => null) }));
 vi.mock('@/lib/csrf', () => ({ requireCsrfToken: vi.fn(async () => null) }));
 vi.mock('@/lib/logger', () => ({
@@ -139,6 +143,34 @@ describe('POST /api/checkout', () => {
       status: 'expired',
     }));
     waitlistAccessMocks.hasAccess.mockResolvedValue(true);
+  });
+
+  it.each([
+    ['unconfirmed', 403, 'age_confirmation_required'],
+    ['ineligible', 403, 'age_ineligible'],
+  ])(
+    'refuses an account whose age is %s before any Stripe call, pointing at /login/complete',
+    async (state, status, code) => {
+      adultEligibilityMock.readAdultEligibilityState.mockResolvedValueOnce(state);
+
+      const response = await POST(makeRequest('pro'));
+
+      expect(response.status).toBe(status);
+      const body = await response.json();
+      expect(body.error.code).toBe(code);
+      expect(body.error.review_url).toContain('/login/complete?redirectTo=%2Fpricing');
+      expect(stripeMocks.createCustomer).not.toHaveBeenCalled();
+      expect(stripeMocks.createCheckoutSession).not.toHaveBeenCalled();
+    },
+  );
+
+  it('refuses rather than admits when the age decision cannot be read', async () => {
+    adultEligibilityMock.readAdultEligibilityState.mockRejectedValueOnce(new Error('db down'));
+
+    const response = await POST(makeRequest('pro'));
+
+    expect(response.status).toBe(503);
+    expect(stripeMocks.createCheckoutSession).not.toHaveBeenCalled();
   });
 
   it('requires redeemed waitlist access before a free account can open checkout', async () => {

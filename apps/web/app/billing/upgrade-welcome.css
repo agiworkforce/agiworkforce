@@ -1,0 +1,632 @@
+/* The column hangs from a top edge set by the viewport alone, so the route loader, every phase and
+   every plan put the mark in the same place, and a longer lede can never move the title. */
+[data-design='agi'].uw {
+  position: relative;
+  display: grid;
+  place-items: start center;
+  min-height: 100vh;
+  min-height: 100svh;
+  padding: max(64px, calc((100svh - 640px) / 2)) 24px 64px;
+  overflow: hidden;
+  overflow: clip;
+}
+
+[data-design='agi'].uw .uw-confetti {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+[data-design='agi'].uw .uw-column {
+  position: relative;
+  width: 100%;
+  max-width: 880px;
+}
+
+[data-design='agi'].uw[data-phase='loading'] :is(.uw-title, .uw-lede, .uw-panel, .uw-actions) {
+  visibility: hidden;
+}
+
+/* hero */
+
+[data-design='agi'].uw .uw-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+[data-design='agi'].uw .uw-mark-slot {
+  position: relative;
+  width: 88px;
+  height: 88px;
+}
+
+[data-design='agi'].uw .uw-mark {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: var(--corner-panel);
+  background: none;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+[data-design='agi'].uw .uw-mark:disabled {
+  cursor: default;
+}
+
+[data-design='agi'].uw .uw-mark:focus-visible {
+  outline: 2px solid var(--agi-ink);
+  outline-offset: 4px;
+}
+
+[data-design='agi'].uw .uw-mark-image,
+[data-design='agi'].uw .uw-mark-canvas,
+[data-design='agi'].uw .uw-mark-spinner {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+[data-design='agi'].uw .uw-mark-canvas {
+  pointer-events: none;
+  opacity: 0;
+}
+
+[data-design='agi'].uw .uw-mark[data-motion='ready'] .uw-mark-canvas {
+  opacity: 1;
+}
+
+[data-design='agi'].uw .uw-mark[data-motion='ready'] .uw-mark-image {
+  opacity: 0;
+}
+
+/* Waiting for the receipt: the spinner holds the slot while the ribbon warms up hidden. At play the
+   ribbon lays in over the spinner as it fades, so the slot is never empty. */
+[data-design='agi'].uw:is([data-reveal='pre'], [data-reveal='cue']) .uw-mark {
+  visibility: hidden;
+}
+
+[data-design='agi'].uw .uw-title {
+  margin: 28px 0 0;
+  color: var(--agi-ink);
+  font-size: var(--agi-text-2xl);
+  font-weight: 600;
+  line-height: 44px;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+
+[data-design='agi'].uw .uw-word {
+  display: inline-block;
+  overflow: hidden;
+  vertical-align: bottom;
+  padding-block-end: 0.14em;
+  margin-block-end: -0.14em;
+}
+
+[data-design='agi'].uw .uw-word > span {
+  display: inline-block;
+}
+
+[data-design='agi'].uw .uw-lede {
+  max-width: 30em;
+  margin: 12px 0 0;
+  color: var(--agi-ink-2);
+  font-size: 16px;
+  line-height: 24px;
+  text-wrap: balance;
+}
+
+/* what the plan adds */
+
+[data-design='agi'].uw .uw-panel {
+  margin-top: 40px;
+  border: 1px solid var(--agi-rule-strong);
+  background: var(--agi-ground);
+  border-radius: var(--corner-panel);
+  overflow: hidden;
+  overflow: clip;
+}
+
+[data-design='agi'].uw .uw-tiles {
+  display: grid;
+  grid-template-columns: repeat(var(--uw-cols, 2), minmax(0, 1fr));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+[data-design='agi'].uw .uw-tile {
+  position: relative;
+  padding: 20px;
+  border-top: 1px solid var(--agi-rule);
+  border-left: 1px solid var(--agi-rule);
+}
+
+[data-design='agi'].uw .uw-tiles[data-cols='1'] .uw-tile,
+[data-design='agi'].uw .uw-tiles[data-cols='2'] .uw-tile:nth-child(2n + 1),
+[data-design='agi'].uw .uw-tiles[data-cols='3'] .uw-tile:nth-child(3n + 1) {
+  border-left: 0;
+}
+
+[data-design='agi'].uw .uw-tiles[data-cols='1'] .uw-tile:first-child,
+[data-design='agi'].uw .uw-tiles[data-cols='2'] .uw-tile:nth-child(-n + 2),
+[data-design='agi'].uw .uw-tiles[data-cols='3'] .uw-tile:nth-child(-n + 3) {
+  border-top: 0;
+}
+
+[data-design='agi'].uw .uw-tile-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 20px;
+}
+
+[data-design='agi'].uw .uw-tile-icon {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  color: var(--agi-ink);
+}
+
+[data-design='agi'].uw .uw-tile-title {
+  min-width: 0;
+  margin: 0;
+  color: var(--agi-ink);
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 20px;
+  letter-spacing: -0.005em;
+}
+
+[data-design='agi'].uw .uw-tile-desc {
+  margin: 4px 0 0;
+  padding-left: 30px;
+  color: var(--agi-ink-3);
+  font-size: 14px;
+  line-height: 20px;
+  text-wrap: pretty;
+}
+
+[data-design='agi'].uw .uw-tile-try {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+  color: var(--agi-ink-2);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 20px;
+  text-decoration: none;
+  touch-action: manipulation;
+  transition: color var(--duration-quick) var(--curve-reveal);
+}
+
+[data-design='agi'].uw .uw-tile-try::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+[data-design='agi'].uw .uw-tile-try svg {
+  width: 14px;
+  height: 14px;
+  transition: transform var(--duration-quick) var(--curve-reveal);
+}
+
+[data-design='agi'].uw .uw-tile:has(.uw-tile-try) {
+  transition: background-color var(--duration-quick) var(--curve-reveal);
+}
+
+[data-design='agi'].uw .uw-tile-try:focus-visible {
+  outline: none;
+}
+
+/* The panel clips its children to its own corner, so the ring takes the panel's inner radius. */
+[data-design='agi'].uw .uw-tile:has(.uw-tile-try:focus-visible) {
+  outline: 2px solid var(--agi-ink);
+  outline-offset: -2px;
+  border-radius: calc(var(--corner-panel) - 1px);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  [data-design='agi'].uw[data-copy='welcome'] .uw-tile:has(.uw-tile-try):hover {
+    background: var(--agi-surface-wash);
+  }
+
+  [data-design='agi'].uw .uw-tile:hover .uw-tile-try {
+    color: var(--agi-ink);
+  }
+
+  [data-design='agi'].uw .uw-tile:hover .uw-tile-try svg {
+    transform: translateX(2px);
+  }
+}
+
+[data-design='agi'].uw .uw-also {
+  margin: 0;
+  padding: 16px 20px;
+  border-top: 1px solid var(--agi-rule);
+  color: var(--agi-ink-3);
+  font-size: 14px;
+  line-height: 20px;
+  text-wrap: pretty;
+}
+
+[data-design='agi'].uw .uw-panel > :first-child {
+  border-top: 0;
+}
+
+[data-design='agi'].uw .uw-also strong {
+  color: var(--agi-ink-2);
+  font-weight: 500;
+}
+
+[data-design='agi'].uw .uw-receipt {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 16px 20px;
+  border-top: 1px solid var(--agi-rule);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+[data-design='agi'].uw .uw-receipt dl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 32px;
+  margin: 0;
+}
+
+[data-design='agi'].uw .uw-receipt dl > div {
+  display: flex;
+  gap: 8px;
+}
+
+[data-design='agi'].uw .uw-receipt dt {
+  color: var(--agi-ink-3);
+}
+
+[data-design='agi'].uw .uw-receipt dd {
+  margin: 0;
+  color: var(--agi-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+[data-design='agi'].uw .uw-receipt-link {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  min-height: 44px;
+  margin-block: -12px;
+  color: var(--agi-ink-2);
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-color: var(--agi-rule-strong);
+  text-underline-offset: 4px;
+  touch-action: manipulation;
+  transition:
+    color var(--duration-quick) var(--curve-reveal),
+    text-decoration-color var(--duration-quick) var(--curve-reveal);
+}
+
+[data-design='agi'].uw .uw-receipt-link:focus-visible {
+  outline: 2px solid var(--agi-ink);
+  outline-offset: 2px;
+  border-radius: var(--agi-radius-control);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  [data-design='agi'].uw .uw-receipt-link:hover {
+    color: var(--agi-ink);
+    text-decoration-color: currentColor;
+  }
+}
+
+[data-design='agi'].uw .uw-actions {
+  display: flex;
+  justify-content: center;
+  margin-top: 32px;
+}
+
+[data-design='agi'].uw .uw-primary {
+  min-width: 200px;
+  min-height: 44px;
+  font-size: 15px;
+  touch-action: manipulation;
+  user-select: none;
+  transition:
+    background-color var(--duration-quick) var(--curve-reveal),
+    transform var(--duration-quick) var(--curve-reveal);
+}
+
+[data-design='agi'].uw .uw-primary:active {
+  transform: scale(0.97);
+}
+
+/* activating: every box of the active screen, waiting */
+
+[data-design='agi'].uw[data-copy='waiting'] .uw-tile,
+[data-design='agi'].uw[data-copy='waiting'] .uw-also {
+  opacity: 0.45;
+}
+
+[data-design='agi'].uw[data-copy='waiting'] .uw-tile-try {
+  visibility: hidden;
+}
+
+/* timed out: only the plan and the way to billing */
+
+[data-design='agi'].uw[data-phase='timedOut'] :is(.uw-tiles, .uw-also) {
+  display: none;
+}
+
+/* the welcome sequence: opacity and transform on one curve */
+
+[data-design='agi'].uw[data-reveal='play'] .uw-rv,
+[data-design='agi'].uw[data-reveal='play'] .uw-lede,
+[data-design='agi'].uw[data-reveal='play'] .uw-late {
+  transition:
+    opacity calc(var(--duration-moved) * 2) var(--curve-reveal) var(--uw-d, 0ms),
+    transform var(--duration-reveal) var(--curve-reveal) var(--uw-d, 0ms);
+}
+
+[data-design='agi'].uw[data-reveal='play'] .uw-mark {
+  transition:
+    opacity var(--duration-moved) var(--curve-reveal),
+    transform var(--duration-reveal) var(--curve-reveal);
+}
+
+[data-design='agi'].uw[data-reveal='play'] .uw-mark-spinner {
+  opacity: 0;
+  transition: opacity var(--duration-reveal) var(--curve-reveal);
+}
+
+/* A receipt value that arrives after the sequence fades in where it lands. */
+[data-design='agi'].uw[data-copy='welcome']:not([data-reveal]) .uw-late {
+  transition: opacity var(--duration-moved) var(--curve-reveal);
+}
+
+@starting-style {
+  [data-design='agi'].uw[data-copy='welcome']:not([data-reveal]) .uw-late {
+    opacity: 0;
+  }
+}
+
+[data-design='agi'].uw[data-reveal='play'] .uw-word > span {
+  transition: transform var(--duration-reveal) var(--curve-reveal) var(--uw-d, 0ms);
+}
+
+/* Start positions. A fresh welcome holds everything but the spinner until the cue; a promoted one
+   keeps the activating copy on screen and swaps in the welcome copy at the cue. */
+
+[data-design='agi'].uw:is([data-reveal='pre'], [data-reveal='cue'])[data-entry='fresh'] .uw-rv,
+[data-design='agi'].uw[data-reveal='pre'][data-entry='fresh'] .uw-lede,
+[data-design='agi'].uw[data-reveal='cue'] .uw-lede {
+  opacity: 0;
+  transform: translateY(12px);
+  transition: none;
+}
+
+[data-design='agi'].uw[data-reveal='cue'] .uw-late {
+  opacity: 0;
+  transform: translateY(4px);
+  transition: none;
+}
+
+[data-design='agi'].uw[data-reveal='cue'][data-entry='fresh'] .uw-mark {
+  transform: scale(0.92);
+}
+
+[data-design='agi'].uw[data-reveal='cue'][data-entry='promote'] .uw-tile,
+[data-design='agi'].uw[data-reveal='cue'][data-entry='promote'] .uw-also {
+  opacity: 0.45;
+  transition: none;
+}
+
+[data-design='agi'].uw[data-reveal='pre'][data-entry='fresh'] .uw-word > span,
+[data-design='agi'].uw[data-reveal='cue'] .uw-word > span {
+  transform: translateY(112%);
+  transition: none;
+}
+
+/* Between a phone and a laptop, three tiles a row would wrap their one-line descriptions. */
+
+@media (max-width: 900px) {
+  [data-design='agi'].uw .uw-tiles {
+    grid-template-columns: repeat(var(--uw-cols-narrow, 2), minmax(0, 1fr));
+  }
+
+  [data-design='agi'].uw .uw-tiles[data-cols-narrow] .uw-tile:nth-child(n) {
+    border-top: 1px solid var(--agi-rule);
+    border-left: 1px solid var(--agi-rule);
+  }
+
+  [data-design='agi'].uw .uw-tiles[data-cols-narrow='1'] .uw-tile:nth-child(n),
+  [data-design='agi'].uw .uw-tiles[data-cols-narrow='2'] .uw-tile:nth-child(2n + 1) {
+    border-left: 0;
+  }
+
+  [data-design='agi'].uw .uw-tiles[data-cols-narrow='1'] .uw-tile:first-child,
+  [data-design='agi'].uw .uw-tiles[data-cols-narrow='2'] .uw-tile:nth-child(-n + 2) {
+    border-top: 0;
+  }
+}
+
+/* The title token drops to 32px here. */
+@media (max-width: 767px) {
+  [data-design='agi'].uw .uw-title {
+    line-height: 36px;
+  }
+}
+
+@media (max-height: 800px) and (min-width: 721px) {
+  [data-design='agi'].uw {
+    padding-block: max(40px, calc((100svh - 640px) / 2)) 40px;
+  }
+}
+
+/* phone: the one action sits under the lede, above the panel, so it is on screen without pinning */
+
+@media (max-width: 720px) {
+  [data-design='agi'].uw {
+    padding: 32px 16px 40px;
+  }
+
+  [data-design='agi'].uw .uw-column {
+    display: flex;
+    flex-direction: column;
+  }
+
+  [data-design='agi'].uw .uw-actions {
+    order: 1;
+    margin-top: 24px;
+  }
+
+  [data-design='agi'].uw .uw-panel {
+    order: 2;
+  }
+
+  [data-design='agi'].uw[data-reveal='play'] .uw-actions {
+    transition:
+      opacity calc(var(--duration-moved) * 2) var(--curve-reveal)
+        var(--uw-d-narrow, var(--uw-d, 0ms)),
+      transform var(--duration-reveal) var(--curve-reveal) var(--uw-d-narrow, var(--uw-d, 0ms));
+  }
+
+  [data-design='agi'].uw .uw-mark-slot {
+    width: 56px;
+    height: 56px;
+  }
+
+  [data-design='agi'].uw .uw-title {
+    margin-top: 20px;
+  }
+
+  [data-design='agi'].uw .uw-lede {
+    margin-top: 8px;
+  }
+
+  [data-design='agi'].uw .uw-lede span {
+    display: block;
+  }
+
+  /* The lede and the receipt hold the welcome's two lines and three rows of 28px from the first
+     frame, so neither the landing nor a card that loads late moves anything; a card that never
+     loads leaves the space it was given rather than a jump. */
+  [data-design='agi'].uw .uw-lede {
+    min-height: 48px;
+  }
+
+  [data-design='agi'].uw:not([data-phase='timedOut']) .uw-receipt dl {
+    min-height: 84px;
+  }
+
+  [data-design='agi'].uw .uw-panel {
+    margin-top: 24px;
+  }
+
+  [data-design='agi'].uw .uw-tiles {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  [data-design='agi'].uw .uw-tiles[data-cols-narrow] .uw-tile:nth-child(n) {
+    padding: 12px 16px;
+    border-top: 1px solid var(--agi-rule);
+    border-left: 0;
+  }
+
+  [data-design='agi'].uw .uw-tiles[data-cols-narrow] .uw-tile:first-child {
+    border-top: 0;
+  }
+
+  [data-design='agi'].uw .uw-tile-try {
+    min-width: 44px;
+    min-height: 44px;
+    justify-content: flex-end;
+    margin-block: -12px;
+    color: var(--agi-ink-3);
+  }
+
+  [data-design='agi'].uw .uw-tile-try-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  [data-design='agi'].uw .uw-tile-try svg {
+    width: 16px;
+    height: 16px;
+  }
+
+  [data-design='agi'].uw .uw-also {
+    padding: 12px 16px;
+  }
+
+  [data-design='agi'].uw .uw-receipt {
+    display: block;
+    padding: 12px 16px;
+  }
+
+  [data-design='agi'].uw .uw-receipt dl {
+    display: block;
+  }
+
+  [data-design='agi'].uw .uw-receipt dl > div {
+    justify-content: space-between;
+    gap: 16px;
+    padding-block: 4px;
+  }
+
+  [data-design='agi'].uw .uw-receipt dd {
+    text-align: right;
+  }
+
+  [data-design='agi'].uw .uw-receipt-link {
+    margin-block: 0 -12px;
+  }
+
+  [data-design='agi'].uw .uw-primary {
+    width: 100%;
+    min-height: 48px;
+    font-size: 16px;
+  }
+}
+
+@media (max-width: 360px) {
+  [data-design='agi'].uw .uw-title {
+    font-size: var(--agi-text-xl);
+    line-height: 32px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-design='agi'].uw .uw-confetti {
+    display: none;
+  }
+
+  [data-design='agi'].uw .uw-rv,
+  [data-design='agi'].uw .uw-lede,
+  [data-design='agi'].uw .uw-late,
+  [data-design='agi'].uw .uw-word > span,
+  [data-design='agi'].uw .uw-tile-try svg,
+  [data-design='agi'].uw .uw-primary {
+    transition: none;
+  }
+}

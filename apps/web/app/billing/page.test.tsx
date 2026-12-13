@@ -1,4 +1,3 @@
-
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 
@@ -170,6 +169,28 @@ describe('BillingPage', () => {
       metadata: { user_id: 'user_123', plan_tier: 'not-a-plan' },
       payment_status: 'paid',
       status: 'complete',
+    });
+
+    render(
+      await BillingPage({
+        searchParams: Promise.resolve({
+          success: 'true',
+          session_id: 'cs_test_checkout123',
+        }),
+      }),
+    );
+
+    expect(redirectMock).toHaveBeenCalledWith('/settings/billing');
+    expect(screen.queryByText(/upgrade splash/i)).toBeNull();
+  });
+
+  it('sends the return of an expired checkout to billing instead of an activation screen', async () => {
+    retrieveSessionMock.mockResolvedValueOnce({
+      id: 'cs_test_checkout123',
+      client_reference_id: 'user_123',
+      metadata: { user_id: 'user_123', plan_tier: 'basic' },
+      payment_status: 'unpaid',
+      status: 'expired',
     });
 
     render(

@@ -3,6 +3,9 @@ import 'server-only';
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 import {
   DEFAULT_TEAM_SEAT_TYPE,
+  MIN_PURCHASABLE_SEATS,
+  isEntitledSubscriptionStatus,
+  isPerSeatBillingPlan,
   normalizeBillingPlanTier,
   normalizeTeamSeatType,
   teamSeatPlanTier,
@@ -29,7 +32,11 @@ import {
 } from '@/lib/pricing';
 import {
   SeatTypePaymentPendingError,
+  applyTeamSeatReduction,
   openTeamSeatBilling,
+  quoteTeamSeatReduction,
+  type TeamSeatReductionQuote,
+  type TeamSeatReductionStripe,
   type TeamSeatStripe,
 } from '@/lib/server/stripe-plan-change';
 import {
@@ -97,7 +104,84 @@ function isPremiumCeilingError(error: unknown): boolean {
   return text.includes('no paid Premium seat left');
 }
 
-async function readOrganizationBilling(
+export interface OwnerSubscriptionIds {
+  stripeSubscriptionId: string;
+  stripeCustomerId: string | null;
+}
+
+/**
+ * The Stripe ids an organization owned by `ownerUserId` is billed through: the owner's own
+ * subscription, when it is a live per-seat Team plan that no organization is bound to yet.
+ * The unique index on `organizations.stripe_subscription_id` allows one organization per
+ * subscription, so a subscription already anchored elsewhere returns null.
+ */
+export async function readUnboundOwnerTeamSubscription(
+  db: DatabaseAdapter,
+  ownerUserId: string,
+): Promise<OwnerSubscriptionIds | null> {
+  const [row] = await db.query<{
+    plan_tier: string | null;
+    status: string | null;
+    stripe_subscription_id: string | null;
+    stripe_customer_id: string | null;
+    bound: boolean;
+  }>(
+    `select s.plan_tier, s.status, s.stripe_subscription_id, s.stripe_customer_id,
+            exists (
+              select 1 from public.organizations bound
+               where bound.stripe_subscription_id = s.stripe_subscription_id
+            ) as bound
+       from public.subscriptions s
+      where s.user_id = $1
+      limit 1`,
+    [ownerUserId],
+  );
+  if (!row?.stripe_subscription_id || row.bound) return null;
+  if (!isEntitledSubscriptionStatus(row.status)) return null;
+  if (!isPerSeatBillingPlan(row.plan_tier ?? '')) return null;
+  return {
+    stripeSubscriptionId: row.stripe_subscription_id,
+    stripeCustomerId: row.stripe_customer_id,
+  };
+}
+
+function isUniqueViolation(error: unknown): boolean {
+  if (!error || typeof error !== 'object') return false;
+  const record = error as Record<string, unknown>;
+  const cause = record['cause'] as Record<string, unknown> | undefined;
+  return record['code'] === '23505' || cause?.['code'] === '23505';
+}
+
+async function bindOrganizationToOwnerSubscription(
+  privileged: DatabaseAdapter,
+  organizationId: string,
+  ownerUserId: string,
+): Promise<boolean> {
+  const ids = await readUnboundOwnerTeamSubscription(privileged, ownerUserId);
+  if (!ids) return false;
+  try {
+    const bound = await privileged.query<{ id: string }>(
+      `update public.organizations
+          set stripe_subscription_id = $2,
+              stripe_customer_id = coalesce($3::text, stripe_customer_id)
+        where id = $1
+          and owner_user_id = $4
+          and stripe_subscription_id is null
+          and not exists (
+            select 1 from public.organizations other where other.stripe_subscription_id = $2
+          )
+        returning id`,
+      [organizationId, ids.stripeSubscriptionId, ids.stripeCustomerId, ownerUserId],
+    );
+    return bound.length > 0;
+  } catch (error) {
+    // A concurrent first call for another workspace won the one-organization-per-subscription index.
+    if (isUniqueViolation(error)) return false;
+    throw error;
+  }
+}
+
+async function selectOrganizationBilling(
   privileged: DatabaseAdapter,
   organizationId: string,
 ): Promise<OrganizationBillingRow> {
@@ -109,6 +193,27 @@ async function readOrganizationBilling(
     [organizationId],
   );
   if (!row) throw createError.notFound('Organization not found');
+  return row;
+}
+
+async function readOrganizationBilling(
+  privileged: DatabaseAdapter,
+  organizationId: string,
+): Promise<OrganizationBillingRow> {
+  const read = () => selectOrganizationBilling(privileged, organizationId);
+  let row = await read();
+  // A workspace created before this bound it (or by an older build) is bound on first use, but
+  // only when it is itself a per-seat Team workspace: a second, unpurchased workspace of the same
+  // owner must not take the subscription that the seat-holding workspace needs.
+  if (
+    !row.stripe_subscription_id &&
+    row.owner_user_id &&
+    teamSeatTypeOfPlan(normalizeBillingPlanTier(row.billing_plan_tier)) === DEFAULT_TEAM_SEAT_TYPE
+  ) {
+    if (await bindOrganizationToOwnerSubscription(privileged, organizationId, row.owner_user_id)) {
+      row = await read();
+    }
+  }
   if (
     teamSeatTypeOfPlan(normalizeBillingPlanTier(row.billing_plan_tier)) !==
       DEFAULT_TEAM_SEAT_TYPE ||
@@ -450,4 +555,141 @@ export async function readSeatTypeSummary(
     premiumSeatsAssigned: Number(row.premium_seats_assigned ?? 0),
     billing,
   };
+}
+
+export interface SeatReductionRequest {
+  organizationId: string;
+  actorId: string;
+  seats: number;
+  prorationDate?: number;
+  idempotencyKey?: string;
+}
+
+export interface SeatReductionPreview extends TeamSeatReductionQuote {
+  seatsInUse: number;
+  pendingInvitations: number;
+  minimumSeats: number;
+}
+
+const SEAT_REDUCTION_DENIED_MESSAGE =
+  'Only the workspace owner can change what the workspace pays. Nothing was changed.';
+
+async function readSeatsHeld(
+  db: DatabaseAdapter,
+  organizationId: string,
+): Promise<{ members: number; pendingInvitations: number; consumed: number }> {
+  const [row] = await db.query<{
+    members: number | string;
+    pending: number | string;
+    consumed: number | string | null;
+  }>(
+    `select (select count(*) from public.organization_members
+              where organization_id = $1 and status = 'active') as members,
+            (select count(*) from public.organization_invitations
+              where organization_id = $1 and status = 'pending' and expires_at > now()) as pending,
+            (select seats_consumed from public.organizations where id = $1) as consumed`,
+    [organizationId],
+  );
+  return {
+    members: Number(row?.members ?? 0),
+    pendingInvitations: Number(row?.pending ?? 0),
+    consumed: Number(row?.consumed ?? 0),
+  };
+}
+
+function seatFloor(held: { members: number; pendingInvitations: number; consumed: number }): {
+  inUse: number;
+  minimumSeats: number;
+} {
+  const inUse = Math.max(held.members + held.pendingInvitations, held.consumed);
+  return { inUse, minimumSeats: Math.max(MIN_PURCHASABLE_SEATS, inUse) };
+}
+
+async function requireReducibleSeats(
+  db: DatabaseAdapter,
+  request: SeatReductionRequest,
+): Promise<ReturnType<typeof seatFloor> & { pendingInvitations: number }> {
+  await requireMemberPermission(
+    request.organizationId,
+    request.actorId,
+    SEAT_BILLING_PERMISSION,
+    SEAT_REDUCTION_DENIED_MESSAGE,
+  );
+  const held = await readSeatsHeld(db, request.organizationId);
+  const floor = seatFloor(held);
+  if (request.seats < floor.minimumSeats) {
+    throw createError.conflict(
+      `${floor.inUse} ${floor.inUse === 1 ? 'seat is' : 'seats are'} in use, counting members and pending invitations, and a Team plan has at least ${MIN_PURCHASABLE_SEATS}. Remove members or revoke invitations first. Nothing was changed.`,
+    );
+  }
+  return { ...floor, pendingInvitations: held.pendingInvitations };
+}
+
+export async function previewSeatReduction(
+  privileged: DatabaseAdapter,
+  stripe: TeamSeatReductionStripe,
+  request: SeatReductionRequest,
+): Promise<SeatReductionPreview> {
+  const floor = await requireReducibleSeats(privileged, request);
+  const organization = await readOrganizationBilling(privileged, request.organizationId);
+  const quote = await quoteTeamSeatReduction(
+    stripe,
+    organization.stripe_subscription_id as string,
+    request.seats,
+  );
+  return {
+    ...quote,
+    seatsInUse: floor.inUse,
+    pendingInvitations: floor.pendingInvitations,
+    minimumSeats: floor.minimumSeats,
+  };
+}
+
+// A quote is good for as long as the upgrade preview token is (10 minutes). The date comes from the
+// browser, so it is bounded here: a back-dated value would credit seats the workspace already used.
+const MAX_PRORATION_DATE_AGE_SECONDS = 10 * 60;
+const MAX_PRORATION_DATE_SKEW_SECONDS = 60;
+
+function requireFreshProrationDate(prorationDate: number): void {
+  const now = Math.floor(Date.now() / 1000);
+  if (
+    prorationDate > now + MAX_PRORATION_DATE_SKEW_SECONDS ||
+    prorationDate < now - MAX_PRORATION_DATE_AGE_SECONDS
+  ) {
+    throw createError.validation(
+      'This seat quote has expired. Review the credit again and confirm. Nothing was changed.',
+    );
+  }
+}
+
+export async function reduceTeamSeats(
+  db: DatabaseAdapter,
+  dependencies: { privileged: DatabaseAdapter; stripe: TeamSeatReductionStripe },
+  request: SeatReductionRequest & { prorationDate: number; idempotencyKey: string },
+): Promise<{ standard: number; premium: number }> {
+  const { privileged, stripe } = dependencies;
+  requireFreshProrationDate(request.prorationDate);
+  return withSeatAccountingErrors(() =>
+    db.transaction(async (tx) => {
+      // Members and invitations are frozen while the count is checked and lowered, so a seat
+      // taken a moment ago cannot end up past the new licence.
+      await lockMembership(tx, request.organizationId);
+      await requireReducibleSeats(tx, request);
+      const organization = await readOrganizationBilling(privileged, request.organizationId);
+      const subscriptionId = organization.stripe_subscription_id as string;
+      const applied = await applyTeamSeatReduction(stripe, subscriptionId, request.seats, {
+        prorationDate: request.prorationDate,
+        idempotencyKey: request.idempotencyKey,
+      });
+      await persistPurchasedSeatsOnOrganization(privileged, {
+        ownerUserId: organization.owner_user_id as string,
+        seats: totalTeamSeats(applied),
+        premiumSeats: applied.premium,
+        planTier: teamSeatPlanTier('standard'),
+        stripeSubscriptionId: subscriptionId,
+        stripeCustomerId: organization.stripe_customer_id,
+      });
+      return applied;
+    }),
+  );
 }

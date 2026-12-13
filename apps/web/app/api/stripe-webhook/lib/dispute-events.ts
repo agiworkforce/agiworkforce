@@ -1,23 +1,23 @@
 import 'server-only';
 
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
+import { lockStripeCustomer } from './stripe-customer-lock';
 
 import { logger } from '@/lib/logger';
 import { recordAuditEvent } from '@/lib/security-audit';
 import { isStripeResourceMissing, isStripeSubscriptionId } from '@/lib/server/stripe-resource-ids';
-import type { Stripe } from '@/lib/stripe-types';
+import { getSubscriptionPeriod, type Stripe } from '@/lib/stripe-types';
 import { recordNotification } from '@/lib/services/notification-service';
 import { stripeIdOf } from './stripe-ref';
-import { toStoredSubscriptionStatus } from './subscription-status';
+import { storedCancelAtPeriodEnd } from '@/lib/billing/stored-cancel-at-period-end';
+import {
+  ENDED_STRIPE_SUBSCRIPTION_STATUSES,
+  toStoredSubscriptionStatus,
+} from './subscription-status';
 
 const MERCHANT_KEPT_FUNDS: ReadonlySet<string> = new Set(['won', 'warning_closed', 'prevented']);
 
 const DISPUTE_HOLD_METADATA_KEY = 'dispute_hold';
-
-const ENDED_STRIPE_SUBSCRIPTION_STATUSES: ReadonlySet<string> = new Set([
-  'canceled',
-  'incomplete_expired',
-]);
 
 /**
  * The hold lives in Stripe as well as here: a later renewal, plan change or
@@ -180,6 +180,7 @@ export async function handleDisputeCreated(
   );
 
   const parties = await resolveParties(db, charge);
+  await lockStripeCustomer(db, parties.stripeCustomerId);
   const row = await recordDispute(db, dispute, parties);
   if (!row || row.revoked_at || row.outcome !== 'open') {
     logger.info(
@@ -365,7 +366,7 @@ async function liftDisputeHold(
     const current =
       live ?? (await stripe.subscriptions.retrieve(subscription.stripe_subscription_id));
     status = toStoredSubscriptionStatus(current.status);
-    cancelAtPeriodEnd = current.cancel_at_period_end;
+    cancelAtPeriodEnd = storedCancelAtPeriodEnd(current, getSubscriptionPeriod(current)?.end);
   }
   if (!status) return false;
 
@@ -537,6 +538,7 @@ export async function handleDisputeOutcome(
     (await readDispute(db, dispute.id)) ??
     (await recordDisputeOpenedBeforeTracking(db, stripe, dispute));
   if (!row) return;
+  await lockStripeCustomer(db, row.stripe_customer_id);
 
   if (MERCHANT_KEPT_FUNDS.has(dispute.status)) {
     await restoreWonDispute(db, stripe, row, dispute.status, eventCreatedSeconds);

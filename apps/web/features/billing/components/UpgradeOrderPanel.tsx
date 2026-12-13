@@ -26,7 +26,9 @@ import {
 } from '../services/stripe-payments';
 import { getBillingPlanDisplay, formatCatalogPrice } from '../lib/plan-display';
 import { UpgradePromotionCode } from './UpgradePromotionCode';
+import { describeUpgradeLine } from '../lib/upgrade-line-labels';
 import {
+  describePaymentMethod,
   formatBillingDate,
   formatBillingMoney,
   formatRecurringMoney,
@@ -40,7 +42,8 @@ import { useUpgradeWaitlistStatus } from '../hooks/use-upgrade-waitlist';
 import { upgradeNeedsWaitlist, type UpgradeWaitlistStatus } from '../services/upgrade-waitlist';
 import { UpgradeWaitlistPanel } from './UpgradeWaitlistDialog';
 
-type OrderAccess = 'checking' | 'unavailable' | 'signed-out' | 'waitlist' | 'order';
+type OrderAccess =
+  'checking' | 'unavailable' | 'signed-out' | 'current-plan' | 'waitlist' | 'order';
 
 interface OrderAccessInputs {
   sessionReady: boolean;
@@ -48,6 +51,7 @@ interface OrderAccessInputs {
   billingSettled: boolean;
   billingSignedOut: boolean;
   paidPlan: boolean;
+  onThisPlan: boolean;
   accessCodeRedeemed: boolean;
   waitlistStatus: UpgradeWaitlistStatus | null;
   checkingAccess: boolean;
@@ -67,6 +71,7 @@ function resolveOrderAccess(inputs: OrderAccessInputs): OrderAccess {
     if (!inputs.billingSettled) return 'checking';
     return inputs.billingSignedOut ? 'signed-out' : 'unavailable';
   }
+  if (inputs.onThisPlan) return 'current-plan';
   if (inputs.paidPlan || inputs.accessCodeRedeemed) return 'order';
   if (inputs.waitlistStatus) {
     return upgradeNeedsWaitlist(inputs.waitlistStatus) ? 'waitlist' : 'order';
@@ -86,20 +91,6 @@ function formatMoney(cents: number, currency: string): string {
 
 function formatRenewalDate(iso: string): string {
   return formatBillingDate(iso) ?? '';
-}
-
-/**
- * Names the method Stripe will charge rather than calling it "your saved card".
- * Link and bank methods carry no card object, so falling back to the type keeps
- * the label truthful instead of inventing a card that is not there.
- */
-function describePaymentMethod(method: SavedPaymentMethod): string {
-  if (method.card) {
-    const brand = method.card.brand.replace(/\b\w/g, (c) => c.toUpperCase());
-    return `${brand} ending in ${method.card.last4}`;
-  }
-  if (method.type === 'link') return 'Link by Stripe';
-  return method.type.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
 }
 
 export function UpgradeOrderPanel({ plan, returnPath, onUpgraded }: UpgradeOrderPanelProps) {
@@ -143,6 +134,9 @@ export function UpgradeOrderPanel({ plan, returnPath, onUpgraded }: UpgradeOrder
   const billingSignedOut = useBillingStore((s) => s.unauthenticated);
   const refreshBillingAccount = useBillingStore((s) => s.refreshUser);
   const paidPlan = useBillingStore((s) => holdsActivePaidPlan(s.subscription));
+  const heldTier = useBillingStore((s) =>
+    holdsActivePaidPlan(s.subscription) ? s.subscription?.tier : null,
+  );
   const { status: waitlistStatus, checking: checkingAccess } = useUpgradeWaitlistStatus({
     enabled: billingReady && !paidPlan,
   });
@@ -155,6 +149,7 @@ export function UpgradeOrderPanel({ plan, returnPath, onUpgraded }: UpgradeOrder
     billingSettled,
     billingSignedOut,
     paidPlan,
+    onThisPlan: heldTier === plan,
     accessCodeRedeemed,
     waitlistStatus,
     checkingAccess,
@@ -342,6 +337,17 @@ export function UpgradeOrderPanel({ plan, returnPath, onUpgraded }: UpgradeOrder
               Try again
             </Button>
           </div>
+        ) : access === 'current-plan' ? (
+          <div className="flex flex-col items-start gap-3">
+            <p className="font-semibold">You are already on {planLabel}.</p>
+            <p className="text-muted-foreground">
+              Nothing to buy here. Change or cancel your plan, and see your invoices, in billing
+              settings.
+            </p>
+            <Link href="/settings/billing" className="font-medium underline underline-offset-2">
+              Go to billing settings
+            </Link>
+          </div>
         ) : access === 'waitlist' ? (
           <dl className="flex justify-between gap-4 font-semibold">
             <dt>{planLabel}</dt>
@@ -392,9 +398,11 @@ export function UpgradeOrderPanel({ plan, returnPath, onUpgraded }: UpgradeOrder
           </div>
         ) : charge ? (
           <dl className="flex flex-col gap-2">
-            {charge.lineItems.map((item) => (
-              <div key={item.description} className="flex justify-between gap-4">
-                <dt className="text-muted-foreground">{item.description}</dt>
+            {charge.lineItems.map((item, index) => (
+              <div key={`${index}-${item.description}`} className="flex justify-between gap-4">
+                <dt className="text-muted-foreground">
+                  {describeUpgradeLine(item, { currentPlan: heldTier, targetPlan: plan })}
+                </dt>
                 <dd className="tabular-nums">{formatMoney(item.amountCents, currency)}</dd>
               </div>
             ))}

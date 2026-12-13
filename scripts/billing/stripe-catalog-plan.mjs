@@ -145,7 +145,7 @@ function productPlans(inventory, catalogKeys, plans, problems) {
  * @param {Array<object>} input.catalog terms from `listCatalogPriceTerms()`
  * @param {Record<string,string>} input.planLabels customer-facing plan names
  * @param {{products: object[], prices: object[], subscriptions: object[]}} input.inventory
- * @param {{archiveRetired?: boolean, renameProducts?: boolean}} [input.options]
+ * @param {{archiveRetired?: boolean, keepProductNames?: boolean}} [input.options]
  */
 export function planCatalogSync({ mode, catalog, planLabels, inventory, options = {} }) {
   const problems = [];
@@ -178,7 +178,7 @@ export function planCatalogSync({ mode, catalog, planLabels, inventory, options 
     const set = {};
     if (product.metadata?.[METADATA.plan] !== plan) set.metadata = { [METADATA.plan]: plan };
     const label = planLabels[plan];
-    if (options.renameProducts && label && product.name !== label) set.name = label;
+    if (!options.keepProductNames && label && product.name !== label) set.name = label;
     if (Object.keys(set).length > 0) {
       actions.push({
         type: 'update_product',
@@ -189,7 +189,7 @@ export function planCatalogSync({ mode, catalog, planLabels, inventory, options 
     }
     if (!set.name && label && product.name !== label) {
       notes.push(
-        `product ${product.id} is named "${product.name}"; the plan is "${label}" (--rename-products)`,
+        `product ${product.id} is named "${product.name}"; the plan is "${label}" (--keep-product-names)`,
       );
     }
   }
