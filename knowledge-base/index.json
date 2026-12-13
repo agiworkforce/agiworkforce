@@ -1,6 +1,6 @@
 {
  "built_on": "2026-12-13",
- "built_at_commit": "73dd8bd689",
+ "built_at_commit": "f96fc89fe0",
  "content_read_on": "2026-11-24",
  "content_read_at_commit": "f51d16e747",
  "documents": [
@@ -14069,7 +14069,7 @@
    "type": "system",
    "title": "Sync, continuity and notifications",
    "path": "40-systems/sync-and-continuity.md",
-   "words": 5469,
+   "words": 5544,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
