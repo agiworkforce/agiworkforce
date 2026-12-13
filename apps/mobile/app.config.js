@@ -428,13 +428,11 @@ const config = {
         androidSpeechServicePackages: ['com.google.android.googlequicksearchbox'],
       },
     ],
-    [
-      'expo-localization',
-      {
-        supportsRTL: true,
-        forcesRTL: false,
-      },
-    ],
+    // No RTL options: with either one set, expo-localization forces the system's
+    // direction at every launch (on iOS forcesRTL: false still forces an Arabic
+    // system into RTL), while the strings follow the app language. Direction is
+    // set from the app language in src/i18n instead.
+    'expo-localization',
     [
       'expo-calendar',
       {
