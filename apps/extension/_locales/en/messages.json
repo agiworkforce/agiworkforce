@@ -1274,7 +1274,7 @@
     }
   },
   "spActivityCancelledAfter": {
-    "message": "Cancelled after $ELAPSED$",
+    "message": "Stopped after $ELAPSED$",
     "description": "Activity summary of a cancelled run",
     "placeholders": {
       "elapsed": {

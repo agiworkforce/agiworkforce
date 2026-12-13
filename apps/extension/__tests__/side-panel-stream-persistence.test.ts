@@ -206,6 +206,26 @@ function harness() {
 }
 
 describe('stream history work is bounded by checkpoints', () => {
+  it('ends a reply the user stopped as stopped, not as finished with errors', () => {
+    const h = harness();
+    h.receive({ text: 'Opening the first product.', routing: h.routing });
+    h.receive({
+      agentEvent: h.event(0, {
+        type: 'tool-execution-start',
+        toolCallId: 'call-1',
+        name: 'browser_read_page',
+        summary: 'Reading the page',
+        input: null,
+      }),
+    });
+    // Stop was pressed: the turn is stopping when the reply's last chunk arrives.
+    h.context.messages[0]!.stopping = true;
+    h.receive({ done: true });
+    const turn = h.context.messages[0]!;
+    expect(turn.agentActivity?.status).toBe('cancelled');
+    expect(turn.agentEvents?.at(-1)?.event).toEqual({ type: 'stop', reason: 'cancelled' });
+  });
+
   it('ends the steps of a reply whose last activity event never arrived', () => {
     const h = harness();
     h.receive({ text: 'Both pages show 2 days.', routing: h.routing });
