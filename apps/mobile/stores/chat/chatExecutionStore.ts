@@ -429,6 +429,14 @@ interface ExecutionState {
     attachments?: Attachment[],
     options?: SendMessageOptions,
   ) => Promise<boolean>;
+  /** The send itself; call sendMessage, which marks the turn in flight around it. */
+  dispatchSendMessage: (
+    conversationId: string,
+    content: string,
+    model: string,
+    attachments?: Attachment[],
+    options?: SendMessageOptions,
+  ) => Promise<boolean>;
   stopStreaming: () => void;
   retryMessage: (conversationId: string, messageId: string, modelOverride?: string) => void;
   resumeResearch: (
@@ -1163,10 +1171,19 @@ function markReconnecting(
   });
 }
 
+// A send counts as in flight from the moment sendMessage starts, not only once
+// its stream opens: the preparation before it (consent, uploads, a new chat's
+// handed-off turn) would otherwise show an idle composer whose send slot
+// offers live voice to a second tap. The mark covers only that preparation:
+// it is dropped when the stream opens, so every path that ends a stream keeps
+// owning the flag after that.
+const dispatchingConversations = new Set<string>();
+
 function streamingFlags(): { isStreaming: boolean; streamingConversationIds: string[] } {
+  const inFlight = new Set([...streamingConversations, ...dispatchingConversations]);
   return {
-    isStreaming: streamingConversations.size > 0,
-    streamingConversationIds: Array.from(streamingConversations),
+    isStreaming: inFlight.size > 0,
+    streamingConversationIds: Array.from(inFlight),
   };
 }
 
@@ -2195,7 +2212,18 @@ export const useChatExecutionStore = create<ExecutionState>()((set, get) => ({
   },
   clearProviderConsentError: () => set({ providerConsentError: null }),
 
-  sendMessage: async (conversationId, content, model, attachments, options) => {
+  sendMessage: (conversationId, content, model, attachments, options) => {
+    dispatchingConversations.add(conversationId);
+    set({ ...streamingFlags() });
+    return get()
+      .dispatchSendMessage(conversationId, content, model, attachments, options)
+      .finally(() => {
+        if (!dispatchingConversations.delete(conversationId)) return;
+        set({ ...streamingFlags() });
+      });
+  },
+
+  dispatchSendMessage: async (conversationId, content, model, attachments, options) => {
     const postponeOfflineReplayIfBusy = () => {
       if (!options?.onOfflineReplayBusy || !hasActiveConversationSend(conversationId)) return false;
       options.onOfflineReplayBusy();
@@ -3037,6 +3065,7 @@ export const useChatExecutionStore = create<ExecutionState>()((set, get) => ({
     }
     abortControllers.set(conversationId, controller);
     streamingConversations.add(conversationId);
+    dispatchingConversations.delete(conversationId);
     if (executionMode === 'cloud') {
       cloudStreamingConversations.add(conversationId);
     }
@@ -4655,6 +4684,7 @@ export const useChatExecutionStore = create<ExecutionState>()((set, get) => ({
     const controller = new AbortController();
     abortControllers.set(conversationId, controller);
     streamingConversations.add(conversationId);
+    dispatchingConversations.delete(conversationId);
     cloudStreamingConversations.add(conversationId);
     lastDeltaTimes.set(conversationId, Date.now());
     set({
@@ -5268,6 +5298,7 @@ export const useChatExecutionStore = create<ExecutionState>()((set, get) => ({
     const controller = new AbortController();
     abortControllers.set(conversationId, controller);
     streamingConversations.add(conversationId);
+    dispatchingConversations.delete(conversationId);
     cloudStreamingConversations.add(conversationId);
     cancelledBeforeStream.delete(conversationId);
     lastDeltaTimes.set(conversationId, Date.now());
@@ -5566,6 +5597,7 @@ export const useChatExecutionStore = create<ExecutionState>()((set, get) => ({
       if (!targetId) {
         const cid = currentId;
         if (cid) {
+          dispatchingConversations.delete(cid);
           activeCloudRuns.delete(cid);
           cancelledBeforeStream.add(cid);
           const ownerStore = getConversationMessageStore(cid);
@@ -5619,6 +5651,7 @@ export const useChatExecutionStore = create<ExecutionState>()((set, get) => ({
         abortControllers.delete(targetId);
       }
       streamingConversations.delete(targetId);
+      dispatchingConversations.delete(targetId);
 
       const ownerStore = getConversationMessageStore(targetId);
       const msgs = ownerStore.getState().messages[targetId] ?? [];
