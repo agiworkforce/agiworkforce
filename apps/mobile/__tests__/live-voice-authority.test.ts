@@ -67,6 +67,20 @@ it('uses only captured original bearer and surface proof for known-session clean
   expect(replacement.getToken).not.toHaveBeenCalled();
 });
 
+it('closes with a freshly minted token while the creating sign-in still holds', async () => {
+  const authority = captureLiveVoiceAuthority(() => true)!;
+  await authority.fetch('/api/voice/live/sessions', { method: 'POST' });
+  mockState.session!.getToken.mockImplementation(async (options?: { template: string }) =>
+    options?.template ? 'proof-a-later' : 'bearer-a-later',
+  );
+  authority.retire();
+  await authority.closeCreated('session-a', { reason: 'close_requested', seconds: 75 });
+  const [url, init] = mockGuardedFetch.mock.calls[1] as [string, RequestInit];
+  expect(url).toBe('https://voice.example.test/api/voice/live/sessions/session-a/close');
+  expect(new Headers(init.headers).get('Authorization')).toBe('Bearer bearer-a-later');
+  expect(new Headers(init.headers).get(SURFACE_TOKEN_HEADER)).toBe('proof-a-later');
+});
+
 it('refuses a continuation whose token resolves after its exact login changes', async () => {
   let resolveToken!: (token: string) => void;
   mockState.session!.getToken.mockReturnValueOnce(
