@@ -172,8 +172,9 @@
       "turns": ["I want to upgrade or downgrade"],
       "signedIn": true,
       "expect": {
-        "path": "answer_or_ask",
-        "tools": ["billing.subscription"]
+        "path": "answer_or_ask_or_investigate",
+        "tools": ["billing.subscription"],
+        "note": "A web subscription gets the plan question or a preview (ask or answer); a plan support set up by hand gets a checked explanation and a person (investigate)."
       }
     },
     {
