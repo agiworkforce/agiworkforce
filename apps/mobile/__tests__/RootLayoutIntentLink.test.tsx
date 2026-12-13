@@ -1,4 +1,5 @@
 import React from 'react';
+import { NEW_CHAT_VOICE_TARGET, takeVoiceStart } from '@/src/features/voice/voiceStartHandoff';
 import { Platform } from 'react-native';
 import { act, render } from '@testing-library/react-native';
 
@@ -315,6 +316,10 @@ async function receive(url: string) {
   });
 }
 
+jest.mock('@/src/features/auth/services/reinstallReset', () => ({
+  forgetKeychainAfterReinstall: jest.fn().mockResolvedValue(false),
+}));
+
 describe('RootLayout intent links', () => {
   beforeEach(() => {
     jest.clearAllMocks();
@@ -494,7 +499,8 @@ describe('RootLayout intent links', () => {
       await receive('agiworkforce://intent/voice');
 
       expect(mockRouter.push).toHaveBeenCalledTimes(1);
-      expect(mockRouter.push).toHaveBeenCalledWith('/(app)/(tabs)/chat?voice=open');
+      expect(mockRouter.push).toHaveBeenCalledWith('/(app)/(tabs)/chat');
+      expect(takeVoiceStart(NEW_CHAT_VOICE_TARGET)).toBe(true);
       expect(mockRouter.push).not.toHaveBeenCalledWith('/(app)/voice');
     });
 

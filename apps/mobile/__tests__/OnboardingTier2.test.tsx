@@ -45,8 +45,13 @@ jest.mock('lucide-react-native', () => {
   const { Text } = require('react-native');
   const icon = ({ testID }: { testID?: string }) => <Text testID={testID}>icon</Text>;
   return {
+    ChevronDown: icon,
+    ChevronUp: icon,
     Clock: icon,
+    Cloud: icon,
     Cpu: icon,
+    ShieldCheck: icon,
+    Smartphone: icon,
     Lightbulb: icon,
     Plane: icon,
     Settings: icon,

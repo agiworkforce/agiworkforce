@@ -232,6 +232,29 @@ describe('exponential backoff', () => {
   });
 });
 
+describe('refused replay', () => {
+  it('marks a refused replay failed after one attempt, without repeating its prompt', async () => {
+    const listener = jest.fn();
+    const unsubscribe = offlineQueue.onEntryFailed(listener);
+    const refused = offlineQueue.enqueue(makeMsg({ conversationId: 'c1', content: 'filtered' }));
+    const next = offlineQueue.enqueue(makeMsg({ conversationId: 'c2', content: 'fine' }));
+    const sendFn = jest.fn(async (entry: QueuedMessage) =>
+      entry.id === refused.id ? ('refused' as const) : undefined,
+    );
+
+    await runQueue(sendFn);
+    unsubscribe();
+
+    expect(sendFn.mock.calls.map(([entry]) => entry.id)).toEqual([refused.id, next.id]);
+    expect(listener).toHaveBeenCalledTimes(1);
+    expect(listener).toHaveBeenCalledWith(
+      expect.objectContaining({ id: refused.id }),
+      expect.any(Error),
+    );
+    expect(offlineQueue.getQueue()).toEqual([]);
+  });
+});
+
 describe('max retry count', () => {
   it('marks an item failed in one online run after 3 attempts, without waiting for a reconnect', async () => {
     const onFailure = jest.fn();
