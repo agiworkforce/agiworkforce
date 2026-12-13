@@ -706,6 +706,26 @@ describe('LiveVoiceSession', () => {
     expect(message).not.toMatch(/upgrade/i);
   });
 
+  it('drops the purchase from a plan limit the server words with an upgrade', async () => {
+    mockApiFetch.mockResolvedValue({
+      ok: false,
+      status: 429,
+      json: async () => ({
+        error: {
+          message:
+            'Your plan’s monthly voice allowance is used up. Wait for the next month or upgrade for more voice minutes.',
+          code: 'voice_minutes_monthly_limit_reached',
+        },
+      }),
+    });
+
+    const refused = await startSession().catch((error: unknown) => error);
+
+    expect(refused).toMatchObject({ code: 'voice_minutes_monthly_limit_reached' });
+    expect((refused as Error).message).toMatch(/voice allowance is used up/);
+    expect((refused as Error).message).not.toMatch(/upgrade/i);
+  });
+
   it('refuses to start when the native WebRTC module is missing', async () => {
     const nativeModules = jest.requireMock('react-native').NativeModules as Record<string, unknown>;
     const saved = nativeModules['WebRTCModule'];

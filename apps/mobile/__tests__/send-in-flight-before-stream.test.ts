@@ -162,8 +162,11 @@ describe('a send in flight before its stream opens', () => {
     expect(useChatExecutionStore.getState().streamingConversationIds).not.toContain(CONV_ID);
 
     grantConsent();
-    await sending;
+    await expect(sending).resolves.toBe(true);
     expect(mockStreamChat).not.toHaveBeenCalled();
+    const rows = useChatCloudMessageStore.getState().messages[CONV_ID] ?? [];
+    expect(rows.map((row) => row.role)).toEqual(['user']);
+    expect(rows[0]?.metadata?.finishReason).toBe('stopped');
     expect(useChatExecutionStore.getState().streamingConversationIds).not.toContain(CONV_ID);
   });
 });
