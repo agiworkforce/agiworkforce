@@ -308,7 +308,7 @@ class OfflineMessageQueue {
   }
 
   async processQueue(
-    sendFn: (msg: QueuedMessage) => Promise<void | 'conversation-busy'>,
+    sendFn: (msg: QueuedMessage) => Promise<void | 'conversation-busy' | 'refused'>,
     isReady: () => boolean = () => true,
   ): Promise<void> {
     if (this.processor || this.queue.length === 0) return;
@@ -358,6 +358,13 @@ class OfflineMessageQueue {
           }
           if (outcome === 'conversation-busy') {
             busyConversations.add(entry.conversationId);
+            continue;
+          }
+          // A refusal (consent, plan, content filter) gives the same answer
+          // on every attempt and raises its own prompt, so it fails at once
+          // instead of being retried.
+          if (outcome === 'refused') {
+            this.dropEntry(entry, new Error('The queued message was not accepted for sending.'));
             continue;
           }
           this.queue = this.queue.filter((queued) => queued !== entry);
