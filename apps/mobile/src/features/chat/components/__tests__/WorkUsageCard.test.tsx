@@ -8,6 +8,7 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 const mockPush = jest.fn();
 let mockTier = 'pro';
 let mockFailureCode: string | null = null;
+let mockFailedTurnRanAsWork = false;
 
 jest.mock('expo-router', () => ({
   useRouter: () => ({ push: mockPush }),
@@ -89,7 +90,13 @@ jest.mock('@/stores/chatStore', () => ({
         codeExecution: false,
         research: false,
       },
-      failureCode: mockFailureCode ? { message: 'refused', code: mockFailureCode } : null,
+      failureCode: mockFailureCode
+        ? {
+            message: 'refused',
+            code: mockFailureCode,
+            ...(mockFailedTurnRanAsWork ? { work: true } : {}),
+          }
+        : null,
     }),
 }));
 
@@ -135,6 +142,7 @@ beforeEach(() => {
   mockPush.mockReset();
   mockTier = 'pro';
   mockFailureCode = null;
+  mockFailedTurnRanAsWork = false;
   useChatViewStore.setState({ styleConversationId: null, runAsTaskByConversation: {} });
 });
 
@@ -149,6 +157,15 @@ describe('DEF-2332 work usage card', () => {
     expect(screen.getByText(WORK_USAGE_COPY.title)).toBeTruthy();
     fireEvent.press(screen.getByRole('button', { name: WORK_USAGE_COPY.addCredits }));
     expect(mockPush).toHaveBeenCalledWith('/(app)/settings/cloud-billing');
+  });
+
+  it('shows the card for a turn that ran as Work after Run as task was used up', () => {
+    mockFailureCode = 'insufficient_credits';
+    mockFailedTurnRanAsWork = true;
+
+    render(<ChatInput onSend={jest.fn()} />);
+
+    expect(screen.getByTestId('chat.composer.work-usage')).toBeTruthy();
   });
 
   it('stays out of Chat mode', () => {
