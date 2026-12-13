@@ -59,34 +59,85 @@ the main checkout, or other sessions' worktrees.
 Status: open, doing, fixed (code), verified-ios, verified-android, blocked, n/a. IDs from
 `~/agi-qa/evidence/mobile-journey/FINDINGS.md` (M*), `CODE-AUDIT.md` (A*) and `known-flaws.md` (MOBILE-*).
 
-| ID    | Lane | Task                                                                                                                                                                       | Depends on | Status |
-| ----- | ---- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- | ------ |
-| G-1   | Lead | Dev client builds (iOS, Android), Metro per lane, sign-in and one streamed reply on both platforms                                                                         |            | doing  |
-| G-2   | Lead | Loopback object storage so attachments work on the local stack                                                                                                             | owner      | open   |
-| L1-01 | L1   | First-run interruption stack: one prompt at a time (A2, M2, M3, M11, M12, M16, M17, M19, M22, M44, M52)                                                                    |            | open   |
-| L1-02 | L1   | Sign-in and sign-up screens (M13, M14, M10, M15), new account registration, email code, recovery                                                                           | G-1        | open   |
-| L1-03 | L1   | Sign-out, account switch, isolation, session restore (PROFILE-LOGOUT, WORKSPACE-SWITCH-MEMORY, IDLE-TIMEOUT, SECURITY-PREFERENCES)                                         | G-1        | open   |
-| L1-04 | L1   | Plan, usage and entitlements; no purchase control; web Stripe test plan shows on phone (M29, M30, M31, USAGE-WEEKLY-HIDDEN, USAGE-REFRESH-SCOPE)                           | G-1        | open   |
-| L2-01 | L2   | Every screen and control, light and dark, small and large phones, iPad, font scaling, Android back                                                                         | G-1        | open   |
-| L2-02 | L2   | Listed visual defects (M4, M5, M6, M9/M39, M21, M28, M34, M36, M48, ACCESSIBILITY-DUPLICATE-SWITCH-STATE)                                                                  |            | open   |
-| L3-01 | L3   | Composer drops or rewrites typed text (M35, A1)                                                                                                                            |            | open   |
-| L3-02 | L3   | Cloud reply persistence (MOBILE-CLOUD-TURN-PERSISTENCE-01, High)                                                                                                           |            | open   |
-| L3-03 | L3   | Model selection: default flips, first turn, picker rows (M18, M20, FIRST-CLOUD-TURN-MODEL, A6)                                                                             | G-1        | open   |
-| L3-04 | L3   | Sheets reopen or stack after send (M33, M37, A3)                                                                                                                           |            | open   |
-| L3-05 | L3   | Work mode and Code sessions (M40, M41, M42/A4, A5, A7, M43, M46)                                                                                                           | G-1        | open   |
-| L3-06 | L3   | Projects, Library, artifacts, connectors, maps, rich rendering (M24, M27, M48 to M52, ARTIFACT-PAGINATION, RECENTS-ORDER, CONNECTOR-APP-RENDERER)                          | G-1        | open   |
-| L4-01 | L4   | Voice end to end, permission recovery (VOICE-PERMISSION-SETTINGS-RECOVERY, LIVE-VOICE-PREFERENCES-UNUSED, ANDROID-VOICE-SHORTCUT-ROUTING)                                  | G-1        | open   |
-| L4-02 | L4   | Camera, photos, documents, upload, download, share (M36)                                                                                                                   | G-2        | open   |
-| L4-03 | L4   | Notifications and push lifecycle (NOTIFICATIONS-AFTER-ACCOUNT-SWITCH, SIGNOUT-PUSH-CLEANUP-RETRY, AGENT-PUSH-PREFERENCE-LIFETIME)                                          | G-1        | open   |
-| L4-04 | L4   | Deep links, universal links, share sheet (CHAT-UNIVERSAL-LINK-ASSOCIATION, IOS-SHARE-SHEET-ONBOARDING-HANDOFF, SETTINGS-LINK-ENVIRONMENT)                                  | G-1        | open   |
-| L4-05 | L4   | Background and resume during stream, upload, voice, Code turn (CLOUD-CODE-REQUEST-LIFETIME)                                                                                | G-1        | open   |
-| L5-01 | L5   | Offline queue and replay (OFFLINE-REPLAY-FAILURE-STATE, QUEUED-BUBBLE-LOST-ON-REOPEN, IDENTICAL-OFFLINE-TURNS-COALESCE, REMOVED-CHAT-OUTBOX-REPLAY, PENDING-SEND-RECOVERY) |            | open   |
-| L5-02 | L5   | API failures, limits and 429 (window-nearly-full, concurrent-turn limit on resume)                                                                                         | G-1        | open   |
-| L5-03 | L5   | Security and privacy: storage, logs, bundle secrets, injected instructions, SENSITIVE-CONTENT-PREFERENCE, DIAGNOSTIC-CONSENT-DESTINATION, EXPORT-COMPLIANCE-WEBRTC         |            | open   |
-| L5-04 | L5   | Performance: startup, long chats, lists, memory, repeated navigation                                                                                                       | G-1        | open   |
-| L5-05 | L5   | Release readiness: release scripts, Release-configuration binary, privacy manifests, feedback flow                                                                         | G-1        | open   |
+| ID    | Lane | Task                                                                                                                                                                       | Depends on | Status                                                                                                       |
+| ----- | ---- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- | ------------------------------------------------------------------------------------------------------------ |
+| G-1   | Lead | Dev client builds (iOS, Android), Metro per lane, sign-in and one streamed reply on both platforms                                                                         |            | verified-ios, verified-android (app loads from Metro on AGI-LEAD sim and emulator; lane sign-in in progress) |
+| G-2   | Lead | Loopback object storage so attachments work on the local stack                                                                                                             | owner      | done (SeaweedFS 127.0.0.1:9000; Android needs adb reverse tcp:9000)                                          |
+| L1-01 | L1   | First-run interruption stack: one prompt at a time (A2, M2, M3, M11, M12, M16, M17, M19, M22, M44, M52)                                                                    |            | doing (bf286a642d merged; coordinator wiring for other lanes open)                                           |
+| L1-02 | L1   | Sign-in and sign-up screens (M13, M14, M10, M15), new account registration, email code, recovery                                                                           | G-1        | open                                                                                                         |
+| L1-03 | L1   | Sign-out, account switch, isolation, session restore (PROFILE-LOGOUT, WORKSPACE-SWITCH-MEMORY, IDLE-TIMEOUT, SECURITY-PREFERENCES)                                         | G-1        | open                                                                                                         |
+| L1-04 | L1   | Plan, usage and entitlements; no purchase control; web Stripe test plan shows on phone (M29, M30, M31, USAGE-WEEKLY-HIDDEN, USAGE-REFRESH-SCOPE)                           | G-1        | open                                                                                                         |
+| L2-01 | L2   | Every screen and control, light and dark, small and large phones, iPad, font scaling, Android back                                                                         | G-1        | open                                                                                                         |
+| L2-02 | L2   | Listed visual defects (M4, M5, M6, M9/M39, M21, M28, M34, M36, M48, ACCESSIBILITY-DUPLICATE-SWITCH-STATE)                                                                  |            | open                                                                                                         |
+| L3-01 | L3   | Composer drops or rewrites typed text (M35, A1)                                                                                                                            |            | open                                                                                                         |
+| L3-02 | L3   | Cloud reply persistence (MOBILE-CLOUD-TURN-PERSISTENCE-01, High)                                                                                                           |            | fixed (1b01d37b5f merged; device check pending)                                                              |
+| L3-03 | L3   | Model selection: default flips, first turn, picker rows (M18, M20, FIRST-CLOUD-TURN-MODEL, A6)                                                                             | G-1        | open                                                                                                         |
+| L3-04 | L3   | Sheets reopen or stack after send (M33, M37, A3)                                                                                                                           |            | open                                                                                                         |
+| L3-05 | L3   | Work mode and Code sessions (M40, M41, M42/A4, A5, A7, M43, M46)                                                                                                           | G-1        | open                                                                                                         |
+| L3-06 | L3   | Projects, Library, artifacts, connectors, maps, rich rendering (M24, M27, M48 to M52, ARTIFACT-PAGINATION, RECENTS-ORDER, CONNECTOR-APP-RENDERER)                          | G-1        | open                                                                                                         |
+| L4-01 | L4   | Voice end to end, permission recovery (VOICE-PERMISSION-SETTINGS-RECOVERY, LIVE-VOICE-PREFERENCES-UNUSED, ANDROID-VOICE-SHORTCUT-ROUTING)                                  | G-1        | doing (ca54d59027 merged; device check pending)                                                              |
+| L4-02 | L4   | Camera, photos, documents, upload, download, share (M36)                                                                                                                   | G-2        | open                                                                                                         |
+| L4-03 | L4   | Notifications and push lifecycle (NOTIFICATIONS-AFTER-ACCOUNT-SWITCH, SIGNOUT-PUSH-CLEANUP-RETRY, AGENT-PUSH-PREFERENCE-LIFETIME)                                          | G-1        | open                                                                                                         |
+| L4-04 | L4   | Deep links, universal links, share sheet (CHAT-UNIVERSAL-LINK-ASSOCIATION, IOS-SHARE-SHEET-ONBOARDING-HANDOFF, SETTINGS-LINK-ENVIRONMENT)                                  | G-1        | open                                                                                                         |
+| L4-05 | L4   | Background and resume during stream, upload, voice, Code turn (CLOUD-CODE-REQUEST-LIFETIME)                                                                                | G-1        | open                                                                                                         |
+| L5-01 | L5   | Offline queue and replay (OFFLINE-REPLAY-FAILURE-STATE, QUEUED-BUBBLE-LOST-ON-REOPEN, IDENTICAL-OFFLINE-TURNS-COALESCE, REMOVED-CHAT-OUTBOX-REPLAY, PENDING-SEND-RECOVERY) |            | open                                                                                                         |
+| L5-02 | L5   | API failures, limits and 429 (window-nearly-full, concurrent-turn limit on resume)                                                                                         | G-1        | open                                                                                                         |
+| L5-03 | L5   | Security and privacy: storage, logs, bundle secrets, injected instructions, SENSITIVE-CONTENT-PREFERENCE, DIAGNOSTIC-CONSENT-DESTINATION, EXPORT-COMPLIANCE-WEBRTC         |            | open                                                                                                         |
+| L5-04 | L5   | Performance: startup, long chats, lists, memory, repeated navigation                                                                                                       | G-1        | open                                                                                                         |
+| L5-05 | L5   | Release readiness: release scripts, Release-configuration binary, privacy manifests, feedback flow                                                                         | G-1        | open                                                                                                         |
 
 ## Merge log
 
-| When | Lane | Commit | Reviewed by lead | Notes |
-| ---- | ---- | ------ | ---------------- | ----- |
+| When       | Lane | Commit                                    | Reviewed by lead | Notes                                                                 |
+| ---------- | ---- | ----------------------------------------- | ---------------- | --------------------------------------------------------------------- |
+| 2026-12-13 | L3   | 1b01d37b5f..93476033bd (8 commits)        | yes, diff read   | merged as 843f87b988                                                  |
+| 2026-12-13 | L4   | ca54d59027                                | yes              | merged as 3b66d3e3d9; ebf4db1fc3, bf1b22e6f3 held for security review |
+| 2026-12-13 | L1   | bf286a642d                                | yes              | merged as ec83b58bc2; 2788168685 held for security review             |
+| 2026-12-13 | Lead | voice link opens chat tab with voice=open | self             | committed inside 40205a5dbb (a failed commit left it staged)          |
+
+## Lead tasks added
+
+- G-3 HTTPS origin https://localhost:3443 for iOS: done. Android cannot trust the local CA.
+- G-4 iOS dev client with production entitlements (push token, Apple sign-in): open.
+- G-5 Android App Link for /chat (app.config.js) with bf1b22e6f3: open, after review.
+- Owner rule 2026-12-13: one booted device per lane, shut down when idle, no new devices.
+
+## Security review 1 (independent, 2026-12-13)
+
+- 2788168685 accepted with follow-ups, merged with 6c0cb69204 as 2c96abdd19. Open: queued sign-out retry uses an expired 60 s token and drops on 401; server must clear a push token from other users' rows on POST (device), client must keep 401 retries pending and persist them (lifecycle). MOBILE-SIGNOUT-PUSH-CLEANUP-RETRY-01 stays open.
+- ebf4db1fc3 rejected as the live-voice fix: double-decoding bypass (`?%2576oice=live`, `?a=%26voice%3Dlive`) reaches chat/[id] and starts the microphone. Fix: no URL parameter starts voice (one-time in-memory handoff); notification data.route to an allowlist. device + conversation. Branch mobile/l4-native held until fixed and device-verified.
+- bf1b22e6f3 accepted; Android /chat filter (pathPattern) added by the lead at merge (G-5).
+
+## Merge log, continued (2026-12-13)
+
+- L4 mobile/l4-native through eae74b6153 (link gate + in-app voice handoff 79f258f5cc, notification route allowlist 8226cf73dc, server push takeover eae74b6153, AASA /chat, permissions link): merged as e43b4a10c8, diffs read.
+- L2 8c621c946c, 9a5cb3df6c (settings switch announcement, M34, drawer touch guard, sheet `closing` state): merged as 156a43175c.
+- Lead d76ffdee36: Android /chat App Link filter (G-5 done in config; Android dev client rebuild pending).
+- G-4 done: iOS dev client with production entitlements at ~/agi-qa/ios-dd-mobile-readiness-prodent/.../Mobile.app (integration ios/ is currently prebuilt with production entitlements).
+- Owner approvals 2026-12-13: Clerk dev host sign-in; consents (Allow provider sharing, Terms at sign-up, age 30) for +clerk_test accounts on the local stack.
+- Open on integration: NoPurchasesUsageNavigation.test.tsx 2 failures since 6c0cb69204 (lifecycle fixing).
+- L3-01 (M35): device logging shows native onChange carried the rewrites under the simulator tool's fast HID typing; hardware-keyboard typing exact; control field also lost text. Provisional: harness, not app. Android adb check pending; physical-phone typing unverified.
+
+## 2026-12-13, later
+
+- Merged: L3 through 4386c91694 (backdrop gate 79dd990b74, closing gate, voice handoff switch 8905c37f05, sync clears stale error, 44pt toggle) as 7b05866bc7; L2 5099346474, d882700071 as 04944b6e80; L5 66f8097d65 as e8cbaa2870; L4 2599160b0d, d366fa85c8 as 71ce9cb684.
+- CRITICAL open (L2 found, Android AGI_L2): signed-in home takes no taps after cold start; closed AddToChat/Paywall backdrops listed as full-screen clickable nodes. Backdrop gate merged; interface replaying.
+- Verified on device: L3-02 cloud turn persistence (iOS, kill during Thinking, reply present); voice-link bypass inputs open chat without voice (iOS, 8905c37f05); L5 safety sync, diagnostics consent, 503 retry, 5-hour-limit 429 (iOS); offline queue, identical turns, replay retry (Android).
+- M35 closed as harness (iOS HID typing and Android input before focus); physical-phone typing unverified. M37 not reproducible on current integration. M18 reproduced (default model shown before plan tier is known): conversation + lifecycle.
+- OWNER INSTRUCTION 2026-12-13: "there is no seperate toggle for work, now it is unified follow apps/web". conversation removes WorkModeSwitch/ModeToggle and matches web (Run as task in + menu, server auto-promotion); interface fixes the resulting layout.
+- Owner approved the defusedxml download for release:verify-privacy-declarations (reliability).
+- Tier B iOS (Release config, local https://localhost:3443, production entitlements) building.
+
+## Team changes (2026-12-13)
+
+- L3 `conversation` -> `conversation-2`, L2 `interface` -> `interface-2`, L5 `reliability` -> `reliability-2` (each predecessor ran out of context and handed back a report; predecessors stopped).
+- Merged: L2 a6af006e38 (duplicate switch row closed) as 70da6e9e56; L3 4707190b46 (queued prompts in versioned chats) as aea1f66e86; L5 da4334c306 (refused replay fails once) as 6b7d78dbcd.
+- CRITICAL Android dead home: verified fixed on AGI_L2 after 79dd990b74 (cold start, hamburger, Back, Settings round trip). Residual: closed sheet backdrops still in the TalkBack tree (conversation-2).
+- Decisions by the lead: M5 platform-native switches (Android drawn Material 3; iOS native UISwitch plus 3:1 edge ring), contrast test only gains checks; iOS size checks on the existing iPhone 17e and iPad mini simulators; M18 uses the last-known tier for the same account, else a neutral chip; keychain items wiped on first launch after reinstall (lifecycle).
+- Tier B iOS built (~/agi-qa/ios-dd-mobile-readiness-tierb, Release, https://localhost:3443, production entitlements). Coarse numbers at load 39-68: cold start 5.75-7.6 s; memory 131 MB -> 303 MB plateau over 40 chat switches.
+- Store requirements (reliability, 2026-12-13): Xcode 26 SDK since 2026-04-28; Play target API 36 since 2026-08-31 (met); Play 16 KB page size for updates by 2027-02-01 (check native libs on tier B APK); age-rating questions in ASC; export compliance basis (WebRTC/MMKV crypto) is an owner decision.
+- Owner decisions still open: Apple 3.1.3(b) (web-bought subscriptions usable in an app that sells no IAP); export compliance basis.
+- Merged L3 0c2cf061be (HEADER_TEXT_SCALE_LIMIT import move, 50 files) and 21219be0c1 (OWNER: Chat and Work unified like web: switch deleted, work_mode 'auto' per Cloud turn, Run as task in the + sheet, Free locked row with plan notice, withheld notice under the answer). Integration typecheck passes. Device verification by conversation-2 in progress.
+- Android builds: new tier A dev client (with /chat filter) and tier B release APK (~/agi-qa/builds/mobile-readiness/). Play 16 KB page size: PASS (zipalign, ELF LOAD 0x4000, RELRO). Size: ~105-116 MB per-device arm64 download, under Play's limits; follow-ups (non-blocking): R8 minify off, two on-device inference engines (llama.rn + executorch).
+- Merged L1 through dd016e26d9 as 521a43462b: push release stays pending across restarts and stops OS delivery while pending; welcome + Art. 50 disclosure on one screen; China toggles out of first run (off, consent on enable); login footer links; DrawerSceneTouchGuard wired (M28); cloud-account log out via confirmSignOut; local setup primary action; reinstall reset helper.
+- Lead 60eafa70fa: reinstall reset wired before anything reads the keychain; App Lock flag read moved after it (race fixed); tests check the order. Device check by lifecycle pending.
