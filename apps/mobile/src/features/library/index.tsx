@@ -10,6 +10,8 @@ import {
 } from 'react-native';
 import { PressableBox as Pressable } from '@/components/ui/PressableBox';
 import { useFocusEffect, useNavigation, useRouter } from 'expo-router';
+import * as DocumentPicker from 'expo-document-picker';
+import { uploadLibraryFile } from './libraryUpload';
 import { stageComposerAttachments, stageComposerText } from '@/src/features/chat/composerHandoff';
 import { enterMediaMode, listMediaModels } from '@/src/features/chat/actions/mediaMode';
 import { useChatViewStore } from '@/stores/chat/chatViewStore';
@@ -35,7 +37,7 @@ import {
   accentColorForKind,
   mergeMobileArtifactsForGallery,
 } from '@/src/features/artifacts/store';
-import type { MobileArtifact, MobileArtifactKind } from '@/src/features/artifacts/types';
+import type { MobileArtifact } from '@/src/features/artifacts/types';
 import { ImageFullScreen } from '@/src/features/chat/components/ImageFullScreen';
 import { useGeneratedImageSource } from '@/src/features/image/hooks/useGeneratedImageSource';
 import { useAuthStore } from '@/src/features/auth/store';
@@ -70,7 +72,7 @@ import { LibraryFeaturePromoSheet } from './LibraryFeaturePromoSheet';
 import type { ImageAreaEdit } from '@/src/features/image/components/ImageAreaEditor';
 import { generateImage } from '@/src/features/image/services/imagegen';
 import { sharingWithProvidersAllowed } from '@/src/features/chat/actions/mediaGenerationConsent';
-import { CloudProviderConsentRequiredError } from '@/services/llmGate';
+import { CloudProviderConsentRequiredError, ensureCloudSendConsent } from '@/services/llmGate';
 import { showToast } from '@/src/shared/components/Toast';
 import { toUserMessage } from '@/services/userMessage';
 import { useChatStore } from '@/stores/chatStore';
@@ -91,17 +93,8 @@ const SORT_LABELS: Record<LibrarySort, string> = {
   size: 'Size',
 };
 
-type ArtifactKindFilter = 'code' | 'charts' | 'research';
-
 type LibraryFilter =
-  | 'all'
-  | 'images'
-  | 'videos'
-  | 'documents'
-  | 'uploads'
-  | 'generated'
-  | 'artifacts'
-  | ArtifactKindFilter;
+  'all' | 'images' | 'videos' | 'documents' | 'uploads' | 'generated' | 'artifacts';
 
 const LIBRARY_FILTERS: ReadonlySet<string> = new Set<LibraryFilter>([
   'all',
@@ -111,27 +104,12 @@ const LIBRARY_FILTERS: ReadonlySet<string> = new Set<LibraryFilter>([
   'uploads',
   'generated',
   'artifacts',
-  'code',
-  'charts',
-  'research',
 ]);
 
 function isLibraryFilter(value: string | undefined): value is LibraryFilter {
   return (
     value !== undefined && LIBRARY_FILTERS.has(value) && (value !== 'videos' || FEATURES.videoGen)
   );
-}
-
-const ARTIFACT_KIND_FOR_FILTER: Record<ArtifactKindFilter, MobileArtifactKind> = {
-  code: 'code',
-  charts: 'chart',
-  research: 'research',
-};
-
-function artifactKindForFilter(filter: LibraryFilter): MobileArtifactKind | null {
-  return filter in ARTIFACT_KIND_FOR_FILTER
-    ? ARTIFACT_KIND_FOR_FILTER[filter as ArtifactKindFilter]
-    : null;
 }
 
 const GENERATION_FILTERS: ReadonlySet<LibraryFilter> = new Set(['all', 'images', 'videos']);
@@ -211,6 +189,11 @@ export function LibraryScreen({
   const openActionMenu = actionMenu.open;
 
   const appMode = useChatAppModeStore((s) => s.appMode);
+  const [uploading, setUploading] = useState<{
+    name: string;
+    position: number;
+    total: number;
+  } | null>(null);
   const clerkUserId = useAuthStore((state) => state.clerkUserId);
   const storedArtifacts = useArtifactStore((s) => s.artifacts);
   const cloudArtifacts = useArtifactStore((s) => s.cloudArtifacts);
@@ -272,8 +255,53 @@ export function LibraryScreen({
     setDeletingSelected(false);
   }, []);
 
+  const refreshLibrary = library.refresh;
+  const uploadFiles = useCallback(async () => {
+    const scope = captureAccountScopedUiState('cloud');
+    if (!scope) return;
+    try {
+      await ensureCloudSendConsent();
+    } catch {
+      return;
+    }
+    if (!isAccountScopedUiStateOwned(scope)) return;
+    let picked: DocumentPicker.DocumentPickerResult;
+    try {
+      picked = await DocumentPicker.getDocumentAsync({
+        multiple: true,
+        copyToCacheDirectory: true,
+      });
+    } catch {
+      if (isAccountScopedUiStateOwned(scope)) {
+        Alert.alert('Could not pick files', 'Try again in a moment.');
+      }
+      return;
+    }
+    if (picked.canceled || !isAccountScopedUiStateOwned(scope)) return;
+    const failures: string[] = [];
+    const total = picked.assets.length;
+    for (const [index, asset] of picked.assets.entries()) {
+      if (!isAccountScopedUiStateOwned(scope)) return;
+      setUploading({ name: asset.name, position: index + 1, total });
+      const failure = await uploadLibraryFile(asset);
+      if (failure) failures.push(failure);
+    }
+    if (!isAccountScopedUiStateOwned(scope)) return;
+    setUploading(null);
+    refreshLibrary();
+    if (failures.length > 0) {
+      Alert.alert(
+        failures.length === total ? 'Upload failed' : 'Some files were not uploaded',
+        failures.join('\n\n'),
+      );
+    }
+  }, [refreshLibrary]);
+
   const openLibraryOptions = useCallback(() => {
     openActionMenu('Library', [
+      ...(library.signedOut || showDeleted || appMode !== 'cloud' || uploading
+        ? []
+        : [{ key: 'upload', label: 'Upload files', run: () => void uploadFiles() }]),
       ...(library.signedOut || showDeleted
         ? []
         : [{ key: 'select', label: 'Select saved files', run: beginSelection }]),
@@ -293,7 +321,16 @@ export function LibraryScreen({
                 },
           ]),
     ]);
-  }, [beginSelection, library.signedOut, openActionMenu, openSortOptions, showDeleted]);
+  }, [
+    appMode,
+    beginSelection,
+    library.signedOut,
+    openActionMenu,
+    openSortOptions,
+    showDeleted,
+    uploadFiles,
+    uploading,
+  ]);
 
   useLayoutEffect(() => {
     if (!previewImage) return;
@@ -332,9 +369,8 @@ export function LibraryScreen({
 
   const rows = useMemo<LibraryRow[]>(() => {
     const normalizedQuery = search.trim().toLocaleLowerCase();
-    const artifactKind = artifactKindForFilter(filter);
     const assetRows: LibraryRow[] =
-      (filter === 'artifacts' || artifactKind) && !showDeleted
+      filter === 'artifacts' && !showDeleted
         ? []
         : library.assets
             .filter((asset) => {
@@ -354,7 +390,6 @@ export function LibraryScreen({
       filter === 'generated'
         ? []
         : artifacts
-            .filter((artifact) => !artifactKind || artifact.kind === artifactKind)
             .filter(
               (artifact) =>
                 !normalizedQuery ||
@@ -932,6 +967,11 @@ export function LibraryScreen({
             onPress={() => setFilter('documents')}
           />
           <FilterChip
+            label="Artifacts"
+            active={filter === 'artifacts'}
+            onPress={() => setFilter('artifacts')}
+          />
+          <FilterChip
             label="Uploads"
             active={filter === 'uploads'}
             onPress={() => setFilter('uploads')}
@@ -940,22 +980,6 @@ export function LibraryScreen({
             label="Generated files"
             active={filter === 'generated'}
             onPress={() => setFilter('generated')}
-          />
-          <FilterChip
-            label="Artifacts"
-            active={filter === 'artifacts'}
-            onPress={() => setFilter('artifacts')}
-          />
-          <FilterChip label="Code" active={filter === 'code'} onPress={() => setFilter('code')} />
-          <FilterChip
-            label="Charts"
-            active={filter === 'charts'}
-            onPress={() => setFilter('charts')}
-          />
-          <FilterChip
-            label="Research"
-            active={filter === 'research'}
-            onPress={() => setFilter('research')}
           />
         </ScrollView>
       ) : null}
@@ -986,6 +1010,20 @@ export function LibraryScreen({
         onEndReached={library.loadMore}
         ListHeaderComponent={
           <>
+            {uploading ? (
+              <View
+                testID="library-uploading"
+                accessibilityLiveRegion="polite"
+                style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 12 }}
+              >
+                <LoadingIndicator size="small" />
+                <Text style={{ color: c.textSecondary, fontSize: typeScale.footnote, flex: 1 }}>
+                  {uploading.total > 1
+                    ? `Uploading ${uploading.name} (${uploading.position} of ${uploading.total})`
+                    : `Uploading ${uploading.name}`}
+                </Text>
+              </View>
+            ) : null}
             {library.error ? (
               <LibraryNotice
                 testID="library-error"
@@ -1300,13 +1338,7 @@ function LibraryEmptyState({
                   ? 'Files you attach or generate will appear here for reuse'
                   : filter === 'artifacts'
                     ? 'Artifacts you create in conversations will appear here'
-                    : filter === 'code'
-                      ? 'Code you create in conversations will appear here'
-                      : filter === 'charts'
-                        ? 'Charts you create in conversations will appear here'
-                        : filter === 'research'
-                          ? 'Research you create in conversations will appear here'
-                          : 'Your images, videos, files and artifacts will appear here';
+                    : 'Your images, videos, files and artifacts will appear here';
   return (
     <View testID="library-empty-state" className="flex-1 items-center justify-center py-20 px-8">
       <View
