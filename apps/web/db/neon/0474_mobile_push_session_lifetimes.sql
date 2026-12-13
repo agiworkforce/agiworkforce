@@ -19,8 +19,8 @@
 --          other. An ended row is never reopened: the same session can never
 --          register this phone again, a new sign-in is a new session.
 --          mobile_devices.registration_session_id records which session wrote the
---          row, so a late release from an ended session cannot delete the row a
---          newer session of the same account wrote.
+--          row: a sign-out release deletes the row unless a session whose
+--          lifetime opened after the releasing session's wrote it.
 --
 -- Access : app_rls reads and writes only the signed-in account's own rows.
 --
@@ -74,6 +74,6 @@ create policy mobile_push_session_lifetimes_user_isolation
 comment on table public.mobile_push_session_lifetimes is
   'One row per phone, account and sign-in session that registered for push. A sign-out release ends it, and an ended row refuses every later registration from that session. app_rls sees only the signed-in account''s own rows.';
 comment on column public.mobile_devices.registration_session_id is
-  'The sign-in session whose registration wrote this row; a release from another session of the same account leaves it.';
+  'The sign-in session whose registration wrote this row; a sign-out release keeps the row only when a newer session of the same account wrote it.';
 
 commit;
