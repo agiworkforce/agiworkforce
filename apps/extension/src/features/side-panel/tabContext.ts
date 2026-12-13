@@ -364,6 +364,38 @@ export function unreadablePageNote(url: string | undefined): string | null {
   return `The user's open tab is ${what}, which Chrome does not let extensions read, so you have not seen it. If they ask about it, say so in one sentence and do not guess what it shows.`;
 }
 
+const MAX_HISTORY_PAGE_TITLE_CHARACTERS = 120;
+const MAX_HISTORY_PAGES = 5;
+
+/**
+ * The one line a past turn keeps in the model's history about the pages it read: each page's cleaned
+ * title and its address (origin and path only), never the page's text. A later answer can then say
+ * which page an earlier one came from without anything stale being presented as current. Null when
+ * the turn read no ordinary web page.
+ */
+export function pageReferencesLine(
+  pages: readonly { url: string; title?: string }[] | undefined,
+): string | null {
+  const references: string[] = [];
+  for (const page of pages ?? []) {
+    let url: URL;
+    try {
+      url = new URL(page.url);
+    } catch {
+      continue;
+    }
+    if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password) continue;
+    const address = `${url.origin}${url.pathname}`;
+    const title = sanitizePageText(page.title ?? '')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .slice(0, MAX_HISTORY_PAGE_TITLE_CHARACTERS);
+    references.push(title ? `"${title.replace(/"/g, "'")}" <${address}>` : `<${address}>`);
+    if (references.length === MAX_HISTORY_PAGES) break;
+  }
+  return references.length > 0 ? `(Pages read for this turn: ${references.join('; ')})` : null;
+}
+
 const MAX_PAGE_LABEL_TITLE_CHARACTERS = 200;
 
 /**

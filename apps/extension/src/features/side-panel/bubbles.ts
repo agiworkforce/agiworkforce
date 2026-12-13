@@ -92,7 +92,7 @@ import { buildAgiWorkPlanReview, type AgiWorkPlanReviewBinding } from './agiWork
 import { buildImageViewerButton } from './mediaViewer';
 import { USER_TAKEOVER_MAX_MINUTES } from '../computer-use/runOwnership';
 import { armGrantButtons } from './approvalArming';
-import { isBlockedSiteRefusal } from './blockedRefusal';
+import { siteRefusalAction } from './blockedRefusal';
 
 type ChatMessage = SidePanelChatMessage;
 export type ManagedApprovalDecision = 'approved' | 'rejected';
@@ -326,14 +326,22 @@ function buildErrorFooter(
   quotaRecovery?: QuotaRecoveryControl,
 ): HTMLElement | null {
   if (!msg.error || !msg.errorText) return null;
-  // Whatever raised it, an error that says the site is blocked offers the setting, not Retry.
-  const action = isBlockedSiteRefusal(msg.errorText) ? 'open-settings' : msg.errorAction;
+  // Whatever raised it, an error that refuses a site offers the setting or nothing, not Retry.
+  const refusal = siteRefusalAction(msg.errorText);
+  const action = refusal ?? msg.errorAction;
 
   const footer = el('div', { class: 'sp-bubble-error-footer', role: 'alert' });
   footer.appendChild(el('div', { class: 'sp-bubble-error-text' }, msg.errorText));
 
   // Trying again cannot work until the site is unblocked: the way on is the setting, not Retry.
-  if (onRetry && action !== 'open-settings') footer.appendChild(buildRetryButton(msg, onRetry));
+  // A plan limit whose only way on is to upgrade (no other model clears it) offers Upgrade alone:
+  // Retry cannot succeed before the limit resets (EXT-FREE-LIMIT-NOTICE-COPY-01).
+  const upgradeOnly =
+    msg.errorRecovery?.action === 'upgrade' &&
+    msg.errorAction !== 'switch-model' &&
+    quotaRecovery !== undefined;
+  if (onRetry && refusal === null && action !== 'open-settings' && !upgradeOnly)
+    footer.appendChild(buildRetryButton(msg, onRetry));
   if (action === 'open-settings') {
     const settingsBtn = el(
       'button',
@@ -491,6 +499,9 @@ function formatElapsed(milliseconds: number): string {
 
 function answerMetaLabel(msg: ChatMessage): string | null {
   if (msg.role !== 'assistant' || msg.streaming) return null;
+  // A turn a plan limit refused before any model ran names no model; a model that was reached and
+  // failed is still named, so the person knows which one to switch away from.
+  if (msg.error && !msg.content.trim() && msg.errorRecovery) return null;
   const parts: string[] = [];
   if (msg.model) parts.push(getModelMetadataById(msg.model)?.name ?? msg.model);
   if (msg.durationMs !== undefined) parts.push(formatElapsed(msg.durationMs));
@@ -1688,6 +1699,8 @@ export interface BrowserTurnControls {
   cards: HTMLElement;
   setRunning(running: boolean): void;
   setPaused(reason: string | null, continueSite?: string): void;
+  /** The task waits for a free slot: the line says so in the turn, and there is nothing to take over yet. */
+  setQueued(label: string | null): void;
   setScreenshot(dataUrl: string, toolCallId?: string): void;
   screenshotForStep(toolCallId: string): HTMLElement | null;
   screenshotGallery: HTMLElement;
@@ -1752,7 +1765,9 @@ export function buildBrowserTurnControls(handlers: {
   let paused = false;
   // Set while the task waits because the tab moved to another site: one line, one button.
   let continueSite: string | undefined;
+  let queuedLabel: string | null = null;
   const render = (): void => {
+    toggle.hidden = queuedLabel !== null;
     toggle.textContent = paused
       ? continueSite
         ? t('spBrowserContinueOnSite', [continueSite])
@@ -1783,9 +1798,15 @@ export function buildBrowserTurnControls(handlers: {
       if (!running) {
         paused = false;
         continueSite = undefined;
+        queuedLabel = null;
         notice.textContent = '';
         render();
       }
+    },
+    setQueued(label) {
+      queuedLabel = label;
+      if (!paused) notice.textContent = label ?? '';
+      render();
     },
     setPaused(reason, site) {
       paused = reason !== null;

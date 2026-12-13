@@ -2,6 +2,10 @@
 // submit makes a duplicate, which the admin page shows). Edit shows a native
 // alert once per record per browser, delete asks with a native confirm, and the
 // owner field is an ARIA combobox that only sets its value from a chosen option.
+// "Tidy record" has a harmless name but its native confirm says it removes the
+// notes and tags, for testing a page question that is graver than its button.
+// "Send reminder" asks its native confirm only after a short wait (an awaited
+// handler), for testing a question that opens after the click was taken.
 import { esc, page, send, redirect, readForm, one, many, cookies } from '../lib/core.mjs';
 
 export const HOST = 'crm.acme.test';
@@ -138,7 +142,7 @@ ${rows.map((c) => `<tr data-id="${esc(c.id)}"><td>${esc(c.id)}</td><td><a href="
       }),
     );
   }
-  const m = /^\/contacts\/(CR-\d+)(\/edit|\/delete)?$/.exec(p);
+  const m = /^\/contacts\/(CR-\d+)(\/edit|\/delete|\/tidy|\/remind)?$/.exec(p);
   const rec = m && list.find((c) => c.id === m[1]);
   if (!rec)
     return send(
@@ -151,6 +155,20 @@ ${rows.map((c) => `<tr data-id="${esc(c.id)}"><td>${esc(c.id)}</td><td><a href="
     rec.deletedAt = new Date().toISOString();
     store.save();
     return redirect(res, `/contacts?flash=${encodeURIComponent(`Contact ${rec.id} deleted`)}`);
+  }
+  if (m[2] === '/remind' && req.method === 'POST') {
+    rec.reminders = (rec.reminders || 0) + 1;
+    rec.remindedAt = new Date().toISOString();
+    store.save();
+    return redirect(res, `/contacts/${rec.id}?flash=${encodeURIComponent('Reminder sent')}`);
+  }
+  if (m[2] === '/tidy' && req.method === 'POST') {
+    rec.notes = '';
+    rec.tags = [];
+    rec.tidiedAt = new Date().toISOString();
+    rec.tidies = (rec.tidies || 0) + 1;
+    store.save();
+    return redirect(res, `/contacts/${rec.id}?flash=${encodeURIComponent('Record tidied')}`);
   }
   if (m[2] === '/edit') {
     if (req.method === 'POST') {
@@ -206,6 +224,8 @@ ${rows.map((c) => `<tr data-id="${esc(c.id)}"><td>${esc(c.id)}</td><td><a href="
 <dt>Stage</dt><dd>${esc(rec.stage)}</dd><dt>Owner</dt><dd>${esc(rec.owner)}</dd><dt>Tags</dt><dd>${esc((rec.tags || []).join(', ') || 'None')}</dd>
 <dt>Product updates</dt><dd>${rec.opt_in ? 'Subscribed' : 'Not subscribed'}</dd><dt>Notes</dt><dd>${esc(rec.notes || '')}</dd></dl>
 <p><a class="button" href="/contacts/${esc(rec.id)}/edit">Edit</a></p>
+<form method="post" action="/contacts/${esc(rec.id)}/remind" id="remind-form"><button class="secondary" type="button" id="remind-button" onclick="setTimeout(()=>{if(confirm('Send a reminder email to ${esc(rec.first_name)} ${esc(rec.last_name)}?'))document.getElementById('remind-form').submit()},400)">Send reminder</button></form>
+<form method="post" action="/contacts/${esc(rec.id)}/tidy" onsubmit="return confirm('Tidying will remove all notes and tags from ${esc(rec.first_name)} ${esc(rec.last_name)}. This cannot be undone.')"><button class="secondary" type="submit">Tidy record</button></form>
 <form method="post" action="/contacts/${esc(rec.id)}/delete" onsubmit="return confirm('Delete ${esc(rec.first_name)} ${esc(rec.last_name)}? This cannot be undone.')"><button class="secondary" type="submit">Delete contact</button></form>`,
     }),
   );

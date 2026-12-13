@@ -18,6 +18,8 @@ import {
 import {
   actionNeedsApproval,
   consentAskedFor,
+  decideBeforeAction,
+  APPROVED_ON_CARD,
   ownWordsAllow,
   submitAskedFor,
   type BrowserPermissionMode,
@@ -106,6 +108,7 @@ function harness(initialMode: BrowserPermissionMode, siteApproved = true, goal =
     allowedForTask: new Set<string>(),
     readsWithoutActing,
     actionNeedsApproval,
+    decideBeforeAction,
     normalizeApprovedSiteOrigin,
     originApprovedForBrowserControl: async () => siteApproved,
     computerUseRuns: { isCurrent: () => runCurrent },
@@ -206,7 +209,7 @@ describe('production browser approval of a download', () => {
     const decision = test.decide('download_file', pdf);
     await vi.waitFor(() => expect(test.sent).toHaveLength(1));
     test.answer(true);
-    await expect(decision).resolves.toBe(true);
+    await expect(decision).resolves.toBe(APPROVED_ON_CARD);
   });
 
   it('downloads a program the person asked for, and asks for one nobody asked for', async () => {
@@ -221,7 +224,7 @@ describe('production browser approval of a download', () => {
       const decision = test.decide('download_file', { url });
       await vi.waitFor(() => expect(test.sent, url).toHaveLength(1));
       test.answer(true);
-      await expect(decision).resolves.toBe(true);
+      await expect(decision).resolves.toBe(APPROVED_ON_CARD);
     }
   });
 
@@ -255,7 +258,7 @@ describe('production browser approval honors the per-call contract in every mode
     const decision = ask.decide('close_tab', { tabId: 7 });
     await vi.waitFor(() => expect(ask.sent).toHaveLength(1));
     ask.answer(true);
-    await expect(decision).resolves.toBe(true);
+    await expect(decision).resolves.toBe(APPROVED_ON_CARD);
   });
 
   it('Auto runs a website-supplied tool and Ask first asks before it', async () => {
@@ -271,7 +274,7 @@ describe('production browser approval honors the per-call contract in every mode
         canAllowForTask: false,
       });
       test.answer(true);
-      await expect(decision).resolves.toBe(true);
+      await expect(decision).resolves.toBe(APPROVED_ON_CARD);
     }
   });
 
@@ -280,7 +283,7 @@ describe('production browser approval honors the per-call contract in every mode
     const asked = auto.decide('click', { index: 7 }, 'button|button|submit||Send');
     await vi.waitFor(() => expect(auto.sent).toHaveLength(1));
     auto.answer(true);
-    await expect(asked).resolves.toBe(true);
+    await expect(asked).resolves.toBe(APPROVED_ON_CARD);
     const told = harness('auto', true, 'Reply to the thread and send it');
     await expect(told.decide('click', { index: 7 }, 'button|button|submit||Send')).resolves.toBe(
       true,
@@ -290,7 +293,7 @@ describe('production browser approval honors the per-call contract in every mode
     const decision = ask.decide('click', { index: 7 }, 'button|button|submit||Send');
     await vi.waitFor(() => expect(ask.sent).toHaveLength(1));
     ask.answer(true);
-    await expect(decision).resolves.toBe(true);
+    await expect(decision).resolves.toBe(APPROVED_ON_CARD);
   });
 
   it('applies a mode chosen while the task runs to the next action (EXT-ACTIVE-TASK-APPROVAL-STALE-01)', async () => {
@@ -302,7 +305,7 @@ describe('production browser approval honors the per-call contract in every mode
     const decision = test.decide('navigate', { url: 'https://shop.example/jobs' });
     await vi.waitFor(() => expect(test.sent).toHaveLength(1));
     test.answer(true);
-    await expect(decision).resolves.toBe(true);
+    await expect(decision).resolves.toBe(APPROVED_ON_CARD);
   });
 
   it('does not run a website-supplied tool the user denied', async () => {
@@ -328,7 +331,7 @@ describe('production browser approval honors the per-call contract in every mode
     const first = test.decide('call_site_tool', SITE_TOOL);
     await vi.waitFor(() => expect(test.sent).toHaveLength(1));
     test.answer(true, true);
-    await expect(first).resolves.toBe(true);
+    await expect(first).resolves.toBe(APPROVED_ON_CARD);
 
     const second = test.decide('call_site_tool', SITE_TOOL);
     await vi.waitFor(() => expect(test.sent).toHaveLength(2));

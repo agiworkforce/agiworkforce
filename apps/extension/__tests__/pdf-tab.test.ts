@@ -21,6 +21,7 @@ function dependencies(overrides: Partial<PdfTabReadDependencies> = {}): PdfTabRe
       base64: base64(PDF_BYTES),
       contentType: 'application/pdf',
     })),
+    fileHostPermission: vi.fn(async () => false),
     fileAccessAllowed: vi.fn(async () => false),
     ...overrides,
   };
@@ -69,13 +70,24 @@ describe('readPdfTab', () => {
     });
   });
 
-  it('asks for Chrome file access before touching a local PDF', async () => {
-    const deps = dependencies();
+  it('sends a local PDF to the upload control, never to a file switch that cannot work', async () => {
+    // With no permission for local files, Chrome's "Allow access to file URLs" cannot help.
+    const deps = dependencies({ fileAccessAllowed: vi.fn(async () => true) });
     const read = await readPdfTab({ id: 7, url: 'file:///Users/me/notes.pdf' }, 1024, deps);
-    expect(read.ok).toBe(false);
-    if (read.ok) return;
-    expect(read.reason).toBe('file-access');
-    expect(read.message).toContain('Allow access to file URLs');
+    expect(read).toEqual({
+      ok: false,
+      reason: 'file-access',
+      message:
+        '"notes.pdf" is a file on this computer, which AGI does not read from a tab. Attach it with + and Upload from device instead.',
+    });
+    expect(read.ok === false && read.message).not.toContain('Allow access to file URLs');
+    expect(deps.runInTab).not.toHaveBeenCalled();
+  });
+
+  it('names the file switch only when it is the one thing missing', async () => {
+    const deps = dependencies({ fileHostPermission: vi.fn(async () => true) });
+    const read = await readPdfTab({ id: 7, url: 'file:///Users/me/notes.pdf' }, 1024, deps);
+    expect(read.ok === false && read.message).toContain('Allow access to file URLs');
     expect(deps.runInTab).not.toHaveBeenCalled();
   });
 
@@ -84,6 +96,7 @@ describe('readPdfTab', () => {
       { id: 7, url: 'file:///Users/me/notes.pdf' },
       1024,
       dependencies({
+        fileHostPermission: async () => true,
         fileAccessAllowed: async () => true,
         runInTab: async () => ({ ok: false, reason: 'unreadable' }),
       }),

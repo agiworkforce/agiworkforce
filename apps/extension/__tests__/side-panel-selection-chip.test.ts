@@ -59,14 +59,46 @@ const chromeMock = vi.hoisted(() => {
         postMessage: vi.fn(),
         disconnect: vi.fn(),
       })),
-      sendMessage: vi.fn((message: { type?: string }, callback?: (response: unknown) => void) => {
-        const response =
-          message.type === 'LIST_SCHEDULED_TASKS'
-            ? { success: true, tasks: [] }
-            : { success: true };
-        callback?.(response);
-        return Promise.resolve(response);
-      }),
+      sendMessage: vi.fn(
+        (message: { type?: string; tabId?: number }, callback?: (response: unknown) => void) => {
+          // The worker reports where the page asked about was served from, as the real one does: the
+          // tab is found by id, a loopback host is 'local' and any other host 'public', and a 'public'
+          // answer is backed by a probe record in the session ledger that the all-sites approval reads.
+          if (message.type === 'CHECK_TASK_SITE_ADDRESS') {
+            const answer = Promise.resolve(
+              (mock.tabs.query as (query: object) => Promise<unknown>)({}),
+            ).then(async (tabs) => {
+              const tab = (Array.isArray(tabs) ? tabs : []).find(
+                (candidate: { id?: number }) => candidate.id === message.tabId,
+              ) as { url?: string } | undefined;
+              if (!tab?.url) return { success: false };
+              const { hostname, origin } = new URL(tab.url);
+              const local =
+                hostname === 'localhost' ||
+                hostname === '127.0.0.1' ||
+                hostname === '[::1]' ||
+                hostname.endsWith('.localhost');
+              if (!local)
+                await mock.storage.session.set({
+                  agi_served_addresses_v1: {
+                    probes: [
+                      { tabId: -1, frameId: 0, origin, ip: '93.184.216.34', time: Date.now() },
+                    ],
+                  },
+                });
+              return { success: true, address: local ? 'local' : 'public', url: tab.url };
+            });
+            void answer.then((response) => callback?.(response));
+            return answer;
+          }
+          const response =
+            message.type === 'LIST_SCHEDULED_TASKS'
+              ? { success: true, tasks: [] }
+              : { success: true };
+          callback?.(response);
+          return Promise.resolve(response);
+        },
+      ),
       getURL: vi.fn((path: string) => `chrome-extension://test/${path}`),
       getManifest: vi.fn(() => ({ version: '1.2.0' })),
       lastError: undefined as { message: string } | undefined,

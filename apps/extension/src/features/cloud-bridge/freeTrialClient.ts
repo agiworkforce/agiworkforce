@@ -42,6 +42,7 @@ import {
   entitledPlanTierOfUsageSummary,
   getDefaultModelFor,
   IMAGE_CARD_KIND,
+  FREE_ACCOUNT_CAP_REFUSAL_REASON,
   INTERACTIVE_CARD_REQUEST_KEY,
   MAX_ATTACHMENT_BYTES,
   messageKindForAgentEvent,
@@ -1084,6 +1085,8 @@ function quotaBlock(code: string, recovery: unknown, resetAt?: unknown): Managed
 
 interface GatewayErrorBody {
   code?: string;
+  /** Which limit a shared code stands for, such as the account's own Free cap. */
+  reason?: string;
   message?: string;
   recoveryPath?: string;
   recovery?: unknown;
@@ -1112,6 +1115,7 @@ function readGatewayErrorBody(body: string): GatewayErrorBody {
   if (!error || typeof error !== 'object' || Array.isArray(error)) return {};
   const record = error as Record<string, unknown>;
   const code = normalizeAccessString(record['code'], 100);
+  const reason = normalizeAccessString(record['reason'], 100);
   const message = normalizeAccessString(record['message'], 500);
   const details = record['details'];
   const recoveryPath =
@@ -1120,6 +1124,7 @@ function readGatewayErrorBody(body: string): GatewayErrorBody {
       : undefined;
   return {
     ...(code ? { code } : {}),
+    ...(reason ? { reason } : {}),
     ...(message ? { message } : {}),
     ...(recoveryPath && isGatewayPath(recoveryPath) ? { recoveryPath } : {}),
     recovery: record['recovery'],
@@ -1314,6 +1319,9 @@ const MODEL_REFUSED_MESSAGE =
 
 const POLICY_BLOCKED_MESSAGE = 'Your workspace policy does not allow this AGI Cloud request.';
 
+const ACCOUNT_GATE_MESSAGE =
+  'This AGI account needs an extra sign-in check before AGI Cloud can answer. Finish it in AGI Cloud settings, then try again.';
+
 function parsedErrorBody(body: string): unknown {
   try {
     return JSON.parse(body);
@@ -1372,12 +1380,17 @@ function accountRefusal(
   const block = accountLimitBlock(gatewayError.code);
   if (block && gatewayError.code) {
     const code = accountLimitFailureCode(block);
+    // The server's sentence for the account's own Free cap offers an own provider key, which
+    // Chrome does not have (EXT-FREE-LIMIT-NOTICE-COPY-01). Only that reason takes the catalog's
+    // line; a Free program stop (the shared daily limit) keeps the server's own sentence.
+    const accountCap = gatewayError.reason === FREE_ACCOUNT_CAP_REFUSAL_REASON;
     return {
       type: 'error',
       code,
-      message:
-        gatewayError.message ??
-        (code === 'quota_exceeded' ? QUOTA_EXHAUSTED_MESSAGE : block.reason),
+      message: accountCap
+        ? block.reason
+        : (gatewayError.message ??
+          (code === 'quota_exceeded' ? QUOTA_EXHAUSTED_MESSAGE : block.reason)),
       quota: quotaBlock(gatewayError.code, gatewayError.recovery, gatewayError.resetAt),
     };
   }
@@ -1416,6 +1429,15 @@ function accountRefusal(
       return {
         type: 'error',
         message: refusal.message ?? POLICY_BLOCKED_MESSAGE,
+        code: 'policy_blocked',
+      };
+    }
+    // A required passkey or address rule is an account gate: a plan does not lift it, so the
+    // turn is refused without offering plans (EXT-ACCOUNT-GATE-REFUSAL-OFFERS-PLANS-01).
+    if (refusal.kind === 'account') {
+      return {
+        type: 'error',
+        message: refusal.message ?? ACCOUNT_GATE_MESSAGE,
         code: 'policy_blocked',
       };
     }

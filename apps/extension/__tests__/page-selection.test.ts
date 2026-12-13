@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { MAX_PAGE_TEXT_CHARACTERS } from '../src/features/content/in-page-panel/pageActions';
 import {
   labelPageContext,
+  pageReferencesLine,
   prepareSelectionContext,
   unreadablePageNote,
   readVisibleSelection,
@@ -191,5 +192,40 @@ describe('unreadablePageNote', () => {
   it('says nothing for a readable page', () => {
     expect(unreadablePageNote('https://example.com/')).toBeNull();
     expect(unreadablePageNote(undefined)).toBeNull();
+  });
+});
+
+describe('pageReferencesLine', () => {
+  it('keeps each page as a cleaned title and an address without query or fragment', () => {
+    expect(
+      pageReferencesLine([
+        {
+          url: 'https://developer.mozilla.org/en-US/docs/Web/API/AbortController?x=1#a',
+          title: 'AbortController -\n Web APIs | MDN',
+        },
+        { url: 'https://shop.example/products', title: '' },
+      ]),
+    ).toBe(
+      '(Pages read for this turn: "AbortController - Web APIs | MDN" <https://developer.mozilla.org/en-US/docs/Web/API/AbortController>; <https://shop.example/products>)',
+    );
+  });
+
+  it('bounds the title, quotes it safely and caps the number of pages', () => {
+    const line = pageReferencesLine(
+      Array.from({ length: 8 }, (_, index) => ({
+        url: `https://a.example/${index}`,
+        title: `"${'T'.repeat(300)}`,
+      })),
+    )!;
+    expect(line.match(/<https:\/\/a\.example\/\d>/g)).toHaveLength(5);
+    expect(line).toContain(`"'${'T'.repeat(119)}" <https://a.example/0>`);
+  });
+
+  it('is null for a turn with no ordinary web page', () => {
+    expect(pageReferencesLine(undefined)).toBeNull();
+    expect(pageReferencesLine([])).toBeNull();
+    expect(
+      pageReferencesLine([{ url: 'chrome://settings/' }, { url: 'https://u:p@a.example/' }]),
+    ).toBeNull();
   });
 });

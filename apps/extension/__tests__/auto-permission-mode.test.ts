@@ -136,8 +136,14 @@ describe('Auto acts on its own and stops only when a step looks unsafe', () => {
   });
 
   it('is the classification the background passes as the Auto stop', () => {
+    // The worker decides through the one shared decision, which passes this classification.
     const background = readFileSync(resolve(process.cwd(), 'src/background.ts'), 'utf8');
-    expect(background).toMatch(/crucial: asksInAutoMode\(requirement\)/);
+    const decision = readFileSync(
+      resolve(process.cwd(), 'src/features/computer-use/askBeforeActing.ts'),
+      'utf8',
+    );
+    expect(background).toMatch(/return decideBeforeAction\(\{/);
+    expect(decision).toMatch(/crucial: asksInAutoMode\(requirement\)/);
   });
 
   it.each([

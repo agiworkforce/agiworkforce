@@ -1,5 +1,6 @@
 import { isDangerousDownloadUrl } from '../browser-tools/downloadKind';
 import { ELEMENT_LABEL_MAX_CHARS } from '../content/elementReader';
+import { namesDestructiveControl } from './approvalPolicy';
 import { describeComputerUseAction } from './describeAction';
 
 /**
@@ -7,6 +8,9 @@ import { describeComputerUseAction } from './describeAction';
  * and the site in plain words; it never carries an element number, a tool name or a selector, which
  * mean nothing to the person asked.
  */
+/** The approval card's name for answering a page's own dialog; never a tool the model can call. */
+export const PAGE_DIALOG_TOOL = 'answer_page_dialog';
+
 export interface ApprovalWording {
   /** The question, one line: `Submit "Send order" to shop.example.com?` */
   readonly title: string;
@@ -97,6 +101,23 @@ export function approvalWording(input: {
   const { toolName, args, controlLabel, host, reason, reasonCode } = input;
   const site = host || 'this site';
   const control = quoted(controlLabel);
+  if (toolName === PAGE_DIALOG_TOOL) {
+    // The page's own question, in its words: OK on the card is OK in the page's dialog, Skip is Cancel.
+    // It names the site of the frame that asked (an embedded frame may be another site than the tab).
+    const asker =
+      typeof args['site'] === 'string' && args['site'] ? sanitizeCardLabel(args['site'], 80) : site;
+    const message = sanitizeCardLabel(
+      typeof args['message'] === 'string' ? args['message'] : '',
+      160,
+    );
+    return {
+      title: message
+        ? `${asker} asks: ${isolatedQuote(message)}`
+        : `Answer OK to ${asker}\u2019s question?`,
+      description: reason ?? '',
+      allowLabel: 'OK',
+    };
+  }
   if (reasonCode === 'commitment' && (toolName === 'click' || toolName === 'press_key')) {
     return {
       title: controlLabel ? `Confirm ${control} on ${site}?` : `Confirm this step on ${site}?`,
@@ -105,6 +126,13 @@ export function approvalWording(input: {
     };
   }
   if (reasonCode === 'publish' && (toolName === 'click' || toolName === 'press_key')) {
+    // A control the policy holds as a delete is named as one, so nobody approves a delete as a "Submit".
+    if (controlLabel && namesDestructiveControl(controlLabel))
+      return {
+        title: `Delete with ${control} on ${site}?`,
+        description: 'This deletes or removes something, which may not be undone.',
+        allowLabel: 'Delete',
+      };
     return {
       title: controlLabel ? `Submit ${control} to ${site}?` : `Send this form to ${site}?`,
       description: '',

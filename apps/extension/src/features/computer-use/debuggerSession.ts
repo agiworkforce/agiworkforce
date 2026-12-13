@@ -22,6 +22,50 @@ const eventHandlers = new Set<DebuggerEventHandler>();
 const detachHandlers = new Set<DebuggerTabHandler>();
 const userDetachHandlers = new Set<DebuggerTabHandler>();
 const sessionEndedHandlers = new Set<(tabId: number, session: symbol) => void>();
+// Tabs whose page is showing a JavaScript dialog (alert, confirm, prompt, leave-page). The page is
+// frozen until the dialog is answered, so every other command would wait on it with no end.
+const tabsWithOpenDialog = new Set<number>();
+const DIALOG_ANSWER_METHOD = 'Page.handleJavaScriptDialog';
+
+/** A command was refused because the page is waiting for an answer to its own dialog. */
+export class PageDialogOpenError extends Error {
+  constructor() {
+    super('The page is showing its own dialog and cannot be read or used until it is answered.');
+    this.name = 'PageDialogOpenError';
+  }
+}
+
+// Input events (a press, a key) sent to a tab and not yet acknowledged. A dialog that opens while one is
+// outstanding was raised by that input itself, synchronously, not by a timer that fired later.
+const inputCommandsInFlight = new Map<number, number>();
+
+/** How many input events sent to `tabId` are still waiting for the page to take them. */
+export function inputInFlight(tabId: number): number {
+  return inputCommandsInFlight.get(tabId) ?? 0;
+}
+
+/**
+ * Resolves once the page in `tabId` is no longer frozen behind a dialog (answered, closed, or the
+ * debugger gone), or after `timeoutMs`; rejects only when `signal` aborts. A step that reads the page
+ * after its press waits here, so a question still being put to the person is not read as a failure.
+ */
+export async function waitForPageDialogToClose(
+  tabId: number,
+  timeoutMs: number,
+  signal?: AbortSignal,
+): Promise<void> {
+  const deadline = Date.now() + timeoutMs;
+  while (tabsWithOpenDialog.has(tabId) && Date.now() < deadline) {
+    throwIfCdpCancelled(signal);
+    await new Promise((resolve) => setTimeout(resolve, 100));
+  }
+  throwIfCdpCancelled(signal);
+}
+
+/** Whether the page in `tabId` is frozen behind a JavaScript dialog the debugger saw open. */
+export function pageDialogOpen(tabId: number): boolean {
+  return tabsWithOpenDialog.has(tabId);
+}
 
 let listenersInstalled = false;
 
@@ -106,6 +150,9 @@ function sendBestEffort(
 async function prepareBackgroundTab(tabId: number): Promise<void> {
   await sendBestEffort(tabId, 'Emulation.setFocusEmulationEnabled', { enabled: true });
   await sendBestEffort(tabId, 'Page.setWebLifecycleState', { state: 'active' });
+  // A page's own dialog is reported (and can be answered) only while the Page domain is on when it
+  // opens: one that opened before would freeze the page with no way to answer it.
+  await sendBestEffort(tabId, 'Page.enable', {});
 }
 
 function detachDebuggee(tabId: number): Promise<void> {
@@ -122,6 +169,8 @@ export function debuggerHoldCount(tabId: number): number {
 }
 
 export function dropDebuggerHolds(tabId: number): void {
+  tabsWithOpenDialog.delete(tabId);
+  inputCommandsInFlight.delete(tabId);
   const session = sessions.get(tabId);
   if (session) {
     session.holds = 0;
@@ -197,6 +246,8 @@ export function ensureDebuggerSessionListeners(): void {
       const tabId = source.tabId;
       if (tabId === undefined) return;
       const payload = (params ?? {}) as Record<string, unknown>;
+      if (method === 'Page.javascriptDialogOpening') tabsWithOpenDialog.add(tabId);
+      else if (method === 'Page.javascriptDialogClosed') tabsWithOpenDialog.delete(tabId);
       for (const handler of eventHandlers) handler(tabId, method, payload);
     });
   } catch {
@@ -254,6 +305,7 @@ export async function releaseDebugger(tabId: number, identity?: symbol): Promise
   if (!session || (identity && session.identity !== identity)) return;
   if (--session.holds > 0) return;
   sessions.delete(tabId);
+  tabsWithOpenDialog.delete(tabId);
   for (const handler of sessionEndedHandlers) handler(tabId, session.identity);
   await enqueueSessionOperation(tabId, async () => {
     if (!session.attached) return;
@@ -273,6 +325,17 @@ export async function sendDebuggerCommand<T = unknown>(
   throwIfCdpCancelled(signal);
   const session = debuggerSessionIdentity(tabId);
   if (!session) throw new Error('The original debugger session is no longer attached.');
+  if (method !== DIALOG_ANSWER_METHOD && tabsWithOpenDialog.has(tabId))
+    throw new PageDialogOpenError();
+  const input = method.startsWith('Input.');
+  let inputCounted = false;
+  const uncountInput = (): void => {
+    if (!inputCounted) return;
+    inputCounted = false;
+    const left = (inputCommandsInFlight.get(tabId) ?? 1) - 1;
+    if (left > 0) inputCommandsInFlight.set(tabId, left);
+    else inputCommandsInFlight.delete(tabId);
+  };
   return new Promise((resolve, reject) => {
     let refused = false;
     let settled = false;
@@ -280,6 +343,7 @@ export async function sendDebuggerCommand<T = unknown>(
       if (settled) return;
       settled = true;
       signal?.removeEventListener('abort', onAbort);
+      uncountInput();
       complete();
     };
     const onAbort = (): void => {
@@ -297,7 +361,12 @@ export async function sendDebuggerCommand<T = unknown>(
       return;
     }
     try {
+      if (input) {
+        inputCounted = true;
+        inputCommandsInFlight.set(tabId, (inputCommandsInFlight.get(tabId) ?? 0) + 1);
+      }
       chrome.debugger.sendCommand(debuggee(tabId), method, params ?? {}, (result) => {
+        uncountInput();
         const error = chrome.runtime.lastError;
         if (settled) {
           if (!error && signal?.aborted) onLateResult?.();

@@ -203,7 +203,7 @@ describe('side-panel buildBubbleWithTools (real render)', () => {
     ['completed', 'Worked for 2s', 'path[d="m9 12 2 2 4-4"]', false],
     ['failed', 'Failed after 2s', 'path[d="m15 9-6 6"]', false],
     ['cancelled', 'Cancelled after 2s', 'path[d="m15 9-6 6"]', false],
-    ['paused', 'Paused after 1s', 'polyline[points="12 6 12 12 16 14"]', false],
+    ['paused', 'Waiting for you · 1s', 'polyline[points="12 6 12 12 16 14"]', false],
     ['awaiting-approval', 'Needs your approval · 1s', 'polyline[points="12 6 12 12 16 14"]', false],
   ] as const)(
     'renders the %s agent run with explicit copy and the correct status icon',

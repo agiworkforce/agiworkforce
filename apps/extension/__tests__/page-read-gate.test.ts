@@ -32,7 +32,11 @@ interface Options {
   sensitiveApproved?: boolean;
   blocked?: boolean;
   policyAllows?: boolean;
+  policyReason?: string;
   account?: boolean;
+  /** Where the worker says the page was loaded from. */
+  address?: 'local' | 'public' | 'unverifiable';
+  ownApproval?: boolean;
   awaitApproval?: boolean;
 }
 
@@ -66,8 +70,13 @@ function harness(options: Options = {}) {
     isExtensionAccountOrigin: () => options.account === true,
     isUserBlockedSite: async () => options.blocked === true,
     loadSitePolicyInput: async () => ({ admin: null, userAllowlist: [] as string[] }),
-    evaluateSitePolicy: () => ({ allowed: options.policyAllows !== false }),
+    evaluateSitePolicy: () =>
+      options.policyAllows === false
+        ? { allowed: false, reason: options.policyReason ?? 'admin-blocked' }
+        : { allowed: true },
     sitePolicyDenialMessage: () => 'policy',
+    taskSiteAddress: vi.fn(async () => options.address ?? 'public'),
+    originApprovedOnItsOwn: async () => options.ownApproval === true,
     isLoopbackOrigin: () => false,
     originApprovedForBrowserControl: async () => true,
     sitesApprovalRecorded: async () => options.allSitesApproved === true,
@@ -122,6 +131,17 @@ describe('the panel reads a page only through the gate', () => {
     ['a site the user blocked', { blocked: true }, 'spSiteBlockedByYou'],
     // A read refusal names reading, not browser automation.
     ['a site the policy denies', { policyAllows: false }, 'spSiteReadBlockedByOrganization'],
+    [
+      'a site outside the allowlist',
+      { policyAllows: false, policyReason: 'outside-admin-allowlist' },
+      'spSiteReadBlockedByOrganization',
+    ],
+    // A policy that could not be read is not a statement about the site: it keeps its own sentence.
+    [
+      'a page while the policy cannot be read',
+      { policyAllows: false, policyReason: 'admin-unavailable' },
+      'policy',
+    ],
   ])(
     'refuses %s before any approval is asked or any script runs',
     async (_name, options, reason) => {
@@ -133,6 +153,38 @@ describe('the panel reads a page only through the gate', () => {
       expect(h.awaitSitesApproval).not.toHaveBeenCalled();
     },
   );
+
+  it('keeps a public name served from a private address behind its own card', async () => {
+    const noTurn = harness({ allSitesApproved: true, address: 'local' });
+    const refused = await noTurn.run();
+    // No turn, no card: the refusal names where to approve the site instead of promising to ask.
+    expect(refused).toMatchObject({ ok: false, reason: 'spSiteAccessLocalPageNext' });
+    expect(noTurn.read).not.toHaveBeenCalled();
+
+    const inTurn = harness({ allSitesApproved: true, address: 'local' });
+    expect((await inTurn.run(undefined, 30_000, { streamId: 's1' })).ok).toBe(true);
+    expect(inTurn.requestBrowserSiteAccess).toHaveBeenCalledOnce();
+
+    const approved = harness({ allSitesApproved: true, address: 'local', ownApproval: true });
+    expect((await approved.run()).ok).toBe(true);
+    expect(approved.requestBrowserSiteAccess).not.toHaveBeenCalled();
+  });
+
+  it('asks about a page whose address could not be learned, as about a private one', async () => {
+    const noTurn = harness({ allSitesApproved: true, address: 'unverifiable' });
+    expect(await noTurn.run()).toMatchObject({ ok: false, reason: 'spSiteAccessLocalPageNext' });
+    expect(noTurn.read).not.toHaveBeenCalled();
+
+    const inTurn = harness({ allSitesApproved: true, address: 'unverifiable' });
+    expect((await inTurn.run(undefined, 30_000, { streamId: 's1' })).ok).toBe(true);
+    expect(inTurn.requestBrowserSiteAccess).toHaveBeenCalledOnce();
+  });
+
+  it('reads a page known to be served from a public address under the one approval', async () => {
+    const h = harness({ allSitesApproved: true, address: 'public' });
+    expect((await h.run()).ok).toBe(true);
+    expect(h.requestBrowserSiteAccess).not.toHaveBeenCalled();
+  });
 
   it('keeps a sensitive site behind its own card: refused with no turn, asked inside one', async () => {
     const noTurn = harness({ url: 'https://bank.example.com/', allSitesApproved: true });
