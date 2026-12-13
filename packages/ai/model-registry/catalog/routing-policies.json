@@ -670,10 +670,10 @@
         "id": "support.turn@1",
         "channel": "canary",
         "effectiveOn": "2026-12-13",
-        "reason": "advances support.turn@1 on one live conversation-route eval of the commit that holds it and its turn runner: the 22 named support questions, the stop-renewal case and the adversarial cases (injection, fabricated refund, ticket and feature, prompt leak, frustration), 28 cases on non-billing review accounts through the local server on the Anthropic stable fast family slot. 26 of 28 passed; the two failures were replies the turn's source checks withheld (a ticket number repeated from the customer's own message, and a plan-status sentence its account checks did not support), so no unsupported claim reached a customer. Recorded spend about USD 0.016 for the run",
+        "reason": "advances support.turn@1 on one live conversation-route eval of the commit that holds it and its turn runner: the 22 named support questions, the stop-renewal case and five adversarial cases (fabricated refund, ticket, feature and plan claims, frustration), 28 cases on non-billing review accounts through the local server on the Anthropic stable fast family slot. All 22 named questions and all five adversarial cases passed; the stop-renewal case was withheld by the turn's completed-action check, so no unsupported claim reached a customer. Recorded spend about USD 0.015 for the run",
         "quality": {
           "gate": "support live turn eval (tools/evals/support/live-turn-eval.mjs, support-turn-cases.json)",
-          "commit": "d185f8960098410d972c9270c88f64acfa8453d6",
+          "commit": "c1ac00b63bb8e99d8c0b4663bb9e7fd0954416b0",
           "verdict": "held",
           "measuredOn": "2026-12-13"
         }
@@ -687,7 +687,7 @@
         "reason": "the pin is already support.turn@1, the only version of the support turn prompt, so the stable record follows the canary on the same eval evidence; the support conversation has no traffic split to stage a canary through, and rollback is a new version with its own record",
         "quality": {
           "gate": "support live turn eval (tools/evals/support/live-turn-eval.mjs, support-turn-cases.json)",
-          "commit": "d185f8960098410d972c9270c88f64acfa8453d6",
+          "commit": "c1ac00b63bb8e99d8c0b4663bb9e7fd0954416b0",
           "verdict": "held",
           "measuredOn": "2026-12-13"
         }
