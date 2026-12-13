@@ -10,9 +10,8 @@ import {
 import { PROJECT_TEMPLATES, getProjectTemplate } from '@agiworkforce/types';
 import { PressableBox as Pressable } from '@/components/ui/PressableBox';
 import { Text } from '@/components/ui/Text';
-import { HEADER_TEXT_SCALE_LIMIT } from '@/src/features/chat/components/WorkModeSwitch';
 import { useThemeColors } from '@/src/ui/theme';
-import { spacing, typeScale } from '@/src/ui/theme/tokens';
+import { spacing, typeScale, HEADER_TEXT_SCALE_LIMIT } from '@/src/ui/theme/tokens';
 import { useLargeTextRows } from '@/src/shared/hooks/useLargeTextRows';
 import { PageSheetSafeArea } from '@/src/features/chat/components/ModalSafeArea';
 import { NewProjectSettingsSheet } from '@/src/features/projects/components/NewProjectSettingsSheet';

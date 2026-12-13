@@ -41,11 +41,26 @@ import {
   LIBRARY_PROMO_TITLE,
   useLibraryPromoStore,
 } from '../src/features/library/LibraryFeaturePromoSheet';
+import {
+  __resetPromptQueueForTests,
+  holdPrompts,
+} from '../src/features/onboarding/promptCoordinator';
 
 describe('Library feature promo sheet', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    __resetPromptQueueForTests();
     useLibraryPromoStore.setState({ hydrated: true, seen: false });
+  });
+
+  it('waits while a sheet, the keyboard or a stream holds the first-run prompts', () => {
+    const release = holdPrompts('open-sheet');
+    const screen = render(<LibraryFeaturePromoSheet />);
+    expect(screen.queryByText(LIBRARY_PROMO_TITLE)).toBeNull();
+
+    act(() => release());
+
+    expect(screen.getByText(LIBRARY_PROMO_TITLE)).toBeTruthy();
   });
 
   it('shows once on the first open with its copy and controls', () => {

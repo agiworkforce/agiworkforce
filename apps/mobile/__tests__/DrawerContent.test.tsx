@@ -90,8 +90,9 @@ jest.mock('../src/features/chat/components/ModeSwitchModal', () => {
 import { resources } from '@agiworkforce/i18n';
 import i18n from '../src/i18n';
 import { DrawerContent } from '../src/features/drawer/components/DrawerContent';
-import { HEADER_TEXT_SCALE_LIMIT } from '../src/features/chat/components/WorkModeSwitch';
+import { HEADER_TEXT_SCALE_LIMIT } from '@/src/ui/theme/tokens';
 import { useChatStore } from '../stores/chatStore';
+import { NEW_CHAT_STYLE_KEY, useChatViewStore } from '../stores/chat/chatViewStore';
 import { useChatCloudMessageStore } from '../stores/chat/chatCloudMessageStore';
 import { useAuthStore } from '../src/features/auth/store';
 import { useProjectStore } from '../src/features/projects/store';
@@ -303,15 +304,15 @@ describe('DrawerContent', () => {
     expect(mockPush).not.toHaveBeenCalledWith({ pathname: '/(app)/(tabs)/chat' });
   });
 
-  it('switches back to Local from the sidebar and drops Work', () => {
+  it('switches back to Local from the sidebar and drops Run as task', () => {
     useChatAppModeStore.setState({ appMode: 'cloud' });
-    useChatStore.getState().setWorkMode('agiwork');
+    useChatViewStore.getState().setRunAsTask(NEW_CHAT_STYLE_KEY, true);
     const { getByTestId } = renderDrawer();
 
     fireEvent.press(getByTestId('chat.mode-toggle.local'));
 
     expect(useChatAppModeStore.getState().appMode).toBe('local');
-    expect(useChatStore.getState().workMode).toBe('chat');
+    expect(useChatViewStore.getState().runAsTaskByConversation[NEW_CHAT_STYLE_KEY]).toBeUndefined();
     expect(mockPush).toHaveBeenCalledWith({ pathname: '/(app)/(tabs)/chat' });
   });
 

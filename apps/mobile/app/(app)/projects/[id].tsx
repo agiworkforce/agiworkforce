@@ -3,8 +3,7 @@ import { ScrollView, View } from 'react-native';
 import { PressableBox } from '@/components/ui/PressableBox';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useNavigation } from 'expo-router';
-import { ArrowLeft, FileText, MoreHorizontal, Settings2 } from 'lucide-react-native';
+import { ArrowLeft, MoreHorizontal } from 'lucide-react-native';
 import { useChatAppModeStore } from '@/src/features/chat/store/appModeStore';
 import { useCloudProjectStore } from '@/stores/projects/cloudProjectStore';
 import { ProjectChatsTab } from '@/src/features/projects/components/ProjectChatsTab';
@@ -13,7 +12,6 @@ import { ProjectWorkTab } from '@/src/features/projects/components/ProjectWorkTa
 import { ProjectArtifactsTab } from '@/src/features/projects/components/ProjectArtifactsTab';
 import { ProjectRoutinesTab } from '@/src/features/projects/components/ProjectRoutinesTab';
 import { Text } from '@/components/ui/Text';
-import { HEADER_TEXT_SCALE_LIMIT } from '@/src/features/chat/components/WorkModeSwitch';
 import { ActionMenuSheet } from '@/src/features/conversation-actions/RenameConversationModal';
 import { ProjectEditorModal } from '@/src/features/projects/components/ProjectEditorModal';
 import {
@@ -25,11 +23,8 @@ import { useProjectActions } from '@/src/features/projects/useProjectActions';
 import { useProjectEditor } from '@/src/features/projects/useProjectEditor';
 import { useProjectSourceTarget, useProjectStore } from '@/src/features/projects/store';
 import { useThemeColors } from '@/src/ui/theme';
-import { typeScale } from '@/src/ui/theme/tokens';
-import { openNearestDrawer } from '@/src/navigation/openNearestDrawer';
-import { DrawerButton } from '@/src/shared/components/DrawerButton';
+import { typeScale, HEADER_TEXT_SCALE_LIMIT } from '@/src/ui/theme/tokens';
 import { useHeaderWindowInsets } from '@/src/platform/windowControls';
-import { useResponsiveLayout } from '@/src/shared/hooks/useResponsiveLayout';
 import { useAuthStore } from '@/src/features/auth/store';
 import {
   loadMissingCloudProject,
@@ -284,7 +279,6 @@ export default function ProjectDetailScreen() {
   const knowledgeFile = firstParam(params[PROJECT_FILE_CITATION_FILE_PARAM])?.trim() || undefined;
   const page = citedPage(params[PROJECT_FILE_CITATION_PAGE_PARAM]);
   const router = useRouter();
-  const navigation = useNavigation();
 
   const [activeTab, setActiveTab] = useState<TabId>(knowledgeFile ? 'sources' : 'chats');
   const [shownFile, setShownFile] = useState(knowledgeFile);
@@ -336,11 +330,7 @@ export default function ProjectDetailScreen() {
     }
   }, [router]);
 
-  const handleOpenDrawer = useCallback(() => {
-    openNearestDrawer(navigation);
-  }, [navigation]);
   const headerWindowInsets = useHeaderWindowInsets();
-  const { usesPersistentDrawer } = useResponsiveLayout();
 
   const { openActions } = projectActions;
   const handleOpenActions = useCallback(() => {
@@ -433,36 +423,6 @@ export default function ProjectDetailScreen() {
           {screenTitle}
         </Text>
 
-        {isCloudProject && appMode === 'cloud' ? (
-          <PressableBox
-            testID="project-detail-notebook"
-            onPress={() =>
-              router.push({
-                pathname: '/(app)/projects/notebook/[id]',
-                params: { id, name: screenTitle },
-              })
-            }
-            style={{ padding: 8, borderRadius: 8 }}
-            accessibilityLabel="Project notebook"
-            accessibilityHint="Create study guides, briefings, quizzes and more from this project's sources"
-            accessibilityRole="button"
-          >
-            <FileText size={21} color={colors.textSecondary} />
-          </PressableBox>
-        ) : null}
-        {isCloudProject && appMode === 'cloud' ? (
-          <PressableBox
-            testID="project-detail-settings"
-            onPress={() =>
-              router.push({ pathname: '/(app)/projects/settings/[id]', params: { id } })
-            }
-            style={{ padding: 8, borderRadius: 8 }}
-            accessibilityLabel="Project settings"
-            accessibilityRole="button"
-          >
-            <Settings2 size={21} color={colors.textSecondary} />
-          </PressableBox>
-        ) : null}
         {target !== 'unknown' && appMode === target ? (
           <PressableBox
             testID="project-detail-actions"
@@ -480,13 +440,6 @@ export default function ProjectDetailScreen() {
             <MoreHorizontal size={22} color={colors.textSecondary} />
           </PressableBox>
         ) : null}
-        {usesPersistentDrawer ? null : (
-          <DrawerButton
-            testID="project-detail-drawer"
-            onPress={handleOpenDrawer}
-            clearsWindowControls={false}
-          />
-        )}
       </View>
 
       <View style={{ flex: 1 }} testID="project-detail-scroll">

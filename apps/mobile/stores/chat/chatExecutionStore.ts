@@ -82,6 +82,9 @@ import {
   type FreeQuotaMessageContent,
   normalizePromotionalChatHistory,
   INTERACTIVE_CARD_RESPONSE_PATH,
+  readWorkWithheldSignal,
+  WORK_WITHHELD_DELTA_KEY,
+  type WorkWithheldReason,
 } from '@agiworkforce/cloud-contracts';
 import {
   createToolCallAccumulator,
@@ -206,7 +209,12 @@ import {
   settleResearchRun,
   type ResearchRunState,
 } from '@/src/features/chat/utils/researchRunState';
-import type { CloudWorkMode } from '@agiworkforce/types';
+import {
+  AGI_WORK_MODE,
+  CLOUD_WORK_MODE_AUTO,
+  type CloudWorkMode,
+  type CloudWorkModeRequest,
+} from '@agiworkforce/types';
 import { buildAgiWorkGoalInput, type AgiWorkGoalInput } from '@/src/features/tasks/agiWorkGoal';
 import {
   clarifyCardNeedsResume,
@@ -341,8 +349,10 @@ export interface SendMessageOptions {
    */
   branchParentId?: string | null;
   /**
-   * Start this turn as an AGI Work run regardless of the composer's mode. The
-   * plan entitlement still decides, an unentitled account falls back to chat.
+   * 'agiwork' runs this turn as a task (Run as task, a voice task, a plan
+   * approval). Absent, the server decides between chat and Work, as on web. An
+   * account whose plan lacks Work asks the server to decide instead, so the
+   * reply can say Work was withheld rather than failing the turn.
    */
   workMode?: CloudWorkMode;
   agiWorkGoal?: AgiWorkGoalInput;
@@ -3221,8 +3231,10 @@ export const useChatExecutionStore = create<ExecutionState>()((set, get) => ({
         executionModelMetadata?.capabilities?.tools === true &&
         (officeFormat !== null || options?.skillTools?.officeCreation === true);
       if (officeFormat !== null) useOutputFormatStore.getState().setFormat(null);
-      const requestedWorkMode = options?.workMode ?? useChatViewStore.getState().workMode;
-      const workMode = isCapabilityRequestable('canUseAgiWork') ? requestedWorkMode : 'chat';
+      const workMode: CloudWorkModeRequest =
+        options?.workMode === AGI_WORK_MODE && !isCapabilityRequestable('canUseAgiWork')
+          ? CLOUD_WORK_MODE_AUTO
+          : (options?.workMode ?? CLOUD_WORK_MODE_AUTO);
       const composerAgiWorkGoal =
         workMode === 'agiwork' && !options?.agiWorkGoal && !resumesCardTurn
           ? buildAgiWorkGoalInput(content)
@@ -3248,6 +3260,7 @@ export const useChatExecutionStore = create<ExecutionState>()((set, get) => ({
       let turnResearch: ResearchRunState | undefined;
       let turnAgiWorkPlan: AgiWorkPlanStep[] | undefined;
       let turnAgiWorkPlanReview: AgiWorkPlanReviewState | undefined;
+      let turnWorkWithheld: WorkWithheldReason | undefined;
       let turnCodeExecutionResult: CodeExecutionResult | undefined;
 
       const webSearchRequested = webSearchEnabled && !isFreeQuotaChat;
@@ -3407,12 +3420,11 @@ export const useChatExecutionStore = create<ExecutionState>()((set, get) => ({
               ...(disabledConnectorIds.length > 0
                 ? { disabled_connector_ids: disabledConnectorIds }
                 : {}),
-              ...(workMode === 'agiwork' ? { work_mode: workMode } : {}),
+              work_mode: workMode,
               ...(workMode === 'agiwork' && agiWorkGoal ? { agi_work_goal: agiWorkGoal } : {}),
               ...(suppliedAgiWorkPlan?.length
                 ? { agi_work_plan: { steps: suppliedAgiWorkPlan } }
                 : {}),
-              ...(composerAgiWorkGoal ? { agi_work_plan_approval: true } : {}),
               ...(options?.skillName ? { skill_name: options.skillName } : {}),
               ...(isTemporaryChat && !useSettingsStore.getState().temporaryChatPersonalized
                 ? { personalization: false as const }
@@ -3675,6 +3687,7 @@ export const useChatExecutionStore = create<ExecutionState>()((set, get) => ({
               if (plan.steps) turnAgiWorkPlan = plan.steps;
               if (plan.review) turnAgiWorkPlanReview = plan.review;
             }
+            turnWorkWithheld ??= readWorkWithheldSignal(delta[WORK_WITHHELD_DELTA_KEY]);
 
             if (typeof delta.finish_reason === 'string' && delta.finish_reason) {
               turnFinishReason = delta.finish_reason;
@@ -3705,6 +3718,7 @@ export const useChatExecutionStore = create<ExecutionState>()((set, get) => ({
                 cloudAgentRun ||
                 turnResearch ||
                 turnAgiWorkPlan ||
+                turnWorkWithheld ||
                 liveGeneratedFiles ||
                 liveInteractiveCards ||
                 turnCodeExecutionResult
@@ -3729,6 +3743,7 @@ export const useChatExecutionStore = create<ExecutionState>()((set, get) => ({
                         ...(turnAgiWorkPlanReview
                           ? { agiWorkPlanReview: turnAgiWorkPlanReview }
                           : {}),
+                        ...(turnWorkWithheld ? { workWithheld: turnWorkWithheld } : {}),
                       },
                     }
                   : {}),
@@ -6161,3 +6176,32 @@ export const useChatExecutionStore = create<ExecutionState>()((set, get) => ({
     return true;
   },
 }));
+
+// A turn whose stream broke can still finish on the server, and sync then
+// brings its answer. The failure and its Retry would otherwise stay under that
+// answer, and Retry would pay for a second one.
+function answerSettledAfter(rows: readonly ChatMessage[], questionId: string): boolean {
+  const questionIndex = rows.findIndex((row) => row.id === questionId);
+  if (questionIndex < 0) return false;
+  const answer = rows
+    .slice(questionIndex + 1)
+    .find(
+      (row) =>
+        row.role === 'assistant' && (row.parentId === undefined || row.parentId === questionId),
+    );
+  return (
+    answer !== undefined &&
+    answer.isStreaming !== true &&
+    answer.metadata?.['streamError'] === undefined &&
+    hasVisibleText(answer.content)
+  );
+}
+
+useChatCloudMessageStore.subscribe((state, previous) => {
+  const { error, errorConversationId, errorRetry } = useChatExecutionStore.getState();
+  if (!error || !errorConversationId || errorRetry?.kind !== 'regenerate') return;
+  const rows = state.messages[errorConversationId];
+  if (!rows || rows === previous.messages[errorConversationId]) return;
+  if (!answerSettledAfter(rows, errorRetry.messageId)) return;
+  useChatExecutionStore.getState().clearErrorFor(errorConversationId);
+});

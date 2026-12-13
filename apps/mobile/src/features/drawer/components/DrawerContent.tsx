@@ -40,7 +40,7 @@ import { CLOUD_CODE_SCREEN_TITLE } from '@/src/features/cloud-code/presentation'
 import { useCloudProjectStore } from '@/stores/projects/cloudProjectStore';
 import { clearNewChatProjectScope } from '@/stores/projects/newChatProjectScope';
 import { useThemeColors } from '@/src/ui/theme';
-import { typeScale } from '@/src/ui/theme/tokens';
+import { typeScale, HEADER_TEXT_SCALE_LIMIT } from '@/src/ui/theme/tokens';
 import { FEATURES } from '@/lib/v1FeatureFlags';
 import { useImageCreationAvailability } from '@/src/features/image/imageCreationAvailability';
 import {
@@ -48,7 +48,6 @@ import {
   isHistoryVisibleConversation,
 } from '@/src/features/chat/utils/conversationMode';
 import { ModeToggle } from '@/src/features/chat/components/ModeToggle';
-import { HEADER_TEXT_SCALE_LIMIT } from '@/src/features/chat/components/WorkModeSwitch';
 import { useAppModeSwitch } from '@/src/features/chat/hooks/useAppModeSwitch';
 import { useTierStore } from '@/src/features/billing/store';
 import { useAuthStore } from '@/src/features/auth/store';
@@ -65,6 +64,7 @@ import type { ConversationSummary } from '@/types/chat';
 import { isDrawerOpen, useDrawerDismiss, useDrawerScrollMemory } from '@/src/features/shell';
 import { isShownInMode } from '@/src/features/shell/destinationScope';
 import { useTabletLayout } from '@/src/shared/hooks/useTabletLayout';
+import { usePromptHold } from '@/src/features/onboarding/promptCoordinator';
 import { useWindowControlsInset } from '@/src/platform/windowControls';
 
 type RoutePath =
@@ -414,6 +414,7 @@ export function DrawerContent(props: DrawerContentComponentProps) {
   }, [props.navigation]);
 
   useDrawerDismiss(drawerOpen && !usesPersistentDrawer, closeDrawer);
+  usePromptHold(drawerOpen && !usesPersistentDrawer, 'drawer');
   const scrollMemory = useDrawerScrollMemory(drawerOpen);
 
   const navigate = useCallback(

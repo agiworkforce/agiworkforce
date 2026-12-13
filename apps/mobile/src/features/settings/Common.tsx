@@ -319,7 +319,8 @@ export function SettingsRow({
               style={{
                 color: colors.textMuted,
                 fontSize: typeScale.footnote,
-                maxWidth: 150,
+                flexShrink: 1,
+                maxWidth: '50%',
                 textAlign: 'right',
               }}
             >
@@ -338,6 +339,9 @@ export function SettingsRow({
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={value ? `${label}. ${value}` : label}
+      style={({ pressed }) => ({
+        backgroundColor: pressed ? colors.surfaceHover : colors.transparent,
+      })}
     >
       {content}
     </Pressable>
@@ -372,7 +376,7 @@ export function SettingsSwitchRow({
   return (
     <View
       style={{
-        minHeight: description ? 76 : 56,
+        minHeight: description ? 76 : 52,
         paddingHorizontal: 14,
         paddingVertical: description ? 12 : stacked ? 8 : 0,
         flexDirection: 'row',
@@ -382,24 +386,12 @@ export function SettingsSwitchRow({
         borderBottomColor: colors.border,
         opacity: disabled ? 0.7 : 1,
       }}
-      accessibilityLabel={`${label}. ${value ? 'On' : 'Off'}`}
     >
-      <View
-        style={{
-          width: 32,
-          height: 32,
-          borderRadius: 10,
-          alignItems: 'center',
-          justifyContent: 'center',
-          backgroundColor: colors.neutralSurface,
-        }}
-      >
-        <Icon size={18} color={resolvedIconColor} />
-      </View>
+      <Icon size={19} color={resolvedIconColor} />
       <View style={{ flex: 1, minWidth: 0, justifyContent: 'center' }}>
         <Text
           numberOfLines={stacked ? undefined : 2}
-          style={{ color: colors.textPrimary, fontSize: typeScale.body, fontWeight: '600' }}
+          style={{ color: colors.textPrimary, fontSize: typeScale.body }}
         >
           {label}
         </Text>
@@ -423,7 +415,7 @@ export function SettingsSwitchRow({
           value={value}
           onValueChange={onValueChange}
           disabled={disabled}
-          accessibilityLabel={`${label}. ${value ? 'On' : 'Off'}`}
+          accessibilityLabel={label}
           accessibilityHint={description}
         />
       </View>

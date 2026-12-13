@@ -6,7 +6,6 @@ import {
   isCloudAccountEpochCurrent,
 } from '@/src/features/auth/services/cloudAccountSession';
 import { answerPlainText } from '@/src/features/chat/utils/markdownPlainText';
-import type { CloudWorkMode } from '@agiworkforce/types';
 import { SEARCH_INPUT_DEBOUNCE_MS } from '@agiworkforce/utils';
 
 export type ChatMode = 'chat' | 'research' | 'create';
@@ -60,7 +59,6 @@ interface ViewState {
   searchFailed: boolean;
   isSearching: boolean;
   chatMode: ChatMode;
-  workMode: CloudWorkMode;
   chatStyle: ChatStyle;
   styleConversationId: string | null;
   chatStyleByConversation: Record<string, ChatStyle>;
@@ -70,6 +68,11 @@ interface ViewState {
    * only permits execution; this asks the server to run code on every turn.
    */
   runCodeByConversation: Record<string, true>;
+  /**
+   * The composer's Run as task choice, per conversation, for the next send only.
+   * Without it a cloud turn asks the server to decide between chat and Work.
+   */
+  runAsTaskByConversation: Record<string, true>;
   /**
    * Deep research chosen in a composer applies to that chat only, as on web.
    * `features.research` mirrors the entry of the composer on screen.
@@ -87,12 +90,12 @@ interface ViewState {
 
   searchConversations: (query: string) => void;
   setChatMode: (mode: ChatMode) => void;
-  setWorkMode: (mode: CloudWorkMode) => void;
   setChatStyle: (style: ChatStyle) => void;
   bindStyleConversation: (conversationId: string) => void;
   adoptStyleSelection: (fromKey: string, toKey: string) => void;
   toggleChatConnector: (key: string, connectorId: string) => void;
   setRunCode: (key: string, enabled: boolean) => void;
+  setRunAsTask: (key: string, enabled: boolean) => void;
   setFeature: (feature: keyof ChatFeatures, enabled: boolean) => void;
   setMediaMode: (mode: MediaMode) => void;
   setMediaModel: (kind: 'image' | 'video', modelId: string) => void;
@@ -344,6 +347,7 @@ export function migratePersistedChatView(
 ): Record<string, unknown> {
   const next = { ...((persisted ?? {}) as Record<string, unknown>) };
   delete next.toolAccess;
+  delete next.workMode;
   if (version < 2 && typeof next.chatStyle === 'string') {
     next.chatStyle =
       next.chatStyle === 'concise'
@@ -384,12 +388,12 @@ export const useChatViewStore = create<ViewState>()(
       ...EMPTY_REMOTE_MATCHES,
       isSearching: false,
       chatMode: 'chat',
-      workMode: 'chat',
       chatStyle: DEFAULT_CHAT_STYLE,
       styleConversationId: null,
       chatStyleByConversation: {},
       disabledConnectorIdsByConversation: {},
       runCodeByConversation: {},
+      runAsTaskByConversation: {},
       researchByConversation: {},
       features: {
         webSearch: true,
@@ -439,7 +443,6 @@ export const useChatViewStore = create<ViewState>()(
       },
 
       setChatMode: (mode) => set({ chatMode: mode }),
-      setWorkMode: (mode) => set({ workMode: mode }),
       setChatStyle: (style) =>
         set((state) => {
           const key = state.styleConversationId;
@@ -471,7 +474,17 @@ export const useChatViewStore = create<ViewState>()(
           const pendingSources = state.disabledConnectorIdsByConversation[fromKey];
           const pendingRunCode = state.runCodeByConversation[fromKey];
           const pendingResearch = state.researchByConversation[fromKey];
-          if (!pending && !pendingSources && !pendingRunCode && !pendingResearch) return state;
+          const pendingRunAsTask = state.runAsTaskByConversation[fromKey];
+          if (
+            !pending &&
+            !pendingSources &&
+            !pendingRunCode &&
+            !pendingResearch &&
+            !pendingRunAsTask
+          ) {
+            return state;
+          }
+          const { [fromKey]: _pendingRunAsTask, ...restRunAsTask } = state.runAsTaskByConversation;
           const { [fromKey]: _pendingResearch, ...restResearch } = state.researchByConversation;
           const { [fromKey]: _pending, ...rest } = state.chatStyleByConversation;
           const { [fromKey]: _pendingSources, ...restSources } =
@@ -490,6 +503,9 @@ export const useChatViewStore = create<ViewState>()(
             researchByConversation: pendingResearch
               ? { ...restResearch, [toKey]: pendingResearch }
               : state.researchByConversation,
+            runAsTaskByConversation: pendingRunAsTask
+              ? { ...restRunAsTask, [toKey]: pendingRunAsTask }
+              : state.runAsTaskByConversation,
             ...(state.styleConversationId === fromKey ? { styleConversationId: toKey } : {}),
           };
         }),
@@ -508,6 +524,12 @@ export const useChatViewStore = create<ViewState>()(
         set((state) => {
           const { [key]: _previous, ...rest } = state.runCodeByConversation;
           return { runCodeByConversation: enabled ? { ...rest, [key]: true } : rest };
+        }),
+      setRunAsTask: (key, enabled) =>
+        set((state) => {
+          if ((state.runAsTaskByConversation[key] === true) === enabled) return state;
+          const { [key]: _previous, ...rest } = state.runAsTaskByConversation;
+          return { runAsTaskByConversation: enabled ? { ...rest, [key]: true } : rest };
         }),
       setFeature: (feature, enabled) =>
         set((state) => {
@@ -548,6 +570,7 @@ export const useChatViewStore = create<ViewState>()(
             state.disabledConnectorIdsByConversation,
           ),
           runCodeByConversation: withoutCloud(state.runCodeByConversation),
+          runAsTaskByConversation: withoutCloud(state.runAsTaskByConversation),
           ...(state.styleConversationId !== null && cloudIds.has(state.styleConversationId)
             ? { styleConversationId: null, chatStyle: DEFAULT_CHAT_STYLE }
             : {}),
@@ -557,12 +580,11 @@ export const useChatViewStore = create<ViewState>()(
     {
       name: 'chat-view-store',
       storage: createJSONStorage(() => mmkvStorage),
-      version: 2,
+      version: 3,
       migrate: migratePersistedChatView,
       skipHydration: true,
       partialize: (state) => ({
         chatMode: state.chatMode,
-        workMode: state.workMode,
         chatStyle: state.chatStyle,
         chatStyleByConversation: state.chatStyleByConversation,
         disabledConnectorIdsByConversation: state.disabledConnectorIdsByConversation,
