@@ -29,6 +29,7 @@ export * from './projects';
 export * from './project-memory-edit';
 export * from './managed-cloud-projects-client';
 export * from './conversations';
+export * from './conversation-title';
 export * from './message-metadata-projection';
 export * from './replayed-tool-trust';
 export * from './message-thread';
