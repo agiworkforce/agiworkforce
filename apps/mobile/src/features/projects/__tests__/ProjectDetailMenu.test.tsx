@@ -248,12 +248,41 @@ describe('Project page more-actions menu', () => {
       useCloudProjectStore.setState({ projects: [cloudProject()] });
     });
 
-    it('adds Archive to the menu', () => {
+    it('adds Notebook, Project settings and Archive to the menu, with no extra header icons', () => {
+      const screen = render(<ProjectDetailScreen />);
+
+      expect(screen.queryByLabelText('Project notebook')).toBeNull();
+      expect(screen.queryByLabelText('Project settings')).toBeNull();
+      expect(screen.queryByTestId('project-detail-drawer')).toBeNull();
+      fireEvent.press(screen.getByLabelText('More project actions'));
+
+      expect(menuLabels(screen)).toEqual([
+        'Notebook',
+        'Project settings',
+        'Pin',
+        'Edit project',
+        'Archive',
+        'Delete',
+        'Cancel',
+      ]);
+    });
+
+    it('opens the notebook and the project settings from the menu', () => {
       const screen = render(<ProjectDetailScreen />);
 
       fireEvent.press(screen.getByLabelText('More project actions'));
+      choose(screen, 'notebook');
+      expect(mockPush).toHaveBeenLastCalledWith({
+        pathname: '/(app)/projects/notebook/[id]',
+        params: { id: cloudProject().id, name: cloudProject().name },
+      });
 
-      expect(menuLabels(screen)).toEqual(['Pin', 'Edit project', 'Archive', 'Delete', 'Cancel']);
+      fireEvent.press(screen.getByLabelText('More project actions'));
+      choose(screen, 'settings');
+      expect(mockPush).toHaveBeenLastCalledWith({
+        pathname: '/(app)/projects/settings/[id]',
+        params: { id: cloudProject().id },
+      });
     });
 
     it('pins with the synced server field', () => {
@@ -282,7 +311,14 @@ describe('Project page more-actions menu', () => {
       const screen = render(<ProjectDetailScreen />);
 
       fireEvent.press(screen.getByLabelText('More project actions'));
-      expect(menuLabels(screen)).toEqual(['Edit project', 'Restore', 'Delete', 'Cancel']);
+      expect(menuLabels(screen)).toEqual([
+        'Notebook',
+        'Project settings',
+        'Edit project',
+        'Restore',
+        'Delete',
+        'Cancel',
+      ]);
       choose(screen, 'archive');
 
       expect(useCloudProjectStore.getState().projects[0]?.isArchived).toBe(false);

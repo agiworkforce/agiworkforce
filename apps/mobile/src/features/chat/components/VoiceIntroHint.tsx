@@ -4,6 +4,7 @@ import { Text } from '@/components/ui/Text';
 import { radii, useThemeColors } from '@/src/ui/theme';
 import { typeScale } from '@/src/ui/theme/tokens';
 import { useSettingsStore } from '@/stores/settingsStore';
+import { usePromptTurn } from '@/src/features/onboarding/promptCoordinator';
 
 const HINT_BOTTOM_OFFSET = 52;
 const HINT_HEIGHT = 36;
@@ -29,7 +30,7 @@ export function dismissVoiceIntroHint(): void {
 
 export function VoiceIntroHint() {
   const colors = useThemeColors();
-  const visible = useVoiceIntroHintVisible();
+  const visible = usePromptTurn('voice-hint', useVoiceIntroHintVisible());
 
   useEffect(() => {
     if (!visible) return undefined;
