@@ -300,6 +300,20 @@ describe('charge.refunded revokes the entitlement the refund paid for', () => {
     expect(planUpdates(calls)).toHaveLength(1);
   });
 
+  it('still ends the plan when the subscription is cancelled between the read and the cancel', async () => {
+    subscriptionApi.cancel.mockRejectedValueOnce(
+      Object.assign(new Error("No such subscription: 'sub_primary'"), {
+        code: 'resource_missing',
+      }),
+    );
+    const { db, calls } = planRefundDb();
+
+    await dispatchStripeEvent(db, stripeForPlanRefund(), refundEvent({}));
+
+    expect(subscriptionApi.cancel).toHaveBeenCalledTimes(1);
+    expect(planUpdates(calls)).toHaveLength(1);
+  });
+
   it('does not cancel the subscription when a mid-cycle proration invoice is refunded in full (D-03)', async () => {
     const { db, calls } = planRefundDb();
 
