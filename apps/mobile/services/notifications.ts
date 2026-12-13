@@ -386,6 +386,29 @@ function isAllowedRoute(route: string): boolean {
   );
 }
 
+/**
+ * A notification names a screen by path only. Its route never carries query
+ * parameters, a fragment, encoding or dot segments, because a parameter can
+ * make a screen act on arrival and router.push does not pass the system-link
+ * gate. A conversation route must name a real conversation id.
+ */
+const NOTIFICATION_ROUTE_SHAPE = /^\/\(app\)(?:\/[A-Za-z0-9_()-]+){1,3}$/;
+const CHAT_ROUTE_PREFIX = '/(app)/chat/';
+
+function notificationRoute(route: unknown): string | null {
+  if (typeof route !== 'string' || !NOTIFICATION_ROUTE_SHAPE.test(route)) return null;
+  if (route.startsWith(CHAT_ROUTE_PREFIX)) {
+    const conversationId = route.slice(CHAT_ROUTE_PREFIX.length);
+    return readConversationId({ type: 'chat_message', conversationId }) ? route : null;
+  }
+  return ALLOWED_ROUTE_PREFIXES.some(
+    ({ prefix, flag }) =>
+      (route === prefix || route.startsWith(`${prefix}/`)) && (flag === null || FEATURES[flag]),
+  )
+    ? route
+    : null;
+}
+
 let _navigatorReady = false;
 
 export function setNavigatorReady(ready: boolean): void {
@@ -580,16 +603,18 @@ function handleNotificationResponse(response: Notifications.NotificationResponse
       navigate(approvalRoute(data) as Parameters<typeof router.push>[0]);
       break;
 
-    case 'task_completed':
-      if (data.route && typeof data.route === 'string' && isAllowedRoute(data.route)) {
-        navigate(data.route as Parameters<typeof router.push>[0]);
+    case 'task_completed': {
+      const route = notificationRoute(data.route);
+      if (route) {
+        navigate(route as Parameters<typeof router.push>[0]);
       } else {
-        if (data.route && !isAllowedRoute(data.route as string)) {
+        if (data.route) {
           console.warn('[notifications] Blocked navigation to disallowed route:', data.route);
         }
         navigate({ pathname: '/(app)' as const });
       }
       break;
+    }
 
     case 'schedule_run':
       if (readConversationId(data)) {
@@ -610,9 +635,10 @@ function handleNotificationResponse(response: Notifications.NotificationResponse
     case 'chat_message':
       if (readConversationId(data)) {
         openConversation(readConversationId(data) as string, navigate);
-      } else if (data.route && typeof data.route === 'string') {
-        if (isAllowedRoute(data.route)) {
-          navigate(data.route as Parameters<typeof router.push>[0]);
+      } else if (data.route) {
+        const route = notificationRoute(data.route);
+        if (route) {
+          navigate(route as Parameters<typeof router.push>[0]);
         } else {
           console.warn('[notifications] Blocked navigation to disallowed route:', data.route);
           navigate({ pathname: '/(app)/(tabs)/chat' as const });
