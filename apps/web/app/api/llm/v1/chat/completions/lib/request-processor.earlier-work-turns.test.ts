@@ -22,6 +22,9 @@ const mocks = vi.hoisted(() => ({
   customInstructions: vi.fn(),
   scopedQuery: vi.fn(),
   reserveManagedUsage: vi.fn(),
+  stored: {
+    value: { sourced: false, tool_names: [] } as { sourced: boolean; tool_names: string[] } | Error,
+  },
 }));
 
 vi.mock('@/lib/server/rls-db', async (importOriginal) => ({
@@ -58,6 +61,7 @@ import { CreditService } from '@/lib/services/credit-service';
 import type { AuthGateSuccess } from './auth-gate';
 import { toCanonicalChatRequest } from './canonical-request';
 import { processRequest } from './request-processor';
+import { STORED_OUTSIDE_CONTENT_SQL } from './stored-outside-content';
 import { hasUntrustedContext } from './turn-trust-context';
 
 const PLAN_TIER = 'max';
@@ -97,6 +101,10 @@ const CONVERSATION_ID = '0190a000-0000-4000-8000-0000000000c1';
 
 /** The follow-up as the phone sends it: the chat's history, then the new question. */
 async function followUp(history: Message[]) {
+  return followUpWith(buildModelHistory(history));
+}
+
+async function followUpWith(history: unknown[]) {
   const model = claudeChatModel();
   const result = await processRequest(
     new NextRequest('https://agiworkforce.com/api/llm/v1/chat/completions', {
@@ -108,7 +116,7 @@ async function followUp(history: Message[]) {
       },
       body: JSON.stringify({
         model: model.id,
-        messages: [...buildModelHistory(history), { role: 'user', content: FOLLOW_UP }],
+        messages: [...history, { role: 'user', content: FOLLOW_UP }],
         stream: true,
         work_mode: 'auto',
         conversation_id: CONVERSATION_ID,
@@ -188,7 +196,7 @@ function conversation(): Message[] {
 
 beforeEach(() => {
   vi.restoreAllMocks();
-  for (const mock of Object.values(mocks)) mock.mockReset();
+  for (const mock of Object.values(mocks)) if (typeof mock === 'function') mock.mockReset();
   mocks.enforceSafety.mockResolvedValue({ enabled: false, allowed: true });
   mocks.hydrate.mockResolvedValue(undefined);
   mocks.loadPolicy.mockResolvedValue({
@@ -197,8 +205,13 @@ beforeEach(() => {
     allowToolAssistedGeneration: false,
   });
   mocks.customInstructions.mockResolvedValue(null);
-  mocks.scopedQuery.mockImplementation(async (sql: string) =>
-    sql.includes('from web_conversations c')
+  mocks.stored.value = { sourced: false, tool_names: [] };
+  mocks.scopedQuery.mockImplementation(async (sql: string) => {
+    if (sql === STORED_OUTSIDE_CONTENT_SQL) {
+      if (mocks.stored.value instanceof Error) throw mocks.stored.value;
+      return [mocks.stored.value];
+    }
+    return sql.includes('from web_conversations c')
       ? [
           {
             id: CONVERSATION_ID,
@@ -209,8 +222,8 @@ beforeEach(() => {
             agent_id: null,
           },
         ]
-      : [],
-  );
+      : [];
+  });
   mocks.reserveManagedUsage.mockImplementation(
     async ({ estimatedCostCents }: { estimatedCostCents: number }) => ({
       db: {},
@@ -269,5 +282,50 @@ describe('a plain turn after Work turns in the same chat', () => {
     expect(assembled.some((message) => message.role === 'tool' || message.tool_calls)).toBe(false);
     expect(JSON.stringify(assembled)).toContain(STEEPING.url);
     expect(hasUntrustedContext({ untrustedContextPresent: false }, assembled)).toBe(true);
+  });
+});
+
+describe('whether a plain turn after Work turns holds outside content', () => {
+  /** A history that carries neither the earlier calls nor the fenced pages. */
+  const bareHistory = [
+    { role: 'user', content: 'Write another one.' },
+    { role: 'assistant', content: SECOND_POEM },
+  ];
+
+  it('is decided by what the chat saved, not by a history that leaves the pages out', async () => {
+    expect(hasUntrustedContext({ untrustedContextPresent: false }, bareHistory)).toBe(false);
+
+    mocks.stored.value = { sourced: true, tool_names: [] };
+    expect((await followUpWith(bareHistory)).untrustedContextPresent).toBe(true);
+  });
+
+  it('counts a web step the chat saved even when the client wrote the reply without it', async () => {
+    const clientWritten = conversation().map((message) =>
+      message.id === 'a2'
+        ? ({
+            ...message,
+            metadata: {
+              agentActivity: {
+                entries: [{ kind: 'tool', toolCallId: 'toolu_maps', name: 'search_maps' }],
+              },
+            },
+          } as Message)
+        : message,
+    );
+    const history = buildModelHistory(clientWritten.filter((m) => ['u2', 'a2'].includes(m.id)));
+    expect(hasUntrustedContext({ untrustedContextPresent: false }, history)).toBe(false);
+
+    mocks.stored.value = { sourced: false, tool_names: ['search_maps', 'web_search'] };
+    expect((await followUpWith(history)).untrustedContextPresent).toBe(true);
+  });
+
+  it('stays unmarked when the chat saved no outside content', async () => {
+    mocks.stored.value = { sourced: false, tool_names: ['search_maps'] };
+    expect((await followUpWith(bareHistory)).untrustedContextPresent).not.toBe(true);
+  });
+
+  it('treats a chat whose saved replies cannot be read as holding outside content', async () => {
+    mocks.stored.value = new Error('read failed');
+    expect((await followUpWith(bareHistory)).untrustedContextPresent).toBe(true);
   });
 });
