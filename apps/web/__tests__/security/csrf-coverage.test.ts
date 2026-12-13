@@ -64,6 +64,13 @@ const CSRF_OPENERS: ReadonlyArray<{
       /if \(options\.mutation\) \{\s*const csrfError = await requireCsrfToken\(request, userId\);\s*if \(csrfError\) return/,
   },
   {
+    file: 'app/api/support/staff/desk-http.ts',
+    name: 'requireDeskActor',
+    call: /\brequireDeskActor\s*\(\s*request\s*,\s*\{[^}]*\bwrite:\s*true\b/,
+    check:
+      /if \(options\.write\) \{\s*const csrf = await requireCsrfToken\(request\);\s*if \(csrf\) return csrf;/,
+  },
+  {
     file: 'lib/ads/route-gate.ts',
     name: 'openAdsRoute',
     call: /\bopenAdsRoute\s*\(\s*request\s*,\s*\{[^}]*\bmutating:\s*true\b/,
