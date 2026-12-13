@@ -591,7 +591,7 @@ describe('the left header control of the new chat screen', () => {
       } as never);
     });
 
-    it('drops the project origin so a later return does not bring the back chevron back', async () => {
+    it('opens the chat from the project, so it keeps the way back and Back returns to the project', async () => {
       mockParams = { from: 'project' };
       render(<ChatTabScreen />);
 
@@ -599,6 +599,27 @@ describe('the left header control of the new chat screen', () => {
         await mockOnSend?.('hello');
       });
 
+      expect(mockSetParams).toHaveBeenCalledWith({ from: undefined });
+      expect(mockDrawerBack).toHaveBeenCalledTimes(1);
+      expect(mockPush).toHaveBeenCalledWith({
+        pathname: '/(app)/chat/[id]',
+        params: { id: 'conv-1', from: 'project' },
+      });
+      expect(mockDrawerBack.mock.invocationCallOrder[0]).toBeLessThan(
+        mockPush.mock.invocationCallOrder[0]!,
+      );
+    });
+
+    it('opens the chat as usual when the project is no longer behind this screen', async () => {
+      mockParams = { from: 'project' };
+      mockDrawerCanGoBack = false;
+      render(<ChatTabScreen />);
+
+      await act(async () => {
+        await mockOnSend?.('hello');
+      });
+
+      expect(mockDrawerBack).not.toHaveBeenCalled();
       expect(mockPush).toHaveBeenCalledWith('/(app)/chat/conv-1');
       expect(mockSetParams).toHaveBeenCalledWith({ from: undefined });
     });
