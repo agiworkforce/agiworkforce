@@ -1306,24 +1306,44 @@ export function resolveToolAwareTaskType(
  * The task type and runtime profile a turn is routed on. A Chrome side-panel turn that can act in
  * the page and asks to is routed as the extension routes it (the shared `routingTaskTypeForPageTurn`)
  * on the browser-task profile the harness registry declares for Chrome, which implements computer
- * use; every other turn keeps the web chat profile. The surface is the authenticated one, never a
- * field the client sends, so no client can claim Chrome to change its routing.
+ * use; every other turn keeps the web chat profile. The request's own flags (research, a task, an
+ * office file, code execution) are applied first, and the browser-task profile is kept only when the
+ * turn is still computer use: it implements nothing else, so a page turn that became a task on it
+ * would refuse every named model. The surface is the authenticated one, never a field the client
+ * sends, so no client can claim Chrome to change its routing.
  */
 export function routingRuntimeForTurn(
   classifiedTaskType: RoutingTaskType,
   input: {
     surface: CloudChatSurface;
-    tools: ChatCompletionRequest['tools'];
+    request: Pick<
+      ChatCompletionRequest,
+      'research' | 'work_mode' | 'office_creation' | 'code_execution' | 'tools'
+    >;
     text: string;
   },
 ): { taskType: RoutingTaskType; runtimeProfileId: string } {
-  const tools = input.tools ?? [];
-  if (input.surface !== 'chrome' || !offersPageActions(tools))
-    return { taskType: classifiedTaskType, runtimeProfileId: MANAGED_CLOUD_RUNTIME_PROFILE_ID };
-  const taskType = routingTaskTypeForPageTurn(classifiedTaskType, { tools, text: input.text });
+  const tools = input.request.tools ?? [];
+  const pageTurn = input.surface === 'chrome' && offersPageActions(tools);
+  const candidate = pageTurn
+    ? routingTaskTypeForPageTurn(classifiedTaskType, { tools, text: input.text })
+    : classifiedTaskType;
   const browserProfile =
-    taskType === 'computer-use' ? managedRuntimeProfileForSurfaceTask('chrome', taskType) : null;
-  return { taskType, runtimeProfileId: browserProfile ?? MANAGED_CLOUD_RUNTIME_PROFILE_ID };
+    pageTurn && candidate === 'computer-use'
+      ? managedRuntimeProfileForSurfaceTask('chrome', candidate)
+      : null;
+  const taskType = resolveToolAwareTaskType(
+    candidate,
+    input.request,
+    browserProfile ?? MANAGED_CLOUD_RUNTIME_PROFILE_ID,
+  );
+  return {
+    taskType,
+    runtimeProfileId:
+      browserProfile && taskType === 'computer-use'
+        ? browserProfile
+        : MANAGED_CLOUD_RUNTIME_PROFILE_ID,
+  };
 }
 
 export { toManagedSkillFromUserSkill } from '@/lib/services/user-skill-service';
@@ -5908,14 +5928,10 @@ async function processAdmittedRequest(
   applyTurnToolProhibition(chatRequest, turnToolProhibition);
   const turnRuntime = routingRuntimeForTurn(resolvedTaskType, {
     surface: chatSurface,
-    tools: chatRequest.tools,
+    request: chatRequest,
     text: lastUserText,
   });
-  resolvedTaskType = resolveToolAwareTaskType(
-    turnRuntime.taskType,
-    chatRequest,
-    turnRuntime.runtimeProfileId,
-  );
+  resolvedTaskType = turnRuntime.taskType;
   const requestedMaxOutputTokens = chatRequest.max_tokens ?? chatRequest.max_completion_tokens;
   const initialResponseBudget =
     chatSurface === 'api' || !adaptiveResponseBudgetEnabled

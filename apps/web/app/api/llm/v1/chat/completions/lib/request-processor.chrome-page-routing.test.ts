@@ -14,25 +14,30 @@ const browserTools = [CALLER_PAGE_TOOL_NAMES.readPage, CALLER_PAGE_TOOL_NAMES.br
   (name) => ({ type: 'function' as const, function: { name, parameters: { type: 'object' } } }),
 );
 
-/** The model the server's Auto picks for a turn, the way processRequest routes it. */
-function routedModel(surface: 'chrome' | 'web', text: string, tools = browserTools) {
+/** The model the server picks for a turn, the way processRequest routes it. */
+function routedModel(
+  surface: 'chrome' | 'web',
+  text: string,
+  tools = browserTools,
+  { model = 'auto', flags = {} }: { model?: string; flags?: Record<string, unknown> } = {},
+) {
   const request = parseChatRequest({
-    model: 'auto',
+    model,
     messages: [{ role: 'user', content: text }],
     stream: true,
     tools,
+    ...flags,
   });
   const turn = routingRuntimeForTurn(classifyTaskLocally(text, []).type, {
     surface,
-    tools: request.tools,
+    request,
     text,
   });
-  const taskType = resolveToolAwareTaskType(turn.taskType, request, turn.runtimeProfileId);
   const decision = resolveAutoRoute({
-    ...buildWebCloudAutoRoutingRequest('auto', 'max', taskType),
+    ...buildWebCloudAutoRoutingRequest(model, 'max', turn.taskType),
     runtimeProfileId: turn.runtimeProfileId,
   });
-  return { taskType, runtimeProfileId: turn.runtimeProfileId, decision };
+  return { taskType: turn.taskType, runtimeProfileId: turn.runtimeProfileId, decision };
 }
 
 describe('Auto on a Chrome side-panel turn', () => {
@@ -58,6 +63,30 @@ describe('Auto on a Chrome side-panel turn', () => {
     if (decision.status === 'selected')
       expect(decision.modelKey).not.toBe(getRoutingSlotModel('computer_use_balanced'));
   });
+
+  it.each([{ office_creation: true }, { work_mode: 'agiwork' }])(
+    'runs a page action that the request makes a task (%o) on the web chat profile, so a named model is not refused',
+    (flags) => {
+      const named = getRoutingSlotModel('computer_use_balanced');
+      const { taskType, runtimeProfileId, decision } = routedModel(
+        'chrome',
+        'Apply to the QA Lead role on this careers site. Fill in the form from my attached resume.',
+        browserTools,
+        { model: named, flags },
+      );
+      // Before, the browser-task profile was kept for the task and every named model was refused
+      // with explicit_model_ineligible (toolDiscovery is not a feature of that profile).
+      expect(taskType).toBe('agentic');
+      expect(runtimeProfileId).toBe('web/cloud-chat');
+      const onBrowserProfile = resolveAutoRoute({
+        ...buildWebCloudAutoRoutingRequest(named, 'max', taskType),
+        runtimeProfileId: 'chrome/managed-browser-task',
+      });
+      expect(onBrowserProfile.status).toBe('unavailable');
+      expect(decision.status).toBe('selected');
+      if (decision.status === 'selected') expect(decision.modelKey).toBe(named);
+    },
+  );
 
   it('leaves a web-surface turn exactly as before, browser tools or not', () => {
     const text = 'Click the Glide Pro Wireless Mouse link.';
