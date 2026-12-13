@@ -4,10 +4,10 @@ import {
   CHAT_HISTORY_TOOL_CALL_NAME_MAX_LENGTH,
   CHAT_HISTORY_TOOL_CALL_NAME_PATTERN,
   MAX_CHAT_HISTORY_TOOL_CALLS_PER_MESSAGE,
-  PER_CALL_OUTSIDE_CONTENT_TOOL_NAMES,
   PERSISTED_METADATA_MAX_TOOL_ARG_CHARS,
   boundPersistedToolEntries,
   projectPersistedMessageMetadata,
+  replayedResultCountsAsOutsideContent,
 } from '@agiworkforce/cloud-contracts';
 import type { AgentEventSource } from '@agiworkforce/types';
 import { fenceUntrustedContent } from '@agiworkforce/utils/fence';
@@ -83,9 +83,10 @@ const REPLY_SOURCES_DIGEST_HEADING =
 const UNTRUSTED_WEB_SOURCES_TAG = 'untrusted_web_results';
 const UNTRUSTED_WEB_SOURCES_OPEN = `<${UNTRUSTED_WEB_SOURCES_TAG}>`;
 /**
- * The fence around a replayed result of a tool whose executor marks only some
- * results as outside content (`PER_CALL_OUTSIDE_CONTENT_TOOL_NAMES`): which
- * ones is not kept, so every such result goes back fenced.
+ * The fence around a replayed result that counts as outside content though its
+ * tool is not declared to carry it (`replayedResultCountsAsOutsideContent`):
+ * a per-call tool, whose calls are not told apart once saved, or a browser
+ * command the caller ran.
  */
 const UNTRUSTED_TOOL_RESULT_TAG = 'untrusted_tool_result';
 const UNTRUSTED_TOOL_RESULT_OPEN = `<${UNTRUSTED_TOOL_RESULT_TAG}>`;
@@ -509,7 +510,7 @@ function replayedCalls(
       webCallReplayed = true;
       if (tool.status === 'completed' && !webResultKeptWhole(tool)) webResultsSeen += 1;
     } else if (
-      PER_CALL_OUTSIDE_CONTENT_TOOL_NAMES.has(tool.name) &&
+      replayedResultCountsAsOutsideContent(tool.name) &&
       (hasVisibleHistoryText(tool.result) || hasVisibleHistoryText(tool.error))
     ) {
       result = fenceUntrustedContent(

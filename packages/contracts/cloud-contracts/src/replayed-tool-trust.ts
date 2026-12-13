@@ -1,3 +1,5 @@
+import { isBrowserCommand } from '@agiworkforce/types';
+
 /**
  * Tools whose result is outside content on some calls only: the executor
  * decides per call (a directory or user skill with files, a memory that came
@@ -10,6 +12,16 @@ export const PER_CALL_OUTSIDE_CONTENT_TOOL_NAMES: ReadonlySet<string> = new Set(
   'skill',
   'search_memory',
 ]);
+
+/**
+ * Whether a replayed result of this tool counts as outside content even
+ * though the tool is not declared to carry it: a per-call tool above, or a
+ * browser command the caller (the extension or the desktop app) ran, whose
+ * result the live turn takes as a caller observation of the page.
+ */
+export function replayedResultCountsAsOutsideContent(name: string): boolean {
+  return PER_CALL_OUTSIDE_CONTENT_TOOL_NAMES.has(name) || isBrowserCommand(name);
+}
 
 /**
  * Message metadata keys only the server writes. A client save keeps the
