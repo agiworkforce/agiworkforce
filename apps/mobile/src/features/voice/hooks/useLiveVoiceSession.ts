@@ -158,14 +158,18 @@ export function useLiveVoiceSession({
   const authorityRef = useRef<LiveVoiceAuthority | null>(null);
   const destinationRef = useRef({ conversationId, executionMode });
   destinationRef.current = { conversationId, executionMode };
-  const { session: identitySession } = useSession();
+  // Clerk hands out a new session object when it refreshes the same sign-in,
+  // which it does when the app returns from the microphone prompt; the call
+  // belongs to the sign-in, so it is keyed by the session id.
+  const { session } = useSession();
+  const identitySession = session?.id ?? null;
   const endedRef = useRef(onEnded);
   endedRef.current = onEnded;
   const bindingRef = useRef({ model, ensureConversation, onStartWorkTask });
   bindingRef.current = { model, ensureConversation, onStartWorkTask };
   const offersWorkTask = onStartWorkTask !== undefined;
   const callBindingRef = useRef<{
-    identity: typeof identitySession;
+    identity: string;
     conversationId: string | null;
     binding: typeof bindingRef.current;
   } | null>(null);
