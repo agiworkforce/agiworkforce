@@ -1877,9 +1877,14 @@ ${current}`
       {(sendPreviewPresentation || metaTrailing) && !isRecording && !isTranscribing ? (
         <View
           testID="chat.composer.meta-row"
-          style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8 }}
+          style={{
+            flexDirection: 'row',
+            alignItems: 'flex-start',
+            justifyContent: 'space-between',
+            gap: 8,
+          }}
         >
-          <View style={{ flex: 1, minWidth: 0 }}>
+          <View style={{ flexShrink: 0, maxWidth: '50%' }}>
             {sendPreviewPresentation ? (
               <SendPreview presentation={sendPreviewPresentation} />
             ) : null}

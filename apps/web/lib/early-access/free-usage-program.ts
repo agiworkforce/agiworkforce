@@ -6,6 +6,7 @@ import { isFreeFundingClass, type FreeFundingClass } from '@/lib/billing/funding
 import { deploymentEnvironment } from '@/lib/config/runtime-environment';
 import { logger } from '@/lib/logger';
 import { notifyIncident } from '@/lib/server/incident/dispatch';
+import { ManagedUsageRequestError } from '@/lib/services/managed-usage-request-service';
 
 import { FREE_USAGE_FEATURES, type FreeUsageFeature } from './free-usage-constants';
 
@@ -52,6 +53,8 @@ export const FREE_USAGE_REFUSAL_REASONS = [
   'controls_unavailable',
 ] as const;
 export type FreeUsageRefusalReason = (typeof FREE_USAGE_REFUSAL_REASONS)[number];
+
+const FREE_USAGE_REFUSAL_CODE = 'free_trial_token_budget_reached';
 
 export interface FreeUsageWindows {
   fiveHourBudgetMicrousd: number;
@@ -295,6 +298,27 @@ export function freeUsageRefusalResetAt(
     reason === 'network_limit'
     ? at
     : null;
+}
+
+/**
+ * The one refusal every Free program entry point sends (chat, provider pools,
+ * live voice). It keeps the Free limit code clients already know and adds the
+ * reason, so a client can tell shared Free capacity being used up from its own
+ * allowance and word that itself.
+ */
+export function freeUsageRefusalError(
+  reason: FreeUsageRefusalReason,
+  at: string | null,
+  feature: FreeUsageFeature = 'chat',
+): ManagedUsageRequestError {
+  const error = new ManagedUsageRequestError(
+    freeUsageRefusalMessage(reason, at, feature),
+    429,
+    FREE_USAGE_REFUSAL_CODE,
+  );
+  error.freeReason = reason;
+  error.limitContext = { resetsAt: freeUsageRefusalResetAt(reason, at), alternativeModel: null };
+  return error;
 }
 
 export interface FreeAlertRow {
