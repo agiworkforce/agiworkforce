@@ -155,19 +155,15 @@ describe('Library artifact rows', () => {
     expect(mockPush).toHaveBeenCalledTimes(1);
   });
 
-  it('narrows artifacts to the kind picked in the filter row', () => {
+  it('lists every artifact kind under the one Artifacts chip, as on the web', () => {
     const screen = render(<LibraryScreen />);
 
-    fireEvent.press(screen.getByLabelText('Code filter'));
+    fireEvent.press(screen.getByLabelText('Artifacts filter'));
     expect(screen.getByLabelText(/Open artifact Parser script/)).toBeTruthy();
-    expect(screen.queryByLabelText(/Open artifact Quarterly plan/)).toBeNull();
-    expect(screen.queryByLabelText(/Open artifact Revenue chart/)).toBeNull();
-
-    fireEvent.press(screen.getByLabelText('Charts filter'));
+    expect(screen.getByLabelText(/Open artifact Quarterly plan/)).toBeTruthy();
     expect(screen.getByLabelText(/Open artifact Revenue chart/)).toBeTruthy();
-    expect(screen.queryByLabelText(/Open artifact Parser script/)).toBeNull();
-
-    fireEvent.press(screen.getByLabelText('Research filter'));
-    expect(screen.queryByLabelText(/Open artifact/)).toBeNull();
+    for (const removed of ['Code filter', 'Charts filter', 'Research filter']) {
+      expect(screen.queryByLabelText(removed)).toBeNull();
+    }
   });
 });
