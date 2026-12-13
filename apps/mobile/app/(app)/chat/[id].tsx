@@ -1040,8 +1040,12 @@ export default function ChatScreen() {
     ],
   );
 
+  // A call the person did not end (the app left the screen, the session
+  // closed, a limit) says so in the thread, or returning shows only a composer.
+  const [liveVoiceEndedNotice, setLiveVoiceEndedNotice] = useState<string | null>(null);
   const handleComposerSend = useCallback(
     async (text: string, attachments?: Attachment[]): Promise<ComposerSendOutcome> => {
+      setLiveVoiceEndedNotice(null);
       let declined = false;
       const accepted = await handleSend(text, attachments, {
         onConsentDeclined: () => {
@@ -1880,6 +1884,7 @@ export default function ChatScreen() {
     (message: string | null) => {
       setLiveVoiceVisible(false);
       if (message) setVoiceFallbackReason(message);
+      setLiveVoiceEndedNotice(message);
     },
     [setLiveVoiceVisible],
   );
@@ -2579,6 +2584,26 @@ export default function ChatScreen() {
             </Pressable>
             <Pressable
               onPress={() => setDismissedRetiredNotice(retiredNoticeKey)}
+              accessibilityRole="button"
+              accessibilityLabel="Dismiss"
+              style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}
+            >
+              <X size={16} color={colors.textSecondary} strokeWidth={2} />
+            </Pressable>
+          </View>
+        ) : null}
+
+        {liveVoiceEndedNotice && !liveVoiceVisible ? (
+          <View
+            testID="live-voice-ended-notice"
+            accessibilityRole="alert"
+            style={{ flexDirection: 'row', alignItems: 'center', paddingLeft: 16, gap: 4 }}
+          >
+            <Text style={{ flex: 1, color: colors.textSecondary, fontSize: typeScale.footnote }}>
+              {liveVoiceEndedNotice}
+            </Text>
+            <Pressable
+              onPress={() => setLiveVoiceEndedNotice(null)}
               accessibilityRole="button"
               accessibilityLabel="Dismiss"
               style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}
