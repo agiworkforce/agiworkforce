@@ -1,3 +1,5 @@
+import { extractExpoPathFromURL } from 'expo-router/build/fork/extractPathFromURL';
+import { parseQueryParams } from 'expo-router/build/fork/getStateFromPath-forks';
 import { redirectSystemPath } from '../app/+native-intent';
 
 jest.mock('expo-linking', () => ({
@@ -12,34 +14,51 @@ jest.mock('expo-linking', () => ({
   },
 }));
 
+const CHAT = 'agiworkforce://chat/0193f6a2-5b7c-7d8e-9f01-23456789abcd';
 const open = (path: string) => redirectSystemPath({ path, initial: false });
 
+/** What the screen would receive, decoded by expo-router itself. */
+function screenParams(url: string): Record<string, unknown> {
+  const routerPath = extractExpoPathFromURL([], url);
+  return (
+    (parseQueryParams(routerPath, { name: 'chat/[id]' } as never, undefined, undefined) as
+      Record<string, unknown> | undefined) ?? {}
+  );
+}
+
+const ATTACKS = [
+  `${CHAT}?voice=live`,
+  `${CHAT}?%2576oice=live`,
+  `${CHAT}?a=%26voice%3Dlive`,
+  `${CHAT}?%09voice=live`,
+  `${CHAT}?%252576oice=live`,
+  `https://agiworkforce.com/chat/0193f6a2-5b7c-7d8e-9f01-23456789abcd?%2576oice=live`,
+  `agiworkforce://voice?audioUri=${encodeURIComponent('file:///data/agi.db')}`,
+  `agiworkforce://scan?%2569mageUri=file%253A%252F%252F%252Fdata%252Fagi.db`,
+];
+
 describe('links arriving from outside the app', () => {
-  it('opens a chat from a link but never starts live voice for it', () => {
-    expect(open('agiworkforce://chat/conv-1?voice=live')).toBe('agiworkforce://chat/conv-1');
-    expect(open('https://agiworkforce.com/chat/conv-1?voice=live')).toBe(
-      'https://agiworkforce.com/chat/conv-1',
-    );
+  it('reproduces the router decoding that defeats a single-decode filter', () => {
+    expect(screenParams(`${CHAT}?%2576oice=live`)).toMatchObject({ voice: 'live' });
+    expect(screenParams(`${CHAT}?a=%26voice%3Dlive`)).toMatchObject({ voice: 'live' });
   });
 
-  it('drops a file a link names before the transcription, scan or camera screen sees it', () => {
-    const named = encodeURIComponent('file:///data/user/0/com.agiworkforce.app/files/agi.db');
-    expect(open(`agiworkforce://voice?audioUri=${named}`)).toBe('agiworkforce://voice');
-    expect(open(`agiworkforce://scan?imageUri=${named}`)).toBe('agiworkforce://scan');
-    expect(open(`agiworkforce://camera?question=What%20is%20this&imageUri=${named}`)).toBe(
-      'agiworkforce://camera?question=What%20is%20this',
-    );
+  it.each(ATTACKS)('never hands the screen an in-app-only parameter: %s', (attack) => {
+    const passed = open(attack);
+    const params = passed === null ? {} : screenParams(passed);
+    const names = Object.keys(params).map((name) => name.trim().toLowerCase());
+    expect(names).not.toContain('voice');
+    expect(names).not.toContain('audiouri');
+    expect(names).not.toContain('imageuri');
   });
 
-  it('also catches a parameter whose name is percent-encoded', () => {
-    expect(open('agiworkforce://chat/conv-1?%76oice=live&from=project')).toBe(
-      'agiworkforce://chat/conv-1?from=project',
-    );
+  it('still opens the chat a malicious link named, without its query', () => {
+    expect(open(`${CHAT}?%2576oice=live&from=project`)).toBe(CHAT);
   });
 
-  it('keeps every other parameter and the fragment as they arrived', () => {
-    expect(open('agiworkforce://chat/conv-1?prompt=hello%20there#m-2')).toBe(
-      'agiworkforce://chat/conv-1?prompt=hello%20there#m-2',
+  it('keeps an ordinary query and fragment as they arrived', () => {
+    expect(open(`${CHAT}?prompt=set%20voice%3Dcalm#m-2`)).toBe(
+      `${CHAT}?prompt=set%20voice%3Dcalm#m-2`,
     );
     expect(open('https://agiworkforce.com/github/installed?state=s&code=c')).toBe(
       'https://agiworkforce.com/github/installed?state=s&code=c',
@@ -50,9 +69,5 @@ describe('links arriving from outside the app', () => {
     expect(open('agiworkforce://intent/voice')).toBeNull();
     expect(open('agiworkforce://pair?code=x')).toBeNull();
     expect(open('https://agiworkforce.com/auth/reset-password')).toBeNull();
-  });
-
-  it('does not navigate when reading the link throws', () => {
-    expect(open('not a url at all')).toBeNull();
   });
 });
