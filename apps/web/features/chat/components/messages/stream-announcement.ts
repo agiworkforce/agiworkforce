@@ -27,6 +27,16 @@ export function readAgentActivityStatus(message: AnnouncedMessage | undefined | 
 }
 
 export const RESPONSE_STOPPED_MESSAGE = 'Response stopped.';
+
+/**
+ * The reply has stopped streaming but has not recorded how its turn ended: a
+ * Stop with no server run hands the composer back before the aborted request
+ * stamps the turn stopped. An outcome read in that gap says "Response
+ * complete", so the announcement waits for the activity to settle.
+ */
+export function awaitsTurnOutcome(message: AnnouncedMessage | undefined | null): boolean {
+  return message?.role === 'assistant' && readAgentActivityStatus(message) === 'running';
+}
 export const NO_RESPONSE_MESSAGE = 'No response was generated';
 
 export function buildStreamAnnouncement(message: AnnouncedMessage | undefined): string {

@@ -29,6 +29,7 @@ import {
 import type { AssistantFenceEdit } from '@agiworkforce/unified-chat/assistant-fence';
 import { hasUnavailableWebSearch } from '@agiworkforce/client-runtime';
 import {
+  awaitsTurnOutcome,
   buildStreamAnnouncement,
   NO_RESPONSE_MESSAGE,
   readAgentActivityStatus,
@@ -2041,16 +2042,20 @@ const ChatMessageListComponent = ({
     isGenerating && readAgentActivityStatus(lastMessage) === 'awaiting-approval';
   const [streamAnnouncement, setStreamAnnouncement] = useState('');
   const announcedPhaseRef = useRef<string | null>(null);
+  const settledOutcomePendingRef = useRef(false);
 
   useEffect(() => {
     const phase = !isGenerating ? 'settled' : awaitingApproval ? 'awaiting' : 'generating';
     if (announcedPhaseRef.current === phase) return;
     const opening = announcedPhaseRef.current === null;
     announcedPhaseRef.current = phase;
+    settledOutcomePendingRef.current = phase === 'settled' && awaitsTurnOutcome(lastMessage);
     if (opening && phase === 'settled' && lastMessage?.role !== 'assistant') return;
     setStreamAnnouncement(
       phase === 'settled'
-        ? useChatStore.getState().accountUsageBlock || isContextWindowFullTurn(lastMessage)
+        ? useChatStore.getState().accountUsageBlock ||
+          isContextWindowFullTurn(lastMessage) ||
+          settledOutcomePendingRef.current
           ? ''
           : buildStreamAnnouncement(lastMessage)
         : phase === 'awaiting'
@@ -2061,6 +2066,16 @@ const ChatMessageListComponent = ({
 
   useEffect(() => {
     if (isGenerating || lastMessage?.role !== 'assistant') return;
+    if (settledOutcomePendingRef.current) {
+      if (awaitsTurnOutcome(lastMessage)) return;
+      settledOutcomePendingRef.current = false;
+      setStreamAnnouncement(
+        useChatStore.getState().accountUsageBlock || isContextWindowFullTurn(lastMessage)
+          ? ''
+          : buildStreamAnnouncement(lastMessage),
+      );
+      return;
+    }
     if (isContextWindowFullTurn(lastMessage)) {
       setStreamAnnouncement((current) => (current === NO_RESPONSE_MESSAGE ? '' : current));
       return;

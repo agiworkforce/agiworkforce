@@ -4980,12 +4980,20 @@ export function useChatStream(
         stopStreaming(turnConversationId);
         setLoading(false, turnConversationId);
         deleteMessage(assistantMessageId, turnConversationId);
+        // The question stays on screen with its Retry, but it never reached the
+        // server, so it may only become the leaf of a conversation that was
+        // already a tree; naming it as the leaf of a linear one made the next
+        // send state a parent the server has never seen.
         useChatStore
           .getState()
-          .setActiveLeaf(turnConversationId, regenerateParentId ? restoreLeafId : userMessageId);
+          .setActiveLeaf(
+            turnConversationId,
+            regenerateParentId || !threadsThisWrite ? restoreLeafId : userMessageId,
+          );
         endConversationRequest(turnConversationId, request);
       };
 
+      let createdConversation = false;
       if (options.ensureConversationId) {
         let realConversationId: string | null = null;
         try {
@@ -5019,6 +5027,7 @@ export function useChatStream(
             .adoptConversationPreference(conversationId, realConversationId);
           conversationId = realConversationId;
         }
+        createdConversation = true;
       }
 
       const isTemporaryConversation = Boolean(
@@ -5064,6 +5073,7 @@ export function useChatStream(
       });
 
       let retriedEmptyTurn = false;
+      let userMessageAccepted = false;
       try {
         if (localModel) {
           connectingTicker.stop();
@@ -5117,6 +5127,14 @@ export function useChatStream(
           stopStreaming(conversationId);
           setLoading(false, conversationId);
           return outcome.error === null;
+        }
+
+        if (createdConversation && !isTemporaryConversation) {
+          await saveUnsentQuestions(
+            conversationId,
+            [userMessageId, assistantMessageId],
+            getAuthToken,
+          );
         }
 
         for (;;) {
@@ -5316,6 +5334,7 @@ export function useChatStream(
           if (!response.ok) {
             throw await chatApiErrorFromResponse(response, `Request failed: ${response.status}`);
           }
+          userMessageAccepted = true;
 
           if (!isTemporaryConversation && !regenerateParentId) {
             reportTurnCommitted(Boolean(options.replacesMessageIds?.length));
@@ -5520,6 +5539,7 @@ export function useChatStream(
                   metadata: userMetadata,
                   parentId: userMessageParentId,
                 },
+                userMessageAccepted,
               }
             : {}),
           ...(regenerateParentId && branchesFromSibling
@@ -6804,6 +6824,43 @@ function useResolveToolInput(
   );
 }
 
+/**
+ * A new chat whose first create failed keeps that question on screen, and the
+ * model reads it as history, but no conversation existed to save it in. Once a
+ * later send creates the conversation, those rows are written ahead of the turn
+ * so the saved chat is the one the reader saw and the model answered.
+ */
+async function saveUnsentQuestions(
+  conversationId: string,
+  turnMessageIds: readonly string[],
+  getAuthToken: AuthTokenProvider,
+): Promise<void> {
+  const unsent = readConversationMessages(conversationId).filter(
+    (message) =>
+      !turnMessageIds.includes(message.id) &&
+      (message.role === 'user' || message.role === 'assistant'),
+  );
+  for (const message of unsent) {
+    try {
+      await saveMessageToDb(
+        conversationId,
+        {
+          id: message.id,
+          role: message.role,
+          content: message.content,
+          ...(message.model ? { model: message.model } : {}),
+          ...(message.metadata ? { metadata: message.metadata } : {}),
+        },
+        getAuthToken,
+      );
+    } catch (error) {
+      // The question being sent now is still the reader's to have answered.
+      notifyPersistenceFailure(message.role === 'user' ? 'user' : 'assistant', error);
+      return;
+    }
+  }
+}
+
 interface StreamErrorContext {
   assistantMessageId: string;
   model: string;
@@ -6815,6 +6872,8 @@ interface StreamErrorContext {
     metadata?: MessageMetadata;
     parentId?: string | null;
   };
+  /** The completions route answered, so it has already saved the user message. */
+  userMessageAccepted?: boolean;
   getAuthToken: AuthTokenProvider;
   setError: (message: string | null, conversationId?: string) => void;
   stopStreaming: (conversationId?: string) => void;
@@ -6872,7 +6931,30 @@ async function handleStreamError(error: unknown, ctx: StreamErrorContext): Promi
       { isStreaming: false, metadata: cancelledMetadata },
       conversationId,
     );
-    if (!isTemporaryConversation && currentMessage) {
+    // A Stop that lands before the route answers can cancel the request before
+    // the route saved the question, and the stopped answer would then reopen
+    // under no question at all.
+    let questionSaved = true;
+    if (!isTemporaryConversation && ctx.userMessage && !ctx.userMessageAccepted) {
+      questionSaved = await saveMessageToDb(
+        conversationId,
+        {
+          id: ctx.userMessage.id,
+          role: 'user',
+          content: ctx.userMessage.content,
+          metadata: ctx.userMessage.metadata,
+          ...(ctx.userMessage.parentId !== undefined ? { parentId: ctx.userMessage.parentId } : {}),
+        },
+        getAuthToken,
+      ).then(
+        () => true,
+        (err) => {
+          notifyPersistenceFailure('user', err);
+          return false;
+        },
+      );
+    }
+    if (!isTemporaryConversation && currentMessage && questionSaved) {
       await saveMessageToDb(
         conversationId,
         {
