@@ -145,6 +145,7 @@ import { getRemoteChatDisabledReason } from '../services/remoteChatGate';
 import { localGenerate } from '@agiworkforce/local-llm';
 import { parseDocument } from '../services/docParser';
 import { getModelMetadataById, AGENT_EVENT_SCHEMA_VERSION } from '@agiworkforce/types';
+import { WORK_WITHHELD_DELTA_KEY, WORK_WITHHELD_REASONS } from '@agiworkforce/cloud-contracts';
 import {
   SYNTHETIC_IMAGE_MODEL_ID,
   requireAutoMode,
@@ -240,7 +241,6 @@ function resetStore() {
     error: null,
     chatMode: 'chat',
     chatStyle: 'normal',
-    workMode: 'chat',
     features: {
       webSearch: true,
       imageGen: true,
@@ -847,7 +847,7 @@ describe('chatStore, streaming state', () => {
       });
     });
 
-    it('sends work_mode:agiwork only for the explicit Cloud work mode', async () => {
+    it('asks the server to decide between chat and Work for a plain Cloud send, as web does', async () => {
       let capturedBody: Parameters<typeof streamChat>[0] | null = null;
       seedCloudConversation();
       useTierStore.setState({
@@ -855,7 +855,33 @@ describe('chatStore, streaming state', () => {
         capabilityHandshakeReceived: true,
         grantedCapabilities: ['canUseAgiWork'],
       });
-      useChatStore.setState({ workMode: 'agiwork' });
+
+      mockStreamChat.mockImplementation(
+        (body, callbacks) =>
+          new Promise<void>((resolve) => {
+            capturedBody = body;
+            callbacks.onDone();
+            resolve();
+          }),
+      );
+
+      await act(async () => {
+        await getState().sendMessage(CONV_ID, 'research and build this', CLOUD_MODEL);
+      });
+
+      expect(capturedBody?.work_mode).toBe('auto');
+      expect(capturedBody).not.toHaveProperty('agi_work_goal');
+      expect(capturedBody).not.toHaveProperty('agi_work_plan_approval');
+    });
+
+    it('sends work_mode:agiwork with the goal for Run as task, without stopping for plan approval', async () => {
+      let capturedBody: Parameters<typeof streamChat>[0] | null = null;
+      seedCloudConversation();
+      useTierStore.setState({
+        tier: 'max',
+        capabilityHandshakeReceived: true,
+        grantedCapabilities: ['canUseAgiWork'],
+      });
 
       mockStreamChat.mockImplementation(
         (body, callbacks) =>
@@ -870,11 +896,54 @@ describe('chatStore, streaming state', () => {
       );
 
       await act(async () => {
-        await getState().sendMessage(CONV_ID, 'research and build this', CLOUD_MODEL);
+        await getState().sendMessage(CONV_ID, 'research and build this', CLOUD_MODEL, undefined, {
+          workMode: 'agiwork',
+        });
       });
 
       expect(capturedBody?.work_mode).toBe('agiwork');
+      expect(capturedBody?.agi_work_goal).toEqual(
+        expect.objectContaining({ goal: 'research and build this' }),
+      );
+      expect(capturedBody).not.toHaveProperty('agi_work_plan_approval');
     });
+
+    it.each([
+      ['response header', 'header'],
+      ['stream delta', 'delta'],
+    ] as const)(
+      'keeps a Work turn the plan withheld on the answer, from the %s',
+      async (_label, form) => {
+        seedCloudConversation();
+        useTierStore.setState({ tier: 'free' });
+        mockStreamChat.mockImplementation(
+          (_body, callbacks) =>
+            new Promise<void>((resolve) => {
+              if (form === 'header') {
+                callbacks.onTurnNotices?.({ workWithheld: WORK_WITHHELD_REASONS.planRequired });
+              }
+              setTimeout(() => {
+                callbacks.onDelta({
+                  content: 'Here is a plan.',
+                  ...(form === 'delta'
+                    ? { [WORK_WITHHELD_DELTA_KEY]: WORK_WITHHELD_REASONS.planRequired }
+                    : {}),
+                });
+                callbacks.onDone();
+                resolve();
+              }, 0);
+            }),
+        );
+
+        await act(async () => {
+          await getState().sendMessage(CONV_ID, 'Plan and build a launch site', CLOUD_MODEL);
+        });
+
+        const answer = (getState().messages[CONV_ID] ?? []).find((m) => m.role === 'assistant');
+        expect(answer?.metadata?.workWithheld).toBe(WORK_WITHHELD_REASONS.planRequired);
+        expect(answer?.isStreaming).toBe(false);
+      },
+    );
 
     it('forwards only an exact managed skill name to the Cloud stream', async () => {
       let capturedBody: Parameters<typeof streamChat>[0] | null = null;
@@ -902,11 +971,10 @@ describe('chatStore, streaming state', () => {
       expect(capturedBody).not.toHaveProperty('skill_body');
     });
 
-    it('does not send a persisted AGI Work mode after the account returns to Free', async () => {
+    it('lets the server answer a Free account that asks for a task, instead of sending Work', async () => {
       let capturedBody: Parameters<typeof streamChat>[0] | null = null;
       seedCloudConversation();
       useTierStore.setState({ tier: 'free' });
-      useChatStore.setState({ workMode: 'agiwork' });
 
       mockStreamChat.mockImplementation(
         (body, callbacks) =>
@@ -921,17 +989,19 @@ describe('chatStore, streaming state', () => {
       );
 
       await act(async () => {
-        await getState().sendMessage(CONV_ID, 'continue', CLOUD_MODEL);
+        await getState().sendMessage(CONV_ID, 'continue', CLOUD_MODEL, undefined, {
+          workMode: 'agiwork',
+        });
       });
 
-      expect(capturedBody?.work_mode).toBeUndefined();
+      expect(capturedBody?.work_mode).toBe('auto');
+      expect(capturedBody).not.toHaveProperty('agi_work_goal');
     });
 
-    it('does not send a persisted AGI Work mode for Basic because the server requires Pro', async () => {
+    it('does not send Work for Basic because the server requires Pro', async () => {
       let capturedBody: Parameters<typeof streamChat>[0] | null = null;
       seedCloudConversation();
       useTierStore.setState({ tier: 'basic' });
-      useChatStore.setState({ workMode: 'agiwork' });
 
       mockStreamChat.mockImplementation(
         (body, callbacks) =>
@@ -943,10 +1013,12 @@ describe('chatStore, streaming state', () => {
       );
 
       await act(async () => {
-        await getState().sendMessage(CONV_ID, 'continue', CLOUD_MODEL);
+        await getState().sendMessage(CONV_ID, 'continue', CLOUD_MODEL, undefined, {
+          workMode: 'agiwork',
+        });
       });
 
-      expect(capturedBody?.work_mode).toBeUndefined();
+      expect(capturedBody?.work_mode).toBe('auto');
     });
 
     it('sends Deep Research only when the server handshake grants it', async () => {
