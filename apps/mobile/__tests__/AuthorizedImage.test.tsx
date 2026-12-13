@@ -47,6 +47,13 @@ describe('an image attached to a chat', () => {
     });
   });
 
+  it('keeps a file loaded with the session headers in memory only, so sign-out leaves no copy on disk', async () => {
+    render(<AuthorizedImage uri={storedPath} style={size} />);
+
+    await waitFor(() => expect(mockExpoImage).toHaveBeenCalled());
+    expect(mockExpoImage.mock.calls.at(-1)?.[0]).toMatchObject({ cachePolicy: 'memory' });
+  });
+
   it('draws nothing for a stored file while signed out', async () => {
     mockGetAuthHeaders.mockResolvedValue({});
 
