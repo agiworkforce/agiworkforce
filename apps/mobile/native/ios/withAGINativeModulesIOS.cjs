@@ -17,6 +17,8 @@ const TOP_LEVEL_FILES = [
   'AGIBackupExclusion.swift',
   'AGIFoundationModels.m',
   'AGIFoundationModels.swift',
+  'AGIKeyCommands.m',
+  'AGIKeyCommands.swift',
   'AGITranslate.m',
   'AGITranslate.swift',
   'AGIVisionOCR.m',

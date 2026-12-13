@@ -39,6 +39,7 @@ import { isCloudProjectPinned, pinnedFirst } from '@/src/features/projects/proje
 import { CLOUD_CODE_SCREEN_TITLE } from '@/src/features/cloud-code/presentation';
 import { useCloudProjectStore } from '@/stores/projects/cloudProjectStore';
 import { clearNewChatProjectScope } from '@/stores/projects/newChatProjectScope';
+import { useNewChatKeyCommand } from '@/src/features/keyboard-commands';
 import { useThemeColors } from '@/src/ui/theme';
 import { typeScale, HEADER_TEXT_SCALE_LIMIT } from '@/src/ui/theme/tokens';
 import { FEATURES } from '@/lib/v1FeatureFlags';
@@ -432,6 +433,8 @@ export function DrawerContent(props: DrawerContentComponentProps) {
     clearNewChatProjectScope();
     router.push({ pathname: '/(app)/(tabs)/chat' as const });
   }, [closeDrawer, router]);
+
+  useNewChatKeyCommand(handleNewChat);
 
   const handleNewProject = useCallback(() => {
     navigate('/(app)/(tabs)/projects', { create: '1' });
