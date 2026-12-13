@@ -56,6 +56,9 @@ const chromeMock = vi.hoisted(() => {
       (response: { success: boolean; data?: string; error?: string }) => void
     >,
     taskCallback: undefined as ((response: unknown) => void) | undefined,
+    // What the worker reports the open page is served from; 'private' for a public name on a
+    // private address (an intranet site, or the local fixture hosts).
+    siteAddress: 'public' as 'public' | 'private',
     tasks: [] as Array<Record<string, unknown>>,
     runtime: {
       id: 'test-extension',
@@ -89,6 +92,8 @@ const chromeMock = vi.hoisted(() => {
             .then(async (tab: { url?: string } | undefined) => {
               // As the real worker does, a 'public' answer is backed by a probe record in the
               // session ledger that the all-sites approval reads.
+              if (mock.siteAddress === 'private')
+                return { success: Boolean(tab?.url), address: 'private', url: tab?.url };
               if (tab?.url)
                 await chromeMock.storage.session?.set?.({
                   agi_served_addresses_v1: {
@@ -751,6 +756,54 @@ describe('before the user agreed to AGI working on websites', () => {
     (document.getElementById('sp-access-card-allow') as HTMLButtonElement).click();
     await vi.waitFor(() => expect(turns()).toHaveLength(1), { timeout: 4000 });
     expect(String(turns()[0]!['pageContext'])).toContain('LISTING-TEXT');
+  });
+
+  it('holds a question about a privately served page on the Continue card too', async () => {
+    await chromeMock.storage.local.remove([
+      'agi_cu_all_sites_approval',
+      'agi_all_sites_card_dismissed',
+    ]);
+    chromeMock.siteAddress = 'private';
+    try {
+      await openPanel({ hostPermission: true, page: PAGE });
+      await vi.waitFor(() => expect(card().classList.contains('visible')).toBe(true));
+      chromeMock.runtime.sendMessage.mockClear();
+      const input = document.getElementById('sp-input') as HTMLTextAreaElement;
+      input.value = 'Which job titles are listed on the page I am viewing?';
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      sendButton().click();
+      await new Promise((resolve) => setTimeout(resolve, 150));
+      // Without the hold the turn went out with no page and no page tool, and the model said it
+      // could not see the browser.
+      expect(turns()).toHaveLength(0);
+      expect(document.getElementById('sp-access-card-allow')?.textContent).toBe('Continue');
+      (document.getElementById('sp-access-card-allow') as HTMLButtonElement).click();
+      await vi.waitFor(() => expect(turns()).toHaveLength(1), { timeout: 4000 });
+      // A private page is still not shared by default: the model reads it with its page tool,
+      // behind the site's own card.
+      expect(String(turns()[0]!['pageContext'] ?? '')).not.toContain('LISTING-TEXT');
+    } finally {
+      chromeMock.siteAddress = 'public';
+    }
+  });
+
+  it('does not hold an ordinary message on a privately served page', async () => {
+    await chromeMock.storage.local.remove([
+      'agi_cu_all_sites_approval',
+      'agi_all_sites_card_dismissed',
+    ]);
+    chromeMock.siteAddress = 'private';
+    try {
+      await openPanel({ hostPermission: true, page: PAGE });
+      chromeMock.runtime.sendMessage.mockClear();
+      const input = document.getElementById('sp-input') as HTMLTextAreaElement;
+      input.value = 'What is the capital of Australia?';
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      sendButton().click();
+      await vi.waitFor(() => expect(turns()).toHaveLength(1), { timeout: 4000 });
+    } finally {
+      chromeMock.siteAddress = 'public';
+    }
   });
 
   it('sends the question without the page when they say not now', async () => {
