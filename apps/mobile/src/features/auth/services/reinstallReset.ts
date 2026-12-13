@@ -1,5 +1,5 @@
 import * as SecureStore from 'expo-secure-store';
-import { storage } from '@/lib/mmkv';
+import { mmkvStoreWasEmptyWhenOpened, storage } from '@/lib/mmkv';
 import { clearBiometricFlag } from '@/lib/biometricFlagStore';
 import { clearDeviceId } from '@/lib/deviceId';
 import { forgetAskFromSiriOnDevice } from '@/src/features/siri/askIntentToken';
@@ -19,14 +19,14 @@ export type InstallLaunch = 'fresh-install' | 'existing-install';
 
 /**
  * Records this install and says whether this is its first launch. An install
- * whose app storage already holds data was set up by a build older than the
- * marker, so it is an update, not a new install.
+ * whose app storage already held data when it was opened was set up by a
+ * build older than the marker, so it is an update, not a new install. What the
+ * store held is read as it was opened, before start-up code wrote to it.
  */
 export function recordInstallLaunch(): InstallLaunch {
   if (storage.getString(INSTALL_MARKER_KEY) !== undefined) return 'existing-install';
-  const updatedFromOlderBuild = storage.getAllKeys().length > 0;
   storage.set(INSTALL_MARKER_KEY, new Date().toISOString());
-  return updatedFromOlderBuild ? 'existing-install' : 'fresh-install';
+  return mmkvStoreWasEmptyWhenOpened() ? 'fresh-install' : 'existing-install';
 }
 
 /**

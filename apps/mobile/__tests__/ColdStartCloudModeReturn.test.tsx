@@ -75,6 +75,10 @@ jest.mock('../src/features/siri/askIntentToken', () => ({
 jest.mock('../src/i18n', () => ({
   restoreStoredLanguage: jest.fn().mockResolvedValue({ directionChanged: false }),
 }));
+jest.mock('@/src/features/auth/services/reinstallReset', () => ({
+  forgetKeychainAfterReinstall: jest.fn().mockResolvedValue(false),
+}));
+
 jest.mock('../lib/biometricFlagStore', () => ({
   clearBiometricFlag: jest.fn().mockResolvedValue(undefined),
   hydrateBiometricFlag: jest.fn().mockResolvedValue(undefined),
