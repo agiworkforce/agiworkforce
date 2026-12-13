@@ -417,6 +417,18 @@ function processSseData(data: string, callbacks: StreamCallbacks): SseOutcome {
 const COMPLETIONS_PATH = '/api/llm/v1/chat/completions';
 const STREAM_ENDED_EARLY_MESSAGE = 'The response ended before completion. Please retry.';
 
+/**
+ * The body closed without a terminal event. A dropped connection often ends
+ * the body cleanly rather than failing the read, so this is a lost connection,
+ * not a refusal: the send loop recovers or reconnects exactly as for a read failure.
+ */
+class StreamEndedEarlyError extends Error {
+  constructor() {
+    super(STREAM_ENDED_EARLY_MESSAGE);
+    this.name = 'StreamEndedEarlyError';
+  }
+}
+
 export function createMobileCloudAgentRunClient(
   account: CloudAccountEpoch | null = captureCloudAccountEpoch(),
   control: { withdrawalControl?: boolean } = {},
@@ -796,7 +808,7 @@ async function attemptStream(
     callbacks.onDone();
     return true;
   }
-  throw new Error(STREAM_ENDED_EARLY_MESSAGE);
+  throw new StreamEndedEarlyError();
 }
 
 class StreamTransportError extends Error {
@@ -1237,7 +1249,7 @@ export async function streamChat(
         return;
       }
 
-      if (isNetworkError(err)) {
+      if (isNetworkError(err) || err instanceof StreamEndedEarlyError) {
         lastNetworkError = err instanceof Error ? err : new Error(String(err));
         if (await recoverFromDurableRun(attempt + 1)) return;
         if (answerStarted) {
@@ -1256,7 +1268,10 @@ export async function streamChat(
 
   clearTimeout(timeoutId);
   callbacks.onError(
-    lastNetworkError ?? new Error('Stream failed after maximum reconnect attempts'),
+    lastNetworkError instanceof StreamTransportError ||
+      lastNetworkError instanceof StreamEndedEarlyError
+      ? new StreamConnectionLostError()
+      : (lastNetworkError ?? new Error('Stream failed after maximum reconnect attempts')),
   );
 }
 
