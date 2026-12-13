@@ -21,7 +21,11 @@ import {
   CloudCredentialUnavailableError,
   UPLOAD_ACCOUNT_UNCONFIRMED_MESSAGE,
 } from '@/services/apiErrors';
-import { freeUsageLimitMessage, withFailureReference } from '@/services/failureCopy';
+import {
+  freeUsageLimitMessage,
+  refusalResetsAt,
+  withFailureReference,
+} from '@/services/failureCopy';
 import { contextWindowFullFailureDetails } from '@/src/features/chat/contextWindowFull';
 import {
   buildAttachedDocumentContext,
@@ -55,6 +59,7 @@ import {
   type StreamCallbacks,
   type StreamDelta,
 } from '@/services/streaming';
+import { StreamTimedOutError } from '@/services/streamTimedOut';
 import {
   CONNECTION_LOST_FAILURE,
   StreamConnectionLostError,
@@ -256,7 +261,7 @@ import {
 } from '@/src/features/tasks/service';
 import { managedCloudChat } from '@/services/managedCloudChat';
 import { ManagedCloudChatHttpError } from '@agiworkforce/cloud-contracts';
-import { getProviderOffering } from '@agiworkforce/types';
+import { classifyManagedQuotaErrorCode, getProviderOffering } from '@agiworkforce/types';
 import {
   PROJECT_FILE_CITATIONS_METADATA_KEY,
   WEB_SEARCH_CITATION_DELTA_KEY,
@@ -299,6 +304,7 @@ import {
 import {
   EMPTY_RESPONSE_FAILURE,
   parseStreamFailure,
+  streamFailureNoticeText,
   turnProducedNothing,
   type StreamFailure,
 } from '@/src/features/chat/utils/messageStreamError';
@@ -379,7 +385,10 @@ export interface SendMessageOptions {
   retryOfMessageId?: string;
 }
 
-export type SendErrorRetry = { kind: 'resend' } | { kind: 'regenerate'; messageId: string };
+export type SendErrorRetry =
+  | { kind: 'resend' }
+  /** `refused`: the server turned the request away, so no answer can still arrive for it. */
+  | { kind: 'regenerate'; messageId: string; refused?: true };
 
 interface DeferredSend {
   content: string;
@@ -4045,11 +4054,7 @@ export const useChatExecutionStore = create<ExecutionState>()((set, get) => ({
             }
             const connectionLost = error instanceof StreamConnectionLostError;
             const answer = msgs.find((row) => row.id === assistantMessageId);
-            if (
-              offlineReplay &&
-              userMessage &&
-              connectionLost &&
-              inFlightTurnFor(conversationId, userMessage.id) &&
+            const answeredNothing =
               !answer?.reasoning?.trim() &&
               turnPendingApprovals.length === 0 &&
               turnPendingInputs.length === 0 &&
@@ -4066,7 +4071,13 @@ export const useChatExecutionStore = create<ExecutionState>()((set, get) => ({
                   turnFinishReason,
                 ),
                 hasStreamError: turnStreamError !== undefined,
-              })
+              });
+            if (
+              offlineReplay &&
+              userMessage &&
+              connectionLost &&
+              inFlightTurnFor(conversationId, userMessage.id) &&
+              answeredNothing
             ) {
               preserveOfflineRecovery = true;
               currentMsgStore.setState((state) => ({
@@ -4097,7 +4108,11 @@ export const useChatExecutionStore = create<ExecutionState>()((set, get) => ({
                   }
                 : connectionLost
                   ? { message: CONNECTION_LOST_FAILURE.message, code: null }
-                  : { message: GENERIC_TURN_FAILURE, code: null };
+                  : error instanceof StreamTimedOutError
+                    ? { message: error.message, code: null }
+                    : { message: GENERIC_TURN_FAILURE, code: null };
+            const resetsAt =
+              error instanceof ApiHttpError ? refusalResetsAt(error.body) : undefined;
             const turnFailure: StreamFailure =
               error instanceof ApiHttpError
                 ? {
@@ -4107,11 +4122,41 @@ export const useChatExecutionStore = create<ExecutionState>()((set, get) => ({
                       ? { retryAfterSeconds: error.retryAfterSeconds }
                       : {}),
                     ...(error.requestId ? { requestId: error.requestId } : {}),
+                    ...(resetsAt ? { resetsAt } : {}),
                     ...contextWindowFullFailureDetails(error),
                   }
                 : connectionLost
                   ? { ...CONNECTION_LOST_FAILURE }
-                  : { message: GENERIC_TURN_FAILURE };
+                  : error instanceof StreamTimedOutError
+                    ? { message: error.message }
+                    : { message: GENERIC_TURN_FAILURE };
+            // A new version the allowance refused before it said anything is not a
+            // version: the answer the person asked to replace stays in view, and
+            // the refusal, with when the allowance comes back, shows above the
+            // composer with Retry.
+            if (
+              regenerateAnchor &&
+              answeredNothing &&
+              error instanceof ApiHttpError &&
+              classifyManagedQuotaErrorCode(error.code)?.showResetTime === true
+            ) {
+              currentMsgStore.setState((state) => ({
+                messages: {
+                  ...state.messages,
+                  [conversationId]: msgs.filter((row) => row.id !== assistantMessageId),
+                },
+              }));
+              moveLeafOffRemovedRow(conversationId, msgs, assistantMessageId);
+              failureRetry = { kind: 'regenerate', messageId: regenerateAnchor.id, refused: true };
+              set({
+                ...streamingFlags(),
+                streamingContent: '',
+                streamingReasoning: '',
+                error: streamFailureNoticeText({ metadata: { streamError: turnFailure } }),
+                failureCode: null,
+              });
+              return;
+            }
             if (agentActivity) {
               agentActivity = finishAgentActivityLocally(agentActivity, {
                 status: 'failed',
@@ -6202,7 +6247,8 @@ function answerSettledAfter(rows: readonly ChatMessage[], questionId: string): b
 
 useChatCloudMessageStore.subscribe((state, previous) => {
   const { error, errorConversationId, errorRetry } = useChatExecutionStore.getState();
-  if (!error || !errorConversationId || errorRetry?.kind !== 'regenerate') return;
+  if (!error || !errorConversationId || errorRetry?.kind !== 'regenerate' || errorRetry.refused)
+    return;
   const rows = state.messages[errorConversationId];
   if (!rows || rows === previous.messages[errorConversationId]) return;
   if (!answerSettledAfter(rows, errorRetry.messageId)) return;
