@@ -43,10 +43,6 @@ const ConversationReferenceSchema = z.object({
   include: z.literal(true),
 });
 
-const OWNED_CONVERSATION_SQL = `select 1 from web_conversations
-        where id = $1 and user_id = $2 and deleted_at is null
-        limit 1`;
-
 const FeedbackSchema = z.object({
   type: z.enum(['bug', 'feature', 'general']),
   message: z.string().trim().min(1).max(2000),
@@ -147,7 +143,12 @@ async function ownedConversationId(
   id: string,
   userId: string,
 ): Promise<string | null> {
-  const rows = await db.query(OWNED_CONVERSATION_SQL, [id, userId]);
+  const rows = await db.query(
+    `select 1 from web_conversations
+        where id = $1 and user_id = $2 and deleted_at is null
+        limit 1`,
+    [id, userId],
+  );
   return rows.length > 0 ? id : null;
 }
 
