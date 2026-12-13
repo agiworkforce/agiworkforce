@@ -85,7 +85,7 @@ export function useNetworkStatus(): NetworkStatus {
               return;
             }
             if (busy) return 'conversation-busy';
-            if (!accepted) throw new Error('The queued message was not accepted for sending.');
+            if (!accepted) return 'refused';
           },
           () => observedOnline,
         );
