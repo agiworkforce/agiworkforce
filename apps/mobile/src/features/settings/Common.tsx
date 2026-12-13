@@ -319,7 +319,8 @@ export function SettingsRow({
               style={{
                 color: colors.textMuted,
                 fontSize: typeScale.footnote,
-                maxWidth: 150,
+                flexShrink: 1,
+                maxWidth: '50%',
                 textAlign: 'right',
               }}
             >
@@ -338,6 +339,9 @@ export function SettingsRow({
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={value ? `${label}. ${value}` : label}
+      style={({ pressed }) => ({
+        backgroundColor: pressed ? colors.surfaceHover : colors.transparent,
+      })}
     >
       {content}
     </Pressable>
@@ -382,7 +386,6 @@ export function SettingsSwitchRow({
         borderBottomColor: colors.border,
         opacity: disabled ? 0.7 : 1,
       }}
-      accessibilityLabel={`${label}. ${value ? 'On' : 'Off'}`}
     >
       <View
         style={{
@@ -423,7 +426,7 @@ export function SettingsSwitchRow({
           value={value}
           onValueChange={onValueChange}
           disabled={disabled}
-          accessibilityLabel={`${label}. ${value ? 'On' : 'Off'}`}
+          accessibilityLabel={label}
           accessibilityHint={description}
         />
       </View>

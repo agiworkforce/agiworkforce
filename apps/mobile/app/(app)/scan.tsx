@@ -31,6 +31,7 @@ import { useKeyboardSafeComposer } from '@/src/features/chat/chrome/keyboardSafe
 import { useGoBack } from '@/src/shared/hooks/useGoBack';
 import { preferredImpactHaptic, preferredNotificationHaptic } from '@/src/shared/utils/haptics';
 import { translatePlural } from '@/src/i18n/plural';
+import { stagedIntentFileUri } from '@/src/features/share-preview/sharedAttachments';
 
 type ScanPhase = 'camera' | 'processing' | 'preview';
 
@@ -115,7 +116,7 @@ export default function ScanScreen() {
 
   // "Scan with AGI" can hand over an image instead of opening the camera.
   useEffect(() => {
-    const imageUri = params.imageUri;
+    const imageUri = stagedIntentFileUri(params.imageUri);
     if (!imageUri || scannedUriRef.current === imageUri) return;
     scannedUriRef.current = imageUri;
     void scanImage(imageUri);

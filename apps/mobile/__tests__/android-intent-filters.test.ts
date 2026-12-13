@@ -25,8 +25,10 @@ function aasaClaimedPatterns(): string[] {
   return patterns;
 }
 
+// The association file's `?` is one character, which Android's pathPattern writes as `.`.
 function androidPathAttributeFor(pattern: string): string {
-  return pattern.endsWith('/*') ? pattern.slice(0, -1) : pattern;
+  if (pattern.endsWith('/*')) return pattern.slice(0, -1);
+  return pattern.replaceAll('?', '.');
 }
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports
