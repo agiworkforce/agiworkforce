@@ -215,7 +215,7 @@ describe('completions stream fallback (RN null response.body)', () => {
     expect(callbacks.onError).not.toHaveBeenCalled();
   });
 
-  it('reports a truncated streamed response instead of completing the turn', async () => {
+  it('reports a streamed response cut off after the answer began as a lost connection', async () => {
     const { streamChat } = await loadStreamingService();
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     const { ReadableStream } = require('node:stream/web');
@@ -242,9 +242,12 @@ describe('completions stream fallback (RN null response.body)', () => {
 
     expect(deltas).toEqual(['partial']);
     expect(callbacks.onDone).not.toHaveBeenCalled();
-    expect(callbacks.onError).toHaveBeenCalledWith(
-      new Error('The response ended before completion. Please retry.'),
-    );
+    expect(callbacks.onError).toHaveBeenCalledTimes(1);
+    expect(callbacks.onError.mock.calls[0]?.[0]).toMatchObject({
+      name: 'StreamConnectionLostError',
+      message: 'Connection lost.',
+    });
+    expect(guardedFetchMock).toHaveBeenCalledTimes(1);
   });
 
   it('reports a truncated buffered provider-funded response without a stream reader', async () => {
