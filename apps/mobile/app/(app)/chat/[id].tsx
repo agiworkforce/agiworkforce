@@ -68,6 +68,7 @@ import {
   type VariantInfoByMessageId,
 } from '@agiworkforce/cloud-contracts';
 import { managedCloudChat } from '@/services/managedCloudChat';
+import { strandedLeafRecovery } from '@/src/features/chat/utils/strandedLeaf';
 import { ModeSwitchModal, type AppMode } from '@/src/features/chat/components/ModeSwitchModal';
 import { AddToChatSheet } from '@/src/features/chat/components/AddToChatSheet';
 import { useComposerAttachmentHandoff } from '@/src/features/chat/useComposerAttachmentHandoff';
@@ -489,6 +490,23 @@ export default function ChatScreen() {
       if (id) void loadMessages(id);
     },
   });
+  const strandedLeafTarget =
+    inFlightTurn === 'stalled' && conversationExecutionMode === 'cloud'
+      ? strandedLeafRecovery(conversationRows, conversation?.activeLeafMessageId)
+      : null;
+  // Once the server says nothing runs for the question the leaf sits on, a
+  // question that already has answers is a regenerate refused before any
+  // output by an older build: the thread goes back to the newest answer, here
+  // and for every other device.
+  useEffect(() => {
+    if (!id || !strandedLeafTarget) return;
+    setLocalActiveLeaf(id, strandedLeafTarget);
+    managedCloudChat
+      .updateConversation(id, { activeLeafMessageId: strandedLeafTarget })
+      .catch((error: unknown) => {
+        console.warn('[ChatScreen] The restored thread was not saved for other devices:', error);
+      });
+  }, [id, strandedLeafTarget]);
   const lastAnswerRun = lastAnswerLiveRun({
     isCloud: conversationExecutionMode === 'cloud',
     isStreaming: isStreaming || isLoadingMessages,
