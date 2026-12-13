@@ -725,6 +725,7 @@ export const useChatMessageStore = create<MessageState>()(
             }
           }
           cloudStore.getState().removeCloudConversation(id);
+          discardUnsentOfflinePrompts(id);
           set((state) => ({
             currentConversationId:
               state.currentConversationId === id &&
@@ -735,6 +736,7 @@ export const useChatMessageStore = create<MessageState>()(
           return true;
         }
         const deletedMessages = get().messages[id] ?? [];
+        discardUnsentOfflinePrompts(id);
         set((state) => {
           const { [id]: _, ...remainingMessages } = state.messages;
           return {
@@ -1851,6 +1853,15 @@ function httpStatusFromError(error: unknown): number | null {
   if (error instanceof ManagedCloudChatHttpError) return error.status;
   const match = error instanceof Error ? error.message.match(/HTTP (\d{3})/) : null;
   return match ? Number(match[1]) : null;
+}
+
+// Required on use: the queue restores itself from storage when first loaded,
+// which every importer of this store would otherwise trigger.
+function discardUnsentOfflinePrompts(conversationId: string): void {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { offlineQueue } =
+    require('@/services/offlineQueue') as typeof import('@/services/offlineQueue');
+  offlineQueue.discardConversation(conversationId);
 }
 
 async function deleteCloudConversationWithRetry(
