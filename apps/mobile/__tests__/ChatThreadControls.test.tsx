@@ -254,7 +254,8 @@ jest.mock('@/src/features/voice/components/LiveVoiceComposer', () => {
   };
 });
 
-import { NativeModules, Platform } from 'react-native';
+import { NativeModules, Platform, StyleSheet } from 'react-native';
+import { contentColumn } from '../src/shared/layout/contentColumn';
 import ChatScreen from '../app/(app)/chat/[id]';
 import { VOICE_DISCLOSURE } from '../src/features/voice/components/VoiceOnboardingSheet';
 import { useSettingsStore } from '../stores/settingsStore';
@@ -385,6 +386,9 @@ describe('the notice for a retired model', () => {
     const screen = render(<ChatScreen />);
 
     expect(screen.getByTestId('retired-model-notice')).toBeTruthy();
+    expect(
+      StyleSheet.flatten(screen.getByTestId('retired-model-notice').props.style),
+    ).toMatchObject(contentColumn('reading'));
     expect(screen.getByLabelText('Choose a model')).toBeTruthy();
 
     const signalBefore = mockPickerProps.openSignal ?? 0;
@@ -457,6 +461,9 @@ describe('a live call that ended without the person', () => {
 
     act(() => mockLiveVoiceOnEnded?.('The live voice session ended.'));
     expect(screen.getByTestId('live-voice-ended-notice')).toBeTruthy();
+    expect(
+      StyleSheet.flatten(screen.getByTestId('live-voice-ended-notice').props.style),
+    ).toMatchObject(contentColumn('reading'));
     expect(screen.getByText('The live voice session ended.')).toBeTruthy();
 
     fireEvent.press(screen.getByLabelText('Dismiss'));
