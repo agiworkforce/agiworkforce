@@ -129,19 +129,19 @@ jest.mock('@/services/docParser', () => ({
 import { ChatInput } from '@/src/features/chat/components/ChatInput';
 import { WORK_USAGE_COPY } from '@agiworkforce/types';
 import { WorkUsageCard } from '@/src/features/chat/components/WorkUsageCard';
-import { useChatViewStore } from '@/stores/chat/chatViewStore';
+import { NEW_CHAT_STYLE_KEY, useChatViewStore } from '@/stores/chat/chatViewStore';
 
 beforeEach(() => {
   mockPush.mockReset();
   mockTier = 'pro';
   mockFailureCode = null;
-  useChatViewStore.setState({ workMode: 'chat' });
+  useChatViewStore.setState({ styleConversationId: null, runAsTaskByConversation: {} });
 });
 
 describe('DEF-2332 work usage card', () => {
   it('shows the card with Add credits in AGI Work mode and opens billing', () => {
     mockFailureCode = 'insufficient_credits';
-    useChatViewStore.setState({ workMode: 'agiwork' });
+    useChatViewStore.getState().setRunAsTask(NEW_CHAT_STYLE_KEY, true);
 
     render(<ChatInput onSend={jest.fn()} />);
 
