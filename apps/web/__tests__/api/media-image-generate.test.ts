@@ -935,7 +935,7 @@ describe('POST /api/media/image/generate', () => {
       expect(response.status).toBe(200);
     });
 
-    it('should allow max 15x tier subscription', async () => {
+    it('should allow ultra tier subscription', async () => {
       mockGetSubscription.mockResolvedValue({ ...PREMIUM_SUBSCRIPTION, plan_tier: 'ultra' });
       mockFetch.mockResolvedValueOnce({
         ok: true,

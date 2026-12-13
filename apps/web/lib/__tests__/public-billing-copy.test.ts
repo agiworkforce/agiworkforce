@@ -134,7 +134,7 @@ describe('public billing truth', () => {
 
     for (const source of publicSources) {
       expect(source).not.toMatch(/\bHobby\b/);
-      expect(source).not.toMatch(/Premium (?:and Max are|tier.*) currently waitlisted/i);
+      expect(source).not.toMatch(/(?:Pro|Premium) (?:and Max are|tier.*) currently waitlisted/i);
     }
   });
 

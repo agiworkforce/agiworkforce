@@ -16,7 +16,7 @@ function refusal(overrides: Partial<MediaBillingRefusal> = {}): MediaBillingRefu
 }
 
 describe('resolveMediaPaywallSlot', () => {
-  it('never tells a Ultra account with exhausted credits to upgrade to Ultra or lower', () => {
+  it('never tells an Ultra account with exhausted credits to upgrade to Ultra or lower', () => {
     const slot = resolveMediaPaywallSlot({
       feature: 'video',
       currentTier: 'ultra',

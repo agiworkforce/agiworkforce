@@ -25,6 +25,7 @@ describe('Deep Research tier claims', () => {
   it('names the entry tier on both feature pages and never calls the gate a free trial', () => {
     for (const source of [FEATURES, DEEP_RESEARCH]) {
       expect(source).toContain("billingPlanCapabilityPlanLabels('deep_research')");
+      expect(source).not.toContain('Pro plans and above');
       expect(source).not.toContain('Premium plans and above');
     }
     expect(FEATURES).toContain(

@@ -51,7 +51,7 @@ function budgetBody(): AnswerUiCardBody {
         style: 'radio',
         options: [
           { id: 'free', label: 'Free' },
-          { id: 'premium', label: 'Pro', description: 'For teams' },
+          { id: 'premium', label: 'Premium', description: 'For teams' },
         ],
         selected: ['premium'],
         readout: 'Selected plan: {plan}',
@@ -89,7 +89,7 @@ function budgetBody(): AnswerUiCardBody {
           {
             type: 'card',
             id: 'pro_card',
-            title: 'Pro',
+            title: 'Premium',
             badge: 'Popular',
             badgeTone: 'success',
             blocks: [{ type: 'text', id: 'pro_text', markdown: 'Everything in Free.' }],
@@ -325,7 +325,7 @@ describe('answer UI templates and messages', () => {
     const values = { ...answerUiInitialValues(body), rent: 2_000 };
     expect(renderAnswerUiTemplate('Left ${= income - rent}', controls, values)).toBe('Left $3,000');
     expect(renderAnswerUiTemplate('Selected plan: {plan}', controls, values)).toBe(
-      'Selected plan: Pro',
+      'Selected plan: Premium',
     );
     expect(renderAnswerUiTemplate('{todo}', controls, values)).toBe('1 of 2 done');
   });

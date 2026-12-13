@@ -229,7 +229,7 @@ describe('InlinePaywallCard', () => {
       expect(screen.queryByText(`Upgrade to ${PLAN_LABEL.ultra}`, { exact: false })).toBeNull();
     });
 
-    // QA-037: a Ultra subscriber whose credit account had no allocation read
+    // QA-037: an Ultra subscriber whose credit account had no allocation read
     // as "budget exhausted", and the card answered with "Upgrade to Basic.
     // $7/mo". The card is handed the current tier; it must use it.
     it('never offers a tier the subscriber already holds', () => {
