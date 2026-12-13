@@ -265,12 +265,8 @@ describe('the system-runtime row is selectable for chat', () => {
   });
 });
 
-async function skipAboutYou(getByTestId: (id: string) => unknown) {
-  await waitFor(() => expect(getByTestId('onboarding-about-you-screen')).toBeTruthy());
-  await act(async () => {
-    fireEvent.press(getByTestId('about-you-skip-btn') as never);
-    await Promise.resolve();
-  });
+async function reachDeviceTier(getByTestId: (id: string) => unknown) {
+  await waitFor(() => expect(getByTestId('onboarding-device-tier-screen')).toBeTruthy());
 }
 
 describe('onboarding on a tier-1 (Apple Intelligence) device', () => {
@@ -281,7 +277,7 @@ describe('onboarding on a tier-1 (Apple Intelligence) device', () => {
       fireEvent.press(getByTestId('hero-start-chatting-btn'));
       await Promise.resolve();
     });
-    await skipAboutYou(getByTestId);
+    await reachDeviceTier(getByTestId);
     await waitFor(() => {
       expect(getByTestId('onboarding-device-tier-screen')).toBeTruthy();
     });
@@ -314,7 +310,7 @@ it('lets a new Local user defer the model download', async () => {
     fireEvent.press(getByTestId('hero-start-chatting-btn'));
     await Promise.resolve();
   });
-  await skipAboutYou(getByTestId);
+  await reachDeviceTier(getByTestId);
   await waitFor(() => expect(getByTestId('device-tier-skip-btn')).toBeTruthy());
 
   fireEvent.press(getByTestId('device-tier-skip-btn'));

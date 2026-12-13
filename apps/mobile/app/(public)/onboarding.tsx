@@ -12,9 +12,6 @@ import type BottomSheet from '@gorhom/bottom-sheet';
 import { storage } from '@/lib/mmkv';
 import { Text } from '@/components/ui/Text';
 import { Switch } from '@/components/ui/Switch';
-import { Input } from '@/components/ui/Input';
-import { useLocalSettingsStore } from '@/stores/settings/localSettingsStore';
-import { useCloudSettingsStore } from '@/stores/settings/cloudSettingsStore';
 import { useTheme, type ColorScheme, motion } from '@/src/ui/theme';
 import { spacing, typeScale } from '@/src/ui/theme/tokens';
 import { contentColumn } from '@/src/shared/layout/contentColumn';
@@ -48,14 +45,11 @@ import {
 } from '@agiworkforce/local-llm';
 import { PRODUCT_BRAND, getAutoRoutingProfiles, type OnDeviceModel } from '@agiworkforce/types';
 import { beginCloudPostAuthIntent } from '@/src/features/auth/services/postAuthIntent';
+import { markAccountSetUpThisSession } from '@/src/features/onboarding/promptCoordinator';
 import { useModelStore } from '@/src/features/model-picker/store';
 import { formatAttachmentSize } from '@/src/features/chat/utils/attachmentSize';
 import { useModelInstallStore } from '@/src/features/model-picker/installStore';
 import { getSelectableModelById } from '@/src/features/model-picker/service';
-import {
-  PERSONALIZATION_NICKNAME_MAX_LENGTH,
-  PERSONALIZATION_OCCUPATION_MAX_LENGTH,
-} from '@/src/features/settings/personalization/personalizationFieldLimits';
 
 const HERO_SYMBOL_SIZE = 72;
 const HERO_NOTICE_ICON_SIZE = 22;
@@ -132,7 +126,7 @@ function pickModelForPickerSelection(
   return { ...catalogModel, needsDownload: catalogModel.fileSizeBytes > 0 };
 }
 
-type ScreenId = 'hero' | 'about-you' | 'device-tier' | 'download';
+type ScreenId = 'hero' | 'device-tier' | 'download';
 
 export default function OnboardingScreen() {
   const { colors, isDark } = useTheme();
@@ -254,6 +248,7 @@ export default function OnboardingScreen() {
   const finishOnboarding = useCallback(
     (activateModelId?: string) => {
       if (activateModelId) useModelStore.getState().setModel(activateModelId);
+      markAccountSetUpThisSession();
       storage.set('onboarding-done', 'true');
       storage.delete('onboarding-mode');
       router.replace({ pathname: '/(app)' as const });
@@ -272,6 +267,7 @@ export default function OnboardingScreen() {
   const handleContinueToCloud = useCallback(() => {
     leaveDownloadScreen();
     useModelInstallStore.getState().cancelModelDownload(recommendedModel.id);
+    markAccountSetUpThisSession();
     storage.set('onboarding-done', 'true');
     storage.delete('onboarding-mode');
     router.replace(beginCloudPostAuthIntent());
@@ -280,7 +276,7 @@ export default function OnboardingScreen() {
   const handleHeroCTA = useCallback(() => {
     const alreadySatisfied = isDisclosureSatisfied(mmkvDisclosureLedger, false);
     if (alreadySatisfied) {
-      setScreen('about-you');
+      setScreen('device-tier');
       return;
     }
     const copy = composeShortFirstRunDisclosure({
@@ -304,22 +300,10 @@ export default function OnboardingScreen() {
         chineseHqProvidersAccepted: acceptedProviderIds,
       });
       applyChineseHqProviderConsent(acceptedProviderIds);
-      setScreen('about-you');
+      setScreen('device-tier');
     },
     [disclosureCopy],
   );
-
-  const handleAboutYouDone = useCallback((preferredName: string, workDescription: string) => {
-    const partial = {
-      ...(preferredName ? { nickname: preferredName } : {}),
-      ...(workDescription ? { occupation: workDescription } : {}),
-    };
-    if (Object.keys(partial).length > 0) {
-      useLocalSettingsStore.getState().setPersonalization(partial);
-      useCloudSettingsStore.getState().setPersonalization(partial);
-    }
-    setScreen('device-tier');
-  }, []);
 
   const handleDisclosureDecline = useCallback(() => {
     setDisclosureVisible(false);
@@ -424,13 +408,6 @@ export default function OnboardingScreen() {
             colors={colors}
             primaryButtonTextColor={primaryButtonTextColor}
             onStartChatting={handleHeroCTA}
-          />
-        )}
-        {screen === 'about-you' && (
-          <AboutYouScreen
-            colors={colors}
-            primaryButtonTextColor={primaryButtonTextColor}
-            onDone={handleAboutYouDone}
           />
         )}
         {screen === 'device-tier' && (
@@ -580,83 +557,6 @@ function HeroScreen({
         </Text>
       </ScrollView>
     </View>
-  );
-}
-
-function AboutYouScreen({
-  colors,
-  primaryButtonTextColor,
-  onDone,
-}: {
-  colors: ColorScheme;
-  primaryButtonTextColor: string;
-  onDone: (preferredName: string, workDescription: string) => void;
-}) {
-  const [preferredName, setPreferredName] = useState(
-    () => useLocalSettingsStore.getState().personalization.nickname ?? '',
-  );
-  const [workDescription, setWorkDescription] = useState(
-    () => useLocalSettingsStore.getState().personalization.occupation ?? '',
-  );
-
-  return (
-    <ScrollView
-      testID="onboarding-about-you-screen"
-      style={{ flex: 1 }}
-      contentContainerStyle={[styles.deviceTierRoot, { paddingBottom: 48, gap: 16 }]}
-      keyboardShouldPersistTaps="handled"
-      showsVerticalScrollIndicator={false}
-    >
-      <Text style={{ color: colors.textPrimary, fontSize: typeScale.title2, fontWeight: '700' }}>
-        What should AGI call you?
-      </Text>
-      <Text style={{ color: colors.textSecondary, fontSize: typeScale.body, lineHeight: 21 }}>
-        You can change this later in Settings.
-      </Text>
-      <Input
-        label="Your name"
-        value={preferredName}
-        onChangeText={setPreferredName}
-        autoComplete="given-name"
-        textContentType="givenName"
-        maxLength={PERSONALIZATION_NICKNAME_MAX_LENGTH}
-        returnKeyType="next"
-      />
-      <Input
-        label="What best describes your work?"
-        value={workDescription}
-        onChangeText={setWorkDescription}
-        placeholder="For example, product design"
-        maxLength={PERSONALIZATION_OCCUPATION_MAX_LENGTH}
-        returnKeyType="done"
-      />
-      <PressableBox
-        testID="about-you-continue-btn"
-        onPress={() => onDone(preferredName.trim(), workDescription.trim())}
-        accessibilityRole="button"
-        accessibilityLabel="Continue"
-        disabled={!preferredName.trim()}
-        style={[
-          styles.ctaBtn,
-          {
-            backgroundColor: colors.teal,
-            marginTop: 8,
-            opacity: preferredName.trim() ? 1 : 0.5,
-          },
-        ]}
-      >
-        <Text style={[styles.ctaBtnText, { color: primaryButtonTextColor }]}>Continue</Text>
-      </PressableBox>
-      <PressableBox
-        testID="about-you-skip-btn"
-        accessibilityRole="button"
-        accessibilityLabel="Skip for now"
-        onPress={() => onDone('', '')}
-        style={styles.secondaryBtn}
-      >
-        <Text style={[styles.secondaryBtnText, { color: colors.textSecondary }]}>Skip for now</Text>
-      </PressableBox>
-    </ScrollView>
   );
 }
 

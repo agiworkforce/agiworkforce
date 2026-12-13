@@ -3,6 +3,7 @@ import {
   CHINESE_HQ_PROVIDER_IDS,
   NAMED_PROVIDER_NOTICE_PROVIDER_LIST_PATH,
   chineseHqProviderDisplayName,
+  isChineseHqProvider,
   type ChineseHqProviderId,
 } from '@agiworkforce/compliance';
 import { getProviderOfferings, providerLabels } from '@agiworkforce/types';
@@ -10,6 +11,7 @@ import { storage } from '@/lib/mmkv';
 import { PROVIDERS } from '@/lib/models';
 import { recordedCloudAccountOwnerId } from '@/src/features/auth/services/cloudAccountSession';
 import { openWebContentPage } from '@/src/platform/webContentPage';
+import { holdPrompts } from '@/src/features/onboarding/promptCoordinator';
 import {
   mmkvRoutingConsentLedger,
   mmkvDisclosureLedger,
@@ -96,13 +98,21 @@ export class CloudProviderConsentDeclinedError extends CloudProviderConsentRequi
   }
 }
 
+/**
+ * The providers AGI Cloud can send this person's content to. A China-headquartered
+ * provider is one only after its own named opt-in, which is a separate consent
+ * recorded per provider, so it is listed here only once turned on.
+ */
 export function cloudAiProviders(): readonly CloudProvider[] {
   const ids = new Set<string>(PROVIDERS.map((provider) => provider.id));
   for (const offering of Object.values(getProviderOfferings())) ids.add(offering.provider);
-  return [...ids].map((id) => ({
-    id,
-    name: providerLabels[id as keyof typeof providerLabels] ?? id,
-  }));
+  const chinaOptIns = readChineseHqConsent();
+  return [...ids]
+    .filter((id) => !isChineseHqProvider(id) || chinaOptIns[id])
+    .map((id) => ({
+      id,
+      name: providerLabels[id as keyof typeof providerLabels] ?? id,
+    }));
 }
 
 export function cloudProviderConsentMessage(providers: readonly CloudProvider[]): string {
@@ -213,7 +223,9 @@ export function hasCurrentCloudProviderConsent(
   const ownerId = recordedCloudAccountOwnerId();
   if (ownerId === null || consent.ownerId !== ownerId) return false;
   const covered = new Set(consent.providerIds);
-  return providers.every((provider) => covered.has(provider.id));
+  return providers.every(
+    (provider) => isChineseHqProvider(provider.id) || covered.has(provider.id),
+  );
 }
 
 export function hasCloudProviderConsentForCurrentAccount(): boolean {
@@ -268,7 +280,11 @@ function askCloudProviderConsent(providers: readonly CloudProvider[]): Promise<C
           style: 'cancel',
           onPress: () => resolve('decline'),
         },
-        { text: CLOUD_PROVIDER_CONSENT_ALLOW_LABEL, onPress: () => resolve('allow') },
+        {
+          text: CLOUD_PROVIDER_CONSENT_ALLOW_LABEL,
+          isPreferred: true,
+          onPress: () => resolve('allow'),
+        },
       ],
       { cancelable: true, onDismiss: () => resolve('decline') },
     );
@@ -305,10 +321,12 @@ function startCloudConsentQuestion(
     rejectAnswer = reject;
   });
 
+  const releaseHold = holdPrompts('provider-consent');
   const end = (): boolean => {
     if (settled) return false;
     settled = true;
     subscription?.remove();
+    releaseHold();
     return true;
   };
   const settle = (accepted: boolean) => {
