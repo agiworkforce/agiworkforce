@@ -15,6 +15,7 @@ import {
   TextInput,
   Keyboard,
   ScrollView,
+  type EmitterSubscription,
   type GestureResponderEvent,
   type LayoutChangeEvent,
   type LayoutRectangle,
@@ -1638,13 +1639,31 @@ ${current}`
     handleSendButtonPress();
   }, [handleSendButtonPress, onOpenVoiceMode, slotOffersVoice]);
 
+  // A sheet asked to open while the keyboard is still leaving is pushed back
+  // down by the keyboard's exit, so with the keyboard up the sheet opens once
+  // the keyboard has gone.
+  const plusAfterKeyboardRef = useRef<EmitterSubscription | null>(null);
   const handlePlusPress = useCallback(() => {
     if (hapticsEnabled) {
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     }
+    plusAfterKeyboardRef.current?.remove();
+    plusAfterKeyboardRef.current = null;
+    if (!Keyboard.isVisible()) {
+      onOpenAddToChat?.();
+      return;
+    }
+    const subscription = Keyboard.addListener('keyboardDidHide', () => {
+      subscription.remove();
+      if (plusAfterKeyboardRef.current !== subscription) return;
+      plusAfterKeyboardRef.current = null;
+      onOpenAddToChat?.();
+    });
+    plusAfterKeyboardRef.current = subscription;
     Keyboard.dismiss();
-    onOpenAddToChat?.();
   }, [hapticsEnabled, onOpenAddToChat]);
+
+  useEffect(() => () => plusAfterKeyboardRef.current?.remove(), []);
 
   const handleEffortPress = useCallback(() => {
     if (hapticsEnabled) {
