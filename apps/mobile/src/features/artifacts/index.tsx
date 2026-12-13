@@ -21,7 +21,7 @@ import {
 import { Text } from '@/components/ui/Text';
 import { useTheme, useThemeColors } from '@/src/ui/theme';
 import { codeFontFamily } from '@/src/ui/theme/codeFont';
-import { spacing, typeScale } from '@/src/ui/theme/tokens';
+import { spacing, typeScale, HEADER_TEXT_SCALE_LIMIT } from '@/src/ui/theme/tokens';
 import { openNearestDrawer } from '@/src/navigation/openNearestDrawer';
 import { DrawerButton } from '@/src/shared/components/DrawerButton';
 import { contentColumnWidth } from '@/src/shared/layout/contentColumn';
@@ -42,7 +42,6 @@ import {
 import { ArtifactAudienceLine } from '@/src/features/chat/components/ArtifactAudienceChip';
 import { ReportSheet, type ReportTarget } from '@/src/features/chat/components/ReportFlagButton';
 import { FULL_SCREEN_TOUCH_TARGET } from '@/src/features/chat/chrome/fullScreenChrome';
-import { HEADER_TEXT_SCALE_LIMIT } from '@/src/features/chat/components/WorkModeSwitch';
 import { useDismissOnScreenBlur } from './useDismissOnScreenBlur';
 import { resolveGeneratedImageUri } from '@/src/features/image/services/imagegen';
 import {

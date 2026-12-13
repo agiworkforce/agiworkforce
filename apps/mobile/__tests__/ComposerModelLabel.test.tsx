@@ -32,7 +32,7 @@ import {
   activateCloudAccount,
 } from '@/src/features/auth/services/cloudAccountSession';
 import { ModelSelectorButton } from '@/src/features/chat/components/ModelSelectorButton';
-import { HEADER_TEXT_SCALE_LIMIT } from '@/src/features/chat/components/WorkModeSwitch';
+import { HEADER_TEXT_SCALE_LIMIT } from '@/src/ui/theme/tokens';
 import {
   getModelListForCloudAccess,
   getShortDisplayName,
