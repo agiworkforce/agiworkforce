@@ -111,3 +111,30 @@ describe('deleting a chat with unsent offline prompts', () => {
     expect(offlineQueue.getQueue()).toEqual([entry]);
   });
 });
+
+describe('deleting every Cloud chat of an account', () => {
+  it("drops only that account's unsent Cloud prompts", async () => {
+    queue('a', 'unsent in a');
+    queue('b', 'unsent in b');
+    const local = offlineQueue.enqueue({
+      conversationId: 'local-chat',
+      content: 'local unsent',
+      model: 'fixture-outbox-model',
+      provenance: { scope: 'local' },
+    });
+    invalidateCloudAccount();
+    activateCloudAccount('other-owner');
+    const otherAccount = offlineQueue.enqueue({
+      conversationId: 'c',
+      content: 'other account unsent',
+      model: 'fixture-outbox-model',
+      provenance: { scope: 'cloud', ownerId: 'other-owner' },
+    });
+
+    offlineQueue.discardCloudEntries(OWNER);
+
+    expect(offlineQueue.getQueue().map((entry) => entry.id)).toEqual([local.id, otherAccount.id]);
+    const saved = JSON.parse(mockStorage.get('offline_queue_v1') ?? '[]') as { id: string }[];
+    expect(saved.map((entry) => entry.id)).toEqual([local.id, otherAccount.id]);
+  });
+});
