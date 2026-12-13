@@ -1,5 +1,7 @@
 const mockStorage = new Map<string, string>();
+let mockStoreWasEmpty = true;
 jest.mock('@/lib/mmkv', () => ({
+  mmkvStoreWasEmptyWhenOpened: () => mockStoreWasEmpty,
   storage: {
     getString: (key: string) => mockStorage.get(key),
     set: (key: string, value: string) => mockStorage.set(key, value),
@@ -40,6 +42,7 @@ import {
 beforeEach(() => {
   jest.clearAllMocks();
   mockStorage.clear();
+  mockStoreWasEmpty = true;
   mockKeychain.clear();
   mockKeychain.set(CLERK_CLIENT_TOKEN_KEY, 'previous-install-session');
 });
@@ -67,6 +70,7 @@ describe('the first launch after an install', () => {
   });
 
   it('treats an update from a build without the marker as the same install', async () => {
+    mockStoreWasEmpty = false;
     mockStorage.set('onboarding-done', 'true');
 
     await expect(forgetKeychainAfterReinstall()).resolves.toBe(false);
@@ -82,5 +86,12 @@ describe('the first launch after an install', () => {
     expect(mockForgetAskFromSiri).toHaveBeenCalledTimes(1);
     expect(mockClearDeviceId).toHaveBeenCalledTimes(1);
     warn.mockRestore();
+  });
+
+  it('still wipes a fresh install when start-up code wrote to storage before the check', async () => {
+    mockStorage.set('notification-center', '{}');
+
+    await expect(forgetKeychainAfterReinstall()).resolves.toBe(true);
+    expect(mockKeychain.has(CLERK_CLIENT_TOKEN_KEY)).toBe(false);
   });
 });
