@@ -185,15 +185,33 @@ export function finishUnfinishedCloudProviderConsentWithdrawal(): {
   return { standingWorkPaused: withdrawal.standingWorkPaused };
 }
 
-export function readCloudProviderConsent(): CloudProviderConsentRecord | null {
+/**
+ * Every account's answer on this phone, by account, so signing in as another
+ * account neither inherits nor overwrites one and an account that comes back
+ * is not asked again. Builds before this kept a single record, still read.
+ */
+function readStoredConsents(): CloudProviderConsentRecord[] {
   const raw = storage.getString(CLOUD_PROVIDER_CONSENT_KEY);
-  if (!raw || readWithdrawal() !== null) return null;
+  if (!raw) return [];
   try {
     const parsed: unknown = JSON.parse(raw);
-    return isCloudProviderConsentRecord(parsed) ? parsed : null;
+    const entries = Array.isArray(parsed) ? parsed : [parsed];
+    return entries.filter(isCloudProviderConsentRecord);
   } catch {
-    return null;
+    return [];
   }
+}
+
+function writeStoredConsents(records: readonly CloudProviderConsentRecord[]): void {
+  if (records.length === 0) storage.delete(CLOUD_PROVIDER_CONSENT_KEY);
+  else storage.set(CLOUD_PROVIDER_CONSENT_KEY, JSON.stringify(records));
+}
+
+export function readCloudProviderConsent(): CloudProviderConsentRecord | null {
+  if (readWithdrawal() !== null) return null;
+  const ownerId = recordedCloudAccountOwnerId();
+  if (ownerId === null) return null;
+  return readStoredConsents().find((record) => record.ownerId === ownerId) ?? null;
 }
 
 const consentListeners = new Set<() => void>();
@@ -246,7 +264,10 @@ export function recordCloudProviderConsent(
     providerIds: providers.map((provider) => provider.id),
     surface: CONSENT_SURFACE,
   };
-  storage.set(CLOUD_PROVIDER_CONSENT_KEY, JSON.stringify(record));
+  writeStoredConsents([
+    ...readStoredConsents().filter((stored) => stored.ownerId !== ownerId),
+    record,
+  ]);
   storage.delete(CLOUD_PROVIDER_CONSENT_WITHDRAWAL_KEY);
   const disclosure = mmkvDisclosureLedger.read();
   if (disclosure && !disclosure.managedCloudAccepted) {
@@ -257,7 +278,12 @@ export function recordCloudProviderConsent(
 }
 
 export function withdrawCloudProviderConsent(): void {
-  storage.delete(CLOUD_PROVIDER_CONSENT_KEY);
+  // Withdrawn for the account signed in; one finished before any account is
+  // known removes every answer, since keeping one could restore the withdrawn one.
+  const ownerId = recordedCloudAccountOwnerId();
+  writeStoredConsents(
+    ownerId === null ? [] : readStoredConsents().filter((stored) => stored.ownerId !== ownerId),
+  );
   storage.delete(CLOUD_PROVIDER_CONSENT_WITHDRAWAL_KEY);
   const disclosure = mmkvDisclosureLedger.read();
   if (disclosure?.managedCloudAccepted) {
