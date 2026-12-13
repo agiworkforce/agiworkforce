@@ -97,6 +97,12 @@
       "served": "62483efb1b32975c1e0a6efaff427b2ceb182146",
       "main": "e520c80d9445bfa60b3b08c5c215d5e5acd0e239",
       "note": "Production read on 2026-12-06 with public requests: /api/version returned application commit 62483efb1b32975c1e0a6efaff427b2ceb182146 and deployment dpl_ESZH4BXVhDEGy8EF6eW3wEteUsZD with migration sequence 464, and /refund-policy printed Last updated 2026-12-04, the date POLICY_LAST_UPDATED gives at that commit. Main still carried 2026-12-04, so the 2026-12-04 refund policy was published and applied until its replacement ships. e520c80d94 is the commit on this branch that moves the refund policy to 2026-12-05; it has to reach main by a merge commit, not a squash or a rebase. No email notice is asserted."
+    },
+    {
+      "checkedOn": "2026-12-13",
+      "served": "96fa7446687ebd5e5c6096cd4ea3dcfc0ee048bb",
+      "main": "494f90033da34d5b0c42f5cac05d8a4b3e57b8e4",
+      "note": "Production read on 2026-12-13 with public requests: /api/version returned application commit 96fa7446687ebd5e5c6096cd4ea3dcfc0ee048bb and deployment dpl_3AabeMau5QaiwDtt1A9N4SEi7iZ2 with migration sequence 473, and /privacy printed Last updated 2026-12-08, /refund-policy 2026-12-05, /subprocessors 2026-12-04, /sla 8 October 2026 and /accessibility 2026-10-08, the dates POLICY_LAST_UPDATED gives at that commit. Main's head, 241fadb64b, carried the same dates, so the 2026-12-08 privacy policy and the 2026-12-05 refund policy were published and apply until their replacements ship. 494f90033d is the commit on this branch that moves privacy, refunds, sla, subprocessors and accessibility to 2026-12-13; it has to reach main by a merge commit, not a squash or a rebase. No email notice is asserted."
     }
   ],
   "documents": {
