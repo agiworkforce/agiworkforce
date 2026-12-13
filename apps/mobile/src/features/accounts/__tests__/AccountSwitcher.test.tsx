@@ -747,7 +747,7 @@ describe('accounts signed in on this phone', () => {
     expect(mockClerk.client.signedInSessions).toEqual([]);
     expect(peekPostAuthIntent()).toBeNull();
     const [unregister] = pushTokenRequests();
-    expect(unregister!.url.searchParams.get('release')).toBeNull();
+    expect(unregister!.url.searchParams.get('release')).toBe('device');
     expect(authorizationOf(unregister!.init)).toBe('Bearer token-for-sess_a');
     expect(queuedCloudSends()).toEqual([]);
     expect(storedCloudDrafts()).toEqual([]);
@@ -762,7 +762,7 @@ describe('accounts signed in on this phone', () => {
     expect(mockClerk.signOut.mock.calls).toEqual([[{ sessionId: 'sess_a' }]]);
     const [unregister] = pushTokenRequests();
     expect(unregister!.init.method).toBe('DELETE');
-    expect(unregister!.url.searchParams.get('release')).toBeNull();
+    expect(unregister!.url.searchParams.get('release')).toBe('device');
     expect(mockSecureFetch.mock.invocationCallOrder[0]).toBeLessThan(
       mockClerk.signOut.mock.invocationCallOrder[0]!,
     );

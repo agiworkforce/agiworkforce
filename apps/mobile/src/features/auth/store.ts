@@ -18,7 +18,7 @@ import {
   releasePushDeviceForAccountChange,
   requestPushReregistration,
 } from '@/src/features/auth/services/pushTokenAccountLifecycle';
-import { unregisterPushTokenForSignOut } from '@/src/features/auth/services/signOutPushTokenCleanup';
+import { releasePushDeviceRegistration } from '@/src/features/auth/services/signOutPushTokenCleanup';
 import { revokeAskIntentForSignOut } from '@/src/features/siri/askIntentToken';
 import {
   DeviceAccountError,
@@ -92,7 +92,7 @@ async function retireCloudCredentials(
   try {
     const capturedAuthToken = await capturedAuthTokenPromise;
     if (capturedAuthToken) {
-      await unregisterPushTokenForSignOut(capturedAuthToken);
+      await releasePushDeviceRegistration(capturedAuthToken);
     }
   } catch (err) {
     console.warn('[auth] push-token teardown on sign-out failed:', err);
