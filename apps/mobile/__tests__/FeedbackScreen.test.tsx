@@ -17,6 +17,11 @@ jest.mock('expo-image-picker', () => ({
 
 jest.mock('expo-image', () => ({ Image: () => null }));
 
+const mockDiscardPickerCopy = jest.fn(async (_uri: string | undefined) => undefined);
+jest.mock('@/src/features/media/pickerCache', () => ({
+  discardPickerCopy: (uri: string | undefined) => mockDiscardPickerCopy(uri),
+}));
+
 jest.mock('expo-device', () => ({ modelName: 'iPhone Air', modelId: 'iPhone18,4' }));
 
 jest.mock('expo', () => ({
@@ -323,5 +328,29 @@ describe('feedback picture, device model and conversation', () => {
 
     expect(screen.queryByRole('switch', CHOICE)).not.toBeOnTheScreen();
     expect(screen.queryByLabelText('Add a screenshot or photo')).not.toBeOnTheScreen();
+  });
+
+  it('deletes the picker copy of a picture once it is sent or removed', async () => {
+    mockLaunchImageLibrary.mockResolvedValue({
+      canceled: false,
+      assets: [
+        { uri: 'file:///cache/ImagePicker/a.png', base64: 'aGVsbG8=', mimeType: 'image/png' },
+      ],
+    });
+    render(<FeedbackScreen />);
+
+    fireEvent.press(screen.getByLabelText('Add a screenshot or photo'));
+    fireEvent.press(await screen.findByLabelText('Remove picture'));
+    expect(mockDiscardPickerCopy).toHaveBeenCalledWith('file:///cache/ImagePicker/a.png');
+
+    mockDiscardPickerCopy.mockClear();
+    fireEvent.press(screen.getByLabelText('Add a screenshot or photo'));
+    await screen.findByLabelText('Remove picture');
+    fireEvent.changeText(screen.getByLabelText('Feedback message'), 'Sent with picture');
+    fireEvent.press(screen.getByLabelText('Send feedback'));
+
+    await waitFor(() =>
+      expect(mockDiscardPickerCopy).toHaveBeenCalledWith('file:///cache/ImagePicker/a.png'),
+    );
   });
 });

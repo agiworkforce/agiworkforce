@@ -1,4 +1,5 @@
 jest.mock('expo', () => ({
+  ...jest.requireActual('expo'),
   requireOptionalNativeModule: () => null,
 }));
 
