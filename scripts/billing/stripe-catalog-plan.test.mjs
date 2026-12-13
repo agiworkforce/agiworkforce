@@ -218,6 +218,40 @@ test('archives nothing unless asked, and never a price a live subscription uses'
   assert.deepEqual(archived, ['price_basic7', 'price_proinr']);
 });
 
+test('hands a retired default price over to the catalog price before archiving it', () => {
+  const inventory = accountAsFound();
+  inventory.products.find((entry) => entry.id === 'prod_max').default_price = 'price_maxold';
+  inventory.prices.push(price('price_maxold', 'prod_max', { unit_amount: 9900 }));
+
+  const actions = plan(inventory, { archiveRetired: true }).actions;
+  const handover = actions.findIndex(
+    (action) => action.type === 'update_product' && action.params.default_price,
+  );
+  const archive = actions.findIndex(
+    (action) => action.type === 'archive_price' && action.priceId === 'price_maxold',
+  );
+  assert.deepEqual(actions[handover], {
+    type: 'update_product',
+    productId: 'prod_max',
+    params: { default_price: 'price_max100' },
+    reason: 'make price_max100 the default so price_maxold can be archived',
+  });
+  assert.ok(handover >= 0 && handover < archive);
+});
+
+test('keeps a retired default price active while its catalog price is still to be created', () => {
+  const inventory = accountAsFound();
+  inventory.products.find((entry) => entry.id === 'prod_basic').default_price = 'price_basic7';
+
+  const result = plan(inventory, { archiveRetired: true });
+  assert.ok(
+    !result.actions.some(
+      (action) => action.type === 'archive_price' && action.priceId === 'price_basic7',
+    ),
+  );
+  assert.ok(result.notes.some((note) => note.includes('price_basic7 is the default price')));
+});
+
 test('plans nothing on a second run', () => {
   const first = accountAsFound();
   const second = applied(first, plan(first, { renameProducts: true }));
