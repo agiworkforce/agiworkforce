@@ -51,7 +51,7 @@ interface ComposerEntry {
   id: number;
   testID: string;
   isFocused: () => boolean;
-  onReturn: () => void;
+  onReturn: (composerText: string | undefined) => void;
 }
 
 let nextId = 1;
@@ -104,11 +104,11 @@ function pushState(): void {
   nativeModule()?.update(currentKeyCommandState());
 }
 
-export function dispatchKeyCommand(command: string): void {
+export function dispatchKeyCommand(command: string, composerText?: string): void {
   if (command === 'newChat') {
     newChatEntries[newChatEntries.length - 1]?.run();
   } else if (command === 'send') {
-    targetComposer()?.onReturn();
+    targetComposer()?.onReturn(composerText);
   } else if (command === 'escape') {
     topEscape()?.run();
   }
@@ -117,9 +117,13 @@ export function dispatchKeyCommand(command: string): void {
 function ensureSubscribed(module: AGIKeyCommandsModule): void {
   if (!subscription) {
     const emitter = new NativeEventEmitter(module as never);
-    subscription = emitter.addListener(KEY_COMMAND_EVENT, (event: { command?: NativeCommand }) => {
-      if (typeof event?.command === 'string') dispatchKeyCommand(event.command);
-    });
+    subscription = emitter.addListener(
+      KEY_COMMAND_EVENT,
+      (event: { command?: NativeCommand; text?: string }) => {
+        if (typeof event?.command !== 'string') return;
+        dispatchKeyCommand(event.command, typeof event.text === 'string' ? event.text : undefined);
+      },
+    );
   }
   if (!languageSubscribed) {
     languageSubscribed = true;
@@ -193,12 +197,14 @@ export function useEscapeKey(active: boolean, onEscape: () => void, kind: Escape
  * Return in a multiline composer. Native code claims the key only while the
  * focused text view sits inside the view whose testID is `testID` and no input
  * method is composing; `onReturn` decides whether that sends, exactly as the
- * send button would. Shift-Return and the software keyboard are untouched.
+ * send button would. It receives the text the composer held when the key went
+ * down, which can be ahead of the last onChangeText the component has seen.
+ * Shift-Return and the software keyboard are untouched.
  */
 export function useComposerReturnKey(options: {
   testID: string;
   isFocused: () => boolean;
-  onReturn: () => void;
+  onReturn: (composerText: string | undefined) => void;
   enabled?: boolean;
 }): void {
   const { testID, enabled = true } = options;
@@ -209,7 +215,7 @@ export function useComposerReturnKey(options: {
       id: nextId++,
       testID,
       isFocused: () => latest.current.isFocused(),
-      onReturn: () => latest.current.onReturn(),
+      onReturn: (composerText) => latest.current.onReturn(composerText),
     });
   }, [enabled, latest, testID]);
 }
