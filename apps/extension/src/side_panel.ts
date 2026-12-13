@@ -11357,7 +11357,8 @@ function sendMessage(text: string, displayText?: string, explicitBrowserTask = f
     (pageSharingState === 'sharing' ||
       // Before the user has agreed, a question about this page is decided again when it is sent, so
       // the Continue card can be put to them first.
-      (pageSharingState === 'needs-access' &&
+      ((pageSharingState === 'needs-access' ||
+        (pageSharingState === 'none' && pagePrivateAwaitsAgreement)) &&
         (refersToOpenPage(prompt) || refersToPageSelection(prompt)))) &&
     _ctx.pendingPageContext === null &&
     pendingBrowserContextTabs.length === 0 &&
@@ -11713,11 +11714,14 @@ function continueTurn(
     // The decision is made on a copy: the stored payload keeps asking, so a retry decides again
     // instead of reading a page the user has since stopped sharing.
     let decidedOrigin: string | null = null;
+    let awaitsAgreement = false;
     void activePageQuery()
       .then((query) => chrome.tabs.query(query))
-      .then(([tab]) => {
+      .then(async ([tab]) => {
         decidedOrigin = webTabOrigin(tab);
-        return decideSharingForTab(tab);
+        const state = await decideSharingForTab(tab);
+        if (state === 'none') awaitsAgreement = await privatePageAwaitsAgreement(tab);
+        return state;
       })
       .catch((): PageSharingState => 'none')
       .then((state) => {
@@ -11729,7 +11733,7 @@ function continueTurn(
         // A question about this page, before the user has agreed: the Continue card is the one
         // prompt, and the turn decides again when it is answered.
         if (
-          state === 'needs-access' &&
+          (state === 'needs-access' || awaitsAgreement) &&
           payload.sitesApprovalAsked !== true &&
           (refersToOpenPage(payload.prompt) || refersToPageSelection(payload.prompt))
         ) {
@@ -13625,6 +13629,9 @@ function dropPageContextOnNavigation(tabId: number | undefined, url: string): vo
 // reads anything.
 let pageSharingEnabled = true;
 let pageSharingState: PageSharingState = 'none';
+// The open page is privately served and waits only on the person's agreement to AGI working on
+// websites (see privatePageAwaitsAgreement); its sharing state stays 'none'.
+let pagePrivateAwaitsAgreement = false;
 let pageSharingRemovedKey: string | null = null;
 let pageSharingRefresh = 0;
 let pageSharingOrigin: string | null = null;
@@ -13683,6 +13690,23 @@ async function decideSharingForTab(tab: chrome.tabs.Tab | undefined): Promise<Pa
   });
 }
 
+/**
+ * A page served from a private address is never shared by default, but once the person has agreed
+ * to AGI working on websites the model may read it after the site's own card. Before that agreement
+ * no page tool is offered at all, so a question about such a page waits on the Continue card as it
+ * does on a public page, instead of being answered as if AGI could not see the browser. True
+ * localhost, the account site, blocked and policy-denied sites, and pages the person stopped sharing
+ * do not wait.
+ */
+async function privatePageAwaitsAgreement(tab: chrome.tabs.Tab | undefined): Promise<boolean> {
+  const origin = webTabOrigin(tab);
+  if (!origin || !tab?.url || isLoopbackOrigin(origin)) return false;
+  if (!pageSharingEnabled || pageSharingRemovedKey === pageSharingKey(tab)) return false;
+  if (managedCloudChatState !== 'ready' || hasExplicitPageContext()) return false;
+  if (await siteReadPolicyRefusal(tab.url)) return false;
+  return !(await sitesApprovalRecorded(origin));
+}
+
 function refreshPageSharing(): void {
   const request = ++pageSharingRefresh;
   void (async () => {
@@ -13690,7 +13714,9 @@ function refreshPageSharing(): void {
     try {
       const [tab] = await chrome.tabs.query(await activePageQuery());
       next = await decideSharingForTab(tab);
+      const awaitsAgreement = next === 'none' && (await privatePageAwaitsAgreement(tab));
       if (request === pageSharingRefresh) {
+        pagePrivateAwaitsAgreement = awaitsAgreement;
         pageSharingOrigin = webTabOrigin(tab);
         pageSharingHostAccess = pageSharingOrigin
           ? await originHasHostPermission(pageSharingOrigin)
@@ -13698,6 +13724,7 @@ function refreshPageSharing(): void {
       }
     } catch {
       next = 'none';
+      if (request === pageSharingRefresh) pagePrivateAwaitsAgreement = false;
     }
     if (request !== pageSharingRefresh || next === pageSharingState) return;
     pageSharingState = next;
