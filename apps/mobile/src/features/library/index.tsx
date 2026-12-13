@@ -63,6 +63,7 @@ import {
   MAX_GRID_CONTENT_WIDTH,
   useResponsiveLayout,
 } from '@/src/shared/hooks/useResponsiveLayout';
+import { contentColumn } from '@/src/shared/layout/contentColumn';
 import type { LibraryAsset, LibraryScope } from './libraryClient';
 import { useLibraryThumbnail } from './useLibraryThumbnail';
 import { useLargeTextRows } from '@/src/shared/hooks/useLargeTextRows';
@@ -83,6 +84,7 @@ import { useActionMenu } from '@/src/shared/hooks/useActionMenu';
 const CARD_GAP = 14;
 const TILE_PREVIEW_LINES = 4;
 const HORIZONTAL_PADDING = 16;
+const SELECTION_ACTION_STYLE = { minHeight: 44, justifyContent: 'center' } as const;
 const SEARCH_DEBOUNCE_MS = 350;
 const LIBRARY_HEADER_SLOT_WIDTH = 56;
 const SORT_LABELS: Record<LibrarySort, string> = {
@@ -927,6 +929,7 @@ export function LibraryScreen({
         <Text
           testID="library-deleted-heading"
           style={{
+            ...contentColumn('grid'),
             color: c.textMuted,
             fontSize: typeScale.footnote,
             paddingHorizontal: 16,
@@ -942,7 +945,7 @@ export function LibraryScreen({
           testID="library-filter-row"
           horizontal
           showsHorizontalScrollIndicator={false}
-          style={{ flexGrow: 0, flexShrink: 0 }}
+          style={{ ...contentColumn('grid'), flexGrow: 0, flexShrink: 0 }}
           contentContainerStyle={{
             paddingHorizontal: spacing.lg,
             paddingTop: spacing.sm,
@@ -1110,58 +1113,64 @@ export function LibraryScreen({
         <View
           testID="library-selection-actions"
           style={{
-            paddingHorizontal: 16,
             paddingTop: 12,
             paddingBottom: insets.bottom + 12,
-            gap: 12,
             borderTopWidth: 1,
             borderTopColor: c.border,
           }}
         >
-          <Text style={{ color: c.textPrimary, fontWeight: '600' }}>
-            {selectedIds?.size ?? 0} selected
-          </Text>
           <View
-            testID="library-selection-buttons"
-            style={{
-              flexDirection: 'row',
-              flexWrap: 'wrap',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              columnGap: 12,
-              rowGap: 8,
-            }}
+            testID="library-selection-column"
+            style={{ ...contentColumn('grid'), paddingHorizontal: HORIZONTAL_PADDING, gap: 12 }}
           >
-            <Pressable
-              testID="library-select-all-shown"
-              accessibilityRole="button"
-              onPress={selectAllShown}
-              disabled={deletingSelected}
+            <Text style={{ color: c.textPrimary, fontWeight: '600' }}>
+              {selectedIds?.size ?? 0} selected
+            </Text>
+            <View
+              testID="library-selection-buttons"
+              style={{
+                flexDirection: 'row',
+                flexWrap: 'wrap',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                columnGap: 12,
+                rowGap: 8,
+              }}
             >
-              <Text style={{ color: c.teal }}>Select all shown</Text>
-            </Pressable>
-            <Pressable
-              testID="library-share-selected"
-              accessibilityRole="button"
-              accessibilityState={{ disabled: deletingSelected || selectedIds?.size !== 1 }}
-              disabled={deletingSelected || selectedIds?.size !== 1}
-              onPress={shareSelected}
-            >
-              <Text style={{ color: c.teal, opacity: selectedIds?.size === 1 ? 1 : 0.5 }}>
-                Share
-              </Text>
-            </Pressable>
-            <Pressable
-              testID="library-delete-selected"
-              accessibilityRole="button"
-              accessibilityState={{ disabled: deletingSelected || !selectedIds?.size }}
-              disabled={deletingSelected || !selectedIds?.size}
-              onPress={deleteSelected}
-            >
-              <Text style={{ color: c.agentError, opacity: selectedIds?.size ? 1 : 0.5 }}>
-                Delete
-              </Text>
-            </Pressable>
+              <Pressable
+                testID="library-select-all-shown"
+                style={SELECTION_ACTION_STYLE}
+                accessibilityRole="button"
+                onPress={selectAllShown}
+                disabled={deletingSelected}
+              >
+                <Text style={{ color: c.teal }}>Select all shown</Text>
+              </Pressable>
+              <Pressable
+                testID="library-share-selected"
+                style={SELECTION_ACTION_STYLE}
+                accessibilityRole="button"
+                accessibilityState={{ disabled: deletingSelected || selectedIds?.size !== 1 }}
+                disabled={deletingSelected || selectedIds?.size !== 1}
+                onPress={shareSelected}
+              >
+                <Text style={{ color: c.teal, opacity: selectedIds?.size === 1 ? 1 : 0.5 }}>
+                  Share
+                </Text>
+              </Pressable>
+              <Pressable
+                testID="library-delete-selected"
+                style={SELECTION_ACTION_STYLE}
+                accessibilityRole="button"
+                accessibilityState={{ disabled: deletingSelected || !selectedIds?.size }}
+                disabled={deletingSelected || !selectedIds?.size}
+                onPress={deleteSelected}
+              >
+                <Text style={{ color: c.agentError, opacity: selectedIds?.size ? 1 : 0.5 }}>
+                  Delete
+                </Text>
+              </Pressable>
+            </View>
           </View>
         </View>
       ) : (
