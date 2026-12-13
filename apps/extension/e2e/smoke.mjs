@@ -105,7 +105,11 @@ async function measureComposerContrast(page, signedOut = false) {
   }, targets);
 }
 
-async function openCloudComposerFixture(context, extensionId, unavailable = false) {
+async function openCloudComposerFixture(
+  context,
+  extensionId,
+  { unavailable = false, allowedAutoModes = [] } = {},
+) {
   const page = await context.newPage();
   page.setDefaultTimeout(8000);
   await page.setViewportSize({ width: 400, height: 800 });
@@ -136,7 +140,7 @@ async function openCloudComposerFixture(context, extensionId, unavailable = fals
         : route.fulfill({
             json: {
               data: [{ id: 'auto' }],
-              x_agi_workforce: { user_tier: 'pro', allowed_auto_modes: [] },
+              x_agi_workforce: { user_tier: 'pro', allowed_auto_modes: allowedAutoModes },
             },
           });
     }
@@ -267,6 +271,42 @@ const usesNonRoutableAuthFixture = (extensionManifest.host_permissions ?? []).so
     return false;
   }
 });
+
+// Quick is Auto's economy routing profile. Read its id from the registry the bundle was built from,
+// the way getAutoRoutingProfileTiers resolves it, so the fixture can admit or withhold it.
+const autoRoutingPolicy = JSON.parse(
+  fs.readFileSync(
+    resolve(extensionRoot, '../../packages/ai/model-registry/generated/registry.json'),
+    'utf8',
+  ),
+).policies.auto;
+const quickRoutingProfileId = Object.entries(autoRoutingPolicy.aliases).find(
+  ([id, alias]) => alias.profile === 'economy' && id !== autoRoutingPolicy.defaultAlias,
+)?.[0];
+if (!quickRoutingProfileId) throw new Error('The model registry names no Quick routing profile');
+
+// The model sheet keeps Quick under its collapsed Filters row. Open that row (a DOM click, so it also
+// works while the signed-out panel hides the sheet) and report what the Filters choices offer.
+async function readQuickPickerState(page) {
+  return page.evaluate(async () => {
+    const dropdown = document.getElementById('sp-model-dropdown');
+    const filtersRow = () =>
+      dropdown?.querySelector('.sp-picker-option-row[data-option="filters"]') ?? null;
+    if (filtersRow()?.getAttribute('aria-expanded') === 'false') filtersRow().click();
+    await new Promise((resolve) => requestAnimationFrame(resolve));
+    const choices = document.getElementById('sp-picker-filters-choices');
+    const quick = choices?.querySelector('.sp-picker-chip[data-quick]');
+    return {
+      legacyToggle: Boolean(document.getElementById('sp-quick-mode-toggle')),
+      filtersExpanded: filtersRow()?.getAttribute('aria-expanded') === 'true',
+      filtersValue: filtersRow()?.querySelector('.sp-picker-option-value')?.textContent ?? null,
+      filterChips: choices?.querySelectorAll('.sp-picker-chip:not([data-quick])').length ?? 0,
+      quickChips: document.querySelectorAll('[data-quick]').length,
+      quickPressed: quick?.getAttribute('aria-pressed') ?? null,
+      quickLabel: quick?.textContent?.trim() ?? null,
+    };
+  });
+}
 
 function fail(msg) {
   console.error('SMOKE FAIL:', msg);
@@ -807,13 +847,29 @@ try {
       });
     });
     await page.reload({ waitUntil: 'domcontentloaded' });
-    await page.waitForTimeout(1000);
-    const quickState = await page.evaluate(async () => ({
-      preference: (await chrome.storage.local.get('agi_quick_mode')).agi_quick_mode,
-      active: document.getElementById('sp-quick-mode-toggle')?.getAttribute('data-active'),
-      disabled: document.getElementById('sp-quick-mode-toggle')?.disabled,
-    }));
-    if (quickState.preference !== true || quickState.active !== 'false' || !quickState.disabled) {
+    await page.waitForFunction(
+      () =>
+        document.getElementById('sp-cloud-gate-message')?.textContent !==
+        'Checking your AGI Cloud account…',
+      undefined,
+      { timeout: 15000 },
+    );
+    // Signed out there is no admitted routing, so the stored preference must not surface a Quick
+    // control anywhere: not in the composer and not among the model sheet's Filters choices.
+    const quickState = {
+      preference: await page.evaluate(
+        async () => (await chrome.storage.local.get('agi_quick_mode')).agi_quick_mode,
+      ),
+      ...(await readQuickPickerState(page)),
+    };
+    if (
+      quickState.preference !== true ||
+      quickState.legacyToggle ||
+      !quickState.filtersExpanded ||
+      quickState.filterChips === 0 ||
+      quickState.quickChips !== 0 ||
+      quickState.filtersValue?.includes('Quick') !== false
+    ) {
       fail(`Quick must remain unavailable without admitted routing: ${JSON.stringify(quickState)}`);
     }
 
@@ -837,9 +893,8 @@ try {
       await new Promise((resolve) => setTimeout(resolve, 200));
       return {
         captured: globalThis.__agiQuickChatMessage,
-        quickEnabled:
-          document.getElementById('sp-quick-mode-toggle')?.getAttribute('data-active') === 'true',
-        quickDisabled: document.getElementById('sp-quick-mode-toggle')?.disabled,
+        preference: (await chrome.storage.local.get('agi_quick_mode')).agi_quick_mode,
+        quickControls: document.querySelectorAll('#sp-quick-mode-toggle, [data-quick]').length,
         messageCountBefore,
         messageCountAfter: document.querySelectorAll('#sp-messages > *').length,
         thinkingCount: document.querySelectorAll('.sp-thinking-wrap').length,
@@ -847,8 +902,8 @@ try {
     });
     if (
       signedOutQuick.captured !== null ||
-      signedOutQuick.quickEnabled !== false ||
-      signedOutQuick.quickDisabled !== true ||
+      signedOutQuick.preference !== true ||
+      signedOutQuick.quickControls !== 0 ||
       signedOutQuick.messageCountAfter !== signedOutQuick.messageCountBefore ||
       signedOutQuick.thinkingCount !== 0
     ) {
@@ -1085,7 +1140,7 @@ try {
     }
 
     await captureScreenshot(page, 'agi-chrome-exact-side-panel-signed-out-local.png');
-    const unavailablePage = await openCloudComposerFixture(context, extId, true);
+    const unavailablePage = await openCloudComposerFixture(context, extId, { unavailable: true });
     for (const width of [320, 360, 500]) {
       await unavailablePage.setViewportSize({ width, height: 800 });
       await checkCompactCloudGate(unavailablePage, 'Retry');
@@ -1093,6 +1148,8 @@ try {
     await captureScreenshot(unavailablePage, 'agi-chrome-exact-side-panel-cloud-retry.png');
     await unavailablePage.close();
 
+    // A stored Quick preference rides into both signed-in fixtures: this one withholds Quick routing.
+    await sw.evaluate(() => chrome.storage.local.set({ agi_quick_mode: true }));
     const composerPage = await openCloudComposerFixture(context, extId);
     composerPage.on('pageerror', (error) => errors.push('pageerror: ' + error.message));
     await composerPage.waitForSelector('#sp-input:enabled');
@@ -1324,7 +1381,27 @@ try {
     ) {
       fail('model picker: the admitted fixture still asks its owner to sign in');
     }
-    await composerPage.click('#sp-model-selector-btn');
+    const unadmittedQuick = await readQuickPickerState(composerPage);
+    if (
+      unadmittedQuick.legacyToggle ||
+      !unadmittedQuick.filtersExpanded ||
+      unadmittedQuick.filterChips === 0 ||
+      unadmittedQuick.quickChips !== 0 ||
+      unadmittedQuick.filtersValue?.includes('Quick') !== false
+    ) {
+      fail(
+        `model picker: Quick surfaced without admitted routing ${JSON.stringify(unadmittedQuick)}`,
+      );
+    }
+    // The sheet covers the selector while open; its own close button dismisses it.
+    await composerPage.getByRole('button', { name: 'Close model picker', exact: true }).click();
+    const modelClosed = await composerPage.evaluate(() => ({
+      closed: !document.getElementById('sp-model-dropdown')?.classList.contains('open'),
+      focusReturned: document.activeElement?.id === 'sp-model-selector-btn',
+    }));
+    if (!modelClosed.closed || !modelClosed.focusReturned) {
+      fail(`model picker: close did not dismiss and restore focus ${JSON.stringify(modelClosed)}`);
+    }
 
     const composerModes = await composerPage.evaluate(() => {
       const input = document.getElementById('sp-input');
@@ -1332,14 +1409,19 @@ try {
       input.dispatchEvent(new Event('input', { bubbles: true }));
       return {
         inertAutonomyControlPresent: Boolean(document.getElementById('sp-action-mode-toggle')),
-        quickModePresent: Boolean(document.getElementById('sp-quick-mode-toggle')),
+        // Quick moved from the composer into the model sheet's Filters, shown only when admitted.
+        composerQuickPresent: Boolean(
+          document.querySelector(
+            '#sp-composer-shell #sp-quick-mode-toggle, #sp-composer-shell [data-quick]',
+          ),
+        ),
         sendHiddenWhenEmpty: document.getElementById('sp-send-btn')?.hidden === true,
       };
     });
     if (!composerModes.sendHiddenWhenEmpty) {
       fail('composer modes: the send button should stay hidden until there is something to send');
     }
-    if (composerModes.inertAutonomyControlPresent || !composerModes.quickModePresent) {
+    if (composerModes.inertAutonomyControlPresent || composerModes.composerQuickPresent) {
       fail(`composer modes: unexpected controls ${JSON.stringify(composerModes)}`);
     }
 
@@ -1438,6 +1520,32 @@ try {
     }
     await composerPage.close();
 
+    // The positive control: with Quick routing admitted, the stored preference shows as a pressed
+    // Quick chip under Filters, so the absences above are not passing over a renamed control.
+    const admittedQuickPage = await openCloudComposerFixture(context, extId, {
+      allowedAutoModes: [quickRoutingProfileId],
+    });
+    admittedQuickPage.on('pageerror', (error) => errors.push('pageerror: ' + error.message));
+    await admittedQuickPage.waitForSelector('#sp-input:enabled');
+    await admittedQuickPage.click('#sp-model-selector-btn');
+    await admittedQuickPage.waitForSelector('#sp-model-dropdown.open');
+    const admittedQuick = await readQuickPickerState(admittedQuickPage);
+    if (
+      admittedQuick.legacyToggle ||
+      !admittedQuick.filtersExpanded ||
+      admittedQuick.quickChips !== 1 ||
+      admittedQuick.quickPressed !== 'true' ||
+      admittedQuick.quickLabel !== 'Quick' ||
+      admittedQuick.filtersValue?.includes('Quick') !== true
+    ) {
+      fail(`model picker: admitted Quick routing did not surface ${JSON.stringify(admittedQuick)}`);
+    }
+    if (await admittedQuickPage.evaluate(() => globalThis.__agiSmokeUnexpectedChat === true)) {
+      fail('model picker: the Quick fixture emitted a cloud chat request');
+    }
+    await admittedQuickPage.close();
+    await sw.evaluate(() => chrome.storage.local.remove('agi_quick_mode'));
+
     const pageExceptions = errors.filter((e) => e.startsWith('pageerror:'));
     if (pageExceptions.length)
       fail(`interactions: uncaught page exception(s): ${pageExceptions.join(' | ')}`);
@@ -1448,7 +1556,7 @@ try {
       );
     }
     console.log(
-      `\n[interactions] composer=ok moreMenu=${moreState.open} modelPicker=${modelOpen} quickMode=${composerModes.quickModePresent} authBridge=${usesNonRoutableAuthFixture ? 'fixture-failed-closed' : authBridge.success === true}`,
+      `\n[interactions] composer=ok moreMenu=${moreState.open} modelPicker=${modelOpen} quickChip=${admittedQuick.quickPressed === 'true' ? 'admitted-only' : 'wrong'} authBridge=${usesNonRoutableAuthFixture ? 'fixture-failed-closed' : authBridge.success === true}`,
     );
     await page.close();
   }
