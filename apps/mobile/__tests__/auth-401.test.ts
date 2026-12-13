@@ -404,3 +404,22 @@ describe('account switch', () => {
     expect(readAnswerDraft('message-1:form')).toBeUndefined();
   });
 });
+
+describe('a session token that cannot be read in time', () => {
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
+  it('fails the request as an unconfirmed account instead of waiting for the network', async () => {
+    jest.useFakeTimers();
+    mockGetAuthHeaders.mockReturnValue(new Promise(() => undefined));
+    const fetchSpy = jest.spyOn(globalThis, 'fetch');
+
+    const deleting = api.delete('/api/chat/conversations/chat-1');
+    const outcome = expect(deleting).rejects.toBeInstanceOf(CloudCredentialUnavailableError);
+    await jest.advanceTimersByTimeAsync(10_000);
+
+    await outcome;
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+});
