@@ -151,7 +151,7 @@ From reading the code. Not a test result.
 |---|---|---|---|
 | service | generateAndPersistTitle / scheduleConversationTitleGeneration | `apps/web/app/api/chat/conversations/[id]/messages/lib/generate-title.ts` | Background model title, cache, usage lease, guarded update. |
 | service | persistConversationMessage | `apps/web/app/api/chat/conversations/[id]/messages/lib/persist-message.ts` | Sets the cut title and schedules the model title. |
-| config | conversation-title | `packages/contracts/cloud-contracts/src/conversation-title.ts` | Cut rules: 50 characters server, 60 client; mobile uses the client rule. |
+| config | chat-title | `packages/contracts/cloud-contracts/src/conversation-title.ts` | Cut rules: 50 characters server, 60 client. |
 | service | background-usage-lease | `apps/web/lib/services/background-usage-lease.ts` | Reserves usage for background calls; Free plan uses the free-trial window. |
 | service | managed-cloud-routing admission | `apps/web/lib/server/managed-cloud-routing/admission.ts` | Chooses a utility route for the title call. |
 | service | exact-response cache | `apps/web/lib/services/exact-response-cache-service.ts` | Caches the title result by input. |

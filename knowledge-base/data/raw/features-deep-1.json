@@ -97482,7 +97482,7 @@
               ],
               "journey": [
                 "The person sends the first message in a new conversation.",
-                "The server marks the conversation active and saves a plain-text title cut to 50 characters, adding '...' if longer (apps/web/lib/chat-title.ts:21-25).",
+                "The server marks the conversation active and saves a plain-text title cut to 50 characters, adding '...' if longer (packages/contracts/cloud-contracts/src/conversation-title.ts:21-25).",
                 "The sidebar shows that title.",
                 "In the background the server may ask a cheap model for a title of 6 words or fewer and replace the provisional one (apps/web/app/api/chat/conversations/[id]/messages/lib/generate-title.ts:49-52).",
                 "If the person renamed it meanwhile, the generated title is dropped (generate-title.ts:330-352)."
@@ -97553,7 +97553,7 @@
               {
                 "kind": "service",
                 "name": "chat-title helpers",
-                "path": "apps/web/lib/chat-title.ts",
+                "path": "packages/contracts/cloud-contracts/src/conversation-title.ts",
                 "role": "plainTitleText, serverProvisionalTitle (50 chars), clientProvisionalTitle (60 chars)"
               },
               {
@@ -97806,7 +97806,7 @@
               },
               {
                 "rel": "implemented_by",
-                "to": "file:apps/web/lib/chat-title.ts",
+                "to": "file:packages/contracts/cloud-contracts/src/conversation-title.ts",
                 "evidence": "serverProvisionalTitle line 21"
               },
               {
