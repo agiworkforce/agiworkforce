@@ -1,5 +1,6 @@
 /* eslint-disable @typescript-eslint/no-require-imports */
 import React from 'react';
+import { StyleSheet } from 'react-native';
 import { act, render, screen } from '@testing-library/react-native';
 import { AGENT_EVENT_SCHEMA_VERSION, type CloudAgentRun } from '@agiworkforce/cloud-contracts';
 import type { AgentEventEnvelope } from '@agiworkforce/types/protocol';
@@ -168,6 +169,7 @@ jest.mock('@/services/managedCloudChat', () => ({
 }));
 
 import ChatScreen from '../app/(app)/chat/[id]';
+import { contentColumn } from '../src/shared/layout/contentColumn';
 import { storage } from '../lib/mmkv';
 import { streamChat } from '../services/streaming';
 import {
@@ -343,6 +345,9 @@ describe('reopening a Cloud chat whose answer the server finished after the app 
     await settle();
 
     expect(screen.getByTestId('chat-in-flight-turn')).toBeOnTheScreen();
+    expect(StyleSheet.flatten(screen.getByTestId('chat-in-flight-turn').props.style)).toMatchObject(
+      contentColumn('reading'),
+    );
     expect(screen.getByText(IN_FLIGHT_TURN_STALLED_MESSAGE)).toBeOnTheScreen();
     expect(screen.getByLabelText('Retry')).toBeOnTheScreen();
     expect(screen.queryByText(ANSWER_TEXT)).toBeNull();
