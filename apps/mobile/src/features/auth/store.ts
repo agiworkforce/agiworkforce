@@ -16,9 +16,9 @@ import {
 } from '@/src/features/auth/services/postAuthIntent';
 import {
   releasePushDeviceForAccountChange,
+  releasePushDeviceForSignOut,
   requestPushReregistration,
 } from '@/src/features/auth/services/pushTokenAccountLifecycle';
-import { releasePushDeviceRegistration } from '@/src/features/auth/services/signOutPushTokenCleanup';
 import { revokeAskIntentForSignOut } from '@/src/features/siri/askIntentToken';
 import {
   DeviceAccountError,
@@ -90,10 +90,8 @@ async function retireCloudCredentials(
   scope: SignOutScope,
 ) {
   try {
-    const capturedAuthToken = await capturedAuthTokenPromise;
-    if (capturedAuthToken) {
-      await releasePushDeviceRegistration(capturedAuthToken);
-    }
+    const capturedAuthToken = await capturedAuthTokenPromise.catch(() => null);
+    await releasePushDeviceForSignOut(capturedAuthToken);
   } catch (err) {
     console.warn('[auth] push-token teardown on sign-out failed:', err);
   }
@@ -234,7 +232,7 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
     retireActiveCloudAccount(set);
     const capturedAuthToken = await capturedAuthTokenPromise.catch(() => null);
     try {
-      await releasePushDeviceForAccountChange(capturedAuthToken);
+      await releasePushDeviceForSignOut(capturedAuthToken);
     } catch (err) {
       console.warn('[auth] could not release the push registration for the hand-over:', err);
       await retireCloudCredentials(Promise.resolve(capturedAuthToken), scope);

@@ -170,9 +170,18 @@ async function storeFreshToken(owner: OrdinaryOperationOwner): Promise<void> {
   });
 }
 
-function forgetLocalToken(isCurrent: () => boolean): Promise<void> {
+/**
+ * `target`, when given, holds the token id this cleanup set out to remove. A
+ * different id in its keychain turn means a later owner published its own
+ * token meanwhile, which this cleanup must leave.
+ */
+function forgetLocalToken(
+  isCurrent: () => boolean,
+  target: { tokenId: string | undefined } | null = null,
+): Promise<void> {
   return updateKeychain(async () => {
     if (!isCurrent()) return;
+    if (target && readString(TOKEN_ID_KEY) !== target.tokenId) return;
     storage.set(ENABLED_KEY, false);
     storage.delete(TOKEN_ID_KEY);
     await SecureStore.deleteItemAsync(ASK_INTENT_KEYCHAIN_KEY, KEYCHAIN_OPTIONS);
@@ -337,7 +346,8 @@ export async function revokeAskIntentForSignOut(
   const isCurrent = () => generation === lifecycleGeneration && stillEndingSession();
   rotationAttempt = null;
   rotatedOwner = null;
-  const tokenId = readString(TOKEN_ID_KEY) ?? readString(PENDING_REVOKE_KEY);
+  const publishedTokenId = readString(TOKEN_ID_KEY);
+  const tokenId = publishedTokenId ?? readString(PENDING_REVOKE_KEY);
   const hadToken = isAskFromSiriEnabled() || tokenId !== undefined;
   const token = capturedClerkToken.trim();
   try {
@@ -346,6 +356,6 @@ export async function revokeAskIntentForSignOut(
     }
     if (isCurrent()) storage.delete(PENDING_REVOKE_KEY);
   } finally {
-    await forgetLocalToken(isCurrent);
+    await forgetLocalToken(isCurrent, { tokenId: publishedTokenId });
   }
 }
