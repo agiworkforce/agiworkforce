@@ -68,3 +68,56 @@ describe('the failed-payment notice in Settings, Billing', () => {
     expect(screen.queryByRole('link', EXPLANATION_LINK)).toBeNull();
   });
 });
+
+describe('the dispute notice in Settings, Billing', () => {
+  const dispute = {
+    amountCents: 800,
+    currency: 'usd',
+    reason: 'fraudulent',
+    openedAt: '2026-12-12T10:00:00.000Z',
+  };
+
+  it('says a dispute is open instead of a failed payment, and offers no resume or pay actions', () => {
+    notices({
+      status: 'past_due',
+      cancelAtPeriodEnd: true,
+      periodEndSeconds: 1_800_000_000,
+      dispute,
+      openInvoice: { amountCents: 800, currency: 'usd', url: 'https://example.test/i' },
+    });
+
+    const notice = within(screen.getByRole('alert'));
+    expect(notice.getByText(/is disputed with your bank/)).toBeInTheDocument();
+    expect(screen.queryByText(/didn.t go through/)).toBeNull();
+    expect(screen.queryByText(/keep .* features and credits/i)).toBeNull();
+    expect(screen.queryByRole('button')).toBeNull();
+    expect(screen.queryByRole('link', { name: /Pay / })).toBeNull();
+  });
+
+  it('tells a past-due customer that updating the card does not retry the open invoice', () => {
+    notices({
+      status: 'past_due',
+      openInvoice: { amountCents: 800, currency: 'usd', url: 'https://example.test/i' },
+    });
+
+    expect(screen.getByText(/does not retry the payment by itself/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Pay $8.00 now' })).toBeInTheDocument();
+  });
+
+  it('names the disputed payment without claiming it was a plan charge', () => {
+    notices({ status: 'past_due', dispute });
+    expect(screen.getByText(/A \$8\.00 payment is disputed with your bank/)).toBeInTheDocument();
+    expect(screen.queryByText(/for your Pro plan/)).toBeNull();
+  });
+
+  it('hides Pay and Update payment method when the dispute lookup failed', () => {
+    notices({
+      status: 'past_due',
+      disputeUnknown: true,
+      openInvoice: { amountCents: 800, currency: 'usd', url: 'https://example.test/i' },
+    });
+    expect(screen.getByText(/could not check whether a card dispute is open/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Update payment method' })).toBeNull();
+    expect(screen.queryByRole('link', { name: /Pay / })).toBeNull();
+  });
+});
