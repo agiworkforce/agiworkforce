@@ -185,6 +185,45 @@ describe('ConversationTitleMenu', () => {
     expect(onMoveToProject).toHaveBeenCalledWith('p2');
   });
 
+  it('offers Remove from project for a filed chat and sends a null project', async () => {
+    const onMoveToProject = vi.fn();
+    const user = userEvent.setup();
+    render(
+      <ConversationTitleMenu
+        title="Domain strategy"
+        projects={projects}
+        projectId="p1"
+        onRename={vi.fn()}
+        onMoveToProject={onMoveToProject}
+        onDelete={vi.fn()}
+      />,
+    );
+    await user.click(screen.getByRole('button', { name: /conversation options/i }));
+    await user.click(await screen.findByText('Change project'));
+    const remove = await screen.findByRole('menuitem', { name: 'Remove from project' });
+    await act(async () => {
+      fireEvent.click(remove);
+    });
+    expect(onMoveToProject).toHaveBeenCalledWith(null);
+  });
+
+  it('does not offer Remove from project for a chat outside any project', async () => {
+    const user = userEvent.setup();
+    render(
+      <ConversationTitleMenu
+        title="Domain strategy"
+        projects={projects}
+        onRename={vi.fn()}
+        onMoveToProject={vi.fn()}
+        onDelete={vi.fn()}
+      />,
+    );
+    await user.click(screen.getByRole('button', { name: /conversation options/i }));
+    await user.click(await screen.findByText('Move to project'));
+    expect(await screen.findByRole('menuitem', { name: 'Beta' })).toBeTruthy();
+    expect(screen.queryByRole('menuitem', { name: 'Remove from project' })).toBeNull();
+  });
+
   it('hides Move to project when there are no projects', async () => {
     const user = userEvent.setup();
     render(

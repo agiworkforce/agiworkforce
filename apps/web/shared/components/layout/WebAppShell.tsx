@@ -387,7 +387,7 @@ export function WebAppShell({
     [router],
   );
   const handleMoveToProjectSession = useCallback(
-    (sessionId: string, projectId: string) =>
+    (sessionId: string, projectId: string | null) =>
       void runSessionRowAction('moveToProject', () => updateConversation(sessionId, { projectId })),
     [updateConversation],
   );

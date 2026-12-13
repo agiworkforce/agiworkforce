@@ -5141,7 +5141,7 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
   );
 
   const handleMoveToProjectSession = useCallback(
-    (sessionId: string, projectId: string) => {
+    (sessionId: string, projectId: string | null) => {
       void runSessionRowAction('moveToProject', () => updateConversation(sessionId, { projectId }));
     },
     [updateConversation],
