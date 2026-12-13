@@ -48,3 +48,11 @@ SeaweedFS S3 on 127.0.0.1:9000 (buckets agi-local-public, agi-local-private), wi
 - iOS (every lane): /Users/siddhartha/agi-qa/ios-dd-mobile-readiness-prodent/Build/Products/Debug-iphonesimulator/Mobile.app: production entitlements, no HTTP URL cache (MOBILE-URLCACHE), no forced RTL. Uninstall the old app first (`xcrun simctl uninstall <UDID> com.agiworkforce.app`).
 - Android (every lane): same path as before (integration apps/mobile/android/app/build/outputs/apk/debug/app-debug.apk, copy at ~/agi-qa/builds/mobile-readiness/app-debug-tierA.apk): /chat App Link filter, font-scale and nav-bar refresh on config change, no missing-sound channel error, no forced RTL. `adb install -r` keeps data; uninstall for a clean test.
 - Integration JS now includes the Clerk resource cache (70da02f21b): Clerk loads offline from its cache.
+
+## Storage over HTTPS (2026-12-13, later)
+
+The server now presigns uploads to https://localhost:9443 (a TLS front for SeaweedFS with the same local CA). The app refuses plain-HTTP upload destinations that are not the API's own origin, which is the correct production rule. iOS simulators trust the CA, so chat attachments upload on iOS from either API origin. Android cannot trust the local CA, so direct (presigned) chat attachment uploads are a documented Android gap on this stack; Library uploads go through the server and still work on Android. Android: `adb reverse tcp:9443 tcp:9443` only if you test the failure path.
+
+## Dev clients rebuilt (2026-12-13, batch 3): use these from now on
+
+Same paths as batch 2 (iOS: ~/agi-qa/ios-dd-mobile-readiness-prodent/Build/Products/Debug-iphonesimulator/Mobile.app; Android: the integration app-debug.apk, copy at ~/agi-qa/builds/mobile-readiness/app-debug-tierA.apk). New native content: expo-device (feedback device model) and Reanimated FORCE_REACT_RENDER_FOR_SETTLED_ANIMATIONS:false (fixes the Android drawer stuck open after a navigation during its close). Tier B release builds for the final acceptance: iOS ~/agi-qa/ios-dd-mobile-readiness-tierb/Build/Products/Release-iphonesimulator/Mobile.app (API https://localhost:3443), Android ~/agi-qa/builds/mobile-readiness/app-release-tierB.apk (static checks only on the emulator).
