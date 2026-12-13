@@ -220,6 +220,16 @@ export async function enablePushNotifications(): Promise<PushDeliveryStatus> {
   return _registrationIssue ? 'unregistered' : 'granted';
 }
 
+/**
+ * Makes this phone's push token stop working when the server could not be told
+ * that the signed-out account left, so its notifications stop reaching the
+ * lock screen. The next registration asks the system for a token again.
+ */
+export async function stopPushDeliveryToThisDevice(): Promise<void> {
+  setPushAccountContext(null);
+  await Notifications.unregisterForNotificationsAsync();
+}
+
 export async function clearDeliveredNotifications(): Promise<void> {
   const steps: Array<[string, () => Promise<unknown>]> = [
     ['dismiss delivered notifications', () => Notifications.dismissAllNotificationsAsync()],
