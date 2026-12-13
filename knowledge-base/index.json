@@ -1,6 +1,6 @@
 {
  "built_on": "2026-12-13",
- "built_at_commit": "f96fc89fe0",
+ "built_at_commit": "a77c72b17b",
  "content_read_on": "2026-11-24",
  "content_read_at_commit": "f51d16e747",
  "documents": [
@@ -10249,7 +10249,7 @@
    "type": "feature",
    "title": "Health, fallback and switch offers",
    "path": "20-features/079-routing-and-model-neutral-orchestration/F079-07-health-fallback-and-switch-offers.md",
-   "words": 4026,
+   "words": 4044,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -14009,7 +14009,7 @@
    "type": "system",
    "title": "Model catalog and routing",
    "path": "40-systems/model-catalog-and-routing.md",
-   "words": 7495,
+   "words": 7509,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
