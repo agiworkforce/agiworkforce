@@ -335,7 +335,7 @@ function buildErrorFooter(
 
   // Trying again cannot work until the site is unblocked: the way on is the setting, not Retry.
   // A plan limit whose only way on is to upgrade (no other model clears it) offers Upgrade alone:
-  // Retry cannot succeed before the limit resets (EXT-FREE-LIMIT-NOTICE-COPY-01).
+  // Retry cannot succeed before the limit resets.
   const upgradeOnly =
     msg.errorRecovery?.action === 'upgrade' &&
     msg.errorAction !== 'switch-model' &&

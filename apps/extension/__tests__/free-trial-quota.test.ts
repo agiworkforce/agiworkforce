@@ -790,7 +790,7 @@ describe('streamFreeChat, a refusal that names its reason', () => {
     expect(chunks[0]).toMatchObject({ type: 'error', code: 'policy_blocked', message });
   });
 
-  // EXT-ACCOUNT-GATE-REFUSAL-OFFERS-PLANS-01: a passkey or address gate is not a plan limit.
+  // A passkey or address gate is not a plan limit.
   it.each(['PASSKEY_REQUIRED', 'IP_NOT_ALLOWED'])(
     'refuses an account gate (%s) in the server words without offering plans',
     async (code) => {
@@ -958,8 +958,7 @@ describe('streamFreeChat, plan-limit refusals', () => {
     );
   });
 
-  // EXT-FREE-LIMIT-NOTICE-COPY-01: the account's own cap is worded from the catalog (the server's
-  // sentence offers an own provider key Chrome does not have); a program stop keeps its sentence.
+  // The account's own cap is worded from the catalog (the server's sentence offers an own provider key Chrome does not have); a program stop keeps its sentence.
   it('words the account cap from the catalog, never with an own-key offer', async () => {
     fetchMock.mockResolvedValueOnce(
       makeErrorResponse(

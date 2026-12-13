@@ -408,8 +408,8 @@ describe('watchClickDownloads holds a click download to the download rule', () =
   });
 });
 
-// EXT-DOWNLOAD-OUTCOME-NOT-TOLD-01: the model was told only that it clicked, so a finished download
-// was reported as "couldn't confirm the saved file name".
+// The model used to be told only that it clicked, so a finished download was reported as
+// "couldn't confirm the saved file name".
 describe('the outcome of a download a click started is part of the click result', () => {
   it('names the file Chrome saved, with its size, once Chrome says it is complete', async () => {
     harness.kind = 'download';

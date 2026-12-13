@@ -1381,7 +1381,7 @@ function accountRefusal(
   if (block && gatewayError.code) {
     const code = accountLimitFailureCode(block);
     // The server's sentence for the account's own Free cap offers an own provider key, which
-    // Chrome does not have (EXT-FREE-LIMIT-NOTICE-COPY-01). Only that reason takes the catalog's
+    // Chrome does not have. Only that reason takes the catalog's
     // line; a Free program stop (the shared daily limit) keeps the server's own sentence.
     const accountCap = gatewayError.reason === FREE_ACCOUNT_CAP_REFUSAL_REASON;
     return {
@@ -1433,7 +1433,7 @@ function accountRefusal(
       };
     }
     // A required passkey or address rule is an account gate: a plan does not lift it, so the
-    // turn is refused without offering plans (EXT-ACCOUNT-GATE-REFUSAL-OFFERS-PLANS-01).
+    // turn is refused without offering plans.
     if (refusal.kind === 'account') {
       return {
         type: 'error',
