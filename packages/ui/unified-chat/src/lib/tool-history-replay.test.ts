@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   EMPTY_ASSISTANT_TURN_HISTORY_TEXT,
+  carriesReplayedWebSources,
   replayAssistantReply,
   type ReplayableReply,
   type ReplayedAssistantTurn,
@@ -160,5 +161,82 @@ describe('replayAssistantReply', () => {
       turns[0]?.role === 'assistant' ? turns[0].tool_calls?.[0]?.id : undefined;
     expect(idOf(first)).toBe('toolu_same');
     expect(idOf(second)).toBe('call_a2_0');
+  });
+
+  it('replays the steps a run reported when no tool entry was saved', () => {
+    const turns = replayAssistantReply(
+      reply({
+        searchResults: SOURCES,
+        agentActivity: {
+          entries: [
+            { kind: 'progress', id: 'p1', label: 'Writing response' },
+            {
+              kind: 'tool',
+              id: 'tool:toolu_01Search',
+              toolCallId: 'toolu_01Search',
+              name: 'web_search',
+              status: 'completed',
+              input: { query: 'green tea' },
+            },
+            {
+              kind: 'tool',
+              id: 'tool:toolu_02Code',
+              toolCallId: 'toolu_02Code',
+              name: 'run_code',
+              status: 'completed',
+              input: { code: 'print(1)' },
+            },
+            {
+              kind: 'tool',
+              id: 'tool:toolu_03Off',
+              toolCallId: 'toolu_03Off',
+              name: 'image_generation',
+              status: 'failed',
+              unavailable: true,
+            },
+          ],
+        },
+      }),
+      new Set(),
+    );
+
+    expect(turns.map((turn) => turn.role)).toEqual(['assistant', 'tool', 'tool', 'assistant']);
+    const [calls, search, code, answer] = turns;
+    expect(calls?.role === 'assistant' && calls.tool_calls?.map((call) => call.id)).toEqual([
+      'toolu_01Search',
+      'toolu_02Code',
+    ]);
+    for (const source of SOURCES) expect(text(search)).toContain(source.url);
+    expect(text(code)).toContain('not a sign the call returned nothing');
+    expect(text(code)).not.toContain('no output');
+    // The pages went with the search call, so the answer is the reply's own words.
+    expect(text(answer)).toBe(ANSWER);
+  });
+
+  it('prefers the saved tool entries to the reported steps', () => {
+    const turns = replayAssistantReply(
+      reply({
+        tools: [{ name: 'run_code', status: 'completed', toolCallId: 'toolu_saved', result: '1' }],
+        agentActivity: {
+          entries: [
+            { kind: 'tool', toolCallId: 'toolu_step', name: 'run_code', status: 'completed' },
+          ],
+        },
+      }),
+      new Set(),
+    );
+
+    expect(turns[0]?.role === 'assistant' && turns[0].tool_calls?.[0]?.id).toBe('toolu_saved');
+    expect(turns[1]).toEqual({ role: 'tool', tool_call_id: 'toolu_saved', content: '1' });
+  });
+});
+
+describe('carriesReplayedWebSources', () => {
+  it('finds the pages a reply carries in its text, as a string or as parts', () => {
+    const [answer] = replayAssistantReply(reply({ searchResults: SOURCES }), new Set());
+    expect(carriesReplayedWebSources(answer?.content)).toBe(true);
+    expect(carriesReplayedWebSources([{ type: 'text', text: text(answer) }])).toBe(true);
+    expect(carriesReplayedWebSources(ANSWER)).toBe(false);
+    expect(carriesReplayedWebSources(undefined)).toBe(false);
   });
 });
