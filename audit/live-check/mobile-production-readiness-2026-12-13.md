@@ -15,6 +15,13 @@ Open is closed or moved to its owner.
 | iOS      | Ready for internal testing (TestFlight); not ready for App Review                    | The new-customer journey passes on an iPhone simulator with a Release-configuration build. Before submission: owner steps (APNs key, export compliance basis, guideline 3.1.3(b) decision, production deploy in order), a first run on a real iPhone and iPad, and the iPad pass (MOBILE-IPAD-NOT-EXERCISED-01, High).           |
 | Android  | Ready for internal testing (Play internal track); not ready for the production track | The new-customer journey passes on an emulator with the dev client, and the release APK launches to the age screen in 1.4 s with no crash. Before release: Firebase configuration for push (no FCM in any local build), a review account in Play Console (MOBILE-ANDROID-REVIEWER-NO-USABLE-PATH-01), and a run on a real phone. |
 
+Internal test builds talk to the production server, which does not run this branch's server
+half: migration 0474 and the push session fence, the durable-run attribution fix (b3fe3ce287),
+the route ranking fix (ec69bcc3b5), the Free refusal reason (`free_reason`) and the Code send
+replay. So for either platform, internal testing starts only after this branch is merged,
+migration 0474 is renumbered and applied to production, and the web app is deployed; then the
+phone builds are made.
+
 Nothing in this file is a physical-device or production result. Every result is from an iOS
 simulator or an Android emulator against a local server.
 
@@ -23,7 +30,9 @@ simulator or an Android emulator against a local server.
 - **Team.** One lead and lane owners for lifecycle and accounts, interface, conversation,
   workspace (projects, Library, connectors), native features and reliability. They drove the app
   by hand, fixed each defect at its owner, replayed the journey on the device and ran the tests.
-  Security-relevant fixes went to an independent reviewer before merging. A final tester who
+  Security-relevant fixes went to an independent reviewer before merging; the last four sign-out
+  follow-ups (2eb7363f2f to c58791fe24) merged after the re-review and were not reviewed again. A
+  final tester who
   wrote none of the fixes ran the new-customer journey on clean devices.
 - **Local stack.** The web server from this branch on a local Postgres, the Clerk development
   instance, Stripe test mode for web billing, S3-compatible storage on the Mac, and real managed
@@ -54,12 +63,14 @@ Fixes with the widest effect:
 
 - Cloud replies the phone does not finish are saved by the server (MOBILE-CLOUD-TURN-PERSISTENCE-01).
 - Durable agent runs start again on every surface: since 2026-12-08 the workflow input schema
-  refused the `surface` attribution field and every durable turn fell back to the request
-  (b3fe3ce287). This is on main too.
+  refused the `surface` attribution field and every durable turn fell back to the request. The
+  defect is on main since 2d30c0dfd4 (2026-12-08); whether production runs that commit is
+  unknown. The fix, b3fe3ce287, is only on this branch.
 - Chat and Work are one composer with Run as task in the + sheet (D-2026-12-13-01).
 - Sign-out and push: a phone's push registration ends with the session that signs out, a late
   registration cannot restore a signed-out account's notifications, and a local wipe retires the
-  push token first (migration 0474; independent security review accepted).
+  push token first (migration 0474; the core fence was accepted by an independent security
+  review).
 - A resent Code goal follows the same turn instead of starting a second paid one, and a finished
   turn is never rewritten as failed (MOBILE-CLOUD-CODE-SEND-UNCERTAIN-01).
 - Android: the drawer no longer sticks open, the home screen no longer goes dead after a cold
@@ -120,8 +131,9 @@ account's retention setting), WEB-CLOUD-CODE-KEY-PER-ATTEMPT-01 (web). After the
 holds 141 MOBILE- rows: 5 High, 47 Medium, 89 Low. The full list is the MOBILE- rows of
 `audit/registers/known-flaws.md`.
 
-Found by the final acceptance run and fixed the same day, each seen on an iPhone simulator:
-CHAT-WORKFLOW-RAW-FAILURE-REASON-01 (raw gateway text appended to replies on every surface; the
+Found by the final acceptance run and fixed the same day. The routing and raw-text fix is
+tested only, with no live turn after it, until the final smoke below; the others were seen on an
+iPhone simulator dev client: CHAT-WORKFLOW-RAW-FAILURE-REASON-01 (raw gateway text appended to replies on every surface; the
 router ranked an untried route above a measured healthy one, ec69bcc3b5, and a retried provider
 attempt no longer counts as a failed step, 131a057612), FREE-POOL-LIMIT-COPY-01 (the phone words
 every Free refusal itself and never says Upgrade, c3221748bd, 9c4246683c), MOBILE-STOP-SLOT-LAG-01
