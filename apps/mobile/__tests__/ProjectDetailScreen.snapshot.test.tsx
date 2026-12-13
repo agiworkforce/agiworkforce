@@ -328,26 +328,15 @@ describe('Mobile project-detail screen snapshots (round-17)', () => {
       mockSidebarCollapsed = false;
     });
 
-    it.each([402, 820])('keeps the menu button at %ipt, where the drawer overlays', (width) => {
-      mockLayoutWidth = width;
-      const { getByRole } = render(<ProjectDetailScreen />);
-      expect(getByRole('button', { name: 'Open navigation drawer' })).toBeTruthy();
-    });
-
-    it.each([1032, 1376])('offers no menu button that would do nothing at %ipt', (width) => {
-      mockLayoutWidth = width;
-      const { getByRole, queryByRole, UNSAFE_queryByType } = render(<ProjectDetailScreen />);
-      expect(queryByRole('button', { name: /Open navigation drawer/ })).toBeNull();
-      // Not even an empty slot: it would only take width from the title.
-      expect(UNSAFE_queryByType(DrawerButton)).toBeNull();
-      expect(getByRole('button', { name: 'Go back' })).toBeTruthy();
-    });
-
-    it('offers Show sidebar at 1376pt once the user has hidden the sidebar', () => {
-      mockLayoutWidth = 1376;
-      mockSidebarCollapsed = true;
-      const { getByRole } = render(<ProjectDetailScreen />);
-      expect(getByRole('button', { name: 'Show sidebar' })).toBeTruthy();
-    });
+    it.each([402, 820, 1032, 1376])(
+      'offers only Go back on the pushed project page at %ipt',
+      (width) => {
+        mockLayoutWidth = width;
+        const { getByRole, queryByRole, UNSAFE_queryByType } = render(<ProjectDetailScreen />);
+        expect(queryByRole('button', { name: /Open navigation drawer|Show sidebar/ })).toBeNull();
+        expect(UNSAFE_queryByType(DrawerButton)).toBeNull();
+        expect(getByRole('button', { name: 'Go back' })).toBeTruthy();
+      },
+    );
   });
 });
