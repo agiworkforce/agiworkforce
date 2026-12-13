@@ -52,43 +52,11 @@ import { toStoredSubscriptionStatus } from './subscription-status';
 import { hasOpenDisputeHold } from './dispute-events';
 import { stripeIdOf } from './stripe-ref';
 import { subscriptionAccessRank } from '@/lib/services/subscription-access-policy';
-import { isUpgrade, TIER_ORDER } from '@/lib/server/stripe-plan-change';
+import { carriesUsageIntoUpgrade as isUsageCarryingUpgrade } from '@/lib/billing/plan-upgrade';
 import {
   cancelDuplicateSubscription,
   duplicateCollectionSnapshot,
 } from './duplicate-subscription-settlement';
-
-/**
- * Whether a change of plan carries the usage already spent into the new period.
- * The owner chose one rule for every payment path: the new plan ranks strictly
- * higher than a paid one, the same order the upgrade route charges by and the
- * store paths carry by. An equal allowance is not an upgrade, so a sideways
- * change at renewal resets usage like any other renewal. A tier the order does
- * not rank is never an upgrade either way, so the carry cannot be asked to move
- * usage onto a smaller allowance and fail the event.
- */
-function isPaidPlanUpgrade(
-  previousPlanTier: string,
-  nextPlanTier: string,
-  catalogVersions: { previous?: number | null; next?: number | null },
-): boolean {
-  if (!(previousPlanTier in TIER_ORDER) || !(nextPlanTier in TIER_ORDER)) return false;
-  // Rank alone is not enough: Enterprise ranks above Ultra with a smaller
-  // allowance, and carrying usage onto a smaller allowance throws, failing the
-  // event on every redelivery. Compared at the same catalog versions the carry
-  // itself uses.
-  const previousBudget = getPlanUsageBudgetCents(
-    { tier: previousPlanTier, catalogVersion: catalogVersions.previous },
-    'monthly',
-  );
-  const nextBudget = getPlanUsageBudgetCents(
-    { tier: nextPlanTier, catalogVersion: catalogVersions.next },
-    'monthly',
-  );
-  return (
-    previousBudget > 0 && nextBudget >= previousBudget && isUpgrade(previousPlanTier, nextPlanTier)
-  );
-}
 
 async function claimStripeBillingOwnership(
   db: DatabaseAdapter,
@@ -1136,7 +1104,7 @@ export async function updateSubscriptionFromStripeSubscription(
       const carriesUsageIntoUpgrade =
         isNewPeriod &&
         !!existingSub.plan_tier &&
-        isPaidPlanUpgrade(existingSub.plan_tier, planTier, {
+        isUsageCarryingUpgrade(existingSub.plan_tier, planTier, {
           previous: existingSub.plan_catalog_version,
           next: catalogVersion,
         });
