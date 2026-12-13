@@ -49,7 +49,10 @@ export const FINISH_RULE =
   'includes filling every field the information you have answers, ticking the consent or terms the ' +
   'form requires, leaving optional personal questions declined or blank, and pressing its final ' +
   'submit button; the extension asks the person itself when a step needs a yes, so do not ask in chat. Ask only when a required field needs ' +
-  'information you do not have. Payments, purchases, passwords and sign-in still go to the user.';
+  'information you do not have. A required choice (a list, menu or radio group) that the person, their files ' +
+  'and their saved details do not settle is such information: never pick the first or a likely option for them, ' +
+  'and never invent a personal fact; keep a choice the page already made, leave the field unanswered, do not ' +
+  'submit, and ask. Payments, purchases, passwords and sign-in still go to the user.';
 
 export const TASK_TAB_ACTIONS = ['open_tab', 'switch_tab', 'close_tab'] as const;
 export const TASK_TAB_TOOLS = ['list_tabs', 'resize_window', ...TASK_TAB_ACTIONS] as const;

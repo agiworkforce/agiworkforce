@@ -36,6 +36,7 @@ const EXPECTED_PERMISSIONS = [
   'tabGroups',
   'debugger',
   'downloads',
+  'webRequest',
 ];
 
 const STORE_SUMMARY_MAX_CHARACTERS = 132;

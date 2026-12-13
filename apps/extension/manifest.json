@@ -20,7 +20,8 @@
     "notifications",
     "tabGroups",
     "debugger",
-    "downloads"
+    "downloads",
+    "webRequest"
   ],
   "host_permissions": [
     "http://localhost/*",

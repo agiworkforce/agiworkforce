@@ -67,6 +67,11 @@ import {
 import { APPROVAL_ARMING_DELAY_MS } from '../src/features/side-panel/approvalArming';
 import type { SidePanelChatMessage } from '../src/features/side-panel/chat-state';
 import { formObservationReference } from '../src/features/side-panel/pageObservation';
+import {
+  describePageTextWindow,
+  parsePageTextWindowRequest,
+} from '../src/features/content/pageTextWindow';
+import { pdfTabFailureNote, pdfTabFileName } from '../src/features/browser-tools/pdfTab';
 
 const source = readFileSync(
   join(dirname(fileURLToPath(import.meta.url)), '../src/side_panel.ts'),
@@ -97,6 +102,7 @@ function getMessage(key: string, substitutions: string[] = []): string {
 const OWNER = { accountId: 'user-a', authIncarnation: 'session-a' };
 const ORIGIN = 'https://example.com';
 const DENIED = 'Chrome would not let the extension read this page.';
+const EMPTY = 'The page has no readable text.';
 const taskGrantPools: BrowserTaskSiteGrants[] = [];
 
 interface Harness {
@@ -238,6 +244,13 @@ function harness(
         onMessage: { addListener: vi.fn() },
         sendMessage: vi.fn(async (message: Record<string, unknown>) => {
           runtimeMessages.push(message);
+          // The worker says where the open page was loaded from, as it does for a real tab.
+          if (message['type'] === 'CHECK_TASK_SITE_ADDRESS')
+            return {
+              success: true,
+              address: isLoopbackOrigin(new URL(pageUrl).origin) ? 'local' : 'public',
+              url: pageUrl,
+            };
           return { success: true };
         }),
       },
@@ -259,6 +272,11 @@ function harness(
     },
     sameTurnPage,
     readFailureForModel: (reason: string) => reason,
+    describePageTextWindow,
+    parsePageTextWindowRequest,
+    pdfTabFileName,
+    pdfTabFailureNote,
+    PAGE_CONTEXT_EMPTY_REASON: EMPTY,
     MAX_PAGE_TEXT_CHARACTERS: 30_000,
     isAuthenticationPage,
     buildBrowserApprovalCard,
@@ -436,7 +454,11 @@ async function approve(controls: { cards: HTMLElement }, label: string): Promise
 
 describe('chat turns run browser tools the model chose', () => {
   beforeEach(() => {
-    vi.stubGlobal('chrome', { i18n: { getMessage, getUILanguage: () => 'en' } });
+    vi.stubGlobal('chrome', {
+      i18n: { getMessage, getUILanguage: () => 'en' },
+      // No tab loaded any origin from a private address.
+      storage: { session: { get: async () => ({}), set: async () => undefined } },
+    });
   });
   afterEach(async () => {
     await Promise.all(taskGrantPools.splice(0).map((pool) => pool.releaseTask()));
@@ -543,6 +565,7 @@ describe('chat turns run browser tools the model chose', () => {
       expect.objectContaining({ tabId: 8, url: next.url }),
       expect.any(Number),
       { streamId: 'stream-1' },
+      null,
     );
   });
 
@@ -581,6 +604,78 @@ describe('chat turns run browser tools the model chose', () => {
     ]);
     expect(h.assistant.pages).toEqual([{ url: `${ORIGIN}/report`, title: 'Report' }]);
     expect(h.resolved()!.browserToolTier).toBe('act');
+  });
+
+  it('says an open PDF goes with the message as a file instead of reporting an empty page', async () => {
+    const h = harness({ hostPermission: true, page: `${ORIGIN}/files/report.pdf` });
+    h.capturePageContext.mockResolvedValueOnce({ ok: false as const, reason: EMPTY });
+    await h.api.handle(handoff(CHAT_READ_PAGE_TOOL));
+    const content = h.resolved()!.results[0]!.content;
+    expect(content).toContain('report.pdf');
+    expect(content).not.toBe(EMPTY);
+  });
+
+  describe('reading a long page in parts', () => {
+    it('passes the offset to the read and tells the model where to read on, keeping the form observation', async () => {
+      const h = harness({ hostPermission: true });
+      const observation = {
+        url: `${ORIGIN}/report`,
+        documentId: 'doc-7',
+        formSnapshotId: 'snapshot-7',
+      };
+      h.assistant.browserObservation = observation as typeof h.assistant.browserObservation;
+      h.capturePageContext.mockResolvedValueOnce({
+        ok: true as const,
+        text: 'Section 1200: entry.',
+        documentId: 'doc-7',
+        formSnapshotId: 'snapshot-7',
+        source: { tabId: 7, url: `${ORIGIN}/report`, title: 'Report' },
+        totalLength: 90_000,
+        nextStart: 58_500,
+      } as Awaited<ReturnType<typeof h.capturePageContext>>);
+      await h.api.handle(handoff(CHAT_READ_PAGE_TOOL, { start: 29_000 }));
+      expect(h.capturePageContext).toHaveBeenLastCalledWith(
+        expect.objectContaining({ tabId: 7 }),
+        30_000,
+        { streamId: 'stream-1' },
+        { start: 29_000 },
+      );
+      const content = h.resolved()!.results[0]!.content;
+      expect(content).toContain(
+        'Characters 29000 to 58500 of 90000. Read on with start 58500, or search with find.',
+      );
+      expect(content).toContain('Section 1200: entry.');
+      expect(h.assistant.browserObservation).toBe(observation);
+    });
+
+    it('searches the page by phrase', async () => {
+      const h = harness({ hostPermission: true });
+      h.capturePageContext.mockResolvedValueOnce({
+        ok: true as const,
+        text: '[41200] ZEPHYRINE is the code word.',
+        documentId: 'doc-7',
+        source: { tabId: 7, url: `${ORIGIN}/report`, title: 'Report' },
+        totalLength: 90_000,
+        matchCount: 1,
+      } as Awaited<ReturnType<typeof h.capturePageContext>>);
+      await h.api.handle(handoff(CHAT_READ_PAGE_TOOL, { find: 'ZEPHYRINE' }));
+      expect(h.capturePageContext).toHaveBeenLastCalledWith(
+        expect.objectContaining({ tabId: 7 }),
+        30_000,
+        { streamId: 'stream-1' },
+        { find: 'ZEPHYRINE' },
+      );
+      expect(h.resolved()!.results[0]!.content).toContain(
+        'Places on this page containing "ZEPHYRINE": 1',
+      );
+    });
+
+    it.each([[{ start: -1 }], [{ start: 0, find: 'x' }]])('reads nothing for %j', async (args) => {
+      const h = harness({ hostPermission: true });
+      await h.api.handle(handoff(CHAT_READ_PAGE_TOOL, args));
+      expect(h.resolved()!.results[0]!.content).not.toContain('Second table');
+      expect(h.capturePageContext).not.toHaveBeenCalled();
+    });
   });
 
   it('offers browser actions on an ordinary unapproved site, so the model can ask to act', async () => {
@@ -1198,7 +1293,11 @@ describe('chat turns run browser tools the model chose', () => {
 
 describe('chat turns search browsing history only when the user allows each search', () => {
   beforeEach(() => {
-    vi.stubGlobal('chrome', { i18n: { getMessage, getUILanguage: () => 'en' } });
+    vi.stubGlobal('chrome', {
+      i18n: { getMessage, getUILanguage: () => 'en' },
+      // No tab loaded any origin from a private address.
+      storage: { session: { get: async () => ({}), set: async () => undefined } },
+    });
   });
   afterEach(() => vi.unstubAllGlobals());
 
@@ -1289,7 +1388,11 @@ describe('chat turns search browsing history only when the user allows each sear
 
 describe('a site the user blocked', () => {
   beforeEach(() => {
-    vi.stubGlobal('chrome', { i18n: { getMessage, getUILanguage: () => 'en' } });
+    vi.stubGlobal('chrome', {
+      i18n: { getMessage, getUILanguage: () => 'en' },
+      // No tab loaded any origin from a private address.
+      storage: { session: { get: async () => ({}), set: async () => undefined } },
+    });
   });
   afterEach(() => vi.unstubAllGlobals());
 
@@ -1323,7 +1426,11 @@ describe('a site the user blocked', () => {
 
 describe('a browser task the model starts in Auto', () => {
   beforeEach(() => {
-    vi.stubGlobal('chrome', { i18n: { getMessage, getUILanguage: () => 'en' } });
+    vi.stubGlobal('chrome', {
+      i18n: { getMessage, getUILanguage: () => 'en' },
+      // No tab loaded any origin from a private address.
+      storage: { session: { get: async () => ({}), set: async () => undefined } },
+    });
   });
   afterEach(() => vi.unstubAllGlobals());
 
@@ -1437,6 +1544,7 @@ describe('a browser task the model starts in Auto', () => {
       { tabId: 7, windowId: 3, url: `${ORIGIN}/report`, title: '' },
       expect.any(Number),
       { streamId: 'stream-1' },
+      null,
     );
   });
   it('reads the document that is open after a reload at the same address, and holds later actions to it', async () => {
@@ -1565,7 +1673,11 @@ describe('a browser task the model starts in Auto', () => {
 
 describe('an ordinary site under the one approval to work on websites', () => {
   beforeEach(() => {
-    vi.stubGlobal('chrome', { i18n: { getMessage, getUILanguage: () => 'en' } });
+    vi.stubGlobal('chrome', {
+      i18n: { getMessage, getUILanguage: () => 'en' },
+      // No tab loaded any origin from a private address.
+      storage: { session: { get: async () => ({}), set: async () => undefined } },
+    });
   });
   afterEach(() => vi.unstubAllGlobals());
 

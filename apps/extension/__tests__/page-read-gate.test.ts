@@ -20,9 +20,11 @@ const program = ts.createSourceFile('side_panel.ts', source, ts.ScriptTarget.Lat
 const functions = program.statements.filter(
   (node): node is ts.FunctionDeclaration =>
     ts.isFunctionDeclaration(node) &&
-    ['pageReadRefusal', 'capturePageContext'].includes(node.name?.text ?? ''),
+    ['siteReadPolicyRefusal', 'pageReadRefusal', 'capturePageContext'].includes(
+      node.name?.text ?? '',
+    ),
 );
-if (functions.length !== 2) throw new Error('The page read gate was not found');
+if (functions.length !== 3) throw new Error('The page read gate was not found');
 
 interface Options {
   url?: string;
@@ -78,12 +80,7 @@ function harness(options: Options = {}) {
     renderMessages: () => undefined,
     readTabText: read,
   };
-  const body = functions
-    .filter(
-      (node) => node.name?.text === 'pageReadRefusal' || node.name?.text === 'capturePageContext',
-    )
-    .map((node) => node.getText(program))
-    .join('\n');
+  const body = functions.map((node) => node.getText(program)).join('\n');
   const compiled = ts.transpileModule(`${body}\nreturn capturePageContext;`, {
     compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.None },
   });
@@ -123,7 +120,8 @@ describe('the panel reads a page only through the gate', () => {
   it.each([
     ['an account page', { account: true }, 'account'],
     ['a site the user blocked', { blocked: true }, 'spSiteBlockedByYou'],
-    ['a site the policy denies', { policyAllows: false }, 'policy'],
+    // A read refusal names reading, not browser automation.
+    ['a site the policy denies', { policyAllows: false }, 'spSiteReadBlockedByOrganization'],
   ])(
     'refuses %s before any approval is asked or any script runs',
     async (_name, options, reason) => {

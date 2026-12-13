@@ -375,7 +375,10 @@ describe('background service worker security guards', () => {
     await new Promise((resolve) => setTimeout(resolve, 0));
   });
 
-  beforeEach(() => {
+  beforeEach(async () => {
+    // Tasks run side by side, one per tab: a run left by the previous case still holds the tab, so
+    // it is stopped the way a person stops every task.
+    await dispatch({ type: 'CANCEL_COMPUTER_USE', reason: 'user_cleared' });
     harness.withoutAgentEvidence = false;
     forgetNavigationEvidence(RUN_TAB_ID);
     harness.runAgentLoop.mockClear();
@@ -564,6 +567,64 @@ describe('background service worker security guards', () => {
           tab: { ...harness.tab },
         }),
       ).toMatchObject({ success: false, error: 'This action requires the extension UI.' });
+    });
+  });
+
+  describe('two browser tasks on two tabs at once', () => {
+    async function startOn(tabId: number, runId: string): Promise<CapturedAgentLoopOptions> {
+      harness.captured.options = null;
+      harness.tab.id = tabId;
+      const response = await dispatch({
+        type: 'AGI_START_COMPUTER_USE',
+        goal: 'complete the application',
+        tabId,
+        runId,
+      });
+      expect(response['success'], String(response['error'])).toBe(true);
+      const options = harness.captured.options;
+      if (!options) throw new Error('runAgentLoop was never reached');
+      return options;
+    }
+
+    afterEach(() => {
+      harness.tab.id = RUN_TAB_ID;
+    });
+
+    it('a panel Stop for one task stops only that task', async () => {
+      const first = await startOn(RUN_TAB_ID, 'cu_run_parallel_first');
+      const second = await startOn(RUN_TAB_ID + 1, 'cu_run_parallel_second');
+      expect(first.signal.aborted).toBe(false);
+      expect(second.signal.aborted).toBe(false);
+
+      const stopped = await dispatch({
+        type: 'CANCEL_COMPUTER_USE',
+        runId: 'cu_run_parallel_first',
+        reason: 'user_stopped',
+      });
+
+      expect(stopped).toMatchObject({
+        success: true,
+        running: false,
+        runId: 'cu_run_parallel_first',
+      });
+      expect(first.signal.aborted).toBe(true);
+      expect(second.signal.aborted).toBe(false);
+      const state = await dispatch({ type: 'GET_COMPUTER_USE_STATE' });
+      expect(state['runs']).toEqual([
+        expect.objectContaining({ runId: 'cu_run_parallel_second', tabId: RUN_TAB_ID + 1 }),
+      ]);
+    });
+
+    it('refuses a second task on a tab a task holds, and the first keeps running', async () => {
+      const first = await startOn(RUN_TAB_ID, 'cu_run_busy_first');
+      const refused = await dispatch({
+        type: 'AGI_START_COMPUTER_USE',
+        goal: 'something else',
+        tabId: RUN_TAB_ID,
+        runId: 'cu_run_busy_second',
+      });
+      expect(refused).toMatchObject({ success: false, tabBusy: true });
+      expect(first.signal.aborted).toBe(false);
     });
   });
 

@@ -52,6 +52,7 @@ beforeEach(() => {
   vi.stubGlobal('chrome', {
     runtime: { getManifest: packagedManifest },
     i18n: { getMessage: (key: string) => key },
+    storage: { session: { get: async () => ({}), set: async () => undefined } },
   });
 });
 afterEach(() => vi.unstubAllGlobals());

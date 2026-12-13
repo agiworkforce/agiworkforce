@@ -182,6 +182,9 @@ describe('the agent finishes what it was asked to do', () => {
     const { sidePanelPageGuidance } = await import('../src/features/side-panel/pageGuidance');
     expect(FINISH_RULE).toMatch(/pressing its final submit button/);
     expect(FINISH_RULE).toMatch(/Payments, purchases, passwords and sign-in still go to the user/);
+    // Filling is limited to what the person gave: an unsettled required choice is asked, not picked.
+    expect(FINISH_RULE).toMatch(/never pick the first or a likely option/);
+    expect(FINISH_RULE).toMatch(/never invent a personal fact/);
     expect(sidePanelPageGuidance({ pageAttached: true, readTool: true, actTool: true })).toContain(
       FINISH_RULE,
     );

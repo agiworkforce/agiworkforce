@@ -77,6 +77,19 @@ const chromeMock = vi.hoisted(() => {
           return mock.cancellationReply();
         if (message.type === 'ADOPT_CHAT_TURN')
           return mock.adoptReply(message as Record<string, unknown>);
+        // The worker reports the open page as served from its public address.
+        if (message.type === 'CHECK_TASK_SITE_ADDRESS') {
+          const tabId = (message as { tabId?: number }).tabId;
+          const known = (tabs: unknown): { url?: string } | undefined =>
+            (Array.isArray(tabs) ? tabs : []).find((tab: { id?: number }) => tab.id === tabId);
+          return Promise.resolve(
+            chromeMock.tabs.get?.(tabId) ?? chromeMock.tabs.query({}).then(known),
+          ).then((tab: { url?: string } | undefined) => ({
+            success: Boolean(tab?.url),
+            address: 'public',
+            url: tab?.url,
+          }));
+        }
         if (message?.type === 'CAPTURE_SCREENSHOT') {
           if (mock.deferScreenshots)
             return new Promise((resolve) => {

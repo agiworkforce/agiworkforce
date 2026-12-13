@@ -2454,7 +2454,8 @@ async function dispatchToolCall(
     execution.target,
   );
   if (!readsWithoutActing(toolName)) staleCounterFor(options).recordSuccess();
-  await assertRunOwnership(options);
+  // The action already ran: it is reported before an ownership check can stop the run, or a
+  // stopped task reads as if the step never happened.
   options.onProgress?.({
     kind: 'tool_result',
     stepNumber,
@@ -2462,6 +2463,7 @@ async function dispatchToolCall(
     toolResult: execution.screenshotBase64 ? 'Captured the page.' : execution.result,
     actionOutcome,
   });
+  await assertRunOwnership(options);
   if (execution.screenshotBase64) {
     await reportScreenshot(options, stepNumber, execution.screenshotBase64);
   }

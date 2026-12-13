@@ -741,6 +741,17 @@ export const COMPUTER_USE_PANEL_CSS = `
   .sp-browser-turn__notice:empty { display: none; }
   .sp-browser-turn__error { color: var(--agi-ext-danger-text); }
   .sp-browser-turn__error:empty { display: none; }
+  /* A site, start or history card waits on the person like the step card above, so it takes the
+     same frame instead of reading as loose transcript text under a rule. */
+  .sp-agent-approval.sp-browser-grant {
+    margin-top: 0;
+    padding: 10px 12px;
+    border: 1px solid var(--agi-ext-warning-border);
+    border-radius: var(--corner-field);
+    background: var(--agi-ext-warning-bg);
+  }
+  .sp-browser-grant .sp-agent-approval__summary { font-weight: 600; }
+  .sp-browser-grant:focus:not(:focus-visible) { outline: none; }
   .sp-browser-grant__body { color: var(--agi-ext-text-muted); }
   .sp-browser-grant__goal {
     color: var(--agi-ext-text);

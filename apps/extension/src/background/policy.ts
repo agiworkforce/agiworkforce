@@ -18,8 +18,10 @@ export interface MessageTypePolicy {
   allowsCrossTab: boolean;
 }
 
+// A type with no entry is held to the strictest class: only the extension's own pages may send it,
+// so a handler added without a policy line is never reachable from a web page.
 const DEFAULT_POLICY: MessageTypePolicy = {
-  senderClass: 'allowlisted-tab',
+  senderClass: 'extension-page-only',
   allowsCrossTab: true,
 };
 
@@ -38,10 +40,12 @@ export const MESSAGE_POLICY: Record<string, MessageTypePolicy> = {
   UNDO_EDITABLE_SELECTION: { senderClass: 'extension-page-only', allowsCrossTab: true },
   CAPTURE_EDITABLE_SELECTION: { senderClass: 'extension-page-only', allowsCrossTab: true },
   CHECK_SITE_ONCE: { senderClass: 'extension-page-only', allowsCrossTab: true },
+  CHECK_TASK_SITE_ADDRESS: { senderClass: 'extension-page-only', allowsCrossTab: true },
 
   CREATE_SCHEDULED_TASK: { senderClass: 'extension-page-only', allowsCrossTab: true },
   UPDATE_SCHEDULED_TASK: { senderClass: 'extension-page-only', allowsCrossTab: true },
   DELETE_SCHEDULED_TASK: { senderClass: 'extension-page-only', allowsCrossTab: true },
+  LIST_SCHEDULED_TASKS: { senderClass: 'extension-page-only', allowsCrossTab: true },
   SAVE_SHORTCUT: { senderClass: 'extension-page-only', allowsCrossTab: true },
   DELETE_SHORTCUT: { senderClass: 'extension-page-only', allowsCrossTab: true },
   UPDATE_SHORTCUT: { senderClass: 'extension-page-only', allowsCrossTab: true },
@@ -116,8 +120,6 @@ export const MESSAGE_POLICY: Record<string, MessageTypePolicy> = {
   GET_RECORDED_ACTIONS: { senderClass: 'allowlisted-tab', allowsCrossTab: true },
   RECORDING_ACTION: { senderClass: 'allowlisted-tab', allowsCrossTab: false },
   AGI_CU_USER_INPUT: { senderClass: 'allowlisted-tab', allowsCrossTab: false },
-  LIST_SCHEDULED_TASKS: { senderClass: 'allowlisted-tab', allowsCrossTab: true },
-  BRIDGE_URL_CHANGED: { senderClass: 'allowlisted-tab', allowsCrossTab: true },
 };
 
 export function getMessagePolicy(type: string): MessageTypePolicy {

@@ -49,10 +49,10 @@ describe('options default site permission', () => {
     const storage = fakeStorage();
     const section = createSitePermissionPolicySection(storage);
     expect(section.element.textContent).toContain(UNAPPROVED_SITE_DEFAULT_HINT);
-    // Ordinary sites are covered by the one approval; sensitive and private-network sites ask once;
+    // Ordinary sites are covered by the one approval; a step on a sensitive site asks (D-2026-12-12-04);
     // blocked sites are never used. The old sentence said unapproved sites are blocked.
     expect(UNAPPROVED_SITE_DEFAULT_HINT).toMatch(/covered by the one approval/);
-    expect(UNAPPROVED_SITE_DEFAULT_HINT).toMatch(/ask once each/);
+    expect(UNAPPROVED_SITE_DEFAULT_HINT).toMatch(/asks only before[^.]*a step on a bank, health/);
     expect(UNAPPROVED_SITE_DEFAULT_HINT).toMatch(/blocked are never used/);
     expect(UNAPPROVED_SITE_DEFAULT_HINT).not.toMatch(/have not approved are blocked/);
     expect(UNAPPROVED_SITE_DEFAULT_HINT).toMatch(/^Auto is the default/);

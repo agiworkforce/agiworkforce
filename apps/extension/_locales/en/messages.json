@@ -1935,6 +1935,40 @@
       }
     }
   },
+  "firstRunTitle": {
+    "message": "AGI is ready",
+    "description": "Heading of the one-time pop-up shown under the toolbar icon right after install."
+  },
+  "firstRunOpenPanel": {
+    "message": "Open side panel",
+    "description": "Primary button of the first-run pop-up; opens the docked side panel and closes the pop-up."
+  },
+  "firstRunOpenFailed": {
+    "message": "The side panel didn't open. Open AGI from the Extensions menu in Chrome's toolbar.",
+    "description": "Status in the first-run pop-up when Chrome refuses to open the side panel."
+  },
+  "spSiteReadBlockedByOrganization": {
+    "message": "Your organization does not allow AGI to read $HOST$.",
+    "description": "Shown when the organization's site policy keeps AGI from reading a page",
+    "placeholders": { "host": { "content": "$1", "example": "news.example.com" } }
+  },
+  "spSiteAddressLocalNext": {
+    "message": "$HOST$ is loaded from a private network address, so AGI asks before working there.",
+    "description": "Result and card text when a site with a public name is served from a private network address",
+    "placeholders": { "host": { "content": "$1", "example": "intranet.example.com" } }
+  },
+  "spSiteAddressUnverifiedNext": {
+    "message": "AGI couldn't check where $HOST$ was loaded from. Reload the page, or allow AGI to work on this site.",
+    "description": "Result and card text when the extension cannot tell where a page was loaded from",
+    "placeholders": { "host": { "content": "$1", "example": "app.example.com" } }
+  },
+  "spModelMenuAriaResearch": {
+    "message": "$LABEL$, Deep Research on",
+    "description": "Accessible name of the composer model button while Deep Research is on; LABEL is the model and effort",
+    "placeholders": {
+      "label": { "content": "$1", "example": "Model Claude Sonnet 5.5, effort medium" }
+    }
+  },
   "spModelMenuAriaWorkNoEffort": {
     "message": "Model $MODEL$, AGI Work on",
     "description": "Accessible name of the model menu button while AGI Work is on and the chosen model has no effort setting yet",
@@ -3946,7 +3980,7 @@
     "description": "Button that opens the privacy section of the settings page with the full data handling text."
   },
   "obTourTabsText": {
-    "message": "AGI reads a page only when you attach it or ask it to act there.",
+    "message": "The page you have open goes with your message, shown as a chip you can remove. AGI acts on a page only when you ask.",
     "description": "In-panel tour step one: how AGI uses your tabs."
   },
   "obTourShortcutsText": {

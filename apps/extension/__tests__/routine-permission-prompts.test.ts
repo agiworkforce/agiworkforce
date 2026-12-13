@@ -23,7 +23,12 @@ import {
 } from '../src/features/computer-use/browserControlConsent';
 import { packagedManifest } from './fixtures/packaged-manifest';
 
-vi.stubGlobal('chrome', { runtime: { getManifest: packagedManifest } });
+// No tab has loaded any origin from a private address: the served-address record is empty.
+const servedAddressRecord = { get: vi.fn(async () => ({})), set: vi.fn(async () => undefined) };
+vi.stubGlobal('chrome', {
+  runtime: { getManifest: packagedManifest },
+  storage: { session: servedAddressRecord },
+});
 
 const SITE = 'https://careers.example.com/en/sites/CX_1';
 
@@ -262,6 +267,16 @@ describe('the one approval to work on websites', () => {
       'chrome://settings',
     ])
       expect(isOrdinaryWebsite(origin), origin).toBe(false);
+  });
+
+  it('does not cover an ordinary name an open tab loaded from a private address', async () => {
+    const origin = 'http://careers.northwind.test:4180';
+    servedAddressRecord.get.mockResolvedValueOnce({
+      agi_served_addresses_v1: {
+        '7': [{ tabId: 7, frameId: 0, origin, ip: '127.0.0.1', time: 1 }],
+      },
+    });
+    expect(await allSitesApprovalCovers(origin, recorded())).toBe(false);
   });
 
   it('counts as approval and control consent for an ordinary site, with Chrome access', async () => {

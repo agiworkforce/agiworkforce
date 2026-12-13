@@ -4,6 +4,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it, vi } from 'vitest';
 import ts from 'typescript';
+import { labelPageContext } from '../src/features/side-panel/tabContext';
 import { sameManagedCloudOwner } from '../src/features/cloud-bridge/managedCloudAuthority';
 import {
   pageContextStillDescribes,
@@ -86,6 +87,10 @@ function harness() {
     refersToPageSelection: () => false,
     selectionOnSharedPage: async () => null,
     pageReference: (value: typeof CAPTURE.source) => ({ url: value.url, title: value.title }),
+    labelPageContext,
+    pageReadMayBePdf: (capture: { ok: boolean; text?: string; reason?: string }) =>
+      capture.ok ? !capture.text?.trim() : capture.reason === 'Empty page',
+    attachPdfTabToTurn: vi.fn(async () => false),
     renderMessages: vi.fn(),
     showThinking: vi.fn(),
     t: (key: string) => key,
@@ -182,7 +187,7 @@ describe('DOM-first model turn admission', () => {
     await Promise.resolve();
     expect(h.capture).toHaveBeenCalledOnce();
     expect(h.post).toHaveBeenCalledOnce();
-    expect(h.payload.pageText).toBe(CAPTURE.text);
+    expect(h.payload.pageText).toBe(labelPageContext(CAPTURE.text, CAPTURE.source));
     expect(h.assistant.browserObservation).toEqual({
       tabId: 17,
       url: CAPTURE.source.url,
@@ -251,9 +256,9 @@ describe('DOM-first model turn admission', () => {
       h.payload.pageText = 'An old snapshot';
       h.run();
       h.resolveCapture({ ok: false, reason });
-      await Promise.resolve();
+      // An empty read is first checked for a PDF tab (none here), so the post follows that check.
+      await vi.waitFor(() => expect(h.post).toHaveBeenCalledOnce());
       expect(h.fail).not.toHaveBeenCalled();
-      expect(h.post).toHaveBeenCalledOnce();
       expect(h.payload.pageText).toBeNull();
     },
   );
@@ -357,6 +362,7 @@ function savedProfileTurnHarness() {
     readTabObservation: read,
     sanitizePageText: (text: string) => text,
     boundPageText: (text: string) => ({ text, truncated: false }),
+    labelPageContext,
     formObservationReference,
     browserTurnMessage: (id: string) => context.messages.find((message) => message.id === id),
     loadContactAutofillProfile: load,
@@ -449,6 +455,8 @@ describe('saved profile at the first managed form request', () => {
     await h.run();
     expect(h.send.mock.calls[0]![6]).toBe('act');
     expect(h.complete).not.toHaveBeenCalled();
+    // The page read again after the fill still names its page.
+    expect(h.send.mock.calls[0]![2].pageText).toMatch(/^Page open in the user's tab <https?:\/\//);
   });
 
   it.each(['ask'])('keeps %s mode on the existing planner path', async (mode) => {

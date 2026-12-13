@@ -99,7 +99,7 @@ describe('the worker is only woken when there is work', () => {
 
   it('rebuilds the context menus on install, not on every worker start', () => {
     expect(background).toMatch(
-      /chrome\.runtime\.onInstalled\.addListener\(\(\) => \{\s*void rebuildContextMenus\(\);/,
+      /chrome\.runtime\.onInstalled\.addListener\(\(details\) => \{\s*void rebuildContextMenus\(\);/,
     );
     expect(background).toMatch(
       /async function rebuildContextMenus\(\)[\s\S]*?await chrome\.contextMenus\.removeAll\(\)[\s\S]*?chrome\.contextMenus\.create\(item/,
@@ -156,7 +156,7 @@ describe('a computer-use run that dies with the worker ends visibly', () => {
 
   it('answers a state query so a reopened panel can adopt a live run', () => {
     expect(background).toMatch(
-      /case 'GET_COMPUTER_USE_STATE'[\s\S]*computerUseRuns\.getActive\(\)[\s\S]*running: true[\s\S]*runId: activeLease\.runId/,
+      /case 'GET_COMPUTER_USE_STATE'[\s\S]*computerUseRuns\.all\(\)[\s\S]*running: true[\s\S]*runId: activeLease\.runId/,
     );
     expect(panel).toContain('void adoptBackgroundRun();');
   });

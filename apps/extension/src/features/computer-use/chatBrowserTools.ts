@@ -1,4 +1,5 @@
 import { isFreeBillingPlanTier, normalizeBillingPlanTier } from '@agiworkforce/types';
+import { parsePageTextWindowRequest, type PageTextWindowRequest } from '../content/pageTextWindow';
 import type { ToolDefinition } from './browserToolDefinitions';
 import {
   CONTACT_PROFILE_PARAMETERS,
@@ -31,8 +32,19 @@ const READ_PAGE_DEFINITION: ToolDefinition = {
   type: 'function',
   function: {
     name: CHAT_READ_PAGE_TOOL,
+    // Kept terse: every act turn carries it (the declaration budget in managed-chat-tool-handoff.test.ts).
     description: 'Read the open page text.',
-    parameters: { type: 'object', properties: {}, additionalProperties: false },
+    parameters: {
+      type: 'object',
+      properties: {
+        start: {
+          type: 'integer',
+          description: 'Character offset to continue from (use nextStart).',
+        },
+        find: { type: 'string', description: 'Text to jump to on this page.' },
+      },
+      additionalProperties: false,
+    },
   },
 };
 
@@ -166,7 +178,7 @@ export function userAuthoredGoalText(
 }
 
 export type ChatBrowserToolCall =
-  | { kind: 'read_page'; toolCallId: string }
+  | { kind: 'read_page'; toolCallId: string; find?: string; start?: number }
   | { kind: 'browser_task'; toolCallId: string; goal: string }
   | {
       kind: 'autofill';
@@ -209,7 +221,16 @@ export function parseChatBrowserToolCall(call: {
       : null;
   }
   if (call.function.name === CHAT_READ_PAGE_TOOL) {
-    return Object.keys(record).length === 0 ? { kind: 'read_page', toolCallId: call.id } : null;
+    const { find, start, ...rest } = record;
+    if (Object.keys(rest).length > 0) return null;
+    // The content script serves the part with the same rules: an offset or a phrase, never both.
+    let window: PageTextWindowRequest | null;
+    try {
+      window = parsePageTextWindowRequest({ find, start });
+    } catch {
+      return null;
+    }
+    return { kind: 'read_page', toolCallId: call.id, ...(window ?? {}) };
   }
   if (call.function.name === CHAT_BROWSER_TASK_TOOL) {
     const goal = record['goal'];
