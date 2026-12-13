@@ -9,7 +9,7 @@ import {
   isBrowserDomObservationText,
 } from '@agiworkforce/client-runtime/observation-history';
 import { DEVICE_SCREENSHOT_MESSAGE_PREFIX } from '@agiworkforce/cloud-contracts';
-import { carriesReplayedWebSources } from '@agiworkforce/unified-chat/tool-history-replay';
+import { carriesReplayedOutsideContent } from '@agiworkforce/unified-chat/tool-history-replay';
 import type { ProcessedRequest } from './request-processor';
 import { messageCarriesSummarizedUntrustedHistory } from './summarized-history';
 import {
@@ -73,8 +73,8 @@ export function hasUntrustedContext(
       (message) =>
         hasNonTextPart(message) ||
         messageCarriesSummarizedUntrustedHistory(message.content) ||
-        carriesReplayedWebSources(message.content) ||
-        carriesReplayedWebSources(message.multimodal_content),
+        carriesReplayedOutsideContent(message.content) ||
+        carriesReplayedOutsideContent(message.multimodal_content),
     ) ||
     untrustedToolContentInContext(priorToolCallNames(messages))
   );

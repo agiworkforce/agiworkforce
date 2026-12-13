@@ -565,7 +565,8 @@ describe('the privacy policy additions', () => {
     expect(erasure).toContain("select metadata->>'screenshot_key' as screenshot_key");
     expect(erasure).toContain("return deleteObjectKeys(keys, 'feedback-screenshot', {");
     expect(erasure).toContain('deleteKey: deletePrivateObject,');
-    expect(read('app/api/feedback/route.ts')).toContain(
+    expect(read('app/api/mobile/feedback/route.ts')).toContain('screenshot_key: screenshotKey');
+    expect(read('lib/server/feedback-screenshot-store.ts')).toContain(
       "`${SCREENSHOT_KEY_PREFIX}/${userId ?? 'anonymous'}/",
     );
     expect(erasure).toMatch(

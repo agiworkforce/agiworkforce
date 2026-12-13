@@ -12,7 +12,10 @@ import { PressableBox as Pressable } from '@/components/ui/PressableBox';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { Bug, Lightbulb, MessageCircle } from 'lucide-react-native';
+import { Image } from 'expo-image';
+import * as ImagePicker from 'expo-image-picker';
+import { Bug, ImagePlus, Lightbulb, MessageCircle, X } from 'lucide-react-native';
+import { Switch } from '@/components/ui/Switch';
 import { Text } from '@/components/ui/Text';
 import { api } from '@/services/api';
 import { useTheme } from '@/src/ui/theme';
@@ -28,18 +31,47 @@ import { contentColumn } from '@/src/shared/layout/contentColumn';
 
 type FeedbackType = 'bug' | 'feature' | 'general';
 
-const FEEDBACK_TYPES: Array<{ type: FeedbackType; label: string; icon: typeof Bug }> = [
-  { type: 'bug', label: 'Bug', icon: Bug },
-  { type: 'feature', label: 'Feature request', icon: Lightbulb },
-  { type: 'general', label: 'General feedback', icon: MessageCircle },
+interface FeedbackScreenshot {
+  uri: string;
+  dataUrl: string;
+}
+
+// The server keeps screenshots up to 4 MiB of PNG, JPEG or WebP.
+const MAX_SCREENSHOT_BYTES = 4 * 1024 * 1024;
+const SCREENSHOT_TYPES: ReadonlySet<string> = new Set(['image/png', 'image/jpeg', 'image/webp']);
+
+export function screenshotFromAsset(
+  asset: Pick<ImagePicker.ImagePickerAsset, 'uri' | 'base64' | 'mimeType'>,
+): FeedbackScreenshot | 'too-large' | 'unsupported' {
+  const mimeType = asset.mimeType ?? 'image/jpeg';
+  if (!asset.base64 || !SCREENSHOT_TYPES.has(mimeType)) return 'unsupported';
+  if (Math.floor((asset.base64.length * 3) / 4) > MAX_SCREENSHOT_BYTES) return 'too-large';
+  return { uri: asset.uri, dataUrl: `data:${mimeType};base64,${asset.base64}` };
+}
+
+const FEEDBACK_TYPES: Array<{
+  type: FeedbackType;
+  label: string;
+  mailSubject: string;
+  icon: typeof Bug;
+}> = [
+  { type: 'bug', label: 'Bug', mailSubject: 'Bug Report', icon: Bug },
+  { type: 'feature', label: 'Feature request', mailSubject: 'Feature Request', icon: Lightbulb },
+  {
+    type: 'general',
+    label: 'General feedback',
+    mailSubject: 'General Feedback',
+    icon: MessageCircle,
+  },
 ];
 
 const SETTINGS_RETURN_PATH = '/(app)/settings' as const;
 const ABOUT_RETURN_PATH = '/(app)/about' as const;
 
 export function feedbackMailtoUrl(type: FeedbackType, message: string): string {
-  const label = FEEDBACK_TYPES.find((entry) => entry.type === type)?.label ?? 'Feedback';
-  const subject = encodeURIComponent(label);
+  const subject = encodeURIComponent(
+    FEEDBACK_TYPES.find((entry) => entry.type === type)?.mailSubject ?? 'Feedback',
+  );
   const body = encodeURIComponent(message);
   return `mailto:${SUPPORT_EMAIL}?subject=${subject}&body=${body}`;
 }
@@ -81,19 +113,47 @@ export default function FeedbackScreen() {
   const [type, setType] = useState<FeedbackType>('general');
   const [message, setMessage] = useState('');
   const [sending, setSending] = useState(false);
+  const [screenshot, setScreenshot] = useState<FeedbackScreenshot | null>(null);
+  const [includeConversation, setIncludeConversation] = useState(false);
   const appMode = useChatAppModeStore((s) => s.appMode);
   const alertNoMailApp = useNoMailAppAlert();
   const sendsByEmail = appMode !== 'cloud';
+  const conversationId =
+    !appeal && !sendsByEmail && typeof params.conversationId === 'string'
+      ? params.conversationId
+      : null;
   useFocusEffect(
     useCallback(
       () => () => {
         setType('general');
         setMessage('');
+        setScreenshot(null);
+        setIncludeConversation(false);
       },
       [],
     ),
   );
   const canSubmit = !sending && Boolean(message.trim());
+
+  const pickScreenshot = useCallback(async () => {
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ['images'],
+      base64: true,
+      quality: 0.7,
+    });
+    const asset = result.canceled ? undefined : result.assets[0];
+    if (!asset) return;
+    const picked = screenshotFromAsset(asset);
+    if (picked === 'too-large') {
+      Alert.alert('Picture too large', 'Choose a picture under 4 MB.');
+      return;
+    }
+    if (picked === 'unsupported') {
+      Alert.alert('Picture not supported', 'Choose a PNG, JPEG or WebP picture.');
+      return;
+    }
+    setScreenshot(picked);
+  }, []);
 
   const handleSubmit = useCallback(async () => {
     const trimmed = message.trim();
@@ -118,9 +178,15 @@ export default function FeedbackScreen() {
         message: trimmed,
         client: feedbackClientContext(appMode),
         ...(appeal ? { context: appeal } : {}),
+        ...(screenshot ? { screenshot: { data_url: screenshot.dataUrl } } : {}),
+        ...(conversationId && includeConversation
+          ? { conversation: { id: conversationId, include: true } }
+          : {}),
       });
       setType('general');
       setMessage('');
+      setScreenshot(null);
+      setIncludeConversation(false);
       Alert.alert('Thank you', 'Your feedback has been submitted.', [
         {
           text: 'OK',
@@ -132,7 +198,19 @@ export default function FeedbackScreen() {
     } finally {
       setSending(false);
     }
-  }, [alertNoMailApp, appeal, appMode, type, message, router, returnTo, sendsByEmail]);
+  }, [
+    alertNoMailApp,
+    appeal,
+    appMode,
+    conversationId,
+    includeConversation,
+    message,
+    returnTo,
+    router,
+    screenshot,
+    sendsByEmail,
+    type,
+  ]);
 
   const handleBack = useGoBack(returnTo);
 
@@ -266,6 +344,60 @@ export default function FeedbackScreen() {
               {message.length}/2000
             </Text>
           </View>
+
+          {sendsByEmail || appeal ? null : (
+            <View style={{ gap: 10 }}>
+              {screenshot ? (
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+                  <Image
+                    source={{ uri: screenshot.uri }}
+                    style={{ width: 64, height: 64, borderRadius: 10 }}
+                    contentFit="cover"
+                    cachePolicy="memory"
+                    accessible
+                    accessibilityLabel="Attached picture"
+                  />
+                  <Pressable
+                    onPress={() => setScreenshot(null)}
+                    accessibilityRole="button"
+                    accessibilityLabel="Remove picture"
+                    style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 6 }}
+                  >
+                    <X size={16} color={colors.textSecondary} />
+                    <Text style={{ color: colors.textPrimary, fontSize: typeScale.footnote }}>
+                      Remove picture
+                    </Text>
+                  </Pressable>
+                </View>
+              ) : (
+                <Pressable
+                  onPress={() => void pickScreenshot()}
+                  disabled={sending}
+                  accessibilityRole="button"
+                  accessibilityLabel="Add a screenshot or photo"
+                  style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 8 }}
+                >
+                  <ImagePlus size={18} color={colors.textSecondary} />
+                  <Text style={{ color: colors.textPrimary, fontSize: typeScale.subhead }}>
+                    Add a screenshot or photo
+                  </Text>
+                </Pressable>
+              )}
+              {conversationId ? (
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+                  <Text style={{ flex: 1, color: colors.textPrimary, fontSize: typeScale.subhead }}>
+                    Let our team open this conversation
+                  </Text>
+                  <Switch
+                    value={includeConversation}
+                    onValueChange={setIncludeConversation}
+                    disabled={sending}
+                    accessibilityLabel="Let our team open this conversation"
+                  />
+                </View>
+              ) : null}
+            </View>
+          )}
 
           <Pressable
             onPress={handleSubmit}

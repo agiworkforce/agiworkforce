@@ -171,6 +171,13 @@ const WORKSPACE_SCOPE_ALLOWLIST = [
       'predicate cannot change which row answers',
   },
   {
+    match: /app\/api\/mobile\/feedback\/route\.ts$/,
+    reason:
+      'a feedback report keeps a reference to a conversation only after checking, by primary key ' +
+      'and owner, that the sender owns it; a conversation belongs to exactly one workspace, so a ' +
+      'workspace predicate cannot change which row answers, and nothing of the conversation is read',
+  },
+  {
     match: /lib\/device-steps\/cloud-host\.ts$/,
     reason:
       "the cloud computer lookup reads one of the person's own conversations by primary key and " +

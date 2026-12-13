@@ -96,12 +96,13 @@ import {
 const CARRIED_KEY = 'safety.reduceSensitiveContent.deviceChoiceCarried.v1';
 
 function sensitiveSwitch() {
-  return screen.getByRole('switch', { name: /^Reduce sensitive content\./ });
+  return screen.getByRole('switch', { name: 'Reduce sensitive content' });
 }
 
 async function settledSwitch(state: 'On' | 'Off') {
   return screen.findByRole('switch', {
-    name: `Reduce sensitive content. ${state}`,
+    name: 'Reduce sensitive content',
+    checked: state === 'On',
     disabled: false,
   });
 }
