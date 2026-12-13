@@ -24,6 +24,7 @@ import {
   type ManagedMemoryContextDb,
   type MemoryScope,
 } from './managed-memory-context-service';
+import { likeContaining } from '@/lib/server/like-pattern';
 
 const MAX_QUERY_TERMS = 4;
 const CANDIDATE_LIMIT = 50;
@@ -347,7 +348,7 @@ async function loadKeywordPastChatExcerpts(
   ];
   const projectFilter = conversationScopeFilter(scope, values);
   const termFilter = terms
-    .map((term) => `m.content ilike $${values.push(`%${term}%`)}`)
+    .map((term) => `m.content ilike $${values.push(likeContaining(term))}`)
     .join(' or ');
   const sinceFilter = since
     ? `and m.created_at >= $${values.push(since.toISOString())}::timestamptz`
