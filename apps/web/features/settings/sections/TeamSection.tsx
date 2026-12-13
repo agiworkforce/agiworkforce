@@ -452,12 +452,15 @@ export function TeamSection({
   const seatSource = invitationsQuery.data?.seats?.seatSource ?? access.seatSource;
   const contractPriced = isContractPricedPlan(access.plan);
   const seatBilling = seatTypesQuery.data?.billing ?? null;
-  const canReduceSeats =
+  const ownsBilledSeats =
     isOwner &&
     !contractPriced &&
     seatSource === 'billing' &&
-    typeof licensedSeats === 'number' &&
-    licensedSeats > Math.max(MIN_PURCHASABLE_SEATS, seatsConsumed ?? 0);
+    seatBilling !== null &&
+    typeof licensedSeats === 'number';
+  const canReduceSeats =
+    ownsBilledSeats && licensedSeats > Math.max(MIN_PURCHASABLE_SEATS, seatsConsumed ?? 0);
+  const seatsAllHeld = ownsBilledSeats && !canReduceSeats && licensedSeats > MIN_PURCHASABLE_SEATS;
   const reduceSeatsTarget = Number.parseInt(reduceSeatsTo, 10);
   const reduceSeatsValid =
     Number.isInteger(reduceSeatsTarget) &&
@@ -993,9 +996,10 @@ export function TeamSection({
                 event.preventDefault();
                 const seats = Number.parseInt(reduceSeatsTo, 10);
                 if (!Number.isInteger(seats)) return;
+                if (!seatBilling) return;
                 setSeatReduction({
                   plan: 'team',
-                  billingInterval: 'monthly',
+                  billingInterval: seatBilling.interval,
                   seats,
                   seatReduction: { organizationId: organization.id },
                 });
@@ -1033,6 +1037,14 @@ export function TeamSection({
                 to your next invoice.
               </p>
             </form>
+          ) : seatsAllHeld ? (
+            <p
+              data-testid="team-reduce-seats-held"
+              style={{ gridColumn: '1 / -1', color: 'var(--text-3)', fontSize: 12, margin: 0 }}
+            >
+              Every seat is in use or held by a pending invitation, so seats cannot be reduced.
+              Remove a member or revoke an invitation first.
+            </p>
           ) : null}
         </div>
         <p
