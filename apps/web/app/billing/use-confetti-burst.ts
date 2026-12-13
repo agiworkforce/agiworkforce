@@ -40,7 +40,11 @@ const BURST = {
 } as const;
 
 const NEUTRAL_PROPERTIES = ['--agi-ink', '--agi-ink-2', '--agi-ink-3'] as const;
-const SAMPLE_SIZE = 32;
+const MARK_TONE_PROPERTIES = [
+  '--agi-mark-tone-1',
+  '--agi-mark-tone-2',
+  '--agi-mark-tone-3',
+] as const;
 
 function seeded(seed: number): () => number {
   let value = seed >>> 0;
@@ -53,34 +57,9 @@ function seeded(seed: number): () => number {
   };
 }
 
-/** Three blues from the mark itself: its dark, middle and light ribbon tones. */
-function sampleMarkSwatches(image: HTMLImageElement | null): string[] {
-  if (!image?.complete || !image.naturalWidth) return [];
-  try {
-    const canvas = document.createElement('canvas');
-    canvas.width = SAMPLE_SIZE;
-    canvas.height = SAMPLE_SIZE;
-    const context = canvas.getContext('2d', { willReadFrequently: true });
-    if (!context) return [];
-    context.drawImage(image, 0, 0, SAMPLE_SIZE, SAMPLE_SIZE);
-    const pixels = context.getImageData(0, 0, SAMPLE_SIZE, SAMPLE_SIZE).data;
-    const colours: Array<{ rgb: string; light: number }> = [];
-    for (let index = 0; index < pixels.length; index += 4) {
-      if (pixels[index + 3]! < 250) continue;
-      const [r, g, b] = [pixels[index]!, pixels[index + 1]!, pixels[index + 2]!];
-      colours.push({ rgb: `rgb(${r}, ${g}, ${b})`, light: 0.2126 * r + 0.7152 * g + 0.0722 * b });
-    }
-    if (colours.length === 0) return [];
-    colours.sort((a, b) => a.light - b.light);
-    return [0.2, 0.5, 0.85].map((share) => colours[Math.floor(share * (colours.length - 1))]!.rgb);
-  } catch {
-    return [];
-  }
-}
-
-function themeNeutrals(root: Element): string[] {
+function readTokens(root: Element, names: readonly string[]): string[] {
   const style = getComputedStyle(root);
-  return NEUTRAL_PROPERTIES.map((name) => style.getPropertyValue(name).trim()).filter(Boolean);
+  return names.map((name) => style.getPropertyValue(name).trim()).filter(Boolean);
 }
 
 function drawParticle(context: CanvasRenderingContext2D, particle: Particle, alpha: number) {
@@ -154,8 +133,8 @@ export function useConfettiBurst({
     const originY = markBounds.top + markBounds.height * 0.56 - rootBounds.top;
     const compact = rootBounds.width < BURST.compactWidth;
     const reach = compact ? BURST.compactReach : 1;
-    const swatches = sampleMarkSwatches(origin.querySelector('img'));
-    const palette = [...swatches, ...swatches, ...themeNeutrals(root)];
+    const tones = readTokens(root, MARK_TONE_PROPERTIES);
+    const palette = [...tones, ...tones, ...readTokens(root, NEUTRAL_PROPERTIES)];
     if (palette.length === 0) return;
     const fade: Easing = readCurve(root, '--curve-reveal');
     const lift = Math.min(1, Math.max(0.3, (originY - 8) / (BURST.liftRoom * reach)));
