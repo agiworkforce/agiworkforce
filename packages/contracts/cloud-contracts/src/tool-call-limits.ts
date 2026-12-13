@@ -10,3 +10,14 @@ export const DEFAULT_WORK_TOOL_MAX_STEPS = 100;
 export const DEFAULT_CALLER_TOOL_MAX_STEPS = 20;
 export const MAX_CALLER_TOOL_STEPS = DEFAULT_WORK_TOOL_MAX_STEPS;
 export const MAX_CHAT_COMPLETION_REQUEST_BYTES = 2_000_000;
+
+/**
+ * The tool calls a client replays in a chat request's history, as the chat
+ * completions route validates them. Every history builder shapes its replayed
+ * calls to these, so a call the route would reject is never sent.
+ */
+export const CHAT_HISTORY_TOOL_CALL_ID_MAX_LENGTH = 128;
+export const CHAT_HISTORY_TOOL_CALL_ID_PATTERN = /^[a-zA-Z0-9_-]+$/;
+export const CHAT_HISTORY_TOOL_CALL_NAME_MAX_LENGTH = 64;
+export const CHAT_HISTORY_TOOL_CALL_NAME_PATTERN = /^[a-zA-Z_][a-zA-Z0-9_-]*$/;
+export const MAX_CHAT_HISTORY_TOOL_CALLS_PER_MESSAGE = 32;
