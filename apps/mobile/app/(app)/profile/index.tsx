@@ -204,13 +204,13 @@ export default function ProfileScreen() {
               <ProfileRow icon={Brain} label="Memory" onPress={push('/(app)/settings/memory')} />
               <ProfileRow
                 icon={Shield}
-                label="Safety & Security"
+                label="Safety & security"
                 onPress={push('/(app)/settings/safety-security')}
               />
               <ProfileRow
                 icon={Database}
                 isLast
-                label="Data Controls"
+                label="Data controls"
                 onPress={push('/(app)/settings/data-controls')}
               />
             </ProfileGroup>
