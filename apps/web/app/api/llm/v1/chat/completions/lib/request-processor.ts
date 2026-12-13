@@ -7213,6 +7213,7 @@ async function processAdmittedRequest(
   // content gets the gated `url_fetch` instead.
   const turnCarriesUntrustedContent =
     attachmentAssetIds.length > 0 ||
+    ownership.storedOutsideContent === true ||
     recalledChatsInContext ||
     memoryFromOutsideContent ||
     chatRequest.messages.some(
