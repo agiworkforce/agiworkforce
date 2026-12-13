@@ -249,6 +249,17 @@ describe('Mobile project-detail screen snapshots (round-17)', () => {
     expect(fallback.width).toBeUndefined();
   });
 
+  it('gives the back button and every project tab a 44 pt target', async () => {
+    const screen = render(<ProjectDetailScreen />);
+    await waitFor(() => screen.getByTestId('project-detail-scroll'));
+
+    const back = StyleSheet.flatten(screen.getByLabelText('Go back').props.style);
+    expect(back).toMatchObject({ width: 44, height: 44 });
+    for (const tab of screen.getAllByRole('tab')) {
+      expect(StyleSheet.flatten(tab.props.style).minHeight).toBe(44);
+    }
+  });
+
   it('keeps the scope notice card margined inside the column rather than widened past it', () => {
     useChatAppModeStore.setState({ appMode: 'cloud' });
     const screen = render(<ProjectDetailScreen />);
