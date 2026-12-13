@@ -103,6 +103,7 @@ const cloudModules = [
   'mobile-push',
   'mobile-intent',
   'bank-accounts',
+  'billing-dispute',
   'waitlist',
   'operator-console',
   'localized-pricing',

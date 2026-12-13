@@ -15,45 +15,55 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock('@/lib/rate-limit', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/rate-limit')>()),
+  ...(await importOriginal<RateLimitModule>()),
   withRateLimit: vi.fn(async () => null),
 }));
 vi.mock('@/lib/csrf', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/csrf')>()),
+  ...(await importOriginal<CsrfModule>()),
   requireCsrfToken: vi.fn(async () => null),
 }));
 vi.mock('@/lib/server/rls-db', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/server/rls-db')>()),
+  ...(await importOriginal<RlsDbModule>()),
   getUserScopedDb: vi.fn(async () => ({ db: mocks.db, userId: 'owner-1' })),
 }));
 vi.mock('@/lib/server/neon-db', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/server/neon-db')>()),
+  ...(await importOriginal<NeonDbModule>()),
   getNeonDb: vi.fn(() => mocks.privileged),
 }));
 vi.mock('@/lib/server/stripe-client', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/server/stripe-client')>()),
+  ...(await importOriginal<StripeClientModule>()),
   getStripeClient: vi.fn(() => mocks.stripe),
 }));
 vi.mock('@/lib/server/request-context-cache', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/server/request-context-cache')>()),
+  ...(await importOriginal<RequestContextCacheModule>()),
   invalidateActiveOrganizationCache: mocks.invalidate,
 }));
 vi.mock('@/lib/security-audit', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/security-audit')>()),
+  ...(await importOriginal<SecurityAuditModule>()),
   recordAuditEvent: mocks.recordAuditEvent,
 }));
 vi.mock('@/lib/services/team-seat-type-service', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/services/team-seat-type-service')>()),
+  ...(await importOriginal<TeamSeatTypeServiceModule>()),
   previewSeatReduction: mocks.previewSeatReduction,
   reduceTeamSeats: mocks.reduceTeamSeats,
 }));
 vi.mock('../team-admin-access', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('../team-admin-access')>()),
+  ...(await importOriginal<TeamAdminAccessModule>()),
   requireTeamAdminAccess: mocks.requireTeamAdminAccess,
 }));
 
 import { createError } from '@/lib/errors';
 import { GET, POST } from './route';
+
+type TeamAdminAccessModule = typeof import('../team-admin-access');
+type CsrfModule = typeof import('@/lib/csrf');
+type RateLimitModule = typeof import('@/lib/rate-limit');
+type SecurityAuditModule = typeof import('@/lib/security-audit');
+type NeonDbModule = typeof import('@/lib/server/neon-db');
+type RequestContextCacheModule = typeof import('@/lib/server/request-context-cache');
+type RlsDbModule = typeof import('@/lib/server/rls-db');
+type StripeClientModule = typeof import('@/lib/server/stripe-client');
+type TeamSeatTypeServiceModule = typeof import('@/lib/services/team-seat-type-service');
 
 const ORGANIZATION = '11111111-1111-4111-8111-111111111111';
 const URL_BASE = 'https://agiworkforce.com/api/settings/team/seats';
