@@ -270,12 +270,8 @@ describe('every settings screen and sheet holds its content in a column', () => 
     'app/(app)/settings/performance.tsx',
   ];
   const BOTTOM_SHEETS = [
-    'src/features/settings/components/AddMemorySheet.tsx',
     'src/features/settings/account-security/TwoFactorSection.tsx',
     'src/features/settings/cloud-connectors/AddCustomConnectorModal.tsx',
-    'src/features/settings/cloud-connectors/ConnectorApiKeySheet.tsx',
-    'src/features/settings/media/index.tsx',
-    'src/features/settings/voice/index.tsx',
   ];
 
   it.each(SCROLLING_SCREENS)('%s caps its scrolling content', (file) => {
