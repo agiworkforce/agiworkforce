@@ -7,17 +7,20 @@ import { useSettingsStore } from '@/stores/settingsStore';
 
 const BUTTON_SIZE = 44;
 
+/** True while the window has room for the sidebar and the person hid it. */
+export function useSidebarRestorable(): boolean {
+  const { fitsPersistentDrawer, usesPersistentDrawer } = useResponsiveLayout();
+  return fitsPersistentDrawer && !usesPersistentDrawer;
+}
+
 /**
  * Pins the sidebar again from a page whose header has no drawer button, such
- * as a settings sub-page. Renders nothing unless the window has room for the
- * sidebar and the person hid it.
+ * as a settings sub-page. Render it only while useSidebarRestorable() is true.
  */
 export function ShowSidebarButton() {
   const colors = useThemeColors();
   const { t } = useTranslation();
-  const { fitsPersistentDrawer, usesPersistentDrawer } = useResponsiveLayout();
   const setSidebarCollapsed = useSettingsStore((s) => s.setSidebarCollapsed);
-  if (!fitsPersistentDrawer || usesPersistentDrawer) return null;
   return (
     <Pressable
       testID="screen-header-show-sidebar"
