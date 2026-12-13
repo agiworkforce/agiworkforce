@@ -110,18 +110,18 @@ describe('cloud utility recovery actions', () => {
 
   it('offers Compare plans, Upgrade and Manage billing for a plan paywall', async () => {
     vi.mocked(vscode.window.showWarningMessage).mockResolvedValue('Upgrade' as never);
-    const error = new AgiWorkforcePaywallError('chat', 'premium', 'IDE access requires Pro.');
+    const error = new AgiWorkforcePaywallError('chat', 'premium', 'IDE access requires Premium.');
 
     await showCloudUtilityErrorActions(error, { title: `${PRODUCT_NAMES.code}: Request failed` });
 
     expect(vscode.window.showWarningMessage).toHaveBeenCalledWith(
-      `${PRODUCT_NAMES.code}: Request failed, IDE access requires Pro.`,
+      `${PRODUCT_NAMES.code}: Request failed, IDE access requires Premium.`,
       'Compare plans',
       'Upgrade',
       'Manage billing',
     );
     expect(vi.mocked(vscode.env.openExternal).mock.calls[0]?.[0].toString()).toMatch(
-      /\/pricing\?.*tier=pro/u,
+      /\/pricing\?.*tier=premium/u,
     );
   });
 
