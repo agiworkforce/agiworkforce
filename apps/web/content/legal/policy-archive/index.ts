@@ -18,6 +18,7 @@ import privacy_2026_11_13 from './privacy/2026-11-13.json';
 import privacy_2026_11_16 from './privacy/2026-11-16.json';
 import privacy_2026_11_21 from './privacy/2026-11-21.json';
 import privacy_2026_12_04 from './privacy/2026-12-04.json';
+import privacy_2026_12_08 from './privacy/2026-12-08.json';
 import acceptableUse_2026_08_05 from './acceptableUse/2026-08-05.json';
 import acceptableUse_2026_09_22 from './acceptableUse/2026-09-22.json';
 import acceptableUse_2026_09_27 from './acceptableUse/2026-09-27.json';
@@ -40,6 +41,7 @@ import subprocessors_2026_11_13 from './subprocessors/2026-11-13.json';
 import subprocessors_2026_11_21 from './subprocessors/2026-11-21.json';
 import subprocessors_2026_11_29 from './subprocessors/2026-11-29.json';
 import subprocessors_2026_11_30 from './subprocessors/2026-11-30.json';
+import subprocessors_2026_12_04 from './subprocessors/2026-12-04.json';
 import security_2026_08_14 from './security/2026-08-14.json';
 import security_2026_10_08 from './security/2026-10-08.json';
 import security_2026_11_10 from './security/2026-11-10.json';
@@ -47,14 +49,17 @@ import security_2026_11_13 from './security/2026-11-13.json';
 import security_2026_11_21 from './security/2026-11-21.json';
 import security_2026_12_04 from './security/2026-12-04.json';
 import sla_2026_09_04 from './sla/2026-09-04.json';
+import sla_2026_10_08 from './sla/2026-10-08.json';
 import refunds_2026_08_13 from './refunds/2026-08-13.json';
 import refunds_2026_09_27 from './refunds/2026-09-27.json';
 import refunds_2026_10_08 from './refunds/2026-10-08.json';
 import refunds_2026_12_04 from './refunds/2026-12-04.json';
+import refunds_2026_12_05 from './refunds/2026-12-05.json';
 import referralTerms_2026_09_27 from './referralTerms/2026-09-27.json';
 import referralTerms_2026_10_08 from './referralTerms/2026-10-08.json';
 import accessibility_2026_08_05 from './accessibility/2026-08-05.json';
 import accessibility_2026_09_27 from './accessibility/2026-09-27.json';
+import accessibility_2026_10_08 from './accessibility/2026-10-08.json';
 import trust_2026_09_12 from './trust/2026-09-12.json';
 import trust_2026_09_21 from './trust/2026-09-21.json';
 import trust_2026_10_08 from './trust/2026-10-08.json';
@@ -118,6 +123,7 @@ export const ARCHIVED_POLICY_TEXT = {
     '2026-11-16': privacy_2026_11_16,
     '2026-11-21': privacy_2026_11_21,
     '2026-12-04': privacy_2026_12_04,
+    '2026-12-08': privacy_2026_12_08,
   },
   acceptableUse: {
     '2026-08-05': acceptableUse_2026_08_05,
@@ -148,6 +154,7 @@ export const ARCHIVED_POLICY_TEXT = {
     '2026-11-21': subprocessors_2026_11_21,
     '2026-11-29': subprocessors_2026_11_29,
     '2026-11-30': subprocessors_2026_11_30,
+    '2026-12-04': subprocessors_2026_12_04,
   },
   security: {
     '2026-08-14': security_2026_08_14,
@@ -159,12 +166,14 @@ export const ARCHIVED_POLICY_TEXT = {
   },
   sla: {
     '2026-09-04': sla_2026_09_04,
+    '2026-10-08': sla_2026_10_08,
   },
   refunds: {
     '2026-08-13': refunds_2026_08_13,
     '2026-09-27': refunds_2026_09_27,
     '2026-10-08': refunds_2026_10_08,
     '2026-12-04': refunds_2026_12_04,
+    '2026-12-05': refunds_2026_12_05,
   },
   referralTerms: {
     '2026-09-27': referralTerms_2026_09_27,
@@ -173,6 +182,7 @@ export const ARCHIVED_POLICY_TEXT = {
   accessibility: {
     '2026-08-05': accessibility_2026_08_05,
     '2026-09-27': accessibility_2026_09_27,
+    '2026-10-08': accessibility_2026_10_08,
   },
   trust: {
     '2026-09-12': trust_2026_09_12,

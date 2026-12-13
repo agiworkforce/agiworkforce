@@ -38,6 +38,7 @@ import type {
   NormalizedPayment,
   NormalizedPaymentStatus,
   NormalizedPurchase,
+  NormalizedRefund,
   NormalizedSubscription,
   NormalizedSubscriptionPayment,
   NormalizedWithdrawalConsent,
@@ -620,6 +621,32 @@ export async function findStripeRefundsForRequest(
     else failedAttempts += 1;
   }
   return { active: pending, failedAttempts };
+}
+
+/** One refund as the provider holds it now (for reading back a refund whose webhook is late). */
+export async function retrieveStripeRefund(reference: string): Promise<{
+  refund: NormalizedRefund;
+  chargeReference: string | null;
+  failureReason: string | null;
+  requestId: string | null;
+  metadata: Readonly<Record<string, string>>;
+} | null> {
+  let refund: Stripe.Refund;
+  try {
+    refund = await getStripeClient().refunds.retrieve(reference);
+  } catch (error) {
+    if (isStripeResourceMissing(error)) return null;
+    throw error;
+  }
+  const amount = normalizeMoney(refund.amount, refund.currency);
+  if (!amount) return null;
+  return {
+    refund: { reference: refund.id, status: refund.status ?? null, amount },
+    chargeReference: referenceOf(refund.charge as string | { id?: string } | null),
+    failureReason: refund.failure_reason ?? null,
+    requestId: refund.metadata?.[REFUND_REQUEST_METADATA_KEY] ?? null,
+    metadata: { ...(refund.metadata ?? {}) },
+  };
 }
 
 export async function refundStripeCharge(input: ChargeRefundInput): Promise<ChargeRefundResult> {

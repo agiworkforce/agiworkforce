@@ -100,8 +100,8 @@ describe('the support page opened from the phone app', () => {
     expect(findPurchaseVocabulary(phoneText)).toBeNull();
     expect(namedPlans(phoneText)).toEqual([]);
     expect(phoneText).not.toContain('response-time');
-    expect(web.description).toContain('the support commitment for every plan');
-    expect(web.description).toContain('Enterprise contact');
+    expect(web.description).toContain('the support assistant at any time');
+    expect(web.description).toContain('contracted terms for Team and Enterprise');
   });
 
   it('keeps the phone marker on every site link it shows', async () => {
@@ -132,7 +132,13 @@ describe('the support page opened from the phone app', () => {
     for (const row of SUPPORT_ROWS) expect(text).toContain(row.value);
     expect(screen.getByRole('link', { name: '/sla' }).getAttribute('href')).toBe('/sla');
     expect(text).toContain(`${BILLING_PLAN_PRICING.team.label} and`);
-    expect(text).toContain('a ticket raised from Settings, Help');
+    expect(text).toContain('Message support to report it in a conversation');
+    expect(text).toContain('the messenger shows the response target for your request');
+    expect(text).not.toContain('carry no response-time commitment');
+    expect(screen.getAllByRole('link', { name: 'Message support' })[0]).toHaveAttribute(
+      'href',
+      '/support',
+    );
     expect(container.innerHTML).not.toContain(MARKER);
   });
 });

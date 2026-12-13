@@ -306,12 +306,8 @@
       "reason": "the matched word is a local variable holding push-subscription objects, not the billing subscriptions table, every statement already carries user_id"
     },
     {
-      "path": "apps/web/lib/support/handoff/store.ts",
-      "reason": "a handoff session is owned by an anonymous visitor and read by the staff console, agent_user_id is staff not a customer, spans every visitor by design"
-    },
-    {
       "path": "apps/web/lib/support/tickets/store.ts",
-      "reason": "service context, following the access model 0089 states for the sibling handoff tables: no privilege is granted to app_rls; every customer statement carries an explicit user_id predicate, the reply insert and read are scoped through the ticket's owner so a staff reply stays visible to the customer; every staff queue statement instead requires the acting id to be on the platform operator allowlist in the SQL; the escalation reads run behind requirePlatformAdmin"
+      "reason": "service context, following the access model 0089 states for the sibling handoff tables: no privilege is granted to app_rls. The customer reads (listTicketsForUser, findLatestTicketBySubject, getTicketForUser) carry an explicit user_id predicate. The staff statements carry no owner predicate and span every account by design: getTicketForStaff, startTicketForStaff, insertEscalation and listEscalationsForTicket are reached only from api/support/tickets/[ticketId]/escalate, and getRecoveryCase only from api/support/staff/tickets/[ticketId]/recovery, both behind requirePlatformAdmin (the CEO) before any statement runs"
     },
     {
       "path": "apps/web/lib/user-connector-tools.ts",
@@ -360,6 +356,26 @@
     {
       "path": "apps/web/lib/server/managed-cloud-routing/route-override-admin.ts",
       "reason": "operator routing control behind requireStaffCapability('model_routing.read'/'model_routing.apply'); it reads the newest routing-proposal audit record per route flag key, selected by constant event type and flag keys derived from the compiled routes, deliberately cross-user by design"
+    },
+    {
+      "path": "apps/web/lib/support/actions/subscription.ts",
+      "reason": "the support assistant's cancel-at-period-end and resume: it runs on the confirm route after the signed-in owner's single-use token claimed a proposal bound to that owner, and the one write to subscriptions is keyed by that owner's user_id and the Stripe subscription id read back from Stripe"
+    },
+    {
+      "path": "apps/web/lib/support/conversation/assistant-turn.ts",
+      "reason": "the support assistant's turn after the response: it reads and writes only the conversation whose lease the owner-checked send claimed, and the case service it calls locks that conversation first; support conversations are service-context tables with no app_rls grant (0089, 0475)"
+    },
+    {
+      "path": "apps/web/app/api/support/conversations/[conversationId]/feedback/route.ts",
+      "reason": "customer feedback on their own support conversation: the route resolves the owner (account or anonymous session) and requireOwnedConversation checks owner_session_key before recordFeedback writes support_feedback, a service-context table with no app_rls grant (0475); it never touches the product feedback table the scanner matched by name"
+    },
+    {
+      "path": "apps/web/app/api/cron/expire-support-handoffs/route.ts",
+      "reason": "the daily support cron behind the cron secret: it records missed response deadlines, settles the support email outbox (support_notifications, the word the scanner matched as notifications) and purges unowned conversations past retention; it serves no request a person makes"
+    },
+    {
+      "path": "apps/web/app/api/support/staff/conversations/[conversationId]/takeover/route.ts",
+      "reason": "staff take-over behind requireDeskActor (tickets.manage, a 404 to anyone else): support work spans every account by design, and the support_tickets read is the version of the case the same transaction just opened or found"
     }
   ]
 }

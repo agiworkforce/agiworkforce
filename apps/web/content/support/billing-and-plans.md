@@ -3,8 +3,8 @@ id: billing-and-plans
 title: Plans, upgrading, and cancelling
 path: /pricing
 category: billing
-tags: billing, plan, upgrade, downgrade, waitlist, access code, cancel, cancel subscription, invoice, receipt, payment method, card, billing portal, app store, google play, seats, renewal
-updated: 2026-12-05
+tags: billing, plan, upgrade, downgrade, waitlist, access code, cancel, cancel subscription, invoice, receipt, payment method, card, billing portal, app store, google play, seats, renewal, charged twice, double charge, duplicate charge, unrecognised charge, charged after cancelling, plan expired, plan ended, still free, payment succeeded, refund
+updated: 2026-12-13
 description: What the Free plan includes, where billing lives, and how to upgrade, switch between monthly and yearly billing, cancel and find invoices.
 scope: public
 ---
@@ -126,3 +126,64 @@ closes the list says so rather than showing an error.
   A renewal payment failed. Paid features stay off until it succeeds; there is
   no grace period. In Settings, Billing, pay the open invoice or update your
   payment method.
+
+## A payment went through but the plan still shows Free
+
+After checkout the app keeps checking for the new plan for about half a minute
+and shows a confirmation as soon as the plan is active. If the plan still
+shows {{PLAN.free}} after that, reload Settings, Billing, and check that you are
+signed in to the account you paid from.
+
+If the charge is on your card and the plan has still not changed, avoid paying
+again. Ask support, signed in, and give the date and amount of the charge, so
+the payment can be matched to your subscription.
+
+## Charged twice, or a charge you do not recognise
+
+Compare the charge with the invoices in Settings, Billing. These are often
+mistaken for a double charge:
+
+- An upgrade is charged on the day you upgrade, as the new plan's price minus a
+  credit for the unused time on your current plan.
+- Adding seats to a {{PLAN.team}} plan is charged for the rest of the current
+  period.
+- A subscription bought through Apple or Google is charged by the store, so a
+  store charge and a web charge both appear if you subscribed in both places.
+
+If the charge matches no cause above, ask support with its date and amount. A
+duplicate, unauthorized or billing-error charge that support confirms is
+refunded under the [refund policy](https://agiworkforce.com/refund-policy).
+
+## Charged after cancelling
+
+Cancelling stops the next renewal, and access continues through the period you
+already paid for. A charge after you cancelled usually has one of these causes:
+
+- The renewal was taken before you cancelled, so it paid for the period that is
+  running now.
+- The subscription was bought through Apple or Google; cancelling on the web
+  does not touch it, so cancel it with the store.
+- The charge belongs to another account of yours, or to a workspace plan.
+
+Ask support with the charge's date and amount if it matches no cause above.
+
+## The plan ended sooner than expected
+
+- A renewal payment failed. Paid features stay off until it succeeds; pay the
+  open invoice or update the payment method in Settings, Billing.
+- A cancellation was scheduled earlier. Settings, Billing shows the date access
+  ends.
+- The payment was refunded. A plan refunded automatically under the refund policy
+  ends when the refund is made. When our billing team refunds a payment after
+  review, they decide whether the plan continues, and the decision says which.
+- A payment dispute opened with your bank puts the plan on hold until the
+  dispute closes.
+- The plan belongs to your organization, and an administrator changed it.
+
+## Refunds
+
+The [refund policy](https://agiworkforce.com/refund-policy) says which payments
+are refunded and holds the request form, so this article states no refund
+windows. Subscriptions bought through Apple or Google are refunded by the store
+that took the payment, under its own rules. A refund goes back to the card you
+paid with, and your bank usually shows it within 5 to 10 business days.

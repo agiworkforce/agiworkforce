@@ -89,6 +89,13 @@ test.beforeEach(async ({ page }) => {
       JSON.stringify(buildCookieConsentRecord(NECESSARY_ONLY_PREFERENCES)),
     ] as const,
   );
+  // The TanStack Query devtools button is drawn in the same corner, only under
+  // `next dev` with NEXT_PUBLIC_ENABLE_REACT_QUERY_DEVTOOLS; no build ships it.
+  await page.addInitScript(() => {
+    const style = document.createElement('style');
+    style.textContent = '.tsqd-open-btn-container{display:none!important}';
+    document.addEventListener('DOMContentLoaded', () => document.head.append(style));
+  });
   await page.route('**/api/support/**', (route) => {
     const signedOut = route.request().url().includes('/api/support/account/context');
     return route.fulfill({

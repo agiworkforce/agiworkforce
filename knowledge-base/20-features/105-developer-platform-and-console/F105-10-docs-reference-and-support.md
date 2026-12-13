@@ -241,7 +241,7 @@ What has actually been seen by a person is in the Status table above. This secti
 - `apps/web/app/api-docs/__tests__/api-docs-metadata.test.ts`: No SDK is advertised while packages are private; links to and serves the bundle; does not promise the bundle for a future launch
 - `apps/web/app/support/__tests__/SupportFromPhone.test.tsx`: name only; not opened
 - `apps/web/features/settings/sections/__tests__/HelpSection.test.tsx`: Help rows open where their icon says, link without query strings, Report a bug lands on the bugs section
-- `apps/web/features/support/__tests__/support-client.test.ts`: name only; not opened
+- `apps/web/features/support/__tests__/conversation-client.test.ts`: name only; not opened
 
 **Test scenarios**
 

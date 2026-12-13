@@ -6,6 +6,7 @@ const mocks = vi.hoisted(() => ({
   resetCredits: vi.fn(),
   recordAuditEvent: vi.fn(),
   recordNotification: vi.fn(),
+  insertNotification: vi.fn(),
 }));
 
 const stripeErrors = vi.hoisted(() => {
@@ -22,7 +23,8 @@ vi.mock('stripe', () => ({
     static errors = stripeErrors;
   },
 }));
-vi.mock('@/lib/logger', () => ({
+vi.mock('@/lib/logger', async (importOriginal) => ({
+  ...(await importOriginal<LoggerModule>()),
   logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },
 }));
 vi.mock('@/lib/services/subscription-service', () => ({
@@ -32,13 +34,15 @@ vi.mock('@/lib/services/subscription-service', () => ({
     resetCreditsForNewPeriod: mocks.resetCredits,
   },
 }));
-vi.mock('@/lib/services/credit-service', () => ({
+vi.mock('@/lib/services/credit-service', async (importOriginal) => ({
+  ...(await importOriginal<CreditServiceModule>()),
   MICROUSD_PER_LEDGER_CENT: 10_000,
   microusdFromLedgerCents: (cents: number) => Math.round(cents) * 10_000,
   ledgerCentsFromMicrousd: (microusd: number) => Math.floor((microusd + 5_000) / 10_000),
   CreditService: {},
 }));
-vi.mock('@/lib/price-tier-mapping', () => ({
+vi.mock('@/lib/price-tier-mapping', async (importOriginal) => ({
+  ...(await importOriginal<PriceTierMappingModule>()),
   resolvePlanTier: () => 'pro',
   isValidPlanTier: (tier: unknown) => tier === 'pro' || tier === 'enterprise',
   isPriceIdRegistered: (priceId: unknown) => priceId === 'price_pro_monthly',
@@ -46,17 +50,26 @@ vi.mock('@/lib/price-tier-mapping', () => ({
   getEnterpriseProductId: () => 'prod_enterprise',
   isEnterpriseProductId: (productId: unknown) => productId === 'prod_enterprise',
 }));
-vi.mock('@/lib/security-audit', () => ({
+vi.mock('@/lib/security-audit', async (importOriginal) => ({
+  ...(await importOriginal<SecurityAuditModule>()),
   recordAuditEvent: mocks.recordAuditEvent,
   logSecurityEvent: vi.fn(),
 }));
-vi.mock('@/lib/services/notification-service', () => ({
+vi.mock('@/lib/services/notification-service', async (importOriginal) => ({
+  ...(await importOriginal<NotificationServiceModule>()),
   recordNotification: mocks.recordNotification,
+  insertNotification: mocks.insertNotification,
 }));
 
 import type Stripe from 'stripe';
 import { handleChargeRefunded } from '../refund-events';
 import { updateSubscriptionFromStripeSubscription, upsertSubscriptionFromSession } from '../db';
+
+type CreditServiceModule = typeof import('@/lib/services/credit-service');
+type LoggerModule = typeof import('@/lib/logger');
+type NotificationServiceModule = typeof import('@/lib/services/notification-service');
+type PriceTierMappingModule = typeof import('@/lib/price-tier-mapping');
+type SecurityAuditModule = typeof import('@/lib/security-audit');
 
 const PERIOD_START = 1_780_000_000;
 const PERIOD_END = PERIOD_START + 30 * 86_400;

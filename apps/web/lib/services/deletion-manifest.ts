@@ -22,6 +22,8 @@ import {
 } from '@/lib/server/security-log-retention';
 import {
   PRODUCT_ANALYTICS_RETENTION_KEY,
+  SUPPORT_SIGNED_OUT_CASE_RETENTION_KEY,
+  SUPPORT_SIGNED_OUT_RETENTION_KEY,
   settingDefinition,
 } from '@/features/admin/lib/settings-definitions';
 
@@ -87,6 +89,7 @@ const CUSTOMER_CONTENT = [
   'studio_library_items',
   'support_action_proposals',
   'support_cases',
+  'support_feedback',
   'support_handoff_sessions',
   'support_ticket_replies',
   'support_tickets',
@@ -252,7 +255,12 @@ const OPERATIONAL_RECORD = [
   'subscriptions',
   'support_access_grants',
   'support_agent_presence',
+  'support_notifications',
+  'support_review_items',
   'support_ticket_escalations',
+  'support_ticket_events',
+  'support_ticket_notes',
+  'support_tool_runs',
   'test_accounts',
   'token_credits',
   'usage_limit_promotion_grants',
@@ -482,6 +490,34 @@ const AD_THIRTY_DAY_STORES: ReadonlySet<string> = new Set([
 ]);
 const AD_PURGE_PATH = 'ads purge of rows older than 30 days (lib/ads)';
 
+function settingDefaultDays(key: string): number {
+  const definition = settingDefinition(key);
+  if (definition?.type !== 'integer' || definition.default === null) {
+    throw new Error(`${key} must be an integer setting with a default`);
+  }
+  return definition.default;
+}
+
+/**
+ * Support data of a signed-in customer follows the account; what a signed-out
+ * customer left has no account to erase it, so a sweep bounds it by governed
+ * settings (D-2026-12-13-11). The matrix states the sweep beside the erasure.
+ */
+const SUPPORT_SWEEP =
+  'lib/support/conversation/retention.ts purgeExpiredConversations, run daily by api/cron/expire-support-handoffs';
+const SUPPORT_SWEEP_PATHS: ReadonlyMap<string, string> = new Map([
+  [
+    'support_handoff_sessions',
+    `${SUPPORT_SWEEP}, deletes a signed-out conversation no case holds ${SUPPORT_SIGNED_OUT_RETENTION_KEY} ` +
+      `(default ${settingDefaultDays(SUPPORT_SIGNED_OUT_RETENTION_KEY)}) days after its last activity`,
+  ],
+  [
+    'support_tickets',
+    `${SUPPORT_SWEEP}, deletes a closed signed-out case and its conversation ${SUPPORT_SIGNED_OUT_CASE_RETENTION_KEY} ` +
+      `(default ${settingDefaultDays(SUPPORT_SIGNED_OUT_CASE_RETENTION_KEY)}) days after it closed`,
+  ],
+]);
+
 function maximumAgeDays(store: string): number | null {
   if (store === 'security_audit_logs') return SECURITY_AUDIT_LOG_RETENTION_DAYS;
   if (store === SIGNALING_SESSIONS_STORE) return SIGNALING_SESSION_MAXIMUM_AGE_DAYS;
@@ -517,6 +553,8 @@ function deletionPath(entry: {
   else if (entry.store === PRODUCT_ANALYTICS_STORE) paths.push(PRODUCT_ANALYTICS_PURGE_PATH);
   else if (AD_THIRTY_DAY_STORES.has(entry.store)) paths.push(AD_PURGE_PATH);
   else if (entry.maximumAgeDays !== null) paths.push('lib/billing/financial-record-retention.ts');
+  const sweep = SUPPORT_SWEEP_PATHS.get(entry.store);
+  if (sweep) paths.push(sweep);
   return paths.length > 0 ? paths.join('; ') : null;
 }
 

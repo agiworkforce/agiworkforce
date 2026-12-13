@@ -11,6 +11,12 @@ import {
   SUPPORT_CONFIRMATION_TOKEN_TTL_MS,
   digestsMatch,
 } from './confirmation-token';
+import {
+  confirmConversationAction,
+  isConversationActionId,
+  type ConversationActionId,
+} from './conversation-actions';
+import { conversationActionSpec } from './conversation-registry';
 import { EXCLUDED_SUPPORT_ACTIONS, isExcludedSupportAction } from './excluded';
 import { executeHandoff } from './executors/handoffs';
 import { assertApiKeyOwned, executeRegenerateApiKey } from './executors/regenerate-api-key';
@@ -189,6 +195,14 @@ export async function proposeSupportAction(input: ProposeInput): Promise<Propose
 
   assertNotExcluded(input.actionId, userId, surface);
 
+  if (isConversationActionId(input.actionId)) {
+    throw new SupportActionRefusal(
+      'SUPPORT_ACTION_UNAVAILABLE',
+      409,
+      'The support assistant offers this inside a support conversation, with the details to confirm. Ask there.',
+    );
+  }
+
   const definition = getSupportAction(input.actionId);
   if (!definition) {
     recordSupportActionRefusal({
@@ -200,7 +214,7 @@ export async function proposeSupportAction(input: ProposeInput): Promise<Propose
     throw new SupportActionRefusal(
       'SUPPORT_ACTION_UNKNOWN',
       404,
-      'The assistant cannot do that. It only performs a short list of safe, reversible actions.',
+      'The assistant cannot do that. It only performs a short list of actions, each after you confirm it.',
     );
   }
   const actionId = definition.id;
@@ -300,7 +314,7 @@ export async function proposeSupportAction(input: ProposeInput): Promise<Propose
 }
 
 export async function confirmSupportAction(input: ConfirmInput): Promise<{
-  actionId: SupportActionId;
+  actionId: SupportActionId | ConversationActionId;
   result: SupportActionResult;
 }> {
   const { userId, surface } = input;
@@ -312,6 +326,19 @@ export async function confirmSupportAction(input: ConfirmInput): Promise<{
     userId,
     tokenHash,
   });
+  if (pendingActionId && isConversationActionId(pendingActionId)) {
+    const outcome = await confirmConversationAction(conversationActionSpec(pendingActionId), {
+      userId,
+      proposalId: input.proposalId,
+      confirmationToken: input.confirmationToken,
+      now: new Date(),
+      ...(input.request ? { request: input.request } : {}),
+    });
+    return {
+      actionId: pendingActionId,
+      result: { kind: 'completed', message: outcome.message, facts: outcome.facts },
+    };
+  }
   const stepUp = pendingActionId ? getSupportAction(pendingActionId)?.stepUp : undefined;
   if (stepUp) {
     await requireStepUp({

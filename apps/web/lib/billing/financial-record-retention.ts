@@ -112,6 +112,15 @@ export const FINANCIAL_RETENTION_RULES: readonly FinancialRetentionRule[] = [
     basis: 'Book of account. Held for the full statutory record-keeping period, then removed.',
   },
   {
+    action: 'purge',
+    table: 'billing_refund_requests',
+    keyColumn: 'id',
+    ageColumn: 'created_at',
+    afterDays: STATUTORY_RECORD_RETENTION_DAYS,
+    basis:
+      'Refund decision: what was charged, what was refunded and how it was decided. A book of account kept for the statutory period, detached from an erased account (D-2026-12-13-12), then removed.',
+  },
+  {
     action: 'minimise',
     table: 'organization_usage_ledger',
     keyColumn: 'id',
