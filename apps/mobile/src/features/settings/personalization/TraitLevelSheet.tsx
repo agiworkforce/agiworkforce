@@ -22,7 +22,7 @@ export function TraitLevelSheet({
   onClose: () => void;
 }) {
   const c = useThemeColors();
-  const layout = pickerSheetLayout(useSheetPresentation(), PICKER_RADIUS);
+  const layout = pickerSheetLayout(useSheetPresentation(), { radius: PICKER_RADIUS });
   return (
     <Modal
       visible={trait !== null}
