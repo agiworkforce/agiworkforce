@@ -38,6 +38,7 @@ import {
   LIVE_VOICE_MESSAGE,
 } from '@/src/features/voice/services/liveVoiceAvailability';
 import { useSettingsStore } from '@/stores/settingsStore';
+import { contentColumn } from '@/src/shared/layout/contentColumn';
 
 const METRICS: Metrics = {
   frame: { x: 0, y: 0, width: 390, height: 844 },
@@ -117,6 +118,20 @@ describe('LiveVoiceBar', () => {
     expect(StyleSheet.flatten(bar.props.style).flex).toBe(1);
     const stage = StyleSheet.flatten(getByTestId('live-voice-stage').props.style);
     expect(stage).toMatchObject({ flex: 1, alignItems: 'center', justifyContent: 'center' });
+  });
+
+  it('keeps the call controls and captions in the reading column while the glow spans the pane', () => {
+    const { getByTestId } = renderLiveBar();
+
+    const bar = StyleSheet.flatten(getByTestId('live-voice-bar').props.style);
+    expect(bar.paddingHorizontal).toBeUndefined();
+    expect(StyleSheet.flatten(getByTestId('live-voice-column').props.style)).toMatchObject({
+      flex: 1,
+      ...contentColumn('reading'),
+      paddingHorizontal: 16,
+    });
+    expect(getByTestId('live-voice-column')).toContainElement(getByTestId('live-voice-exit'));
+    expect(getByTestId('live-voice-column')).toContainElement(getByTestId('live-voice-header'));
   });
 
   it('sizes the orb to about half the window width and never past its stage', () => {
