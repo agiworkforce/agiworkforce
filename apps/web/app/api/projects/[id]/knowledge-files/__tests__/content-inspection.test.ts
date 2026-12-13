@@ -92,7 +92,11 @@ function sha256(bytes: Buffer): string {
 function wireDatabase(): void {
   mockNeonQuery.mockImplementation(async (sql: string) => {
     const text = String(sql);
-    if (text.includes('from user_projects') && !text.includes(INSERT_SQL_FRAGMENT)) {
+    if (
+      text.includes('from user_projects') &&
+      !text.includes(INSERT_SQL_FRAGMENT) &&
+      !text.includes('checksum_sha256 = $2')
+    ) {
       return [{ id: PROJECT_ID }];
     }
     if (text.includes('count(*)')) return [{ count: 0 }];

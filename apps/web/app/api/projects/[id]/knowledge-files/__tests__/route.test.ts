@@ -696,7 +696,8 @@ describe('POST /api/projects/[id]/knowledge-files', () => {
         order.push('supersede');
         return [];
       }
-      if (text.includes('from user_projects')) return [{ id: 'proj-1' }];
+      if (text.includes('from user_projects') && !text.includes('checksum_sha256 = $2'))
+        return [{ id: 'proj-1' }];
       if (text.includes('count(*)')) return [{ count: 1 }];
       if (text.includes('coalesce(sum(k.byte_count)')) return [{ total: 0 }];
       return [];
@@ -729,7 +730,8 @@ describe('POST /api/projects/[id]/knowledge-files', () => {
       const text = String(sql);
       if (text.includes('insert into project_knowledge_files')) return [KB_FILE_ROW];
       if (text.includes('set superseded_at')) throw new Error('supersede failed');
-      if (text.includes('from user_projects')) return [{ id: 'proj-1' }];
+      if (text.includes('from user_projects') && !text.includes('checksum_sha256 = $2'))
+        return [{ id: 'proj-1' }];
       if (text.includes('count(*)')) return [{ count: 1 }];
       if (text.includes('coalesce(sum(k.byte_count)')) return [{ total: 0 }];
       return [];
