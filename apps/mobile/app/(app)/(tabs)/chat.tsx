@@ -1335,7 +1335,7 @@ export default function ChatTabScreen() {
                 ) : null}
               </>
             )}
-            {activeMode === 'cloud' && newChatWorkspace ? (
+            {activeMode === 'cloud' && newChatWorkspace && !composerMultiline ? (
               <View
                 style={{
                   flexDirection: 'row',
