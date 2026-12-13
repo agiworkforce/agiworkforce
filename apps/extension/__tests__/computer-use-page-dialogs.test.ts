@@ -280,10 +280,15 @@ function dialogAsks(onBeforeAction: ReturnType<typeof vi.fn>): unknown[][] {
   return onBeforeAction.mock.calls.filter((call) => call[0] === PAGE_DIALOG_TOOL);
 }
 
-const run = (goal: string, onBeforeAction: ReturnType<typeof vi.fn>, unattended = false) =>
+const run = (
+  goal: string,
+  onBeforeAction: ReturnType<typeof vi.fn>,
+  unattended = false,
+  maxSteps = 4,
+) =>
   runAgentLoop(goal, 7, {
     runId: `dialog-run-${Math.random()}`,
-    maxSteps: 4,
+    maxSteps,
     onBeforeAction,
     ...(unattended ? { unattended: true } : {}),
     resolveOwnedCredential: async () => 'test-token',
@@ -384,7 +389,7 @@ describe('a page dialog raised by a step', () => {
     const results = toolResults(result.history);
     expect(results[0]).toContain('AGI answered Cancel');
     expect(results[0]).toContain('do not press it again');
-    expect(results[1]).toBe(DIALOG_STEP_NOT_REPEATED);
+    expect(results[1]).toContain(DIALOG_STEP_NOT_REPEATED);
   });
 
   it('never repeats a click whose confirm the browser or the person closed with Cancel', async () => {
@@ -424,7 +429,7 @@ describe('a page dialog raised by a step', () => {
     expect(harness.clicks).toBe(1);
     const results = toolResults(result.history);
     expect(results[0]).toContain('closed by the browser or the person');
-    expect(results[1]).toBe(DIALOG_STEP_NOT_REPEATED);
+    expect(results[1]).toContain(DIALOG_STEP_NOT_REPEATED);
   });
 
   it('cancels a confirm that would complete a purchase, without asking', async () => {
@@ -838,8 +843,8 @@ describe('independent review of the dialog gate (2026-12-13)', () => {
 
     expect(harness.clicks).toBe(1);
     const results = toolResults(result.history);
-    expect(results[1]).toBe(DIALOG_STEP_NOT_REPEATED);
-    expect(results[2]).toBe(DIALOG_STEP_NOT_REPEATED);
+    expect(results[1]).toContain(DIALOG_STEP_NOT_REPEATED);
+    expect(results[2]).toContain(DIALOG_STEP_NOT_REPEATED);
   });
 
   it('F8: while the person has taken over the page, their own questions are left to them', async () => {
@@ -1033,7 +1038,7 @@ describe('a late question on a step the person approved on a card', () => {
     expect(onBeforeAction.cards.map((card) => card.tool)).toEqual(['click', PAGE_DIALOG_TOOL]);
     expect(harness.answers).toEqual([false]);
     expect(harness.clicks).toBe(1);
-    expect(toolResults(result.history)[1]).toBe(DIALOG_STEP_NOT_REPEATED);
+    expect(toolResults(result.history)[1]).toContain(DIALOG_STEP_NOT_REPEATED);
   });
 
   it('W2: a late question from another page address, or a query that differs, is cancelled', async () => {
@@ -1188,5 +1193,78 @@ describe('the shared before-action decision (W6)', () => {
       }),
     ).toBe(false);
     expect(card).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('the task keeps its key outcomes in every later step (EXT-TASK-HISTORY-DROPS-KEY-STEPS-01)', () => {
+  it('carries an early answered question and a pressed submit into the final step’s input', async () => {
+    harness.targetSignature = 'button||submit|||Save contact';
+    harness.dialogsPerClick = [[{ type: 'alert', message: 'Saved.' }]];
+    // One click early, then many plain reads, then the answer: the early step is long out of view.
+    scriptedCalls([
+      { name: 'click', args: { index: 1 } },
+      ...Array.from({ length: 8 }, () => ({ name: 'screenshot' })),
+    ]);
+    const onBeforeAction = vi.fn(async () => true);
+    const steps: Array<{ kind: string; finalMessage?: string }> = [];
+
+    const result = await runAgentLoop('Save the contact', 7, {
+      runId: `dialog-run-${Math.random()}`,
+      maxSteps: 12,
+      onBeforeAction,
+      onProgress: (step) => steps.push(step),
+      resolveOwnedCredential: async () => 'test-token',
+      assertOwnership: async () => undefined,
+    });
+
+    const finalRequest = harness.cloud.mock.calls.at(-1)?.[0] as Array<{
+      role: string;
+      content?: unknown;
+    }>;
+    const lastTool = [...finalRequest].reverse().find((message) => message.role === 'tool');
+    const text = String(lastTool?.content ?? '');
+    expect(text).toContain('Key outcomes of this task so far');
+    expect(text).toContain('showed an alert that was answered OK by AGI');
+    expect(text).toContain('A control that submits a form was pressed on crm.example.com');
+    // No page words in the record.
+    expect(text.split('Key outcomes of this task so far')[1]).not.toContain('Saved.');
+    expect(result.keyOutcomes).toContain('answered OK');
+    // The run's final report carries the same record to the person's chat.
+    const finalStep = steps.find((step) => step.kind === 'final');
+    expect(finalStep?.finalMessage).toContain('Key outcomes of this task so far');
+  });
+});
+
+describe('the key-outcome record itself', () => {
+  it('names the files the person chose on the card, their size, digest and destination', async () => {
+    const { uploadOutcome } = await import('../src/features/computer-use/keyOutcomes');
+    const text = uploadOutcome(
+      [
+        {
+          reference: {
+            name: 'proof-of-address.pdf',
+            byteCount: 868,
+            checksumSha256: 'ab'.repeat(32),
+          },
+        },
+      ],
+      'http://embed.permit-office.test:4180/parking-permit/start',
+    );
+    expect(text).toBe(
+      `AGI asked the person on its upload card, and they picked 1 file(s) themselves and approved sending them to embed.permit-office.test:4180: [{"name":"proof-of-address.pdf","bytes":868,"sha256":"${'ab'.repeat(32)}"}]. These are the files the person chose when asked.`,
+    );
+  });
+
+  it('stays bounded and keeps the newest outcomes', async () => {
+    const { KeyOutcomeLedger, MAX_KEY_OUTCOMES, MAX_KEY_OUTCOMES_TEXT_CHARS } =
+      await import('../src/features/computer-use/keyOutcomes');
+    const ledger = new KeyOutcomeLedger();
+    for (let index = 0; index < MAX_KEY_OUTCOMES * 3; index++)
+      ledger.add(`outcome ${index} ${'x'.repeat(400)}`);
+    const text = ledger.render();
+    expect(ledger.size).toBe(MAX_KEY_OUTCOMES);
+    expect(text.length).toBeLessThanOrEqual(MAX_KEY_OUTCOMES_TEXT_CHARS);
+    expect(text).toContain(`outcome ${MAX_KEY_OUTCOMES * 3 - 1} `);
+    expect(text).not.toContain('outcome 0 ');
   });
 });

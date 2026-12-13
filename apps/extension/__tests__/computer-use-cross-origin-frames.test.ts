@@ -764,6 +764,29 @@ describe('the page cannot open or close the untrusted-content fence (EXT-PAGE-FE
   });
 });
 
+describe('typing in a frame is a change (frame date field)', () => {
+  it('marks a focused date field in the frame, whose value shows only once complete', async () => {
+    loadPages('<label for="start">Start date</label><input id="start" type="date">');
+    await readPage();
+    (framed.window.document.getElementById('start') as HTMLElement).focus();
+    focusFrame();
+    const state = JSON.parse((await driver.readInteractionState(TAB))!) as { frameField?: string };
+    expect(JSON.parse(state.frameField!)).toMatchObject({ segmented: true });
+  });
+
+  it('sees the focused field inside an admitted frame change', async () => {
+    await readPage();
+    const plate = framed.window.document.getElementById('plate') as HTMLInputElement;
+    plate.focus();
+    focusFrame();
+    const before = await driver.readInteractionState(TAB);
+    plate.value = '2027-01-02';
+    const after = await driver.readInteractionState(TAB);
+    expect(before).not.toBeNull();
+    expect(after).not.toBe(before);
+  });
+});
+
 describe('instruction-like text inside a frame', () => {
   it('withholds only that frame, drops its numbers and refuses to act in it for the run', async () => {
     loadPages(

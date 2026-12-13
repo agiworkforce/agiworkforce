@@ -8103,7 +8103,12 @@ async function handleMessageAsync(
         },
       }).then(async (result) => {
         if (result.cappedAtMaxSteps) throw new Error(result.finalMessage);
-        if (typeof result.finalMessage === 'string') runFinalMessage = result.finalMessage;
+        // The task's durable record of key outcomes goes with its final report, so the answer the
+        // person reads is written from what happened (a file chosen on the card, a form submitted).
+        if (typeof result.finalMessage === 'string')
+          runFinalMessage = result.keyOutcomes
+            ? `${result.finalMessage}\n\n${result.keyOutcomes}`
+            : result.finalMessage;
         await callerTask?.assertAuthority();
         await assertComputerUseOwnership(lease);
         if (!lease.tabIntentUrl) throw new Error('The completed task has no verified page.');
