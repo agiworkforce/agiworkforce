@@ -598,11 +598,7 @@ export default function SettingsTabScreen() {
 
   const handleExportDiagnostics = useCallback(() => {
     void confirmMobileDiagnosticsShare()
-      .then((confirmed) =>
-        confirmed
-          ? shareMobileDiagnostics().then((summary) => Alert.alert('Diagnostics exported', summary))
-          : undefined,
-      )
+      .then((confirmed) => (confirmed ? shareMobileDiagnostics().then(() => undefined) : undefined))
       .catch(() =>
         Alert.alert(
           'Diagnostics export failed',
@@ -742,6 +738,7 @@ export default function SettingsTabScreen() {
           {
             key: 'safety-security',
             label: 'Safety & Security',
+            keywords: ['sensitive content', 'content filter', 'app lock'],
             icon: ShieldCheck,
             ...pushTo('/(app)/settings/safety-security'),
           },
