@@ -10,10 +10,10 @@ Open is closed or moved to its owner.
 
 ## Verdict
 
-| Platform | Verdict                                                                                                                   | Why                                                                                                                                                                                                                                                                                                                              |
-| -------- | ------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| iOS      | Ready for internal testing (TestFlight) once the in-flight fixes below merge; not ready for App Review                    | The new-customer journey passes on an iPhone simulator with a Release-configuration build. Before submission: owner steps (APNs key, export compliance basis, guideline 3.1.3(b) decision, production deploy in order), a first run on a real iPhone and iPad, and the iPad pass (MOBILE-IPAD-NOT-EXERCISED-01, High).           |
-| Android  | Ready for internal testing (Play internal track) once the in-flight fixes below merge; not ready for the production track | The new-customer journey passes on an emulator with the dev client, and the release APK launches to the age screen in 1.4 s with no crash. Before release: Firebase configuration for push (no FCM in any local build), a review account in Play Console (MOBILE-ANDROID-REVIEWER-NO-USABLE-PATH-01), and a run on a real phone. |
+| Platform | Verdict                                                                              | Why                                                                                                                                                                                                                                                                                                                              |
+| -------- | ------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| iOS      | Ready for internal testing (TestFlight); not ready for App Review                    | The new-customer journey passes on an iPhone simulator with a Release-configuration build. Before submission: owner steps (APNs key, export compliance basis, guideline 3.1.3(b) decision, production deploy in order), a first run on a real iPhone and iPad, and the iPad pass (MOBILE-IPAD-NOT-EXERCISED-01, High).           |
+| Android  | Ready for internal testing (Play internal track); not ready for the production track | The new-customer journey passes on an emulator with the dev client, and the release APK launches to the age screen in 1.4 s with no crash. Before release: Firebase configuration for push (no FCM in any local build), a review account in Play Console (MOBILE-ANDROID-REVIEWER-NO-USABLE-PATH-01), and a run on a real phone. |
 
 Nothing in this file is a physical-device or production result. Every result is from an iOS
 simulator or an Android emulator against a local server.
@@ -43,9 +43,12 @@ simulator or an Android emulator against a local server.
 
 ## What changed
 
-Branch `fix/mobile-production-readiness` holds 252 commits over main 241fadb64b, 191 of them fixes
-or features, across 575 files. At 232909581c the full mobile Jest suite (14,923 tests in 1,224
-files), the mobile type check and the web type check pass.
+Branch `fix/mobile-production-readiness` holds 276 commits over main 241fadb64b, 199 of them fixes
+or features, across 609 files. At f11a7452d8 the mobile and web type checks pass and the full
+mobile Jest suite passes 14,935 tests in 1,224 files; the one case that failed under load
+(a recents test with clock-dependent timestamps) was made deterministic in 30d16e4213. The final
+iOS Release build at f11a7452d8 launched signed in to Cloud and showed the new Free copy
+(`~/agi-qa/evidence/mobile-readiness-1213/lead/ios/90-91`).
 
 Fixes with the widest effect:
 
@@ -73,27 +76,27 @@ Fixes with the widest effect:
 
 ## Final acceptance (independent tester, build 232909581c)
 
-| Journey                                                                        | iOS (simulator, tier B)                         | Android (emulator, tier A)                                 |
-| ------------------------------------------------------------------------------ | ----------------------------------------------- | ---------------------------------------------------------- |
-| First launch, age, onboarding                                                  | pass                                            | pass                                                       |
-| Sign-up with email code and password, Terms, provider consent                  | pass                                            | pass                                                       |
-| One composer, Run as task in the + sheet (Free shows it locked with the plans) | pass                                            | pass                                                       |
-| Streamed reply, stop, regenerate, copy, edit (seeded premium account)          | pass                                            | pass                                                       |
-| One turn per offered Cloud model                                               | 8 of 8                                          | 6 of 8 clean; 2 with raw gateway text                      |
-| Rich rendering (heading, list, table, code, math, link)                        | pass                                            | pass                                                       |
-| Run as task across 60 s in the background, durable run                         | pass                                            | inconclusive                                               |
-| Project with a chat, synced across platforms                                   | pass                                            | pass                                                       |
-| Library upload                                                                 | fail (local proxy, since fixed; retest pending) | pass                                                       |
-| Connectors; live voice open and close                                          | pass                                            | connectors pass; voice blocked (no speech on the emulator) |
-| Notification tap from background                                               | pass (simulated push)                           | blocked (no FCM in the dev build)                          |
-| Push registration and its end at sign-out                                      | pass (no 403)                                   | blocked                                                    |
-| Terminate and relaunch                                                         | pass                                            | pass                                                       |
-| Offline cold start                                                             | not run                                         | pass                                                       |
-| Plan and usage, no purchase control                                            | pass                                            | pass                                                       |
-| Settings; Report a problem with a chat reference                               | pass                                            | pass                                                       |
-| Hardware Return sends once                                                     | pass                                            | not applicable                                             |
-| Sign out, sign in again                                                        | pass                                            | pass                                                       |
-| Release APK cold launch                                                        | not applicable                                  | pass (1.4 s to the age screen, no crash)                   |
+| Journey                                                                        | iOS (simulator, tier B)                                                                                                                                                                      | Android (emulator, tier A)                                 |
+| ------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
+| First launch, age, onboarding                                                  | pass                                                                                                                                                                                         | pass                                                       |
+| Sign-up with email code and password, Terms, provider consent                  | pass                                                                                                                                                                                         | pass                                                       |
+| One composer, Run as task in the + sheet (Free shows it locked with the plans) | pass                                                                                                                                                                                         | pass                                                       |
+| Streamed reply, stop, regenerate, copy, edit (seeded premium account)          | pass                                                                                                                                                                                         | pass                                                       |
+| One turn per offered Cloud model                                               | 8 of 8                                                                                                                                                                                       | 6 of 8 clean; 2 with raw gateway text                      |
+| Rich rendering (heading, list, table, code, math, link)                        | pass                                                                                                                                                                                         | pass                                                       |
+| Run as task across 60 s in the background, durable run                         | pass                                                                                                                                                                                         | inconclusive                                               |
+| Project with a chat, synced across platforms                                   | pass                                                                                                                                                                                         | pass                                                       |
+| Library upload                                                                 | fail on the local stack (the server builds the upload URL from its internal port behind the local TLS proxy; SELFHOST-UPLOAD-ORIGIN-BEHIND-PROXY-01); hosted production passed earlier (M38) | pass                                                       |
+| Connectors; live voice open and close                                          | pass                                                                                                                                                                                         | connectors pass; voice blocked (no speech on the emulator) |
+| Notification tap from background                                               | pass (simulated push)                                                                                                                                                                        | blocked (no FCM in the dev build)                          |
+| Push registration and its end at sign-out                                      | pass (no 403)                                                                                                                                                                                | blocked                                                    |
+| Terminate and relaunch                                                         | pass                                                                                                                                                                                         | pass                                                       |
+| Offline cold start                                                             | not run                                                                                                                                                                                      | pass                                                       |
+| Plan and usage, no purchase control                                            | pass                                                                                                                                                                                         | pass                                                       |
+| Settings; Report a problem with a chat reference                               | pass                                                                                                                                                                                         | pass                                                       |
+| Hardware Return sends once                                                     | pass                                                                                                                                                                                         | not applicable                                             |
+| Sign out, sign in again                                                        | pass                                                                                                                                                                                         | pass                                                       |
+| Release APK cold launch                                                        | not applicable                                                                                                                                                                               | pass (1.4 s to the age screen, no crash)                   |
 
 Free-plan turns were refused throughout the final run because another session had spent the
 shared Free pool on the local database; the paid steps used the seeded premium account.
@@ -102,8 +105,6 @@ shared Free pool on the local database; the paid steps used the seeded premium a
 
 High, blocking a public release:
 
-- CHAT-WORKFLOW-RAW-FAILURE-REASON-01: raw gateway text appended to replies on every surface. Fix
-  in progress.
 - MOBILE-IPAD-NOT-EXERCISED-01: the iPad pass needs the simulator tool's access to the iPad
   simulator, then a real iPad.
 - MOBILE-PUSH-APNS-CREDENTIALS-01: no APNs key in the Expo project (owner).
@@ -113,16 +114,26 @@ High, blocking a public release:
 - MOBILE-ANDROID-LAUNCH-REVIEW-REMOVAL-01: Play's "does not open" rejection is not reproduced; the
   release APK opened in 1.4 s on the emulator.
 
-Medium, worth fixing before release: FREE-POOL-LIMIT-COPY-01 (fix in progress; includes "Upgrade"
-on iOS), MOBILE-STOP-SLOT-LAG-01 (fix in progress; a late Stop tap can start a paid live voice
-session), MOBILE-PUSH-RELEASE-BYPASS-01, MOBILE-SIRI-ROTATION-DISABLE-01,
-MOBILE-CSS-INTEROP-STATE-RETENTION-01, WEB-CLOUD-CODE-KEY-PER-ATTEMPT-01 (web). The full list is
-the MOBILE- rows of `audit/registers/known-flaws.md`.
+Medium, worth fixing before release: MOBILE-PUSH-RELEASE-BYPASS-01, MOBILE-SIRI-ROTATION-DISABLE-01,
+MOBILE-CSS-INTEROP-STATE-RETENTION-01, OPENROUTER-ACCOUNT-ZDR-01 (check the production OpenRouter
+account's retention setting), WEB-CLOUD-CODE-KEY-PER-ATTEMPT-01 (web). After the run the register
+holds 141 MOBILE- rows: 5 High, 47 Medium, 89 Low. The full list is the MOBILE- rows of
+`audit/registers/known-flaws.md`.
+
+Found by the final acceptance run and fixed the same day, each seen on an iPhone simulator:
+CHAT-WORKFLOW-RAW-FAILURE-REASON-01 (raw gateway text appended to replies on every surface; the
+router ranked an untried route above a measured healthy one, ec69bcc3b5, and a retried provider
+attempt no longer counts as a failed step, 131a057612), FREE-POOL-LIMIT-COPY-01 (the phone words
+every Free refusal itself and never says Upgrade, c3221748bd, 9c4246683c), MOBILE-STOP-SLOT-LAG-01
+(a press that began on Stop never opens live voice, b85ba38549, 9b9b02ace8), the approvals chip
+and the assistant's name in Personalization. A crash seen once after closing live voice was a dev
+client reload and did not occur on the Release build in 3 runs.
 
 Not verifiable on this Mac or in this run:
 
 - Speech: the Mac has no audio input, so dictation, transcription, the spoken reply and barge-in
   are unverified on both platforms.
+- iOS Library and attachment upload on the local stack (see SELFHOST-UPLOAD-ORIGIN-BEHIND-PROXY-01).
 - Remote push through APNs or FCM; universal links and App Links (need a signed build on the real
   domain); TestFlight and Play internal testing; performance on real hardware.
 - Hardware-keyboard Esc, Cmd+N, Shift+Return, input-method composition and the iPadOS menu bar
