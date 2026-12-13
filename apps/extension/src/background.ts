@@ -873,8 +873,9 @@ function bindCallerBrowserTask(value: unknown, owner: ManagedCloudOwner, runId: 
 
 /**
  * Answers a browser step from the run it started, when the panel that started the run cannot: it
- * closed (the reply is detached) or another panel adopted the reply. The reopened panel then reads the
- * real outcome; the task is never run a second time.
+ * closed, or another panel adopted the reply. The reopened panel then reads the real outcome; the
+ * task is never run a second time. A panel that only moved to another chat is still open: it runs
+ * the whole step, the step's other calls included, and answers it with their real results.
  */
 function settleLinkedBrowserRun(handoffId: string): void {
   const pending = pendingChatToolHandoffs.get(handoffId);
@@ -886,7 +887,7 @@ function settleLinkedBrowserRun(handoffId: string): void {
   );
   const panelCanAnswer =
     active !== undefined &&
-    !active.panelDetached &&
+    !active.panelGone &&
     active.clientInstanceId === task.linkedClientInstanceId;
   if (panelCanAnswer) return;
   const content = buildBrowserTaskToolResult({
