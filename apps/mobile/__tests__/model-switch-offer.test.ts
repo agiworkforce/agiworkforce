@@ -31,6 +31,11 @@ describe('offersModelSwitch', () => {
     }
   });
 
+  it('offers no other model when the server refused a replayed request', () => {
+    expect(offersModelSwitch('idempotency_replay')).toBe(false);
+    expect(offersModelSwitch('idempotency_in_progress')).toBe(false);
+  });
+
   it('never offers another model for a safety stop, which no route may be shopped around', () => {
     expect(offersModelSwitch('content_blocked')).toBe(false);
     expect(offersModelSwitch('content_filter')).toBe(false);
