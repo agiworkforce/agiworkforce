@@ -708,12 +708,34 @@ async function readTurnControls(
   };
 }
 
+/** The session's run lease was held by another turn, so this one never started. */
+export class CloudCodeSessionBusyError extends CloudCodeConflictError {
+  constructor() {
+    super('Code session is busy; wait and try again');
+  }
+}
+
+/** Ends a turn row that was opened but never ran, so it does not read as running. */
+export async function failUnstartedCloudCodeTurn(
+  db: DatabaseAdapter,
+  owner: CloudCodeOwner,
+  turnId: string,
+): Promise<void> {
+  await markTurnFailed(
+    db,
+    owner,
+    turnId,
+    'This turn did not start because the session was busy. Send it again when the session is free.',
+    'error',
+  );
+}
+
 export async function executePersistedAgentTurn(
   input: PersistedAgentTurnExecution,
 ): Promise<CloudCodeAgentTurnOutcome> {
   const claimed = await claimCloudCodeSessionForRun(input.db, input.owner, input.sessionId);
   if (!claimed) {
-    throw new CloudCodeConflictError('Code session is busy; wait and try again');
+    throw new CloudCodeSessionBusyError();
   }
   try {
     return await runClaimedAgentTurn(input);
