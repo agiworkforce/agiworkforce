@@ -16,6 +16,7 @@ import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { Bug, ImagePlus, Lightbulb, MessageCircle, X } from 'lucide-react-native';
 import { Switch } from '@/components/ui/Switch';
+import { discardPickerCopy } from '@/src/features/media/pickerCache';
 import { Text } from '@/components/ui/Text';
 import { api } from '@/services/api';
 import { useTheme } from '@/src/ui/theme';
@@ -127,7 +128,10 @@ export default function FeedbackScreen() {
       () => () => {
         setType('general');
         setMessage('');
-        setScreenshot(null);
+        setScreenshot((current) => {
+          void discardPickerCopy(current?.uri);
+          return null;
+        });
         setIncludeConversation(false);
       },
       [],
@@ -152,7 +156,10 @@ export default function FeedbackScreen() {
       Alert.alert('Picture not supported', 'Choose a PNG, JPEG or WebP picture.');
       return;
     }
-    setScreenshot(picked);
+    setScreenshot((current) => {
+      if (current) void discardPickerCopy(current.uri);
+      return picked;
+    });
   }, []);
 
   const handleSubmit = useCallback(async () => {
@@ -185,6 +192,7 @@ export default function FeedbackScreen() {
       });
       setType('general');
       setMessage('');
+      void discardPickerCopy(screenshot?.uri);
       setScreenshot(null);
       setIncludeConversation(false);
       Alert.alert('Thank you', 'Your feedback has been submitted.', [
@@ -358,7 +366,10 @@ export default function FeedbackScreen() {
                     accessibilityLabel="Attached picture"
                   />
                   <Pressable
-                    onPress={() => setScreenshot(null)}
+                    onPress={() => {
+                      void discardPickerCopy(screenshot.uri);
+                      setScreenshot(null);
+                    }}
                     accessibilityRole="button"
                     accessibilityLabel="Remove picture"
                     style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 6 }}
