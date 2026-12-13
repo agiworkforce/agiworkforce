@@ -684,6 +684,11 @@ export interface ChatChunkMessage {
   quotaWarning?: ManagedQuotaWarningSignal;
   agentEvent?: AgentEventEnvelope;
   durableReplay?: true;
+  /**
+   * The reply the panel asked to resume is still running in the worker under this id: the panel
+   * follows it there (its turn takes this id), and no second copy of the run is started.
+   */
+  continuesAs?: string;
   cloudRun?: ManagedCloudAgentRunReference;
   routing?: ChromeManagedRoutingMetadata;
   generatedFiles?: GeneratedFileWire[];

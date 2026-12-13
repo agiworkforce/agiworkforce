@@ -520,4 +520,62 @@ describe('reopening the side panel while a reply waits on a browser step', () =>
       cloudRun: expect.objectContaining({ runId }),
     });
   });
+
+  it('does not leave a resumed reply that finished marked as cut off', async () => {
+    const resume = sentOfType('RESUME_CHAT_RUN')[0]!;
+    const send = (patch: Record<string, unknown>): void => {
+      for (const listener of chromeMock.messageListeners)
+        listener(
+          {
+            type: 'CHAT_CHUNK',
+            owner: resume['owner'],
+            clientInstanceId: resume['clientInstanceId'],
+            ...patch,
+          },
+          { id: 'test-extension', url: 'chrome-extension://test/side_panel.html' },
+        );
+    };
+    send({ id: resume['id'], text: 'The page says two years.', done: false });
+    send({
+      id: resume['id'],
+      text: '',
+      done: true,
+      cloudRun: { ...cloudAgentRun, state: 'completed', lastSequence: 5 },
+    });
+    await vi.waitFor(() => expect(sendButton().getAttribute('data-mode')).toBe('send'));
+    expect(transcriptText()).toContain('The page says two years.');
+    expect(document.querySelector('.sp-bubble-interrupted-footer')).toBeNull();
+    // The next case reopens the same waiting turn and resumes it again.
+    await reopenWith(() => Promise.resolve({ success: true }), 'session-lost-turn-again');
+    await vi.waitFor(() => expect(sentOfType('RESUME_CHAT_RUN')).toHaveLength(1));
+  });
+
+  it('follows the reply under its own id when the extension says it is still running it', async () => {
+    const resume = sentOfType('RESUME_CHAT_RUN')[0]!;
+    const send = (patch: Record<string, unknown>): void => {
+      for (const listener of chromeMock.messageListeners)
+        listener(
+          {
+            type: 'CHAT_CHUNK',
+            owner: resume['owner'],
+            clientInstanceId: resume['clientInstanceId'],
+            ...patch,
+          },
+          { id: 'test-extension', url: 'chrome-extension://test/side_panel.html' },
+        );
+    };
+    // The worker still runs the reply: it hands it over instead of starting the run again.
+    send({ id: resume['id'], text: '', done: false, continuesAs: 'stream-still-running' });
+    send({ id: 'stream-still-running', text: 'All five warranties are listed.', done: false });
+    await vi.waitFor(() => expect(transcriptText()).toContain('All five warranties are listed.'));
+    expect(sendButton().getAttribute('data-mode')).toBe('stop');
+    send({
+      id: 'stream-still-running',
+      text: '',
+      done: true,
+      cloudRun: { ...cloudAgentRun, state: 'completed', lastSequence: 9 },
+    });
+    await vi.waitFor(() => expect(sendButton().getAttribute('data-mode')).toBe('send'));
+    expect(document.querySelector('.sp-bubble-interrupted-footer')).toBeNull();
+  });
 });

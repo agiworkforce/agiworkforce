@@ -708,7 +708,9 @@ describe('closing the side panel during a managed turn', () => {
     expect(response).toEqual({ success: true });
   });
 
-  it('stops following locally when the reopened panel resumes the same durable run', async () => {
+  it('hands a reply that is still running to the reopened panel that asks to resume its run', async () => {
+    // The reply kept going with no panel (it may be waiting on a step only a panel can run).
+    // Resuming the run from the server would end it; the reopened panel follows it instead.
     const closePanel = openPanelPort(FIRST_PANEL);
     const turn = await startTurn('stream-resumed', runReference(true));
     closePanel();
@@ -724,9 +726,42 @@ describe('closing the side panel during a managed turn', () => {
       alreadyVisibleText: '',
     });
 
-    await vi.waitFor(() => expect(harness.resumeRun).toHaveBeenCalledOnce());
-    expect(turn.signal.aborted).toBe(true);
+    await vi.waitFor(() =>
+      expect(chunksFor(REOPENED_PANEL)).toContainEqual(
+        expect.objectContaining({ id: 'stream-resumed-again', continuesAs: 'stream-resumed' }),
+      ),
+    );
+    expect(turn.signal.aborted).toBe(false);
+    expect(harness.resumeRun).not.toHaveBeenCalled();
     expect(harness.cancelRun).not.toHaveBeenCalled();
+    // Its next text reaches the reopened panel under the reply's own id.
+    await turn.dependencies.onText('More text.');
+    await vi.waitFor(() =>
+      expect(chunksFor(REOPENED_PANEL)).toContainEqual(
+        expect.objectContaining({ id: 'stream-resumed', text: 'More text.' }),
+      ),
+    );
+  });
+
+  it('still resumes from the server a run whose reply here has already ended', async () => {
+    const closePanel = openPanelPort(FIRST_PANEL);
+    const turn = await startTurn('stream-ended-here', runReference(true));
+    closePanel();
+    turn.finish({ status: 'error', code: 'cancelled', message: 'Cancelled.' });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    harness.resumeRun.mockReturnValue(new Promise(() => {}));
+
+    await dispatch({
+      type: 'RESUME_CHAT_RUN',
+      historyConversationId: CONVERSATION,
+      owner,
+      clientInstanceId: REOPENED_PANEL,
+      id: 'stream-ended-here-again',
+      cloudRun: runReference(true),
+      alreadyVisibleText: '',
+    });
+
+    await vi.waitFor(() => expect(harness.resumeRun).toHaveBeenCalledOnce());
   });
 
   it('still stops a closed-panel run when the account signs out', async () => {
