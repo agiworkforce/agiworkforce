@@ -251,11 +251,10 @@ describe('InteractiveCardBlock places card', () => {
     expect(sheet.getByText('Google Maps')).toBeTruthy();
 
     fireEvent.press(sheet.getByLabelText('Directions'));
-    expect(mockOpenUntrustedUrl).toHaveBeenLastCalledWith(DIRECTIONS_URL);
+    expect(Linking.openURL).toHaveBeenLastCalledWith(DIRECTIONS_URL);
     fireEvent.press(sheet.getByLabelText('Website'));
     expect(mockOpenUntrustedUrl).toHaveBeenLastCalledWith(WEBSITE_URL);
     expect(sheet.queryByLabelText('Open in Maps')).toBeNull();
-    expect(Linking.openURL).not.toHaveBeenCalled();
   });
 
   it('opens Google Maps for a place whatever map the owner prefers, never Apple Maps with its coordinates', () => {
@@ -264,7 +263,7 @@ describe('InteractiveCardBlock places card', () => {
     fireEvent.press(getAllByTestId('places-list-row')[1]!);
     fireEvent.press(within(getByTestId('places-detail-sheet')).getByLabelText('Directions'));
 
-    const url = new URL(String(mockOpenUntrustedUrl.mock.calls.at(-1)?.[0]));
+    const url = new URL(String((Linking.openURL as jest.Mock).mock.calls.at(-1)?.[0]));
     expect(url.origin + url.pathname).toBe('https://www.google.com/maps/search/');
     expect(url.searchParams.get('query_place_id')).toBe('place-two');
     expect(url.searchParams.get('query')).toBe('coffee near Austin');
