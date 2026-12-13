@@ -1950,8 +1950,7 @@ function putBackActiveLeaf(conversationId: string, leaf: string | null | undefin
  * left naming that row would hang the next turn off a row that no longer
  * exists, and the walk up from it would stop there and hide every earlier turn.
  */
-export const PLAN_NOT_LOADED_MESSAGE =
-  'Your plan could not be loaded, so this message was not sent. Check your connection and try again.';
+export const PLAN_NOT_LOADED_MESSAGE = "Your plan didn't load, so this wasn't sent. Try again.";
 
 function cloudPlanKnown(): boolean {
   const tier = useTierStore.getState();
@@ -2365,24 +2364,30 @@ export const useChatExecutionStore = create<ExecutionState>()((set, get) => ({
       if (!isTurnAccountCurrent()) return false;
       const heldForPlan = !cloudPlanKnown();
       if (heldForPlan) set({ planWait: { conversationId, content } });
+      const releasedPlanWait = (): Partial<ExecutionState> =>
+        heldForPlan && get().planWait?.conversationId === conversationId ? { planWait: null } : {};
       try {
         await ensureCloudEntitlementsReadyForRequest();
-      } finally {
-        if (heldForPlan && get().planWait?.conversationId === conversationId) {
-          set({ planWait: null });
-        }
+      } catch (error) {
+        set(releasedPlanWait());
+        throw error;
       }
-      if (!isTurnAccountCurrent()) return false;
+      if (!isTurnAccountCurrent()) {
+        set(releasedPlanWait());
+        return false;
+      }
       // Auto chooses for the account's plan; with the plan still unknown it
       // would choose for a guessed one, so the message waits for a retry.
       if (isAutoModeModelId(requestedModel) && !cloudPlanKnown()) {
         set({
+          ...releasedPlanWait(),
           error: PLAN_NOT_LOADED_MESSAGE,
           paywallError: null,
           ...streamingFlags(),
         });
         return false;
       }
+      set(releasedPlanWait());
 
       if (isFreeQuotaChat) {
         const freeOffering = await ensureReadyFreeQuotaOffering(requestedModel);
