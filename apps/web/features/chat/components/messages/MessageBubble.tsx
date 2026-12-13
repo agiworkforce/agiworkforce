@@ -68,6 +68,7 @@ import {
   ACTION_ICON_SIZE_DESCENDANT,
   ACTION_ROW_MIN_HEIGHT,
 } from './messageActionRow';
+import { sentAtLabel } from './sent-at-label';
 import { variantDeleteConfirm } from './variantDeleteConfirm';
 import {
   RESPONSE_RATING_REMOVE_FAILED,
@@ -4406,10 +4407,7 @@ const MessageBubbleComponent = function MessageBubble({
                               title={message.timestamp.toLocaleString()}
                               className="tabular-nums"
                             >
-                              {message.timestamp.toLocaleTimeString([], {
-                                hour: '2-digit',
-                                minute: '2-digit',
-                              })}
+                              {sentAtLabel(message.timestamp)}
                             </time>
                           </span>
                           {answeredByLabel && (
