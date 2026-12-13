@@ -156,7 +156,7 @@ function seedThread(executionMode: 'local' | 'cloud', projectId: string | null =
   } as never);
 }
 
-const chipLabel = (name: string) => `Active project: ${name}. Tap to view details.`;
+const chipLabel = (name: string) => `Project: ${name}. Opens the project.`;
 
 describe('the header of a chat opened from a project page', () => {
   beforeEach(() => {
@@ -240,7 +240,7 @@ describe('the header of a chat opened from a project page', () => {
       render(<ChatScreen />);
 
       const chip = screen.getByRole('button', { name: chipLabel('Garden') });
-      expect(chip).toHaveStyle({ height: 44, maxWidth: 120 });
+      expect(chip).toHaveStyle({ width: 44, height: 44 });
       expect(screen.getByRole('button', { name: 'Open project sources' })).toBeTruthy();
 
       fireEvent.press(chip);
@@ -251,22 +251,23 @@ describe('the header of a chat opened from a project page', () => {
       });
     });
 
-    it('keeps the name on one line with a tail ellipsis', () => {
-      useCloudProjectStore.setState({
-        projects: [cloudProject('A project with a very long name that cannot fit')],
-      });
+    it('names a long project to screen readers without taking the title its width', () => {
+      const longName = 'A project with a very long name that cannot fit';
+      useCloudProjectStore.setState({ projects: [cloudProject(longName)] });
       seedThread('cloud');
       render(<ChatScreen />);
 
-      const name = screen.getByText('A project with a very long name that cannot fit');
-      expect(name.props.numberOfLines).toBe(1);
+      expect(screen.getByRole('button', { name: chipLabel(longName) })).toHaveStyle({
+        width: 44,
+      });
+      expect(screen.queryByText(longName)).toBeNull();
     });
 
     it('renders nothing until the Cloud project list has loaded', () => {
       seedThread('cloud');
       render(<ChatScreen />);
 
-      expect(screen.queryByRole('button', { name: /Active project/ })).toBeNull();
+      expect(screen.queryByRole('button', { name: /^Project: / })).toBeNull();
     });
 
     it('renders nothing for a Cloud project that was deleted', () => {
@@ -276,7 +277,7 @@ describe('the header of a chat opened from a project page', () => {
       seedThread('cloud');
       render(<ChatScreen />);
 
-      expect(screen.queryByRole('button', { name: /Active project/ })).toBeNull();
+      expect(screen.queryByRole('button', { name: /^Project: / })).toBeNull();
     });
 
     it('does not take a Cloud chat project name from the Local project list', () => {
@@ -284,7 +285,7 @@ describe('the header of a chat opened from a project page', () => {
       seedThread('cloud');
       render(<ChatScreen />);
 
-      expect(screen.queryByRole('button', { name: /Active project/ })).toBeNull();
+      expect(screen.queryByRole('button', { name: /^Project: / })).toBeNull();
     });
 
     it('still names the project of a Local chat from the Local list', () => {
@@ -302,7 +303,7 @@ describe('the header of a chat opened from a project page', () => {
       seedThread('cloud', null);
       render(<ChatScreen />);
 
-      expect(screen.queryByRole('button', { name: /Active project/ })).toBeNull();
+      expect(screen.queryByRole('button', { name: /^Project: / })).toBeNull();
     });
   });
 });
