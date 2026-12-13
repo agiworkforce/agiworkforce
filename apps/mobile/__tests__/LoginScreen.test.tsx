@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-require-imports */
 import React, { useEffect, useState } from 'react';
-import { Alert, Platform, Text } from 'react-native';
+import { Alert, Platform, StyleSheet, Text } from 'react-native';
 import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
 
 const mockReplace = jest.fn();
@@ -181,6 +181,7 @@ import LoginScreen from '../app/(auth)/login';
 import { useAuthStore } from '../src/features/auth/store';
 import { useTermsAcceptanceStore } from '../src/features/auth/store/termsAcceptanceStore';
 import { useAdultEligibilityStore } from '../src/features/auth/store/adultEligibilityStore';
+import { FORM_COLUMN_MAX_WIDTH, contentColumn } from '../src/shared/layout/contentColumn';
 import { ACCOUNT_AGE_REQUIREMENT_NOTICE } from '@agiworkforce/types';
 import { useTierStore } from '../src/features/billing/store';
 import { useChatAppModeStore } from '../src/features/chat/store/appModeStore';
@@ -594,6 +595,19 @@ describe('LoginScreen', () => {
 
     await waitFor(() => expect(screen.getByText('AuthView:signIn')).toBeTruthy());
     expect(mockSignInMfaSendEmailCode).not.toHaveBeenCalled();
+  });
+
+  it('holds the native recovery view to the form column, which never narrows a phone', async () => {
+    const screen = await submitPasswordReaching('needs_new_password', [
+      { strategy: 'email_code', safeIdentifier: 'p*****@example.com' },
+    ]);
+
+    await waitFor(() => expect(screen.getByText('AuthView:signIn')).toBeTruthy());
+    expect(StyleSheet.flatten(screen.getByTestId('cloud-native-auth-column').props.style)).toEqual({
+      flex: 1,
+      ...contentColumn('form'),
+    });
+    expect(FORM_COLUMN_MAX_WIDTH).toBeGreaterThanOrEqual(440);
   });
 
   it('keeps the entered email and shows a safe sign-in error', async () => {
