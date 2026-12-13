@@ -121,7 +121,7 @@ describe('Voice settings', () => {
 
     expect(
       getByText(
-        'Speed applies to every spoken reply, including live voice. Pitch applies to read aloud and on-device voice; live voice keeps its natural pitch.',
+        'Speed applies to every spoken reply; a live voice call uses it from the next call. Pitch applies to read aloud and on-device voice; live voice keeps its natural pitch.',
       ),
     ).toBeTruthy();
   });

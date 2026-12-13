@@ -1,5 +1,5 @@
 import React from 'react';
-import { Dimensions, StyleSheet } from 'react-native';
+import { Alert, Dimensions, StyleSheet, type AlertButton } from 'react-native';
 jest.mock('@/services/fileCreation', () => ({
   downloadGeneratedFile: jest.fn(),
   shareFile: jest.fn().mockResolvedValue(undefined),
@@ -454,10 +454,32 @@ describe('LiveVoiceBar call controls', () => {
     expect(onTogglePause).toHaveBeenCalledTimes(2);
   });
 
-  it('opens voice settings from the gear', () => {
+  it('asks before the gear leaves a call in progress, and opens voice settings only on Continue', () => {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
     const { getByLabelText } = renderLiveBar();
     fireEvent.press(getByLabelText('Voice settings'));
+
+    expect(router.push).not.toHaveBeenCalled();
+    expect(alert).toHaveBeenCalledWith(
+      'Changing voice settings ends this call.',
+      'New settings apply to your next call.',
+      expect.any(Array),
+    );
+    const buttons = alert.mock.calls[0]![2] as AlertButton[];
+    buttons.find((button) => button.text === 'Cancel')?.onPress?.();
+    expect(router.push).not.toHaveBeenCalled();
+    buttons.find((button) => button.text === 'Continue')?.onPress?.();
     expect(router.push).toHaveBeenCalledWith('/(app)/settings/voice');
+    alert.mockRestore();
+  });
+
+  it('opens voice settings from the gear straight away when no call is running', () => {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+    const { getByLabelText } = renderLiveBar({ status: 'error', error: 'Live voice stopped' });
+    fireEvent.press(getByLabelText('Voice settings'));
+    expect(alert).not.toHaveBeenCalled();
+    expect(router.push).toHaveBeenCalledWith('/(app)/settings/voice');
+    alert.mockRestore();
   });
 
   it('hides and shows the captions from the header while the call keeps going', () => {
