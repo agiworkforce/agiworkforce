@@ -25,4 +25,10 @@ describe('tools whose outside content is decided per call', () => {
     expect(replayedToolResultMayHoldOutsideContent('search_maps')).toBe(false);
     expect(replayedToolResultMayHoldOutsideContent('web_search')).toBe(true);
   });
+
+  it('counts a caller-run browser command on replay, though its live result is decided by the caller', () => {
+    expect(toolAcceptsUntrustedContent('browser_navigate')).toBe(false);
+    expect(replayedToolResultMayHoldOutsideContent('browser_navigate')).toBe(true);
+    expect(replayedToolResultMayHoldOutsideContent('browser_open_tab')).toBe(true);
+  });
 });
