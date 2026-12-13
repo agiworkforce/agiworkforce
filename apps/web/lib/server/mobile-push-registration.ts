@@ -1,6 +1,7 @@
 import 'server-only';
 
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
+import { sessionAbsoluteLifetimeMs } from '@/lib/auth/session-policy';
 
 export interface MobilePushRegistration {
   deviceId: string;
@@ -68,23 +69,17 @@ const RELEASE_SESSION_DEVICE_SQL = `delete from public.mobile_devices as device
      )`;
 
 /**
- * An ended lifetime refuses late registrations only while a credential of its
- * session can still be presented, so it is kept for ENDED_LIFETIME_RETENTION_DAYS,
- * far beyond the identity provider's session-token lifetime. An open lifetime
- * untouched for IDLE_LIFETIME_RETENTION_DAYS is dropped too: its session's
- * next registration opens it again. Scoped to one account, which the index on
- * user_id serves.
+ * A lifetime matters only while its session can still present a credential,
+ * and the server refuses every credential of a session older than its
+ * absolute lifetime (lib/auth/session-policy.ts, SESSION_ABSOLUTE_LIFETIME_HOURS).
+ * A lifetime that ended, or was last touched, longer ago than that belongs to
+ * a session that is past its deadline, so it is dropped. Scoped to one account,
+ * which the index on user_id serves.
  */
-export const ENDED_LIFETIME_RETENTION_DAYS = 1;
-export const IDLE_LIFETIME_RETENTION_DAYS = 90;
-
 const PRUNE_SESSION_LIFETIMES_SQL = `delete from public.mobile_push_session_lifetimes
    where user_id = $1
      and identity_session_id <> $2
-     and (
-       (ended_at is not null and ended_at < now() - make_interval(days => $3))
-       or (ended_at is null and updated_at < now() - make_interval(days => $4))
-     )`;
+     and coalesce(ended_at, updated_at) < now() - make_interval(secs => $3)`;
 
 async function pruneSessionLifetimes(
   tx: DatabaseAdapter,
@@ -94,8 +89,7 @@ async function pruneSessionLifetimes(
   await tx.execute(PRUNE_SESSION_LIFETIMES_SQL, [
     userId,
     identitySessionId,
-    ENDED_LIFETIME_RETENTION_DAYS,
-    IDLE_LIFETIME_RETENTION_DAYS,
+    sessionAbsoluteLifetimeMs() / 1000,
   ]);
 }
 

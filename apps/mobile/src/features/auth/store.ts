@@ -15,6 +15,7 @@ import {
   stagePostAuthIntent,
 } from '@/src/features/auth/services/postAuthIntent';
 import {
+  markPushSessionEnding,
   releasePushDeviceForAccountChange,
   releasePushDeviceForSignOut,
   requestPushReregistration,
@@ -219,6 +220,7 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
   },
 
   signOut: async () => {
+    markPushSessionEnding();
     const capturedAuthTokenPromise = getAuthToken();
     const clerk = getDeviceAccountsClerk();
     const scope = captureSignOutScope(clerk);
@@ -270,6 +272,7 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
   },
 
   signOutAllAccounts: async () => {
+    markPushSessionEnding();
     const scope = captureSignOutScope(getDeviceAccountsClerk());
     await endEveryDeviceSession(set, getAuthToken(), scope);
   },

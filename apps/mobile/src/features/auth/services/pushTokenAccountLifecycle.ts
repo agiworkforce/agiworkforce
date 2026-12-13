@@ -252,11 +252,11 @@ export async function beginPushTokenAccountSession(
   };
 }
 
-export async function releasePushDeviceForAccountChange(
+async function releaseBinding(
+  binding: PushTokenOwnerBinding | null,
   authToken: string | null,
-  release: PushDeviceRelease = 'device',
+  release: PushDeviceRelease,
 ): Promise<void> {
-  const binding = activeBinding;
   if (binding) {
     binding.suspended = true;
     if (release === 'session') binding.endsSession = true;
@@ -282,9 +282,35 @@ export async function releasePushDeviceForAccountChange(
   }
 }
 
+export function releasePushDeviceForAccountChange(
+  authToken: string | null,
+  release: PushDeviceRelease = 'device',
+): Promise<void> {
+  return releaseBinding(activeBinding, authToken, release);
+}
+
+let signingOutBinding: PushTokenOwnerBinding | null = null;
+
+/**
+ * Called synchronously when a sign-out starts, before the signed-in state
+ * changes. The layout clears the account's binding as soon as that state
+ * changes, possibly before the sign-out's own release runs, so the binding is
+ * marked here: whichever release reaches it first, the sign-out's or the
+ * queue's, ends its session on the server, and a failed one stays owed.
+ */
+export function markPushSessionEnding(): void {
+  signingOutBinding = activeBinding;
+  if (signingOutBinding) {
+    signingOutBinding.suspended = true;
+    signingOutBinding.endsSession = true;
+  }
+}
+
 /** The release a sign-out makes: it also ends the session's registration on the server. */
-export function releasePushDeviceForSignOut(authToken: string | null): Promise<void> {
-  return releasePushDeviceForAccountChange(authToken, 'session');
+export async function releasePushDeviceForSignOut(authToken: string | null): Promise<void> {
+  const binding = signingOutBinding ?? activeBinding;
+  signingOutBinding = null;
+  await releaseBinding(binding, authToken, 'session');
 }
 
 export async function clearPushTokenAccountSession(): Promise<void> {
@@ -299,6 +325,7 @@ export function __resetPushTokenAccountLifecycleForTests(): void {
   usePushRegistrationRequestStore.setState({ heldForUserId: null, generation: 0 });
   activeBinding?.controller.abort();
   activeBinding = null;
+  signingOutBinding = null;
   lifecycleGeneration += 1;
   cleanupQueue = [];
   cleanupTail = Promise.resolve();

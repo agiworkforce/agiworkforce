@@ -360,18 +360,23 @@ describe.skipIf(!connectionString)('mobile push session lifetimes (0474)', () =>
     expect(await deviceRow(deviceId)).toBeNull();
   });
 
-  it("prunes an account's long-ended and long-idle lifetimes and keeps the rest", async () => {
+  it("prunes an account's lifetimes past the session lifetime and keeps the rest", async () => {
     const alice = await openAccount('prune');
-    const oldDevice = randomUUID();
-    const idleDevice = randomUUID();
-    const recentDevice = randomUUID();
+    const [oldDevice, idleDevice, recentDevice, openDevice] = [
+      randomUUID(),
+      randomUUID(),
+      randomUUID(),
+      randomUUID(),
+    ];
+    // The default absolute session lifetime is 30 days.
     await control.execute(
       `insert into public.mobile_push_session_lifetimes
          (device_id, user_id, identity_session_id, ended_at, created_at, updated_at)
-       values ($1, $4, 'old', now() - interval '2 days', now() - interval '3 days', now() - interval '2 days'),
-              ($2, $4, 'idle', null, now() - interval '100 days', now() - interval '100 days'),
-              ($3, $4, 'recent', now() - interval '1 hour', now() - interval '2 hours', now() - interval '1 hour')`,
-      [oldDevice, idleDevice, recentDevice, alice],
+       values ($1, $5, 'old', now() - interval '31 days', now() - interval '40 days', now() - interval '31 days'),
+              ($2, $5, 'idle', null, now() - interval '40 days', now() - interval '31 days'),
+              ($3, $5, 'recent', now() - interval '2 days', now() - interval '3 days', now() - interval '2 days'),
+              ($4, $5, 'open', null, now() - interval '20 days', now() - interval '20 days')`,
+      [oldDevice, idleDevice, recentDevice, openDevice, alice],
     );
 
     await registerMobilePushDevice(registrar, registration(randomUUID(), alice, 'current'));
@@ -381,6 +386,6 @@ describe.skipIf(!connectionString)('mobile push session lifetimes (0474)', () =>
         where user_id = $1 order by identity_session_id`,
       [alice],
     );
-    expect(rows.map((row) => row.identity_session_id)).toEqual(['current', 'recent']);
+    expect(rows.map((row) => row.identity_session_id)).toEqual(['current', 'open', 'recent']);
   });
 });
