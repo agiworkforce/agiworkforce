@@ -22,6 +22,13 @@ import {
 } from './cloudAgentClient';
 import { DOM_SUMMARY_HEADING, pruneObservationHistory } from './historyBudget';
 import {
+  KeyOutcomeLedger,
+  dialogOutcome,
+  downloadOutcome,
+  formSubmitOutcome,
+  uploadOutcome,
+} from './keyOutcomes';
+import {
   QUIET_READS_STOP,
   QUIET_READS_WARN,
   ReadingMemory,
@@ -319,6 +326,8 @@ function appendScreenshotObservation(
 
 export interface AgentLoopResult {
   finalMessage: string;
+  /** The run's durable record of key outcomes (AGI's words, no page text), for the caller's summary. */
+  keyOutcomes?: string;
   stepsUsed: number;
   cappedAtMaxSteps: boolean;
   history: AgentMessage[];
@@ -409,6 +418,26 @@ interface ToolExecution {
   readonly verification: AutomationVerification;
   readonly target: string | null;
   readonly screenshotBase64?: string;
+  /** A key outcome of this step for the task's durable record (AGI's words, no page text). */
+  readonly keyOutcome?: string;
+}
+
+// Each run's durable record of key outcomes, carried with every later step (see keyOutcomes.ts).
+const keyOutcomesByRun = new WeakMap<AgentLoopOptions, KeyOutcomeLedger>();
+
+/** The run's final report with its durable record of key outcomes, for the person's chat. */
+function withKeyOutcomes(options: AgentLoopOptions, finalMessage: string): string {
+  const outcomes = keyOutcomesByRun.get(options)?.render() ?? '';
+  return outcomes ? `${finalMessage}\n\n${outcomes}` : finalMessage;
+}
+
+function keyOutcomesFor(options: AgentLoopOptions): KeyOutcomeLedger {
+  let ledger = keyOutcomesByRun.get(options);
+  if (!ledger) {
+    ledger = new KeyOutcomeLedger();
+    keyOutcomesByRun.set(options, ledger);
+  }
+  return ledger;
 }
 
 function pointerTarget(args: Record<string, unknown>, prefix = ''): cdp.BrowserTarget {
@@ -454,19 +483,36 @@ async function interactionReceipt(
   const changed = before !== null && after !== null && before !== after;
   let focus: string | null = null;
   let controlState: string | null = null;
+  // A key into a date or time field (on the page or in an admitted frame) sets one part at a time and
+  // shows no value until every part is set: no visible change there is not a failed key.
+  let segmented = false;
   try {
-    const state = after ? (JSON.parse(after) as { focus?: unknown; control?: object }) : null;
+    const state = after
+      ? (JSON.parse(after) as {
+          focus?: unknown;
+          control?: object;
+          segmented?: unknown;
+          frameField?: unknown;
+        })
+      : null;
     if (typeof state?.focus === 'string') focus = state.focus.slice(0, 256);
     if (state?.control && Object.keys(state.control).length > 0)
       controlState = JSON.stringify(state.control);
+    const inFrame =
+      typeof state?.frameField === 'string'
+        ? (JSON.parse(state.frameField) as { segmented?: unknown; focus?: unknown })
+        : null;
+    segmented = state?.segmented === true || inFrame?.segmented === true;
+    if (!focus && typeof inFrame?.focus === 'string') focus = inFrame.focus.slice(0, 256);
   } catch {
     focus = null;
   }
+  const partOfDate = !changed && segmented;
   return {
-    result: `${description}. Native input accepted. ${changed ? 'Observed page, focus, selection or field state changed.' : 'No observable state change; inspect read_dom or screenshot before claiming the task succeeded.'}${focus ? ` Current focused control: ${focus}.` : ''}${controlState ? ` Observed control state: ${controlState}.` : ''}`,
+    result: `${description}. Native input accepted. ${changed ? 'Observed page, focus, selection or field state changed.' : partOfDate ? 'The key went to a date or time field, which shows its value only once every part is set; read the page after the last part to check it.' : 'No observable state change; inspect read_dom or screenshot before claiming the task succeeded.'}${focus ? ` Current focused control: ${focus}.` : ''}${controlState ? ` Observed control state: ${controlState}.` : ''}`,
     verification: {
       check: 'page, focus, selection and field state were observed before and after native input',
-      passed: changed,
+      passed: changed || partOfDate,
       ...(focus ? { observed: `current focus: ${focus}` } : {}),
     },
     target: url,
@@ -524,6 +570,19 @@ async function takeDownloadReport(options: AgentLoopOptions): Promise<string> {
     ids,
     options.signal ? { signal: options.signal } : {},
   );
+  // A download Chrome saved is a key outcome: its file name (not its folder) and size.
+  for (const id of ids) {
+    const [item] = await Promise.resolve(chrome.downloads?.search?.({ id }))
+      .then((found) => found ?? [])
+      .catch(() => [] as chrome.downloads.DownloadItem[]);
+    if (item?.state === 'complete')
+      keyOutcomesFor(options).add(
+        downloadOutcome({
+          name: item.filename.split(/[\\/]/u).pop() ?? '',
+          bytes: item.fileSize,
+        }),
+      );
+  }
   return lines.join('\n');
 }
 
@@ -1190,6 +1249,10 @@ async function executeTool(
       );
       return {
         result: uploadChosenOnCardResult(receipt.fileCount, upload.files),
+        keyOutcome: uploadOutcome(
+          upload.files,
+          upload.binding.destinationUrl ?? upload.binding.tabUrl,
+        ),
         verification: {
           check: 'selected file bytes matched the user-approved inspected files',
           passed: receipt.bytesVerified,
@@ -1507,7 +1570,7 @@ export async function runAgentLoop(
         options.onProgress?.({
           kind: 'final',
           stepNumber,
-          finalMessage,
+          finalMessage: withKeyOutcomes(options, finalMessage),
         });
         break;
       }
@@ -1558,6 +1621,12 @@ export async function runAgentLoop(
           appendScreenshotObservation(screenshotObservations, result);
       }
 
+      // The task's key outcomes ride on the newest result, ahead of any page read appended below, so
+      // every later step's input holds them whatever older steps were trimmed to.
+      const outcomes = keyOutcomesFor(options).render();
+      const newest = [...toolResults].reverse().find((entry) => typeof entry.content === 'string');
+      if (outcomes && newest) newest.content = `${newest.content as string}\n\n${outcomes}`;
+
       const stepReads: PageRead[] = [];
       for (const result of toolResults) {
         const read = typeof result.content === 'string' ? parsePageRead(result.content) : null;
@@ -1607,7 +1676,11 @@ export async function runAgentLoop(
       history.push(...toolResults, ...screenshotObservations);
       if (stoppedOnKnownPages) {
         throwIfCancelled(options.signal);
-        options.onProgress?.({ kind: 'final', stepNumber, finalMessage });
+        options.onProgress?.({
+          kind: 'final',
+          stepNumber,
+          finalMessage: withKeyOutcomes(options, finalMessage),
+        });
         break;
       }
 
@@ -1634,7 +1707,11 @@ export async function runAgentLoop(
         if (lookStreak >= NO_PROGRESS_STOP_LOOKS) {
           finalMessage = `I stopped because the page did not change over ${lookStreak + 1} looks (same address, height and contents). It holds about ${fingerprint.rows} list items and ${fingerprint.elements} elements. If a control you named is not there, the page does not offer it; tell me what to do next.`;
           throwIfCancelled(options.signal);
-          options.onProgress?.({ kind: 'final', stepNumber, finalMessage });
+          options.onProgress?.({
+            kind: 'final',
+            stepNumber,
+            finalMessage: withKeyOutcomes(options, finalMessage),
+          });
           break;
         }
       } else if (!looks) {
@@ -1648,7 +1725,11 @@ export async function runAgentLoop(
       if (stale.exhausted) {
         finalMessage = pageKeepsChangingMessage(stale.lastAddress);
         throwIfCancelled(options.signal);
-        options.onProgress?.({ kind: 'final', stepNumber, finalMessage });
+        options.onProgress?.({
+          kind: 'final',
+          stepNumber,
+          finalMessage: withKeyOutcomes(options, finalMessage),
+        });
         break;
       }
     }
@@ -1664,8 +1745,10 @@ export async function runAgentLoop(
     releaseBetweenSteps();
   }
 
+  const keyOutcomes = keyOutcomesFor(options).render();
   return {
     finalMessage,
+    ...(keyOutcomes ? { keyOutcomes } : {}),
     stepsUsed: stepNumber,
     cappedAtMaxSteps,
     history,
@@ -3055,6 +3138,12 @@ async function dispatchToolCall(
   }
 
   const dialogs = stepDialogReport(options, toolName, tabId);
+  const pageForOutcomes =
+    (typeof args['index'] === 'number'
+      ? cdp.resolveIndexedElement(tabId, args['index'])?.frame?.url
+      : undefined) ?? approvedTargets.documentUrl;
+  for (const dialog of dialogs.step.pageDialogs ?? [])
+    keyOutcomesFor(options).add(dialogOutcome(dialog, pageForOutcomes));
   if (dialogs.refused) {
     // The page asked and got Cancel: the step the question guarded did not happen, whatever the input did.
     for (const key of stepKeys) refusedDialogSteps.add(key);
@@ -3080,6 +3169,12 @@ async function dispatchToolCall(
   const downloadReport = await takeDownloadReport(options);
   if (downloadReport)
     execution = { ...execution, result: `${execution.result}\n${downloadReport}` };
+  if (execution.keyOutcome) keyOutcomesFor(options).add(execution.keyOutcome);
+  const pressed =
+    (toolName === 'click' && args['button'] !== 'right') ||
+    ((toolName === 'press_key' || toolName === 'type') && activatesFocusedControl(toolName, args));
+  if (pressed && approvedTargets.activation?.submitsForm)
+    keyOutcomesFor(options).add(formSubmitOutcome(pageForOutcomes));
   const actionOutcome = await settle(
     { claim: 'succeeded', verification: execution.verification },
     execution.target,

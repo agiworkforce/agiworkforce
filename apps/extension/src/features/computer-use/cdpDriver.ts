@@ -4046,7 +4046,9 @@ export async function readInteractionState(
           };
           if (current) selection = [endpoint(current.anchorNode, current.anchorOffset), endpoint(current.focusNode, current.focusOffset)];
         }
-        return JSON.stringify({ url: location.href, focus: el ? ${ELEMENT_SIGNATURE_JS}(el) : null, control, hash: hash >>> 0,
+        // A date or time field takes its parts key by key and shows a value only when every part is set.
+        const segmented = Boolean(el && el.localName === 'input' && /^(date|time|month|week|datetime-local)$/.test(el.type));
+        return JSON.stringify({ url: location.href, focus: el ? ${ELEMENT_SIGNATURE_JS}(el) : null, control, segmented, hash: hash >>> 0,
           x: Math.round(scrollX), y: Math.round(scrollY), selection,
           elements: document.querySelectorAll('*').length });
       })()`,
@@ -4060,9 +4062,34 @@ export async function readInteractionState(
       const frames = framesBelowRoot(tree)
         .map((frame) => `${frame.frameId}:${frame.loaderId}:${frame.url}`)
         .join('|');
+      // Keys that land in an admitted frame change the field there, not the page: its focused field,
+      // value and selection are part of the state, so typing there is not read as "nothing changed".
+      const focused = frames ? await focusedScope(tabId, signal).catch(() => null) : null;
+      const frameField =
+        focused && focused !== 'unreadable'
+          ? await evaluateIn(
+              tabId,
+              focused,
+              {
+                expression: `(() => { const el = (${FOCUSED_FIELD_ELEMENT_JS})(document); if (!el) return null; const sensitive = el.getAttribute('type') === 'password'; const value = !sensitive && 'value' in el ? String(el.value).slice(0, 8192) : ''; return JSON.stringify({ focus: ${ELEMENT_SIGNATURE_JS}(el), value, selection: 'selectionStart' in el ? [el.selectionStart, el.selectionEnd] : null, control: ${DOM_ELEMENT_READER_JS}.controlState(el), segmented: el.localName === 'input' && /^(date|time|month|week|datetime-local)$/.test(el.type) }); })()`,
+                returnByValue: true,
+              },
+              signal,
+            )
+              .then((read) =>
+                !read.exceptionDetails && typeof read.result.value === 'string'
+                  ? read.result.value
+                  : null,
+              )
+              .catch(() => null)
+          : null;
       if (!frames) return result.result.value;
       try {
-        return JSON.stringify({ ...JSON.parse(result.result.value), frames });
+        return JSON.stringify({
+          ...JSON.parse(result.result.value),
+          frames,
+          ...(frameField ? { frameField } : {}),
+        });
       } catch {
         return null;
       }
