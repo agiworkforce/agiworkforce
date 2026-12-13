@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { storage } from '@/lib/mmkv';
 import type { PushNotificationAccountContext } from '@/services/notifications';
 import { pushRegistrationPostsSettled } from '@/services/pushRegistrationPosts';
 import {
@@ -49,6 +50,53 @@ function mayHaveRegistered(binding: PushTokenOwnerBinding): boolean {
   return binding.published || binding.inheritedCleanupToken !== null;
 }
 
+/**
+ * Accounts whose hold on this phone's push registration may still stand on the
+ * server: their release failed, or their captured credential had expired by
+ * the time it was retried. Kept across restarts. Only a later successful
+ * registration of this phone, which the server gives to the account now signed
+ * in, settles them; until then pushes for those accounts can still arrive here.
+ */
+const PENDING_RELEASE_KEY = 'push.pending-device-release.v1';
+
+function readPendingReleases(): string[] {
+  try {
+    const raw = storage.getString(PENDING_RELEASE_KEY);
+    const parsed: unknown = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed.filter((id): id is string => typeof id === 'string') : [];
+  } catch {
+    return [];
+  }
+}
+
+function writePendingReleases(ownerIds: readonly string[]): void {
+  try {
+    if (ownerIds.length === 0) storage.delete(PENDING_RELEASE_KEY);
+    else storage.set(PENDING_RELEASE_KEY, JSON.stringify([...new Set(ownerIds)]));
+  } catch (error) {
+    console.warn('[push] could not record a pending device release:', error);
+  }
+}
+
+function markReleasePending(ownerId: string): void {
+  const pending = readPendingReleases();
+  if (!pending.includes(ownerId)) writePendingReleases([...pending, ownerId]);
+}
+
+function markReleased(ownerId: string): void {
+  const pending = readPendingReleases();
+  if (pending.includes(ownerId)) writePendingReleases(pending.filter((id) => id !== ownerId));
+}
+
+export function pendingPushDeviceReleases(): readonly string[] {
+  return readPendingReleases();
+}
+
+/** This phone was registered again, so no earlier account holds it on the server any more. */
+export function settlePendingPushDeviceReleases(): void {
+  writePendingReleases([]);
+}
+
 let activeBinding: PushTokenOwnerBinding | null = null;
 let lifecycleGeneration = 0;
 let cleanupQueue: PushTokenOwnerBinding[] = [];
@@ -84,6 +132,8 @@ function enqueueCleanup(binding: PushTokenOwnerBinding | null): Promise<void> {
   // Every queued account is tried on each drain. One that fails stays queued,
   // in order, for the next drain, and the drain rejects with the first failure
   // after trying the rest, so one unreachable server never strands the others.
+  // A credential the server rejects cannot be retried, so that account leaves
+  // the queue but stays recorded as pending, not as released.
   const drain = cleanupTail
     .catch(() => undefined)
     .then(async () => {
@@ -97,12 +147,12 @@ function enqueueCleanup(binding: PushTokenOwnerBinding | null): Promise<void> {
             (await queuedBinding.capturedToken) ?? (await queuedBinding.inheritedCleanupToken);
           if (token) {
             await releasePushDeviceRegistration(token);
+            markReleased(queuedBinding.ownerId);
           } else if (mayHaveRegistered(queuedBinding)) {
-            throw new Error(
-              `Cannot safely transfer the push token from Clerk account ${queuedBinding.ownerId}: its cleanup credential is unavailable`,
-            );
+            markReleasePending(queuedBinding.ownerId);
           }
         } catch (error) {
+          markReleasePending(queuedBinding.ownerId);
           if (!(error instanceof PushTokenCleanupCredentialRejectedError)) {
             failed.push(queuedBinding);
             firstFailure ??= error;
@@ -150,10 +200,10 @@ export async function beginPushTokenAccountSession(
     previousBinding && previousBinding.ownerId !== normalizedOwnerId
       ? enqueueCleanup(previousBinding)
       : enqueueCleanup(null);
-  // A cleanup that still fails stays queued for the next drain. It does not
-  // keep this account from registering: the server refuses a device row that
-  // another account still holds, so nothing crosses accounts, and the account
-  // that is here now is not left without notifications for the whole process.
+  // A cleanup that still fails stays queued and recorded as pending. It does
+  // not keep this account from registering, which is what moves the phone's
+  // registration to this account; holding this account back would leave the
+  // earlier account's registration in place for the whole process instead.
   await cleanup.catch((error: unknown) => {
     console.warn('[push] the previous account could not be released from this device yet:', error);
   });
@@ -183,7 +233,10 @@ export async function releasePushDeviceForAccountChange(authToken: string | null
     throw new Error('The push registration cannot be released without the account credential');
   }
   await releasePushDeviceRegistration(authToken);
-  if (binding) binding.released = true;
+  if (binding) {
+    binding.released = true;
+    markReleased(binding.ownerId);
+  }
 }
 
 export async function clearPushTokenAccountSession(): Promise<void> {
