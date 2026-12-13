@@ -252,7 +252,11 @@ import { useConversationBranches } from '../hooks/use-conversation-branches';
 import { useConversationDraftSync } from '../hooks/use-conversation-draft-sync';
 import { DraftConflictDialog } from '../components/DraftConflictDialog';
 import { useExplicitMemoryCommands } from '../hooks/use-explicit-memory-commands';
-import { uploadChatAttachments, type KeptAfterCancel } from '../services/chat-attachment-upload';
+import {
+  releaseStagedChatAttachment,
+  uploadChatAttachments,
+  type KeptAfterCancel,
+} from '../services/chat-attachment-upload';
 import { useFocusFollowUp, focusFollowUpComposer } from '../hooks/use-focus-follow-up';
 import { useKeyboardShortcuts } from '../hooks/use-keyboard-shortcuts';
 import { KEYBOARD_SHORTCUT_DOCS } from '../hooks/use-keyboard-shortcuts';
@@ -432,6 +436,7 @@ import {
   resolveRegenerateBoundaryRefusal,
   routeLocalToByokSend,
   getProviderModeForModel,
+  getConversationProviderMode,
   type WebHandoffContextCandidate,
   type WebLocalToByokPreview,
 } from '../lib/localByokHandoff';
@@ -484,7 +489,9 @@ import {
   PROJECT_CHAT_HANDOFF_SETTLE_MS,
   readProjectChatHandoff,
 } from '@features/projects/lib/project-chat-handoff';
+import { projectSourceAccess } from '@features/projects/lib/project-source-access';
 import { takeStagedLibraryAttachments } from '@features/library/lib/library-chat-handoff';
+import type { ChatAttachmentStageTarget } from '@features/chat/hooks/use-staged-chat-attachments';
 import {
   useMediaGeneration,
   cancelImageGenerations,
@@ -1507,6 +1514,16 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
   // resolution comment inside sendContent for why the key itself can change
   // between the first send and a second one racing behind it.
   const inFlightSendFingerprintsRef = useRef<Map<string, string>>(new Map());
+  // Client ids a new chat painted its turn under before the server saved it.
+  // One stays on screen when the save failed after the turn was painted, and
+  // the next send there must still create the conversation, not post to an id
+  // the server never issued.
+  const unsavedPlaceholderIdsRef = useRef<Set<string>>(new Set());
+  const savedConversationIdOf = useCallback(
+    (id: string | null | undefined): string | null =>
+      id && !unsavedPlaceholderIdsRef.current.has(id) ? id : null,
+    [],
+  );
   // Set synchronously, inside the guard-collision branch below, before
   // `sendContent`'s first `await` -- so `handleSend` can read it the instant
   // its own synchronous call into `sendContent` returns, without waiting on
@@ -2660,11 +2677,13 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
       const sendProjectId =
         options.meta?.projectId !== undefined ? options.meta.projectId : activeProjectId;
       const localModelTurn = localModelSelection !== null;
-      const startsConversation = !(
-        options.conversationId ||
-        urlConversationId ||
-        bareChatSessionId
-      );
+      const requestedConversationId =
+        options.conversationId || urlConversationId || bareChatSessionId || null;
+      const unsavedPlaceholderId =
+        requestedConversationId && !savedConversationIdOf(requestedConversationId)
+          ? requestedConversationId
+          : null;
+      const startsConversation = !requestedConversationId || unsavedPlaceholderId !== null;
       if (localModelTurn && startsConversation && !temporaryChatAllowedIn(sendProjectId)) {
         parkUnsentDraft(null, content);
         toast.error(LOCAL_MODEL_PROJECT_REFUSAL);
@@ -2794,6 +2813,7 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
         const stillHasMessages =
           (useChatStore.getState().messagesByConversation[clientConvId]?.length ?? 0) > 0;
         if (stillHasMessages) return;
+        unsavedPlaceholderIdsRef.current.delete(clientConvId);
         if (!urlConversationId && shouldActivate()) {
           setBareChatSessionId((current) => (current === clientConvId ? null : current));
         }
@@ -2821,14 +2841,15 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
           mediaOverride?.category === 'image' || mediaOverride?.category === 'video'
             ? options.meta!.modelOverrideId!
             : activeModelId;
-        const existingConvId = options.conversationId || urlConversationId || bareChatSessionId;
+        const existingConvId = unsavedPlaceholderId ? null : requestedConversationId;
         // No conversation yet: paint the turn under a client-only id right now
         // so the optimistic bubble and the "Preparing" indicator render before
         // the create call (and the /chat/[id] navigation it triggers) even
         // starts. `sendMessage`'s `ensureConversationId` below renames this
         // placeholder to the server id once `createConversation` resolves.
-        clientConvId = existingConvId ? null : crypto.randomUUID();
+        clientConvId = existingConvId ? null : (unsavedPlaceholderId ?? crypto.randomUUID());
         const convId = existingConvId || clientConvId!;
+        if (clientConvId) unsavedPlaceholderIdsRef.current.add(clientConvId);
         resolvedUserMessageId ??= crypto.randomUUID();
         const conversationIsTemporary = existingConvId
           ? useChatStore.getState().conversations.find((c) => c.id === existingConvId)
@@ -2880,6 +2901,7 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
               authority?.assertCurrent();
               if (!c) return null;
               resolvedFreshConvId = c.id;
+              if (clientConvId) unsavedPlaceholderIdsRef.current.delete(clientConvId);
               if (shouldActivate()) {
                 // One commit: the messages move to the saved id in the same
                 // render that makes it the displayed id, so the transcript never
@@ -3087,8 +3109,37 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
       keepCopiesAsRows,
       changeKeptAttachments,
       runExplicitMemoryCommand,
+      savedConversationIdOf,
     ],
   );
+
+  // Mirrors what `sendContent` uploads under, so the send takes the copy made
+  // on attach. A draft that may not leave this device is never staged.
+  const draftStaysOnDevice = useMemo(
+    () =>
+      localModelSelection !== null ||
+      conversationHoldsLocalTurns(displayedMessages) ||
+      getConversationProviderMode(displayedConversation, displayedMessages) === 'Local',
+    [displayedConversation, displayedMessages, localModelSelection],
+  );
+  const stagingTemporary = resolveNewChatTemporary(
+    pendingTemporaryChat,
+    newChatsTemporary,
+    activeProjectId,
+  );
+  const stagingConversationId = savedConversationIdOf(displayedConversationId);
+  const resolveAttachmentStaging = useCallback((): ChatAttachmentStageTarget | null => {
+    if (draftStaysOnDevice) return null;
+    const session = captureSessionSnapshot();
+    if (!session?.isCurrent()) return null;
+    return {
+      context: {
+        temporary: stagingTemporary,
+        ...(stagingConversationId ? { conversationId: stagingConversationId } : {}),
+      },
+      authority: createRequestAuthority(session),
+    };
+  }, [captureSessionSnapshot, draftStaysOnDevice, stagingConversationId, stagingTemporary]);
 
   const handleRetryAttachmentUpload = useCallback(
     (_index: number) => {
@@ -3129,7 +3180,12 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
         controller.abort();
       }
       const removed = attempt.files[index];
-      if (removed) discardKeptCopy(removed);
+      if (removed) {
+        discardKeptCopy(removed);
+        releaseStagedChatAttachment(removed).catch((error: unknown) =>
+          toast.error(toUserMessage(error, `Could not delete ${removed.name}.`)),
+        );
+      }
       const remaining = attempt.files.filter((_, fileIndex) => fileIndex !== index);
       const heldBack = inFlight
         ? remaining.filter((file) => !keptCopiesRef.current.has(file) && mayOutliveCancel(file))
@@ -3583,7 +3639,7 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
           const requestedModel = imageRequest.model;
 
           // Ensure a conversation exists (lazy-create, same pattern as sendContent).
-          let convId = displayedConversationId;
+          let convId = savedConversationIdOf(displayedConversationId);
           if (!convId) {
             const fresh = await createConversation(
               IMAGE_GENERATION_TITLE,
@@ -3663,6 +3719,7 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
       releaseImageTranscriptMutation,
       router,
       claimSendWindow,
+      savedConversationIdOf,
       tryAcquireImageTranscriptMutation,
     ],
   );
@@ -4202,7 +4259,7 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
       const releaseSendWindow = claimSendWindow();
       void (async () => {
         try {
-          let convId = displayedConversationId;
+          let convId = savedConversationIdOf(displayedConversationId);
           if (!convId) {
             const fresh = await createConversation(
               VIDEO_GENERATION_TITLE,
@@ -4496,6 +4553,7 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
       router,
       captureSessionSnapshot,
       claimSendWindow,
+      savedConversationIdOf,
       subscriptionTier,
       managedUsageSummary,
     ],
@@ -8359,6 +8417,7 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
                         attachmentUploadAttempt={attachmentUploadAttempt}
                         onRetryAttachmentUpload={handleRetryAttachmentUpload}
                         onRemoveAttachmentUpload={handleRemoveAttachmentUpload}
+                        resolveAttachmentStaging={resolveAttachmentStaging}
                         emptyState={isEmptyChat}
                         sendPreviewPresentation={sendPreviewPresentation}
                         onUpgradeRequest={handleOpenUpgradeDialog}
@@ -8445,10 +8504,7 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
           <ProjectSourcesPanel
             projectId={conversationProject.id}
             projectName={conversationProject.name}
-            readOnly={
-              conversationProject.isOrgShared === true &&
-              conversationProject.sharedAccess !== 'write'
-            }
+            access={projectSourceAccess(conversationProject)}
             onClose={() => setProjectSourcesOpen(false)}
           />
         ) : null}

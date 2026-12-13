@@ -17,6 +17,7 @@ import {
   INDEX_POLL_INTERVAL_MS,
   KnowledgeIndexStatus,
   MAX_INDEX_POLLS,
+  RETRY_INDEX_OWNER_ONLY_NOTE,
   isIndexInProgress,
 } from './KnowledgeIndexStatus';
 import { uploadProjectKnowledgeFile } from '../services/project-knowledge-upload';
@@ -25,9 +26,12 @@ import { toUserMessage } from '@/lib/user-error-message';
 import { beginActiveUpload } from '@/features/workspaces/lib/active-uploads';
 import { restoreRemovedFile } from '../lib/restore-removed-file';
 import { formatFileSize } from '../lib/format-file-size';
+import type { ProjectSourceAccess } from '../lib/project-source-access';
 
 interface Props {
   projectId: string;
+  /** Retrying an index resets owner-owned retrieval rows, so only the owner may. */
+  access?: ProjectSourceAccess;
 }
 
 type LoadState = 'loading' | 'loaded' | 'error';
@@ -51,7 +55,8 @@ function formatBytes(bytes: number): string {
   return `${Math.max(1, Math.round(bytes / 1024))} KB`;
 }
 
-export function KnowledgeFilesPanel({ projectId }: Props) {
+export function KnowledgeFilesPanel({ projectId, access = 'owner' }: Props) {
+  const isOwner = access === 'owner';
   const { confirm, dialog: confirmDialog } = useConfirmAction();
   const [files, setFiles] = useState<ProjectKnowledgeFile[]>([]);
   // Account-wide, not this project's total: the upload cap is account-wide, so
@@ -482,6 +487,8 @@ export function KnowledgeFilesPanel({ projectId }: Props) {
                 <KnowledgeIndexStatus
                   indexing={file.indexing ?? null}
                   retrying={retryingFileId === file.id}
+                  canRetry={isOwner}
+                  retryUnavailableNote={isOwner ? undefined : RETRY_INDEX_OWNER_ONLY_NOTE}
                   onRetry={() => void handleRetryIndexing(file)}
                 />
               </span>

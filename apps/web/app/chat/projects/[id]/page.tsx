@@ -42,6 +42,7 @@ import {
   projectChatHandoffHref,
   saveProjectChatHandoff,
 } from '@/features/projects/lib/project-chat-handoff';
+import { projectSourceAccess } from '@/features/projects/lib/project-source-access';
 import { SchedulesEntitlementLoading, SchedulesPage } from '@/features/schedules';
 import { WebAppShell } from '@shared/components/layout/WebAppShell';
 import { conversationHref } from '@shared/components/layout/sidebar-session-actions';
@@ -1348,7 +1349,7 @@ export default function ProjectDetailPage() {
                 <SourcesPanel
                   key={sourcesRevision}
                   projectId={project.id}
-                  readOnly={!canEditProject}
+                  access={projectSourceAccess(project)}
                 />
               </>
             ) : billingIsLoading || !billingInitialized ? (

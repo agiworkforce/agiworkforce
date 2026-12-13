@@ -486,7 +486,7 @@ describe('the public chat window composer', () => {
     const file = new File(['hello notes'], 'notes.txt', { type: 'text/plain' });
     fireEvent.change(fileInput, { target: { files: [file] } });
 
-    expect(screen.getByRole('button', { name: 'Remove notes.txt' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Cancel upload of notes.txt' })).toBeInTheDocument();
     expect(draft).toHaveValue('Keep this draft');
     expect(mocks.sendMessage).not.toHaveBeenCalled();
   });
