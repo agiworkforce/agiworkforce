@@ -200,6 +200,45 @@ describe('withAGITabletOrientation patchMainActivity', () => {
     }
   });
 
+  it('forwards a live font-size change to React Native and re-applies the navigation bar for the theme', () => {
+    const out = patchMainActivity(STOCK_MAIN_ACTIVITY);
+    const handler = out.slice(out.indexOf('override fun onConfigurationChanged'));
+    expect(handler.indexOf('refreshSystemConfiguration(newConfig)')).toBeGreaterThan(
+      handler.indexOf('applyScreenOrientation(newConfig)'),
+    );
+    expect(out).toContain('private const val DEVICE_INFO_MODULE = "DeviceInfo"');
+    expect(out).toContain(
+      '(reactContext?.getNativeModule(DEVICE_INFO_MODULE) as? LifecycleEventListener)?.onHostResume()',
+    );
+    expect(out).toContain(
+      '(configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES',
+    );
+    expect(out).toContain('controller.isAppearanceLightNavigationBars = !darkMode');
+    for (const imp of [
+      'import android.graphics.Color',
+      'import androidx.core.view.WindowInsetsControllerCompat',
+      'import com.facebook.react.ReactApplication',
+      'import com.facebook.react.bridge.LifecycleEventListener',
+    ]) {
+      expect(occurrences(out, imp)).toBe(1);
+    }
+    expect(occurrences(out, 'private fun refreshSystemConfiguration')).toBe(1);
+    expect(braceBalance(out)).toBe(0);
+  });
+
+  it('adds the refresh to a MainActivity patched before it existed, once', () => {
+    const fresh = patchMainActivity(STOCK_MAIN_ACTIVITY);
+    const previousGeneration = fresh
+      .replace('    refreshSystemConfiguration(newConfig)\n', '')
+      .replace(/\n {2}private fun refreshSystemConfiguration[\s\S]*$/, '\n}\n');
+    expect(previousGeneration).not.toContain('refreshSystemConfiguration');
+    const upgraded = patchMainActivity(previousGeneration);
+    expect(occurrences(upgraded, 'refreshSystemConfiguration(newConfig)')).toBe(1);
+    expect(occurrences(upgraded, 'private fun applyNavigationBarAppearance')).toBe(1);
+    expect(occurrences(upgraded, 'private const val DEVICE_INFO_MODULE')).toBe(1);
+    expect(braceBalance(upgraded)).toBe(0);
+  });
+
   it('is registered so prebuild applies it', () => {
     expect(appConfig.expo.plugins).toContain('./native/android/withAGITabletOrientation.cjs');
   });

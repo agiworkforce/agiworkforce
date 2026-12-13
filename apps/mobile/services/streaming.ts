@@ -16,6 +16,7 @@ import {
   MOVED_FROM_MODEL_HEADER,
   MOVED_REASON_HEADER,
   REQUESTED_EFFORT_HEADER,
+  type CloudWorkMode,
   type CloudWorkModeRequest,
   type Effort,
   type Provider,
@@ -91,8 +92,10 @@ import {
   ROUTE_LANE_HEADER,
   SECRET_REDACTION_COUNT_HEADER,
   readRouteLane,
+  readWorkModeSignal,
   readWorkWithheldSignal,
   WORK_MODE_DELTA_KEY,
+  WORK_MODE_HEADER,
   WORK_WITHHELD_DELTA_KEY,
   WORK_WITHHELD_HEADER,
   type ChatRouteLane,
@@ -223,6 +226,7 @@ export interface TurnNoticeHeaders {
   secretRedactionCount?: number;
   appliedEffort?: Effort;
   requestedEffort?: Effort;
+  workMode?: CloudWorkMode;
   workWithheld?: WorkWithheldReason;
 }
 
@@ -235,6 +239,7 @@ export function readTurnNoticeHeaders(headers: HeaderReader): TurnNoticeHeaders 
   const redactions = Number(headers.get(SECRET_REDACTION_COUNT_HEADER)?.trim() || Number.NaN);
   const appliedEffort = headers.get(APPLIED_EFFORT_HEADER)?.trim();
   const requestedEffort = headers.get(REQUESTED_EFFORT_HEADER)?.trim();
+  const workMode = readWorkModeSignal(headers.get(WORK_MODE_HEADER));
   const workWithheld = readWorkWithheldSignal(headers.get(WORK_WITHHELD_HEADER));
   return {
     ...(movedFromModel ? { movedFromModel } : {}),
@@ -243,6 +248,7 @@ export function readTurnNoticeHeaders(headers: HeaderReader): TurnNoticeHeaders 
     ...(Number.isInteger(redactions) && redactions > 0 ? { secretRedactionCount: redactions } : {}),
     ...(isEffort(appliedEffort) ? { appliedEffort } : {}),
     ...(isEffort(appliedEffort) && isEffort(requestedEffort) ? { requestedEffort } : {}),
+    ...(workMode ? { workMode } : {}),
     ...(workWithheld ? { workWithheld } : {}),
   };
 }

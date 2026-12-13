@@ -46,7 +46,7 @@ export interface CombinedChatState {
   streamingContent: string;
   streamingReasoning: string;
   error: string | null;
-  failureCode: { message: string; code: string } | null;
+  failureCode: { message: string; code: string; work?: true } | null;
   paywallError: PaywallErrorState | null;
   providerConsentError: ProviderConsentErrorState | null;
   freeCapacityError: FreeCapacityErrorState | null;
