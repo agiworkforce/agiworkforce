@@ -1,10 +1,10 @@
 import { ActivityIndicator, View } from 'react-native';
 import { PressableBox } from '@/components/ui/PressableBox';
-import { ArrowUp, Square, Clock } from 'lucide-react-native';
+import { ArrowUp, AudioLines, Square, Clock } from 'lucide-react-native';
 import { useThemeColors, radii } from '@/src/ui/theme';
 import { COMPOSER_ACTION_CIRCLE_SIZE, COMPOSER_CONTROL_SIZE } from './composerMetrics';
 
-type SendButtonState = 'idle' | 'streaming' | 'queued';
+export type SendButtonState = 'idle' | 'streaming' | 'queued' | 'voice';
 
 interface SendButtonProps {
   state: SendButtonState;
@@ -12,11 +12,20 @@ interface SendButtonProps {
   disabled?: boolean;
   stopPending?: boolean;
   accessibilityLabel?: string;
+  accessibilityHint?: string;
 }
+
+const LABEL_FOR_STATE: Record<SendButtonState, string> = {
+  idle: 'Send message',
+  streaming: 'Stop generating',
+  queued: 'Queued',
+  voice: 'Start voice mode',
+};
 
 function iconForState(state: SendButtonState) {
   if (state === 'streaming') return Square;
   if (state === 'queued') return Clock;
+  if (state === 'voice') return AudioLines;
   return ArrowUp;
 }
 
@@ -30,6 +39,7 @@ export function SendButton({
   disabled,
   stopPending,
   accessibilityLabel,
+  accessibilityHint,
 }: SendButtonProps) {
   const colors = useThemeColors();
   const isStopping = state === 'streaming' && stopPending === true;
@@ -48,10 +58,8 @@ export function SendButton({
         alignItems: 'center',
         justifyContent: 'center',
       }}
-      accessibilityLabel={
-        accessibilityLabel ??
-        (state === 'idle' ? 'Send message' : state === 'streaming' ? 'Stop generating' : 'Queued')
-      }
+      accessibilityLabel={accessibilityLabel ?? LABEL_FOR_STATE[state]}
+      accessibilityHint={accessibilityHint}
       accessibilityRole="button"
       accessibilityState={{ disabled: isDisabled, ...(isStopping ? { busy: true } : {}) }}
     >
@@ -74,7 +82,11 @@ export function SendButton({
           {isStopping ? (
             <ActivityIndicator size="small" color={iconColor} accessible={false} />
           ) : (
-            <Icon size={16} color={iconColor} fill={fillForState(state, iconColor)} />
+            <Icon
+              size={state === 'voice' ? 18 : 16}
+              color={state === 'voice' ? colors.surfaceElevated : iconColor}
+              fill={fillForState(state, iconColor)}
+            />
           )}
         </View>
       )}

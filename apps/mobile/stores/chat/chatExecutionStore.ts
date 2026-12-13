@@ -82,7 +82,9 @@ import {
   type FreeQuotaMessageContent,
   normalizePromotionalChatHistory,
   INTERACTIVE_CARD_RESPONSE_PATH,
+  readWorkModeSignal,
   readWorkWithheldSignal,
+  WORK_MODE_DELTA_KEY,
   WORK_WITHHELD_DELTA_KEY,
   type WorkWithheldReason,
 } from '@agiworkforce/cloud-contracts';
@@ -394,7 +396,8 @@ interface ExecutionState {
   streamingContent: string;
   streamingReasoning: string;
   error: string | null;
-  failureCode: { message: string; code: string } | null;
+  /** `work` marks a failure of a turn that ran, or was asked to run, as AGI Work. */
+  failureCode: { message: string; code: string; work?: true } | null;
   paywallError: PaywallErrorState | null;
   providerConsentError: ProviderConsentErrorState | null;
   freeCapacityError: FreeCapacityErrorState | null;
@@ -3261,6 +3264,7 @@ export const useChatExecutionStore = create<ExecutionState>()((set, get) => ({
       let turnAgiWorkPlan: AgiWorkPlanStep[] | undefined;
       let turnAgiWorkPlanReview: AgiWorkPlanReviewState | undefined;
       let turnWorkWithheld: WorkWithheldReason | undefined;
+      let turnRanAsWork = workMode === AGI_WORK_MODE;
       let turnCodeExecutionResult: CodeExecutionResult | undefined;
 
       const webSearchRequested = webSearchEnabled && !isFreeQuotaChat;
@@ -3495,6 +3499,7 @@ export const useChatExecutionStore = create<ExecutionState>()((set, get) => ({
           },
           onTurnNotices: (notices) => {
             if (!isTurnAccountCurrent()) return;
+            if (notices.workMode === AGI_WORK_MODE) turnRanAsWork = true;
             msgStore.setState((s) => ({
               messages: {
                 ...s.messages,
@@ -3688,6 +3693,9 @@ export const useChatExecutionStore = create<ExecutionState>()((set, get) => ({
               if (plan.review) turnAgiWorkPlanReview = plan.review;
             }
             turnWorkWithheld ??= readWorkWithheldSignal(delta[WORK_WITHHELD_DELTA_KEY]);
+            if (readWorkModeSignal(delta[WORK_MODE_DELTA_KEY]) === AGI_WORK_MODE) {
+              turnRanAsWork = true;
+            }
 
             if (typeof delta.finish_reason === 'string' && delta.finish_reason) {
               turnFinishReason = delta.finish_reason;
@@ -4152,7 +4160,13 @@ export const useChatExecutionStore = create<ExecutionState>()((set, get) => ({
               streamingContent: '',
               streamingReasoning: '',
               error: failure.message,
-              failureCode: failure.code ? { message: failure.message, code: failure.code } : null,
+              failureCode: failure.code
+                ? {
+                    message: failure.message,
+                    code: failure.code,
+                    ...(turnRanAsWork ? { work: true as const } : {}),
+                  }
+                : null,
             });
           },
         },
