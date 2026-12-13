@@ -15,6 +15,7 @@ import { useTheme, type ColorScheme, motion } from '@/src/ui/theme';
 import { spacing, typeScale } from '@/src/ui/theme/tokens';
 import { contentColumn } from '@/src/shared/layout/contentColumn';
 import { useResponsiveLayout } from '@/src/shared/hooks/useResponsiveLayout';
+import { useTabletLayout } from '@/src/shared/hooks/useTabletLayout';
 import { appAuthoredDownloadMessage, ModelDownloadError } from '@/services/modelDownload';
 import { getInstalledModel } from '@/storage/installedModels';
 import { FirstRunDisclosure } from '@/src/features/onboarding/components/FirstRunDisclosure';
@@ -496,6 +497,7 @@ function DeviceTierScreen({
   onSkip: () => void;
   onContinueToCloud: () => void;
 }) {
+  const { isTablet } = useTabletLayout();
   const deviceSummary = modelUnavailable
     ? `${model.displayName} is unavailable on this device.`
     : model.needsDownload
@@ -533,7 +535,11 @@ function DeviceTierScreen({
     <ScrollView
       testID="onboarding-device-tier-screen"
       style={{ flex: 1 }}
-      contentContainerStyle={[styles.deviceTierRoot, { paddingBottom: 48 }]}
+      contentContainerStyle={[
+        styles.deviceTierRoot,
+        { paddingBottom: 48 },
+        isTablet ? styles.deviceTierCentred : null,
+      ]}
       showsVerticalScrollIndicator={false}
     >
       <Text
@@ -853,6 +859,12 @@ const styles = StyleSheet.create({
   deviceTierRoot: {
     paddingHorizontal: 24,
     paddingTop: 56,
+  },
+  // A tablet screen is tall enough that a top-aligned step jumps away from the
+  // centred steps on either side of it; a phone keeps the top alignment it fills.
+  deviceTierCentred: {
+    flexGrow: 1,
+    justifyContent: 'center',
   },
   tierHeadline: {
     fontSize: typeScale.title1,
