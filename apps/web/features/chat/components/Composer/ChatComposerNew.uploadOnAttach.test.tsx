@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createRequestAuthority } from '@/lib/identity/request-authority';
 import { ChatComposerNew, resetSendPendingFlagForTests } from './ChatComposerNew';
@@ -276,6 +277,86 @@ describe('a file uploads as soon as it is attached', () => {
     expect(
       fetchMock.mock.calls.some(([request]) => pathOf(request).startsWith('/api/uploads')),
     ).toBe(false);
+  });
+});
+
+function alertTexts(): string[] {
+  return screen.queryAllByRole('alert').map((node) => node.textContent ?? '');
+}
+
+async function failedChipWithSendNotice(answer: { presign: Presign }, conversationId: string) {
+  stubStorage(answer);
+  const user = userEvent.setup();
+  const onSend = vi.fn();
+  const { container } = render(
+    <ChatComposerNew
+      onSend={onSend}
+      conversationId={conversationId}
+      resolveAttachmentStaging={staging}
+    />,
+  );
+  pickFile(container, notes());
+  await user.type(input(), 'summarize these notes');
+  await screen.findByText('Upload failed');
+  await user.keyboard('{Enter}');
+  expect(onSend).not.toHaveBeenCalled();
+  expect(alertTexts()).toContain(FAILED_REASON);
+  return { user, onSend };
+}
+
+describe('the notice a blocked send raises follows the files', () => {
+  it('goes once a retried upload finishes', async () => {
+    const answer = { presign: storageUnset };
+    const { user, onSend } = await failedChipWithSendNotice(answer, 'conv-notice-1');
+
+    answer.presign = presigned;
+    await user.click(screen.getByRole('button', { name: 'Retry upload for notes.txt' }));
+
+    await waitFor(() => expect(sendButton()).toBeEnabled());
+    expect(alertTexts()).not.toContain(FAILED_REASON);
+    expect(alertTexts()).not.toContain(UPLOADING_REASON);
+    await user.click(sendButton());
+    expect(onSend).toHaveBeenCalledTimes(1);
+  });
+
+  it('goes once the failed file is removed', async () => {
+    const { user } = await failedChipWithSendNotice({ presign: storageUnset }, 'conv-notice-2');
+
+    await user.click(screen.getByRole('button', { name: 'Remove notes.txt' }));
+
+    await waitFor(() => expect(sendButton()).toBeEnabled());
+    expect(alertTexts()).not.toContain(FAILED_REASON);
+  });
+
+  it('says the file did not upload, not that it is still uploading, once the upload fails', async () => {
+    let release: (response: Response) => void = () => undefined;
+    stubStorage({
+      presign: () =>
+        new Promise<Response>((resolve) => {
+          release = resolve;
+        }),
+    });
+    const user = userEvent.setup();
+    const onSend = vi.fn();
+    const { container } = render(
+      <ChatComposerNew
+        onSend={onSend}
+        conversationId="conv-notice-3"
+        resolveAttachmentStaging={staging}
+      />,
+    );
+    pickFile(container, notes());
+    await user.type(input(), 'summarize these notes');
+    await waitFor(() => expect(reason()).toBe(UPLOADING_REASON));
+    await user.keyboard('{Enter}');
+    expect(alertTexts()).toContain(UPLOADING_REASON);
+
+    release(await storageUnset());
+
+    await screen.findByText('Upload failed');
+    await waitFor(() => expect(alertTexts()).toContain(FAILED_REASON));
+    expect(alertTexts()).not.toContain(UPLOADING_REASON);
+    expect(onSend).not.toHaveBeenCalled();
   });
 });
 

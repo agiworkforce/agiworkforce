@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ChatComposerNew, resetSendPendingFlagForTests } from './ChatComposerNew';
 import { useChatStore } from '@shared/stores/web-chat-store';
@@ -255,6 +256,69 @@ describe('composer shows a sending indicator across the upload gap (files-2)', (
 
     expect(sendButton()).toHaveAttribute('aria-label', 'Send message');
     expect(sendButton()).toBeDisabled();
+  });
+});
+
+describe('a notice about a failed upload after Send follows that upload', () => {
+  const file = new File(['notes'], 'notes.txt', { type: 'text/plain' });
+  const failedAttempt = {
+    id: 'attempt-notice',
+    content: 'summarize these notes',
+    files: [file],
+    statuses: [{ phase: 'failed' as const, error: 'Storage unavailable' }],
+  };
+  const alertTexts = () => screen.queryAllByRole('alert').map((node) => node.textContent ?? '');
+
+  it('goes once the retried upload is no longer failed', async () => {
+    const user = userEvent.setup();
+    const props = {
+      onSend: vi.fn(),
+      conversationId: 'conv-notice-attempt',
+      prefillText: 'summarize these notes',
+      onRetryAttachmentUpload: vi.fn(),
+    };
+    const { rerender } = render(
+      <ChatComposerNew {...props} attachmentUploadAttempt={failedAttempt} />,
+    );
+    await user.click(screen.getByRole('textbox', { name: /message input/i }));
+    await user.keyboard('{Enter}');
+    expect(alertTexts()).toContain('A file did not upload. Retry it or remove it, then send.');
+
+    rerender(
+      <ChatComposerNew
+        {...props}
+        attachmentUploadAttempt={{ ...failedAttempt, statuses: [{ phase: 'uploading' }] }}
+      />,
+    );
+    expect(alertTexts()).not.toContain('A file did not upload. Retry it or remove it, then send.');
+
+    rerender(<ChatComposerNew {...props} attachmentUploadAttempt={null} />);
+    expect(alertTexts()).toEqual([]);
+  });
+
+  it('drops "this draft changed" once the failed file is removed', async () => {
+    const user = userEvent.setup();
+    const props = {
+      onSend: vi.fn(),
+      conversationId: 'conv-notice-changed',
+      prefillText: 'summarize these notes',
+      onRetryAttachmentUpload: vi.fn(),
+      onRemoveAttachmentUpload: vi.fn(),
+    };
+    const { rerender } = render(
+      <ChatComposerNew {...props} attachmentUploadAttempt={failedAttempt} />,
+    );
+    await user.type(screen.getByRole('textbox', { name: /message input/i }), ' and more');
+    await user.click(screen.getByRole('button', { name: 'Retry upload for notes.txt' }));
+    expect(props.onRetryAttachmentUpload).not.toHaveBeenCalled();
+    const changed =
+      'This draft changed. Remove the file that did not upload to send the new text and files.';
+    expect(alertTexts()).toContain(changed);
+
+    await user.click(screen.getByRole('button', { name: 'Remove notes.txt' }));
+    expect(props.onRemoveAttachmentUpload).toHaveBeenCalledWith(0);
+    rerender(<ChatComposerNew {...props} attachmentUploadAttempt={null} />);
+    expect(alertTexts()).not.toContain(changed);
   });
 });
 
