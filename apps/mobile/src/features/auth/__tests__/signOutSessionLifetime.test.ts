@@ -52,6 +52,7 @@ jest.mock('@clerk/expo', () => ({ getClerkInstance: () => mockClerk }));
 jest.mock('@/src/integrations/clerk', () => ({ CLERK_PUBLISHABLE_KEY: 'pk_test_fixture' }));
 jest.mock('@/services/authSession', () => ({ getAuthToken: () => mockGetAuthToken() }));
 jest.mock('@/src/features/auth/services/pushTokenAccountLifecycle', () => ({
+  markPushSessionEnding: jest.fn(),
   releasePushDeviceForAccountChange: jest.fn(async () => undefined),
   releasePushDeviceForSignOut: async (token: string | null) => {
     if (!token) throw new Error('no credential to release with');

@@ -32,6 +32,7 @@ import {
   __resetPushTokenAccountLifecycleForTests,
   beginPushTokenAccountSession,
   clearPushTokenAccountSession,
+  markPushSessionEnding,
   pendingPushDeviceReleases,
   releasePushDeviceForAccountChange,
   releasePushDeviceForSignOut,
@@ -270,6 +271,22 @@ describe('push-token account lifecycle', () => {
 
     expect(mockReleaseKind.mock.calls).toEqual([['session'], ['session']]);
     expect(pendingPushDeviceReleases()).toEqual([]);
+  });
+
+  it('ends the session even when the layout clears the account before the sign-out releases it', async () => {
+    await beginPushTokenAccountSession('account-a', async () => 'jwt-a');
+    mockUnregisterPushToken.mockRejectedValue(new Error('HTTP 503'));
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+    try {
+      markPushSessionEnding();
+      await expect(clearPushTokenAccountSession()).rejects.toThrow('HTTP 503');
+      await expect(releasePushDeviceForSignOut('jwt-a')).rejects.toThrow('HTTP 503');
+    } finally {
+      warn.mockRestore();
+    }
+
+    expect(mockReleaseKind.mock.calls).toEqual([['session'], ['session']]);
+    expect(pendingPushDeviceReleases()).toEqual(['account-a']);
   });
 
   it('owes a sign-out release that had no credential to send', async () => {
