@@ -52,6 +52,15 @@ describe('sign-out push-token cleanup', () => {
     );
   });
 
+  it('asks the server to end the session registration when the session signs out', async () => {
+    await releasePushDeviceRegistration('captured-clerk-jwt', 'session');
+
+    expect(mockSecureFetch).toHaveBeenCalledWith(
+      'https://agiworkforce.com/api/mobile/push-token?deviceId=device+A%2F1&release=session',
+      expect.objectContaining({ method: 'DELETE' }),
+    );
+  });
+
   it('does not create a general Local-mode bypass for arbitrary Cloud requests', async () => {
     await releasePushDeviceRegistration('captured-clerk-jwt');
     mockSecureFetch.mockClear();

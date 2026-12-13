@@ -4,7 +4,6 @@ import { secureFetch } from '@/services/secureFetch';
 
 const PUSH_TOKEN_PATH = '/api/mobile/push-token';
 const RELEASE_PARAM = 'release';
-const RELEASE_DEVICE = 'device';
 const CREDENTIAL_REJECTED_STATUS = 401;
 
 export class PushTokenCleanupCredentialRejectedError extends Error {
@@ -15,11 +14,21 @@ export class PushTokenCleanupCredentialRejectedError extends Error {
 }
 
 /**
+ * `device`: the account leaves this phone but its session stays signed in (a
+ * switch or an added account). `session`: the session signs out, and the
+ * server also refuses any registration that session made which lands later.
+ */
+export type PushDeviceRelease = 'device' | 'session';
+
+/**
  * Gives this phone back when an account leaves it, by sign-out or a switch.
  * Clearing only the token left the device row owned by the account that left,
  * and the server then refused the next account's registration on this phone.
  */
-export async function releasePushDeviceRegistration(capturedClerkToken: string): Promise<void> {
+export async function releasePushDeviceRegistration(
+  capturedClerkToken: string,
+  release: PushDeviceRelease = 'device',
+): Promise<void> {
   const token = capturedClerkToken.trim();
   if (!token) return;
 
@@ -50,7 +59,7 @@ export async function releasePushDeviceRegistration(capturedClerkToken: string):
     await Promise.race([
       (async () => {
         endpoint.searchParams.set('deviceId', await getDeviceId());
-        endpoint.searchParams.set(RELEASE_PARAM, RELEASE_DEVICE);
+        endpoint.searchParams.set(RELEASE_PARAM, release);
         if (controller.signal.aborted) return;
 
         const response = await secureFetch(endpoint.toString(), {

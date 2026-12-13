@@ -92,7 +92,7 @@ async function retireCloudCredentials(
   try {
     const capturedAuthToken = await capturedAuthTokenPromise;
     if (capturedAuthToken) {
-      await releasePushDeviceRegistration(capturedAuthToken);
+      await releasePushDeviceRegistration(capturedAuthToken, 'session');
     }
   } catch (err) {
     console.warn('[auth] push-token teardown on sign-out failed:', err);
@@ -234,7 +234,7 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
     retireActiveCloudAccount(set);
     const capturedAuthToken = await capturedAuthTokenPromise.catch(() => null);
     try {
-      await releasePushDeviceForAccountChange(capturedAuthToken);
+      await releasePushDeviceForAccountChange(capturedAuthToken, 'session');
     } catch (err) {
       console.warn('[auth] could not release the push registration for the hand-over:', err);
       await retireCloudCredentials(Promise.resolve(capturedAuthToken), scope);

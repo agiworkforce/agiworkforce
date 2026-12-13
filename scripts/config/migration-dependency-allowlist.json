@@ -95,6 +95,11 @@
       "file": "apps/web/lib/services/entitlement-resolution.ts",
       "migration": 471,
       "reason": "reads test_accounts.plan_override; before migration 0472 is applied the undefined-column error is read as no override and the account keeps its own billing, so no customer's entitlement changes"
+    },
+    {
+      "file": "apps/web/lib/server/mobile-push-registration.ts",
+      "migration": 474,
+      "reason": "registers and releases a phone's push token against mobile_push_session_lifetimes and mobile_devices.registration_session_id; migration 0474 is applied before the build that carries this route reaches production (deploy order: migration, web, phone)"
     }
   ]
 }

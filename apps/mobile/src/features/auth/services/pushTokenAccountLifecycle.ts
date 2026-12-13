@@ -5,6 +5,7 @@ import { pushRegistrationPostsSettled } from '@/services/pushRegistrationPosts';
 import {
   PushTokenCleanupCredentialRejectedError,
   releasePushDeviceRegistration,
+  type PushDeviceRelease,
 } from '@/src/features/auth/services/signOutPushTokenCleanup';
 
 export type ClerkTokenResolver = () => Promise<string | null>;
@@ -245,14 +246,17 @@ export async function beginPushTokenAccountSession(
   };
 }
 
-export async function releasePushDeviceForAccountChange(authToken: string | null): Promise<void> {
+export async function releasePushDeviceForAccountChange(
+  authToken: string | null,
+  release: PushDeviceRelease = 'device',
+): Promise<void> {
   const binding = activeBinding;
   if (binding) binding.suspended = true;
   await pushRegistrationPostsSettled();
   if (!authToken) {
     throw new Error('The push registration cannot be released without the account credential');
   }
-  await releasePushDeviceRegistration(authToken);
+  await releasePushDeviceRegistration(authToken, release);
   if (binding) {
     binding.released = true;
     markReleased(binding.ownerId);
