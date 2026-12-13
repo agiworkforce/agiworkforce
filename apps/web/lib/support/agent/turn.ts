@@ -15,7 +15,7 @@ import {
   type BillingPlanTier,
 } from '@agiworkforce/types';
 import { logger } from '@/lib/logger';
-import type { SupportToolResult } from '@/lib/support/tools/types';
+import type { SupportToolFindings, SupportToolResult } from '@/lib/support/tools/types';
 import { getSupportCorpus } from './corpus';
 import {
   callSupportModel,
@@ -427,7 +427,34 @@ async function runTurn(context: SupportAssistantTurnContext): Promise<SupportAss
 
   if (reply.kind === 'abstain' || reply.answer.trim().length === 0) {
     const abstainReason = reply.abstainReason.trim().toLowerCase();
-    if (abstainReason === 'feature_not_found' && chunks.length > 0) {
+    // A model that calls a question about a product control "out of scope"
+    // after the articles were searched means it found no such feature: the
+    // request passed the code's own scope check, so it is a product question.
+    const askedAboutAControl = FEATURE_QUESTION.test(question.toLowerCase());
+    const featureNotFound =
+      abstainReason === 'feature_not_found' ||
+      (abstainReason === 'out_of_scope' && askedAboutAControl);
+    if (intent === 'case_status') {
+      const history = state.checks.find(
+        (check) => check.tool === 'support.prior_conversations' && check.status === 'succeeded',
+      );
+      if (history) {
+        return {
+          body: caseHistoryReply(history.findings),
+          payload: { ...EMPTY_SUPPORT_ASSISTANT_PAYLOAD, turn: 'answer', humanOffered: true },
+          toolRuns: toolRuns(state),
+          recommendation: offerHuman(
+            classification,
+            'ai_recommended',
+            context.thread,
+            state.checks,
+            [],
+          ),
+          trace: trace(classification, 'investigate', route, null),
+        };
+      }
+    }
+    if (featureNotFound && chunks.length > 0) {
       // The articles were searched and describe no such feature: saying so is
       // an answer, and offering it as a guess would be the fabrication.
       return {
@@ -607,10 +634,11 @@ function rejectReply(
   // the customer the wrong way. The cited articles, and the other sections of
   // the same articles, the checks and the thread are the sources.
   const citedDocs = new Set(cited.map((item) => item.chunk.docId));
-  const pathSources = [
-    ...sources,
-    ...chunks.filter((item) => citedDocs.has(item.chunk.docId)).map((item) => item.chunk.text),
-  ].join('\n');
+  const corpus = getSupportCorpus();
+  const articleChunks = corpus.available
+    ? corpus.chunks.filter((chunk) => citedDocs.has(chunk.docId)).map((chunk) => chunk.text)
+    : [];
+  const pathSources = [...sources, ...articleChunks].join('\n');
   const namedPages = settingsSections(pathSources);
   for (const page of settingsSections(answer)) {
     if (!namedPages.has(page)) return `unsupported_ui_path:${page}`;
@@ -1025,6 +1053,33 @@ function managedOutsideCheckout(
   return subscription?.['subscription_source'] === 'organization_seat'
     ? `I checked your account: ${plan} comes from your organization, so it can't be ${change} from your own settings. An administrator of your organization can change it, or a person on the support team can help.`
     : `I checked your account: ${plan} was set up by our team rather than bought through checkout or an app store, so it can't be ${change} from Settings. A person on the support team can do it for you.`;
+}
+
+/** A question about how to use a product control, as opposed to general work. */
+const FEATURE_QUESTION =
+  /\b(button|setting|settings|feature|option|menu|toggle|mode|switch|tab|panel|page|integration)\b/;
+
+/**
+ * A case-status question the model would not answer, answered from the
+ * support-history check itself: the counts it read and where each case's status
+ * is shown. It names no case the check did not return.
+ */
+function caseHistoryReply(findings: SupportToolFindings): string {
+  const earlier =
+    typeof findings['earlier_conversations'] === 'number' ? findings['earlier_conversations'] : 0;
+  const open = typeof findings['open_cases'] === 'number' ? findings['open_cases'] : 0;
+  if (earlier === 0) {
+    return "I checked your support history and found no earlier support conversations on this account, so I can't see a case to report on. If you were given a reference, a person on the support team can look it up.";
+  }
+  const conversations =
+    earlier === 1 ? '1 earlier support conversation' : `${earlier} earlier support conversations`;
+  const cases =
+    open === 0
+      ? 'none has an open case'
+      : open === 1
+        ? '1 has an open case'
+        : `${open} have an open case`;
+  return `I checked your support history: you have ${conversations}, and ${cases}. Each conversation shows its case status in the support messenger. If you were given a reference I can't match here, a person on the support team can look it up.`;
 }
 
 function citedSucceededRuns(

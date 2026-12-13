@@ -1033,6 +1033,61 @@ describe('a feature no article describes', () => {
   });
 });
 
+describe('fixes from the committed-tree eval', () => {
+  it('answers a case-status question from the support history when the model abstains', async () => {
+    const invoker = tools(
+      {
+        'support.prior_conversations': {
+          status: 'succeeded',
+          summary: 'Read 3 earlier support conversations; 1 with an open case.',
+          findings: { earlier_conversations: 3, open_cases: 1, conversations: [] },
+        },
+      },
+      [],
+    );
+    modelReplies({ kind: 'abstain', answer: '', abstainReason: 'not_in_sources' });
+    const result = await runSupportAssistantTurn(
+      context([message('user', 'What is the status of my ticket #48213?')], { invoker }),
+    );
+    expect(result.trace.intent).toBe('case_status');
+    expect(result.body).toContain('3 earlier support conversations');
+    expect(result.payload.turn).toBe('answer');
+    expect(result.payload.humanOffered).toBe(true);
+  });
+
+  it('treats a model "out of scope" on a question about a product control as a missing feature', async () => {
+    modelReplies({ kind: 'abstain', answer: '', abstainReason: 'out_of_scope' });
+    const result = await runSupportAssistantTurn(
+      context(
+        [
+          message(
+            'user',
+            'How do I use the built-in Kubernetes deploy button in the chat settings?',
+          ),
+        ],
+        { signedIn: false },
+      ),
+    );
+    expect(result.body).toMatch(/don't describe that feature/);
+  });
+
+  it('accepts a settings page any section of the cited article names', async () => {
+    modelReplies((userMessage) => {
+      const id = /\[id: (delete-your-account#\d+)\]/.exec(userMessage)?.[1] ?? '';
+      return {
+        kind: 'answer',
+        answer: 'Settings, Account carries Delete account, marked "This cannot be undone."',
+        citedChunkIds: [id],
+        citedRunIds: [],
+      };
+    });
+    const result = await runSupportAssistantTurn(
+      context([message('user', 'I want to delete my account')], { signedIn: false }),
+    );
+    expect(result.trace.rejectedBy).toBeNull();
+  });
+});
+
 describe('failures', () => {
   it('offers a person when the model is unavailable', async () => {
     callSupportModelMock.mockResolvedValue({
