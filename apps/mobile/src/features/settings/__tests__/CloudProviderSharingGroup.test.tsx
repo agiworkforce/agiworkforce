@@ -175,7 +175,10 @@ function sharingSwitch() {
 function sharingState(): { on: boolean; disabled: boolean } {
   const props = sharingSwitch().props;
   return Platform.OS === 'android'
-    ? { on: props.on === true, disabled: props.enabled === false }
+    ? {
+        on: props.accessibilityState?.checked === true,
+        disabled: props.accessibilityState?.disabled === true,
+      }
     : { on: props.value === true, disabled: props.disabled === true };
 }
 
