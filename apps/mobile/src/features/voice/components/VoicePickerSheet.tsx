@@ -168,6 +168,12 @@ export function VoicePickerSheet({ visible, onStart, onDismiss }: VoicePickerShe
   const launchSystemScreen = presentation.kind === 'form' ? formSheet.closeThen : sheet.launch;
   const [opened, setOpened] = useState(visible);
   if (visible && !opened) setOpened(true);
+  // The sheet mounts lazily on its first open. A snapToIndex sent in that same
+  // commit can arrive before the sheet has measured itself and is dropped (seen
+  // on iOS after the voice introduction closes), so the first mount opens
+  // through its initial index instead.
+  const [mountIndex, setMountIndex] = useState<number | null>(visible ? 0 : null);
+  if (opened && mountIndex === null) setMountIndex(visible ? 0 : -1);
   const hapticsEnabled = useSettingsStore((s) => s.hapticsEnabled);
   const selectedPresetId = useSettingsStore((s) => s.selectedPresetId);
   const liveVoice = useSettingsStore((s) => s.liveVoice);
@@ -447,7 +453,7 @@ export function VoicePickerSheet({ visible, onStart, onDismiss }: VoicePickerShe
     <BottomSheet
       key={sheet.generation}
       ref={sheetRef}
-      index={sheet.index}
+      index={sheet.generation === 0 && sheet.index < 0 ? (mountIndex ?? -1) : sheet.index}
       accessible={false}
       style={{ marginHorizontal: contentColumnInset('reading', contentWidth) }}
       enablePanDownToClose
