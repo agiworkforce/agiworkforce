@@ -67,12 +67,26 @@ import {
  * not rank is never an upgrade either way, so the carry cannot be asked to move
  * usage onto a smaller allowance and fail the event.
  */
-function isPaidPlanUpgrade(previousPlanTier: string, nextPlanTier: string): boolean {
+function isPaidPlanUpgrade(
+  previousPlanTier: string,
+  nextPlanTier: string,
+  catalogVersions: { previous?: number | null; next?: number | null },
+): boolean {
+  if (!(previousPlanTier in TIER_ORDER) || !(nextPlanTier in TIER_ORDER)) return false;
+  // Rank alone is not enough: Enterprise ranks above Ultra with a smaller
+  // allowance, and carrying usage onto a smaller allowance throws, failing the
+  // event on every redelivery. Compared at the same catalog versions the carry
+  // itself uses.
+  const previousBudget = getPlanUsageBudgetCents(
+    { tier: previousPlanTier, catalogVersion: catalogVersions.previous },
+    'monthly',
+  );
+  const nextBudget = getPlanUsageBudgetCents(
+    { tier: nextPlanTier, catalogVersion: catalogVersions.next },
+    'monthly',
+  );
   return (
-    previousPlanTier in TIER_ORDER &&
-    nextPlanTier in TIER_ORDER &&
-    getPlanUsageBudgetCents(previousPlanTier, 'monthly') > 0 &&
-    isUpgrade(previousPlanTier, nextPlanTier)
+    previousBudget > 0 && nextBudget >= previousBudget && isUpgrade(previousPlanTier, nextPlanTier)
   );
 }
 
@@ -1122,7 +1136,10 @@ export async function updateSubscriptionFromStripeSubscription(
       const carriesUsageIntoUpgrade =
         isNewPeriod &&
         !!existingSub.plan_tier &&
-        isPaidPlanUpgrade(existingSub.plan_tier, planTier);
+        isPaidPlanUpgrade(existingSub.plan_tier, planTier, {
+          previous: existingSub.plan_catalog_version,
+          next: catalogVersion,
+        });
 
       if (
         carriesUsageIntoUpgrade &&
