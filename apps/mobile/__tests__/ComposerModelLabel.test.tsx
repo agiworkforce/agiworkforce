@@ -119,6 +119,25 @@ describe('composer model label', () => {
       expect(view.getByText(getShortDisplayName(effortModel!.id, tier))).toBeTruthy();
     });
 
+    it('names the model in use once a plan request fails, instead of spinning', () => {
+      useChatAppModeStore.setState({ appMode: 'cloud' });
+      useAuthStore.setState({ isClerkSignedIn: true });
+      useModelStore.setState({ selectedModel: effortModel!.id, conversationModelShown: false });
+      useTierStore.setState({
+        lastRefreshedAt: null,
+        capabilityHandshakeReceived: false,
+        isRefreshing: true,
+      });
+
+      const view = renderLabel();
+      expect(view.getByTestId('chat.composer.model-loading')).toBeTruthy();
+
+      act(() => useTierStore.setState({ isRefreshing: false }));
+
+      expect(view.queryByTestId('chat.composer.model-loading')).toBeNull();
+      expect(view.getByText(getShortDisplayName(effortModel!.id, tier))).toBeTruthy();
+    });
+
     it('still names the model a conversation already uses', () => {
       useChatAppModeStore.setState({ appMode: 'cloud' });
       useAuthStore.setState({ isClerkSignedIn: true });
