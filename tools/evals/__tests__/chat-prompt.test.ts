@@ -149,7 +149,7 @@ describe('rendering version 7 for a web chat turn', () => {
     expect(v7.render(row('chat-prompt/make-a-calculator'))).not.toContain('- generate images');
   });
 
-  it('grades the Pro overview for selective chat apps without requiring unreleased integrations', () => {
+  it('grades the Premium overview for selective chat apps without requiring unreleased integrations', () => {
     const pro = row('chat-prompt/what-can-you-do-pro');
     const answer =
       'I can generate images, run Deep Research, build interactive artifacts, and work with connected apps.';

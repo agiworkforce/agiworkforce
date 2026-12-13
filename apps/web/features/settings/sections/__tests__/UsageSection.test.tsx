@@ -352,6 +352,7 @@ describe('UsageSection', () => {
     renderSection();
     await screen.findByRole('heading', { name: 'Upgrade for more models and features' });
     expect(screen.queryByText('Free')).toBeNull();
+    expect(screen.queryByText('Pro')).toBeNull();
     expect(screen.queryByText('Premium')).toBeNull();
   });
 });

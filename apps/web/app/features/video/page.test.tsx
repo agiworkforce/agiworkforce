@@ -29,7 +29,7 @@ const SCENE_SOURCE = source('features/marketing/components/scenes/VideoScene.tsx
 
 const UNSHIPPED_LANGUAGE =
   /rolling out|coming soon|on the roadmap|in preview|early access|when it lands/i;
-const PLAN_NAME_LITERAL = /\b(Free|Basic|Premium|Max|Ultra|Team|Enterprise)\b plans?/;
+const PLAN_NAME_LITERAL = /\b(Free|Basic|Pro|Premium|Max|Max 20x|Ultra|Team|Enterprise)\b plans?/;
 const SECTION_HEADINGS = [
   'Start a video, then leave the chat.',
   'From the prompt to the player.',

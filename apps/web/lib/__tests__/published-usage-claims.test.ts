@@ -21,7 +21,8 @@ function stripComments(source: string): string {
   return source.replace(/\/\*[\s\S]*?\*\//gu, '').replace(/^\s*\/\/.*$/gmu, '');
 }
 
-const MULTIPLIER_CLAIM = /(\d+)x\s+(?:more\s+usage\s+than|Premium\s+usage|Basic\s+usage)/giu;
+const MULTIPLIER_CLAIM =
+  /(\d+)x\s+(?:more\s+usage\s+than|Pro\s+usage|Premium\s+usage|Basic\s+usage)/giu;
 
 describe('published usage multipliers are derived, not asserted', () => {
   it('computes the multipliers from the governing usage table', () => {
