@@ -486,7 +486,7 @@ export const USAGE_WORKLOAD_LABELS: Readonly<Record<string, string>> = Object.fr
   research: 'Deep Research',
   code: 'AGI Code',
   browser: 'Browser',
-  unknown: 'Not attributed',
+  unknown: 'Other',
 });
 
 export function usageWorkloadLabel(key: string): string {
