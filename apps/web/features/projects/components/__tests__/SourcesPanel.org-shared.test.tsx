@@ -103,14 +103,14 @@ describe('SourcesPanel source replacement', () => {
 describe('SourcesPanel on a project shared with the caller', () => {
   it('still lists the sources the member is allowed to read', async () => {
     stubFiles([FILE]);
-    render(<SourcesPanel projectId="project-1" readOnly />);
+    render(<SourcesPanel projectId="project-1" access="viewer" />);
 
     expect(await screen.findByText('brief.pdf')).toBeTruthy();
   });
 
   it('offers no upload or delete control', async () => {
     stubFiles([FILE]);
-    render(<SourcesPanel projectId="project-1" readOnly />);
+    render(<SourcesPanel projectId="project-1" access="viewer" />);
 
     await screen.findByText('brief.pdf');
     expect(screen.queryByTestId('sources-add-btn-inline')).toBeNull();
@@ -119,7 +119,7 @@ describe('SourcesPanel on a project shared with the caller', () => {
 
   it('tells a viewer that the owner and editors add sources, not the owner alone', async () => {
     stubFiles([]);
-    render(<SourcesPanel projectId="project-1" readOnly />);
+    render(<SourcesPanel projectId="project-1" access="viewer" />);
 
     const emptyState = await screen.findByTestId('sources-empty-state');
     expect(screen.queryByTestId('sources-add-btn')).toBeNull();
