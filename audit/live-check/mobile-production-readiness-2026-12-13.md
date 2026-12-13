@@ -131,15 +131,23 @@ account's retention setting), WEB-CLOUD-CODE-KEY-PER-ATTEMPT-01 (web). After the
 holds 141 MOBILE- rows: 5 High, 47 Medium, 89 Low. The full list is the MOBILE- rows of
 `audit/registers/known-flaws.md`.
 
-Found by the final acceptance run and fixed the same day. The routing and raw-text fix is
-tested only, with no live turn after it, until the final smoke below; the others were seen on an
-iPhone simulator dev client: CHAT-WORKFLOW-RAW-FAILURE-REASON-01 (raw gateway text appended to replies on every surface; the
+Found by the final acceptance run and fixed the same day, then seen on an iPhone simulator dev
+client and in the final live smoke below: CHAT-WORKFLOW-RAW-FAILURE-REASON-01 (raw gateway text appended to replies on every surface; the
 router ranked an untried route above a measured healthy one, ec69bcc3b5, and a retried provider
 attempt no longer counts as a failed step, 131a057612), FREE-POOL-LIMIT-COPY-01 (the phone words
 every Free refusal itself and never says Upgrade, c3221748bd, 9c4246683c), MOBILE-STOP-SLOT-LAG-01
 (a press that began on Stop never opens live voice, b85ba38549, 9b9b02ace8), the approvals chip
 and the assistant's name in Personalization. A crash seen once after closing live voice was a dev
 client reload and did not occur on the Release build in 3 runs.
+
+Final live smoke at f11a7452d8 (seeded premium account, 5 provider turns per platform): on the
+iOS Release build and the Android dev client, Claude Haiku 5.5, Gemini 4 Hydrogen and Claude
+Sonnet 5.5 replies were clean, and all 10 turns took the direct provider route with no OpenRouter
+attempt. Send showed Stop at once on iOS, and Stop mid-stream showed "Response stopped." on both
+platforms. On iOS a press held from Stop until after the reply ended did not open voice. The same
+hold on Android was inconclusive, because the dev client showed Send for 0.3 to 1.5 s after Send
+(MOBILE-ANDROID-SEND-TO-STOP-DELAY-01). Evidence:
+`~/agi-qa/evidence/mobile-readiness-1213/final-smoke/`.
 
 Not verifiable on this Mac or in this run:
 
