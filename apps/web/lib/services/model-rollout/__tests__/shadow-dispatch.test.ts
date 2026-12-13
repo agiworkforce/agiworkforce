@@ -183,7 +183,7 @@ const SERVED_TRACE = {
   selection: 'auto',
   taskType: 'coding',
   trustMode: 'managed_cloud',
-  tier: 'pro',
+  tier: 'premium',
   region: 'us',
   status: 'selected',
   code: null,

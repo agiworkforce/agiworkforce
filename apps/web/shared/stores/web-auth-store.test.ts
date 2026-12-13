@@ -43,10 +43,10 @@ beforeEach(() => {
 
 describe('the plan the web client gates on', () => {
   it('is the effective tier when a lapsed paid subscription is effectively Free', async () => {
-    const subscription = await refreshWith({ tier: 'pro', effective_tier: 'free' });
+    const subscription = await refreshWith({ tier: 'premium', effective_tier: 'free' });
 
     expect(subscription?.tier).toBe('free');
-    expect(subscription?.billing_tier).toBe('pro');
+    expect(subscription?.billing_tier).toBe('premium');
     expect(subscription?.status).toBe('past_due');
   });
 
@@ -62,9 +62,9 @@ describe('the plan the web client gates on', () => {
   });
 
   it('falls back to the billed tier when the server sent no effective tier', async () => {
-    const subscription = await refreshWith({ tier: 'pro', status: 'active' });
+    const subscription = await refreshWith({ tier: 'premium', status: 'active' });
 
-    expect(subscription?.tier).toBe('pro');
-    expect(subscription?.billing_tier).toBe('pro');
+    expect(subscription?.tier).toBe('premium');
+    expect(subscription?.billing_tier).toBe('premium');
   });
 });

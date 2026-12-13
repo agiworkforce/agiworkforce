@@ -77,11 +77,11 @@ vi.mock('../hooks/use-settings-queries', async (importOriginal) => ({
   }),
 }));
 
-const PRO_LABEL = getBillingPlanPricing('pro').label;
+const PRO_LABEL = getBillingPlanPricing('premium').label;
 
 function proPlan(overrides: Partial<MockSubscription> = {}): MockSubscription {
   return {
-    tier: 'pro',
+    tier: 'premium',
     display_name: PRO_LABEL,
     status: 'active',
     current_period_end: 1_800_000_000,

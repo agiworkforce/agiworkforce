@@ -9,7 +9,7 @@ type UsageModule = typeof import('@/lib/services/managed-usage-request-service')
 type DerivedKeysModule = typeof import('@/lib/server/chat-file-preparation/derived-keys');
 type SchemaModule = typeof import('@/lib/server/chat-file-intake/schema');
 
-const PRO_CHAT_MODEL = getDefaultModelFor('pro', 'chat');
+const PRO_CHAT_MODEL = getDefaultModelFor('premium', 'chat');
 
 type RlsDbModule = typeof import('@/lib/server/rls-db');
 type MediaAssetsModule = typeof import('@/lib/server/media-assets');
@@ -108,7 +108,7 @@ const SMALL_ID = '33333333-3333-4333-8333-333333333333';
 const proSubscription = {
   id: 'sub-pro',
   user_id: USER,
-  plan_tier: 'pro',
+  plan_tier: 'premium',
   status: 'active' as const,
   current_period_start: new Date('2026-11-01T00:00:00Z'),
   current_period_end: new Date('2026-12-01T00:00:00Z'),

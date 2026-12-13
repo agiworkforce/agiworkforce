@@ -182,7 +182,7 @@ describe('resume route, provider-native search under an approval policy', () => 
       ok: true,
       userId: 'user-1',
       token: 'tok',
-      subscription: { plan_tier: 'pro' },
+      subscription: { plan_tier: 'premium' },
     });
     runMocks.withdraw.mockResolvedValue(null);
     runMocks.claim.mockResolvedValue(claim);
@@ -190,7 +190,7 @@ describe('resume route, provider-native search under an approval policy', () => 
       ok: true,
       requestId: 'resume-request-1',
       provider: 'anthropic',
-      subscriptionTier: 'pro',
+      subscriptionTier: 'premium',
       chatRequest: { model: 'claude-test', messages: [], stream: true },
       llmRequest: {
         model: 'claude-test',

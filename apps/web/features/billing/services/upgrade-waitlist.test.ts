@@ -22,14 +22,14 @@ describe('upgrade waitlist client', () => {
   it('records the selected paid plan without starting checkout', async () => {
     const fetchMock = vi.spyOn(global, 'fetch').mockResolvedValue({ ok: true } as Response);
 
-    await joinUpgradeWaitlist({ plan: 'max_15x', billingInterval: 'monthly' });
+    await joinUpgradeWaitlist({ plan: 'ultra', billingInterval: 'monthly' });
 
     expect(fetchMock).toHaveBeenCalledWith(
       '/api/waitlist',
       expect.objectContaining({
         method: 'POST',
         body: JSON.stringify({
-          plan: 'max_15x',
+          plan: 'ultra',
           billingInterval: 'monthly',
           source: 'billing-upgrade',
         }),
@@ -42,9 +42,9 @@ describe('upgrade waitlist client', () => {
       .spyOn(global, 'fetch')
       .mockRejectedValue(new DOMException('signal timed out', 'TimeoutError'));
 
-    await expect(joinUpgradeWaitlist({ plan: 'pro', billingInterval: 'monthly' })).rejects.toThrow(
-      'The server took too long to answer. Try again.',
-    );
+    await expect(
+      joinUpgradeWaitlist({ plan: 'premium', billingInterval: 'monthly' }),
+    ).rejects.toThrow('The server took too long to answer. Try again.');
     expect(fetchMock.mock.calls[0]?.[1]?.signal).toBeInstanceOf(AbortSignal);
   });
 

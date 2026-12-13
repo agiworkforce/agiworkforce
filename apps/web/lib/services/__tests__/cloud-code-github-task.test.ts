@@ -37,7 +37,7 @@ vi.mock('@/lib/services/organization-policy-code-gate', async (importOriginal) =
 }));
 vi.mock('@/lib/services/entitlement-resolution', async (importOriginal) => ({
   ...(await importOriginal<EntitlementResolutionModule>()),
-  resolveEntitledPlanTier: async () => 'pro',
+  resolveEntitledPlanTier: async () => 'premium',
 }));
 vi.mock('@agiworkforce/types', async (importOriginal) => ({
   ...(await importOriginal<TypesModule>()),

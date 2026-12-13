@@ -350,7 +350,7 @@ describe('the Work panel when the server decides the turn', () => {
     Reflect.deleteProperty(window, 'agiHost');
     useBillingStore.setState({
       subscription: {
-        tier: 'pro',
+        tier: 'premium',
         display_name: 'Pro',
         status: 'active',
         current_period_end: null,

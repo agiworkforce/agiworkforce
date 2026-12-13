@@ -74,8 +74,8 @@ const ANSWER = {
 
 const CONTEXT = {
   plan: {
-    tier: 'pro',
-    effectiveTier: 'pro',
+    tier: 'premium',
+    effectiveTier: 'premium',
     displayName: 'Pro',
     status: 'active',
     currentPeriodEnd: null,
@@ -177,7 +177,7 @@ describe('POST /api/support/ask', () => {
     expect(input.viewer.userId).toBe('user-1');
     expect(input.viewer.organizationId).toBe('org-1');
     expect(input.accountFacts).toEqual(
-      expect.arrayContaining([{ label: 'Plan', value: 'pro', sourceUrl: '/settings/billing' }]),
+      expect.arrayContaining([{ label: 'Plan', value: 'premium', sourceUrl: '/settings/billing' }]),
     );
     expect(mocks.withRateLimit).toHaveBeenCalledWith(
       expect.anything(),

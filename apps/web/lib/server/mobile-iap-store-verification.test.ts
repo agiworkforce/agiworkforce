@@ -34,7 +34,7 @@ const definition = (tier: string) =>
     (item) => item.kind === 'subscription' && item.planTier === tier,
   )!;
 const pro = {
-  ...definition('pro'),
+  ...definition('premium'),
   productId: 'agi_pro',
   googleOffer: { basePlanId: 'monthly', offerId: null },
 };

@@ -29,7 +29,7 @@ describe('availableChatSlashCommands', () => {
 
 describe('chatStatusLines', () => {
   const usage = {
-    plan_tier: 'pro',
+    plan_tier: 'premium',
     usage_percentage: 10,
     session_usage_percentage: 40,
     weekly_usage_percentage: 25,
@@ -43,7 +43,7 @@ describe('chatStatusLines', () => {
   });
 
   it('shows the session and weekly allowance on a paid plan', () => {
-    const lines = chatStatusLines({ modelName: 'Model A', planTier: 'pro', usage });
+    const lines = chatStatusLines({ modelName: 'Model A', planTier: 'premium', usage });
     expect(lines.map((line) => line.label)).toEqual([
       'Model',
       'Plan',
@@ -60,7 +60,7 @@ describe('chatStatusLines', () => {
   });
 
   it('says usage has not loaded rather than inventing a figure', () => {
-    const lines = chatStatusLines({ modelName: null, planTier: 'pro', usage: null });
+    const lines = chatStatusLines({ modelName: null, planTier: 'premium', usage: null });
     expect(lines.at(-1)).toEqual({ label: 'Usage', value: 'Not loaded yet' });
   });
 });

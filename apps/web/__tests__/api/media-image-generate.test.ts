@@ -486,7 +486,7 @@ const PRO_SUBSCRIPTION = {
   id: 'sub_test_123',
   user_id: 'user-test-id',
   status: 'active',
-  plan_tier: 'pro',
+  plan_tier: 'premium',
   current_period_start: new Date('2026-01-01'),
   current_period_end: new Date('2026-02-01'),
   stripe_subscription_id: 'stripe_sub_test',
@@ -868,7 +868,7 @@ describe('POST /api/media/image/generate', () => {
 
       expect(response.status).toBe(403);
       expect(data.error.code).toBe('plan_upgrade_required');
-      expect(data.error.required_plans).toContain('pro');
+      expect(data.error.required_plans).toContain('premium');
     });
 
     it('should allow basic tier subscription (owner decision 2026-12-01)', async () => {
@@ -936,7 +936,7 @@ describe('POST /api/media/image/generate', () => {
     });
 
     it('should allow max 15x tier subscription', async () => {
-      mockGetSubscription.mockResolvedValue({ ...PRO_SUBSCRIPTION, plan_tier: 'max_15x' });
+      mockGetSubscription.mockResolvedValue({ ...PRO_SUBSCRIPTION, plan_tier: 'ultra' });
       mockFetch.mockResolvedValueOnce({
         ok: true,
         json: async () => ({ data: [{ url: 'https://example.com/image.png' }] }),
@@ -1112,7 +1112,7 @@ describe('POST /api/media/image/generate', () => {
             'standard',
             imageRouteFixtures.openAiModelId,
           ),
-          planTier: 'pro',
+          planTier: 'premium',
           isFlagship: false,
         }),
       );

@@ -48,7 +48,7 @@ function subscriptionRow(overrides: Record<string, unknown> = {}) {
   return {
     user_id: 'user-1',
     stripe_subscription_id: 'sub_1',
-    plan_tier: 'pro',
+    plan_tier: 'premium',
     billing_interval: 'monthly',
     ...overrides,
   };
@@ -61,8 +61,8 @@ function fakeDb(rows: unknown[]) {
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.getTierMapping.mockReturnValue({
-    [PRO_MONTHLY_PRICE]: { tier: 'pro', interval: 'monthly' },
-    [PRO_YEARLY_PRICE]: { tier: 'pro', interval: 'yearly' },
+    [PRO_MONTHLY_PRICE]: { tier: 'premium', interval: 'monthly' },
+    [PRO_YEARLY_PRICE]: { tier: 'premium', interval: 'yearly' },
     [MAX_MONTHLY_PRICE]: { tier: 'max', interval: 'monthly' },
     [TEAM_STANDARD_PRICE]: { tier: 'team', interval: 'monthly' },
     [TEAM_PREMIUM_PRICE]: { tier: 'team', interval: 'monthly' },
@@ -70,20 +70,21 @@ beforeEach(() => {
   mocks.getPricePoint.mockImplementation((priceId: string) => {
     if (priceId === TEAM_STANDARD_PRICE) return { plan: 'team', current: true };
     if (priceId === TEAM_PREMIUM_PRICE) return { plan: 'team_premium', current: true };
-    if (priceId === PRO_YEARLY_PRICE) return { plan: 'pro', interval: 'yearly', current: false };
+    if (priceId === PRO_YEARLY_PRICE)
+      return { plan: 'premium', interval: 'yearly', current: false };
     return null;
   });
 });
 
 describe('expectedUnitAmount', () => {
   it('reads the published list price rather than a literal', () => {
-    expect(expectedUnitAmount('pro', 'monthly', 'usd')).toBe(PRO_MONTHLY_CENTS);
+    expect(expectedUnitAmount('premium', 'monthly', 'usd')).toBe(PRO_MONTHLY_CENTS);
     expect(expectedUnitAmount('max', 'monthly', 'usd')).toBe(MAX_MONTHLY_CENTS);
   });
 
   it('has no opinion on a currency the catalogue does not publish, rupees included', () => {
-    expect(expectedUnitAmount('pro', 'monthly', 'eur')).toBeNull();
-    expect(expectedUnitAmount('pro', 'monthly', 'inr')).toBeNull();
+    expect(expectedUnitAmount('premium', 'monthly', 'eur')).toBeNull();
+    expect(expectedUnitAmount('premium', 'monthly', 'inr')).toBeNull();
   });
 
   it('has no opinion where the plan publishes no price for that interval', () => {
@@ -95,7 +96,7 @@ describe('compareBilledPrice', () => {
   it('agrees when the stored plan matches the price being charged', () => {
     expect(
       compareBilledPrice({
-        storedPlanTier: 'pro',
+        storedPlanTier: 'premium',
         storedInterval: 'monthly',
         priceId: PRO_MONTHLY_PRICE,
         unitAmount: PRO_MONTHLY_CENTS,
@@ -116,12 +117,12 @@ describe('compareBilledPrice', () => {
     });
 
     expect(result.fields).toEqual(['plan_tier']);
-    expect(result.stripePlanTier).toBe('pro');
+    expect(result.stripePlanTier).toBe('premium');
   });
 
   it('flags an amount that has drifted from the published list price', () => {
     const result = compareBilledPrice({
-      storedPlanTier: 'pro',
+      storedPlanTier: 'premium',
       storedInterval: 'monthly',
       priceId: PRO_MONTHLY_PRICE,
       unitAmount: PRO_MONTHLY_CENTS - 500,
@@ -136,7 +137,7 @@ describe('compareBilledPrice', () => {
   it('flags a billing interval that does not match the price', () => {
     expect(
       compareBilledPrice({
-        storedPlanTier: 'pro',
+        storedPlanTier: 'premium',
         storedInterval: 'monthly',
         priceId: PRO_YEARLY_PRICE,
         unitAmount: null,
@@ -149,7 +150,7 @@ describe('compareBilledPrice', () => {
   it('flags a price this deployment does not recognise at all', () => {
     expect(
       compareBilledPrice({
-        storedPlanTier: 'pro',
+        storedPlanTier: 'premium',
         storedInterval: 'monthly',
         priceId: 'price_never_registered',
         unitAmount: PRO_MONTHLY_CENTS,
@@ -198,7 +199,7 @@ describe('reconcileBilledPlans', () => {
       stripeSubscriptionId: 'sub_1',
       storedPlanTier: 'max',
       fields: ['plan_tier'],
-      lines: [{ priceId: PRO_MONTHLY_PRICE, stripePlanTier: 'pro', fields: ['plan_tier'] }],
+      lines: [{ priceId: PRO_MONTHLY_PRICE, stripePlanTier: 'premium', fields: ['plan_tier'] }],
     });
   });
 
@@ -289,7 +290,7 @@ describe('reconcileBilledPlans', () => {
       subscriptionRow({
         user_id: `user-${index}`,
         stripe_subscription_id: `sub_${index}`,
-        plan_tier: index < 5 ? 'max' : 'pro',
+        plan_tier: index < 5 ? 'max' : 'premium',
       }),
     );
     const db = fakeDb(rows);
@@ -309,7 +310,7 @@ describe('reconcileBilledPlans', () => {
 describe('provider cadence', () => {
   it('flags a price that bills every three months under a monthly price id', () => {
     const result = compareBilledPrice({
-      storedPlanTier: 'pro',
+      storedPlanTier: 'premium',
       storedInterval: 'monthly',
       priceId: PRO_MONTHLY_PRICE,
       unitAmount: PRO_MONTHLY_CENTS,
@@ -322,7 +323,7 @@ describe('provider cadence', () => {
 
   it('flags a yearly cadence behind a monthly price id even when the stored interval agrees', () => {
     const result = compareBilledPrice({
-      storedPlanTier: 'pro',
+      storedPlanTier: 'premium',
       storedInterval: 'monthly',
       priceId: PRO_MONTHLY_PRICE,
       unitAmount: PRO_MONTHLY_CENTS,
@@ -335,7 +336,7 @@ describe('provider cadence', () => {
 
   it('records a missing cadence as not compared instead of agreement', () => {
     const result = compareBilledPrice({
-      storedPlanTier: 'pro',
+      storedPlanTier: 'premium',
       storedInterval: 'monthly',
       priceId: PRO_MONTHLY_PRICE,
       unitAmount: PRO_MONTHLY_CENTS,
@@ -350,7 +351,7 @@ describe('provider cadence', () => {
 
 describe('comparison coverage', () => {
   const base = {
-    storedPlanTier: 'pro',
+    storedPlanTier: 'premium',
     storedInterval: 'monthly' as const,
     priceId: PRO_MONTHLY_PRICE,
     unitAmount: PRO_MONTHLY_CENTS,
@@ -500,7 +501,7 @@ type ImportedModule0 = typeof import('@/lib/pricing');
 describe('retired prices', () => {
   it('reports a subscription on an earlier price as a gap, not a price drift', () => {
     const result = compareBilledPrice({
-      storedPlanTier: 'pro',
+      storedPlanTier: 'premium',
       storedInterval: 'yearly',
       priceId: PRO_YEARLY_PRICE,
       unitAmount: 20_000,
@@ -510,6 +511,6 @@ describe('retired prices', () => {
 
     expect(result.fields).toEqual([]);
     expect(result.gaps).toEqual(['retired_price']);
-    expect(result.stripePlanTier).toBe('pro');
+    expect(result.stripePlanTier).toBe('premium');
   });
 });

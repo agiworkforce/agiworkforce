@@ -190,7 +190,7 @@ export async function openBillingPortal(
 }
 
 export async function upgradeToProPlan(): Promise<BrowserHandoffOutcome> {
-  return upgradeToPlan({ plan: 'pro' });
+  return upgradeToPlan({ plan: 'premium' });
 }
 
 export async function upgradeToMaxPlan(): Promise<BrowserHandoffOutcome> {
@@ -198,7 +198,7 @@ export async function upgradeToMaxPlan(): Promise<BrowserHandoffOutcome> {
 }
 
 export async function upgradeToMax15xPlan(): Promise<BrowserHandoffOutcome> {
-  return upgradeToPlan({ plan: 'max_15x' });
+  return upgradeToPlan({ plan: 'ultra' });
 }
 
 export async function upgradeToBasicPlan(): Promise<BrowserHandoffOutcome> {

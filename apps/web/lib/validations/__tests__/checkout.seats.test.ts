@@ -33,7 +33,7 @@ describe('checkout seat validation', () => {
 
   it('refuses a seat count on a per-account plan', () => {
     const result = CheckoutRequestSchema.safeParse({
-      plan: 'pro',
+      plan: 'premium',
       billingInterval: 'monthly',
       seats: 40,
     });
@@ -62,7 +62,7 @@ describe('checkout seat validation', () => {
     expect(result.success && result.data.seats).toBe(5);
   });
 
-  it.each(['basic', 'pro', 'max', 'max_15x'])(
+  it.each(['basic', 'premium', 'max', 'ultra'])(
     'refuses yearly for the individual plan %s',
     (plan) => {
       const result = CheckoutRequestSchema.safeParse({ plan, billingInterval: 'yearly' });
@@ -73,13 +73,13 @@ describe('checkout seat validation', () => {
 
   it('names the cadence an individual plan is sold with when refusing yearly', () => {
     const result = UpgradeApplyRequestSchema.safeParse({
-      plan: 'pro',
+      plan: 'premium',
       billingInterval: 'yearly',
       previewToken: 'preview',
     });
     expect(result.success).toBe(false);
     expect(result.success ? [] : result.error.issues.map((issue) => issue.message)).toContain(
-      `${getBillingPlanPricing('pro').label} is not sold with yearly billing. Choose monthly billing.`,
+      `${getBillingPlanPricing('premium').label} is not sold with yearly billing. Choose monthly billing.`,
     );
   });
 
@@ -118,8 +118,8 @@ describe('resolveCheckoutQuantity', () => {
   });
 
   it('returns 1 for per-account plans regardless of a stray seat value', () => {
-    expect(resolveCheckoutQuantity({ plan: 'pro', seats: 25 })).toBe(1);
-    expect(resolveCheckoutQuantity({ plan: 'max_15x' })).toBe(1);
+    expect(resolveCheckoutQuantity({ plan: 'premium', seats: 25 })).toBe(1);
+    expect(resolveCheckoutQuantity({ plan: 'ultra' })).toBe(1);
   });
 
   it('never returns 0 or a negative quantity', () => {

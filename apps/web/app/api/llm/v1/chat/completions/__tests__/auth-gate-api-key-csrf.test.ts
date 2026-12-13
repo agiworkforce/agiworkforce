@@ -262,7 +262,7 @@ describe('runAuthGate · verified API key clears CSRF + auth (WEB-APIKEY-CSRF-BL
       subscription: {
         id: 'sub-pro',
         user_id: 'completions-user',
-        plan_tier: 'pro',
+        plan_tier: 'premium',
         status: 'active',
         current_period_start: new Date('2026-07-01T00:00:00Z'),
         current_period_end: new Date('2026-08-01T00:00:00Z'),

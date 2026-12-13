@@ -114,7 +114,7 @@ function ocr(overrides: Partial<ScannedPageOcr> = {}): ScannedPageOcr & {
     db: {} as DatabaseAdapter,
     userId: OWNER,
     organizationId: null,
-    planTier: 'pro',
+    planTier: 'premium',
     renderPages: vi.fn(
       async ({ pages }: { pages: readonly number[] }) =>
         new Map(

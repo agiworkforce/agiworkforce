@@ -293,7 +293,7 @@ struct SharedTaskRouting {
 #[derive(Debug, Deserialize)]
 struct SharedTierAllowedModels {
     economy: Vec<String>,
-    pro_additions: Vec<String>,
+    premium_additions: Vec<String>,
     flagship_additions: Vec<String>,
 }
 
@@ -934,7 +934,7 @@ pub fn economy_default_model() -> &'static str {
 
 /// Return the list of model IDs allowed for the given named tier slot.
 ///
-/// Slot names: `"economy"`, `"pro_additions"`, `"flagship_additions"`.
+/// Slot names: `"economy"`, `"premium_additions"`, `"flagship_additions"`.
 /// Returns an empty slice for unknown slot names, callers treat that as
 /// "allow all" so existing behavior is preserved.
 pub fn tier_allowed_models(tier_slot: &str) -> Vec<String> {
@@ -943,7 +943,7 @@ pub fn tier_allowed_models(tier_slot: &str) -> Vec<String> {
     };
     match tier_slot {
         "economy" => catalog.tier_allowed_models.economy.clone(),
-        "pro_additions" => catalog.tier_allowed_models.pro_additions.clone(),
+        "premium_additions" => catalog.tier_allowed_models.premium_additions.clone(),
         "flagship_additions" => catalog.tier_allowed_models.flagship_additions.clone(),
         _ => Vec::new(),
     }
@@ -953,15 +953,15 @@ pub fn managed_plan_needed(model_id: &str) -> Option<&'static str> {
     let in_slot = |slot: &str| tier_allowed_models(slot).iter().any(|id| id == model_id);
     if in_slot("flagship_additions") {
         Some(crate::tier_cache::UserTier::Max.label())
-    } else if in_slot("pro_additions") || in_slot("economy") {
-        Some(crate::tier_cache::UserTier::Pro.label())
+    } else if in_slot("premium_additions") || in_slot("economy") {
+        Some(crate::tier_cache::UserTier::Premium.label())
     } else {
         None
     }
 }
 
 pub fn managed_catalog_models() -> Vec<String> {
-    let mut models: Vec<String> = ["economy", "pro_additions", "flagship_additions"]
+    let mut models: Vec<String> = ["economy", "premium_additions", "flagship_additions"]
         .into_iter()
         .flat_map(tier_allowed_models)
         .collect();
@@ -975,7 +975,7 @@ pub fn managed_catalog_models() -> Vec<String> {
 /// allowance. Mirrors `resolvePlanLimitAlternativeModel` with kind
 /// `open_weight` in apps/web/lib/server/plan-limit-alternative.ts.
 pub fn open_model_for_tier(tier: &crate::tier_cache::UserTier) -> Option<String> {
-    ["flagship_additions", "pro_additions", "economy"]
+    ["flagship_additions", "premium_additions", "economy"]
         .into_iter()
         .flat_map(tier_allowed_models)
         .find(|model_id| is_open_weight(model_id) && can_access_model_for_tier(model_id, tier))
@@ -1003,7 +1003,7 @@ pub fn is_open_weight(model_id: &str) -> bool {
 ///   not a reading of the plan as Free: Basic includes managed chat on Web,
 ///   Mobile and Desktop, and BYOK reaches providers with the user's own key in
 ///   the picker's separate BYOK section.
-/// - Pro / Team → `economy` + `pro_additions`
+/// - Pro / Team → `economy` + `premium_additions`
 /// - Max / Max 20x / Enterprise → all three slots
 ///
 /// Applies to the picker's **Cloud** section only. Local and BYOK models are
@@ -1022,28 +1022,28 @@ pub fn can_access_model_for_tier(model_id: &str, tier: &crate::tier_cache::UserT
     if in_slot("flagship_additions") {
         return matches!(
             tier,
-            UserTier::Max | UserTier::Max15x | UserTier::TeamPremium | UserTier::Enterprise
+            UserTier::Max | UserTier::Ultra | UserTier::TeamPremium | UserTier::Enterprise
         );
     }
-    if in_slot("pro_additions") {
+    if in_slot("premium_additions") {
         return matches!(
             tier,
-            UserTier::Pro
+            UserTier::Premium
                 | UserTier::Team
                 | UserTier::TeamPremium
                 | UserTier::Max
-                | UserTier::Max15x
+                | UserTier::Ultra
                 | UserTier::Enterprise
         );
     }
     in_slot("economy")
         && matches!(
             tier,
-            UserTier::Pro
+            UserTier::Premium
                 | UserTier::Team
                 | UserTier::TeamPremium
                 | UserTier::Max
-                | UserTier::Max15x
+                | UserTier::Ultra
                 | UserTier::Enterprise
         )
 }
@@ -1091,7 +1091,7 @@ fn shared_bundled_models_at(now: chrono::DateTime<chrono::Utc>) -> Option<Vec<Mo
             .tier_allowed_models
             .economy
             .iter()
-            .chain(catalog.tier_allowed_models.pro_additions.iter())
+            .chain(catalog.tier_allowed_models.premium_additions.iter())
             .chain(catalog.tier_allowed_models.flagship_additions.iter())
             .cloned(),
     );
@@ -1930,9 +1930,9 @@ mod tests {
         for tier in [
             "free",
             "basic",
-            "pro",
+            "premium",
             "max",
-            "max_15x",
+            "ultra",
             "team",
             "enterprise",
         ] {
@@ -1966,7 +1966,7 @@ mod tests {
     /// harnesses. Rotating through the same model twice wastes a retry.
     #[test]
     fn auto_fallback_chains_never_repeat_a_model() {
-        for tier in ["byok", "free", "pro", "max"] {
+        for tier in ["byok", "free", "premium", "max"] {
             for trust in [TrustMode::Byok, TrustMode::ManagedCloud] {
                 let Ok(selected) =
                     resolve_auto_model("auto-economy", RoutingTaskType::SimpleChat, tier, trust)
@@ -2545,7 +2545,7 @@ mod tests {
     fn a_locked_model_names_the_plan_by_the_tier_label_the_cli_shows() {
         use crate::tier_cache::UserTier;
         let flagship = tier_allowed_models("flagship_additions");
-        let premium_model = ["pro_additions", "economy"]
+        let premium_model = ["premium_additions", "economy"]
             .into_iter()
             .flat_map(tier_allowed_models)
             .find(|id| !flagship.contains(id))
@@ -2555,7 +2555,7 @@ mod tests {
             .expect("catalog must list a flagship model");
         assert_eq!(
             managed_plan_needed(&premium_model),
-            Some(UserTier::Pro.label())
+            Some(UserTier::Premium.label())
         );
         assert_eq!(managed_plan_needed(max_model), Some(UserTier::Max.label()));
         assert_eq!(managed_plan_needed("a-model-nobody-ships"), None);

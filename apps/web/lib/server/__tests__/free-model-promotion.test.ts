@@ -164,7 +164,7 @@ describe('free model promotion policy', () => {
     if (!promotion) throw new Error('expected an active promotion');
 
     expect(freeModelPromotionCoversPlan('free')).toBe(true);
-    expect(freeModelPromotionCoversPlan('pro')).toBe(false);
+    expect(freeModelPromotionCoversPlan('premium')).toBe(false);
     expect(freeModelPromotionCoversPlan(null)).toBe(false);
     expect(freeModelPromotionCoversSelection(promotion, 'auto')).toBe(true);
     expect(freeModelPromotionCoversSelection(promotion, promotion.modelId)).toBe(true);

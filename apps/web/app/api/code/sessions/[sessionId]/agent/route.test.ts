@@ -62,7 +62,7 @@ import { CloudCodeTurnStillRunningError } from '@/lib/services/cloud-code-turn-t
 import { CloudCodeModelMayTrainError } from '@/lib/services/cloud-code-agent-service';
 import { POST } from './route';
 
-const PRO_MODEL = getAllowedModelsForTier('pro_additions')[0]!;
+const PRO_MODEL = getAllowedModelsForTier('premium_additions')[0]!;
 const MAX_MODEL = getAllowedModelsForTier('flagship_additions')[0]!;
 const SESSION_ID = '11111111-1111-4111-8111-111111111111';
 const IDEMPOTENCY_KEY = '44444444-4444-4444-8444-444444444444';
@@ -85,7 +85,7 @@ beforeEach(() => {
   mockCsrf.mockResolvedValue(null);
   mockE2bReady.mockReturnValue(true);
   mockBetaEnabled.mockReturnValue(true);
-  mockGetSubscription.mockResolvedValue({ plan_tier: 'pro', status: 'active' });
+  mockGetSubscription.mockResolvedValue({ plan_tier: 'premium', status: 'active' });
   mockEvaluateAccess.mockResolvedValue({ allowed: true });
   mockGetUserScopedDb.mockResolvedValue({ db: {}, userId: 'user-1', organizationId: null });
   mockRunTurn.mockResolvedValue({
@@ -113,7 +113,7 @@ describe('POST /api/code/sessions/[sessionId]/agent', () => {
         goal: 'fix the failing test',
         model: PRO_MODEL,
         idempotencyKey: IDEMPOTENCY_KEY,
-        planTier: 'pro',
+        planTier: 'premium',
       }),
     );
   });
@@ -224,7 +224,7 @@ describe('POST /api/code/sessions/[sessionId]/agent', () => {
   });
 
   it('holds a lapsed subscription to Free, which does not reach a Pro model', async () => {
-    mockGetSubscription.mockResolvedValue({ plan_tier: 'pro', status: 'canceled' });
+    mockGetSubscription.mockResolvedValue({ plan_tier: 'premium', status: 'canceled' });
 
     const response = await POST(turnRequest(), context);
 

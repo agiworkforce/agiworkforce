@@ -85,7 +85,7 @@ describe('chat request output intent through tool selection', () => {
       x_interactive_cards: { supported: [IMAGE_CARD_KIND], canRespond: true },
     });
     const taskType = classifyTaskLocally(prompt, []).type;
-    applyImplicitManagedToolIntent(request, { prompt, taskType, planTier: 'pro' });
+    applyImplicitManagedToolIntent(request, { prompt, taskType, planTier: 'premium' });
     const requirement = resolveWebSearchRequirement({
       webSearchEnabled: request.web_search,
       agiWorkRun: false,
@@ -96,7 +96,7 @@ describe('chat request output intent through tool selection', () => {
       imageToolsForTurn(request, {
         surface: 'web',
         toolsCapable: true,
-        planTier: 'pro',
+        planTier: 'premium',
         userMessage: prompt,
       }),
     ).toEqual([]);
@@ -125,7 +125,7 @@ describe('chat request output intent through tool selection', () => {
     const tools = imageToolsForTurn(request, {
       surface: 'web',
       toolsCapable: true,
-      planTier: 'pro',
+      planTier: 'premium',
       userMessage: prompt,
     });
     expect(tools.some((tool) => tool.function.name === GENERATE_IMAGE_TOOL_NAME)).toBe(true);
@@ -148,7 +148,7 @@ describe('chat request output intent through tool selection', () => {
         imageToolsForTurn(request, {
           surface: 'web',
           toolsCapable: true,
-          planTier: 'pro',
+          planTier: 'premium',
           userMessage: prompt,
           hasSourceImage: true,
         }),
@@ -170,7 +170,7 @@ describe('chat request output intent through tool selection', () => {
     const params = {
       surface: 'web' as const,
       toolsCapable: true,
-      planTier: 'pro',
+      planTier: 'premium',
       userMessage: prompt,
     };
     expect(imageToolsForTurn(request, { ...params, hasSourceImage: false })).toEqual([]);
@@ -193,7 +193,7 @@ describe('chat request output intent through tool selection', () => {
       const params = {
         surface: 'web' as const,
         toolsCapable: true,
-        planTier: 'pro',
+        planTier: 'premium',
         userMessage: prompt,
       };
       expect(
@@ -217,7 +217,7 @@ describe('chat request output intent through tool selection', () => {
         imageToolsForTurn(request, {
           surface: 'web',
           toolsCapable: true,
-          planTier: 'pro',
+          planTier: 'premium',
           userMessage: prompt,
           hasSourceImage: false,
         }),
@@ -248,7 +248,7 @@ describe('chat request output intent through tool selection', () => {
         imageToolsForTurn(request, {
           surface: 'web',
           toolsCapable: true,
-          planTier: 'pro',
+          planTier: 'premium',
           userMessage: prompt,
           hasSourceImage: true,
         }),
@@ -286,7 +286,7 @@ describe('chat request output intent through tool selection', () => {
       surface: 'web' as const,
       toolsCapable: true,
       toolsConfirmed: true,
-      planTier: 'pro',
+      planTier: 'premium',
     };
 
     it.each([

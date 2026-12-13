@@ -40,7 +40,7 @@ type ContextCompactionModule = typeof import('./context-compaction');
 type ComputeGateModule = typeof import('@/lib/managed-compute-gate');
 type FreeTrialModule = typeof import('@/lib/services/free-trial-service');
 
-const PRO_CHAT_MODEL = getDefaultModelFor('pro', 'chat');
+const PRO_CHAT_MODEL = getDefaultModelFor('premium', 'chat');
 const CONVERSATION_ID = '9b1f3c2e-6d4a-4f7b-8c1e-2a3b4c5d6e7f';
 const WORKSPACE_ID = '3c6f1d2a-8b4e-4f7a-9c1d-5e2b7a9f0c34';
 const PRECEDENCE_VERSION = 2;
@@ -215,7 +215,7 @@ type RlsDbModule = typeof import('@/lib/server/rls-db');
 const proSubscription = {
   id: 'sub-pro',
   user_id: 'user-pro',
-  plan_tier: 'pro',
+  plan_tier: 'premium',
   status: 'active' as const,
   current_period_start: new Date('2026-09-01T00:00:00Z'),
   current_period_end: new Date('2026-10-01T00:00:00Z'),

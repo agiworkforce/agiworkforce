@@ -17,7 +17,7 @@ import {
 } from '../live-voice-backend';
 import { liveVoiceBackendAllowanceMicrousd } from '../live-voice-billing';
 
-const PAID = 'pro';
+const PAID = 'premium';
 const LIVE_PROVIDER = 'openai';
 const PAID_BACKEND = getVoiceLiveBackendModel(PAID);
 const FREE_BACKEND = getVoiceLiveBackendModel('free');

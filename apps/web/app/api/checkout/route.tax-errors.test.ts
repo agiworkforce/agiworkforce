@@ -119,7 +119,7 @@ function makeRequest() {
   return new NextRequest('https://agiworkforce.com/api/checkout', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'x-vercel-ip-country': 'DE' },
-    body: JSON.stringify({ plan: 'max_15x', billingInterval: 'monthly' }),
+    body: JSON.stringify({ plan: 'ultra', billingInterval: 'monthly' }),
   });
 }
 
@@ -159,7 +159,7 @@ describe('POST /api/checkout when Stripe rejects the tax configuration', () => {
     expect(logged?.[0]).toMatchObject({
       userId: 'user_123',
       priceId: 'price_max_15x_monthly',
-      plan: 'max_15x',
+      plan: 'ultra',
       stripeErrorCode: 'tax_origin_address_required',
       stripeErrorParam: 'automatic_tax[enabled]',
     });

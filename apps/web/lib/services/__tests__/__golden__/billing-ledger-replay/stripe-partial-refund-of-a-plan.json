@@ -52,7 +52,7 @@
         "id": "<id 4>",
         "last_stripe_event_at": "T0",
         "plan_catalog_version": 5,
-        "plan_tier": "pro",
+        "plan_tier": "premium",
         "status": "active",
         "stripe_customer_id": "cus_ledgerReplay",
         "stripe_price_id": "price_ledgerReplayPro",

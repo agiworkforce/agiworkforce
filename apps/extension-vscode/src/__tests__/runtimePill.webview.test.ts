@@ -44,7 +44,7 @@ function renderWebview(): string {
     'medium',
     true,
     false,
-    'pro',
+    'premium',
   );
 }
 
@@ -87,7 +87,7 @@ function postSignedInAccount(): void {
             email: 'ada@example.com',
             accountType: 'Personal account',
             planName: 'Pro',
-            tier: 'pro',
+            tier: 'premium',
           },
         },
       },

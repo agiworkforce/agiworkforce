@@ -23,7 +23,7 @@ function subject(overrides: Partial<FlagSubject> = {}): FlagSubject {
     userId: 'user_1',
     workspaceId: WORKSPACE_ID,
     role: 'member',
-    plan: 'pro',
+    plan: 'premium',
     region: 'us',
     country: 'US',
     surface: 'web',
@@ -62,7 +62,7 @@ describe('flag targeting', () => {
   it.each<[string, FlagConditions, Partial<FlagSubject>]>([
     ['workspace', { workspaceIds: [WORKSPACE_ID] }, { workspaceId: null }],
     ['role', { roles: ['admin'] }, { role: 'member' }],
-    ['plan', { plans: ['max', 'enterprise'] }, { plan: 'pro' }],
+    ['plan', { plans: ['max', 'enterprise'] }, { plan: 'premium' }],
     ['region', { regions: ['eu'] }, { region: 'us' }],
     ['country', { countries: ['IN'] }, { country: 'US' }],
     ['surface', { surfaces: ['desktop'] }, { surface: 'web' }],

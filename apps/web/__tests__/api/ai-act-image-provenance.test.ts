@@ -307,7 +307,7 @@ type GuardedFetchModule = typeof import('@/lib/url-fetch/guarded-fetch');
 const BASE_URL = 'http://localhost/api/media/image/generate';
 const TEST_USER = { userId: 'user-test-id', email: 'test@example.com' };
 const ORGANIZATION_ID = '11111111-1111-4111-8111-111111111111';
-const PRO_SUBSCRIPTION = { status: 'active', plan_tier: 'pro' };
+const PRO_SUBSCRIPTION = { status: 'active', plan_tier: 'premium' };
 
 const PNG_B64 =
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';

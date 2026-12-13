@@ -189,7 +189,7 @@ describe('usage meter trust boundary (SIX-02)', () => {
   });
 
   it('raises the upgrade CTA only once the managed plan is nearly exhausted', async () => {
-    vi.mocked(fetchTierInfo).mockResolvedValue({ tier: 'pro', usagePercentage: 95 });
+    vi.mocked(fetchTierInfo).mockResolvedValue({ tier: 'premium', usagePercentage: 95 });
     const harness = makeHarness();
 
     await harness.manager.handleMessage({ type: 'ready' });

@@ -6,7 +6,7 @@ vi.mock('server-only', () => ({}));
 import { resolveLiveVoiceReasoning } from '../live-voice-reasoning';
 
 const DELEGATION_EFFORTS = ['none', 'minimal', 'low', 'medium', 'high', 'xhigh'];
-const PAID_BACKEND = getVoiceLiveBackendModel('pro');
+const PAID_BACKEND = getVoiceLiveBackendModel('premium');
 const FREE_BACKEND = getVoiceLiveBackendModel('free');
 
 function lowestOf(modelId: string): string {
@@ -30,12 +30,12 @@ describe('resolveLiveVoiceReasoning', () => {
     const instant = resolveLiveVoiceReasoning({
       backendModelId: PAID_BACKEND,
       requested: 'instant',
-      planTier: 'pro',
+      planTier: 'premium',
     });
     const thinking = resolveLiveVoiceReasoning({
       backendModelId: PAID_BACKEND,
       requested: 'thinking',
-      planTier: 'pro',
+      planTier: 'premium',
     });
 
     expect(instant).toEqual({ level: 'instant', effort: lowestOf(PAID_BACKEND) });
@@ -53,7 +53,7 @@ describe('resolveLiveVoiceReasoning', () => {
   });
 
   it('never sends an effort the Live delegation refuses, such as max', () => {
-    for (const planTier of ['free', 'basic', 'pro', 'max', 'enterprise']) {
+    for (const planTier of ['free', 'basic', 'premium', 'max', 'enterprise']) {
       for (const requested of ['instant', 'thinking'] as const) {
         const choice = resolveLiveVoiceReasoning({
           backendModelId: getVoiceLiveBackendModel(planTier),

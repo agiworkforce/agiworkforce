@@ -20,7 +20,7 @@ import {
 type ScanModule0 = typeof import('../../../utils/navigation');
 
 const authState = vi.hoisted(() => ({
-  plan: 'pro' as string | null,
+  plan: 'premium' as string | null,
   subscriptionStatus: 'active',
   currentPeriodEnd: Date.UTC(2026, 8, 1),
   planDisplayName: 'Pro',
@@ -81,7 +81,7 @@ beforeEach(() => {
   openTopUpCheckout.mockResolvedValue(null);
   openExternalUrl.mockClear();
   Object.assign(authState, {
-    plan: 'pro',
+    plan: 'premium',
     subscriptionStatus: 'active',
     subscriptionSource: 'stripe',
     subscriptionFetchStatus: 'succeeded',
@@ -228,7 +228,7 @@ describe('CreditTopUp upgrade prompt', () => {
     };
   }
 
-  it.each(['basic', 'pro'])(
+  it.each(['basic', 'premium'])(
     'tells a %s plan the next plan gives more usage for the money, with no credit figure',
     async (plan) => {
       const user = userEvent.setup();
@@ -254,8 +254,8 @@ describe('CreditTopUp upgrade prompt', () => {
 
     render(<CreditTopUp onComparePlans={onComparePlans} />);
 
-    const prompt = screen.getByText(new RegExp(`^${PLAN_LABEL.pro} adds `));
-    for (const highlight of billingPlanUpgradeHighlights('pro', 'free')) {
+    const prompt = screen.getByText(new RegExp(`^${PLAN_LABEL.premium} adds `));
+    for (const highlight of billingPlanUpgradeHighlights('premium', 'free')) {
       expect(prompt.textContent).toContain(highlight);
     }
     expect(screen.queryByText(/more usage/)).not.toBeInTheDocument();
@@ -264,8 +264,8 @@ describe('CreditTopUp upgrade prompt', () => {
   });
 
   it('states the comparison without a Compare plans action when none is wired', () => {
-    Object.assign(authState, { plan: 'pro' });
-    const { label } = creditsPerDollarRatio('pro');
+    Object.assign(authState, { plan: 'premium' });
+    const { label } = creditsPerDollarRatio('premium');
 
     render(<CreditTopUp />);
 
@@ -275,7 +275,7 @@ describe('CreditTopUp upgrade prompt', () => {
     expect(screen.queryByRole('button', { name: 'Compare plans' })).not.toBeInTheDocument();
   });
 
-  it.each(['max', 'max_15x', 'team', 'enterprise'])(
+  it.each(['max', 'ultra', 'team', 'enterprise'])(
     'does not push a %s plan to upgrade for credits',
     (plan) => {
       Object.assign(authState, { plan });

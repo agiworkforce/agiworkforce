@@ -337,7 +337,7 @@ function openConversation(): void {
 
 function usageAt(weeklyPercent: number): Record<string, unknown> {
   return {
-    plan_tier: 'pro',
+    plan_tier: 'premium',
     usage_percentage: 10,
     session_usage_percentage: 10,
     weekly_usage_percentage: weeklyPercent,
@@ -352,7 +352,7 @@ describe('dismissing the usage warning', () => {
     window.history.replaceState(null, '', `/chat/${CONVERSATION_ID}`);
     useBillingStore.setState({
       subscription: {
-        tier: 'pro',
+        tier: 'premium',
         display_name: 'Pro',
         status: 'active',
         current_period_end: null,

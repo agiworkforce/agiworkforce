@@ -19,7 +19,7 @@ interface PolicyView {
 
 const policy = (modelRegistry as unknown as { policies: { auto: PolicyView } }).policies.auto;
 
-const PAID_TIERS = ['basic', 'pro', 'max', 'enterprise'] as const;
+const PAID_TIERS = ['basic', 'premium', 'max', 'enterprise'] as const;
 const EVERYDAY_TASKS = ['simple_chat', 'general', 'creative_writing'] as const;
 const ALL_TASKS: readonly RoutingTaskType[] = [
   'simple_chat',
@@ -34,7 +34,7 @@ const ALL_TASKS: readonly RoutingTaskType[] = [
   'computer-use',
   'image_generation',
 ];
-const ALL_TIERS = ['free', 'basic', 'pro', 'max', 'max_15x', 'enterprise', 'byok'] as const;
+const ALL_TIERS = ['free', 'basic', 'premium', 'max', 'ultra', 'enterprise', 'byok'] as const;
 
 const EVERYDAY_MODEL = resolveModelFamilySlot('openai/gpt-fast');
 const FLAT_BACKUP_MODEL = resolveModelFamilySlot('qwen/qwen-flash');
@@ -46,7 +46,7 @@ function webAuto(overrides: Partial<AutoRoutingRequest>): AutoRoutingRequest {
   return {
     selection: 'auto',
     taskType: 'general',
-    subscriptionTier: 'pro',
+    subscriptionTier: 'premium',
     trustMode: 'managed_cloud',
     runtimeProfileId: 'web/cloud-chat',
     enableTaskFamilyStage: false,
@@ -230,11 +230,11 @@ describe('input-length pricing tiers', () => {
   });
 
   it('stays on the everyday model when its warm cache keeps it cheaper past the threshold', () => {
-    const cold = resolveAutoRoute(webAuto({ subscriptionTier: 'pro' }));
+    const cold = resolveAutoRoute(webAuto({ subscriptionTier: 'premium' }));
     if (cold.status !== 'selected') throw new Error('expected a selected route');
     const warm = resolveAutoRoute(
       webAuto({
-        subscriptionTier: 'pro',
+        subscriptionTier: 'premium',
         estimatedInputTokens: threshold + 1,
         preferredRouteId: cold.routeId,
       }),
@@ -244,7 +244,11 @@ describe('input-length pricing tiers', () => {
 
   it('leaves a task whose slot declares no backup on its own model', () => {
     const decision = resolveAutoRoute(
-      webAuto({ subscriptionTier: 'pro', taskType: 'coding', estimatedInputTokens: threshold + 1 }),
+      webAuto({
+        subscriptionTier: 'premium',
+        taskType: 'coding',
+        estimatedInputTokens: threshold + 1,
+      }),
     );
     expect(decision).toMatchObject({
       status: 'selected',
@@ -254,7 +258,7 @@ describe('input-length pricing tiers', () => {
 
   it('does not offer a backup that would itself step up for a prompt this long', () => {
     const decision = resolveAutoRoute(
-      webAuto({ subscriptionTier: 'pro', estimatedInputTokens: threshold + 1 }),
+      webAuto({ subscriptionTier: 'premium', estimatedInputTokens: threshold + 1 }),
     );
     if (decision.status !== 'selected') throw new Error('expected a selected route');
     for (const fallback of decision.fallbacks) {

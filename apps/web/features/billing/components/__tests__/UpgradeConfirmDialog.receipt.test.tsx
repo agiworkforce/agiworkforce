@@ -84,7 +84,7 @@ describe('UpgradeConfirmDialog order details', () => {
 
     render(
       <UpgradeConfirmDialog
-        request={{ plan: 'pro', billingInterval: 'monthly' }}
+        request={{ plan: 'premium', billingInterval: 'monthly' }}
         onCancel={() => {}}
         onConfirmed={() => {}}
       />,

@@ -834,7 +834,7 @@ mod tests {
         // We check that the returned provider is sane (not panicking).
         let router = LLMRouter::new();
         let ctx = intelligent_context(
-            "pro",
+            "premium",
             Some("coding"),
             Some("chat"),
             Some(provider_model(Provider::Anthropic)),
@@ -849,7 +849,7 @@ mod tests {
     fn test_infer_provider_openai_catalog_model() {
         let router = LLMRouter::new();
         let ctx = intelligent_context(
-            "pro",
+            "premium",
             Some("chat"),
             Some("chat"),
             Some(openai_model(TaskType::ComplexReasoning)),
@@ -1016,7 +1016,7 @@ mod tests {
             false,
             100,
             CostPriority::Balanced,
-            "pro",
+            "premium",
         );
         let suggestion = router.suggest_for_context(&context);
         // Pro plan without special intents defaults to Google
@@ -1031,7 +1031,7 @@ mod tests {
             false,
             100,
             CostPriority::Balanced,
-            "pro",
+            "premium",
         );
         let suggestion = router.suggest_for_context(&context);
         assert_eq!(suggestion.provider, Provider::Anthropic);
@@ -1060,7 +1060,7 @@ mod tests {
             false,
             100,
             CostPriority::Balanced,
-            "pro",
+            "premium",
         );
         let suggestion = router.suggest_for_context(&context);
         // Pro plan + writing routes to OpenAI, but with no provider registered
@@ -1077,7 +1077,7 @@ mod tests {
             true, // requires_vision
             100,
             CostPriority::Balanced,
-            "pro",
+            "premium",
         );
         let suggestion = router.suggest_for_context(&context);
         assert_eq!(suggestion.provider, Provider::Google);
@@ -1092,7 +1092,7 @@ mod tests {
                 false,
                 100,
                 CostPriority::Balanced,
-                "pro",
+                "premium",
             );
             let suggestion = router.suggest_for_context(&context);
             assert_eq!(
@@ -1199,7 +1199,7 @@ mod tests {
     fn test_intelligent_routing_selected_model_priority() {
         let router = router_with_all_providers();
         let selected = provider_model(Provider::Anthropic);
-        let context = intelligent_context("pro", Some("coding"), Some("chat"), Some(selected));
+        let context = intelligent_context("premium", Some("coding"), Some("chat"), Some(selected));
         let suggestion = router.suggest_for_context(&context);
         assert_eq!(suggestion.provider, Provider::Anthropic);
         assert_eq!(suggestion.model, selected);
@@ -1209,7 +1209,7 @@ mod tests {
     fn test_intelligent_routing_infer_openai_provider() {
         let router = router_with_all_providers();
         let selected = openai_model(TaskType::ComplexReasoning);
-        let context = intelligent_context("pro", Some("chat"), Some("chat"), Some(selected));
+        let context = intelligent_context("premium", Some("chat"), Some("chat"), Some(selected));
         let suggestion = router.suggest_for_context(&context);
         assert_eq!(suggestion.provider, Provider::OpenAI);
         assert_eq!(suggestion.model, selected);
@@ -1260,7 +1260,7 @@ mod tests {
     #[test]
     fn test_intelligent_routing_intent_type_coding_pro() {
         let router = router_with_all_providers();
-        let context = intelligent_context("pro", Some("coding"), Some("chat"), None);
+        let context = intelligent_context("premium", Some("coding"), Some("chat"), None);
         let suggestion = router.suggest_for_context(&context);
         assert_eq!(suggestion.provider, Provider::Anthropic);
         assert_eq!(suggestion.model, provider_model(Provider::Anthropic));
@@ -1272,7 +1272,7 @@ mod tests {
         // like any other request: to a provider that is configured, with a servable model.
         let router = router_with_all_providers();
         for intent in ["search", "deep-research"] {
-            let context = intelligent_context("pro", Some(intent), Some("search"), None);
+            let context = intelligent_context("premium", Some(intent), Some("search"), None);
             let suggestion = router.suggest_for_context(&context);
             assert_ne!(suggestion.provider, Provider::Perplexity, "{intent}");
             assert!(!suggestion.model.is_empty(), "{intent}");
@@ -1301,7 +1301,7 @@ mod tests {
     #[test]
     fn test_intelligent_routing_intent_type_reasoning_pro() {
         let router = router_with_all_providers();
-        let context = intelligent_context("pro", Some("reasoning"), Some("chat"), None);
+        let context = intelligent_context("premium", Some("reasoning"), Some("chat"), None);
         let suggestion = router.suggest_for_context(&context);
         assert_eq!(suggestion.provider, Provider::OpenAI);
         assert_eq!(suggestion.model, openai_model(TaskType::ComplexReasoning));
@@ -1322,7 +1322,7 @@ mod tests {
     #[test]
     fn test_intelligent_routing_intent_type_agentic_pro() {
         let router = router_with_all_providers();
-        let context = intelligent_context("pro", Some("agentic"), Some("chat"), None);
+        let context = intelligent_context("premium", Some("agentic"), Some("chat"), None);
         let suggestion = router.suggest_for_context(&context);
         assert_eq!(suggestion.provider, Provider::Anthropic);
         assert_eq!(suggestion.model, provider_model(Provider::Anthropic));
@@ -1331,7 +1331,7 @@ mod tests {
     #[test]
     fn test_intelligent_routing_intent_type_multimodal() {
         let router = router_with_all_providers();
-        let context = intelligent_context("pro", Some("multimodal"), Some("chat"), None);
+        let context = intelligent_context("premium", Some("multimodal"), Some("chat"), None);
         let suggestion = router.suggest_for_context(&context);
         assert_eq!(suggestion.provider, Provider::Google);
         assert_eq!(
@@ -1370,7 +1370,7 @@ mod tests {
     #[test]
     fn test_intelligent_routing_intent_type_chat_pro() {
         let router = router_with_all_providers();
-        let context = intelligent_context("pro", Some("chat"), Some("chat"), None);
+        let context = intelligent_context("premium", Some("chat"), Some("chat"), None);
         let suggestion = router.suggest_for_context(&context);
         assert_eq!(suggestion.provider, Provider::Google);
         assert_eq!(
@@ -1404,7 +1404,8 @@ mod tests {
     fn test_intelligent_routing_unknown_media_model_fails_closed() {
         let router = router_with_all_providers();
         let unknown = "fixture-uncataloged-image-model";
-        let context = intelligent_context("pro", Some("image-gen"), Some("image"), Some(unknown));
+        let context =
+            intelligent_context("premium", Some("image-gen"), Some("image"), Some(unknown));
         let suggestion = router.suggest_for_context(&context);
         assert_ne!(suggestion.model, unknown);
         assert!(

@@ -67,7 +67,7 @@ import { useBillingStore, type SubscriptionPlan } from '@shared/stores/web-auth-
 import { UpgradeOrderPanel } from './UpgradeOrderPanel';
 
 const PRO_SUBSCRIBER: SubscriptionPlan = {
-  tier: 'pro',
+  tier: 'premium',
   display_name: 'Pro',
   status: 'active',
   current_period_end: null,
@@ -105,9 +105,9 @@ function servePlanPrices(basicMonthly: { amountMinor: number; currency: string }
         requestedCurrency: basicMonthly.currency,
         plans: {
           basic: { monthly: { ...basicMonthly, localized: true, checkoutReady: true } },
-          pro: {},
+          premium: {},
           max: {},
-          max_15x: {},
+          ultra: {},
           team: {},
         },
       }),

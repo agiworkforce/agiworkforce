@@ -13,7 +13,7 @@ describe('AGI Cloud account presentation', () => {
       email: 'ada@example.com',
       accountType: 'Personal account',
       planName: 'Pro',
-      tier: 'pro',
+      tier: 'premium',
     });
 
     expect(items.map((item) => [item.label, item.description])).toEqual([
@@ -38,7 +38,7 @@ describe('AGI Cloud account presentation', () => {
       email: 'ada@example.com',
       accountType: 'Personal account' as const,
       planName: 'Pro',
-      tier: 'pro',
+      tier: 'premium',
       currentPeriodEnd: '2026-09-01T00:00:00.000Z',
       cancelAtPeriodEnd: true,
       subscriptionSource: 'stripe' as const,
@@ -62,7 +62,7 @@ describe('AGI Cloud account presentation', () => {
       email: 'ada@example.com',
       accountType: 'Personal account' as const,
       planName: 'Max 20x',
-      tier: 'max_15x',
+      tier: 'ultra',
       currentPeriodEnd: '2026-09-01T00:00:00.000Z',
       cancelAtPeriodEnd: false,
       subscriptionSource: 'stripe' as const,
@@ -84,7 +84,7 @@ describe('AGI Cloud account presentation', () => {
       email: 'ada@example.com',
       accountType: 'Personal account',
       planName: 'Pro',
-      tier: 'pro',
+      tier: 'premium',
     });
 
     expect(items.map((item) => item.label)).toEqual([

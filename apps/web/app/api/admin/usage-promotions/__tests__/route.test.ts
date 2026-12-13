@@ -103,7 +103,7 @@ const UPLIFT = {
   enabled: true,
   startsAt: '2026-10-22T00:00:00Z',
   endsAt: '2026-10-31T00:00:00Z',
-  plans: ['pro', 'max'],
+  plans: ['premium', 'max'],
   costCeilingCredits: 200_000,
   upliftPercent: 50,
   upliftWindows: ['weekly'],
@@ -190,15 +190,15 @@ describe('admin usage promotions', () => {
 
   it('records which keys changed with their values before and after', async () => {
     mocks.listUsageLimitPromotions.mockResolvedValue([
-      { ...STORED, upliftPercent: 25, plans: ['pro'], costCeilingMicrousd: 500_000_000 },
+      { ...STORED, upliftPercent: 25, plans: ['premium'], costCeilingMicrousd: 500_000_000 },
     ]);
     await PUT(request('PUT', { expectedVersion: 2, promotion: UPLIFT }));
     expect(mocks.recordAuditEvent).toHaveBeenCalledWith(
       expect.objectContaining({
         detail: expect.objectContaining({
           changedKeys: ['costCeilingCredits', 'plans', 'upliftPercent'],
-          changesBefore: ['costCeilingCredits:100000', 'plans:pro', 'upliftPercent:25'],
-          changesAfter: ['costCeilingCredits:200000', 'plans:pro,max', 'upliftPercent:50'],
+          changesBefore: ['costCeilingCredits:100000', 'plans:premium', 'upliftPercent:25'],
+          changesAfter: ['costCeilingCredits:200000', 'plans:premium,max', 'upliftPercent:50'],
         }),
       }),
     );
@@ -209,13 +209,13 @@ describe('admin usage promotions', () => {
     expect(
       sanitizeAuditDetail({
         changedKeys: ['plans'],
-        changesBefore: ['plans:pro'],
-        changesAfter: ['plans:pro,max'],
+        changesBefore: ['plans:premium'],
+        changesAfter: ['plans:premium,max'],
       }),
     ).toEqual({
       changedKeys: ['plans'],
-      changesBefore: ['plans:pro'],
-      changesAfter: ['plans:pro,max'],
+      changesBefore: ['plans:premium'],
+      changesAfter: ['plans:premium,max'],
     });
   });
 

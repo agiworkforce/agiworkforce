@@ -28,7 +28,7 @@ describe('cloudCodeApi', () => {
         availability: {
           deploymentEnabled: true,
           planEntitled: true,
-          planTier: 'pro',
+          planTier: 'premium',
           maxSessions: 5,
         },
         sessions: [session],
@@ -286,7 +286,7 @@ describe('cloudCodeApi session lifecycle', () => {
       availability: {
         deploymentEnabled: true,
         planEntitled: true,
-        planTier: 'pro',
+        planTier: 'premium',
         maxSessions: 5,
       },
       sessions: [],

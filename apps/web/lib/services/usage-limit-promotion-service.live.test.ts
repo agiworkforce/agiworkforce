@@ -149,7 +149,7 @@ async function resetPromotion(
              $2::text[], $3, 'promotion', $4, 30, $5)`,
     [
       id,
-      options.plans ?? ['pro'],
+      options.plans ?? ['premium'],
       options.ceiling ?? 1_000_000_000,
       options.count ?? 1,
       options.applyAt ?? 80,
@@ -178,7 +178,7 @@ async function grants(account: Account) {
   );
 }
 
-function apply(account: Account, applyKey: string, planTier = 'pro') {
+function apply(account: Account, applyKey: string, planTier = 'premium') {
   return applyUsageLimitReset(account.db, {
     userId: account.userId,
     planTier,
@@ -194,12 +194,12 @@ describe.skipIf(!live)('usage-limit promotions against the real statements', () 
     await withAccount(async (account) => {
       await resetPromotion(account, { count: 2 });
       const promotions = await listUsageLimitPromotions(account.db, { enabledOnly: true });
-      expect(await ensurePromotionResetGrants(account.db, account.userId, 'pro', promotions)).toBe(
-        2,
-      );
-      expect(await ensurePromotionResetGrants(account.db, account.userId, 'pro', promotions)).toBe(
-        0,
-      );
+      expect(
+        await ensurePromotionResetGrants(account.db, account.userId, 'premium', promotions),
+      ).toBe(2);
+      expect(
+        await ensurePromotionResetGrants(account.db, account.userId, 'premium', promotions),
+      ).toBe(0);
       expect(await grants(account)).toHaveLength(2);
     });
   });
@@ -225,7 +225,7 @@ describe.skipIf(!live)('usage-limit promotions against the real statements', () 
         resolvePromotionalCaps(
           {
             userId: account.userId,
-            planTier: 'pro',
+            planTier: 'premium',
             workload: 'chat',
             isFlagship: false,
             caps: CAPS,
@@ -323,7 +323,7 @@ describe.skipIf(!live)('usage-limit promotions against the real statements', () 
     await withAccount(async (account) => {
       const id = await resetPromotion(account);
       const promotions = await listUsageLimitPromotions(account.db, { enabledOnly: true });
-      await ensurePromotionResetGrants(account.db, account.userId, 'pro', promotions);
+      await ensurePromotionResetGrants(account.db, account.userId, 'premium', promotions);
       await account.db.execute(
         `update public.usage_limit_promotions set enabled = false where id = $1`,
         [id],
@@ -348,7 +348,7 @@ describe.skipIf(!live)('usage-limit promotions against the real statements', () 
       await spend(account, 10_000_000, 30);
       const request = {
         userId: account.userId,
-        planTier: 'pro',
+        planTier: 'premium',
         workload: 'code',
         isFlagship: false,
         caps: CAPS,
@@ -395,7 +395,7 @@ describe.skipIf(!live)('usage-limit promotions against the real statements', () 
       await spend(account, 10_000_000, 30);
       const request = {
         userId: account.userId,
-        planTier: 'pro',
+        planTier: 'premium',
         workload: 'code',
         isFlagship: false,
         caps: CAPS,

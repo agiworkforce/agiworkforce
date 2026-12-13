@@ -15,9 +15,9 @@ vi.mock('@/lib/logger', () => ({ logger: loggerMocks }));
 
 vi.mock('@/lib/price-tier-mapping', () => ({
   isPriceIdRegistered: (priceId: string | null | undefined) => priceId === 'price_current',
-  resolvePlanTier: () => 'pro',
-  isValidPlanTier: (tier: string | null | undefined) => tier === 'pro',
-  getTierMapping: () => ({ price_current: { tier: 'pro', interval: 'monthly' } }),
+  resolvePlanTier: () => 'premium',
+  isValidPlanTier: (tier: string | null | undefined) => tier === 'premium',
+  getTierMapping: () => ({ price_current: { tier: 'premium', interval: 'monthly' } }),
   getEnterpriseProductId: () => null,
   isEnterpriseProductId: () => false,
 }));
@@ -129,7 +129,7 @@ describe('customer.subscription.updated for a paused subscription', () => {
           {
             id: 'row_1',
             user_id: 'user_123',
-            plan_tier: 'pro',
+            plan_tier: 'premium',
             status: 'trialing',
             current_period_start: new Date((NOW - 60) * 1000).toISOString(),
           },

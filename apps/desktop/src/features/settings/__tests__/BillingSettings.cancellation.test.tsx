@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const authState = vi.hoisted(() => ({
-  plan: 'pro',
+  plan: 'premium',
   subscriptionStatus: 'active',
   currentPeriodEnd: Date.UTC(2026, 8, 1),
   planDisplayName: 'Pro',

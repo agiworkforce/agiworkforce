@@ -75,10 +75,12 @@ const mockResolvePlanTier = vi.fn();
 
 vi.mock('@/lib/price-tier-mapping', () => ({
   resolvePlanTier: mockResolvePlanTier,
-  isValidPlanTier: vi.fn((tier) => ['free', 'hobby', 'pro', 'max', 'enterprise'].includes(tier)),
+  isValidPlanTier: vi.fn((tier) =>
+    ['free', 'hobby', 'premium', 'max', 'enterprise'].includes(tier),
+  ),
   getTierMapping: vi.fn(() => ({
     price_hobby: 'hobby',
-    price_pro: 'pro',
+    price_pro: 'premium',
     price_max: 'max',
   })),
   isPriceIdRegistered: vi.fn(() => true),
@@ -183,7 +185,7 @@ describe('Stripe Subscription Downgrade Webhook Tests (customer.subscription.upd
           {
             id: 'sub_db_123',
             user_id: 'user_123',
-            plan_tier: 'pro',
+            plan_tier: 'premium',
             current_period_start: new Date(periodStart * 1000).toISOString(),
           },
         ]);
@@ -198,7 +200,7 @@ describe('Stripe Subscription Downgrade Webhook Tests (customer.subscription.upd
 
     mockResolvePlanTier.mockImplementation((_metadata: unknown, priceId: string) => {
       if (priceId?.includes('hobby')) return 'hobby';
-      if (priceId?.includes('pro')) return 'pro';
+      if (priceId?.includes('premium')) return 'premium';
       if (priceId?.includes('max')) return 'max';
       return 'hobby';
     });
@@ -365,7 +367,7 @@ describe('Stripe Subscription Downgrade Webhook Tests (customer.subscription.upd
     });
 
     it('should handle Max to Pro downgrade mid-cycle', async () => {
-      mockResolvePlanTier.mockReturnValue('pro');
+      mockResolvePlanTier.mockReturnValue('premium');
       mockGetBalance.mockResolvedValue({
         credits_remaining_cents: 10000,
         credits_allocated_cents: 15000,
@@ -450,7 +452,7 @@ describe('Stripe Subscription Downgrade Webhook Tests (customer.subscription.upd
 
   describe('Upgrade Scenarios (for comparison)', () => {
     it('should handle Hobby to Pro upgrade', async () => {
-      mockResolvePlanTier.mockReturnValue('pro');
+      mockResolvePlanTier.mockReturnValue('premium');
       mockGetBalance.mockResolvedValue({
         credits_remaining_cents: 200,
         credits_allocated_cents: 350,
@@ -511,7 +513,7 @@ describe('Stripe Subscription Downgrade Webhook Tests (customer.subscription.upd
             {
               id: 'sub_db_123',
               user_id: 'user_123',
-              plan_tier: 'pro',
+              plan_tier: 'premium',
               current_period_start: new Date(periodStart * 1000).toISOString(), // OLD period
             },
           ]);
@@ -734,7 +736,7 @@ describe('Stripe Subscription Downgrade Webhook Tests (customer.subscription.upd
     });
 
     it('should handle subscription paused status', async () => {
-      mockResolvePlanTier.mockReturnValue('pro');
+      mockResolvePlanTier.mockReturnValue('premium');
 
       const { POST } = await import('@/app/api/stripe-webhook/route');
 

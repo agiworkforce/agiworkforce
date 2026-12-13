@@ -31,7 +31,7 @@ export const metadata = buildMetadata({
   path: CANONICAL_POLICY_ROUTES.referralTerms,
 });
 
-const PRO = getBillingPlanPricing('pro').label;
+const PRO = getBillingPlanPricing('premium').label;
 const REWARD = `${REFERRAL_PROGRAM.rewardCredits.toLocaleString('en-US')} bonus credits`;
 
 const HOW: readonly LedgerRow[] = [

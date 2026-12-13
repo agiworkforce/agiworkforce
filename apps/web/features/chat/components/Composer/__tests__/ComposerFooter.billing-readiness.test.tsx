@@ -274,7 +274,7 @@ describe('ComposerFooter · plan claims wait for billing readiness', () => {
   });
 
   it('offers a paid plan its models with no claim and no loading line once the plan is known', () => {
-    billingState.subscription = { tier: 'pro' };
+    billingState.subscription = { tier: 'premium' };
 
     render(<ComposerFooter />);
 

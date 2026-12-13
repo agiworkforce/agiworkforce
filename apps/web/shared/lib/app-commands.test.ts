@@ -93,15 +93,15 @@ describe('the open-upgrade detail', () => {
     const received = vi.fn();
     const stop = onAppCommand('open-upgrade', received);
 
-    openUpgrade(vi.fn(), { reason: 'Work handles long tasks.', targetTier: 'pro' });
+    openUpgrade(vi.fn(), { reason: 'Work handles long tasks.', targetTier: 'premium' });
     stop();
 
     expect(upgradeCommandDetailFrom(received.mock.calls[0]?.[0])).toEqual({
       reason: 'Work handles long tasks.',
-      targetTier: 'pro',
+      targetTier: 'premium',
     });
     expect(upgradeDialogArgsFrom(received.mock.calls[0]?.[0])).toEqual([
-      'pro',
+      'premium',
       { reason: 'Work handles long tasks.' },
     ]);
   });
@@ -116,13 +116,20 @@ describe('the open-upgrade detail', () => {
     expect(received.mock.calls).toEqual([[]]);
   });
 
-  it.each(['free', 'enterprise', 'Pro', 'not-a-plan', '', 7, null, { tier: 'pro' }, ['pro']])(
-    'ignores a target tier that is not a known paid plan (%j)',
-    (targetTier) => {
-      expect(upgradeCommandDetailFrom({ targetTier })).toBeUndefined();
-      expect(upgradeDialogArgsFrom({ targetTier })).toEqual([null, undefined]);
-    },
-  );
+  it.each([
+    'free',
+    'enterprise',
+    'Pro',
+    'not-a-plan',
+    '',
+    7,
+    null,
+    { tier: 'premium' },
+    ['premium'],
+  ])('ignores a target tier that is not a known paid plan (%j)', (targetTier) => {
+    expect(upgradeCommandDetailFrom({ targetTier })).toBeUndefined();
+    expect(upgradeDialogArgsFrom({ targetTier })).toEqual([null, undefined]);
+  });
 
   it('keeps a valid tier when the reason is invalid, and the reason when the tier is invalid', () => {
     expect(upgradeCommandDetailFrom({ reason: 7, targetTier: 'max' })).toEqual({

@@ -141,7 +141,7 @@ describe('adsAvailabilityForSubject (stage two)', () => {
     ];
 
     expect((await adsAvailabilityForSubject(SUBJECT)).on).toBe(true);
-    expect((await adsAvailabilityForSubject({ ...SUBJECT, plan: 'pro' })).on).toBe(false);
+    expect((await adsAvailabilityForSubject({ ...SUBJECT, plan: 'premium' })).on).toBe(false);
     expect((await adsAvailabilityForSubject({ ...SUBJECT, plan: null })).on).toBe(false);
   });
 

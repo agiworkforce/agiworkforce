@@ -64,7 +64,7 @@ describe('Team seat types', () => {
   it('reads the seat type back from the tier a seat entitles', () => {
     expect(teamSeatTypeOfPlan(STANDARD)).toBe('standard');
     expect(teamSeatTypeOfPlan(PREMIUM)).toBe('premium');
-    for (const plan of ['free', 'pro', 'max', 'enterprise', '', null, undefined]) {
+    for (const plan of ['free', 'premium', 'max', 'enterprise', '', null, undefined]) {
       expect(teamSeatTypeOfPlan(plan)).toBeNull();
     }
   });

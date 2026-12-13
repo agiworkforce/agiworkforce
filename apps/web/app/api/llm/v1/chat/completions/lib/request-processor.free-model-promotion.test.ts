@@ -22,7 +22,7 @@ const PROMOTED = Object.values(modelsById).find(
   (model: ModelMetadata) => model.provider === 'anthropic' && model.qualityTier === 'fast',
 ) as ModelMetadata;
 const FAST_ANTHROPIC_MODEL = getRoutingSlotModel('fast_anthropic');
-const PAID_ONLY_MODEL = getAllowedModelsForTier('pro_additions')[0]!;
+const PAID_ONLY_MODEL = getAllowedModelsForTier('premium_additions')[0]!;
 
 const mocks = vi.hoisted(() => ({
   enforceSafety: vi.fn(),

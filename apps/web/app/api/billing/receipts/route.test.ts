@@ -44,7 +44,7 @@ import { MfaRequiredError } from '@/lib/mfa-policy-gate';
 const USER_ID = 'user_receipts';
 const DB = { query: vi.fn(), execute: vi.fn() };
 const STRIPE = { id: 'stripe-client' };
-const ROW = { plan_tier: 'pro', status: 'active', stripe_customer_id: 'cus_123' };
+const ROW = { plan_tier: 'premium', status: 'active', stripe_customer_id: 'cus_123' };
 const RECEIPT = {
   id: 'pi_topup_1',
   createdAt: '2026-09-20T10:00:00.000Z',

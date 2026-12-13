@@ -344,7 +344,7 @@ describe('POST /api/projects/sync, shared cloud contract', () => {
     expect(mockQuery).not.toHaveBeenCalled();
   });
 
-  it.each([['a lapsed Pro subscription', { plan_tier: 'pro', status: 'canceled' }]])(
+  it.each([['a lapsed Pro subscription', { plan_tier: 'premium', status: 'canceled' }]])(
     'holds %s to the Free project limit the database enforces',
     async (_label, subscription) => {
       mockGetSubscription.mockResolvedValue(subscription);
@@ -369,7 +369,7 @@ describe('POST /api/projects/sync, shared cloud contract', () => {
   );
 
   it('passes an active Pro subscription its own project limit', async () => {
-    mockGetSubscription.mockResolvedValue({ plan_tier: 'pro', status: 'active' });
+    mockGetSubscription.mockResolvedValue({ plan_tier: 'premium', status: 'active' });
     mockQuery.mockResolvedValueOnce([
       { kind: 'applied', id: PROJ_ID, server_version: '5', current: null },
     ]);
@@ -383,7 +383,7 @@ describe('POST /api/projects/sync, shared cloud contract', () => {
     );
 
     const [, params] = mockQuery.mock.calls[0] as [string, unknown[]];
-    expect(params[2]).toBe(getProjectLimit('pro'));
+    expect(params[2]).toBe(getProjectLimit('premium'));
     expect(params[2]).not.toBe(getProjectLimit('free'));
   });
 

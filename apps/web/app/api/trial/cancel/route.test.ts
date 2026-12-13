@@ -48,7 +48,7 @@ const CANCELLED = {
   endsAt: '2026-10-04T00:00:00.000Z',
   userId: 'user_trial',
   subscriptionId: 'sub_trial',
-  planTier: 'pro',
+  planTier: 'premium',
   changed: true,
 } as const;
 
@@ -87,7 +87,7 @@ describe('POST /api/trial/cancel', () => {
         detail: expect.objectContaining({
           resourceId: 'sub_trial',
           source: 'trial_reminder_link',
-          planTier: 'pro',
+          planTier: 'premium',
           status: 'cancel_scheduled',
         }),
       }),

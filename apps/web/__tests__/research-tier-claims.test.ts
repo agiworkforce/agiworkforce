@@ -41,7 +41,7 @@ describe('Deep Research tier claims', () => {
 
   it('keeps the phrase true against the catalog', () => {
     expect(canUseBillingPlanCapability('free', 'deep_research')).toBe(false);
-    for (const tier of ['basic', 'pro', 'max', 'max_15x', 'team', 'enterprise']) {
+    for (const tier of ['basic', 'premium', 'max', 'ultra', 'team', 'enterprise']) {
       expect(canUseBillingPlanCapability(tier, 'deep_research')).toBe(true);
     }
   });

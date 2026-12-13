@@ -196,7 +196,7 @@ describe('useUpgradePlanFlow', () => {
   it('never puts a paying subscriber through the waitlist', async () => {
     pickBasic('Upgrade to Basic', {
       ...FREE,
-      tier: 'pro',
+      tier: 'premium',
       display_name: 'Pro',
       plan_name: 'Pro',
       subscription_source: 'stripe',
@@ -211,7 +211,7 @@ describe('useUpgradePlanFlow', () => {
       <Harness
         subscription={{
           ...FREE,
-          tier: 'pro',
+          tier: 'premium',
           display_name: 'Pro',
           plan_name: 'Pro',
           subscription_source: 'stripe',

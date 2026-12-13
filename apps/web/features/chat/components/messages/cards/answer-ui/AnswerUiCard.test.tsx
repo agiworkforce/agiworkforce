@@ -97,7 +97,7 @@ describe('AnswerUiCard controls', () => {
         style: 'radio',
         options: [
           { id: 'free', label: 'Free' },
-          { id: 'pro', label: 'Pro' },
+          { id: 'premium', label: 'Pro' },
         ],
         selected: ['free'],
         readout: 'Selected plan: {plan}',

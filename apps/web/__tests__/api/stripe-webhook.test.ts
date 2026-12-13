@@ -68,7 +68,7 @@ vi.mock('@/lib/services/credit-service', () => ({
 }));
 
 vi.mock('@/lib/price-tier-mapping', () => ({
-  resolvePlanTier: vi.fn(() => 'pro'),
+  resolvePlanTier: vi.fn(() => 'premium'),
   isValidPlanTier: vi.fn(() => true),
   getTierMapping: vi.fn(() => ({})),
   isPriceIdRegistered: vi.fn(() => true),
@@ -214,7 +214,7 @@ describe('Stripe Webhook Security Tests', () => {
             id: 'cs_test_123',
             customer: 'cus_test_123',
             subscription: 'sub_test_123',
-            metadata: { user_id: 'user_123', plan_tier: 'pro' },
+            metadata: { user_id: 'user_123', plan_tier: 'premium' },
           },
         },
       });
@@ -278,7 +278,7 @@ describe('Stripe Webhook Security Tests', () => {
             id: 'cs_test_123',
             customer: 'cus_test_123',
             subscription: 'sub_test_123',
-            metadata: { user_id: 'user_123', plan_tier: 'pro' },
+            metadata: { user_id: 'user_123', plan_tier: 'premium' },
             line_items: { data: [{ price: { id: 'price_test' } }] },
           },
         },
@@ -311,7 +311,7 @@ describe('Stripe Webhook Security Tests', () => {
             id: 'cs_test_123',
             customer: 'cus_test_123',
             subscription: 'sub_test_123',
-            metadata: { user_id: 'user_123', plan_tier: 'pro' },
+            metadata: { user_id: 'user_123', plan_tier: 'premium' },
             line_items: { data: [{ price: { id: 'price_test' } }] },
           },
         },
@@ -508,7 +508,7 @@ describe('Stripe Webhook Security Tests', () => {
             id: 'cs_test_checkout',
             customer: 'cus_test_123',
             subscription: 'sub_test_123',
-            metadata: { user_id: 'user_123', plan_tier: 'pro' },
+            metadata: { user_id: 'user_123', plan_tier: 'premium' },
             line_items: { data: [{ price: { id: 'price_pro' } }] },
           },
         },
@@ -631,7 +631,7 @@ describe('Stripe Webhook Security Tests', () => {
         if (sql.includes('apple_original_transaction_id')) {
           return Promise.resolve([
             {
-              plan_tier: 'pro',
+              plan_tier: 'premium',
               status: 'active',
               stripe_subscription_id: null,
               apple_original_transaction_id: null,
@@ -684,7 +684,7 @@ describe('Stripe Webhook Security Tests', () => {
                 id: 'cs_test_stacked',
                 customer: 'cus_test_123',
                 subscription: 'sub_test_123',
-                metadata: { user_id: 'user_123', plan_tier: 'pro' },
+                metadata: { user_id: 'user_123', plan_tier: 'premium' },
                 line_items: { data: [{ price: { id: 'price_test' } }] },
               },
             },
@@ -718,7 +718,7 @@ describe('Stripe Webhook Security Tests', () => {
                 id: 'sub_test_stacked',
                 customer: 'cus_test_123',
                 status: 'active',
-                metadata: { user_id: 'user_123', plan_tier: 'pro' },
+                metadata: { user_id: 'user_123', plan_tier: 'premium' },
                 items: { data: [{ price: { id: 'price_test' } }] },
                 current_period_start: nowSeconds,
                 current_period_end: nowSeconds + 30 * 24 * 60 * 60,
@@ -753,7 +753,7 @@ describe('Stripe Webhook Security Tests', () => {
                 id: 'cs_test_handoff',
                 customer: 'cus_test_123',
                 subscription: 'sub_test_123',
-                metadata: { user_id: 'user_123', plan_tier: 'pro' },
+                metadata: { user_id: 'user_123', plan_tier: 'premium' },
                 line_items: { data: [{ price: { id: 'price_test' } }] },
               },
             },

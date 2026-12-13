@@ -166,14 +166,14 @@ test.describe('a signed-in person uses one AGI Subscription', () => {
   });
 
   test('Pro keeps the same meter and Chrome does not refuse the plan', async ({ page }) => {
-    await signInAsDevAccount(page, 'pro');
+    await signInAsDevAccount(page, 'premium');
     await openUsage(page);
     await expect(page.getByRole('heading', { name: 'Plan usage limits' })).toBeVisible();
 
     const usage = await readUsage(page);
     expect(usage.status).toBe(200);
-    expect(usage.usage.plan_tier).toBe('pro');
-    expect(usage.usage.effective_plan_tier ?? usage.usage.plan_tier).toBe('pro');
+    expect(usage.usage.plan_tier).toBe('premium');
+    expect(usage.usage.effective_plan_tier ?? usage.usage.plan_tier).toBe('premium');
     const shown = normalizeUsagePercentage(usage.usage.usage_percentage);
     await expect(
       page.getByRole('progressbar', {

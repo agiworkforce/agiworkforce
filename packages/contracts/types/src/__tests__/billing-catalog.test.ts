@@ -52,9 +52,9 @@ import {
   PLAN_SURFACE_VISIBILITY,
   isFreeBillingPlanTier,
   isBasicPlanTier,
-  isProPlanTier,
+  isPremiumPlanTier,
   isMaxPlanTier,
-  isMax15xPlanTier,
+  isUltraPlanTier,
   isEnterprisePlanTier,
   isLocalOnlyPlanTier,
   isByokPlanTier,
@@ -66,27 +66,27 @@ import {
 
 describe('billing catalog', () => {
   it('publishes Ultra while preserving its stored identifier and existing economics', () => {
-    expect(getBillingPlanPricing('max_15x')).toMatchObject({
-      id: 'max_15x',
+    expect(getBillingPlanPricing('ultra')).toMatchObject({
+      id: 'ultra',
       label: 'Ultra',
       monthlyPriceUsd: 200,
     });
-    expect(isMax15xPlanTier('max_15x')).toBe(true);
-    expect(canUseBillingPlanCapability('max_15x', 'video_generation')).toBe(true);
+    expect(isUltraPlanTier('ultra')).toBe(true);
+    expect(canUseBillingPlanCapability('ultra', 'video_generation')).toBe(true);
   });
 
   it('admits Team to self-serve checkout while Enterprise stays sales-assisted', () => {
-    expect(SELF_SERVE_PAID_PLAN_TIERS).toEqual(['basic', 'pro', 'max', 'max_15x', 'team']);
+    expect(SELF_SERVE_PAID_PLAN_TIERS).toEqual(['basic', 'premium', 'max', 'ultra', 'team']);
     expect(SELF_SERVE_PAID_PLAN_TIERS).not.toContain('enterprise');
   });
 
   it('keeps Team off the individual upgrade ladder because it is per seat', () => {
-    expect(SELF_SERVE_INDIVIDUAL_UPGRADE_LADDER).toEqual(['basic', 'pro', 'max', 'max_15x']);
+    expect(SELF_SERVE_INDIVIDUAL_UPGRADE_LADDER).toEqual(['basic', 'premium', 'max', 'ultra']);
     expect(SELF_SERVE_INDIVIDUAL_UPGRADE_LADDER).not.toContain('team');
 
-    expect(getNextUpgradeTier('pro')).toBe('max');
-    expect(getNextUpgradeTier('max')).toBe('max_15x');
-    expect(getNextUpgradeTier('max_15x')).toBeNull();
+    expect(getNextUpgradeTier('premium')).toBe('max');
+    expect(getNextUpgradeTier('max')).toBe('ultra');
+    expect(getNextUpgradeTier('ultra')).toBeNull();
     expect(getNextUpgradeTier('free')).toBe('basic');
     expect(getNextUpgradeTier('team')).toBeNull();
     expect(getNextUpgradeTier('enterprise')).toBeNull();
@@ -96,14 +96,14 @@ describe('billing catalog', () => {
     expect(hasSelfServeUpgradePath('free')).toBe(true);
     expect(hasSelfServeUpgradePath('basic')).toBe(true);
     expect(hasSelfServeUpgradePath('max')).toBe(true);
-    expect(hasSelfServeUpgradePath('max_15x')).toBe(false);
+    expect(hasSelfServeUpgradePath('ultra')).toBe(false);
     expect(hasSelfServeUpgradePath('enterprise')).toBe(false);
     expect(hasSelfServeUpgradePath('team')).toBe(false);
   });
 
   it('recognizes only plans that may enter self-serve checkout', () => {
     expect(isSelfServePaidPlanTier('max')).toBe(true);
-    expect(isSelfServePaidPlanTier('max_15x')).toBe(true);
+    expect(isSelfServePaidPlanTier('ultra')).toBe(true);
     expect(isSelfServePaidPlanTier('team')).toBe(true);
     expect(isSelfServePaidPlanTier('enterprise')).toBe(false);
     expect(isSelfServePaidPlanTier('local-only')).toBe(false);
@@ -111,7 +111,7 @@ describe('billing catalog', () => {
 
   it('marks Team as per-seat so no surface renders its price as an account price', () => {
     expect(isPerSeatBillingPlan('team')).toBe(true);
-    for (const plan of ['free', 'basic', 'pro', 'max', 'max_15x', 'enterprise']) {
+    for (const plan of ['free', 'basic', 'premium', 'max', 'ultra', 'enterprise']) {
       expect(isPerSeatBillingPlan(plan)).toBe(false);
     }
   });
@@ -128,10 +128,10 @@ describe('billing catalog', () => {
   });
 
   it('keeps the public catalog limited to customer-facing prices', () => {
-    expect(getPlanPriceCents('pro')).toBe(2000);
-    expect(getPlanPriceCents('pro', 'yearly')).toBeNull();
+    expect(getPlanPriceCents('premium')).toBe(2000);
+    expect(getPlanPriceCents('premium', 'yearly')).toBeNull();
     expect(getPlanPriceCents('max')).toBe(10000);
-    expect(getPlanPriceCents('max_15x')).toBe(20000);
+    expect(getPlanPriceCents('ultra')).toBe(20000);
     expect(getPlanPriceCents('basic')).toBe(800);
     expect(getPlanPriceCents('team')).toBe(2500);
     expect(getPlanPriceCents('team', 'yearly')).toBe(24000);
@@ -157,8 +157,8 @@ describe('billing catalog', () => {
     expect(getPublishedPlanPricePerMonthUsd('team', 'monthly')).toBe(
       getPublishedMonthlyPriceUsd('team'),
     );
-    expect(getPublishedPlanPricePerMonthUsd('pro', 'monthly')).toBe(20);
-    expect(getPublishedPlanPricePerMonthUsd('pro', 'yearly')).toBeNull();
+    expect(getPublishedPlanPricePerMonthUsd('premium', 'monthly')).toBe(20);
+    expect(getPublishedPlanPricePerMonthUsd('premium', 'yearly')).toBeNull();
   });
 
   describe('contract-priced plans publish no amount', () => {
@@ -214,9 +214,9 @@ describe('billing catalog', () => {
         'local-only',
         'byok',
         'free',
-        'pro',
+        'premium',
         'max',
-        'max_15x',
+        'ultra',
         'team',
         'enterprise',
       ];
@@ -243,16 +243,16 @@ describe('billing catalog', () => {
     it('keeps normal chat tools available on Free while paid work surfaces start at Premium', () => {
       expect(canUseBillingPlanCapability('free', 'chat_tools')).toBe(true);
       expect(canUseBillingPlanCapability('basic', 'agi_work')).toBe(false);
-      expect(canUseBillingPlanCapability('pro', 'agi_work')).toBe(true);
+      expect(canUseBillingPlanCapability('premium', 'agi_work')).toBe(true);
       expect(canUseBillingPlanCapability('free', 'managed_api')).toBe(false);
-      expect(canUseBillingPlanCapability('pro', 'managed_api')).toBe(true);
+      expect(canUseBillingPlanCapability('premium', 'managed_api')).toBe(true);
     });
 
     it('offers images from Premium and reserves video for Ultra and Enterprise', () => {
-      expect(canUseBillingPlanCapability('pro', 'image_generation')).toBe(true);
-      expect(canUseBillingPlanCapability('pro', 'video_generation')).toBe(false);
+      expect(canUseBillingPlanCapability('premium', 'image_generation')).toBe(true);
+      expect(canUseBillingPlanCapability('premium', 'video_generation')).toBe(false);
       expect(canUseBillingPlanCapability('max', 'video_generation')).toBe(false);
-      expect(canUseBillingPlanCapability('max_15x', 'video_generation')).toBe(true);
+      expect(canUseBillingPlanCapability('ultra', 'video_generation')).toBe(true);
       expect(canUseBillingPlanCapability('team', 'video_generation')).toBe(false);
       expect(canUseBillingPlanCapability('enterprise', 'video_generation')).toBe(true);
     });
@@ -266,7 +266,7 @@ describe('billing catalog', () => {
     });
 
     it('keeps Remote Control and connectors to paid plans and past-chat memory on every plan', () => {
-      const paid = ['basic', 'pro', 'max', 'max_15x', 'team', 'team_premium', 'enterprise'];
+      const paid = ['basic', 'premium', 'max', 'ultra', 'team', 'team_premium', 'enterprise'];
       for (const capability of ['remote_control', 'connectors'] as const) {
         expect(canUseBillingPlanCapability('free', capability)).toBe(false);
         expect(canUseBillingPlanCapability('byok', capability)).toBe(false);
@@ -298,7 +298,7 @@ describe('billing catalog', () => {
         projects: 'unlimited',
         customMcpServers: 5,
       });
-      expect(getBillingPlanProductLimits('pro')).toMatchObject({
+      expect(getBillingPlanProductLimits('premium')).toMatchObject({
         projects: 'unlimited',
         customMcpServers: 25,
       });
@@ -310,7 +310,7 @@ describe('billing catalog', () => {
         projects: 'unlimited',
         customMcpServers: 'unlimited',
       });
-      expect(getBillingPlanProductLimits('max_15x')).toMatchObject({
+      expect(getBillingPlanProductLimits('ultra')).toMatchObject({
         projects: 'unlimited',
         customMcpServers: 'unlimited',
       });
@@ -332,16 +332,16 @@ describe('billing catalog', () => {
     it('sets how many scheduled tasks each plan may keep', () => {
       expect(
         Object.fromEntries(
-          (['free', 'basic', 'pro', 'max', 'max_15x', 'team', 'team_premium'] as const).map(
+          (['free', 'basic', 'premium', 'max', 'ultra', 'team', 'team_premium'] as const).map(
             (tier) => [tier, getPlanMaxScheduledTasks(tier)],
           ),
         ),
       ).toEqual({
         free: 0,
         basic: 0,
-        pro: 10,
+        premium: 10,
         max: 50,
-        max_15x: 50,
+        ultra: 50,
         team: 10,
         team_premium: 50,
       });
@@ -352,7 +352,7 @@ describe('billing catalog', () => {
     });
 
     it('scales compute dimensions across paid tiers without exceeding the per-user sandbox ceiling', () => {
-      const tiers = ['free', 'basic', 'pro', 'max', 'max_15x'] as const;
+      const tiers = ['free', 'basic', 'premium', 'max', 'ultra'] as const;
       const turns = tiers.map((tier) => getPlanMaxConcurrentTurns(tier) ?? Number.MAX_SAFE_INTEGER);
       const sandboxes = tiers.map((tier) => getPlanMaxSandboxes(tier) ?? Number.MAX_SAFE_INTEGER);
       const ttls = tiers.map((tier) => getPlanSandboxTtlMs(tier));
@@ -431,13 +431,13 @@ describe('billing catalog', () => {
     });
 
     it('gives the coding harness a daily ceiling that rises with the plan and is zero off managed cloud', () => {
-      const paid = ['basic', 'pro', 'max', 'max_15x'] as const;
+      const paid = ['basic', 'premium', 'max', 'ultra'] as const;
       const ceilings = paid.map((tier) => getPlanCodeHarnessDailyCeilingCents(tier));
       for (let index = 1; index < ceilings.length; index += 1) {
         expect(ceilings[index]!).toBeGreaterThan(ceilings[index - 1]!);
       }
       expect(getPlanCodeHarnessDailyCeilingCents('team')).toBe(
-        getPlanCodeHarnessDailyCeilingCents('pro'),
+        getPlanCodeHarnessDailyCeilingCents('premium'),
       );
       expect(getPlanCodeHarnessDailyCeilingCents('enterprise')).toBe(
         ENTERPRISE_CODE_HARNESS_DAILY_CEILING_CENTS,
@@ -468,9 +468,9 @@ describe('billing catalog', () => {
       byok: isByokPlanTier,
       free: isFreeBillingPlanTier,
       basic: isBasicPlanTier,
-      pro: isProPlanTier,
+      premium: isPremiumPlanTier,
       max: isMaxPlanTier,
-      max_15x: isMax15xPlanTier,
+      ultra: isUltraPlanTier,
       enterprise: isEnterprisePlanTier,
     };
 
@@ -491,7 +491,7 @@ describe('billing catalog', () => {
       expect(isFreeOfChargePlanTier('local-only')).toBe(true);
       expect(isFreeOfChargePlanTier('byok')).toBe(true);
       expect(isFreeOfChargePlanTier('free')).toBe(true);
-      for (const tier of ['basic', 'pro', 'max', 'max_15x', 'team', 'enterprise'] as const) {
+      for (const tier of ['basic', 'premium', 'max', 'ultra', 'team', 'enterprise'] as const) {
         expect(isFreeOfChargePlanTier(tier)).toBe(false);
       }
       expect(isFreeOfChargePlanTier(null)).toBe(false);
@@ -519,9 +519,9 @@ describe('billing catalog', () => {
       { daily: number; intakes: number }
     > = {
       basic: { daily: 2 * GIB, intakes: 3 },
-      pro: { daily: 10 * GIB, intakes: 3 },
+      premium: { daily: 10 * GIB, intakes: 3 },
       max: { daily: 25 * GIB, intakes: 5 },
-      max_15x: { daily: 50 * GIB, intakes: 5 },
+      ultra: { daily: 50 * GIB, intakes: 5 },
       team: { daily: 25 * GIB, intakes: 5 },
       team_premium: { daily: 25 * GIB, intakes: 5 },
       enterprise: { daily: 50 * GIB, intakes: 5 },

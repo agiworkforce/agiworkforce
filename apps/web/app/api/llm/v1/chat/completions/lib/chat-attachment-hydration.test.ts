@@ -16,7 +16,7 @@ import { StoredObjectTooLargeError } from '@/lib/server/object-storage';
 import { damagedIdatPng } from './__fixtures__/damaged-idat-png';
 import { getPlanMaxAttachmentsPerMessage, MAX_FILE_TEXT_CHARS } from '@agiworkforce/types';
 
-const PAID_ATTACHMENTS_PER_MESSAGE = getPlanMaxAttachmentsPerMessage('pro');
+const PAID_ATTACHMENTS_PER_MESSAGE = getPlanMaxAttachmentsPerMessage('premium');
 
 const mocks = vi.hoisted(() => ({
   getMediaAssetById: vi.fn(),

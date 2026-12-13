@@ -509,7 +509,7 @@ describe('DesktopShellV3 duplication ownership', () => {
     useUnifiedAuthStore.setState({
       user: { id: 'cloud-user', email: 'cloud@agi.local', name: 'Cloud User' },
       isAuthenticated: true,
-      plan: 'pro',
+      plan: 'premium',
       planDisplayName: 'Pro',
       accessToken: 'cloud-token',
       refreshToken: 'refresh-token',
@@ -529,7 +529,7 @@ describe('DesktopShellV3 duplication ownership', () => {
       user: { id: 'cloud-user', email: 'cloud@agi.local', name: 'Cloud User' },
       isAuthenticated: true,
       isLocalDeviceAccount: false,
-      plan: 'pro',
+      plan: 'premium',
       planDisplayName: 'Pro',
       accessToken: 'cloud-token-a',
       refreshToken: 'refresh-token-a',
@@ -705,7 +705,7 @@ describe('DesktopShellV3 duplication ownership', () => {
     useUnifiedAuthStore.setState({
       user: { id: 'cloud-user', email: 'cloud@agi.local', name: 'Cloud User' },
       isAuthenticated: true,
-      plan: 'pro',
+      plan: 'premium',
       planDisplayName: 'Pro',
       accessToken: 'cloud-token',
       refreshToken: 'cloud-refresh',
@@ -976,7 +976,7 @@ describe('DesktopShellV3 duplication ownership', () => {
 
     act(() => {
       useUnifiedAuthStore.setState({
-        plan: 'pro',
+        plan: 'premium',
         planDisplayName: 'Pro',
       });
     });

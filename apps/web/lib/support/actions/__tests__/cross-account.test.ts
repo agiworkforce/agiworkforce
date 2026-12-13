@@ -15,7 +15,7 @@ vi.mock('@/lib/security-audit', () => ({ recordAuditEvent: mocks.recordAuditEven
 vi.mock('@/lib/server/neon-db', () => ({ getNeonDb: () => mocks.db!.adapter }));
 vi.mock('@/lib/services/subscription-service', () => ({
   SubscriptionService: {
-    getSubscription: vi.fn(async () => ({ plan_tier: 'pro', status: 'active' })),
+    getSubscription: vi.fn(async () => ({ plan_tier: 'premium', status: 'active' })),
   },
 }));
 vi.mock('@/lib/services/managed-usage-summary-service', () => ({

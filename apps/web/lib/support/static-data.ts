@@ -27,7 +27,7 @@ import {
 } from '@/lib/support/doc-metadata';
 
 const BASIC_PLAN_LABEL = getBillingPlanPricing('basic').label;
-const PRO_PLAN_LABEL = getBillingPlanPricing('pro').label;
+const PRO_PLAN_LABEL = getBillingPlanPricing('premium').label;
 
 const PRO_HEADLINE_CAPABILITIES: readonly BillingPlanCapability[] = [
   'agi_work',
@@ -55,7 +55,7 @@ const BASIC_INCLUDES =
 
 const PRO_ADDS_OVER_BASIC = HEADLINE_LIST.format([
   'higher usage',
-  ...headlineCapabilities(billingPlanCapabilitiesAddedOver('pro', 'basic')),
+  ...headlineCapabilities(billingPlanCapabilitiesAddedOver('premium', 'basic')),
 ]);
 
 export interface FAQ {

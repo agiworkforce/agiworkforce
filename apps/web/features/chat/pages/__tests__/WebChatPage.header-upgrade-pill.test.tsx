@@ -364,7 +364,7 @@ describe('the chat header upgrade pill', () => {
   });
 
   it('is absent on a paid plan', async () => {
-    setTier('pro');
+    setTier('premium');
     const { container } = render(<WebChatPage />, { wrapper: workspaceFixture.wrapper });
 
     await waitFor(() => expect(container.querySelector('[data-app-header]')).not.toBeNull());

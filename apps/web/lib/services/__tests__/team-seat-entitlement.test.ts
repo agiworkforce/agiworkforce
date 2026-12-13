@@ -181,7 +181,7 @@ describe('which seat type a membership is entitled to', () => {
     expect(seatHolderPlanTier('team', seat(), PERIOD_END)).toBe('team');
     expect(seatHolderPlanTier('team', null, PERIOD_END)).toBe('team');
     expect(seatHolderPlanTier('enterprise', PREMIUM_SEAT, PERIOD_END)).toBe('enterprise');
-    expect(seatHolderPlanTier('pro', PREMIUM_SEAT, PERIOD_END)).toBe('pro');
+    expect(seatHolderPlanTier('premium', PREMIUM_SEAT, PERIOD_END)).toBe('premium');
   });
 });
 
@@ -333,9 +333,9 @@ describe('the owner of the team subscription', () => {
     await expect(resolveOwnerSeatPlanTier(db, 'owner-1', 'team', null, PERIOD_END)).resolves.toBe(
       'team_premium',
     );
-    await expect(resolveOwnerSeatPlanTier(db, 'owner-1', 'pro', null, PERIOD_END)).resolves.toBe(
-      'pro',
-    );
+    await expect(
+      resolveOwnerSeatPlanTier(db, 'owner-1', 'premium', null, PERIOD_END),
+    ).resolves.toBe('premium');
   });
 });
 

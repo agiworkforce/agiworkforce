@@ -89,7 +89,7 @@ vi.mock('@features/connectors/hooks/use-connectors', () => ({
 }));
 
 const PRO_SUBSCRIPTION: SubscriptionPlan = {
-  tier: 'pro',
+  tier: 'premium',
   display_name: 'Pro',
   status: 'active',
   current_period_end: null,

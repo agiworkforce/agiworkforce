@@ -26,9 +26,9 @@ The catalog is code: `packages/contracts/types/src/billing-catalog.ts`
 | BYOK          | `byok`         | $0            |                 | none                                                  |
 | Free          | `free`         | $0            |                 | none                                                  |
 | Basic         | `basic`        | $8            |                 | `agi_basic_monthly`                                   |
-| Premium       | `pro`          | $20           |                 | `agi_premium_monthly`                                 |
+| Premium       | `premium`      | $20           |                 | `agi_premium_monthly`                                 |
 | Max           | `max`          | $100          |                 | `agi_max_monthly`                                     |
-| Ultra         | `max_15x`      | $200          |                 | `agi_ultra_monthly`                                   |
+| Ultra         | `ultra`        | $200          |                 | `agi_ultra_monthly`                                   |
 | Team Standard | `team`         | $25 per seat  | $240 per seat   | `agi_team_monthly`, `agi_team_yearly`                 |
 | Team Premium  | `team_premium` | $125 per seat | $1,200 per seat | `agi_team_premium_monthly`, `agi_team_premium_yearly` |
 | Enterprise    | `enterprise`   | contract      | contract        | none; resolved by `STRIPE_PRODUCT_ENTERPRISE`         |
@@ -61,6 +61,13 @@ exhaustive `Record<BillingPlanTier, ...>` tables, so a new plan is a compile
 error. Retired spellings (`hobby`, `pro_plus`, `pro+`, `max-15x`, `max15x`,
 `max_20x`) were rewritten in every stored row by migration 0442, and
 `check:retired-plan-keys` fails on one spelled in product code.
+
+`pro` and `max_15x` became `premium` and `ultra` on 2026-12-12. Migration 0474
+rewrites stored rows, and `renamed-plan-keys.ts` (`renamed_plan_keys.rs` in the
+Rust model registry) reads the old values until every row, Stripe price metadata stamp, store
+product map and device cache has moved. `team` kept its id: it is the workspace
+subscription that holds both seat types, and `team_premium` is its premium seat
+price point. Lookup keys did not change.
 
 The Rust readers refuse the same way. The registry's Auto resolver maps a plan
 key through `routing_tier` and returns `RegistryError::UnrecognizedPlan`

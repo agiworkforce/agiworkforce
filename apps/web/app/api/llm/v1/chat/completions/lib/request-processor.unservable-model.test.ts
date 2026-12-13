@@ -12,7 +12,7 @@ type ScanModule2 = typeof import('@/lib/services/managed-memory-context-service'
 type ScanModule3 = typeof import('@/lib/server/user-identity');
 type ScanModule4 = typeof import('@/lib/services/managed-usage-request-service');
 
-const PRO_CHAT_MODEL = getDefaultModelFor('pro', 'chat');
+const PRO_CHAT_MODEL = getDefaultModelFor('premium', 'chat');
 
 const mocks = vi.hoisted(() => ({
   enforceSafety: vi.fn(),
@@ -64,7 +64,7 @@ type RlsDbModule = typeof import('@/lib/server/rls-db');
 const proSubscription = {
   id: 'sub-pro',
   user_id: 'user-pro',
-  plan_tier: 'pro',
+  plan_tier: 'premium',
   status: 'active' as const,
   current_period_start: new Date('2026-07-01T00:00:00Z'),
   current_period_end: new Date('2026-08-01T00:00:00Z'),
@@ -134,7 +134,7 @@ const UNSERVABLE_MODEL = listCanonicalModels().find(
 )?.id;
 
 describe('a model AGI Cloud cannot serve is not called a higher plan', () => {
-  it.each(['max_15x', 'max', 'team_premium', 'team'])(
+  it.each(['ultra', 'max', 'team_premium', 'team'])(
     'tells a %s account the model is not on AGI Cloud, not that it needs Premium',
     async (planTier) => {
       expect(UNSERVABLE_MODEL).toBeDefined();

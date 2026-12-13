@@ -61,7 +61,7 @@ describe('managed Code pane authority', () => {
       availability: {
         deploymentEnabled: true,
         planEntitled: true,
-        planTier: 'pro',
+        planTier: 'premium',
         maxSessions: 5,
       },
       sessions: [],

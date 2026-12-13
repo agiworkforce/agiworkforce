@@ -71,7 +71,7 @@ describe('stripe payments', () => {
     await upgradeToMax15xPlan();
 
     expect(JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body))).toMatchObject({
-      plan: 'max_15x',
+      plan: 'ultra',
       billingInterval: 'monthly',
     });
   });
@@ -155,7 +155,7 @@ describe('stripe payments', () => {
 
     // charge is null when the server sends no breakdown, so the dialog falls
     // back to stating the total on its own rather than rendering an empty receipt.
-    await expect(previewUpgrade({ plan: 'max_15x' })).resolves.toEqual({
+    await expect(previewUpgrade({ plan: 'ultra' })).resolves.toEqual({
       amountDueNowCents: 10_042,
       currency: 'usd',
       previewToken: 'signed-preview-token',
@@ -182,10 +182,10 @@ describe('stripe payments', () => {
       }),
     } as Response);
 
-    const result = await previewUpgrade({ plan: 'pro', promotionCode: 'SPRING' });
+    const result = await previewUpgrade({ plan: 'premium', promotionCode: 'SPRING' });
 
     expect(JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body))).toMatchObject({
-      plan: 'pro',
+      plan: 'premium',
       promotionCode: 'SPRING',
     });
     expect(result.promotion).toEqual({
@@ -222,7 +222,7 @@ describe('stripe payments', () => {
       }),
     } as Response);
 
-    const result = await previewUpgrade({ plan: 'max_15x' });
+    const result = await previewUpgrade({ plan: 'ultra' });
     expect(result.charge?.totalDueTodayCents).toBe(11_819);
     expect(result.charge?.lineItems).toHaveLength(2);
   });
@@ -281,7 +281,7 @@ describe('stripe payments', () => {
       }),
     } as Response);
 
-    await expect(previewUpgrade({ plan: 'max_15x' })).rejects.toMatchObject({
+    await expect(previewUpgrade({ plan: 'ultra' })).rejects.toMatchObject({
       name: 'CheckoutRequiredError',
       amountDueNowCents: 20_000,
       currency: 'usd',
@@ -294,10 +294,10 @@ describe('stripe payments', () => {
       json: async () => ({ url: 'https://checkout.example/max-15x' }),
     } as Response);
 
-    await startPlanCheckout({ plan: 'max_15x', billingInterval: 'monthly' });
+    await startPlanCheckout({ plan: 'ultra', billingInterval: 'monthly' });
 
     expect(JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body))).toEqual({
-      plan: 'max_15x',
+      plan: 'ultra',
       billingInterval: 'monthly',
     });
     expect(window.location.href).toBe('https://checkout.example/max-15x');
@@ -309,7 +309,7 @@ describe('stripe payments', () => {
       json: async () => ({ url: 'https://checkout.example/pro' }),
     } as Response);
 
-    await expect(startPlanCheckout({ plan: 'pro' })).resolves.toBe('navigated');
+    await expect(startPlanCheckout({ plan: 'premium' })).resolves.toBe('navigated');
   });
 
   describe('in the desktop shell', () => {
@@ -331,7 +331,7 @@ describe('stripe payments', () => {
         json: async () => ({ url: 'https://checkout.example/pro' }),
       } as Response);
 
-      await expect(startPlanCheckout({ plan: 'pro' })).resolves.toBe('handed-off');
+      await expect(startPlanCheckout({ plan: 'premium' })).resolves.toBe('handed-off');
 
       expect(openExternal).toHaveBeenCalledWith('https://checkout.example/pro');
       expect(window.location.href).toBe('');

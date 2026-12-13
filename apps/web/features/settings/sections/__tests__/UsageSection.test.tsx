@@ -59,7 +59,7 @@ function freeSummary() {
 
 function proSummary(prepaid: Record<string, unknown> = {}) {
   return {
-    plan_tier: 'pro',
+    plan_tier: 'premium',
     usage_percentage: 20,
     usage_reset_at: inDays(5),
     has_usage_remaining: true,
@@ -87,7 +87,7 @@ function proSummary(prepaid: Record<string, unknown> = {}) {
 
 function monthlyLimits(over: Record<string, unknown> = {}) {
   return {
-    planTier: 'pro',
+    planTier: 'premium',
     periodStart: inDays(-25),
     resetAt: '2026-10-01T00:00:00.000Z',
     units: [
@@ -376,7 +376,7 @@ describe('UsageSection: the plan as a share, credits only for packs (owner decis
   it('shows Ultra’s weekly and monthly allowances without a session meter', async () => {
     const summary = {
       ...proSummary(),
-      plan_tier: 'max_15x',
+      plan_tier: 'ultra',
       session_usage_percentage: 0,
       session_reset_at: null,
       usage_windows: ['weekly', 'weeklyFlagship', 'period'],

@@ -75,7 +75,7 @@ describe('composer carries no footer line under the card', () => {
   beforeEach(() => {
     useBillingStore.setState({
       subscription: {
-        tier: 'pro',
+        tier: 'premium',
         display_name: 'Pro',
         status: 'active',
         current_period_end: null,

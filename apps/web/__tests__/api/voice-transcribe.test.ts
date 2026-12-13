@@ -211,7 +211,7 @@ describe('POST /api/voice/transcribe', () => {
       db: createDatabaseAdapterFake(),
     });
     mockGetNeonDb.mockReturnValue(createDatabaseAdapterFake());
-    mockGetSubscription.mockResolvedValue({ plan_tier: 'pro', status: 'active' });
+    mockGetSubscription.mockResolvedValue({ plan_tier: 'premium', status: 'active' });
     mockReserveManagedUsage.mockImplementation(
       async (input: {
         estimatedCostMicrousd: number;

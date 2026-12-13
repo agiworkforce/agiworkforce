@@ -68,7 +68,7 @@ const MANAGED_CHAT_SURFACES = [
   'chrome/managed-chat',
 ] as const;
 
-const ACCESS_TIERS = ['free', 'basic', 'pro', 'max'] as const;
+const ACCESS_TIERS = ['free', 'basic', 'premium', 'max'] as const;
 
 const CHAT_TYPE_OPTIONS = { modelTypes: [...CHAT_MODEL_TYPES] };
 
@@ -105,7 +105,7 @@ describe('the shared owner of what a surface may offer', () => {
   it('is strictly wider than the union of the named tier tables', () => {
     const named = new Set([
       ...getAllowedModelsForTier('economy'),
-      ...getAllowedModelsForTier('pro_additions'),
+      ...getAllowedModelsForTier('premium_additions'),
       ...getAllowedModelsForTier('flagship_additions'),
     ]);
     const executable = getExecutableModelIds();
@@ -594,7 +594,7 @@ describe('resolveEffectiveModelPricing', () => {
 
 describe('model catalog helpers', () => {
   it('keeps Max 20x on the Max model-access roster', () => {
-    expect(normalizeSubscriptionAccessTier('max_15x')).toBe('max');
+    expect(normalizeSubscriptionAccessTier('ultra')).toBe('max');
   });
 
   it('owns the current specialized embedding default in the canonical registry', () => {
@@ -623,7 +623,9 @@ describe('model catalog helpers', () => {
 
   it('maps allowed models into picker-friendly tiers', () => {
     expect(getPickerModelTier(modelsCatalog.tierAllowedModels.economy[0])).toBe('economy');
-    expect(getPickerModelTier(modelsCatalog.tierAllowedModels.pro_additions[0])).toBe('balanced');
+    expect(getPickerModelTier(modelsCatalog.tierAllowedModels.premium_additions[0])).toBe(
+      'balanced',
+    );
     expect(getPickerModelTier(modelsCatalog.tierAllowedModels.flagship_additions[0])).toBe(
       'premium',
     );
@@ -710,16 +712,12 @@ describe('model catalog helpers', () => {
     // Every chat type, code included: since the owner's plan-class decision
     // of 2026-12-01 Basic's roster names a model whose type is code.
     const basicModels = getModelsForTierAndSurface('basic', 'mobile/cloud-chat', CHAT_TYPE_OPTIONS);
-    const proModels = getModelsForTierAndSurface('pro', 'mobile/cloud-chat', CHAT_TYPE_OPTIONS);
+    const proModels = getModelsForTierAndSurface('premium', 'mobile/cloud-chat', CHAT_TYPE_OPTIONS);
     const maxModels = getModelsForTierAndSurface('max', 'mobile/cloud-chat', CHAT_TYPE_OPTIONS);
-    const ultraModels = getModelsForTierAndSurface(
-      'max_15x',
-      'mobile/cloud-chat',
-      CHAT_TYPE_OPTIONS,
-    );
+    const ultraModels = getModelsForTierAndSurface('ultra', 'mobile/cloud-chat', CHAT_TYPE_OPTIONS);
 
     const economyIds = new Set(getAllowedModelsForTier('economy'));
-    const proAdditionIds = new Set(getAllowedModelsForTier('pro_additions'));
+    const proAdditionIds = new Set(getAllowedModelsForTier('premium_additions'));
     const basicIds = new Set(basicModels.map((model) => model.id));
     const proIds = new Set(proModels.map((model) => model.id));
     expect(economyIds.size).toBeGreaterThan(0);
@@ -740,14 +738,14 @@ describe('model catalog helpers', () => {
   it('keeps Basic on the economy roster while preserving higher-tier inheritance', () => {
     for (const modelId of getAllowedModelsForTier('economy')) {
       expect(canAccessModelForSubscriptionTier(modelId, 'basic')).toBe(true);
-      expect(canAccessModelForSubscriptionTier(modelId, 'pro')).toBe(true);
+      expect(canAccessModelForSubscriptionTier(modelId, 'premium')).toBe(true);
     }
-    for (const modelId of getAllowedModelsForTier('pro_additions')) {
+    for (const modelId of getAllowedModelsForTier('premium_additions')) {
       expect(canAccessModelForSubscriptionTier(modelId, 'basic')).toBe(false);
-      expect(canAccessModelForSubscriptionTier(modelId, 'pro')).toBe(true);
+      expect(canAccessModelForSubscriptionTier(modelId, 'premium')).toBe(true);
     }
     for (const modelId of getAllowedModelsForTier('flagship_additions')) {
-      expect(canAccessModelForSubscriptionTier(modelId, 'max_15x')).toBe(true);
+      expect(canAccessModelForSubscriptionTier(modelId, 'ultra')).toBe(true);
     }
   });
 
@@ -766,7 +764,7 @@ describe('model catalog helpers', () => {
       );
       if (isModelLive(getModelMetadataById(newer)!) && isModelLive(getModelMetadataById(older)!)) {
         expect(getMinimumRequiredTier(newer)).toBe(getMinimumRequiredTier(older));
-        for (const tier of ['free', 'basic', 'pro', 'max', 'max_plus', 'enterprise']) {
+        for (const tier of ['free', 'basic', 'premium', 'max', 'max_plus', 'enterprise']) {
           expect(canAccessModelForSubscriptionTier(newer, tier)).toBe(
             canAccessModelForSubscriptionTier(older, tier),
           );
@@ -985,7 +983,7 @@ describe('model catalog helpers', () => {
     expect(getModelMetadataById(getRoutingSlotModel('coding_premium'))).not.toBeNull();
     expect(canAccessManualModelSelection('free')).toBe(false);
     expect(canAccessManualModelSelection('basic')).toBe(true);
-    expect(canAccessManualModelSelection('pro')).toBe(true);
+    expect(canAccessManualModelSelection('premium')).toBe(true);
     expect(canAccessManualModelSelection('max')).toBe(true);
     expect(canAccessManualModelSelection('enterprise')).toBe(true);
 
@@ -995,7 +993,7 @@ describe('model catalog helpers', () => {
       allowSearch: true,
       allowMediaGeneration: false,
     });
-    expect(getTierPolicy('pro')).toMatchObject({
+    expect(getTierPolicy('premium')).toMatchObject({
       surfacedUx: 'auto_plus_manual',
       manualModelSelection: true,
       allowComputerUse: true,
@@ -1037,17 +1035,17 @@ describe('getDefaultModelFor, tier-aware default model resolution', () => {
   });
 
   it('pro chat resolves to general_balanced_pro (preferred Pro slot)', () => {
-    expect(getDefaultModelFor('pro', 'chat')).toBe(getRoutingSlotModel('general_balanced_pro'));
+    expect(getDefaultModelFor('premium', 'chat')).toBe(getRoutingSlotModel('general_balanced_pro'));
   });
 
   it('pro reasoning resolves to reasoning_premium_pro', () => {
-    expect(getDefaultModelFor('pro', 'reasoning')).toBe(
+    expect(getDefaultModelFor('premium', 'reasoning')).toBe(
       getRoutingSlotModel('reasoning_premium_pro'),
     );
   });
 
   it('pro computer-use resolves to the standard computer_use slot', () => {
-    expect(getDefaultModelFor('pro', 'computer-use')).toBe(getRoutingSlotModel('computer_use'));
+    expect(getDefaultModelFor('premium', 'computer-use')).toBe(getRoutingSlotModel('computer_use'));
   });
 
   it('max computer-use resolves to computer_use_premium', () => {
@@ -1069,7 +1067,7 @@ describe('getDefaultModelFor, tier-aware default model resolution', () => {
   });
 
   it('returns the catalog model for the resolved slot, never a hardcoded literal', () => {
-    const proChat = getDefaultModelFor('pro', 'chat');
+    const proChat = getDefaultModelFor('premium', 'chat');
     expect(proChat).toBe(getRoutingSlotModel('general_balanced_pro'));
     expect(proChat.length).toBeGreaterThan(0);
   });

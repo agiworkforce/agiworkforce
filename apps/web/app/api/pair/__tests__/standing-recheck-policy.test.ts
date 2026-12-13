@@ -29,7 +29,7 @@ const SECRET = 'relay-secret';
 const mocks = vi.hoisted(() => ({
   activeOrganization: vi.fn(),
   policyRead: vi.fn(),
-  ownPlan: 'pro' as string | null,
+  ownPlan: 'premium' as string | null,
   seatLookupFails: false,
   member: true,
   signaling: vi.fn(),
@@ -211,7 +211,7 @@ function startPairing(country: string | null): Promise<Response> {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  mocks.ownPlan = 'pro';
+  mocks.ownPlan = 'premium';
   mocks.seatLookupFails = false;
   mocks.member = true;
   mocks.activeOrganization.mockResolvedValue(ORG_ID);

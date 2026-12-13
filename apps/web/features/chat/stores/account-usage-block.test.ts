@@ -7,7 +7,7 @@ function slotFor(code: string) {
   const slot = resolveQuotaPaywallSlot({
     code,
     message: '',
-    planTier: 'pro',
+    planTier: 'premium',
     subscriptionSource: 'stripe',
   });
   if (!slot) throw new Error(`${code} is not a catalog quota block`);
@@ -70,7 +70,7 @@ describe('WEB-CHAT-MESSAGE-LIST-ACCOUNT-WIDE-QUOTA-01 · which refusals outlive 
   it('leaves a free-capacity refusal inline, because its own retry is the way out', () => {
     const slot = {
       feature: 'token_cap',
-      requiredTier: 'pro',
+      requiredTier: 'premium',
       freeCapacity: { provider: 'fixture', retryAt: '2026-09-07T00:00:00.000Z' },
     } as Parameters<typeof isAccountWideUsageBlock>[0];
 

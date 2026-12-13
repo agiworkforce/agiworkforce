@@ -59,7 +59,7 @@ async function waitFor(assertion: () => boolean): Promise<void> {
 
 function meResponse(
   id: string,
-  tier: 'free' | 'pro',
+  tier: 'free' | 'premium',
   featureFlags: Record<string, boolean>,
 ): Response {
   return new Response(
@@ -72,14 +72,14 @@ function meResponse(
       updated_at: 1_751_712_000,
       plan: {
         tier,
-        display_name: tier === 'pro' ? 'Pro' : 'Free',
-        status: tier === 'pro' ? 'active' : 'none',
+        display_name: tier === 'premium' ? 'Pro' : 'Free',
+        status: tier === 'premium' ? 'active' : 'none',
         current_period_end: 1_752_278_400,
         cancel_at_period_end: false,
-        subscription_source: tier === 'pro' ? 'stripe' : 'none',
+        subscription_source: tier === 'premium' ? 'stripe' : 'none',
       },
       feature_flags: {
-        advanced_model_access: tier === 'pro',
+        advanced_model_access: tier === 'premium',
         ...featureFlags,
       },
       credits: null,
@@ -113,7 +113,7 @@ describe('cloudAccountAuth', () => {
           created_at: null,
           updated_at: 1751712000,
           plan: {
-            tier: 'pro',
+            tier: 'premium',
             display_name: 'Pro',
             status: 'active',
             current_period_end: 1752278400,
@@ -150,7 +150,7 @@ describe('cloudAccountAuth', () => {
 
     expect(invokeMock).toHaveBeenCalledWith('account_restore_access_token');
     expect(cloudAccountAuth.getSession()?.access_token).toBe(accessToken);
-    expect(cloudAccountAuth.getPlanTier()).toBe('pro');
+    expect(cloudAccountAuth.getPlanTier()).toBe('premium');
   });
 
   function expiredAndRenewed(subject = 'user_123') {
@@ -385,7 +385,7 @@ describe('cloudAccountAuth', () => {
     expect(result.error).toBeNull();
     expect(cloudAccountAuth.getUser()?.id).toBe('user_123');
     expect(cloudAccountAuth.getSession()?.refresh_token).toBe('refresh-token');
-    expect(cloudAccountAuth.getPlanTier()).toBe('pro');
+    expect(cloudAccountAuth.getPlanTier()).toBe('premium');
     expect(cloudAccountAuth.hasFeature('cloud_managed')).toBe(true);
     expect(cloudAccountAuth.getState().subscription).toMatchObject({
       current_period_end: new Date(1752278400 * 1000).toISOString(),
@@ -439,7 +439,7 @@ describe('cloudAccountAuth', () => {
       }),
     ).resolves.toEqual({ error: null });
 
-    accountASnapshot.resolve(meResponse('account-a', 'pro', { account_a_only: true }));
+    accountASnapshot.resolve(meResponse('account-a', 'premium', { account_a_only: true }));
     await accountAResult;
 
     const current = cloudAccountAuth.getState();
@@ -481,7 +481,7 @@ describe('cloudAccountAuth', () => {
       ];
       return authorization === `Bearer ${accountBToken}`
         ? meResponse('account-b', 'free', { account_b_only: true })
-        : meResponse('account-a', 'pro', { account_a_only: true });
+        : meResponse('account-a', 'premium', { account_a_only: true });
     });
 
     const accountAResult = cloudAccountAuth.setSession({
@@ -553,7 +553,7 @@ describe('cloudAccountAuth', () => {
         }
         return authorization === `Bearer ${accountBToken}`
           ? meResponse('account-b', 'free', { account_b_only: true })
-          : meResponse('account-a', 'pro', { account_a_only: true });
+          : meResponse('account-a', 'premium', { account_a_only: true });
       });
 
       await cloudAccountAuth.setSession({
@@ -619,7 +619,7 @@ describe('cloudAccountAuth', () => {
       ];
       return authorization === `Bearer ${nativeToken}`
         ? meResponse('account-b', 'free', { account_b_only: true })
-        : meResponse('account-a', 'pro', { account_a_only: true });
+        : meResponse('account-a', 'premium', { account_a_only: true });
     });
 
     const oldBrowserSignIn = cloudAccountAuth.signIn();

@@ -203,7 +203,7 @@ describe('Authentication Store', () => {
         email: 'test@example.com',
         name: 'Test User',
         role: 'user',
-        plan: 'pro',
+        plan: 'premium',
       };
 
       vi.mocked(mockAuthService.getCurrentUser).mockResolvedValue({

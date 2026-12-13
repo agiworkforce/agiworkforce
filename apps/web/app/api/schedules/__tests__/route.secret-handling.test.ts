@@ -27,7 +27,7 @@ vi.mock('@/lib/managed-compute-gate', () => ({
   buildWorkspaceFeatureGateResponse: vi.fn(async () => null),
 }));
 vi.mock('@/lib/services/entitlement-resolution', () => ({
-  resolveEntitledPlanTier: vi.fn(async () => 'pro'),
+  resolveEntitledPlanTier: vi.fn(async () => 'premium'),
 }));
 vi.mock('@/lib/services/managed-usage-request-service', () => ({ UPGRADE_HREF: '/pricing' }));
 vi.mock('@/lib/services/organization-policy-gate', async (importOriginal) => ({

@@ -114,7 +114,7 @@ describe('resolveWebCloudModelRoute · family forwarding', () => {
   });
 
   it('keeps the managed-cloud trust boundary and runtime profile', () => {
-    const route = resolveWebCloudModelRoute('auto', 'pro', 'general', {
+    const route = resolveWebCloudModelRoute('auto', 'premium', 'general', {
       taskFamily: 'general_chat',
     });
     expect(route.status).toBe('selected');
@@ -122,8 +122,10 @@ describe('resolveWebCloudModelRoute · family forwarding', () => {
   });
 
   it('accepts a null family without changing the route', () => {
-    const nullFamily = resolveWebCloudModelRoute('auto', 'pro', 'general', { taskFamily: null });
-    const noFamily = resolveWebCloudModelRoute('auto', 'pro', 'general', {});
+    const nullFamily = resolveWebCloudModelRoute('auto', 'premium', 'general', {
+      taskFamily: null,
+    });
+    const noFamily = resolveWebCloudModelRoute('auto', 'premium', 'general', {});
     expect(nullFamily).toMatchObject({
       status: 'selected',
       modelKey: noFamily.status === 'selected' ? noFamily.modelKey : '',

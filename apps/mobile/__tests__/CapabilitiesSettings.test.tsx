@@ -295,7 +295,7 @@ describe('Capabilities settings screen', () => {
     });
 
     it('opens Remote for a paid plan', () => {
-      useTierStore.setState({ tier: 'pro', lastRefreshedAt: '2026-11-14T00:00:00.000Z' });
+      useTierStore.setState({ tier: 'premium', lastRefreshedAt: '2026-11-14T00:00:00.000Z' });
 
       const { getByLabelText, queryByLabelText } = render(<CapabilitiesScreen />);
       fireEvent.press(getByLabelText(OPEN_LABEL));

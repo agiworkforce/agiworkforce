@@ -281,7 +281,7 @@ function makeProSubscription() {
   return {
     id: 'sub_pro_123',
     status: 'active',
-    plan_tier: 'pro',
+    plan_tier: 'premium',
     stripe_price_id: 'price_pro',
     current_period_start: new Date().toISOString(),
     current_period_end: new Date(Date.now() + 30 * 86400 * 1000).toISOString(),

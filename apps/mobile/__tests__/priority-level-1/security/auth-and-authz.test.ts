@@ -9,12 +9,12 @@ describe('L1 Security - Auth & Authorization', () => {
 
   test('SECURITY: Max and above are authorized for cross-provider switch', () => {
     expect(guardProviderSwitch('openai', 'anthropic', 'max')).toBe('allow');
-    expect(guardProviderSwitch('openai', 'anthropic', 'max_15x')).toBe('allow');
+    expect(guardProviderSwitch('openai', 'anthropic', 'ultra')).toBe('allow');
     expect(guardProviderSwitch('openai', 'anthropic', 'enterprise')).toBe('allow');
   });
 
   test('SECURITY: Pro and Team do NOT reach the cross-provider switch gate', () => {
-    expect(guardProviderSwitch('openai', 'anthropic', 'pro')).toBe('upgrade-required');
+    expect(guardProviderSwitch('openai', 'anthropic', 'premium')).toBe('upgrade-required');
     expect(guardProviderSwitch('openai', 'anthropic', 'team')).toBe('upgrade-required');
   });
 

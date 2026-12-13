@@ -73,7 +73,7 @@ describe(`GET ${FREE_MODEL_PROMOTION_PATH}`, () => {
   });
 
   it('offers nothing to a paid plan', async () => {
-    mocks.planTier = 'pro';
+    mocks.planTier = 'premium';
 
     expect(await offer()).toBeNull();
   });

@@ -23,7 +23,7 @@ import {
 } from '@/lib/e2b/execution-tools';
 import { webSearchToolDef } from '@/lib/web-search/web-search-tool';
 
-const EXECUTION_PLAN_TIER = 'pro';
+const EXECUTION_PLAN_TIER = 'premium';
 
 import { parseChatRequest } from './__fixtures__/chat-request';
 import * as requestProcessor from './request-processor';
@@ -97,7 +97,7 @@ describe('implicit managed-tool intent', () => {
     applyImplicitManagedToolIntent()(chatRequest, {
       prompt: 'Run this Python script and tell me its exact output.',
       taskType: 'coding',
-      planTier: 'pro',
+      planTier: 'premium',
     });
 
     expect(chatRequest.code_execution).toBe(true);
@@ -112,7 +112,7 @@ describe('implicit managed-tool intent', () => {
         prompt:
           'Explain this javascript code and run a test of it.\n\n```javascript\nconst x = 1;\n```',
         taskType: 'coding',
-        planTier: 'pro',
+        planTier: 'premium',
         surface,
       });
 
@@ -126,7 +126,7 @@ describe('implicit managed-tool intent', () => {
     applyImplicitManagedToolIntent()(chatRequest, {
       prompt: 'Explain what this Python function does.',
       taskType: 'coding',
-      planTier: 'pro',
+      planTier: 'premium',
     });
 
     expect(chatRequest.code_execution).toBeUndefined();
@@ -197,7 +197,7 @@ describe('implicit managed-tool intent', () => {
       prompt:
         "Use code execution to compute the first 12 rows of Pascal's triangle, then create a JSON file named pascal.json containing them and tell me its size.",
       taskType: 'coding',
-      planTier: 'pro',
+      planTier: 'premium',
     });
 
     expect(chatRequest.code_execution).toBe(true);
@@ -209,7 +209,7 @@ describe('implicit managed-tool intent', () => {
     applyImplicitManagedToolIntent()(chatRequest, {
       prompt: 'Run this Python script and tell me its exact output.',
       taskType: 'coding',
-      planTier: 'pro',
+      planTier: 'premium',
     });
 
     expect(chatRequest.code_execution).toBe(false);
@@ -447,7 +447,7 @@ describe('implicit managed-tool intent', () => {
     applyImplicitManagedToolIntent()(chatRequest, {
       prompt: 'Run this code, then create an editable Word document.',
       taskType: 'coding',
-      planTier: 'pro',
+      planTier: 'premium',
     });
 
     expect(chatRequest.code_execution).toBeUndefined();

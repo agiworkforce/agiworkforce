@@ -54,7 +54,7 @@ vi.mock('@/lib/server/rls-db', () => ({
 }));
 
 vi.mock('@/lib/services/subscription-service', () => ({
-  SubscriptionService: { getSubscription: vi.fn(async () => ({ plan_tier: 'pro' })) },
+  SubscriptionService: { getSubscription: vi.fn(async () => ({ plan_tier: 'premium' })) },
 }));
 vi.mock('@/lib/server/project-knowledge-extraction', () => ({
   extractProjectKnowledgeFile: mockExtractProjectKnowledgeFile,

@@ -58,7 +58,7 @@ function discoveredModelsFor(plan: 'free' | SelfServeIndividualPlanTier): CloudM
 }
 
 const SCHEDULING_MODELS = discoveredModelsFor(SCHEDULING_PLAN);
-const PRO_MODELS = discoveredModelsFor('pro');
+const PRO_MODELS = discoveredModelsFor('premium');
 
 function scheduleFor(
   id = 'schedule-1',
@@ -339,7 +339,7 @@ describe('DesktopCloudSchedules', () => {
   });
 
   it('uses only live, tier-admitted models for a paid plan and adds canonical Auto', async () => {
-    auth.plan = 'pro';
+    auth.plan = 'premium';
     const liveModel = PRO_MODELS[0]!;
     const undiscoveredModel = PRO_MODELS.find((model) => model.id !== liveModel.id)!;
     const api = makeApi({ listSchedules: vi.fn(async () => schedulePage()) });
@@ -360,7 +360,7 @@ describe('DesktopCloudSchedules', () => {
   });
 
   it('renders model catalog error and empty states, keeps creation closed, and retries', async () => {
-    auth.plan = 'pro';
+    auth.plan = 'premium';
     const liveModel = PRO_MODELS[0]!;
     const models = vi
       .fn<DesktopCloudScheduleModelsLoader>()
@@ -401,7 +401,7 @@ describe('DesktopCloudSchedules', () => {
   });
 
   it('remounts on account and epoch changes, clearing draft/history/action state and aborting A work', async () => {
-    auth.plan = 'pro';
+    auth.plan = 'premium';
     const accountASchedule = scheduleFor('schedule-a', 'Account A brief', PRO_MODELS[0]!.id);
     const accountBSchedule = scheduleFor('schedule-b', 'Account B brief', PRO_MODELS[0]!.id);
     const historyRequest = deferred<ReturnType<typeof runsPage>>();
@@ -457,7 +457,7 @@ describe('DesktopCloudSchedules', () => {
   });
 
   it('ignores a deferred account A list after account B takes ownership', async () => {
-    auth.plan = 'pro';
+    auth.plan = 'premium';
     const accountARequest = deferred<ReturnType<typeof schedulePage>>();
     const accountASchedule = scheduleFor('schedule-a', 'Late account A brief', PRO_MODELS[0]!.id);
     const accountBSchedule = scheduleFor(

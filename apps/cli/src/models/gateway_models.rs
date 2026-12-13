@@ -239,9 +239,9 @@ pub fn picker_models(catalog: &GatewayCatalog) -> Vec<Model> {
     };
     if !matches!(
         tier,
-        UserTier::Pro
+        UserTier::Premium
             | UserTier::Max
-            | UserTier::Max15x
+            | UserTier::Ultra
             | UserTier::Team
             | UserTier::TeamPremium
             | UserTier::Enterprise
@@ -420,10 +420,10 @@ mod tests {
                 Json(serde_json::json!({
                     "object": "list",
                     "data": [
-                        {"id": "model-a", "owned_by": "openai", "tier": "pro", "context_window": 128000, "max_output": 8192},
-                        {"id": "model-a", "owned_by": "openai", "tier": "pro", "context_window": 128000, "max_output": 8192},
+                        {"id": "model-a", "owned_by": "openai", "tier": "premium", "context_window": 128000, "max_output": 8192},
+                        {"id": "model-a", "owned_by": "openai", "tier": "premium", "context_window": 128000, "max_output": 8192},
                         {"id": "model-b", "owned_by": "anthropic", "tier": "max", "context_window": 200000, "max_output": 64000},
-                        {"id": "bad\u{001b}[2J", "owned_by": "untrusted", "tier": "pro"}
+                        {"id": "bad\u{001b}[2J", "owned_by": "untrusted", "tier": "premium"}
                     ],
                     "x_agi_workforce": {"user_tier": "max"}
                 }))
@@ -539,7 +539,7 @@ mod tests {
 
     #[test]
     fn picker_models_apply_cli_tier_policy_and_cloud_transport() {
-        let pro_model = crate::model_catalog::tier_allowed_models("pro_additions")
+        let pro_model = crate::model_catalog::tier_allowed_models("premium_additions")
             .into_iter()
             .next()
             .or_else(|| {
@@ -551,7 +551,7 @@ mod tests {
         let remote = GatewayModel {
             id: pro_model.clone(),
             owned_by: "upstream".to_string(),
-            tier: "pro".to_string(),
+            tier: "premium".to_string(),
             context_window: 321_000,
             max_output_tokens: 12_345,
         };
@@ -568,7 +568,7 @@ mod tests {
 
         let pro = GatewayCatalog {
             cache_owner: None,
-            user_tier: "pro".to_string(),
+            user_tier: "premium".to_string(),
             authenticated: true,
             models: vec![remote],
             temporarily_unavailable: Vec::new(),
@@ -617,7 +617,7 @@ mod tests {
         for (raw, tier) in [
             ("", UserTier::Free),
             ("free", UserTier::Free),
-            ("max_15x", UserTier::Max15x),
+            ("ultra", UserTier::Ultra),
         ] {
             assert_eq!(user_tier(raw), Ok(tier), "{raw:?}");
         }

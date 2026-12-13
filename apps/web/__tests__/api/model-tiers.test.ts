@@ -11,7 +11,7 @@ import { canAccessModel } from '@/lib/model-tiers';
 import { FREE_TRIAL_MODELS } from '@/lib/free-trial-config';
 
 const ECONOMY_MODELS = getAllowedModelsForTier('economy');
-const PRO_MODELS = getAllowedModelsForTier('pro_additions');
+const PRO_MODELS = getAllowedModelsForTier('premium_additions');
 const MAX_MODELS = getAllowedModelsForTier('flagship_additions');
 
 describe('shared subscription model gate', () => {
@@ -72,24 +72,24 @@ describe('shared subscription model gate', () => {
 
   it('gives Pro the inherited economy and Pro rosters, but not Max', () => {
     for (const model of [...ECONOMY_MODELS, ...PRO_MODELS]) {
-      expect(canAccessModel(model, 'pro')).toBe(true);
+      expect(canAccessModel(model, 'premium')).toBe(true);
     }
     for (const model of MAX_MODELS) {
-      expect(canAccessModel(model, 'pro')).toBe(false);
+      expect(canAccessModel(model, 'premium')).toBe(false);
     }
   });
 
   it('gives Max, Ultra, and Enterprise the same full model roster', () => {
     for (const model of [...ECONOMY_MODELS, ...PRO_MODELS, ...MAX_MODELS]) {
       expect(canAccessModel(model, 'max')).toBe(true);
-      expect(canAccessModel(model, 'max_15x')).toBe(true);
+      expect(canAccessModel(model, 'ultra')).toBe(true);
       expect(canAccessModel(model, 'enterprise')).toBe(true);
     }
   });
 
   it('accepts Auto routing only for paid tiers', () => {
     expect(canAccessModel('auto-economy', 'basic')).toBe(true);
-    expect(canAccessModel('auto-balanced', 'pro')).toBe(true);
+    expect(canAccessModel('auto-balanced', 'premium')).toBe(true);
     expect(canAccessModel('auto-premium', 'max')).toBe(true);
     expect(canAccessModel('auto-economy', 'free')).toBe(false);
   });
@@ -102,23 +102,23 @@ describe('shared subscription model gate', () => {
 });
 
 /**
- * The plan strings above are not all of them. `team` and `max_15x` are real
+ * The plan strings above are not all of them. `team` and `ultra` are real
  * plans a customer can buy and are what the billing tables actually store, and
  * neither had ever been asserted here: the suite covered `max_plus` but not
- * `max_15x`, and never named `team` at all.
+ * `ultra`, and never named `team` at all.
  *
  * That matters because the gate reaches them by folding, `team` onto Pro and
- * `max_15x` onto Max, and a fold is exactly the kind of thing that is correct
+ * `ultra` onto Max, and a fold is exactly the kind of thing that is correct
  * until someone edits the normalizer. These assert the plans as the strings
  * they are stored as, so a change to the fold has to be deliberate.
  */
 describe('every plan a customer can actually buy', () => {
   const PAID_ROSTER: Readonly<Record<string, readonly string[]>> = {
     basic: ECONOMY_MODELS,
-    pro: [...ECONOMY_MODELS, ...PRO_MODELS],
+    premium: [...ECONOMY_MODELS, ...PRO_MODELS],
     team: [...ECONOMY_MODELS, ...PRO_MODELS],
     max: [...ECONOMY_MODELS, ...PRO_MODELS, ...MAX_MODELS],
-    max_15x: [...ECONOMY_MODELS, ...PRO_MODELS, ...MAX_MODELS],
+    ultra: [...ECONOMY_MODELS, ...PRO_MODELS, ...MAX_MODELS],
     enterprise: [...ECONOMY_MODELS, ...PRO_MODELS, ...MAX_MODELS],
   };
   const EVERY_MODEL = [...ECONOMY_MODELS, ...PRO_MODELS, ...MAX_MODELS];
@@ -143,7 +143,7 @@ describe('every plan a customer can actually buy', () => {
 
   it('gives Max 20x everything Max has, under the name billing stores', () => {
     for (const model of EVERY_MODEL) {
-      expect(canAccessModel(model, 'max_15x')).toBe(canAccessModel(model, 'max'));
+      expect(canAccessModel(model, 'ultra')).toBe(canAccessModel(model, 'max'));
     }
   });
 

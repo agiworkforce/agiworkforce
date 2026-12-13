@@ -32,7 +32,7 @@ type ScanModule4 = typeof import('@/lib/services/managed-usage-request-service')
  *   2. route.ts must HAND it to every failover plan it builds.
  */
 
-const PRO_CHAT_MODEL = getDefaultModelFor('pro', 'chat');
+const PRO_CHAT_MODEL = getDefaultModelFor('premium', 'chat');
 const SAME_ROUTE_MODEL = (() => {
   const model = listCanonicalModels().find(
     (candidate) => (candidate.transientSameRouteRetries ?? 0) > 0 && isModelLive(candidate),
@@ -99,7 +99,7 @@ const POLICY_TABLE = 'organization_model_policies';
 const proSubscription = {
   id: 'sub-pro',
   user_id: 'user-pro',
-  plan_tier: 'pro',
+  plan_tier: 'premium',
   status: 'active' as const,
   current_period_start: new Date('2026-07-01T00:00:00Z'),
   current_period_end: new Date('2026-08-01T00:00:00Z'),

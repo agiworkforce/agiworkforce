@@ -74,7 +74,7 @@ describe('Credits Balance API', () => {
   const mockSubscription = {
     id: 'sub-1',
     user_id: mockUser.id,
-    plan_tier: 'pro',
+    plan_tier: 'premium',
     status: 'active',
     current_period_start: new Date('2026-01-01'),
     current_period_end: new Date('2026-02-01'),
@@ -203,7 +203,7 @@ describe('Credits Balance API', () => {
         const response = await GET(request);
         const data = await response.json();
 
-        expect(data.subscription.plan_tier).toBe('pro');
+        expect(data.subscription.plan_tier).toBe('premium');
         expect(data.subscription.status).toBe('active');
         expect(data.subscription.current_period_end).toBeDefined();
       });

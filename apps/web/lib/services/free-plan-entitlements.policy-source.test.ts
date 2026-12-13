@@ -19,7 +19,7 @@ describe('policy source behind an uncapped limit', () => {
     expect(isContractNegotiatedLimit('enterprise', 'customMcpServers')).toBe(true);
     expect(isContractNegotiatedLimit('enterprise', 'knowledgeStorageBytes')).toBe(true);
     expect(isContractNegotiatedLimit('max', 'projects')).toBe(false);
-    expect(isContractNegotiatedLimit('pro', 'projects')).toBe(false);
+    expect(isContractNegotiatedLimit('premium', 'projects')).toBe(false);
     expect(isContractNegotiatedLimit('not-a-plan', 'projects')).toBe(false);
   });
 
@@ -40,7 +40,7 @@ describe('policy source behind an uncapped limit', () => {
 
   it('leaves the plan-default wording for tiers whose plan really is uncapped', () => {
     expect(getProjectLimitErrorMessage('max')).toContain('no Project limit from your plan');
-    expect(getCustomRemoteMcpLimitErrorMessage('max_15x')).toContain(
+    expect(getCustomRemoteMcpLimitErrorMessage('ultra')).toContain(
       'no custom connector limit from your plan',
     );
   });

@@ -2641,7 +2641,7 @@ describe('ChatStateManager local turn lifecycle', () => {
       email: 'expired@example.test',
       accountType: 'Personal account',
       planName: 'Pro',
-      tier: 'pro',
+      tier: 'premium',
     });
     const harness = makeHarness();
 
@@ -3649,7 +3649,7 @@ describe('ChatStateManager local turn lifecycle', () => {
 
   it('labels paid picker groups as Managed Cloud boundaries', async () => {
     const harness = makeHarness();
-    await harness.context.globalState.update('tierStatus.cachedTier', 'pro');
+    await harness.context.globalState.update('tierStatus.cachedTier', 'premium');
 
     await harness.manager.handleMessage({ type: 'openModelPopover' });
 

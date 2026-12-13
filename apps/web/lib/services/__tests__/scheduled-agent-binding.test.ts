@@ -290,7 +290,7 @@ const stream = vi.fn(() => new ReadableStream());
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.resolveAutoRoute.mockReturnValue(route('openai'));
-  mocks.getSubscription.mockResolvedValue({ plan_tier: 'pro' });
+  mocks.getSubscription.mockResolvedValue({ plan_tier: 'premium' });
   mocks.evaluateManagedComputeAccess.mockResolvedValue({ allowed: true, code: 'allowed' });
   mocks.reserveManagedUsageRequest.mockResolvedValue({
     db: {},
@@ -316,7 +316,7 @@ describe('the approval level of an agent-bound scheduled run', () => {
       db,
       userId: OWNER,
       organizationId: null,
-      planTier: 'pro',
+      planTier: 'premium',
       provider: 'openai',
       model: OPENAI_MODEL,
       webAllowed: false,
@@ -327,7 +327,7 @@ describe('the approval level of an agent-bound scheduled run', () => {
       killSwitchSubject: unattendedKillSwitchSubject({
         userId: OWNER,
         organizationId: null,
-        plan: 'pro',
+        plan: 'premium',
       }),
     });
 
@@ -380,7 +380,7 @@ describe('the tools an unattended run withholds when the account asks every time
       db: fakeDb({ accountPolicy }).db,
       userId: OWNER,
       organizationId: null,
-      planTier: 'pro',
+      planTier: 'premium',
       provider: 'openai',
       model: OPENAI_MODEL,
       webAllowed: true,
@@ -389,7 +389,7 @@ describe('the tools an unattended run withholds when the account asks every time
       killSwitchSubject: unattendedKillSwitchSubject({
         userId: OWNER,
         organizationId: null,
-        plan: 'pro',
+        plan: 'premium',
       }),
     });
 
@@ -530,14 +530,14 @@ describe('a monitor run', () => {
 
 describe('the model of a scheduled run and the plan held at run time', () => {
   beforeEach(() => {
-    mocks.getSubscription.mockResolvedValue({ plan_tier: 'pro', status: 'active' });
+    mocks.getSubscription.mockResolvedValue({ plan_tier: 'premium', status: 'active' });
   });
 
   const maxOnlyModel = (() => {
     const model = getSelectableModels().find(
       (candidate) =>
         canAccessModelForSubscriptionTier(candidate.id, 'max') &&
-        !canAccessModelForSubscriptionTier(candidate.id, 'pro'),
+        !canAccessModelForSubscriptionTier(candidate.id, 'premium'),
     );
     if (!model) throw new Error('The catalog has no Max-only model');
     return model.id;
@@ -548,7 +548,7 @@ describe('the model of a scheduled run and the plan held at run time', () => {
     const { db } = fakeDb();
     await run(makeTask({ model: 'auto' }), db);
     expect(mocks.resolveAutoRoute).toHaveBeenCalledWith(
-      expect.objectContaining({ selection: 'auto', subscriptionTier: 'pro' }),
+      expect.objectContaining({ selection: 'auto', subscriptionTier: 'premium' }),
     );
     expect(mocks.resolveAutoRoute).not.toHaveBeenCalledWith(
       expect.objectContaining({ selection: maxOnlyModel }),
@@ -601,7 +601,7 @@ describe('a paused scheduled run that resumes', () => {
   const SHOWN = 'https://shown.example/';
   const proModel = (() => {
     const model = getSelectableModels().find((candidate) =>
-      canAccessModelForSubscriptionTier(candidate.id, 'pro'),
+      canAccessModelForSubscriptionTier(candidate.id, 'premium'),
     );
     if (!model) throw new Error('The catalog has no Pro model');
     return model.id;
@@ -610,7 +610,7 @@ describe('a paused scheduled run that resumes', () => {
     const model = getSelectableModels().find(
       (candidate) =>
         canAccessModelForSubscriptionTier(candidate.id, 'max') &&
-        !canAccessModelForSubscriptionTier(candidate.id, 'pro'),
+        !canAccessModelForSubscriptionTier(candidate.id, 'premium'),
     );
     if (!model) throw new Error('The catalog has no Max-only model');
     return model.id;
@@ -653,7 +653,7 @@ describe('a paused scheduled run that resumes', () => {
 
   beforeEach(() => {
     looped = null;
-    mocks.getSubscription.mockResolvedValue({ plan_tier: 'pro', status: 'active' });
+    mocks.getSubscription.mockResolvedValue({ plan_tier: 'premium', status: 'active' });
     mocks.classifyToolLoopInputs.mockReturnValue({ shouldRun: true, approvalMode: 'manual' });
     mocks.runToolLoop.mockImplementation(
       (
@@ -674,7 +674,7 @@ describe('a paused scheduled run that resumes', () => {
   });
 
   it('continues on its own route when the plan still includes the model', async () => {
-    expect(canAccessModelForSubscriptionTier(proModel, 'pro')).toBe(true);
+    expect(canAccessModelForSubscriptionTier(proModel, 'premium')).toBe(true);
 
     await resumeRun(makeTask({ agentId: null, model: 'auto' }), checkpoint());
 
@@ -696,7 +696,7 @@ describe('a paused scheduled run that resumes', () => {
     );
 
     expect(mocks.resolveAutoRoute).toHaveBeenCalledWith(
-      expect.objectContaining({ selection: 'auto', subscriptionTier: 'pro' }),
+      expect.objectContaining({ selection: 'auto', subscriptionTier: 'premium' }),
     );
     expect(looped?.processed).toMatchObject({ requestedModel: OPENAI_MODEL });
   });
@@ -746,7 +746,7 @@ describe('a paused scheduled run that resumes', () => {
     expect(looped?.processed['killSwitchSubject']).toMatchObject({
       userId: OWNER,
       workspaceId: null,
-      plan: 'pro',
+      plan: 'premium',
       clientVersion: null,
     });
   });

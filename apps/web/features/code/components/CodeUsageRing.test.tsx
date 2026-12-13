@@ -51,7 +51,7 @@ describe('UsageRing', () => {
   });
 
   it('shows a paid plan its meters with reset times', async () => {
-    usage = summary('pro');
+    usage = summary('premium');
     await openRing();
 
     expect(await screen.findByText(CODE_COPY.planUsage)).toBeInTheDocument();
@@ -62,7 +62,7 @@ describe('UsageRing', () => {
   });
 
   it('omits the five-hour meter when the account has no five-hour cap', async () => {
-    usage = { ...summary('max_15x'), session_usage_percentage: 0, credits: { five_hour: null } };
+    usage = { ...summary('ultra'), session_usage_percentage: 0, credits: { five_hour: null } };
     await openRing();
 
     expect(await screen.findByText(CODE_COPY.usageWeekly)).toBeInTheDocument();
@@ -70,7 +70,7 @@ describe('UsageRing', () => {
   });
 
   it('shows the context window without billing meters in a session outside managed Cloud', async () => {
-    usage = summary('pro');
+    usage = summary('premium');
     const user = userEvent.setup();
     render(<UsageRing contextTokens={256} contextWindow={1024} showManagedUsage={false} />);
     await user.click(screen.getByRole('button', { name: CODE_COPY.contextWindow }));

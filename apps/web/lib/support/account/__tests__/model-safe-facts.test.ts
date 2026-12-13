@@ -6,8 +6,8 @@ import type { SupportAccountContext } from '@agiworkforce/cloud-contracts/suppor
 function context(overrides: Partial<SupportAccountContext> = {}): SupportAccountContext {
   return {
     plan: {
-      tier: 'pro',
-      effectiveTier: 'pro',
+      tier: 'premium',
+      effectiveTier: 'premium',
       displayName: 'Pro',
       status: 'active',
       currentPeriodEnd: '2026-09-01T00:00:00.000Z',
@@ -95,7 +95,7 @@ describe('toModelSafeAccountFacts', () => {
     const facts = toModelSafeAccountFacts(
       context({
         plan: {
-          tier: 'pro',
+          tier: 'premium',
           effectiveTier: 'free',
           displayName: 'Pro',
           status: 'canceled',
@@ -104,7 +104,7 @@ describe('toModelSafeAccountFacts', () => {
         },
       }),
     );
-    expect(facts.plan_tier).toBe('pro');
+    expect(facts.plan_tier).toBe('premium');
     expect(facts.effective_plan_tier).toBe('free');
     expect(facts.subscription_status).toBe('canceled');
   });

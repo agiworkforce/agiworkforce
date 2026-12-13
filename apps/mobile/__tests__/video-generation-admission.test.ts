@@ -34,7 +34,7 @@ mockVideoSlot.modelId = requireLiveVideoModelId();
 const ENTITLED = {
   executionMode: 'cloud' as const,
   mediaMode: 'video' as const,
-  subscriptionTier: 'max_15x',
+  subscriptionTier: 'ultra',
   isClerkSignedIn: true,
   ownerId: 'user_123',
   grantedCapabilities: ['canUseImages', 'canUseVideoGeneration'],
@@ -120,7 +120,7 @@ describe('resolveMobileVideoGenerationRequest', () => {
   it('blocks below Max 20x, matching the billing catalog', () => {
     const decision = resolveMobileVideoGenerationRequest({
       ...ENTITLED,
-      subscriptionTier: 'pro',
+      subscriptionTier: 'premium',
       text: 'a cat surfing',
     });
 

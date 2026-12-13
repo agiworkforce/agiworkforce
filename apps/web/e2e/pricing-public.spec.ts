@@ -22,9 +22,9 @@ const LOCALIZED_PRICING = {
   requestedCurrency: 'usd',
   plans: {
     basic: {},
-    pro: {},
+    premium: {},
     max: {},
-    max_15x: {},
+    ultra: {},
     team: {
       monthly: { amountMinor: 2_500, currency: 'usd', localized: false, checkoutReady: true },
       yearly: { amountMinor: 24_000, currency: 'usd', localized: false, checkoutReady: true },
@@ -250,11 +250,11 @@ test.describe('/pricing shows five plan cards, then Team', () => {
         cards.nth(3).getByRole('button', { name: getCta(copy.maxCta, 'max') }),
       ).toBeVisible();
       await expect(
-        cards.nth(4).getByRole('button', { name: getCta(copy.max15xCta, 'max_15x') }),
+        cards.nth(4).getByRole('button', { name: getCta(copy.max15xCta, 'ultra') }),
       ).toBeVisible();
       await expect(
         page.locator('article').filter({ has: page.locator('#pricing-team-title') }),
-      ).toContainText(fill(copy.everythingInPlan, { plan: BILLING_PLAN_PRICING.pro.label }));
+      ).toContainText(fill(copy.everythingInPlan, { plan: BILLING_PLAN_PRICING.premium.label }));
 
       const fills = await cards
         .locator('.agi-tier-cta-group > .agi-tier-cta')

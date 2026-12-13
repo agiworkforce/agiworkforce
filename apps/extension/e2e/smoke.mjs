@@ -136,14 +136,14 @@ async function openCloudComposerFixture(context, extensionId, unavailable = fals
         : route.fulfill({
             json: {
               data: [{ id: 'auto' }],
-              x_agi_workforce: { user_tier: 'pro', allowed_auto_modes: [] },
+              x_agi_workforce: { user_tier: 'premium', allowed_auto_modes: [] },
             },
           });
     }
     if (pathname === '/api/usage') {
       return route.fulfill({
         json: {
-          plan_tier: 'pro',
+          plan_tier: 'premium',
           subscription_status: 'active',
           has_usage_remaining: true,
           usage_percentage: 0,

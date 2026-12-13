@@ -96,12 +96,12 @@ describe('MediaGenerationApiError billing recovery', () => {
     const error = new MediaGenerationApiError('Max 20x is required.', {
       status: 403,
       code: 'plan_upgrade_required',
-      currentPlan: 'pro',
-      requiredPlans: ['max_15x', 'enterprise'],
+      currentPlan: 'premium',
+      requiredPlans: ['ultra', 'enterprise'],
     });
 
-    expect(error.currentPlan).toBe('pro');
-    expect(error.requiredPlans).toEqual(['max_15x', 'enterprise']);
+    expect(error.currentPlan).toBe('premium');
+    expect(error.requiredPlans).toEqual(['ultra', 'enterprise']);
   });
 });
 
@@ -1183,8 +1183,8 @@ describe('useMediaGeneration', () => {
             message: 'Video generation is available on Max 20x and Enterprise plans.',
             type: 'invalid_request_error',
             code: 'plan_upgrade_required',
-            current_plan: 'pro',
-            required_plans: ['max_15x', 'enterprise'],
+            current_plan: 'premium',
+            required_plans: ['ultra', 'enterprise'],
           },
         }),
       } as Response);
@@ -1198,8 +1198,8 @@ describe('useMediaGeneration', () => {
             err.isPaywall &&
             err.recoveryAction === 'upgrade' &&
             err.code === 'plan_upgrade_required' &&
-            err.currentPlan === 'pro' &&
-            err.requiredPlans?.[0] === 'max_15x' &&
+            err.currentPlan === 'premium' &&
+            err.requiredPlans?.[0] === 'ultra' &&
             err.message.includes('Max 20x'),
         );
       });

@@ -85,7 +85,7 @@ describe('isEntitledSubscriptionStatusForTier', () => {
   });
 
   it('leaves every non-enterprise tier on the ordinary ladder', () => {
-    for (const tier of ['free', 'basic', 'pro', 'max', 'max_15x', 'team']) {
+    for (const tier of ['free', 'basic', 'premium', 'max', 'ultra', 'team']) {
       expect(isEntitledSubscriptionStatusForTier(tier, 'past_due', false)).toBe(false);
       expect(isEntitledSubscriptionStatusForTier(tier, 'unpaid', false)).toBe(false);
       expect(isEntitledSubscriptionStatusForTier(tier, 'active', false)).toBe(true);
@@ -93,13 +93,13 @@ describe('isEntitledSubscriptionStatusForTier', () => {
   });
 
   it('is unaffected by collectionReadOnly for non-enterprise tiers', () => {
-    expect(isEntitledSubscriptionStatusForTier('pro', 'active', true)).toBe(true);
+    expect(isEntitledSubscriptionStatusForTier('premium', 'active', true)).toBe(true);
   });
 });
 
 describe('effectivePlanTier', () => {
   it('drops to free once entitlement is lost', () => {
-    expect(effectivePlanTier('pro', 'canceled')).toBe('free');
-    expect(effectivePlanTier('pro', 'active')).toBe('pro');
+    expect(effectivePlanTier('premium', 'canceled')).toBe('free');
+    expect(effectivePlanTier('premium', 'active')).toBe('premium');
   });
 });

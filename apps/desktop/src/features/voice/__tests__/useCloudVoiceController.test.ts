@@ -98,7 +98,7 @@ describe('useCloudVoiceController', () => {
     useUnifiedAuthStore.setState({
       user: { id: 'cloud-user', email: 'cloud@agi.local', name: 'Cloud User' },
       isAuthenticated: true,
-      plan: 'pro',
+      plan: 'premium',
       planDisplayName: 'Pro',
       accessToken: 'captured-token',
       refreshToken: 'refresh-token',

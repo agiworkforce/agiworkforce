@@ -25,7 +25,7 @@ const mocks = vi.hoisted(() => {
       }
       return {};
     }),
-    getSubscription: vi.fn(async () => ({ plan_tier: 'pro', status: 'active' })),
+    getSubscription: vi.fn(async () => ({ plan_tier: 'premium', status: 'active' })),
     fetch: vi.fn(),
   };
 });
@@ -121,7 +121,7 @@ beforeEach(() => {
   process.env['GOOGLE_API_KEY'] = 'test-key';
   mocks.requireUser.mockResolvedValue('user-1' as never);
   mocks.reserve.mockResolvedValue({ reservationId: 'reservation-1' } as never);
-  mocks.getSubscription.mockResolvedValue({ plan_tier: 'pro', status: 'active' } as never);
+  mocks.getSubscription.mockResolvedValue({ plan_tier: 'premium', status: 'active' } as never);
   vi.stubGlobal('fetch', mocks.fetch);
 });
 

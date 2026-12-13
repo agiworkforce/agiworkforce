@@ -7,7 +7,7 @@ import { resolveNewConversationModel } from '@/src/features/chat/utils/newConver
 
 const cloudModel = requireMobileCloudModel().id;
 const base = {
-  subscriptionTier: 'pro',
+  subscriptionTier: 'premium',
   installedModelIds: [] as string[],
   readySystemModelIds: [] as string[],
   defaultLocalModelDownloading: false,
@@ -27,7 +27,7 @@ describe('new conversation model selection', () => {
         selectedModel: DEFAULT_LOCAL_MODEL_ID,
         mode: 'cloud',
       }),
-    ).toBe(getDefaultCloudModelIdForTier('pro'));
+    ).toBe(getDefaultCloudModelIdForTier('premium'));
   });
 
   it('retains a boundary-neutral Auto selection in either execution mode', () => {

@@ -26,9 +26,9 @@ import { UpgradeWaitlistDialog } from '@features/billing/components/UpgradeWaitl
 import type { UpgradeWaitlistRequest } from '@features/billing/services/upgrade-waitlist';
 import {
   isBasicPlanTier,
-  isProPlanTier,
+  isPremiumPlanTier,
   isMaxPlanTier,
-  isMax15xPlanTier,
+  isUltraPlanTier,
 } from '@agiworkforce/types';
 
 export type { UpgradeContext, UpgradeTarget };
@@ -77,11 +77,11 @@ export function useUpgradePlanFlow({
       try {
         if (isBasicPlanTier(request.plan)) {
           await upgradeToBasicPlan();
-        } else if (isProPlanTier(request.plan)) {
+        } else if (isPremiumPlanTier(request.plan)) {
           await upgradeToProPlan();
         } else if (isMaxPlanTier(request.plan)) {
           await upgradeToMaxPlan();
-        } else if (isMax15xPlanTier(request.plan)) {
+        } else if (isUltraPlanTier(request.plan)) {
           await upgradeToMax15xPlan();
         }
         toast.dismiss(toastId);
