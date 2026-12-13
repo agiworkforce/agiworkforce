@@ -1,4 +1,5 @@
 import { Alert } from 'react-native';
+import NetInfo from '@react-native-community/netinfo';
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import { agiNativeColors } from '@agiworkforce/design-tokens';
@@ -298,7 +299,11 @@ interface MessageState {
     sourceConversationId: string,
     options?: ForkConversationOptions,
   ) => Promise<string>;
-  deleteConversation: (id: string, cloudAccount?: CloudAccountEpoch) => Promise<boolean>;
+  deleteConversation: (
+    id: string,
+    cloudAccount?: CloudAccountEpoch,
+    onCloudDeleteStarted?: () => void,
+  ) => Promise<boolean>;
   /** Removes a chat created for a first message that was never sent. */
   discardUnsentConversation: (id: string) => Promise<void>;
   loadMessages: (conversationId: string) => Promise<void>;
@@ -702,7 +707,7 @@ export const useChatMessageStore = create<MessageState>()(
         return forkId;
       },
 
-      deleteConversation: async (id, cloudAccount) => {
+      deleteConversation: async (id, cloudAccount, onCloudDeleteStarted) => {
         if (cloudAccount && !isCloudAccountEpochCurrent(cloudAccount)) return false;
         const localConversation = cloudAccount
           ? undefined
@@ -714,7 +719,18 @@ export const useChatMessageStore = create<MessageState>()(
           if (!cloudConversation || shouldSyncConversationRemote(cloudConversation)) {
             const account = cloudAccount ?? captureCloudAccountEpoch();
             if (!account) return false;
-            const deleted = await deleteCloudConversationWithRetry(id, account);
+            if (await knownOffline()) {
+              Alert.alert('Could not delete chat', OFFLINE_DELETE_MESSAGE);
+              return false;
+            }
+            holdUnsentOfflinePrompts(id);
+            onCloudDeleteStarted?.();
+            let deleted = false;
+            try {
+              deleted = await deleteCloudConversationWithRetry(id, account);
+            } finally {
+              if (!deleted) releaseUnsentOfflinePrompts(id);
+            }
             if (!isCloudAccountEpochCurrent(account)) return false;
             if (!deleted) {
               Alert.alert(
@@ -726,6 +742,7 @@ export const useChatMessageStore = create<MessageState>()(
           }
           cloudStore.getState().removeCloudConversation(id);
           discardUnsentOfflinePrompts(id);
+          releaseUnsentOfflinePrompts(id);
           set((state) => ({
             currentConversationId:
               state.currentConversationId === id &&
@@ -1857,11 +1874,32 @@ function httpStatusFromError(error: unknown): number | null {
 
 // Required on use: the queue restores itself from storage when first loaded,
 // which every importer of this store would otherwise trigger.
-function discardUnsentOfflinePrompts(conversationId: string): void {
+function offlineQueueModule(): typeof import('@/services/offlineQueue') {
   // eslint-disable-next-line @typescript-eslint/no-require-imports
-  const { offlineQueue } =
-    require('@/services/offlineQueue') as typeof import('@/services/offlineQueue');
-  offlineQueue.discardConversation(conversationId);
+  return require('@/services/offlineQueue') as typeof import('@/services/offlineQueue');
+}
+
+function discardUnsentOfflinePrompts(conversationId: string): void {
+  offlineQueueModule().offlineQueue.discardConversation(conversationId);
+}
+
+function holdUnsentOfflinePrompts(conversationId: string): void {
+  offlineQueueModule().offlineQueue.holdConversation(conversationId);
+}
+
+function releaseUnsentOfflinePrompts(conversationId: string): void {
+  offlineQueueModule().offlineQueue.releaseConversation(conversationId);
+}
+
+export const OFFLINE_DELETE_MESSAGE = "You're offline. Try again when you're back online.";
+
+async function knownOffline(): Promise<boolean> {
+  try {
+    const state = await NetInfo.fetch();
+    return state.isConnected === false || state.isInternetReachable === false;
+  } catch {
+    return false;
+  }
 }
 
 async function deleteCloudConversationWithRetry(

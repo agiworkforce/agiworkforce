@@ -31,11 +31,12 @@ jest.mock('../services/managedCloudChat', () => ({
   },
 }));
 
+import NetInfo from '@react-native-community/netinfo';
 import { managedCloudChat } from '../services/managedCloudChat';
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const mockStorage: Map<string, string> = require('../lib/mmkv').__values;
 import { offlineQueue } from '../services/offlineQueue';
-import { useChatMessageStore } from '../stores/chat/chatMessageStore';
+import { OFFLINE_DELETE_MESSAGE, useChatMessageStore } from '../stores/chat/chatMessageStore';
 import { useChatCloudMessageStore } from '../stores/chat/chatCloudMessageStore';
 import { useChatAppModeStore } from '../src/features/chat/store/appModeStore';
 import {
@@ -109,6 +110,98 @@ describe('deleting a chat with unsent offline prompts', () => {
     );
 
     expect(offlineQueue.getQueue()).toEqual([entry]);
+  });
+});
+
+describe('a reconnect while a chat delete is still waiting on Cloud', () => {
+  function pendingDelete() {
+    let settle!: (outcome: 'deleted' | 'failed') => void;
+    const deleteConversation = managedCloudChat.deleteConversation as jest.Mock;
+    deleteConversation.mockImplementationOnce(
+      () =>
+        new Promise<void>((resolve, reject) => {
+          settle = (outcome) => (outcome === 'deleted' ? resolve() : reject(new Error('offline')));
+        }),
+    );
+    return {
+      settle: (outcome: 'deleted' | 'failed') => {
+        if (outcome === 'failed') deleteConversation.mockRejectedValue(new Error('offline'));
+        settle(outcome);
+      },
+    };
+  }
+
+  it('never replays the prompts into the chat being deleted', async () => {
+    seedCloud('deleting');
+    seedCloud('kept');
+    queue('deleting', 'unsent in the deleted chat');
+    const kept = queue('kept', 'still wanted');
+    const cloud = pendingDelete();
+
+    const deleting = useChatMessageStore.getState().deleteConversation('deleting');
+    await Promise.resolve();
+    await Promise.resolve();
+    const sent = jest.fn().mockResolvedValue(undefined);
+    await offlineQueue.processQueue(sent);
+    expect(sent.mock.calls.map(([entry]) => entry.conversationId)).toEqual(['kept']);
+
+    cloud.settle('deleted');
+    await expect(deleting).resolves.toBe(true);
+    expect(offlineQueue.getQueue()).toEqual([]);
+    expect(offlineQueue.isHeld('deleting')).toBe(false);
+    expect(kept.id).toBeDefined();
+  });
+
+  it('puts the prompts back in line when Cloud did not confirm the delete', async () => {
+    jest.useFakeTimers();
+    try {
+      seedCloud('still-there');
+      const entry = queue('still-there', 'unsent');
+      const cloud = pendingDelete();
+      const deleting = useChatMessageStore.getState().deleteConversation('still-there');
+      await Promise.resolve();
+      await Promise.resolve();
+      expect(offlineQueue.isHeld('still-there')).toBe(true);
+      const notified = jest.fn();
+      const unsubscribe = offlineQueue.subscribe(notified);
+
+      cloud.settle('failed');
+      await jest.runAllTimersAsync();
+      await expect(deleting).resolves.toBe(false);
+      unsubscribe();
+
+      expect(offlineQueue.isHeld('still-there')).toBe(false);
+      expect(notified).toHaveBeenCalled();
+      const sent = jest.fn().mockResolvedValue(undefined);
+      await offlineQueue.processQueue(sent);
+      expect(sent.mock.calls.map(([replayed]) => replayed.id)).toEqual([entry.id]);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+});
+
+describe('deleting a Cloud chat while the phone is offline', () => {
+  it('says so at once, keeps the chat and its prompts, and asks Cloud nothing', async () => {
+    seedCloud('offline-chat');
+    const entry = queue('offline-chat', 'unsent');
+    (managedCloudChat.deleteConversation as jest.Mock).mockClear();
+    (NetInfo.fetch as jest.Mock).mockResolvedValueOnce({
+      isConnected: false,
+      isInternetReachable: false,
+      type: 'none',
+    });
+
+    await expect(useChatMessageStore.getState().deleteConversation('offline-chat')).resolves.toBe(
+      false,
+    );
+
+    expect(managedCloudChat.deleteConversation).not.toHaveBeenCalled();
+    expect(Alert.alert).toHaveBeenCalledWith('Could not delete chat', OFFLINE_DELETE_MESSAGE);
+    expect(offlineQueue.getQueue()).toEqual([entry]);
+    expect(
+      useChatCloudMessageStore.getState().conversations.some((c) => c.id === 'offline-chat'),
+    ).toBe(true);
   });
 });
 
