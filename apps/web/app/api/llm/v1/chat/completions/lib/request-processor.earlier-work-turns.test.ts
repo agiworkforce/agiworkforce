@@ -58,6 +58,7 @@ import { CreditService } from '@/lib/services/credit-service';
 import type { AuthGateSuccess } from './auth-gate';
 import { toCanonicalChatRequest } from './canonical-request';
 import { processRequest } from './request-processor';
+import { hasUntrustedContext } from './turn-trust-context';
 
 const PLAN_TIER = 'max';
 
@@ -88,8 +89,35 @@ function auth(): AuthGateSuccess {
       stripe_subscription_id: 'stripe-sub-max',
       stripe_price_id: 'stripe-price-max',
     },
-    boundSurface: 'web',
+    boundSurface: 'mobile',
   };
+}
+
+const CONVERSATION_ID = '0190a000-0000-4000-8000-0000000000c1';
+
+/** The follow-up as the phone sends it: the chat's history, then the new question. */
+async function followUp(history: Message[]) {
+  const model = claudeChatModel();
+  const result = await processRequest(
+    new NextRequest('https://agiworkforce.com/api/llm/v1/chat/completions', {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        'idempotency-key': 'earlier-work-turns',
+        'x-agi-surface': 'mobile',
+      },
+      body: JSON.stringify({
+        model: model.id,
+        messages: [...buildModelHistory(history), { role: 'user', content: FOLLOW_UP }],
+        stream: true,
+        work_mode: 'auto',
+        conversation_id: CONVERSATION_ID,
+      }),
+    }),
+    auth(),
+  );
+  if (!result.ok) throw new Error(await result.response.text());
+  return result;
 }
 
 const HARVEST = {
@@ -169,7 +197,20 @@ beforeEach(() => {
     allowToolAssistedGeneration: false,
   });
   mocks.customInstructions.mockResolvedValue(null);
-  mocks.scopedQuery.mockResolvedValue([]);
+  mocks.scopedQuery.mockImplementation(async (sql: string) =>
+    sql.includes('from web_conversations c')
+      ? [
+          {
+            id: CONVERSATION_ID,
+            project_id: null,
+            is_temporary: false,
+            selected_route_id: null,
+            instructions: null,
+            agent_id: null,
+          },
+        ]
+      : [],
+  );
   mocks.reserveManagedUsage.mockImplementation(
     async ({ estimatedCostCents }: { estimatedCostCents: number }) => ({
       db: {},
@@ -191,26 +232,7 @@ beforeEach(() => {
 
 describe('a plain turn after Work turns in the same chat', () => {
   it('reaches the model with the earlier search calls, their results and every cited page', async () => {
-    const model = claudeChatModel();
-    const messages = [...buildModelHistory(conversation()), { role: 'user', content: FOLLOW_UP }];
-    const result = await processRequest(
-      new NextRequest('https://agiworkforce.com/api/llm/v1/chat/completions', {
-        method: 'POST',
-        headers: {
-          'content-type': 'application/json',
-          'idempotency-key': 'earlier-work-turns',
-          'x-agi-surface': 'web',
-        },
-        body: JSON.stringify({
-          model: model.id,
-          messages,
-          stream: true,
-          work_mode: 'auto',
-        }),
-      }),
-      auth(),
-    );
-    if (!result.ok) throw new Error(await result.response.text());
+    const result = await followUp(conversation());
 
     const assembled = result.llmRequest.messages;
     const call = assembled.find((message) => message.role === 'assistant' && message.tool_calls);
@@ -237,5 +259,15 @@ describe('a plain turn after Work turns in the same chat', () => {
     expect(wire).toContain(HARVEST.url);
     expect(wire).toContain(STEEPING.url);
     expect(payload.tools?.length ?? 0).toBeGreaterThan(0);
+  });
+
+  it('counts the pages a reply carries in its own text as outside content', async () => {
+    const serverSavedOnly = conversation().filter((message) => ['u2', 'a2'].includes(message.id));
+    const result = await followUp(serverSavedOnly);
+
+    const assembled = result.llmRequest.messages;
+    expect(assembled.some((message) => message.role === 'tool' || message.tool_calls)).toBe(false);
+    expect(JSON.stringify(assembled)).toContain(STEEPING.url);
+    expect(hasUntrustedContext({ untrustedContextPresent: false }, assembled)).toBe(true);
   });
 });

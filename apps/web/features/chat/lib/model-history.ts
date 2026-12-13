@@ -115,6 +115,7 @@ function assistantTurns(
       storedText: message.content,
       tools: message.metadata?.tools,
       searchResults: message.metadata?.searchResults,
+      agentActivity: message.metadata?.agentActivity,
       toolTextOffsets: message.metadata?.toolTextOffsets,
       sourcesInContent: mode === 'stored' || researchTurnHistoryContent(message) !== null,
       textPart: (text) => ({ type: 'text', text }),
