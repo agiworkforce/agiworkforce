@@ -25,6 +25,8 @@ import {
 import { InlineTextMetricsContext } from './inlineTextMetrics';
 import { SideScroller } from './SideScroller';
 import { katexStylesFor } from './mathKatexStyles';
+import { useResponsiveLayout } from '@/src/shared/hooks/useResponsiveLayout';
+import { contentColumnWidth } from '@/src/shared/layout/contentColumn';
 
 interface MathBlockProps {
   latex: string;
@@ -205,7 +207,8 @@ export function buildMathDocument(
 
 export function MathBlock({ latex, display, color }: MathBlockProps) {
   const { colors } = useTheme();
-  const { fontScale, width: windowWidth } = useWindowDimensions();
+  const { fontScale } = useWindowDimensions();
+  const { contentWidth } = useResponsiveLayout();
   const inTextLine = useContext(TextAncestorContext) && !display;
   const text = useContext(InlineTextMetricsContext);
   const fontSize = chatTypography.body.fontSize * fontScale;
@@ -268,7 +271,7 @@ export function MathBlock({ latex, display, color }: MathBlockProps) {
     else setWebViewError(true);
   };
 
-  const inlineLimit = Math.max(0, windowWidth - INLINE_GUTTER);
+  const inlineLimit = Math.max(0, contentColumnWidth('reading', contentWidth) - INLINE_GUTTER);
   const limit = display ? frameWidth : inlineLimit;
   const overflows = size.width !== null && limit !== null && size.width > limit;
   const speech = spoken || latex;

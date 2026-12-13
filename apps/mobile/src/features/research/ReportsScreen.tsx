@@ -229,17 +229,23 @@ function ReportFollowUp({ onAsk }: { onAsk: (question: string) => void }) {
     setQuestion('');
   };
   return (
-    <SafeAreaView edges={['bottom']} style={{ backgroundColor: colors.background }}>
+    <SafeAreaView
+      edges={['bottom']}
+      style={{
+        backgroundColor: colors.background,
+        borderTopWidth: 1,
+        borderTopColor: colors.border,
+      }}
+    >
       <View
         testID="research-report-follow-up"
         style={{
+          ...contentColumn('reading'),
           flexDirection: 'row',
           alignItems: 'center',
           gap: spacing.xs,
           paddingHorizontal: spacing.lg,
           paddingVertical: spacing.sm,
-          borderTopWidth: 1,
-          borderTopColor: colors.border,
         }}
       >
         <View style={{ flex: 1 }}>
@@ -598,7 +604,10 @@ export function ReportsScreen() {
     return (
       <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }} edges={['top']}>
         <ScreenHeader title="Reports" onBack={handleBack} />
-        <View style={{ paddingHorizontal: 16, gap: 6 }}>
+        <View
+          testID="research-reports-signed-out"
+          style={{ ...contentColumn('reading'), paddingHorizontal: 16, gap: 6 }}
+        >
           <Text
             style={{ fontSize: typeScale.subhead, fontWeight: '600', color: colors.textPrimary }}
           >
@@ -620,13 +629,24 @@ export function ReportsScreen() {
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }} edges={['top']}>
       <ScreenHeader title="Reports" onBack={handleBack} />
       {state === 'loading' ? (
-        <View style={{ paddingHorizontal: 16, gap: 10 }}>
+        <View
+          testID="research-reports-loading"
+          style={{ ...contentColumn('reading'), paddingHorizontal: 16, gap: 10 }}
+        >
           <Skeleton height={64} borderRadius={radii.lg} />
           <Skeleton height={64} borderRadius={radii.lg} />
           <Skeleton height={64} borderRadius={radii.lg} />
         </View>
       ) : state === 'error' ? (
-        <View style={{ paddingHorizontal: 16, gap: 12, alignItems: 'flex-start' }}>
+        <View
+          testID="research-reports-error"
+          style={{
+            ...contentColumn('reading'),
+            paddingHorizontal: 16,
+            gap: 12,
+            alignItems: 'flex-start',
+          }}
+        >
           <Text style={{ fontSize: typeScale.footnote, color: colors.textSecondary }}>
             {error ?? 'Could not load reports.'}
           </Text>
@@ -638,7 +658,10 @@ export function ReportsScreen() {
           />
         </View>
       ) : reports.length === 0 ? (
-        <View style={{ paddingHorizontal: 16, gap: 6 }}>
+        <View
+          testID="research-reports-empty"
+          style={{ ...contentColumn('reading'), paddingHorizontal: 16, gap: 6 }}
+        >
           <Text
             style={{ fontSize: typeScale.subhead, fontWeight: '600', color: colors.textPrimary }}
           >
