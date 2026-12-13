@@ -308,7 +308,7 @@ class OfflineMessageQueue {
   }
 
   async processQueue(
-    sendFn: (msg: QueuedMessage) => Promise<void | 'conversation-busy'>,
+    sendFn: (msg: QueuedMessage) => Promise<void | 'conversation-busy' | 'refused'>,
     isReady: () => boolean = () => true,
   ): Promise<void> {
     if (this.processor || this.queue.length === 0) return;
@@ -358,6 +358,13 @@ class OfflineMessageQueue {
           }
           if (outcome === 'conversation-busy') {
             busyConversations.add(entry.conversationId);
+            continue;
+          }
+          // A refusal (consent, plan, content filter) gives the same answer
+          // on every attempt and raises its own prompt, so it fails at once
+          // instead of being retried.
+          if (outcome === 'refused') {
+            this.dropEntry(entry, new Error('The queued message was not accepted for sending.'));
             continue;
           }
           this.queue = this.queue.filter((queued) => queued !== entry);
@@ -419,11 +426,30 @@ class OfflineMessageQueue {
   }
 
   /**
-   * A deleted or archived chat takes its unsent prompts with it: they are
-   * removed without a failure report, since there is no chat left to show one in.
+   * A deleted chat takes its unsent prompts with it: they are removed without a
+   * failure report, since there is no chat left to show one in.
    */
   discardConversation(conversationId: string): void {
-    const retained = this.queue.filter((entry) => entry.conversationId !== conversationId);
+    this.discardWhere((entry) => entry.conversationId === conversationId);
+  }
+
+  /**
+   * Deleting every Cloud chat of an account takes all of that account's unsent
+   * Cloud prompts with it. Local prompts and other accounts' prompts stay.
+   */
+  discardCloudEntries(ownerId: string): void {
+    const owner = normalizedOwnerId(ownerId);
+    if (!owner) return;
+    this.discardWhere(
+      (entry) =>
+        isOfflineQueueProvenance(entry.provenance) &&
+        entry.provenance.scope === 'cloud' &&
+        entry.provenance.ownerId === owner,
+    );
+  }
+
+  private discardWhere(removed: (entry: QueuedMessage) => boolean): void {
+    const retained = this.queue.filter((entry) => !removed(entry));
     if (retained.length === this.queue.length) return;
     this.queue = retained;
     this.persistToStorage();
