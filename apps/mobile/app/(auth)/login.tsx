@@ -315,6 +315,7 @@ export default function LoginScreen() {
                     setTermsConfirmation(null);
                     if (userId) void useTermsAcceptanceStore.getState().verify(userId);
                   }}
+                  style={{ minHeight: 44, justifyContent: 'center' }}
                 >
                   <Text style={{ color: colors.teal, fontWeight: '700' }}>Retry</Text>
                 </Pressable>
@@ -350,7 +351,12 @@ export default function LoginScreen() {
           <Text style={{ color: colors.textSecondary, textAlign: 'center' }}>
             {userId ? 'Checking your AGI Cloud access…' : 'Finishing sign-in…'}
           </Text>
-          <Pressable accessibilityRole="button" onPress={handleDismiss}>
+          <Pressable
+            testID="cloud-sign-in-completing-local"
+            accessibilityRole="button"
+            onPress={handleDismiss}
+            style={{ minHeight: 44, justifyContent: 'center' }}
+          >
             <Text style={{ color: colors.teal, fontWeight: '700' }}>Continue in Local Mode</Text>
           </Pressable>
         </View>
