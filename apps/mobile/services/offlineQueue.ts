@@ -1,3 +1,4 @@
+import { AGI_WORK_MODE } from '@agiworkforce/types';
 import { isUuidV7, uuidv7 } from '@agiworkforce/utils/uuidv7';
 import { storage, whenMmkvReady } from '@/lib/mmkv';
 import {
@@ -19,6 +20,8 @@ export interface QueuedMessage {
   content: string;
   model: string;
   skillName?: string;
+  /** Present when the person sent the turn as a task; the replay sends it as one. */
+  workMode?: typeof AGI_WORK_MODE;
   queuedAt: string;
   retryCount: number;
   provenance: OfflineQueueProvenance;
@@ -49,6 +52,7 @@ interface PersistedQueueEntry {
   content: string;
   model: string;
   skillName?: string;
+  workMode?: unknown;
   queuedAt: string;
   retryCount: number;
   provenance: OfflineQueueProvenance;
@@ -93,6 +97,18 @@ function isPersistedQueueEntry(value: unknown): value is PersistedQueueEntry {
     (entry.skillName === undefined ||
       (entry.provenance.scope === 'cloud' && isQueuedSkillName(entry.skillName)))
   );
+}
+
+/** A stored work mode this build does not know, or on a Local turn, is dropped; the turn replays as plain chat. */
+function withKnownWorkMode(entry: PersistedQueueEntry): QueuedMessage {
+  if (
+    entry.workMode === undefined ||
+    (entry.workMode === AGI_WORK_MODE && entry.provenance.scope === 'cloud')
+  ) {
+    return entry as QueuedMessage;
+  }
+  const { workMode: _unknown, ...rest } = entry;
+  return rest;
 }
 
 function isQueuedSkillName(value: unknown): value is string {
@@ -178,6 +194,7 @@ class OfflineMessageQueue {
         content,
         model,
         skillName,
+        workMode,
         queuedAt,
         retryCount,
         provenance,
@@ -188,6 +205,7 @@ class OfflineMessageQueue {
         content,
         model,
         skillName,
+        workMode,
         queuedAt,
         retryCount,
         provenance,
@@ -235,8 +253,14 @@ class OfflineMessageQueue {
         storage.delete(QUEUE_STORAGE_KEY);
         return;
       }
-      const entries = parsed.filter(isPersistedQueueEntry).slice(0, MAX_QUEUE_SIZE);
-      if (entries.length !== parsed.length) {
+      const entries = parsed
+        .filter(isPersistedQueueEntry)
+        .slice(0, MAX_QUEUE_SIZE)
+        .map(withKnownWorkMode);
+      if (
+        entries.length !== parsed.length ||
+        entries.some((entry, index) => entry !== parsed[index])
+      ) {
         storage.set(QUEUE_STORAGE_KEY, JSON.stringify(entries));
       }
       const previousSize = this.queue.length;
@@ -271,6 +295,12 @@ class OfflineMessageQueue {
       (provenance.scope !== 'cloud' || !isQueuedSkillName(msg.skillName))
     ) {
       throw new Error('A queued account skill requires Cloud scope and a non-empty name');
+    }
+    if (
+      msg.workMode !== undefined &&
+      (provenance.scope !== 'cloud' || msg.workMode !== AGI_WORK_MODE)
+    ) {
+      throw new Error('A queued task requires Cloud scope');
     }
     if (this.queue.length >= MAX_QUEUE_SIZE) {
       throw new OfflineQueueAdmissionError('queue-full');

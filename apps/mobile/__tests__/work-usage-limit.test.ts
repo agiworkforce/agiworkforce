@@ -210,5 +210,18 @@ describe('useWorkUsageLimit', () => {
       const escalated = renderHook(() => useWorkUsageLimit({ metered: true }));
       await waitFor(() => expect(escalated.result.current.warning?.severity).toBe('critical'));
     });
+
+    it('hides the warning in every notice on screen once it is dismissed in one', async () => {
+      mockFetchUsageSnapshot.mockResolvedValue(nearLimit(80));
+      const chatTab = renderHook(() => useWorkUsageLimit({ metered: true }));
+      const thread = renderHook(() => useWorkUsageLimit({ metered: true }));
+      await waitFor(() => expect(chatTab.result.current.warning).not.toBeNull());
+      await waitFor(() => expect(thread.result.current.warning).not.toBeNull());
+
+      act(() => thread.result.current.dismissWarning());
+
+      expect(thread.result.current.warning).toBeNull();
+      expect(chatTab.result.current.warning).toBeNull();
+    });
   });
 });

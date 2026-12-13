@@ -900,6 +900,7 @@ export default function ChatScreen() {
             content: finalText,
             model: selectedModel,
             ...(skillNameForTurn ? { skillName: skillNameForTurn } : {}),
+            ...(runAsTask ? { workMode: AGI_WORK_MODE } : {}),
             provenance: { scope: 'cloud', ownerId: clerkUserId },
           });
         } catch (error) {

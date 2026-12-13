@@ -237,6 +237,38 @@ describe('regenerate on a threading-capable server', () => {
     expect(sent.map((m) => m.content)).not.toContain('the first answer');
     expect(sent.filter((m) => m.content === 'the question')).toHaveLength(1);
   });
+
+  it('keeps no empty version when the usage limit refuses the new answer', async () => {
+    const resetsAt = new Date(Date.now() + (2 * 60 + 10) * 60_000).toISOString();
+    mockStreamChat.mockImplementationOnce(async (_body, callbacks: StreamCallbacks) => {
+      callbacks.onError(
+        new ApiHttpError(
+          "You've reached your 5-hour usage limit.",
+          429,
+          'rolling_five_hour_limit_reached',
+          {
+            body: { error: { code: 'rolling_five_hour_limit_reached', resets_at: resetsAt } },
+          },
+        ),
+      );
+    });
+
+    useChatExecutionStore.getState().retryMessage(CONV_ID, A1);
+    await waitFor(() => useChatExecutionStore.getState().error !== null);
+
+    expect(
+      rows()
+        .filter((m) => m.role === 'assistant')
+        .map((m) => m.id),
+    ).toEqual([A1]);
+    expect([null, A1]).toContain(activeLeaf() ?? null);
+    expect(useChatExecutionStore.getState().error).toBe(
+      "You've reached your 5-hour usage limit. Resets in 2 hr 9 min.",
+    );
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(useChatExecutionStore.getState().error).not.toBeNull();
+    expect(useChatExecutionStore.getState().errorRetry).toMatchObject({ kind: 'regenerate' });
+  });
 });
 
 describe('edit on a threading-capable server', () => {

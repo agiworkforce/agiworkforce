@@ -44,6 +44,7 @@ import {
 } from './apiErrors';
 import { ensureCloudSendConsent, ensureLlmGateOpen } from './llmGate';
 import { StreamConnectionLostError, isIdempotencyReplayRefusal } from './streamConnectionLost';
+import { StreamTimedOutError } from './streamTimedOut';
 import { surfaceTermsNotice } from './termsNotice';
 import { assertRemoteChatAllowed } from './remoteChatGate';
 import { useWaitlistStore } from '@/src/features/waitlist/store';
@@ -172,6 +173,16 @@ export interface StreamGeneratedFile {
   byte_count: number;
   kind: string;
   checksum_sha256?: string;
+}
+
+/**
+ * The opening frame names the speaker and carries nothing a person sees, so a
+ * stream cut right after it can be asked for again from the start.
+ */
+function deltaShowsAnswer(delta: StreamDelta): boolean {
+  return Object.entries(delta).some(
+    ([key, value]) => key !== 'role' && value !== undefined && value !== null && value !== '',
+  );
 }
 
 export interface StreamDelta {
@@ -902,7 +913,7 @@ export async function streamFreeQuotaChat(
       if (signal?.aborted) return;
       callbacks.onError(
         timeoutController.signal.aborted
-          ? new Error('The request timed out. Please check your connection and try again.')
+          ? new StreamTimedOutError()
           : error instanceof Error
             ? error
             : new Error(String(error)),
@@ -1163,7 +1174,7 @@ export async function streamChat(
   const timedCallbacks: StreamCallbacks = {
     ...run.callbacks,
     onDelta: (delta) => {
-      answerStarted = true;
+      if (!answerStarted && deltaShowsAnswer(delta)) answerStarted = true;
       run.callbacks.onDelta(delta);
     },
   };
@@ -1186,9 +1197,7 @@ export async function streamChat(
     if (combinedSignal.aborted) {
       clearTimeout(timeoutId);
       if (!signal?.aborted) {
-        callbacks.onError(
-          new Error('The request timed out. Please check your connection and try again.'),
-        );
+        callbacks.onError(new StreamTimedOutError());
       }
       return;
     }
@@ -1218,9 +1227,7 @@ export async function streamChat(
       if (!isCloudAccountEpochCurrent(account) || combinedSignal.aborted) {
         clearTimeout(timeoutId);
         if (!signal?.aborted) {
-          callbacks.onError(
-            new Error('The request timed out. Please check your connection and try again.'),
-          );
+          callbacks.onError(new StreamTimedOutError());
         }
         return;
       }
@@ -1259,9 +1266,7 @@ export async function streamChat(
       if (timeoutController.signal.aborted) {
         if (await recoverFromDurableRun(attempt + 1)) return;
         clearTimeout(timeoutId);
-        callbacks.onError(
-          new Error('The request timed out. Please check your connection and try again.'),
-        );
+        callbacks.onError(new StreamTimedOutError());
         return;
       }
 
@@ -1391,9 +1396,7 @@ async function streamCheckpointResume(
     }
     if (timeoutController.signal.aborted) {
       if (await run.recover(1)) return;
-      callbacks.onError(
-        new Error('The request timed out. Please check your connection and try again.'),
-      );
+      callbacks.onError(new StreamTimedOutError());
       return;
     }
     if (isNetworkError(err) && (await run.recover(1))) return;
