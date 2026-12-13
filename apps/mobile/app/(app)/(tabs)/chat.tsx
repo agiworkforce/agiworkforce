@@ -167,6 +167,7 @@ import { useMobileSkillSelectionStore } from '@/src/features/skills/selectionSto
 import { selectedSkillTools } from '@/stores/chat/skillTurnOptions';
 import { beginCloudPostAuthIntent } from '@/src/features/auth/services/postAuthIntent';
 import { sharingWithProvidersAllowed } from '@/src/features/chat/actions/mediaGenerationConsent';
+import { clientProvisionalTitle } from '@agiworkforce/cloud-contracts';
 
 const STYLE_SHEET_HANDOFF_DELAY_MS = 450;
 const OFFLINE_NEW_CLOUD_CHAT_ALERT = {
@@ -597,10 +598,7 @@ export default function ChatTabScreen() {
           return false;
         }
         if (videoRequest.status === 'ready') {
-          const title =
-            videoRequest.prompt.length > 40
-              ? videoRequest.prompt.slice(0, 40).trim() + '...'
-              : videoRequest.prompt;
+          const title = clientProvisionalTitle(videoRequest.prompt) || videoRequest.prompt;
           if (!(await sharingAllowedWhile(entryAccountCurrent, dispatchOptions?.onConsentDeclined)))
             return false;
           const conversationId = await createConversation(title);
@@ -693,8 +691,7 @@ export default function ChatTabScreen() {
             }
             return false;
           }
-          const title =
-            offer.prompt.length > 40 ? offer.prompt.slice(0, 40).trim() + '...' : offer.prompt;
+          const title = clientProvisionalTitle(offer.prompt) || offer.prompt;
           if (!(await sharingAllowedWhile(isRequestCurrent, dispatchOptions?.onConsentDeclined)))
             return false;
           const conversationId = await createConversation(title, projectId ?? undefined);
@@ -716,10 +713,7 @@ export default function ChatTabScreen() {
           return accepted;
         }
         if (imageRequest.status === 'ready') {
-          const title =
-            imageRequest.prompt.length > 40
-              ? imageRequest.prompt.slice(0, 40).trim() + '...'
-              : imageRequest.prompt;
+          const title = clientProvisionalTitle(imageRequest.prompt) || imageRequest.prompt;
           if (!(await sharingAllowedWhile(entryAccountCurrent, dispatchOptions?.onConsentDeclined)))
             return false;
           const conversationId = await createConversation(title);
@@ -795,8 +789,7 @@ export default function ChatTabScreen() {
         }
         const fallbackTitle = attachments?.[0]?.fileName ?? 'New chat';
         const titleSource = trimmed || fallbackTitle;
-        const title =
-          titleSource.length > 40 ? titleSource.slice(0, 40).trim() + '...' : titleSource;
+        const title = clientProvisionalTitle(titleSource) || fallbackTitle;
         if (
           activeMode === 'cloud' &&
           !(await sharingAllowedWhile(entryAccountCurrent, dispatchOptions?.onConsentDeclined))

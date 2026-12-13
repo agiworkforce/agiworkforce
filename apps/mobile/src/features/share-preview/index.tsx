@@ -38,6 +38,7 @@ import {
 import { executionModeForConversation } from '@/src/features/chat/utils/conversationMode';
 import { createSharePreviewAdmission, type SharePreviewStatus } from './sharePreviewAdmission';
 import { createShareReceiptSettlement, omittedSharedFilesNotice } from './shareReceiptSettlement';
+import { clientProvisionalTitle } from '@agiworkforce/cloud-contracts';
 
 const BYTES_PER_KILOBYTE = 1024;
 const MAX_SHARED_BYTES = 100 * BYTES_PER_KILOBYTE;
@@ -220,7 +221,7 @@ export default function SharePreviewScreen() {
   };
 
   const handleSend = () => {
-    const previewTitle = rawText.length > 40 ? rawText.slice(0, 40).trim() + '...' : rawText;
+    const previewTitle = clientProvisionalTitle(rawText) || rawText;
     return admission.send(previewTitle, sanitised, newChatModel());
   };
 
