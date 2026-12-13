@@ -92,6 +92,19 @@ describe('the Stripe adapter', () => {
     });
   });
 
+  it('reports a portal cancellation at the period end as a pending cancellation', () => {
+    expect(
+      normalizeStripeSubscription(
+        stripeSubscription({ cancel_at_period_end: false, cancel_at: SUBSCRIPTION_END }),
+      ).cancelAtPeriodEnd,
+    ).toBe(true);
+    expect(
+      normalizeStripeSubscription(
+        stripeSubscription({ cancel_at_period_end: false, cancel_at: SUBSCRIPTION_END + 86_400 }),
+      ).cancelAtPeriodEnd,
+    ).toBe(false);
+  });
+
   it('normalizes an unknown Stripe status to unpaid and says so', () => {
     const normalized = normalizeStripeSubscription(stripeSubscription({ status: 'hibernating' }));
     expect(normalized.status).toBe('unpaid');

@@ -63,6 +63,7 @@ interface Call {
 
 const calls: Call[] = [];
 const processedEventIds = new Set<string>();
+const deliveryHistory = { firstSeenSeconds: 0, attempts: 1 };
 let existingSubscriptionRow: Record<string, unknown> | null = null;
 
 function rowsFor(sql: string): unknown[] {
@@ -72,6 +73,11 @@ function rowsFor(sql: string): unknown[] {
   if (sql.includes('process_stripe_event_idempotent')) {
     const eventId = String(calls.at(-1)?.params?.[0] ?? '');
     return [{ process_stripe_event_idempotent: !processedEventIds.has(eventId) }];
+  }
+  if (sql.includes('from processed_stripe_events') && sql.includes('attempts')) {
+    return [
+      { first_seen: String(deliveryHistory.firstSeenSeconds), attempts: deliveryHistory.attempts },
+    ];
   }
   if (sql.includes('from processed_stripe_events')) return [{ status: 'succeeded' }];
   if (sql.includes('select id from profiles')) return [{ id: 'user_new' }];
@@ -98,6 +104,8 @@ const PERIOD_START = Math.floor(Date.now() / 1000);
 const PERIOD_END = PERIOD_START + 30 * 24 * 60 * 60;
 
 let observedTolerance: number | undefined;
+const stripeWrites: { kind: string; id: string; params: unknown }[] = [];
+let checkoutDefaultPaymentMethod: string | null = null;
 
 class MockStripe {
   webhooks = {
@@ -131,12 +139,21 @@ class MockStripe {
       status: 'active',
       cancel_at_period_end: false,
       canceled_at: null,
+      default_payment_method: checkoutDefaultPaymentMethod,
       current_period_start: PERIOD_START,
       current_period_end: PERIOD_END,
       items: { data: [{ price: { id: 'price_pro' }, quantity: 1 }] },
     }),
+    update: async (id: string, params: unknown) => {
+      stripeWrites.push({ kind: 'subscription', id, params });
+      return { id };
+    },
   };
   customers = {
+    update: async (id: string, params: unknown) => {
+      stripeWrites.push({ kind: 'customer', id, params });
+      return { id };
+    },
     retrieve: async () => ({ id: 'cus_1', email: 'buyer@example.com', deleted: false }),
   };
 }
@@ -153,9 +170,11 @@ function checkoutCompleted(overrides: {
   priceId?: string;
   metadata?: Record<string, string>;
   apiVersion?: string;
+  createdSecondsAgo?: number;
 }): string {
   return JSON.stringify({
     id: overrides.eventId ?? 'evt_checkout_1',
+    created: Math.floor(Date.now() / 1000) - (overrides.createdSecondsAgo ?? 0),
     type: 'checkout.session.completed',
     ...(overrides.apiVersion ? { api_version: overrides.apiVersion } : {}),
     data: {
@@ -197,6 +216,10 @@ describe('a completed checkout provisions the entitlement it paid for', () => {
     existingSubscriptionRow = null;
     warnings.length = 0;
     observedTolerance = undefined;
+    stripeWrites.length = 0;
+    checkoutDefaultPaymentMethod = null;
+    deliveryHistory.firstSeenSeconds = Math.floor(Date.now() / 1000);
+    deliveryHistory.attempts = 1;
     allocateCreditsForPeriod.mockReset();
     allocateCreditsForPeriod.mockResolvedValue(undefined);
   });
@@ -284,6 +307,77 @@ describe('a completed checkout provisions the entitlement it paid for', () => {
     expect(allocateCreditsForPeriod).not.toHaveBeenCalled();
     expect(calls.some((call) => call.sql.includes('mark_stripe_event_succeeded'))).toBe(false);
     expect(calls.some((call) => call.sql.includes('mark_stripe_event_failed'))).toBe(true);
+  });
+
+  it('acknowledges an event this deployment has failed repeatedly for over the grace window (D-18)', async () => {
+    deliveryHistory.firstSeenSeconds = Math.floor(Date.now() / 1000) - 2 * 60 * 60;
+    deliveryHistory.attempts = 5;
+
+    const response = await deliver(checkoutCompleted({ priceId: 'price_unknown' }));
+
+    expect(response.status).toBe(200);
+    const mark = calls.find((call) => call.sql.includes('mark_stripe_event_unprocessable'));
+    expect(mark?.params[0]).toBe('evt_checkout_1');
+    expect(String(mark?.params[1])).toContain('unregistered Stripe Price');
+    expect(calls.some((call) => call.sql.includes('mark_stripe_event_failed'))).toBe(false);
+    expect(subscriptionUpsert()).toBeUndefined();
+  });
+
+  it('retries an event created long ago on its first attempt here, as after an outage (D-18)', async () => {
+    deliveryHistory.firstSeenSeconds = Math.floor(Date.now() / 1000);
+    deliveryHistory.attempts = 1;
+
+    const response = await deliver(
+      checkoutCompleted({ priceId: 'price_unknown', createdSecondsAgo: 3 * 60 * 60 }),
+    );
+
+    expect(response.status).toBe(500);
+    expect(calls.some((call) => call.sql.includes('mark_stripe_event_unprocessable'))).toBe(false);
+    expect(calls.some((call) => call.sql.includes('mark_stripe_event_failed'))).toBe(true);
+  });
+
+  it('keeps retrying inside the grace window however many attempts have failed (D-18)', async () => {
+    deliveryHistory.firstSeenSeconds = Math.floor(Date.now() / 1000) - 10 * 60;
+    deliveryHistory.attempts = 8;
+
+    const response = await deliver(checkoutCompleted({ priceId: 'price_unknown' }));
+
+    expect(response.status).toBe(500);
+    expect(calls.some((call) => call.sql.includes('mark_stripe_event_unprocessable'))).toBe(false);
+  });
+
+  it('keeps returning 500 for a transient failure however old the event is (D-18)', async () => {
+    allocateCreditsForPeriod.mockRejectedValue(new Error('credit ledger unavailable'));
+
+    deliveryHistory.firstSeenSeconds = Math.floor(Date.now() / 1000) - 2 * 60 * 60;
+    deliveryHistory.attempts = 5;
+
+    const response = await deliver(checkoutCompleted({ createdSecondsAgo: 2 * 60 * 60 }));
+
+    expect(response.status).toBe(500);
+    expect(calls.some((call) => call.sql.includes('mark_stripe_event_unprocessable'))).toBe(false);
+  });
+
+  it('moves the Checkout card to the customer default and clears the subscription default (D-06)', async () => {
+    checkoutDefaultPaymentMethod = 'pm_checkout';
+
+    const response = await deliver(checkoutCompleted({}));
+
+    expect(response.status).toBe(200);
+    expect(stripeWrites).toEqual([
+      {
+        kind: 'customer',
+        id: 'cus_1',
+        params: { invoice_settings: { default_payment_method: 'pm_checkout' } },
+      },
+      { kind: 'subscription', id: 'sub_stripe_1', params: { default_payment_method: '' } },
+    ]);
+  });
+
+  it('leaves Stripe alone when the subscription carries no card of its own (D-06)', async () => {
+    await deliver(checkoutCompleted({}));
+
+    expect(stripeWrites).toEqual([]);
   });
 
   it('fails the delivery when credits cannot be allocated, so Stripe retries', async () => {

@@ -135,8 +135,14 @@ function planRefundRows(sql: string, alreadyRevokedMicrousd = 0): unknown[] {
   return [];
 }
 
-function stripeForPlanRefund(amount = 2000): Stripe {
+const subscriptionApi = {
+  retrieve: vi.fn(async () => ({ id: 'sub_primary', status: 'active' })),
+  cancel: vi.fn(async () => ({ id: 'sub_primary', status: 'canceled' })),
+};
+
+function stripeForPlanRefund(amount = 2000, billingReason = 'subscription_create'): Stripe {
   return {
+    subscriptions: subscriptionApi,
     invoicePayments: {
       list: vi.fn(async () => ({
         has_more: false,
@@ -148,6 +154,7 @@ function stripeForPlanRefund(amount = 2000): Stripe {
             payment: { type: 'payment_intent', payment_intent: 'pi_123' },
             invoice: {
               id: 'in_primary',
+              billing_reason: billingReason,
               customer: 'cus_123',
               status: 'paid',
               amount_paid: amount,
@@ -188,7 +195,7 @@ describe('charge.refunded revokes the entitlement the refund paid for', () => {
 
     const [update] = planUpdates(calls);
     expect(update).toBeDefined();
-    expect(update!.sql).toContain("status = 'past_due'");
+    expect(update!.sql).toContain("status = 'canceled'");
     expect(update!.params).toEqual(['cus_123']);
     expect(planRevocations(calls)).toEqual([PLAN_ALLOWANCE_MICROUSD]);
     expect(recordAuditEvent).toHaveBeenCalledWith(
@@ -199,12 +206,61 @@ describe('charge.refunded revokes the entitlement the refund paid for', () => {
     );
   });
 
-  it('never writes the terminal canceled status, which would block later renewals', async () => {
+  it('cancels the Stripe subscription without proration so it cannot bill or revive the plan (D-03)', async () => {
+    const { db } = planRefundDb();
+
+    await dispatchStripeEvent(db, stripeForPlanRefund(), refundEvent({}));
+
+    expect(subscriptionApi.cancel).toHaveBeenCalledWith(
+      'sub_primary',
+      { prorate: false, invoice_now: false },
+      { idempotencyKey: 'refund-cancel:ch_123:sub_primary' },
+    );
+  });
+
+  it('does not cancel again when the subscription already ended in Stripe (D-03)', async () => {
+    subscriptionApi.retrieve.mockResolvedValueOnce({ id: 'sub_primary', status: 'canceled' });
     const { db, calls } = planRefundDb();
 
     await dispatchStripeEvent(db, stripeForPlanRefund(), refundEvent({}));
 
-    expect(planUpdates(calls)[0]!.sql).not.toContain("status = 'canceled'");
+    expect(subscriptionApi.cancel).not.toHaveBeenCalled();
+    expect(planUpdates(calls)).toHaveLength(1);
+  });
+
+  it('does not cancel the subscription when a mid-cycle proration invoice is refunded in full (D-03)', async () => {
+    const { db, calls } = planRefundDb();
+
+    await dispatchStripeEvent(
+      db,
+      stripeForPlanRefund(2000, 'subscription_update'),
+      refundEvent({}),
+    );
+
+    expect(subscriptionApi.retrieve).not.toHaveBeenCalled();
+    expect(subscriptionApi.cancel).not.toHaveBeenCalled();
+    expect(planUpdates(calls)).toHaveLength(0);
+  });
+
+  it('cancels the subscription when the renewal invoice is refunded in full (D-03)', async () => {
+    const { db } = planRefundDb();
+
+    await dispatchStripeEvent(db, stripeForPlanRefund(2000, 'subscription_cycle'), refundEvent({}));
+
+    expect(subscriptionApi.cancel).toHaveBeenCalledTimes(1);
+  });
+
+  it('cancels nothing on a partial refund (D-03)', async () => {
+    const { db } = planRefundDb();
+
+    await dispatchStripeEvent(
+      db,
+      stripeForPlanRefund(),
+      refundEvent({ amount_refunded: 500, refunded: false }),
+    );
+
+    expect(subscriptionApi.retrieve).not.toHaveBeenCalled();
+    expect(subscriptionApi.cancel).not.toHaveBeenCalled();
   });
 
   it('leaves the plan alone on a partial refund', async () => {
