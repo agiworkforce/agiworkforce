@@ -69,10 +69,10 @@ function fileIcon(mimeType: string): string {
 interface Props {
   projectId: string;
   /**
-   * A project reached through an organisation share. Migration 0090 grants the
-   * member SELECT on these files and restricts every write to the owner, so the
-   * list and the preview stay and the upload and delete controls go: the routes
-   * behind them answer 404 for this caller.
+   * A project shared with the caller at Can view. Members read a shared
+   * project's files (0090); only the owner and members holding a Can edit grant
+   * change them (0217, `resolveProjectWriteAccess`), so a viewer keeps the list
+   * and the preview and loses the upload and delete controls.
    */
   readOnly?: boolean;
 }
@@ -503,7 +503,7 @@ export function SourcesPanel({ projectId, readOnly = false }: Props) {
             }}
           >
             {readOnly
-              ? 'The owner of this project has not added any sources yet. Only they can add or remove them.'
+              ? 'No sources have been added yet. You can view this project, but only its owner and people who can edit it can add sources.'
               : connectorsReleased()
                 ? 'Add files, text or Google Drive files to give AGI context.'
                 : 'Add files or text to give AGI context.'}
