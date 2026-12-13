@@ -21,6 +21,7 @@ import {
   isEmptyAssistantTurn,
   projectCanonicalAgentActivity,
   reconcileManagedRunActivity,
+  replyAwaitsBrowserStep,
   settleBrowserActivity,
   type SidePanelChatMessage,
 } from '../src/features/side-panel/chat-state';
@@ -127,6 +128,7 @@ function harness() {
     refreshCloudAccountUI: vi.fn(),
     quickModeByStreamId: new Map(),
     cloudRunsByStreamId: new Map(),
+    textAtBrowserStepRequest: new Map(),
     resolvedRouteByStreamId: new Map(),
     streamStartedAtById: new Map([[streamId, 10_000]]),
     assistantCloudIdByStreamId: new Map(),
@@ -136,6 +138,7 @@ function harness() {
     applyResolvedRoute,
     applyCanonicalAgentEvent,
     reconcileManagedRunActivity,
+    replyAwaitsBrowserStep,
     settleBrowserActivity,
     isAgentActivityTerminal,
     AGENT_EVENT_SCHEMA_VERSION,

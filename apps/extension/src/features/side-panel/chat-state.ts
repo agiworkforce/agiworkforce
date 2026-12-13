@@ -306,6 +306,15 @@ export function settleFailedAgentActivity(
   });
 }
 
+/**
+ * Whether a reply's last recorded event hands a step to the browser. A reply that ends there never
+ * received the step's result, so it has no answer, whatever state its run reports.
+ */
+export function replyAwaitsBrowserStep(message: SidePanelChatMessage): boolean {
+  const last = message.agentEvents?.[message.agentEvents.length - 1]?.event;
+  return last?.type === 'stop' && last.reason === 'tool-use';
+}
+
 export function reconcileManagedRunActivity(
   message: SidePanelChatMessage,
   completedAtMs = Date.now(),
@@ -323,6 +332,9 @@ export function reconcileManagedRunActivity(
       ? agentActivityStatusForTaskState(runState)
       : message.agentActivity?.status;
   if (!isAgentActivityTerminal(status)) return;
+  // A run reports itself ready for review when a leg stops to hand a step to the browser, and when
+  // it ended on that step unanswered: neither finished the reply. Whoever ends the reply says how.
+  if (status === 'completed' && replyAwaitsBrowserStep(message)) return;
   const hasCancellationTime = status === 'cancelled' && Number.isFinite(cancellationRequestedAt);
   const settledAtMs = hasCancellationTime ? cancellationRequestedAt : completedAtMs;
   if (message.agentActivity)
@@ -422,7 +434,7 @@ export function hydrateStoredChatMessage(
   // A reply saved as finished ends its steps too. One the worker finished while no panel showed it
   // can lack its own last activity event, and would otherwise read as still working.
   if (
-    !hydrated.cloudAgentRun &&
+    (!hydrated.cloudAgentRun || replyAwaitsBrowserStep(hydrated)) &&
     !message.streaming &&
     !hydrated.error &&
     hydrated.agentActivity &&
@@ -432,7 +444,7 @@ export function hydrateStoredChatMessage(
       status: message.stoppedByUser ? 'cancelled' : 'completed',
       completedAtMs: Math.max(hydrated.agentActivity.updatedAtMs, message.timestamp),
     });
-  if (!hydrated.cloudAgentRun)
+  if (!hydrated.cloudAgentRun || (!message.streaming && replyAwaitsBrowserStep(hydrated)))
     hydrated.browserActivity = settledBrowserActivity(
       hydrated.browserActivity,
       hydrated.agentActivity?.completedAtMs ?? message.timestamp,

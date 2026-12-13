@@ -391,6 +391,7 @@ import {
   hydrateStoredChatMessage,
   storedBrowserSource,
   reconcileManagedRunActivity,
+  replyAwaitsBrowserStep,
   reopenBrowserActivity,
   settleBrowserActivity,
   settleFailedAgentActivity,
@@ -2048,6 +2049,7 @@ async function adoptClosedPanelTurn(
   turn.streaming = true;
   reopenBrowserActivity(turn);
   if (adopted.text.length >= turn.content.length) turn.content = adopted.text;
+  if (replyAwaitsBrowserStep(turn)) textAtBrowserStepRequest.set(adopted.id, turn.content.length);
   if (adopted.cloudRun) {
     turn.cloudAgentRun = { ...adopted.cloudRun };
     cloudRunsByStreamId.set(adopted.id, { ...adopted.cloudRun });
@@ -8109,6 +8111,11 @@ function beginManagedStream(quickMode: boolean): string {
 const localToolHandoffs = new Set<string>();
 // Streams whose next text follows a browser tool round: it starts a new paragraph, not a new word.
 const textAfterToolRound = new Set<string>();
+/**
+ * How much text a reply had when it last handed a step to the browser. A reply that ends with no
+ * more text than that never received the step's result.
+ */
+const textAtBrowserStepRequest = new Map<string, number>();
 
 function armManagedStreamInactivityWatchdog(streamId: string): void {
   if (_ctx.streamTimeoutHandle) clearTimeout(_ctx.streamTimeoutHandle);
@@ -8144,6 +8151,8 @@ function resumeManagedCloudRun(
   assistant.reconnecting = true;
   assistant.cloudAgentRun = { ...cloudRun };
   cloudRunsByStreamId.set(streamId, { ...cloudRun });
+  if (replyAwaitsBrowserStep(assistant))
+    textAtBrowserStepRequest.set(streamId, assistant.content.length);
   ownerByStreamId.set(streamId, { ...owner });
   quickModeByStreamId.set(streamId, quickMode);
   _ctx.currentStreamId = streamId;
@@ -8528,6 +8537,7 @@ function continueReplyAs(fromId: string, toId: string): void {
   moveStreamKey(ownerByStreamId, fromId, toId);
   moveStreamKey(quickModeByStreamId, fromId, toId);
   moveStreamKey(streamStartedAtById, fromId, toId);
+  moveStreamKey(textAtBrowserStepRequest, fromId, toId);
   moveStreamKey(cloudRunsByStreamId, fromId, toId);
   moveStreamKey(resolvedRouteByStreamId, fromId, toId);
   moveStreamKey(assistantCloudIdByStreamId, fromId, toId);
@@ -12483,7 +12493,21 @@ function finishVisibleChatTurn(streamId: string): void {
     if (startedAt !== undefined) existing.durationMs = Math.max(0, Date.now() - startedAt);
     const cloudRun = cloudRunsByStreamId.get(streamId);
     if (cloudRun) existing.cloudAgentRun = { ...cloudRun };
-    reconcileManagedRunActivity(existing);
+    if (
+      !existing.error &&
+      replyAwaitsBrowserStep(existing) &&
+      existing.content.length <= (textAtBrowserStepRequest.get(streamId) ?? -1) &&
+      existing.stopping !== true &&
+      existing.stoppedByUser !== true &&
+      stoppingStreamId !== streamId
+    ) {
+      // AGI Cloud reports a run that ended on an unanswered browser step as ready for review; the
+      // reply still has no answer, so it ends as failed and says why instead of reading as finished.
+      existing.error = true;
+      existing.errorText = t('spReplyEndedAwaitingStep');
+    } else {
+      reconcileManagedRunActivity(existing);
+    }
     const assistantCloudId = assistantCloudIdByStreamId.get(streamId);
     if (assistantCloudId && !existing.cloudMessageId) existing.cloudMessageId = assistantCloudId;
     if (isEmptyAssistantTurn(existing)) {
@@ -12496,6 +12520,7 @@ function finishVisibleChatTurn(streamId: string): void {
   streamStartedAtById.delete(streamId);
   assistantCloudIdByStreamId.delete(streamId);
   cloudRunsByStreamId.delete(streamId);
+  textAtBrowserStepRequest.delete(streamId);
   removeThinking();
   _ctx.isStreaming = false;
   _ctx.currentStreamId = null;
@@ -19885,6 +19910,8 @@ chrome.runtime.onMessage.addListener((msg: unknown) => {
       before.cloudApprovalError = undefined;
     }
     const assistant = applyCanonicalAgentEvent(_ctx.messages, chunk.id, chunk.agentEvent);
+    if (replyAwaitsBrowserStep(assistant))
+      textAtBrowserStepRequest.set(chunk.id, assistant.content.length);
     assistant.runtime = 'managed-cloud';
     if (streamUsedQuick) assistant.managedQuickMode = true;
     stampResolvedRoute(chunk.id, assistant);

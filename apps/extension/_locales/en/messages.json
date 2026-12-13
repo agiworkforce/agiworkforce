@@ -1475,6 +1475,10 @@
     "message": "Send or clear your draft before leaving this unsent chat.",
     "description": "Shown when leaving a chat without a history entry would make its draft unreachable"
   },
+  "spReplyEndedAwaitingStep": {
+    "message": "This reply stopped while it waited on a browser step. Retry to run it again.",
+    "description": "Ending of a reply whose run ended on a browser step that never returned, for example while the side panel was closed. Same words as the extension uses when a resumed run ends on such a step"
+  },
   "spStoredReplyFailed": {
     "message": "This reply did not finish. Retry to run it again.",
     "description": "Failed turn text restored from account history when the original error text was not saved"

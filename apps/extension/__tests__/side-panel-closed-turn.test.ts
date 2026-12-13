@@ -239,7 +239,11 @@ vi.mock('../src/features/cloud-bridge/capabilityDocument', async (importOriginal
     },
   }),
 }));
-import { getRoutingSlotModel, parseManagedUsageSummaryResponse } from '@agiworkforce/types';
+import {
+  AGENT_EVENT_SCHEMA_VERSION,
+  getRoutingSlotModel,
+  parseManagedUsageSummaryResponse,
+} from '@agiworkforce/types';
 
 import catalog from '../_locales/en/messages.json';
 import {
@@ -577,5 +581,129 @@ describe('reopening the side panel while a reply waits on a browser step', () =>
     });
     await vi.waitFor(() => expect(sendButton().getAttribute('data-mode')).toBe('send'));
     expect(document.querySelector('.sp-bubble-interrupted-footer')).toBeNull();
+  });
+
+  it('ends a resumed reply whose run stopped on an unanswered browser step as failed, saying why', async () => {
+    const opening = "I'll open the shop's product pages one at a time.";
+    const envelope = (sequence: number, event: Record<string, unknown>) => ({
+      schemaVersion: AGENT_EVENT_SCHEMA_VERSION,
+      sessionId: runId,
+      turnId: 'turn-waiting-step',
+      sequence,
+      emittedAtMs: 3_001 + sequence,
+      event,
+    });
+    document.getElementById('sp-new-chat-btn')!.click();
+    await vi.waitFor(() => expect(sendButton().getAttribute('data-mode')).toBe('send'));
+    const entry = await saveActiveConversation(OWNER, [
+      { role: 'user', content: 'List each warranty', timestamp: 3_000, runtime: 'managed-cloud' },
+      {
+        role: 'assistant',
+        content: opening,
+        timestamp: 3_001,
+        runtime: 'managed-cloud',
+        streaming: true,
+        cloudAgentRun,
+        agentEvents: [
+          envelope(1, { type: 'task-state-changed', taskId: runId, state: 'running' }),
+          envelope(2, { type: 'stop', reason: 'tool-use' }),
+        ],
+      } as never,
+    ]);
+    chromeMock.runtime.sendMessage.mockClear();
+    chromeMock.adoptReply = () => Promise.resolve({ success: true });
+    account.owner = { ...OWNER, authIncarnation: 'session-unanswered-step' };
+    account.onChange!();
+    await vi.waitFor(() => expect(sentOfType('RESUME_CHAT_RUN')).toHaveLength(1));
+    const resume = sentOfType('RESUME_CHAT_RUN')[0]!;
+
+    // AGI Cloud has nothing after the step and reports the run ready for review.
+    for (const listener of chromeMock.messageListeners)
+      listener(
+        {
+          type: 'CHAT_CHUNK',
+          owner: resume['owner'],
+          clientInstanceId: resume['clientInstanceId'],
+          id: resume['id'],
+          text: '',
+          done: true,
+          cloudRun: { ...cloudAgentRun, state: 'ready_for_review', lastSequence: 2 },
+        },
+        { id: 'test-extension', url: 'chrome-extension://test/side_panel.html' },
+      );
+
+    await vi.waitFor(() => expect(sendButton().getAttribute('data-mode')).toBe('send'));
+    expect(transcriptText()).toContain(opening);
+    expect(transcriptText()).toContain(catalogMessage('spReplyEndedAwaitingStep', []));
+    expect(transcriptText()).not.toMatch(/Worked for/);
+    await vi.waitFor(async () => {
+      const stored = (await getConversation(account.owner!, entry.id))?.messages.at(-1);
+      expect(stored).toMatchObject({
+        error: true,
+        errorText: catalogMessage('spReplyEndedAwaitingStep', []),
+      });
+    });
+  });
+
+  it('keeps a resumed reply that answered after its browser step as finished', async () => {
+    const opening = "I'll open the shop's product pages one at a time.";
+    const envelope = (sequence: number, event: Record<string, unknown>) => ({
+      schemaVersion: AGENT_EVENT_SCHEMA_VERSION,
+      sessionId: runId,
+      turnId: 'turn-waiting-step',
+      sequence,
+      emittedAtMs: 3_001 + sequence,
+      event,
+    });
+    document.getElementById('sp-new-chat-btn')!.click();
+    await vi.waitFor(() => expect(sendButton().getAttribute('data-mode')).toBe('send'));
+    const entry = await saveActiveConversation(OWNER, [
+      { role: 'user', content: 'List each warranty', timestamp: 3_000, runtime: 'managed-cloud' },
+      {
+        role: 'assistant',
+        content: opening,
+        timestamp: 3_001,
+        runtime: 'managed-cloud',
+        streaming: true,
+        cloudAgentRun,
+        agentEvents: [
+          envelope(1, { type: 'task-state-changed', taskId: runId, state: 'running' }),
+          envelope(2, { type: 'stop', reason: 'tool-use' }),
+        ],
+      } as never,
+    ]);
+    chromeMock.runtime.sendMessage.mockClear();
+    chromeMock.adoptReply = () => Promise.resolve({ success: true });
+    account.owner = { ...OWNER, authIncarnation: 'session-answered-step' };
+    account.onChange!();
+    await vi.waitFor(() => expect(sentOfType('RESUME_CHAT_RUN')).toHaveLength(1));
+    const resume = sentOfType('RESUME_CHAT_RUN')[0]!;
+
+    // The answer arrives without a further activity event.
+    for (const patch of [
+      { text: ' The keyboard has a two-year warranty.', done: false },
+      { text: '', done: true },
+    ])
+      for (const listener of chromeMock.messageListeners)
+        listener(
+          {
+            type: 'CHAT_CHUNK',
+            owner: resume['owner'],
+            clientInstanceId: resume['clientInstanceId'],
+            id: resume['id'],
+            ...patch,
+            cloudRun: { ...cloudAgentRun, state: 'ready_for_review', lastSequence: 2 },
+          },
+          { id: 'test-extension', url: 'chrome-extension://test/side_panel.html' },
+        );
+
+    await vi.waitFor(() => expect(sendButton().getAttribute('data-mode')).toBe('send'));
+    expect(transcriptText()).toContain('The keyboard has a two-year warranty.');
+    expect(transcriptText()).not.toContain(catalogMessage('spReplyEndedAwaitingStep', []));
+    await vi.waitFor(async () => {
+      const stored = (await getConversation(account.owner!, entry.id))?.messages.at(-1);
+      expect(stored?.error).toBeUndefined();
+      expect(stored?.content).toContain('The keyboard has a two-year warranty.');
+    });
   });
 });
