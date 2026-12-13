@@ -40,7 +40,7 @@ import { useModelInstallStore } from '@/src/features/model-picker/installStore';
 import { DEFAULT_LOCAL_MODEL_ID, getDisplayName } from '@/src/features/model-picker/service';
 import { useTierStore } from '@/src/features/billing/store';
 import { resolveNewConversationModel } from '@/src/features/chat/utils/newConversationModel';
-import { contentColumn } from '@/src/shared/layout/contentColumn';
+import { pickerSheetLayout, useSheetPresentation } from '@/src/shared/layout/sheetPresentation';
 
 const CONVERSATION_MODES = [
   {
@@ -181,6 +181,8 @@ function VoiceSlider({
   );
 }
 
+const SPEECH_PICKER_RADIUS = 20;
+
 function SpeechLanguageModal({
   visible,
   selectedCode,
@@ -193,28 +195,35 @@ function SpeechLanguageModal({
   onClose: () => void;
 }) {
   const colors = useThemeColors();
+  const layout = pickerSheetLayout(useSheetPresentation(), SPEECH_PICKER_RADIUS, '75%');
 
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
+    <Modal
+      visible={visible}
+      transparent
+      animationType="fade"
+      supportedOrientations={layout.supportedOrientations}
+      onRequestClose={onClose}
+    >
       <Pressable
         accessible={false}
-        style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: colors.scrim }}
+        style={{ ...layout.backdrop, backgroundColor: colors.scrim }}
         onPress={onClose}
       >
         <Pressable
           accessible={false}
-          style={contentColumn('reading')}
+          testID="speech-language-panel"
+          style={layout.panel}
           onPress={(e) => e.stopPropagation()}
         >
           <View
             accessibilityViewIsModal
+            testID="speech-language-surface"
             style={{
+              ...layout.surface,
               backgroundColor: colors.surfaceOverlay,
-              borderTopLeftRadius: 20,
-              borderTopRightRadius: 20,
               paddingTop: 16,
               paddingBottom: 24,
-              maxHeight: '75%',
             }}
           >
             <View

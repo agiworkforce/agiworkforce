@@ -1,5 +1,6 @@
 /* eslint-disable @typescript-eslint/no-require-imports */
 import React from 'react';
+import { StyleSheet } from 'react-native';
 import { act, fireEvent, render, within } from '@testing-library/react-native';
 import { getModelMetadataById, getProviderDisplayLabel } from '@agiworkforce/types';
 
@@ -52,6 +53,7 @@ jest.mock('@/src/features/chat/hooks/useAppModeSwitch', () => ({
 }));
 
 import MediaSettingsScreen from '@/src/features/settings/media';
+import { contentColumn } from '@/src/shared/layout/contentColumn';
 import * as mediaMode from '@/src/features/chat/actions/mediaMode';
 import { useChatAppModeStore } from '@/src/features/chat/store/appModeStore';
 import { useChatViewStore } from '@/stores/chat/chatViewStore';
@@ -102,6 +104,11 @@ describe('Settings > Media', () => {
     fireEvent.press(screen.getByLabelText(`Image generation model. ${nameOf(chosen)}`));
 
     const sheet = screen.getByTestId('media.image-model-sheet');
+    expect(StyleSheet.flatten(sheet.props.style)).toMatchObject({
+      ...contentColumn('reading'),
+      borderTopLeftRadius: 20,
+      borderTopRightRadius: 20,
+    });
     const rows = within(sheet).getAllByTestId(/^media\.image-model\./);
     expect(rows.map((row) => row.props.testID)).toEqual([
       'media.image-model.default',
