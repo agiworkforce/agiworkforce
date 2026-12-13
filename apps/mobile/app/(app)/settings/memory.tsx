@@ -71,6 +71,9 @@ import {
 import { subscribeCloudAccountEpochChange } from '@/src/features/auth/services/cloudAccountSession';
 import { contentColumn } from '@/src/shared/layout/contentColumn';
 
+// A caption chip with 6 pt padding and a border is 30 pt tall; the slop makes the touch area 44.
+const FILTER_CHIP_HIT_SLOP = { top: 7, bottom: 7 };
+
 const FILTER_CATEGORIES = ['All', 'Pinned'] as const;
 
 interface MemoryListSection {
@@ -684,6 +687,7 @@ export default function MemoryScreen() {
                   accessibilityLabel={`${cat} memories`}
                   accessibilityRole="button"
                   accessibilityState={{ selected: isActive }}
+                  hitSlop={FILTER_CHIP_HIT_SLOP}
                   className="px-3 py-1.5 rounded-full"
                   style={{
                     borderWidth: 1,
