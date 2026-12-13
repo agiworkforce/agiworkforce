@@ -38,6 +38,11 @@ final class AGIKeyCommands: RCTEventEmitter {
   private static var composerIdentifier: String?
   private static weak var probedFirstResponder: UIResponder?
 
+  private static let ownActions: Set<Selector> = [
+    #selector(AppDelegate.agiKeyCommandNewChat(_:)),
+    #selector(AppDelegate.agiKeyCommandSend(_:)),
+    #selector(AppDelegate.agiKeyCommandEscape(_:)),
+  ]
   private static let menuIdentifier = UIMenu.Identifier("com.agiworkforce.app.menu.chat")
   private static let replyMenuIdentifier = UIMenu.Identifier("com.agiworkforce.app.menu.reply")
 
@@ -62,6 +67,8 @@ final class AGIKeyCommands: RCTEventEmitter {
     let escape = state["escape"] as? String
     let composer = state["composer"] as? String
     DispatchQueue.main.async {
+      // The instance JavaScript updates is the one it listens to.
+      Self.observer = self
       let titlesChanged = titles != Self.titles
       Self.titles = titles
       Self.newChatEnabled = newChat
@@ -139,8 +146,11 @@ final class AGIKeyCommands: RCTEventEmitter {
     }
   }
 
-  // nil when the action is not one of ours.
+  // nil when the action is not one of ours. With no JavaScript listening, a
+  // claimed key would do nothing, so every key keeps its system behaviour.
   static func canPerform(_ action: Selector) -> Bool? {
+    guard ownActions.contains(action) else { return nil }
+    guard observer != nil else { return false }
     switch action {
     case #selector(AppDelegate.agiKeyCommandNewChat(_:)):
       return newChatEnabled && !isPresentingOverApp()
@@ -160,7 +170,16 @@ final class AGIKeyCommands: RCTEventEmitter {
 
   static func perform(_ command: Command) {
     guard let observer else { return }
-    observer.sendEvent(withName: eventName, body: ["command": command.rawValue])
+    var body: [String: Any] = ["command": command.rawValue]
+    // The text change React Native reports for the last keystroke can reach
+    // JavaScript after this event, so Return carries what the composer holds
+    // now and JavaScript acts once its own copy has caught up.
+    if command == .send, let input = currentFirstResponder() as? UITextInput,
+      let all = input.textRange(from: input.beginningOfDocument, to: input.endOfDocument)
+    {
+      body["text"] = input.text(in: all) ?? ""
+    }
+    observer.sendEvent(withName: eventName, body: body)
   }
 
   // MARK: - First responder

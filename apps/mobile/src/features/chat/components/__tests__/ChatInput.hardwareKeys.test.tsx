@@ -147,9 +147,9 @@ afterEach(() => {
   isFocused.mockReset();
 });
 
-const press = (command: string) =>
+const press = (command: string, text?: string) =>
   act(() => {
-    DeviceEventEmitter.emit(KEY_COMMAND_EVENT, { command });
+    DeviceEventEmitter.emit(KEY_COMMAND_EVENT, { command, text });
   });
 
 describe('ChatInput with a hardware keyboard (CHAT-IPAD-01)', () => {
@@ -162,6 +162,42 @@ describe('ChatInput with a hardware keyboard (CHAT-IPAD-01)', () => {
 
     fireEvent.changeText(view.getByTestId('chat.composer.input'), 'hello there');
     press('send');
+    expect(onSend).toHaveBeenCalledWith('hello there', undefined);
+    view.unmount();
+  });
+
+  it('waits for the last keystroke when Return reaches JavaScript before it', () => {
+    const onSend = jest.fn().mockReturnValue(true);
+    const view = render(<ChatInput onSend={onSend} />);
+    const input = view.getByTestId('chat.composer.input');
+
+    fireEvent.changeText(input, 'Say y');
+    press('send', 'Say yes');
+    expect(onSend).not.toHaveBeenCalled();
+
+    fireEvent.changeText(input, 'Say yes');
+    expect(onSend).toHaveBeenCalledTimes(1);
+    expect(onSend).toHaveBeenCalledWith('Say yes', undefined);
+    view.unmount();
+  });
+
+  it('drops a waiting Return when the text moves on past what it was sent for', () => {
+    const onSend = jest.fn().mockReturnValue(true);
+    const view = render(<ChatInput onSend={onSend} />);
+    const input = view.getByTestId('chat.composer.input');
+
+    press('send', 'Say yes');
+    fireEvent.changeText(input, 'Something else');
+    fireEvent.changeText(input, 'Say yes');
+    expect(onSend).not.toHaveBeenCalled();
+    view.unmount();
+  });
+
+  it('sends at once when the composer text the key carried is already shown', () => {
+    const onSend = jest.fn().mockReturnValue(true);
+    const view = render(<ChatInput onSend={onSend} />);
+    fireEvent.changeText(view.getByTestId('chat.composer.input'), 'hello there');
+    press('send', 'hello there');
     expect(onSend).toHaveBeenCalledWith('hello there', undefined);
     view.unmount();
   });

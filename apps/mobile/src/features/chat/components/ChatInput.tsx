@@ -1676,10 +1676,31 @@ ${current}`
     }
     if (!sendSlotDisabled) handleSendSlotPress();
   }, [canQueueFollowUp, dictating, handleSend, handleSendSlotPress, isStreaming, sendSlotDisabled]);
+  // The key event can reach JavaScript before the onChangeText for the last
+  // keystroke, so Return waits until the rendered text matches what the
+  // composer held when the key went down; typing on in between cancels it.
+  const pendingReturnRef = useRef<string | null>(null);
+  useEffect(() => {
+    const pending = pendingReturnRef.current;
+    if (pending === null) return;
+    if (pending === text) {
+      pendingReturnRef.current = null;
+      handleComposerReturn();
+    } else if (!pending.startsWith(text)) {
+      pendingReturnRef.current = null;
+    }
+  }, [handleComposerReturn, text]);
   useComposerReturnKey({
     testID: COMPOSER_INPUT_TEST_ID,
     isFocused: () => inputRef.current?.isFocused() === true,
-    onReturn: handleComposerReturn,
+    onReturn: (composerText) => {
+      if (composerText === undefined || composerText === text) {
+        pendingReturnRef.current = null;
+        handleComposerReturn();
+      } else {
+        pendingReturnRef.current = composerText;
+      }
+    },
   });
   useEscapeKey(isStreaming === true && onStop !== undefined, () => onStop?.(), 'stop');
 
