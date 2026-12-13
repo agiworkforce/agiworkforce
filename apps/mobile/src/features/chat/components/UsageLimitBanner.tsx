@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react';
 import { AccessibilityInfo, View } from 'react-native';
+import { useIsFocused } from 'expo-router';
 import { PressableBox } from '@/components/ui/PressableBox';
 import { useReportUsageLimitNotice } from '@/src/features/chat/hooks/useUsageLimitNoticeVisible';
 import { X } from 'lucide-react-native';
@@ -165,7 +166,10 @@ export function UsageLimitBanner({
 }) {
   const colors = useThemeColors();
   const resetReminder = useUsageResetReminder(warning);
-  useReportUsageLimitNotice(warning !== null && warning.percentRemaining <= 0);
+  // The chat tab's notice stays mounted under an open thread; only the one a
+  // person can see may stand in for the thread's own failure card.
+  const focused = useIsFocused();
+  useReportUsageLimitNotice(focused && warning !== null && warning.percentRemaining <= 0);
   if (!warning) return null;
   const reminderState = resetReminder.reminder?.state ?? null;
   const reminderError =
@@ -189,10 +193,10 @@ export function UsageLimitBanner({
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
           <Text
             testID="chat.usage-limit.line"
-            numberOfLines={1}
             style={{
               flex: 1,
               minWidth: 0,
+              paddingVertical: 6,
               color: colors.textPrimary,
               fontSize: typeScale.footnote,
               fontWeight: '500',
