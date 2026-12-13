@@ -61,6 +61,7 @@ import {
   BILLING_PERIOD_NOT_RENEWED_CODE,
   BILLING_PLAN_PRICING,
   CONTEXT_WINDOW_FULL_CODE,
+  FREE_ACCOUNT_CAP_REFUSAL_REASON,
   chatContextUpgradeAvailable,
   planRoutingInputBudgets,
   EDIT_IMAGE_TOOL_NAME,
@@ -292,6 +293,7 @@ import {
 import {
   freeUsageRefusalMessage,
   freeUsageRefusalResetAt,
+  type FreeUsageRefusalReason,
 } from '@/lib/early-access/free-usage-program';
 import { clientIpRateLimitIdentifier } from '@/lib/rate-limit';
 import { LLMCostCalculator } from '@/lib/services/llm-cost-calculator';
@@ -381,9 +383,12 @@ import {
   buildRoutingDecisionTrace,
   developerJurisdictionAllowed,
   evaluateRouteAccess,
+  managedRuntimeProfileForSurfaceTask,
+  offersPageActions,
   resolveAutoRoute,
   resolveManagedAvailability,
   routeDimensionsOf,
+  routingTaskTypeForPageTurn,
   runtimeProfileImplementsTask,
   speedFirstSlots,
   taskFamilyRoutingStageEnabled,
@@ -1276,9 +1281,10 @@ export function codeCanReadLongTextFiles(
 function taskTypeServedByWebRuntime(
   taskType: RoutingTaskType,
   request: Pick<ChatCompletionRequest, 'tools'>,
+  runtimeProfileId: string,
 ): RoutingTaskType {
   if (taskType === 'image_generation') return 'general';
-  if (runtimeProfileImplementsTask(MANAGED_CLOUD_RUNTIME_PROFILE_ID, taskType)) return taskType;
+  if (runtimeProfileImplementsTask(runtimeProfileId, taskType)) return taskType;
   return (request.tools?.length ?? 0) > 0 ? 'agentic' : 'general';
 }
 
@@ -1288,11 +1294,36 @@ export function resolveToolAwareTaskType(
     ChatCompletionRequest,
     'research' | 'work_mode' | 'office_creation' | 'code_execution' | 'tools'
   >,
+  runtimeProfileId: string = MANAGED_CLOUD_RUNTIME_PROFILE_ID,
 ): RoutingTaskType {
   if (request.research === true) return 'research';
   if (request.work_mode === 'agiwork' || request.office_creation === true) return 'agentic';
   if (request.code_execution === true) return 'coding';
-  return taskTypeServedByWebRuntime(classifiedTaskType, request);
+  return taskTypeServedByWebRuntime(classifiedTaskType, request, runtimeProfileId);
+}
+
+/**
+ * The task type and runtime profile a turn is routed on. A Chrome side-panel turn that can act in
+ * the page and asks to is routed as the extension routes it (the shared `routingTaskTypeForPageTurn`)
+ * on the browser-task profile the harness registry declares for Chrome, which implements computer
+ * use; every other turn keeps the web chat profile. The surface is the authenticated one, never a
+ * field the client sends, so no client can claim Chrome to change its routing.
+ */
+export function routingRuntimeForTurn(
+  classifiedTaskType: RoutingTaskType,
+  input: {
+    surface: CloudChatSurface;
+    tools: ChatCompletionRequest['tools'];
+    text: string;
+  },
+): { taskType: RoutingTaskType; runtimeProfileId: string } {
+  const tools = input.tools ?? [];
+  if (input.surface !== 'chrome' || !offersPageActions(tools))
+    return { taskType: classifiedTaskType, runtimeProfileId: MANAGED_CLOUD_RUNTIME_PROFILE_ID };
+  const taskType = routingTaskTypeForPageTurn(classifiedTaskType, { tools, text: input.text });
+  const browserProfile =
+    taskType === 'computer-use' ? managedRuntimeProfileForSurfaceTask('chrome', taskType) : null;
+  return { taskType, runtimeProfileId: browserProfile ?? MANAGED_CLOUD_RUNTIME_PROFILE_ID };
 }
 
 export { toManagedSkillFromUserSkill } from '@/lib/services/user-skill-service';
@@ -3531,6 +3562,7 @@ export function buildTaskFamilySignals(
     estimatedInputTokens: number;
     messageCharCount: number;
     priorTurnCount: number;
+    runtimeProfileId?: string;
   },
 ): TaskFamilySignals {
   return {
@@ -3549,7 +3581,7 @@ export function buildTaskFamilySignals(
     estimatedInputTokens: context.estimatedInputTokens,
     messageCharCount: context.messageCharCount,
     priorTurnCount: context.priorTurnCount,
-    runtimeProfileId: MANAGED_CLOUD_RUNTIME_PROFILE_ID,
+    runtimeProfileId: context.runtimeProfileId ?? MANAGED_CLOUD_RUNTIME_PROFILE_ID,
   };
 }
 
@@ -4190,9 +4222,19 @@ export async function managedUsageErrorResponse(
   );
 }
 
+/**
+ * Every Free refusal shares one code; `reason` says which limit it was, so a client can word the
+ * account's own cap (`FREE_ACCOUNT_CAP_REFUSAL_REASON`) apart from a Free program stop such as the
+ * shared daily limit, without reading the sentence.
+ */
 async function freeTrialBudgetReachedResponse(
   subscription: SubscriptionInfo,
-  input: { model: string; resetsAt: string | null; message?: string },
+  input: {
+    model: string;
+    resetsAt: string | null;
+    message?: string;
+    reason: FreeUsageRefusalReason | typeof FREE_ACCOUNT_CAP_REFUSAL_REASON;
+  },
 ): Promise<ProcessFailure> {
   const error = new ManagedUsageRequestError(
     input.message ?? FREE_USAGE_LIMIT_REACHED_MESSAGE,
@@ -4213,7 +4255,7 @@ async function freeTrialBudgetReachedResponse(
   return {
     ok: false,
     response: NextResponse.json(
-      { error: { ...body.error, trial: { model: FREE_TRIAL_MODEL } } },
+      { error: { ...body.error, reason: input.reason, trial: { model: FREE_TRIAL_MODEL } } },
       {
         status: error.status,
         ...(retryAfterSeconds === undefined
@@ -5864,7 +5906,16 @@ async function processAdmittedRequest(
     options.turnToolProhibition,
   );
   applyTurnToolProhibition(chatRequest, turnToolProhibition);
-  resolvedTaskType = resolveToolAwareTaskType(resolvedTaskType, chatRequest);
+  const turnRuntime = routingRuntimeForTurn(resolvedTaskType, {
+    surface: chatSurface,
+    tools: chatRequest.tools,
+    text: lastUserText,
+  });
+  resolvedTaskType = resolveToolAwareTaskType(
+    turnRuntime.taskType,
+    chatRequest,
+    turnRuntime.runtimeProfileId,
+  );
   const requestedMaxOutputTokens = chatRequest.max_tokens ?? chatRequest.max_completion_tokens;
   const initialResponseBudget =
     chatSurface === 'api' || !adaptiveResponseBudgetEnabled
@@ -5944,6 +5995,7 @@ async function processAdmittedRequest(
           estimatedInputTokens: routeEstimatedInputTokens,
           messageCharCount: lastUserText.length,
           priorTurnCount: routingHistory.length,
+          runtimeProfileId: turnRuntime.runtimeProfileId,
         }),
       ).family
     : null;
@@ -6123,9 +6175,8 @@ async function processAdmittedRequest(
 
   const { decision: baseRouteDecision, routingRequest: baseRoutingRequest } =
     await resolveWithObservedCapabilities(
-      withProprietaryShareSpent(
-        proprietaryShareSpent,
-        buildWebCloudAutoRoutingRequest(
+      withProprietaryShareSpent(proprietaryShareSpent, {
+        ...buildWebCloudAutoRoutingRequest(
           routeSelection,
           subscription.plan_tier,
           resolvedTaskType,
@@ -6152,7 +6203,8 @@ async function processAdmittedRequest(
           trainingOptOut,
           switchedOff,
         ),
-      ),
+        runtimeProfileId: turnRuntime.runtimeProfileId,
+      }),
       routeResolutionNowMs,
     );
 
@@ -8647,10 +8699,12 @@ async function processAdmittedRequest(
               trialReservationResult.resetAt,
               trialReservationResult.feature,
             ),
+            reason: trialReservationResult.reason,
           })
         : freeTrialBudgetReachedResponse(subscription, {
             model: chatRequest.model,
             resetsAt: trialReservationResult.resetAt,
+            reason: FREE_ACCOUNT_CAP_REFUSAL_REASON,
           });
     }
 
@@ -8680,6 +8734,7 @@ async function processAdmittedRequest(
             model: chatRequest.model,
             // A hold cut to the per-hold cap says nothing about the windows.
             resetsAt: freeTrial.heldAtCap ? null : await freeTrialResetAt(userId),
+            reason: FREE_ACCOUNT_CAP_REFUSAL_REASON,
           });
     }
     maxTokens = llmRequest.max_tokens;

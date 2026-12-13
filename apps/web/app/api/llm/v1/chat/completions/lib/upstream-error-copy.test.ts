@@ -755,3 +755,43 @@ describe('a production refusal log says why without saying what was sent', () =>
     warn.mockRestore();
   });
 });
+
+// A gateway that refuses the account the model (Vercel AI Gateway on a free tier answered 403 "Free
+// tier users do not have access to this model" for a current Claude model on 2026-12-13) is not a retired
+// model: the copy says the route cannot reach it now and offers the ways forward.
+describe('a provider route that refuses the account the model', () => {
+  it('never calls a current model retired', () => {
+    const shape = mapClassifiedUpstreamError(
+      {
+        category: 'invalid_model',
+        code: 'model_tier_restricted',
+        retryable: false,
+        fallbackable: true,
+        status: 403,
+        message: 'Free tier users do not have access to this model.',
+      },
+      'vercel_gateway',
+    );
+
+    expect(shape.message).not.toContain('retired');
+    expect(shape.message).toContain('can’t be reached on its provider route right now');
+    expect(shape.message).toContain('Try again');
+    expect(shape.message).toContain('Auto');
+    expect(shape.message).not.toContain('Free tier');
+  });
+
+  it('keeps the retired wording for a model id the provider does not know', () => {
+    const shape = mapClassifiedUpstreamError(
+      {
+        category: 'invalid_model',
+        code: 'invalid_model',
+        retryable: false,
+        fallbackable: true,
+        status: 404,
+        message: 'model not found',
+      },
+      PROVIDER,
+    );
+    expect(shape.message).toContain('It may have been retired');
+  });
+});
