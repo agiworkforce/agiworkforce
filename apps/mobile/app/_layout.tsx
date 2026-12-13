@@ -75,6 +75,7 @@ import { isAgiWorkforceUniversalLinkHost } from '@/src/integrations/universalLin
 import { restoreStoredLanguage } from '@/src/i18n';
 import { subscribeToIOSShareInbox } from '@/src/features/share-preview/iosShareInbox';
 import { onDeviceRecognizerGuaranteed } from '@/src/features/voice/services/voiceInput';
+import { NEW_CHAT_VOICE_TARGET, stageVoiceStart } from '@/src/features/voice/voiceStartHandoff';
 import {
   parseSharedFilesParam,
   stagedIntentFileUri,
@@ -220,11 +221,12 @@ function openIntentLink(router: AppRouter, url: string): void {
       router.push('/(app)/camera' as Parameters<typeof router.push>[0]);
       break;
     case 'voice':
-      router.push(
-        (onDeviceRecognizerGuaranteed()
-          ? '/(app)/voice'
-          : '/(app)/(tabs)/chat?voice=open') as Parameters<typeof router.push>[0],
-      );
+      if (onDeviceRecognizerGuaranteed()) {
+        router.push('/(app)/voice' as Parameters<typeof router.push>[0]);
+      } else {
+        stageVoiceStart(NEW_CHAT_VOICE_TARGET);
+        router.push('/(app)/(tabs)/chat' as Parameters<typeof router.push>[0]);
+      }
       break;
     case 'ask': {
       const prompt = getParam('prompt');
