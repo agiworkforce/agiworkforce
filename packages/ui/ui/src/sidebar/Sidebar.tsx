@@ -487,6 +487,9 @@ export function Sidebar(props: SidebarProps) {
       } else if (e.key === 'Enter' && focusedIndex >= 0) {
         const button = rowButtonAt(focusedIndex);
         if (button && button.contains(target)) return;
+        // Focus inside a row also sets the index, so Enter on the row's own
+        // "..." button opened the chat and cancelled the menu it asked for.
+        if (target.closest(ROW_CONTROL_SELECTOR)) return;
         e.preventDefault();
         const conv = visible[focusedIndex];
         if (conv) {
@@ -513,37 +516,30 @@ export function Sidebar(props: SidebarProps) {
     setFocusedIndex(-1);
   }, []);
 
-  const renderSessionRow = useCallback(
-    (session: SidebarSession) => {
-      const globalIndex = visible.findIndex((c) => c.id === session.id);
-      return (
-        <div key={session.id} data-sidebar-session-index={globalIndex}>
-          <SessionItem
-            session={session}
-            isActive={session.id === activeSessionId}
-            isKeyboardFocused={globalIndex === focusedIndex}
-            projectName={session.projectId ? projectNameById.get(session.projectId) : undefined}
-            projects={projects}
-            simple={isSimpleMode}
-            href={getSessionHref?.(session)}
-            onSelect={onSelect}
-            onRename={onRename}
-            onDelete={onDelete}
-            onTogglePin={onTogglePin}
-            onArchive={onArchive}
-            onRestore={onRestore}
-            onShare={onShare}
-            onMoveToProject={onMoveToProject}
-            onOpenCustomInstructions={onOpenCustomInstructions}
-            onMarkUnread={onMarkUnread}
-          />
-        </div>
-      );
-    },
+  const renderSessionItem = useCallback(
+    (session: SidebarSession, isKeyboardFocused: boolean) => (
+      <SessionItem
+        session={session}
+        isActive={session.id === activeSessionId}
+        isKeyboardFocused={isKeyboardFocused}
+        projectName={session.projectId ? projectNameById.get(session.projectId) : undefined}
+        projects={projects}
+        simple={isSimpleMode}
+        href={getSessionHref?.(session)}
+        onSelect={onSelect}
+        onRename={onRename}
+        onDelete={onDelete}
+        onTogglePin={onTogglePin}
+        onArchive={onArchive}
+        onRestore={onRestore}
+        onShare={onShare}
+        onMoveToProject={onMoveToProject}
+        onOpenCustomInstructions={onOpenCustomInstructions}
+        onMarkUnread={onMarkUnread}
+      />
+    ),
     [
-      visible,
       activeSessionId,
-      focusedIndex,
       projectNameById,
       projects,
       isSimpleMode,
@@ -559,6 +555,27 @@ export function Sidebar(props: SidebarProps) {
       onOpenCustomInstructions,
       onMarkUnread,
     ],
+  );
+
+  const renderSessionRow = useCallback(
+    (session: SidebarSession) => {
+      const globalIndex = visible.findIndex((c) => c.id === session.id);
+      return (
+        <div key={session.id} data-sidebar-session-index={globalIndex}>
+          {renderSessionItem(session, globalIndex === focusedIndex)}
+        </div>
+      );
+    },
+    [visible, focusedIndex, renderSessionItem],
+  );
+
+  // A project's chats are not in `visible`, the list the arrow keys walk, so
+  // they carry no session index; they still get the full row and its menu.
+  const renderProjectSessionRow = useCallback(
+    (session: SidebarSession) => (
+      <React.Fragment key={session.id}>{renderSessionItem(session, false)}</React.Fragment>
+    ),
+    [renderSessionItem],
   );
 
   const defaultRenderNavLink = useCallback((item: SidebarNavItem) => {
@@ -1011,7 +1028,6 @@ export function Sidebar(props: SidebarProps) {
                               key={project.id}
                               project={project}
                               sessions={sessions}
-                              activeSessionId={activeSessionId}
                               expandedProjectIds={expandedProjectIds}
                               setExpandedProjectIds={setExpandedProjectIds}
                               projectShowAllChats={projectShowAllChats}
@@ -1023,8 +1039,7 @@ export function Sidebar(props: SidebarProps) {
                               onSettings={onProjectSettings}
                               onPin={onProjectPin}
                               onDelete={onProjectDelete}
-                              onSelectSession={onSelect}
-                              getSessionHref={getSessionHref}
+                              renderSession={renderProjectSessionRow}
                             />
                           ))}
                         </div>
@@ -1036,7 +1051,6 @@ export function Sidebar(props: SidebarProps) {
                           key={project.id}
                           project={project}
                           sessions={sessions}
-                          activeSessionId={activeSessionId}
                           expandedProjectIds={expandedProjectIds}
                           setExpandedProjectIds={setExpandedProjectIds}
                           projectShowAllChats={projectShowAllChats}
@@ -1048,8 +1062,7 @@ export function Sidebar(props: SidebarProps) {
                           onSettings={onProjectSettings}
                           onPin={onProjectPin}
                           onDelete={onProjectDelete}
-                          onSelectSession={onSelect}
-                          getSessionHref={getSessionHref}
+                          renderSession={renderProjectSessionRow}
                         />
                       ))}
                       {!showAllProjects && unpinnedProjects.length > PROJECTS_SHOW_LIMIT && (
@@ -1495,6 +1508,7 @@ const NAV_INDICATOR_TONE_CLASS: Record<SidebarNavIndicator['tone'], string> = {
 };
 
 const PROJECT_CHATS_SHOW_LIMIT = 5;
+const ROW_CONTROL_SELECTOR = 'button, a[href], [role="button"], [role="menuitem"]';
 
 function ProjectRowIcon({ project, isExpanded }: { project: SidebarProject; isExpanded: boolean }) {
   if (hasKnownProjectIcon(project.iconEmoji)) {
@@ -1518,7 +1532,6 @@ function ProjectRowIcon({ project, isExpanded }: { project: SidebarProject; isEx
 interface ProjectRowProps {
   project: SidebarProject;
   sessions: SidebarSession[];
-  activeSessionId?: string;
   expandedProjectIds: Set<string>;
   setExpandedProjectIds: React.Dispatch<React.SetStateAction<Set<string>>>;
   projectShowAllChats: Set<string>;
@@ -1530,14 +1543,12 @@ interface ProjectRowProps {
   onSettings?: (id: string) => void;
   onPin?: (id: string) => void;
   onDelete?: (id: string) => void;
-  onSelectSession?: (id: string) => void;
-  getSessionHref?: (session: SidebarSession) => string;
+  renderSession: (session: SidebarSession) => React.ReactNode;
 }
 
 function ProjectRow({
   project,
   sessions,
-  activeSessionId,
   expandedProjectIds,
   setExpandedProjectIds,
   projectShowAllChats,
@@ -1549,8 +1560,7 @@ function ProjectRow({
   onSettings,
   onPin,
   onDelete,
-  onSelectSession,
-  getSessionHref,
+  renderSession,
 }: ProjectRowProps) {
   const { t } = useUiTranslation('chat');
   const [menuOpen, setMenuOpen] = useState(false);
@@ -1756,66 +1766,7 @@ function ProjectRow({
             </p>
           ) : (
             <>
-              {visibleSessions.map((session) => {
-                const isActive = session.id === activeSessionId;
-                const href = getSessionHref?.(session);
-                const rowClassName = cn(
-                  'group/projchat flex w-full items-center gap-2 rounded-md px-3 py-1.5 text-start transition-colors pointer-coarse:min-h-11',
-                  FOCUS_RING,
-                  isActive
-                    ? 'bg-accent text-foreground'
-                    : 'text-muted-foreground hover:bg-accent hover:text-foreground',
-                );
-                const rowChildren = (
-                  <>
-                    {/* Active indicator dot */}
-                    {isActive && (
-                      <span
-                        className="h-1.5 w-1.5 shrink-0 rounded-full bg-primary"
-                        aria-label={t('sidebar.activeConversation', 'Active conversation')}
-                      />
-                    )}
-                    <span className="flex-1 truncate text-xs pointer-coarse:text-sm">
-                      {session.title || t('sidebar.untitledChat', 'Untitled chat')}
-                    </span>
-                  </>
-                );
-                if (href) {
-                  return (
-                    <a
-                      key={session.id}
-                      href={href}
-                      onClick={(event) => {
-                        if (
-                          event.defaultPrevented ||
-                          event.button !== 0 ||
-                          event.metaKey ||
-                          event.ctrlKey ||
-                          event.shiftKey ||
-                          event.altKey
-                        ) {
-                          return;
-                        }
-                        event.preventDefault();
-                        onSelectSession?.(session.id);
-                      }}
-                      className={rowClassName}
-                    >
-                      {rowChildren}
-                    </a>
-                  );
-                }
-                return (
-                  <button
-                    key={session.id}
-                    type="button"
-                    onClick={() => onSelectSession?.(session.id)}
-                    className={rowClassName}
-                  >
-                    {rowChildren}
-                  </button>
-                );
-              })}
+              {visibleSessions.map(renderSession)}
               {!showAllChats && projectSessions.length > PROJECT_CHATS_SHOW_LIMIT && (
                 <button
                   type="button"
