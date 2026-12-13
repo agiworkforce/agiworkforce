@@ -50,6 +50,7 @@ import {
 import { usePushTokenAccountRegistration } from '@/src/features/auth/hooks/usePushTokenAccountRegistration';
 import { storage, initMmkvEncryption } from '@/lib/mmkv';
 import { clearBiometricFlag, hydrateBiometricFlag } from '@/lib/biometricFlagStore';
+import { forgetKeychainAfterReinstall } from '@/src/features/auth/services/reinstallReset';
 import { useBiometricGate } from '@/src/features/auth/hooks/useBiometricGate';
 import { AppLockOverlay } from '@/src/features/auth/components/AppLockOverlay';
 import { stageRouteHandoff } from '@/src/navigation/routeHandoff';
@@ -681,6 +682,12 @@ export default function RootLayout() {
     setStorageStatus('pending');
     initMmkvEncryption()
       .then(async () => {
+        // Clear what the keychain kept from a previous install before anything
+        // reads it: the App Lock flag below, the Clerk session, routing.
+        await forgetKeychainAfterReinstall();
+        hydrateBiometricFlag().catch((err) => {
+          console.warn('[RootLayout] biometric flag hydrate failed:', err);
+        });
         const language = await restoreStoredLanguage();
         if (language.directionChanged && !startupRestartRequested.current) {
           restartStartup('Apply app language direction', () => {
@@ -700,9 +707,6 @@ export default function RootLayout() {
 
   useEffect(() => {
     openSecureStorage();
-    hydrateBiometricFlag().catch((err) => {
-      console.warn('[RootLayout] biometric flag hydrate failed:', err);
-    });
   }, [openSecureStorage]);
 
   useEffect(() => {
