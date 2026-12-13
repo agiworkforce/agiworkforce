@@ -1088,6 +1088,7 @@ try {
             userId: owner,
             organizationId: org,
             fileId: row.id,
+            access: 'owner',
           }),
           true,
         );
@@ -1375,6 +1376,7 @@ try {
       userId: 'user-a',
       organizationId: null,
       fileId: shared.fileId,
+      access: 'owner',
     };
     assert.equal(
       await retireProjectKnowledgeFile(queue, { ...fileScope, userId: 'user-b' }),
@@ -1440,6 +1442,7 @@ try {
       projectId: heldSource.projectId,
       userId: 'user-a',
       organizationId: heldOrg,
+      access: 'owner',
     };
     const heldFile = await placeHold('member');
     await db.query(
