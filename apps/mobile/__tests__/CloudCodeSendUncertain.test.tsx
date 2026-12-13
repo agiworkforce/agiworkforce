@@ -173,6 +173,23 @@ describe('CloudCodeSessionScreen send whose answer was lost', () => {
     expect(sentKeys()).toEqual(['request-1', 'request-1']);
   });
 
+  it('gives the message back when the session was busy, even though the server opened a turn row', async () => {
+    const screen = render(<CloudCodeSessionScreen sessionId="session-1" />);
+    await screen.findByText('reply 1');
+    mockApi.get.mockResolvedValue(
+      detail([turn('1'), { ...turn('2'), goal: 'run the tests', stopReason: null }]),
+    );
+    mockApi.startAgentTurn.mockRejectedValueOnce(
+      new CloudCodeApiError('Code session is busy; wait and try again', 409),
+    );
+
+    await sendDraft(screen, 'run the tests');
+
+    await waitFor(() =>
+      expect(screen.getByLabelText('Message for this session').props.value).toBe('run the tests'),
+    );
+  });
+
   it('starts a new key once a send is accepted or definitely refused', async () => {
     const screen = render(<CloudCodeSessionScreen sessionId="session-1" />);
     await screen.findByText('reply 1');
