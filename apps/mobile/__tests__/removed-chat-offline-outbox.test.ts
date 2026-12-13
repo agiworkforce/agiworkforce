@@ -1,0 +1,113 @@
+import { Alert } from 'react-native';
+
+jest.mock('../lib/mmkv', () => {
+  const values = new Map<string, string>();
+  return {
+    __values: values,
+    whenMmkvReady: jest.fn((cb: () => void) => cb()),
+    rehydrateWhenMmkvReady: jest.fn(),
+    storage: {
+      getString: (key: string) => values.get(key),
+      set: (key: string, value: string) => values.set(key, value),
+      delete: (key: string) => values.delete(key),
+    },
+    mmkvStorage: {
+      getItem: jest.fn().mockReturnValue(null),
+      setItem: jest.fn(),
+      removeItem: jest.fn(),
+    },
+  };
+});
+jest.mock('../services/api', () => ({
+  api: { get: jest.fn(), post: jest.fn(), put: jest.fn(), delete: jest.fn() },
+}));
+jest.mock('../services/managedCloudChat', () => ({
+  managedCloudChat: {
+    listConversations: jest.fn(),
+    createConversation: jest.fn(),
+    getConversation: jest.fn(),
+    updateConversation: jest.fn(),
+    deleteConversation: jest.fn(),
+  },
+}));
+
+import { managedCloudChat } from '../services/managedCloudChat';
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const mockStorage: Map<string, string> = require('../lib/mmkv').__values;
+import { offlineQueue } from '../services/offlineQueue';
+import { useChatMessageStore } from '../stores/chat/chatMessageStore';
+import { useChatCloudMessageStore } from '../stores/chat/chatCloudMessageStore';
+import { useChatAppModeStore } from '../src/features/chat/store/appModeStore';
+import {
+  activateCloudAccount,
+  invalidateCloudAccount,
+} from '../src/features/auth/services/cloudAccountSession';
+
+const OWNER = 'outbox-owner';
+const T = '2026-12-13T00:00:00.000Z';
+
+function seedCloud(id: string): void {
+  useChatCloudMessageStore.getState().addCloudConversation({
+    id,
+    title: `Chat ${id}`,
+    createdAt: T,
+    updatedAt: T,
+    messageCount: 0,
+    pinned: false,
+  });
+}
+
+function queue(conversationId: string, content: string) {
+  return offlineQueue.enqueue({
+    conversationId,
+    content,
+    model: 'fixture-outbox-model',
+    provenance: { scope: 'cloud', ownerId: OWNER },
+  });
+}
+
+beforeEach(() => {
+  mockStorage.clear();
+  offlineQueue.clear();
+  invalidateCloudAccount();
+  activateCloudAccount(OWNER);
+  useChatCloudMessageStore.getState().clearCloudData();
+  useChatMessageStore.setState({ conversations: [], messages: {}, currentConversationId: null });
+  useChatAppModeStore.getState().setAppMode('cloud');
+  jest.spyOn(Alert, 'alert').mockImplementation(() => undefined as never);
+});
+
+afterEach(() => {
+  offlineQueue.clear();
+  jest.restoreAllMocks();
+});
+
+describe('deleting a chat with unsent offline prompts', () => {
+  it('removes the prompts so reconnecting never sends them into a deleted chat', async () => {
+    seedCloud('deleted');
+    seedCloud('kept');
+    queue('deleted', 'first unsent');
+    queue('deleted', 'second unsent');
+    const kept = queue('kept', 'still wanted');
+    (managedCloudChat.deleteConversation as jest.Mock).mockResolvedValueOnce(undefined);
+
+    await expect(useChatMessageStore.getState().deleteConversation('deleted')).resolves.toBe(true);
+
+    expect(offlineQueue.getQueue().map((entry) => entry.id)).toEqual([kept.id]);
+    const sent = jest.fn().mockResolvedValue(undefined);
+    await offlineQueue.processQueue(sent);
+    expect(sent.mock.calls.map(([entry]) => entry.conversationId)).toEqual(['kept']);
+  });
+
+  it('keeps the prompts when Cloud did not confirm the delete', async () => {
+    seedCloud('still-there');
+    const entry = queue('still-there', 'unsent');
+    (managedCloudChat.deleteConversation as jest.Mock).mockRejectedValue(new Error('offline'));
+
+    await expect(useChatMessageStore.getState().deleteConversation('still-there')).resolves.toBe(
+      false,
+    );
+
+    expect(offlineQueue.getQueue()).toEqual([entry]);
+  });
+});

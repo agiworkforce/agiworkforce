@@ -516,16 +516,17 @@ describe('Settings page', () => {
     expect(mockPush).toHaveBeenCalledWith('/(app)/settings/permissions');
   });
 
-  it('gives Privacy its own icon rather than the Security and login shield', () => {
+  it('gives Privacy, Security and login, and Safety & Security icons of their own', () => {
     useChatAppModeStore.setState({ appMode: 'cloud' });
     const { getByLabelText } = render(<SettingsTabScreen />);
     const lucide = jest.requireMock('lucide-react-native');
     const usesIcon = (label: string, icon: unknown) =>
       getByLabelText(label).findAll((node) => node.type === icon).length > 0;
 
-    expect(usesIcon('Security and login. Sign in', lucide.Shield)).toBe(true);
-    expect(usesIcon('Privacy', lucide.Shield)).toBe(false);
+    expect(usesIcon('Security and login. Sign in', lucide.KeyRound)).toBe(true);
+    expect(usesIcon('Safety & Security', lucide.ShieldCheck)).toBe(true);
     expect(usesIcon('Privacy', lucide.LockKeyhole)).toBe(true);
+    expect(usesIcon('Privacy', lucide.KeyRound)).toBe(false);
   });
 
   it('hints where a navigational row goes and what Log Out does', () => {
