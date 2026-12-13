@@ -2449,42 +2449,29 @@ export default function ChatScreen() {
             />
           )}
 
-          {conversationProject ? (
+          {/* The way back already names the project; otherwise the project
+              is one icon, so the chat title keeps the header's width. */}
+          {conversationProject && !backToProject ? (
             <Pressable
+              testID="chat.thread-header.project"
               onPress={() =>
                 router.push({
                   pathname: '/(app)/projects/[id]' as const,
                   params: { id: conversationProject.id },
                 })
               }
-              style={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                gap: 4,
-                paddingHorizontal: 12,
+              style={({ pressed }) => ({
+                width: 44,
                 height: 44,
                 borderRadius: radii.full,
-                backgroundColor: colors.inputSurface,
-                maxWidth: 120,
-                minWidth: 44,
-                flexShrink: 1,
-              }}
-              accessibilityLabel={`Active project: ${conversationProject.name}. Tap to view details.`}
+                alignItems: 'center',
+                justifyContent: 'center',
+                backgroundColor: pressed ? colors.surfaceHover : colors.transparent,
+              })}
+              accessibilityLabel={`Project: ${conversationProject.name}. Opens the project.`}
               accessibilityRole="button"
             >
-              <FolderOpen size={14} color={colors.teal} />
-              <Text
-                numberOfLines={1}
-                maxFontSizeMultiplier={HEADER_TEXT_SCALE_LIMIT}
-                style={{
-                  flexShrink: 1,
-                  fontSize: typeScale.caption,
-                  color: colors.teal,
-                  fontWeight: '500',
-                }}
-              >
-                {conversationProject.name}
-              </Text>
+              <FolderOpen size={18} color={colors.teal} />
             </Pressable>
           ) : null}
 
