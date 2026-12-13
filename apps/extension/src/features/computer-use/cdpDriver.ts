@@ -4158,7 +4158,7 @@ function frameReaderExpression(start: number, maxChars: number, maxElements: num
       !node.closest('[aria-hidden="true"],[inert]')).slice(0, 8)
       .map(node => ({ name: String(reader.labelFor(node) || node.id || node.localName).slice(0, ${ELEMENT_LABEL_MAX_CHARS}), text: (node.innerText || '').trim().slice(0, 160) }))
       .filter(entry => entry.text);
-    const text = (document.body?.innerText || '').replace(/\\s+/g, ' ').trim().slice(0, Math.max(0, budget));
+    const text = (${NEUTRALIZE_FENCE_WORDS_JS})((document.body?.innerText || '').replace(/\\s+/g, ' ').trim()).slice(0, Math.max(0, budget));
     return JSON.stringify({ title: document.title.slice(0, 120), lines, indexMap, found: interactable.length, inspected: inspected.elements.length, limited: limited || inspected.blockedFrames > 0, statuses, text });
   })()`;
 }
@@ -4279,6 +4279,7 @@ async function readCrossOriginFrames(
   tabId: number,
   lastIndex: number,
   signal?: AbortSignal,
+  fence: ReadFence = READ_FENCE,
 ): Promise<FrameReading> {
   const tree = await sendCommand<RootFrameResult>(tabId, 'Page.getFrameTree', {}, signal).catch(
     () => null,
@@ -4422,7 +4423,7 @@ async function readCrossOriginFrames(
       block.push(
         'Some controls in this frame were not inspected (snapshot limit or frames inside it).',
       );
-    block.push(PAGE_CONTENT_FENCE_BEGIN);
+    block.push(fence.begin);
     if (Array.isArray(parsed.statuses))
       for (const status of parsed.statuses as Array<{ name?: unknown; text?: unknown }>)
         if (typeof status?.text === 'string' && status.text)
@@ -4430,7 +4431,7 @@ async function readCrossOriginFrames(
             `Visible status ${JSON.stringify(String(status.name ?? ''))}: ${JSON.stringify(status.text)}`,
           );
     if (typeof parsed.text === 'string' && parsed.text) block.push(parsed.text);
-    block.push(PAGE_CONTENT_FENCE_END);
+    block.push(fence.end);
     elementBudget -= typeof parsed.inspected === 'number' ? parsed.inspected : elementBudget;
     // Instruction-like text in a frame from another site withholds that frame only: its content and
     // numbers are dropped, and nothing is done in it for the rest of the run. The page's own text is
@@ -4445,11 +4446,7 @@ async function readCrossOriginFrames(
           new Set([...(withheldOrigins.get(admission) ?? []), frame.origin]),
         );
       skipped.add(frame.frameId);
-      lines.push(
-        PAGE_CONTENT_FENCE_BEGIN,
-        `Frame from ${frame.origin}: ${FRAME_WITHHELD_MESSAGE}`,
-        PAGE_CONTENT_FENCE_END,
-      );
+      lines.push(fence.begin, `Frame from ${frame.origin}: ${FRAME_WITHHELD_MESSAGE}`, fence.end);
       continue;
     }
     for (const [index, entry] of found) entries.set(index, entry);
@@ -4472,7 +4469,21 @@ async function readCrossOriginFrames(
   };
 }
 
+/** The fence lines AGI itself writes around page text in a read; nothing else may be such a line. */
+interface ReadFence {
+  readonly begin: string;
+  readonly end: string;
+}
+const READ_FENCE: ReadFence = { begin: PAGE_CONTENT_FENCE_BEGIN, end: PAGE_CONTENT_FENCE_END };
+const KEEP_READ_FENCE = {
+  keepFenceLines: [PAGE_CONTENT_FENCE_BEGIN, PAGE_CONTENT_FENCE_END],
+} as const;
+
+/** Page-side: the fence words in the page's own text, rewritten so they never form a fence line. */
+const NEUTRALIZE_FENCE_WORDS_JS = `((text) => String(text).replace(/\\b(BEGIN|END)(\\s+)UNTRUSTED(\\s+)PAGE(\\s+)CONTENT\\b/giu, (match, word) => '[page text: ' + word.toLowerCase() + ' untrusted page content]'))`;
+
 export async function getPageContent(tabId: number, signal?: AbortSignal): Promise<string> {
+  const fence = READ_FENCE;
   return withDebugger(
     tabId,
     async () => {
@@ -4570,7 +4581,7 @@ export async function getPageContent(tabId: number, signal?: AbortSignal): Promi
         lines.push('Open shadow roots and same-origin frames are indexed. Closed shadow interiors are not inspected.');
 
         lines.push('');
-        lines.push(${toScriptLiteral(PAGE_CONTENT_FENCE_BEGIN)});
+        lines.push(${toScriptLiteral(fence.begin)});
         const statuses = inspected.elements.filter(node =>
           node.matches('output,[role="status"],[role="alert"]') &&
           node.checkVisibility({opacityProperty:true, visibilityProperty:true}) &&
@@ -4579,12 +4590,12 @@ export async function getPageContent(tabId: number, signal?: AbortSignal): Promi
           const value = (node.innerText || '').trim().slice(0, 160);
           if (value) lines.push('Visible status ' + JSON.stringify(reader.labelFor(node) || node.id || node.localName) + ': ' + JSON.stringify(value));
         }
-        const bodyText = (document.body?.innerText || '').replace(/\\s+/g, ' ').trim();
+        const bodyText = (${NEUTRALIZE_FENCE_WORDS_JS})((document.body?.innerText || '').replace(/\\s+/g, ' ').trim());
         const remaining = MAX - lines.join('\\n').length - 50;
         if (remaining > 0) {
           lines.push(bodyText.slice(0, remaining));
         }
-        lines.push(${toScriptLiteral(PAGE_CONTENT_FENCE_END)});
+        lines.push(${toScriptLiteral(fence.end)});
 
         return JSON.stringify({ summary: lines.join('\\n').slice(0, MAX), indexMap });
       })()`,
@@ -4613,12 +4624,18 @@ export async function getPageContent(tabId: number, signal?: AbortSignal): Promi
           newMap.set(index, { selector: entry.selector, signature: entry.signature });
         }
         // Frames from other origins are read after the page, their numbers continuing its own.
-        const frames = await readCrossOriginFrames(tabId, Math.max(0, ...newMap.keys()), signal);
+        const frames = await readCrossOriginFrames(
+          tabId,
+          Math.max(0, ...newMap.keys()),
+          signal,
+          fence,
+        );
         for (const [index, entry] of frames.entries) newMap.set(index, entry);
         setElementIndexMap(tabId, newMap, readFrom?.identity);
 
         const sanitizedSummary = sanitizePageText(
           frames.text ? `${parsed.summary}\n${frames.text}` : parsed.summary,
+          KEEP_READ_FENCE,
         );
         // Judged: the page's own text and what the frames said, not AGI's frame headings.
         const scannedText = [sanitizePageText(parsed.summary), frames.scanned]

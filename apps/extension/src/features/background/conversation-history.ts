@@ -11,6 +11,7 @@ import {
   type ManagedCloudConversation,
 } from '@agiworkforce/cloud-contracts';
 import {
+  TERMINAL_AGENT_TASK_STATES,
   getModelMetadataById,
   isWorkspaceReasoningEffort,
   type Effort,
@@ -1880,6 +1881,43 @@ function aliasWithRemoteFlags(
   };
 }
 
+/**
+ * The reply this device holds for the account thread's last user message when the account copy does
+ * not have it yet: its run was still going (a side panel closed mid-reply, the server writes the reply
+ * only when the run ends), or this device never sent it. It is kept, never dropped, and is marked as
+ * not yet in the account so the next sync sends it. A reply whose run had finished and that this
+ * device had already saved, but the account no longer has, was removed there and is not brought back.
+ */
+function unsavedReplyAfter(
+  remote: readonly HistoryMessage[],
+  local: readonly HistoryMessage[],
+): HistoryMessage[] {
+  const last = remote[remote.length - 1];
+  if (last?.role !== 'user' || !last.cloudMessageId) return [];
+  const shared = local.findIndex(
+    (message) => message.role === 'user' && message.cloudMessageId === last.cloudMessageId,
+  );
+  const reply = shared < 0 ? undefined : local[shared + 1];
+  if (!reply || reply.role !== 'assistant' || shared + 2 !== local.length) return [];
+  // A run waiting on a browser step the panel was running (its reply's last event asks for a tool)
+  // is still going even though the account reports it ready for review.
+  const lastEvent = reply.agentEvents?.[reply.agentEvents.length - 1]?.event;
+  const runStillGoing =
+    reply.cloudAgentRun !== undefined &&
+    (!TERMINAL_AGENT_TASK_STATES.has(reply.cloudAgentRun.state ?? 'running') ||
+      (lastEvent?.type === 'stop' && lastEvent.reason === 'tool-use'));
+  if (reply.cloudSyncedAt !== undefined && !runStillGoing) return [];
+  if (reply.cloudMessageId && remote.some((message) => message.cloudMessageId === reply.cloudMessageId))
+    return [];
+  const {
+    cloudSyncedAt: _syncedAt,
+    cloudSyncedChars: _syncedChars,
+    cloudSyncedFingerprint: _syncedFingerprint,
+    ...unsaved
+  } = reply;
+  return [unsaved];
+}
+
 function retainDeviceActivity(
   message: HistoryMessage,
   previous: readonly HistoryMessage[],
@@ -2036,15 +2074,22 @@ export async function importManagedCloudConversationHistory(
             );
       if (incoming.messages !== undefined && incoming.messages.length > 0 && messages.length === 0)
         continue;
+      const unsavedReply =
+        incoming.messages === undefined
+          ? []
+          : unsavedReplyAfter(incoming.messages, existing?.messages ?? []);
       const markedMessages =
         incoming.messages === undefined
           ? messages
-          : messages.map((message) => ({
-              ...message,
-              cloudSyncedAt: Date.now(),
-              cloudSyncedChars: message.content.length,
-              cloudSyncedFingerprint: cloudMessageSyncFingerprint(message),
-            }));
+          : [
+              ...messages.map((message) => ({
+                ...message,
+                cloudSyncedAt: Date.now(),
+                cloudSyncedChars: message.content.length,
+                cloudSyncedFingerprint: cloudMessageSyncFingerprint(message),
+              })),
+              ...unsavedReply,
+            ];
       const entry: ConversationEntry = {
         ...(existing ?? {}),
         id: existing?.id ?? remote.id,

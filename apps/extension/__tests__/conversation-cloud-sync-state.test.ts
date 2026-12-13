@@ -475,6 +475,168 @@ describe('conversation cloud-sync state', () => {
     expect(stored.browserEvents).toEqual(message.browserEvents);
   });
 
+  describe('a reply the account copy does not have yet', () => {
+    const userId = '55555555-5555-4555-8555-555555555555';
+    const replyId = '66666666-6666-4666-8666-666666666666';
+    const user = (): HistoryMessage => {
+      const message: HistoryMessage = {
+        role: 'user',
+        content: 'Open each product and list its warranty.',
+        timestamp: 1_000,
+        runtime: 'managed-cloud',
+        cloudMessageId: userId,
+      };
+      message.cloudSyncedAt = 1_500;
+      message.cloudSyncedChars = message.content.length;
+      message.cloudSyncedFingerprint = cloudMessageSyncFingerprint(message);
+      return message;
+    };
+    const runId = '88888888-8888-4888-8888-888888888888';
+    // Saved on this device as in the account (the account owns the reply), its run in the state given.
+    const reply = (runState: 'running' | 'completed'): HistoryMessage => {
+      const message: HistoryMessage = {
+        role: 'assistant',
+        content: "I'll open each of the five product pages in turn.",
+        timestamp: 1_001,
+        runtime: 'managed-cloud',
+        cloudMessageId: replyId,
+        cloudAgentRun: {
+          runId,
+          runPath: `/api/llm/v1/chat/completions/runs/${runId}`,
+          lastSequence: 3,
+          state: runState,
+        },
+      };
+      message.cloudSyncedAt = 1_600;
+      message.cloudSyncedChars = message.content.length;
+      message.cloudSyncedFingerprint = cloudMessageSyncFingerprint(message);
+      return message;
+    };
+    const conversation = {
+      id: CLOUD_CONVERSATION_ID,
+      organizationId: null,
+      title: 'Warranties',
+      projectId: null,
+      pinned: false,
+      starred: false,
+      archived: false,
+      isTemporary: false,
+      createdAt: '2026-12-13T00:00:00.000Z',
+      updatedAt: '2026-12-13T00:00:01.000Z',
+    };
+    const remoteUser: HistoryMessage = {
+      role: 'user',
+      content: 'Open each product and list its warranty.',
+      timestamp: 1_000,
+      runtime: 'managed-cloud',
+      cloudMessageId: userId,
+    };
+
+    it('keeps the reply to the last user message while its run is still going, marked as not yet in the account', async () => {
+      await upsertConversation(OWNER, CLOUD_CONVERSATION_ID, [user(), reply('running')]);
+      await recordCloudSyncState(OWNER, CLOUD_CONVERSATION_ID, {
+        conversationId: CLOUD_CONVERSATION_ID,
+        organizationId: null,
+        createAcknowledged: true,
+        state: 'idle',
+      });
+      await importManagedCloudConversationHistory(
+        OWNER,
+        null,
+        [{ conversation, messages: [remoteUser] }],
+        () => true,
+        () => false,
+      );
+      const stored = (await getConversation(OWNER, CLOUD_CONVERSATION_ID))!;
+      expect(stored.messages.map((message) => message.role)).toEqual(['user', 'assistant']);
+      expect(stored.messages[1]).toMatchObject({ cloudMessageId: replyId });
+      expect(stored.messages[1]!.cloudSyncedAt).toBeUndefined();
+      expect(pendingCloudMessages(stored).map((message) => message.cloudMessageId)).toEqual([
+        replyId,
+      ]);
+    });
+
+    it('keeps a reply whose run waits for a browser step, though the account calls it ready', async () => {
+      const waiting = reply('completed');
+      waiting.cloudAgentRun = { ...waiting.cloudAgentRun!, state: 'ready_for_review' };
+      waiting.agentEvents = [
+        {
+          schemaVersion: AGENT_EVENT_SCHEMA_VERSION,
+          sessionId: 'session',
+          turnId: 'turn',
+          sequence: 4,
+          emittedAtMs: 2_000,
+          event: { type: 'stop', reason: 'tool-use' },
+        },
+      ];
+      waiting.cloudSyncedFingerprint = cloudMessageSyncFingerprint(waiting);
+      await upsertConversation(OWNER, CLOUD_CONVERSATION_ID, [user(), waiting]);
+      await recordCloudSyncState(OWNER, CLOUD_CONVERSATION_ID, {
+        conversationId: CLOUD_CONVERSATION_ID,
+        organizationId: null,
+        createAcknowledged: true,
+        state: 'idle',
+      });
+      await importManagedCloudConversationHistory(
+        OWNER,
+        null,
+        [{ conversation, messages: [remoteUser] }],
+        () => true,
+        () => false,
+      );
+      const stored = (await getConversation(OWNER, CLOUD_CONVERSATION_ID))!;
+      expect(stored.messages.map((message) => message.role)).toEqual(['user', 'assistant']);
+    });
+
+    it('does not bring back a finished reply the account had and no longer has', async () => {
+      await upsertConversation(OWNER, CLOUD_CONVERSATION_ID, [user(), reply('completed')]);
+      await recordCloudSyncState(OWNER, CLOUD_CONVERSATION_ID, {
+        conversationId: CLOUD_CONVERSATION_ID,
+        organizationId: null,
+        createAcknowledged: true,
+        state: 'idle',
+      });
+      await importManagedCloudConversationHistory(
+        OWNER,
+        null,
+        [{ conversation, messages: [remoteUser] }],
+        () => true,
+        () => false,
+      );
+      const stored = (await getConversation(OWNER, CLOUD_CONVERSATION_ID))!;
+      expect(stored.messages.map((message) => message.role)).toEqual(['user']);
+    });
+
+    it('keeps nothing when the account thread already continues past that user message', async () => {
+      await upsertConversation(OWNER, CLOUD_CONVERSATION_ID, [user(), reply('running')]);
+      await recordCloudSyncState(OWNER, CLOUD_CONVERSATION_ID, {
+        conversationId: CLOUD_CONVERSATION_ID,
+        organizationId: null,
+        createAcknowledged: true,
+        state: 'idle',
+      });
+      const regenerated: HistoryMessage = {
+        role: 'assistant',
+        content: 'A newer answer written on the web.',
+        timestamp: 1_100,
+        runtime: 'managed-cloud',
+        cloudMessageId: '77777777-7777-4777-8777-777777777778',
+      };
+      await importManagedCloudConversationHistory(
+        OWNER,
+        null,
+        [{ conversation, messages: [remoteUser, regenerated] }],
+        () => true,
+        () => false,
+      );
+      const stored = (await getConversation(OWNER, CLOUD_CONVERSATION_ID))!;
+      expect(stored.messages.map((message) => message.content)).toEqual([
+        remoteUser.content,
+        regenerated.content,
+      ]);
+    });
+  });
+
   async function activeTitleFixture() {
     const fixture = await activityFixture();
     const existing = (await getConversation(OWNER, CLOUD_CONVERSATION_ID))!;
