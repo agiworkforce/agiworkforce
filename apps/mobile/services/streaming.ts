@@ -16,7 +16,7 @@ import {
   MOVED_FROM_MODEL_HEADER,
   MOVED_REASON_HEADER,
   REQUESTED_EFFORT_HEADER,
-  type CloudWorkMode,
+  type CloudWorkModeRequest,
   type Effort,
   type Provider,
   type ResearchStep,
@@ -91,8 +91,13 @@ import {
   ROUTE_LANE_HEADER,
   SECRET_REDACTION_COUNT_HEADER,
   readRouteLane,
+  readWorkWithheldSignal,
+  WORK_MODE_DELTA_KEY,
+  WORK_WITHHELD_DELTA_KEY,
+  WORK_WITHHELD_HEADER,
   type ChatRouteLane,
   type DeviceStepResultWire,
+  type WorkWithheldReason,
   type ManagedCloudAgentRunClient,
   type ManagedCloudAgentRunReference,
   type FreeQuotaMessageContent,
@@ -184,6 +189,8 @@ export interface StreamDelta {
   x_generated_files?: { files?: StreamGeneratedFile[] };
   x_interactive_card?: unknown;
   x_agiwork_plan?: unknown;
+  [WORK_MODE_DELTA_KEY]?: unknown;
+  [WORK_WITHHELD_DELTA_KEY]?: unknown;
   x_stream_error?: {
     message: string;
     code?: string;
@@ -216,6 +223,7 @@ export interface TurnNoticeHeaders {
   secretRedactionCount?: number;
   appliedEffort?: Effort;
   requestedEffort?: Effort;
+  workWithheld?: WorkWithheldReason;
 }
 
 type HeaderReader = Pick<Headers, 'get'>;
@@ -227,6 +235,7 @@ export function readTurnNoticeHeaders(headers: HeaderReader): TurnNoticeHeaders 
   const redactions = Number(headers.get(SECRET_REDACTION_COUNT_HEADER)?.trim() || Number.NaN);
   const appliedEffort = headers.get(APPLIED_EFFORT_HEADER)?.trim();
   const requestedEffort = headers.get(REQUESTED_EFFORT_HEADER)?.trim();
+  const workWithheld = readWorkWithheldSignal(headers.get(WORK_WITHHELD_HEADER));
   return {
     ...(movedFromModel ? { movedFromModel } : {}),
     ...(movedFromModel && movedReason ? { movedReason } : {}),
@@ -234,6 +243,7 @@ export function readTurnNoticeHeaders(headers: HeaderReader): TurnNoticeHeaders 
     ...(Number.isInteger(redactions) && redactions > 0 ? { secretRedactionCount: redactions } : {}),
     ...(isEffort(appliedEffort) ? { appliedEffort } : {}),
     ...(isEffort(appliedEffort) && isEffort(requestedEffort) ? { requestedEffort } : {}),
+    ...(workWithheld ? { workWithheld } : {}),
   };
 }
 
@@ -593,7 +603,7 @@ interface InitialStreamRequest {
   };
   code_execution?: boolean;
   office_creation?: boolean;
-  work_mode?: CloudWorkMode;
+  work_mode?: CloudWorkModeRequest;
   agi_work_goal?: { goal: string; constraints?: string; deliverable?: string };
   agi_work_plan?: { steps: string[] };
   agi_work_plan_approval?: boolean;

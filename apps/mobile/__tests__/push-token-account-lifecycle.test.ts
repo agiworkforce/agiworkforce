@@ -1,4 +1,18 @@
 const mockUnregisterPushToken = jest.fn();
+const mockStorage = new Map<string, string>();
+const mockStopPushDelivery = jest.fn();
+
+jest.mock('@/services/notifications', () => ({
+  stopPushDeliveryToThisDevice: () => mockStopPushDelivery(),
+}));
+
+jest.mock('@/lib/mmkv', () => ({
+  storage: {
+    getString: (key: string) => mockStorage.get(key),
+    set: (key: string, value: string) => mockStorage.set(key, value),
+    delete: (key: string) => mockStorage.delete(key),
+  },
+}));
 
 jest.mock('@/src/features/auth/services/signOutPushTokenCleanup', () => ({
   PushTokenCleanupCredentialRejectedError: class PushTokenCleanupCredentialRejectedError extends Error {
@@ -14,6 +28,8 @@ import {
   __resetPushTokenAccountLifecycleForTests,
   beginPushTokenAccountSession,
   clearPushTokenAccountSession,
+  pendingPushDeviceReleases,
+  settlePendingPushDeviceReleases,
 } from '../src/features/auth/services/pushTokenAccountLifecycle';
 
 function deferred<T>(): {
@@ -34,6 +50,7 @@ describe('push-token account lifecycle', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     __resetPushTokenAccountLifecycleForTests();
+    mockStorage.clear();
     mockUnregisterPushToken.mockResolvedValue(undefined);
   });
 
@@ -197,5 +214,80 @@ describe('push-token account lifecycle', () => {
       'jwt-a',
       'jwt-b',
     ]);
+  });
+
+  it('keeps an account whose credential expired before its release could be retried pending, and still lets the next account register', async () => {
+    const SESSION_TOKEN_LIFETIME_MS = 60_000;
+    let now = 1_000_000;
+    const nowSpy = jest.spyOn(Date, 'now').mockImplementation(() => now);
+    const issuedAt = new Map<string, number>();
+    const issue = (token: string) => {
+      issuedAt.set(token, now);
+      return token;
+    };
+    let online = false;
+    mockUnregisterPushToken.mockImplementation(async (token: string) => {
+      if (!online) throw new Error('offline');
+      if (now - (issuedAt.get(token) ?? 0) > SESSION_TOKEN_LIFETIME_MS) {
+        throw new PushTokenCleanupCredentialRejectedError(401);
+      }
+    });
+    try {
+      await beginPushTokenAccountSession('account-a', async () => issue('jwt-a'));
+      await expect(clearPushTokenAccountSession()).rejects.toThrow('offline');
+      expect(pendingPushDeviceReleases()).toEqual(['account-a']);
+
+      now += 5 * 60_000;
+      online = true;
+      const accountB = await beginPushTokenAccountSession('account-b', async () => issue('jwt-b'));
+
+      expect(mockUnregisterPushToken).toHaveBeenLastCalledWith('jwt-a');
+      expect(accountB?.ownerId).toBe('account-b');
+      expect(accountB?.isCurrent()).toBe(true);
+      expect(pendingPushDeviceReleases()).toEqual(['account-a']);
+
+      settlePendingPushDeviceReleases();
+      expect(pendingPushDeviceReleases()).toEqual([]);
+    } finally {
+      nowSpy.mockRestore();
+    }
+  });
+
+  it('records a successful release as settled', async () => {
+    await beginPushTokenAccountSession('account-a', async () => 'jwt-a');
+    mockUnregisterPushToken.mockRejectedValueOnce(new Error('offline'));
+    await expect(clearPushTokenAccountSession()).rejects.toThrow('offline');
+    expect(pendingPushDeviceReleases()).toEqual(['account-a']);
+
+    await beginPushTokenAccountSession('account-b', async () => 'jwt-b');
+    expect(pendingPushDeviceReleases()).toEqual([]);
+  });
+
+  it('retires this phone push token while a signed-out account still holds it on the server', async () => {
+    await beginPushTokenAccountSession('account-a', async () => 'jwt-a');
+    mockUnregisterPushToken.mockRejectedValueOnce(new Error('offline'));
+    await expect(clearPushTokenAccountSession()).rejects.toThrow('offline');
+    expect(mockStopPushDelivery).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not retire the token of an account that has registered on this phone since', async () => {
+    await beginPushTokenAccountSession('account-a', async () => 'jwt-a');
+    mockUnregisterPushToken.mockRejectedValueOnce(new Error('offline'));
+    await expect(clearPushTokenAccountSession()).rejects.toThrow('offline');
+    mockStopPushDelivery.mockClear();
+
+    mockUnregisterPushToken.mockRejectedValue(new Error('still offline'));
+    const accountB = await beginPushTokenAccountSession('account-b', async () => 'jwt-b');
+    expect(accountB?.isCurrent()).toBe(true);
+    mockStopPushDelivery.mockClear();
+
+    await beginPushTokenAccountSession('account-b', async () => 'jwt-b2');
+    expect(mockStopPushDelivery).not.toHaveBeenCalled();
+  });
+
+  it('leaves the token alone when every release went through', async () => {
+    await beginPushTokenAccountSession('account-a', async () => 'jwt-a');
+    await clearPushTokenAccountSession();
+    expect(mockStopPushDelivery).not.toHaveBeenCalled();
   });
 });
