@@ -123,7 +123,7 @@ describe('registerMobilePushDevice', () => {
 });
 
 describe('releaseMobilePushDevice', () => {
-  it('ends the lifetime and then deletes only a row this session wrote, in one transaction', async () => {
+  it('ends the lifetime, deletes the row unless a newer session wrote it, and prunes, in one transaction', async () => {
     const { db, statements } = recordingDb();
 
     await releaseMobilePushDevice(db, {
@@ -133,7 +133,7 @@ describe('releaseMobilePushDevice', () => {
       identitySessionId: 'sess_1',
     });
 
-    expect(statements).toHaveLength(2);
+    expect(statements).toHaveLength(3);
     expect(statements[0]).toMatchObject({
       sql: expect.stringMatching(/^insert into public\.mobile_push_session_lifetimes/),
       params: [DEVICE_ID, 'user-1', 'sess_1'],
@@ -143,10 +143,16 @@ describe('releaseMobilePushDevice', () => {
       'coalesce(public.mobile_push_session_lifetimes.ended_at, now())',
     );
     expect(statements[1]).toMatchObject({
-      sql: expect.stringMatching(
-        /^delete from public\.mobile_devices where id = \$1 and user_id = \$2 and \(registration_session_id is null or registration_session_id = \$3\)$/,
-      ),
+      sql: expect.stringMatching(/^delete from public\.mobile_devices as device/),
       params: [DEVICE_ID, 'user-1', 'sess_1'],
+      inTransaction: true,
+    });
+    expect(statements[1]!.sql).toContain('writer.created_at > releasing.created_at');
+    expect(statements[2]).toMatchObject({
+      sql: expect.stringMatching(
+        /^delete from public\.mobile_push_session_lifetimes where user_id = \$1/,
+      ),
+      params: ['user-1', 'sess_1', 1, 90],
       inTransaction: true,
     });
   });

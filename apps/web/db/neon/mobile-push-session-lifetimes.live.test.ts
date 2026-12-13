@@ -323,4 +323,64 @@ describe.skipIf(!connectionString)('mobile push session lifetimes (0474)', () =>
     expect(await endedAt(deviceId, alice, 'a1')).toBeNull();
     expect((await deviceRow(deviceId))?.user_id).toBe(alice);
   });
+  it('deletes on sign-out a row an older session of the same account left behind', async () => {
+    const alice = await openAccount('older');
+    const deviceId = randomUUID();
+    // s0 registered and ended without a release reaching the server; s1 never
+    // registered (Local Mode) and now signs out.
+    await registerMobilePushDevice(registrar, registration(deviceId, alice, 's0'));
+
+    await releaseMobilePushDevice(asAccount(alice), {
+      kind: 'session',
+      deviceId,
+      userId: alice,
+      identitySessionId: 's1',
+    });
+
+    expect(await deviceRow(deviceId)).toBeNull();
+  });
+
+  it('still fences a session whose sign-out release follows a switch-style release', async () => {
+    const alice = await openAccount('retry');
+    const deviceId = randomUUID();
+    await registerMobilePushDevice(registrar, registration(deviceId, alice, 's1'));
+    await releaseMobilePushDevice(asAccount(alice), { kind: 'device', deviceId, userId: alice });
+    expect(await endedAt(deviceId, alice, 's1')).toBeNull();
+
+    await releaseMobilePushDevice(asAccount(alice), {
+      kind: 'session',
+      deviceId,
+      userId: alice,
+      identitySessionId: 's1',
+    });
+
+    expect(await registerMobilePushDevice(registrar, registration(deviceId, alice, 's1'))).toBe(
+      'ended',
+    );
+    expect(await deviceRow(deviceId)).toBeNull();
+  });
+
+  it("prunes an account's long-ended and long-idle lifetimes and keeps the rest", async () => {
+    const alice = await openAccount('prune');
+    const oldDevice = randomUUID();
+    const idleDevice = randomUUID();
+    const recentDevice = randomUUID();
+    await control.execute(
+      `insert into public.mobile_push_session_lifetimes
+         (device_id, user_id, identity_session_id, ended_at, created_at, updated_at)
+       values ($1, $4, 'old', now() - interval '2 days', now() - interval '3 days', now() - interval '2 days'),
+              ($2, $4, 'idle', null, now() - interval '100 days', now() - interval '100 days'),
+              ($3, $4, 'recent', now() - interval '1 hour', now() - interval '2 hours', now() - interval '1 hour')`,
+      [oldDevice, idleDevice, recentDevice, alice],
+    );
+
+    await registerMobilePushDevice(registrar, registration(randomUUID(), alice, 'current'));
+
+    const rows = await control.query<{ identity_session_id: string }>(
+      `select identity_session_id from public.mobile_push_session_lifetimes
+        where user_id = $1 order by identity_session_id`,
+      [alice],
+    );
+    expect(rows.map((row) => row.identity_session_id)).toEqual(['current', 'recent']);
+  });
 });
