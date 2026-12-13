@@ -33,8 +33,9 @@ jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
 }));
 
+let mockIsOnline = true;
 jest.mock('@/hooks/useNetworkStatus', () => ({
-  useNetworkStatus: () => ({ isOnline: true, isReconnecting: false, queueSize: 0 }),
+  useNetworkStatus: () => ({ isOnline: mockIsOnline, isReconnecting: false, queueSize: 0 }),
 }));
 
 jest.mock('@/src/navigation/openNearestDrawer', () => ({
@@ -317,6 +318,7 @@ function seedThread(messages: unknown[] = [QUESTION]): void {
 
 beforeEach(() => {
   jest.clearAllMocks();
+  mockIsOnline = true;
   mockEnsureCloudSendConsent.mockResolvedValue(undefined);
   mockSearchParams = { id: 'thread-1' };
   mockTurnVerdict = 'idle';
@@ -393,6 +395,31 @@ describe('the notice for a retired model', () => {
     fireEvent.press(screen.getByLabelText('Dismiss'));
 
     expect(screen.queryByTestId('retired-model-notice')).toBeNull();
+  });
+});
+
+describe('a chat that could not load while offline', () => {
+  it('loads again once the phone is back online', () => {
+    seedThread();
+    mockIsOnline = false;
+    const realLoadMessages = useChatStore.getState().loadMessages;
+    const loadMessages = jest.fn(async () => undefined);
+    useChatStore.setState({ loadMessages, messageLoadErrorConversationId: 'thread-1' } as never);
+    try {
+      const screen = render(<ChatScreen />);
+      expect(screen.getByText(/Messages could not be loaded/)).toBeTruthy();
+      loadMessages.mockClear();
+
+      mockIsOnline = true;
+      screen.rerender(<ChatScreen />);
+
+      expect(loadMessages).toHaveBeenCalledWith('thread-1');
+    } finally {
+      useChatStore.setState({
+        loadMessages: realLoadMessages,
+        messageLoadErrorConversationId: null,
+      } as never);
+    }
   });
 });
 
