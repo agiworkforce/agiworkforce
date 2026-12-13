@@ -566,6 +566,7 @@ exports[`SettingsScreen, inset-grouped card layout locks the full settings scree
             style={
               {
                 "alignItems": "center",
+                "backgroundColor": undefined,
                 "borderBottomColor": "#333",
                 "borderBottomWidth": 1,
                 "flexDirection": "row",
@@ -651,6 +652,7 @@ exports[`SettingsScreen, inset-grouped card layout locks the full settings scree
             style={
               {
                 "alignItems": "center",
+                "backgroundColor": undefined,
                 "borderBottomColor": "#333",
                 "borderBottomWidth": 1,
                 "flexDirection": "row",
@@ -736,6 +738,7 @@ exports[`SettingsScreen, inset-grouped card layout locks the full settings scree
             style={
               {
                 "alignItems": "center",
+                "backgroundColor": undefined,
                 "borderBottomColor": "#333",
                 "borderBottomWidth": 1,
                 "flexDirection": "row",
@@ -807,6 +810,7 @@ exports[`SettingsScreen, inset-grouped card layout locks the full settings scree
             style={
               {
                 "alignItems": "center",
+                "backgroundColor": undefined,
                 "borderBottomColor": "#333",
                 "borderBottomWidth": 1,
                 "flexDirection": "row",
@@ -878,6 +882,7 @@ exports[`SettingsScreen, inset-grouped card layout locks the full settings scree
             style={
               {
                 "alignItems": "center",
+                "backgroundColor": undefined,
                 "borderBottomColor": "#333",
                 "borderBottomWidth": 1,
                 "flexDirection": "row",
@@ -949,6 +954,7 @@ exports[`SettingsScreen, inset-grouped card layout locks the full settings scree
             style={
               {
                 "alignItems": "center",
+                "backgroundColor": undefined,
                 "borderBottomColor": "#333",
                 "borderBottomWidth": 1,
                 "flexDirection": "row",
@@ -1020,6 +1026,7 @@ exports[`SettingsScreen, inset-grouped card layout locks the full settings scree
             style={
               {
                 "alignItems": "center",
+                "backgroundColor": undefined,
                 "borderBottomColor": "#333",
                 "borderBottomWidth": 1,
                 "flexDirection": "row",
@@ -1091,6 +1098,7 @@ exports[`SettingsScreen, inset-grouped card layout locks the full settings scree
             style={
               {
                 "alignItems": "center",
+                "backgroundColor": undefined,
                 "borderBottomColor": "#333",
                 "borderBottomWidth": 1,
                 "flexDirection": "row",
@@ -1162,6 +1170,7 @@ exports[`SettingsScreen, inset-grouped card layout locks the full settings scree
             style={
               {
                 "alignItems": "center",
+                "backgroundColor": undefined,
                 "borderBottomColor": "#333",
                 "borderBottomWidth": 1,
                 "flexDirection": "row",
@@ -1233,6 +1242,7 @@ exports[`SettingsScreen, inset-grouped card layout locks the full settings scree
             style={
               {
                 "alignItems": "center",
+                "backgroundColor": undefined,
                 "borderBottomColor": "#333",
                 "borderBottomWidth": 0,
                 "flexDirection": "row",
@@ -1336,6 +1346,7 @@ exports[`SettingsScreen, inset-grouped card layout locks the full settings scree
             style={
               {
                 "alignItems": "center",
+                "backgroundColor": undefined,
                 "borderBottomColor": "#333",
                 "borderBottomWidth": 1,
                 "flexDirection": "row",
@@ -1407,6 +1418,7 @@ exports[`SettingsScreen, inset-grouped card layout locks the full settings scree
             style={
               {
                 "alignItems": "center",
+                "backgroundColor": undefined,
                 "borderBottomColor": "#333",
                 "borderBottomWidth": 1,
                 "flexDirection": "row",
@@ -1478,6 +1490,7 @@ exports[`SettingsScreen, inset-grouped card layout locks the full settings scree
             style={
               {
                 "alignItems": "center",
+                "backgroundColor": undefined,
                 "borderBottomColor": "#333",
                 "borderBottomWidth": 1,
                 "flexDirection": "row",
@@ -1549,6 +1562,7 @@ exports[`SettingsScreen, inset-grouped card layout locks the full settings scree
             style={
               {
                 "alignItems": "center",
+                "backgroundColor": undefined,
                 "borderBottomColor": "#333",
                 "borderBottomWidth": 1,
                 "flexDirection": "row",
@@ -1620,6 +1634,7 @@ exports[`SettingsScreen, inset-grouped card layout locks the full settings scree
             style={
               {
                 "alignItems": "center",
+                "backgroundColor": undefined,
                 "borderBottomColor": "#333",
                 "borderBottomWidth": 1,
                 "flexDirection": "row",
@@ -1691,6 +1706,7 @@ exports[`SettingsScreen, inset-grouped card layout locks the full settings scree
             style={
               {
                 "alignItems": "center",
+                "backgroundColor": undefined,
                 "borderBottomColor": "#333",
                 "borderBottomWidth": 0,
                 "flexDirection": "row",
@@ -1794,6 +1810,7 @@ exports[`SettingsScreen, inset-grouped card layout locks the full settings scree
             style={
               {
                 "alignItems": "center",
+                "backgroundColor": undefined,
                 "borderBottomColor": "#333",
                 "borderBottomWidth": 1,
                 "flexDirection": "row",
@@ -1865,6 +1882,7 @@ exports[`SettingsScreen, inset-grouped card layout locks the full settings scree
             style={
               {
                 "alignItems": "center",
+                "backgroundColor": undefined,
                 "borderBottomColor": "#333",
                 "borderBottomWidth": 1,
                 "flexDirection": "row",
@@ -1936,6 +1954,7 @@ exports[`SettingsScreen, inset-grouped card layout locks the full settings scree
             style={
               {
                 "alignItems": "center",
+                "backgroundColor": undefined,
                 "borderBottomColor": "#333",
                 "borderBottomWidth": 1,
                 "flexDirection": "row",
@@ -2007,6 +2026,7 @@ exports[`SettingsScreen, inset-grouped card layout locks the full settings scree
             style={
               {
                 "alignItems": "center",
+                "backgroundColor": undefined,
                 "borderBottomColor": "#333",
                 "borderBottomWidth": 0,
                 "flexDirection": "row",

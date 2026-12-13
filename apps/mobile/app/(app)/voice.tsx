@@ -55,6 +55,7 @@ import { keyboardAvoidingBehavior } from '@/src/features/chat/chrome/keyboardSaf
 import { FULL_SCREEN_TOUCH_TARGET } from '@/src/features/chat/chrome/fullScreenChrome';
 import { ReportSheet } from '@/src/features/chat/components/ReportFlagButton';
 import { contentColumn, contentColumnInset } from '@/src/shared/layout/contentColumn';
+import { stagedIntentFileUri } from '@/src/features/share-preview/sharedAttachments';
 
 const VOICE_GLOW_HEIGHT = 320;
 const COMPOSER_SIDE_MARGIN = 20;
@@ -324,7 +325,7 @@ function VoiceCompanion() {
   // "Transcribe with AGI" hands over a recording; transcribe that file and send
   // it as the first turn instead of opening a microphone the user did not ask for.
   useEffect(() => {
-    const audioUri = params.audioUri;
+    const audioUri = stagedIntentFileUri(params.audioUri);
     if (
       !voiceAllowed ||
       !audioUri ||

@@ -39,13 +39,33 @@ async function handlePushToken(request: NextRequest) {
   // another account, which the caller's own scope cannot see. Reading it over
   // the schema owner is what turns a takeover into a 403 instead of a
   // unique-violation 500 on the upsert below.
-  const existing = await getNeonDb().query<{ user_id: string }>(
-    `select user_id from public.mobile_devices where id = $1 limit 1`,
+  const owner = getNeonDb();
+  const existing = await owner.query<{ user_id: string; push_token: string | null }>(
+    `select user_id, push_token from public.mobile_devices where id = $1 limit 1`,
     [deviceId],
   );
-  if (existing[0] && existing[0].user_id !== userId) {
-    throw createError.forbidden('Device registered to another user');
+  const previous = existing[0];
+  if (previous && previous.user_id !== userId) {
+    // Another account's row for this id may be replaced only when it is that
+    // account's registration on this same phone: it holds the token this
+    // caller now presents, or no token because that account signed out. A
+    // sign-out whose clean-up never reached the server must not lock the next
+    // account on the phone out of push for good.
+    if (previous.push_token !== null && previous.push_token !== pushToken) {
+      throw createError.forbidden('Device registered to another user');
+    }
+    await owner.query(
+      `delete from public.mobile_devices
+        where id = $1 and user_id = $2 and (push_token is null or push_token = $3)`,
+      [deviceId, previous.user_id, pushToken],
+    );
   }
+  // A phone's push token reaches one account: the one that registered it last.
+  await owner.query(
+    `update public.mobile_devices set push_token = null, updated_at = now()
+      where push_token = $1 and user_id <> $2`,
+    [pushToken, userId],
+  );
 
   try {
     await db.query(
