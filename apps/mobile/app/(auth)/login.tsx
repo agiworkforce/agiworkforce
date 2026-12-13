@@ -483,8 +483,15 @@ export default function LoginScreen() {
               key={path}
               accessibilityRole="link"
               onPress={() => void openWebContentPage(path)}
+              style={{ minHeight: 44, justifyContent: 'center' }}
             >
-              <Text style={{ color: colors.textSecondary, fontSize: typeScale.caption }}>
+              <Text
+                style={{
+                  color: colors.textSecondary,
+                  fontSize: typeScale.caption,
+                  textDecorationLine: 'underline',
+                }}
+              >
                 {label}
               </Text>
             </Pressable>

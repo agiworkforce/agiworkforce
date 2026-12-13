@@ -1,6 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { View, Platform, StyleSheet, ScrollView } from 'react-native';
-import { Clock, Lightbulb, Settings, type LucideIcon } from 'lucide-react-native';
 import { PressableBox } from '@/components/ui/PressableBox';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
@@ -18,18 +17,12 @@ import { contentColumn } from '@/src/shared/layout/contentColumn';
 import { useResponsiveLayout } from '@/src/shared/hooks/useResponsiveLayout';
 import { appAuthoredDownloadMessage, ModelDownloadError } from '@/services/modelDownload';
 import { getInstalledModel } from '@/storage/installedModels';
-import {
-  FirstRunDisclosureModal,
-  PRIVACY_POLICY_URL,
-  TERMS_OF_USE_URL,
-} from '@/src/features/onboarding/components/FirstRunDisclosureModal';
-import { openWebContentPage } from '@/src/platform/webContentPage';
+import { FirstRunDisclosure } from '@/src/features/onboarding/components/FirstRunDisclosure';
 import { ModelPickerSheet } from '@/src/features/model-picker/components/ModelPickerSheet';
 import {
   composeShortFirstRunDisclosure,
   isDisclosureSatisfied,
   recordDisclosureAcceptance,
-  type ChineseHqProviderId,
   type ShortDisclosureCopy,
 } from '@agiworkforce/compliance';
 import { mmkvDisclosureLedger } from '@/services/complianceLedger';
@@ -52,31 +45,12 @@ import { useModelInstallStore } from '@/src/features/model-picker/installStore';
 import { getSelectableModelById } from '@/src/features/model-picker/service';
 
 const HERO_SYMBOL_SIZE = 72;
-const HERO_NOTICE_ICON_SIZE = 22;
-const HERO_NOTICES: readonly { id: string; icon: LucideIcon; text: string }[] = [
-  {
-    id: 'settings',
-    icon: Settings,
-    text: "You're in control of your settings and can change them anytime.",
-  },
-  {
-    id: 'history',
-    icon: Clock,
-    text: 'Local chats stay on this device. AGI Cloud chats are saved to your account, and you can delete them.',
-  },
-  {
-    id: 'mistakes',
-    icon: Lightbulb,
-    text: 'AI can make mistakes, so check important information.',
-  },
-];
 const DOWNLOAD_FAILED_MESSAGE = 'Download failed. You can try again or continue without the model.';
 
 type DeviceTierInfo = {
   tier: LocalRuntimeTier;
   tier1Runtime: DeviceCapabilities['tier1Runtime'];
   tier2Available: boolean | null;
-  deviceName: string;
   ramGB: number;
   osVersion: string;
 };
@@ -135,13 +109,18 @@ export default function OnboardingScreen() {
   const primaryButtonTextColor = isDark ? colors.black : colors.white;
 
   const [screen, setScreen] = useState<ScreenId>('hero');
-  const [disclosureVisible, setDisclosureVisible] = useState(false);
-  const [disclosureCopy, setDisclosureCopy] = useState<ShortDisclosureCopy | null>(null);
+  const [disclosureCopy] = useState<ShortDisclosureCopy>(() =>
+    composeShortFirstRunDisclosure({
+      surface: 'mobile',
+      offersManagedCloud: false,
+      thirdPartyAiProviders: [],
+    }),
+  );
+  const acceptingDisclosureRef = useRef(false);
   const [deviceInfo, setDeviceInfo] = useState<DeviceTierInfo>({
     tier: 2,
     tier1Runtime: null,
     tier2Available: null,
-    deviceName: 'Your device',
     ramGB: 4,
     osVersion: 'Unknown',
   });
@@ -191,18 +170,12 @@ export default function OnboardingScreen() {
 
         const tier = tierFromCapabilities(caps.tier1Available, caps.tier2Available);
         const ramGB = Math.max(1, Math.round(caps.totalRAMMB / 1024));
-        const deviceName =
-          Constants.platform?.ios?.model ??
-          Constants.platform?.android?.model ??
-          Constants.deviceName ??
-          'Your device';
         const osVersion = caps.osVersion || (Constants.platform?.ios?.systemVersion ?? 'Unknown');
 
         setDeviceInfo({
           tier,
           tier1Runtime: caps.tier1Runtime,
           tier2Available: caps.tier2Available,
-          deviceName,
           ramGB,
           osVersion,
         });
@@ -273,41 +246,27 @@ export default function OnboardingScreen() {
     router.replace(beginCloudPostAuthIntent());
   }, [leaveDownloadScreen, recommendedModel.id, router]);
 
-  const handleHeroCTA = useCallback(() => {
-    const alreadySatisfied = isDisclosureSatisfied(mmkvDisclosureLedger, false);
-    if (alreadySatisfied) {
+  const handleHeroCTA = useCallback(async () => {
+    if (isDisclosureSatisfied(mmkvDisclosureLedger, false)) {
       setScreen('device-tier');
       return;
     }
-    const copy = composeShortFirstRunDisclosure({
-      surface: 'mobile',
-      offersManagedCloud: false,
-      thirdPartyAiProviders: [],
-    });
-    setDisclosureCopy(copy);
-    setDisclosureVisible(true);
-  }, []);
-
-  const handleDisclosureAccept = useCallback(
-    async (acceptedProviderIds: readonly ChineseHqProviderId[]) => {
-      if (!disclosureCopy) return;
-      setDisclosureVisible(false);
+    if (acceptingDisclosureRef.current) return;
+    acceptingDisclosureRef.current = true;
+    try {
       await recordDisclosureAcceptance({
         ledger: mmkvDisclosureLedger,
         copy: disclosureCopy,
         surface: 'mobile',
         managedCloudAccepted: false,
-        chineseHqProvidersAccepted: acceptedProviderIds,
+        chineseHqProvidersAccepted: [],
       });
-      applyChineseHqProviderConsent(acceptedProviderIds);
+      applyChineseHqProviderConsent([]);
       setScreen('device-tier');
-    },
-    [disclosureCopy],
-  );
-
-  const handleDisclosureDecline = useCallback(() => {
-    setDisclosureVisible(false);
-  }, []);
+    } finally {
+      acceptingDisclosureRef.current = false;
+    }
+  }, [disclosureCopy]);
 
   const handleStartDownload = useCallback(
     (cellularEnabled = false) => {
@@ -407,7 +366,8 @@ export default function OnboardingScreen() {
           <HeroScreen
             colors={colors}
             primaryButtonTextColor={primaryButtonTextColor}
-            onStartChatting={handleHeroCTA}
+            disclosureCopy={disclosureCopy}
+            onStartChatting={() => void handleHeroCTA()}
           />
         )}
         {screen === 'device-tier' && (
@@ -437,15 +397,6 @@ export default function OnboardingScreen() {
         )}
       </Reanimated.View>
 
-      {disclosureCopy !== null && (
-        <FirstRunDisclosureModal
-          visible={disclosureVisible}
-          copy={disclosureCopy}
-          onAccept={handleDisclosureAccept}
-          onDecline={handleDisclosureDecline}
-        />
-      )}
-
       {/* Model picker sheet, overlays the full screen, only shown when user
           taps "Pick a different model" on the device-tier screen. */}
       <ModelPickerSheet
@@ -461,10 +412,12 @@ export default function OnboardingScreen() {
 function HeroScreen({
   colors,
   primaryButtonTextColor,
+  disclosureCopy,
   onStartChatting,
 }: {
   colors: ColorScheme;
   primaryButtonTextColor: string;
+  disclosureCopy: ShortDisclosureCopy;
   onStartChatting: () => void;
 }) {
   return (
@@ -499,55 +452,17 @@ function HeroScreen({
             Chat, write, code, research, and organize projects in one place.
           </Text>
 
-          <View testID="hero-notices" style={styles.noticeList}>
-            {HERO_NOTICES.map(({ id, icon: Icon, text }) => (
-              <View key={id} testID={`hero-notice-${id}`} style={styles.noticeRow}>
-                <View
-                  style={styles.noticeIcon}
-                  accessibilityElementsHidden
-                  importantForAccessibility="no-hide-descendants"
-                >
-                  <Icon size={HERO_NOTICE_ICON_SIZE} color={colors.textSecondary} />
-                </View>
-                <Text style={[styles.noticeText, { color: colors.textSecondary }]}>{text}</Text>
-              </View>
-            ))}
-          </View>
-
-          <Text testID="hero-legal-line" style={[styles.legalLine, { color: colors.textMuted }]}>
-            By continuing you agree to the{' '}
-            <Text
-              testID="hero-terms-link"
-              variant="inline"
-              accessibilityRole="link"
-              accessibilityLabel="Read the terms of use"
-              onPress={() => void openWebContentPage(TERMS_OF_USE_URL)}
-              style={[styles.legalLink, { color: colors.textSecondary }]}
-            >
-              Terms
-            </Text>{' '}
-            and{' '}
-            <Text
-              testID="hero-privacy-link"
-              variant="inline"
-              accessibilityRole="link"
-              accessibilityLabel="Read the privacy policy"
-              onPress={() => void openWebContentPage(PRIVACY_POLICY_URL)}
-              style={[styles.legalLink, { color: colors.textSecondary }]}
-            >
-              Privacy Policy
-            </Text>
-          </Text>
+          <FirstRunDisclosure copy={disclosureCopy} />
 
           <PressableBox
             testID="hero-start-chatting-btn"
             onPress={onStartChatting}
             accessibilityRole="button"
-            accessibilityLabel="Start chatting"
-            style={[styles.ctaBtn, { backgroundColor: colors.teal }]}
+            accessibilityLabel={disclosureCopy.acceptLabel}
+            style={[styles.ctaBtn, { backgroundColor: colors.teal, marginTop: spacing.lg }]}
           >
             <Text style={[styles.ctaBtnText, { color: primaryButtonTextColor }]}>
-              Start chatting
+              {disclosureCopy.acceptLabel}
             </Text>
           </PressableBox>
         </View>
@@ -588,6 +503,32 @@ function DeviceTierScreen({
       : 'A local model is ready to use on this device.';
   const [cellularEnabled, setCellularEnabled] = useState(false);
 
+  // Where no local model can run here, Cloud is the way forward, so it takes
+  // the primary button at the top.
+  const cloudButton = (
+    <PressableBox
+      testID="device-tier-cloud-btn"
+      accessibilityRole="button"
+      accessibilityLabel="Sign in to use Cloud"
+      onPress={onContinueToCloud}
+      style={
+        modelUnavailable
+          ? [styles.ctaBtn, { backgroundColor: colors.teal, marginTop: 24 }]
+          : styles.secondaryBtn
+      }
+    >
+      <Text
+        style={
+          modelUnavailable
+            ? [styles.ctaBtnText, { color: primaryButtonTextColor }]
+            : [styles.secondaryBtnText, { color: colors.teal }]
+        }
+      >
+        Sign in to use Cloud
+      </Text>
+    </PressableBox>
+  );
+
   return (
     <ScrollView
       testID="onboarding-device-tier-screen"
@@ -600,7 +541,7 @@ function DeviceTierScreen({
         style={[styles.tierHeadline, { color: colors.textPrimary }]}
         accessibilityRole="header"
       >
-        Set up local chat on {deviceInfo.deviceName}.
+        Set up local chat on this device.
       </Text>
 
       <Text style={[styles.tierSubhead, { color: colors.textMuted }]}>{deviceSummary}</Text>
@@ -657,6 +598,8 @@ function DeviceTierScreen({
         </PressableBox>
       )}
 
+      {modelUnavailable ? cloudButton : null}
+
       {!modelUnavailable && (
         <PressableBox
           testID="device-tier-download-btn"
@@ -696,17 +639,7 @@ function DeviceTierScreen({
         </PressableBox>
       ) : null}
 
-      {/* Cloud path, reach catalog-selected hosted models + cloud tools/web
-          search without downloading a local model. Sign-in is the entitlement. */}
-      <PressableBox
-        testID="device-tier-cloud-btn"
-        accessibilityRole="button"
-        accessibilityLabel="Sign in to use Cloud"
-        onPress={onContinueToCloud}
-        style={styles.secondaryBtn}
-      >
-        <Text style={[styles.secondaryBtnText, { color: colors.teal }]}>Sign in to use Cloud</Text>
-      </PressableBox>
+      {modelUnavailable ? null : cloudButton}
     </ScrollView>
   );
 }
@@ -900,37 +833,6 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     marginBottom: 28,
     maxWidth: 320,
-  },
-  noticeList: {
-    alignSelf: 'stretch',
-    gap: spacing.lg,
-    marginBottom: spacing['2xl'],
-  },
-  noticeRow: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: 14,
-  },
-  noticeIcon: {
-    width: HERO_NOTICE_ICON_SIZE,
-    height: typeScale.headline * 1.4,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  noticeText: {
-    flex: 1,
-    fontSize: typeScale.headline,
-    lineHeight: Math.round(typeScale.headline * 1.4),
-    textAlign: 'left',
-  },
-  legalLine: {
-    fontSize: typeScale.callout,
-    lineHeight: 22,
-    textAlign: 'center',
-    marginBottom: spacing.xl,
-  },
-  legalLink: {
-    textDecorationLine: 'underline',
   },
   ctaBtn: {
     width: '100%',
