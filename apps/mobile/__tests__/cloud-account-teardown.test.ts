@@ -112,6 +112,15 @@ jest.mock('../services/backgroundFetch', () => ({
   resetBackgroundFetchAccountState: jest.fn(),
 }));
 
+const mockClearImageMemoryCache = jest.fn().mockResolvedValue(true);
+const mockClearImageDiskCache = jest.fn().mockResolvedValue(true);
+jest.mock('expo-image', () => ({
+  Image: {
+    clearMemoryCache: () => mockClearImageMemoryCache(),
+    clearDiskCache: () => mockClearImageDiskCache(),
+  },
+}));
+
 const mockPurgeDsarTemporaryFiles = jest.fn();
 jest.mock('../services/dsarTemporaryFile', () => ({
   purgeDsarTemporaryFiles: () => mockPurgeDsarTemporaryFiles(),
@@ -505,6 +514,29 @@ describe('clearLocalCloudAccountState', () => {
     clearLocalCloudAccountState();
 
     expect(mockPurgeDsarTemporaryFiles).toHaveBeenCalledTimes(1);
+  });
+
+  it("removes account A's private images from the image cache in memory and on disk", () => {
+    clearLocalCloudAccountState();
+
+    expect(mockClearImageMemoryCache).toHaveBeenCalledTimes(1);
+    expect(mockClearImageDiskCache).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps tearing down and warns once when clearing the image cache fails', async () => {
+    const warning = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+    mockClearImageDiskCache.mockRejectedValueOnce(new Error('disk unavailable'));
+    try {
+      clearLocalCloudAccountState();
+      await Promise.resolve();
+      await Promise.resolve();
+
+      expect(clearManagedCloudAccess).toHaveBeenCalledTimes(1);
+      expect(warning).toHaveBeenCalledTimes(1);
+      expect(warning.mock.calls[0]?.[0]).toContain('private image cache');
+    } finally {
+      warning.mockRestore();
+    }
   });
 
   it('keeps tearing down and warns once when removing the retained exports fails', async () => {

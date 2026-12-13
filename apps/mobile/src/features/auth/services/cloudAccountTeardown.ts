@@ -269,6 +269,14 @@ function clearLocalCloudAccountStateNow({ keepUnsentWork }: ClearCloudAccountOpt
     useLibraryCacheStore.getState().clearLibraryCache();
   });
 
+  runTeardownStep('private image cache', () => {
+    const { Image } = require('expo-image');
+    // Images shown to the signed-out account must not stay on disk for the next one.
+    void Promise.all([Image.clearMemoryCache(), Image.clearDiskCache()]).catch((error: unknown) => {
+      console.warn('[auth] Failed to clear Cloud private image cache state:', error);
+    });
+  });
+
   runTeardownStep('Managed Cloud access', () => {
     const { useWaitlistStore } = require('@/src/features/waitlist/store');
     useWaitlistStore.getState().clear();
