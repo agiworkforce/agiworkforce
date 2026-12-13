@@ -6,6 +6,7 @@ import {
   ArchiveRestore,
   CircleDot,
   Folder,
+  Minus,
   MoreHorizontal,
   Pencil,
   Pin,
@@ -49,7 +50,7 @@ export interface SessionItemHandlers {
   onArchive?: (id: string) => void;
   onRestore?: (id: string) => void;
   onShare?: (id: string) => void;
-  onMoveToProject?: (id: string, projectId: string) => void;
+  onMoveToProject?: (id: string, projectId: string | null) => void;
   onOpenCustomInstructions?: (id: string) => void;
   onMarkUnread?: (id: string) => void;
 }
@@ -401,27 +402,45 @@ function SessionItemBase({
                 >
                   {t('sidebar.delete', 'Delete')}
                 </MenuItem>
-                {!simple && onMoveToProject && projects && projects.length > 0 && (
-                  <>
-                    <MenuSeparator />
-                    <MenuSubmenu
-                      label={t('sidebar.moveToProject', 'Move to project')}
-                      icon={<Folder className="h-4 w-4" />}
-                    >
-                      {projects.map((project) => (
-                        <MenuItem
-                          key={project.id}
-                          close={close}
-                          onSelect={() => onMoveToProject(session.id, project.id)}
-                          icon={<ProjectFlyoutIcon project={project} />}
-                          active={session.projectId === project.id}
-                        >
-                          {project.name}
-                        </MenuItem>
-                      ))}
-                    </MenuSubmenu>
-                  </>
-                )}
+                {!simple &&
+                  onMoveToProject &&
+                  ((projects?.length ?? 0) > 0 || Boolean(session.projectId)) && (
+                    <>
+                      <MenuSeparator />
+                      <MenuSubmenu
+                        label={t('sidebar.moveToProject', 'Move to project')}
+                        icon={<Folder className="h-4 w-4" />}
+                      >
+                        {projects?.map((project) => (
+                          <MenuItem
+                            key={project.id}
+                            close={close}
+                            onSelect={() => {
+                              if (session.projectId !== project.id) {
+                                onMoveToProject(session.id, project.id);
+                              }
+                            }}
+                            icon={<ProjectFlyoutIcon project={project} />}
+                            active={session.projectId === project.id}
+                          >
+                            {project.name}
+                          </MenuItem>
+                        ))}
+                        {session.projectId && (
+                          <>
+                            {(projects?.length ?? 0) > 0 && <MenuSeparator />}
+                            <MenuItem
+                              close={close}
+                              onSelect={() => onMoveToProject(session.id, null)}
+                              icon={<Minus className="h-4 w-4" />}
+                            >
+                              {t('sidebar.removeFromProject', 'Remove from project')}
+                            </MenuItem>
+                          </>
+                        )}
+                      </MenuSubmenu>
+                    </>
+                  )}
               </>
             )}
           </Menu>
