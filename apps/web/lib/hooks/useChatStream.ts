@@ -707,6 +707,29 @@ export interface StreamErrorInfo {
 }
 
 /**
+ * The activity a Continue starts from. A leg that failed left the activity
+ * closed as failed, with the failure this client appended for it; closed, it
+ * would ignore the new leg and be saved as failed however the leg ends. It is
+ * reopened so the new leg's own ending closes it, keeping every other entry.
+ */
+function reopenedAfterFailedLeg(
+  activity: AgentActivityState | undefined,
+): AgentActivityState | undefined {
+  if (activity?.status !== 'failed') return activity;
+  const { completedAtMs: _closedAt, stopReason: _stopReason, ...open } = activity;
+  return {
+    ...open,
+    status: 'running',
+    entries: activity.entries.flatMap((entry) => {
+      if (entry.kind === 'error' && entry.id.startsWith('error:local:')) return [];
+      if (entry.kind !== 'progress' || entry.progressId !== 'local-starting') return [entry];
+      const { completedAtMs: _entryClosedAt, ...running } = entry;
+      return [{ ...running, status: 'running' as const }];
+    }),
+  };
+}
+
+/**
  * A mid-stream failure, whichever of the three frames carried it: the legacy
  * web wire's `x_stream_error` delta, an agent-event envelope, or a bare
  * string. Read in one place because the fields a reader needs kept arriving on
@@ -1797,25 +1820,39 @@ function turnResumeEndpoint(turnId: string): string {
   return `/api/llm/v1/chat/completions/runs/${encodeURIComponent(turnId)}/resume/stream`;
 }
 
-/** Reads the replay leg and returns only the assistant text the cursor did not cover. */
-async function readTurnResumeRemainder(body: ReadableStream<Uint8Array>): Promise<string> {
-  let out = '';
+interface TurnResumeReplay {
+  /** Only the assistant text the cursor did not cover. */
+  text: string;
+  finishReason: string | null;
+  streamError: StreamErrorInfo | undefined;
+}
+
+/** Reads the replay leg: the uncovered text and how the stored turn ended. */
+async function readTurnResumeReplay(body: ReadableStream<Uint8Array>): Promise<TurnResumeReplay> {
+  const replay: TurnResumeReplay = { text: '', finishReason: null, streamError: undefined };
   for await (const event of readServerSentEvents(body, { acceptUnterminatedFinalFrame: true })) {
     for (const payload of splitJoinedServerSentEventData(event.data)) {
       if (!payload || payload === SSE_DONE_DATA) continue;
       try {
         const parsed = JSON.parse(payload) as {
-          choices?: Array<{ delta?: { content?: unknown } }>;
+          choices?: Array<{
+            delta?: { content?: unknown; x_stream_error?: unknown };
+            finish_reason?: unknown;
+          }>;
         };
         for (const choice of parsed.choices ?? []) {
-          if (typeof choice.delta?.content === 'string') out += choice.delta.content;
+          if (typeof choice.delta?.content === 'string') replay.text += choice.delta.content;
+          replay.streamError ??= readStreamErrorFrame(choice.delta?.x_stream_error);
+          if (typeof choice.finish_reason === 'string' && choice.finish_reason) {
+            replay.finishReason = choice.finish_reason;
+          }
         }
       } catch {
         continue;
       }
     }
   }
-  return out;
+  return replay;
 }
 
 function admitAgentEvent(
@@ -3294,21 +3331,25 @@ async function consumeAssistantStream(ctx: ConsumeStreamContext): Promise<Stream
       if (response.status === 404) continue;
       if (!response.ok || !response.body) return false;
 
-      const remainder = await readTurnResumeRemainder(response.body);
+      const replay = await readTurnResumeReplay(response.body);
       assertTokenOwner(getAuthToken);
       ctx.signal?.throwIfAborted();
-      if (remainder) {
+      if (replay.text) {
         contentSplitter.discardPendingPublic();
-        emitPublicText(remainder, true);
+        emitPublicText(replay.text, true);
         coalescedAppends.flush();
       }
-      // A user Stop aborts before this replay runs, so a turn the server saved as
-      // cut short ended on a failure (the provider, or the dropped connection).
+      // A Stop pressed here aborts before this replay runs, so a stored Stop came
+      // from another tab and stays a Stop. Any other turn the server saved as cut
+      // short failed: for the reason it stored, or the dropped connection.
+      const stoppedElsewhere = replay.finishReason === STOPPED_FINISH_REASON && !replay.streamError;
       const cutShort = Boolean(response.headers.get('X-AGI-Stream-Truncation'));
-      if (cutShort && !streamErrorInfo) {
-        streamErrorInfo = interruptedTurnFailure(fullAssistantContent);
+      if (!streamErrorInfo && !stoppedElsewhere) {
+        streamErrorInfo =
+          replay.streamError ??
+          (cutShort ? interruptedTurnFailure(fullAssistantContent) : undefined);
       }
-      if (!finishReason) finishReason = cutShort ? 'error' : 'stop';
+      if (!finishReason) finishReason = replay.finishReason ?? (cutShort ? 'error' : 'stop');
       return true;
     }
     return false;
@@ -5581,7 +5622,16 @@ export function useChatStream(
 
         const seedContent = message.content;
         const seedTools = message.metadata?.tools?.map((t) => ({ ...t }));
-        const priorMetadata = message.metadata;
+        // A Continue is a new leg: its own ending decides whether the answer
+        // failed. A failure the earlier leg left would otherwise be re-saved
+        // over a continuation that finished, and would mask a new one. A
+        // Continue refused before it ran puts the earlier metadata back whole.
+        const earlierLegMetadata = message.metadata;
+        const { streamError: _earlierLegFailure, ...continuedMetadata } = earlierLegMetadata ?? {};
+        const reopenedActivity = reopenedAfterFailedLeg(continuedMetadata.agentActivity);
+        const priorMetadata: MessageMetadata = reopenedActivity
+          ? { ...continuedMetadata, agentActivity: reopenedActivity }
+          : continuedMetadata;
 
         updateMessage(
           assistantMessageId,
@@ -5648,7 +5698,7 @@ export function useChatStream(
             getAuthToken,
             seedContent,
             seedTools,
-            seedMetadata: priorMetadata ?? {},
+            seedMetadata: priorMetadata,
             onRunHandle: (handle) => {
               if (!tokenOwnerCurrent(getAuthToken)) return;
               if (handle) {
@@ -5703,7 +5753,7 @@ export function useChatStream(
             }
             updateMessage(
               assistantMessageId,
-              { isStreaming: false, metadata: priorMetadata },
+              { isStreaming: false, metadata: earlierLegMetadata },
               conversationId,
             );
             setError(errorMessage, conversationId);
@@ -5735,7 +5785,7 @@ export function useChatStream(
               {
                 isStreaming: false,
                 metadata: {
-                  ...priorMetadata,
+                  ...earlierLegMetadata,
                   paywall: { ...continueLimit, keepsPartialAnswer: true },
                 },
               },
