@@ -2193,7 +2193,7 @@ export const MessageBubble = memo(function MessageBubble({
         activity: canonicalActivity,
         awaitingApproval,
         producedNoVisibleOutput,
-        rendersResearchPlan: Boolean(research),
+        rendersResearchPlan: Boolean(research) || agiWorkPlanReview?.awaitingApproval === true,
         hasStreamError: hasMessageStreamError(message),
         declinedSearch: endedByDecline,
         memoryCitationCount: memoryCitations?.count ?? 0,
