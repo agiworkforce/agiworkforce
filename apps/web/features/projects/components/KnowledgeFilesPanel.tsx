@@ -345,6 +345,7 @@ export function KnowledgeFilesPanel({ projectId }: Props) {
       {loadState === 'loaded' && files.length === 0 && uploadState.status !== 'uploading' && (
         <div
           data-testid="knowledge-files-dropzone"
+          data-file-drop-zone=""
           onDragOver={(e) => {
             e.preventDefault();
             setIsDragging(true);
