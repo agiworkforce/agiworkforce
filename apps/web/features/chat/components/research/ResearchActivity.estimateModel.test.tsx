@@ -4,17 +4,22 @@ import type { MessageResearchState } from '@shared/stores/web-chat-store';
 
 const estimates = vi.hoisted(() => ({ modelIds: [] as string[] }));
 
-vi.mock('@/lib/billing/credit-estimates', () => ({
+type CreditEstimatesModule = typeof import('@/lib/billing/credit-estimates');
+vi.mock('@/lib/billing/credit-estimates', async (importOriginal) => ({
+  ...(await importOriginal<CreditEstimatesModule>()),
   estimateResearchCredits: (input: { modelId: string }) => {
     estimates.modelIds.push(input.modelId);
     return null;
   },
-  roundedCredits: (value: number) => value,
 }));
-vi.mock('@/features/chat/hooks/use-browser-reply-ready-preference', async () => {
+type ReplyReadyModule = typeof import('@/features/chat/hooks/use-browser-reply-ready-preference');
+vi.mock('@/features/chat/hooks/use-browser-reply-ready-preference', async (importOriginal) => {
   const { NOTIFICATION_DEFAULTS } =
     await import('@/features/settings/lib/notification-preferences');
-  return { useBrowserReplyReadyPreference: () => NOTIFICATION_DEFAULTS.browserReplyReady };
+  return {
+    ...(await importOriginal<ReplyReadyModule>()),
+    useBrowserReplyReadyPreference: () => NOTIFICATION_DEFAULTS.browserReplyReady,
+  };
 });
 
 import { useModelStore } from '@shared/stores/model-store';

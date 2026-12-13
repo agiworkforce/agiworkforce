@@ -12,7 +12,7 @@ import { cn } from '@shared/lib/utils';
  * so it stands aside while a drag is over one: no overlay, and the drop stays
  * with the zone instead of also landing in the chat draft.
  */
-export const FILE_DROP_ZONE_SELECTOR = '[data-file-drop-zone]';
+const FILE_DROP_ZONE_SELECTOR = '[data-file-drop-zone]';
 
 function overFileDropZone(event: DragEvent): boolean {
   return event.target instanceof Element && event.target.closest(FILE_DROP_ZONE_SELECTOR) !== null;
