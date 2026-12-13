@@ -796,8 +796,12 @@ export default function ConnectorDetailScreen({ connectorId }: { connectorId: st
         <>
           {status === 'needs-reauthorization' ? (
             <SettingsInfo
-              title="Not connected: sign-in expired"
-              body="Its tools will not run until you reauthorize it."
+              title="Not connected: authorization expired"
+              body={
+                connection.source === 'oauth'
+                  ? 'Its tools will not run until you reauthorize it.'
+                  : 'Its tools will not run. Disconnect it, then add it again.'
+              }
               icon={AlertTriangle}
             />
           ) : (
