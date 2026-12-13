@@ -9,6 +9,7 @@ export type SendButtonState = 'idle' | 'streaming' | 'queued' | 'voice' | 'sendi
 interface SendButtonProps {
   state: SendButtonState;
   onPress: () => void;
+  onPressIn?: () => void;
   disabled?: boolean;
   stopPending?: boolean;
   accessibilityLabel?: string;
@@ -37,6 +38,7 @@ function fillForState(state: SendButtonState, color: string) {
 export function SendButton({
   state,
   onPress,
+  onPressIn,
   disabled,
   stopPending,
   accessibilityLabel,
@@ -53,6 +55,7 @@ export function SendButton({
   return (
     <PressableBox
       onPress={onPress}
+      onPressIn={onPressIn}
       disabled={isDisabled}
       style={{
         width: COMPOSER_CONTROL_SIZE,
