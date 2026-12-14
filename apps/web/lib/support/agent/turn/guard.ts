@@ -216,6 +216,20 @@ const HEDGE =
  */
 const CONDITIONAL = /\b(?:if|whether|when|once|after you|unless)\b/;
 
+/**
+ * Where or how something is done, not that it was: "the portal where your
+ * subscription is changed", "your plan is changed through Manage billing". A
+ * present-tense passive followed by the place or means, or a match that a
+ * "where" clause opens, describes the route to an action; "has been changed",
+ * "was changed" and a bare "is changed." still claim it.
+ */
+function describesTheWay(sentence: string, match: RegExpExecArray): boolean {
+  const before = sentence.slice(0, match.index);
+  const after = sentence.slice(match.index + match[0].length);
+  if (/\bwhere\s*$/.test(before)) return true;
+  return /\b(?:is|are)\b/.test(match[0]) && /^\s+(?:in|through|from|via|on|using|at)\b/.test(after);
+}
+
 export interface DoneClaim {
   family: string;
   text: string;
@@ -232,7 +246,11 @@ export function doneClaims(answer: string): DoneClaim[] {
     for (const { family, patterns } of FAMILY_PATTERNS) {
       for (const [index, pattern] of patterns.entries()) {
         const match = pattern.exec(sentence);
-        if (match && !NEGATED.test(sentence.slice(0, match.index + match[0].length))) {
+        if (
+          match &&
+          !NEGATED.test(sentence.slice(0, match.index + match[0].length)) &&
+          !(index !== 0 && describesTheWay(sentence, match))
+        ) {
           found.push({ family: family.family, text: match[0], firstPerson: index === 0 });
           break;
         }
