@@ -26,7 +26,7 @@ import {
 } from '@agiworkforce/icons';
 import { cn } from '../cn';
 import { useUiTranslation, type UiTranslate, type UiTranslatePlural } from '../i18n';
-import { isApplePlatform } from '../platformKeys';
+import { isApplePlatform, useApplePlatform } from '../platformKeys';
 import { Spinner } from '../primitives/Spinner';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '../primitives/Tooltip';
 import { isMenuPanelOpen, Menu, MenuItem, MenuSeparator } from './Menu';
@@ -203,17 +203,22 @@ export function openSearchShortcutLabel(isMac: boolean = isApplePlatform()): str
   return isMac ? `${shift ? '⇧' : ''}⌘${key}` : `${shift ? 'Shift+' : ''}Ctrl+${key}`;
 }
 
-export function openSearchAriaKeyShortcuts(isMac: boolean = isApplePlatform()): string {
+function ariaChords(isMac: boolean | null, chord: string): string {
+  if (isMac === null) return `Meta+${chord} Control+${chord}`;
+  return `${isMac ? 'Meta' : 'Control'}+${chord}`;
+}
+
+export function openSearchAriaKeyShortcuts(isMac: boolean | null = isApplePlatform()): string {
   const { key, shift } = OPEN_SEARCH_SHORTCUT;
-  return `${isMac ? 'Meta' : 'Control'}+${shift ? 'Shift+' : ''}${key}`;
+  return ariaChords(isMac, `${shift ? 'Shift+' : ''}${key}`);
 }
 
 export function toggleSidebarShortcutLabel(isMac: boolean = isApplePlatform()): string {
   return isMac ? `⌘${TOGGLE_SIDEBAR_SHORTCUT.key}` : `Ctrl+${TOGGLE_SIDEBAR_SHORTCUT.key}`;
 }
 
-export function toggleSidebarAriaKeyShortcuts(isMac: boolean = isApplePlatform()): string {
-  return `${isMac ? 'Meta' : 'Control'}+${TOGGLE_SIDEBAR_SHORTCUT.key}`;
+export function toggleSidebarAriaKeyShortcuts(isMac: boolean | null = isApplePlatform()): string {
+  return ariaChords(isMac, TOGGLE_SIDEBAR_SHORTCUT.key);
 }
 
 export function Sidebar(props: SidebarProps) {
@@ -296,6 +301,7 @@ export function Sidebar(props: SidebarProps) {
       })
     : usageLabel;
   const { t: tCommon } = useUiTranslation('common');
+  const isMac = useApplePlatform();
   const codeLabel = t('sidebar.codeAction', 'Code');
 
   const [archivedViewRequested, setArchivedViewRequested] = useState(false);
@@ -636,8 +642,8 @@ export function Sidebar(props: SidebarProps) {
                 icon={PanelLeft}
                 onClick={onToggleCollapse}
                 showsDot={hasUnreadConversations}
-                shortcut={toggleSidebarShortcutLabel()}
-                ariaKeyShortcuts={toggleSidebarAriaKeyShortcuts()}
+                shortcut={toggleSidebarShortcutLabel(isMac === true)}
+                ariaKeyShortcuts={toggleSidebarAriaKeyShortcuts(isMac)}
               />
             )}
             <RailButton
@@ -738,7 +744,7 @@ export function Sidebar(props: SidebarProps) {
                       type="button"
                       onClick={onToggleCollapse}
                       aria-label={t('sidebar.toggleSidebar', 'Toggle sidebar')}
-                      aria-keyshortcuts={toggleSidebarAriaKeyShortcuts()}
+                      aria-keyshortcuts={toggleSidebarAriaKeyShortcuts(isMac)}
                       className={cn(
                         'flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground pointer-coarse:h-11 pointer-coarse:w-11',
                         FOCUS_RING,
@@ -750,7 +756,7 @@ export function Sidebar(props: SidebarProps) {
                   <TooltipContent side="bottom" align="start">
                     <TooltipLabel
                       label={t('sidebar.toggleSidebar', 'Toggle sidebar')}
-                      shortcut={toggleSidebarShortcutLabel()}
+                      shortcut={toggleSidebarShortcutLabel(isMac === true)}
                     />
                   </TooltipContent>
                 </Tooltip>
@@ -764,7 +770,7 @@ export function Sidebar(props: SidebarProps) {
                       type="button"
                       onClick={onOpenSearch}
                       aria-label={tCommon('search', 'Search')}
-                      aria-keyshortcuts={openSearchAriaKeyShortcuts()}
+                      aria-keyshortcuts={openSearchAriaKeyShortcuts(isMac)}
                       className={cn(
                         'flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground pointer-coarse:h-11 pointer-coarse:w-11',
                         FOCUS_RING,
@@ -776,7 +782,7 @@ export function Sidebar(props: SidebarProps) {
                   <TooltipContent side="bottom">
                     <TooltipLabel
                       label={tCommon('search', 'Search')}
-                      shortcut={openSearchShortcutLabel()}
+                      shortcut={openSearchShortcutLabel(isMac === true)}
                     />
                   </TooltipContent>
                 </Tooltip>

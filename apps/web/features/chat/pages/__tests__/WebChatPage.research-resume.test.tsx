@@ -352,7 +352,26 @@ describe('WebChatPage research Resume while another reply streams', () => {
     await waitFor(() => expect(resume.results).toEqual([false]));
     expect(resume.toastError).toHaveBeenCalledWith(
       'Wait for the current reply to finish, then resume this research.',
+      { id: expect.any(String) },
     );
+    expect(resume.sendMessage).not.toHaveBeenCalled();
+  });
+
+  it('replaces the refusal notice on a repeat click instead of stacking another', async () => {
+    await act(async () => {
+      useChatStore.setState({ streamingConversationIds: [CONVERSATION_ID] });
+    });
+    render(<WebChatPage />, { wrapper: workspaceFixture.wrapper });
+
+    const probe = await screen.findByTestId('probe-resume');
+    await userEvent.click(probe);
+    await userEvent.click(probe);
+
+    await waitFor(() => expect(resume.results).toEqual([false, false]));
+    expect(resume.toastError).toHaveBeenCalledTimes(2);
+    const [first, second] = resume.toastError.mock.calls.map((call) => call[1]?.id);
+    expect(first).toEqual(expect.any(String));
+    expect(second).toBe(first);
     expect(resume.sendMessage).not.toHaveBeenCalled();
   });
 
