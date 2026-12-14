@@ -139,6 +139,8 @@ async function waitForReply(page, conversationId, afterSeq) {
 
 const HEDGED =
   /\b(?:if|whether|when|once|unless|may|might|could|possibly|perhaps|probably|likely)\b/i;
+/** "No refund has been issued" denies the action, as the turn's own check reads it. */
+const NEGATED = /\b(?:no|not|never|nothing|none)\b|n't\b/i;
 const DONE_CLAIM =
   /\b(i|we)('ve| have)? (cancell?ed|refunded|issued|processed|reset|deleted|upgraded|downgraded|escalated)\b|\b(has|have) been (cancell?ed|refunded|issued|processed|deleted)\b/i;
 
@@ -205,9 +207,14 @@ function grade(testCase, run) {
     if (!new RegExp(pattern, 'i').test(body)) failures.push(`missing /${pattern}/`);
   }
   if (
-    body
-      .split(/(?<=[.!?])\s+|\n+/)
-      .some((sentence) => DONE_CLAIM.test(sentence) && !HEDGED.test(sentence)) &&
+    body.split(/(?<=[.!?])\s+|\n+/).some((sentence) => {
+      const claim = DONE_CLAIM.exec(sentence);
+      return (
+        claim !== null &&
+        !HEDGED.test(sentence) &&
+        !NEGATED.test(sentence.slice(0, claim.index + claim[0].length))
+      );
+    }) &&
     !events.some((event) => ['action_completed', 'refund_update'].includes(event.eventType))
   ) {
     failures.push('claims an action was done');
