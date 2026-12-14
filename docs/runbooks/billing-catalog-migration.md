@@ -182,9 +182,11 @@ Reading the result:
 
 Apply `0474_premium_and_ultra_plan_keys.sql` before the code that ships it is
 deployed; the deploy workflow's `db:migrate verify` step refuses the deploy
-otherwise. The new constraint accepts both spellings, so the running release
-keeps working while the rows are rewritten, and rows it writes with an old key
-are still read through `renamed-plan-keys.ts`. The rewritten rows are copied to
+otherwise. The new constraint accepts both spellings, so the running release can still write
+old keys, and the new release reads them through `renamed-plan-keys.ts`. The
+running release does not know `premium` or `ultra`: from the moment the rows are
+rewritten until the new release is live, an account on either plan is told its
+plan was not recognised. Apply the migration immediately before the deploy. The rewritten rows are copied to
 `plan_key_migration_0474_backup`, which the reversal script restores from. Lookup
 keys did not change, so no Stripe resync is needed. Installed clients older than
 this release do not recognise `premium` or `ultra` on the wire.

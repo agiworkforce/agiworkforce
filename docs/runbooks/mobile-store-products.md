@@ -42,8 +42,8 @@ own localized price in each storefront; the app shows only the store's string.
 The logical keys `subscription_pro_monthly` and `subscription_max_15x_monthly`
 were renamed on 2026-12-12. A deployed map or a purchase that still names an old
 key is read as the new one. The store product ids below carry the new names too.
-Before creating them, check that neither store already holds a product under an
-earlier id; a store never lets an id change afterwards.
+Neither store held a product under an earlier id when the ids changed (owner,
+2026-12-13). A store never lets an id change afterwards.
 
 A top-up is sold only to an account that already holds an active paid plan; the
 catalog leaves top-ups out for everyone else and the ledger refuses one bought
