@@ -664,6 +664,10 @@ const BLOCKED_SEND_TOAST =
   'Your last message is still starting. This one was saved here, send it again in a moment.';
 const PROJECT_TURN_NOT_STARTED_TOAST =
   'The project turn did not start. Your draft is ready to send again.';
+const RESEARCH_RESUME_WHILE_STREAMING_MESSAGE =
+  'Wait for the current reply to finish, then resume this research.';
+const RESEARCH_RESUME_UNAVAILABLE_MESSAGE =
+  'This research cannot be resumed here. Ask again to start a new run.';
 const SEND_FINGERPRINT_FIELD_SEPARATOR = '|';
 const SEND_FINGERPRINT_ATTACHMENT_SEPARATOR = ',';
 const SEND_FINGERPRINT_ATTACHMENT_FIELD_SEPARATOR = ':';
@@ -6316,8 +6320,8 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
 
   const [retryingResearchMessageId, setRetryingResearchMessageId] = useState<string | null>(null);
   const handleRetryResearch = useCallback(
-    async (id: string, guidance?: string) => {
-      if (!displayedConversationId || isStreaming) return;
+    async (id: string, guidance?: string): Promise<boolean> => {
+      if (!displayedConversationId) return false;
       const assistantMsg = displayedMessages.find((m) => m.id === id);
       const research = assistantMsg?.metadata?.research;
       // Only an ended, unsuccessful run is retryable; anything else has no
@@ -6328,15 +6332,21 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
           research.phase !== 'interrupted' &&
           research.phase !== 'paused')
       ) {
-        return;
+        return false;
+      }
+      if (isStreaming) {
+        toast.error(RESEARCH_RESUME_WHILE_STREAMING_MESSAGE);
+        return false;
       }
       const plan = planRegenerateRollback(displayedMessages, id);
-      if (!plan) return;
-      const userMsg = displayedMessages[plan.userIndex];
-      if (!userMsg) return;
+      const userMsg = plan ? displayedMessages[plan.userIndex] : undefined;
+      if (!plan || !userMsg) {
+        toast.error(RESEARCH_RESUME_UNAVAILABLE_MESSAGE);
+        return false;
+      }
       if (isTrialExhausted) {
         handleOpenUpgradeDialog();
-        return;
+        return false;
       }
       const boundaryRefusal = resolveRegenerateBoundaryRefusal({
         conversation: displayedConversation,
@@ -6345,13 +6355,13 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
       });
       if (boundaryRefusal) {
         setChatError(boundaryRefusal, displayedConversationId);
-        return;
+        return false;
       }
 
-      const run = async () => {
+      const run = async (): Promise<boolean> => {
         setRetryingResearchMessageId(id);
         try {
-          await sendReplacingMessages(plan.rollbackIds, (replacing) =>
+          return await sendReplacingMessages(plan.rollbackIds, (replacing) =>
             sendMessage(userMsg.content, {
               model: activeModelId,
               conversationId: displayedConversationId,
@@ -6381,10 +6391,23 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
 
       const confirmation = researchReplayConfirmation(displayedMessages, id);
       if (confirmation) {
-        confirmDestructive({ ...confirmation, destructive: true, onConfirm: run });
-        return;
+        return new Promise<boolean>((resolve) => {
+          confirmDestructive({
+            ...confirmation,
+            destructive: true,
+            onConfirm: async () => {
+              let resumed = false;
+              try {
+                resumed = await run();
+              } finally {
+                resolve(resumed);
+              }
+            },
+            onCancel: () => resolve(false),
+          });
+        });
       }
-      await run();
+      return run();
     },
     [
       activeModelId,
@@ -6499,8 +6522,7 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
       if (action.kind === 'pause') return pauseResearchRun(id);
       if (action.kind === 'steer') return steerResearchRun(id, action.guidance);
       if (action.kind === 'sendAsNew') return sendResearchGuidanceAsMessage(id, action.guidance);
-      await handleRetryResearch(id, action.guidance);
-      return true;
+      return handleRetryResearch(id, action.guidance);
     },
     [handleRetryResearch, pauseResearchRun, sendResearchGuidanceAsMessage, steerResearchRun],
   );
