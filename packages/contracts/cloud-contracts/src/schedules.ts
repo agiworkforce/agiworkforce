@@ -323,6 +323,8 @@ export const ManagedCloudSchedulePaginationSchema = z.object({
 export const ManagedCloudScheduleListResponseSchema = z.object({
   schedules: z.array(ManagedCloudScheduleTaskSchema),
   pagination: ManagedCloudSchedulePaginationSchema,
+  /** How often the server really sweeps due schedules, so a form can state it. */
+  sweepIntervalMs: z.number().int().positive().optional(),
 });
 
 export const ManagedCloudScheduleResponseSchema = z.object({

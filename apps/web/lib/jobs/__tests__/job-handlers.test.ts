@@ -213,6 +213,54 @@ describe('notifications.schedule-completed', () => {
   it('refuses a payload that names no run instead of retrying it', async () => {
     await expect(handler(context({ taskId: 'task-1' }))).rejects.toBeInstanceOf(PermanentJobError);
   });
+
+  // WEB-SCHEDULE-CANCELLATION-NOTIFICATION-01
+  it.each([
+    ['paused', 'credit_cap_reached', 'schedule-email:run-1:paused'],
+    ['skipped', 'secret_handling_blocked', 'schedule-email:run-1'],
+  ] as const)(
+    'tells the person a schedule was %s, as a failure, with its own email',
+    async (status, reason, emailKey) => {
+      mocks.loadSchedulePreferences.mockResolvedValue({
+        push: true,
+        email: true,
+        email_address: 'user@example.test',
+      });
+
+      await expect(handler(context({ ...notice, status, reason }))).resolves.toEqual({
+        pushed: true,
+        emailQueued: true,
+      });
+      expect(mocks.quietHoursEndFor).toHaveBeenCalledWith(
+        db,
+        'user-1',
+        expect.any(Date),
+        'agent_failed',
+      );
+      expect(mocks.enqueueJob).toHaveBeenCalledExactlyOnceWith(
+        db,
+        expect.objectContaining({
+          kind: 'email.schedule-completed',
+          idempotencyKey: emailKey,
+          payload: expect.objectContaining({ status, reason }),
+        }),
+      );
+      expect(mocks.notifyScheduleCompleted).toHaveBeenCalledWith(
+        db,
+        expect.objectContaining({ status, reason }),
+        expect.anything(),
+      );
+    },
+  );
+
+  it('refuses a pause or skip that does not say why', async () => {
+    await expect(handler(context({ ...notice, status: 'paused' }))).rejects.toBeInstanceOf(
+      PermanentJobError,
+    );
+    await expect(
+      handler(context({ ...notice, status: 'skipped', reason: 'credit_cap_reached' })),
+    ).rejects.toBeInstanceOf(PermanentJobError);
+  });
 });
 
 describe('email.schedule-completed', () => {

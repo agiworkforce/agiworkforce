@@ -4,7 +4,8 @@ import { z } from 'zod';
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 import { isSourceSurface } from '@agiworkforce/types';
 
-import { SWEEP_INTERVAL_MS } from '@/lib/schedules/schedule-time';
+import { describeSweepCadence } from '@/lib/schedules/schedule-time';
+import { scheduleSweepIntervalMs } from '@/lib/schedules/schedule-sweep-cadence';
 import { resolveEntitledPlanTier } from '@/lib/services/entitlement-resolution';
 import { evaluateWorkspacePolicyFor } from '@/lib/services/organization-policy-gate';
 import type { PolicySurface } from '@/lib/services/organization-policy-evaluator';
@@ -13,6 +14,7 @@ import {
   ScheduleLimitError,
   ScheduleValidationError,
   assertScheduleQuota,
+  lockScheduleAllowance,
   createSchedule,
   type ScheduleInput,
 } from '@/lib/services/schedule-service';
@@ -36,12 +38,14 @@ export function asksForSchedule(message: string): boolean {
 }
 
 export function scheduleToolDefinition() {
+  const sweepIntervalMs = scheduleSweepIntervalMs();
+  const sweep = describeSweepCadence(sweepIntervalMs);
   return {
     type: 'function' as const,
     function: {
       name: CREATE_SCHEDULE_TOOL_NAME,
       description:
-        'Create a scheduled task that runs a prompt on its own at a set time, once or on a repeating cadence, and appears in the Schedules screen. Use it when the user asks for something to happen later or regularly, such as a daily briefing, a weekly summary or a check every 15 minutes. Write the prompt as the full instruction the task should follow each run.',
+        'Create a scheduled task that runs a prompt on its own at a set time, once or on a repeating cadence, and appears in the Schedules screen. Use it when the user asks for something to happen later or regularly, such as a daily briefing, a weekly summary or a regular check. Write the prompt as the full instruction the task should follow each run.',
       parameters: {
         type: 'object',
         properties: {
@@ -58,10 +62,9 @@ export function scheduleToolDefinition() {
           },
           everyMinutes: {
             type: 'integer',
-            minimum: Math.ceil(SWEEP_INTERVAL_MS / 60_000),
+            minimum: Math.ceil(sweepIntervalMs / 60_000),
             maximum: MAX_INTERVAL_MINUTES,
-            description:
-              'For interval: the minutes between runs. Runs are swept every 15 minutes, so it cannot be shorter.',
+            description: `For interval: the minutes between runs. Runs are swept ${sweep.cadence}, so it cannot be shorter than ${sweep.minimum}.`,
           },
           scheduledAt: {
             type: 'string',
@@ -186,9 +189,7 @@ export async function executeScheduleTool(
     context.signal?.throwIfAborted();
     const schedule = await context.db.transaction(async (tx) => {
       context.signal?.throwIfAborted();
-      await tx.execute('select pg_advisory_xact_lock(hashtext($1))', [
-        `scheduled_tasks:${context.userId}`,
-      ]);
+      await lockScheduleAllowance(tx, context.userId);
       context.signal?.throwIfAborted();
       await assertScheduleQuota(tx, context.userId, planTier);
       context.signal?.throwIfAborted();

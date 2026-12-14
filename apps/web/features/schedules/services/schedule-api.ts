@@ -54,6 +54,8 @@ export interface ScheduleApi {
     schedules: ScheduleTask[];
     pagination: { limit: number; offset: number };
     hasMore: boolean;
+    /** How often the server sweeps due schedules, when it says. */
+    sweepIntervalMs: number | null;
   }>;
   getSchedule(scheduleId: string, signal?: AbortSignal): Promise<ScheduleTask>;
   createSchedule(payload: ScheduleMutation, signal?: AbortSignal): Promise<ScheduleTask>;
@@ -174,6 +176,7 @@ export function createScheduleApi(dependencies: ScheduleApiDependencies = {}): S
         schedules: body.schedules as ScheduleTask[],
         pagination: body.pagination,
         hasMore: body.schedules.length === body.pagination.limit,
+        sweepIntervalMs: body.sweepIntervalMs ?? null,
       };
     },
 

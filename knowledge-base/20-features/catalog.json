@@ -1,6 +1,6 @@
 {
- "built_on": "2026-12-11",
- "built_at_commit": "5c000e7620",
+ "built_on": "2026-12-13",
+ "built_at_commit": "241fadb64b",
  "content_read_on": "2026-11-24",
  "content_read_at_commit": "f51d16e747",
  "features": [
@@ -9904,7 +9904,7 @@
     "Show follow-up suggestions in chats",
     "Suggested follow-ups"
    ],
-   "description": "CLI recalls earlier prompts with Up and Down and keeps them in history.txt. Suggestions are three follow-up questions shown after a reply: Web and Desktop show them after searched or research turns when the setting is on, Mobile shows them in Cloud chats, VS Code offers three fixed prompts in its native chat panel.",
+   "description": "CLI recalls earlier prompts with Up and Down and keeps them in history.txt. Suggestions are three follow-up questions shown after a reply: Web, Desktop and Mobile (Cloud chats) show them once the reader has stayed on a finished answer for 30 seconds without typing, and none after small talk or a reply under eight words; Web and Desktop only when the setting is on; VS Code offers three fixed prompts in its native chat panel.",
    "area": "13",
    "area_title": "Composer text interaction",
    "implementation": {
@@ -48629,7 +48629,7 @@
     "If A Run Is Missed",
     "S63.11 S63.12 S63.13 S63.14"
    ],
-   "description": "Sets when a routine runs: once at a future time, daily, weekly, monthly, or advanced (fixed interval, custom cron, calendar recurrence rule), always read in a chosen IANA time zone. The cloud checks every 15 minutes, so faster rates are refused. Mobile and Chrome offer only once, daily, weekly, monthly. The CLI takes cron only.",
+   "description": "Sets when a routine runs: once at a future time, daily, weekly, monthly, or advanced (fixed interval, custom cron, calendar recurrence rule), always read in a chosen IANA time zone. The cloud checks every 15 minutes, or once an hour while the database low-power mode is on, and faster rates are refused. Mobile and Chrome offer only once, daily, weekly, monthly. The CLI takes cron only.",
    "area": "63",
    "area_title": "Routines, schedules, and triggers",
    "implementation": {
