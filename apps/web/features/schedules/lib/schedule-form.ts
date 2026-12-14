@@ -237,6 +237,8 @@ interface ScheduleValidationOptions {
    * unsupported cadence.
    */
   existingIntervalMs?: number | null;
+  /** How often the server really sweeps; the floor every cadence is held to. */
+  sweepIntervalMs?: number;
 }
 
 export function validateAndBuildScheduleRequest(
@@ -245,6 +247,7 @@ export function validateAndBuildScheduleRequest(
   options: ScheduleValidationOptions = {},
 ): ScheduleValidationResult {
   const errors: ScheduleFormErrors = {};
+  const sweepIntervalMs = options.sweepIntervalMs ?? SWEEP_INTERVAL_MS;
   const description = draft.description.trim();
   const prompt = draft.prompt.trim();
   const model = draft.model.trim();
@@ -331,6 +334,7 @@ export function validateAndBuildScheduleRequest(
       assertDeliverableCadence(
         { scheduleType: 'rrule', recurrenceRule, timezone: draft.timezone, dayparts },
         now,
+        sweepIntervalMs,
       );
     } catch (error) {
       addError(
@@ -361,13 +365,13 @@ export function validateAndBuildScheduleRequest(
     intervalMs = intervalValue * UNIT_MS[draft.intervalUnit];
     const unchangedLegacyInterval =
       typeof options.existingIntervalMs === 'number' &&
-      options.existingIntervalMs < SWEEP_INTERVAL_MS &&
+      options.existingIntervalMs < sweepIntervalMs &&
       intervalMs === options.existingIntervalMs;
     if (
       !Number.isInteger(intervalValue) ||
       intervalValue <= 0 ||
       !Number.isSafeInteger(intervalMs) ||
-      (intervalMs < SWEEP_INTERVAL_MS && !unchangedLegacyInterval) ||
+      (intervalMs < sweepIntervalMs && !unchangedLegacyInterval) ||
       intervalMs > MAX_INTERVAL_MS
     ) {
       // Lower bound is the deployed sweep, not a fixed "1 day", the message is
@@ -375,7 +379,7 @@ export function validateAndBuildScheduleRequest(
       addError(
         errors,
         'intervalValue',
-        `Use an interval from ${describeSweepCadence().minimum} to 365 days.`,
+        `Use an interval from ${describeSweepCadence(sweepIntervalMs).minimum} to 365 days.`,
       );
     }
   } else {
@@ -397,6 +401,7 @@ export function validateAndBuildScheduleRequest(
       assertDeliverableCadence(
         { scheduleType: 'cron', cronExpression, timezone: draft.timezone, dayparts },
         new Date(),
+        sweepIntervalMs,
       );
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Enter a valid schedule.';

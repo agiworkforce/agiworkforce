@@ -8,7 +8,7 @@ import {
 } from '@agiworkforce/cloud-contracts';
 import { formatCredits } from '@agiworkforce/types';
 import { CalendarClock } from 'lucide-react';
-import { describeSweepCadence, SWEEP_INTERVAL_MS } from '@/lib/schedules/schedule-time';
+import { describeSweepCadence } from '@/lib/schedules/schedule-time';
 import { describeRecurrenceRule } from '@/lib/schedules/recurrence-rule';
 import type { ScheduleModelOption } from '@/lib/schedules/schedule-models';
 import type { IntervalUnit, ScheduleDraft, ScheduleFormErrors } from '../types';
@@ -28,6 +28,8 @@ interface ScheduleFormProps {
   saving: boolean;
   isEdit: boolean;
   creditsUsed: number | null;
+  /** How often the server really sweeps due schedules, as it reported. */
+  sweepIntervalMs: number;
   modelOptions: readonly ScheduleModelOption[];
   agentOptions?: readonly ScheduleAgentOption[];
   onChange: (patch: Partial<ScheduleDraft>) => void;
@@ -152,6 +154,7 @@ export function ScheduleForm({
   saving,
   isEdit,
   creditsUsed,
+  sweepIntervalMs,
   modelOptions,
   agentOptions = NO_AGENT_OPTIONS,
   onChange,
@@ -160,8 +163,9 @@ export function ScheduleForm({
 }: ScheduleFormProps) {
   const timeZones = useSyncExternalStore(subscribeToTimeZones, readTimeZones, readNoTimeZones);
   const visibleIntervalUnits = INTERVAL_UNITS.filter(
-    (unit) => unit.ms >= SWEEP_INTERVAL_MS || unit.value === draft.intervalUnit,
+    (unit) => unit.ms >= sweepIntervalMs || unit.value === draft.intervalUnit,
   );
+  const sweepCadence = describeSweepCadence(sweepIntervalMs);
 
   useEffect(() => {
     const firstError = FIELD_ORDER.find((field) => errors[field]);
@@ -405,8 +409,8 @@ export function ScheduleForm({
               />
               <FieldError field="intervalValue" errors={errors} />
               <p id="schedule-cadence-helper" className="text-xs text-muted-foreground">
-                Scheduled tasks are swept {describeSweepCadence().cadence}, so the shortest
-                supported interval is {describeSweepCadence().minimum}.
+                Scheduled tasks are swept {sweepCadence.cadence}, so the shortest supported interval
+                is {sweepCadence.minimum}.
               </p>
             </div>
             <div className="space-y-2">
@@ -516,7 +520,7 @@ export function ScheduleForm({
             />
             <p id="schedule-cron-helper" className="text-xs text-muted-foreground">
               Minute, hour, day of month, month, day of week. Tasks are swept
-              {` ${describeSweepCadence().cadence}`}, so faster ones are rejected.
+              {` ${sweepCadence.cadence}`}, so faster ones are rejected.
             </p>
             <FieldError field="cronExpression" errors={errors} />
           </div>
@@ -737,7 +741,7 @@ export function ScheduleForm({
           {(
             [
               ['onSuccess', 'When completed'],
-              ['onFailure', 'When failed or timed out'],
+              ['onFailure', 'When failed, skipped or paused'],
               ['onApproval', 'When approval is needed'],
               ['push', 'Mobile push'],
               ['email', 'Email'],

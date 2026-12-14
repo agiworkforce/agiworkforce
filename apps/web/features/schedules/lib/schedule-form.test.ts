@@ -235,6 +235,42 @@ describe('schedule form contract', () => {
     });
   });
 
+  // WEB-SCHEDULE-SWEEP-CADENCE-COPY-01
+  it('holds every cadence to the sweep the server reports', () => {
+    const now = new Date('2026-07-15T12:00:00.000Z');
+    const hourly = { sweepIntervalMs: 60 * 60_000 };
+
+    expect(
+      validateAndBuildScheduleRequest(
+        draft({ recurrence: 'interval', intervalValue: '30', intervalUnit: 'minutes' }),
+        now,
+        hourly,
+      ),
+    ).toEqual({
+      ok: false,
+      errors: expect.objectContaining({
+        intervalValue: 'Use an interval from 1 hour to 365 days.',
+      }),
+    });
+    expect(
+      validateAndBuildScheduleRequest(
+        draft({ recurrence: 'custom', cronExpression: '*/30 * * * *' }),
+        now,
+        hourly,
+      ),
+    ).toMatchObject({
+      ok: false,
+      errors: { cronExpression: expect.stringContaining('swept once an hour') },
+    });
+    expect(
+      validateAndBuildScheduleRequest(
+        draft({ recurrence: 'interval', intervalValue: '2', intervalUnit: 'hours' }),
+        now,
+        hourly,
+      ),
+    ).toMatchObject({ ok: true });
+  });
+
   it('allows an unchanged legacy interval through an unrelated edit but rejects a new one', () => {
     const legacyMinutes = Math.max(1, Math.floor(SWEEP_INTERVAL_MS / 60_000 / 2));
     const legacyIntervalMs = legacyMinutes * 60_000;

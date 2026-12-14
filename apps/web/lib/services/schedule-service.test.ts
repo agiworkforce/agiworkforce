@@ -4,6 +4,7 @@ import { MANAGED_CLOUD_SCHEDULE_MAX_CREDIT_CAP } from '@agiworkforce/cloud-contr
 import {
   formatCredits,
   getModelsForTierAndSurface,
+  BILLING_PLAN_PRODUCT_LIMITS,
   getPlanMaxScheduledTasks,
   microusdFromCredits,
 } from '@agiworkforce/types';
@@ -31,12 +32,15 @@ import {
   ScheduleValidationError,
   claimDueScheduleRuns,
   claimScheduleRunApproval,
+  assertScheduleQuota,
   countSchedules,
   createSchedule as createScheduleWithPlan,
   createManualScheduleRun,
   deleteSchedule,
   finalizeScheduleRun,
   getSchedule,
+  lockScheduleAllowance,
+  MAX_STORED_SCHEDULES_PER_USER,
   listRecentScheduleRuns,
   listSchedules,
   listScheduleRuns,
@@ -335,7 +339,20 @@ describe('schedule service persistence', () => {
     const [sql, params] = query.mock.calls[0] as [string, unknown[]];
     expect(sql).toContain('where user_id = $1');
     expect(sql).not.toContain('organization_id');
-    expect(params).toEqual(['user-1']);
+    expect(params).toEqual(['user-1', null]);
+  });
+
+  // WEB-INACTIVE-SCHEDULES-COUNT-TOWARD-CAP-01: only schedules that will run
+  // hold a place in the plan.
+  it('counts only the schedules that will run toward the plan', async () => {
+    const query = vi.fn().mockResolvedValue([{ count: '2' }]);
+
+    await countSchedules(database(query), 'user-1');
+
+    const sql = String(query.mock.calls[0]?.[0]).replace(/\s+/g, ' ');
+    expect(sql).toContain(
+      "count(*) filter ( where status = 'active' or (status = 'paused' and paused_reason = 'approval_required') )::text as count",
+    );
   });
 
   it('lists only the owner schedules with bounded pagination', async () => {
@@ -618,6 +635,65 @@ describe('schedule service persistence', () => {
     expect(query).not.toHaveBeenCalled();
   });
 
+  it('locks the account schedule allowance with a per-user transaction lock', async () => {
+    const execute = vi.fn();
+    await lockScheduleAllowance(database(vi.fn(), execute), 'user-1');
+    expect(execute).toHaveBeenCalledWith('select pg_advisory_xact_lock(hashtext($1))', [
+      'scheduled_tasks:user-1',
+    ]);
+  });
+
+  // Paused schedules hold no place in the plan, so a ceiling on the ones not
+  // finished keeps an account from storing paused rows without end.
+  describe('stored schedule ceiling', () => {
+    const counts = (active: number, stored: number) => [
+      { count: String(active), stored: String(stored) },
+    ];
+
+    it('counts every schedule that is not finished toward the ceiling', async () => {
+      const query = vi.fn().mockResolvedValue(counts(0, 0));
+      await assertScheduleQuota(database(query), 'user-1', CEILINGED_PLAN);
+      const sql = String(query.mock.calls[0]?.[0]).replace(/\s+/g, ' ');
+      expect(sql).toContain("count(*) filter (where status not in ('completed', 'expired'))");
+    });
+
+    it('refuses to add a schedule once the ceiling is reached, without offering an upgrade', async () => {
+      const adding = assertScheduleQuota(
+        database(vi.fn().mockResolvedValueOnce(counts(1, MAX_STORED_SCHEDULES_PER_USER))),
+        'user-1',
+        CEILINGED_PLAN,
+      );
+      await expect(adding).rejects.toBeInstanceOf(ScheduleConflictError);
+      await expect(adding).rejects.toThrow(
+        `You have ${MAX_STORED_SCHEDULES_PER_USER} saved schedules, the most one account can keep. Delete one you no longer need to add another.`,
+      );
+    });
+
+    it('holds a plan with no schedule allowance to the ceiling too', async () => {
+      await expect(
+        assertScheduleQuota(
+          database(vi.fn().mockResolvedValueOnce(counts(0, MAX_STORED_SCHEDULES_PER_USER))),
+          'user-1',
+          UNCEILINGED_PLAN,
+        ),
+      ).rejects.toBeInstanceOf(ScheduleConflictError);
+      await expect(
+        assertScheduleQuota(
+          database(vi.fn().mockResolvedValueOnce(counts(0, MAX_STORED_SCHEDULES_PER_USER - 1))),
+          'user-1',
+          UNCEILINGED_PLAN,
+        ),
+      ).resolves.toBeUndefined();
+    });
+
+    it('stays above every published plan allowance', () => {
+      for (const tier of Object.keys(BILLING_PLAN_PRODUCT_LIMITS)) {
+        const limit = getPlanMaxScheduledTasks(tier);
+        if (limit !== null) expect(MAX_STORED_SCHEDULES_PER_USER).toBeGreaterThan(limit);
+      }
+    });
+  });
+
   // WEB-SCHEDULE-RESUME-PLAN-QUOTA-01: turning a paused schedule back on asks
   // the plan, as adding one does.
   describe('resuming within the plan', () => {
@@ -651,15 +727,60 @@ describe('schedule service persistence', () => {
         now: new Date('2026-07-15T13:00:00.000Z'),
       });
       await expect(resuming).rejects.toBeInstanceOf(ScheduleLimitError);
-      await expect(resuming).rejects.toThrow(/Delete 2 or upgrade/);
+      await expect(resuming).rejects.toThrow(
+        /Pause or delete 3, or upgrade to turn this one back on/,
+      );
       expect(query).toHaveBeenCalledTimes(2);
     });
 
-    it('resumes a schedule that is already counted within the plan', async () => {
+    it('lets an account whose finished schedules exceed the plan add another', async () => {
+      const query = vi.fn().mockResolvedValueOnce(countRows(ceiling - 1));
+      await expect(
+        assertScheduleQuota(database(query), 'user-1', CEILINGED_PLAN),
+      ).resolves.toBeUndefined();
+      await expect(
+        assertScheduleQuota(
+          database(vi.fn().mockResolvedValueOnce(countRows(ceiling))),
+          'user-1',
+          CEILINGED_PLAN,
+        ),
+      ).rejects.toThrow(/Pause or delete one, or upgrade to add another/);
+    });
+
+    it('refuses to resume when the active schedules already fill the plan', async () => {
       const query = vi
         .fn()
         .mockResolvedValueOnce([paused])
-        .mockResolvedValueOnce(countRows(ceiling))
+        .mockResolvedValueOnce(countRows(ceiling));
+      await expect(
+        setScheduleEnabled(database(query), 'user-1', 'task-1', true, {
+          planTier: CEILINGED_PLAN,
+          now: new Date('2026-07-15T13:00:00.000Z'),
+        }),
+      ).rejects.toThrow(/Pause or delete one, or upgrade to turn this one back on/);
+    });
+
+    it('leaves the schedule being resumed out of the count, so one paused for approval keeps its place', async () => {
+      const awaitingApproval = { ...paused, paused_reason: 'approval_required' };
+      const query = vi
+        .fn()
+        .mockResolvedValueOnce([awaitingApproval])
+        .mockResolvedValueOnce(countRows(ceiling - 1))
+        .mockResolvedValueOnce([{ ...taskRow, next_execution_at: '2026-07-16T12:00:00.000Z' }]);
+      await setScheduleEnabled(database(query), 'user-1', 'task-1', true, {
+        planTier: CEILINGED_PLAN,
+        now: new Date('2026-07-15T13:00:00.000Z'),
+      });
+      const [sql, params] = query.mock.calls[1] as [string, unknown[]];
+      expect(sql).toContain('id <> $2::uuid');
+      expect(params).toEqual(['user-1', 'task-1']);
+    });
+
+    it('resumes a schedule while the active ones leave room in the plan', async () => {
+      const query = vi
+        .fn()
+        .mockResolvedValueOnce([paused])
+        .mockResolvedValueOnce(countRows(ceiling - 1))
         .mockResolvedValueOnce([{ ...taskRow, next_execution_at: '2026-07-16T12:00:00.000Z' }]);
       await setScheduleEnabled(database(query), 'user-1', 'task-1', true, {
         planTier: CEILINGED_PLAN,
@@ -686,6 +807,79 @@ describe('schedule service persistence', () => {
       const query = vi.fn().mockResolvedValueOnce([taskRow]).mockResolvedValueOnce([paused]);
       await setScheduleEnabled(database(query), 'user-1', 'task-1', false, { planTier: 'free' });
       expect(query).toHaveBeenCalledTimes(2);
+    });
+
+    // Two resumes, or a resume and an add, must not both read room for one more.
+    const ADVISORY_LOCK = 'pg_advisory_xact_lock';
+    function lockedBeforeRowRead(
+      query: ReturnType<typeof vi.fn>,
+      execute: ReturnType<typeof vi.fn>,
+    ) {
+      const lockCall = execute.mock.calls.findIndex(([sql]) => String(sql).includes(ADVISORY_LOCK));
+      expect(lockCall).toBeGreaterThanOrEqual(0);
+      expect(execute.mock.calls[lockCall]?.[1]).toEqual(['scheduled_tasks:user-1']);
+      expect(execute.mock.invocationCallOrder[lockCall]).toBeLessThan(
+        query.mock.invocationCallOrder[0]!,
+      );
+    }
+
+    it('takes the account schedule lock before reading the row it resumes', async () => {
+      const query = vi
+        .fn()
+        .mockResolvedValueOnce([paused])
+        .mockResolvedValueOnce(countRows(ceiling - 1))
+        .mockResolvedValueOnce([{ ...taskRow, next_execution_at: '2026-07-16T12:00:00.000Z' }]);
+      const execute = vi.fn();
+      await setScheduleEnabled(database(query, execute), 'user-1', 'task-1', true, {
+        planTier: CEILINGED_PLAN,
+        now: new Date('2026-07-15T13:00:00.000Z'),
+      });
+      lockedBeforeRowRead(query, execute);
+    });
+
+    it('takes the account schedule lock before an edit that turns a schedule back on', async () => {
+      const query = vi
+        .fn()
+        .mockResolvedValueOnce([paused])
+        .mockResolvedValueOnce(countRows(ceiling));
+      const execute = vi.fn();
+      await expect(
+        updateScheduleWithPlan(
+          database(query, execute),
+          'user-1',
+          'task-1',
+          { isActive: true },
+          { planTier: CEILINGED_PLAN, now: new Date('2026-07-15T13:00:00.000Z') },
+        ),
+      ).rejects.toBeInstanceOf(ScheduleLimitError);
+      lockedBeforeRowRead(query, execute);
+    });
+
+    it('takes the account schedule lock for an edit whose isActive is present but undefined', async () => {
+      const query = vi
+        .fn()
+        .mockResolvedValueOnce([paused])
+        .mockResolvedValueOnce(countRows(ceiling));
+      const execute = vi.fn();
+      await expect(
+        updateScheduleWithPlan(
+          database(query, execute),
+          'user-1',
+          'task-1',
+          { isActive: undefined },
+          { planTier: CEILINGED_PLAN, now: new Date('2026-07-15T13:00:00.000Z') },
+        ),
+      ).rejects.toBeInstanceOf(ScheduleLimitError);
+      lockedBeforeRowRead(query, execute);
+    });
+
+    it('pauses without taking the account schedule lock', async () => {
+      const query = vi.fn().mockResolvedValueOnce([taskRow]).mockResolvedValueOnce([paused]);
+      const execute = vi.fn();
+      await setScheduleEnabled(database(query, execute), 'user-1', 'task-1', false, {
+        planTier: CEILINGED_PLAN,
+      });
+      expect(execute).not.toHaveBeenCalled();
     });
   });
 

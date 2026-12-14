@@ -23,6 +23,7 @@ function renderForm(
   patch: Partial<ScheduleDraft>,
   onChange = vi.fn(),
   agentOptions: ComponentProps<typeof ScheduleForm>['agentOptions'] = [],
+  sweepIntervalMs = 15 * 60_000,
 ) {
   render(
     <ScheduleForm
@@ -32,6 +33,7 @@ function renderForm(
       saving={false}
       isEdit={false}
       creditsUsed={null}
+      sweepIntervalMs={sweepIntervalMs}
       modelOptions={[{ value: 'auto', label: 'Auto' }]}
       agentOptions={agentOptions}
       onChange={onChange}
@@ -140,5 +142,27 @@ describe('ScheduleForm monitor', () => {
 
     expect(screen.queryByLabelText('Page to watch')).toBeNull();
     expect(screen.getByLabelText('Only run when this page changes')).toBeInTheDocument();
+  });
+});
+
+// WEB-SCHEDULE-SWEEP-CADENCE-COPY-01: the form states the cadence the server reports.
+describe('ScheduleForm sweep cadence', () => {
+  it('states the hourly sweep the server reports and the floor that follows from it', () => {
+    renderForm({ recurrence: 'interval', intervalUnit: 'hours' }, vi.fn(), [], 60 * 60_000);
+
+    expect(
+      screen.getByText(
+        'Scheduled tasks are swept once an hour, so the shortest supported interval is 1 hour.',
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('option', { name: 'Minutes' })).not.toBeInTheDocument();
+  });
+
+  it('states a fifteen-minute sweep when that is what the server runs', () => {
+    renderForm({ recurrence: 'custom' }, vi.fn(), [], 15 * 60_000);
+
+    expect(
+      screen.getByText(/Tasks are swept every 15 minutes, so faster ones are rejected\./),
+    ).toBeInTheDocument();
   });
 });

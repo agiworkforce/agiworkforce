@@ -4,7 +4,8 @@ import { createContext, useContext } from 'react';
 import { SCHEDULES_PATH } from '../lib/schedule-links';
 
 export { SCHEDULES_PATH } from '../lib/schedule-links';
-export const SCHEDULE_PROMPT_QUERY_PARAM = 'fromPrompt';
+export const SCHEDULE_DRAFT_QUERY_PARAM = 'draft';
+const SCHEDULE_DRAFT_STORAGE_PREFIX = 'agi:schedule-draft:';
 
 export interface ScheduleFromTurn {
   schedule: (assistantMessageId: string) => void;
@@ -18,8 +19,37 @@ export function useScheduleFromTurn(): ScheduleFromTurn | null {
   return useContext(ScheduleFromTurnContext);
 }
 
+/**
+ * Hands a prompt to the schedules page and returns the address to open it at.
+ * The prompt stays in this tab's session storage; the address carries only an
+ * opaque key, so the prompt never reaches history, logs or a referrer
+ * (WEB-SCHEDULE-PROMPT-IN-URL-01). Without storage the page opens empty.
+ */
 export function scheduleFromPromptHref(prompt: string): string {
-  return `${SCHEDULES_PATH}?${SCHEDULE_PROMPT_QUERY_PARAM}=${encodeURIComponent(prompt)}`;
+  const key = crypto.randomUUID();
+  try {
+    window.sessionStorage.setItem(`${SCHEDULE_DRAFT_STORAGE_PREFIX}${key}`, prompt);
+  } catch {
+    return SCHEDULES_PATH;
+  }
+  const params = new URLSearchParams({ [SCHEDULE_DRAFT_QUERY_PARAM]: key });
+  return `${SCHEDULES_PATH}?${params.toString()}`;
+}
+
+/**
+ * Reads the handed-over prompt and removes it from storage in the same step, so
+ * it never outlives the page that took it, whether or not a form is seeded.
+ */
+export function takeScheduleDraftPrompt(key: string | null): string | null {
+  if (!key || typeof window === 'undefined') return null;
+  const storageKey = `${SCHEDULE_DRAFT_STORAGE_PREFIX}${key}`;
+  try {
+    const prompt = window.sessionStorage.getItem(storageKey);
+    window.sessionStorage.removeItem(storageKey);
+    return prompt;
+  } catch {
+    return null;
+  }
 }
 
 export function promptBeforeReply(

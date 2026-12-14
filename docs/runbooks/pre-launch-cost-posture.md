@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Platform lead
-Last updated: 2026-12-01
+Last updated: 2026-12-13
 
 Until launch nobody uses the product and nobody can pay, so the scheduled jobs that only matter
 with real users run less often. This page lists every job that ran more often than daily, the
@@ -28,7 +28,7 @@ schedule it has now, and the schedule to restore on launch day. `vercel.json` is
 | `/api/cron/live-artifacts-refresh`    | `0 7 * * *`    | `*/15 * * * *`             | Re-checks live artifacts; a failed check retries after 15 minutes. The view has a manual refresh.                                                                                        |
 | `/api/cron/notify-upgrade-waitlist`   | `2 7 * * *`    | `4,19,34,49 * * * *`       | Tells waitlisted accounts when paid upgrades open; no one can pay yet. Email retries back off 15 minutes.                                                                                |
 | `/api/cron/remind-trials`             | `6 7 * * *`    | `13 * * * *`               | Reminds a trial two days before it converts; a daily run still lands inside that window.                                                                                                 |
-| `/api/cron/run-schedules`             | `*/15 * * * *` | `*/15 * * * *`             | Kept: two tests pin it to `SWEEP_INTERVAL_MS`, the cadence users are offered; the schedule tool says runs are swept every 15 minutes.                                                    |
+| `/api/cron/run-schedules`             | `*/15 * * * *` | `*/15 * * * *`             | Kept: two tests pin it to `SWEEP_INTERVAL_MS`. The Schedules screen and schedule tool offer the effective sweep, `scheduleSweepIntervalMs()`: hourly while `AGI_DB_LOW_POWER` is on.     |
 | `/api/cron/reclaim-sandboxes`         | `11 * * * *`   | `11 * * * *`               | Kept: the privacy and security pages publish the hourly sandbox cleanup and the minute; it also stops E2B spend.                                                                         |
 | `/api/cron/reap-code-turns`           | `5 * * * *`    | `5,20,35,50 * * * *`       | Ends a turn whose invocation died; only matters when a turn dies.                                                                                                                        |
 | `/api/cron/index-retrieval-documents` | `1 * * * *`    | `*/10 * * * *`             | A new upload becomes searchable at the next run, so an upload waits up to an hour instead of ten minutes. Hourly is the floor.                                                           |

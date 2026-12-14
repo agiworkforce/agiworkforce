@@ -2,7 +2,7 @@
 
 Status: Spec written, Phase 1 not started
 Owner: Web platform (agent runtime) with product and security review
-Last updated: 2026-11-30
+Last updated: 2026-12-13
 
 Persistent personal and team agents. A person creates and names an agent, gives it a role and
 standing responsibilities, and chooses its instructions, tools, permissions and model (Auto by
@@ -555,9 +555,10 @@ for retries, fallbacks and delegated runs (D-2026-11-30-06).
 - **Follow-ups.** Two tools, one owner each. `wait_until` (Phase 2) waits inside a run through the
   workflow's durable sleep, for waits that fit the run's wall-clock envelope. A longer follow-up is a
   one-off (`once`) agent-bound schedule the agent creates, listed in Upcoming where the person can
-  edit or cancel it. The schedule sweep runs every 15 minutes in `vercel.json` (the production
-  cadence is in known flaw WEB-SCHEDULE-SWEEP-CADENCE-COPY-01), so a follow-up is "around" its
-  time; precise short waits use `wait_until`.
+  edit or cancel it. The schedule sweep runs every 15 minutes in `vercel.json` and once an hour
+  while `AGI_DB_LOW_POWER` is on; the Schedules screen and the schedule tool state that effective
+  interval (`scheduleSweepIntervalMs()`), so a follow-up is "around" its time; precise short waits
+  use `wait_until`.
 - **Open work.** At the start of every agent run the context includes a short summary of the agent's
   unfinished runs, pending decisions and upcoming follow-ups, read from the run and schedule
   tables.
