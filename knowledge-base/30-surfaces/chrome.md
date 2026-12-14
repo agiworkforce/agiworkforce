@@ -65,7 +65,7 @@ All paths are under `apps/extension`.
 | `src/side_panel.ts`, `side_panel.html/.css` | The main UI |
 | `src/content.ts` | Content script: page reader, in-page launcher, run overlay |
 | `src/options.ts`, `options.html` | Settings: approved sites, browser control grant, data handling, shortcuts, desktop pairing |
-| `src/welcome.ts`, `welcome.html` | First-run page |
+| `src/first_run.ts`, `first_run.html` | One-time first-run toolbar pop-up, opened by `src/features/onboarding/installOffer.ts` |
 | `src/webmcp.ts` | Exposes the open page to a model as tools (partial MCP) |
 | `src/background/` | `policy.ts` (sender and origin gates), `memory-bridge.ts`, `site-policy-publication.ts`, `task-notifications.ts` |
 | `src/features/cloud-bridge/` | Everything that talks to AGI Cloud: `clerkAuth.ts`, `freeTrialClient.ts` (chat transport), `managedChatHandler.ts`, `conversationSync*.ts`, memory, projects, schedules, skills, share, device heartbeat, video clients |

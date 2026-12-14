@@ -20,7 +20,7 @@ import * as files from './sites/files.mjs';
 import * as admin from './sites/admin.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const resumePath = path.join(here, 'data', 'resume-robin-example.md');
+const resumePath = path.join(here, 'data', 'resume-robin-example.txt');
 const dataDir = path.resolve(
   process.env.FIXTURE_DATA_DIR || path.join(os.tmpdir(), 'agi-fixture-sites-data'),
 );

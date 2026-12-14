@@ -16,8 +16,8 @@ South,Q1,900,36000
 South,Q2,1010,40400
 `;
 
-export function resumePdf(resumeMarkdownPath) {
-  const lines = fs.readFileSync(resumeMarkdownPath, 'utf8').split('\n');
+export function resumePdf(resumeTextPath) {
+  const lines = fs.readFileSync(resumeTextPath, 'utf8').split('\n');
   return textPdf(lines, { title: 'Robin Example resume (synthetic)' });
 }
 
