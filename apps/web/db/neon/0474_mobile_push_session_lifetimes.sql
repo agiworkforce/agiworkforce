@@ -38,6 +38,7 @@ alter table public.mobile_devices
     check (registration_session_id is null or char_length(registration_session_id) between 1 and 200);
 
 create table if not exists public.mobile_push_session_lifetimes (
+  id uuid primary key default gen_random_uuid(),
   device_id uuid not null,
   user_id text not null references public.profiles(id) on delete cascade,
   identity_session_id text not null
@@ -45,8 +46,8 @@ create table if not exists public.mobile_push_session_lifetimes (
   ended_at timestamptz,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
-  constraint mobile_push_session_lifetimes_pkey
-    primary key (device_id, user_id, identity_session_id)
+  constraint mobile_push_session_lifetimes_session_key
+    unique (device_id, user_id, identity_session_id)
 );
 
 create index if not exists idx_mobile_push_session_lifetimes_user
