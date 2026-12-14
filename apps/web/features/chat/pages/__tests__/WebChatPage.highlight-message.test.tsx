@@ -14,6 +14,7 @@ const mocks = vi.hoisted(() => ({
   routerReplace: vi.fn(),
   virtualised: false,
   jumpToMessageId: undefined as string | null | undefined,
+  contentPendingMs: 0,
 }));
 
 const CONVERSATION_ID = '00000000-0000-4000-8000-000000000911';
@@ -115,6 +116,22 @@ vi.mock('../../components/Composer/ChatComposerNew', async (importOriginal) => (
 vi.mock('../../components/messages/ChatMessageList', async (importOriginal) => {
   const { useChatStore } = await import('@shared/stores/web-chat-store');
   const React = await import('react');
+  const { MESSAGE_CONTENT_PENDING_ATTRIBUTE } =
+    await import('../../components/messages/message-content-pending');
+  // Stands in for a row whose renderer chunk is still loading.
+  const MockRow = ({ id, content }: { id: string; content: string }) => {
+    const [pending, setPending] = React.useState(mocks.contentPendingMs > 0);
+    React.useEffect(() => {
+      if (!pending) return;
+      const timer = setTimeout(() => setPending(false), mocks.contentPendingMs);
+      return () => clearTimeout(timer);
+    }, [pending]);
+    return (
+      <div data-message-id={id}>
+        {pending ? <div {...{ [MESSAGE_CONTENT_PENDING_ATTRIBUTE]: '' }} /> : content}
+      </div>
+    );
+  };
   return {
     ...(await importOriginal<Record<string, unknown>>()),
     ChatMessageList: ({ jumpToMessageId }: { jumpToMessageId?: string | null }) => {
@@ -136,9 +153,7 @@ vi.mock('../../components/messages/ChatMessageList', async (importOriginal) => {
       return (
         <div data-testid="message-list">
           {mounted.map((message) => (
-            <div key={message.id} data-message-id={message.id}>
-              {message.content}
-            </div>
+            <MockRow key={message.id} id={message.id} content={message.content} />
           ))}
         </div>
       );
@@ -320,6 +335,7 @@ describe('WebChatPage highlightMessage query parameter (F15)', () => {
     mocks.highlightParam = null;
     mocks.virtualised = false;
     mocks.jumpToMessageId = undefined;
+    mocks.contentPendingMs = 0;
     mocks.routerReplace.mockClear();
     HTMLElement.prototype.scrollIntoView = vi.fn();
     vi.stubGlobal(
@@ -362,6 +378,42 @@ describe('WebChatPage highlightMessage query parameter (F15)', () => {
           .outline,
       ).toBe('2px solid var(--chat-accent-primary)'),
     );
+    expect(HTMLElement.prototype.scrollIntoView).toHaveBeenCalled();
+  });
+
+  it('waits for the row to render its text before outlining and centring it', async () => {
+    mocks.highlightParam = FIRST_MESSAGE_ID;
+    mocks.virtualised = true;
+    mocks.contentPendingMs = 300;
+    openConversationWithMessages();
+    const outlineWhenTextArrived: string[] = [];
+    const observer = new MutationObserver(() => {
+      const row = document.querySelector<HTMLElement>(`[data-message-id="${FIRST_MESSAGE_ID}"]`);
+      if (row?.style.outline && !row.textContent?.includes('Find this later')) {
+        outlineWhenTextArrived.push(row.style.outline);
+      }
+    });
+    observer.observe(document.body, { attributes: true, childList: true, subtree: true });
+
+    render(<WebChatPage />, { wrapper: workspaceFixture.wrapper });
+
+    await waitFor(() =>
+      expect(
+        document.querySelector(
+          `[data-message-id="${FIRST_MESSAGE_ID}"] [data-message-content-pending]`,
+        ),
+      ).not.toBeNull(),
+    );
+    expect(HTMLElement.prototype.scrollIntoView).not.toHaveBeenCalled();
+    await waitFor(() =>
+      expect(
+        document.querySelector<HTMLElement>(`[data-message-id="${FIRST_MESSAGE_ID}"]`)?.style
+          .outline,
+      ).toBe('2px solid var(--chat-accent-primary)'),
+    );
+    observer.disconnect();
+    expect(outlineWhenTextArrived).toEqual([]);
+    expect(screen.getByText('Find this later')).toBeTruthy();
     expect(HTMLElement.prototype.scrollIntoView).toHaveBeenCalled();
   });
 

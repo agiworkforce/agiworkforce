@@ -173,17 +173,29 @@ import {
   type AgentActivityToolEntry,
 } from '@agiworkforce/client-runtime';
 
+import { MESSAGE_CONTENT_PENDING_ATTRIBUTE } from './message-content-pending';
+
 const MarkdownContent = dynamic(
   () => import('@agiworkforce/unified-chat').then((mod) => mod.MarkdownContent),
   {
-    loading: () => <div className="h-4 w-32 animate-pulse rounded-compact bg-muted" />,
+    loading: () => (
+      <div
+        {...{ [MESSAGE_CONTENT_PENDING_ATTRIBUTE]: '' }}
+        className="h-4 w-32 animate-pulse rounded-compact bg-muted"
+      />
+    ),
   },
 );
 
 const StreamingMarkdownContent = dynamic(
   () => import('@agiworkforce/unified-chat').then((mod) => mod.StreamingMarkdownContent),
   {
-    loading: () => <div className="h-4 w-32 animate-pulse rounded-compact bg-muted" />,
+    loading: () => (
+      <div
+        {...{ [MESSAGE_CONTENT_PENDING_ATTRIBUTE]: '' }}
+        className="h-4 w-32 animate-pulse rounded-compact bg-muted"
+      />
+    ),
   },
 );
 

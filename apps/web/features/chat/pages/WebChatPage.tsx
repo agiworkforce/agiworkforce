@@ -303,6 +303,7 @@ import {
   type MessageInlineEditController,
 } from '../components/messages/MessageBubble';
 import { ChatLoadingState } from '../components/messages/ChatLoadingState';
+import { isMessageContentPending } from '../components/messages/message-content-pending';
 import { ImageTranscriptRecoveryNotice } from '../components/ImageTranscriptRecoveryNotice';
 import {
   ChatComposerNew,
@@ -640,6 +641,7 @@ const SERVER_TITLE_READ_DELAYS_MS = [0, 1200, 3000] as const;
 
 const OPEN_CONVERSATION_REFRESH_MIN_GAP_MS = 30_000;
 const SEARCH_JUMP_MOUNT_MAX_FRAMES = 90;
+const SEARCH_JUMP_SETTLE_MAX_FRAMES = 180;
 
 function failedImageRetryRequest(
   metadata: MessageMetadata | undefined,
@@ -668,6 +670,7 @@ const RESEARCH_RESUME_WHILE_STREAMING_MESSAGE =
   'Wait for the current reply to finish, then resume this research.';
 const RESEARCH_RESUME_UNAVAILABLE_MESSAGE =
   'This research cannot be resumed here. Ask again to start a new run.';
+const RESEARCH_RESUME_TOAST_ID = 'research-resume-refused';
 const SEND_FINGERPRINT_FIELD_SEPARATOR = '|';
 const SEND_FINGERPRINT_ATTACHMENT_SEPARATOR = ',';
 const SEND_FINGERPRINT_ATTACHMENT_FIELD_SEPARATOR = ':';
@@ -5426,13 +5429,27 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
     };
     // The transcript is virtualised: ChatMessageList scrolls an older row into
     // the window from `jumpToMessageId`, and only then does its element exist.
+    // A freshly mounted row can still show its loading stand-in and then grow,
+    // so the outline and the centring wait until the text is in and the row has
+    // held its place for a frame. Past the budget it flashes anyway.
     let frame: number | null = null;
     let attempts = 0;
+    let settleFrames = 0;
+    let lastLayout: string | null = null;
     const look = () => {
       frame = null;
       const el = findHighlightableMessageElement(highlightMessageId);
       if (el) {
-        flash(el);
+        const rect = el.getBoundingClientRect();
+        const layout = `${rect.top}:${rect.height}`;
+        const settled = !isMessageContentPending(el) && layout === lastLayout;
+        lastLayout = layout;
+        if (settled || settleFrames >= SEARCH_JUMP_SETTLE_MAX_FRAMES) {
+          flash(el);
+          return;
+        }
+        settleFrames += 1;
+        frame = window.requestAnimationFrame(look);
         return;
       }
       attempts += 1;
@@ -6335,13 +6352,13 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
         return false;
       }
       if (isStreaming) {
-        toast.error(RESEARCH_RESUME_WHILE_STREAMING_MESSAGE);
+        toast.error(RESEARCH_RESUME_WHILE_STREAMING_MESSAGE, { id: RESEARCH_RESUME_TOAST_ID });
         return false;
       }
       const plan = planRegenerateRollback(displayedMessages, id);
       const userMsg = plan ? displayedMessages[plan.userIndex] : undefined;
       if (!plan || !userMsg) {
-        toast.error(RESEARCH_RESUME_UNAVAILABLE_MESSAGE);
+        toast.error(RESEARCH_RESUME_UNAVAILABLE_MESSAGE, { id: RESEARCH_RESUME_TOAST_ID });
         return false;
       }
       if (isTrialExhausted) {
