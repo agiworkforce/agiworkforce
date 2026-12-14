@@ -16,7 +16,7 @@ drop trigger if exists mobile_push_session_lifetimes_touch_updated_at
   on public.mobile_push_session_lifetimes;
 drop index if exists public.idx_mobile_push_session_lifetimes_user;
 alter table public.mobile_push_session_lifetimes
-  drop constraint if exists mobile_push_session_lifetimes_pkey;
+  drop constraint if exists mobile_push_session_lifetimes_session_key;
 drop table if exists public.mobile_push_session_lifetimes;
 
 alter table public.mobile_devices drop column if exists registration_session_id;
