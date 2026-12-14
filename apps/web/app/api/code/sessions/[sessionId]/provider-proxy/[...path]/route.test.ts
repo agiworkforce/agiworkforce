@@ -526,6 +526,34 @@ describe('provider-proxy route', () => {
       vi.unstubAllGlobals();
     });
 
+    it('refuses a proxied call when the workspace has turned Code off (WEB-CODE-SESSION-AUXILIARY-POLICY-01)', async () => {
+      mockReadCachedAccess.mockResolvedValue(null);
+      mockEvaluateManagedComputeAccess.mockImplementation(
+        async (_db, _userId, _subscription, _surface, _scope, feature?: string) =>
+          feature === 'code'
+            ? {
+                allowed: false,
+                code: 'feature_disabled',
+                reason: 'Your workspace administrator has turned off Code.',
+                organizationId: 'org-1',
+              }
+            : { ...ALLOWED_DECISION },
+      );
+      const fetchMock = vi.fn();
+      vi.stubGlobal('fetch', fetchMock);
+
+      const { req, context } = request({ headers: { 'x-api-key': token() } });
+      const response = await POST(req, context);
+
+      expect(response.status).toBe(403);
+      const body = (await response.json()) as { error: { code: string } };
+      expect(body.error.code).toBe('feature_disabled');
+      expect(fetchMock).not.toHaveBeenCalled();
+      expect(mockWriteCachedAccess).not.toHaveBeenCalled();
+
+      vi.unstubAllGlobals();
+    });
+
     it('skips the subscription and gate database reads when a cached allow decision exists', async () => {
       mockReadCachedAccess.mockResolvedValue({ ...ALLOWED_DECISION });
       const fetchMock = vi.fn(async () => new Response('{"ok":true}', { status: 200 }));

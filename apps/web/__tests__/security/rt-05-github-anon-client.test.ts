@@ -100,6 +100,20 @@ vi.mock('@/lib/managed-compute-gate', async (importOriginal) => ({
   isManagedComputePrivateBetaEnabled: () => true,
 }));
 
+// The Code gate itself is covered in webhook/__tests__/actor-gates.test.ts;
+// here it admits the installing account on a plan that includes Code.
+vi.mock('@/lib/services/github-code-access', async (importOriginal) => {
+  const { agiCodeMinimumPlan } = await vi.importActual<ScanModule1>('@agiworkforce/types');
+  return {
+    ...(await importOriginal<GitHubCodeAccessModule>()),
+    authorizeGitHubCodeWork: async () => ({
+      allowed: true,
+      planTier: agiCodeMinimumPlan() ?? 'enterprise',
+      organizationId: null,
+    }),
+  };
+});
+
 vi.mock('@/lib/services/subscription-service', () => ({
   SubscriptionService: {
     getSubscription: (...args: unknown[]) => mockGetSubscription(...args),
@@ -149,15 +163,23 @@ async function waitForBackground(): Promise<void> {
 describe('RT-05: GitHub webhook uses Neon DB in background task', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mockNeonQuery.mockResolvedValue([
-      {
-        user_id: 'user-1',
-        pr_review_enabled: true,
-        review_model: null,
-        verified_repositories: ['owner/repo'],
-        writable_repositories: ['owner/repo'],
-      },
-    ]);
+    // Only the installation lookup finds a row: no attempt is in flight and the
+    // monthly count is zero, so the review runs.
+    mockNeonQuery.mockImplementation(async (sql: string) => {
+      if (sql.includes('from github_installations')) {
+        return [
+          {
+            user_id: 'user-1',
+            pr_review_enabled: true,
+            review_model: null,
+            verified_repositories: ['owner/repo'],
+            writable_repositories: ['owner/repo'],
+          },
+        ];
+      }
+      if (sql.includes('insert into github_pr_review_attempts')) return [{ id: 'attempt-1' }];
+      return [];
+    });
 
     mockFetch.mockResolvedValue({
       ok: true,
@@ -254,3 +276,4 @@ type ImportedModule3 = typeof import('@/lib/server/neon-db');
 type ImportedModule2 = typeof import('@/lib/github-app');
 type ImportedModule1 = typeof import('@/lib/managed-compute-gate');
 type ImportedModule0 = typeof import('@/lib/code-review/pipeline');
+type GitHubCodeAccessModule = typeof import('@/lib/services/github-code-access');
