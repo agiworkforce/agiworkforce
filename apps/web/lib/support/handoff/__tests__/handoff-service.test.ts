@@ -172,12 +172,12 @@ describe('escalateToHuman · nobody available (the common case)', () => {
 
   it('carries the transcript, what the agent already tried, and the account context into the email', async () => {
     accountMocks.getSubscription.mockResolvedValue({
-      plan_tier: 'pro',
+      plan_tier: 'premium',
       status: 'active',
       current_period_end: new Date('2026-09-01T00:00:00.000Z'),
     });
     accountMocks.getManagedUsageSummary.mockResolvedValue({
-      plan_tier: 'pro',
+      plan_tier: 'premium',
       usage_percentage: 42,
       usage_reset_at: '2026-09-01T00:00:00.000Z',
       has_usage_remaining: true,
@@ -199,7 +199,7 @@ describe('escalateToHuman · nobody available (the common case)', () => {
     expect(text).toContain('open_billing_portal → refused');
     expect(text).toContain('Billing is a hard-abstain category');
     expect(text).toContain('https://agiworkforce.com/refund-policy');
-    expect(text).toContain('Plan: pro');
+    expect(text).toContain('Plan: premium');
     expect(text).toContain('Subscription status: active');
     expect(text).toContain('Usage: 42%');
     expect(text).toContain(result.referenceId);

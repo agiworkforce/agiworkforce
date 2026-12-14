@@ -148,7 +148,7 @@ describe('GET /api/me, shared cloud contract', () => {
 
   it('sends no period end for a plan whose stored period was missing (read as the epoch)', async () => {
     mockGetSubscription.mockResolvedValue({
-      plan_tier: 'pro',
+      plan_tier: 'premium',
       status: 'active',
       current_period_end: new Date(0),
       stripe_subscription_id: 'sub_contract1',
@@ -162,7 +162,7 @@ describe('GET /api/me, shared cloud contract', () => {
 
   it('response for a subscribed user parses against MeResponseSchema', async () => {
     mockGetSubscription.mockResolvedValue({
-      plan_tier: 'pro',
+      plan_tier: 'premium',
       status: 'active',
       current_period_end: '2026-08-05T00:00:00.000Z',
       stripe_subscription_id: 'sub_contract1',
@@ -176,7 +176,7 @@ describe('GET /api/me, shared cloud contract', () => {
     expect(parsed.error).toBeUndefined();
     expect(parsed.success).toBe(true);
     if (parsed.success) {
-      expect(parsed.data.plan.tier).toBe('pro');
+      expect(parsed.data.plan.tier).toBe('premium');
       expect(parsed.data.plan.current_period_end).toBeTypeOf('number');
       expect(parsed.data.plan.cancel_at_period_end).toBe(false);
       expect(parsed.data.plan.subscription_source).toBe('stripe');
@@ -184,7 +184,7 @@ describe('GET /api/me, shared cloud contract', () => {
       expect(parsed.data.feature_flags.generic_web_search).toBe(true);
       expect(parsed.data.capability_handshake?.granted).toContain('canUseWebSearch');
       expect(parsed.data.capability_handshake?.granted).toContain('canUseVoice');
-      expect(parsed.data.capability_handshake?.sources.tier).toBe('tier:pro');
+      expect(parsed.data.capability_handshake?.sources.tier).toBe('tier:premium');
     }
   });
 
@@ -241,7 +241,7 @@ describe('GET /api/me, shared cloud contract', () => {
     ['manual', {}],
   ] as const)('reports %s as the subscription management source', async (source, ownership) => {
     mockGetSubscription.mockResolvedValue({
-      plan_tier: 'pro',
+      plan_tier: 'premium',
       status: 'active',
       current_period_end: '2026-08-05T00:00:00.000Z',
       ...ownership,
@@ -286,7 +286,7 @@ describe('GET /api/me, shared cloud contract', () => {
 
   it('omits the owner when provider identifiers contradict each other', async () => {
     mockGetSubscription.mockResolvedValue({
-      plan_tier: 'pro',
+      plan_tier: 'premium',
       status: 'active',
       current_period_end: '2026-08-05T00:00:00.000Z',
       stripe_subscription_id: 'sub_contract1',
@@ -299,9 +299,9 @@ describe('GET /api/me, shared cloud contract', () => {
     expect(parsed.plan.subscription_source).toBeUndefined();
   });
 
-  it('names the plan by its catalog label, so max_15x reads by its registry label', async () => {
+  it('names the plan by its catalog label, so ultra reads by its registry label', async () => {
     mockGetSubscription.mockResolvedValue({
-      plan_tier: 'max_15x',
+      plan_tier: 'ultra',
       status: 'active',
       current_period_end: '2026-10-05T00:00:00.000Z',
       stripe_subscription_id: 'sub_contract1',
@@ -310,12 +310,12 @@ describe('GET /api/me, shared cloud contract', () => {
     const res = await GET(makeGetRequest());
     const parsed = MeResponseSchema.parse(await res.json());
 
-    expect(parsed.plan.tier).toBe('max_15x');
-    expect(parsed.plan.display_name).toBe(getBillingPlanPricing('max_15x').label);
+    expect(parsed.plan.tier).toBe('ultra');
+    expect(parsed.plan.display_name).toBe(getBillingPlanPricing('ultra').label);
   });
 
   it.each([
-    ['team', 'Team', 'tier:pro'],
+    ['team', 'Team', 'tier:premium'],
     ['enterprise', 'Enterprise', 'tier:enterprise'],
   ] as const)(
     'gives a %s seat member with no subscription of their own the organization plan, managed by the organization',
@@ -462,7 +462,8 @@ describe('GET /api/me, large chat file limits', () => {
     max_message_bytes: MAX_CHAT_ATTACHMENT_MESSAGE_BYTES,
     max_files_per_message: MAX_CHAT_ATTACHMENT_COUNT,
   };
-  const PRO_STORAGE_BYTES = getBillingPlanProductLimits('pro')!.knowledgeStorageBytes as number;
+  const PREMIUM_STORAGE_BYTES = getBillingPlanProductLimits('premium')!
+    .knowledgeStorageBytes as number;
   const STORED_BYTES = 2 * 1024 ** 3;
   let systemTimeMs = Date.parse('2026-11-15T12:00:00Z');
   let schemaReady = true;
@@ -526,7 +527,7 @@ describe('GET /api/me, large chat file limits', () => {
       email: 'contract@example.com',
     });
     mockGetSubscription.mockResolvedValue({
-      plan_tier: 'pro',
+      plan_tier: 'premium',
       status: 'active',
       current_period_end: '2026-12-05T00:00:00.000Z',
       stripe_subscription_id: 'sub_contract1',
@@ -621,12 +622,12 @@ describe('GET /api/me, large chat file limits', () => {
     expect(limits).toMatchObject({
       max_file_bytes: Math.min(
         CHAT_LARGE_FILE_POLICY.largeFiles.maxBytes,
-        getPlanMaxChatFileBytes('pro'),
+        getPlanMaxChatFileBytes('premium'),
         SCANNER_MAX_BYTES,
       ),
       max_image_bytes: MAX_CHAT_IMAGE_ATTACHMENT_BYTES,
       large_files_available: true,
-      storage_remaining_bytes: PRO_STORAGE_BYTES - STORED_BYTES,
+      storage_remaining_bytes: PREMIUM_STORAGE_BYTES - STORED_BYTES,
       inline_message_bytes: MAX_CHAT_ATTACHMENT_MESSAGE_BYTES,
     });
     expect(limits?.max_message_bytes).toBeGreaterThan(MAX_CHAT_ATTACHMENT_MESSAGE_BYTES);

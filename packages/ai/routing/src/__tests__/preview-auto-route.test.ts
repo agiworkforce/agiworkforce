@@ -33,7 +33,7 @@ const TASK_TYPES: readonly RoutingTaskType[] = [
   'computer-use',
   'image_generation',
 ];
-const TIERS = ['free', 'pro', 'max', 'enterprise', 'byok'] as const;
+const TIERS = ['free', 'premium', 'max', 'enterprise', 'byok'] as const;
 const TRUST_MODES: readonly RoutingTrustMode[] = ['local', 'on_device', 'byok', 'managed_cloud'];
 
 interface PreviewConformanceRegistryView {
@@ -110,7 +110,7 @@ describe('previewAutoRoute never diverges from resolveAutoRoute', () => {
     const request: AutoRoutingRequest = {
       selection: 'auto',
       taskType: 'general',
-      subscriptionTier: 'pro',
+      subscriptionTier: 'premium',
       trustMode: 'managed_cloud',
     };
     const frozen = Object.freeze({ ...request });
@@ -163,7 +163,7 @@ describe('previewAutoRoute never diverges from resolveAutoRoute', () => {
     const preview = previewAutoRoute({
       selection: 'auto',
       taskType: 'not_a_real_task' as RoutingTaskType,
-      subscriptionTier: 'pro',
+      subscriptionTier: 'premium',
       trustMode: 'managed_cloud',
     });
     expect(preview.selected.status).toBe('unavailable');

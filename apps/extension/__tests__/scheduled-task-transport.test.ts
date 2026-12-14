@@ -13,7 +13,7 @@ import { streamFreeChat } from '../src/features/cloud-bridge/freeTrialClient';
 import { resumeChromeManagedRun } from '../src/features/cloud-bridge/managedRunControl';
 
 const usage: ManagedUsageSummaryResponse = {
-  plan_tier: 'pro',
+  plan_tier: 'premium',
   usage_percentage: 0,
   usage_reset_at: null,
   has_usage_remaining: true,
@@ -77,7 +77,7 @@ describe('private scheduled transport authority', () => {
         {
           getAuthToken: async () => 'test-token',
           getModelAccess: async () => ({
-            subscriptionTier: 'pro',
+            subscriptionTier: 'premium',
             usage,
             modelIds: getPickerModels().map((model) => model.id),
             allowedAutoModes: ['auto'],

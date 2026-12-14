@@ -346,8 +346,8 @@ leaving a decision alone keeps it.
   adapter in `packages/platform/identity` to expose external accounts. Needed:
   not for review.
 - **D18. Release notes in the phone view.** True now: `/release-notes` opened
-  from the app shows the 2026-09-27 entry "Basic, Pro, Max 5x and Max 20x are
-  sold with monthly billing only" in plain text, with old plan names.
+  from the app shows the 2026-09-27 entry "Basic, Premium, Max and Ultra are
+  sold with monthly billing only" in plain text.
   Alternatives: hide billing entries in the embedded view (a field on each
   release in `apps/web/lib/changelog-entries.ts`), or stop linking release
   notes from the phone in version 1. Needed before the web deploy in 4.2.

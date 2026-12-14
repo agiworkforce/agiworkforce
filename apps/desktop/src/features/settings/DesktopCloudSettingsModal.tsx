@@ -106,6 +106,7 @@ import {
 import {
   canUseBillingPlanCapability,
   formatCredits,
+  getBillingPlanPricing,
   getBillingPlanProductLimits,
   managedUsageBucketLabel,
   prepaidCreditsOfUsageSummary,
@@ -591,7 +592,11 @@ function DesktopCapabilitiesSection() {
       label: 'AGI Work',
       description: 'Run multi-step managed tasks with tools and reviewable deliverables.',
       status:
-        plan === null ? 'Loading' : canUseDesktopCloudAgiWork(plan) ? 'Available' : 'Pro required',
+        plan === null
+          ? 'Loading'
+          : canUseDesktopCloudAgiWork(plan)
+            ? 'Available'
+            : `${getBillingPlanPricing('premium').label} required`,
     },
     {
       label: 'Image generation',
@@ -601,7 +606,7 @@ function DesktopCapabilitiesSection() {
           ? 'Loading'
           : canUseDesktopCloudImageGeneration(plan)
             ? 'Available'
-            : 'Pro required',
+            : `${getBillingPlanPricing('premium').label} required`,
     },
     {
       label: 'Cloud files and tools',

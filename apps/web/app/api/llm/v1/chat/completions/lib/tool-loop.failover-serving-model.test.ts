@@ -29,7 +29,7 @@ import { runToolLoop, type ConnectorToolExecutor } from './tool-loop';
 import { TEST_KILL_SWITCH_SUBJECT } from './__fixtures__/kill-switch-subject';
 
 const IDENTITY_VERSION = 8;
-const FAILED_MODEL = getDefaultModelFor('pro', 'chat');
+const FAILED_MODEL = getDefaultModelFor('premium', 'chat');
 const RESCUER_MODEL = listCanonicalModels().find(
   (model) => model.id !== FAILED_MODEL && getModelRegistryFacts(model.id)?.isRouter !== true,
 )?.id;

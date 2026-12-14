@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 vi.mock('server-only', () => ({}));
 
 const { mockResolvePlan } = vi.hoisted(() => ({
-  mockResolvePlan: vi.fn(async () => 'pro' as string),
+  mockResolvePlan: vi.fn(async () => 'premium' as string),
 }));
 vi.mock('@/lib/services/org-entitlements', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
@@ -142,7 +142,7 @@ const ENTERPRISE_PLAN = BILLING_PLAN_CAPABILITY_TIERS.enterprise_controls[0]!;
 describe('sweepOrganizationRetention', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mockResolvePlan.mockResolvedValue('pro');
+    mockResolvePlan.mockResolvedValue('premium');
   });
 
   it('does not sweep a workspace with no policy row', async () => {

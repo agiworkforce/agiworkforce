@@ -29,7 +29,7 @@ function bootWebview() {
     'medium',
     true,
     false,
-    'pro',
+    'premium',
   );
   const parsed = new DOMParser().parseFromString(html, 'text/html');
   document.head.innerHTML = parsed.head.innerHTML;

@@ -32,14 +32,14 @@ describe('entitlement · isEntitledStatus', () => {
 
 describe('entitlement · effectivePlanTier', () => {
   it('keeps the paid tier while active or trialing', () => {
-    expect(effectivePlanTier('pro', 'active')).toBe('pro');
+    expect(effectivePlanTier('premium', 'active')).toBe('premium');
     expect(effectivePlanTier('max', 'trialing')).toBe('max');
   });
 
   it('downgrades a paid tier to free once the status is no longer entitled', () => {
-    expect(effectivePlanTier('pro', 'canceled')).toBe('free');
+    expect(effectivePlanTier('premium', 'canceled')).toBe('free');
     expect(effectivePlanTier('max', 'unpaid')).toBe('free');
-    expect(effectivePlanTier('pro', 'past_due')).toBe('free');
+    expect(effectivePlanTier('premium', 'past_due')).toBe('free');
   });
 
   it('is free when there is no plan tier at all', () => {
@@ -49,6 +49,6 @@ describe('entitlement · effectivePlanTier', () => {
   });
 
   it('a canceled subscription with cancel_at_period_end still active is fully entitled', () => {
-    expect(effectivePlanTier('pro', 'active')).toBe('pro');
+    expect(effectivePlanTier('premium', 'active')).toBe('premium');
   });
 });

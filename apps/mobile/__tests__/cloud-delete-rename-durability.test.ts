@@ -57,7 +57,7 @@ const CLOUD_MODEL_ID = requireMobileCloudModel().id;
 const LOCAL_MODEL_ID = requireLocalModel().id;
 const MAX_ONLY_MODEL_ID = requireMobileCloudModel(
   (model) =>
-    canAccessCloudModelForTier(model.id, 'max') && !canAccessCloudModelForTier(model.id, 'pro'),
+    canAccessCloudModelForTier(model.id, 'max') && !canAccessCloudModelForTier(model.id, 'premium'),
   'Max-only Mobile Cloud model',
 ).id;
 
@@ -459,7 +459,7 @@ describe('cloud conversation model durability', () => {
 
   it('rejects a plan-locked Cloud model before mutation or sync', async () => {
     seedCloud('c1');
-    useTierStore.setState({ tier: 'pro', billingTier: 'pro' });
+    useTierStore.setState({ tier: 'premium', billingTier: 'premium' });
 
     const updated = await useChatMessageStore
       .getState()

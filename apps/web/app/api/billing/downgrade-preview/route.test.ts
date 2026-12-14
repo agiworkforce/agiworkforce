@@ -62,9 +62,9 @@ const DB = { query: vi.fn(), execute: vi.fn() };
 const STRIPE = { id: 'stripe-client' };
 const MANAGED = { subscriptionId: 'sub_live123', customerId: 'cus_123' };
 const REFRESHED = { subscriptionId: 'sub_live123', customerId: 'cus_123', refreshed: true };
-const STATE = { plan: 'pro', options: ['basic'], scheduledChange: null };
+const STATE = { plan: 'premium', options: ['basic'], scheduledChange: null };
 const SCHEDULED = {
-  plan: 'pro',
+  plan: 'premium',
   options: ['basic'],
   scheduledChange: { plan: 'basic', effectiveAt: '2026-10-27T00:00:00.000Z' },
 };
@@ -93,7 +93,7 @@ beforeEach(() => {
   mocks.getStripeClientOrNull.mockReturnValue(STRIPE);
   mocks.requireManagedStripeSubscription.mockResolvedValue(MANAGED);
   mocks.refreshManagedStripeSubscription.mockResolvedValue(REFRESHED);
-  mocks.currentPlanOf.mockReturnValue('pro');
+  mocks.currentPlanOf.mockReturnValue('premium');
   mocks.readPlanChangeState.mockImplementation(async (_stripe, managed) =>
     managed === REFRESHED ? SCHEDULED : STATE,
   );
@@ -173,7 +173,7 @@ describe('POST /api/billing/downgrade-preview', () => {
         eventType: 'plan_changed',
         detail: expect.objectContaining({
           resourceId: 'sub_live123',
-          previousPlanTier: 'pro',
+          previousPlanTier: 'premium',
           planTier: 'basic',
           status: 'scheduled',
         }),

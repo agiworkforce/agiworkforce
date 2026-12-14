@@ -58,7 +58,7 @@ function request(): NextRequest {
 const overview = {
   available: true,
   planAllowed: true,
-  requiredPlans: 'Pro, Max',
+  requiredPlans: 'Premium, Max',
   installations: [
     { id: 'inst-1', teamId: 'T1', teamName: 'Acme', installedAt: '2026-09-01T00:00:00.000Z' },
   ],

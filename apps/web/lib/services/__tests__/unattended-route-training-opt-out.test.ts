@@ -53,7 +53,7 @@ vi.mock('@/lib/feature-flags/flag-evaluation-service', async (importOriginal) =>
 }));
 vi.mock('@/lib/services/entitlement-resolution', async (importOriginal) => ({
   ...(await importOriginal<ScanModule6>()),
-  resolveEntitlementBundle: vi.fn(async () => ({ plan: 'pro', subscription: null })),
+  resolveEntitlementBundle: vi.fn(async () => ({ plan: 'premium', subscription: null })),
 }));
 vi.mock('@/lib/services/managed-compute-access', async (importOriginal) => ({
   ...(await importOriginal<ScanModule7>()),
@@ -86,7 +86,7 @@ const NO_TRAINING = new Set(PROVIDERS.filter(providerKeepsInputsOutOfTraining));
 const MAY_TRAIN = new Set(
   PROVIDERS.filter((provider) => !providerKeepsInputsOutOfTraining(provider)),
 );
-const NO_TRAINING_MODEL = noTrainingChatModelFor('pro');
+const NO_TRAINING_MODEL = noTrainingChatModelFor('premium');
 
 function optOutDb() {
   return {
@@ -139,7 +139,7 @@ describe('scheduled routines honour the provider-training opt-out', () => {
   });
 
   it('leaves routing open when the setting is off', async () => {
-    await selectUnattendedRoute(scope(), 'auto', 'general', 'pro', false);
+    await selectUnattendedRoute(scope(), 'auto', 'general', 'premium', false);
     expect(lastRouting().availableProviderIds).toEqual(new Set(PROVIDERS));
   });
 
@@ -147,7 +147,7 @@ describe('scheduled routines honour the provider-training opt-out', () => {
     'keeps the run on no-training providers when the setting is %s',
     async (setting) => {
       state.optOut = setting;
-      await selectUnattendedRoute(scope(), 'auto', 'general', 'pro', false);
+      await selectUnattendedRoute(scope(), 'auto', 'general', 'premium', false);
       expect(lastRouting().availableProviderIds).toEqual(NO_TRAINING);
     },
   );
@@ -155,9 +155,9 @@ describe('scheduled routines honour the provider-training opt-out', () => {
   it('refuses when the setting is on and no provider keeps inputs out of training', async () => {
     state.optOut = 'on';
     vi.mocked(listAvailableManagedProviderIds).mockReturnValue(MAY_TRAIN);
-    await expect(selectUnattendedRoute(scope(), 'auto', 'general', 'pro', false)).rejects.toThrow(
-      NoTrainingRouteError,
-    );
+    await expect(
+      selectUnattendedRoute(scope(), 'auto', 'general', 'premium', false),
+    ).rejects.toThrow(NoTrainingRouteError);
     expect(resolveAutoRoute).not.toHaveBeenCalled();
   });
 });
@@ -171,7 +171,7 @@ describe('unattended runs fail closed on workspace rules they cannot read', () =
         { ...scope(), organizationId: 'org-1' },
         'auto',
         'general',
-        'pro',
+        'premium',
         false,
       ),
     ).rejects.toThrow(UnattendedPolicyUnreadableError);
@@ -253,7 +253,7 @@ describe('Ask from Siri checks the token model against the plan on every ask', (
     const model = getSelectableModels().find(
       (candidate) =>
         canAccessModelForSubscriptionTier(candidate.id, 'max') &&
-        !canAccessModelForSubscriptionTier(candidate.id, 'pro'),
+        !canAccessModelForSubscriptionTier(candidate.id, 'premium'),
     );
     if (!model) throw new Error('The catalog has no Max-only model');
     return model.id;

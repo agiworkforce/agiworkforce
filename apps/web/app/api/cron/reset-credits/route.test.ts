@@ -41,7 +41,7 @@ function cron(secret: string | null = CRON_SECRET) {
   });
 }
 
-function subscription(index: number, planTier: string | null = 'pro') {
+function subscription(index: number, planTier: string | null = 'premium') {
   return {
     id: `00000000-0000-4000-8000-${String(index).padStart(12, '0')}`,
     user_id: `user_${index}`,
@@ -86,7 +86,7 @@ describe('GET /api/cron/reset-credits', () => {
   });
 
   it('allocates the new period for every entitled subscription and the seats of a seat plan', async () => {
-    mocks.query.mockResolvedValueOnce([subscription(1, 'pro'), subscription(2, 'team')]);
+    mocks.query.mockResolvedValueOnce([subscription(1, 'premium'), subscription(2, 'team')]);
 
     const response = await GET(cron());
 
@@ -103,10 +103,10 @@ describe('GET /api/cron/reset-credits', () => {
     expect(mocks.allocateCreditsForPeriod).toHaveBeenCalledWith(
       'user_1',
       subscription(1).id,
-      'pro',
+      'premium',
       new Date('2026-09-27T00:00:00.000Z'),
       new Date('2026-10-27T00:00:00.000Z'),
-      expect.objectContaining({ stripePriceId: 'price_pro', catalogVersion: 1 }),
+      expect.objectContaining({ stripePriceId: 'price_premium', catalogVersion: 1 }),
     );
     expect(mocks.provisionSeatMemberCreditAccounts).toHaveBeenCalledTimes(1);
     expect(mocks.provisionSeatMemberCreditAccounts).toHaveBeenCalledWith(

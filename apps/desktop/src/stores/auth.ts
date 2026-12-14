@@ -93,7 +93,7 @@ interface AuthState {
   subscriptionCancelAtPeriodEnd: boolean;
   subscriptionSource: SubscriptionSource;
 
-  isPro: boolean;
+  isPaid: boolean;
   isEnterprise: boolean;
 
   featureFlags: Record<string, boolean>;
@@ -278,7 +278,7 @@ function getDefaultState(): AuthState {
     currentPeriodEnd: null,
     subscriptionCancelAtPeriodEnd: false,
     subscriptionSource: 'unknown',
-    isPro: isPaidCloudPlan(plan),
+    isPaid: isPaidCloudPlan(plan),
     isEnterprise: plan === 'enterprise',
     featureFlags: {},
 
@@ -366,7 +366,7 @@ export const useUnifiedAuthStore = create<UnifiedAuthStore>()(
                 currentPeriodEnd: null,
                 subscriptionCancelAtPeriodEnd: false,
                 subscriptionSource: 'unknown' as SubscriptionSource,
-                isPro: false,
+                isPaid: false,
                 isEnterprise: false,
                 featureFlags: {},
                 stripeCustomerId: null,
@@ -435,7 +435,7 @@ export const useUnifiedAuthStore = create<UnifiedAuthStore>()(
               currentPeriodEnd: null,
               subscriptionCancelAtPeriodEnd: false,
               subscriptionSource: 'unknown',
-              isPro: false,
+              isPaid: false,
               isEnterprise: false,
               featureFlags: {},
               stripeCustomerId: null,
@@ -757,7 +757,7 @@ export const useUnifiedAuthStore = create<UnifiedAuthStore>()(
                 deviceLinkId: newDeviceLinkId,
                 deviceLinkCode: newDeviceLinkCode,
                 lastSyncedAt: newLastSyncedAt,
-                isPro: isPaidCloudPlan(newPlan),
+                isPaid: isPaidCloudPlan(newPlan),
                 isEnterprise: newPlan === 'enterprise',
                 account: {
                   id: newUser?.id || null,
@@ -794,7 +794,7 @@ export const useUnifiedAuthStore = create<UnifiedAuthStore>()(
               plan,
               planDisplayName: PLAN_DISPLAY_NAMES[plan],
               subscriptionStatus: plan === 'free' ? 'none' : 'active',
-              isPro: isPaidCloudPlan(plan),
+              isPaid: isPaidCloudPlan(plan),
               isEnterprise: plan === 'enterprise',
             },
             undefined,

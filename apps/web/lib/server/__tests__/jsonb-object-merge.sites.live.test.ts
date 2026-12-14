@@ -72,7 +72,7 @@ vi.mock(
   }),
 );
 
-const MODEL = getDefaultModelFor('pro', 'chat');
+const MODEL = getDefaultModelFor('premium', 'chat');
 const PROVIDER = getModelMetadataById(MODEL)?.provider;
 if (!PROVIDER) throw new Error('The model catalog must supply the persistence fixture provider.');
 const REDIRECT = 'https://vertexaisearch.cloud.google.com/grounding-api-redirect/turn';

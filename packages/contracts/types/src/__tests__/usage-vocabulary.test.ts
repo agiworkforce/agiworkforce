@@ -84,7 +84,7 @@ describe('formatUsageRemaining', () => {
 describe('selectUsageWarning', () => {
   it('says a used-up window now draws on extra usage when extra usage is on', () => {
     const warning = selectUsageWarning([{ bucket: 'session', percentRemaining: 0 }], Date.now(), {
-      planTier: 'pro',
+      planTier: 'premium',
       extraUsageCredits: 999.7994,
     });
     expect(warning).toMatchObject({
@@ -96,7 +96,7 @@ describe('selectUsageWarning', () => {
 
   it('keeps the limit warning when extra usage has nothing left', () => {
     const warning = selectUsageWarning([{ bucket: 'session', percentRemaining: 0 }], Date.now(), {
-      planTier: 'pro',
+      planTier: 'premium',
       extraUsageCredits: 0,
     });
     expect(warning).toMatchObject({
@@ -241,7 +241,7 @@ describe('usage warnings on the Free plan', () => {
 
   it('states a reached paid limit without a credit figure', () => {
     const warning = selectUsageWarning([{ bucket: 'session', percentRemaining: 0 }], NOW, {
-      planTier: 'pro',
+      planTier: 'premium',
     });
 
     expect(warning?.headline).toBe('Session limit reached');

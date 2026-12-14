@@ -19,7 +19,7 @@ surface, is the claims ledger `docs/marketing/demo-readiness.md`.
 
 - App: the compiled local web build on `http://localhost:3000` with the local database and seeded
   accounts (`docs/development/local-test-accounts.md`); use the seeded `ultra` account (plan id
-  `max_15x`, label Ultra, `packages/contracts/types/src/billing-catalog.ts:198-201`) for paid
+  `ultra`, label Ultra, `packages/contracts/types/src/billing-catalog.ts:198-201`) for paid
   journeys so a usage window never interrupts a take, the seeded `free` account for Free takes, and
   a fresh chat per take.
 - Models: one GPT model and one Claude model from the picker, named on screen by the picker itself

@@ -301,8 +301,8 @@ export const RELEASES: readonly Release[] = [
     headline: 'Individual plans are now billed monthly',
     billing: true,
     body: [
-      'Basic, Pro, Max 5x and Max 20x are sold with monthly billing only; Team keeps its yearly option.',
-      'Existing yearly Pro subscriptions keep their price and keep renewing yearly.',
+      'Basic, Premium, Max and Ultra are sold with monthly billing only; Team keeps its yearly option.',
+      'Existing yearly Premium subscriptions keep their price and keep renewing yearly.',
     ],
   },
   {

@@ -19,7 +19,7 @@ function baseRow(overrides: Record<string, unknown>) {
   return {
     id: 'sub-1',
     user_id: 'user-1',
-    plan_tier: 'pro',
+    plan_tier: 'premium',
     status: 'active',
     current_period_start: new Date(Date.now() - 40 * DAY).toISOString(),
     current_period_end: new Date(Date.now() - 30 * DAY).toISOString(),

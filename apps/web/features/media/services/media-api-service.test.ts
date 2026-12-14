@@ -76,11 +76,11 @@ describe('media API service idempotency', () => {
       status: 403,
       json: async () => ({
         error: {
-          message: 'Video generation requires Max 20x.',
+          message: 'Video generation requires Ultra.',
           code: 'plan_upgrade_required',
           type: 'invalid_request_error',
-          current_plan: 'pro',
-          required_plans: ['max_15x', 'enterprise', 42],
+          current_plan: 'premium',
+          required_plans: ['ultra', 'enterprise', 42],
         },
       }),
     } as Response);
@@ -90,8 +90,8 @@ describe('media API service idempotency', () => {
     ).rejects.toSatisfy(
       (error: unknown) =>
         error instanceof MediaApiError &&
-        error.currentPlan === 'pro' &&
-        error.requiredPlans?.join(',') === 'max_15x,enterprise',
+        error.currentPlan === 'premium' &&
+        error.requiredPlans?.join(',') === 'ultra,enterprise',
     );
   });
 });

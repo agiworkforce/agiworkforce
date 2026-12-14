@@ -44,11 +44,11 @@ const TOKEN = 'signed.trial-cancel.token';
 
 const CANCELLED = {
   state: 'cancelled',
-  plan: 'Pro',
+  plan: 'Premium',
   endsAt: '2026-10-04T00:00:00.000Z',
   userId: 'user_trial',
   subscriptionId: 'sub_trial',
-  planTier: 'pro',
+  planTier: 'premium',
   changed: true,
 } as const;
 
@@ -76,7 +76,7 @@ describe('POST /api/trial/cancel', () => {
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({
       state: 'cancelled',
-      plan: 'Pro',
+      plan: 'Premium',
       endsAt: '2026-10-04T00:00:00.000Z',
     });
     expect(mocks.cancelTrialFromLink).toHaveBeenCalledWith(DB, STRIPE, TOKEN);
@@ -87,7 +87,7 @@ describe('POST /api/trial/cancel', () => {
         detail: expect.objectContaining({
           resourceId: 'sub_trial',
           source: 'trial_reminder_link',
-          planTier: 'pro',
+          planTier: 'premium',
           status: 'cancel_scheduled',
         }),
       }),

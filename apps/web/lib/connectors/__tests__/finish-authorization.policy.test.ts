@@ -60,7 +60,7 @@ vi.mock('@/lib/services/connector-policy-service', async (importOriginal) => ({
 }));
 vi.mock('@/lib/services/entitlement-resolution', async (importOriginal) => ({
   ...(await importOriginal<EntitlementModule>()),
-  resolveEntitledPlanTier: vi.fn(async () => 'pro'),
+  resolveEntitledPlanTier: vi.fn(async () => 'premium'),
 }));
 vi.mock('@/lib/connectors/connector-capability', async (importOriginal) => ({
   ...(await importOriginal<CapabilityModule>()),

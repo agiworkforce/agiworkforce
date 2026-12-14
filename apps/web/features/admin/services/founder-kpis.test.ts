@@ -60,8 +60,8 @@ beforeEach(() => {
   mocks.overview.mockResolvedValue({ users: { total: 19, last7: 4, last30: 19 } });
   mocks.activeAccounts.mockResolvedValue({ daily: 2, weekly: 5, monthly: 9 });
   mocks.paidPlanMix.mockResolvedValue([
-    { plan: 'pro', count: 7 },
-    { plan: 'max_15x', count: 7 },
+    { plan: 'premium', count: 7 },
+    { plan: 'ultra', count: 7 },
     { plan: 'team', count: 1 },
   ]);
   mocks.economics.mockResolvedValue(economics(12, 40_000_000, 3_500_000));
@@ -92,8 +92,8 @@ describe('readFounderKpis', () => {
       value: {
         total: 15,
         byPlan: [
-          { plan: 'pro', count: 7 },
-          { plan: 'max_15x', count: 7 },
+          { plan: 'premium', count: 7 },
+          { plan: 'ultra', count: 7 },
           { plan: 'team', count: 1 },
         ],
       },

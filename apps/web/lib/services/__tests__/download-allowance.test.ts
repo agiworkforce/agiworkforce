@@ -57,7 +57,7 @@ describe('per-plan download and storage caps', () => {
     },
   );
 
-  it.each(['basic', 'pro', 'max', 'max_15x'] as const)(
+  it.each(['basic', 'premium', 'max', 'ultra'] as const)(
     'gives %s a whole-GiB download allowance funded within the cost share ceiling',
     (plan) => {
       const cap = getBillingPlanProductLimits(plan)?.monthlyDownloadBytes;
@@ -72,7 +72,7 @@ describe('per-plan download and storage caps', () => {
     },
   );
 
-  it.each(['max', 'max_15x', 'team_premium'] as const)(
+  it.each(['max', 'ultra', 'team_premium'] as const)(
     'gives %s a finite storage quota no larger than its price funds',
     (plan) => {
       const quota = getBillingPlanProductLimits(plan)?.knowledgeStorageBytes;
@@ -96,11 +96,11 @@ describe('per-plan download and storage caps', () => {
     );
   });
 
-  it('orders the finite storage quotas by plan from pro up to max_15x', () => {
-    const quota = (plan: 'pro' | 'max' | 'max_15x') =>
+  it('orders the finite storage quotas by plan from pro up to ultra', () => {
+    const quota = (plan: 'premium' | 'max' | 'ultra') =>
       getBillingPlanProductLimits(plan)?.knowledgeStorageBytes as number;
-    expect(quota('pro')).toBeLessThan(quota('max'));
-    expect(quota('max')).toBeLessThan(quota('max_15x'));
+    expect(quota('premium')).toBeLessThan(quota('max'));
+    expect(quota('max')).toBeLessThan(quota('ultra'));
   });
 
   it('leaves contract plans to their contract', () => {
@@ -110,7 +110,7 @@ describe('per-plan download and storage caps', () => {
 
 describe('assertDownloadAllowance', () => {
   it('serves a paid download inside the month’s allowance', async () => {
-    mocks.planTier.mockResolvedValue('pro');
+    mocks.planTier.mockResolvedValue('premium');
     mocks.countUnits.mockResolvedValue(1);
 
     await expect(assertDownloadAllowance({ db, userId: 'user-1', bytes: GIB })).resolves.toBe(
@@ -120,8 +120,8 @@ describe('assertDownloadAllowance', () => {
   });
 
   it('refuses a paid download past the month’s allowance with the upgrade path', async () => {
-    mocks.planTier.mockResolvedValue('pro');
-    const cap = getBillingPlanProductLimits('pro')?.monthlyDownloadBytes as number;
+    mocks.planTier.mockResolvedValue('premium');
+    const cap = getBillingPlanProductLimits('premium')?.monthlyDownloadBytes as number;
     mocks.countUnits.mockResolvedValue(cap / GIB);
 
     const refusal = await assertDownloadAllowance({ db, userId: 'user-1', bytes: 1 }).catch(
@@ -131,7 +131,7 @@ describe('assertDownloadAllowance', () => {
     expect(refusal).toBeInstanceOf(PlanDownloadLimitError);
     expect((refusal as PlanDownloadLimitError).statusCode).toBe(429);
     expect((refusal as PlanDownloadLimitError).message).toContain(
-      `${BILLING_PLAN_PRICING.pro.label} includes`,
+      `${BILLING_PLAN_PRICING.premium.label} includes`,
     );
     expect((refusal as PlanDownloadLimitError).details).toMatchObject({
       code: MONTHLY_DOWNLOAD_LIMIT_CODE,

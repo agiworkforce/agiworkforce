@@ -137,7 +137,7 @@ describe('resolveFreeCapacityPaywallSlot', () => {
 
     expect(slot?.freeCapacity).toEqual({ retryAt: RETRY_AT, byokHref: '/byok' });
     expect(slot?.reason).toBe(SERVER_MESSAGE);
-    expect(slot?.requiredTier).toBe('pro');
+    expect(slot?.requiredTier).toBe('premium');
     expect(slot?.showUpgradeCta).toBe(true);
   });
 

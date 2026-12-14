@@ -104,7 +104,7 @@ describe('Schedules empty state at large text sizes', () => {
     jest.clearAllMocks();
     useChatAppModeStore.setState({ appMode: 'cloud' });
     useWaitlistStore.setState({ cloudUnlocked: true });
-    useTierStore.setState({ tier: 'pro' });
+    useTierStore.setState({ tier: 'premium' });
     useScheduleStore.setState({
       schedules: [],
       runs: {},

@@ -307,7 +307,7 @@ type GuardedFetchModule = typeof import('@/lib/url-fetch/guarded-fetch');
 const BASE_URL = 'http://localhost/api/media/image/generate';
 const TEST_USER = { userId: 'user-test-id', email: 'test@example.com' };
 const ORGANIZATION_ID = '11111111-1111-4111-8111-111111111111';
-const PRO_SUBSCRIPTION = { status: 'active', plan_tier: 'pro' };
+const PREMIUM_SUBSCRIPTION = { status: 'active', plan_tier: 'premium' };
 
 const PNG_B64 =
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
@@ -335,7 +335,7 @@ describe('Article 50(2), generated image provenance', () => {
     imageJobs.store.clear();
     imageJobs.maxAttempts = 3;
     mockGetClerkAuthUser.mockResolvedValue(TEST_USER);
-    mockGetSubscription.mockResolvedValue(PRO_SUBSCRIPTION);
+    mockGetSubscription.mockResolvedValue(PREMIUM_SUBSCRIPTION);
     rlsMocks.getUserScopedDb.mockResolvedValue({
       db: {},
       userId: TEST_USER.userId,
@@ -702,7 +702,7 @@ describe('Article 50(2), the mark survives to the download', () => {
   }
 
   it('re-emits the claim the generation route persisted', async () => {
-    mockGetSubscription.mockResolvedValue(PRO_SUBSCRIPTION);
+    mockGetSubscription.mockResolvedValue(PREMIUM_SUBSCRIPTION);
     rlsMocks.getUserScopedDb.mockResolvedValue({
       db: {},
       userId: TEST_USER.userId,

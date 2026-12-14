@@ -643,7 +643,7 @@ function managedDependencies(
   return {
     getAuthToken: vi.fn(async () => 'fixture-token'),
     getModelAccess: vi.fn(async () => ({
-      subscriptionTier: 'pro',
+      subscriptionTier: 'premium',
       modelIds: getPickerModels().map((model) => model.id),
       allowedAutoModes: ['auto'],
     })),

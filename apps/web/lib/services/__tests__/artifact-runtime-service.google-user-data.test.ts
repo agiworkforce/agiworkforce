@@ -60,7 +60,7 @@ function refused(reason: string) {
 
 describe('selectArtifactRuntimeRoute', () => {
   it('asks for a background route for the account and workspace, keeping a Google run out of training', async () => {
-    await selectArtifactRuntimeRoute(ACCOUNT, 'summarise my inbox', 'pro', {
+    await selectArtifactRuntimeRoute(ACCOUNT, 'summarise my inbox', 'premium', {
       needsTools: true,
       googleUserData: true,
     });
@@ -68,7 +68,7 @@ describe('selectArtifactRuntimeRoute', () => {
     expect(mocks.admit).toHaveBeenCalledWith({
       kind: 'background',
       account: ACCOUNT,
-      planTier: 'pro',
+      planTier: 'premium',
       need: {
         taskType: expect.any(String),
         keepOutOfTraining: true,
@@ -78,7 +78,7 @@ describe('selectArtifactRuntimeRoute', () => {
   });
 
   it('leaves training to the account preference when no Google connector is in reach', async () => {
-    await selectArtifactRuntimeRoute(ACCOUNT, 'hello', 'pro');
+    await selectArtifactRuntimeRoute(ACCOUNT, 'hello', 'premium');
 
     expect(mocks.admit).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -90,7 +90,7 @@ describe('selectArtifactRuntimeRoute', () => {
   it('refuses with the Google copy when no model keeps inputs out of training', async () => {
     mocks.admit.mockResolvedValue(refused('no_training_route'));
 
-    const refusal = selectArtifactRuntimeRoute(ACCOUNT, 'summarise my inbox', 'pro', {
+    const refusal = selectArtifactRuntimeRoute(ACCOUNT, 'summarise my inbox', 'premium', {
       googleUserData: true,
     });
 
@@ -103,7 +103,7 @@ describe('selectArtifactRuntimeRoute', () => {
     async (reason) => {
       mocks.admit.mockResolvedValue(refused(reason));
 
-      const refusal = selectArtifactRuntimeRoute(ACCOUNT, 'hello', 'pro', {
+      const refusal = selectArtifactRuntimeRoute(ACCOUNT, 'hello', 'premium', {
         googleUserData: true,
       });
 
@@ -119,7 +119,7 @@ describe('selectArtifactRuntimeRoute', () => {
       dispatchProvider: ROUTE.provider,
     });
 
-    await expect(selectArtifactRuntimeRoute(ACCOUNT, 'hello', 'pro')).rejects.toBeInstanceOf(
+    await expect(selectArtifactRuntimeRoute(ACCOUNT, 'hello', 'premium')).rejects.toBeInstanceOf(
       ArtifactRuntimeRouteUnavailableError,
     );
   });
@@ -134,7 +134,7 @@ describe('completeArtifactPrompt and Google user data', () => {
       subject: { kind: 'published' as const, publishedArtifactId: 'artifact-1' },
       prompt: 'summarise my inbox',
       route: ROUTE,
-      planTier: 'pro',
+      planTier: 'premium',
       signal: new AbortController().signal,
       plan: {
         mcpTools: [

@@ -9,7 +9,7 @@ type ScanModule4 = typeof import('@/lib/server/user-identity');
 type ScanModule5 = typeof import('@/lib/services/managed-usage-request-service');
 type CloudHostModule = typeof import('@/lib/device-steps/cloud-host');
 
-const PRO_CHAT_MODEL = getDefaultModelFor('pro', 'chat');
+const PREMIUM_CHAT_MODEL = getDefaultModelFor('premium', 'chat');
 
 const mocks = vi.hoisted(() => ({
   resolveCloudHost: vi.fn(),
@@ -115,7 +115,7 @@ function chatRequest(key: string, surface: string, declare: boolean): NextReques
       ...(declare ? { [DEVICE_HOST_HEADER]: encodeDesktopHostDeclaration(DECLARATION) } : {}),
     },
     body: JSON.stringify({
-      model: PRO_CHAT_MODEL,
+      model: PREMIUM_CHAT_MODEL,
       messages: [{ role: 'user', content: 'open example.com and tell me the heading' }],
       conversation_id: THREAD,
       stream: true,

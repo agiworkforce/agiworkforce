@@ -116,7 +116,7 @@ function registry(overrides: Record<string, unknown> = {}) {
     policies: {
       auto: {
         slots: { coding_fast: { modelKey: MODEL }, unrelated: { modelKey: 'other' } },
-        tierAllowedSlots: { pro: ['coding_fast'], free: ['coding_fast'] },
+        tierAllowedSlots: { premium: ['coding_fast'], free: ['coding_fast'] },
       },
     },
     ...overrides,
@@ -240,7 +240,7 @@ describe('certification subjects', () => {
 
 describe('routing profile eligibility', () => {
   it('resolves the Auto slots a model occupies with the tiers that reach them', () => {
-    expect(routingProfileEligibility(registry(), MODEL)).toEqual(['coding_fast:free+pro']);
+    expect(routingProfileEligibility(registry(), MODEL)).toEqual(['coding_fast:free+premium']);
     expect(routingProfileEligibility(registry(), 'absent')).toEqual([]);
   });
 });
@@ -267,7 +267,7 @@ describe('a model certification', () => {
     writeCertification('lab-flash.json', {
       schemaVersion: 1,
       subject: { kind: 'model', modelKey: MODEL },
-      routingProfiles: ['coding_fast:free+pro'],
+      routingProfiles: ['coding_fast:free+premium'],
       attestations: MODEL_ATTESTATIONS,
     });
     const verdict = certify({ kind: 'model', modelKey: MODEL });
@@ -281,7 +281,7 @@ describe('a model certification', () => {
     writeCertification('lab-flash.json', {
       schemaVersion: 1,
       subject: { kind: 'model', modelKey: MODEL },
-      routingProfiles: ['coding_fast:free+pro'],
+      routingProfiles: ['coding_fast:free+premium'],
       attestations: MODEL_ATTESTATIONS,
     });
     const verdict = certify({ kind: 'model', modelKey: MODEL });
@@ -295,7 +295,7 @@ describe('a model certification', () => {
     writeCertification('lab-flash.json', {
       schemaVersion: 1,
       subject: { kind: 'model', modelKey: MODEL },
-      routingProfiles: ['coding_fast:free+pro'],
+      routingProfiles: ['coding_fast:free+premium'],
       attestations: MODEL_ATTESTATIONS,
     });
     const verdict = certify({ kind: 'model', modelKey: MODEL });
@@ -312,7 +312,7 @@ describe('a model certification', () => {
     writeCertification('lab-flash.json', {
       schemaVersion: 1,
       subject: { kind: 'model', modelKey: MODEL },
-      routingProfiles: ['coding_fast:free+pro'],
+      routingProfiles: ['coding_fast:free+premium'],
       attestations: MODEL_ATTESTATIONS,
     });
     expect(resultFor(certify({ kind: 'model', modelKey: MODEL }), 'toolEval').passed).toBe(false);
@@ -338,7 +338,7 @@ describe('a model certification', () => {
     writeCertification('lab-flash.json', {
       schemaVersion: 1,
       subject: { kind: 'model', modelKey: MODEL },
-      routingProfiles: ['coding_fast:free+pro'],
+      routingProfiles: ['coding_fast:free+premium'],
       attestations: {
         ...MODEL_ATTESTATIONS,
         safetyEval: { by: 'me', on: '2026-09-17', evidence: 'looked fine' },
@@ -355,7 +355,7 @@ describe('a model certification', () => {
     writeCertification('lab-flash.json', {
       schemaVersion: 1,
       subject: { kind: 'model', modelKey: MODEL },
-      routingProfiles: ['coding_fast:free+pro'],
+      routingProfiles: ['coding_fast:free+premium'],
       attestations: {
         ...MODEL_ATTESTATIONS,
         canaryApproved: { by: '', on: '2026-09-17', evidence: 'ran it' },
@@ -541,7 +541,7 @@ describe('a founder exemption', () => {
     writeCertification('lab-flash.json', {
       schemaVersion: 1,
       subject: { kind: 'model', modelKey: MODEL },
-      routingProfiles: ['coding_fast:free+pro'],
+      routingProfiles: ['coding_fast:free+premium'],
       founderExemption,
       attestations,
     });
@@ -614,7 +614,7 @@ describe('a founder exemption', () => {
     writeCertification('lab-flash.json', {
       schemaVersion: 1,
       subject: { kind: 'model', modelKey: MODEL },
-      routingProfiles: ['coding_fast:free+pro'],
+      routingProfiles: ['coding_fast:free+premium'],
       attestations: MODEL_ATTESTATIONS,
     });
     const unclaimed = certifyExempt();

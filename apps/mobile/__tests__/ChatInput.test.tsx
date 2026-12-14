@@ -1095,7 +1095,7 @@ describe('ChatInput', () => {
       mockAppMode = 'cloud';
       mockIsClerkSignedIn = true;
       mockTierState = {
-        tier: 'pro',
+        tier: 'premium',
         grantedCapabilities: ['canUseWebSearch'],
         codeExecutionAvailable: false,
         genericWebSearchAvailable: true,
@@ -1125,7 +1125,7 @@ describe('ChatInput', () => {
         imageGen: true,
       };
       mockTierState = {
-        tier: 'pro',
+        tier: 'premium',
         grantedCapabilities: [
           'canUseWebSearch',
           'canUseDeepResearch',
@@ -1162,7 +1162,7 @@ describe('ChatInput', () => {
       mockIsClerkSignedIn = true;
       mockChatFeatures = { ...mockChatFeatures, codeExecution: true };
       mockTierState = {
-        tier: 'pro',
+        tier: 'premium',
         grantedCapabilities: ['canUseCloudExecution'],
         codeExecutionAvailable: true,
         genericWebSearchAvailable: false,
@@ -1192,7 +1192,7 @@ describe('ChatInput', () => {
       mockIsClerkSignedIn = true;
       mockChatFeatures = { ...mockChatFeatures, imageGen: true };
       mockTierState = {
-        tier: 'pro',
+        tier: 'premium',
         grantedCapabilities: ['canUseImages'],
         codeExecutionAvailable: false,
         genericWebSearchAvailable: false,
@@ -1240,7 +1240,7 @@ describe('ChatInput', () => {
     it('labels an entitled Cloud Work composer without changing Local chat copy', () => {
       mockAppMode = 'cloud';
       mockIsClerkSignedIn = true;
-      mockTierState = { ...mockTierState, tier: 'pro' };
+      mockTierState = { ...mockTierState, tier: 'premium' };
       useChatViewStore.setState({ workMode: 'agiwork' });
 
       const cloud = renderInput();
@@ -3796,7 +3796,7 @@ describe('ChatInput', () => {
     function enterCloudWork() {
       mockAppMode = 'cloud';
       mockIsClerkSignedIn = true;
-      mockTierState = { ...mockTierState, tier: 'pro' };
+      mockTierState = { ...mockTierState, tier: 'premium' };
       useChatViewStore.setState({ workMode: 'agiwork' });
     }
 
@@ -3839,7 +3839,7 @@ describe('ChatInput', () => {
     it('leaves a Chat-mode send to the server even when the usage reading is exhausted', async () => {
       mockAppMode = 'cloud';
       mockIsClerkSignedIn = true;
-      mockTierState = { ...mockTierState, tier: 'pro' };
+      mockTierState = { ...mockTierState, tier: 'premium' };
       const onSend = jest.fn();
       const { getByLabelText, getByTestId, queryByTestId } = renderInput({
         onSend,

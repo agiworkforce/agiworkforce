@@ -1065,7 +1065,7 @@ describe('connector runtime with a selectively released catalog', () => {
   });
 
   it('keeps unopted catalog callers locked before database or network access', async () => {
-    const catalog = await loadUserConnectorToolCatalog('user-unopted', { planTier: 'pro' });
+    const catalog = await loadUserConnectorToolCatalog('user-unopted', { planTier: 'premium' });
     expect(catalog.tools).toEqual([]);
     expect(mockNeonQuery).not.toHaveBeenCalled();
     expect(mockBuildMcpToolCatalog).not.toHaveBeenCalled();
@@ -1102,7 +1102,7 @@ describe('connector runtime with a selectively released catalog', () => {
     });
 
     const catalog = await loadUserConnectorToolCatalog('user-selective', {
-      planTier: 'pro',
+      planTier: 'premium',
       allowSelective: true,
     });
 

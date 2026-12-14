@@ -1354,7 +1354,7 @@ mod tests {
             },
             CliError::Paywall {
                 feature: "chat".to_string(),
-                required_tier: "pro".to_string(),
+                required_tier: "premium".to_string(),
                 reason: hostile.to_string(),
             },
             CliError::ClientUpdateRequired {
@@ -1611,7 +1611,7 @@ mod tests {
         // A spent account quota is the reader's own limit, and a connection
         // that ended part way through is not a provider that never answered.
         assert_eq!(
-            CliError::paywall("chat", "pro", "quota")
+            CliError::paywall("chat", "premium", "quota")
                 .turn_failure()
                 .code,
             TurnFailureCode::UsageLimitReached
@@ -1700,8 +1700,8 @@ mod tests {
     #[test]
     fn no_hint_offers_a_self_serve_upgrade() {
         for hint in [
-            CliError::paywall("chat", "pro", "quota").hint(),
-            CliError::paywall(crate::plans::DEVELOPER_SURFACES, "pro", "").hint(),
+            CliError::paywall("chat", "premium", "quota").hint(),
+            CliError::paywall(crate::plans::DEVELOPER_SURFACES, "premium", "").hint(),
             CliError::PlanExcludesModel {
                 model: "fixture-model".to_string(),
                 tier: "free".to_string(),
@@ -1722,7 +1722,7 @@ mod tests {
         let server_sentence =
             "Your plan does not include Cloud in the CLI and VS Code. Upgrade to \
                                Premium, Max, Ultra, Team, or Enterprise to use it.";
-        let error = CliError::paywall(crate::plans::DEVELOPER_SURFACES, "pro", server_sentence);
+        let error = CliError::paywall(crate::plans::DEVELOPER_SURFACES, "premium", server_sentence);
         assert_eq!(error.to_string(), server_sentence);
         assert_eq!(error.kind(), "paywall");
         assert_eq!(error.exit_class(), ExitClass::Configuration);
@@ -1746,19 +1746,19 @@ mod tests {
     #[test]
     fn a_plan_refusal_without_a_sentence_still_says_what_the_plan_lacks() {
         assert_eq!(
-            CliError::paywall(crate::plans::DEVELOPER_SURFACES, "pro", " ").to_string(),
+            CliError::paywall(crate::plans::DEVELOPER_SURFACES, "premium", " ").to_string(),
             "Your plan does not include Cloud in the CLI and VS Code."
         );
     }
 
     #[test]
     fn a_spent_quota_names_the_plan_it_needs_by_its_display_name() {
-        let shown = CliError::paywall("chat", "pro", "quota").to_string();
+        let shown = CliError::paywall("chat", "premium", "quota").to_string();
         assert!(
             shown.starts_with("Cloud chat requires the Premium plan."),
             "{shown}"
         );
-        assert!(shown.contains("tier=pro&feature=chat"), "{shown}");
+        assert!(shown.contains("tier=premium&feature=chat"), "{shown}");
     }
 
     #[test]
@@ -1773,8 +1773,8 @@ mod tests {
     }
 
     fn open_model() -> String {
-        crate::model_catalog::open_model_for_tier(&crate::tier_cache::UserTier::Max15x)
-            .expect("the catalog names an open model a Max 20x plan includes")
+        crate::model_catalog::open_model_for_tier(&crate::tier_cache::UserTier::Ultra)
+            .expect("the catalog names an open model an Ultra plan includes")
     }
 
     #[test]
@@ -1876,7 +1876,7 @@ mod tests {
         let model = open_model();
         let hint = CliError::PlanExcludesModel {
             model: "fixture-flagship-model".to_string(),
-            tier: "Pro".to_string(),
+            tier: "Premium".to_string(),
             alternative_model: Some(model.clone()),
         }
         .hint();
@@ -2363,7 +2363,7 @@ mod tests {
                 alternative_model: None,
             },
             CliError::ModelUnavailable { model: "m".into() },
-            CliError::paywall("chat", "pro", "quota"),
+            CliError::paywall("chat", "premium", "quota"),
             CliError::usage_limit("rolling_weekly_limit_reached", "Weekly limit.", None, None),
             CliError::ClientUpdateRequired {
                 message: None,

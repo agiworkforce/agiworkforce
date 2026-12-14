@@ -17,7 +17,7 @@ function boot(behavior: 'queue' | 'steer' = 'queue'): ReturnType<typeof vi.fn> {
     'medium',
     true,
     false,
-    'pro',
+    'premium',
     false,
     behavior,
   );

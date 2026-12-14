@@ -172,7 +172,7 @@ vi.mock('@/lib/slack/slack-settings', () => ({
   loadSlackOverview: vi.fn(),
   listSlackLinkWorkspaces: mocks.listSlackLinkWorkspaces,
   slackPlanAllowed: mocks.slackPlanAllowed,
-  slackRequiredPlans: vi.fn(() => 'Pro, Max'),
+  slackRequiredPlans: vi.fn(() => 'Premium, Max'),
 }));
 
 import { createError } from '@/lib/errors';
@@ -284,7 +284,7 @@ describe('/api/slack/link', () => {
           { id: ORG, name: 'Team', planAllowed: true },
         ],
         selectedWorkspaceId: ORG,
-        requiredPlans: 'Pro, Max',
+        requiredPlans: 'Premium, Max',
       });
       expect(mocks.previewSlackLinkRequest).toHaveBeenCalledWith(mocks.serviceDb, TOKEN);
       expect(mocks.listSlackLinkWorkspaces).toHaveBeenCalledWith(requestDb, 'user-1');

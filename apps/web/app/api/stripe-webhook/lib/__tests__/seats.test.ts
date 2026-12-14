@@ -55,8 +55,8 @@ describe('buildPurchasedSeatRecord', () => {
   });
 
   it('pins per-account tiers to a single seat whatever Stripe reports', () => {
-    expect(buildPurchasedSeatRecord('pro', { items: { data: [{ quantity: 12 }] } })).toEqual({
-      planTier: 'pro',
+    expect(buildPurchasedSeatRecord('premium', { items: { data: [{ quantity: 12 }] } })).toEqual({
+      planTier: 'premium',
       seats: 1,
       premiumSeats: 0,
       perSeat: false,

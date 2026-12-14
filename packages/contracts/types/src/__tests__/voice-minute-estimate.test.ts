@@ -18,7 +18,7 @@ describe('estimateVoiceMinutes', () => {
 
 describe('parseAccountUsageLimitsResponse voice price', () => {
   const base = {
-    planTier: 'pro',
+    planTier: 'premium',
     periodStart: '2026-10-01T00:00:00.000Z',
     resetAt: '2026-11-01T00:00:00.000Z',
     units: [],

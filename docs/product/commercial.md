@@ -187,7 +187,7 @@ The public pricing page separates individual plans from Team and Enterprise; cha
 the visible audience does not change the account, billing channel or entitlement.
 Display-name changes retain stored plan identifiers and existing price mappings.
 
-The `max_15x` tier has no rolling five-hour plan cap. Its weekly and monthly
+The `ultra` tier has no rolling five-hour plan cap. Its weekly and monthly
 allowances remain enforced. `packages/contracts/types/src/managed-usage-limits.ts`
 represents the absent cap explicitly, and `apps/web/lib/server/managed-usage-policy.ts`
 passes a null session ceiling to the reservation path. A zero ceiling continues

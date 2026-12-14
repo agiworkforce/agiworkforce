@@ -138,10 +138,10 @@ describe('business metrics measured from rows the product already holds', () => 
   it('counts only an upgrade as expansion, never a downgrade', async () => {
     answer({
       "properties ->> 'planTier'": [
-        { plan_tier: 'pro', previous_plan_tier: 'free', changes: 2 },
-        { plan_tier: 'free', previous_plan_tier: 'pro', changes: 5 },
+        { plan_tier: 'premium', previous_plan_tier: 'free', changes: 2 },
+        { plan_tier: 'free', previous_plan_tier: 'premium', changes: 5 },
       ],
-      'select plan_tier, count(*) as subscribers': [{ plan_tier: 'pro', subscribers: 4 }],
+      'select plan_tier, count(*) as subscribers': [{ plan_tier: 'premium', subscribers: 4 }],
       'select count(*) as subscribers': [{ subscribers: 4 }],
     });
 
@@ -157,7 +157,7 @@ describe('business metrics measured from rows the product already holds', () => 
     mocks.query.mockImplementation(async (sql: string) => {
       if (sql.includes('count(distinct user_id) as users')) return [{ users: 3 }];
       if (sql.includes('select plan_tier, count(*) as subscribers')) {
-        return [{ plan_tier: 'pro', subscribers: 1 }];
+        return [{ plan_tier: 'premium', subscribers: 1 }];
       }
       return [];
     });

@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { parseTierInfoResponse } from '../utils/api';
 
 const SUMMARY = {
-  plan_tier: 'pro',
-  effective_plan_tier: 'pro',
+  plan_tier: 'premium',
+  effective_plan_tier: 'premium',
   subscription_status: 'active',
   usage_percentage: 37,
   usage_reset_at: '2026-11-01T00:00:00.000Z',
@@ -19,7 +19,7 @@ const SUMMARY = {
 describe('VS Code usage meter', () => {
   it('reads the canonical percentage and reset from the effective plan', () => {
     const tier = parseTierInfoResponse(SUMMARY);
-    expect(tier?.tier).toBe('pro');
+    expect(tier?.tier).toBe('premium');
     expect(tier?.usagePercentage).toBe(37);
     expect(tier?.resetsAt).toBe('2026-11-01T00:00:00.000Z');
   });

@@ -12,7 +12,7 @@ import { buildMeCapabilityHandshake } from '@/lib/services/capability-handshake-
  * What a plan is TOLD it has must match what the plan gate will actually let it
  * do. Two tables answered that question and disagreed, because they do not have
  * the same resolution: `TIER_POLICIES` is keyed on four buckets, and
- * `normalizeProductTier` folds max_15x into max and basic into pro, so it is
+ * `normalizeProductTier` folds ultra into max and basic into pro, so it is
  * structurally incapable of telling those plans apart.
  * `BILLING_PLAN_CAPABILITY_TIERS` names all seven, and it is what the pricing
  * page derives its Video and Image columns from, so it is what the customer was
@@ -20,15 +20,15 @@ import { buildMeCapabilityHandshake } from '@/lib/services/capability-handshake-
  *
  * The concrete failure: a Max subscriber was told, in `/api/me`, that they had
  * 300 video seconds a month, and `/api/media/video/generate` then answered with
- * a paywall naming Max 20x and Enterprise. Nothing asserted `max` in either
+ * a paywall naming Ultra and Enterprise. Nothing asserted `max` in either
  * table's tests, which is exactly where the two crossed.
  */
 const CUSTOMER_PLANS: readonly BillingPlanTier[] = [
   'free',
   'basic',
-  'pro',
+  'premium',
   'max',
-  'max_15x',
+  'ultra',
   'team',
   'enterprise',
 ];
@@ -69,8 +69,8 @@ describe('what a plan is told it has agrees with what it may do', () => {
   });
 
   it('still promises video to the plan that bought a metered amount of it', () => {
-    expect(canUseBillingPlanCapability('max_15x', 'video_generation')).toBe(true);
-    expect(limitIds('max_15x')).toContain('video_seconds_per_month');
+    expect(canUseBillingPlanCapability('ultra', 'video_generation')).toBe(true);
+    expect(limitIds('ultra')).toContain('video_seconds_per_month');
   });
 
   /**

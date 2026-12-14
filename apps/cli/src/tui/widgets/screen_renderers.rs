@@ -1450,7 +1450,7 @@ mod tests {
             model: "fixture-render-model".into(),
             account_lines: vec![
                 "Account usage".into(),
-                "  Plan: Max 20x".into(),
+                "  Plan: Ultra".into(),
                 "  Weekly: 18% used, resets in 1d 12h".into(),
             ],
             upgrade_only: false,
@@ -1459,7 +1459,7 @@ mod tests {
         let s = render_usage(&usage);
         assert!(s.contains("Usage"));
         assert!(s.contains("Account usage"));
-        assert!(s.contains("Plan: Max 20x"));
+        assert!(s.contains("Plan: Ultra"));
         assert!(s.contains("18% used"));
         assert!(s.contains("Session estimate"));
         assert!(s.contains("Input tokens:"));

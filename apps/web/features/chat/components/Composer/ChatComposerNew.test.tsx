@@ -211,16 +211,16 @@ vi.mock('./VoiceInputButton', () => ({
   ),
 }));
 
-const PRO_SUBSCRIPTION: SubscriptionPlan = {
-  tier: 'pro',
-  display_name: 'Pro',
+const PREMIUM_SUBSCRIPTION: SubscriptionPlan = {
+  tier: 'premium',
+  display_name: 'Premium',
   status: 'active',
   current_period_end: null,
-  plan_name: 'Pro',
+  plan_name: 'Premium',
 };
 
 const FREE_SUBSCRIPTION: SubscriptionPlan = {
-  ...PRO_SUBSCRIPTION,
+  ...PREMIUM_SUBSCRIPTION,
   tier: 'free',
   display_name: 'Free',
   plan_name: 'Free',
@@ -301,7 +301,7 @@ describe('ChatComposerNew', () => {
     originalBillingLoading = useBillingStore.getState().isLoading;
     originalBillingError = useBillingStore.getState().error;
     originalRefreshUser = useBillingStore.getState().refreshUser;
-    useBillingStore.setState({ subscription: PRO_SUBSCRIPTION });
+    useBillingStore.setState({ subscription: PREMIUM_SUBSCRIPTION });
     // Toggles and drafts live in the chat store, so an unmounted composer's
     // parked text outlives the render and would restore into the next case.
     useChatStore.setState({
@@ -2049,7 +2049,7 @@ describe('ChatComposerNew', () => {
     it.each(['free', 'basic'] as const)(
       'is locked on %s and asks to upgrade to the lowest plan with Work without turning on',
       (tier) => {
-        useBillingStore.setState({ subscription: { ...PRO_SUBSCRIPTION, tier } });
+        useBillingStore.setState({ subscription: { ...PREMIUM_SUBSCRIPTION, tier } });
         const onUpgradeRequest = vi.fn();
         const onSend = vi.fn();
         renderWithDocument(workDocument(false), { onUpgradeRequest, onSend });
@@ -2104,7 +2104,7 @@ describe('ChatComposerNew', () => {
     });
 
     it('turns on for a plan with Work, with no lock', () => {
-      useBillingStore.setState({ subscription: PRO_SUBSCRIPTION });
+      useBillingStore.setState({ subscription: PREMIUM_SUBSCRIPTION });
       const onUpgradeRequest = vi.fn();
       renderWithDocument(workDocument(true), { onUpgradeRequest });
 
@@ -2116,7 +2116,7 @@ describe('ChatComposerNew', () => {
     });
 
     it('is absent when a plan with Work is denied for another reason', () => {
-      useBillingStore.setState({ subscription: PRO_SUBSCRIPTION });
+      useBillingStore.setState({ subscription: PREMIUM_SUBSCRIPTION });
       renderWithDocument(workDocument(false), { onUpgradeRequest: vi.fn() });
 
       openPlusMenu();
@@ -3238,16 +3238,16 @@ describe('ChatComposerNew', () => {
   });
 
   describe('Create video', () => {
-    const MAX_15X_SUBSCRIPTION: SubscriptionPlan = {
-      tier: 'max_15x',
-      display_name: 'Max 20x',
+    const ULTRA_SUBSCRIPTION: SubscriptionPlan = {
+      tier: 'ultra',
+      display_name: 'Ultra',
       status: 'active',
       current_period_end: null,
-      plan_name: 'Max 20x',
+      plan_name: 'Ultra',
     };
 
     it('offers Create video to an entitled tier and routes the prompt to onGenerateVideo', async () => {
-      useBillingStore.setState({ subscription: MAX_15X_SUBSCRIPTION });
+      useBillingStore.setState({ subscription: ULTRA_SUBSCRIPTION });
       const onGenerateVideo = vi.fn();
       const onSend = vi.fn();
       render(<ChatComposerNew onSend={onSend} onGenerateVideo={onGenerateVideo} />);
@@ -3282,7 +3282,7 @@ describe('ChatComposerNew', () => {
     });
 
     it('explains that the deployment is not ready when video storage is not configured', () => {
-      useBillingStore.setState({ subscription: MAX_15X_SUBSCRIPTION });
+      useBillingStore.setState({ subscription: ULTRA_SUBSCRIPTION });
       chatComposerMocks.mediaAvailability.admissionFor.mockImplementation((modelId: string) => ({
         model_id: modelId,
         name: modelId,
@@ -3308,7 +3308,7 @@ describe('ChatComposerNew', () => {
     });
 
     it('sends a non-entitled tier to the upgrade path instead of into video mode', () => {
-      useBillingStore.setState({ subscription: PRO_SUBSCRIPTION });
+      useBillingStore.setState({ subscription: PREMIUM_SUBSCRIPTION });
       const onUpgradeRequest = vi.fn();
       const onGenerateVideo = vi.fn();
       render(
@@ -3334,7 +3334,7 @@ describe('ChatComposerNew', () => {
     });
 
     it('shows a video model picker instead of the text model selector', async () => {
-      useBillingStore.setState({ subscription: MAX_15X_SUBSCRIPTION });
+      useBillingStore.setState({ subscription: ULTRA_SUBSCRIPTION });
       render(<ChatComposerNew onSend={vi.fn()} onGenerateVideo={vi.fn()} />);
 
       expect(screen.getByTestId('composer-footer')).toBeInTheDocument();
@@ -3362,7 +3362,7 @@ describe('ChatComposerNew', () => {
           durationSeconds: 2,
         },
       ];
-      useBillingStore.setState({ subscription: MAX_15X_SUBSCRIPTION });
+      useBillingStore.setState({ subscription: ULTRA_SUBSCRIPTION });
       render(<ChatComposerNew onSend={vi.fn()} onGenerateVideo={vi.fn()} />);
 
       fireEvent.click(screen.getByRole('button', { name: /add attachments and tools/i }));
@@ -3388,7 +3388,7 @@ describe('ChatComposerNew', () => {
           durationSeconds: 2,
         },
       ];
-      useBillingStore.setState({ subscription: MAX_15X_SUBSCRIPTION });
+      useBillingStore.setState({ subscription: ULTRA_SUBSCRIPTION });
       const onSend = vi.fn();
       const onGenerateVideo = vi.fn();
       render(<ChatComposerNew onSend={onSend} onGenerateVideo={onGenerateVideo} />);
@@ -3431,7 +3431,7 @@ describe('ChatComposerNew', () => {
     });
 
     it('sends the picked video model to the generation handler', async () => {
-      useBillingStore.setState({ subscription: MAX_15X_SUBSCRIPTION });
+      useBillingStore.setState({ subscription: ULTRA_SUBSCRIPTION });
       const onGenerateVideo = vi.fn();
       render(<ChatComposerNew onSend={vi.fn()} onGenerateVideo={onGenerateVideo} />);
 
@@ -3455,7 +3455,7 @@ describe('ChatComposerNew', () => {
     });
 
     it('sends the visible video aspect and quality selections to the generation handler', async () => {
-      useBillingStore.setState({ subscription: MAX_15X_SUBSCRIPTION });
+      useBillingStore.setState({ subscription: ULTRA_SUBSCRIPTION });
       const onGenerateVideo = vi.fn();
       render(<ChatComposerNew onSend={vi.fn()} onGenerateVideo={onGenerateVideo} />);
 
@@ -3484,7 +3484,7 @@ describe('ChatComposerNew', () => {
     });
 
     it('carries a catalog-required duration for a restricted video quality', async () => {
-      useBillingStore.setState({ subscription: MAX_15X_SUBSCRIPTION });
+      useBillingStore.setState({ subscription: ULTRA_SUBSCRIPTION });
       const model = VIDEO_MODELS[0]!;
       const catalogQualities = getVideoQualityOptionsForModel(model.id, '16:9');
       const restrictedQuality = { id: '4k', label: '4K', durationSecs: [8] };
@@ -3517,7 +3517,7 @@ describe('ChatComposerNew', () => {
     });
 
     it('leaves image mode when video mode is entered so one send path owns the prompt', () => {
-      useBillingStore.setState({ subscription: MAX_15X_SUBSCRIPTION });
+      useBillingStore.setState({ subscription: ULTRA_SUBSCRIPTION });
       render(
         <ChatComposerNew onSend={vi.fn()} onGenerateImage={vi.fn()} onGenerateVideo={vi.fn()} />,
       );
@@ -3645,7 +3645,7 @@ describe('ChatComposerNew', () => {
 
     it('asks a plan without paid video to upgrade even when a free video model is listed', () => {
       listReadyFreeMedia();
-      useBillingStore.setState({ subscription: PRO_SUBSCRIPTION });
+      useBillingStore.setState({ subscription: PREMIUM_SUBSCRIPTION });
       const onSend = vi.fn();
       const onUpgradeRequest = vi.fn();
       render(
@@ -3670,7 +3670,7 @@ describe('ChatComposerNew', () => {
     });
 
     it('leaves a plan that includes images on its paid models, with no Limited label', () => {
-      useBillingStore.setState({ subscription: PRO_SUBSCRIPTION });
+      useBillingStore.setState({ subscription: PREMIUM_SUBSCRIPTION });
       render(<ChatComposerNew onSend={vi.fn()} onGenerateImage={vi.fn()} />);
 
       fireEvent.click(screen.getByRole('button', { name: /add attachments and tools/i }));

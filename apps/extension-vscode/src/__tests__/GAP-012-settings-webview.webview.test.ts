@@ -30,7 +30,7 @@ const initialState: SettingsPanelState = {
     'agent.mode': 'auto',
     'agent.effort': 'medium',
     'agent.thinking': false,
-    currentTier: 'pro',
+    currentTier: 'premium',
   },
   workspaceOverrides: [],
   workspaceTrusted: true,
@@ -270,15 +270,15 @@ describe('settings webview', () => {
               displayName: 'Ada Lovelace',
               email: 'ada@example.com',
               accountType: 'Personal account',
-              planName: 'Pro',
-              tier: 'pro',
+              planName: 'Premium',
+              tier: 'premium',
               subscriptionStatus: 'active',
               currentPeriodEnd: '2026-09-01T00:00:00.000Z',
               cancelAtPeriodEnd: true,
               subscriptionSource: 'stripe',
             },
             tierInfo: {
-              tier: 'pro',
+              tier: 'premium',
               subscriptionStatus: 'active',
               usagePercentage: 20,
             },
@@ -287,7 +287,7 @@ describe('settings webview', () => {
       }),
     );
 
-    expect(document.getElementById('currentTierLabel')?.textContent).toBe('Pro plan');
+    expect(document.getElementById('currentTierLabel')?.textContent).toBe('Premium plan');
     expect(document.getElementById('planStatus')?.textContent).toMatch(
       /remains active through .*then ends\. Billing owner: Web billing\./u,
     );

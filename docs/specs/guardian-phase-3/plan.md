@@ -25,7 +25,7 @@ Concrete attachment points so Phase 3 starts from file paths, not re-mapping:
   `BillingPlanProductLimits` + `BILLING_PLAN_PRODUCT_LIMITS` with an accessor
   built on `toEnforceableBillingPlanLimit` (import the canonical converter.
   local copies have drifted before and zeroed Enterprise). Plan tiers:
-  `local-only, byok, free, basic, pro, max, max_15x, team, enterprise`.
+  `local-only, byok, free, basic, premium, max, ultra, team, enterprise`.
 - **Metering**: wrap each managed-inference review run in the existing
   reservation lifecycle, `reserveManagedUsageRequest` →
   `finalizeManagedUsageRequest`

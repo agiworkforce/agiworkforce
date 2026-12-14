@@ -62,7 +62,7 @@ vi.mock('@clerk/nextjs/server', () => ({
 }));
 vi.mock('@/lib/server/localized-pricing-service', () => ({
   getCheckoutPriceSelection: vi.fn(async () => ({
-    priceId: 'price_max_15x_monthly',
+    priceId: 'price_ultra_monthly',
     currency: 'usd',
     amountMinor: 20_000,
   })),
@@ -105,7 +105,7 @@ vi.mock('stripe', () => ({
 import { POST } from './route';
 import { getUserScopedDb } from '@/lib/server/rls-db';
 
-function makeRequest(plan: 'pro' | 'max_15x' = 'max_15x') {
+function makeRequest(plan: 'premium' | 'ultra' = 'ultra') {
   return new NextRequest('https://agiworkforce.com/api/checkout', {
     method: 'POST',
     headers: {
@@ -144,7 +144,7 @@ describe('POST /api/checkout', () => {
   it('requires redeemed waitlist access before a free account can open checkout', async () => {
     waitlistAccessMocks.hasAccess.mockResolvedValue(false);
 
-    const response = await POST(makeRequest('pro'));
+    const response = await POST(makeRequest('premium'));
 
     expect(response.status).toBe(403);
     await expect(response.json()).resolves.toMatchObject({
@@ -165,7 +165,7 @@ describe('POST /api/checkout', () => {
       });
       waitlistAccessMocks.hasAccess.mockResolvedValue(false);
 
-      const response = await POST(makeRequest('pro'));
+      const response = await POST(makeRequest('premium'));
 
       expect(response.status).toBe(403);
       expect(stripeMocks.createCustomer).not.toHaveBeenCalled();
@@ -178,13 +178,13 @@ describe('POST /api/checkout', () => {
     async (status) => {
       dbMocks.query.mockImplementation(async (sql: string) => {
         if (sql.includes('from subscriptions')) {
-          return [{ status, plan_tier: 'pro', stripe_subscription_id: 'sub_old' }];
+          return [{ status, plan_tier: 'premium', stripe_subscription_id: 'sub_old' }];
         }
         return [];
       });
       waitlistAccessMocks.hasAccess.mockResolvedValue(false);
 
-      const response = await POST(makeRequest('pro'));
+      const response = await POST(makeRequest('premium'));
 
       expect(response.status).toBe(403);
       await expect(response.json()).resolves.toMatchObject({
@@ -198,13 +198,13 @@ describe('POST /api/checkout', () => {
   it('never asks the gate about an account that still holds a live paid subscription', async () => {
     dbMocks.query.mockImplementation(async (sql: string) => {
       if (sql.includes('from subscriptions')) {
-        return [{ status: 'active', plan_tier: 'pro', stripe_subscription_id: 'sub_live' }];
+        return [{ status: 'active', plan_tier: 'premium', stripe_subscription_id: 'sub_live' }];
       }
       return [];
     });
     waitlistAccessMocks.hasAccess.mockResolvedValue(false);
 
-    const response = await POST(makeRequest('max_15x'));
+    const response = await POST(makeRequest('ultra'));
 
     expect(response.status).toBe(409);
     expect(waitlistAccessMocks.hasAccess).not.toHaveBeenCalled();
@@ -247,13 +247,13 @@ describe('POST /api/checkout', () => {
           'x-vercel-ip-country': 'US',
           'Idempotency-Key': 'agi.checkout.desktop.request-1',
         },
-        body: JSON.stringify({ plan: 'max_15x', billingInterval: 'monthly' }),
+        body: JSON.stringify({ plan: 'ultra', billingInterval: 'monthly' }),
       }),
     );
 
     expect(response.status).toBe(200);
     expect(stripeMocks.createCheckoutSession).toHaveBeenCalledWith(expect.any(Object), {
-      idempotencyKey: 'checkout:user_123:max_15x:monthly:1:agi.checkout.desktop.request-1',
+      idempotencyKey: 'checkout:user_123:ultra:monthly:1:agi.checkout.desktop.request-1',
     });
   });
 
@@ -291,7 +291,7 @@ describe('POST /api/checkout', () => {
           return [
             {
               status: 'active',
-              plan_tier: 'pro',
+              plan_tier: 'premium',
               stripe_customer_id: null,
               stripe_subscription_id: null,
               [storeIdColumn]: storeId,
@@ -302,7 +302,7 @@ describe('POST /api/checkout', () => {
         return [];
       });
 
-      const response = await POST(makeRequest('max_15x'));
+      const response = await POST(makeRequest('ultra'));
 
       expect(response.status).toBe(409);
       expect(stripeMocks.createCheckoutSession).not.toHaveBeenCalled();
@@ -318,7 +318,7 @@ describe('POST /api/checkout', () => {
         return [
           {
             status: 'expired',
-            plan_tier: 'pro',
+            plan_tier: 'premium',
             stripe_customer_id: null,
             stripe_subscription_id: null,
             [storeIdColumn]: storeId,
@@ -329,7 +329,7 @@ describe('POST /api/checkout', () => {
       return [];
     });
 
-    const response = await POST(makeRequest('max_15x'));
+    const response = await POST(makeRequest('ultra'));
 
     expect(response.status).toBe(200);
     expect(stripeMocks.createCheckoutSession).toHaveBeenCalledTimes(1);
@@ -341,7 +341,7 @@ describe('POST /api/checkout', () => {
         ? [
             {
               status: 'canceled',
-              plan_tier: 'pro',
+              plan_tier: 'premium',
               stripe_customer_id: 'cus_123',
               stripe_subscription_id: 'sub_live123',
               apple_original_transaction_id: 'apple-tx-1',
@@ -372,7 +372,7 @@ describe('POST /api/checkout', () => {
       return [];
     });
 
-    const response = await POST(makeRequest('pro'));
+    const response = await POST(makeRequest('premium'));
 
     expect(response.status).toBe(409);
     expect(stripeMocks.createCheckoutSession).not.toHaveBeenCalled();
@@ -394,7 +394,7 @@ describe('POST /api/checkout', () => {
       return [];
     });
 
-    const response = await POST(makeRequest('pro'));
+    const response = await POST(makeRequest('premium'));
 
     expect(response.status).toBe(409);
     expect(stripeMocks.createCheckoutSession).not.toHaveBeenCalled();
@@ -516,7 +516,7 @@ describe('POST /api/checkout', () => {
           'x-vercel-ip-country': 'US',
           ...(idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : {}),
         },
-        body: JSON.stringify({ plan: 'max_15x', billingInterval: 'monthly' }),
+        body: JSON.stringify({ plan: 'ultra', billingInterval: 'monthly' }),
       });
     }
 
@@ -656,7 +656,7 @@ describe('POST /api/checkout', () => {
         expect.objectContaining({
           metadata: expect.objectContaining({ checkout_attempt: 'agi.checkout.web.retry-1' }),
         }),
-        { idempotencyKey: 'checkout:user_123:max_15x:monthly:1:agi.checkout.web.retry-1' },
+        { idempotencyKey: 'checkout:user_123:ultra:monthly:1:agi.checkout.web.retry-1' },
       );
     });
 
@@ -711,7 +711,7 @@ describe('POST /api/checkout', () => {
       expect(response.status).toBe(200);
       expect(stripeMocks.createCheckoutSession).toHaveBeenCalledWith(
         expect.objectContaining({
-          line_items: [{ price: 'price_max_15x_monthly', quantity: 25 }],
+          line_items: [{ price: 'price_ultra_monthly', quantity: 25 }],
         }),
       );
     });
@@ -738,7 +738,7 @@ describe('POST /api/checkout', () => {
 
     it('refuses a seat count on a per-account plan', async () => {
       const response = await POST(
-        teamRequest({ plan: 'pro', billingInterval: 'monthly', seats: 50 }),
+        teamRequest({ plan: 'premium', billingInterval: 'monthly', seats: 50 }),
       );
 
       expect(response.status).toBe(400);
@@ -792,7 +792,7 @@ describe('POST /api/checkout', () => {
     it('refuses checkout while account deletion is scheduled', async () => {
       heldBy({ deletion_scheduled: true });
 
-      const response = await POST(makeRequest('pro'));
+      const response = await POST(makeRequest('premium'));
 
       expect(response.status).toBe(409);
       await expect(response.json()).resolves.toMatchObject({
@@ -805,7 +805,7 @@ describe('POST /api/checkout', () => {
     it('refuses checkout while a payment dispute is open', async () => {
       heldBy({ dispute_open: true });
 
-      const response = await POST(makeRequest('pro'));
+      const response = await POST(makeRequest('premium'));
 
       expect(response.status).toBe(409);
       expect(stripeMocks.createCheckoutSession).not.toHaveBeenCalled();
@@ -814,7 +814,7 @@ describe('POST /api/checkout', () => {
     it('opens checkout again once the deletion is cancelled', async () => {
       heldBy({ deletion_scheduled: false });
 
-      const response = await POST(makeRequest('pro'));
+      const response = await POST(makeRequest('premium'));
 
       expect(response.status).toBe(200);
       expect(stripeMocks.createCheckoutSession).toHaveBeenCalledTimes(1);

@@ -75,7 +75,7 @@ describe('model-tier-gate 403 handling', () => {
             message: MODEL_ACCESS_MESSAGE,
             type: 'invalid_request_error',
             code: 'model_not_available',
-            requiredTier: 'pro',
+            requiredTier: 'premium',
           },
         }),
     } as unknown as Response);
@@ -95,7 +95,7 @@ describe('model-tier-gate 403 handling', () => {
     const err = callbacks.onError.mock.calls[0][0];
     expect(err).toBeInstanceOf(ApiPaywallError);
     expect(err.feature).toBe('model_access');
-    expect(err.requiredTier).toBe('pro');
+    expect(err.requiredTier).toBe('premium');
     expect(err.reason).toBe(MODEL_ACCESS_MESSAGE);
   });
 
@@ -110,7 +110,7 @@ describe('model-tier-gate 403 handling', () => {
             message: `Model ${MODEL_ID} is on the Premium plan, not yours. Choose a model your plan includes. Paid plans add more models and features. If upgrades are not open to your account yet, the pricing page offers the upgrade waitlist or takes an access code.`,
             type: 'invalid_request_error',
             code: 'model_not_available',
-            requiredTier: 'pro',
+            requiredTier: 'premium',
           },
         }),
     } as unknown as Response);
@@ -159,7 +159,7 @@ describe('model-tier-gate 403 handling', () => {
     expect(err).not.toBeInstanceOf(ApiPaywallError);
   });
 
-  it('falls back to requiredTier="pro" when the server omits the field', async () => {
+  it('falls back to requiredTier="premium" when the server omits the field', async () => {
     const { streamChat } = await loadStreamingService();
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     const { ApiPaywallError } = require('../services/api') as typeof import('../services/api');
@@ -185,7 +185,7 @@ describe('model-tier-gate 403 handling', () => {
 
     const err = callbacks.onError.mock.calls[0][0];
     expect(err).toBeInstanceOf(ApiPaywallError);
-    expect(err.requiredTier).toBe('pro');
+    expect(err.requiredTier).toBe('premium');
   });
 });
 
