@@ -249,3 +249,9 @@ in Cloud with agi-dev-premium, landscape and portrait, full screen and a split w
   password". Check for a pending sign-up or user with that address and remove it.
 - AGI-L3 is signed in as agi-dev-premium; AGI_LEAD holds a fresh install with age, onboarding and
   provider consent done for agi-dev-premium.
+- Local CI test database `agiworkforce_test` (used by `pnpm ci:prove`): holds this branch's
+  0474_mobile_push_session_lifetimes in its ledger. A branch with a different 0474 that runs the
+  proof locally will see ledger drift: roll it back with this branch's down file first.
+- Final checks at 729ab727c6: typecheck:all, 236 of 236 guards, web Vitest in 3 shards (57,086
+  tests), full mobile Jest (14,936, at b6813bec64). The signed ci:prove proof was not written
+  because two unrelated web tests flake under the full lane (WEB-TESTS-FLAKY-UNDER-SHARDS-01).
