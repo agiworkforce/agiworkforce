@@ -187,6 +187,23 @@ describe('done-claims need the matching completion event', () => {
   };
   const cancelFailed = { ...cancelled, payload: { ...cancelled.payload, outcome: 'failed' } };
 
+  it.each([
+    'Manage billing opens the billing portal where your subscription is changed.',
+    'Your subscription is changed through Manage billing on that page.',
+    'The plan is changed in the billing portal, not in this chat.',
+  ])('reads %j as where an action is done, not as a claim it was done', (text) => {
+    expect(unprovenDoneClaims(text, [])).toEqual([]);
+  });
+
+  it.each([
+    'Your subscription has been changed.',
+    'Your plan was changed to Basic.',
+    'Your subscription is changed.',
+    "That's where I changed your plan.",
+  ])('still reads %j as a claim that needs a completion event', (text) => {
+    expect(unprovenDoneClaims(text, [])).toHaveLength(1);
+  });
+
   it('does not let an unrelated event unlock a refund claim', () => {
     expect(unprovenDoneClaims("I've refunded your charge.", [caseOpened])).toHaveLength(1);
   });
