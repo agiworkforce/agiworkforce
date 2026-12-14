@@ -23,7 +23,7 @@ dev`), and Stripe test mode with webhooks forwarded to `/api/stripe-webhook` (St
 4. Browser: a new Chrome or Chromium profile in dark mode, with `--host-resolver-rules="MAP *.test
 127.0.0.1"` so the fixture hosts resolve locally. Build the extension with
    `pnpm --filter @agiworkforce/extension build`, set `CHROME_EXTENSION_PUBLIC_KEY` so the extension
-   ID matches the Clerk sync configuration, and load `apps/extension/dist` unpacked. Branded Chrome
+   ID matches the Clerk sync configuration, and load, unpacked, the dist folder that build writes in the extension app. Branded Chrome
    137 and later no longer accept `--load-extension`, so load it from `chrome://extensions` with
    Developer mode on.
 5. Model: pick a Claude model from the composer's model menu for agent journeys. Auto sends a page
