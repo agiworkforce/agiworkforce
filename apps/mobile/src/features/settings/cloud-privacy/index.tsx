@@ -151,7 +151,7 @@ export default function CloudPrivacyScreen() {
             onPress={openPage('/privacy/requests')}
           />
           <SettingsRow label="Terms of Service" icon={ExternalLink} onPress={openPage('/terms')} />
-          <SettingsRow label="Help center" icon={CircleHelp} onPress={openPage('/help')} isLast />
+          <SettingsRow label="Help Center" icon={CircleHelp} onPress={openPage('/help')} isLast />
         </SettingsGroup>
       </PrivacyCenterSection>
     </SettingsScreenShell>
