@@ -346,7 +346,7 @@ describe('Settings home search', () => {
     ['app lock', 'Safety & security. Device'],
     ['accent', 'Accent color. Device'],
     ['quick access', 'Quick Access. Device'],
-    ['help center', 'Help center. Support'],
+    ['help center', 'Help Center. Support'],
     ['export diagnostics', 'Export diagnostics. Support'],
   ])('finds the page for "%s"', (query, label) => {
     const screen = render(<SettingsTabScreen />);
@@ -555,7 +555,7 @@ describe('Settings home Help Center', () => {
     mockApiUrl = 'https://staging.agiworkforce.com';
     const screen = render(<SettingsTabScreen />);
 
-    fireEvent.press(screen.getByText('Help center'));
+    fireEvent.press(screen.getByText('Help Center'));
 
     await waitFor(() => expect(mockOpenBrowserAsync).toHaveBeenCalledTimes(1));
     const opened = new URL(String(mockOpenBrowserAsync.mock.calls[0]?.[0]));
@@ -569,7 +569,7 @@ describe('Settings home Help Center', () => {
     const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
     const screen = render(<SettingsTabScreen />);
 
-    fireEvent.press(screen.getByText('Help center'));
+    fireEvent.press(screen.getByText('Help Center'));
 
     await waitFor(() =>
       expect(alert).toHaveBeenCalledWith(

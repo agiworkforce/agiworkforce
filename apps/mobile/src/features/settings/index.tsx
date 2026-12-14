@@ -880,7 +880,7 @@ export default function SettingsTabScreen() {
           },
           {
             key: 'help',
-            label: 'Help center',
+            label: 'Help Center',
             icon: CircleHelp,
             onPress: () => {
               void openOrAlert(() => openWebContentPage('/help'));

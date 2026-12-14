@@ -270,7 +270,7 @@ export default function AboutScreen() {
           >
             Support
           </Text>
-          <LinkRow icon={BookOpen} label="Help center" onPress={() => void openWebPage('/help')} />
+          <LinkRow icon={BookOpen} label="Help Center" onPress={() => void openWebPage('/help')} />
           <Separator />
           <LinkRow
             icon={Activity}

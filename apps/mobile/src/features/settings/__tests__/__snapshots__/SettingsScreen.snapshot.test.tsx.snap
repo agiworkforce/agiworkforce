@@ -1855,8 +1855,8 @@ exports[`SettingsScreen, inset-grouped card layout locks the full settings scree
             />
           </View>
           <View
-            accessibilityHint="Opens Help center"
-            accessibilityLabel="Help center"
+            accessibilityHint="Opens Help Center"
+            accessibilityLabel="Help Center"
             accessibilityRole="button"
             accessibilityState={
               {
@@ -1918,7 +1918,7 @@ exports[`SettingsScreen, inset-grouped card layout locks the full settings scree
               }
               testID="settings-row-label-help"
             >
-              Help center
+              Help Center
             </Text>
             <View
               color="#777"
