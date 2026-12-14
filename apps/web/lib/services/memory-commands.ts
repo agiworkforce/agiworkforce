@@ -31,6 +31,7 @@ import {
   type MemoryScope,
 } from '@/lib/services/managed-memory-context-service';
 import { excludedMemoryMessage } from '@/lib/services/memory-write-service';
+import { containsLikePattern, LIKE_ESCAPE_CLAUSE } from '@/lib/server/sql-like-pattern';
 import type { CloudChatSurface } from '@/lib/free-chat-surface-policy';
 
 export const MEMORY_COMMAND_SOURCE = 'web';
@@ -118,10 +119,6 @@ function commandRefusalReason(reason: MemoryIneligibilityReason) {
 export type MemoryCommandResult =
   | { kind: 'remember'; command: ExplicitMemoryCommand; outcome: ExplicitRememberOutcome }
   | { kind: 'forget'; command: ExplicitMemoryCommand; outcome: ExplicitForgetOutcome };
-
-function likePattern(subject: string): string {
-  return `%${subject.replace(/[\\%_]/g, (char) => `\\${char}`)}%`;
-}
 
 export function createMemoryCommandPorts(
   db: ManagedMemoryContextDb,
@@ -233,7 +230,7 @@ export function createMemoryCommandPorts(
       scope.signal?.throwIfAborted();
       const trimmed = subject.trim();
       if (trimmed.length < MIN_FORGET_SUBJECT_CHARS) return [];
-      const values: unknown[] = [scope.userId, likePattern(trimmed), scope.organizationId];
+      const values: unknown[] = [scope.userId, containsLikePattern(trimmed), scope.organizationId];
       const visible = await visibleMemories(values);
       scope.signal?.throwIfAborted();
       if (visible === null) return [];
@@ -244,7 +241,7 @@ export function createMemoryCommandPorts(
             and ${activeMemoryPredicate()}
             and ${workspaceMemoryPredicate(3)}
             ${visible}
-            and content ilike $2 escape '\\'
+            and content ilike $2 ${LIKE_ESCAPE_CLAUSE}
           order by pinned desc, updated_at desc
           limit ${MAX_FORGET_MATCHES}`,
         values,

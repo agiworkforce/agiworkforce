@@ -272,6 +272,11 @@ export interface ChatMessageListProps {
    * comparing answers at the branch point, not following a new one.
    */
   variantAnchorMessageId?: string | null;
+  /**
+   * A message opened from search. Its row may not be mounted in a long
+   * transcript, so the list scrolls to it by index instead of by element.
+   */
+  jumpToMessageId?: string | null;
   isConversationStreaming?: boolean;
   onRegenerateImage?: (messageId: string, opts: ImageRevisionRequest) => Promise<string>;
   onResumeVideo?: (messageId: string) => void;
@@ -1256,6 +1261,7 @@ function replyBlocksResend(reply: ChatMessage | undefined): boolean {
 
 const SCROLL_THRESHOLD_PX = 120;
 const ANCHOR_SETTLE_TIMEOUT_MS = 1000;
+const JUMP_TO_MESSAGE_MAX_FRAMES = 60;
 const DEFAULT_TRANSCRIPT_ROW_HEIGHT = 160;
 const DEFAULT_TRANSCRIPT_VIEWPORT_HEIGHT = 640;
 const TRANSCRIPT_SCROLL_KEYS = new Set([
@@ -1312,6 +1318,7 @@ const ChatMessageListComponent = ({
   onSelectVariant,
   activeLeafId = null,
   variantAnchorMessageId = null,
+  jumpToMessageId = null,
   isConversationStreaming = false,
   onRegenerateImage,
   onResumeVideo,
@@ -2037,6 +2044,49 @@ const ChatMessageListComponent = ({
     viewportHeight,
   ]);
 
+  const jumpedToRef = useRef<string | null>(null);
+  useLayoutEffect(() => {
+    if (!jumpToMessageId) {
+      jumpedToRef.current = null;
+      return;
+    }
+    const jumpKey = `${conversationId ?? ''}:${jumpToMessageId}`;
+    if (jumpedToRef.current === jumpKey) return;
+    const rowIndex = groups.findIndex((group) =>
+      group.messages.some((message) => message.id === jumpToMessageId),
+    );
+    if (rowIndex < 0) return;
+    let frame: number | null = null;
+    let attempts = 0;
+    const settle = () => {
+      frame = null;
+      listApiRef.current?.scrollToRow({ align: 'center', behavior: 'auto', index: rowIndex });
+    };
+    const jump = () => {
+      frame = null;
+      const listApi = listApiRef.current;
+      if (!listApi?.element) {
+        attempts += 1;
+        if (attempts < JUMP_TO_MESSAGE_MAX_FRAMES) frame = window.requestAnimationFrame(jump);
+        return;
+      }
+      jumpedToRef.current = jumpKey;
+      if (scrollFrameRef.current !== null) {
+        window.cancelAnimationFrame(scrollFrameRef.current);
+        scrollFrameRef.current = null;
+      }
+      stopAnchoring();
+      questionPinnedRef.current = false;
+      setUserScrolledUp(true);
+      listApi.scrollToRow({ align: 'center', behavior: 'auto', index: rowIndex });
+      frame = window.requestAnimationFrame(settle);
+    };
+    jump();
+    return () => {
+      if (frame !== null) window.cancelAnimationFrame(frame);
+    };
+  }, [conversationId, groups, jumpToMessageId, stopAnchoring]);
+
   const awaitingApproval =
     isGenerating && readAgentActivityStatus(lastMessage) === 'awaiting-approval';
   const [streamAnnouncement, setStreamAnnouncement] = useState('');
@@ -2530,6 +2580,7 @@ export const ChatMessageList = memo(ChatMessageListComponent, (prev, next) => {
     prev.onSelectVariant === next.onSelectVariant &&
     prev.activeLeafId === next.activeLeafId &&
     prev.variantAnchorMessageId === next.variantAnchorMessageId &&
+    prev.jumpToMessageId === next.jumpToMessageId &&
     prev.isConversationStreaming === next.isConversationStreaming &&
     prev.turnErrorActive === next.turnErrorActive &&
     prev.transcriptHeader === next.transcriptHeader &&

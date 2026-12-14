@@ -12,6 +12,8 @@ type ScanModule5 = typeof import('../../components/ConversationTitleMenu');
 const mocks = vi.hoisted(() => ({
   highlightParam: null as string | null,
   routerReplace: vi.fn(),
+  virtualised: false,
+  jumpToMessageId: undefined as string | null | undefined,
 }));
 
 const CONVERSATION_ID = '00000000-0000-4000-8000-000000000911';
@@ -112,13 +114,28 @@ vi.mock('../../components/Composer/ChatComposerNew', async (importOriginal) => (
 }));
 vi.mock('../../components/messages/ChatMessageList', async (importOriginal) => {
   const { useChatStore } = await import('@shared/stores/web-chat-store');
+  const React = await import('react');
   return {
     ...(await importOriginal<Record<string, unknown>>()),
-    ChatMessageList: () => {
+    ChatMessageList: ({ jumpToMessageId }: { jumpToMessageId?: string | null }) => {
       const messages = useChatStore((state) => state.messages);
+      const [scrolledTo, setScrolledTo] = React.useState<string | null>(null);
+      mocks.jumpToMessageId = jumpToMessageId;
+      // A long transcript mounts only the rows near the bottom until the list
+      // is told which older row to scroll into view.
+      React.useEffect(() => {
+        if (!mocks.virtualised || !jumpToMessageId) return;
+        const timer = setTimeout(() => setScrolledTo(jumpToMessageId), 120);
+        return () => clearTimeout(timer);
+      }, [jumpToMessageId]);
+      const mounted = mocks.virtualised
+        ? messages.filter(
+            (message, index) => message.id === scrolledTo || index === messages.length - 1,
+          )
+        : messages;
       return (
         <div data-testid="message-list">
-          {messages.map((message) => (
+          {mounted.map((message) => (
             <div key={message.id} data-message-id={message.id}>
               {message.content}
             </div>
@@ -301,6 +318,8 @@ function openConversationWithMessages(): void {
 describe('WebChatPage highlightMessage query parameter (F15)', () => {
   beforeEach(() => {
     mocks.highlightParam = null;
+    mocks.virtualised = false;
+    mocks.jumpToMessageId = undefined;
     mocks.routerReplace.mockClear();
     HTMLElement.prototype.scrollIntoView = vi.fn();
     vi.stubGlobal(
@@ -319,6 +338,24 @@ describe('WebChatPage highlightMessage query parameter (F15)', () => {
 
     render(<WebChatPage />, { wrapper: workspaceFixture.wrapper });
 
+    await waitFor(() =>
+      expect(
+        document.querySelector<HTMLElement>(`[data-message-id="${FIRST_MESSAGE_ID}"]`)?.style
+          .outline,
+      ).toBe('2px solid var(--chat-accent-primary)'),
+    );
+    expect(HTMLElement.prototype.scrollIntoView).toHaveBeenCalled();
+  });
+
+  it('highlights an older message whose row mounts only after the list scrolls to it', async () => {
+    mocks.highlightParam = FIRST_MESSAGE_ID;
+    mocks.virtualised = true;
+    openConversationWithMessages();
+
+    render(<WebChatPage />, { wrapper: workspaceFixture.wrapper });
+
+    expect(await screen.findByTestId('message-list')).toBeTruthy();
+    expect(mocks.jumpToMessageId).toBe(FIRST_MESSAGE_ID);
     await waitFor(() =>
       expect(
         document.querySelector<HTMLElement>(`[data-message-id="${FIRST_MESSAGE_ID}"]`)?.style
