@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { toUserMessageWithStatus } from '@agiworkforce/unified-chat';
 import {
+  ErrorCode,
   getBillingPlanPricing,
   getPlanMaxScheduledTasks,
   scheduledTasksMinimumPlan,
@@ -52,7 +53,7 @@ import {
 } from 'lucide-react';
 import { announceInFlightTurnSettled } from '@/lib/hooks/inFlightTurnRecovery';
 import { ScheduleCard, scheduleCardElementId, type ScheduleOperation } from './ScheduleCard';
-import { ScheduleForm, type ScheduleAgentOption } from './ScheduleForm';
+import { ScheduleForm, type ScheduleAgentOption, type ScheduleSubmitError } from './ScheduleForm';
 import { RecentScheduleResults } from './RecentScheduleResults';
 import {
   SCHEDULE_TEMPLATES,
@@ -293,7 +294,7 @@ export function SchedulesPage({
   const [draft, setDraft] = useState<ScheduleDraft>(() => createInitialScheduleDraft());
   const initialDraftRef = useRef('');
   const [formErrors, setFormErrors] = useState<ScheduleFormErrors>({});
-  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [submitError, setSubmitError] = useState<ScheduleSubmitError | null>(null);
   const [saving, setSaving] = useState(false);
   const [discardConfirmOpen, setDiscardConfirmOpen] = useState(false);
 
@@ -538,7 +539,11 @@ export function SchedulesPage({
       setDialogOpen(false);
       setEditing(null);
     } catch (error) {
-      setSubmitError(errorMessage(error, 'Schedule could not be saved.'));
+      setSubmitError({
+        text: errorMessage(error, 'Schedule could not be saved.'),
+        rejectedInput:
+          error instanceof ScheduleApiError && error.code === ErrorCode.VALIDATION_ERROR,
+      });
     } finally {
       setSaving(false);
     }

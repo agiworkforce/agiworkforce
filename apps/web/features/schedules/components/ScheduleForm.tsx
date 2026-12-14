@@ -13,6 +13,7 @@ import { describeRecurrenceRule } from '@/lib/schedules/recurrence-rule';
 import type { ScheduleModelOption } from '@/lib/schedules/schedule-models';
 import type { IntervalUnit, ScheduleDraft, ScheduleFormErrors } from '../types';
 import { DAYPART_PRESETS, DAYS_OF_WEEK } from '../types';
+import { intervalUnitsForSweep } from '../lib/schedule-form';
 import { ScheduleAccessFields } from './ScheduleAccessFields';
 
 export interface ScheduleAgentOption {
@@ -21,10 +22,17 @@ export interface ScheduleAgentOption {
   description?: string;
 }
 
+export interface ScheduleSubmitError {
+  /** User-facing copy, already passed through toUserMessage. */
+  text: string;
+  /** The server refused a field's value, as opposed to a plan limit or an outage. */
+  rejectedInput: boolean;
+}
+
 interface ScheduleFormProps {
   draft: ScheduleDraft;
   errors: ScheduleFormErrors;
-  submitError: string | null;
+  submitError: ScheduleSubmitError | null;
   saving: boolean;
   isEdit: boolean;
   creditsUsed: number | null;
@@ -141,11 +149,11 @@ function ConditionUrlField({
 const nativeSelectClass =
   'h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50';
 
-const INTERVAL_UNITS: { value: IntervalUnit; label: string; ms: number }[] = [
-  { value: 'minutes', label: 'Minutes', ms: 60_000 },
-  { value: 'hours', label: 'Hours', ms: 60 * 60_000 },
-  { value: 'days', label: 'Days', ms: 24 * 60 * 60_000 },
-];
+const INTERVAL_UNIT_LABELS: Record<IntervalUnit, string> = {
+  minutes: 'Minutes',
+  hours: 'Hours',
+  days: 'Days',
+};
 
 export function ScheduleForm({
   draft,
@@ -162,8 +170,9 @@ export function ScheduleForm({
   onCancel,
 }: ScheduleFormProps) {
   const timeZones = useSyncExternalStore(subscribeToTimeZones, readTimeZones, readNoTimeZones);
-  const visibleIntervalUnits = INTERVAL_UNITS.filter(
-    (unit) => unit.ms >= sweepIntervalMs || unit.value === draft.intervalUnit,
+  const offeredIntervalUnits = intervalUnitsForSweep(sweepIntervalMs);
+  const visibleIntervalUnits = (Object.keys(INTERVAL_UNIT_LABELS) as IntervalUnit[]).filter(
+    (unit) => offeredIntervalUnits.includes(unit) || unit === draft.intervalUnit,
   );
   const sweepCadence = describeSweepCadence(sweepIntervalMs);
 
@@ -207,7 +216,8 @@ export function ScheduleForm({
             role="alert"
             className="rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-sm text-danger"
           >
-            {submitError} Review the fields below or retry.
+            {submitError.text}
+            {submitError.rejectedInput ? ' Review the fields below or retry.' : null}
           </div>
         )}
 
@@ -427,8 +437,8 @@ export function ScheduleForm({
                 aria-describedby="schedule-cadence-helper"
               >
                 {visibleIntervalUnits.map((unit) => (
-                  <option key={unit.value} value={unit.value}>
-                    {unit.label}
+                  <option key={unit} value={unit}>
+                    {INTERVAL_UNIT_LABELS[unit]}
                   </option>
                 ))}
               </select>

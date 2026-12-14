@@ -24,12 +24,13 @@ function renderForm(
   onChange = vi.fn(),
   agentOptions: ComponentProps<typeof ScheduleForm>['agentOptions'] = [],
   sweepIntervalMs = 15 * 60_000,
+  submitError: ComponentProps<typeof ScheduleForm>['submitError'] = null,
 ) {
   render(
     <ScheduleForm
       draft={{ ...INITIAL_SCHEDULE_DRAFT, ...patch }}
       errors={{}}
-      submitError={null}
+      submitError={submitError}
       saving={false}
       isEdit={false}
       creditsUsed={null}
@@ -158,11 +159,59 @@ describe('ScheduleForm sweep cadence', () => {
     expect(screen.queryByRole('option', { name: 'Minutes' })).not.toBeInTheDocument();
   });
 
+  it('offers Minutes when the sweep allows an interval under an hour', () => {
+    renderForm({ recurrence: 'interval', intervalUnit: 'days' }, vi.fn(), [], 15 * 60_000);
+
+    const unit = screen.getByLabelText<HTMLSelectElement>('Interval unit');
+    expect([...unit.options].map((option) => option.textContent)).toEqual([
+      'Minutes',
+      'Hours',
+      'Days',
+    ]);
+  });
+
+  it('offers only Days when the server sweeps once a day', () => {
+    renderForm({ recurrence: 'interval', intervalUnit: 'days' }, vi.fn(), [], 24 * 60 * 60_000);
+
+    const unit = screen.getByLabelText<HTMLSelectElement>('Interval unit');
+    expect([...unit.options].map((option) => option.value)).toEqual(['days']);
+  });
+
+  it('keeps the unit a saved schedule already uses even when the sweep no longer offers it', () => {
+    renderForm({ recurrence: 'interval', intervalUnit: 'minutes' }, vi.fn(), [], 60 * 60_000);
+
+    const unit = screen.getByLabelText<HTMLSelectElement>('Interval unit');
+    expect(unit).toHaveValue('minutes');
+    expect([...unit.options].map((option) => option.value)).toEqual(['minutes', 'hours', 'days']);
+  });
+
   it('states a fifteen-minute sweep when that is what the server runs', () => {
     renderForm({ recurrence: 'custom' }, vi.fn(), [], 15 * 60_000);
 
     expect(
       screen.getByText(/Tasks are swept every 15 minutes, so faster ones are rejected\./),
     ).toBeInTheDocument();
+  });
+});
+
+describe('ScheduleForm save refusal', () => {
+  const limitMessage =
+    'Premium plans can have up to 10 active scheduled tasks. You have 10. Pause or delete one, or upgrade to add another.';
+
+  it('shows a plan-limit refusal as the server states it, without pointing at the fields', () => {
+    renderForm({}, vi.fn(), [], 15 * 60_000, { text: limitMessage, rejectedInput: false });
+
+    expect(screen.getByRole('alert').textContent).toBe(limitMessage);
+  });
+
+  it('points at the fields when the server refused a value in them', () => {
+    renderForm({}, vi.fn(), [], 15 * 60_000, {
+      text: 'Choose a time in the future.',
+      rejectedInput: true,
+    });
+
+    expect(screen.getByRole('alert').textContent).toBe(
+      'Choose a time in the future. Review the fields below or retry.',
+    );
   });
 });

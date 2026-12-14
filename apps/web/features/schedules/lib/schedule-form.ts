@@ -35,6 +35,20 @@ const UNIT_MS: Record<IntervalUnit, number> = {
   hours: 60 * 60_000,
   days: 24 * 60 * 60_000,
 };
+const INTERVAL_UNITS_SMALLEST_FIRST: readonly IntervalUnit[] = ['minutes', 'hours', 'days'];
+
+/**
+ * The units the interval picker offers under a sweep: a unit is offered while the sweep
+ * allows an interval shorter than the next larger unit, so a 15-minute sweep offers
+ * Minutes and an hourly one does not. `validateAndBuildScheduleRequest` holds the value
+ * to the same sweep.
+ */
+export function intervalUnitsForSweep(sweepIntervalMs: number): IntervalUnit[] {
+  return INTERVAL_UNITS_SMALLEST_FIRST.filter((_unit, index) => {
+    const larger = INTERVAL_UNITS_SMALLEST_FIRST[index + 1];
+    return larger === undefined || sweepIntervalMs < UNIT_MS[larger];
+  });
+}
 
 export const INITIAL_SCHEDULE_DRAFT: ScheduleDraft = {
   name: '',

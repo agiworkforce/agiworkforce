@@ -5,6 +5,7 @@ import {
   createInitialScheduleDraft,
   deriveScheduleName,
   INITIAL_SCHEDULE_DRAFT,
+  intervalUnitsForSweep,
   isoToZonedLocalInput,
   scheduleToDraft,
   validateAndBuildScheduleRequest,
@@ -233,6 +234,26 @@ describe('schedule form contract', () => {
         intervalValue: `Use an interval from ${describeSweepCadence().minimum} to 365 days.`,
       }),
     });
+  });
+
+  it('offers the interval units in which the sweep allows an interval', () => {
+    expect(intervalUnitsForSweep(15 * 60_000)).toEqual(['minutes', 'hours', 'days']);
+    expect(intervalUnitsForSweep(60 * 60_000)).toEqual(['hours', 'days']);
+    expect(intervalUnitsForSweep(6 * 60 * 60_000)).toEqual(['hours', 'days']);
+    expect(intervalUnitsForSweep(24 * 60 * 60_000)).toEqual(['days']);
+  });
+
+  it('accepts the shortest interval a fifteen-minute sweep allows, in minutes', () => {
+    const now = new Date('2026-07-15T12:00:00.000Z');
+    const quarterHourly = { sweepIntervalMs: 15 * 60_000 };
+
+    expect(
+      validateAndBuildScheduleRequest(
+        draft({ recurrence: 'interval', intervalValue: '15', intervalUnit: 'minutes' }),
+        now,
+        quarterHourly,
+      ),
+    ).toMatchObject({ ok: true, payload: { intervalMs: 15 * 60_000 } });
   });
 
   // WEB-SCHEDULE-SWEEP-CADENCE-COPY-01
