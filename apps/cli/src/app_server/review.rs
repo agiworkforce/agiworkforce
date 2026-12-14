@@ -378,6 +378,7 @@ async fn require_checkpoints(
 /// Snapshot the workspace for one phase of a turn. A checkpoint is an aid to
 /// review and rewind, never a precondition for work, so a failure is logged
 /// and the turn goes on; the turn then simply lists as not rewindable.
+#[cfg(test)]
 pub(super) async fn record_checkpoint(
     workspace: &Path,
     thread_id: &str,
@@ -394,6 +395,37 @@ pub(super) async fn record_checkpoint(
         }
     };
     match store.record(turn_id, phase, mark).await {
+        Ok(_) => true,
+        Err(error) => {
+            tracing::warn!(thread_id, turn_id, %error, "checkpoint not recorded");
+            false
+        }
+    }
+}
+
+/// The after-snapshot of a turn, with what its own tools did, so its changes
+/// and a rewind leave other conversations' and people's files alone.
+pub(super) async fn record_after_checkpoint(
+    workspace: &Path,
+    thread_id: &str,
+    turn_id: &str,
+    turn_writes: &crate::agent::TurnWrites,
+) -> bool {
+    let store = match checkpoints(workspace, thread_id).await {
+        Ok(Some(store)) => store,
+        Ok(None) => return false,
+        Err(error) => {
+            tracing::warn!(thread_id, turn_id, error = %error.message(), "checkpoint unavailable");
+            return false;
+        }
+    };
+    // Checkpoints name files from the repository's top, which may sit above
+    // the session's folder.
+    let attribution = agiworkforce_worktree::checkpoint::Attribution {
+        written: turn_writes.written_within(store.workdir()),
+        ran_commands: turn_writes.ran_commands,
+    };
+    match store.record_after(turn_id, attribution).await {
         Ok(_) => true,
         Err(error) => {
             tracing::warn!(thread_id, turn_id, %error, "checkpoint not recorded");
@@ -499,17 +531,19 @@ pub(super) async fn list_checkpoints(
             .filter_map(|turn| turn.conversation.as_ref().map(|mark| mark.message_count)),
     );
     let mut turns = Vec::new();
+    let others = store.other_threads().await.map_err(invalid)?;
     for turn in listed {
-        let files = if turn.after.is_some() {
-            store
-                .changes(&turn)
+        let (files, outside_files) = if turn.after.is_some() {
+            let (own, outside) = store
+                .split_changes(&turn, Some(&others))
                 .await
-                .map_err(invalid)?
-                .into_iter()
-                .map(checkpoint_file)
-                .collect()
+                .map_err(invalid)?;
+            (
+                own.into_iter().map(checkpoint_file).collect(),
+                outside.into_iter().map(checkpoint_file).collect(),
+            )
         } else {
-            Vec::new()
+            (Vec::new(), Vec::new())
         };
         turns.push(TurnCheckpointSummary {
             skipped_files: turn.skipped(),
@@ -522,6 +556,7 @@ pub(super) async fn list_checkpoints(
             started_at: turn.before.at.to_rfc3339(),
             finished_at: turn.after.map(|after| after.at.to_rfc3339()),
             files,
+            outside_files,
         });
     }
     Ok(CheckpointListResponse {
@@ -546,12 +581,59 @@ pub(super) async fn checkpoint_diff(
         .into_iter()
         .map(file_diff)
         .collect();
+    let outside_files = store
+        .outside_changes(&turn)
+        .await
+        .map_err(conflict)?
+        .into_iter()
+        .map(|change| change.path)
+        .collect();
     Ok(CheckpointDiffResponse {
         thread_id: thread_id.to_string(),
         turn_id: turn_id.to_string(),
         index: turn.index,
         files,
+        outside_files,
     })
+}
+
+/// The largest file `checkpoint/file` returns as text; a bigger one is named
+/// as too large and compared in a terminal instead.
+const CHECKPOINT_FILE_MAX_BYTES: usize = 4 * 1024 * 1024;
+
+pub(super) async fn read_checkpoint_file(
+    workspace: &Path,
+    params: agiworkforce_protocol::developer_session::CheckpointFileParams,
+) -> Result<
+    agiworkforce_protocol::developer_session::CheckpointFileResponse,
+    DeveloperSessionHostError,
+> {
+    let store = require_checkpoints(workspace, &params.thread_id).await?;
+    let turn = store.turn(&params.turn_id).await.map_err(invalid)?;
+    let bytes = store
+        .before_contents(&turn, &params.path)
+        .await
+        .map_err(invalid)?;
+    let absolute_path = store.workdir().join(&params.path).display().to_string();
+    let (before, binary, too_large) = match bytes {
+        None => (None, false, false),
+        Some(bytes) if bytes.len() > CHECKPOINT_FILE_MAX_BYTES => (None, false, true),
+        Some(bytes) => match String::from_utf8(bytes) {
+            Ok(text) if !text.contains('\0') => (Some(text), false, false),
+            _ => (None, true, false),
+        },
+    };
+    Ok(
+        agiworkforce_protocol::developer_session::CheckpointFileResponse {
+            thread_id: params.thread_id,
+            turn_id: params.turn_id,
+            path: params.path,
+            absolute_path,
+            before,
+            binary,
+            too_large,
+        },
+    )
 }
 
 pub(super) async fn apply_sections(
@@ -597,6 +679,33 @@ pub(super) async fn apply_sections(
 }
 
 /// The checkpoint a rewind to `turn_id` would return to.
+/// The turn whose checkpoint began when the conversation held
+/// `message_count` messages: how a client that lists the per-prompt
+/// checkpoints names the turn to revert.
+pub(super) async fn turn_at_message(
+    workspace: &Path,
+    thread_id: &str,
+    message_count: usize,
+) -> Result<String, DeveloperSessionHostError> {
+    require_checkpoints(workspace, thread_id)
+        .await?
+        .list()
+        .await
+        .map_err(invalid)?
+        .into_iter()
+        .find(|turn| {
+            turn.conversation
+                .as_ref()
+                .is_some_and(|mark| mark.message_count == message_count)
+        })
+        .map(|turn| turn.turn_id)
+        .ok_or_else(|| {
+            DeveloperSessionHostError::conflict(
+                "This checkpoint has no saved copy of the files, so its code cannot be restored here.",
+            )
+        })
+}
+
 pub(super) async fn rewind_target(
     workspace: &Path,
     thread_id: &str,
@@ -614,10 +723,11 @@ pub(super) async fn rewind_files(
     thread_id: &str,
     turn_id: &str,
     preview: bool,
+    also_restore: Option<&[String]>,
 ) -> Result<RewindOutcome, DeveloperSessionHostError> {
     require_checkpoints(workspace, thread_id)
         .await?
-        .rewind(turn_id, preview)
+        .rewind_choosing(turn_id, preview, also_restore)
         .await
         .map_err(|error| DeveloperSessionHostError::internal(error.to_string()))
 }

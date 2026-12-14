@@ -53,6 +53,7 @@ its date; a later record or the code can supersede it):
 - `2026-12-09-two-month-shutdown-window.md` (D-2026-12-09-01: a model with a published shutdown within two calendar months leaves now; narrows D-2026-11-30-12)
 - `2026-12-09-workspace-memory-per-member.md` (D-2026-12-09-02 to 04: a workspace with no policy restricts nothing, a member's memory switch is per workspace and starts off, a member who is not in the workspace reads it closed on every handle, and their stored switches go when the membership ends; supersedes migration 0164's "off until an admin enables it")
 - `2026-12-09-extension-all-sites-at-install.md` (D-2026-12-09-10 to 13: the Chrome extension holds every http and https site as a required permission from install, nothing is read before the first-run Continue, what still asks and what the agent never does, and the update test that gates the release)
+- `2026-12-13-vscode-readiness-decisions.md` (E55-E63: approval mode names, command read scope with ask rules, turn-attributed changes and three-group restore, the panel shows the billed account, Stop holds queued follow-ups, AGI Code text and code-block presentation, Open Chat keybindings, budgeted skill index, VS Code turns labelled cli until the server offers coding tools)
 - `wire-or-cut.md`
 
 Archived source material:

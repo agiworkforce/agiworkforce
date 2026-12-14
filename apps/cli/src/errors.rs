@@ -316,6 +316,19 @@ fn remote_text(text: &str) -> std::borrow::Cow<'_, str> {
     crate::terminal_text::sanitize_terminal_text(text)
 }
 
+/// What a turn says when it has no AGI credential for this server and no
+/// provider key. A sign-in held for another server is named as such: telling
+/// the person they have no session would send them to sign in again needlessly.
+fn account_signed_out_text(model: &str, mismatch: Option<(String, String)>) -> String {
+    match mismatch {
+        Some((signed_in, using)) => format!(
+            "{} No provider key for '{model}' is set either.",
+            crate::auth::other_deployment_message(&signed_in, &using)
+        ),
+        None => format!("No AGI session, and no provider key for '{model}'."),
+    }
+}
+
 impl fmt::Display for CliError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
@@ -404,9 +417,10 @@ impl fmt::Display for CliError {
             } => {
                 write!(f, "[{}] Stream error: {}", provider, remote_text(message))
             }
-            CliError::AccountSignedOut { model } => {
-                write!(f, "No AGI session, and no provider key for '{}'.", model)
-            }
+            CliError::AccountSignedOut { model } => f.write_str(&account_signed_out_text(
+                model,
+                crate::tier_cache::grant_deployment_mismatch(),
+            )),
             CliError::PlanExcludesModel { model, tier, .. } => {
                 write!(
                     f,
@@ -1461,6 +1475,26 @@ mod tests {
         assert_eq!(
             err.to_string(),
             "[google] Rate limited, please wait before retrying"
+        );
+    }
+
+    #[test]
+    fn a_sign_in_held_for_another_server_is_named_instead_of_no_session() {
+        let text = account_signed_out_text(
+            "fixture-model",
+            Some((
+                "http://localhost:3000".to_string(),
+                "https://agiworkforce.com".to_string(),
+            )),
+        );
+        assert!(text.starts_with(
+            "Signed in to http://localhost:3000; this run uses https://agiworkforce.com."
+        ));
+        assert!(text.ends_with("No provider key for 'fixture-model' is set either."));
+        assert!(!text.contains("No AGI session"));
+        assert_eq!(
+            account_signed_out_text("fixture-model", None),
+            "No AGI session, and no provider key for 'fixture-model'."
         );
     }
 

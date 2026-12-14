@@ -71,15 +71,15 @@ The pages were written from the code as it stood at commit `f51d16e747` on 2026-
 
 | | Count |
 |---|---:|
-| Pages | 2080 |
+| Pages | 2081 |
 | Features with a stable identifier | 1157 |
 | Features with a ten-section page | 1148 |
 | Requirement items, each placed in one feature | 3466 |
 | Competitor capabilities traced to requirements | 877 in 31 topics |
 | System, app and engineering pages | 37 |
 | Hands-on test items (item and app) | 7200 |
-| Open gaps | 10607 |
-| Relationship map | 24994 nodes, 87851 edges |
+| Open gaps | 10604 |
+| Relationship map | 24998 nodes, 87873 edges |
 | Links checked / broken | 28103 / 0 |
 | References to project files checked / not found | 37184 / 82 |
 

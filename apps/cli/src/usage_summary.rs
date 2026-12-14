@@ -401,7 +401,7 @@ impl std::fmt::Display for UsageFetchError {
 
 pub enum UsageMode {
     Managed(String),
-    LocalOnly(&'static str),
+    LocalOnly(std::borrow::Cow<'static, str>),
 }
 
 pub fn usage_mode() -> UsageMode {
@@ -409,21 +409,28 @@ pub fn usage_mode() -> UsageMode {
     match cached_tier {
         Some(UserTier::Byok) => {
             return UsageMode::LocalOnly(
-                "this account runs in BYOK mode, so provider spend is billed by the provider",
+                "this account runs in BYOK mode, so provider spend is billed by the provider"
+                    .into(),
             )
         }
         Some(UserTier::LocalOnly) => {
             return UsageMode::LocalOnly(
-                "this account runs in Local Mode, so it has no managed usage",
+                "this account runs in Local Mode, so it has no managed usage".into(),
             )
         }
         _ => {}
     }
     match tier_cache::load_jwt() {
         Some(jwt) if !jwt.is_empty() => UsageMode::Managed(jwt),
-        _ => UsageMode::LocalOnly(
-            "no AGI credential, so this session runs local or BYOK, run `agi login` to see account usage",
-        ),
+        _ => match tier_cache::grant_deployment_mismatch() {
+            Some((signed_in, using)) => UsageMode::LocalOnly(
+                crate::auth::other_deployment_message(&signed_in, &using).into(),
+            ),
+            None => UsageMode::LocalOnly(
+                "no AGI credential, so this session runs local or BYOK, run `agi login` to see account usage"
+                    .into(),
+            ),
+        },
     }
 }
 
@@ -687,7 +694,7 @@ async fn managed_account_report() -> AccountReport {
     let jwt = match usage_mode() {
         UsageMode::Managed(jwt) => jwt,
         UsageMode::LocalOnly(reason) => {
-            return AccountReport::unavailable(unavailable_lines(reason))
+            return AccountReport::unavailable(unavailable_lines(&reason))
         }
     };
     let (usage, history) = tokio::join!(fetch_account_usage(&jwt), fetch_usage_history(&jwt));

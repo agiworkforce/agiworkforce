@@ -111,6 +111,14 @@ impl ApprovalRequestKind {
         let (level, reversible) = match self {
             Self::Exec { command } => {
                 let level = match crate::safety::classify_command(command) {
+                    // Reading a key or a sign-in is never a small thing to allow.
+                    CommandSafety::Safe
+                        if crate::features::exec::tools::command_names_a_credential_file(
+                            command,
+                        ) =>
+                    {
+                        Level::Medium
+                    }
                     CommandSafety::Safe => Level::Low,
                     CommandSafety::Unknown => Level::Medium,
                     CommandSafety::Dangerous => Level::High,
@@ -469,6 +477,24 @@ impl ApprovalBroker {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn reading_a_credential_file_is_at_least_medium_risk() {
+        let level = |command: &str| {
+            ApprovalRequestKind::Exec {
+                command: command.to_string(),
+            }
+            .risk()
+            .level
+        };
+        assert_eq!(level("cat .env"), AgentEventApprovalRiskLevel::Medium);
+        assert_eq!(
+            level("head -n1 config/secrets.json"),
+            AgentEventApprovalRiskLevel::Medium
+        );
+        assert_eq!(level("cat .env.example"), AgentEventApprovalRiskLevel::Low);
+        assert_eq!(level("cat src/app.js"), AgentEventApprovalRiskLevel::Low);
+    }
 
     fn exec_request(command: &str) -> ApprovalRequest {
         ApprovalRequest::new(

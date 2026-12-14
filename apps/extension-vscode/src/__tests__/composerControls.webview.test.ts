@@ -93,9 +93,10 @@ describe('compact composer controls', () => {
     bootWebview();
 
     const controls = document.getElementById('controlsSummary');
-    expect(controls?.textContent).toBe('Auto');
+    // E44: "Auto" names only the model picker; the approval mode has its own words.
+    expect(controls?.textContent).toBe('Edit and run');
     expect(document.getElementById('modelPill')?.textContent).toBe('Auto · medium');
-    expect(controls?.getAttribute('aria-label')).toBe('Controls: Auto mode, medium effort');
+    expect(controls?.getAttribute('aria-label')).toBe('Controls: Edit and run mode, medium effort');
     expect(document.getElementById('plusMenuActions')).toBeNull();
 
     postHostMessage('modeChanged', { mode: 'plan' });
@@ -131,7 +132,7 @@ describe('compact composer controls', () => {
     const checked = Array.from(popover?.querySelectorAll('[aria-checked="true"]') ?? []).map(
       (node) => node.querySelector('.model-popover__label')?.textContent,
     );
-    expect(checked).toEqual(['Auto', 'medium']);
+    expect(checked).toEqual(['Edit and run', 'medium']);
   });
 
   it('asks the host to change mode and effort rather than setting them itself', () => {
@@ -168,7 +169,7 @@ describe('compact composer controls', () => {
     const checked = Array.from(
       document.querySelectorAll('#controlsPopover [aria-checked="true"] .model-popover__label'),
     ).map((node) => node.textContent);
-    expect(checked).toContain('Auto');
+    expect(checked).toContain('Edit and run');
     expect(checked).not.toContain('Bypass permissions');
   });
 
@@ -210,6 +211,28 @@ describe('compact composer controls', () => {
     );
     postHostMessage('modeChanged', { mode: 'auto', editAutomatically: true });
     expect(controls.textContent).toBe('Edit automatically');
+    expect(controls.getAttribute('aria-label')).toBe(
+      'Controls: Edit automatically mode, medium effort',
+    );
+
+    // The posture that also runs commands is named differently everywhere it shows.
+    postHostMessage('modeChanged', { mode: 'auto' });
+    expect(controls.textContent).toBe('Edit and run');
+    expect(controls.title).toBe('Controls: Edit and run mode, medium effort');
+  });
+
+  it('never names the approval mode and the model picker with the same word', () => {
+    bootWebview();
+    for (const mode of DEVELOPER_AGENT_MODES) {
+      postHostMessage('modeChanged', { mode });
+      expect(document.getElementById('controlsSummary')?.textContent).not.toBe('Auto');
+    }
+    document.getElementById('controlsSummary')?.click();
+    const modeLabels = Array.from(
+      document.querySelectorAll('#controlsPopover [data-control-key="mode"] .model-popover__label'),
+    ).map((node) => node.textContent);
+    expect(new Set(modeLabels).size).toBe(modeLabels.length);
+    expect(modeLabels).not.toContain('Auto');
   });
 
   it('offers only the levels the selected model takes', () => {

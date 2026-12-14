@@ -1,10 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import * as vscode from 'vscode';
 import { formatPrivacyModeLabel } from '@agiworkforce/types';
-import { fetchTierInfo } from '../utils/api';
+import { fetchTierInfo, getAccountAuthState } from '../utils/api';
 import { formatUsageMeterFallbackLabel, resolveUsageMeter } from '../data/usageMeter';
 
-vi.mock('../utils/api', () => ({
+type ApiModule = typeof import('../utils/api');
+
+vi.mock('../utils/api', async (importOriginal) => ({
+  ...(await importOriginal<ApiModule>()),
   fetchTierInfo: vi.fn(),
   getAccountAuthState: vi.fn(),
 }));
@@ -26,6 +29,7 @@ describe('usageMeter', () => {
   beforeEach(() => {
     vi.mocked(fetchTierInfo).mockReset();
     vi.mocked(fetchTierInfo).mockResolvedValue(undefined);
+    vi.mocked(getAccountAuthState).mockResolvedValue({ status: 'signed-out' });
     setConfiguredModel('fixture-cloud-model');
   });
 
@@ -102,6 +106,18 @@ describe('usageMeter', () => {
       managedDeveloperEligible: false,
       subscriptionStatus: 'past_due',
     });
+  });
+
+  it('says Cloud usage is unavailable, not that a key is billed, when a signed-in plan cannot be read', async () => {
+    vi.mocked(getAccountAuthState).mockResolvedValueOnce({ status: 'signed-in' });
+    await expect(resolveUsageMeter(secrets)).resolves.toEqual({
+      remaining: null,
+      resetsAt: null,
+      source: 'managed-plan',
+    });
+    expect(formatUsageMeterFallbackLabel('managed-plan')).toBe(
+      `${formatPrivacyModeLabel('managed')} usage unavailable`,
+    );
   });
 
   it('falls back to not-AGI-managed usage when no cloud tier is available', async () => {

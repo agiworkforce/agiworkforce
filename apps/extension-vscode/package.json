@@ -317,6 +317,11 @@
         "icon": "$(eye)"
       },
       {
+        "command": "agi-workforce.reviewChanges",
+        "title": "AGI Code: Review Changes…",
+        "icon": "$(git-compare)"
+      },
+      {
         "command": "agi-workforce.sendFeedback",
         "title": "AGI Code: Send Feedback",
         "icon": "$(feedback)"
@@ -817,12 +822,12 @@
       {
         "id": "agiWorkforce.gettingStarted",
         "title": "Get started with AGI Code",
-        "description": "Understand workspace scope, task handoffs, review, autonomy, and trust boundaries before your first developer session.",
+        "description": "Set up the AGI CLI, work in this repository, review changes in the diff view and choose what runs without asking.",
         "steps": [
           {
             "id": "installCli",
             "title": "Install the AGI CLI",
-            "description": "Chat and developer sessions run on the AGI CLI in this environment. [Install AGI CLI](command:agi-workforce.installCli)",
+            "description": "Chats run on the AGI CLI on this machine or the remote host you are connected to. [Install AGI CLI](command:agi-workforce.installCli)",
             "media": {
               "markdown": "media/walkthrough/00-cli.md"
             },
@@ -833,7 +838,7 @@
           {
             "id": "openDeveloperSession",
             "title": "Work in this repository",
-            "description": "AGI developer sessions stay scoped to the open workspace and local runtime. [Open AGI Chat](command:agi-workforce.chat)",
+            "description": "AGI works in the folder you have open, on this machine. [Open chat](command:agi-workforce.chat)",
             "media": {
               "markdown": "media/walkthrough/01-workspace.md"
             },
@@ -855,7 +860,7 @@
           {
             "id": "reviewChanges",
             "title": "Turn intent into a reviewed change",
-            "description": "Attach workspace files, ask AGI to implement a TODO, and inspect the native diff before accepting changes. [Open AGI Chat](command:agi-workforce.chat)",
+            "description": "Attach files, ask AGI for a change, and read VS Code's diff before you accept it. [Open chat](command:agi-workforce.chat)",
             "media": {
               "markdown": "media/walkthrough/03-review.md"
             },
@@ -865,8 +870,8 @@
           },
           {
             "id": "reviewTrustBoundary",
-            "title": "Set autonomy and verify the boundary",
-            "description": "Review generated code and commands. The header names Local, BYOK, or Managed Cloud, and Account & Usage identifies the relevant plan owner. [Review Account & Usage](command:agi-workforce.showAccountUsage)",
+            "title": "Choose what runs without asking",
+            "description": "The mode menu sets what AGI may do without asking. The header shows where a chat runs: Local, your own key, or Cloud. [Open Account & usage](command:agi-workforce.showAccountUsage)",
             "media": {
               "markdown": "media/walkthrough/04-trust.md"
             },
@@ -1051,6 +1056,26 @@
       ],
       "commandPalette": [
         {
+          "command": "agi-workforce.setAgentMode",
+          "when": "false"
+        },
+        {
+          "command": "agi-workforce.showTierStatus",
+          "when": "false"
+        },
+        {
+          "command": "agi-workforce.refreshConversations",
+          "when": "false"
+        },
+        {
+          "command": "agi-workforce.refreshContext",
+          "when": "false"
+        },
+        {
+          "command": "agi-workforce.resetTokenCounter",
+          "when": "false"
+        },
+        {
           "command": "agi-workforce.revisePlanFromDocument",
           "when": "agi-workforce.planDocumentOpen"
         },
@@ -1220,7 +1245,7 @@
         "agiWorkforce.model": {
           "type": "string",
           "default": "auto",
-          "description": "Default LLM model. Run 'AGI Code: Select Model' (cmd+shift+m) to pick from currently available providers."
+          "description": "Default model for new chats, or auto to let AGI pick per message. Choose it from the model menu in the chat composer or with AGI Code: Select Model."
         },
         "agiWorkforce.archiveInactiveSessionsDays": {
           "type": "integer",
@@ -1234,7 +1259,7 @@
           "type": "string",
           "default": "agi",
           "scope": "machine",
-          "description": "Path to the AGI CLI executable that owns workspace-scoped local developer sessions."
+          "description": "Path to the AGI CLI executable that runs this workspace's chats on your machine."
         },
         "agiWorkforce.composer.followUpBehavior": {
           "type": "string",
@@ -1247,7 +1272,7 @@
             "Steer the active turn with messages sent while it is running; conflicts visibly fall back to the next-turn queue."
           ],
           "default": "queue",
-          "description": "Default behavior when sending from the composer during an active developer turn. The key that sends with the other behavior once is Cmd/Ctrl+Enter, or Cmd/Ctrl+Shift+Enter when Cmd/Ctrl+Enter is the send key."
+          "description": "What sending from the composer does while a response is still running. The key that sends with the other behavior once is Cmd/Ctrl+Enter, or Cmd/Ctrl+Shift+Enter when Cmd/Ctrl+Enter is the send key."
         },
         "agiWorkforce.composer.enterBehavior": {
           "type": "string",
@@ -1306,7 +1331,7 @@
           "type": "boolean",
           "default": false,
           "scope": "application",
-          "description": "Save the attached open text file before sending a chat turn to the local developer runtime."
+          "description": "Save the attached open file before each message is sent, so the agent reads what you see."
         },
         "agiWorkforce.editorContext.attachSelection": {
           "type": "boolean",
@@ -1418,13 +1443,19 @@
           ],
           "default": "auto",
           "scope": "application",
-          "description": "Default agent mode for new conversations. Ask prompts for edits and commands that need approval. Auto also applies ordinary workspace edits without prompting. Plan proposes changes for review, and Bypass permissions requires explicit confirmation. This is a user setting."
+          "enumItemLabels": [
+            "Ask first",
+            "Edit and run",
+            "Plan",
+            "Bypass permissions"
+          ],
+          "description": "Default approval mode for new chats. Ask first asks before edits and commands that need approval. Edit and run also applies ordinary workspace edits and runs commands classified as safe without prompting. Plan proposes changes for review, and Bypass permissions requires explicit confirmation. This is a user setting."
         },
         "agiWorkforce.agent.requireShellApproval": {
           "type": "boolean",
           "default": false,
           "scope": "application",
-          "description": "Ask before every shell command in new turns, including commands classified as safe. Ordinary edits still run automatically in Auto. Bypass permissions remains an explicit exception. Requires a compatible AGI CLI."
+          "description": "Ask before every shell command in new turns, including commands classified as safe. Ordinary edits still run automatically in Edit and run. Bypass permissions remains an explicit exception. Requires a compatible AGI CLI."
         },
         "agiWorkforce.agent.effort": {
           "type": "string",
@@ -1468,7 +1499,7 @@
           "type": "boolean",
           "default": false,
           "scope": "application",
-          "description": "Open AGI Chat tabs in a dedicated editor group and lock it so files open in another group."
+          "description": "Open AGI Code chat tabs in a dedicated editor group and lock it so files open in another group."
         },
         "agiWorkforce.useTerminal": {
           "type": "boolean",
@@ -1488,7 +1519,13 @@
         "command": "agi-workforce.chat",
         "key": "ctrl+shift+a",
         "mac": "cmd+shift+a",
-        "when": "!terminalFocus && !editorTextFocus || !terminalFocus && !agi-workforce.diffUnderCursor"
+        "when": "!terminalFocus && !editorTextFocus && !accessibilityModeEnabled && activeEditor != 'workbench.editor.browser' && !chatHasCreatedSessionInAgentsWindow || !terminalFocus && !agi-workforce.diffUnderCursor && !accessibilityModeEnabled && activeEditor != 'workbench.editor.browser' && !chatHasCreatedSessionInAgentsWindow"
+      },
+      {
+        "command": "agi-workforce.chat",
+        "key": "ctrl+escape",
+        "mac": "cmd+escape",
+        "when": "!inQuickInput && !commentWidgetVisible && !chatSessionHasActiveRequest"
       },
       {
         "command": "agi-workforce.explain",
@@ -1499,7 +1536,8 @@
       {
         "command": "agi-workforce.agentMode",
         "key": "ctrl+shift+alt+g",
-        "mac": "cmd+shift+alt+g"
+        "mac": "cmd+shift+alt+g",
+        "when": "!accessibilityModeEnabled || !editorTextFocus"
       },
       {
         "command": "agi-workforce.askAboutCode",
@@ -1550,7 +1588,7 @@
       {
         "command": "agi-workforce.rejectDiff",
         "key": "escape",
-        "when": "editorTextFocus && agi-workforce.diffUnderCursor && !suggestWidgetVisible && !editorHasMultipleSelections && !inSnippetMode && !inlineSuggestionVisible && !parameterHintsVisible && !findWidgetVisible"
+        "when": "editorTextFocus && agi-workforce.diffUnderCursor && !suggestWidgetVisible && !editorHasSelection && !editorHasMultipleSelections && !inSnippetMode && !inlineSuggestionVisible && !parameterHintsVisible && !findWidgetVisible && !inReferenceSearchEditor && !testing.isPeekVisible"
       },
       {
         "command": "agi-workforce.acceptAllDiffsGlobal",

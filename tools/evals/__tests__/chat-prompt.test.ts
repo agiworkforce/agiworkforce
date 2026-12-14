@@ -282,8 +282,12 @@ describe('placing the guidance the way the chat route does', () => {
     const { guidance } = { guidance: renderer.render(asksForDraft) };
     const placed = renderer.place(asksForDraft);
 
-    expect(placed.turnContext.startsWith('<turn_context>')).toBe(true);
+    expect(placed.turnContext.trimStart().startsWith('<turn_context>')).toBe(true);
     expect(placed.turnContext).toContain('The current UTC date');
+    expect(placed.turnContext.indexOf('not written by the user')).toBeGreaterThan(-1);
+    expect(placed.turnContext.indexOf('not written by the user')).toBeLessThan(
+      placed.turnContext.indexOf('The current UTC date'),
+    );
     expect(placed.turnContext).toContain('An email you draft shows as a card');
     expect(placed.system).not.toContain('An email you draft shows as a card');
     expect(guidance).toContain('An email you draft shows as a card');
@@ -311,7 +315,12 @@ describe('placing the guidance the way the chat route does', () => {
     expect(Array.isArray(last.content)).toBe(true);
     const blocks = last.content as ReadonlyArray<{ type: string; text?: string }>;
     expect(blocks[0]?.text).toBe(asksForDraft.prompt);
-    expect(blocks.at(-1)?.text?.startsWith('<turn_context>')).toBe(true);
+    const context = blocks.at(-1)?.text ?? '';
+    expect(context.trimStart().startsWith('<turn_context>')).toBe(true);
+    expect(context.indexOf('not written by the user')).toBeGreaterThan(-1);
+    expect(context.indexOf('not written by the user')).toBeLessThan(
+      context.indexOf('The current UTC date'),
+    );
   });
 });
 

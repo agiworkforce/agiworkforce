@@ -4,6 +4,7 @@ import type {
   BackgroundCommandSummary,
   ChildTaskTranscriptResponse,
   CheckpointDiffResponse,
+  CheckpointFileResponse,
 } from '@agiworkforce/types/protocol';
 import * as vscode from 'vscode';
 
@@ -158,6 +159,70 @@ export async function showTurnCheckpointDiff(checkpoint: CheckpointDiffResponse)
       ? vscode.ViewColumn.Beside
       : vscode.ViewColumn.Active,
   );
+}
+
+/**
+ * Opens a turn's own changes in VS Code's diff views: each file as it stood before the turn
+ * (read-only, on the left) against the file on disk now. One file opens `vscode.diff`; several
+ * open the multi-file changes editor (`vscode.changes`), and if that command is missing each file
+ * opens in `vscode.diff`. Binary and very large files are left out and named in the result.
+ */
+export async function showTurnCheckpointChanges(
+  checkpoint: CheckpointDiffResponse,
+  readBefore: (path: string) => Promise<CheckpointFileResponse>,
+): Promise<{ skipped: string[]; perFile: boolean }> {
+  const skipped: string[] = [];
+  const pairs: Array<{ path: string; left: vscode.Uri; right: vscode.Uri }> = [];
+  for (const file of checkpoint.files) {
+    if (file.binary) {
+      skipped.push(file.path);
+      continue;
+    }
+    const before = await readBefore(file.path);
+    if (before.binary === true || before.tooLarge === true) {
+      skipped.push(file.path);
+      continue;
+    }
+    // The same path as the file on disk, so the changes editor shows a modified file rather
+    // than a rename from a virtual one.
+    const diskPath = vscode.Uri.file(before.absolutePath).path;
+    const left = vscode.Uri.from({
+      scheme: TURN_REVIEW_SCHEME,
+      path: diskPath,
+      query: `before-${checkpoint.index}-${randomUUID()}`,
+    });
+    views.set(left.toString(), { uri: left, text: before.before ?? '' });
+    let right = vscode.Uri.file(before.absolutePath);
+    if (file.status === 'deleted') {
+      right = vscode.Uri.from({
+        scheme: TURN_REVIEW_SCHEME,
+        path: diskPath,
+        query: `deleted-${randomUUID()}`,
+      });
+      views.set(right.toString(), { uri: right, text: '' });
+    }
+    pairs.push({ path: file.path, left, right });
+  }
+  const title = (path: string) => `${path} (before turn ${checkpoint.index} ↔ now)`;
+  const [only] = pairs;
+  if (pairs.length === 1 && only !== undefined) {
+    await vscode.commands.executeCommand('vscode.diff', only.left, only.right, title(only.path));
+    return { skipped, perFile: false };
+  }
+  if (pairs.length === 0) return { skipped, perFile: false };
+  try {
+    await vscode.commands.executeCommand(
+      'vscode.changes',
+      `Turn ${checkpoint.index} changes`,
+      pairs.map(({ left, right }) => [right, left, right]),
+    );
+    return { skipped, perFile: false };
+  } catch {
+    for (const pair of pairs) {
+      await vscode.commands.executeCommand('vscode.diff', pair.left, pair.right, title(pair.path));
+    }
+    return { skipped, perFile: true };
+  }
 }
 
 function checkpointPath(path: string): string {
