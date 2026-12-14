@@ -5,7 +5,11 @@ import { SCHEDULES_PATH } from '../lib/schedule-links';
 
 export { SCHEDULES_PATH } from '../lib/schedule-links';
 export const SCHEDULE_DRAFT_QUERY_PARAM = 'draft';
-const SCHEDULE_DRAFT_STORAGE_PREFIX = 'agi:schedule-draft:';
+
+/** Under agi:, so signing out clears it with the rest of the app's storage. */
+function scheduleDraftStorageKey(key: string): string {
+  return `agi:schedule-draft:${key}`;
+}
 
 export interface ScheduleFromTurn {
   schedule: (assistantMessageId: string) => void;
@@ -28,7 +32,7 @@ export function useScheduleFromTurn(): ScheduleFromTurn | null {
 export function scheduleFromPromptHref(prompt: string): string {
   const key = crypto.randomUUID();
   try {
-    window.sessionStorage.setItem(`${SCHEDULE_DRAFT_STORAGE_PREFIX}${key}`, prompt);
+    window.sessionStorage.setItem(scheduleDraftStorageKey(key), prompt);
   } catch {
     return SCHEDULES_PATH;
   }
@@ -42,7 +46,7 @@ export function scheduleFromPromptHref(prompt: string): string {
  */
 export function takeScheduleDraftPrompt(key: string | null): string | null {
   if (!key || typeof window === 'undefined') return null;
-  const storageKey = `${SCHEDULE_DRAFT_STORAGE_PREFIX}${key}`;
+  const storageKey = scheduleDraftStorageKey(key);
   try {
     const prompt = window.sessionStorage.getItem(storageKey);
     window.sessionStorage.removeItem(storageKey);
