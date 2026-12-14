@@ -87,7 +87,7 @@ function request(overrides: Partial<ProcessedRequest> = {}): ProcessedRequest {
     fallbackReason: undefined,
     originalModel: 'auto',
     fallbackRoutes: [],
-    subscriptionTier: 'pro',
+    subscriptionTier: 'premium',
     resolvedTaskType: 'simple_chat',
     classifierConfidence: 1,
     resolvedSlot: null,

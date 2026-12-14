@@ -4,8 +4,8 @@ import WaitlistPanel from './WaitlistPanel';
 import { getBillingPlanPricing } from '@agiworkforce/types';
 
 const PLAN_LABEL = {
-  max_15x: getBillingPlanPricing('max_15x').label,
-  pro: getBillingPlanPricing('pro').label,
+  ultra: getBillingPlanPricing('ultra').label,
+  premium: getBillingPlanPricing('premium').label,
 } as const;
 
 const mocks = vi.hoisted(() => ({ fetch: vi.fn() }));
@@ -64,13 +64,18 @@ function upgradePage(overrides: Record<string, unknown> = {}) {
     hasMore: false,
     nextCursor: null,
     people: 1,
-    byPlan: [{ key: 'pro', count: 1 }],
+    byPlan: [{ key: 'premium', count: 1 }],
     byInterval: [{ key: 'monthly', count: 1 }],
     bySource: [{ key: 'billing-upgrade', count: 1 }],
     byDay: [{ key: '2026-10-02', count: 1 }],
     byDayWindowDays: 90,
     entries: [
-      { id: 'upgrade-1', userId: 'user_upgrade_1', plan: 'pro', joinedAt: '2026-10-02T09:00:00Z' },
+      {
+        id: 'upgrade-1',
+        userId: 'user_upgrade_1',
+        plan: 'premium',
+        joinedAt: '2026-10-02T09:00:00Z',
+      },
     ],
     ...overrides,
   };
@@ -144,7 +149,7 @@ describe('WaitlistPanel', () => {
     render(<WaitlistPanel />);
 
     const row = (await screen.findByText('user_upgrade_1')).closest('tr')!;
-    expect(within(row).getByText(`${PLAN_LABEL.pro}`)).toBeInTheDocument();
+    expect(within(row).getByText(`${PLAN_LABEL.premium}`)).toBeInTheDocument();
   });
 
   it('shows upgrade demand as people and as requests by plan, interval, source and day', async () => {
@@ -156,8 +161,8 @@ describe('WaitlistPanel', () => {
             total: 4,
             people: 3,
             byPlan: [
-              { key: 'pro', count: 2 },
-              { key: 'max_15x', count: 1 },
+              { key: 'premium', count: 2 },
+              { key: 'ultra', count: 1 },
               { key: 'team', count: 1 },
             ],
             byInterval: [
@@ -182,9 +187,9 @@ describe('WaitlistPanel', () => {
       await screen.findByText(/3 people asked for a paid plan, in 4 plan requests/),
     ).toBeInTheDocument();
     const byPlan = screen.getByRole('table', { name: 'By plan' });
-    expect(within(byPlan).getByText(`${PLAN_LABEL.max_15x}`).closest('tr')).toHaveTextContent('1');
-    expect(within(byPlan).queryByText('max_15x')).toBeNull();
-    expect(within(byPlan).getByText(`${PLAN_LABEL.pro}`).closest('tr')).toHaveTextContent('2');
+    expect(within(byPlan).getByText(`${PLAN_LABEL.ultra}`).closest('tr')).toHaveTextContent('1');
+    expect(within(byPlan).queryByText('ultra')).toBeNull();
+    expect(within(byPlan).getByText(`${PLAN_LABEL.premium}`).closest('tr')).toHaveTextContent('2');
     const byInterval = screen.getByRole('table', { name: 'By billing interval' });
     expect(within(byInterval).getByText('yearly').closest('tr')).toHaveTextContent('1');
     const bySource = screen.getByRole('table', { name: 'By where they asked' });

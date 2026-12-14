@@ -359,7 +359,7 @@ describe('decideAd: the model call is last', () => {
   it.each([
     ['a surface the code does not allow', { surface: 'chrome' }],
     ['a surface the credential did not prove', { surface: null }],
-    ['a plan above the ceiling', { planTier: 'pro' }],
+    ['a plan above the ceiling', { planTier: 'premium' }],
     ['an unknown plan', { planTier: null }],
     ['an active workspace', { organizationId: '66666666-6666-4666-8666-666666666666' }],
     ['a Global Privacy Control signal', { optedOut: true }],
@@ -403,7 +403,7 @@ describe('decideAd: the model call is last', () => {
     ['an unrecorded memory fact', { memory_in_context: null }],
     ['a workspace turn', { workspace_turn: true }],
     ['a Chrome surface', { surface: 'chrome' }],
-    ['a plan above the ceiling', { plan_tier: 'pro' }],
+    ['a plan above the ceiling', { plan_tier: 'premium' }],
   ])('makes no model call when the recorded facts show %s', async (_label, answer) => {
     const { deps, classifier } = build({ path: pathRows({ answer }) });
 
@@ -1131,7 +1131,7 @@ describe('decideAd: a repeated request repeats the cheap checks', () => {
 
   it.each([
     ['a surface the code does not allow', {}, { surface: 'chrome' }],
-    ['a plan above the ceiling', {}, { planTier: 'pro' }],
+    ['a plan above the ceiling', {}, { planTier: 'premium' }],
     ['an active workspace', {}, { organizationId: '66666666-6666-4666-8666-666666666666' }],
     ['a Global Privacy Control signal', {}, { optedOut: true }],
     ['an unconfirmed age', { adult: 'unconfirmed' }, {}],

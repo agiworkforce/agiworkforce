@@ -14,7 +14,7 @@ type ScanModule2 = typeof import('@/lib/services/managed-memory-context-service'
 type ScanModule3 = typeof import('@/lib/server/user-identity');
 type ScanModule4 = typeof import('@/lib/services/managed-usage-request-service');
 
-const PRO_CHAT_MODEL = getDefaultModelFor('pro', 'chat');
+const PREMIUM_CHAT_MODEL = getDefaultModelFor('premium', 'chat');
 
 const mocks = vi.hoisted(() => ({
   enforceSafety: vi.fn(),
@@ -73,7 +73,7 @@ const POLICY_TABLE = 'organization_model_policies';
 const proSubscription = {
   id: 'sub-pro',
   user_id: 'user-pro',
-  plan_tier: 'pro',
+  plan_tier: 'premium',
   status: 'active' as const,
   current_period_start: new Date('2026-07-01T00:00:00Z'),
   current_period_end: new Date('2026-08-01T00:00:00Z'),
@@ -181,13 +181,13 @@ beforeEach(() => {
 
 describe('workspace model policy is re-checked on every model this request can rotate onto', () => {
   it('keeps refusing the resolved model the workspace blocked', async () => {
-    const baseline = await run('policy-baseline-primary', PRO_CHAT_MODEL);
+    const baseline = await run('policy-baseline-primary', PREMIUM_CHAT_MODEL);
     expect(baseline.ok).toBe(true);
     if (!baseline.ok) return;
 
     serveModelPolicy({ blockedModels: [baseline.chatRequest.model] });
 
-    const result = await run('policy-primary-blocked', PRO_CHAT_MODEL);
+    const result = await run('policy-primary-blocked', PREMIUM_CHAT_MODEL);
     expect(result.ok).toBe(false);
     if (result.ok) return;
     expect(result.response.status).toBe(403);
@@ -251,7 +251,7 @@ describe('workspace model policy is re-checked on every model this request can r
 
   it('offers the economy route, never swapping the pick, and names the policy that blocks it', async () => {
     const offered = async (key: string) => {
-      const result = await run(key, PRO_CHAT_MODEL);
+      const result = await run(key, PREMIUM_CHAT_MODEL);
       expect(result.ok).toBe(false);
       if (result.ok) return null;
       return {
@@ -292,17 +292,17 @@ describe('workspace model policy is re-checked on every model this request can r
     const blocked = [
       ...new Set([
         ...getEconomyFallbackModels().map((model) => model.model),
-        ...getModelsForTierAndSurface('pro', 'web/cloud-chat', {
+        ...getModelsForTierAndSurface('premium', 'web/cloud-chat', {
           modelTypes: [...CHAT_MODEL_TYPES],
         }).map((model) => model.id),
       ]),
-    ].filter((model) => model.toLowerCase() !== PRO_CHAT_MODEL.toLowerCase());
+    ].filter((model) => model.toLowerCase() !== PREMIUM_CHAT_MODEL.toLowerCase());
     serveModelPolicy({ blockedModels: blocked });
 
     vi.spyOn(CreditService, 'checkAvailableMicrousd').mockResolvedValue(false);
     vi.spyOn(CreditService, 'checkAvailableMicrousd').mockResolvedValue(false);
 
-    const result = await run('policy-downgrade-none', PRO_CHAT_MODEL);
+    const result = await run('policy-downgrade-none', PREMIUM_CHAT_MODEL);
     expect(result.ok).toBe(false);
     if (result.ok) return;
     expect(result.response.status).toBe(403);
@@ -314,11 +314,11 @@ describe('workspace model policy is re-checked on every model this request can r
   it('answers with the credit limit when only the economy models are blocked and a cheaper plan model is allowed', async () => {
     const blocked = getEconomyFallbackModels()
       .map((model) => model.model)
-      .filter((model) => model.toLowerCase() !== PRO_CHAT_MODEL.toLowerCase());
+      .filter((model) => model.toLowerCase() !== PREMIUM_CHAT_MODEL.toLowerCase());
     serveModelPolicy({ blockedModels: blocked });
     vi.spyOn(CreditService, 'checkAvailableMicrousd').mockResolvedValue(false);
 
-    const result = await run('policy-downgrade-plan-model', PRO_CHAT_MODEL);
+    const result = await run('policy-downgrade-plan-model', PREMIUM_CHAT_MODEL);
     expect(result.ok).toBe(false);
     if (result.ok) return;
     // A cheaper model the workspace allows exists, so the policy is not what
@@ -328,13 +328,13 @@ describe('workspace model policy is re-checked on every model this request can r
 
   it('answers with the policy refusal, not route ineligibility, when the model also carries a route the runtime does not admit', async () => {
     const gatewayBacked = new Set(GATEWAY_BACKED_HARNESS_IDS);
-    const gatewayBackedModel = getModelsForTierAndSurface('pro', 'web/cloud-chat', {
+    const gatewayBackedModel = getModelsForTierAndSurface('premium', 'web/cloud-chat', {
       modelTypes: [...CHAT_MODEL_TYPES],
     }).find((model) =>
       getRoutePricingForModel(model.id).some((route) => gatewayBacked.has(route.harnessId)),
     );
     if (!gatewayBackedModel) {
-      throw new Error('a Pro chat model must carry a gateway-backed route for this precedence');
+      throw new Error('a Premium chat model must carry a gateway-backed route for this precedence');
     }
 
     const baseline = await run('policy-precedence-baseline', gatewayBackedModel.id);
@@ -359,7 +359,7 @@ describe('workspace model policy is re-checked on every model this request can r
       return [];
     });
 
-    const result = await run('policy-unreadable', PRO_CHAT_MODEL);
+    const result = await run('policy-unreadable', PREMIUM_CHAT_MODEL);
 
     expect(result.ok).toBe(false);
     if (result.ok) return;

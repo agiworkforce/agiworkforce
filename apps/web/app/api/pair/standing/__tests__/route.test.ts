@@ -14,7 +14,7 @@ type IdentityModule = typeof import('@/lib/server/identity');
 const mocks = vi.hoisted(() => ({
   accountActive: vi.fn(async (_userId: string, _request?: unknown) => undefined),
   workspaceGate: vi.fn(async (..._args: unknown[]): Promise<unknown> => null),
-  planTier: vi.fn(async (): Promise<string> => 'pro'),
+  planTier: vi.fn(async (): Promise<string> => 'premium'),
   definitions: [] as unknown[],
   deviceRows: [] as Array<Record<string, unknown>>,
   deviceQueries: [] as unknown[][],
@@ -149,7 +149,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   mocks.accountActive.mockResolvedValue(undefined);
   mocks.workspaceGate.mockResolvedValue(null);
-  mocks.planTier.mockResolvedValue('pro');
+  mocks.planTier.mockResolvedValue('premium');
   mocks.definitions = [];
   mocks.deviceRows = signedIn(DESKTOP, PHONE);
   mocks.deviceQueries = [];

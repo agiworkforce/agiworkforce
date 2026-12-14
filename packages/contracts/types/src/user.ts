@@ -24,7 +24,7 @@ export type SubscriptionTier = Exclude<BillingPlanTier, 'local-only' | 'byok'>;
  *   email: 'user@example.com',
  *   name: 'Jane Developer',
  *   avatarUrl: 'https://avatars.example.com/jane.jpg',
- *   subscriptionTier: 'pro',
+ *   subscriptionTier: 'premium',
  *   createdAt: '2026-01-15T00:00:00Z',
  * };
  * ```

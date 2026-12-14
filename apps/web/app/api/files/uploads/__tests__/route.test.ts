@@ -216,7 +216,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   store.current = createMemoryObjectStore({ uploadBaseUrl: 'https://objects.example.test/put' });
   mockGetUserScopedDb.mockResolvedValue({ db: scopedDb, userId: USER_ID, organizationId: null });
-  mockCheckProjectKnowledgeCapacity.mockResolvedValue({ status: 'ready', planTier: 'pro' });
+  mockCheckProjectKnowledgeCapacity.mockResolvedValue({ status: 'ready', planTier: 'premium' });
   mockCompleteChatAttachmentUpload.mockImplementation(
     async (input: { fileName: string; mimeType: string; byteCount: number }) => ({
       id: '3f1c0c9e-7b6a-4a2e-8f1d-2b9c6a5e4d31',
@@ -258,7 +258,7 @@ describe('resumable upload for every upload kind', () => {
     const { attachmentSizeRefusal } = await import('@/lib/server/attachment-allowance');
     mockAdmitAttachmentUpload.mockRejectedValueOnce(
       attachmentSizeRefusal(
-        'pro',
+        'premium',
         'chat-attachment',
         MAX_CHAT_IMAGE_ATTACHMENT_BYTES + 1,
         'image/png',

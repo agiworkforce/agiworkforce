@@ -109,7 +109,7 @@ describe('MeResponseSchema', () => {
 
   it('parseMeResponse throws on contract mismatch', () => {
     expect(() => parseMeResponse({})).toThrow();
-    expect(parseMeResponse(golden).plan.tier).toBe('pro');
+    expect(parseMeResponse(golden).plan.tier).toBe('premium');
   });
 });
 
@@ -150,7 +150,7 @@ describe('MeResponseSchema, attachment_limits and the large file offer', () => {
       attachment_limits: { ...today, large_files_available: true },
     });
     expect(parsed.attachment_limits).toBeUndefined();
-    expect(parsed.plan.tier).toBe('pro');
+    expect(parsed.plan.tier).toBe('premium');
   });
 });
 

@@ -24,7 +24,7 @@ function storedRow(overrides: Record<string, unknown> = {}) {
     user_id: 'user-1',
     stripe_subscription_id: 'sub_1',
     status: 'active',
-    plan_tier: 'pro',
+    plan_tier: 'premium',
     current_period_start: new Date(PERIOD_START * 1000).toISOString(),
     current_period_end: new Date(PERIOD_END * 1000).toISOString(),
     cancel_at_period_end: false,

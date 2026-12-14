@@ -17,7 +17,7 @@ describe('composerAttachmentLimits', () => {
       maxMessageBytes: 4_000,
       maxFilesPerMessage: 4,
     };
-    expect(composerAttachmentLimits(published, 'pro')).toBe(published);
+    expect(composerAttachmentLimits(published, 'premium')).toBe(published);
   });
 
   it.each(Object.keys(BILLING_PLAN_PRICING) as BillingPlanTier[])(

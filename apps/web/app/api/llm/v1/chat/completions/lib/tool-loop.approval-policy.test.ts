@@ -263,7 +263,7 @@ describe('account-wide default tool approval policy', () => {
       conversationId: null,
       model: 'fixture-model',
       requestId: 'collision-request',
-      planTier: 'pro',
+      planTier: 'premium',
       surface: 'web',
       killSwitchSubject: TEST_KILL_SWITCH_SUBJECT,
     });

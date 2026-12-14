@@ -10,7 +10,7 @@ vi.mock('@agiworkforce/types', async (importOriginal) => {
     BILLING_PLAN_PRICING: {
       ...actual.BILLING_PLAN_PRICING,
       max: { ...actual.BILLING_PLAN_PRICING.max, label: 'Renamed Max' },
-      pro: { ...actual.BILLING_PLAN_PRICING.pro, label: 'Renamed Pro' },
+      premium: { ...actual.BILLING_PLAN_PRICING.premium, label: 'Renamed Premium' },
     },
   };
 });
@@ -23,14 +23,14 @@ import {
 
 describe('plan labels in entitlement messages follow the catalog', () => {
   it('uses the renamed label while the plan id stays the lookup key', () => {
-    expect(getProjectLimitErrorMessage('pro')).toBe(
-      'Renamed Pro accounts have no Project limit from your plan. This request hit an account-level limit; contact support if it persists.',
+    expect(getProjectLimitErrorMessage('premium')).toBe(
+      'Renamed Premium accounts have no Project limit from your plan. This request hit an account-level limit; contact support if it persists.',
     );
   });
 
   it('renames the plan in the connector and storage messages too', () => {
     expect(getCustomRemoteMcpLimitErrorMessage('max')).toContain('Renamed Max');
-    expect(getFileStorageLimitErrorMessage('pro', 1024 ** 3)).toContain('Renamed Pro');
+    expect(getFileStorageLimitErrorMessage('premium', 1024 ** 3)).toContain('Renamed Premium');
   });
 
   it('still refuses to name a plan that has no managed allowance', () => {

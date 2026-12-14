@@ -16,7 +16,7 @@ import {
   getPlanPriceUsd,
   isBasicPlanTier,
   isFreeBillingPlanTier,
-  isProPlanTier,
+  isPremiumPlanTier,
   purchasedCreditLifetimeLine,
   quoteTopUp,
   upgradeOfferTier,
@@ -45,7 +45,7 @@ function planCreditsPerDollar(plan: SelfServeIndividualPlanTier): number | null 
 }
 
 function betterValuePlan(tier: string, quote: TopUpQuote): BetterValuePlan | null {
-  if (!isBasicPlanTier(tier) && !isProPlanTier(tier)) return null;
+  if (!isBasicPlanTier(tier) && !isPremiumPlanTier(tier)) return null;
   const ladder: readonly string[] = SELF_SERVE_INDIVIDUAL_UPGRADE_LADDER;
   let best: { plan: SelfServeIndividualPlanTier; rate: number } | null = null;
   for (const plan of SELF_SERVE_INDIVIDUAL_UPGRADE_LADDER.slice(ladder.indexOf(tier) + 1)) {

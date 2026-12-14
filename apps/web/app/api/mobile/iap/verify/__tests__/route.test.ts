@@ -94,7 +94,7 @@ function harness(options: {
       return [
         {
           id: 'sub-1',
-          plan_tier: 'pro',
+          plan_tier: 'premium',
           status: 'active',
           stripe_subscription_id: null,
           apple_original_transaction_id: null,
@@ -130,7 +130,7 @@ describe('POST /api/mobile/iap/verify', () => {
       'MOBILE_IAP_GOOGLE_PRODUCT_IDS_JSON',
       JSON.stringify({
         top_up_10: PRODUCT_ID,
-        subscription_pro_monthly: { productId: SUBSCRIPTION_PRODUCT_ID, basePlanId: 'monthly' },
+        subscription_premium_monthly: { productId: SUBSCRIPTION_PRODUCT_ID, basePlanId: 'monthly' },
       }),
     );
   });
@@ -214,9 +214,9 @@ describe('POST /api/mobile/iap/verify', () => {
     mockVerifyStorePurchase.mockResolvedValue({
       ...verifiedTopUp(),
       product: {
-        key: 'subscription_pro_monthly',
+        key: 'subscription_premium_monthly',
         kind: 'subscription',
-        planTier: 'pro',
+        planTier: 'premium',
         interval: 'monthly',
         intendedPriceUsd: 20,
         productId: SUBSCRIPTION_PRODUCT_ID,
@@ -236,7 +236,7 @@ describe('POST /api/mobile/iap/verify', () => {
     await expect(response.json()).resolves.toMatchObject({
       kind: 'subscription',
       status: 'active',
-      planTier: 'pro',
+      planTier: 'premium',
     });
     expect(h.query).not.toHaveBeenCalledWith(
       expect.stringContaining('beta_redemptions'),
@@ -306,9 +306,9 @@ describe('POST /api/mobile/iap/verify', () => {
     mockVerifyStorePurchase.mockResolvedValue({
       ...verifiedTopUp(),
       product: {
-        key: 'subscription_pro_monthly',
+        key: 'subscription_premium_monthly',
         kind: 'subscription',
-        planTier: 'pro',
+        planTier: 'premium',
         interval: 'monthly',
         intendedPriceUsd: 20,
         productId: SUBSCRIPTION_PRODUCT_ID,
@@ -385,9 +385,9 @@ describe('POST /api/mobile/iap/verify', () => {
     return {
       platform: 'android' as const,
       product: {
-        key: 'subscription_pro_monthly',
+        key: 'subscription_premium_monthly',
         kind: 'subscription',
-        planTier: 'pro',
+        planTier: 'premium',
         interval: 'monthly',
         intendedPriceUsd: 20,
         productId: SUBSCRIPTION_PRODUCT_ID,
@@ -510,7 +510,7 @@ describe('POST /api/mobile/iap/verify', () => {
       'MOBILE_IAP_GOOGLE_PRODUCT_IDS_JSON',
       JSON.stringify({
         subscription_basic_monthly: { productId: 'agi_basic', basePlanId: 'monthly' },
-        subscription_pro_monthly: { productId: SUBSCRIPTION_PRODUCT_ID, basePlanId: 'monthly' },
+        subscription_premium_monthly: { productId: SUBSCRIPTION_PRODUCT_ID, basePlanId: 'monthly' },
       }),
     );
     mockVerifyStorePurchase.mockResolvedValue(
@@ -532,7 +532,7 @@ describe('POST /api/mobile/iap/verify', () => {
     );
 
     await expect(response.json()).resolves.toMatchObject({
-      planTier: 'pro',
+      planTier: 'premium',
       scheduledPlanTier: 'basic',
     });
   });
@@ -541,7 +541,7 @@ describe('POST /api/mobile/iap/verify', () => {
     harness({ existingReceiptUser: 'user-1' });
     vi.stubEnv(
       'MOBILE_IAP_APPLE_PRODUCT_IDS_JSON',
-      JSON.stringify({ subscription_pro_monthly: SUBSCRIPTION_PRODUCT_ID }),
+      JSON.stringify({ subscription_premium_monthly: SUBSCRIPTION_PRODUCT_ID }),
     );
     mockVerifyStorePurchase.mockResolvedValue(
       verifiedSubscription({ platform: 'ios', storeAcknowledged: undefined }),

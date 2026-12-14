@@ -229,9 +229,9 @@ const PARAMS = {
   uiVoiceCreditsPerMinute: 13,
   profileMixByPlan: {
     basic: { Light: 1 },
-    pro: { Normal: 0.8, 'Research heavy': 0.2 },
+    premium: { Normal: 0.8, 'Research heavy': 0.2 },
     max: { Power: 0.7, 'Coding heavy': 0.3 },
-    max_15x: {
+    ultra: {
       '95th percentile': 0.4,
       'Desktop agent heavy': 0.3,
       'Multimodal heavy': 0.2,
@@ -240,7 +240,7 @@ const PARAMS = {
     team: { Normal: 1 },
     team_premium: { Power: 1 },
   },
-  planMixForAverage: { basic: 0.3, pro: 0.55, max: 0.1, max_15x: 0.05 },
+  planMixForAverage: { basic: 0.3, premium: 0.55, max: 0.1, ultra: 0.05 },
 };
 
 function sourcePath(relPath) {
@@ -547,10 +547,10 @@ function videoMicrousdPerSecond(resolution, route = videoRoute) {
 
 const ROUTING_TIER_BY_PLAN = {
   basic: 'basic',
-  pro: 'pro',
-  team: 'pro',
+  premium: 'premium',
+  team: 'premium',
   max: 'max',
-  max_15x: 'max',
+  ultra: 'max',
   team_premium: 'max',
   enterprise: 'enterprise',
 };
@@ -894,7 +894,16 @@ function freePoolExpiries() {
   };
 }
 
-const PLAN_ORDER = ['free', 'basic', 'pro', 'max', 'max_15x', 'team', 'team_premium', 'enterprise'];
+const PLAN_ORDER = [
+  'free',
+  'basic',
+  'premium',
+  'max',
+  'ultra',
+  'team',
+  'team_premium',
+  'enterprise',
+];
 const STORE_PLANS = new Set(
   MOBILE_IAP_PRODUCT_DEFINITIONS.filter((definition) => definition.kind === 'subscription').map(
     (definition) => definition.planTier,
@@ -1206,7 +1215,7 @@ const PROFILES = [
   },
   {
     name: 'Normal',
-    planTier: 'pro',
+    planTier: 'premium',
     alsoPlans: ['team'],
     notes:
       'About ten turns a day of general chat with occasional coding help, search, and one image a week.',
@@ -1257,7 +1266,7 @@ const PROFILES = [
   },
   {
     name: 'Research heavy',
-    planTier: 'pro',
+    planTier: 'premium',
     notes:
       'Grounded search dominates the turn mix; long retrieved context keeps cache reuse lower than chat-only usage.',
     turnsPerMonth: 500,
@@ -1289,7 +1298,7 @@ const PROFILES = [
   },
   {
     name: 'Desktop agent heavy',
-    planTier: 'max_15x',
+    planTier: 'ultra',
     notes:
       'About 150 agent runs a month at roughly 16 model steps each; every run mixes computer-use, code execution and general steps, so both browser and sandbox minutes accrue alongside the chat turns.',
     turnsPerMonth: 2500,
@@ -1305,9 +1314,9 @@ const PROFILES = [
   },
   {
     name: 'Multimodal heavy',
-    planTier: 'max_15x',
+    planTier: 'ultra',
     notes:
-      'Image and short-video generation dominate the spend; only max_15x and enterprise are entitled to video generation, so this profile is priced on that tier.',
+      'Image and short-video generation dominate the spend; only ultra and enterprise are entitled to video generation, so this profile is priced on that tier.',
     turnsPerMonth: 200,
     taskMix: { multimodal: 0.5, simple_chat: 0.3, creative_writing: 0.2 },
     avgInputTokens: 1800,
@@ -1324,7 +1333,7 @@ const PROFILES = [
   },
   {
     name: '95th percentile',
-    planTier: 'max_15x',
+    planTier: 'ultra',
     notes:
       'Top of the legitimate usage distribution: heavy on every dimension at once, still with realistic cache reuse.',
     turnsPerMonth: 4000,
@@ -1354,7 +1363,7 @@ const PROFILES = [
   },
   {
     name: 'Automated or abusive',
-    planTier: 'max_15x',
+    planTier: 'ultra',
     notes:
       'Scripted, low-diversity probing: short independent prompts with no session reuse (zero cache hit) and a high retry share from hammering a failing call.',
     turnsPerMonth: 25000,
@@ -1553,9 +1562,9 @@ function typicalFor(planTier) {
   const preferred = {
     free: 'Free everyday',
     basic: 'Light',
-    pro: 'Normal',
+    premium: 'Normal',
     max: 'Power',
-    max_15x: '95th percentile',
+    ultra: '95th percentile',
     team: 'Normal',
     team_premium: 'Power',
   };
@@ -1575,18 +1584,18 @@ const FREE_TYPICAL_COST = typicalFor('free').totalCostUsd;
 const MIXES = [
   {
     name: 'Launch mix, web, United States',
-    shares: { basic: 0.3, pro: 0.55, max: 0.1, max_15x: 0.05 },
+    shares: { basic: 0.3, premium: 0.55, max: 0.1, ultra: 0.05 },
     channel: { region: 'us', channel: 'web' },
   },
   {
     name: 'Same mix, half on iOS in the first subscription year',
-    shares: { basic: 0.3, pro: 0.55, max: 0.1, max_15x: 0.05 },
+    shares: { basic: 0.3, premium: 0.55, max: 0.1, ultra: 0.05 },
     channel: { region: 'us', channel: 'web' },
     blend: { region: 'us', channel: 'ios', share: 0.5 },
   },
   {
     name: 'Same mix, half in India on the web',
-    shares: { basic: 0.3, pro: 0.55, max: 0.1, max_15x: 0.05 },
+    shares: { basic: 0.3, premium: 0.55, max: 0.1, ultra: 0.05 },
     channel: { region: 'us', channel: 'web' },
     blend: { region: 'in', channel: 'web', share: 0.5 },
   },
@@ -2233,7 +2242,7 @@ const PROPOSED_ROUTES = {
   ),
 };
 
-const MAX_ROUTING_TIERS = new Set(['max', 'max_15x', 'team_premium', 'enterprise']);
+const MAX_ROUTING_TIERS = new Set(['max', 'ultra', 'team_premium', 'enterprise']);
 
 function messageMixUsd(route, base) {
   const mix = PARAMS.everydayMessage;
@@ -2551,8 +2560,8 @@ const TB50_UNIT = {
       credits: round(everydayMessageUsd(route) / USD_PER_CREDIT, 3),
     })),
   voiceMinuteOwnerRate: PARAMS.uiVoiceCreditsPerMinute,
-  voiceMinuteTypical: round(voiceUsdPerMinute('pro', 'pool', 'typical') / USD_PER_CREDIT, 2),
-  voiceMinuteHeavy: round(voiceUsdPerMinute('pro', 'pool', 'worst') / USD_PER_CREDIT, 2),
+  voiceMinuteTypical: round(voiceUsdPerMinute('premium', 'pool', 'typical') / USD_PER_CREDIT, 2),
+  voiceMinuteHeavy: round(voiceUsdPerMinute('premium', 'pool', 'worst') / USD_PER_CREDIT, 2),
   image: round(IMAGE_MICROUSD / MICROUSD_PER_USD / USD_PER_CREDIT, 2),
 };
 const TOKEN_BUDGETS_50 = {
@@ -3518,10 +3527,10 @@ for (const tier of Object.keys(TOKEN_BUDGETS)) {
 say('');
 
 say('### Credits per unit, for "about N left" in the app\n');
-const unitTiers = ['free', 'pro', 'max_15x'];
+const unitTiers = ['free', 'premium', 'ultra'];
 say(`| Unit | ${unitTiers.map(planLabel).join(' | ')} |`);
 say(`| --- | ${unitTiers.map(() => '---').join(' | ')} |`);
-for (const key of Object.keys(unitCredits('pro'))) {
+for (const key of Object.keys(unitCredits('premium'))) {
   say(
     `| ${key} | ${unitTiers.map((tier) => (unitCredits(tier)[key] ? count(unitCredits(tier)[key].credits, 2) : 'not in plan')).join(' | ')} |`,
   );

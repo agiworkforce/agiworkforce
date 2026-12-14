@@ -98,7 +98,7 @@ function startTurn(adapter: ReturnType<typeof db>) {
     sessionId: SESSION_ID,
     goal: 'fix the failing test',
     model: 'a-model',
-    planTier: 'pro',
+    planTier: 'premium',
     idempotencyKey: IDEMPOTENCY_KEY,
     signal: new AbortController().signal,
   });
@@ -248,7 +248,7 @@ describe('handing a Code turn to the durable runner', () => {
         sessionId: SESSION_ID,
         goal: 'fix the failing test',
         model: 'a-model',
-        planTier: 'pro',
+        planTier: 'premium',
         idempotencyKey: IDEMPOTENCY_KEY,
         signal,
       }),

@@ -24,7 +24,7 @@ async function injectMockAuth(page: Page): Promise<void> {
             planDisplayName: 'Max',
             subscriptionStatus: 'active',
             subscriptionFetchStatus: 'succeeded',
-            isPro: true,
+            isPaid: true,
             isEnterprise: false,
             featureFlags: {},
             lastSyncedAt: Date.now(),

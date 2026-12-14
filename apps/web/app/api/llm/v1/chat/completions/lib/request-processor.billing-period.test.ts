@@ -26,7 +26,7 @@ describe('a paid period that ended without renewing', () => {
   it('refuses with the reason instead of claiming the budget was used up', async () => {
     const response = handleBillingPeriodLapsed({
       current_period_end: new Date('2026-10-19T08:57:55.000Z'),
-      plan_tier: 'max_15x',
+      plan_tier: 'ultra',
     } as Parameters<typeof handleBillingPeriodLapsed>[0]);
 
     expect(response.status).toBe(402);

@@ -73,10 +73,10 @@ import { UpgradeWaitlistDialog, UpgradeWaitlistPanel } from './UpgradeWaitlistDi
 import { getBillingPlanPricing } from '@agiworkforce/types';
 
 const PLAN_LABEL = {
-  pro: getBillingPlanPricing('pro').label,
+  premium: getBillingPlanPricing('premium').label,
 } as const;
 
-const request = { plan: 'pro' as const, billingInterval: 'monthly' as const };
+const request = { plan: 'premium' as const, billingInterval: 'monthly' as const };
 
 describe('UpgradeWaitlistDialog', () => {
   beforeEach(() => {
@@ -102,21 +102,21 @@ describe('UpgradeWaitlistDialog', () => {
     );
 
     expect(
-      screen.getByRole('heading', { name: `Join the ${PLAN_LABEL.pro} upgrade waitlist` }),
+      screen.getByRole('heading', { name: `Join the ${PLAN_LABEL.premium} upgrade waitlist` }),
     ).toBeVisible();
     fireEvent.click(screen.getByRole('button', { name: 'Join upgrade waitlist' }));
 
     const confirmation = await screen.findByRole('status');
     expect(confirmation).toHaveTextContent(
-      `We’ll email ada@example.com when you can upgrade to ${PLAN_LABEL.pro}.`,
+      `We’ll email ada@example.com when you can upgrade to ${PLAN_LABEL.premium}.`,
     );
     await waitFor(() => expect(confirmation).toHaveFocus());
     expect(
-      screen.getByRole('heading', { name: `You’re on the ${PLAN_LABEL.pro} waitlist` }),
+      screen.getByRole('heading', { name: `You’re on the ${PLAN_LABEL.premium} waitlist` }),
     ).toBeVisible();
     expect(screen.queryByRole('button', { name: 'Join upgrade waitlist' })).toBeNull();
     expect(waitlistMocks.join).toHaveBeenCalledWith(request);
-    expect(statusMocks.recordJoined).toHaveBeenCalledWith('pro');
+    expect(statusMocks.recordJoined).toHaveBeenCalledWith('premium');
     expect(onAccessGranted).not.toHaveBeenCalled();
   });
 
@@ -134,16 +134,16 @@ describe('UpgradeWaitlistDialog', () => {
 
     const confirmation = await screen.findByRole('status');
     expect(confirmation).toHaveTextContent(
-      `We’ll email ada@example.com when you can upgrade to ${PLAN_LABEL.pro}.`,
+      `We’ll email ada@example.com when you can upgrade to ${PLAN_LABEL.premium}.`,
     );
     await waitFor(() => expect(confirmation).toHaveFocus());
     expect(
-      screen.getByRole('heading', { name: `You’re on the ${PLAN_LABEL.pro} waitlist` }),
+      screen.getByRole('heading', { name: `You’re on the ${PLAN_LABEL.premium} waitlist` }),
     ).toBeVisible();
     expect(screen.queryByRole('button', { name: 'Join upgrade waitlist' })).toBeNull();
     expect(screen.getByLabelText('Access code')).toBeEnabled();
     expect(waitlistMocks.join.mock.calls).toEqual([[request]]);
-    expect(statusMocks.recordJoined).toHaveBeenCalledWith('pro');
+    expect(statusMocks.recordJoined).toHaveBeenCalledWith('premium');
   });
 
   it('lets the dialog close while joining, because joining again changes nothing', () => {
@@ -221,7 +221,7 @@ describe('UpgradeWaitlistDialog', () => {
 
   it('opens on the place the server already holds, so a reload or another device still shows it', () => {
     statusMocks.status = {
-      joinedPlans: ['pro'],
+      joinedPlans: ['premium'],
       upgradeGateEnabled: true,
       accessGranted: false,
       noticeEmail: 'ada@example.com',
@@ -230,10 +230,10 @@ describe('UpgradeWaitlistDialog', () => {
     render(<UpgradeWaitlistDialog request={request} onClose={vi.fn()} onAccessGranted={vi.fn()} />);
 
     expect(
-      screen.getByRole('heading', { name: `You’re on the ${PLAN_LABEL.pro} waitlist` }),
+      screen.getByRole('heading', { name: `You’re on the ${PLAN_LABEL.premium} waitlist` }),
     ).toBeVisible();
     expect(screen.getByRole('status')).toHaveTextContent(
-      `We’ll email ada@example.com when you can upgrade to ${PLAN_LABEL.pro}.`,
+      `We’ll email ada@example.com when you can upgrade to ${PLAN_LABEL.premium}.`,
     );
     expect(screen.queryByRole('button', { name: 'Join upgrade waitlist' })).toBeNull();
     expect(screen.getByLabelText('Access code')).toBeEnabled();
@@ -253,7 +253,7 @@ describe('UpgradeWaitlistDialog', () => {
 
     const confirmation = await screen.findByRole('status');
     expect(confirmation).toHaveTextContent(
-      `We’ll let you know in Notifications when you can upgrade to ${PLAN_LABEL.pro}.`,
+      `We’ll let you know in Notifications when you can upgrade to ${PLAN_LABEL.premium}.`,
     );
     expect(confirmation).not.toHaveTextContent(/email/i);
   });
@@ -265,7 +265,7 @@ describe('UpgradeWaitlistDialog', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Join upgrade waitlist' }));
 
     expect(await screen.findByRole('status')).toHaveTextContent(
-      `We’ll let you know in Notifications when you can upgrade to ${PLAN_LABEL.pro}.`,
+      `We’ll let you know in Notifications when you can upgrade to ${PLAN_LABEL.premium}.`,
     );
   });
 
@@ -377,12 +377,12 @@ describe('UpgradeWaitlistPanel', () => {
     render(<UpgradeWaitlistPanel request={request} onAccessGranted={vi.fn()} />);
 
     expect(
-      screen.getByRole('region', { name: `Join the ${PLAN_LABEL.pro} upgrade waitlist` }),
+      screen.getByRole('region', { name: `Join the ${PLAN_LABEL.premium} upgrade waitlist` }),
     ).toBeVisible();
     fireEvent.click(screen.getByRole('button', { name: 'Join upgrade waitlist' }));
 
     expect(
-      await screen.findByRole('region', { name: `You’re on the ${PLAN_LABEL.pro} waitlist` }),
+      await screen.findByRole('region', { name: `You’re on the ${PLAN_LABEL.premium} waitlist` }),
     ).toBeVisible();
     expect(waitlistMocks.join).toHaveBeenCalledWith(request);
   });

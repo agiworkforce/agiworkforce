@@ -81,7 +81,7 @@ describe('findings are anchored to the diff before anything is posted', () => {
     return reviewPullRequestDiff({
       diff: DIFF,
       prNumber: 7,
-      planTier: 'pro',
+      planTier: 'premium',
       ownerUserId: 'user-1',
       billingDb: {} as never,
       reviewRef: 'attempt-1',
@@ -124,7 +124,7 @@ describe('findings are anchored to the diff before anything is posted', () => {
     const outcome = await reviewPullRequestDiff({
       diff: DIFF,
       prNumber: 7,
-      planTier: 'pro',
+      planTier: 'premium',
       ownerUserId: 'user-1',
       billingDb: {} as never,
       reviewRef: 'attempt-1',
@@ -149,7 +149,7 @@ describe('a re-review does not repeat itself', () => {
     const outcome = await reviewPullRequestDiff({
       diff: DIFF,
       prNumber: 7,
-      planTier: 'pro',
+      planTier: 'premium',
       ownerUserId: 'user-1',
       billingDb: {} as never,
       reviewRef: 'attempt-1',
@@ -167,7 +167,7 @@ describe('a re-review does not repeat itself', () => {
     const outcome = await reviewPullRequestDiff({
       diff: DIFF,
       prNumber: 7,
-      planTier: 'pro',
+      planTier: 'premium',
       ownerUserId: 'user-1',
       billingDb: {} as never,
       reviewRef: 'attempt-1',
@@ -182,7 +182,7 @@ describe('a re-review does not repeat itself', () => {
     const outcome = await reviewPullRequestDiff({
       diff: DIFF,
       prNumber: 7,
-      planTier: 'pro',
+      planTier: 'premium',
       ownerUserId: 'user-1',
       billingDb: {} as never,
       reviewRef: 'attempt-1',
@@ -200,7 +200,7 @@ describe('the review body', () => {
     const outcome = await reviewPullRequestDiff({
       diff: DIFF,
       prNumber: 7,
-      planTier: 'pro',
+      planTier: 'premium',
       ownerUserId: 'user-1',
       billingDb: {} as never,
       reviewRef: 'attempt-1',
@@ -237,7 +237,7 @@ describe('the review body', () => {
 describe('a review that did not cover everything says so', () => {
   const baseInput = {
     prNumber: 7,
-    planTier: 'pro',
+    planTier: 'premium',
     ownerUserId: 'user-1',
     billingDb: {} as never,
     reviewRef: 'attempt-1',

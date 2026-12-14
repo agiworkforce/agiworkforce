@@ -9,7 +9,7 @@ import {
 const mocks = vi.hoisted(() => ({
   fetch: vi.fn(),
   featureGate: vi.fn(async () => null),
-  planTier: vi.fn(async (): Promise<string> => 'pro'),
+  planTier: vi.fn(async (): Promise<string> => 'premium'),
 }));
 
 vi.mock('server-only', () => ({}));

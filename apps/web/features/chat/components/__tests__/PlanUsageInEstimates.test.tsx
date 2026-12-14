@@ -21,7 +21,7 @@ import { VideoCostEstimate } from '../Composer/VideoCostEstimate';
 import { TokenUsageDisplay } from '../tokens/TokenUsageDisplay';
 
 const PLAN = {
-  plan_tier: 'pro',
+  plan_tier: 'premium',
   subscription_status: 'active',
   overage_enabled: false,
   session_usage_percentage: 10,

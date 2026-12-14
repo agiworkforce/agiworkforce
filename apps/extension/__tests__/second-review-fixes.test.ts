@@ -211,9 +211,9 @@ describe('where Auto starts its effort', () => {
     const model = listChatModels().find((candidate) =>
       getModelEffortOptions(candidate.id).includes('medium'),
     )!;
-    const state = getManagedEffortControlState('auto', model.id, undefined, 'max_15x');
+    const state = getManagedEffortControlState('auto', model.id, undefined, 'ultra');
     expect(state.status).toBe('ready');
-    if (state.status === 'ready' && getEffortLadder(model.id, 'max_15x').levels.includes('medium'))
+    if (state.status === 'ready' && getEffortLadder(model.id, 'ultra').levels.includes('medium'))
       expect(state.effort).toBe('medium');
   });
 
@@ -221,7 +221,7 @@ describe('where Auto starts its effort', () => {
     const model = listChatModels().find((candidate) =>
       getModelEffortOptions(candidate.id).includes('low'),
     )!;
-    const state = getManagedEffortControlState('auto', model.id, 'low', 'max_15x');
+    const state = getManagedEffortControlState('auto', model.id, 'low', 'ultra');
     if (state.status === 'ready') expect(state.effort).toBe('low');
   });
 

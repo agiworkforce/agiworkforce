@@ -442,8 +442,8 @@ Capabilities must include tool access mode, connector discovery, visuals, artifa
 Billing and Usage must include plan, adjust plan, Stripe/payment link, invoices, due date, total, status, action, current-session percentage, rolling-week percentage, billing-period percentage, reset times, and auto reload. Public clients must not receive or reconstruct private internal allowance units, provider-cost value, ledger cents, or the internal unit-to-currency conversion.
 
 Billing plan lock (founder decision, 2026-07-18; plans renamed on 2026-11-08,
-Pro to Premium, Max 5x to Max and Max 20x to Ultra, with the internal ids `pro`,
-`max` and `max_15x` unchanged):
+Pro to Premium, Max 5x to Max and Max 20x to Ultra, and on 2026-12-12 the internal
+ids followed: `pro` to `premium` and `max_15x` to `ultra`):
 
 | Plan       | Public price                     | Public usage position              | Projects | Custom MCP | Managed developer surfaces | Image generation | Video generation | Shared controls |
 | ---------- | -------------------------------- | ---------------------------------- | -------- | ---------- | -------------------------- | ---------------- | ---------------- | --------------- |

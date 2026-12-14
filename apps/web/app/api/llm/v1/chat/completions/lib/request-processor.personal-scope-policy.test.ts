@@ -72,7 +72,7 @@ const POLICY_TABLE = 'organization_model_policies';
 const proSubscription = {
   id: 'sub-pro',
   user_id: 'user-pro',
-  plan_tier: 'pro',
+  plan_tier: 'premium',
   status: 'active' as const,
   current_period_start: new Date('2026-07-01T00:00:00Z'),
   current_period_end: new Date('2026-08-01T00:00:00Z'),
@@ -169,7 +169,7 @@ afterAll(() => {
   else process.env['OPENROUTER_API_KEY'] = savedOpenRouterKey;
 });
 
-const MODEL = getDefaultModelFor('pro', 'chat');
+const MODEL = getDefaultModelFor('premium', 'chat');
 const FUNDING_ORG = '22222222-2222-4222-8222-222222222222';
 
 function runAs(key: string, subscription: typeof proSubscription & { seat_source?: unknown }) {

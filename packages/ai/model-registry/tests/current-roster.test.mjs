@@ -336,7 +336,7 @@ test('selects the founder-approved roster and subscription bands', () => {
   // lasts about two hours of a five-hour window only from Premium.
   assert.equal(basicRoster.has(compatibility.providers.google.defaultModel), false);
   assert.equal(
-    compatibility.tierAllowedModels.pro_additions.includes(
+    compatibility.tierAllowedModels.premium_additions.includes(
       compatibility.providers.google.defaultModel,
     ),
     true,
@@ -361,7 +361,7 @@ test('selects the founder-approved roster and subscription bands', () => {
   // holds for whatever the provider lists again.
   for (const modelKey of registry.providerModelKeys.perplexity ?? []) {
     assert.equal(basicRoster.has(modelKey), false);
-    assert.equal(compatibility.tierAllowedModels.pro_additions.includes(modelKey), false);
+    assert.equal(compatibility.tierAllowedModels.premium_additions.includes(modelKey), false);
     assert.equal(selectableRoster.has(modelKey), false);
   }
 
@@ -369,7 +369,7 @@ test('selects the founder-approved roster and subscription bands', () => {
   // (D-2026-09-15-08): its own route is customer-key only, its marketplace
   // routes are blocked, and no plan band lists it.
   for (const modelKey of registry.providerModelKeys.minimax) {
-    assert.equal(compatibility.tierAllowedModels.pro_additions.includes(modelKey), false);
+    assert.equal(compatibility.tierAllowedModels.premium_additions.includes(modelKey), false);
     assert.equal(basicRoster.has(modelKey), false);
     assert.equal(selectableRoster.has(modelKey), false);
     const routes = Object.entries(registry.routes).filter(

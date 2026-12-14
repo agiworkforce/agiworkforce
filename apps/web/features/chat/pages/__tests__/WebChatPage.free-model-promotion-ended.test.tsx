@@ -291,7 +291,7 @@ import { useBillingStore } from '@shared/stores/web-auth-store';
 import { useChatStore } from '@shared/stores/web-chat-store';
 
 const FAST_ANTHROPIC_MODEL = getRoutingSlotModel('fast_anthropic');
-const PAID_ONLY_MODEL = getAllowedModelsForTier('pro_additions').find(isSelectableModelId);
+const PAID_ONLY_MODEL = getAllowedModelsForTier('premium_additions').find(isSelectableModelId);
 function stubFetch() {
   vi.stubGlobal(
     'fetch',

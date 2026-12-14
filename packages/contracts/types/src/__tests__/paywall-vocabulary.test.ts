@@ -17,7 +17,7 @@ describe('paywall vocabulary', () => {
 
   it('gives every feature an upgrade fragment that completes the sentence', () => {
     for (const feature of FEATURES) {
-      const sentence = `Upgrade to Pro for ${paywallUpgradeLabel(feature)}`;
+      const sentence = `Upgrade to Premium for ${paywallUpgradeLabel(feature)}`;
       expect(sentence).not.toMatch(/for (You|That|Upgrade)/);
       expect(paywallUpgradeLabel(feature)).not.toMatch(/^[A-Z][a-z]+ (have|are|is)\b/);
       expect(paywallUpgradeLabel(feature).endsWith('.')).toBe(false);

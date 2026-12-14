@@ -66,8 +66,11 @@ vi.mock('@/lib/services/effective-subscription-service', async () => ({
   isSeatBearingBillingPlan: vi.fn(),
   provisionSeatMemberCreditAccounts: vi.fn(),
   resolveEntitledPlanTier: vi.fn(),
-  resolveEntitlementBundle: async () => ({ entitled: true, subscription: { plan_tier: 'pro' } }),
-  resolveEffectiveSubscription: async () => ({ plan_tier: 'pro' }),
+  resolveEntitlementBundle: async () => ({
+    entitled: true,
+    subscription: { plan_tier: 'premium' },
+  }),
+  resolveEffectiveSubscription: async () => ({ plan_tier: 'premium' }),
   usageAllowanceSubject: (
     await vi.importActual<EntitlementModule>('@/lib/services/entitlement-resolution')
   ).usageAllowanceSubject,
@@ -117,7 +120,7 @@ interface RefusalDrive {
   readonly scope: () => Record<string, unknown> | undefined;
 }
 
-const PLAN_TIER = 'pro';
+const PLAN_TIER = 'premium';
 
 function chatScope(userId: string): Record<string, unknown> {
   return {

@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useState } from 'react';
 import {
   PlanComparisonValue,
@@ -66,6 +67,11 @@ function PlanComparisonList({
           {picked.billing ? `, ${picked.billing}` : ''}
         </span>
       </p>
+      {picked.action ? (
+        <Link href={picked.action.href} className="agi-compare-action">
+          {picked.action.label}
+        </Link>
+      ) : null}
       {groups.map((group) => (
         <section key={group.id} className="agi-compare-list-group">
           <h3 className="agi-compare-list-heading">{group.label}</h3>
@@ -99,6 +105,11 @@ function PlanComparisonGrid({ labelledBy, plans, groups }: PlanComparisonTablePr
               <span className="agi-compare-plan-name">{plan.label}</span>
               <span className="agi-compare-plan-price">{plan.price}</span>
               {plan.billing ? <span className="agi-compare-plan-price">{plan.billing}</span> : null}
+              {plan.action ? (
+                <Link href={plan.action.href} className="agi-compare-action">
+                  {plan.action.label}
+                </Link>
+              ) : null}
             </th>
           ))}
         </tr>

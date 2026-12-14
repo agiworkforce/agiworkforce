@@ -98,7 +98,7 @@ function productIds(body: { products: Array<{ productId: string }> }): string[] 
 }
 
 const PAID_PLAY_PLAN = {
-  plan_tier: 'pro',
+  plan_tier: 'premium',
   status: 'active',
   google_purchase_token: 'play-token-1',
 };
@@ -112,14 +112,14 @@ describe('GET /api/mobile/iap/catalog', () => {
     vi.stubEnv(
       'MOBILE_IAP_GOOGLE_PRODUCT_IDS_JSON',
       JSON.stringify({
-        subscription_pro_monthly: { productId: PRODUCT_ID, basePlanId: 'monthly' },
+        subscription_premium_monthly: { productId: PRODUCT_ID, basePlanId: 'monthly' },
         top_up_10: TOP_UP_PRODUCT_ID,
       }),
     );
     vi.stubEnv(
       'MOBILE_IAP_APPLE_PRODUCT_IDS_JSON',
       JSON.stringify({
-        subscription_pro_monthly: PRODUCT_ID,
+        subscription_premium_monthly: PRODUCT_ID,
         top_up_10: TOP_UP_PRODUCT_ID,
       }),
     );
@@ -374,7 +374,7 @@ describe('GET /api/mobile/iap/catalog', () => {
   ])(
     'offers no plan the ledger would refuse to an account still billed through %s',
     async (_owner, owner, reason) => {
-      harness({ subscription: { plan_tier: 'pro', status: 'active', ...owner } });
+      harness({ subscription: { plan_tier: 'premium', status: 'active', ...owner } });
 
       const body = await (await GET(request())).json();
 

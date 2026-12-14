@@ -15,7 +15,7 @@ vi.mock('@/lib/hooks/useManagedUsageSummary', () => ({
 vi.mock('@shared/stores/web-auth-store', () => ({
   // The component selects, so the mock has to honour the selector.
   useBillingStore: (selector: (s: unknown) => unknown) =>
-    selector({ subscription: { tier: 'pro' } }),
+    selector({ subscription: { tier: 'premium' } }),
 }));
 
 import { UsageSection } from '../UsageSection';

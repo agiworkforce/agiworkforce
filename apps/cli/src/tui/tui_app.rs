@@ -14123,14 +14123,14 @@ mod tests {
     fn the_start_screen_shows_the_version_folder_plan_recent_activity_and_whats_new() {
         let mut app = minimal_app();
         app.start_panel = StartPanel {
-            plan: Some("Max 20x".to_string()),
+            plan: Some("Ultra".to_string()),
             recent: Arc::new(std::sync::Mutex::new(Some(vec![
                 "2h ago  fix the flaky test".to_string(),
                 "3d ago  review the migration".to_string(),
             ]))),
         };
         let rendered = draw_app(&app, 120, 40);
-        assert!(rendered.contains("Max 20x"), "{rendered}");
+        assert!(rendered.contains("Ultra"), "{rendered}");
         assert!(
             rendered.contains(&format!("Welcome to AGI v{}", env!("CARGO_PKG_VERSION"))),
             "{rendered}"

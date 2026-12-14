@@ -405,7 +405,7 @@ impl AccountRoute {
     }
 
     fn eligible_model(&self) -> Option<String> {
-        ["flagship_additions", "pro_additions", "economy"]
+        ["flagship_additions", "premium_additions", "economy"]
             .into_iter()
             .flat_map(crate::model_catalog::tier_allowed_models)
             .find(|candidate| self.runs_managed(candidate))
@@ -1438,7 +1438,7 @@ mod tests {
 
     #[test]
     fn a_plan_with_cloud_or_not_read_or_signed_out_is_not_named_by_plan() {
-        let premium = AccountRoute::with(true, Some(crate::tier_cache::UserTier::Pro));
+        let premium = AccountRoute::with(true, Some(crate::tier_cache::UserTier::Premium));
         let unread = AccountRoute::with(true, None);
         let signed_out = AccountRoute::with(false, Some(crate::tier_cache::UserTier::Free));
         for account in [premium, unread, signed_out] {
@@ -1633,7 +1633,7 @@ mod tests {
             None,
             "the unlabelled account is the one a route is decided on"
         );
-        let fresh = AccountRoute::with(true, Some(UserTier::Pro))
+        let fresh = AccountRoute::with(true, Some(UserTier::Premium))
             .with_last_known_tier(|| panic!("a fresh plan is never replaced by an older one"));
         assert_eq!(
             managed_route_plan_without_cloud(&fresh, &Provider::ManagedCloud),
@@ -1707,7 +1707,7 @@ mod tests {
     #[test]
     fn a_plan_with_cloud_in_the_cli_keeps_the_vendor_route_it_always_had() {
         let model = "some-model-the-bundled-table-never-named";
-        let paid = AccountRoute::with(true, Some(crate::tier_cache::UserTier::Pro))
+        let paid = AccountRoute::with(true, Some(crate::tier_cache::UserTier::Premium))
             .with_plan_models(&["another-model"]);
         let route = plan_first_override(&paid, model, model, "anthropic", None, |_| true);
         assert_eq!(route.as_deref(), Some("anthropic"));
@@ -1781,14 +1781,14 @@ mod tests {
     fn a_model_the_plan_excludes_is_answered_with_one_the_plan_runs() {
         use crate::tier_cache::UserTier;
 
-        let pro = AccountRoute::with(true, Some(UserTier::Pro));
+        let pro = AccountRoute::with(true, Some(UserTier::Premium));
         let suggested = pro
             .eligible_model()
-            .expect("a Pro plan runs a catalog model");
+            .expect("a Premium plan runs a catalog model");
         assert!(pro.runs_managed(&suggested));
         assert!(crate::model_catalog::can_access_model_for_tier(
             &suggested,
-            &UserTier::Pro
+            &UserTier::Premium
         ));
 
         let listed = crate::model_catalog::tier_allowed_models("economy")
@@ -1796,11 +1796,11 @@ mod tests {
             .next()
             .expect("the catalog names an economy model");
         let hosted =
-            AccountRoute::with(true, Some(UserTier::Pro)).with_plan_models(&[listed.as_str()]);
+            AccountRoute::with(true, Some(UserTier::Premium)).with_plan_models(&[listed.as_str()]);
         assert_eq!(hosted.eligible_model(), Some(listed));
 
         assert_eq!(
-            AccountRoute::with(true, Some(UserTier::Pro))
+            AccountRoute::with(true, Some(UserTier::Premium))
                 .with_plan_models(&[])
                 .eligible_model(),
             None,
@@ -1829,7 +1829,7 @@ mod tests {
             let refusal = account.managed_refusal(&model);
             assert!(
                 matches!(&refusal, crate::errors::CliError::Paywall { feature, required_tier, .. }
-                    if feature == crate::plans::DEVELOPER_SURFACES && required_tier == "pro"),
+                    if feature == crate::plans::DEVELOPER_SURFACES && required_tier == "premium"),
                 "{tier:?}: {refusal}"
             );
             let sent = managed_send_refusal(&account, &Provider::ManagedCloud)
@@ -1878,9 +1878,9 @@ mod tests {
             assert!(refusal.is_paywall(), "{tier:?}: {refusal}");
         }
         for tier in [
-            UserTier::Pro,
+            UserTier::Premium,
             UserTier::Max,
-            UserTier::Max15x,
+            UserTier::Ultra,
             UserTier::Team,
             UserTier::TeamPremium,
             UserTier::Enterprise,

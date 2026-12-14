@@ -141,12 +141,12 @@ vi.mock('../src/features/cloud-bridge/freeTrialClient', async (importOriginal) =
       if (account.endSessionOnRead) account.sessionGone = true;
       if (account.failure) throw account.failure;
       return {
-        subscriptionTier: 'pro',
+        subscriptionTier: 'premium',
         subscriptionStatus: 'active',
         modelIds: [actual.FREE_TRIAL_MODEL],
         allowedAutoModes: [],
         usage: {
-          plan_tier: 'pro',
+          plan_tier: 'premium',
           usage_percentage: 10,
           usage_reset_at: null,
           has_usage_remaining: true,

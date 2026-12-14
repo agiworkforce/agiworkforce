@@ -28,12 +28,12 @@ vi.mock('@/lib/services/credit-service', () => ({
 }));
 vi.mock('@/lib/price-tier-mapping', () => ({
   resolvePlanTier: (...args: unknown[]) => mocks.resolvePlanTier(...args),
-  isValidPlanTier: (tier: unknown) => tier === 'pro' || tier === 'max_15x',
+  isValidPlanTier: (tier: unknown) => tier === 'premium' || tier === 'ultra',
   isPriceIdRegistered: (priceId: unknown) =>
-    priceId === 'price_pro_monthly' || priceId === 'price_max_15x_monthly',
+    priceId === 'price_pro_monthly' || priceId === 'price_ultra_monthly',
   getTierMapping: () => ({
-    price_pro_monthly: { tier: 'pro', interval: 'monthly' },
-    price_max_15x_monthly: { tier: 'max_15x', interval: 'monthly' },
+    price_pro_monthly: { tier: 'premium', interval: 'monthly' },
+    price_ultra_monthly: { tier: 'ultra', interval: 'monthly' },
   }),
   getEnterpriseProductId: () => null,
   isEnterpriseProductId: () => false,
@@ -49,9 +49,9 @@ describe('checkout subscription Price authority', () => {
     vi.clearAllMocks();
     mocks.resolvePlanTier.mockImplementation((_metadata, priceId) =>
       priceId === 'price_pro_monthly'
-        ? 'pro'
-        : priceId === 'price_max_15x_monthly'
-          ? 'max_15x'
+        ? 'premium'
+        : priceId === 'price_ultra_monthly'
+          ? 'ultra'
           : null,
     );
     mocks.retrieveSession.mockResolvedValue({
@@ -89,20 +89,20 @@ describe('checkout subscription Price authority', () => {
       customer: null,
       subscription: 'sub_live_1',
       client_reference_id: 'user_1',
-      metadata: { user_id: 'user_1', plan_tier: 'max_15x' },
+      metadata: { user_id: 'user_1', plan_tier: 'ultra' },
     } as never;
 
     await upsertSubscriptionFromSession(db, stripe, session);
 
     expect(mocks.retrieveSession).toHaveBeenCalledWith('cs_1', { expand: ['line_items'] });
     expect(mocks.resolvePlanTier).toHaveBeenCalledWith(
-      expect.objectContaining({ plan_tier: 'max_15x' }),
+      expect.objectContaining({ plan_tier: 'ultra' }),
       'price_pro_monthly',
     );
     const upsertCall = mocks.query.mock.calls.find(([sql]) =>
       String(sql).includes('insert into subscriptions'),
     );
-    expect(upsertCall?.[1]?.[2]).toBe('pro');
+    expect(upsertCall?.[1]?.[2]).toBe('premium');
   });
 
   it('fails the webhook for an unregistered subscription Price instead of preserving stale access silently', async () => {
@@ -112,7 +112,7 @@ describe('checkout subscription Price authority', () => {
       customer: 'cus_1',
       status: 'active',
       pending_update: null,
-      metadata: { plan_tier: 'max_15x' },
+      metadata: { plan_tier: 'ultra' },
       items: { data: [{ price: { id: 'price_unknown' } }] },
     } as never;
 
@@ -163,7 +163,7 @@ describe('checkout subscription Price authority', () => {
                 id: 'si_1',
                 current_period_start: periodStart,
                 current_period_end: periodStart + 30 * 24 * 60 * 60,
-                price: { id: 'price_max_15x_monthly' },
+                price: { id: 'price_ultra_monthly' },
               },
             ],
           },
@@ -180,12 +180,12 @@ describe('checkout subscription Price authority', () => {
       client_reference_id: 'user_1',
       metadata: {
         user_id: 'user_1',
-        plan_tier: 'max_15x',
+        plan_tier: 'ultra',
         upgrade_from: 'max',
         replace_unlinked_entitlement: 'true',
       },
       line_items: {
-        data: [{ price: { id: 'price_max_15x_monthly' } }],
+        data: [{ price: { id: 'price_ultra_monthly' } }],
       },
     } as never;
 
@@ -195,7 +195,7 @@ describe('checkout subscription Price authority', () => {
       'user_1',
       'sub_db_1',
       'max',
-      'max_15x',
+      'ultra',
       new Date(periodStart * 1000),
       new Date((periodStart + 30 * 24 * 60 * 60) * 1000),
       db,

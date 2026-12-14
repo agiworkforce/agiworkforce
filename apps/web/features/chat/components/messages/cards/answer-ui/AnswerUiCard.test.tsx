@@ -97,7 +97,7 @@ describe('AnswerUiCard controls', () => {
         style: 'radio',
         options: [
           { id: 'free', label: 'Free' },
-          { id: 'pro', label: 'Pro' },
+          { id: 'premium', label: 'Premium' },
         ],
         selected: ['free'],
         readout: 'Selected plan: {plan}',
@@ -105,8 +105,8 @@ describe('AnswerUiCard controls', () => {
     ]);
     const group = screen.getByRole('group', { name: 'Plan' });
     expect(within(group).getByRole('radio', { name: 'Free' })).toBeChecked();
-    fireEvent.click(within(group).getByRole('radio', { name: 'Pro' }));
-    expect(screen.getByTestId('answer-ui-readout')).toHaveTextContent('Selected plan: Pro');
+    fireEvent.click(within(group).getByRole('radio', { name: 'Premium' }));
+    expect(screen.getByTestId('answer-ui-readout')).toHaveTextContent('Selected plan: Premium');
   });
 
   it('lets checkboxes collect several options and a dropdown pick one', () => {
@@ -208,7 +208,7 @@ describe('AnswerUiCard layout blocks', () => {
         columns: ['Plan', 'Price'],
         rows: [
           ['Free', '$0'],
-          ['Pro', '$20 | month'],
+          ['Premium', '$20 | month'],
         ],
       },
     ]);
@@ -218,7 +218,7 @@ describe('AnswerUiCard layout blocks', () => {
         .getAllByRole('columnheader')
         .map((cell) => cell.textContent),
     ).toEqual(['Plan', 'Price']);
-    expect(within(table).getByRole('rowheader', { name: 'Pro' })).toBeInTheDocument();
+    expect(within(table).getByRole('rowheader', { name: 'Premium' })).toBeInTheDocument();
     expect(within(table).getByRole('cell', { name: '$20 | month' })).toBeInTheDocument();
     expect(table.textContent).not.toMatch(/\|\s*-{3}/);
   });

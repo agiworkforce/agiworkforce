@@ -117,7 +117,7 @@ describe('managed usage summary: plan as a share, credits only for packs (owner 
   });
 
   it('states a paid plan as percentages and its bought and given credits, never its allowance', async () => {
-    mockResolveEffectiveSubscription.mockResolvedValue(subscription('pro'));
+    mockResolveEffectiveSubscription.mockResolvedValue(subscription('premium'));
     mockGetBalance.mockResolvedValue({
       credits_allocated_microusd: credits(2_000),
       credits_used_microusd: credits(100),
@@ -148,11 +148,11 @@ describe('managed usage summary: plan as a share, credits only for packs (owner 
     const wire = JSON.stringify(summary);
     expect(wire).not.toMatch(/allowance|"used"|"remaining":1900|"remaining":440/);
     expect(summary.usage_allocation).toBe('provisioned');
-    expect(summary.effective_plan_tier).toBe('pro');
+    expect(summary.effective_plan_tier).toBe('premium');
   });
 
   it('keeps Ultra usable beyond its former session allowance and states no session window', async () => {
-    mockResolveEffectiveSubscription.mockResolvedValue(subscription('max_15x'));
+    mockResolveEffectiveSubscription.mockResolvedValue(subscription('ultra'));
     mockGetBalance.mockResolvedValue({
       credits_allocated_microusd: credits(20_000),
       credits_used_microusd: credits(1_500),
@@ -176,7 +176,7 @@ describe('managed usage summary: plan as a share, credits only for packs (owner 
   });
 
   it('leaves nothing to spend in a month whose credit period never opened, as the gate does', async () => {
-    mockResolveEffectiveSubscription.mockResolvedValue(subscription('max_15x'));
+    mockResolveEffectiveSubscription.mockResolvedValue(subscription('ultra'));
     mockGetBalance.mockResolvedValue({
       account_id: '',
       credits_allocated_microusd: 0,
@@ -195,7 +195,7 @@ describe('managed usage summary: plan as a share, credits only for packs (owner 
 
   it('states the entitled tier beside the subscription row tier when the row has lapsed', async () => {
     mockResolveEffectiveSubscription.mockResolvedValue({
-      ...subscription('pro'),
+      ...subscription('premium'),
       status: 'past_due',
     });
     mockEntitledPlan.mockReturnValueOnce('free');
@@ -204,13 +204,13 @@ describe('managed usage summary: plan as a share, credits only for packs (owner 
 
     const summary = await getManagedUsageSummary(db, 'user-1');
 
-    expect(summary.plan_tier).toBe('pro');
+    expect(summary.plan_tier).toBe('premium');
     expect(summary.effective_plan_tier).toBe('free');
   });
 
   it('meters a lapsed paid plan on the Free ledger chat now serves it from, not on paid windows', async () => {
     mockResolveEffectiveSubscription.mockResolvedValue({
-      ...subscription('max_15x'),
+      ...subscription('ultra'),
       status: 'past_due',
     });
     mockEntitledPlan.mockReturnValueOnce('free');
@@ -236,7 +236,7 @@ describe('managed usage summary: plan as a share, credits only for packs (owner 
 
     const summary = await getManagedUsageSummary(db, 'user-3');
 
-    expect(summary.plan_tier).toBe('max_15x');
+    expect(summary.plan_tier).toBe('ultra');
     expect(summary.subscription_status).toBe('past_due');
     expect(summary.has_usage_remaining).toBe(false);
     expect(summary.usage_percentage).toBe(100);
@@ -309,7 +309,7 @@ describe('managed usage summary: plan as a share, credits only for packs (owner 
   });
 
   it('reports unreadable bonus and purchased balances as unknown rather than none', async () => {
-    mockResolveEffectiveSubscription.mockResolvedValue(subscription('pro'));
+    mockResolveEffectiveSubscription.mockResolvedValue(subscription('premium'));
     mockGetBalance.mockResolvedValue({
       credits_allocated_microusd: credits(2_000),
       credits_used_microusd: 0,

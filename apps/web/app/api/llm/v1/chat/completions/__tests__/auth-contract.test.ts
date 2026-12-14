@@ -198,7 +198,7 @@ describe('POST /api/llm/v1/chat/completions · auth contract', () => {
     mockGetSubscription.mockResolvedValueOnce({
       id: 'subscription-1',
       status: 'active',
-      plan_tier: 'pro',
+      plan_tier: 'premium',
       stripe_price_id: 'price-pro',
       current_period_start: new Date().toISOString(),
       current_period_end: new Date(Date.now() + 86_400_000).toISOString(),

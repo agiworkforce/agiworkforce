@@ -505,7 +505,7 @@ function boot(): ReturnType<typeof vi.fn> {
     'medium',
     true,
     false,
-    'pro',
+    'premium',
     false,
     'queue',
   );

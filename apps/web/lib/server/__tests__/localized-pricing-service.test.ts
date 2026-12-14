@@ -38,7 +38,7 @@ function account(active: StripePriceLike[], inactive: StripePriceLike[] = []) {
   listedPrices.inactive = inactive;
 }
 
-const PRO_CENTS = getPublishedMonthlyPriceCents('pro');
+const PREMIUM_CENTS = getPublishedMonthlyPriceCents('premium');
 
 describe('checkout price selection from the catalog lookup keys', () => {
   beforeEach(() => {
@@ -50,10 +50,10 @@ describe('checkout price selection from the catalog lookup keys', () => {
   it('sells at the published USD price when the keyed Stripe price agrees', async () => {
     account([catalogStripePrice('agi_premium_monthly', 'price_fixture_pro')]);
 
-    await expect(getCheckoutPriceSelection('pro', 'monthly')).resolves.toEqual({
+    await expect(getCheckoutPriceSelection('premium', 'monthly')).resolves.toEqual({
       priceId: 'price_fixture_pro',
       currency: 'usd',
-      amountMinor: PRO_CENTS,
+      amountMinor: PREMIUM_CENTS,
     });
     expect(listCalls).toContainEqual(
       expect.objectContaining({ active: true, expand: ['data.currency_options'] }),
@@ -63,11 +63,11 @@ describe('checkout price selection from the catalog lookup keys', () => {
   it('refuses checkout when the keyed price charges more than the published price', async () => {
     account([
       catalogStripePrice('agi_premium_monthly', 'price_fixture_pro', {
-        unit_amount: PRO_CENTS + 999,
+        unit_amount: PREMIUM_CENTS + 999,
       }),
     ]);
 
-    await expect(getCheckoutPriceSelection('pro', 'monthly')).resolves.toBeNull();
+    await expect(getCheckoutPriceSelection('premium', 'monthly')).resolves.toBeNull();
   });
 
   it('refuses checkout for a price with hand-set currencies, which would block Adaptive Pricing', async () => {
@@ -77,7 +77,7 @@ describe('checkout price selection from the catalog lookup keys', () => {
       }),
     ]);
 
-    await expect(getCheckoutPriceSelection('pro', 'monthly')).resolves.toBeNull();
+    await expect(getCheckoutPriceSelection('premium', 'monthly')).resolves.toBeNull();
   });
 
   it('refuses checkout when no price carries the key', async () => {
@@ -114,7 +114,10 @@ describe('published price catalog for the pricing pages', () => {
         taxIncluded: false,
         checkoutReady: true,
       });
-      expect(catalog.plans.pro.monthly).toMatchObject({ currency: 'usd', checkoutReady: false });
+      expect(catalog.plans.premium.monthly).toMatchObject({
+        currency: 'usd',
+        checkoutReady: false,
+      });
       expect(catalog.plans.team.yearly).toMatchObject({
         amountMinor: getPublishedPlanPriceCents('team', 'yearly'),
         currency: 'usd',

@@ -77,8 +77,8 @@ describe('PlansModal account plan ownership', () => {
     billingMocks.refreshUserData.mockResolvedValue(undefined);
     useAuthStore.setState({
       isAuthenticated: true,
-      plan: 'pro',
-      planDisplayName: 'Pro',
+      plan: 'premium',
+      planDisplayName: 'Premium',
       subscriptionStatus: 'active',
       subscriptionFetchStatus: 'succeeded',
       subscriptionSource: 'stripe',
@@ -92,7 +92,7 @@ describe('PlansModal account plan ownership', () => {
   it('marks the backend-owned account plan as current', () => {
     render(<PlansModal open onOpenChange={vi.fn()} />);
 
-    expect(screen.getByTestId('plan-pro')).toHaveTextContent(/current/);
+    expect(screen.getByTestId('plan-premium')).toHaveTextContent(/current/);
     expect(screen.getByTestId('plan-byok')).toHaveTextContent(/not-current/);
   });
 
@@ -125,7 +125,7 @@ describe('PlansModal account plan ownership', () => {
     expect(screen.getByTestId('plan-basic')).toHaveTextContent(/not-current/);
     expect(screen.getByTestId('plan-max')).toHaveTextContent(/not-current/);
 
-    fireEvent.click(screen.getByTestId('cta-pro'));
+    fireEvent.click(screen.getByTestId('cta-premium'));
     expect(screen.queryByTestId('upgrade-confirm')).toBeNull();
     expect(screen.getByText(/current cloud plan is still loading/i)).toBeInTheDocument();
   });
@@ -165,11 +165,11 @@ describe('PlansModal paid-plan CTA routing (public alpha, no waitlist)', () => {
     render(<PlansModal open onOpenChange={vi.fn()} />);
 
     expect(screen.getByTestId('plan-basic')).toBeInTheDocument();
-    expect(screen.getByTestId('plan-pro')).toBeInTheDocument();
+    expect(screen.getByTestId('plan-premium')).toBeInTheDocument();
     expect(screen.getByTestId('plan-max')).toBeInTheDocument();
   });
 
-  it.each(['pro', 'max'] as const)(
+  it.each(['premium', 'max'] as const)(
     'opens the in-app upgrade confirmation for the %s CTA',
     (tier) => {
       const onOpenChange = vi.fn();
@@ -207,7 +207,7 @@ describe('PlansModal paid-plan CTA routing (public alpha, no waitlist)', () => {
     const dispatchSpy = vi.spyOn(window, 'dispatchEvent');
     render(<PlansModal open onOpenChange={vi.fn()} />);
 
-    fireEvent.click(screen.getByTestId('cta-pro'));
+    fireEvent.click(screen.getByTestId('cta-premium'));
     fireEvent.click(screen.getByTestId('cta-max'));
 
     const waitlistDispatches = dispatchSpy.mock.calls.filter(([event]) => {
@@ -223,8 +223,8 @@ describe('PlansModal paid-plan CTA routing (public alpha, no waitlist)', () => {
 
   it('disables every paid Stripe action for an Apple-owned active subscription', () => {
     useAuthStore.setState({
-      plan: 'pro',
-      planDisplayName: 'Pro',
+      plan: 'premium',
+      planDisplayName: 'Premium',
       subscriptionStatus: 'active',
       subscriptionFetchStatus: 'succeeded',
       subscriptionSource: 'apple',
@@ -243,8 +243,8 @@ describe('PlansModal paid-plan CTA routing (public alpha, no waitlist)', () => {
 
   it('starts a new checkout flow instead of opening Stripe portal after an Apple plan ends', () => {
     useAuthStore.setState({
-      plan: 'pro',
-      planDisplayName: 'Pro',
+      plan: 'premium',
+      planDisplayName: 'Premium',
       subscriptionStatus: 'canceled',
       subscriptionFetchStatus: 'succeeded',
       subscriptionSource: 'apple',

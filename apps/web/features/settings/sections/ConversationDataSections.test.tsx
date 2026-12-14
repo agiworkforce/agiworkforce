@@ -109,7 +109,7 @@ vi.mock('../services/conversation-data-service', () => ({
 vi.mock('@shared/stores/web-auth-store', () => ({
   useBillingStore: (
     selector: (state: { subscription: { status: string; tier: string } }) => unknown,
-  ) => selector({ subscription: { status: 'active', tier: 'pro' } }),
+  ) => selector({ subscription: { status: 'active', tier: 'premium' } }),
 }));
 
 vi.mock('@/app/settings/_lib/preferences-client', async (original) => ({

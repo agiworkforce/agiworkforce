@@ -189,7 +189,7 @@ describe('approve route, provider-native search under an approval policy', () =>
       ok: true,
       userId: 'user-1',
       token: 'tok',
-      subscription: { plan_tier: 'pro' },
+      subscription: { plan_tier: 'premium' },
     });
     checkpointMocks.claim.mockResolvedValue(claimedCheckpoint);
     mockProcessRequest.mockImplementation(async () => ({
@@ -198,7 +198,7 @@ describe('approve route, provider-native search under an approval policy', () =>
       conversationId: CONVERSATION_ID,
       provider: 'anthropic',
       requestedModel: 'claude-test',
-      subscriptionTier: 'pro',
+      subscriptionTier: 'premium',
       chatRequest: { model: 'claude-test', messages: [], stream: true },
       llmRequest: {
         model: 'claude-test',

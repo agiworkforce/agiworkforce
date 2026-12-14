@@ -32,7 +32,7 @@ const USER_ID = 'fence-edit-owner';
 const CONVERSATION_ID = '11111111-1111-4111-8111-111111111111';
 const MESSAGE_ID = '22222222-2222-4222-8222-222222222222';
 const NEW_MESSAGE_ID = '33333333-3333-4333-8333-333333333333';
-const MODEL = getDefaultModelFor('pro', 'chat');
+const MODEL = getDefaultModelFor('premium', 'chat');
 const PROVIDER = getModelMetadataById(MODEL)?.provider;
 if (!PROVIDER) throw new Error('The model catalog must supply the persistence fixture provider.');
 const MARKUP = '\uE200cite\uE202turn0search0\uE201';
