@@ -52,11 +52,15 @@ simulator or an Android emulator against a local server.
 
 ## What changed
 
-Branch `fix/mobile-production-readiness` holds 276 commits over main 241fadb64b, 199 of them fixes
-or features, across 609 files. At f11a7452d8 the mobile and web type checks pass and the full
-mobile Jest suite passes 14,935 tests in 1,224 files; the one case that failed under load
-(a recents test with clock-dependent timestamps) was made deterministic in 30d16e4213. The final
-iOS Release build at f11a7452d8 launched signed in to Cloud and showed the new Free copy
+Branch `fix/mobile-production-readiness` holds 297 commits over main 241fadb64b, 204 of them fixes
+or features, across 619 files. At 729ab727c6 every check this branch touches passes: `pnpm
+typecheck:all`; all 236 guards of `pnpm check:llm-operability`; the web Vitest suite in its three
+CI shards (57,086 tests) and the routing and cloud-contracts suites; and the full mobile Jest suite
+(14,936 tests, last run at b6813bec64, with no mobile file changed since). Under the full sharded
+web lane two web test files outside this branch failed once each and pass alone
+(WEB-TESTS-FLAKY-UNDER-SHARDS-01), so the signed `ci:prove` proof was not written; the shards
+passed when run one at a time with the lane's environment. The final iOS Release build at
+f11a7452d8 launched signed in to Cloud and showed the new Free copy
 (`~/agi-qa/evidence/mobile-readiness-1213/lead/ios/90-91`).
 
 Fixes with the widest effect:
