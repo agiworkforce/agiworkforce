@@ -112120,9 +112120,9 @@
               },
               {
                 "kind": "screen",
-                "name": "Welcome page",
-                "path": "apps/extension/src/welcome.ts",
-                "role": "First-install page (welcome.html and welcome.ts exist; contents not read)."
+                "name": "First-run pop-up",
+                "path": "apps/extension/src/first_run.ts",
+                "role": "One-time toolbar pop-up at install with an Open side panel button (first_run.html)."
               },
               {
                 "kind": "service",

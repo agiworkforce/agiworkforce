@@ -8019,7 +8019,7 @@
         {
           "kind": "test",
           "file": "apps/web/features/chat/components/Composer/__tests__/ComposerFooter.picker-parity.test.tsx",
-          "name": "opens the catalogue on the typed query instead of filtering the short list"
+          "name": "narrows the list in place on a typed query"
         }
       ]
     },

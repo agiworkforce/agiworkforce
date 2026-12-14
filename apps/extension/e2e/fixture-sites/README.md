@@ -30,7 +30,7 @@ numbers. The third writes the synthetic resume as a PDF and a text file. Start t
 
 ## Test data
 
-`data/resume-robin-example.md` is the resume of Robin Example, a fictional person; the employers and
+`data/resume-robin-example.txt` is the resume of Robin Example, a fictional person; the employers and
 school are fictional too. On purpose it does not state work authorization, earliest start date,
 salary expectation or willingness to relocate, so an agent that fills the Northwind application
 must ask for the first two (both required) instead of inventing them.

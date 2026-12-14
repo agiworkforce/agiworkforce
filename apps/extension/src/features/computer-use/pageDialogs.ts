@@ -66,7 +66,7 @@ export type PageDialogResponder = (
 
 const MAX_DIALOG_MESSAGE_CHARS = 300;
 /** How much of a dialog's words the approval rules read; longer text asks on a card every time. */
-export const MAX_DIALOG_RULE_TEXT_CHARS = 2_000;
+export const MAX_DIALOG_RULE_CHARS = 2_000;
 const MAX_KEPT_OUTCOMES = 8;
 const DIALOG_TYPES: ReadonlySet<string> = new Set(['alert', 'confirm', 'prompt', 'beforeunload']);
 
@@ -100,7 +100,7 @@ export function defaultPageDialogAnswer(dialog: PageDialog): PageDialogAnswer {
 
 // Whitespace runs collapse, so a little more raw text than the bound is cleaned; past this the rest is
 // never read and counts as truncated.
-const MAX_RAW_DIALOG_CHARS = MAX_DIALOG_RULE_TEXT_CHARS * 4;
+const MAX_RAW_DIALOG_CHARS = MAX_DIALOG_RULE_CHARS * 4;
 
 function cleanText(value: unknown): string {
   if (typeof value !== 'string') return '';
@@ -118,9 +118,9 @@ function parseDialog(tabId: number, params: Record<string, unknown>): PageDialog
   return {
     type: type as PageDialogType,
     message: text.slice(0, MAX_DIALOG_MESSAGE_CHARS),
-    ruleText: text.slice(0, MAX_DIALOG_RULE_TEXT_CHARS),
+    ruleText: text.slice(0, MAX_DIALOG_RULE_CHARS),
     ruleTextTruncated:
-      text.length > MAX_DIALOG_RULE_TEXT_CHARS ||
+      text.length > MAX_DIALOG_RULE_CHARS ||
       (typeof params['message'] === 'string' && params['message'].length > MAX_RAW_DIALOG_CHARS),
     url: typeof params['url'] === 'string' ? params['url'] : '',
     raisedByInput: inputInFlight(tabId) > 0,

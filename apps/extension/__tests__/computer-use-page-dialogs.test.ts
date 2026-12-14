@@ -1131,13 +1131,13 @@ describe('the dialog money window', () => {
     });
     harness.fire('Page.javascriptDialogOpening', {
       type: 'confirm',
-      message: 'x'.repeat(pageDialogs.MAX_DIALOG_RULE_TEXT_CHARS + 1),
+      message: 'x'.repeat(pageDialogs.MAX_DIALOG_RULE_CHARS + 1),
       url: harness.pageUrl,
     });
     await new Promise((resolve) => setTimeout(resolve, 5));
     release();
     expect(seen[0]?.message).toHaveLength(300);
-    expect(seen[0]?.ruleText).toHaveLength(pageDialogs.MAX_DIALOG_RULE_TEXT_CHARS);
+    expect(seen[0]?.ruleText).toHaveLength(pageDialogs.MAX_DIALOG_RULE_CHARS);
     expect(seen[0]?.ruleTextTruncated).toBe(true);
   });
 });
