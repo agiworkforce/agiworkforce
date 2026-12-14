@@ -311,11 +311,11 @@
             "unverified": 2
           },
           "verification": {
-            "records": 3,
+            "records": 4,
             "latest": {
-              "outcome": "pass",
+              "outcome": "partial",
               "testedOn": "2026-12-13",
-              "buildTested": "9cc1afe07c38f6a5fc73f46fef28982779e596ca"
+              "buildTested": "4f355036a0e5f94c36205ffda940d7d6f0709121"
             }
           }
         },
