@@ -639,6 +639,7 @@ const AUTO_TITLE_PLACEHOLDERS: ReadonlySet<string> = new Set([
 const SERVER_TITLE_READ_DELAYS_MS = [0, 1200, 3000] as const;
 
 const OPEN_CONVERSATION_REFRESH_MIN_GAP_MS = 30_000;
+const SEARCH_JUMP_MOUNT_MAX_FRAMES = 90;
 
 function failedImageRetryRequest(
   metadata: MessageMetadata | undefined,
@@ -5379,6 +5380,9 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
     getToken,
   ]);
 
+  const highlightTargetLoaded =
+    highlightMessageId !== null &&
+    displayedMessages.some((message) => message.id === highlightMessageId);
   // Scroll to and flash-highlight a message when navigated from global search results.
   // GlobalSearchDialog navigates to /chat/[sessionId]?highlightMessage=<msgId>.
   // We wait for messages to load before scrolling, then clear the param from the URL.
@@ -5389,29 +5393,59 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
     // path onto it changes the leaf, which re-runs this effect with the message
     // mounted; for a message that is already visible this does nothing at all.
     revealMessage(highlightMessageId, displayedConversationId ?? undefined);
-    const el = findHighlightableMessageElement(highlightMessageId);
-    if (!el) return;
-    el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    el.style.transition = 'outline 0s, outline-color 0.3s';
-    el.style.outline = '2px solid var(--chat-accent-primary)';
-    el.style.borderRadius = '8px';
-    const clear = setTimeout(() => {
-      el.style.outline = '2px solid transparent';
-      const removeParams = setTimeout(() => {
-        el.style.outline = '';
-        el.style.transition = '';
-        el.style.borderRadius = '';
-        // Remove the query param without adding a history entry.
-        const url = new URL(window.location.href);
-        url.searchParams.delete('highlightMessage');
-        url.searchParams.delete('highlightQuery');
-        router.replace(url.pathname + url.search);
-      }, 400);
-      return () => clearTimeout(removeParams);
-    }, 1800);
-    return () => clearTimeout(clear);
+    // Remove the query param without adding a history entry.
+    const clearJumpParams = () => {
+      const url = new URL(window.location.href);
+      url.searchParams.delete('highlightMessage');
+      url.searchParams.delete('highlightQuery');
+      router.replace(url.pathname + url.search);
+    };
+    const timers: ReturnType<typeof setTimeout>[] = [];
+    const flash = (el: HTMLElement) => {
+      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      el.style.transition = 'outline 0s, outline-color 0.3s';
+      el.style.outline = '2px solid var(--chat-accent-primary)';
+      el.style.borderRadius = '8px';
+      timers.push(
+        setTimeout(() => {
+          el.style.outline = '2px solid transparent';
+          timers.push(
+            setTimeout(() => {
+              el.style.outline = '';
+              el.style.transition = '';
+              el.style.borderRadius = '';
+              clearJumpParams();
+            }, 400),
+          );
+        }, 1800),
+      );
+    };
+    // The transcript is virtualised: ChatMessageList scrolls an older row into
+    // the window from `jumpToMessageId`, and only then does its element exist.
+    let frame: number | null = null;
+    let attempts = 0;
+    const look = () => {
+      frame = null;
+      const el = findHighlightableMessageElement(highlightMessageId);
+      if (el) {
+        flash(el);
+        return;
+      }
+      attempts += 1;
+      if (attempts < SEARCH_JUMP_MOUNT_MAX_FRAMES) {
+        frame = window.requestAnimationFrame(look);
+      } else if (highlightTargetLoaded) {
+        clearJumpParams();
+      }
+    };
+    look();
+    return () => {
+      if (frame !== null) window.cancelAnimationFrame(frame);
+      for (const timer of timers) clearTimeout(timer);
+    };
   }, [
     highlightMessageId,
+    highlightTargetLoaded,
     displayedMessages.length,
     activeLeafId,
     displayedConversationId,
@@ -8274,6 +8308,7 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
                                     onSelectVariant={handleSelectVariant}
                                     activeLeafId={activeLeafId}
                                     variantAnchorMessageId={variantAnchorMessageId}
+                                    jumpToMessageId={highlightMessageId}
                                     isConversationStreaming={isStreaming}
                                     onRegenerateImage={handleRegenerateImageInPlace}
                                     onResumeVideo={handleResumeVideo}

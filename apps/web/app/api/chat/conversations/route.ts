@@ -11,6 +11,7 @@ import {
   type ChatConversationRow,
 } from '@/lib/server/neon-chat';
 import { getUserScopedDb } from '@/lib/server/rls-db';
+import { LIKE_ESCAPE_CLAUSE, containsLikePattern } from '@/lib/server/sql-like-pattern';
 import { restorableScopeSql } from '@/lib/resources/lifecycle-sql';
 import { notAgentScheduleRunChatSql } from '@/lib/agents/schedule-run-chat-visibility';
 import { buildPage, decodeKeysetCursor, keysetSql } from '@/lib/identity/pagination';
@@ -93,8 +94,8 @@ async function handleGetConversations(request: NextRequest) {
       where.push(`project_id = $${params.length}`);
     }
     if (q) {
-      params.push(`%${q}%`);
-      where.push(`title ilike $${params.length}`);
+      params.push(containsLikePattern(q));
+      where.push(`title ilike $${params.length} ${LIKE_ESCAPE_CLAUSE}`);
     }
     if (archivedFilter === 'only') {
       where.push('archived = true');
