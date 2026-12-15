@@ -6,6 +6,18 @@ Tree: `main` at `22649ece43`
 
 The read of the tracked tree is still running. Counts below are the files whose shard reader has returned, plus the 33 `.claude/skills` directory symlinks a follow-up reader opened. A surface is not marked SHIP while any non-skipped file is unread.
 
+## Status on 2026-12-12
+
+Checked 2026-12-12 against `origin/main` at `241fadb64b`. This log is a frozen snapshot of the 2026-11-22 read of `22649ece43`; the verdicts, fix list and tables below are historical and were not re-verified line by line. Do not use them as current status. Current status lives in `audit/registers/known-flaws.md` (open rows), `audit/ledger/known-flaws-triage-2026-11-28.jsonl` (triage of these findings) and `audit/blockers/`. Coverage was never closed, so no surface was marked SHIP by this report.
+
+Closed on `origin/main` (a fix commit names the ID in its message, and the ID has no row in `known-flaws.md`): `e4d6aafc4a` closes CLI-ALLOW-ALL-RATES-GIT-MEDIUM-01, CLI-BASE64-QUOTED-OUTPUT-SAFE-01, CLI-BROWSER-DENY-IGNORES-TABURL-01, CLI-FIND-LATER-EXEC-UNSEEN-01, CLI-FIND-QUOTED-FLAG-SAFE-01, CLI-GIT-CLEAN-OMITS-IGNORED-01, CLI-GIT-EFFECT-LABELED-READ-01, CLI-RG-QUOTED-PRE-SAFE-01, CLI-SED-QUOTED-EDIT-SAFE-01, DESKTOP-COMPUTER-USE-SKIPS-APP-GATE-01, DESKTOP-COMPUTER-USE-TIMEOUT-KEEPS-TYPING-01, EXT-UNATTENDED-FAILED-RUN-SUCCESS-01, MOB-DSAR-EXPORT-DELETED-ON-SHARE-01, WEB-AGENT-SHARE-PAGE-DROPS-GRANTS-01, WEB-CODE-RUN-LEASE-SHORTER-THAN-TURN-01, WEB-RECOVERY-SIGNOUT-ENDS-HOLD-01 and WEB-SECURITY-ALERT-EMAIL-SKIPPED-01. `6fa816f0f8` closes CLI-LOCAL-TITLE-FOLLOWS-FORK-01, CLI-MANAGED-HOOK-BACKSLASH-DOT-01, CLI-REVIEW-STAGED-SECRET-01 and CLI-UNTRUSTED-IMAGE-MENTION-01. `f591148829` closes CLI-SHELL-OPTION-SKIPS-NEVER-RUN-01. `e10cf08b7c` closes WEB-CODE-RETENTION-UNCONFIRMED-01. The commit message is the evidence; the code was not re-read for this status.
+
+Open, with a row in `audit/registers/known-flaws.md` (a fix commit may have landed, but the row is still there, so it counts as open until the row is deleted): CLI-CONTEXT-ATTACHMENT-TOKENS-01, CLI-CONTEXT-COMPACT-DROPS-ANCHOR-01, CLI-FILE-WRITE-TRUNCATES-FIRST-01, CLI-HANDOFF-TRUST-UNKNOWN-01, CLI-PLUGIN-MCP-MIXES-PROJECT-01, CLI-PROTECTED-PATH-CASEFOLD-01, CLI-QWEN-MAINLAND-ENDPOINT-01, CLI-WORKTREE-BARE-COMMAND-PATH-01, DESKTOP-REPO-GRANT-FOLLOWS-WORKTREE-01, EXT-FIELD-VALUE-LEAKS-SECRET-01, EXT-SIGNOUT-DELETES-RECORDINGS-01, EXT-TYPED-SECRET-IN-ACTIVITY-01, EXT-VIDEO-START-DROPPED-01, VSCODE-CLI-TOKEN-REPLACES-SESSION-01, WEB-ADULT-ELIGIBILITY-API-KEY-01, WEB-CODE-WILDCARD-EGRESS-APEX-ONLY-01, WEB-CONNECTOR-RESOURCE-SKIPS-DENY-01, WEB-E2B-UNSCOPED-COMPUTE-01, WEB-SUPPORT-TIMEOUT-EMAIL-SKIPPED-01 and WEB-SURFACE-ALLOWLIST-UNKNOWN-01.
+
+Open, with no known-flaws row and no fix commit found by ID on `origin/main` (not known to be fixed, and no owner outside this log): CLI-AWK-EFFECT-LABELED-READ-01, CLI-COMMAND-PALETTE-NO-WINDOW-01, CLI-CONNECTOR-ABSOLUTE-URL-01, CLI-MEMORY-SETTINGS-ENTER-DOES-NOT-SAVE-01, CLI-MENTION-SPACE-DROPS-01, CLI-PLUGIN-SETTINGS-NAME-COLLISION-01, CLI-PROMPT-HOOK-BLOCK-IGNORED-01, CLI-SAFE-LIST-PRINTS-ENV-01, CLI-TRUST-DEVICE-ID-REPROMPTS-01, CLI-WORKTREE-ADD-UNSANDBOXED-01, CLI-WORKTREE-EXCLUDE-FOLLOWS-SYMLINK-01, DESKTOP-FILE-DELETE-SKIPS-TRASH-01, DESKTOP-PAIRING-QR-CAPTURE-01, DESKTOP-QUIT-LEAVES-BACKGROUND-COMMAND-01, EXT-AUTOFILL-SELECT-CONTAINS-01, EXT-COMPUTER-USE-STOP-BANNER-01, EXT-PAGE-READ-SKIPS-LABEL-01 (same leak as EXT-FIELD-VALUE-LEAKS-SECRET-01), EXT-TRIAL-FINISH-DROPS-FILE-01, WEB-DIRECTORY-REMOVE-ORG-REQUIRED-01 and WEB-NOTEBOOK-LIST-SKIPS-KILL-SWITCH-01. Some may have been fixed under a different ID or merged into another row; each needs a recheck against code before a row is filed or the item is dropped.
+
+Still true as written below: the "Unread non-skipped paths" list and the coverage counts describe the 2026-11-22 read, not today's tree. The 88 dropped candidates and the UNVERIFIED section are not launch reasons. File and line references throughout were taken at `22649ece43` and may have moved.
+
 ## Verdicts
 
 | Surface                                     | Verdict          | Why                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
@@ -15116,7 +15128,7 @@ Generated output includes `docs/generated/`, any `/generated/` path, `*.generate
 - `audit/prior-audits/active-issues-register.md`
 - `audit/prior-audits/chat-code-inventory-2026-09-04.md`
 - `audit/prior-audits/chat-parity-gap-matrix-2026-09-04.md`
-- `audit/prior-audits/chat-security-audit-2026-10-26.md`
+- `audit/prior-audits/chat-security-audit-2026-10-26.md` (retired 2026-12-12: closed, its one finding fixed)
 - `audit/prior-audits/chat-ui-measurements-2026-09-04.md`
 - `audit/prior-audits/checklist-secondary-review-2026-09-18.md`
 - `audit/prior-audits/chrome-extension-public-release-audit.md`

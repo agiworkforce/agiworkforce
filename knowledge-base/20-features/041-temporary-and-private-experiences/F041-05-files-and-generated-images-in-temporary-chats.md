@@ -5,8 +5,8 @@ title: "Files and generated images in temporary chats"
 aliases: ["Temporary chat files", "Attachments in temporary chat", "Save to Library (generated image)", "media keep", "temporary_chat on media_assets", "purge-temporary-chats cron", "S41.08", "S41.09"]
 area: "41 Temporary and private experiences"
 available_on: ["web", "desktop", "mobile", "chrome"]
-implementation: {web: "built", desktop: "built", mobile: "partial", cli: "missing", vscode: "missing", chrome: "built"}
-verification: {web: "not seen by a person", desktop: "not seen by a person", mobile: "not seen by a person", cli: "n/a", vscode: "n/a", chrome: "n/a"}
+implementation: {web: "built", desktop: "built", mobile: "partial", cli: "missing", vscode: "missing", chrome: "partial"}
+verification: {web: "not seen by a person", desktop: "not seen by a person", mobile: "not seen by a person", cli: "n/a", vscode: "n/a", chrome: "not seen by a person"}
 requirement_items: ["S41.08", "S41.09"]
 depends_on: ["surface:web", "surface:mobile", "surface:chrome", "mode:cloud", "table:media_assets", "table:web_conversations", "api:POST /api/media/keep", "api:GET /api/cron/purge-temporary-chats", "SYS-files-artifacts-and-storage", "SYS-data-model-and-migrations", "SYS-security-and-privacy", "SYS-observability-and-operations", "F041-01"]
 basis: "code inspection"
@@ -31,10 +31,9 @@ Two separate questions: is the code there, and has a person seen it work. "Seen 
 | Mobile | partly built | partly built | not seen by a person |
 | CLI | not built | not built | n/a |
 | VS Code | not built | not built | n/a |
-| Chrome | built **(disagrees with the ledger on whether it exists)** | not built | n/a |
+| Chrome | built (this page lists unfinished parts) | partly built | not seen by a person |
 
 The first column was derived from this page's text by a second, cheaper pass and has not been validated item by item; the ledger column is the project's own record. Neither is a test result.
-Where the two disagree on whether the feature exists on an app, the case is listed in [ledger corrections](../../90-meta/ledger-corrections.md).
 
 ## 1. Purpose and user value
 

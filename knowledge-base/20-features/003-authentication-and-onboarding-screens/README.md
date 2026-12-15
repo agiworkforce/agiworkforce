@@ -24,7 +24,7 @@ This area is how a person gets into their AGI Workforce account and is set up fo
 | [F003-05](F003-05-social-and-work-sign-in.md) | Social and work sign-in | built | built | partly | n/a | n/a | n/a |
 | [F003-06](F003-06-passkey-sign-in-and-passkey-setup.md) | Passkey sign-in and passkey setup | built | partly | partly | n/a | n/a | n/a |
 | [F003-07](F003-07-two-step-sign-in-and-recovery-codes.md) | Two-step sign-in and recovery codes | built | built | partly | n/a | n/a | n/a |
-| [F003-08](F003-08-terms-acceptance-and-age-check.md) | Terms acceptance and age check | partly | partly | built | no | no | partly |
+| [F003-08](F003-08-terms-acceptance-and-age-check.md) | Terms acceptance and age check | built | partly | built | no | no | partly |
 | [F003-09](F003-09-profile-and-first-chat-setup.md) | Profile and first-chat setup | partly | partly | partly | partly | built | partly |
 | [F003-10](F003-10-memory-apps-permissions-and-notifications-setup.md) | Memory, apps, permissions and notifications setup | partly | partly | partly | partly | partly | partly |
 | [F003-11](F003-11-pair-the-browser-extension-and-the-phone.md) | Pair the browser extension and the phone | n/a | built | built | n/a | built | built |

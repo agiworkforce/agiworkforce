@@ -7,7 +7,7 @@ revision: "f51d16e747"
 ---
 # Gaps: 15. Model-selector interface
 
-118 open gaps that touch this area. Area page: [20-features/015-model-selector-interface](../../20-features/015-model-selector-interface/README.md).
+119 open gaps that touch this area. Area page: [20-features/015-model-selector-interface](../../20-features/015-model-selector-interface/README.md).
 
 ## CMP-CP127
 
@@ -753,13 +753,23 @@ revision: "f51d16e747"
 
 ## GAP-F015-07-NOTBUILT
 
-**Capability and cost badges: not built on CLI, VS Code**
+**Capability and cost badges: not built on CLI, VS Code, Chrome**
 
 - Kind: not built on an app (read in the code; source: capability ledger)
-- Apps: CLI, VS Code
+- Apps: CLI, VS Code, Chrome
 - Features: [F015-07](../../20-features/015-model-selector-interface/F015-07-capability-and-cost-badges.md)
-- Requirement items: S15.12, S15.13, S15.14, S15.15
-- Detail: CLI: S15.13; VS Code: S15.12, S15.13, S15.14, S15.15
+- Requirement items: S15.12, S15.13, S15.14, S15.15, S15.17
+- Detail: CLI: S15.13; VS Code: S15.12, S15.13, S15.14, S15.15; Chrome: S15.13, S15.14, S15.15, S15.17
+
+## GAP-F015-07-PARTLY
+
+**Capability and cost badges: partly built on Chrome**
+
+- Kind: partly built (read in the code; source: capability ledger)
+- Apps: Chrome
+- Features: [F015-07](../../20-features/015-model-selector-interface/F015-07-capability-and-cost-badges.md)
+- Requirement items: S15.12
+- Detail: Chrome S15.12: capability filter only, no per-row modality badges
 
 ## GAP-F015-08-01
 

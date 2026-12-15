@@ -7,7 +7,7 @@ revision: "f51d16e747"
 ---
 # Gaps: 16. User-message components
 
-70 open gaps that touch this area. Area page: [20-features/016-user-message-components](../../20-features/016-user-message-components/README.md).
+72 open gaps that touch this area. Area page: [20-features/016-user-message-components](../../20-features/016-user-message-components/README.md).
 
 ## CMP-CP180
 
@@ -228,6 +228,16 @@ revision: "f51d16e747"
 - Features: [F016-03](../../20-features/016-user-message-components/F016-03-timestamp-and-edited-marker.md)
 - Requirement items: S16.05, S16.06
 - Detail: CLI: S16.05, S16.06; VS Code: S16.05, S16.06; Chrome: S16.06
+
+## GAP-F016-03-PARTLY
+
+**Timestamp and edited marker: partly built on Mobile**
+
+- Kind: partly built (read in the code; source: capability ledger)
+- Apps: Mobile
+- Features: [F016-03](../../20-features/016-user-message-components/F016-03-timestamp-and-edited-marker.md)
+- Requirement items: S16.06
+- Detail: Mobile S16.06: edited versions show a version pager, no explicit edited marker found
 
 ## GAP-F016-04-01
 
@@ -551,13 +561,23 @@ revision: "f51d16e747"
 
 ## GAP-F016-09-NOTBUILT
 
-**Sending state: queued, pending, draft: not built on VS Code**
+**Sending state: queued, pending, draft: not built on CLI, VS Code, Chrome**
 
 - Kind: not built on an app (read in the code; source: capability ledger)
-- Apps: VS Code
+- Apps: CLI, VS Code, Chrome
+- Features: [F016-09](../../20-features/016-user-message-components/F016-09-sending-state-queued-pending-draft.md)
+- Requirement items: S16.14, S16.18
+- Detail: CLI: S16.14; VS Code: S16.18; Chrome: S16.14
+
+## GAP-F016-09-PARTLY
+
+**Sending state: queued, pending, draft: partly built on CLI**
+
+- Kind: partly built (read in the code; source: capability ledger)
+- Apps: CLI
 - Features: [F016-09](../../20-features/016-user-message-components/F016-09-sending-state-queued-pending-draft.md)
 - Requirement items: S16.18
-- Detail: VS Code: S16.18
+- Detail: CLI S16.18: queued prompts return to composer on a stopped turn; no distinct failed-send return, drafts in memory only
 
 ## GAP-F016-10-01
 

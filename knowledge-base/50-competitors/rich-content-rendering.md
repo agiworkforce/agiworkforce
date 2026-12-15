@@ -3,7 +3,8 @@ id: "COMP-rich-content-rendering"
 type: "competitor-trace"
 title: "Rich content rendering"
 competitor_evidence_reviewed: "2026-11-22"
-basis: "official competitor pages saved 2026-11-22; AGI status from code inspection"
+gemini_evidence_checked: "2026-12-07"
+basis: "official competitor pages (Claude and ChatGPT saved 2026-11-22, Gemini and the added capabilities read 2026-12-07); AGI status from code inspection, re-traced 2026-12-12 where all three leaders have the capability"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
 ---
@@ -13,47 +14,57 @@ AGI renders the basics (Markdown, tables, code, math, Mermaid, charts, citations
 
 **How the products divide this topic.** Review date 2026-11-22 for all competitor evidence. Claude (chat, support.claude.com): custom visuals (HTML/SVG diagrams, charts, interactive) inline on web and desktop, beta, all users, and not rendered in the iOS or Android apps; artifacts beside the chat; weather and recipe cards on web/desktop. Claude Code (code.claude.com): terminal and editor rendering only (syntax highlight toggle, OSC 8 links, 200-row table cap, LaTeX in the VS Code panel, mods with Markdown/Code/Svg elements); it connects to chat only through shared claude.ai sign-in and artifacts. ChatGPT (help.openai.com, chatgpt.com/pricing): writing blocks and code blocks with Preview for HTML, React, SVG, Mermaid and Vega; interactive charts; Intelligent UI (layouts, forms, buttons) on a current model generation for all plans; tappable highlights; inline web images. Codex (learn.chatgpt.com): visualizations are not rendered in Codex CLI/IDE; the desktop artifacts viewer previews files; CLI has no preview. Catalogue rows tagged product chatgpt with a learn.chatgpt.com url are the Codex coding tool or its docs. Plan limits: ChatGPT interactive tables and charts are Plus and Pro only on the pricing page, while the release notes and Intelligent UI page list all plans; the two conflict and are not reconciled. Claude Data, Sheets and Motion templates are plan-gated. The catalogue has almost nothing on Claude chat Markdown, code-block copy or table behaviour, so those are unknown, not no.
 
-Each capability below is traced: competitor evidence, AGI requirement, current implementation, gap, acceptance criteria, verification. Competitor behaviour comes only from the cited pages, reviewed 2026-11-22.
+Each capability below is traced: competitor evidence from Claude, ChatGPT and Gemini, AGI requirement, current implementation, gap, acceptance criteria, verification. Claude and ChatGPT behaviour comes from the pages saved 2026-11-22; Gemini behaviour, and every capability marked as added by the study, from official pages read on 2026-12-07. A capability that all three leaders have and AGI lacks or has only in part is marked **All three leaders have this: build now** (see [build-now.md](build-now.md)).
 
-| ID | Capability | Claude | ChatGPT | AGI today | Verified |
-|---|---|---|---|---|---|
-| [CAP-rich-content-rendering-01](#cap-rich-content-rendering-01) | Core Markdown text | unknown | unknown | partly built | code inspected only |
-| [CAP-rich-content-rendering-02](#cap-rich-content-rendering-02) | Streaming Markdown and unclosed fences | unknown | unknown | built | seen working by a person |
-| [CAP-rich-content-rendering-03](#cap-rich-content-rendering-03) | Safe rendering of embedded markup and links | partly | partly | built | code inspected only |
-| [CAP-rich-content-rendering-04](#cap-rich-content-rendering-04) | Tables that fit and scroll | partly | partly | built | code inspected only |
-| [CAP-rich-content-rendering-05](#cap-rich-content-rendering-05) | Table actions: copy, download, sort, filter | partly | partly | partly built | not verified |
-| [CAP-rich-content-rendering-06](#cap-rich-content-rendering-06) | Code blocks: label, highlight, copy, edit, expand | partly | yes | partly built | code inspected only |
-| [CAP-rich-content-rendering-07](#cap-rich-content-rendering-07) | Code download, full screen and diff display | partly | partly | partly built | code inspected only |
-| [CAP-rich-content-rendering-08](#cap-rich-content-rendering-08) | Live preview of HTML, React, SVG, Mermaid and Vega code | partly | yes | partly built | seen failing by a person |
-| [CAP-rich-content-rendering-09](#cap-rich-content-rendering-09) | Run code from a block with output | partly | partly | partly built | code inspected only |
-| [CAP-rich-content-rendering-10](#cap-rich-content-rendering-10) | Math typesetting | partly | partly | partly built | code inspected only |
-| [CAP-rich-content-rendering-11](#cap-rich-content-rendering-11) | Diagrams from Mermaid text | partly | yes | partly built | code inspected only |
-| [CAP-rich-content-rendering-12](#cap-rich-content-rendering-12) | Inline custom visuals written by the model | yes | yes | partly built | code inspected only |
-| [CAP-rich-content-rendering-13](#cap-rich-content-rendering-13) | Keep or export a visual | yes | partly | not built | not verified |
-| [CAP-rich-content-rendering-14](#cap-rich-content-rendering-14) | Charts in answers with data view | yes | yes | partly built | code inspected only |
-| [CAP-rich-content-rendering-15](#cap-rich-content-rendering-15) | Cards, forms and interactive layouts in answers | partly | yes | partly built | code inspected only |
-| [CAP-rich-content-rendering-16](#cap-rich-content-rendering-16) | Setting to reduce generated visuals | unknown | yes | built | not verified |
-| [CAP-rich-content-rendering-17](#cap-rich-content-rendering-17) | Citations and sources | yes | yes | partly built | seen failing by a person |
-| [CAP-rich-content-rendering-18](#cap-rich-content-rendering-18) | Inline web images with attribution | partly | yes | partly built | not verified |
-| [CAP-rich-content-rendering-19](#cap-rich-content-rendering-19) | Tappable highlights with a facts panel | unknown | yes | not built | not verified |
-| [CAP-rich-content-rendering-20](#cap-rich-content-rendering-20) | Place, map, weather, recipe and shopping cards | yes | partly | partly built | not verified |
-| [CAP-rich-content-rendering-21](#cap-rich-content-rendering-21) | Writing blocks and draft widgets | unknown | yes | partly built | not verified |
-| [CAP-rich-content-rendering-22](#cap-rich-content-rendering-22) | Third-party app panels inside a reply | yes | unknown | partly built | not verified |
-| [CAP-rich-content-rendering-23](#cap-rich-content-rendering-23) | Artifact panel for standalone outputs | yes | partly | built | seen failing by a person |
-| [CAP-rich-content-rendering-24](#cap-rich-content-rendering-24) | Interactive learning visuals | unknown | yes | not built | not verified |
-| [CAP-rich-content-rendering-25](#cap-rich-content-rendering-25) | Terminal and editor rendering | yes | partly | partly built | code inspected only |
-| [CAP-rich-content-rendering-26](#cap-rich-content-rendering-26) | Rendering with no network and clear boundaries | unknown | unknown | partly built | not verified |
+| ID | Capability | Claude | ChatGPT | Gemini | AGI today | Verified | Priority |
+|---|---|---|---|---|---|---|---|
+| [CAP-rich-content-rendering-01](#cap-rich-content-rendering-01) | Core Markdown text | unknown | unknown | unknown | partly built | code inspected only |  |
+| [CAP-rich-content-rendering-02](#cap-rich-content-rendering-02) | Streaming Markdown and unclosed fences | unknown | unknown | unknown | built | seen working by a person |  |
+| [CAP-rich-content-rendering-03](#cap-rich-content-rendering-03) | Safe rendering of embedded markup and links | partly | partly | unknown | built | code inspected only |  |
+| [CAP-rich-content-rendering-04](#cap-rich-content-rendering-04) | Tables that fit and scroll | partly | partly | partly | built | code inspected only |  |
+| [CAP-rich-content-rendering-05](#cap-rich-content-rendering-05) | Table actions: copy, download, sort, filter | partly | partly | partly | partly built | not verified |  |
+| [CAP-rich-content-rendering-06](#cap-rich-content-rendering-06) | Code blocks: label, highlight, copy, edit, expand | partly | yes | partly | partly built | code inspected only |  |
+| [CAP-rich-content-rendering-07](#cap-rich-content-rendering-07) | Code download, full screen and diff display | partly | partly | partly | partly built | code inspected only |  |
+| [CAP-rich-content-rendering-08](#cap-rich-content-rendering-08) | Live preview of HTML, React, SVG, Mermaid and Vega code | partly | yes | partly | partly built | seen failing by a person |  |
+| [CAP-rich-content-rendering-09](#cap-rich-content-rendering-09) | Run code from a block with output | partly | partly | partly | partly built | code inspected only |  |
+| [CAP-rich-content-rendering-10](#cap-rich-content-rendering-10) | Math typesetting | partly | partly | partly | partly built | code inspected only |  |
+| [CAP-rich-content-rendering-11](#cap-rich-content-rendering-11) | Diagrams from Mermaid text | partly | yes | unknown | partly built | code inspected only |  |
+| [CAP-rich-content-rendering-12](#cap-rich-content-rendering-12) | Inline custom visuals written by the model | yes | yes | yes | partly built | code inspected only | All three leaders have this: build now |
+| [CAP-rich-content-rendering-13](#cap-rich-content-rendering-13) | Keep or export a visual | yes | partly | partly | partly built | not verified |  |
+| [CAP-rich-content-rendering-14](#cap-rich-content-rendering-14) | Charts in answers with data view | yes | yes | partly | partly built | code inspected only |  |
+| [CAP-rich-content-rendering-15](#cap-rich-content-rendering-15) | Cards, forms and interactive layouts in answers | partly | yes | yes | partly built | code inspected only |  |
+| [CAP-rich-content-rendering-16](#cap-rich-content-rendering-16) | Setting to reduce generated visuals | unknown | yes | unknown | built | not verified |  |
+| [CAP-rich-content-rendering-17](#cap-rich-content-rendering-17) | Citations and sources | yes | yes | yes | partly built | seen failing by a person | All three leaders have this: build now |
+| [CAP-rich-content-rendering-18](#cap-rich-content-rendering-18) | Inline web images with attribution | partly | yes | yes | partly built | not verified |  |
+| [CAP-rich-content-rendering-19](#cap-rich-content-rendering-19) | Tappable highlights with a facts panel | unknown | yes | unknown | not built | not verified |  |
+| [CAP-rich-content-rendering-20](#cap-rich-content-rendering-20) | Place, map, weather, recipe and shopping cards | yes | partly | partly | partly built | not verified |  |
+| [CAP-rich-content-rendering-21](#cap-rich-content-rendering-21) | Writing blocks and draft widgets | unknown | yes | partly | partly built | not verified |  |
+| [CAP-rich-content-rendering-22](#cap-rich-content-rendering-22) | Third-party app panels inside a reply | yes | unknown | unknown | partly built | not verified |  |
+| [CAP-rich-content-rendering-23](#cap-rich-content-rendering-23) | Artifact panel for standalone outputs | yes | partly | yes | built | seen failing by a person |  |
+| [CAP-rich-content-rendering-24](#cap-rich-content-rendering-24) | Interactive learning visuals | unknown | yes | yes | partly built | not verified |  |
+| [CAP-rich-content-rendering-25](#cap-rich-content-rendering-25) | Terminal and editor rendering | yes | partly | unknown | partly built | code inspected only |  |
+| [CAP-rich-content-rendering-26](#cap-rich-content-rendering-26) | Rendering with no network and clear boundaries | unknown | unknown | unknown | partly built | not verified |  |
+| [CAP-rich-content-rendering-27](#cap-rich-content-rendering-27) | Generated interface per answer (visual layout and dynamic view) | unknown | unknown | yes | unknown | not traced |  |
+| [CAP-rich-content-rendering-28](#cap-rich-content-rendering-28) | Interleaved images and timelines in answers | unknown | unknown | yes | unknown | not traced |  |
+| [CAP-rich-content-rendering-29](#cap-rich-content-rendering-29) | Video Overviews | unknown | unknown | yes | unknown | not traced |  |
+| [CAP-rich-content-rendering-30](#cap-rich-content-rendering-30) | Deep Research reports with charts, diagrams and simulators | unknown | unknown | yes | unknown | not traced |  |
+| [CAP-rich-content-rendering-31](#cap-rich-content-rendering-31) | Maps and weather cards while talking | unknown | unknown | yes | unknown | not traced |  |
+| [CAP-rich-content-rendering-32](#cap-rich-content-rendering-32) | Podcast-style Audio Overview of a report | unknown | unknown | yes | unknown | not traced |  |
 
 ## CAP-rich-content-rendering-01 Core Markdown text
 
 Headings, paragraphs, lists, task lists, blockquotes, rules, inline code, links, strikethrough and footnotes render as formatted text, not raw syntax.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: unknown**
   - no page found in the saved documentation
 - **ChatGPT: unknown**
   - no page found in the saved documentation
+- **unknown: unknown**
+  - no official page found
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (stated requirement; source: docs/product/experience-contract.md section 9 and 10 (message part renderers); docs/product/requirements.md 2.1). Every app renders the common Markdown elements the same way for any model or provider output. Rendering is on the device, so Local mode needs no server.
 
@@ -79,12 +90,16 @@ Headings, paragraphs, lists, task lists, blockquotes, rules, inline code, links,
 
 Text that is still arriving renders as formatted Markdown, and an open code fence shows as a code block until it closes.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: unknown**
   - no page found in the saved documentation
 - **ChatGPT: unknown**
   - no page found in the saved documentation
+- **unknown: unknown**
+  - no official page found
+
+**AGI status as of 2026-11-24: built.** Basis: record of 2026-11-24 (seen working by a person).
 
 **AGI requirement** (inferred; source: competitor parity). Partial answers render formatted while streaming on every app, with no flicker of raw syntax and no broken half tokens.
 
@@ -109,12 +124,16 @@ Text that is still arriving renders as formatted Markdown, and an open code fenc
 
 Raw HTML or script in a reply is sanitized or shown inert, unsafe link schemes are refused, and generated interactive content runs in a sandbox.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: partly**
   - [https://support.claude.com/en/articles/13979539-custom-visuals-in-chat-and-cowork](https://support.claude.com/en/articles/13979539-custom-visuals-in-chat-and-cowork): Custom visuals are HTML-based and interactive; the catalogue does not describe the sandbox for chat visuals. Plans: all users. Apps: web, desktop.
 - **ChatGPT: partly**
   - [https://help.openai.com/en/articles/20001246-working-with-writing-blocks-and-code-blocks-in-chatgpt](https://help.openai.com/en/articles/20001246-working-with-writing-blocks-and-code-blocks-in-chatgpt): Code block Preview renders HTML, React, SVG, Mermaid and Vega in a sandbox that may ask permission for outside resources. Plans: Varies. Apps: web, desktop, ios, android.
+- **unknown: unknown**
+  - no official page found
+
+**AGI status as of 2026-11-24: built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (stated requirement; source: docs/product/experience-contract.md section 10.3 (artifact security)). Model output never executes on the host page; interactive content runs in a cross-origin sandbox without host credentials; external loads are controlled.
 
@@ -139,12 +158,16 @@ Raw HTML or script in a reply is sanitized or shown inert, unsafe link schemes a
 
 Pipe tables render as a grid with a header; wide ones keep every column readable and scroll sideways only when needed.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude Code: partly**
   - [https://code.claude.com/docs/en/troubleshooting.md](https://code.claude.com/docs/en/troubleshooting.md): Markdown tables in the terminal show the first 200 rows with a count of the rest; the full table stays in the conversation and /copy copies all rows. Apps: cli.
 - **ChatGPT: partly**
   - [https://help.openai.com/en/articles/9703738-chatgpt-macos-app-release-notes](https://help.openai.com/en/articles/9703738-chatgpt-macos-app-release-notes): Wide tables, code blocks and math scroll horizontally (macOS desktop app). Apps: desktop.
+- **Gemini web app: partly**
+  - [https://support.google.com/gemini/answer/14184041?hl=en](https://support.google.com/gemini/answer/14184041?hl=en) (checked 2026-12-07): Responses can contain tables, which offer an Export to Sheets button at the bottom right; how wide tables fit or scroll is not described. Plans: signed in.
+
+**AGI status as of 2026-11-24: built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (stated requirement; source: docs/decisions/2026-11-13-founder-decisions.md (table decision)). A table is shown whole at message width, wraps text without splitting words, and scrolls sideways only if columns cannot keep their longest word. Same on the phone, the desktop app and both extensions.
 
@@ -169,12 +192,16 @@ Pipe tables render as a grid with a header; wide ones keep every column readable
 
 A rendered table offers copy, download as CSV or spreadsheet, and sorting or filtering in place.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: partly**
   - [https://support.claude.com/en/articles/17153992-what-are-artifacts-and-how-do-i-use-them](https://support.claude.com/en/articles/17153992-what-are-artifacts-and-how-do-i-use-them): Docs tables get sort column, merge cells and add row actions (Docs artifact, not chat answers). Apps: web, desktop.
 - **ChatGPT: partly**
   - [https://chatgpt.com/pricing](https://chatgpt.com/pricing): Interactive tables and charts are Plus and Pro only. Plans: Plus, Pro. Apps: web.
+- **Gemini web app: partly**
+  - [https://support.google.com/gemini/answer/14184041?hl=en](https://support.google.com/gemini/answer/14184041?hl=en) (checked 2026-12-07): A table in a response can be saved as a new Drive spreadsheet with Export to Sheets, except tables that hold images; in-place sort or filter is not described. Plans: signed in.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (not verified).
 
 **AGI requirement** (inferred; source: competitor parity). Tables in answers can be copied and downloaded on every app, and sorted where the surface allows. Interactivity availability follows the one subscription entitlement and shows an upgrade label, not meters, on Free.
 
@@ -200,7 +227,7 @@ A rendered table offers copy, download as CSV or spreadsheet, and sorting or fil
 
 Code appears in its own block with a language label, syntax colours, a copy button, and where supported edit and full-screen view.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude Code: partly**
   - [https://code.claude.com/docs/en/interactive-mode.md](https://code.claude.com/docs/en/interactive-mode.md): Ctrl+T in the /theme picker turns code-block syntax coloring on or off (terminal tool). Apps: cli.
@@ -208,6 +235,10 @@ Code appears in its own block with a language label, syntax colours, a copy butt
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/20001246-working-with-writing-blocks-and-code-blocks-in-chatgpt](https://help.openai.com/en/articles/20001246-working-with-writing-blocks-and-code-blocks-in-chatgpt): Code sits in its own block with a language label, copy, direct edit for supported blocks, ask-ChatGPT-to-edit and full-screen view. Plans: Varies. Apps: web, desktop, ios, android.
   - [https://help.openai.com/en/articles/9703738-chatgpt-macos-app-release-notes](https://help.openai.com/en/articles/9703738-chatgpt-macos-app-release-notes): Code blocks keep a copy button visible while scrolling. Apps: desktop.
+- **Gemini web app and phone apps: partly**
+  - [https://support.google.com/gemini/answer/13275745?hl=en](https://support.google.com/gemini/answer/13275745?hl=en) (checked 2026-12-07): A Copy button sits below a code block; language label, syntax colours and a full-screen view are not described, while Canvas has a separate Code view. Plans: not stated; sign-in required.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (inferred; source: competitor parity). Every code block shows a language label, highlighting and an exact-copy control on every app, with a plain-text option for accessibility.
 
@@ -233,12 +264,17 @@ Code appears in its own block with a language label, syntax colours, a copy butt
 
 A block can be downloaded as a file with a sensible extension, opened full screen, and diffs show coloured added and removed lines.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude Code: partly**
   - [https://code.claude.com/docs/en/plugins/mods/gallery.md](https://code.claude.com/docs/en/plugins/mods/gallery.md): Code element shows source in the user's theme colors with optional line numbers, or unified diffs with word-level shading; plain text in VS Code. Apps: cli, desktop, ide.
 - **ChatGPT: partly**
   - [https://help.openai.com/en/articles/20001246-working-with-writing-blocks-and-code-blocks-in-chatgpt](https://help.openai.com/en/articles/20001246-working-with-writing-blocks-and-code-blocks-in-chatgpt): Code blocks offer full-screen view; writing blocks can be saved or downloaded where available. Plans: Varies. Apps: web, desktop, ios, android.
+- **Gemini web app: partly**
+  - [https://support.google.com/gemini/answer/16047321?hl=en](https://support.google.com/gemini/answer/16047321?hl=en) (checked 2026-12-07): Canvas Code view lists recent code changes and Python can be exported to Colab; downloading a single block with a file extension and coloured diffs are not described. Plans: all.
+  - [https://support.google.com/gemini/answer/13275745?hl=en](https://support.google.com/gemini/answer/13275745?hl=en) (checked 2026-12-07): Code files such as HTML and JSX are among the file types that can be created, previewed and downloaded. Plans: not stated; sign-in required.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (inferred; source: competitor parity). Download, full-screen and diff formatting exist on every app that shows code, so a reply's code can leave the chat as a file.
 
@@ -264,13 +300,17 @@ A block can be downloaded as a file with a sensible extension, opened full scree
 
 A preview toggle on a code block draws the rendered page, component, image, diagram or chart in a sandbox.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: partly**
   - [https://support.claude.com/en/articles/10165899-](https://support.claude.com/en/articles/10165899-) (this address is not in the saved catalogue; treat as unverified): Not used: no catalogue row names this toggle for Claude chat code blocks.
   - [https://support.claude.com/en/articles/17153992-what-are-artifacts-and-how-do-i-use-them](https://support.claude.com/en/articles/17153992-what-are-artifacts-and-how-do-i-use-them): Artifacts are self-contained content such as code, single-page sites, diagrams and dashboards that open beside the conversation, editable and shareable. Plans: Free, Pro, Max, Ultra, Team, Enterprise. Apps: web, desktop, ios, android, cli.
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/20001246-working-with-writing-blocks-and-code-blocks-in-chatgpt](https://help.openai.com/en/articles/20001246-working-with-writing-blocks-and-code-blocks-in-chatgpt): Preview toggle renders HTML pages, React components, SVG images, Mermaid diagrams and Vega or Vega-Lite charts in a sandbox that may ask permission for outside resources. Plans: Varies. Apps: web, desktop, ios, android.
+- **Gemini web app (Canvas): partly**
+  - [https://support.google.com/gemini/answer/16047321?hl=en](https://support.google.com/gemini/answer/16047321?hl=en) (checked 2026-12-07): Canvas apps render a live preview with a console and Code view; SVG, Mermaid and Vega previews are not named. Plans: all.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (seen failing by a person).
 
 **AGI requirement** (inferred; source: competitor parity). A code block of a previewable language can be previewed in a sandbox on every app that can show it, with an explicit prompt before any outside resource loads.
 
@@ -296,12 +336,16 @@ A preview toggle on a code block draws the rendered page, component, image, diag
 
 The reader runs code in a sandbox from the chat and sees output, errors, files and plots under the block.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: partly**
   - [https://support.claude.com/en/articles/17153992-what-are-artifacts-and-how-do-i-use-them](https://support.claude.com/en/articles/17153992-what-are-artifacts-and-how-do-i-use-them): Artifacts are built through the computing environment; prerequisites include code execution and file creation being on for the organisation. Apps: web, desktop.
 - **ChatGPT: partly**
   - [https://learn.chatgpt.com/docs/enterprise/higher-education-roles-and-permissions.md](https://learn.chatgpt.com/docs/enterprise/higher-education-roles-and-permissions.md): Permission toggles exist for running code in Canvas and code blocks and for internet access from them (Edu role page). Plans: Edu. Apps: web.
+- **Gemini web app: partly**
+  - [https://support.google.com/gemini/answer/14184041?hl=en](https://support.google.com/gemini/answer/14184041?hl=en) (checked 2026-12-07): Python code from a response can be saved to a new Colab notebook for running there; running code under the block in chat is not described. Plans: personal accounts.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (stated requirement; source: docs/product/requirements.md 7.1 (Local fails closed with a fork offer)). Where code can run, the user sees what permission it needs, output, errors and exit status, and can stop it. Where it cannot run, the app says so. Local mode runs only on the device.
 
@@ -327,7 +371,7 @@ The reader runs code in a sandbox from the chat and sees output, errors, files a
 
 Inline and display LaTeX renders as typeset equations; copy gives the source.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude Code: partly**
   - [https://code.claude.com/docs/en/vs-code.md](https://code.claude.com/docs/en/vs-code.md): The VS Code chat panel typesets display and inline math; copy yields TeX source; not in terminal mode; heuristics avoid prices and shell text. Apps: ide.
@@ -335,6 +379,10 @@ Inline and display LaTeX renders as typeset equations; copy gives the source.
 - **ChatGPT: partly**
   - [https://help.openai.com/en/articles/9703738-chatgpt-macos-app-release-notes](https://help.openai.com/en/articles/9703738-chatgpt-macos-app-release-notes): Wide tables, code blocks and math scroll horizontally in the macOS desktop app. Apps: desktop.
   - [https://help.openai.com/en/articles/6825453-chatgpt-release-notes](https://help.openai.com/en/articles/6825453-chatgpt-release-notes): Mar 10, 2026: interactive learning modules let users change formulas and variables and see graphs update. Plans: Free, Go, Plus, Pro, Business, Enterprise. Apps: web, ios, android.
+- **Gemini web app (Canvas): partly**
+  - [https://support.google.com/gemini/answer/16047321?hl=en](https://support.google.com/gemini/answer/16047321?hl=en) (checked 2026-12-07): LaTeX can be added to a Canvas doc through the Create menu, and LaTeX files can be generated; typeset equations in ordinary replies are not described. Plans: all.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (inferred; source: competitor parity). Math in answers is typeset on every app that has a text surface capable of it, with prices and shell text not mistaken for math, and a readable fallback elsewhere.
 
@@ -360,7 +408,7 @@ Inline and display LaTeX renders as typeset equations; copy gives the source.
 
 Flowcharts, mind maps and timelines written as Mermaid render as drawn diagrams, with a fallback if the diagram fails.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: partly**
   - [https://support.claude.com/en/articles/13979539-custom-visuals-in-chat-and-cowork](https://support.claude.com/en/articles/13979539-custom-visuals-in-chat-and-cowork): Claude builds HTML-based diagrams, charts and comparisons inline when useful or on request; no setting to turn on. Plans: all users. Apps: web, desktop.
@@ -368,6 +416,10 @@ Flowcharts, mind maps and timelines written as Mermaid render as drawn diagrams,
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/20001246-working-with-writing-blocks-and-code-blocks-in-chatgpt](https://help.openai.com/en/articles/20001246-working-with-writing-blocks-and-code-blocks-in-chatgpt): Preview renders Mermaid diagrams in a sandbox. Plans: Varies. Apps: web, desktop, ios, android.
   - [https://help.openai.com/en/articles/10128477-chatgpt-enterprise-and-edu-release-notes](https://help.openai.com/en/articles/10128477-chatgpt-enterprise-and-edu-release-notes): Flowcharts, diagrams and data visualizations in Code Blocks can be exported as images. Plans: Enterprise, Edu. Apps: web.
+- **unknown: unknown**
+  - no official page found
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (inferred; source: competitor parity). Diagram answers render as drawings on every app with a screen; a failed diagram shows readable source, never a blank.
 
@@ -393,7 +445,7 @@ Flowcharts, mind maps and timelines written as Mermaid render as drawn diagrams,
 
 The model builds a one-off diagram, chart or small interactive widget inside the answer, with controls such as sliders, adjustable by follow-up.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/13979539-custom-visuals-in-chat-and-cowork](https://support.claude.com/en/articles/13979539-custom-visuals-in-chat-and-cowork): HTML diagrams, charts and comparisons inline; interactive with buttons, sliders and full-screen; no setting to turn on. Not rendered in iOS or Android apps. Plans: all users. Apps: web, desktop.
@@ -401,6 +453,25 @@ The model builds a one-off diagram, chart or small interactive widget inside the
 - **ChatGPT: yes**
   - [https://learn.chatgpt.com/docs/visualizations.md](https://learn.chatgpt.com/docs/visualizations.md): Tag @Visualize or let ChatGPT choose; produces explorable visuals that are snapshots, not live dashboards; not rendered in Codex CLI/IDE. Apps: web, desktop, ios, android.
   - [https://help.openai.com/en/articles/20001598-intelligent-ui-in-chatgpt](https://help.openai.com/en/articles/20001598-intelligent-ui-in-chatgpt): A current model picks the response format, mixing text, graphics, buttons, forms, charts and interactive diagrams; some components keep state after refresh but not across threads. Plans: Free, Go, Plus, Pro, Business, Enterprise. Apps: web, ios, android.
+- **Gemini web app: yes**
+  - [https://blog.google/innovation-and-ai/products/gemini-app/3d-models-charts/](https://blog.google/innovation-and-ai/products/gemini-app/3d-models-charts/) (checked 2026-12-07): Post of 2026-04-09: Gemini builds interactive simulations and models inside the chat, such as a rotating molecule or a moon orbit, with sliders and typed values the user adjusts, on the Pro model. Plans: all app users on Pro model; not yet Education or Workspace at the time.
+
+**All three leaders have this: build now.** AGI is partly built as of 2026-12-12.
+
+**AGI status as of 2026-12-12: partly built.** Basis: re-traced against main on 2026-12-12.
+
+Missing: Save-as-artifact from a visual is partial; extensions and VS Code show no inline visuals.
+
+Entry point: Ask the model for a chart or diagram in chat Size of the work: small.
+
+- web: built: inline visual cards from the model with visual-intent detection
+- mobile: built: MessageBubble inline visuals plus settings
+- desktop: not checked
+- cli: not checked
+- chrome: none found
+- vscode: none found
+
+- Code (re-traced 2026-12-12): `apps/web/features/chat/components/artifacts/artifact-inline.ts:3`; `apps/web/features/chat/components/artifacts/InlineArtifactCards.tsx:40`; `apps/web/features/chat/lib/visual-intent.ts:97`
 
 **AGI requirement** (stated requirement; source: docs/product/definition.md capabilities list (visuals, inline visualizations)). Any model can produce an inline interactive visual that runs in a sandbox on web, desktop and mobile, can be asked for by name, and is a snapshot unless saved as an artifact.
 
@@ -426,12 +497,16 @@ The model builds a one-off diagram, chart or small interactive widget inside the
 
 A visual can be copied as an image, downloaded as SVG or HTML, or turned into a saved artifact.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/13979539-custom-visuals-in-chat-and-cowork](https://support.claude.com/en/articles/13979539-custom-visuals-in-chat-and-cowork): Visuals are ephemeral by default; options to copy a static image, download .svg or .html, or convert to a persistent artifact. Plans: all users. Apps: web, desktop.
 - **ChatGPT: partly**
   - [https://help.openai.com/en/articles/10128477-chatgpt-enterprise-and-edu-release-notes](https://help.openai.com/en/articles/10128477-chatgpt-enterprise-and-edu-release-notes): Flowcharts, diagrams and data visualizations in Code Blocks can be exported as images. Plans: Enterprise, Edu. Apps: web.
+- **Gemini web app: partly**
+  - [https://support.google.com/gemini/answer/16047321?hl=en](https://support.google.com/gemini/answer/16047321?hl=en) (checked 2026-12-07): Canvas creations can be shared by public link and exported, but copying a chat visual as an image or downloading SVG is not described. Plans: all.
+
+**AGI status as of 2026-12-07: partly built.** Basis: deep code read 2026-12-07 on code of 2026-12-04, re-checked for change on main. Web: partly built.
 
 **AGI requirement** (inferred; source: competitor parity). Every inline visual offers copy as image, download, and save as artifact.
 
@@ -457,7 +532,7 @@ A visual can be copied as an image, downloaded as SVG or HTML, or turned into a 
 
 Bar, line, pie and scatter charts render in the answer with hover values, legend and an inspectable data table.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/12138966-release-notes](https://support.claude.com/en/articles/12138966-release-notes): Claude can create custom charts and diagrams inline in responses. Apps: web, desktop, ios, android.
@@ -467,6 +542,11 @@ Bar, line, pie and scatter charts render in the answer with hover values, legend
   - [https://help.openai.com/en/articles/8437071-data-analysis-with-chatgpt](https://help.openai.com/en/articles/8437071-data-analysis-with-chatgpt): Charts can be switched between static image and interactive; other chart types stay static. Apps: web, ios, android.
   - [https://help.openai.com/en/articles/9213685-extracting-insights-with-chatgpt-data-analysis](https://help.openai.com/en/articles/9213685-extracting-insights-with-chatgpt-data-analysis): Supports line, bar, pie, histogram, scatter, box, heat map, area, radar, treemap, bubble and waterfall; only bar, pie, scatter and line are interactive; download PNG, expand, recolor by hex. Apps: web.
   - [https://chatgpt.com/pricing](https://chatgpt.com/pricing): Interactive tables and charts are Plus and Pro only. Plans: Plus, Pro. Apps: web.
+- **Gemini web app: partly**
+  - [https://support.google.com/gemini/answer/13275745?hl=en](https://support.google.com/gemini/answer/13275745?hl=en) (checked 2026-12-07): A chart is made by asking in a follow-up, for example a bar chart per category; hover values and a data table are not described. Plans: not stated; sign-in required.
+  - [https://support.google.com/gemini/answer/14903178](https://support.google.com/gemini/answer/14903178) (checked 2026-12-07): After attaching a spreadsheet, a requested chart can be customised with Edit and Update. Plans: not stated; sign-in required.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (inferred; source: competitor parity). Charts render on web, desktop and mobile from a typed chart spec any model can emit, with a data view, PNG download and a static-or-interactive switch. Row and series caps are shown, not silent.
 
@@ -492,13 +572,17 @@ Bar, line, pie and scatter charts render in the answer with hover values, legend
 
 Answers can contain structured pieces such as stat cards, checklists, step timelines, expandable sections, forms and buttons that reply to the model.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: partly**
   - [https://support.claude.com/en/articles/13454812-use-interactive-connectors-in-claude](https://support.claude.com/en/articles/13454812-use-interactive-connectors-in-claude): Claude builds its own diagrams, charts and simple interactive elements when no connected interactive interface handles the request.
   - [https://code.claude.com/docs/en/mcp.md](https://code.claude.com/docs/en/mcp.md): Claude Code shows elicitation forms and, in cloud sessions, a card with Submit, Open link and Decline (coding tool). Apps: cli, web, desktop.
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/20001598-intelligent-ui-in-chatgpt](https://help.openai.com/en/articles/20001598-intelligent-ui-in-chatgpt): Answers mix text, graphics, tappable buttons, forms, charts and interactive diagrams; checklists keep state after refresh but not across threads. Plans: Free, Go, Plus, Pro, Business, Enterprise. Apps: web, ios, android.
+- **Gemini web app and phone apps: yes**
+  - [https://support.google.com/gemini/answer/13275745?hl=en](https://support.google.com/gemini/answer/13275745?hl=en) (checked 2026-12-07): Chats can show interactive cards for workout plans, itineraries or to-do lists, with action buttons such as Add to calendar, and the user can ask in chat to change a card. Plans: not stated; sign-in required.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (stated requirement; source: docs/product/experience-contract.md section 10.1 (renderer manifest with mobile fallback)). The model can ask for structured answer parts through one typed schema; each app draws what it supports and degrades unknown parts to readable text. Buttons reply into the same chat.
 
@@ -524,12 +608,16 @@ Answers can contain structured pieces such as stat cards, checklists, step timel
 
 A user setting that turns inline visuals or rich layouts down or off.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: unknown**
   - [https://support.claude.com/en/articles/13979539-custom-visuals-in-chat-and-cowork](https://support.claude.com/en/articles/13979539-custom-visuals-in-chat-and-cowork): Custom visuals have no setting to turn on; whether an off switch exists is not stated. Plans: all users. Apps: web, desktop.
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/20001354](https://help.openai.com/en/articles/20001354): Settings > Layout and visuals reduces mixed layouts on web. Plans: Eligible paid plans. Apps: web.
+- **unknown: unknown**
+  - no official page found
+
+**AGI status as of 2026-11-24: built.** Basis: record of 2026-11-24 (not verified).
 
 **AGI requirement** (stated requirement; source: docs/product/definition.md (Capabilities must include visuals, inline visualizations)). Capabilities settings include visuals and inline visualizations switches, and turning them off makes the model reply in text.
 
@@ -554,13 +642,32 @@ A user setting that turns inline visuals or rich layouts down or off.
 
 Search-grounded answers carry citation chips that identify the source, with a hover or tap preview and a sources list.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/9002504-can-claude-produce-images](https://support.claude.com/en/articles/9002504-can-claude-produce-images): Not used.
   - [https://support.claude.com/en/articles/11817273-use-claudes-chat-search-and-memory-to-reference-past-conversations](https://support.claude.com/en/articles/11817273-use-claudes-chat-search-and-memory-to-reference-past-conversations) (this address is not in the saved catalogue; treat as unverified): Catalogue row ch01:189 (Past chat citations with delete option): earlier chats used by Claude show citations linking to the source chats. Plans: Paid plans. Apps: web, desktop, ios, android.
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/6825453-chatgpt-release-notes](https://help.openai.com/en/articles/6825453-chatgpt-release-notes): Jan 30, 2026: answers may highlight people, places, products; tapping opens a panel with facts and sources. Apps: web, ios, android.
+- **Gemini web app and phone apps: yes**
+  - [https://support.google.com/gemini/answer/14143489?hl=en](https://support.google.com/gemini/answer/14143489?hl=en) (checked 2026-12-07): A Sources button below a reply, or inline links, opens a side panel of public pages, uploaded files and connected Workspace items, and not every reply has one. Plans: signed in.
+
+**All three leaders have this: build now.** AGI is partly built as of 2026-12-12.
+
+**AGI status as of 2026-12-12: partly built.** Basis: re-traced against main on 2026-12-12.
+
+Missing: On web a citation chip can open a different source than the one cited and markers past the stored sources show as plain [n]; the CLI and VS Code show no citation chips.
+
+Entry point: Any web answer that searched the web (chip in the text) Size of the work: medium.
+
+- web: Citation chips and grouped chips render in answers; open rows WEB-CITATION-CHIP-SOURCE-01 (chip can open a different source, extra markers show as plain [n]) and WEB-GROUPED-CITATION-LINKS-01
+- mobile: CitationChip and inline citations exist
+- desktop: shows hosted web
+- cli: no chips found in terminal output
+- chrome: side-panel sources.ts exists
+- vscode: no citation chips found
+
+- Code (re-traced 2026-12-12): `packages/ui/unified-chat/src/components/markdown/citationMarkers.ts:337-345`; `apps/web/features/chat/components/messages/MessageBubble.tsx:272`; `audit/registers/known-flaws.md:19`; `audit/registers/known-flaws.md:80`; `apps/mobile/src/features/chat/components/CitationChip.tsx`; `apps/extension/src/features/side-panel/sources.ts`
 
 **AGI requirement** (inferred; source: competitor parity). Search-based answers show source chips with preview and a sources list on every app that can search; raw citation markers never appear in text.
 
@@ -586,12 +693,16 @@ Search-grounded answers carry citation chips that identify the source, with a ho
 
 Search answers show pictures inline with source attribution and a click to the original.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: partly**
   - [https://support.claude.com/en/articles/13641943-visual-and-interactive-content](https://support.claude.com/en/articles/13641943-visual-and-interactive-content): Recipe cards use images from Bing on web and desktop. Apps: web, desktop.
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/6825453-chatgpt-release-notes](https://help.openai.com/en/articles/6825453-chatgpt-release-notes): May 12, 2026: Free users see inline images with source attribution and click-through to original size. Plans: Free. Apps: web, ios.
+- **Gemini web app and phone apps: yes**
+  - [https://support.google.com/gemini/answer/14143489?hl=en](https://support.google.com/gemini/answer/14143489?hl=en) (checked 2026-12-07): Images that come from the web show their source and link to it. Plans: signed in.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (not verified).
 
 **AGI requirement** (inferred; source: competitor parity). Images in answers show where they came from and open the original; in Local mode no image is fetched from the web without the user seeing it.
 
@@ -616,12 +727,16 @@ Search answers show pictures inline with source attribution and a click to the o
 
 People, places and products inside an answer are tappable and open a panel with facts and sources.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: unknown**
   - no page found in the saved documentation
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/6825453-chatgpt-release-notes](https://help.openai.com/en/articles/6825453-chatgpt-release-notes): Jan 30, 2026: visual answers and tappable highlights open a side panel with facts and sources. Apps: web, ios, android.
+- **unknown: unknown**
+  - no official page found
+
+**AGI status as of 2026-12-07: not built.** Basis: deep code read 2026-12-07 on code of 2026-12-04, re-checked for change on main. Web: not built.
 
 **AGI requirement** (proposed; source: competitor parity). Open owner choice; see unresolved list.
 
@@ -646,12 +761,18 @@ People, places and products inside an answer are tappable and open a panel with 
 
 Topic answers render as purpose-built cards: maps with pins, weather, recipes with serving changes, product comparisons.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/13641943-visual-and-interactive-content](https://support.claude.com/en/articles/13641943-visual-and-interactive-content): Weather visual on web and desktop, text on mobile, needs web search; recipe cards with serving changes and a step-by-step cooking mode on web and desktop only. Apps: web, desktop, ios, android.
 - **ChatGPT: partly**
   - [https://learn.chatgpt.com/docs/visualizations.md](https://learn.chatgpt.com/docs/visualizations.md): Visualizations produce explorable visuals including maps and calculators. Apps: web, desktop, ios, android.
+- **Gemini Live (phone) and web shopping: partly**
+  - [https://gemini.google/overview/gemini-live/](https://gemini.google/overview/gemini-live/) (checked 2026-12-07): Gemini Live shows maps, weather cards and photos in real time while talking. Plans: not stated.
+  - [https://blog.google/products/gemini](https://blog.google/products/gemini) (checked 2026-12-07): The November 2025 post describes shopping answers with listings, comparison tables and prices from Google Shopping Graph. Plans: not stated.
+  - [https://support.google.com/gemini/answer/14579631?hl=en&co=GENIE.Platform%3DAndroid](https://support.google.com/gemini/answer/14579631?hl=en&co=GENIE.Platform%3DAndroid) (checked 2026-12-07): The phone app help says voice routines with Google Home no longer show visual cards such as maps or detailed weather graphs. Plans: not stated.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (not verified).
 
 **AGI requirement** (proposed; source: competitor parity). Maps, product comparison cards and structured cards exist; other topic cards (weather, news, sports, flights, shopping prices, itineraries) are not required until the owner chooses them.
 
@@ -676,13 +797,17 @@ Topic answers render as purpose-built cards: maps with pins, weather, recipes wi
 
 A drafted email, message or document appears as an editable block with copy, revise, full screen, and send or save.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: unknown**
   - no page found in the saved documentation
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/20001246-working-with-writing-blocks-and-code-blocks-in-chatgpt](https://help.openai.com/en/articles/20001246-working-with-writing-blocks-and-code-blocks-in-chatgpt): Drafts appear in an editable block: edit in place, copy, ask for revisions, full-screen view, undo and redo of AI edits, formatting. Email drafts can be sent or opened; document drafts saved to the Library. Plans: Availability varies by plan, device and workspace. Apps: web, desktop, ios, android.
   - [https://help.openai.com/en/articles/6825453-chatgpt-release-notes](https://help.openai.com/en/articles/6825453-chatgpt-release-notes): Jun 8, 2026: writing blocks open in a focused full-screen editor with save, download, undo and redo. Apps: web.
+- **Gemini web app: partly**
+  - [https://support.google.com/gemini/answer/14184041?hl=en](https://support.google.com/gemini/answer/14184041?hl=en) (checked 2026-12-07): A response can be sent to a Gmail draft with Draft in Gmail, and Canvas docs are editable with a share and export menu; an inline editable draft widget with send is not described. Plans: signed in.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (not verified).
 
 **AGI requirement** (inferred; source: competitor parity). Drafts show as editable blocks on web and desktop and mobile; sending needs an explicit confirm and the connected account.
 
@@ -707,12 +832,16 @@ A drafted email, message or document appears as an editable block with copy, rev
 
 A connected app returns its own small interface that appears inline in the chat.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/13454812-use-interactive-connectors-in-claude](https://support.claude.com/en/articles/13454812-use-interactive-connectors-in-claude): Interactive connectors show their interface in the chat; Claude builds its own visuals when none handles the request.
 - **ChatGPT: unknown**
   - no page found in the saved documentation
+- **Gemini app: unknown**
+  - [https://gemini.google/release-notes/](https://gemini.google/release-notes/) (checked 2026-12-07): Release note 2026.10.13 says Customize connects more than 40 apps such as Instacart, OpenTable and Adobe; whether they return their own inline panel is not stated. Plans: not stated.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (not verified).
 
 **AGI requirement** (stated requirement; source: docs/product/experience-contract.md section 10.1 (renderer manifest, mobile fallback)). Connected app UIs render in a sandbox on web and desktop, with mobile fallback.
 
@@ -737,13 +866,17 @@ A connected app returns its own small interface that appears inline in the chat.
 
 Larger self-contained outputs open beside the chat as a panel that can be viewed, edited, versioned, downloaded and shared.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/17153992-what-are-artifacts-and-how-do-i-use-them](https://support.claude.com/en/articles/17153992-what-are-artifacts-and-how-do-i-use-them): An artifact is created for self-contained content (typically 15+ lines) and opens beside the conversation, editable, shareable, saved in the Artifacts tab; older chat artifacts keep working but new ones cannot be made. Plans: Free, Pro, Max, Ultra, Team, Enterprise. Apps: web, desktop, ios, android, cli.
 - **ChatGPT: partly**
   - [https://help.openai.com/en/articles/6825453-chatgpt-release-notes](https://help.openai.com/en/articles/6825453-chatgpt-release-notes): May 28, 2026: canvas removed from the newest models; writing and code blocks used instead; paid users keep canvas via older models for now. Plans: Plus, Pro. Apps: web.
   - [https://learn.chatgpt.com/docs/artifacts-viewer.md](https://learn.chatgpt.com/docs/artifacts-viewer.md): Codex desktop previews generated documents, slides, spreadsheets, PDFs and HTML beside the chat. Codex coding tool, not ChatGPT chat. Apps: desktop.
+- **Gemini web app: yes**
+  - [https://support.google.com/gemini/answer/16047321?hl=en](https://support.google.com/gemini/answer/16047321?hl=en) (checked 2026-12-07): Canvas shows larger outputs in a panel that can be edited, versioned for docs, shared and exported. Plans: all.
+
+**AGI status as of 2026-11-24: built.** Basis: record of 2026-11-24 (seen failing by a person).
 
 **AGI requirement** (stated requirement; source: docs/product/experience-contract.md sections 10.2 and 10.3 and W09). Large outputs open as artifacts with preview and source tabs only when real, versions, and sandboxed interactive content; failed edits keep the previous version.
 
@@ -769,12 +902,17 @@ Larger self-contained outputs open beside the chat as a panel that can be viewed
 
 Study answers let the user change formulas or variables and watch graphs update.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: unknown**
   - no page found in the saved documentation
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/6825453-chatgpt-release-notes](https://help.openai.com/en/articles/6825453-chatgpt-release-notes): Mar 10, 2026: interactive learning modules for 70+ math and science topics, with graphs that update; all logged-in users. Plans: Free, Go, Plus, Pro, Business, Enterprise. Apps: web, ios, android.
+- **Gemini web app: yes**
+  - [https://blog.google/innovation-and-ai/products/gemini-app/3d-models-charts/](https://blog.google/innovation-and-ai/products/gemini-app/3d-models-charts/) (checked 2026-12-07): Asking show me or help me visualize a concept yields an interactive simulation whose values the user changes. Plans: all app users on Pro model.
+  - [https://gemini.google/release-notes/](https://gemini.google/release-notes/) (checked 2026-12-07): Release note 2026.05.19 adds interactive multi-layer images for specific topics on the Pro model in English. Plans: Pro model.
+
+**AGI status as of 2026-12-07: partly built.** Basis: deep code read 2026-12-07 on code of 2026-12-04, re-checked for change on main. Web: partly built.
 
 **AGI requirement** (proposed; source: competitor parity). Not established; see unresolved list.
 
@@ -798,7 +936,7 @@ Study answers let the user change formulas or variables and watch graphs update.
 
 CLI and editor surfaces draw Markdown, code, tables and links within what a terminal or editor panel can show.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude Code: yes**
   - [https://code.claude.com/docs/en/env-vars.md](https://code.claude.com/docs/en/env-vars.md): Env vars force strikethrough, synchronized output and kitty-protocol image drawing; syntax highlight and 24-bit tmux colour can be set. Apps: cli.
@@ -806,6 +944,10 @@ CLI and editor surfaces draw Markdown, code, tables and links within what a term
 - **Codex: partly**
   - [https://learn.chatgpt.com/docs/config-file/config-advanced.md](https://learn.chatgpt.com/docs/config-file/config-advanced.md): Codex can render file citations as links using vscode, cursor, windsurf, vscode-insiders or none. Apps: cli, ide, desktop.
   - [https://learn.chatgpt.com/docs/visualizations.md](https://learn.chatgpt.com/docs/visualizations.md): Visualizations are not rendered in Codex CLI and IDE. Apps: cli, ide.
+- **unknown: unknown**
+  - no official page found
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (proposed; source: competitor parity). CLI and VS Code render what they can and say what they cannot, with a way to open the full view on web or desktop.
 
@@ -830,12 +972,16 @@ CLI and editor surfaces draw Markdown, code, tables and links within what a term
 
 The reader can render replies, math, tables and code on the device without servers, and any outside load is shown.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: unknown**
   - no page found in the saved documentation
 - **ChatGPT: unknown**
   - no page found in the saved documentation
+- **unknown: unknown**
+  - no official page found
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (not verified).
 
 **AGI requirement** (stated requirement; source: docs/product/requirements.md 7.1 (Local mode fails closed) and docs/product/definition.md). All local rendering works offline in Local mode; features that need servers (search cards, image search, hosted previews of outside content, cloud code runs) are marked and not used silently.
 
@@ -855,6 +1001,108 @@ The reader can render replies, math, tables and code on the device without serve
 2. A card that needs a server shows what it needs.
 
 **Verification: not verified.** None. W-1 saw an offline banner on web but did not render rich content.
+
+## CAP-rich-content-rendering-27 Generated interface per answer (visual layout and dynamic view)
+
+The model builds a magazine-style page or a coded interactive interface tailored to the prompt.
+
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; evidence lines of this capability were read 2026-12-07)
+
+- **unknown: unknown**
+  - no official page found
+- **unknown: unknown**
+  - no official page found
+- **Gemini web app (mobile availability not stated): yes**
+  - [https://blog.google/products/gemini](https://blog.google/products/gemini) (checked 2026-12-07): Post of 2025-11-18 launched visual layout, a photo-rich explorable page, and dynamic view, an interface Gemini codes for the prompt; both experimental and one may be seen at first. Plans: not stated.
+
+**AGI status as of no trace date: unknown.** Basis: not traced: the study found this capability after the 2026-11-24 trace and no AGI code was read for it.
+
+**AGI requirement.** Not yet written: the first catalogue did not list this capability. Write the requirement, acceptance criteria and verification when it is planned.
+
+## CAP-rich-content-rendering-28 Interleaved images and timelines in answers
+
+A reply mixes generated images and timelines with its text.
+
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; evidence lines of this capability were read 2026-12-07)
+
+- **unknown: unknown**
+  - no official page found
+- **unknown: unknown**
+  - no official page found
+- **Gemini app: yes**
+  - [https://gemini.google/release-notes/](https://gemini.google/release-notes/) (checked 2026-12-07): Release note 2026.05.19 says Pro responses can include interleaved images and timelines, English, globally. Plans: Pro model.
+
+**AGI status as of no trace date: unknown.** Basis: not traced: the study found this capability after the 2026-11-24 trace and no AGI code was read for it.
+
+**AGI requirement.** Not yet written: the first catalogue did not list this capability. Write the requirement, acceptance criteria and verification when it is planned.
+
+## CAP-rich-content-rendering-29 Video Overviews
+
+A Video Overviews output offered for specific topics on the Pro model.
+
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; evidence lines of this capability were read 2026-12-07)
+
+- **unknown: unknown**
+  - no official page found
+- **unknown: unknown**
+  - no official page found
+- **Gemini app: yes**
+  - [https://gemini.google/release-notes/](https://gemini.google/release-notes/) (checked 2026-12-07): Release note 2026.05.19 lists Video Overviews for specific topics on the Pro model in English. Plans: Pro model.
+
+**AGI status as of no trace date: unknown.** Basis: not traced: the study found this capability after the 2026-11-24 trace and no AGI code was read for it.
+
+**AGI requirement.** Not yet written: the first catalogue did not list this capability. Write the requirement, acceptance criteria and verification when it is planned.
+
+## CAP-rich-content-rendering-30 Deep Research reports with charts, diagrams and simulators
+
+Long research reports include built visuals and interactive simulators.
+
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; evidence lines of this capability were read 2026-12-07)
+
+- **unknown: unknown**
+  - no official page found
+- **unknown: unknown**
+  - no official page found
+- **Gemini web app: yes**
+  - [https://support.google.com/gemini/answer/15719111?hl=en](https://support.google.com/gemini/answer/15719111?hl=en) (checked 2026-12-07): With Google AI Ultra reports can contain charts, diagrams and interactive simulators; visuals are off when Gmail or Drive are chosen as sources. Plans: Ultra.
+
+**AGI status as of no trace date: unknown.** Basis: not traced: the study found this capability after the 2026-11-24 trace and no AGI code was read for it.
+
+**AGI requirement.** Not yet written: the first catalogue did not list this capability. Write the requirement, acceptance criteria and verification when it is planned.
+
+## CAP-rich-content-rendering-31 Maps and weather cards while talking
+
+A voice conversation shows map, weather and photo cards as it goes.
+
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; evidence lines of this capability were read 2026-12-07)
+
+- **unknown: unknown**
+  - no official page found
+- **unknown: unknown**
+  - no official page found
+- **Gemini Live (phone): yes**
+  - [https://gemini.google/overview/gemini-live/](https://gemini.google/overview/gemini-live/) (checked 2026-12-07): Gemini Live gives visual information such as maps, weather cards and photos in real time when needed. Plans: not stated.
+
+**AGI status as of no trace date: unknown.** Basis: not traced: the study found this capability after the 2026-11-24 trace and no AGI code was read for it.
+
+**AGI requirement.** Not yet written: the first catalogue did not list this capability. Write the requirement, acceptance criteria and verification when it is planned.
+
+## CAP-rich-content-rendering-32 Podcast-style Audio Overview of a report
+
+A finished report can be turned into a spoken discussion to listen to, share or download.
+
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; evidence lines of this capability were read 2026-12-07)
+
+- **unknown: unknown**
+  - no official page found
+- **unknown: unknown**
+  - no official page found
+- **Gemini web app and phone app: yes**
+  - [https://blog.google/products-and-platforms/products/gemini/tips-how-to-use-deep-research/](https://blog.google/products-and-platforms/products/gemini/tips-how-to-use-deep-research/) (checked 2026-12-07): A toggle on a finished Deep Research report generates a podcast-style audio discussion that can be played on web or mobile, shared or downloaded. Plans: not stated.
+
+**AGI status as of no trace date: unknown.** Basis: not traced: the study found this capability after the 2026-11-24 trace and no AGI code was read for it.
+
+**AGI requirement.** Not yet written: the first catalogue did not list this capability. Write the requirement, acceptance criteria and verification when it is planned.
 
 ## Unresolved product choices
 

@@ -178,7 +178,7 @@ revision: "f51d16e747"
 
 **Take over.** The user takes over the browser mid-task without ending the assistant's run.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web missing, Desktop missing, Mobile missing, CLI missing, VS Code missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile missing, CLI missing, VS Code missing, Chrome done
 - Feature: [F064-10 Hand off sign-in, human checks and takeover](../../20-features/064-browser-assistant-experience/F064-10-hand-off-sign-in-human-checks-and-takeover.md)
 - Competitor trace: CAP-agent-actions-16
 
@@ -186,7 +186,7 @@ revision: "f51d16e747"
 
 **Return control to agent.** After taking over, the user hands control back and the assistant continues the same task.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web missing, Desktop missing, Mobile missing, CLI missing, VS Code missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile missing, CLI missing, VS Code missing, Chrome done
 - Feature: [F064-10 Hand off sign-in, human checks and takeover](../../20-features/064-browser-assistant-experience/F064-10-hand-off-sign-in-human-checks-and-takeover.md)
 - Competitor trace: CAP-agent-actions-16
 

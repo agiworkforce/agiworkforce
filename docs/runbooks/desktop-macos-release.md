@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Platform lead
-Last updated: 2026-11-11
+Last updated: 2026-12-12
 
 Canonical procedure for the universal Developer ID distribution of the retained
 Tauri app, published by `.github/workflows/release-desktop.yml`. The public

@@ -5,8 +5,8 @@ title: "Clip library, playback, download and share"
 aliases: ["Clip library", "Videos tab", "Completed clip gallery (S46.30)", "Playback controls (S46.31)", "Download (S46.32)", "Share (S46.33)", "Save video (mobile)", "Generated video player"]
 area: "46 Video-generation studio"
 available_on: ["web", "desktop", "mobile", "chrome"]
-implementation: {web: "partial", desktop: "partial", mobile: "built", cli: "n/a", vscode: "n/a", chrome: "built"}
-verification: {web: "not seen by a person", desktop: "not seen by a person", mobile: "not seen by a person", cli: "n/a", vscode: "n/a", chrome: "n/a"}
+implementation: {web: "partial", desktop: "partial", mobile: "built", cli: "n/a", vscode: "n/a", chrome: "partial"}
+verification: {web: "not seen by a person", desktop: "not seen by a person", mobile: "not seen by a person", cli: "n/a", vscode: "n/a", chrome: "not seen by a person"}
 requirement_items: ["S46.30", "S46.31", "S46.32", "S46.33"]
 depends_on: ["surface:web", "surface:desktop", "surface:mobile", "surface:chrome", "mode:cloud", "api:GET /api/files/[id]", "api:GET /api/library", "table:media_assets", "table:video_generation_jobs", "store:device video cache (mobile)", "file:apps/web/app/api/files/[id]/route.ts", "file:packages/ui/unified-chat/src/components/library/LibraryView.tsx", "SYS-files-artifacts-and-storage", "SYS-sync-and-continuity", "SYS-security-and-privacy", "SYS-shared-ui-and-design", "F046-03"]
 basis: "code inspection"
@@ -31,10 +31,9 @@ Two separate questions: is the code there, and has a person seen it work. "Seen 
 | Mobile | partly built (this page lists unfinished parts) | built | not seen by a person |
 | CLI | does not apply | does not apply | n/a |
 | VS Code | does not apply | does not apply | n/a |
-| Chrome | built **(disagrees with the ledger on whether it exists)** | not built | n/a |
+| Chrome | built (this page lists unfinished parts) | partly built | not seen by a person |
 
 The first column was derived from this page's text by a second, cheaper pass and has not been validated item by item; the ledger column is the project's own record. Neither is a test result.
-Where the two disagree on whether the feature exists on an app, the case is listed in [ledger corrections](../../90-meta/ledger-corrections.md).
 
 ## 1. Purpose and user value
 

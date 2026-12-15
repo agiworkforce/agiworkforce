@@ -6,7 +6,7 @@ aliases: ["Linked devices", "Devices", "Account computers", "Remote devices (S4.
 area: "4 Signed-in application destinations"
 available_on: ["web", "desktop", "mobile", "cli"]
 implementation: {web: "partial", desktop: "partial", mobile: "built", cli: "partial", vscode: "missing", chrome: "missing"}
-verification: {web: "not seen by a person", desktop: "not seen by a person", mobile: "not seen by a person", cli: "n/a", vscode: "n/a", chrome: "n/a"}
+verification: {web: "not seen by a person", desktop: "not seen by a person", mobile: "not seen by a person", cli: "not seen by a person", vscode: "n/a", chrome: "n/a"}
 requirement_items: ["S4.21", "S4.22"]
 depends_on: ["surface:web", "surface:mobile", "surface:cli", "api:GET /api/settings/devices", "api:POST /api/devices/heartbeat", "table:device_registrations", "table:device_refresh_tokens", "SYS-authentication-and-identity", "SYS-sync-and-continuity", "SYS-security-and-privacy", "F004-07"]
 basis: "code inspection"
@@ -29,12 +29,11 @@ Two separate questions: is the code there, and has a person seen it work. "Seen 
 | Web | partly built | partly built | not seen by a person |
 | Desktop | partly built | partly built | not seen by a person |
 | Mobile | partly built (this page lists unfinished parts) | built | not seen by a person |
-| CLI | partly built **(disagrees with the ledger on whether it exists)** | not built | n/a |
+| CLI | partly built | partly built | not seen by a person |
 | VS Code | not built | not built | n/a |
 | Chrome | not built | not built | n/a |
 
 The first column was derived from this page's text by a second, cheaper pass and has not been validated item by item; the ledger column is the project's own record. Neither is a test result.
-Where the two disagree on whether the feature exists on an app, the case is listed in [ledger corrections](../../90-meta/ledger-corrections.md).
 
 ## 1. Purpose and user value
 

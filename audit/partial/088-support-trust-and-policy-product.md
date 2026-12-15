@@ -10,11 +10,10 @@ nothing is left.
 
 - Done when: Screens that need explaining link straight to the matching help or docs article for that feature.
 - Wave: 3
-- Already works on: web, desktop, vscode, chrome
+- Already works on: web, desktop, mobile, vscode, chrome
 
 | Surface | Status | What is left | Gap |
 | --- | --- | --- | --- |
-| mobile | missing | Not built on this surface. |  |
 | cli | missing | Not built on this surface. |  |
 
 ## S88.02: Searchable help center.
@@ -74,10 +73,12 @@ nothing is left.
 
 | Surface | Status | What is left | Gap |
 | --- | --- | --- | --- |
-| mobile | missing | Not built on this surface. |  |
+| mobile | partial | link out to the web status page only; no in-app live status | link out to the web status page only; no in-app live status |
 | cli | missing | Not built on this surface. |  |
-| vscode | missing | Not built on this surface. |  |
+| vscode | partial | link out to the web status page only | link out to the web status page only |
 | chrome | missing | Not built on this surface. |  |
+
+Code: `apps/mobile/app/(app)/about.tsx:281-282`, `apps/extension-vscode/src/features/help/helpMenu.ts:32-34`
 
 ## S88.11: Incident notices.
 
@@ -109,11 +110,10 @@ nothing is left.
 
 - Done when: After an update, users learn what changed (what's new, release notes) from inside the product.
 - Wave: 3
-- Already works on: web, desktop, cli
+- Already works on: web, desktop, mobile, cli
 
 | Surface | Status | What is left | Gap |
 | --- | --- | --- | --- |
-| mobile | missing | Not built on this surface. |  |
 | vscode | missing | Not built on this surface. |  |
 | chrome | missing | Not built on this surface. |  |
 
@@ -121,11 +121,10 @@ nothing is left.
 
 - Done when: Users are warned before a model they use is retired and told what replaces it when it is.
 - Wave: 3
-- Already works on: web, desktop, cli
+- Already works on: web, desktop, mobile, cli
 
 | Surface | Status | What is left | Gap |
 | --- | --- | --- | --- |
-| mobile | missing | Not built on this surface. |  |
 | vscode | missing | Not built on this surface. |  |
 | chrome | missing | Not built on this surface. |  |
 

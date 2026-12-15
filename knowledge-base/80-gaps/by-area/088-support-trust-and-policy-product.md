@@ -7,7 +7,7 @@ revision: "f51d16e747"
 ---
 # Gaps: 88. Support, trust, and policy product
 
-81 open gaps that touch this area. Area page: [20-features/088-support-trust-and-policy-product](../../20-features/088-support-trust-and-policy-product/README.md).
+82 open gaps that touch this area. Area page: [20-features/088-support-trust-and-policy-product](../../20-features/088-support-trust-and-policy-product/README.md).
 
 ## CMP-CP283
 
@@ -413,13 +413,23 @@ revision: "f51d16e747"
 
 ## GAP-F088-06-NOTBUILT
 
-**Service status, incidents and maintenance notices: not built on Web, Desktop, CLI, Chrome**
+**Service status, incidents and maintenance notices: not built on Web, Desktop, Mobile, CLI, VS Code, Chrome**
 
 - Kind: not built on an app (read in the code; source: capability ledger)
-- Apps: Web, Desktop, CLI, Chrome
+- Apps: Web, Desktop, Mobile, CLI, VS Code, Chrome
 - Features: [F088-06](../../20-features/088-support-trust-and-policy-product/F088-06-service-status-incidents-and-maintenance-notices.md)
 - Requirement items: S88.09, S88.10, S88.11, S88.12
-- Detail: Web: S88.09; Desktop: S88.09; CLI: S88.09, S88.10, S88.11, S88.12; Chrome: S88.09, S88.10, S88.11, S88.12
+- Detail: Web: S88.09; Desktop: S88.09; Mobile: S88.09, S88.11, S88.12; CLI: S88.09, S88.10, S88.11, S88.12; VS Code: S88.09, S88.11, S88.12; Chrome: S88.09, S88.10, S88.11, S88.12
+
+## GAP-F088-06-PARTLY
+
+**Service status, incidents and maintenance notices: partly built on Mobile, VS Code**
+
+- Kind: partly built (read in the code; source: capability ledger)
+- Apps: Mobile, VS Code
+- Features: [F088-06](../../20-features/088-support-trust-and-policy-product/F088-06-service-status-incidents-and-maintenance-notices.md)
+- Requirement items: S88.10
+- Detail: Mobile S88.10: link out to the web status page only; no in-app live status | VS Code S88.10: link out to the web status page only
 
 ## GAP-F088-07-01
 

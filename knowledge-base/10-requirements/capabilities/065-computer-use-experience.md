@@ -172,7 +172,7 @@ revision: "f51d16e747"
 
 **Pause and takeover.** The user pauses the agent and takes control of the computer.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web missing, Desktop done, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Chrome done
 - Feature: [F065-99 Other items in Computer-use experience](../../20-features/065-computer-use-experience/F065-99-other-items.md)
 - Competitor trace: CAP-agent-actions-16
 
@@ -180,7 +180,7 @@ revision: "f51d16e747"
 
 **Return control.** After taking over, the user hands control back and the agent continues.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web missing, Desktop done, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Chrome done
 - Feature: [F065-99 Other items in Computer-use experience](../../20-features/065-computer-use-experience/F065-99-other-items.md)
 - Competitor trace: CAP-agent-actions-16
 

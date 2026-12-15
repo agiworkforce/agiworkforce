@@ -25,7 +25,9 @@ nothing is left.
 
 | Surface | Status | What is left | Gap |
 | --- | --- | --- | --- |
-| mobile | missing | Not built on this surface. |  |
+| mobile | partial | list and remove in-app; add is handed to web and no rename found | list and remove in-app; add is handed to web and no rename found |
+
+Code: `apps/mobile/src/features/settings/account-security/PasskeysSection.tsx:78-94`, `apps/mobile/src/features/settings/account-security/index.tsx:675-675`, `apps/mobile/src/features/settings/account-security/PasskeysSection.tsx:264-264`
 
 ## S86.06: Active sessions.
 
@@ -66,11 +68,10 @@ nothing is left.
 
 - Done when: The user can see third-party accounts connected to AGI (connectors) and disconnect them.
 - Wave: 3
-- Already works on: web, desktop, mobile
+- Already works on: web, desktop, mobile, cli
 
 | Surface | Status | What is left | Gap |
 | --- | --- | --- | --- |
-| cli | missing | Not built on this surface. |  |
 | chrome | missing | Not built on this surface. |  |
 
 ## S86.13: Granted connector scopes.

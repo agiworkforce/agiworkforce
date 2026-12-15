@@ -6,7 +6,7 @@ aliases: ["Image to edited image to video", "Make a video from the attached imag
 area: "110 Cross-product experiences to include in the product map"
 available_on: ["web", "desktop", "mobile"]
 implementation: {web: "partial", desktop: "partial", mobile: "partial", cli: "missing", vscode: "n/a", chrome: "missing"}
-verification: {web: "n/a", desktop: "n/a", mobile: "n/a", cli: "n/a", vscode: "n/a", chrome: "n/a"}
+verification: {web: "not seen by a person", desktop: "not seen by a person", mobile: "n/a", cli: "n/a", vscode: "n/a", chrome: "n/a"}
 requirement_items: ["S110.06"]
 depends_on: ["surface:web", "surface:desktop", "surface:mobile", "mode:cloud", "plan:max_15x", "plan:enterprise", "SYS-voice-and-media", "SYS-model-catalog-and-routing", "SYS-subscriptions-entitlements-and-usage", "SYS-inference-providers", "provider:google", "provider:openrouter", "api:POST /api/media/video/generate"]
 basis: "code inspection"
@@ -26,8 +26,8 @@ Two separate questions: is the code there, and has a person seen it work. "Seen 
 
 | App | In the code: this page's reading, 2026-11-24 | In the code: ledger audit, 2026-09-26 and later updates | Seen working by a person |
 |---|---|---|---|
-| Web | partly built **(disagrees with the ledger on whether it exists)** | not built | n/a |
-| Desktop | partly built **(disagrees with the ledger on whether it exists)** | not built | n/a |
+| Web | partly built | partly built | not seen by a person |
+| Desktop | partly built | partly built | not seen by a person |
 | Mobile | partly built **(disagrees with the ledger on whether it exists)** | not built | n/a |
 | CLI | not built | not built | n/a |
 | VS Code | does not apply | does not apply | n/a |

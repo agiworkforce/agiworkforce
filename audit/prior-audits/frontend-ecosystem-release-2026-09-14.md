@@ -1,5 +1,7 @@
 # Frontend ecosystem release
 
+> Checked 2026-12-12 against origin/main 241fadb64b. Historical record as of 2026-09-21, not a list of open work. Its sessions, ownership, findings and release report are dated; open tasks listed here were not re-verified and must be re-checked by id before use. Current open defects live in `audit/registers/known-flaws.md`, founder decisions in `audit/decisions/founder-actions.md`, and surface status in `audit/ledger/feature-surface-map.json`.
+
 Status: Paused register; open tasks last verified 2026-09-21 and not re-verified since
 Owner: Fable (lead) for the founder
 Last updated: 2026-09-21

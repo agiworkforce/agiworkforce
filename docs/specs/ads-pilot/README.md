@@ -1,8 +1,9 @@
 # Ads pilot (built, switched off)
 
-Status: Built on the unpushed branch `feat/sponsored-cards-off` (head `654fa37c0c`), security review findings closed or recorded; every switch off; migration 0469 applied nowhere but local
+Status: Built and merged to main (first build `654fa37c0c`, later fixes `558f70cf20`, `92be108abe`, `a87d52160d`); every switch off; migration 0469 applied nowhere but local
+Checked: 2026-12-12 against origin/main `241fadb64b`
 Owner: Web platform (ads module) with privacy and security review
-Last updated: 2026-12-08
+Last updated: 2026-12-12
 
 One clearly labelled sponsored card under a finished answer, chosen by a separate system that
 never sees or changes the answer, shown only to eligible Managed Cloud accounts on web and the

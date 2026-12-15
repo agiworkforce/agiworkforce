@@ -40,7 +40,9 @@ Record the Chrome version, OS, account/plan state, tagged commit, ZIP SHA-256,
 Store item ID, and pass/fail evidence. A failure must be fixed and the entire
 affected row repeated on the newly packaged artifact.
 
-## State on 2026-12-04
+## State on 2026-12-12 (first read 2026-12-04)
+
+Re-checked 2026-12-12 at `241fadb64b`: source is still 0.0.6 (`apps/extension/manifest.json:4`), the remote still has no `v-ext-*` tag above `v-ext-0.0.3`, and the store item and variables are as read on 2026-12-04 (not re-read). One thing changed: decision D-2026-12-09-10 (`docs/decisions/2026-12-09-extension-all-sites-at-install.md`, merged in PR #688) moved `http://*/*` and `https://*/*` into required `host_permissions`, so the narrowing option below is settled against and `EXT-CONTENT-SCRIPT-ALL-SITES-01` should be re-read against that decision. Decision D-2026-12-09-13 adds a gate: before the tag, run the runbook's update check (install the published 0.0.5, update to the candidate, confirm Chrome keeps it enabled with no new warning). The workload-identity re-bind is still an open founder action (`audit/decisions/founder-actions.md`, "[Release] Re-bind what trusts the old repository path").
 
 The store item exists and is public at 0.0.5 (store listing read 2026-12-04; updated 2026-11-25).
 The repository variables `CWS_EXTENSION_ID` and `CHROME_EXTENSION_PUBLIC_KEY` are set and the
@@ -62,7 +64,7 @@ the second:
   reason MANUAL_CONFIRMATION_REQUIRED, warning BROAD_HOST_USAGE, because
   `apps/extension/scripts/publish-chrome-web-store.mjs` sends `blockOnWarnings: true`. The flag and
   the manifest's all-sites host declarations are unchanged since that tag
-  (EXT-STORE-PUBLISH-BLOCKS-ON-WARNINGS-01, EXT-CONTENT-SCRIPT-ALL-SITES-01). It needs a decision:
+  (EXT-STORE-PUBLISH-BLOCKS-ON-WARNINGS-01). It needs a decision:
   narrow the host declarations, or accept store warnings deliberately through a reviewed change to
   the pinned flag. Whether the store raises the warning again after the hand-uploaded 0.0.5 is
   unknown.
@@ -113,12 +115,13 @@ These were open on 2026-11-11 and are closed now:
 
 Engineering:
 
-1. Decide EXT-STORE-PUBLISH-BLOCKS-ON-WARNINGS-01 with the reviewers: narrow the all-sites
-   content script and optional hosts (EXT-CONTENT-SCRIPT-ALL-SITES-01, a manifest permission
-   change that also updates the threat model, the listing and the baseline and needs
-   security-privacy-reviewer), or accept the store's warning through a reviewed change to the
-   pinned `blockOnWarnings` flag. Until one lands, the tagged publish stops at the store.
-2. Merge this branch, then push `v-ext-0.0.6` from the merged commit when the owner asks.
+1. Settle EXT-STORE-PUBLISH-BLOCKS-ON-WARNINGS-01. Narrowing the hosts is no longer on the table:
+   D-2026-12-09-10 made all-sites access a required install-time permission. What remains is to
+   accept the store's broad-host warning through a reviewed change to the pinned
+   `blockOnWarnings: true` flag (`apps/extension/scripts/publish-chrome-web-store.mjs:184`,
+   needs security-privacy-reviewer), or to submit by hand again. Until one lands, the tagged
+   publish stops at the store.
+2. Run the update check of D-2026-12-09-13, then push `v-ext-0.0.6` (or the next version) from the merged commit when the owner asks.
 3. Run the release rows above on the tagged ZIP once production is ready (founder steps 2 to 4).
 
 Founder:

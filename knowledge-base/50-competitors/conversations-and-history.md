@@ -3,7 +3,8 @@ id: "COMP-conversations-and-history"
 type: "competitor-trace"
 title: "Conversations and history"
 competitor_evidence_reviewed: "2026-11-22"
-basis: "official competitor pages saved 2026-11-22; AGI status from code inspection"
+gemini_evidence_checked: "2026-12-07"
+basis: "official competitor pages (Claude and ChatGPT saved 2026-11-22, Gemini and the added capabilities read 2026-12-07); AGI status from code inspection, re-traced 2026-12-12 where all three leaders have the capability"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
 ---
@@ -13,41 +14,45 @@ Both leaders cover the core of chat history: a chat list, search, rename, delete
 
 **How the products divide this topic.** Claude means the chat product on support.claude.com. Claude Code means code.claude.com and the Claude Code help pages; its sessions (resume, rename, export, archive) are a separate tool. Claude Code on the web and desktop connects to claude.ai sessions, but I treat it as separate. ChatGPT means help.openai.com and chatgpt.com pages. Pages on learn.chatgpt.com describe the new ChatGPT desktop app, which now holds Chat, Work and Codex together, and the Codex CLI and IDE extension. I label each row. Codex rows (resume, fork, thread archive) are the coding tool, not ChatGPT chat. Plan limits seen: Claude chat-search tool is paid plans only; Claude bulk and rename pages list Free to Ultra; Claude retention controls are Enterprise; ChatGPT export is not available in Business or Enterprise workspaces and can take up to 7 days; ChatGPT saved chat history has no cap on any individual plan. All competitor evidence was reviewed 2026-11-22 from the catalogue lines. I did not open the saved pages. AGI web is the only app with person-seen results (W-13 scorecard, 2026-11-24). Everything else is code reading.
 
-Each capability below is traced: competitor evidence, AGI requirement, current implementation, gap, acceptance criteria, verification. Competitor behaviour comes only from the cited pages, reviewed 2026-11-22.
+Each capability below is traced: competitor evidence from Claude, ChatGPT and Gemini, AGI requirement, current implementation, gap, acceptance criteria, verification. Claude and ChatGPT behaviour comes from the pages saved 2026-11-22; Gemini behaviour, and every capability marked as added by the study, from official pages read on 2026-12-07. A capability that all three leaders have and AGI lacks or has only in part is marked **All three leaders have this: build now** (see [build-now.md](build-now.md)).
 
-| ID | Capability | Claude | ChatGPT | AGI today | Verified |
-|---|---|---|---|---|---|
-| [CAP-conversations-and-history-01](#cap-conversations-and-history-01) | Start a new chat | yes | yes | built | seen working by a person |
-| [CAP-conversations-and-history-02](#cap-conversations-and-history-02) | Chat list (Recents) with groups, sort and filter | yes | yes | partly built | seen working by a person |
-| [CAP-conversations-and-history-03](#cap-conversations-and-history-03) | Search past chats | partly | yes | built | seen working by a person |
-| [CAP-conversations-and-history-04](#cap-conversations-and-history-04) | Search scope rules (archived in, deleted and temporary out) | partly | yes | partly built | code inspected only |
-| [CAP-conversations-and-history-05](#cap-conversations-and-history-05) | Ask the assistant to search earlier chats | yes | yes | unknown | not verified |
-| [CAP-conversations-and-history-06](#cap-conversations-and-history-06) | Rename a chat and automatic titles | yes | yes | partly built | seen working by a person |
-| [CAP-conversations-and-history-07](#cap-conversations-and-history-07) | Pin chats | unknown | yes | partly built | seen working by a person |
-| [CAP-conversations-and-history-08](#cap-conversations-and-history-08) | Archive and unarchive chats | partly | yes | partly built | seen working by a person |
-| [CAP-conversations-and-history-09](#cap-conversations-and-history-09) | Archived chats list (restore or delete from it) | unknown | yes | built | seen working by a person |
-| [CAP-conversations-and-history-10](#cap-conversations-and-history-10) | Delete a chat | yes | yes | built | seen working by a person |
-| [CAP-conversations-and-history-11](#cap-conversations-and-history-11) | Recover a deleted chat (Recently deleted) | unknown | no | partly built | seen failing by a person |
-| [CAP-conversations-and-history-12](#cap-conversations-and-history-12) | Select many chats, archive all, delete all | yes | yes | built | code inspected only |
-| [CAP-conversations-and-history-13](#cap-conversations-and-history-13) | Temporary chat (not saved) | yes | yes | partly built | code inspected only |
-| [CAP-conversations-and-history-14](#cap-conversations-and-history-14) | What a temporary chat leaves out, and how it is explained | yes | yes | built | code inspected only |
-| [CAP-conversations-and-history-15](#cap-conversations-and-history-15) | Choose personalised or plain at the start of a temporary chat | unknown | yes | built | code inspected only |
-| [CAP-conversations-and-history-16](#cap-conversations-and-history-16) | Save a temporary chat | no | yes | partly built | code inspected only |
-| [CAP-conversations-and-history-17](#cap-conversations-and-history-17) | Export one chat | partly | unknown | partly built | code inspected only |
-| [CAP-conversations-and-history-18](#cap-conversations-and-history-18) | Export all my data | yes | yes | partly built | code inspected only |
-| [CAP-conversations-and-history-19](#cap-conversations-and-history-19) | Resume past sessions in coding tools | partly | partly | partly built | code inspected only |
-| [CAP-conversations-and-history-20](#cap-conversations-and-history-20) | History follows the account across devices | partly | yes | built | seen failing by a person |
-| [CAP-conversations-and-history-21](#cap-conversations-and-history-21) | Local-mode chats stay on the device | unknown | unknown | partly built | code inspected only |
-| [CAP-conversations-and-history-22](#cap-conversations-and-history-22) | Chat without an account | unknown | yes | partly built | not verified |
-| [CAP-conversations-and-history-23](#cap-conversations-and-history-23) | Shortcuts and unread marks for chat actions | unknown | yes | partly built | code inspected only |
-| [CAP-conversations-and-history-24](#cap-conversations-and-history-24) | Move a chat into or out of a project | yes | yes | partly built | code inspected only |
-| [CAP-conversations-and-history-25](#cap-conversations-and-history-25) | Locked chats behind a PIN | unknown | yes | not built | not verified |
+| ID | Capability | Claude | ChatGPT | Gemini | AGI today | Verified | Priority |
+|---|---|---|---|---|---|---|---|
+| [CAP-conversations-and-history-01](#cap-conversations-and-history-01) | Start a new chat | yes | yes | yes | built | seen working by a person |  |
+| [CAP-conversations-and-history-02](#cap-conversations-and-history-02) | Chat list (Recents) with groups, sort and filter | yes | yes | partly | partly built | seen working by a person |  |
+| [CAP-conversations-and-history-03](#cap-conversations-and-history-03) | Search past chats | partly | yes | yes | built | seen working by a person |  |
+| [CAP-conversations-and-history-04](#cap-conversations-and-history-04) | Search scope rules (archived in, deleted and temporary out) | partly | yes | partly | partly built | code inspected only |  |
+| [CAP-conversations-and-history-05](#cap-conversations-and-history-05) | Ask the assistant to search earlier chats | yes | yes | yes | built | not verified |  |
+| [CAP-conversations-and-history-06](#cap-conversations-and-history-06) | Rename a chat and automatic titles | yes | yes | partly | partly built | seen working by a person |  |
+| [CAP-conversations-and-history-07](#cap-conversations-and-history-07) | Pin chats | unknown | yes | yes | partly built | seen working by a person |  |
+| [CAP-conversations-and-history-08](#cap-conversations-and-history-08) | Archive and unarchive chats | partly | yes | no | partly built | seen working by a person |  |
+| [CAP-conversations-and-history-09](#cap-conversations-and-history-09) | Archived chats list (restore or delete from it) | unknown | yes | no | built | seen working by a person |  |
+| [CAP-conversations-and-history-10](#cap-conversations-and-history-10) | Delete a chat | yes | yes | yes | built | seen working by a person |  |
+| [CAP-conversations-and-history-11](#cap-conversations-and-history-11) | Recover a deleted chat (Recently deleted) | unknown | no | no | partly built | seen failing by a person |  |
+| [CAP-conversations-and-history-12](#cap-conversations-and-history-12) | Select many chats, archive all, delete all | yes | yes | partly | built | code inspected only |  |
+| [CAP-conversations-and-history-13](#cap-conversations-and-history-13) | Temporary chat (not saved) | yes | yes | yes | built | code inspected only |  |
+| [CAP-conversations-and-history-14](#cap-conversations-and-history-14) | What a temporary chat leaves out, and how it is explained | yes | yes | yes | built | code inspected only |  |
+| [CAP-conversations-and-history-15](#cap-conversations-and-history-15) | Choose personalised or plain at the start of a temporary chat | unknown | yes | no | built | code inspected only |  |
+| [CAP-conversations-and-history-16](#cap-conversations-and-history-16) | Save a temporary chat | no | yes | no | partly built | code inspected only |  |
+| [CAP-conversations-and-history-17](#cap-conversations-and-history-17) | Export one chat | partly | unknown | partly | partly built | code inspected only |  |
+| [CAP-conversations-and-history-18](#cap-conversations-and-history-18) | Export all my data | yes | yes | yes | partly built | code inspected only | All three leaders have this: build now |
+| [CAP-conversations-and-history-19](#cap-conversations-and-history-19) | Resume past sessions in coding tools | partly | partly | unknown | partly built | code inspected only |  |
+| [CAP-conversations-and-history-20](#cap-conversations-and-history-20) | History follows the account across devices | partly | yes | yes | built | seen failing by a person |  |
+| [CAP-conversations-and-history-21](#cap-conversations-and-history-21) | Local-mode chats stay on the device | unknown | unknown | unknown | partly built | code inspected only |  |
+| [CAP-conversations-and-history-22](#cap-conversations-and-history-22) | Chat without an account | unknown | yes | yes | partly built | not verified |  |
+| [CAP-conversations-and-history-23](#cap-conversations-and-history-23) | Shortcuts and unread marks for chat actions | unknown | yes | unknown | partly built | code inspected only |  |
+| [CAP-conversations-and-history-24](#cap-conversations-and-history-24) | Move a chat into or out of a project | yes | yes | partly | partly built | code inspected only |  |
+| [CAP-conversations-and-history-25](#cap-conversations-and-history-25) | Locked chats behind a PIN | unknown | yes | no | not built | not verified |  |
+| [CAP-conversations-and-history-26](#cap-conversations-and-history-26) | My Stuff folder for generated media and reports | unknown | unknown | yes | unknown | not traced |  |
+| [CAP-conversations-and-history-27](#cap-conversations-and-history-27) | History retention setting with auto-delete period | unknown | unknown | yes | unknown | not traced |  |
+| [CAP-conversations-and-history-28](#cap-conversations-and-history-28) | Chat and attachment storage quota | unknown | unknown | yes | unknown | not traced |  |
+| [CAP-conversations-and-history-29](#cap-conversations-and-history-29) | Deleting a chat also removes what was created in it | unknown | partly | yes | unknown | not traced |  |
 
 ## CAP-conversations-and-history-01 Start a new chat
 
 A visible way to open an empty chat with a ready composer, from the app, a shortcut or a widget.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude (Claude Code /clear starts a fresh session, separate tool): yes**
   - [https://support.claude.com/en/articles/10263469-use-claude-app-intents-shortcuts-and-widgets-on-ios](https://support.claude.com/en/articles/10263469-use-claude-app-intents-shortcuts-and-widgets-on-ios): iOS widget has a button to start a new chat; usage counts toward limits. Reviewed 2026-11-22. Apps: ios.
@@ -57,6 +62,10 @@ A visible way to open an empty chat with a ready composer, from the app, a short
   - [https://help.openai.com/en/articles/20001723-using-the-new-experience-in-the-chatgpt-mobile-app](https://help.openai.com/en/articles/20001723-using-the-new-experience-in-the-chatgpt-mobile-app): Mobile Home tab is where you start chats and open sidebar history. Plans: Pro, Plus. Apps: ios,android.
   - [https://learn.chatgpt.com/docs/reference/commands.md](https://learn.chatgpt.com/docs/reference/commands.md): Desktop shortcut New chat is Cmd+N or Cmd+Shift+O. Apps: desktop.
   - [https://help.openai.com/en/articles/10128477-chatgpt-enterprise-and-edu-release-notes](https://help.openai.com/en/articles/10128477-chatgpt-enterprise-and-edu-release-notes): Web sidebar redesign put the new chat button left of the model picker. Plans: All plans. Apps: web.
+- **Gemini app (web and mobile): yes**
+  - [https://support.google.com/gemini/answer/13275745](https://support.google.com/gemini/answer/13275745) (checked 2026-12-07): A New chat button at the top left (or under Menu) opens a fresh conversation. Plans: All, signed in or out.
+
+**AGI status as of 2026-11-24: built.** Basis: record of 2026-11-24 (seen working by a person).
 
 **AGI requirement** (stated requirement; source: docs/product/experience-contract.md section 6.1 (Home/new chat); docs/decisions/2026-11-10-founder-decisions.md D-2026-11-10-01 (empty mobile new chat)). Every app opens an empty new chat with a ready composer. A new chat starts in the mode, model slot and project the user chose, and never silently in another trust boundary.
 
@@ -82,7 +91,7 @@ A visible way to open an empty chat with a ready composer, from the app, a short
 
 A list of past chats, newest first, with pinned chats grouped on top, and options to group or filter.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/16761823-claude-cowork-and-chat-are-one-claude](https://support.claude.com/en/articles/16761823-claude-cowork-and-chat-are-one-claude): Single Recents list: quick questions and longer tasks share one conversation list. Reviewed 2026-11-22. Apps: web,desktop,ios,android.
@@ -92,6 +101,10 @@ A list of past chats, newest first, with pinned chats grouped on top, and option
   - [https://help.openai.com/en/articles/10128477-chatgpt-enterprise-and-edu-release-notes](https://help.openai.com/en/articles/10128477-chatgpt-enterprise-and-edu-release-notes): Desktop has one Recents list combining chat and Work, with sort, filter and pin. Plans: All plans. Apps: desktop.
   - [https://help.openai.com/en/articles/20001723-using-the-new-experience-in-the-chatgpt-mobile-app](https://help.openai.com/en/articles/20001723-using-the-new-experience-in-the-chatgpt-mobile-app): Mobile sidebar lists recent chats newest first and syncs across devices. Apps: ios,android.
   - [https://chatgpt.com/pricing](https://chatgpt.com/pricing): Saved chat history has no cap on any individual plan. Plans: Free, Go, Plus, Pro. Apps: web,ios,android.
+- **Gemini app (web and mobile): partly**
+  - [https://support.google.com/gemini/answer/13666746](https://support.google.com/gemini/answer/13666746) (checked 2026-12-07): Chats are listed under Recent with pinned chats at the top of that section; no grouping, sort or filter options are described. Plans: Personal account with History on.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (seen working by a person).
 
 **AGI requirement** (stated requirement; source: docs/product/experience-contract.md section 6.1 (Chats and tasks/history)). One chat list per account, newest first, with a pinned section and an archived view. History is not capped by plan.
 
@@ -118,7 +131,7 @@ A list of past chats, newest first, with pinned chats grouped on top, and option
 
 Find an earlier chat by title or message text from a search box or shortcut and open it.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: partly**
   - [https://support.claude.com/en/articles/16761823-claude-cowork-and-chat-are-one-claude](https://support.claude.com/en/articles/16761823-claude-cowork-and-chat-are-one-claude): Unified experience limit: search excludes old Cowork tasks, so a search of chats exists but its screens are not described. Reviewed 2026-11-22. Apps: web,desktop,ios,android.
@@ -126,6 +139,10 @@ Find an earlier chat by title or message text from a search box or shortcut and 
   - [https://help.openai.com/en/articles/10056348-finding-your-chats-projects-and-files-in-chatgpt](https://help.openai.com/en/articles/10056348-finding-your-chats-projects-and-files-in-chatgpt): Sidebar search finds chats, projects, images and documents; Ctrl+K or Cmd+K opens it on web; filters All, Chats, Images, Documents, Projects. Plans: All plans. Apps: web,ios,android.
   - [https://help.openai.com/en/articles/9703738-chatgpt-macos-app-release-notes](https://help.openai.com/en/articles/9703738-chatgpt-macos-app-release-notes): Search past conversations by keyword from the search bar. Apps: desktop.
   - [https://learn.chatgpt.com/docs/reference/commands.md](https://learn.chatgpt.com/docs/reference/commands.md): Desktop Search chats can match chat content and Git branch names; no default shortcut. Apps: desktop.
+- **Gemini app (web and mobile): yes**
+  - [https://support.google.com/gemini/answer/13666746](https://support.google.com/gemini/answer/13666746) (checked 2026-12-07): Search opens from the side panel or menu; you type a query and press Enter to find chats. Plans: Personal account with History on.
+
+**AGI status as of 2026-11-24: built.** Basis: record of 2026-11-24 (seen working by a person).
 
 **AGI requirement** (stated requirement; source: docs/product/definition.md (Competitive Ecosystem Synthesis Lock: account history searchable); docs/product/experience-contract.md (permission-aware unified search)). A user can search their own chats by title and message text, from every app that keeps history, and open a result. Only chats the user can see are returned.
 
@@ -152,7 +169,7 @@ Find an earlier chat by title or message text from a search box or shortcut and 
 
 Which chats a history search returns: archived included, deleted and temporary chats left out.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: partly**
   - [https://support.claude.com/en/articles/11817273-use-claude-s-chat-search-and-memory-to-build-on-previous-context](https://support.claude.com/en/articles/11817273-use-claude-s-chat-search-and-memory-to-build-on-previous-context): Incognito chats are excluded from past-chat search. Reviewed 2026-11-22. Plans: All plans. Apps: web,desktop,ios,android.
@@ -160,6 +177,11 @@ Which chats a history search returns: archived included, deleted and temporary c
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/10056348-finding-your-chats-projects-and-files-in-chatgpt](https://help.openai.com/en/articles/10056348-finding-your-chats-projects-and-files-in-chatgpt): Search matches titles and message text, includes archived chats, and excludes deleted chats. Plans: All plans. Apps: web,ios,android.
   - [https://help.openai.com/en/articles/7730893-data-controls-in-chatgpt](https://help.openai.com/en/articles/7730893-data-controls-in-chatgpt): Locked chats are hidden from sidebar, search, recents and notifications. Apps: web,ios,android.
+- **Gemini app (web and mobile): partly**
+  - [https://support.google.com/gemini/answer/13275745](https://support.google.com/gemini/answer/13275745) (checked 2026-12-07): Temporary chats stay out of Recent chats and activity; the page does not say how archived chats (there are none documented) or deleted chats are treated by search. Plans: Personal account.
+  - [https://support.google.com/gemini/answer/16868299](https://support.google.com/gemini/answer/16868299) (checked 2026-12-07): Imported chats can be found by searching chat history. Plans: Personal account, 18+, not EEA/Switzerland/UK.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (stated requirement; source: docs/product/experience-contract.md (Permission-aware unified search)). Search honours deletion, revocation, workspace membership, account switching and temporary-chat exclusion. Archived chats are found.
 
@@ -185,12 +207,17 @@ Which chats a history search returns: archived included, deleted and temporary c
 
 The assistant itself looks up past conversations on request, or uses them as context, and shows which chats it used.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/11817273-use-claude-s-chat-search-and-memory-to-build-on-previous-context](https://support.claude.com/en/articles/11817273-use-claude-s-chat-search-and-memory-to-build-on-previous-context): Claude can search earlier conversations on request, shows citations to source chats with a delete option, and a switch turns it off. Plans: Pro, Max, Ultra, Team, Enterprise. Apps: web,desktop,ios,android.
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/6825453-chatgpt-release-notes](https://help.openai.com/en/articles/6825453-chatgpt-release-notes): Jan 15, 2026: when enabled, retrieves specifics from past chats and shows the chats used as sources. Plans: Plus, Pro. Apps: web,ios,android.
+- **Gemini app (web and mobile): yes**
+  - [https://support.google.com/gemini/answer/13666746](https://support.google.com/gemini/answer/13666746) (checked 2026-12-07): Gemini can reference earlier chats by topic or time frame and labels them Previous chats under Sources and related content; needs a personal account, age 18+, History and Memory on, and not in Live chats. Plans: Personal account, 18+.
+  - [https://support.google.com/gemini/answer/16598469](https://support.google.com/gemini/answer/16598469) (checked 2026-12-07): You can ask Gemini whether it used info from past chats; the Memory switch sits under Personal Intelligence settings. Plans: Personal account, 18+, Keep Activity on.
+
+**AGI status as of 2026-12-07: built.** Basis: deep code read 2026-12-07 on code of 2026-12-04, re-checked for change on main. Web: built.
 
 **AGI requirement** (stated requirement; source: docs/product/definition.md (referenced chat history is a separate control; temporary chats neither read nor write memory)). Referencing past chats is a separate, switchable control from saved memory. It shows which chats were used and never reads temporary chats.
 
@@ -216,7 +243,7 @@ The assistant itself looks up past conversations on request, or uses them as con
 
 Chats get a title automatically and the user can rename them; the new name persists.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude (Claude Code /rename is the separate coding tool): yes**
   - [https://support.claude.com/en/articles/8230524-delete-or-rename-a-conversation](https://support.claude.com/en/articles/8230524-delete-or-rename-a-conversation): Rename from the three-dot menu on a chat; iOS by long-press; Android from the open chat menu. Plans: Free, Pro, Max, Ultra. Apps: web,ios,android.
@@ -224,6 +251,10 @@ Chats get a title automatically and the user can rename them; the new name persi
 - **ChatGPT desktop app (docs also cover Codex): yes**
   - [https://learn.chatgpt.com/docs/projects.md](https://learn.chatgpt.com/docs/projects.md): Rename chats: give a chat a short outcome title. Apps: web,desktop.
   - [https://learn.chatgpt.com/docs/reference/commands.md](https://learn.chatgpt.com/docs/reference/commands.md): Desktop shortcut Rename chat is Cmd+Alt+R. Apps: desktop.
+- **Gemini app (web and mobile): partly**
+  - [https://support.google.com/gemini/answer/13666746](https://support.google.com/gemini/answer/13666746) (checked 2026-12-07): Rename is in the chat's More menu (long-press on mobile); automatic titling is not described on this page. Plans: Personal account.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (seen working by a person).
 
 **AGI requirement** (inferred; source: competitor parity). A new chat gets a meaningful title automatically. The user can rename it on every app that lists chats, and the name persists.
 
@@ -249,7 +280,7 @@ Chats get a title automatically and the user can rename them; the new name persi
 
 Keep chosen chats at the top of the list.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude (the catalogue shows starring for projects and pinning for Claude Code sessions, not for chats): unknown**
   - [https://support.claude.com/en/articles/9519177-how-can-i-create-and-manage-projects](https://support.claude.com/en/articles/9519177-how-can-i-create-and-manage-projects): Star projects for sidebar access. This is projects, not chats. Reviewed 2026-11-22. Apps: web,desktop.
@@ -257,6 +288,10 @@ Keep chosen chats at the top of the list.
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/6825453-chatgpt-release-notes](https://help.openai.com/en/articles/6825453-chatgpt-release-notes): Dec 18, 2025: pin chats to the top; web ... menu then Pin chat; mobile long-press. Apps: web,ios,android.
   - [https://learn.chatgpt.com/docs/reference/commands.md](https://learn.chatgpt.com/docs/reference/commands.md): Desktop shortcut Pin or unpin chat is Cmd+Alt+P. Apps: desktop.
+- **Gemini app (web and mobile): yes**
+  - [https://support.google.com/gemini/answer/13666746](https://support.google.com/gemini/answer/13666746) (checked 2026-12-07): Pin and Unpin are in the chat's More menu (long-press on mobile); pinned chats sit at the top of Recent. Plans: Personal account.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (seen working by a person).
 
 **AGI requirement** (inferred; source: competitor parity). A chat can be pinned and unpinned; pinned chats show together at the top and stay in sync across devices.
 
@@ -282,7 +317,7 @@ Keep chosen chats at the top of the list.
 
 Hide a finished chat from the list without deleting it, and bring it back later.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude Code sessions only; not documented for Claude chat: partly**
   - [https://code.claude.com/docs/en/claude-code-on-the-web.md](https://code.claude.com/docs/en/claude-code-on-the-web.md): Archive a cloud coding session from its menu; find it on the Archived tab and unarchive. Archived sessions cannot take new messages. Apps: web.
@@ -290,6 +325,10 @@ Hide a finished chat from the list without deleting it, and bring it back later.
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/8809935-deleting-and-archiving-chats-in-chatgpt](https://help.openai.com/en/articles/8809935-deleting-and-archiving-chats-in-chatgpt): Archive removes a chat from the sidebar without confirmation; it stays searchable; manage under Settings, Data controls, Archived chats with Unarchive or Delete. Apps: web,ios,android.
   - [https://learn.chatgpt.com/docs/projects.md](https://learn.chatgpt.com/docs/projects.md): Archive finished chats, or archive all chats in a project; restore from Archived chats in settings. Apps: web,desktop.
+- **Gemini app (web and mobile): no**
+  - [https://support.google.com/gemini/answer/13666746](https://support.google.com/gemini/answer/13666746) (checked 2026-12-07): The help page that lists chat actions covers search, pin, rename, branch and delete only; no archive action appears (absence in the product's own list, not an explicit denial). Plans: n/a.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (seen working by a person).
 
 **AGI requirement** (inferred; source: competitor parity). A chat can be archived and restored. Archiving never deletes. Archive keeps the chat's provider and Local or Cloud label.
 
@@ -315,13 +354,17 @@ Hide a finished chat from the list without deleting it, and bring it back later.
 
 One place that lists archived chats with open, restore and delete actions.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: unknown**
   - no page found in the saved documentation
 - **ChatGPT: yes**
   - [https://learn.chatgpt.com/docs/reference/settings.md](https://learn.chatgpt.com/docs/reference/settings.md): Archived chats section lists archived chats with dates and project context and restores them. Apps: desktop.
   - [https://help.openai.com/en/articles/8809935-deleting-and-archiving-chats-in-chatgpt](https://help.openai.com/en/articles/8809935-deleting-and-archiving-chats-in-chatgpt): Settings, Data controls, Archived chats with Unarchive or Delete. Apps: web,ios,android.
+- **Gemini app (web and mobile): no**
+  - [https://support.google.com/gemini/answer/13666746](https://support.google.com/gemini/answer/13666746) (checked 2026-12-07): No archived-chats list is described in the chat-management page (absence in the product's own list). Plans: n/a.
+
+**AGI status as of 2026-11-24: built.** Basis: record of 2026-11-24 (seen working by a person).
 
 **AGI requirement** (inferred; source: competitor parity). Settings holds an Archived chats list where each chat can be opened, restored or deleted.
 
@@ -347,7 +390,7 @@ One place that lists archived chats with open, restore and delete actions.
 
 Remove a chat with a confirmation that says what is lost.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/8230524-delete-or-rename-a-conversation](https://support.claude.com/en/articles/8230524-delete-or-rename-a-conversation): Delete from the three-dot menu with confirmation; the conversation leaves history immediately and is purged from the back end within 30 days. Plans: Free, Pro, Max, Ultra. Apps: web,ios,android.
@@ -355,6 +398,10 @@ Remove a chat with a confirmation that says what is lost.
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/8809935-deleting-and-archiving-chats-in-chatgpt](https://help.openai.com/en/articles/8809935-deleting-and-archiving-chats-in-chatgpt): Delete from the sidebar menu or press-and-hold on mobile; removed from view at once and purged within 30 days. Apps: web,ios,android.
   - [https://help.openai.com/en/articles/7039943-how-openai-handles-data-in-consumer-services](https://help.openai.com/en/articles/7039943-how-openai-handles-data-in-consumer-services): Clear chat history one by one or all at once; deleted from systems within 30 days. Apps: web,ios,android.
+- **Gemini app (web and mobile): yes**
+  - [https://support.google.com/gemini/answer/13666746](https://support.google.com/gemini/answer/13666746) (checked 2026-12-07): Delete is in the chat menu and also removes the chat from Gemini History together with Canvas docs and apps made in it; work or school accounts cannot delete (admin controls history). Wording of any confirmation was not stated. Plans: Personal account.
+
+**AGI status as of 2026-11-24: built.** Basis: record of 2026-11-24 (seen working by a person).
 
 **AGI requirement** (stated requirement; source: AGENTS.md section 9 (an action a user cannot undo asks first and names the consequence)). Deleting a chat asks first, names the consequence, and removes it from the list and search on every device.
 
@@ -380,12 +427,16 @@ Remove a chat with a confirmation that says what is lost.
 
 A deleted chat waits in a recovery area for a period before it is erased for good.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: unknown**
   - [https://support.claude.com/en/articles/8230524-delete-or-rename-a-conversation](https://support.claude.com/en/articles/8230524-delete-or-rename-a-conversation): Page only says the chat leaves history at once and is purged within 30 days; it names no user restore. Reviewed 2026-11-22. Plans: Free, Pro, Max, Ultra. Apps: web.
 - **ChatGPT: no**
   - [https://help.openai.com/en/articles/8809935-deleting-and-archiving-chats-in-chatgpt](https://help.openai.com/en/articles/8809935-deleting-and-archiving-chats-in-chatgpt): Deleted chats are not restorable, even by Support. Reviewed 2026-11-22. Apps: web,ios,android.
+- **Gemini app (web and mobile): no**
+  - [https://support.google.com/gemini/answer/13666746](https://support.google.com/gemini/answer/13666746) (checked 2026-12-07): Deleting removes the chat from History; the page describes no recovery area (absence in the product's own list). Reviewed chats may be kept up to three years by Google per the privacy hub, but that is not a user recovery feature. Plans: n/a.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (seen failing by a person).
 
 **AGI requirement** (stated requirement; source: AGENTS.md section 9 (a chat or session is archived or moved to Recently deleted)). A chat a user deletes goes to Recently deleted first, can be restored for a stated period, and is then erased. Permanent removal happens only from an explicit action that names what is lost.
 
@@ -412,13 +463,18 @@ A deleted chat waits in a recovery area for a period before it is erased for goo
 
 Act on several chats at once, or on the whole history.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/8230524-delete-or-rename-a-conversation](https://support.claude.com/en/articles/8230524-delete-or-rename-a-conversation): Web: Select or Select all then Delete. Android: checklist icon enables multi-select with a trash icon. Plans: Free, Pro, Max, Ultra. Apps: web,android.
 - **ChatGPT (project archive-all is from the desktop app docs): yes**
   - [https://help.openai.com/en/articles/7039943-how-openai-handles-data-in-consumer-services](https://help.openai.com/en/articles/7039943-how-openai-handles-data-in-consumer-services): Clear chat history one by one or all at once. Apps: web,ios,android.
   - [https://learn.chatgpt.com/docs/projects.md](https://learn.chatgpt.com/docs/projects.md): A project menu archives all chats in a project together. Apps: web,desktop.
+- **Gemini app on the web (Settings, Gemini History); the help page gives Computer steps only: partly**
+  - [https://support.google.com/gemini/answer/13278892](https://support.google.com/gemini/answer/13278892) (checked 2026-12-07): History can be wiped for all time, the last hour or day, a custom range, one day or one item, but the page describes no checkbox multi-select of chats and no Android or iPhone steps. Plans: All personal accounts; work or school accounts follow the admin.
+  - [https://support.google.com/gemini/answer/13666746](https://support.google.com/gemini/answer/13666746) (checked 2026-12-07): The chat-management article covers pin, rename and delete one chat at a time and gives steps only for Computer. Plans: All.
+
+**AGI status as of 2026-11-24: built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (stated requirement; source: docs/decisions/2026-11-13-founder-decisions.md D-2026-11-13-01 (deleting all chats in Local mode on mobile); AGENTS.md section 9). Users can select several chats, and can archive or delete the whole history, each with a confirm that names the consequence. Mobile also deletes all chats in Local mode.
 
@@ -444,13 +500,28 @@ Act on several chats at once, or on the whole history.
 
 A chat that stays out of history, started from the composer, a menu or a shortcut.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude (called incognito): yes**
   - [https://support.claude.com/en/articles/12260368-use-incognito-chats](https://support.claude.com/en/articles/12260368-use-incognito-chats): Ghost icon on a new non-project chat starts an incognito chat with a black border; closed with x; not saved to history, memory, training or recap. Unavailable inside projects. Plans: All plans. Apps: web,desktop,ios,android.
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/12677804-what-is-chatgpt-faq](https://help.openai.com/en/articles/12677804-what-is-chatgpt-faq): Temporary Chat started from the model menu; not saved in history, uses and creates no memories, not used for training. Apps: web.
   - [https://learn.chatgpt.com/docs/reference/commands.md](https://learn.chatgpt.com/docs/reference/commands.md): Desktop shortcut New temporary chat is Cmd+Shift+N. Apps: desktop.
+- **Gemini app (web and mobile): yes**
+  - [https://support.google.com/gemini/answer/13275745](https://support.google.com/gemini/answer/13275745) (checked 2026-12-07): Temporary chat is started next to New chat on web and from the menu on mobile; not in Gemini in Chrome or Messages, and not for work or school accounts. Plans: Personal Google Account.
+
+**AGI status as of 2026-12-12: built.** Basis: re-traced against main on 2026-12-12.
+
+Entry point: Composer incognito toggle in web chat; Privacy settings 'new chats temporary' Size of the work: small.
+
+- web: built: composer toggle arms a one-off temporary chat, sent at creation, plus an account default in Privacy settings
+- mobile: built: TemporaryChatBanner and settings switch
+- desktop: shows hosted web app
+- cli: not found
+- chrome: built per earlier tracer (side_panel.ts:970), not re-read
+- vscode: not found
+
+- Code (re-traced 2026-12-12): `apps/web/features/chat/components/Composer/ChatComposerNew.tsx:1964`; `apps/web/lib/hooks/useConversations.ts:650-660`; `apps/web/features/settings/sections/PrivacySection.tsx:724`; `apps/web/features/chat/pages/WebChatPage.tsx:7886`
 
 **AGI requirement** (stated requirement; source: docs/product/experience-contract.md section 7.2 (Cloud Chat composer variants) and section 8 (temporary/incognito notice)). Cloud Chat offers temporary or incognito chat with a visible notice for as long as it is open.
 
@@ -477,7 +548,7 @@ A chat that stays out of history, started from the composer, a menu or a shortcu
 
 The stated rules for history, search, memory, training, files and connectors in a temporary chat, shown on screen.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/12260368-use-incognito-chats](https://support.claude.com/en/articles/12260368-use-incognito-chats): Incognito chats are kept 30 days by default (or the Enterprise period), appear in Team and Enterprise exports and the Compliance API, and cannot create files or run code in the new experience. Plans: All plans. Apps: web,desktop,ios,android.
@@ -485,6 +556,11 @@ The stated rules for history, search, memory, training, files and connectors in 
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/7039943-how-openai-handles-data-in-consumer-services](https://help.openai.com/en/articles/7039943-how-openai-handles-data-in-consumer-services): Temporary chats skip history, create no memories and are not used for training while temporary; a safety copy may be kept up to 30 days. Apps: web,ios,android.
   - [https://help.openai.com/en/articles/20001052-using-library-to-manage-files-in-chatgpt](https://help.openai.com/en/articles/20001052-using-library-to-manage-files-in-chatgpt): Temporary Chat uploads are not saved to Library. Apps: web.
+- **Gemini app (web and mobile): yes**
+  - [https://support.google.com/gemini/answer/13275745](https://support.google.com/gemini/answer/13275745) (checked 2026-12-07): Temporary chats are left out of activity and recent chats, and Gems, history-dependent connected apps, personalised answers, saving info for later and feedback are disabled. Plans: Personal Google Account.
+  - [https://support.google.com/gemini/answer/13594961](https://support.google.com/gemini/answer/13594961) (checked 2026-12-07): Temporary chats are not used to train models, are kept with the account for about two months for service and safety, and use the last 24 hours of the chat as context (an August 2025 Google blog gave 72 hours, so the figure has changed). Plans: Personal Google Account.
+
+**AGI status as of 2026-11-24: built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (stated requirement; source: docs/decisions/2026-09-27-founder-decisions.md D-2026-09-28-05 (no safety copy); docs/product/definition.md (temporary chats neither read nor write memory)). A temporary chat stays out of history, search, memory and the Library, keeps no safety copy, and the screen says what a connector or provider may still keep.
 
@@ -511,12 +587,16 @@ The stated rules for history, search, memory, training, files and connectors in 
 
 Before starting, pick whether a temporary chat may use memory, instructions and plugins; it cannot change mid-chat.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: unknown**
   - no page found in the saved documentation
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/6825453-chatgpt-release-notes](https://help.openai.com/en/articles/6825453-chatgpt-release-notes): Aug 27, 2026: personalised temporary chats use memory, custom instructions and plugins but add no memories; non-personalised is default; fixed after the chat starts. Apps: web,ios,android.
+- **Gemini app (web and mobile): no**
+  - [https://support.google.com/gemini/answer/13275745](https://support.google.com/gemini/answer/13275745) (checked 2026-12-07): Personalised responses are simply disabled in a temporary chat; no choice between personalised and plain is offered. Plans: Personal Google Account.
+
+**AGI status as of 2026-11-24: built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (inferred; source: competitor parity). Where offered, the choice is made before the first message and is honoured; nothing is written to memory either way.
 
@@ -542,12 +622,16 @@ Before starting, pick whether a temporary chat may use memory, instructions and 
 
 Turn a temporary chat into a normal saved chat.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: no**
   - [https://support.claude.com/en/articles/12260368-use-incognito-chats](https://support.claude.com/en/articles/12260368-use-incognito-chats): An incognito chat cannot be converted or reopened. Plans: All plans. Apps: web,desktop,ios,android.
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/8914046-temporary-chat-in-chatgpt](https://help.openai.com/en/articles/8914046-temporary-chat-in-chatgpt): Saving turns it into a regular chat that follows personalization and model-improvement settings. Apps: web,ios,android.
+- **Gemini app (web and mobile): no**
+  - [https://support.google.com/gemini/answer/13275745](https://support.google.com/gemini/answer/13275745) (checked 2026-12-07): The page says you lose access to a temporary chat when you leave it and describes no way to keep it. Plans: Personal Google Account.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (inferred; source: competitor parity (ChatGPT only)). The user can save a temporary chat explicitly, sees what will be kept, and confirms.
 
@@ -573,12 +657,17 @@ Turn a temporary chat into a normal saved chat.
 
 Save a single conversation to a file or the clipboard.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude Code only (/export); not documented for Claude chat: partly**
   - [https://code.claude.com/docs/en/commands.md](https://code.claude.com/docs/en/commands.md): /export exports the conversation as plain text to a file or clipboard. Apps: cli.
 - **ChatGPT: unknown**
   - no page found in the saved documentation
+- **Gemini app (web and mobile): partly**
+  - [https://support.google.com/gemini/answer/13275745](https://support.google.com/gemini/answer/13275745) (checked 2026-12-07): Generated files can be downloaded or exported to Drive and responses can be exported; code blocks have a Copy button. Plans: Signed in.
+  - [https://support.google.com/gemini/answer/16047321](https://support.google.com/gemini/answer/16047321) (checked 2026-12-07): Canvas docs export to Google Docs or PDF, slides to Slides or PDF, Python to Colab; a whole-chat file export is not described. Plans: All plans.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (stated requirement; source: docs/product/experience-contract.md section 8 (export/download where allowed)). A user can export or download a conversation where allowed.
 
@@ -604,7 +693,7 @@ Save a single conversation to a file or the clipboard.
 
 Request an archive of chats and account data in settings.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/9450526-export-your-claude-data](https://support.claude.com/en/articles/9450526-export-your-claude-data): Free to Ultra export chats and account data; emailed link valid 24 hours. Plans: Free, Pro, Max, Ultra. Apps: web,desktop.
@@ -612,6 +701,25 @@ Request an archive of chats and account data in settings.
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/7260999-exporting-your-chatgpt-history-and-data](https://help.openai.com/en/articles/7260999-exporting-your-chatgpt-history-and-data): Request an export in Data controls on web, iOS or Android; not for Business or Enterprise. Plans: Free, Go, Plus, Pro, Edu. Apps: web,ios,android.
   - [https://help.openai.com/en/articles/10479654-onboarding-employees-with-existing-chatgpt-accounts](https://help.openai.com/en/articles/10479654-onboarding-employees-with-existing-chatgpt-accounts): Exports can take up to 7 days; links expire after 24 hours. Plans: Personal. Apps: web.
+- **Gemini app (via Google Takeout): yes**
+  - [https://support.google.com/gemini/answer/16920332](https://support.google.com/gemini/answer/16920332) (checked 2026-12-07): Takeout exports Gemini Apps activity (chats, generated media, uploads) and Gems as zip or tgz, once or on a schedule, delivered by email link, Drive or other clouds. Plans: Personal account.
+
+**All three leaders have this: build now.** AGI is partly built as of 2026-12-12.
+
+**AGI status as of 2026-12-12: partly built.** Basis: re-traced against main on 2026-12-12.
+
+Missing: An organization owner cannot export all workspace data, and an admin cannot switch member self-export on or off.
+
+Entry point: Settings > Privacy > Export data Size of the work: medium.
+
+- web: personal export built (Privacy > DataExportRow, async archive, emailed link); no owner-level export of all members' data and no admin switch for member self-export found; org routes only export audit, usage and legal holds
+- mobile: mobile settings has data controls (not read in depth)
+- desktop: not checked
+- cli: not checked
+- chrome: not checked
+- vscode: not checked
+
+- Code (re-traced 2026-12-12): `apps/web/features/settings/sections/PrivacySection.tsx:817`; `apps/web/features/settings/components/DataExportRow.tsx:41`; `apps/web/app/api/user/export/route.ts:2917`; `apps/web/features/workspace-console/components/WorkspaceDataControls.tsx:150`
 
 **AGI requirement** (stated requirement; source: docs/product/definition.md (Privacy settings include data export); docs/product/experience-contract.md section 5). Privacy settings include data export covering chats.
 
@@ -637,7 +745,7 @@ Request an archive of chats and account data in settings.
 
 Reopen a past coding session by list, name or ID in the terminal or editor.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude Code (separate tool): partly**
   - [https://code.claude.com/docs/en/common-workflows.md](https://code.claude.com/docs/en/common-workflows.md): --continue resumes the latest session; --resume or /resume opens a picker; sessions are saved locally. Apps: cli.
@@ -645,6 +753,10 @@ Reopen a past coding session by list, name or ID in the terminal or editor.
 - **Codex (separate tool): partly**
   - [https://learn.chatgpt.com/docs/projects.md](https://learn.chatgpt.com/docs/projects.md): Codex CLI /resume or codex resume continues a saved chat; IDE Recent chats resumes chats. Apps: cli,ide.
   - [https://learn.chatgpt.com/docs/app-server.md](https://learn.chatgpt.com/docs/app-server.md): Thread fork, resume, archive, unarchive, delete, rename. Apps: cli,desktop,ide.
+- **Gemini app (web and mobile): unknown**
+  - no official page found
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (stated requirement; source: docs/product/definition.md line 119 (developer continuity domain); docs/decisions/2026-09-27-founder-decisions.md D-2026-09-28-25 and D-2026-09-28-29). Desktop Code, CLI and VS Code share session IDs and transcripts; a session can be resumed, found by search, renamed and archived.
 
@@ -670,13 +782,18 @@ Reopen a past coding session by list, name or ID in the terminal or editor.
 
 A chat started on one device appears and continues on another.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: partly**
   - [https://support.claude.com/en/articles/16761823-claude-cowork-and-chat-are-one-claude](https://support.claude.com/en/articles/16761823-claude-cowork-and-chat-are-one-claude): One Recents list for chats and tasks on web, desktop, iOS and Android. Reviewed 2026-11-22. Apps: web,desktop,ios,android.
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/20001723-using-the-new-experience-in-the-chatgpt-mobile-app](https://help.openai.com/en/articles/20001723-using-the-new-experience-in-the-chatgpt-mobile-app): Sidebar chat list syncs across devices. Apps: ios,android.
   - [https://help.openai.com/en/articles/11391654-chatgpt-business-release-notes](https://help.openai.com/en/articles/11391654-chatgpt-business-release-notes): Cloud Work syncs across web, mobile and desktop. Plans: All plans. Apps: web,ios,android,desktop.
+- **Gemini app (web and mobile): yes**
+  - [https://support.google.com/gemini/answer/13666746](https://support.google.com/gemini/answer/13666746) (checked 2026-12-07): The same Recent and pinned list is described for web and mobile and chats are saved to the Google Account's Gemini History; no page states cross-device sync in those words. Plans: Personal account with History on.
+  - [https://support.google.com/gemini/answer/13594961](https://support.google.com/gemini/answer/13594961) (checked 2026-12-07): With History on, chats are saved to the account's Gemini History. Plans: Personal account.
+
+**AGI status as of 2026-11-24: built.** Basis: record of 2026-11-24 (seen failing by a person).
 
 **AGI requirement** (stated requirement; source: docs/product/definition.md (ChatGPT baseline: one account across devices); docs/product/commercial.md (Chrome mirrors Managed Cloud chats only); AGENTS.md section 6). One signed-in account spans devices. Managed Cloud chats sync; Local and BYOK chats stay on their device unless the user forks with consent.
 
@@ -702,12 +819,16 @@ A chat started on one device appears and continues on another.
 
 Chats made with on-device models are kept only on that device.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: unknown**
   - no page found in the saved documentation
 - **ChatGPT: unknown**
   - no page found in the saved documentation
+- **Gemini app (web and mobile): unknown**
+  - no official page found
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (stated requirement; source: AGENTS.md section 6; docs/decisions/2026-09-27-founder-decisions.md D-2026-09-28-20). Local chats are never uploaded or routed to BYOK or cloud without an explicit consented fork. Web and desktop treat local-model chats as temporary.
 
@@ -733,12 +854,17 @@ Chats made with on-device models are kept only on that device.
 
 A signed-out visitor can chat within limits and is nudged to sign in.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: unknown**
   - no page found in the saved documentation
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/9125172-the-chatgpt-home-page](https://help.openai.com/en/articles/9125172-the-chatgpt-home-page): Signed-out users chat free in supported countries, one conversation at a time, history kept only in that browser session; sign-up unlocks history and export. Plans: Free (signed out). Apps: web.
+- **Gemini web app: yes**
+  - [https://support.google.com/gemini/answer/13278668](https://support.google.com/gemini/answer/13278668) (checked 2026-12-07): Some features work at gemini.google.com without signing in, but history is not saved; signing in unlocks more. Plans: Signed out.
+  - [https://support.google.com/gemini/answer/13275745](https://support.google.com/gemini/answer/13275745) (checked 2026-12-07): Uploads, edit prompt, Gems and manual model choice require sign-in. Plans: Signed out.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (not verified).
 
 **AGI requirement** (stated requirement; source: docs/decisions/2026-09-27-founder-decisions.md D-2026-09-28-09). Signed-out web and desktop chat: text only, default free model, no saved history, with limits from configuration.
 
@@ -764,12 +890,16 @@ A signed-out visitor can chat within limits and is nudged to sign in.
 
 Keyboard shortcuts for new, temporary, pin, rename, archive and search, and a way to mark a chat unread.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: unknown**
   - no page found in the saved documentation
 - **ChatGPT desktop app (docs also cover Codex): yes**
   - [https://learn.chatgpt.com/docs/reference/commands.md](https://learn.chatgpt.com/docs/reference/commands.md): Shortcuts exist for new chat, temporary chat, archive, mark unread, pin, rename and search chats. Apps: desktop.
+- **Gemini app (web, mobile, Mac): unknown**
+  - [https://support.google.com/gemini/answer/17011627](https://support.google.com/gemini/answer/17011627) (checked 2026-12-07): Only a global Option+Space shortcut to open the Mac app chat window is documented; shortcuts for new, temporary, pin, rename or archive and unread marks were not found. Plans: Personal or Workspace account.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (inferred; source: competitor parity). The desktop and web apps offer shortcuts for the common chat-list actions.
 
@@ -795,12 +925,16 @@ Keyboard shortcuts for new, temporary, pin, rename, archive and search, and a wa
 
 File a chat in a project, move it, or keep it standalone.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: yes**
   - [https://support.claude.com/en/articles/9519177-how-can-i-create-and-manage-projects](https://support.claude.com/en/articles/9519177-how-can-i-create-and-manage-projects): Chat dropdown Add to project opens a Move chat modal; chats can be moved between projects or removed. Apps: web,desktop.
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/10169521-projects-in-chatgpt](https://help.openai.com/en/articles/10169521-projects-in-chatgpt): Drag a chat or use Move to project; Remove from project reverses it; temporary chats cannot move. Apps: web,ios,android.
+- **Gemini app (web and mobile): partly**
+  - [https://support.google.com/gemini/answer/16972047](https://support.google.com/gemini/answer/16972047) (checked 2026-12-07): A chat can be filed in a notebook from its More menu (Add to notebook); moving it back out is not described. Plans: Not stated; needs History and Keep Activity on.
+
+**AGI status as of 2026-11-24: partly built.** Basis: record of 2026-11-24 (code inspected only).
 
 **AGI requirement** (inferred; source: competitor parity). A chat can move into, out of and between projects, and the user can pick a project before sending.
 
@@ -826,13 +960,17 @@ File a chat in a project, move it, or keep it standalone.
 
 Chats saved but hidden from list and search until unlocked.
 
-**Competitor evidence** (reviewed 2026-11-22)
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; Gemini: official pages read 2026-12-07)
 
 - **Claude: unknown**
   - no page found in the saved documentation
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/7730893-data-controls-in-chatgpt](https://help.openai.com/en/articles/7730893-data-controls-in-chatgpt): Locked chats stay saved but are hidden from the sidebar, search, recents, notifications and previews. Apps: web,ios,android.
   - [https://help.openai.com/en/articles/8809935-deleting-and-archiving-chats-in-chatgpt](https://help.openai.com/en/articles/8809935-deleting-and-archiving-chats-in-chatgpt): Open locked chats under Projects then Locked chats with account PIN or device authentication. Apps: web,ios,android.
+- **Gemini app (web and mobile): no**
+  - [https://support.google.com/gemini/answer/13666746](https://support.google.com/gemini/answer/13666746) (checked 2026-12-07): No locked or PIN-protected chats appear in the chat-management page (absence in the product's own list). Plans: n/a.
+
+**AGI status as of 2026-12-07: not built.** Basis: deep code read 2026-12-07 on code of 2026-12-04, re-checked for change on main. Web: not built.
 
 **AGI requirement** (proposed; source: competitor parity (ChatGPT only); D-2026-09-27-02 says features neither leader offers are not built). Not decided.
 
@@ -853,6 +991,74 @@ Chats saved but hidden from list and search until unlocked.
 3. A locked chat can still be deleted.
 
 **Verification: not verified.** Code search found nothing.
+
+## CAP-conversations-and-history-26 My Stuff folder for generated media and reports
+
+A side-menu area that gathers images, videos and reports the user created so they can be found without scrolling the chat list.
+
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; evidence lines of this capability were read 2026-12-07)
+
+- **claude.ai: unknown**
+  - no official page found
+- **chatgpt.com: unknown**
+  - no official page found
+- **Gemini app (web and mobile): yes**
+  - [https://blog.google/products-and-platforms/products/gemini](https://blog.google/products-and-platforms/products/gemini) (checked 2026-12-07): Google's (model name) app post says the redesigned app has a My Stuff folder for created images, videos and reports. Plans: Not stated.
+
+**AGI status as of no trace date: unknown.** Basis: not traced: the study found this capability after the 2026-11-24 trace and no AGI code was read for it.
+
+**AGI requirement.** Not yet written: the first catalogue did not list this capability. Write the requirement, acceptance criteria and verification when it is planned.
+
+## CAP-conversations-and-history-27 History retention setting with auto-delete period
+
+The user turns chat history on or off and chooses how long saved activity is kept before automatic deletion.
+
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; evidence lines of this capability were read 2026-12-07)
+
+- **claude.ai: unknown**
+  - no official page found
+- **chatgpt.com: unknown**
+  - no official page found
+- **Gemini app (web and mobile): yes**
+  - [https://support.google.com/gemini/answer/13594961](https://support.google.com/gemini/answer/13594961) (checked 2026-12-07): Keep Activity stores chats in History, auto-deleting after 18 months by default (3 or 36 months or never selectable); with it off, chats still stay with the account for about two months for service and safety. Plans: Personal account.
+
+**AGI status as of no trace date: unknown.** Basis: not traced: the study found this capability after the 2026-11-24 trace and no AGI code was read for it.
+
+**AGI requirement.** Not yet written: the first catalogue did not list this capability. Write the requirement, acceptance criteria and verification when it is planned.
+
+## CAP-conversations-and-history-28 Chat and attachment storage quota
+
+A storage limit for chats and their attachments, separate from file-storage plans, that blocks new attachments until history is cleared.
+
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; evidence lines of this capability were read 2026-12-07)
+
+- **claude.ai: unknown**
+  - no official page found
+- **chatgpt.com: unknown**
+  - no official page found
+- **Gemini app (web and mobile): yes**
+  - [https://support.google.com/gemini/answer/14903178](https://support.google.com/gemini/answer/14903178) (checked 2026-12-07): Chats and attached files count toward a Gemini Apps storage limit separate from Drive; at the limit you cannot attach files until you delete history. Plans: Not stated.
+
+**AGI status as of no trace date: unknown.** Basis: not traced: the study found this capability after the 2026-11-24 trace and no AGI code was read for it.
+
+**AGI requirement.** Not yet written: the first catalogue did not list this capability. Write the requirement, acceptance criteria and verification when it is planned.
+
+## CAP-conversations-and-history-29 Deleting a chat also removes what was created in it
+
+Deleting a conversation also deletes or moves to Trash the documents, apps and files made inside it, and the delete flow says so.
+
+**Competitor evidence** (Claude and ChatGPT: pages saved 2026-11-22; evidence lines of this capability were read 2026-12-07)
+
+- **claude.ai: unknown**
+  - [https://support.claude.com/en/articles/8230524-delete-or-rename-a-conversation](https://support.claude.com/en/articles/8230524-delete-or-rename-a-conversation) (checked 2026-12-07): Deleted chats leave history at once and are purged from back-end systems within 30 days; projects are kept when chats are deleted. Plans: All.
+- **chatgpt.com (web): partly**
+  - [https://help.openai.com/en/articles/8809935-deleting-and-archiving-chats-in-chatgpt](https://help.openai.com/en/articles/8809935-deleting-and-archiving-chats-in-chatgpt) (checked 2026-12-07): On the web, deleting a chat can also move its uploaded or created files to Trash; deletion is permanent within 30 days. Plans: All.
+- **Gemini app (web and mobile): yes**
+  - [https://support.google.com/gemini/answer/13666746](https://support.google.com/gemini/answer/13666746) (checked 2026-12-07): Deleting a chat also removes it from Gemini History together with Canvas docs and apps created in it. Plans: Personal account.
+
+**AGI status as of no trace date: unknown.** Basis: not traced: the study found this capability after the 2026-11-24 trace and no AGI code was read for it.
+
+**AGI requirement.** Not yet written: the first catalogue did not list this capability. Write the requirement, acceptance criteria and verification when it is planned.
 
 ## Unresolved product choices
 

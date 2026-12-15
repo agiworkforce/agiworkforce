@@ -12,27 +12,9 @@ nothing is left.
 - Wave: 4
 - Build on: web, desktop, mobile, chrome
 
-## S45.06: Brush selection.
-
-- Done when: User paints the area to change with a brush on the image.
-- Wave: 4
-- Build on: web, desktop, mobile, chrome
-
 ## S45.07: Eraser.
 
 - Done when: User erases part of a painted selection with an eraser tool.
-- Wave: 4
-- Build on: web, desktop, mobile, chrome
-
-## S45.08: Brush-size control.
-
-- Done when: User changes the brush size used for painting a selection.
-- Wave: 4
-- Build on: web, desktop, mobile, chrome
-
-## S45.09: Selection overlay.
-
-- Done when: The selected or masked area is shown as an overlay on the image before the edit is sent.
 - Wave: 4
 - Build on: web, desktop, mobile, chrome
 
