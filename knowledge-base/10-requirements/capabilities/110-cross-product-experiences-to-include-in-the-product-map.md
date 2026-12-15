@@ -51,7 +51,7 @@ revision: "f51d16e747"
 
 **Image → edited image → video.** An image (generated or uploaded) can be edited, and the edited image then used as the input to generate a video.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web missing, Desktop missing, Mobile missing, CLI missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web partial, Desktop partial, Mobile missing, CLI missing, Chrome missing
 - Feature: [F110-04 Image to video](../../20-features/110-cross-product-experiences-to-include-in-the-product-map/F110-04-image-to-video.md)
 
 ## S110.07

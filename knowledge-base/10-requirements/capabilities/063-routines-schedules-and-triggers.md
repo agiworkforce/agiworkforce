@@ -159,7 +159,7 @@ revision: "f51d16e747"
 
 **Manual run.** A "Run now" control starts the routine immediately and the run completes with a result.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, CLI missing, VS Code done, Chrome done
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, CLI done, VS Code done, Chrome done
 - Feature: [F063-06 Run now and run results](../../20-features/063-routines-schedules-and-triggers/F063-06-run-now-and-run-results.md)
 - Competitor trace: CAP-agent-actions-10, CAP-scheduled-tasks-07
 
@@ -215,7 +215,7 @@ revision: "f51d16e747"
 
 **Edit schedule.** An existing routine's timing and settings can be edited and saved.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, CLI missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, CLI done, Chrome missing
 - Feature: [F063-07 Pause, resume, edit, delete, share](../../20-features/063-routines-schedules-and-triggers/F063-07-pause-resume-edit-delete-share.md)
 - Competitor trace: CAP-scheduled-tasks-07
 

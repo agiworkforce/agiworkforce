@@ -10,6 +10,14 @@ It moved here on 2026-09-27 and is waiting to be split: P0 and P1 rows into
 `audit/blockers/`, live-validation rows into `audit/live-check/`, and founder
 items into `audit/decisions/`. `audit/plan/waves.md` is the entry point now.
 
+Checked 2026-12-12: this file is a dated historical record as of 2026-11-10 and is not a list of open
+work. Its body is not kept in step with the code, and a section here is not evidence that its item is
+still open or that it is closed. The open items live in `audit/registers/known-flaws.md` (366 rows
+cite a section of this file by id as their root-cause and acceptance text, so the file cannot be
+deleted until each row carries its own text), `audit/blockers/`, `audit/live-check/`, the ledger and
+`audit/plan/waves.md`. Read a section here only through the known-flaws row that cites it, and
+confirm status in that row.
+
 ## EXT-HISTORY-FORK-MESSAGE-IDENTITY-01
 
 2026-11-09 mirroring-off refusal PASS: the actual Options Account checkbox set Save Managed Cloud chats to my account off. A second native QA window then attempted the original chat already owned by windowA. It displayed an opening error, retained the empty prior view and created no local fallback/cloud branch. A passive target-scoped Network observer validated itself with OPTIONS204 and observed zero branch POSTs; independent private SQL remained9 conversations/4 branches/7 managed requests, source IDs/content unchanged. New chat cleared the pending intent before the second window was closed. The actual checkbox restored the original enabled meaning (previously absent/default true, now explicit true), and finished settings tab closed. Error copy is generic rather than the underlying turn-on-sync reason; native workspace-change refusal remains unqualified. Evidence: agi-fork-mirroring-{baseline,disabled,before-select,network,after-refusal,db-after-refusal,after-new-chat,restored}-1109.json. No source correction, model request or guard relaxation.

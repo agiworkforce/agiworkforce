@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Platform lead
-Last updated: 2026-12-01
+Last updated: 2026-12-12
 
 `sandbox.agiworkforce.com` is the cross-origin renderer that isolates every model-generated
 artifact from the web app's session. It is one static page, so it moves from Vercel to a

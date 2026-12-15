@@ -5,8 +5,8 @@ title: "Agents (custom assistants)"
 aliases: ["Agents", "Custom agents", "Custom assistants (S4.33)", "Assistant builder (S4.34)", "user_agents", "/chat/agents"]
 area: "4 Signed-in application destinations"
 available_on: ["web", "desktop", "mobile"]
-implementation: {web: "built", desktop: "built", mobile: "built", cli: "missing", vscode: "missing", chrome: "missing"}
-verification: {web: "n/a", desktop: "n/a", mobile: "n/a", cli: "not seen by a person", vscode: "n/a", chrome: "n/a"}
+implementation: {web: "partial", desktop: "partial", mobile: "partial", cli: "missing", vscode: "missing", chrome: "missing"}
+verification: {web: "not seen by a person", desktop: "not seen by a person", mobile: "not seen by a person", cli: "not seen by a person", vscode: "n/a", chrome: "n/a"}
 requirement_items: ["S4.33", "S4.34"]
 depends_on: ["surface:web", "surface:mobile", "surface:cli", "api:GET /api/custom-agents", "api:POST /api/custom-agents", "table:user_agents", "SYS-model-catalog-and-routing", "SYS-memory-projects-and-context", "SYS-connectors-plugins-and-skills", "F004-12"]
 basis: "code inspection"
@@ -26,9 +26,9 @@ Two separate questions: is the code there, and has a person seen it work. "Seen 
 
 | App | In the code: this page's reading, 2026-11-24 | In the code: ledger audit, 2026-09-26 and later updates | Seen working by a person |
 |---|---|---|---|
-| Web | built **(disagrees with the ledger on whether it exists)** | not built | n/a |
-| Desktop | built **(disagrees with the ledger on whether it exists)** | not built | n/a |
-| Mobile | built **(disagrees with the ledger on whether it exists)** | not built | n/a |
+| Web | built (this page lists unfinished parts) | partly built | not seen by a person |
+| Desktop | built (this page lists unfinished parts) | partly built | not seen by a person |
+| Mobile | built (this page lists unfinished parts) | partly built | not seen by a person |
 | CLI | not built **(disagrees with the ledger on whether it exists)** | built | not seen by a person |
 | VS Code | not built | not built | n/a |
 | Chrome | not built | not built | n/a |

@@ -1,5 +1,7 @@
 # Plan
 
+Checked 2026-12-12: the files named below exist on origin/main `241fadb64b`; the approach is unchanged and what has been built is in "Status on 2026-12-12" in `spec.md`.
+
 ## Approach
 
 Sessions are created in `apps/web/lib/services/cloud-code-session-service.ts`, opened

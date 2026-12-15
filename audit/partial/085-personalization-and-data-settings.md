@@ -153,9 +153,11 @@ nothing is left.
 
 | Surface | Status | What is left | Gap |
 | --- | --- | --- | --- |
-| desktop | missing | Not built on this surface. |  |
+| desktop | partial | clears web cache, old logs, archived sessions only; no wipe of local chats/settings | clears web cache, old logs, archived sessions only; no wipe of local chats/settings |
 | cli | missing | Not built on this surface. |  |
 | vscode | missing | Not built on this surface. |  |
+
+Code: `apps/web/features/desktop-host/components/StorageSettings.tsx:60-68`, `apps/web/features/settings/components/WebSettingsModal.tsx:254-254`
 
 ## S85.26: Delete account.
 

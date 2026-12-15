@@ -32,7 +32,7 @@ revision: "f51d16e747"
 
 **Paste-image intake.** Pasting an image from the clipboard into the composer attaches it as an image.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile missing, CLI done, VS Code done, Chrome done
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile partial, CLI done, VS Code done, Chrome done
 - Feature: [F014-02 Drag, drop and paste into the composer](../../20-features/014-attachment-intake-components/F014-02-drag-drop-and-paste-into-the-composer.md)
 - Competitor trace: CAP-files-and-attachments-02
 

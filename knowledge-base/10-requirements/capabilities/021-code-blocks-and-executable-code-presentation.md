@@ -15,7 +15,7 @@ revision: "f51d16e747"
 
 **Language label.** Each code block shows its language name in a header.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, CLI done, VS Code missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, CLI done, VS Code missing, Chrome done
 - Seen in a real run: Web PASS
 - Feature: [F021-01 Language label and syntax colours](../../20-features/021-code-blocks-and-executable-code-presentation/F021-01-language-label-and-syntax-colours.md)
 - Competitor trace: CAP-rich-content-rendering-06, CAP-rich-content-rendering-25, CAP-tools-and-code-execution-09
@@ -24,7 +24,7 @@ revision: "f51d16e747"
 
 **Syntax highlighting.** Code is syntax-highlighted according to its language.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, CLI done, VS Code missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, CLI done, VS Code missing, Chrome done
 - Feature: [F021-01 Language label and syntax colours](../../20-features/021-code-blocks-and-executable-code-presentation/F021-01-language-label-and-syntax-colours.md)
 - Competitor trace: CAP-rich-content-rendering-06, CAP-rich-content-rendering-25, CAP-tools-and-code-execution-09
 
@@ -32,7 +32,7 @@ revision: "f51d16e747"
 
 **Copy code.** Each code block has a copy control that copies exactly its code.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, CLI done, VS Code done, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, CLI done, VS Code done, Chrome done
 - Seen in a real run: Web PASS
 - Feature: [F021-02 Copy and download a code block](../../20-features/021-code-blocks-and-executable-code-presentation/F021-02-copy-and-download-a-code-block.md)
 - Competitor trace: CAP-rich-content-rendering-06, CAP-tools-and-code-execution-09
@@ -49,7 +49,7 @@ revision: "f51d16e747"
 
 **Line numbers.** Code blocks can show line numbers.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web missing, Desktop missing, Mobile missing, CLI missing, VS Code missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web partial, Desktop partial, Mobile missing, CLI missing, VS Code missing, Chrome missing
 - Feature: [F021-11 Line numbers, line wrapping and collapsing long blocks](../../20-features/021-code-blocks-and-executable-code-presentation/F021-11-line-numbers-line-wrapping-and-collapsing-long-blo.md)
 - Competitor trace: CAP-rich-content-rendering-06, CAP-tools-and-code-execution-09
 
@@ -57,7 +57,7 @@ revision: "f51d16e747"
 
 **Line wrapping.** The reader can toggle long code lines between wrapping and horizontal scroll.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web missing, Desktop missing, Mobile missing, CLI missing, VS Code missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web missing, Desktop missing, Mobile done, CLI missing, VS Code missing, Chrome missing
 - Feature: [F021-11 Line numbers, line wrapping and collapsing long blocks](../../20-features/021-code-blocks-and-executable-code-presentation/F021-11-line-numbers-line-wrapping-and-collapsing-long-blo.md)
 - Competitor trace: CAP-rich-content-rendering-06, CAP-tools-and-code-execution-09
 
@@ -65,7 +65,7 @@ revision: "f51d16e747"
 
 **Expand/collapse.** Long code blocks are collapsed with a control to expand/collapse them.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web missing, Desktop missing, Mobile missing, CLI missing, VS Code missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web partial, Desktop partial, Mobile done, CLI missing, VS Code missing, Chrome missing
 - Feature: [F021-11 Line numbers, line wrapping and collapsing long blocks](../../20-features/021-code-blocks-and-executable-code-presentation/F021-11-line-numbers-line-wrapping-and-collapsing-long-blo.md)
 - Competitor trace: CAP-rich-content-rendering-06, CAP-tools-and-code-execution-09
 
@@ -129,7 +129,7 @@ revision: "f51d16e747"
 
 **Output panel.** Execution stdout is shown in a dedicated output panel under the code.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, CLI done, VS Code done, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, CLI done, VS Code done, Chrome done
 - Feature: [F021-08 Execution output panel](../../20-features/021-code-blocks-and-executable-code-presentation/F021-08-execution-output-panel.md)
 - Competitor trace: CAP-rich-content-rendering-09, CAP-tools-and-code-execution-08
 
@@ -137,7 +137,7 @@ revision: "f51d16e747"
 
 **Standard-error panel.** Standard error is shown separately (and visibly distinguished) from stdout.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, CLI done, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, CLI done, Chrome done
 - Feature: [F021-08 Execution output panel](../../20-features/021-code-blocks-and-executable-code-presentation/F021-08-execution-output-panel.md)
 - Competitor trace: CAP-rich-content-rendering-09, CAP-tools-and-code-execution-08
 
@@ -153,7 +153,7 @@ revision: "f51d16e747"
 
 **Exit-status display.** Each execution shows its outcome/exit status (success, failure with code).
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, CLI done, VS Code done, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, CLI done, VS Code done, Chrome done
 - Feature: [F021-08 Execution output panel](../../20-features/021-code-blocks-and-executable-code-presentation/F021-08-execution-output-panel.md)
 - Competitor trace: CAP-rich-content-rendering-09, CAP-tools-and-code-execution-08
 
@@ -208,7 +208,7 @@ revision: "f51d16e747"
 
 **Edit in Canvas.** A code block can be opened in an editable canvas/editor next to the chat.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile missing, CLI missing, VS Code missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile done, CLI missing, VS Code missing, Chrome missing
 - Feature: [F021-05 Explain, edit beside chat, and open in coding workspace](../../20-features/021-code-blocks-and-executable-code-presentation/F021-05-explain-edit-beside-chat-and-open-in-coding-worksp.md)
 - Competitor trace: CAP-rich-content-rendering-06, CAP-tools-and-code-execution-10
 

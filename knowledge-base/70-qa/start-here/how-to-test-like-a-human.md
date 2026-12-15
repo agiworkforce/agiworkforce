@@ -48,6 +48,8 @@ For the session that controls the apps.
 
 ## Recording a result
 
+Checked 2026-12-12: the tracked record for results is `audit/ledger/verification-records.jsonl`, written with `pnpm evidence:record` (see `where-things-stand.md`). The `results.csv` sheet below is the older tester sheet; fill it as well if the code session asks, but a result that is not in the ledger does not count as seen.
+
 Open `results/<app>/results.csv`, find the row with the same ID, and fill in:
 
 | Column          | What to write                                                                              |

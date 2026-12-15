@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Founder + platform lead
-Last updated: 2026-12-05
+Last updated: 2026-12-12
 
 This is the compact source of truth for what AGI is, what v1 means, where the repo stands today, and how agents should avoid stale-doc hallucination.
 
@@ -201,7 +201,8 @@ is not recorded it is listed under "Open founder questions", not inferred.
   location and storage location are separate restrictions an organization can set, and none is
   advertised until infrastructure, agreements and code support it (D-2026-11-30-05).
 - Enterprise single sign-on needs paid always-on infrastructure, so D-2026-12-01-12 makes it Coming soon on every surface
-  and refused by the server: decided, not implemented (CX-012; `POLICY-SSO-COMING-SOON-01`).
+  and refused by the server: implemented on Web (`packages/contracts/types/src/sso-release.ts`,
+  `apps/web/lib/server/sso/sso-route-guard.ts`, the `/enterprise` and `/business` pages; CX-012).
 - No public enterprise claim is made before organization policy, audit logs, support workflow,
   usage ledger, cost snapshots, managed-credit controls and release-fix traceability exist
   (`docs/decisions/README.md` decision 13). The full launch list is "Enterprise Path" in

@@ -3,7 +3,13 @@
 Status: Partly implemented; phase 1 and the host half of phase 3 exist on the managed web
 host, every decision kind is disabled, and phases 2 and 4 to 6 are not started
 Owner: AI platform maintainers
-Last updated: 2026-09-20
+Last updated: 2026-12-12
+
+Checked 2026-12-12 against origin/main 241fadb64b: still in progress. The managed host
+(`apps/web/lib/services/semantic-decisions/`, last changed 2026-11-18, `2b8a6a83ed`) and the eval
+harness (`tools/evals/semantic-decisions/`) exist; every kind stays disabled by default and
+`decision.kill` overrides all (`policy.ts:75`). Open work has no `audit/registers/known-flaws.md`
+row: see the proposed row in the report. Open items are those under "Rollout and remaining work".
 
 ## Architectural decision
 

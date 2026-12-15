@@ -6,7 +6,7 @@ aliases: ["Plugin directory", "Public marketplace", "Plugin search and filters",
 area: "54 Plugin marketplace and customization"
 available_on: ["web", "desktop", "mobile", "cli", "vscode"]
 implementation: {web: "built", desktop: "built", mobile: "built", cli: "partial", vscode: "partial", chrome: "missing"}
-verification: {web: "partly seen (1 of 3)", desktop: "not seen by a person", mobile: "n/a", cli: "not seen by a person", vscode: "n/a", chrome: "n/a"}
+verification: {web: "partly seen (1 of 3)", desktop: "not seen by a person", mobile: "not seen by a person", cli: "not seen by a person", vscode: "not seen by a person", chrome: "n/a"}
 requirement_items: ["S54.05", "S54.08", "S54.09"]
 depends_on: ["surface:web", "surface:desktop", "surface:mobile", "surface:cli", "surface:vscode", "mode:cloud", "api:GET /api/plugins", "api:GET /api/plugins/{id}", "api:GET /api/plugins/marketplaces/entries", "table:plugin_registry_entries", "file:apps/web/features/plugins/server/directory/query.ts", "file:apps/web/app/api/plugins/route.ts", "SYS-connectors-plugins-and-skills", "SYS-api-and-contracts", "SYS-observability-and-operations", "F054-01"]
 basis: "code inspection"
@@ -28,13 +28,12 @@ Two separate questions: is the code there, and has a person seen it work. "Seen 
 |---|---|---|---|
 | Web | built | built | partly seen (1 of 3) |
 | Desktop | built | built | not seen by a person |
-| Mobile | built **(disagrees with the ledger on whether it exists)** | not built | n/a |
+| Mobile | built | built | not seen by a person |
 | CLI | partly built | not verified | not seen by a person |
-| VS Code | partly built **(disagrees with the ledger on whether it exists)** | not built | n/a |
+| VS Code | partly built | partly built | not seen by a person |
 | Chrome | not built | not built | n/a |
 
 The first column was derived from this page's text by a second, cheaper pass and has not been validated item by item; the ledger column is the project's own record. Neither is a test result.
-Where the two disagree on whether the feature exists on an app, the case is listed in [ledger corrections](../../90-meta/ledger-corrections.md).
 
 ## 1. Purpose and user value
 

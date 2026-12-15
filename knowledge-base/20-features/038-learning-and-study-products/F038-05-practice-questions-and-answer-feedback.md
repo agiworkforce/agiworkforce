@@ -6,7 +6,7 @@ aliases: ["Practice questions", "Quiz", "Answer feedback", "Per-question feedbac
 area: "38 Learning and study products"
 available_on: ["web", "desktop", "mobile"]
 implementation: {web: "built", desktop: "built", mobile: "built", cli: "missing", vscode: "missing", chrome: "missing"}
-verification: {web: "n/a", desktop: "n/a", mobile: "n/a", cli: "n/a", vscode: "n/a", chrome: "n/a"}
+verification: {web: "n/a", desktop: "n/a", mobile: "not seen by a person", cli: "n/a", vscode: "n/a", chrome: "n/a"}
 requirement_items: ["S38.14", "S38.19", "S38.20"]
 depends_on: ["surface:web", "surface:desktop", "surface:mobile", "mode:cloud", "SYS-chat-turn-pipeline", "SYS-files-artifacts-and-storage", "SYS-shared-ui-and-design", "F038-04", "F038-06", "file:packages/ui/unified-chat/src/lib/study-set.ts"]
 basis: "code inspection"
@@ -28,13 +28,12 @@ Two separate questions: is the code there, and has a person seen it work. "Seen 
 |---|---|---|---|
 | Web | built | not built | n/a |
 | Desktop | built | not built | n/a |
-| Mobile | built **(disagrees with the ledger on whether it exists)** | not built | n/a |
+| Mobile | built | built | not seen by a person |
 | CLI | not built | not built | n/a |
 | VS Code | not built | not built | n/a |
 | Chrome | not built | not built | n/a |
 
 The first column was derived from this page's text by a second, cheaper pass and has not been validated item by item; the ledger column is the project's own record. Neither is a test result.
-Where the two disagree on whether the feature exists on an app, the case is listed in [ledger corrections](../../90-meta/ledger-corrections.md).
 
 ## 1. Purpose and user value
 

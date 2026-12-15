@@ -37,12 +37,10 @@ Code: `apps/web/lib/e2b/gate.ts:16-16`
 
 - Done when: The user picks or creates a git worktree for a coding session so parallel work stays isolated.
 - Wave: 3
-- Already works on: cli
+- Already works on: web, desktop, cli
 
 | Surface | Status | What is left | Gap |
 | --- | --- | --- | --- |
-| web | missing | Not built on this surface. |  |
-| desktop | missing | Not built on this surface. |  |
 | mobile | missing | Not built on this surface. |  |
 | vscode | missing | Not built on this surface. |  |
 
@@ -206,6 +204,21 @@ Code: `apps/web/lib/e2b/gate.ts:16-16`
 
 Code: `apps/web/lib/e2b/gate.ts:16-16`
 
+## S66.20: Inline review comments.
+
+- Done when: The user leaves review comments on specific lines of a change, and the agent can act on them.
+- Wave: 3
+
+| Surface | Status | What is left | Gap |
+| --- | --- | --- | --- |
+| web | partial | Local sessions only; cloud session diffs take no line comments. | ui |
+| desktop | missing | Not built on this surface. |  |
+| mobile | missing | Not built on this surface. |  |
+| cli | missing | Not built on this surface. |  |
+| vscode | missing | Not built on this surface. |  |
+
+Code: `apps/web/features/code/components/LocalReviewPane.tsx:90-90`, `apps/web/features/code/components/LocalReviewPane.tsx:238-238`
+
 ## S66.21: Hunk acceptance/rejection.
 
 - Done when: The user accepts or rejects individual hunks of an agent change.
@@ -214,9 +227,11 @@ Code: `apps/web/lib/e2b/gate.ts:16-16`
 
 | Surface | Status | What is left | Gap |
 | --- | --- | --- | --- |
-| web | missing | Not built on this surface. |  |
+| web | partial | Local sessions stage and revert hunks; cloud session diffs have no hunk accept or reject. | ui |
 | desktop | missing | Not built on this surface. |  |
 | mobile | missing | Not built on this surface. |  |
+
+Code: `apps/web/features/code/components/LocalReviewPane.tsx:253-253`
 
 ## S66.22: Checkpoint list.
 
@@ -226,9 +241,11 @@ Code: `apps/web/lib/e2b/gate.ts:16-16`
 
 | Surface | Status | What is left | Gap |
 | --- | --- | --- | --- |
-| web | missing | Not built on this surface. |  |
+| web | partial | Local sessions only (needs the checkpoints host capability); the cloud code page has no rewind. | ui |
 | desktop | missing | Not built on this surface. |  |
 | mobile | missing | Not built on this surface. |  |
+
+Code: `apps/web/features/code/components/LocalRewindChooser.tsx:38-38`, `apps/web/features/code/components/LocalSessionPanel.tsx:449-449`
 
 ## S66.23: Restore checkpoint.
 
@@ -238,19 +255,20 @@ Code: `apps/web/lib/e2b/gate.ts:16-16`
 
 | Surface | Status | What is left | Gap |
 | --- | --- | --- | --- |
-| web | missing | Not built on this surface. |  |
+| web | partial | Local sessions only (needs the checkpoints host capability); the cloud code page has no rewind. | ui |
 | desktop | missing | Not built on this surface. |  |
 | mobile | missing | Not built on this surface. |  |
+
+Code: `apps/web/features/code/components/LocalRewindChooser.tsx:38-38`, `apps/web/features/code/components/LocalSessionPanel.tsx:449-449`
 
 ## S66.24: Plan mode.
 
 - Done when: The user switches the agent into a plan mode where it proposes a plan and makes no edits until approved.
 - Wave: 3
-- Already works on: desktop, cli, vscode
+- Already works on: web, desktop, cli, vscode
 
 | Surface | Status | What is left | Gap |
 | --- | --- | --- | --- |
-| web | missing | Not built on this surface. |  |
 | mobile | missing | Not built on this surface. |  |
 
 ## S66.25: Edit/agent mode.

@@ -17,18 +17,18 @@ Study mode lets a person pick a subject, say how they want to learn it and how f
 
 | ID | Feature | Web | Desktop | Mobile | CLI | VS Code | Chrome |
 |---|---|---|---|---|---|---|---|
-| [F038-01](F038-01-start-a-study-session.md) | Start a study session | built | built | partly | partly | partly | no |
+| [F038-01](F038-01-start-a-study-session.md) | Start a study session | built | built | built | partly | partly | no |
 | [F038-02](F038-02-course-material-for-the-session.md) | Course material for the session | partly | partly | no | no | no | no |
 | [F038-03](F038-03-study-plan-and-diagnostic.md) | Study plan and diagnostic | partly | partly | no | no | no | no |
 | [F038-04](F038-04-guided-teaching-style.md) | Guided teaching style | partly | partly | partly | partly | partly | no |
 | [F038-05](F038-05-practice-questions-and-answer-feedback.md) | Practice questions and answer feedback | built | built | built | no | no | no |
-| [F038-06](F038-06-quiz-question-types-and-quiz-editing.md) | Quiz question types and quiz editing | built | built | partly | no | no | no |
+| [F038-06](F038-06-quiz-question-types-and-quiz-editing.md) | Quiz question types and quiz editing | partly | partly | partly | no | no | no |
 | [F038-07](F038-07-flashcards.md) | Flashcards | built | built | partly | no | no | no |
 | [F038-08](F038-08-progress-and-weak-topics.md) | Progress and weak topics | partly | partly | partly | no | no | no |
 | [F038-09](F038-09-spoken-explanation-and-language-exercises.md) | Spoken explanation and language exercises | partly | partly | partly | partly | no | no |
 | [F038-10](F038-10-narrated-and-illustrated-stories.md) | Narrated and illustrated stories | no | no | no | no | no | no |
-| [F038-11](F038-11-print-and-share-study-materials.md) | Print and share study materials | partly | partly | no | no | no | no |
-| [F038-12](F038-12-follow-up-questions-after-a-quiz.md) | Follow-up questions after a quiz | partly | partly | built | no | no | no |
+| [F038-11](F038-11-print-and-share-study-materials.md) | Print and share study materials | built | built | no | no | no | no |
+| [F038-12](F038-12-follow-up-questions-after-a-quiz.md) | Follow-up questions after a quiz | built | built | built | no | no | no |
 
 Requirement items for this area: [10-requirements/capabilities/038-learning-and-study-products.md](../../10-requirements/capabilities/038-learning-and-study-products.md).
 

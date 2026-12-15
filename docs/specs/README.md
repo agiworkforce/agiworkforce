@@ -12,14 +12,22 @@ ships, the spec goes away, git keeps it.
 
 ## Current specs
 
+Checked 2026-12-12 against origin/main `241fadb64b` for the folders listed here as checked.
+
+- `ads-pilot/`: the sponsored-card pilot; built and merged to main with every switch off, the
+  switch-on list in `build-plan.md` is the open work
+
 - `agi-agents/`: persistent personal and team agents (identity, thread, memory, schedules,
-  inbox, delegation); one `README.md` holding spec and plan, with `tasks.md`
-- `agi-code-cloud-parity/`: AGI Code cloud sessions at Claude's level
+  inbox, delegation); one `README.md` holding spec and plan, with `tasks.md`. Phase 1 is merged
+  except the mobile package; Phases 2 to 4 are open
+- `agi-code-cloud-parity/`: AGI Code cloud sessions at Claude's level; most items still open
 - `ceo-dashboard/`: the founder console at `/admin`; one `README.md` holding spec, plan and status
   until phase 1 merges
 - `cloud-computer-agent/`: a persistent agent with its own cloud computer; one `README.md`
-  holding spec, plan and status until Phase 0 merges and it splits into the three files
-- `desktop-global-voice/`: desktop global voice
+  holding spec, plan and status; Phase 0 is merged to main with the flag off, and the split into
+  three files is still to do, as the later phases are open
+- `desktop-global-voice/`: desktop global voice; the shortcut ships, system-wide dictation stays
+  refused
 - `desktop-parity/`: desktop parity with Claude and ChatGPT
 - `guardian-phase-3/`: Guardian phase 3
 - `jev-auto-routing/`: Jev-assisted Auto model selection

@@ -6,23 +6,11 @@ resolved, mark its cells `done` with evidence in `audit/ledger/ecosystem-capabil
 `pnpm audit:worklist`. The item then leaves this file, and the file is deleted when
 nothing is left.
 
-## S52.03: Guided conversational builder.
-
-- Done when: A user can build an assistant by chatting with a builder that fills in its configuration.
-- Wave: 4
-- Build on: web, desktop, mobile, cli, vscode, chrome
-
 ## S52.05: Live test/preview pane.
 
 - Done when: While configuring an assistant the user can try it in a preview/test chat that reflects unsaved changes.
 - Wave: 4
 - Build on: web, desktop, mobile, vscode, chrome
-
-## S52.07: Avatar or icon.
-
-- Done when: An assistant can carry an avatar, icon or colour that identifies it.
-- Wave: 4
-- Build on: web, desktop, mobile, cli, vscode, chrome
 
 ## S52.09: Long description.
 
@@ -30,21 +18,9 @@ nothing is left.
 - Wave: 4
 - Build on: web, desktop, mobile, cli, vscode, chrome
 
-## S52.11: Conversation starters.
-
-- Done when: An assistant shows starter prompts a user can click to begin a conversation.
-- Wave: 4
-- Build on: web, desktop, mobile, cli, vscode, chrome
-
 ## S52.12: Suggested use cases.
 
 - Done when: An assistant lists suggested use cases so users know when to pick it.
-- Wave: 4
-- Build on: web, desktop, mobile, cli, vscode, chrome
-
-## S52.13: Reference-file upload.
-
-- Done when: A user can upload reference files that the assistant can read in every conversation.
 - Wave: 4
 - Build on: web, desktop, mobile, cli, vscode, chrome
 
@@ -57,12 +33,6 @@ nothing is left.
 ## S52.15: Source-refresh behavior.
 
 - Done when: The builder sets how and when an assistant's connected sources refresh.
-- Wave: 4
-- Build on: web, desktop, mobile, cli, vscode, chrome
-
-## S52.20: Media-generation enablement.
-
-- Done when: An assistant's configuration can turn image/media generation on or off for it.
 - Wave: 4
 - Build on: web, desktop, mobile, cli, vscode, chrome
 
@@ -84,48 +54,6 @@ nothing is left.
 - Wave: 4
 - Build on: web, desktop, mobile, cli, vscode, chrome
 
-## S52.25: Sample prompts.
-
-- Done when: An assistant carries sample prompts shown to users.
-- Wave: 4
-- Build on: web, desktop, mobile, cli, vscode, chrome
-
-## S52.26: Output-format examples.
-
-- Done when: An assistant carries output-format examples it follows.
-- Wave: 4
-- Build on: web, desktop, mobile, cli, vscode, chrome
-
-## S52.27: Draft save.
-
-- Done when: A builder can save an assistant as a draft without publishing it.
-- Wave: 4
-- Build on: web, desktop, mobile, cli, vscode, chrome
-
-## S52.28: Publish.
-
-- Done when: A builder can publish an assistant so others (or they) can use the published version.
-- Wave: 4
-- Build on: web, desktop, mobile, cli, vscode, chrome
-
-## S52.29: Version history.
-
-- Done when: An assistant keeps a version history the builder can browse.
-- Wave: 4
-- Build on: web, desktop, mobile, cli, vscode, chrome
-
-## S52.30: Revert published version.
-
-- Done when: A builder can revert an assistant to an earlier published version.
-- Wave: 4
-- Build on: web, desktop, mobile, cli, vscode, chrome
-
-## S52.32: Named-user access.
-
-- Done when: A builder can share an assistant with named people.
-- Wave: 4
-- Build on: web, desktop, mobile, cli, vscode, chrome
-
 ## S52.34: Public listing.
 
 - Done when: A builder can list an assistant in a public directory others can browse.
@@ -144,23 +72,11 @@ nothing is left.
 - Wave: 4
 - Build on: web, desktop, mobile, cli, vscode, chrome
 
-## S52.37: Usage analytics.
-
-- Done when: A builder sees usage analytics for their assistant.
-- Wave: 4
-- Build on: web, desktop, mobile, cli, vscode, chrome
-
 ## S52.38: Duplicate/fork.
 
 - Done when: A user can duplicate or fork an assistant to make their own copy.
 - Wave: 4
 - Build on: web, desktop, mobile, cli, vscode, chrome
-
-## S52.39: Export or migration.
-
-- Done when: A user can export an assistant or migrate assistants in from/out to another product.
-- Wave: 4
-- Build on: web, desktop, mobile, vscode, chrome
 
 ## S52.40: Deprecation notice.
 

@@ -24,12 +24,6 @@ nothing is left.
 - Wave: 4
 - Build on: web, desktop, mobile, cli
 
-## S66.20: Inline review comments.
-
-- Done when: The user leaves review comments on specific lines of a change, and the agent can act on them.
-- Wave: 4
-- Build on: web, desktop, mobile, cli, vscode
-
 ## S66.31: Browser preview.
 
 - Done when: The workspace shows a live browser preview of the app the session is building.

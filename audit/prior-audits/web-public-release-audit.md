@@ -1,5 +1,7 @@
 # AGI Workforce Web Public Release Audit
 
+> Checked 2026-12-12: historical snapshot as of 2026-09-22, not re-verified against the current tree. Its open rows (29 P3 and 9 P4, no open P1 or P2) are tracked by `WEB-PUBLIC-RELEASE-AUDIT-2026-09-14` in `audit/registers/known-flaws.md`; the release gate is owned by `audit/prior-audits/website-launch/production-remaining.md`. Treat the body as dated evidence; re-verify a row before acting on it, and delete a row in the commit that fixes it.
+
 Status: Open register; findings last verified 2026-09-22 and not re-verified since
 Owner: Founder + web lead
 Last updated: 2026-09-22

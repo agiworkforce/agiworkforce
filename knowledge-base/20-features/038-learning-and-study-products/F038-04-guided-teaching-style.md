@@ -6,7 +6,7 @@ aliases: ["Study instruction", "teaching style", "tutor prompt", "Socratic flow"
 area: "38 Learning and study products"
 available_on: ["web", "desktop", "mobile", "cli", "vscode"]
 implementation: {web: "partial", desktop: "partial", mobile: "partial", cli: "partial", vscode: "partial", chrome: "missing"}
-verification: {web: "n/a", desktop: "n/a", mobile: "n/a", cli: "n/a", vscode: "n/a", chrome: "n/a"}
+verification: {web: "n/a", desktop: "n/a", mobile: "not seen by a person", cli: "not seen by a person", vscode: "not seen by a person", chrome: "n/a"}
 requirement_items: ["S38.08", "S38.09", "S38.10", "S38.11", "S38.12", "S38.13"]
 depends_on: ["surface:web", "surface:desktop", "surface:mobile", "surface:cli", "surface:vscode", "mode:cloud", "table:study_sessions", "SYS-chat-turn-pipeline", "SYS-model-catalog-and-routing", "F038-01", "F038-05", "F038-06"]
 basis: "code inspection"
@@ -28,13 +28,12 @@ Two separate questions: is the code there, and has a person seen it work. "Seen 
 |---|---|---|---|
 | Web | partly built | not built | n/a |
 | Desktop | partly built | not built | n/a |
-| Mobile | partly built **(disagrees with the ledger on whether it exists)** | not built | n/a |
-| CLI | partly built **(disagrees with the ledger on whether it exists)** | not built | n/a |
-| VS Code | partly built **(disagrees with the ledger on whether it exists)** | not built | n/a |
+| Mobile | partly built | partly built | not seen by a person |
+| CLI | partly built | partly built | not seen by a person |
+| VS Code | partly built | partly built | not seen by a person |
 | Chrome | not built | not built | n/a |
 
 The first column was derived from this page's text by a second, cheaper pass and has not been validated item by item; the ledger column is the project's own record. Neither is a test result.
-Where the two disagree on whether the feature exists on an app, the case is listed in [ledger corrections](../../90-meta/ledger-corrections.md).
 
 ## 1. Purpose and user value
 

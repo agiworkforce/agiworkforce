@@ -7,7 +7,7 @@ revision: "f51d16e747"
 ---
 # Gaps: 52. Custom-assistant builder
 
-77 open gaps that touch this area. Area page: [20-features/052-custom-assistant-builder](../../20-features/052-custom-assistant-builder/README.md).
+79 open gaps that touch this area. Area page: [20-features/052-custom-assistant-builder](../../20-features/052-custom-assistant-builder/README.md).
 
 ## CMP-WP176
 
@@ -231,13 +231,23 @@ revision: "f51d16e747"
 
 ## GAP-F052-03-NOTBUILT
 
-**Guided builder, live preview and tool testing: not built on Web, Desktop, Mobile, VS Code, Chrome**
+**Guided builder, live preview and tool testing: not built on Web, Desktop, Mobile, CLI, VS Code, Chrome**
 
 - Kind: not built on an app (read in the code; source: capability ledger)
-- Apps: Web, Desktop, Mobile, VS Code, Chrome
+- Apps: Web, Desktop, Mobile, CLI, VS Code, Chrome
 - Features: [F052-03](../../20-features/052-custom-assistant-builder/F052-03-guided-builder-live-preview-and-tool-testing.md)
 - Requirement items: S52.03, S52.05, S52.24
-- Detail: Web: S52.03, S52.05, S52.24; Desktop: S52.03, S52.05, S52.24; Mobile: S52.03, S52.05, S52.24; VS Code: S52.03, S52.05, S52.24; Chrome: S52.03, S52.05, S52.24
+- Detail: Web: S52.03, S52.05, S52.24; Desktop: S52.03, S52.05, S52.24; Mobile: S52.03, S52.05, S52.24; CLI: S52.24; VS Code: S52.03, S52.05, S52.24; Chrome: S52.03, S52.05, S52.24
+
+## GAP-F052-03-PARTLY
+
+**Guided builder, live preview and tool testing: partly built on CLI**
+
+- Kind: partly built (read in the code; source: capability ledger)
+- Apps: CLI
+- Features: [F052-03](../../20-features/052-custom-assistant-builder/F052-03-guided-builder-live-preview-and-tool-testing.md)
+- Requirement items: S52.03
+- Detail: CLI S52.03: One-shot draft from a typed description; not a conversational builder that fills a configuration over turns
 
 ## GAP-F052-04-01
 
@@ -277,13 +287,13 @@ revision: "f51d16e747"
 
 ## GAP-F052-04-NOTBUILT
 
-**Identity: name, icon, colour and descriptions: not built on CLI, VS Code, Chrome**
+**Identity: name, icon, colour and descriptions: not built on Web, Desktop, Mobile, CLI, VS Code, Chrome**
 
 - Kind: not built on an app (read in the code; source: capability ledger)
-- Apps: CLI, VS Code, Chrome
+- Apps: Web, Desktop, Mobile, CLI, VS Code, Chrome
 - Features: [F052-04](../../20-features/052-custom-assistant-builder/F052-04-identity-name-icon-colour-and-descriptions.md)
 - Requirement items: S52.06, S52.07, S52.08, S52.09
-- Detail: CLI: S52.07, S52.09; VS Code: S52.06, S52.07, S52.08, S52.09; Chrome: S52.06, S52.07, S52.08, S52.09
+- Detail: Web: S52.09; Desktop: S52.09; Mobile: S52.09; CLI: S52.07, S52.09; VS Code: S52.06, S52.07, S52.08, S52.09; Chrome: S52.06, S52.07, S52.08, S52.09
 
 ## GAP-F052-05-01
 
@@ -323,13 +333,23 @@ revision: "f51d16e747"
 
 ## GAP-F052-05-NOTBUILT
 
-**Instructions, starters and examples: not built on CLI, VS Code, Chrome**
+**Instructions, starters and examples: not built on Web, Desktop, Mobile, CLI, VS Code, Chrome**
 
 - Kind: not built on an app (read in the code; source: capability ledger)
-- Apps: CLI, VS Code, Chrome
+- Apps: Web, Desktop, Mobile, CLI, VS Code, Chrome
 - Features: [F052-05](../../20-features/052-custom-assistant-builder/F052-05-instructions-starters-and-examples.md)
 - Requirement items: S52.10, S52.11, S52.12, S52.25, S52.26
-- Detail: CLI: S52.11, S52.12, S52.25, S52.26; VS Code: S52.10, S52.11, S52.12, S52.25, S52.26; Chrome: S52.10, S52.11, S52.12, S52.25, S52.26
+- Detail: Web: S52.12; Desktop: S52.12; Mobile: S52.12; CLI: S52.11, S52.12, S52.25, S52.26; VS Code: S52.10, S52.11, S52.12, S52.25, S52.26; Chrome: S52.10, S52.11, S52.12, S52.25, S52.26
+
+## GAP-F052-05-PARTLY
+
+**Instructions, starters and examples: partly built on Web, Desktop, Mobile**
+
+- Kind: partly built (read in the code; source: capability ledger)
+- Apps: Web, Desktop, Mobile
+- Features: [F052-05](../../20-features/052-custom-assistant-builder/F052-05-instructions-starters-and-examples.md)
+- Requirement items: S52.11, S52.25
+- Detail: Web S52.25: Only conversation starters; no separate sample-prompts field | Desktop S52.25: Only conversation starters; no separate sample-prompts field | Mobile S52.11: Starters can be edited on mobile, but no mobile chat screen shows them as clickable prompts | Mobile S52.25: Only editable conversation starters, not shown to users on mobile; no sample-prompts field
 
 ## GAP-F052-06-01
 
@@ -378,13 +398,13 @@ revision: "f51d16e747"
 
 ## GAP-F052-06-NOTBUILT
 
-**Knowledge: reference files and connected sources: not built on Desktop, CLI, VS Code, Chrome**
+**Knowledge: reference files and connected sources: not built on Web, Desktop, Mobile, CLI, VS Code, Chrome**
 
 - Kind: not built on an app (read in the code; source: capability ledger)
-- Apps: Desktop, CLI, VS Code, Chrome
+- Apps: Web, Desktop, Mobile, CLI, VS Code, Chrome
 - Features: [F052-06](../../20-features/052-custom-assistant-builder/F052-06-knowledge-reference-files-and-connected-sources.md)
 - Requirement items: S52.13, S52.14, S52.15
-- Detail: Desktop: S52.13, S52.14, S52.15; CLI: S52.13, S52.14, S52.15; VS Code: S52.13, S52.14, S52.15; Chrome: S52.13, S52.14, S52.15
+- Detail: Web: S52.14, S52.15; Desktop: S52.13, S52.14, S52.15; Mobile: S52.14, S52.15; CLI: S52.13, S52.14, S52.15; VS Code: S52.13, S52.14, S52.15; Chrome: S52.13, S52.14, S52.15
 
 ## GAP-F052-07-01
 
@@ -589,13 +609,13 @@ revision: "f51d16e747"
 
 ## GAP-F052-10-NOTBUILT
 
-**Who can use it (sharing): not built on Desktop, CLI, VS Code, Chrome**
+**Who can use it (sharing): not built on Web, Desktop, Mobile, CLI, VS Code, Chrome**
 
 - Kind: not built on an app (read in the code; source: capability ledger)
-- Apps: Desktop, CLI, VS Code, Chrome
+- Apps: Web, Desktop, Mobile, CLI, VS Code, Chrome
 - Features: [F052-10](../../20-features/052-custom-assistant-builder/F052-10-who-can-use-it-sharing.md)
 - Requirement items: S52.31, S52.32, S52.33, S52.34
-- Detail: Desktop: S52.31, S52.32, S52.33, S52.34; CLI: S52.32, S52.34; VS Code: S52.31, S52.32, S52.33, S52.34; Chrome: S52.31, S52.32, S52.33, S52.34
+- Detail: Web: S52.34; Desktop: S52.31, S52.32, S52.33, S52.34; Mobile: S52.34; CLI: S52.32, S52.34; VS Code: S52.31, S52.32, S52.33, S52.34; Chrome: S52.31, S52.32, S52.33, S52.34
 
 ## GAP-F052-11-01
 
@@ -644,13 +664,13 @@ revision: "f51d16e747"
 
 ## GAP-F052-11-NOTBUILT
 
-**Creator identity and usage: not built on Desktop, CLI, VS Code, Chrome**
+**Creator identity and usage: not built on Web, Desktop, Mobile, CLI, VS Code, Chrome**
 
 - Kind: not built on an app (read in the code; source: capability ledger)
-- Apps: Desktop, CLI, VS Code, Chrome
+- Apps: Web, Desktop, Mobile, CLI, VS Code, Chrome
 - Features: [F052-11](../../20-features/052-custom-assistant-builder/F052-11-creator-identity-and-usage.md)
 - Requirement items: S52.35, S52.36, S52.37
-- Detail: Desktop: S52.35, S52.36, S52.37; CLI: S52.35, S52.36, S52.37; VS Code: S52.35, S52.36, S52.37; Chrome: S52.35, S52.36, S52.37
+- Detail: Web: S52.35, S52.36; Desktop: S52.35, S52.36, S52.37; Mobile: S52.35, S52.36; CLI: S52.35, S52.36, S52.37; VS Code: S52.35, S52.36, S52.37; Chrome: S52.35, S52.36, S52.37
 
 ## GAP-F052-12-01
 
@@ -708,10 +728,10 @@ revision: "f51d16e747"
 
 ## GAP-F052-12-NOTBUILT
 
-**Copy, move and retire: not built on VS Code, Chrome**
+**Copy, move and retire: not built on Web, Desktop, Mobile, VS Code, Chrome**
 
 - Kind: not built on an app (read in the code; source: capability ledger)
-- Apps: VS Code, Chrome
+- Apps: Web, Desktop, Mobile, VS Code, Chrome
 - Features: [F052-12](../../20-features/052-custom-assistant-builder/F052-12-copy-move-and-retire.md)
 - Requirement items: S52.38, S52.39, S52.40, S52.41
-- Detail: VS Code: S52.38, S52.39, S52.40, S52.41; Chrome: S52.38, S52.39, S52.40, S52.41
+- Detail: Web: S52.38, S52.40, S52.41; Desktop: S52.38, S52.40, S52.41; Mobile: S52.38, S52.40, S52.41; VS Code: S52.38, S52.39, S52.40, S52.41; Chrome: S52.38, S52.39, S52.40, S52.41

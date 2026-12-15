@@ -19,14 +19,12 @@ nothing is left.
 
 - Done when: Footnote references ([^1]) render as superscript markers linked to a footnotes section.
 - Wave: 3
-- Already works on: web, desktop
+- Already works on: web, desktop, mobile, chrome
 
 | Surface | Status | What is left | Gap |
 | --- | --- | --- | --- |
-| mobile | missing | Not built on this surface. |  |
 | cli | missing | Not built on this surface. |  |
 | vscode | missing | Not built on this surface. |  |
-| chrome | missing | Not built on this surface. |  |
 
 ## S20.18: Download-table action.
 

@@ -114,23 +114,21 @@ nothing is left.
 
 - Done when: A date picker (calendar or native date control) is used where a date is entered in shipped UI.
 - Wave: 3
-- Already works on: web, desktop, mobile
+- Already works on: web, desktop, mobile, chrome
 
 | Surface | Status | What is left | Gap |
 | --- | --- | --- | --- |
 | vscode | missing | Not built on this surface. |  |
-| chrome | missing | Not built on this surface. |  |
 
 ## S8.26: Time pickers.
 
 - Done when: A time picker (native or custom time control) is used where a time is entered in shipped UI.
 - Wave: 3
-- Already works on: web, desktop, mobile
+- Already works on: web, desktop, mobile, chrome
 
 | Surface | Status | What is left | Gap |
 | --- | --- | --- | --- |
 | vscode | missing | Not built on this surface. |  |
-| chrome | missing | Not built on this surface. |  |
 
 ## S8.28: Color pickers.
 

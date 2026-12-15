@@ -7,7 +7,7 @@ revision: "f51d16e747"
 ---
 # Gaps: 21. Code blocks and executable code presentation
 
-93 open gaps that touch this area. Area page: [20-features/021-code-blocks-and-executable-code-presentation](../../20-features/021-code-blocks-and-executable-code-presentation/README.md).
+94 open gaps that touch this area. Area page: [20-features/021-code-blocks-and-executable-code-presentation](../../20-features/021-code-blocks-and-executable-code-presentation/README.md).
 
 ## CMP-CP137
 
@@ -349,13 +349,13 @@ revision: "f51d16e747"
 
 ## GAP-F021-02-NOTBUILT
 
-**Copy and download a code block: not built on CLI, VS Code**
+**Copy and download a code block: not built on CLI, VS Code, Chrome**
 
 - Kind: not built on an app (read in the code; source: capability ledger)
-- Apps: CLI, VS Code
+- Apps: CLI, VS Code, Chrome
 - Features: [F021-02](../../20-features/021-code-blocks-and-executable-code-presentation/F021-02-copy-and-download-a-code-block.md)
 - Requirement items: S21.04
-- Detail: CLI: S21.04; VS Code: S21.04
+- Detail: CLI: S21.04; VS Code: S21.04; Chrome: S21.04
 
 ## GAP-F021-03-01
 
@@ -496,13 +496,13 @@ revision: "f51d16e747"
 
 ## GAP-F021-05-NOTBUILT
 
-**Explain, edit beside chat, and open in coding workspace: not built on Web, Desktop, CLI, VS Code, Chrome**
+**Explain, edit beside chat, and open in coding workspace: not built on Web, Desktop, Mobile, CLI, VS Code, Chrome**
 
 - Kind: not built on an app (read in the code; source: capability ledger)
-- Apps: Web, Desktop, CLI, VS Code, Chrome
+- Apps: Web, Desktop, Mobile, CLI, VS Code, Chrome
 - Features: [F021-05](../../20-features/021-code-blocks-and-executable-code-presentation/F021-05-explain-edit-beside-chat-and-open-in-coding-worksp.md)
 - Requirement items: S21.24, S21.25, S21.26
-- Detail: Web: S21.24, S21.26; Desktop: S21.24, S21.26; CLI: S21.24, S21.25; VS Code: S21.25; Chrome: S21.24, S21.25, S21.26
+- Detail: Web: S21.24, S21.26; Desktop: S21.24, S21.26; Mobile: S21.24, S21.26; CLI: S21.24, S21.25; VS Code: S21.25; Chrome: S21.24, S21.25, S21.26
 
 ## GAP-F021-06-01
 
@@ -679,13 +679,13 @@ revision: "f51d16e747"
 
 ## GAP-F021-08-NOTBUILT
 
-**Execution output panel: not built on Web, Desktop, Mobile, CLI, VS Code**
+**Execution output panel: not built on Web, Desktop, Mobile, CLI, VS Code, Chrome**
 
 - Kind: not built on an app (read in the code; source: capability ledger)
-- Apps: Web, Desktop, Mobile, CLI, VS Code
+- Apps: Web, Desktop, Mobile, CLI, VS Code, Chrome
 - Features: [F021-08](../../20-features/021-code-blocks-and-executable-code-presentation/F021-08-execution-output-panel.md)
 - Requirement items: S21.17, S21.28
-- Detail: Web: S21.17, S21.28; Desktop: S21.17, S21.28; Mobile: S21.28; CLI: S21.17, S21.28; VS Code: S21.28
+- Detail: Web: S21.17, S21.28; Desktop: S21.17, S21.28; Mobile: S21.28; CLI: S21.17, S21.28; VS Code: S21.28; Chrome: S21.17, S21.28
 
 ## GAP-F021-09-01
 
@@ -863,10 +863,20 @@ revision: "f51d16e747"
 
 ## GAP-F021-11-NOTBUILT
 
-**Line numbers, line wrapping and collapsing long blocks: not built on CLI, VS Code, Chrome**
+**Line numbers, line wrapping and collapsing long blocks: not built on Web, Desktop, Mobile, CLI, VS Code, Chrome**
 
 - Kind: not built on an app (read in the code; source: capability ledger)
-- Apps: CLI, VS Code, Chrome
+- Apps: Web, Desktop, Mobile, CLI, VS Code, Chrome
 - Features: [F021-11](../../20-features/021-code-blocks-and-executable-code-presentation/F021-11-line-numbers-line-wrapping-and-collapsing-long-blo.md)
 - Requirement items: S21.05, S21.06, S21.07
-- Detail: CLI: S21.05, S21.06, S21.07; VS Code: S21.05, S21.06, S21.07; Chrome: S21.05, S21.06, S21.07
+- Detail: Web: S21.06; Desktop: S21.06; Mobile: S21.05; CLI: S21.05, S21.06, S21.07; VS Code: S21.05, S21.06, S21.07; Chrome: S21.05, S21.06, S21.07
+
+## GAP-F021-11-PARTLY
+
+**Line numbers, line wrapping and collapsing long blocks: partly built on Web, Desktop**
+
+- Kind: partly built (read in the code; source: capability ledger)
+- Apps: Web, Desktop
+- Features: [F021-11](../../20-features/021-code-blocks-and-executable-code-presentation/F021-11-line-numbers-line-wrapping-and-collapsing-long-blo.md)
+- Requirement items: S21.05, S21.07
+- Detail: Web S21.05: only in the artifact code editor; chat code blocks have none | Web S21.07: expands into a dialog; blocks are not collapsed inline with an expand/collapse control | Desktop S21.05: only in the artifact code editor; chat code blocks have none | Desktop S21.07: expands into a dialog; blocks are not collapsed inline with an expand/collapse control

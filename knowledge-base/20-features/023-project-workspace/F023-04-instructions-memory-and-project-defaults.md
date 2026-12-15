@@ -6,7 +6,7 @@ aliases: ["Project instructions", "Project memory", "Default model", "New chats 
 area: "23 Project workspace"
 available_on: ["web", "desktop", "mobile", "cli", "vscode"]
 implementation: {web: "partial", desktop: "partial", mobile: "partial", cli: "partial", vscode: "partial", chrome: "missing"}
-verification: {web: "partly seen (1 of 4)", desktop: "not seen by a person", mobile: "not seen by a person", cli: "not seen by a person", vscode: "not seen by a person", chrome: "not seen by a person"}
+verification: {web: "partly seen (1 of 5)", desktop: "not seen by a person", mobile: "not seen by a person", cli: "not seen by a person", vscode: "not seen by a person", chrome: "not seen by a person"}
 requirement_items: ["S23.09", "S23.11", "S23.16", "S23.17", "S23.33"]
 depends_on: ["surface:web", "surface:mobile", "surface:cli", "surface:vscode", "surface:desktop", "mode:cloud", "mode:local", "table:user_projects", "api:PUT /api/projects/{id}", "F023-01", "SYS-memory-projects-and-context", "SYS-chat-turn-pipeline", "SYS-model-catalog-and-routing", "SYS-connectors-plugins-and-skills", "SYS-subscriptions-entitlements-and-usage"]
 basis: "code inspection"
@@ -26,7 +26,7 @@ Two separate questions: is the code there, and has a person seen it work. "Seen 
 
 | App | In the code: this page's reading, 2026-11-24 | In the code: ledger audit, 2026-09-26 and later updates | Seen working by a person |
 |---|---|---|---|
-| Web | built (this page lists unfinished parts) | partly built | partly seen (1 of 4) |
+| Web | built (this page lists unfinished parts) | partly built | partly seen (1 of 5) |
 | Desktop | built (this page lists unfinished parts) | partly built | not seen by a person |
 | Mobile | partly built | partly built | not seen by a person |
 | CLI | partly built | partly built | not seen by a person |

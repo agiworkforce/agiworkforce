@@ -1,5 +1,7 @@
 # Website launch plan
 
+> Checked 2026-12-12 against origin/main 241fadb64b. Historical working set as of 2026-09-21, not a list of open work. Current website launch state lives in `audit/blockers/`, `audit/registers/known-flaws.md` and `audit/live-check/`; the spec half is `docs/specs/website-launch/`.
+
 Status: Historical working set of the September web launch preparation; not updated since 2026-09-21
 Owner: Website launch coordinator
 Last updated: 2026-09-21

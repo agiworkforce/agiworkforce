@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Web (technical SEO) with product marketing
-Last updated: 2026-12-05
+Last updated: 2026-12-12
 
 The standing practice for how the public site is found in search engines and cited by AI answer
 engines: the technical rules the code enforces, the topic clusters and page plan, and the first
@@ -123,10 +123,11 @@ joins a cluster only when the claims gate passes for what it says.
 | C7 Teams and business     | AI for a team with admin control                           | `/business`                                      | `/teams`, `/enterprise`, `/use-cases/*`                                                    |
 | C8 Brand                  | What is AGI Workforce and who makes it?                    | `/about`                                         | `/pricing`, `/release-notes`, `/press`                                                     |
 
-Released surfaces come from `apps/web/lib/surface-status.ts:6-13`. On `origin/main` and in
-production on 2026-12-05, Web, VS Code and Chrome are Available now and Desktop, CLI and Mobile are
-Coming soon (the production home page description says so). The CLI change to Available now is
-commit 131d10bdc9, on this branch only and unreleased; CLI acquisition copy waits for that release.
+Released surfaces come from `apps/web/lib/surface-status.ts:6-13`. On `origin/main` (read
+2026-12-12), Web, CLI, VS Code and Chrome are Available now and Desktop and Mobile are Coming soon.
+The CLI change to Available now is commit 131d10bdc9; on 2026-12-05 production still listed the CLI
+as Coming soon (the production home page description said so), and whether production now carries
+that commit is not verified here. CLI acquisition copy waits for that deployment.
 Desktop and Mobile stay out of acquisition copy and their pages remain status pages.
 
 Open gap, no recorded decision: whether local models and provider keys belong in acquisition copy.

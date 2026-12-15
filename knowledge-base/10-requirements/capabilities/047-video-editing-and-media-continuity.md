@@ -52,7 +52,7 @@ revision: "f51d16e747"
 
 **Reference-consistent characters.** User keeps the same character looking consistent across clips via a reference.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web missing, Desktop missing, Mobile missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web partial, Desktop partial, Mobile missing, Chrome missing
 - Feature: [F047-04 Keep characters and frames consistent](../../20-features/047-video-editing-and-media-continuity/F047-04-keep-characters-and-frames-consistent.md)
 
 ## S47.07
@@ -66,7 +66,7 @@ revision: "f51d16e747"
 
 **First-frame/last-frame guidance where supported.** User supplies a first frame and/or last frame to guide the clip where supported.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web missing, Desktop missing, Mobile missing, Chrome missing
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Web done, Desktop done, Mobile missing, Chrome missing
 - Feature: [F047-04 Keep characters and frames consistent](../../20-features/047-video-editing-and-media-continuity/F047-04-keep-characters-and-frames-consistent.md)
 
 ## S47.09
